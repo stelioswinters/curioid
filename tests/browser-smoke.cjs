@@ -156,7 +156,7 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       if (project === 'dreamforger') {
         phase = 'checking Visions Shaper Deluxe quote calculator';
         const studio = room.frameLocator('iframe[data-dreamforger-frame]');
-        await studio.locator('[data-view="studio"]').click({ timeout: 10000 });
+        await studio.locator('button.nav-item[data-view="studio"]').click({ timeout: 10000 });
         await studio.locator('#studioOpenCareer').click({ timeout: 10000 });
         await studio.locator('#careerTabQuote').click({ timeout: 10000 });
         const quoteOutput = studio.locator('#quoteOutput');
