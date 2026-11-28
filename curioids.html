@@ -1324,6 +1324,15 @@
       };
     }
 
+    let stateStorageRaw = null;
+    let stateStorageObservedRaw = null;
+    let stateStorageReadOnly = false;
+    let stateStorageReason = "";
+    let stateStorageNoticeShown = false;
+    let stateStorageRecoveryExported = false;
+    let stateSaveSuppressed = false;
+    let stateSaveQueue = Promise.resolve();
+
     let state = loadState();
     let selectedIdx = null;
     let battling = false;
@@ -1462,15 +1471,6 @@
       if (queued && (savedState.unlocked.length < queued.threshold || (savedState.completedRareEncounters || []).includes(queued.id))) savedState.queuedRareEncounter = null;
       return savedState;
     }
-    let stateStorageRaw = null;
-    let stateStorageObservedRaw = null;
-    let stateStorageReadOnly = false;
-    let stateStorageReason = "";
-    let stateStorageNoticeShown = false;
-    let stateStorageRecoveryExported = false;
-    let stateSaveSuppressed = false;
-    let stateSaveQueue = Promise.resolve();
-
     async function curioidsCommitArenaState(storage, locks, expectedRaw, serialized) {
       if (!locks || typeof locks.request !== "function") {
         throw new Error("This browser cannot safely coordinate arena saves across tabs.");
