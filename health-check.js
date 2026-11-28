@@ -3,7 +3,7 @@
   'use strict';
   const EXPECTED_RELEASE = (() => {
     const release = document.querySelector('.site-footer .site-version')?.textContent?.trim() || '';
-    if (!/^v1\\.\\d+$/.test(release)) throw new Error('CURIOID footer release marker is missing or malformed.');
+    if (!/^v1\.\d+$/.test(release)) throw new Error('CURIOID footer release marker is missing or malformed.');
     return release;
   })();
   const HEALTH_PROBE_PREFIX = '__curioid_health_probe_';

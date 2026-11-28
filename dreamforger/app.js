@@ -21,7 +21,7 @@ function readCurioidHostRelease() {
   try {
     if (window.parent === window) return '';
     const release = window.parent.document.querySelector('.site-footer .site-version')?.textContent?.trim() || '';
-    return /^v1\\.\\d+$/.test(release) ? release : '';
+    return /^v1\.\d+$/.test(release) ? release : '';
   } catch (_) { return ''; }
 }
 let shellPreferences=readShellPreferences(localStorage);

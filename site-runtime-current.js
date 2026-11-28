@@ -1,7 +1,7 @@
 function readCurioidFooterRelease() {
   const marker = document.querySelector('.site-footer .site-version');
   const release = marker?.textContent?.trim() || '';
-  if (!/^v1\\.\\d+$/.test(release)) throw new Error('CURIOID footer release marker is missing or malformed.');
+  if (!/^v1\.\d+$/.test(release)) throw new Error('CURIOID footer release marker is missing or malformed.');
   return release;
 }
 

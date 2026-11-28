@@ -1,5 +1,5 @@
 const RELEASE_ID = new URL(self.location.href).searchParams.get('release') || '';
-if (!/^v1\\.\\d+$/.test(RELEASE_ID)) throw new Error('The embedded workspace requires the active CURIOID site release.');
+if (!/^v1\.\d+$/.test(RELEASE_ID)) throw new Error('The embedded workspace requires the active CURIOID site release.');
 const CACHE = 'curioid-visions-shaper-' + RELEASE_ID;
 const ASSETS=[
   './','./index.html','./styles.css','./app.js','./os-shell.mjs','./window-manager.mjs','./shell-preferences.mjs','./storage-health.mjs','./project-context.mjs','./os-integration.mjs','./career-suite.js',
