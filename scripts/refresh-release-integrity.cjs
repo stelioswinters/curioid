@@ -123,9 +123,9 @@ for (const entry of entries) {
 }
 worker = worker.replace(workerTable[1], updatedTable);
 
-const currentRelease = html.get('index.html').match(/<small class="site-version">(v1\\.\\d+)<\\/small>/)?.[1];
+const currentRelease = html.get('index.html').match(/<small class="site-version">(v1\.\d+)<\/small>/)?.[1];
 if (!currentRelease) throw new Error('Homepage footer is missing its CURIOID release number.');
-const workerRelease = worker.match(/const RELEASE_ID = '(v1\\.\\d+)';/)?.[1];
+const workerRelease = worker.match(/const RELEASE_ID = '(v1\.\d+)';/)?.[1];
 if (!workerRelease) throw new Error('Could not read service-worker release ID.');
 if (workerRelease !== currentRelease) changed = true;
 const healthSource = fs.readFileSync('health-check.js','utf8');
