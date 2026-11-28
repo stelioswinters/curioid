@@ -1,0 +1,89 @@
+CURIOID v1.404 — FULL REPOSITORY UPLOAD
+======================================
+
+WHAT CHANGED IN THIS UPDATE
+---------------------------
+
+1. Homepage startup performance
+   - Removed automatic idle-time rendering of the entire 59-project catalogue.
+   - The homepage now keeps the full project-card catalogue unrendered until the visitor chooses ALL, a collection, or searches.
+   - Personal shortcuts and the initial discovery controls remain available.
+   - This avoids turning an idle homepage visit into a multi-thousand-node DOM construction task.
+
+2. Health Check responsiveness
+   - Converted the project-interface census to an asynchronous, chunked scan.
+   - Added main-thread yields while examining project templates, controls, IDs, and rendered document elements.
+   - Kept the census read-only; it does not force-click destructive, upload, download, save, reset, or navigation controls.
+   - Updated the Health Check to await the asynchronous project census and its document scans.
+
+3. Release/worker correctness
+   - Corrected the stale Health Check expected-release value that still expected v1.400 while the site was v1.403.
+   - Updated scripts/refresh-release-integrity.cjs so it keeps the Health Check header and EXPECTED_RELEASE aligned with the service worker release.
+   - Runtime SHA-256/SHA-384 pins, category descriptors, preload references, and the service-worker asset manifest are regenerated from the final bytes.
+   - Current page, runtime, Health Check, and service worker release: v1.404.
+
+4. Automated regression coverage
+   - Added tests/performance-regression-audit.cjs for demand-rendered catalogue behavior, chunked Health Check scans, and release synchronization.
+   - Extended the browser smoke suite to assert that the homepage does not eagerly render all projects, that ALL renders all seven collections, and that project thumbnails have unique identities.
+   - Kept browser smoke coverage targeted: one representative per collection, the OS family, and high-risk integrations. It inventories all catalogue projects without opening every one serially.
+   - Removed indiscriminate generic button clicking. CI does not automatically activate arbitrary app controls, so save/reset/delete/upload/download actions are not swept as smoke tests.
+   - Added a 12-minute browser-suite cap, an 18-minute job cap, and failure text/screenshot artifacts.
+   - Added the performance and CSP/catalogue audits to the GitHub Actions workflow.
+
+RETAINED FROM THE PREVIOUS UPDATE
+---------------------------------
+
+- Compact ALL action beside “Explore by collection” and the seven visible collection choices.
+- Unique title/theme-based project preview treatment.
+- Catalogue display names: “Sovereign Photographic Editor”, “Cognitive Field”, and “Visions Shaper Deluxe”. These are catalogue/list labels; internal OS product names are not globally renamed.
+- Shared fullscreen controls, fallback behavior, keyboard support, accessibility state and lifecycle cleanup.
+- CSP/Sandbox bootstrap hash corrections and the previous responsive/UI improvements.
+
+VALIDATION RUN FOR THIS PACKAGE
+-------------------------------
+
+Passed:
+- Node syntax checks for all JavaScript, module, and CommonJS test/script files.
+- tests/performance-regression-audit.cjs
+- tests/csp-integrity-audit.cjs
+- tests/echonoise-static-audit.cjs
+- tests/kineta-static-audit.cjs
+- tests/garden-render-cache-audit.cjs
+- HTML parsing and duplicate-ID checks across the HTML documents.
+- Exact inline-script CSP hash checks for the checked HTML pages.
+- CSS parsing and JSON/manifest parsing.
+- All 29 SHA-256 entries in service-worker-current.js match their local files.
+- scripts/refresh-release-integrity.cjs is idempotent: repeated runs report that the metadata is already current.
+- Archive integrity is checked after packaging.
+
+NOT VERIFIED IN THIS ENVIRONMENT
+--------------------------------
+
+- The actual Playwright/Chromium browser smoke suite was not run here. The managed Chromium browser blocked localhost navigation under an organization policy. The updated GitHub Actions workflow is configured to run the bounded browser suite on GitHub's runner after upload.
+- Live GitHub Pages/Cloudflare response headers, cache behavior, and HTML edge transformations must be checked after deployment.
+- Physical Android/iOS and other-browser behavior must be checked on real devices.
+- Full-system backup restoration and multi-hour/process-termination recovery still need a real browser session.
+
+UPLOAD INSTRUCTIONS
+-------------------
+
+1. Extract this ZIP.
+2. Upload the contents into the repository root, preserving all folders, especially .github/, tests/, scripts/, and the DREAMFORGER directory.
+3. Do not upload the ZIP itself as a nested folder.
+4. Allow the “CURIOID browser quality” GitHub Actions workflow to run. If it fails, download the “curioid-browser-smoke-diagnostics” artifact for the exact failing phase, error and screenshot.
+5. After the site deploys, run Health Check again and verify the published release is v1.404.
+
+NEXT ROADMAP
+------------
+
+- Inspect live response headers and determine whether GitHub Pages/Cloudflare is applying the required security headers. The _headers file is included, but GitHub Pages does not itself guarantee that it will apply it.
+- Verify Cloudflare does not transform integrity-bound assets and recheck all published CSP/SRI declarations.
+- Review remaining DOM rendering sinks (innerHTML, srcdoc, insertAdjacentHTML) individually; a static sink count is not itself a vulnerability verdict.
+- Profile actual browser long tasks and animation frames after the deferred-catalogue and chunked-diagnostics changes.
+- Improve Health Check trusted-interaction coverage without force-activating unsafe controls.
+- Complete full-system backup/restore drills and failure-injection tests.
+- Continue import/export, storage, cross-tab and cross-window security testing.
+- Continue DREAMFORGER Kernel, Connect, App SDK, Exchange and Asset Library integration.
+- Run the full browser suite on GitHub Actions, then real-device checks on desktop, Android and iOS.
+
+This package has not been deployed to the live website.

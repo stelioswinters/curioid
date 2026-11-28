@@ -1,0 +1,90 @@
+name: CURIOID browser quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curioid-browser-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate and refresh release integrity in test workspace
+        run: |
+          node scripts/refresh-release-integrity.cjs
+          before="$(git diff --binary | sha256sum | cut -d' ' -f1)"
+          node scripts/refresh-release-integrity.cjs
+          after="$(git diff --binary | sha256sum | cut -d' ' -f1)"
+          test "$before" = "$after"
+
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start local static server
+        run: |
+          python3 scripts/test-server.py --directory . --bind 127.0.0.1 --port 4173 > /tmp/curioid-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/curioid-http.log
+          exit 1
+
+      - name: Run Echonoise source audit
+        run: node tests/echonoise-static-audit.cjs
+
+      - name: Run KINETA rendering regression audit
+        run: node tests/kineta-static-audit.cjs
+
+      - name: Run animated garden rendering cache audit
+        run: node tests/garden-render-cache-audit.cjs
+      - name: Run CSP, release and branding integrity audit
+        run: node tests/csp-integrity-audit.cjs
+
+      - name: Run performance regression audit
+        run: node tests/performance-regression-audit.cjs
+
+      - name: Run full browser smoke suite
+        run: node tests/browser-smoke.cjs
+
+      - name: Upload browser failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioid-browser-failure-diagnostics
+          path: |
+            /tmp/curioid-browser-smoke-failure.txt
+            /tmp/curioid-browser-smoke-failure.png
+            /tmp/curioid-http.log
+          if-no-files-found: ignore
+
+      - name: Upload local server log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioid-static-server-log
+          path: /tmp/curioid-http.log
+          if-no-files-found: ignore
