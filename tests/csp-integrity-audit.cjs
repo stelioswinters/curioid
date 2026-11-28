@@ -38,14 +38,14 @@ const indexPolicy = indexMeta.match(/\bcontent="([^"]*)"/i)?.[1] || '';
 assert.ok(indexPolicy.includes(`'sha256-${sandboxHash}'`), 'Homepage CSP does not authorize the exact Sandbox srcdoc bootstrap bytes.');
 
 const runtime = fs.readFileSync('site-runtime-current.js','utf8');
-assert.match(runtime, /"dreamforger": \{ title: "Visions Shaper Deluxe"/, 'DREAMFORGER catalogue title was not renamed.');
-assert.match(runtime, /Object\.freeze\(\{ id: 'dreamforger', name: 'Visions Shaper Deluxe'/, 'DREAMFORGER universe-list title was not renamed.');
+assert.match(runtime, /"dreamforger": \{ title: "DREAMFORGER"/, 'DREAMFORGER catalogue title was not restored.');
+assert.match(runtime, /Object\.freeze\(\{ id: 'dreamforger', name: 'DREAMFORGER'/, 'DREAMFORGER universe-list title was not restored.');
 assert.match(runtime, /"umbra-os": \{ title: "Sovereign Photographic Editor"/, 'UMBRA catchphrase is missing from the project title.');
 assert.match(runtime, /Object\.freeze\(\{ id: 'umbra-os', name: 'Sovereign Photographic Editor'/, 'UMBRA universe-list title still contains the studio brand.');
 assert.match(runtime, /"aether-os": \{ title: "Cognitive Field"/, 'AETHER catchphrase is missing from the project title.');
 assert.match(runtime, /Object\.freeze\(\{ id: 'aether-os', name: 'Cognitive Field'/, 'AETHER universe-list title still contains the old brand phrase.');
-assert.doesNotMatch(runtime, /Object\.freeze\(\{ id: 'umbra-os', name: 'Umbra Studio|Object\.freeze\(\{ id: 'aether-os', name: 'Aether \/ Cognitive Field|Object\.freeze\(\{ id: 'dreamforger', name: 'DREAMFORGER'/,
-  'Old branded OS catalogue names remain in the project listing.');
+assert.doesNotMatch(runtime, /Object\.freeze\(\{ id: 'umbra-os', name: 'Umbra Studio|Object\.freeze\(\{ id: 'aether-os', name: 'Aether \/ Cognitive Field|Object\.freeze\(\{ id: 'dreamforger', name: 'Visions Shaper Deluxe'/,
+  'Legacy branded OS catalogue names remain in the project listing.');
 
 const worker = fs.readFileSync('service-worker-current.js','utf8');
 const footerRelease = index.match(/<small class="site-version">(v1\.\d+)<\/small>/)?.[1];
@@ -69,19 +69,24 @@ assert.equal(runtimeSri, 'sha384-' + crypto.createHash('sha384').update(health).
 
 // Visible product copy is CURIOID-native; internal IDs and storage keys intentionally remain unchanged.
 const osCategory = fs.readFileSync('projects-category-operating-systems.js','utf8');
-assert.match(osCategory, /<iframe title="Visions Shaper Deluxe creative studio inside CURIOID"[^>]*data-curioid-embedded-frame[^>]*data-dreamforger-frame>/, 'The fixed first-party Visions Shaper frame must use CURIOID’s explicit trusted-frame contract.');
+assert.match(osCategory, /<iframe title="DREAMFORGER creative studio inside CURIOID"[^>]*data-curioid-embedded-frame[^>]*data-dreamforger-frame>/, 'The DREAMFORGER frame must use CURIOID’s explicit trusted-frame contract.');
 const curioidsArena = fs.readFileSync('curioids.html','utf8');
 assert.ok(curioidsArena.indexOf('let stateStorageReadOnly = false;') < curioidsArena.indexOf('let state = loadState();'),
   'Curioids arena storage guards must initialize before the first loadState call.');
 const studioHtml = fs.readFileSync('dreamforger/index.html','utf8');
-assert.doesNotMatch(studioHtml, /DREAMFORGER|KNIGHTMARE/i, 'Obsolete studio branding remains visible in the studio page.');
-assert.match(studioHtml, /VISIONS<span> SHAPER DELUXE<\/span>/, 'The embedded studio brand is missing.');
+assert.match(studioHtml, /<title>VISIONS SHAPER DELUXE — CURIOID<\/title>/, 'The standalone browser tab title must remain VISIONS SHAPER DELUXE.');
+const studioVisibleHtml=studioHtml.replace(/<title>[\s\S]*?<\/title>/i,'');
+assert.match(studioVisibleHtml, /DREAMFORGER/, 'The visible studio identity was not restored to DREAMFORGER.');
+assert.doesNotMatch(studioVisibleHtml, /VISIONS SHAPER DELUXE|KNIGHTMARE/i, 'The old tab label or obsolete product branding remains visible inside the app.');
 const engine = fs.readFileSync('dreamforger/engine.mjs','utf8');
-assert.doesNotMatch(engine, /DREAMFORGER\s*\//, 'Generated artwork still carries the obsolete product watermark.');
+assert.match(engine, /DREAMFORGER\s*\//, 'Generated artwork must carry the restored DREAMFORGER identity.');
+assert.doesNotMatch(engine, /VISIONS SHAPER DELUXE/i, 'Generated artwork must not use the standalone tab title as its product name.');
 const studioApp = fs.readFileSync('dreamforger/app.js','utf8');
 assert.doesNotMatch(studioApp, /KNIGHTMARE FIELD DOSSIER|dreamforge-archive\.dreamforge|dreamforger-raw-recovery\.json|dreamforger-studio-workspace-backup\.json|dreamforger-project'\)\}\.dreamforge-project\.json/i, 'A visible studio heading or exported file still uses the obsolete product label.');
 const integration = fs.readFileSync('dreamforger/os-integration.mjs','utf8');
-assert.doesNotMatch(integration, /name:'DREAMFORGER'|creator:'KNIGHTMARE'|DREAMFORGER Project|DREAMFORGER Reference & Project Adapter|DREAMFORGER is not connected|select DREAMFORGER|DREAMFORGER · /, 'A native adapter name, Exchange prompt or artifact title still exposes the old brand.');
-assert.doesNotMatch(runtime, /DREAMFORGER is a project-centred|DREAMFORGER Native Adapter/, 'A runtime-facing description or adapter name still exposes the old brand.');
+assert.match(integration, /name:'DREAMFORGER'/, 'The native OS adapter must identify the product as DREAMFORGER.');
+assert.doesNotMatch(integration, /Visions Shaper Deluxe|creator:'KNIGHTMARE'|KNIGHTMARE FIELD DOSSIER/i, 'A native adapter label or artifact prompt still exposes obsolete branding.');
+assert.match(runtime, /DREAMFORGER is a project-centred/, 'The runtime-facing project description must use the restored DREAMFORGER identity.');
+assert.doesNotMatch(runtime, /Visions Shaper Deluxe/i, 'The runtime catalogue must not use the standalone tab title as the product name.');
 
 console.log('CSP, release and branding audit passed: inline executable scripts authorized; footer, worker and dynamic Health Check agree; visible creative-studio copy is CURIOID-native.');
