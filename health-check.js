@@ -1,7 +1,7 @@
-/* CURIOID v1.400 lazy Health Check module. Runs only when requested. */
+/* CURIOID v1.404 lazy Health Check module. Runs only when requested. */
 (function (root) {
   'use strict';
-  const EXPECTED_RELEASE = 'v1.400';
+  const EXPECTED_RELEASE = 'v1.404';
   const HEALTH_PROBE_PREFIX = '__curioid_health_probe_';
   function create(options) {
     const {
@@ -130,6 +130,10 @@
     const timer = window.setTimeout(() => reject(new Error(`${label} timed out`)), ms);
     Promise.resolve(promise).then(value => { window.clearTimeout(timer); resolve(value); }, error => { window.clearTimeout(timer); reject(error); });
   });
+  // Long diagnostics should not monopolize the browser's main thread. A timer
+  // task is broadly supported and gives input, paint and accessibility updates
+  // a chance to run between bounded batches.
+  const yieldToMainThread = () => new Promise(resolve => window.setTimeout(resolve, 0));
   function paintHealthResults(rows, statusText, stateText) {
     if (healthResults) {
       healthResults.replaceChildren();
@@ -1075,7 +1079,7 @@
     // every registered project template, and every standalone HTML app document.
     // Parsing is inert; the check never clicks, submits, uploads, deletes or saves.
     try {
-      const uiCensus = projects?.inspectProjectInterfaces?.();
+      const uiCensus = await projects?.inspectProjectInterfaces?.();
       window.__CURIOID_HEALTH_UI_CENSUS = uiCensus || null;
       const selector = 'button,input:not([type="hidden"]),select,textarea,a[href],summary,[contenteditable="true"],[role="button"],[role="switch"],[role="tab"],[role="checkbox"],[role="radio"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="option"],[role="link"],[role="slider"],[role="spinbutton"],[role="combobox"],[role="listbox"],[role="treeitem"]';
       const collectDocumentBindingSource = async (doc, documentUrl) => {
@@ -1116,12 +1120,17 @@
         }
         return {source,sourceFiles,skippedSources,bytes:fetchedBytes};
       };
-      const inspectDocumentControls = (doc, bindingSource='', documentHref='') => {
+      const inspectDocumentControls = async (doc, bindingSource='', documentHref='') => {
         const controls=[...doc.querySelectorAll(selector)].filter(node=>!node.hidden&&!node.closest('[aria-hidden="true"]'));
         const documentOwner=String(doc.querySelector('meta[name="curioid-document"]')?.content||'website').slice(0,80);
         const identityFor=node=>{const tag=String(node.tagName||'control').toLowerCase();const identityAttribute=[...node.attributes].find(attribute=>/^data-(?:action|command|control-launch|control-action|browse-category|dt-tool|cos-|os-)/i.test(attribute.name))?.name;return node.id?`#${String(node.id).slice(0,80)}`:identityAttribute||[...node.classList].slice(0,1).map(name=>'.'+String(name).slice(0,60))[0]||tag;};
         const identityCounts=new Map(),ordinalByNode=new Map();
-        for(const node of controls){const key=String(node.tagName||'control').toLowerCase()+':'+identityFor(node);const ordinal=identityCounts.get(key)||0;identityCounts.set(key,ordinal+1);ordinalByNode.set(node,ordinal);}
+        for(const [controlIndex,node] of controls.entries()){
+          const key=String(node.tagName||'control').toLowerCase()+':'+identityFor(node);
+          const ordinal=identityCounts.get(key)||0;
+          identityCounts.set(key,ordinal+1);ordinalByNode.set(node,ordinal);
+          if((controlIndex+1)%200===0)await yieldToMainThread();
+        }
         const inventory=[];
         const counts={controls:controls.length,buttons:0,inputs:0,selects:0,textareas:0,links:0,options:0,forms:doc.querySelectorAll('form').length,summaries:0,contenteditables:0,disabledControls:0,requiredControls:0,positiveTabindex:0,customRoleWithoutTabindex:0,invalidButtonTypes:0,duplicateAccessKeys:0,emptyOptionGroupLabels:0,
           unlabeled:0,duplicateIds:0,inlineHandlers:0,javascriptUrls:0,unsafeBlankLinks:0,
@@ -1130,10 +1139,14 @@
         const ids=[...doc.querySelectorAll('[id]')].map(node=>node.id).filter(Boolean);
         counts.duplicateIds=ids.length-new Set(ids).size;
         const accessKeys=new Set();
-        for(const node of doc.querySelectorAll('*')) for(const attr of [...node.attributes]) {
-          if(/^on[a-z]+$/i.test(attr.name)) counts.inlineHandlers++;
-          if(attr.name.toLowerCase()==='accesskey'&&String(attr.value||'').trim()){const key=String(attr.value).trim().toLowerCase();if(accessKeys.has(key))counts.duplicateAccessKeys++;else accessKeys.add(key);}
-                    if(['href','src','action','formaction','xlink:href'].includes(attr.name)&&/^\s*javascript:/i.test(attr.value||'')) counts.javascriptUrls++;
+        const documentNodes=[...doc.querySelectorAll('*')];
+        for(const [nodeIndex,node] of documentNodes.entries()) {
+          for(const attr of [...node.attributes]) {
+            if(/^on[a-z]+$/i.test(attr.name)) counts.inlineHandlers++;
+            if(attr.name.toLowerCase()==='accesskey'&&String(attr.value||'').trim()){const key=String(attr.value).trim().toLowerCase();if(accessKeys.has(key))counts.duplicateAccessKeys++;else accessKeys.add(key);}
+            if(['href','src','action','formaction','xlink:href'].includes(attr.name)&&/^\s*javascript:/i.test(attr.value||'')) counts.javascriptUrls++;
+          }
+          if((nodeIndex+1)%300===0)await yieldToMainThread();
         }
         for(const group of doc.querySelectorAll('optgroup'))if(!String(group.getAttribute('label')||'').trim())counts.emptyOptionGroupLabels++;
         for(const [controlIndex,node] of controls.entries()) {
@@ -1195,12 +1208,13 @@
           for(const relation of ['aria-controls','aria-owns','aria-describedby']) {
             for(const ref of (node.getAttribute(relation)||'').trim().split(/\s+/).filter(Boolean))if(!doc.getElementById(ref))counts.brokenAriaReferences++;
           }
+          if((controlIndex+1)%140===0)await yieldToMainThread();
         }
         counts.unsandboxedFrames=[...doc.querySelectorAll('iframe:not([sandbox])')].filter(frame=>!frame.hasAttribute('data-curioid-embedded-frame')).length;
         return {counts,inventory};
       };
       const liveBindingSource=await collectDocumentBindingSource(document,location.href);
-      const liveAudit=inspectDocumentControls(document,liveBindingSource.source,location.href);
+      const liveAudit=await inspectDocumentControls(document,liveBindingSource.source,location.href);
       const live=liveAudit.counts;
       const standalonePages=['applications-tools-apps.html','music-audio-apps.html','chroma-loom.html','curioids.html'];
       const standaloneAudit=await Promise.all(standalonePages.map(async file=>{
@@ -1209,7 +1223,7 @@
         if(!response.ok)throw new Error(`${file} returned HTTP ${response.status}`);
         const doc=new DOMParser().parseFromString(await response.text(),'text/html');
         const bindingSource=await collectDocumentBindingSource(doc,pageUrl.href);
-        const audit=inspectDocumentControls(doc,bindingSource.source,pageUrl.href);
+        const audit=await inspectDocumentControls(doc,bindingSource.source,pageUrl.href);
         return {file,counts:audit.counts,inventory:audit.inventory,frames:doc.querySelectorAll('iframe').length,bindingSources:{fetched:bindingSource.sourceFiles,skipped:bindingSource.skippedSources,bytes:bindingSource.bytes}};
       }));
       const zero=()=>({controls:0,buttons:0,inputs:0,selects:0,textareas:0,links:0,options:0,forms:0,summaries:0,contenteditables:0,disabledControls:0,requiredControls:0,positiveTabindex:0,customRoleWithoutTabindex:0,invalidButtonTypes:0,duplicateAccessKeys:0,emptyOptionGroupLabels:0,unlabeled:0,duplicateIds:0,inlineHandlers:0,javascriptUrls:0,unsafeBlankLinks:0,formButtonsWithoutType:0,duplicateOptionValues:0,emptyOptionLabels:0,brokenAriaReferences:0,brokenFragmentLinks:0,unsandboxedFrames:0,staticBindingMatches:0,nativeActions:0,unmatchedBindingCandidates:0});
@@ -1312,7 +1326,8 @@
         if(scanNodes.length<rawNodes.length)scanLimitReached=true;
         scannedElements+=scanNodes.length;
         if(label==='homepage')primaryViewport={width:viewportWidth,height:viewportHeight,documentScrollWidth,horizontalOverflow:viewportOverflow};
-        for(const node of scanNodes){
+        for(const [nodeIndex,node] of scanNodes.entries()){
+          if(nodeIndex&&nodeIndex%160===0)await yieldToMainThread();
           if(node.nodeType!==1||node.hidden||node.closest('[hidden],[aria-hidden="true"]')||node.matches('script,style,link,meta,svg path,svg defs,canvas,video,audio,source,br,hr'))continue;
           const rect=node.getBoundingClientRect();if(!rect.width&&!rect.height)continue;
           let style;try{style=view.getComputedStyle(node);}catch(_){try{style=getComputedStyle(node);}catch(__){continue;}}
@@ -2015,8 +2030,10 @@
       return constrained&&button.clientWidth>0&&button.scrollWidth>button.clientWidth+4;
     });
     add('Visible button label clipping',clippedButtons.length?{ok:false,warning:true,detail:`${clippedButtons.length} visible button(s) may clip horizontally: ${clippedButtons.slice(0,10).map(node=>(node.getAttribute('aria-label')||node.title||node.textContent||'unnamed').trim().replace(/\s+/g,' ').slice(0,48)).join(' · ')}. Resize the window or inspect the listed controls.`}:{ok:true,detail:`${buttons.length} buttons checked; no obvious horizontal label clipping detected in the current viewport. This does not replace manual visual review.`});
-    const visibleInteractive=[...document.querySelectorAll('button,input:not([type=hidden]),select,textarea,a[href],[role="button"],[role="tab"],[role="switch"]')].filter(node=>node.getClientRects().length);
-    const visibleText=[...document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,span,small,strong,b,li,dt,dd,label,legend,summary,figcaption')].filter(node=>node.getClientRects().length);
+    const visibleInteractive=[...document.querySelectorAll('button,input:not([type=hidden]),select,textarea,a[href],[role="button"],[role="tab"],[role="switch"]')].filter(node=>node.getClientRects().length&&!node.closest('[aria-hidden="true"]'));
+    // Decorative project-preview motifs and glyph spans are intentionally aria-hidden.
+    // Their internal text is not user-facing copy and must not create false clipping warnings.
+    const visibleText=[...document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,span,small,strong,b,li,dt,dd,label,legend,summary,figcaption')].filter(node=>node.getClientRects().length&&!node.closest('[aria-hidden="true"]'));
     const liveOverflow=[];
     const inspectOverflow=(node,kind)=>{
       try{

@@ -15405,8 +15405,11 @@ await CurioidOS.connect.grantMessage('request-summary', 'aether-os');
     // Read-only UI census: render each registered template into an inert template
     // fragment, inspect its controls/options, and compare selectors with the binder.
     // It never mounts an app, invokes a control, saves data, or runs app event handlers.
-    inspectProjectInterfaces() {
+    async inspectProjectInterfaces() {
       const ids = CURIOID_ALL_MODULE_IDS.slice();
+      // Render and inspect templates in bounded slices. The complete census is
+      // valuable, but one 59-project synchronous task can freeze the page.
+      const yieldToMainThread = () => new Promise(resolve => window.setTimeout(resolve, 0));
       const apps = [];
       const controlInventory = [];
       const projectIdOwners = new Map();
@@ -15427,7 +15430,7 @@ await CurioidOS.connect.grantMessage('request-summary', 'aether-os');
         if (control.labels?.length) return true;
         return Boolean(control.closest('label'));
       };
-      for (const id of ids) {
+      for (const [projectIndex, id] of ids.entries()) {
         const pair = modules[id];
         if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== 'function' || typeof pair[1] !== 'function') {
           totals.renderFailures++;
@@ -15437,16 +15440,27 @@ await CurioidOS.connect.grantMessage('request-summary', 'aether-os');
         try {
           const markup = pair[0]();
           if (typeof markup !== 'string' || !markup.trim()) throw new Error('Renderer returned an empty or non-string template.');
+          // Give rendering, parsing and style/layout work a chance to settle
+          // before the next heavy template is prepared.
+          await yieldToMainThread();
           const template = document.createElement('template');
           template.innerHTML = markup;
           const fragment = template.content;
           const controls = [...fragment.querySelectorAll('button,input:not([type="hidden"]),select,textarea,a[href],summary,[contenteditable="true"],[role="button"],[role="switch"],[role="tab"],[role="checkbox"],[role="radio"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="option"],[role="link"],[role="slider"],[role="spinbutton"],[role="combobox"],[role="listbox"],[role="treeitem"]')].filter(control => !control.hidden && !control.closest('[aria-hidden="true"]'));
           const identityCounts=new Map(),ordinalByControl=new Map();
-          for(const control of controls){const tag=String(control.tagName||'control').toLowerCase();const identity=control.id?`#${String(control.id).slice(0,80)}`:[...control.attributes].find(attribute=>/^data-(?:action|command|control-launch|control-action|browse-category|dt-tool|cos-|os-)/i.test(attribute.name))?.name||[...(control.classList||[])].slice(0,1).map(name=>'.'+String(name).slice(0,60))[0]||tag;const key=tag+':'+identity;const ordinal=identityCounts.get(key)||0;identityCounts.set(key,ordinal+1);ordinalByControl.set(control,ordinal);}
+          for (const [controlIndex, control] of controls.entries()) {
+            const tag=String(control.tagName||'control').toLowerCase();
+            const identity=control.id?`#${String(control.id).slice(0,80)}`:[...control.attributes].find(attribute=>/^data-(?:action|command|control-launch|control-action|browse-category|dt-tool|cos-|os-)/i.test(attribute.name))?.name||[...(control.classList||[])].slice(0,1).map(name=>'.'+String(name).slice(0,60))[0]||tag;
+            const key=tag+':'+identity,ordinal=identityCounts.get(key)||0;
+            identityCounts.set(key,ordinal+1);ordinalByControl.set(control,ordinal);
+            if ((controlIndex+1)%160===0) await yieldToMainThread();
+          }
           const idCounts = new Map();
-          for (const node of fragment.querySelectorAll('[id]')) {
+          const idNodes = [...fragment.querySelectorAll('[id]')];
+          for (const [nodeIndex, node] of idNodes.entries()) {
             idCounts.set(node.id,(idCounts.get(node.id)||0)+1);
             if(node.id){if(!projectIdOwners.has(node.id))projectIdOwners.set(node.id,new Set());projectIdOwners.get(node.id).add(id);}
+            if ((nodeIndex+1)%240===0) await yieldToMainThread();
           }
           const duplicateIds = [...idCounts.values()].filter(count=>count>1).reduce((sum,count)=>sum+count-1,0);
           const binderSource = Function.prototype.toString.call(pair[1]);
@@ -15457,7 +15471,8 @@ await CurioidOS.connect.grantMessage('request-summary', 'aether-os');
             binderHasEvents, selectorHints:0};
           const binderTokens = new Set();
           const accessKeys = new Set();
-          for (const node of fragment.querySelectorAll('*')) {
+          const templateNodes = [...fragment.querySelectorAll('*')];
+          for (const [nodeIndex, node] of templateNodes.entries()) {
             if (node.id) binderTokens.add('#'+node.id);
             for (const attribute of [...node.attributes]) {
               if (/^on[a-z]+$/i.test(attribute.name)) app.inlineHandlers++;
@@ -15483,6 +15498,7 @@ await CurioidOS.connect.grantMessage('request-summary', 'aether-os');
               } else if ((node.getAttribute('sandbox')||'').split(/\s+/).includes('allow-same-origin')) app.sameOriginRelaxationFrames++;
             }
             for (const className of node.classList || []) binderTokens.add('.'+className);
+            if ((nodeIndex+1)%180===0) await yieldToMainThread();
           }
           for (const token of binderTokens) if (binderSource.includes(token)) app.selectorHints++;
           for (const [controlIndex, control] of controls.entries()) {
@@ -15527,6 +15543,7 @@ await CurioidOS.connect.grantMessage('request-summary', 'aether-os');
               if (refs.some(ref=>!fragment.getElementById(ref))) app.brokenAriaReferences++;
             }
             if (tag==='a') { const href=control.getAttribute('href')||''; if(href.startsWith('#')&&href.length>1){let id=href.slice(1);try{id=decodeURIComponent(id);}catch(_){}if(!fragment.getElementById(id))app.brokenFragmentLinks++;} }
+            if ((controlIndex+1)%140===0) await yieldToMainThread();
           }
           totals.controls += app.controls; totals.buttons += app.buttons; totals.links += app.links; totals.inputs += app.inputs;
           totals.selects += app.selects; totals.textareas += app.textareas; totals.options += app.options; totals.forms += app.forms; totals.summaries += app.summaries; totals.contenteditables += app.contenteditables; totals.disabledControls += app.disabledControls; totals.requiredControls += app.requiredControls; totals.positiveTabindex += app.positiveTabindex; totals.customRoleWithoutTabindex += app.customRoleWithoutTabindex; totals.invalidButtonTypes += app.invalidButtonTypes; totals.duplicateAccessKeys += app.duplicateAccessKeys; totals.emptyOptionGroupLabels += app.emptyOptionGroupLabels; totals.brokenFragmentLinks += app.brokenFragmentLinks; totals.unlabeled += app.unlabeled;
@@ -15541,6 +15558,9 @@ await CurioidOS.connect.grantMessage('request-summary', 'aether-os');
           totals.renderFailures++;
           apps.push({id, ok:false, error:String(error?.message||error).slice(0,180), controls:0, options:0});
         }
+        // Yield after each project: OS templates are larger than ordinary cards,
+        // and a browser should remain responsive throughout the read-only audit.
+        if (projectIndex < ids.length - 1) await yieldToMainThread();
       }
       const crossProjectIds=[...projectIdOwners].filter(([,owners])=>owners.size>1).map(([id,owners])=>({id,projects:[...owners].sort()}));
       totals.crossProjectDuplicateIds=crossProjectIds.length;

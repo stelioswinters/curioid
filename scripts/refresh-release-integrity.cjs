@@ -1,135 +1,225 @@
 'use strict';
-// Rebuild all current-release integrity references after static assets change.
-// Run from the repository root with Node.js 20+.
+// Deterministic release synchronizer. Run from the repository root with Node.js 20+.
+// Updates only generated hashes/version references; a second run must be a no-op.
 const fs = require('node:fs');
 const crypto = require('node:crypto');
+const path = require('node:path');
 
-const read = name => fs.readFileSync(name);
-const hash = (algorithm, bytes, encoding = 'hex') => crypto.createHash(algorithm).update(bytes).digest(encoding);
-const sha256 = name => hash('sha256', read(name));
-const sha384 = name => 'sha384-' + hash('sha384', read(name), 'base64');
-const write = (name, value) => fs.writeFileSync(name, value);
+const read = file => fs.readFileSync(file);
+const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+const sha384 = bytes => 'sha384-' + crypto.createHash('sha384').update(bytes).digest('base64');
+const fileHash = file => sha256(read(file));
+const fileSri = file => sha384(read(file));
+const exists = file => fs.existsSync(file) && fs.statSync(file).isFile();
+const rootFiles = fs.readdirSync('.').filter(file => file.endsWith('.html'));
+if (!rootFiles.includes('index.html')) throw new Error('index.html is missing.');
+for (const required of ['site-runtime-current.js','service-worker-current.js','health-check.js','projects-core.js','projects-styles.css']) {
+  if (!exists(required)) throw new Error('Required release file is missing: ' + required);
+}
 
-let runtime = fs.readFileSync('site-runtime-current.js', 'utf8');
-let worker = fs.readFileSync('service-worker-current.js', 'utf8');
-const htmlFiles = fs.readdirSync('.').filter(name => name.endsWith('.html'));
-const html = new Map(htmlFiles.map(name => [name, fs.readFileSync(name, 'utf8')]));
-
+let runtime = fs.readFileSync('site-runtime-current.js','utf8');
+let worker = fs.readFileSync('service-worker-current.js','utf8');
+const html = new Map(rootFiles.map(file => [file, fs.readFileSync(file,'utf8')]));
 let changed = false;
-function syncRuntimeConstant(hashName, sriName, file) {
-  if (!fs.existsSync(file)) throw new Error('Missing runtime asset: ' + file);
-  const nextHash = sha256(file), nextSri = sha384(file);
-  const hashPattern = new RegExp("(const " + hashName + " = ')[a-f0-9]{64}(';)");
-  const sriPattern = new RegExp("(const " + sriName + " = ')sha384-[^']+(';)");
-  const currentHash = runtime.match(hashPattern)?.[0];
-  const currentSri = runtime.match(sriPattern)?.[0];
-  if (!currentHash || !currentSri) throw new Error('Missing runtime integrity constants for ' + file);
-  if (!currentHash.includes(nextHash) || !currentSri.includes(nextSri)) changed = true;
-  runtime = runtime.replace(hashPattern, '$1' + nextHash + '$2');
-  runtime = runtime.replace(sriPattern, '$1' + nextSri + '$2');
+
+// Keep each document's CSP meta hash list aligned with its actual inline executable
+// scripts. Hashes used by generated srcdoc payloads are intentionally preserved.
+for (const [file, original] of html) {
+  let source = original;
+  const cspTag = source.match(/<meta\b(?=[^>]*http-equiv="Content-Security-Policy")[^>]*>/i)?.[0];
+  if (!cspTag) continue;
+  const content = cspTag.match(/\bcontent="([^"]*)"/i)?.[1];
+  if (content == null) throw new Error('CSP meta tag has no double-quoted content in ' + file);
+  const hashes = [];
+  for (const match of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    const attrs = match[1];
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    const type = attrs.match(/\btype="([^"]+)"/i)?.[1]?.toLowerCase() || '';
+    if (type && !['module','text/javascript','application/javascript','text/ecmascript','application/ecmascript'].includes(type)) continue;
+    hashes.push(sha256(Buffer.from(match[2], 'utf8')));
+  }
+  let nextContent = content;
+  for (const hash of hashes) {
+    const token = "'sha256-" + Buffer.from(hash,'hex').toString('base64') + "'";
+    if (nextContent.includes(token)) continue;
+    if (!/script-src\s+[^;]*/i.test(nextContent)) throw new Error('CSP has no script-src directive in ' + file);
+    nextContent = nextContent.replace(/(script-src\s+[^;]*)/i, '$1 ' + token);
+  }
+  if (nextContent !== content) {
+    source = source.replace(cspTag, cspTag.replace(content, nextContent));
+    html.set(file, source);
+    changed = true;
+  }
 }
-syncRuntimeConstant('HEALTH_MODULE_HASH', 'HEALTH_MODULE_SRI', 'health-check.js');
-syncRuntimeConstant('PROJECT_STYLES_SHA256', 'PROJECT_STYLES_SRI', 'projects-styles.css');
 
-const coreHash = sha256('projects-core.js'), coreSri = sha384('projects-core.js');
-const corePattern = /(file: "projects-core\.js", hash: ")[a-f0-9]{64}(", integrity: ")sha384-[^"]+(")/;
-const coreMatch = runtime.match(corePattern);
-if (!coreMatch) throw new Error('Could not locate projects-core.js integrity descriptor');
-if (!coreMatch[0].includes(coreHash) || !coreMatch[0].includes(coreSri)) changed = true;
-runtime = runtime.replace(corePattern, '$1' + coreHash + '$2' + coreSri + '$3');
+function replaceRequired(source, pattern, replacement, label) {
+  if (!pattern.test(source)) throw new Error('Could not locate release reference: ' + label);
+  return source.replace(pattern, (...args) => {
+    const next = typeof replacement === 'function' ? replacement(...args) : replacement;
+    if (args[0] !== next) changed = true;
+    return next;
+  });
+}
+function replaceRuntimeHash(name, algorithm, file) {
+  const value = algorithm === 'sha256' ? fileHash(file) : fileSri(file);
+  const pattern = new RegExp("(const " + name + " = ')[^']+(')");
+  runtime = replaceRequired(runtime, pattern, (_whole, before, after) => before + value + after, name);
+}
+replaceRuntimeHash('HEALTH_MODULE_HASH','sha256','health-check.js');
+replaceRuntimeHash('HEALTH_MODULE_SRI','sha384','health-check.js');
+replaceRuntimeHash('PROJECT_STYLES_SHA256','sha256','projects-styles.css');
+replaceRuntimeHash('PROJECT_STYLES_SRI','sha384','projects-styles.css');
 
-const modulePattern = /"([^"]+)": \{ file: "([^"]+\.js)", hash: "([a-f0-9]{64})", integrity: "(sha384-[A-Za-z0-9+/=]+)" \}/g;
-let moduleCount = 0;
-runtime = runtime.replace(modulePattern, (whole, key, file, oldHash, oldSri) => {
-  if (!fs.existsSync(file)) throw new Error('Missing category bundle: ' + file);
-  const nextHash = sha256(file), nextSri = sha384(file);
-  moduleCount++;
-  if (nextHash !== oldHash || nextSri !== oldSri) changed = true;
-  return '"' + key + '": { file: "' + file + '", hash: "' + nextHash + '", integrity: "' + nextSri + '" }';
+function updateDescriptor(file, regex) {
+  if (!exists(file)) throw new Error('Missing integrity target: ' + file);
+  const hash = fileHash(file), sri = fileSri(file);
+  let found = false;
+  runtime = runtime.replace(regex, (whole, prefix, oldHash, middle, oldSri, suffix) => {
+    found = true;
+    if (oldHash !== hash || oldSri !== sri) changed = true;
+    return prefix + hash + middle + sri + suffix;
+  });
+  if (!found) throw new Error('Missing runtime SHA-256/SHA-384 descriptor for ' + file);
+}
+updateDescriptor('projects-core.js', /(file:\s*["']projects-core\.js["'],\s*hash:\s*["'])([a-f0-9]{64})(["'],\s*integrity:\s*["'])(sha384-[A-Za-z0-9+/=]+)(["'])/);
+
+const categoryPattern = /("[^"]+":\s*\{\s*file:\s*")([^"]+\.js)(",\s*hash:\s*")([a-f0-9]{64})(",\s*integrity:\s*")(sha384-[A-Za-z0-9+/=]+)("\s*\})/g;
+let categoryCount = 0;
+runtime = runtime.replace(categoryPattern, (whole, a, file, b, oldHash, c, oldSri, d) => {
+  if (!exists(file)) throw new Error('Missing category bundle: ' + file);
+  categoryCount++;
+  const hash = fileHash(file), sri = fileSri(file);
+  if (oldHash !== hash || oldSri !== sri) changed = true;
+  return a + file + b + hash + c + sri + d;
 });
-if (moduleCount !== 7) throw new Error('Expected 7 category integrity entries, found ' + moduleCount);
+if (categoryCount !== 7) throw new Error('Expected seven category descriptors; found ' + categoryCount);
 
-const expectedMatch = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\{([\s\S]*?)\n\}\);/);
-if (!expectedMatch) throw new Error('Could not locate service-worker integrity table');
-const expectedEntries = [...expectedMatch[1].matchAll(/"([^"]+)": "([a-f0-9]{64})"/g)];
-if (expectedEntries.length < 20) throw new Error('Service-worker integrity table looks incomplete');
-for (const [, file, oldHash] of expectedEntries) {
-  if (!fs.existsSync(file)) throw new Error('Missing cached asset: ' + file);
-  if (sha256(file) !== oldHash) changed = true;
+// Keep the low-priority prefetch identities aligned with the verified loader.
+for (const file of ['projects-core.js','projects-styles.css']) {
+  const hash = fileHash(file);
+  const descriptor = file === 'projects-core.js'
+    ? /(file: "projects-core\.js", hash: ")([a-f0-9]{64})(")/g
+    : /(file: "projects-styles\.css", hash: ")([a-f0-9]{64})(")/g;
+  let hits = 0;
+  runtime = runtime.replace(descriptor, (whole, before, oldHash, after) => {
+    hits++;
+    if (oldHash !== hash) changed = true;
+    return before + hash + after;
+  });
+  if (!hits) throw new Error('Missing shared prefetch hash for ' + file);
 }
 
-const releaseMatch = worker.match(/const RELEASE_ID = 'v1\.(\d+)';/);
-if (!releaseMatch) throw new Error('Could not read service-worker release ID');
-const oldRelease = 'v1.' + releaseMatch[1];
-const runtimeReleases = [...runtime.matchAll(/v1\.\d+/g)].map(match => match[0]);
-if (!runtimeReleases.length || runtimeReleases.some(version => version !== oldRelease)) changed = true;
-for (const [file, source] of html) {
-  const match = source.match(/<meta[^>]+name="curioid-release"[^>]+content="(v1\.\d+)"/);
-  if (match && match[1] !== oldRelease) changed = true;
+const workerTable = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\{([\s\S]*?)\n\}\);/);
+if (!workerTable) throw new Error('Could not locate service-worker hash table.');
+const entries = [...workerTable[1].matchAll(/("([^"]+)":\s*")[a-f0-9]{64}("\s*,?)/g)];
+if (entries.length < 20) throw new Error('Service-worker hash table is unexpectedly short.');
+let updatedTable = workerTable[1];
+for (const entry of entries) {
+  const file = entry[2];
+  if (!exists(file)) throw new Error('Missing service-worker cached asset: ' + file);
+  const hash = fileHash(file);
+  if (!entry[0].includes(hash)) changed = true;
+  updatedTable = updatedTable.replace(entry[0], entry[1] + hash + entry[3]);
 }
-if (!html.has('index.html')) throw new Error('index.html is missing from the release');
-if (!html.get('index.html').includes('<small class="site-version">' + oldRelease + '</small>')) changed = true;
+worker = worker.replace(workerTable[1], updatedTable);
 
-function inspectHtmlAssetTags(source, update, runtimeBytes) {
+const currentRelease = worker.match(/const RELEASE_ID = '(v1\.\d+)';/)?.[1];
+if (!currentRelease) throw new Error('Could not read service-worker release ID.');
+let healthSource = fs.readFileSync('health-check.js','utf8');
+const healthExpectedRelease = healthSource.match(/const EXPECTED_RELEASE = '(v1\.\d+)';/)?.[1];
+const healthCommentRelease = healthSource.match(/^\/\* CURIOID (v1\.\d+) lazy Health Check module/m)?.[1];
+if (!healthExpectedRelease || !healthCommentRelease) throw new Error('Health Check release markers are missing.');
+// Health Check independently verifies/registers the service-worker release.
+// Keep its module and both release markers synchronized with the worker.
+if (healthExpectedRelease !== currentRelease || healthCommentRelease !== currentRelease) changed = true;
+const currentRuntimeHash = sha256(Buffer.from(runtime));
+const currentRuntimeSri = sha384(Buffer.from(runtime));
+
+// Refresh all locally pinned <script>/<link> references in each root document.
+function updateHtmlAssetTags(source, runtimeBytes) {
   return source.replace(/<(?:script|link)\b[^>]*>/gi, tag => {
-    const attribute = /^<script\b/i.test(tag) ? 'src' : 'href';
-    const match = tag.match(new RegExp('\\b' + attribute + '="([^"]+)"'));
+    const tagIsScript = /^<script\b/i.test(tag);
+    const attribute = tagIsScript ? 'src' : 'href';
+    const match = tag.match(new RegExp('\\b' + attribute + '="([^"]+)"','i'));
     if (!match) return tag;
     const url = match[1];
     if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(url)) return tag;
     const file = url.split(/[?#]/)[0];
-    if (!file || !fs.existsSync(file)) return tag;
-    const bytes = file === 'site-runtime-current.js' && runtimeBytes ? runtimeBytes : read(file);
-    const nextHash = hash('sha256', bytes);
-    const nextSri = 'sha384-' + hash('sha384', bytes, 'base64');
-    const oldSri = tag.match(/\bintegrity="(sha384-[^"]+)"/)?.[1];
-    const hasVersionHash = /[?&]v=sha256-[a-f0-9]{64}/.test(url);
-    if ((hasVersionHash && !url.includes('v=sha256-' + nextHash)) || (oldSri && oldSri !== nextSri)) changed = true;
-    if (!update) return tag;
-    let nextTag = tag.replace(new RegExp('(' + attribute + '="[^"]*[?&]v=sha256-)[a-f0-9]{64}'), '$1' + nextHash);
-    if (oldSri) nextTag = nextTag.replace(/(\bintegrity=")sha384-[^"]+/, '$1' + nextSri);
-    return nextTag;
+    if (!file || !exists(file)) return tag;
+    const bytes = file === 'site-runtime-current.js' ? runtimeBytes : read(file);
+    const hash = sha256(bytes), sri = sha384(bytes);
+    let next = tag;
+    if (/[?&]v=sha256-[a-f0-9]{64}/.test(next)) {
+      next = next.replace(/([?&]v=sha256-)[a-f0-9]{64}/, '$1' + hash);
+    }
+    if (/\bintegrity="sha384-[^"]+"/.test(next)) {
+      next = next.replace(/(\bintegrity=")sha384-[^"]+("?)/, '$1' + sri + '$2');
+    }
+    if (next !== tag) changed = true;
+    return next;
   });
 }
-for (const source of html.values()) inspectHtmlAssetTags(source, false, Buffer.from(runtime));
-const currentRuntimeHash = hash('sha256', Buffer.from(runtime));
-const currentRuntimeSri = 'sha384-' + hash('sha384', Buffer.from(runtime), 'base64');
+
+// Compute all change conditions before selecting the next release number.
+for (const [file, source] of html) {
+  const marker = source.match(/<meta[^>]+name="curioid-release"[^>]+content="(v1\.\d+)"/);
+  if (marker && marker[1] !== currentRelease) changed = true;
+}
+const footer = html.get('index.html').match(/<small class="site-version">(v1\.\d+)<\/small>/)?.[1];
+if (footer !== currentRelease) changed = true;
+const currentRuntimeSriInPage = html.get('index.html').match(/<script[^>]+src="site-runtime-current\.js[^"]*"[^>]+integrity="([^"]+)"/)?.[1];
+const currentRuntimePreloadSri = html.get('index.html').match(/<link[^>]+href="site-runtime-current\.js[^"]*"[^>]+integrity="([^"]+)"/)?.[1];
+if (currentRuntimeSriInPage !== currentRuntimeSri || currentRuntimePreloadSri !== currentRuntimeSri) changed = true;
 if (!html.get('index.html').includes('site-runtime-current.js?v=sha256-' + currentRuntimeHash)) changed = true;
-const preloadSri = html.get('index.html').match(/<link[^>]+href="site-runtime-current\.js\?v=sha256-[^"]+"[^>]+integrity="(sha384-[^"]+)"/)?.[1];
-const scriptSri = html.get('index.html').match(/<script[^>]+src="site-runtime-current\.js\?v=sha256-[^"]+"[^>]+integrity="(sha384-[^"]+)"/)?.[1];
-if (preloadSri !== currentRuntimeSri || scriptSri !== currentRuntimeSri) changed = true;
 
 if (!changed) {
-  console.log('Release integrity metadata is already current; no changes needed.');
+  console.log('Release integrity metadata is current; no changes needed.');
   process.exit(0);
 }
 
-const nextRelease = 'v1.' + (Number(releaseMatch[1]) + 1);
-runtime = runtime.replace(/v1\.\d+/g, nextRelease);
+const releaseNumber = Number(currentRelease.slice(3)) + 1;
+const nextRelease = 'v1.' + releaseNumber;
+healthSource = healthSource.replace(/^\/\* CURIOID v1\.\d+ lazy Health Check module/m, '/* CURIOID ' + nextRelease + ' lazy Health Check module');
+healthSource = healthSource.replace(/const EXPECTED_RELEASE = 'v1\.\d+';/, "const EXPECTED_RELEASE = '" + nextRelease + "';");
+fs.writeFileSync('health-check.js', healthSource);
+// The Health Check source changed with the release, so refresh its executable
+// module pins after its release constant has been updated.
+runtime = runtime.replace(/(const HEALTH_MODULE_HASH = ')[a-f0-9]{64}(';)/, '$1' + fileHash('health-check.js') + '$2');
+runtime = runtime.replace(/(const HEALTH_MODULE_SRI = ')sha384-[^']+(';)/, '$1' + fileSri('health-check.js') + '$2');
+worker = worker.replace(/const RELEASE_ID = 'v1\.\d+';/, "const RELEASE_ID = '" + nextRelease + "';");
+worker = worker.replace(/CURIOID v1\.\d+ offline shell/, 'CURIOID ' + nextRelease + ' offline shell');
+
 for (const [file, source] of html) {
   let next = source.replace(/(<meta[^>]+name="curioid-release"[^>]+content=")v1\.\d+(")/, '$1' + nextRelease + '$2');
-  if (file === 'index.html') {
-    next = next.replace(/(<small class="site-version">)v1\.\d+(<\/small>)/, '$1' + nextRelease + '$2');
-  }
+  if (file === 'index.html') next = next.replace(/(<small class="site-version">)v1\.\d+(<\/small>)/, '$1' + nextRelease + '$2');
   html.set(file, next);
 }
 
 const runtimeBytes = Buffer.from(runtime);
-for (const [file, source] of html) html.set(file, inspectHtmlAssetTags(source, true, runtimeBytes));
+for (const [file, source] of html) html.set(file, updateHtmlAssetTags(source, runtimeBytes));
+// Updating runtime release strings changes its final bytes, so refresh its URL/SRI once more.
+const finalRuntimeBytes = Buffer.from(runtime);
+const finalRuntimeHash = sha256(finalRuntimeBytes);
+const finalRuntimeSri = sha384(finalRuntimeBytes);
+let homepage = html.get('index.html');
+homepage = homepage.replace(/(href="site-runtime-current\.js\?v=sha256-)[a-f0-9]{64}/, '$1' + finalRuntimeHash);
+homepage = homepage.replace(/(src="site-runtime-current\.js\?v=sha256-)[a-f0-9]{64}/, '$1' + finalRuntimeHash);
+homepage = homepage.replace(/(<link[^>]+href="site-runtime-current\.js\?v=sha256-[^"]+"[^>]+integrity=")sha384-[^"]+/, '$1' + finalRuntimeSri);
+homepage = homepage.replace(/(<script[^>]+src="site-runtime-current\.js\?v=sha256-[^"]+"[^>]+integrity=")sha384-[^"]+/, '$1' + finalRuntimeSri);
+html.set('index.html', homepage);
 
-// Refresh every cached file hash using final in-memory bytes for rewritten files.
-const updatedExpected = expectedMatch[1].replace(/("([^"]+)": ")[a-f0-9]{64}(")/g, (whole, prefix, file, suffix) => {
-  if (!fs.existsSync(file)) throw new Error('Missing cached asset during hash refresh: ' + file);
-  const bytes = html.has(file) ? Buffer.from(html.get(file))
-    : file === 'site-runtime-current.js' ? runtimeBytes
-    : read(file);
-  return prefix + hash('sha256', bytes) + suffix;
+// Manifest hashes must describe the final bytes written to disk.
+const finalHtmlBytes = new Map([...html].map(([file, source]) => [file, Buffer.from(source)]));
+const expectedMatch = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\{([\s\S]*?)\n\}\);/);
+if (!expectedMatch) throw new Error('Service-worker table disappeared during release update.');
+const finalTable = expectedMatch[1].replace(/("([^"]+)":\s*")[a-f0-9]{64}("\s*,?)/g, (whole, before, file, after) => {
+  const bytes = finalHtmlBytes.get(file) || (file === 'site-runtime-current.js' ? finalRuntimeBytes : exists(file) ? read(file) : null);
+  if (!bytes) throw new Error('Cannot hash final cached asset: ' + file);
+  return before + sha256(bytes) + after;
 });
-worker = worker.replace(expectedMatch[1], updatedExpected);
-worker = worker.replace(/const RELEASE_ID = 'v1\.\d+';/, "const RELEASE_ID = '" + nextRelease + "';");
-worker = worker.replace(/CURIOID v1\.\d+ offline shell/, 'CURIOID ' + nextRelease + ' offline shell');
+worker = worker.replace(expectedMatch[1], finalTable);
 
-for (const [file, source] of html) write(file, source);
-write('site-runtime-current.js', runtime);
-write('service-worker-current.js', worker);
-console.log('Refreshed runtime assets, all page script SRI, category integrity, page versions, offline hashes and release ID: ' + oldRelease + ' -> ' + nextRelease);
+for (const [file, source] of html) fs.writeFileSync(file, source);
+fs.writeFileSync('site-runtime-current.js', runtime);
+fs.writeFileSync('service-worker-current.js', worker);
+console.log(`Refreshed runtime SRI, category descriptors, prefetch hashes, page release markers and service-worker manifest: ${currentRelease} -> ${nextRelease}.`);

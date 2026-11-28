@@ -520,7 +520,7 @@
       const CURIOID_RELEASE_SCOPE = new URL('.', window.location.href).pathname;
       const CURIOID_ACTIVE_RELEASE_KEY = `curioid:active-release:${CURIOID_RELEASE_SCOPE}:v1`;
       const CURIOID_RELEASE_CHANNEL = 'curioid:release-coordination:v1';
-      const currentRelease = document.querySelector('meta[name="curioid-release"]')?.content || 'v1.400';
+      const currentRelease = document.querySelector('meta[name="curioid-release"]')?.content || 'v1.403';
       let staleRelease = '', staleOverlay = null, releaseChannel = null;
       const compareReleaseTags = (left, right) => {
         const parse = value => {
@@ -748,9 +748,9 @@
 
       const ROOM_INFO = {
         "chroma-loom": { title: "Chroma Loom", mark: "00", icon: "✺", description: "A tactical colour-flood game with procedural woven patterns, special tiles and exportable artwork", copy: "Expand a living colour field with limited moves. Choose palettes and weave styles, discover prism and anchor tiles, and export your completed pattern as a PNG. Runs locally in an isolated game frame.", category: "digital-art" },
-        "dreamforger": { title: "DREAMFORGER", mark: "07", icon: "✧", description: "A specialist creative development OS connecting research, visual work, sound and production into coherent projects", copy: "DREAMFORGER is a project-centred creative workshop for shaping ideas into structured concepts, research plans, prototypes and production-ready work. Its Project Map connects ideas, decisions, experiments and deliverables. Through CURIOID’s native Kernel and Exchange, it can receive selected project artifacts as safe copies and keep metadata-only references to work created in other operating systems. Each source OS retains its own tools, data and identity.", category: "operating-systems" },
+        "dreamforger": { title: "Visions Shaper Deluxe", mark: "07", icon: "✧", description: "A specialist creative development OS connecting research, visual work, sound and production into coherent projects", copy: "DREAMFORGER is a project-centred creative workshop for shaping ideas into structured concepts, research plans, prototypes and production-ready work. Its Project Map connects ideas, decisions, experiments and deliverables. Through CURIOID’s native Kernel and Exchange, it can receive selected project artifacts as safe copies and keep metadata-only references to work created in other operating systems. Each source OS retains its own tools, data and identity.", category: "operating-systems" },
         "sandbox-os": { title: "Sandbox OS", mark: "08", icon: "✳", description: "A configurable desktop-building environment hosted by Doors98, with Basic, Advanced and Hybrid modes", copy: "Sandbox OS is a Doors98-hosted environment for building a personal desktop, not a separate independent operating system. Start with a blank environment or a starter recipe. Add modules one by one, create private tools, or switch to Advanced and Hybrid modes. Your OS packages and data stay in this browser. Open the workshop to build, test, save, export and manage your personal environment.", category: "operating-systems" },
-        "aether-os": { title: "Aether / Cognitive Field - Cognitive Field", mark: "06", icon: "✧", description: "A local cognitive environment for semantic constellations, evidence synthesis and temporal knowledge mapping", copy: "Aether is a local-first cognitive field for notes, links, code, files and connected ideas. Its Dream Engine proposes explainable semantic relationships; Synthesis creates traceable extractive briefs from your own source cards; Chronoscope arranges knowledge by time. It does not claim sentience or invent facts. Processing stays on-device, with a local worker, IndexedDB and OPFS when supported. WebGPU is optional and not required. No cloud model or remote service is used.", category: "operating-systems" },
+        "aether-os": { title: "Cognitive Field", mark: "06", icon: "✧", description: "A local cognitive environment for semantic constellations, evidence synthesis and temporal knowledge mapping", copy: "Aether is a local-first cognitive field for notes, links, code, files and connected ideas. Its Dream Engine proposes explainable semantic relationships; Synthesis creates traceable extractive briefs from your own source cards; Chronoscope arranges knowledge by time. It does not claim sentience or invent facts. Processing stays on-device, with a local worker, IndexedDB and OPFS when supported. WebGPU is optional and not required. No cloud model or remote service is used.", category: "operating-systems" },
         "kineta-hyperion": { title: "KINETA // HYPERION", mark: "01", icon: "⚙", description: "Evolve creatures, play with ragdoll physics and master a wobbly walking challenge", copy: "A six-mode artificial-life laboratory: evolve creatures, manipulate ragdoll physics, master Stride Trial, design cellular automata, tune inter-species particle forces and intervene in a living micro-biosphere. Start with one creature, edit genetic and simulation rules, save champion DNA and experiment locally without an account or external engine.", category: "web-experiments" },
         "oddity-lab": { title: "Face Machine", mark: "02", icon: "◉", description: "Generate almost-human faces that feel quietly alive", category: "web-experiments" },
         "aura-synthesis": { title: "Administrative Creative Environment", mark: "01", icon: "◈", description: "A governed creative office for routine tasking, personal standing and approved production records", copy: "AURA//SYNTHESIS is the standard administrative workspace for creative production. It maintains a personal standing account, issues small continuity directives and records routine acknowledgements. Its color, language, spatial and audio departments operate under fixed office procedures. Local records remain in this browser. AURA does not inspect activity outside its own workspace or control access to other CURIOID worlds.", category: "operating-systems" },
@@ -763,7 +763,7 @@
         "faultline-portrait": { title: "Faultline Portrait", mark: "05", icon: "◍", description: "Portraits assembled from misaligned pieces of memory", copy: "Build a fractured portrait from contour bands, displaced features and geological color layers. Push the face toward abstraction without losing its uneasy likeness, then export a high-resolution image." },
         "velvet-weather": { title: "Velvet Weather", mark: "06", icon: "☁", description: "A forecast for skies that do not occur naturally", copy: "Generate slow-moving atmospheric landscapes with impossible cloud formations, unfamiliar horizons and weather systems that behave almost correctly." },
 
-        "umbra-os": { title: "Umbra Studio - Sovereign Photographic Editor", mark: "01", icon: "◐", description: "A darkroom OS for layers, light, texture and impossible images", copy: "Enter UMBRA Studio, a self-contained creative desktop with a lightweight layered image editor. Paint, erase, mask, blend, add type, generate textures, tune color and export polished artwork. Your images stay in your browser." },
+        "umbra-os": { title: "Sovereign Photographic Editor", mark: "01", icon: "◐", description: "A darkroom OS for layers, light, texture and impossible images", copy: "Enter UMBRA Studio, a self-contained creative desktop with a lightweight layered image editor. Paint, erase, mask, blend, add type, generate textures, tune color and export polished artwork. Your images stay in your browser." },
         "chromatic-fossils": { title: "Chromatic Fossils", mark: "02", icon: "◈", description: "Color studies that look excavated from another world", copy: "Layered color fields, strange material studies and abstract compositions with the feeling of found objects. Build layered geological color compositions, adjust the strata and export an original digital artwork." },
         "organic-errors": { title: "Organic Errors", mark: "03", icon: "✣", description: "Beautiful accidents, warped forms and digital growths", copy: "Grow branching forms and cellular structures, mutate their patterns and export the moments when the system almost becomes something familiar." },
         "afterimage-studio": { title: "Afterimage Studio", mark: "04", icon: "▤", description: "Layered images, visual echoes and color ghosts", copy: "Load an image locally and create echoes, offsets, grain and color ghosts. Your source image stays in your browser." },
@@ -818,6 +818,42 @@
         "food-alchemy": { title: "The Recipe Foundry", mark: "08", icon: "♨", description: "Explore a futuristic kitchen desktop. Combine ingredients into new creations and chain them into dishes.", copy: "Welcome to NOURISH OS 2126. Select one ingredient, then another, or drag one onto another to discover new creations. Every discovery appears on your desktop and can become part of another chain. Launch Pantry, Recipe Library, Kitchen Timer, Shopping List or Food Journal from the desktop or Start menu. Your experiments save locally on this device." },
       };
 
+      const PREVIEW_PALETTE_BY_ID = (() => {
+        const hashTitle = (value) => {
+          let hash = 2166136261;
+          for (const char of String(value || '')) { hash ^= char.codePointAt(0); hash = Math.imul(hash, 16777619) >>> 0; }
+          return hash >>> 0;
+        };
+        const ids = Object.keys(ROOM_INFO).sort((left, right) => {
+          const a = hashTitle(`${left} ${ROOM_INFO[left]?.title || left}`);
+          const b = hashTitle(`${right} ${ROOM_INFO[right]?.title || right}`);
+          return a - b || left.localeCompare(right);
+        });
+        const palette = new Map();
+        ids.forEach((id, index) => {
+          const hue = (19 + index * 137.50776405003785) % 360;
+          const seed = hashTitle(`${id}:${ROOM_INFO[id]?.title || id}`);
+          palette.set(id, Object.freeze({hue, variant:seed % 6, seed}));
+        });
+        return palette;
+      })();
+      function projectPreviewTheme(id, info, categoryId) {
+        if (id === 'dead-interface' || ['food-alchemy','aura-synthesis','dreamforger','sandbox-os'].includes(id)) return 'desktop';
+        const text = `${info?.title || id} ${info?.description || ''} ${info?.copy || ''}`.toLowerCase();
+        if (/\b(audio|sound|music|voice|phoneme|choir|rhythm|waveform|singer)\b/.test(text)) return 'wave';
+        if (/\b(orbit|gravity|planet|kineta|physics|particle|ecosystem|creature|lifeform|evolution)\b/.test(text)) return 'orbit';
+        if (/\b(archive|museum|story|history|memory|atlas|index|timeline|fragment|unclaimed)\b/.test(text)) return 'archive';
+        if (/\b(game|puzzle|ritual|battle|arcade|challenge|runner|corridor|tile|creature battler)\b/.test(text)) return 'game';
+        if (/\b(tool|editor|code|utility|builder|generator|type|layout|palette|convert|workbench|studio)\b/.test(text)) return 'tools';
+        if (categoryId === 'operating-systems') return 'desktop';
+        if (categoryId === 'strange-archives') return 'archive';
+        if (categoryId === 'web-experiments') return 'orbit';
+        if (categoryId === 'tiny-games') return 'game';
+        if (categoryId === 'sound-motion') return 'wave';
+        if (categoryId === 'creative-tools') return 'tools';
+        return 'art';
+      }
+
       function projectDisplayTitle(id, title = ROOM_INFO[id]?.title || id) {
         return String(title || id).replace(/^(?:DOORS98(?:\s+OS)?|NOURISH(?:\s+OS)?|ECHONOISE(?:\s+OS)?|UMBRA(?:\s+OS)?|AETHER(?:\s+OS)?|AURA(?:\/\/SYNTHESIS)?(?:\s+OS)?)\s*-\s*/i, '').trim();
       }
@@ -846,12 +882,21 @@
         preview.dataset.previewCategory = categoryId || 'creative-tools';
         preview.dataset.previewId = roomId;
         preview.setAttribute('aria-hidden', 'true');
-        const seed = Array.from(roomId).reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
-        preview.dataset.previewVariant = String(seed % 4);
-        preview.style.setProperty('--preview-identity-tilt', `${(seed % 29) - 14}deg`);
-        preview.style.setProperty('--preview-identity-scale', (0.88 + ((seed >>> 5) % 25) / 100).toFixed(2));
-        preview.style.setProperty('--preview-glow-x', `${18 + (seed % 65)}%`);
-        preview.style.setProperty('--preview-glow-y', `${18 + ((seed >>> 4) % 62)}%`);
+        const identity = PREVIEW_PALETTE_BY_ID.get(roomId) || {hue:196,variant:0,seed:7};
+        const seed = identity.seed;
+        const hue = identity.hue;
+        const previewTheme = projectPreviewTheme(roomId, info, categoryId);
+        preview.dataset.previewVariant = String(identity.variant);
+        preview.dataset.previewTheme = previewTheme;
+        preview.style.setProperty('--preview-accent', `hsl(${hue.toFixed(2)} 82% 72%)`);
+        preview.style.setProperty('--preview-secondary', `hsl(${((hue + 73) % 360).toFixed(2)} 78% 64%)`);
+        preview.style.setProperty('--preview-background', `hsl(${((hue + 201) % 360).toFixed(2)} 35% 12%)`);
+        preview.style.setProperty('--preview-identity-tilt', `${(seed % 37) - 18}deg`);
+        preview.style.setProperty('--preview-identity-scale', (0.78 + ((seed >>> 5) % 39) / 100).toFixed(2));
+        preview.style.setProperty('--preview-glow-x', `${12 + (seed % 77)}%`);
+        preview.style.setProperty('--preview-glow-y', `${12 + ((seed >>> 4) % 77)}%`);
+        preview.style.setProperty('--preview-motif-tilt', `${(seed % 23) - 11}deg`);
+        preview.style.setProperty('--preview-motif-scale', (0.88 + ((seed >>> 9) % 25) / 100).toFixed(2));
 
         const frame = document.createElement('span'); frame.className = 'project-preview-window';
         const chrome = document.createElement('span'); chrome.className = 'project-preview-chrome';
@@ -865,7 +910,7 @@
           parent.appendChild(node); return node;
         };
 
-        if (categoryId === 'operating-systems') {
+        if (previewTheme === 'desktop') {
           const desktop = add(motif, 'span', 'preview-desktop-grid');
           ['▤','▣','✧','◈','♫','⚙','⌕','▥'].forEach((glyph, i) => {
             const item = add(desktop, 'span', 'preview-desktop-icon', glyph);
@@ -879,22 +924,22 @@
             add(dialog, 'span', 'preview-doors98-copy', 'Doors98');
             add(dialog, 'span', 'preview-doors98-start', 'Start');
           }
-        } else if (categoryId === 'strange-archives') {
+        } else if (previewTheme === 'archive') {
           const archive = add(motif, 'span', 'preview-archive-grid');
           for (let i = 0; i < 3; i++) add(archive, 'span', 'preview-archive-card');
-        } else if (categoryId === 'web-experiments') {
+        } else if (previewTheme === 'orbit') {
           const orbit = add(motif, 'span', 'preview-orbit');
           add(orbit, 'span', 'preview-orbit-core');
           add(orbit, 'span', 'preview-orbit-node');
           add(orbit, 'span', 'preview-orbit-node');
-        } else if (categoryId === 'tiny-games') {
+        } else if (previewTheme === 'game') {
           const board = add(motif, 'span', 'preview-game-grid');
           for (let i = 0; i < 21; i++) {
             const cell = add(board, 'span', `preview-game-cell${((i * 7 + seed) % 6 < 2 || (i + seed) % 11 === 0) ? ' is-lit' : ''}`);
           }
-        } else if (categoryId === 'digital-art') {
+        } else if (previewTheme === 'art') {
           for (let i = 0; i < 3; i++) add(motif, 'span', `preview-art-shape preview-art-shape-${i + 1}`);
-        } else if (categoryId === 'sound-motion') {
+        } else if (previewTheme === 'wave') {
           const wave = add(motif, 'span', 'preview-wave');
           for (let i = 0; i < 15; i++) {
             const bar = add(wave, 'span', 'preview-wave-bar');
@@ -1011,10 +1056,10 @@
         Object.freeze({ id: 'dead-interface', name: 'Doors98', summary: 'A retro desktop with its own rooms, keys and local C: memory.', mark: '▤' }),
         Object.freeze({ id: 'food-alchemy', name: 'NOURISH OS', summary: 'A kitchen desktop for ingredients, recipes, planning and food experiments.', mark: '♨' }),
         Object.freeze({ id: 'echonoise-os', name: 'Echonoise', summary: 'A music-making environment for songs, sessions and voice experiments.', mark: '♫' }),
-        Object.freeze({ id: 'umbra-os', name: 'Umbra Studio - Sovereign Photographic Editor', summary: 'A sovereign photographic editor for layers, light and texture.', mark: '◐' }),
-        Object.freeze({ id: 'aether-os', name: 'Aether / Cognitive Field - Cognitive Field', summary: 'A spatial canvas for notes, links, files and connected ideas.', mark: '✧' }),
+        Object.freeze({ id: 'umbra-os', name: 'Sovereign Photographic Editor', summary: 'A sovereign photographic editor for layers, light and texture.', mark: '◐' }),
+        Object.freeze({ id: 'aether-os', name: 'Cognitive Field', summary: 'A spatial canvas for notes, links, files and connected ideas.', mark: '✧' }),
         Object.freeze({ id: 'aura-synthesis', name: 'AURA//SYNTHESIS', summary: 'A managed creative administration environment with structured tasking and local standing records.', mark: '◈' }),
-        Object.freeze({ id: 'dreamforger', name: 'DREAMFORGER', summary: 'A specialist creative development environment connecting research, visual, sound and production work.', mark: '✧' })
+        Object.freeze({ id: 'dreamforger', name: 'Visions Shaper Deluxe', summary: 'A specialist creative development environment connecting research, visual, sound and production work.', mark: '✧' })
       ]);
       const CURIOID_WORLD_BY_ID = new Map(CURIOID_WORLD_DEFINITIONS.map(world => [world.id, world]));
       const CURIOID_RELATED_PROJECTS = Object.freeze({
@@ -1458,8 +1503,8 @@
       const healthDownloadButton = $('[data-health-download]', controlCenter);
       const healthDetails = $('[data-health-details]', controlCenter);
       const healthDetailsSummary = $('[data-health-details-summary]', controlCenter);
-      const HEALTH_MODULE_HASH = '2b05af5e7f9fd7a806682b497f6833682a1738a00a89377511fab4d34205b1ac';
-      const HEALTH_MODULE_SRI = 'sha384-bXft6DDiHcbtV7KTkel24dUv2eg6QgapcwE89c2L7QWy/JuaAm+l0Yz8A3wy4G2c';
+      const HEALTH_MODULE_HASH = '7594e3755020bb9ddc4ca4119b2e32d206a586d3b0a68d30363fd37ba66391a7';
+      const HEALTH_MODULE_SRI = 'sha384-vNYmpZFEFl7u8MVhDzroQ58JFPV6wyZT5jkTjXwjsLd+oCymJfLdQPghvrTUT+/a';
       let healthApi = null, healthModulePromise = null, healthFailureReportUrl = null, healthFailureReportFilename = ''; 
       window.addEventListener('pagehide',()=>{if(healthFailureReportUrl){try{URL.revokeObjectURL(healthFailureReportUrl);}catch(_){}healthFailureReportUrl=null;}},{once:true});
       const createHealthApi = () => window.CurioidHealthCheck.create({runButton:healthRunButton,repairButton:healthRepairButton,status:healthStatus,state:healthState,results:healthResults,downloadButton:healthDownloadButton,details:healthDetails,detailsSummary:healthDetailsSummary,formatStorageSize,expectedHealthHash:HEALTH_MODULE_HASH});
@@ -1474,7 +1519,7 @@
         // Re-register the same scope with the new script URL. Merely calling
         // getRegistration()/update() would keep the old service-worker.js (and
         // its stale cache) in control indefinitely.
-        const registration = await sw.register(new URL('service-worker-current.js?release=v1.400', siteRoot).href, {scope:siteRoot.pathname, updateViaCache:'none'});
+        const registration = await sw.register(new URL('service-worker-current.js?release=v1.403', siteRoot).href, {scope:siteRoot.pathname, updateViaCache:'none'});
         await Promise.race([registration.update(), new Promise((_,reject)=>setTimeout(()=>reject(new Error('Service-worker update check timed out.')),timeoutMs))]);
         if (!registration.waiting && registration.installing) {
           await new Promise(resolve => {
@@ -1506,7 +1551,7 @@
         });
       }
       function scheduleWorkerRecoveryReload() {
-        try { sessionStorage.setItem('curioid-worker-recovery-v1.400','1'); } catch (_) {}
+        try { sessionStorage.setItem('curioid-worker-recovery-v1.403','1'); } catch (_) {}
         const error = new Error('A newer CURIOID offline shell was activated. Reloading this page to reopen project assets from the matching release.');
         error.code = 'CURIOID_SW_RECOVERY_RELOAD';
         setTimeout(() => window.location.reload(), 80);
@@ -1518,7 +1563,7 @@
         curioidWorkerRepairPromise = (async () => {
           try {
             let attempted = false;
-            try { attempted = sessionStorage.getItem('curioid-worker-recovery-v1.400') === '1'; } catch (_) {}
+            try { attempted = sessionStorage.getItem('curioid-worker-recovery-v1.403') === '1'; } catch (_) {}
             if (attempted) return false;
             const result = await refreshCurioidWorker({activateWaiting:true,timeoutMs:12000});
             if (result.activated) throw scheduleWorkerRecoveryReload();
@@ -2539,7 +2584,7 @@
           const jsTiming = startCurioidAssetTiming('project-js');
           return loadAssetWithFallback({
             type: "script",
-            file: "projects-core.js", hash: "4e06b0c4021c6c930036397ad4462052af8ebd6dc22d55050180271c1e898632", integrity: "sha384-/QN5b8m1ATA6Rix+dLY/sJfPsjGxaMRG5/d8wMRRwykfT62bJe4JBO7tyhPxCLsd",
+            file: "projects-core.js", hash: "34983118a14da8293c9d8b92c2226a133efd7afde7e8725af45db303a3f15115", integrity: "sha384-9K0RgNzqJ4tYN1jjZ6mct8jwdbrWcIv9g+amc7fx2CfQgTPPyUgaKY98EBWqQf9l",
             expected: "Project code",
             isReady: () => Boolean(window.CurioidProjects),
             markReady: element => {
@@ -2615,7 +2660,7 @@
           // Refresh the registration metadata without activating a waiting worker.
           // This ensures the current release can receive the diagnostic pre-cache
           // command even when the site was opened before its update finished.
-          registration = await serviceWorker.register(new URL("service-worker-current.js?release=v1.400", serviceRoot).href, {scope:serviceRoot.pathname, updateViaCache:"none"});
+          registration = await serviceWorker.register(new URL("service-worker-current.js?release=v1.403", serviceRoot).href, {scope:serviceRoot.pathname, updateViaCache:"none"});
           await Promise.race([registration.update(), new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service-worker update check timed out")), Math.min(timeoutMs,15000)))]);
         } catch (error) {
           try { registration = await serviceWorker.getRegistration(serviceRoot.href); } catch (_) {}
@@ -2624,7 +2669,7 @@
         const isCurrent = worker => {
           try {
             const url = new URL(worker?.scriptURL || "");
-            return url.pathname.endsWith("/service-worker-current.js") && url.searchParams.get("release") === "v1.400";
+            return url.pathname.endsWith("/service-worker-current.js") && url.searchParams.get("release") === "v1.403";
           } catch (_) { return false; }
         };
         if (!isCurrent(registration?.waiting) && isCurrent(registration?.installing)) {
@@ -2641,7 +2686,7 @@
           try { registration = await serviceWorker.getRegistration(serviceRoot.href) || registration; } catch (_) {}
         }
         const worker = isCurrent(registration?.waiting) ? registration.waiting : isCurrent(registration?.active) ? registration.active : null;
-        if (!worker) return { available:false, reason:"No current v1.400 worker finished installing. The service-worker update may still be downloading.", active:registration?.active?.scriptURL || null, waiting:registration?.waiting?.scriptURL || null, installing:registration?.installing?.scriptURL || null };
+        if (!worker) return { available:false, reason:"No current v1.403 worker finished installing. The service-worker update may still be downloading.", active:registration?.active?.scriptURL || null, waiting:registration?.waiting?.scriptURL || null, installing:registration?.installing?.scriptURL || null };
         const send = (command, limit) => new Promise((resolve, reject) => {
           const channel = new MessageChannel();
           let settled = false;
@@ -2656,7 +2701,7 @@
           const timer = setTimeout(() => finish(new Error(`${command} timed out`)), limit);
           channel.port1.onmessage = event => finish(null, event.data || { ok:false, reason:"Worker returned an empty response." });
           channel.port1.onmessageerror = () => finish(new Error(`${command} response could not be decoded`));
-          try { worker.postMessage({ type:command, release:"v1.400" }, [channel.port2]); }
+          try { worker.postMessage({ type:command, release:"v1.403" }, [channel.port2]); }
           catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
         });
         if (worker === registration?.active && !serviceWorker.controller) {
@@ -2731,7 +2776,7 @@
       // executes the 1.29 MB bundle while the visitor is only browsing cards.
       // The real app-open path still performs SHA-256/SRI verification before use.
       const SHARED_PREFETCH_ASSETS = Object.freeze([
-        { file: "projects-core.js", hash: "4e06b0c4021c6c930036397ad4462052af8ebd6dc22d55050180271c1e898632", as: "script" },
+        { file: "projects-core.js", hash: "34983118a14da8293c9d8b92c2226a133efd7afde7e8725af45db303a3f15115", as: "script" },
         { file: "projects-styles.css", hash: "ce2744f455aad00b6cf3d51b2fdba877bff4f5562248d54b820086835ed86d78", as: "style" }
       ]);
       let projectPrefetchScheduled = false;
@@ -3505,17 +3550,11 @@
         // an open card is moved into the fullscreen app layer.
       });
 
-      // Favorites/recent controls use compact metadata and can be prepared immediately.
-      // Build the 59 project cards during idle time, or immediately on first browse/search.
+      // Keep the landing page genuinely lightweight. The full catalogue creates
+      // thousands of card nodes and is rendered only after an explicit browse,
+      // category, ALL or search action calls ensureCategoriesRendered().
+      // Do not turn an idle homepage visit into a multi-thousand-node main-thread task.
       renderPersonalShortcuts();
-      const warmCatalogueWhenIdle = () => {
-        if (!document.hidden) ensureCategoriesRendered();
-      };
-      if (typeof window.requestIdleCallback === "function") {
-        window.requestIdleCallback(warmCatalogueWhenIdle, { timeout: 4000 });
-      } else {
-        window.setTimeout(warmCatalogueWhenIdle, 1100);
-      }
       // Aether share URLs open the Web Experiments project directly, then the app
       // consumes its compact #aether= state and restores the shared workspace.
       if (location.hash.startsWith("#aether=")) {
@@ -4038,7 +4077,7 @@
         if (isSecureSite) {
           const registerCurioidOfflineShell = () => {
             const siteRoot = new URL("./", document.baseURI);
-            navigator.serviceWorker.register(new URL("service-worker-current.js?release=v1.400", siteRoot).href, {
+            navigator.serviceWorker.register(new URL("service-worker-current.js?release=v1.403", siteRoot).href, {
               scope: siteRoot.pathname,
               updateViaCache: "none"
             }).then(registration => {

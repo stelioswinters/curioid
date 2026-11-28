@@ -1,7 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-
 const gravitySource = fs.readFileSync('projects-category-web-experiments.js', 'utf8');
 const gravityStart = gravitySource.indexOf('function bindGravity(root)');
 const gravityEnd = gravitySource.indexOf('\nfunction patternMarkup', gravityStart);
@@ -20,7 +19,6 @@ const physicsIndex = gravityFrame.indexOf('if(!initial && !paused && dt>0)');
 const paintGateIndex = gravityFrame.indexOf('if(!initial && lastGravityPaint && t-lastGravityPaint<1/30)return;');
 assert.ok(physicsIndex >= 0 && paintGateIndex > physicsIndex, 'Gravity paint throttling must not skip physics updates');
 assert.doesNotMatch(gravityFrame, /for\(let p=0;p<count;p\+\+\)/, 'Gravity petal geometry should not be rebuilt during every animation frame');
-
 const frequencySource = fs.readFileSync('projects-category-sound-motion.js', 'utf8');
 const frequencyStart = frequencySource.indexOf('function bindFrequency(root)');
 const frequencyEnd = frequencySource.indexOf('\nfunction listeningRoomMarkup', frequencyStart);

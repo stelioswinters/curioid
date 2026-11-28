@@ -1,7 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-
 const source = fs.readFileSync('projects-category-web-experiments.js', 'utf8');
 const start = source.indexOf('  function stepLife() {');
 const end = source.indexOf('\n  function renderLife()', start);
