@@ -7,9 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="site-runtime-current.js?v=sha256-7023287a608f9f595cfa703f9ee69832b53362b045f0178e9a5b1f81f336a94a" as="script" integrity="sha384-JTrh9b58CzjX4u7AFb8oepJ3duS+6kF9KgF6DN7izF0arDjATvRlPq+zcqvF3mRJ" crossorigin="anonymous" fetchpriority="high">
+  <link rel="preload" href="site-runtime-current.js?v=sha256-291f9b83a58fb1fc7c43dc4ba013dc1d4e2a89053aa3f52f97efc98fa3d6026d" as="script" integrity="sha384-LNJZOgORGQLmcQ5rkuwNY23uCDj6HmxJEjRdFqs1z3YhE+DiYTaLiIGTLPQPxNRX" crossorigin="anonymous" fetchpriority="high">
   <meta name="description" content="Browser games, music experiments, visual art, independent digital worlds and curious creative tools. No downloads or account needed.">
-  <meta name="curioid-release" content="v1.396">
+  <meta name="curioid-release" content="v1.400">
   <meta name="curioid-document" content="index.html">
   <meta name="curioid-project-count" content="60">
   <meta name="curioid-category-count" content="7">
@@ -324,24 +324,21 @@
     .featured-divider { margin-top:1px; margin-bottom:13px; }
     @media(prefers-reduced-motion:reduce) { .featured-project-card,.featured-carousel-arrow { transition:none !important; } .featured-project-card:hover,.featured-project-card:focus-visible { transform:none; } }
     .discovery-section { padding:0 0 24px; }
-    .discovery-disclosure { border:1px solid #30313a; border-radius:11px; background:#15161d; overflow:hidden; }
-    .discovery-disclosure-summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:54px; padding:9px 13px; cursor:pointer; list-style:none; }
-    .discovery-disclosure-summary::-webkit-details-marker { display:none; }
-    .discovery-disclosure-summary>span:first-child { display:grid; gap:3px; }
-    .discovery-disclosure-summary small { color:#858390; font:8px ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.12em; }
-    .discovery-disclosure-summary strong { color:#e4e2eb; font-size:12px; font-weight:700; }
-    .discovery-disclosure-mark { display:grid; place-items:center; flex:0 0 24px; width:24px; height:24px; border:1px solid #3a3b45; border-radius:7px; color:var(--acid); font-size:14px; }
-    .discovery-disclosure[open] .discovery-disclosure-mark { transform:rotate(45deg); }
-    .discovery-disclosure .discovery-grid { padding:0 12px 12px; }
-    .discovery-disclosure:not([open]) .discovery-grid { display:none; }
-    .discovery-disclosure[hidden] { display:none; }
     .discovery-section[hidden] { display:none; }
     .discovery-heading { display:flex; align-items:end; justify-content:space-between; gap:18px; margin:0 0 15px; }
     .discovery-heading>div { min-width:0; }
     .discovery-kicker { margin:0 0 5px; color:var(--acid); font:9px ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.16em; }
     .discovery-heading h2 { margin:0; color:#efeee9; font-size:clamp(19px,2.4vw,25px); font-weight:780; letter-spacing:-.045em; }
     .discovery-heading>p { max-width:240px; margin:0; color:#858390; font-size:10px; line-height:1.55; text-align:right; }
+    .discovery-all-row { margin:0 0 11px; }
+    .discovery-card-all { display:grid; grid-template-columns:34px minmax(0,1fr) auto; grid-template-rows:auto auto; align-items:center; width:100%; min-height:76px; padding:13px 16px; border-color:#55515f; background:linear-gradient(105deg,rgba(187,174,220,.15),rgba(255,255,255,.012) 72%),#171820; box-shadow:inset 3px 0 rgba(228,224,240,.42); }
+    .discovery-card-all .discovery-glyph { grid-row:1 / span 2; }
+    .discovery-card-all .discovery-title { align-self:end; }
+    .discovery-card-all .discovery-description { grid-column:2; }
+    .discovery-card-all .discovery-meta { grid-column:3; grid-row:1 / span 2; flex-direction:column; align-items:flex-end; justify-content:center; margin:0; padding:0 0 0 12px; border-top:0; text-align:right; }
     .discovery-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .discovery-build-row { display:flex; justify-content:flex-start; margin-top:11px; }
+    .discovery-card-build { width:min(390px,100%); min-height:88px; }
     .discovery-card { --browse-accent:#c1a5ff; position:relative; display:grid; grid-template-columns:34px minmax(0,1fr); grid-template-rows:auto 1fr auto; align-content:start; align-items:center; gap:5px 11px; min-width:0; min-height:125px; padding:15px; overflow:hidden; border:1px solid #343540; border-radius:12px; background:linear-gradient(140deg,rgba(255,255,255,.035),rgba(255,255,255,.008) 62%),#171820; color:#e9e7ef; text-align:left; cursor:pointer; transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease; }
     .discovery-card::after { content:""; position:absolute; top:-34px; right:0; width:95px; height:95px; border-radius:50%; background:var(--browse-accent); opacity:.065; filter:blur(2px); pointer-events:none; }
     .discovery-card:hover,.discovery-card:focus-visible { transform:translateY(-2px); border-color:color-mix(in srgb,var(--browse-accent) 65%,#343540); background:linear-gradient(140deg,color-mix(in srgb,var(--browse-accent) 8%,#171820),#171820 75%); box-shadow:0 9px 24px rgba(0,0,0,.16); }
@@ -362,7 +359,6 @@
     .discovery-card[data-tone="build"] { --browse-accent:#a8e3a0; }
     .discovery-card[data-tone="all"] { --browse-accent:#e4e0f0; }
     .discovery-card-build { background:linear-gradient(140deg,rgba(120,192,132,.10),rgba(255,255,255,.008) 70%),#171820; }
-    .discovery-card-all { background:linear-gradient(140deg,rgba(187,174,220,.10),rgba(255,255,255,.008) 70%),#171820; }
     .rooms-label[hidden],.category-stack[hidden] { display:none; }
     .rooms-label { margin-top:2px; }
     .rooms-label span:last-child { text-transform:uppercase; }
@@ -398,7 +394,7 @@
     .room-window.open .room-tags,.room-window.curioid-fullscreen-window .room-tags { display:none; }
     @media(max-width:860px) { .discovery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media(max-width:760px) { .featured-preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .featured-carousel { grid-template-columns:32px minmax(0,1fr) 32px; gap:7px; } .featured-carousel-arrow { width:32px; height:40px; } }
-    @media(max-width:560px) { .hero-assurance { font-size:8px; } .featured-preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; } .featured-carousel { grid-template-columns:30px minmax(0,1fr) 30px; gap:5px; } .featured-carousel-arrow { width:30px; height:38px; } .featured-project-card { padding:5px; } .featured-project-title { font-size:10px; } .discovery-grid { gap:8px; } .discovery-card { min-height:125px; padding:12px; grid-template-columns:29px minmax(0,1fr); gap:5px 8px; } .discovery-glyph { width:29px; height:29px; } .discovery-title { font-size:15px; } .room-card-content { grid-template-columns:minmax(0,1fr) minmax(104px,34%); gap:7px; padding:6px 6px 0; } .room-card-content .room-card-head { grid-template-columns:minmax(0,1fr) 31px 31px; gap:3px; } .room-card-content .room-favorite,.room-card-content .room-share { width:30px; height:30px; margin:0; } .room-card-content .room-heading { gap:6px; padding:8px 5px; } .room-card-content .room-icon { width:27px; height:27px; flex-basis:27px; } .room-card-content .room-name { font-size:11px; } .room-card-content .room-description { max-width:100%; font-size:9px; } .room-card-content .room-tags { padding-left:12px; } .project-preview-window { inset:4px; } }
+    @media(max-width:560px) { .discovery-card-all { grid-template-columns:29px minmax(0,1fr); min-height:84px; padding:11px; } .discovery-card-all .discovery-meta { grid-column:2; grid-row:3; flex-direction:row; align-items:center; margin-top:5px; padding:7px 0 0; border-top:1px solid rgba(255,255,255,.06); text-align:left; } .discovery-card-all .discovery-glyph { grid-row:1 / span 2; } .discovery-build-row { margin-top:9px; } .hero-assurance { font-size:8px; } .featured-preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; } .featured-carousel { grid-template-columns:30px minmax(0,1fr) 30px; gap:5px; } .featured-carousel-arrow { width:30px; height:38px; } .featured-project-card { padding:5px; } .featured-project-title { font-size:10px; } .discovery-grid { gap:8px; } .discovery-card { min-height:125px; padding:12px; grid-template-columns:29px minmax(0,1fr); gap:5px 8px; } .discovery-glyph { width:29px; height:29px; } .discovery-title { font-size:15px; } .room-card-content { grid-template-columns:minmax(0,1fr) minmax(104px,34%); gap:7px; padding:6px 6px 0; } .room-card-content .room-card-head { grid-template-columns:minmax(0,1fr) 31px 31px; gap:3px; } .room-card-content .room-favorite,.room-card-content .room-share { width:30px; height:30px; margin:0; } .room-card-content .room-heading { gap:6px; padding:8px 5px; } .room-card-content .room-icon { width:27px; height:27px; flex-basis:27px; } .room-card-content .room-name { font-size:11px; } .room-card-content .room-description { max-width:100%; font-size:9px; } .room-card-content .room-tags { padding-left:12px; } .project-preview-window { inset:4px; } }
     @media(max-width:380px) { .room-card-content { grid-template-columns:minmax(0,1fr) 94px; gap:5px; } .room-card-content .room-card-head { grid-template-columns:minmax(0,1fr) 28px 28px; gap:2px; } .room-card-content .room-favorite,.room-card-content .room-share { width:27px; height:27px; } .room-card-content .room-icon { display:none; } .room-card-content .room-heading { padding-left:4px; } }
     @media(max-width:380px) { .discovery-grid { grid-template-columns:1fr; } .featured-carousel { grid-template-columns:32px minmax(0,1fr) 32px; gap:5px; } .featured-carousel-arrow { width:32px; height:40px; } .featured-preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; } .featured-project-title { font-size:9px; } .discovery-card { min-height:112px; } }
 
@@ -533,6 +529,14 @@
     .preview-tool-swatches { display:grid; grid-template-columns:repeat(2,1fr); align-content:center; gap:4px; }
     .preview-tool-swatches i { display:block; aspect-ratio:1.6; border-radius:2px; background:var(--preview-accent); opacity:.78; }
     .preview-tool-swatches i:nth-child(2n) { background:var(--preview-secondary); }
+    .project-preview-window::before { content:""; position:absolute; z-index:0; inset:0; pointer-events:none; background:radial-gradient(circle at var(--preview-glow-x,50%) var(--preview-glow-y,45%),color-mix(in srgb,var(--preview-accent) 24%,transparent),transparent 58%); }
+    .project-preview-screen { z-index:1; }
+    .preview-identity-mark { position:absolute; z-index:2; inset:0; display:grid; place-items:center; color:var(--preview-accent); font:900 clamp(28px,5.4vw,66px)/1 system-ui,sans-serif; text-shadow:0 5px 20px rgba(0,0,0,.32); opacity:.21; transform:rotate(var(--preview-identity-tilt,0deg)) scale(var(--preview-identity-scale,1)); pointer-events:none; }
+    .preview-identity-title { position:absolute; z-index:4; left:5px; right:5px; bottom:4px; display:block; max-width:calc(100% - 10px); overflow:hidden; padding:3px 6px; border:1px solid color-mix(in srgb,var(--preview-accent) 32%,transparent); border-radius:3px; background:linear-gradient(90deg,rgba(7,9,14,.91),rgba(7,9,14,.62)); color:#f3f1f7; font:800 8px/1.2 system-ui,sans-serif; letter-spacing:.045em; text-overflow:ellipsis; white-space:nowrap; text-shadow:0 1px 3px #000; }
+    .preview-description { position:absolute; z-index:6; right:5px; bottom:23px; left:5px; max-height:0; overflow:hidden; padding:0 7px; border:1px solid transparent; border-radius:4px; background:rgba(7,9,14,.9); color:#e9e7ef; font:9px/1.35 system-ui,sans-serif; opacity:0; transform:translateY(4px); transition:max-height .18s ease,opacity .18s ease,transform .18s ease,padding .18s ease; pointer-events:none; }
+    .featured-project-card:hover .preview-description,.featured-project-card:focus-visible .preview-description { max-height:48px; padding:6px 7px; border-color:color-mix(in srgb,var(--preview-accent) 35%,transparent); opacity:1; transform:none; }
+    @media(prefers-reduced-motion:reduce) { .preview-description { transition:none; } }
+
     /* Seeded layout variants keep projects in the same family from looking identical. */
     .project-preview[data-preview-variant="1"] .preview-desktop-grid { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(0,1fr)); }
     .project-preview[data-preview-variant="2"] .preview-desktop-grid { inset:7px 18px 12px 7px; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:repeat(3,minmax(0,1fr)); }
@@ -1284,10 +1288,14 @@
           <header><div><b>Notifications</b><small>Updates when you choose to look</small></div><div><button type="button" data-notification-read-all>Mark read</button><button type="button" data-notification-clear>Clear</button></div></header>
           <div class="notification-tabs" role="tablist" aria-label="Notification sections">
             <button type="button" id="notificationActivityTab" role="tab" data-notification-tab="activity" aria-selected="true" aria-controls="notificationActivityView">Activity</button>
-            <button type="button" id="notificationUpdatesTab" role="tab" data-notification-tab="updates" aria-selected="false" aria-controls="notificationUpdatesView" tabindex="-1">New &amp; Updated <span>12</span></button>
+            <button type="button" id="notificationUpdatesTab" role="tab" data-notification-tab="updates" aria-selected="false" aria-controls="notificationUpdatesView" tabindex="-1">New &amp; Updated <span>14</span></button>
           </div>
           <div class="site-notification-list" id="notificationActivityView" role="tabpanel" aria-labelledby="notificationActivityTab" data-notification-list><p class="site-notification-empty">You're all caught up.</p></div>
           <div class="site-notification-updates" id="notificationUpdatesView" role="tabpanel" aria-labelledby="notificationUpdatesTab" hidden>
+            <article><small>v1.400 · NOV 28, 2026</small><h3>Fullscreen regression diagnostics in Health Check</h3><p>Added explicit Health Check contracts for the shared fullscreen controller used by all six desktop-style operating systems. Diagnostics now verify the native and fallback paths, exclusive fallback ownership, accessible pressed/name/keyboard-shortcut state, Ctrl/⌘+Alt+F entry, Escape fallback exit, viewport and orientation listeners, and disposal cleanup in every world. A second check confirms the shared stylesheet retains the fixed-viewport fallback and page scroll lock. These are source and stylesheet regression checks; actual browser fullscreen permission, display, and device-specific behavior remain separate live-browser tests.</p></article>
+            <article><small>v1.399 · NOV 28, 2026</small><h3>Shared fullscreen controls across the CURIOID desktop worlds</h3><p>Standardized fullscreen behavior across the six desktop-style operating systems. When native fullscreen is unavailable or denied, each desktop now enters a fixed-viewport fallback instead of failing outright. The shared controller synchronizes accessible pressed/label state, supports Ctrl/⌘+Alt+F and Escape in fallback mode, responds to viewport and orientation changes, and removes its listeners and page lock during cleanup. Switching between fallback desktops safely releases the previous owner. Existing native fullscreen behavior and each operating system’s own layout remain intact.</p></article>
+            <article><small>v1.398 · NOV 28, 2026</small><h3>Homepage collection directory, unique project artwork &amp; DREAMFORGER fullscreen</h3><p>Made all seven collections visible on the homepage, promoted ALL into its own first-row action, and retained the sidebar collection disclosure and featured-first catalogue ordering. Project previews now carry per-project identity marks and names, with descriptions revealed on featured-card hover or keyboard focus. DREAMFORGER now has native fullscreen support, an accessible state announcement, a keyboard shortcut and an embedded-browser fallback; its app, engine, adapter and cache identities are aligned at build 0.19.1.</p></article>
+            <article><small>v1.397 · NOV 28, 2026</small><h3>Integrity pin repair, accessible recovery input &amp; diagnostic accuracy</h3><p>Corrected the stale shared-core and project-stylesheet prefetch hashes and refreshed the dynamically loaded GLITCHYARD script integrity pin from the actual published bytes. Added a programmatic accessible name to the recovery-backup file picker. Corrected the Doors98 group-movement Health Check so it recognizes its awaited persistence operation and rollback path instead of reporting a false failure. Release regeneration and pre-upload checks now verify these integrity pins and accessibility/interaction contracts. Remaining hosting-header, edge-transformation, visual clipping and real-browser performance findings are kept as separate verification items rather than being marked fixed without evidence.</p></article>
             <article><small>v1.396 · NOV 28, 2026</small><h3>Whole-site Health Check, interaction evidence &amp; responsive content fit</h3><p>Expanded read-only diagnostics across all seven operating systems, project templates and standalone documents. Added per-control and select-option inventories, safe trusted-interaction observations, source-wiring hints, page and iframe overflow scans, privacy-aware layout reporting, and targeted content-fit safeguards. Corrected catalogue health metadata and strengthened release regression checks.</p></article>
     <article><small>v1.395 · NOV 28, 2026</small><b>CURIOID + DREAMFORGER receive an adversarial reliability and accessibility hardening pass</b><p>Cross-tab project imports now claim their action state before asynchronous work, serialize by source artifact ID and re-read persisted state before duplicate and capacity checks. Exchange handoffs use a stable SHA-256 content fingerprint, a per-handoff lock and Exchange's delivery idempotency key; ambiguous timeouts retain the artifact for safe retry instead of deleting a possibly accepted handoff. Asset Library reference writes now perform verified compensating rollback when persistence or read-back fails. Its service-worker cache identity rotates with the host release to retire stale offline shells. DREAMFORGER detail and help dialogs expose accessible names without changing the existing layout. New adversarial tests cover duplicate submissions, concurrent sends, ambiguous Exchange outcomes, reference rollback and 100,000 window-state transitions. The audit also documents the trusted same-origin integration boundary and the browser/deployment checks that remain pending.</p></article>
             <article><small>v1.394 · NOV 28, 2026</small><b>DREAMFORGER joins the Digital Worlds as the seventh independent operating system</b><p>DREAMFORGER is integrated as a first-party creative development OS above the Doors98-hosted Sandbox environment. Its native Kernel adapter exports only dreamforger/project, accepts the exact declared artifact types from the six existing OSes, imports DREAMFORGER projects as new copies with lineage, and stores foreign work as metadata-only Asset Library references. Registration is lifecycle-managed, refuses adapter conflicts, uses CURIOID's existing Kernel, Connect, App SDK, Exchange and Local Services, and requires explicit Exchange permission. The OS catalogue, reciprocal discovery links, public project count, embedded operating-system module and offline deployment checks are updated. The shared roadmap now consolidates security, storage, lifecycle, import/export, accessibility and performance work instead of repeating it per system. All source OSes retain their distinct tools and visual identities.</p></article>
@@ -1351,12 +1359,15 @@
         </div>
       </section>
       <hr class="section-rule featured-divider">
-      <details class="discovery-section discovery-disclosure" id="discoveryChoices">
-        <summary class="discovery-disclosure-summary">
-          <span><small>PICK A DIRECTION</small><strong>Explore by collection</strong></span>
-          <span class="discovery-disclosure-mark" aria-hidden="true">＋</span>
-        </summary>
-        <div class="discovery-grid">
+      <section class="discovery-section" id="discoveryChoices" aria-labelledby="discoveryHeading">
+        <div class="discovery-heading">
+          <div><p class="discovery-kicker">PICK A DIRECTION</p><h2 id="discoveryHeading">Explore by collection</h2></div>
+          <p>Seven collections. Different kinds of strange. Pick a world to wander into.</p>
+        </div>
+        <div class="discovery-all-row">
+          <button class="discovery-card discovery-card-all" type="button" data-browse-all aria-pressed="false" data-tone="all"><span class="discovery-glyph" aria-hidden="true">↗</span><span class="discovery-title">ALL</span><span class="discovery-description">See every project, all seven collections, one big rabbit hole.</span><span class="discovery-meta">ALL 60 PROJECTS <b>60</b></span></button>
+        </div>
+        <div class="discovery-grid" aria-label="Seven CURIOID collections">
           <button class="discovery-card" type="button" data-browse-category="tiny-games" data-tone="play" aria-pressed="false"><span class="discovery-glyph" aria-hidden="true">▣</span><span class="discovery-title">PLAY</span><span class="discovery-description">Tiny games, odd rules and unexpected challenges.</span><span class="discovery-meta">TINY GAMES <b>08</b></span></button>
           <button class="discovery-card" type="button" data-browse-category="digital-art" data-tone="make" aria-pressed="false"><span class="discovery-glyph" aria-hidden="true">✺</span><span class="discovery-title">MAKE</span><span class="discovery-description">Generative art, images and visual experiments.</span><span class="discovery-meta">DIGITAL ART <b>09</b></span></button>
           <button class="discovery-card" type="button" data-browse-category="sound-motion" data-tone="listen" aria-pressed="false"><span class="discovery-glyph" aria-hidden="true">〰</span><span class="discovery-title">LISTEN</span><span class="discovery-description">Play with sound, rhythm and strange instruments.</span><span class="discovery-meta">MUSIC &amp; AUDIO <b>05</b></span></button>
@@ -1364,10 +1375,11 @@
           <button class="discovery-card" type="button" data-browse-category="operating-systems" data-tone="worlds" aria-pressed="false"><span class="discovery-glyph" aria-hidden="true">◈</span><span class="discovery-title">WORLDS</span><span class="discovery-description">Seven independent desktops with their own apps and personalities.</span><span class="discovery-meta">DIGITAL WORLDS <b>07</b></span></button>
           <button class="discovery-card" type="button" data-browse-category="strange-archives" data-tone="archive" aria-pressed="false"><span class="discovery-glyph" aria-hidden="true">⌑</span><span class="discovery-title">STORIES</span><span class="discovery-description">Unusual archives, impossible objects and lost fragments.</span><span class="discovery-meta">STORIES <b>05</b></span></button>
           <button class="discovery-card" type="button" data-browse-category="creative-tools" data-tone="tools" aria-pressed="false"><span class="discovery-glyph" aria-hidden="true">⌘</span><span class="discovery-title">TOOLS</span><span class="discovery-description">Clever creative utilities for making and tinkering.</span><span class="discovery-meta">CREATIVE TOOLS <b>17</b></span></button>
-          <button class="discovery-card discovery-card-build" type="button" data-build-project="sandbox-os" data-tone="build"><span class="discovery-glyph" aria-hidden="true">✳</span><span class="discovery-title">BUILD</span><span class="discovery-description">Design a digital world and make it your own.</span><span class="discovery-meta">MAKE YOUR OWN WORLD <b>↗</b></span></button>
-          <button class="discovery-card discovery-card-all" type="button" data-browse-all aria-pressed="false" data-tone="all"><span class="discovery-glyph" aria-hidden="true">↗</span><span class="discovery-title">ALL</span><span class="discovery-description">See every project, all seven collections, one big rabbit hole.</span><span class="discovery-meta">ALL 60 PROJECTS <b>60</b></span></button>
         </div>
-      </details>
+        <div class="discovery-build-row">
+          <button class="discovery-card discovery-card-build" type="button" data-build-project="sandbox-os" data-tone="build"><span class="discovery-glyph" aria-hidden="true">✳</span><span class="discovery-title">BUILD</span><span class="discovery-description">Design a digital world and make it your own.</span><span class="discovery-meta">MAKE YOUR OWN WORLD <b>↗</b></span></button>
+        </div>
+      </section>
       <div class="rooms-label" id="catalogLabel" hidden>
         <div class="rooms-label-actions">
           <span id="catalogTitle">All projects</span>
@@ -1378,7 +1390,7 @@
       <p class="search-results-status" id="searchResultsStatus" aria-live="polite" hidden></p>
       <div class="search-empty" id="searchEmpty" hidden>No projects match that search. Try another word or tag.</div>
       <div class="category-stack" id="categorySections" aria-label="Project collections" hidden></div>
-      <footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v1.396</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
+      <footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v1.400</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
     </div>
   </main>
 
@@ -1444,7 +1456,7 @@
                 <button type="button" data-restore-site-session aria-label="Restore previously open CURIOID experiences" title="Reopen up to eight experiences from your last saved session" disabled>Restore last session</button>
                 <button type="button" data-clear-site-session aria-label="Clear the saved CURIOID session" disabled>Clear session</button>
                 <button type="button" data-export-site-recovery hidden>Export recovery copy</button>
-                <button type="button" data-import-site-recovery>Import recovery copy</button><input type="file" data-site-recovery-file accept="application/json,.json" hidden>
+                <button type="button" data-import-site-recovery>Import recovery copy</button><input type="file" data-site-recovery-file accept="application/json,.json" aria-label="Choose a CURIOID recovery backup file" hidden>
                 <button type="button" data-clear-site-favorites aria-label="Clear all CURIOID favorites" disabled>Clear favorites</button>
                 <button type="button" data-clear-site-recents aria-label="Clear recently opened projects" disabled>Clear recent</button>
               </div>
@@ -1489,6 +1501,6 @@
 
 
 
-  <script src="site-runtime-current.js?v=sha256-7023287a608f9f595cfa703f9ee69832b53362b045f0178e9a5b1f81f336a94a" defer integrity="sha384-JTrh9b58CzjX4u7AFb8oepJ3duS+6kF9KgF6DN7izF0arDjATvRlPq+zcqvF3mRJ" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="site-runtime-current.js?v=sha256-291f9b83a58fb1fc7c43dc4ba013dc1d4e2a89053aa3f52f97efc98fa3d6026d" defer integrity="sha384-LNJZOgORGQLmcQ5rkuwNY23uCDj6HmxJEjRdFqs1z3YhE+DiYTaLiIGTLPQPxNRX" crossorigin="anonymous" data-cfasync="false"></script>
 </body>
 </html>

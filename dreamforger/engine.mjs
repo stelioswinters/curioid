@@ -1,4 +1,4 @@
-const VERSION = '0.19.0';
+const VERSION = '0.19.1';
 export const CATEGORIES = {
   anything: {label:'Impossible', icon:'✳'}, world:{label:'World',icon:'◉'}, creature:{label:'Lifeform',icon:'♧'},
   invention:{label:'Invention',icon:'⌬'}, art:{label:'Visual oddity',icon:'✧'}, story:{label:'Story seed',icon:'¶'}, game:{label:'Game oddity',icon:'▣'}

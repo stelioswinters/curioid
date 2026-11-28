@@ -2,14 +2,14 @@
 
 <html lang="en">
 <head>
-<meta name="curioid-release" content="v1.396">
+<meta name="curioid-release" content="v1.400">
 <meta name="curioid-document" content="applications-tools-apps.html">
 
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta content="#10131a" name="theme-color"/>
 <meta content="noindex,nofollow" name="robots"/>
-<meta content="default-src 'self';script-src 'self' 'strict-dynamic' 'sha256-7tfxcDo611s8f1N/TKYkAvXToalij/ienMXq0vocHw8=' 'sha256-Ym9qk00mp5HJ0p9BHY+idtaJqA+va7Iwy3rn12UhNqc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" http-equiv="Content-Security-Policy"/>
+<meta content="default-src 'self';script-src 'self' 'strict-dynamic' 'sha256-7tfxcDo611s8f1N/TKYkAvXToalij/ienMXq0vocHw8=' 'sha256-HJz91uLcOJjGvlWH5KjnMDMa0sJvAs1/Sxglki5lGnU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" http-equiv="Content-Security-Policy"/>
   <script data-cfasync="false" id="curioid-frame-guard">
 (() => {
   const embedded = window.top !== window.self;
@@ -1017,7 +1017,7 @@ body {
   const section=document.querySelector(`[data-studio-app="${active}"]`);
   if(section)section.hidden=false;
   const sources={ 'vanta-deck':'vanta-deck-app.js', 'devtoys':'glitchyard-app.js' };
-  const sri={'vanta-deck-app.js':'sha384-Ue4ohMQ9ETdgQuT9FnopDzmuBQgqP582k9OaVsBmArahK+NraGZ/V82jGMo+D8HN','glitchyard-app.js':'sha384-DQeZmCvk2Ai6/hrLL28V48Ev6ba6O/nWA+3ig1ElFI7KkJmKOhQsN4i+adS1srxb'};
+  const sri={'vanta-deck-app.js':'sha384-Ue4ohMQ9ETdgQuT9FnopDzmuBQgqP582k9OaVsBmArahK+NraGZ/V82jGMo+D8HN','glitchyard-app.js':'sha384-3M5E32dbNGKR2bjdVWPAQv9Jcs6sJ3VNBHcdudySkak+NoYZ75g161cedpKRYOVo'};
   const showFailure=(message)=>{const host=(active==='devtoys'?document.getElementById('studio-glitchyard-mount'):section)||section||document.body;const box=document.createElement('div');box.setAttribute('role','alert');box.style.cssText='margin:24px;padding:18px;border:1px solid #b45309;border-radius:12px;background:#241b13;color:#ffdfad;font:14px/1.55 system-ui';box.textContent='This studio could not start. '+message+' Refresh the page after the current release files have finished deploying.';host.replaceChildren(box);};
   function loadLocalScript(file,integrity){return new Promise((resolve,reject)=>{if(!/^sha384-[A-Za-z0-9+/]+={0,2}$/.test(integrity||''))return reject(new Error('The release integrity declaration for '+file+' is missing or malformed.'));const script=document.createElement('script');script.src=new URL(file,location.href).href;script.async=false;script.integrity=integrity;script.crossOrigin='anonymous';script.referrerPolicy='no-referrer';script.onload=()=>resolve();script.onerror=()=>reject(new Error('The SRI-verified '+file+' script failed to load. Check that the file is beside this page and belongs to the same release.'));document.head.appendChild(script);});}
   let cleanup=()=>{};

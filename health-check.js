@@ -1,7 +1,7 @@
-/* CURIOID v1.396 lazy Health Check module. Runs only when requested. */
+/* CURIOID v1.400 lazy Health Check module. Runs only when requested. */
 (function (root) {
   'use strict';
-  const EXPECTED_RELEASE = 'v1.396';
+  const EXPECTED_RELEASE = 'v1.400';
   const HEALTH_PROBE_PREFIX = '__curioid_health_probe_';
   function create(options) {
     const {
@@ -1690,7 +1690,7 @@
       const nourishGroupStart=osSource.indexOf("root.addEventListener('curioid:desktop-group-move'");
       const nourishGroupEnd=nourishGroupStart>=0?osSource.indexOf("root.addEventListener('contextmenu'",nourishGroupStart):-1;
       const nourishGroupBody=nourishGroupStart>=0?osSource.slice(nourishGroupStart,nourishGroupEnd>nourishGroupStart?nourishGroupEnd:nourishGroupStart+5000):'';
-      const groupChecks={pointerEngine:coreSource.includes('curioidGroupDragState')&&coreSource.includes("new CustomEvent('curioid:desktop-group-move'"),doors98Persistence:osSource.includes("iconArea?.addEventListener('curioid:desktop-group-move'")&&osSource.includes('if(saveIconLayout()){detail.handled=true'),nourishPersistence:nourishGroupBody.includes('if(saveFoodIconLayout())'),nourishReadOnlySessionMove:nourishGroupBody.includes('if(saveFoodIconLayout())')&&!/iconLayoutReadOnly/.test((nourishGroupBody.match(/const detail=event\.detail;([\s\S]*?)\n\s*const items=/)||[])[1]||''),freeMoveSurfaces:coreSource.includes("{surface:'.food-os-free-item-canvas',items:'.food-os-free-item'}")&&coreSource.includes("{surface:'[data-food-free-icons]',items:'.food-os-free-icon'}")};
+      const groupChecks={pointerEngine:coreSource.includes('curioidGroupDragState')&&coreSource.includes("new CustomEvent('curioid:desktop-group-move'"),doors98Persistence:osSource.includes("iconArea?.addEventListener('curioid:desktop-group-move'")&&/if\(await saveIconLayout\(\)\)\{detail\.handled=true/.test(osSource)&&/else before\.forEach\(item=>\{if\(item\.left\)/.test(osSource),nourishPersistence:nourishGroupBody.includes('if(saveFoodIconLayout())'),nourishReadOnlySessionMove:nourishGroupBody.includes('if(saveFoodIconLayout())')&&!/iconLayoutReadOnly/.test((nourishGroupBody.match(/const detail=event\.detail;([\s\S]*?)\n\s*const items=/)||[])[1]||''),freeMoveSurfaces:coreSource.includes("{surface:'.food-os-free-item-canvas',items:'.food-os-free-item'}")&&coreSource.includes("{surface:'[data-food-free-icons]',items:'.food-os-free-icon'}")};
       const groupOk=Object.values(groupChecks).every(Boolean);
       add('Desktop multi-selection group movement',groupOk
         ?{ok:true,detail:'Marquee-selected items can be moved together. Doors98 persists through its guarded save path; Nourish persists when writable and keeps protected-storage moves in session memory; other surfaces retain offsets for the mounted session.'}
@@ -1725,6 +1725,20 @@
       add('Echonoise fullscreen Sound Studio visibility',Object.values(echonoiseChecks).every(Boolean)
         ?{ok:true,detail:'Echonoise tracks fullscreen transitions, keeps the desktop/taskbar rows available, and restores the Sound Studio by clearing hidden/minimized/closed state.'}
         :{ok:false,detail:`Echonoise fullscreen contract missing: ${Object.entries(echonoiseChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
+      const fullscreenBindings=(osSource.match(/\bbindOsFullscreen\(/g)||[]).length-1;
+      const sharedFullscreenChecks={
+        sharedController:osSource.includes('function bindOsFullscreen(shell, button, onError = () => {})'),
+        nativeAndFallback:osSource.includes('await request.call(shell)')&&osSource.includes('catch (_) { enterFallback(); }')&&osSource.includes('const enterFallback = () =>'),
+        exclusiveFallbackOwner:osSource.includes('let curioidOsFullscreenFallbackOwner = null;')&&osSource.includes('clearPreviousFallback(shell)'),
+        accessibleState:osSource.includes("button.setAttribute('aria-pressed', String(active))")&&osSource.includes("button.setAttribute('aria-label', active ?")&&osSource.includes("button.setAttribute('aria-keyshortcuts', 'Control+Alt+F Meta+Alt+F')"),
+        keyboardEntryAndExit:osSource.includes("event.key?.toLowerCase() === 'f' && event.altKey && (event.ctrlKey || event.metaKey)")&&osSource.includes("event.key === 'Escape' && isFallback()"),
+        viewportAndOrientation:osSource.includes("window.addEventListener('orientationchange', onViewportResize")&&osSource.includes("window.visualViewport?.addEventListener('resize', onViewportResize"),
+        teardown:osSource.includes('fullscreenController.destroy()')&&osSource.includes('foodFullscreen.destroy()')&&osSource.includes('umbraFullscreen.destroy()')&&osSource.includes('aetherFullscreen.destroy()')&&osSource.includes('auraFullscreen.destroy()')&&osSource.includes('enoFullscreen.destroy()')&&osSource.includes("window.visualViewport?.removeEventListener('resize', onViewportResize)"),
+        allSixDesktopWorlds:fullscreenBindings===6
+      };
+      add('Shared desktop fullscreen and lifecycle contract',Object.values(sharedFullscreenChecks).every(Boolean)
+        ?{ok:true,detail:'All six desktop-style operating systems bind the shared controller. Source contracts cover native fullscreen plus a mutually exclusive fallback, accessible pressed/name/shortcut state, Ctrl/⌘+Alt+F entry, Escape fallback exit, viewport/orientation refresh, and per-world disposal cleanup. This is a source regression check; browser permission prompts and actual visual fullscreen still require a real browser.'}
+        :{ok:false,detail:`Shared fullscreen contract missing: ${Object.entries(sharedFullscreenChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}; detected desktop bindings ${fullscreenBindings}/6.`});
       const downloadExemption=coreSource.includes("if (anchor.matches('[data-health-download]')) return;");
       const nativeReady=siteRuntimeSource.includes('if(healthReportReady)')&&!/healthRunButton\.click\s*\(/.test(siteRuntimeSource);
       add('Health Check native download routing',downloadExemption&&nativeReady
@@ -1735,6 +1749,10 @@
       const styleSource=await styleResponse.text();
       const wallpaperNames=[...new Set([...styleSource.matchAll(/\.cos-desktop-stage\[data-wallpaper=\"([^\"]+)\"\]/g)].map(match=>match[1]))];
       const projectLayoutGuard=styleSource.includes('CURIOID v1.333 universal project content guard')&&styleSource.includes('.room-window .room-mount :is(button,input,select,textarea)')&&styleSource.includes('overflow-wrap:anywhere');
+      const fullscreenFallbackStyle=styleSource.includes('html.curioid-os-fullscreen-page-lock,body.curioid-os-fullscreen-page-lock')&&styleSource.includes('.curioid-os-fullscreen-fallback{position:fixed!important;inset:0!important;')&&styleSource.includes('--curioid-fullscreen-height,100dvh');
+      add('Shared desktop fullscreen fallback layout',fullscreenFallbackStyle
+        ?{ok:true,detail:'The verified shared stylesheet supplies a fixed viewport fallback, bounded stacking context, scroll lock and dynamic viewport height for browsers where native fullscreen is unavailable.'}
+        :{ok:false,detail:'The verified project stylesheet is missing one or more shared fullscreen fallback layout safeguards.'});
       const pageLayoutGuard=Boolean(document.getElementById('curioid-v1-329-responsive-overflow-guard')&&document.getElementById('curioid-v1-342-layout-guard')); 
       add('Sitewide responsive layout and overflow safeguards',projectLayoutGuard&&pageLayoutGuard
         ?{ok:true,detail:'Additive responsive guards are present in both the homepage and shared project stylesheet. They allow text/buttons to wrap and preserve scrollable code/table content without hiding interface elements.'}

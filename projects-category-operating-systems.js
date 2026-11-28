@@ -336,48 +336,130 @@ async function doors98SaveVerifiedBlobArtifact(blob, filename, source, maxBytes=
     }catch(error){if(saved?.id)try{await curioidVault.remove(saved.id);}catch(_){}throw new Error(`A returned item could not be backed up safely (${String(error?.message||error).slice(0,180)}). The bin was not emptied.`);}
   }
 
-function bindOsFullscreen(shell, button, onError = () => {}) {
+let curioidOsFullscreenFallbackOwner = null;
+
+  function bindOsFullscreen(shell, button, onError = () => {}) {
     let alive = true;
-    const getViewportHeight = () => Math.max(240, Math.round(window.visualViewport?.height || window.innerHeight || document.documentElement.clientHeight || 600));
+    let fallbackScrollY = 0;
+    const html = document.documentElement;
+    const body = document.body;
+    const nativeFullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+    const isFallback = () => Boolean(shell?.classList.contains('curioid-os-fullscreen-fallback'));
+    const isActive = () => nativeFullscreenElement() === shell || isFallback();
+    const getViewportHeight = () => Math.max(240, Math.round(window.visualViewport?.height || window.innerHeight || html?.clientHeight || 600));
+    const dispatchLayout = (active = isActive(), mode = isFallback() ? 'fallback' : active ? 'native' : 'window') => {
+      try { shell?.dispatchEvent(new CustomEvent('curioid:fullscreen-layout', { detail: { active, mode } })); } catch (_) {}
+    };
     const sync = () => {
       if (!shell) return;
-      const active = document.fullscreenElement === shell;
+      const fallback = isFallback();
+      const active = nativeFullscreenElement() === shell || fallback;
       shell.classList.toggle('curioid-os-fullscreen-active', active);
       if (active) shell.style.setProperty('--curioid-fullscreen-height', `${getViewportHeight()}px`);
       else shell.style.removeProperty('--curioid-fullscreen-height');
+      shell.dataset.curioidFullscreenMode = fallback ? 'fallback' : active ? 'native' : 'window';
       if (button) {
         button.setAttribute('aria-pressed', String(active));
-        button.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
-        button.title = active ? 'Exit fullscreen' : 'Enter fullscreen';
+        button.setAttribute('aria-label', active ? (fallback ? 'Exit fullscreen layout mode' : 'Exit fullscreen') : 'Enter fullscreen');
+        button.setAttribute('aria-keyshortcuts', 'Control+Alt+F Meta+Alt+F');
+        button.title = active ? (fallback ? 'Exit fullscreen layout mode · Ctrl/⌘+Alt+F' : 'Exit fullscreen · Esc') : 'Enter fullscreen · Ctrl/⌘+Alt+F';
       }
     };
+    const clearPreviousFallback = nextShell => {
+      const previous = curioidOsFullscreenFallbackOwner;
+      if (!previous || previous === nextShell) return;
+      curioidOsFullscreenFallbackOwner = null;
+      previous.classList.remove('curioid-os-fullscreen-fallback');
+      try { previous.dispatchEvent(new CustomEvent('curioid:fullscreen-fallback-replaced')); } catch (_) {}
+      html?.classList.remove('curioid-os-fullscreen-page-lock');
+      body?.classList.remove('curioid-os-fullscreen-page-lock');
+    };
+    const leaveFallback = (restoreFocus = true) => {
+      if (!isFallback()) return false;
+      shell.classList.remove('curioid-os-fullscreen-fallback');
+      if (curioidOsFullscreenFallbackOwner === shell) {
+        curioidOsFullscreenFallbackOwner = null;
+        html?.classList.remove('curioid-os-fullscreen-page-lock');
+        body?.classList.remove('curioid-os-fullscreen-page-lock');
+      }
+      sync();
+      dispatchLayout(false, 'window');
+      try { window.scrollTo({ top: fallbackScrollY, behavior: 'instant' }); } catch (_) { try { window.scrollTo(0, fallbackScrollY); } catch (__) {} }
+      if (restoreFocus && button?.isConnected) requestAnimationFrame(() => { try { button.focus({ preventScroll: true }); } catch (_) { button.focus?.(); } });
+      return true;
+    };
+    const enterFallback = () => {
+      if (!shell) throw new Error('The operating-system surface is unavailable.');
+      clearPreviousFallback(shell);
+      fallbackScrollY = window.scrollY || window.pageYOffset || 0;
+      curioidOsFullscreenFallbackOwner = shell;
+      html?.classList.add('curioid-os-fullscreen-page-lock');
+      body?.classList.add('curioid-os-fullscreen-page-lock');
+      shell.classList.add('curioid-os-fullscreen-fallback');
+      sync();
+      dispatchLayout(true, 'fallback');
+      try { button?.focus({ preventScroll: true }); } catch (_) {}
+    };
+    const getNativeExit = () => document.exitFullscreen || document.webkitExitFullscreen;
+    const getNativeRequest = () => shell?.requestFullscreen || shell?.webkitRequestFullscreen;
     const onViewportResize = () => {
-      if (!alive || document.fullscreenElement !== shell) return;
+      if (!alive || !isActive()) return;
       shell.style.setProperty('--curioid-fullscreen-height', `${getViewportHeight()}px`);
-      requestAnimationFrame(() => {
-        if (alive && document.fullscreenElement === shell) shell.dispatchEvent(new Event('curioid:fullscreen-layout'));
-      });
+      requestAnimationFrame(() => { if (alive && isActive()) dispatchLayout(true); });
+    };
+    const onFullscreenChange = () => { if (!alive) return; sync(); dispatchLayout(); };
+    const onFallbackReplaced = () => { if (!alive) return; sync(); dispatchLayout(false, 'window'); };
+    const isEditableTarget = target => Boolean(target?.isContentEditable || target?.matches?.('input,textarea,select,[contenteditable=""],[contenteditable="true"]'));
+    const onKeyDown = event => {
+      if (!alive || !shell || event.defaultPrevented) return;
+      const target = event.target;
+      const inSurface = shell.contains(target) || isActive();
+      if (!inSurface || isEditableTarget(target)) return;
+      if (!event.repeat && event.key?.toLowerCase() === 'f' && event.altKey && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        void toggle();
+        return;
+      }
+      if (event.key === 'Escape' && isFallback()) {
+        const openModal = shell.querySelector('dialog[open], [role="dialog"][aria-modal="true"]:not([hidden])');
+        if (openModal) return;
+        event.preventDefault();
+        leaveFallback();
+      }
     };
     const toggle = async () => {
-      if (!alive) return;
+      if (!alive || !shell) return;
       try {
-        if (!shell || typeof shell.requestFullscreen !== 'function') throw new Error('Fullscreen is not supported by this browser.');
-        if (document.fullscreenElement === shell) {
-          if (document.exitFullscreen) await document.exitFullscreen();
-          else throw new Error('The browser cannot exit fullscreen from this page.');
-        } else {
-          if (document.fullscreenElement) {
-            if (!document.exitFullscreen) throw new Error('The browser cannot switch fullscreen elements.');
-            await document.exitFullscreen();
-          }
-          await shell.requestFullscreen();
+        if (nativeFullscreenElement() === shell) {
+          const exit = getNativeExit();
+          if (!exit) throw new Error('The browser cannot exit native fullscreen from this page.');
+          await exit.call(document);
+          return;
         }
+        if (isFallback()) { leaveFallback(); return; }
+        const currentNative = nativeFullscreenElement();
+        if (currentNative && currentNative !== shell) {
+          const exit = getNativeExit();
+          if (!exit) throw new Error('The browser cannot switch fullscreen surfaces.');
+          await exit.call(document);
+        }
+        const request = getNativeRequest();
+        if (request && document.fullscreenEnabled !== false) {
+          try { await request.call(shell); }
+          catch (_) { enterFallback(); }
+        } else enterFallback();
       } catch (error) {
         try { onError(error?.message || 'Fullscreen is unavailable in this browser.'); } catch (_) {}
+        try { enterFallback(); } catch (fallbackError) { try { onError(fallbackError?.message || 'Fullscreen layout mode is unavailable.'); } catch (_) {} }
       } finally { sync(); }
     };
+    const onVisibilityChange = () => { if (alive && isFallback() && document.visibilityState === 'visible') onViewportResize(); };
     button?.addEventListener('click', toggle);
-    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    document.addEventListener('keydown', onKeyDown);
+    shell?.addEventListener('curioid:fullscreen-fallback-replaced', onFallbackReplaced);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('resize', onViewportResize, { passive: true });
     window.addEventListener('orientationchange', onViewportResize, { passive: true });
     window.visualViewport?.addEventListener('resize', onViewportResize, { passive: true });
@@ -387,15 +469,30 @@ function bindOsFullscreen(shell, button, onError = () => {}) {
       sync,
       destroy() {
         if (!alive) return;
+        if (isFallback()) leaveFallback(false);
+        if (nativeFullscreenElement() === shell) {
+          const exit = getNativeExit();
+          if (exit) { try { Promise.resolve(exit.call(document)).catch(() => {}); } catch (_) {} }
+        }
         alive = false;
         button?.removeEventListener('click', toggle);
-        document.removeEventListener('fullscreenchange', sync);
+        document.removeEventListener('fullscreenchange', onFullscreenChange);
+        document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+        document.removeEventListener('keydown', onKeyDown);
+        shell?.removeEventListener('curioid:fullscreen-fallback-replaced', onFallbackReplaced);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
         window.removeEventListener('resize', onViewportResize);
         window.removeEventListener('orientationchange', onViewportResize);
         window.visualViewport?.removeEventListener('resize', onViewportResize);
-        shell?.classList.remove('curioid-os-fullscreen-active');
+        shell?.classList.remove('curioid-os-fullscreen-active', 'curioid-os-fullscreen-fallback');
         shell?.style.removeProperty('--curioid-fullscreen-height');
-        if (document.fullscreenElement === shell && document.exitFullscreen) { try { Promise.resolve(document.exitFullscreen()).catch(() => {}); } catch (_) {} }
+        if (curioidOsFullscreenFallbackOwner === shell) {
+          curioidOsFullscreenFallbackOwner = null;
+          html?.classList.remove('curioid-os-fullscreen-page-lock');
+          body?.classList.remove('curioid-os-fullscreen-page-lock');
+        }
+        if (button) { button.setAttribute('aria-pressed', 'false'); button.setAttribute('aria-label', 'Enter fullscreen'); }
+        delete shell?.dataset.curioidFullscreenMode;
       }
     };
   }

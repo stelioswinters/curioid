@@ -17,7 +17,7 @@ import {previewLegacyWorkspaceMigration} from './indexeddb-store.mjs';
 import {OS_REGISTRY,CURIOID_HOST_URL,DREAMFORGER_ARTIFACT_TYPE,MAX_PROJECT_HANDOFF_BYTES,inspectCurioidHost,connectDreamforgerToCurioid,launchCurioidSystem,sendProjectToCurioidExchange} from './os-integration.mjs';
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const STORE='dreamforge.archive.v1', STUDIO_STORE='dreamforge.studio.v1', MAX_ITEMS=300;
-const APP_VERSION='0.19.0';
+const APP_VERSION='0.19.1';
 let shellPreferences=readShellPreferences(localStorage);
 let shellPreferenceSaveTimer=null;
 let notificationItems=[];
@@ -1014,7 +1014,84 @@ function bindCoreApps(){
   $('#helpButton').addEventListener('click',()=>$('#helpDialog').showModal());
 }
 
+
+function isDreamforgerFullscreen(){
+  const shell=$('#appShell');
+  return document.fullscreenElement===shell||document.webkitFullscreenElement===shell||shell.classList.contains('is-fullscreen-fallback');
+}
+function updateFullscreenControl(message=''){
+  const button=$('#fullscreenButton');
+  const status=$('#fullscreenStatus');
+  if(!button)return;
+  const active=isDreamforgerFullscreen();
+  const label=active?'Exit fullscreen':'Enter fullscreen';
+  button.setAttribute('aria-pressed',String(active));
+  button.setAttribute('aria-label',label);
+  button.title=label;
+  if(status&&message)status.textContent=message;
+}
+function leaveFullscreenFallback(message='Fullscreen closed.'){
+  const shell=$('#appShell');
+  shell.classList.remove('is-fullscreen-fallback');
+  document.documentElement.classList.remove('dreamforger-fullscreen-fallback');
+  document.body.classList.remove('dreamforger-fullscreen-fallback');
+  updateFullscreenControl(message);
+}
+async function toggleDreamforgerFullscreen(){
+  const shell=$('#appShell');
+  if(isDreamforgerFullscreen()){
+    if(shell.classList.contains('is-fullscreen-fallback')){leaveFullscreenFallback('Exited fullscreen mode.');return;}
+    try{
+      if(document.exitFullscreen)await document.exitFullscreen();
+      else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+      else leaveFullscreenFallback('Exited fullscreen mode.');
+    }catch(error){
+      updateFullscreenControl('The browser could not exit fullscreen. Press Escape or use the browser fullscreen control.');
+      console.warn('DREAMFORGER fullscreen exit failed',error);
+    }
+    return;
+  }
+  try{
+    if(shell.requestFullscreen)await shell.requestFullscreen({navigationUI:'hide'});
+    else if(shell.webkitRequestFullscreen)shell.webkitRequestFullscreen();
+    else throw new Error('Fullscreen API is unavailable.');
+    updateFullscreenControl('Entered fullscreen mode. Press Escape to exit.');
+  }catch(error){
+    // Some embedded browsers deny the Fullscreen API. Keep the workspace usable
+    // with an explicit same-page fallback rather than leaving a dead button.
+    shell.classList.add('is-fullscreen-fallback');
+    document.documentElement.classList.add('dreamforger-fullscreen-fallback');
+    document.body.classList.add('dreamforger-fullscreen-fallback');
+    updateFullscreenControl('Entered fullscreen-style workspace mode. Use the fullscreen button or Ctrl/Cmd+Alt+F to exit.');
+  }
+}
+function bindFullscreenControls(){
+  const button=$('#fullscreenButton');
+  if(!button)return;
+  button.addEventListener('click',()=>void toggleDreamforgerFullscreen());
+  document.addEventListener('fullscreenchange',()=>{
+    const active=document.fullscreenElement===$('#appShell');
+    updateFullscreenControl(active?'Entered fullscreen mode.': 'Exited fullscreen mode.');
+  });
+  document.addEventListener('webkitfullscreenchange',()=>updateFullscreenControl(isDreamforgerFullscreen()?'Entered fullscreen mode.':'Exited fullscreen mode.'));
+  // Capture before the shell's Esc handlers so an open menu/dialog gets first use
+  // of Escape; fallback fullscreen only closes when no app overlay is open.
+  document.addEventListener('keydown',event=>{
+    if((event.ctrlKey||event.metaKey)&&event.altKey&&event.key.toLowerCase()==='f'&&!event.target.closest?.('input,textarea,select,[contenteditable="true"]')){
+      event.preventDefault();
+      void toggleDreamforgerFullscreen();
+      return;
+    }
+    if(event.key==='Escape'&&$('#appShell').classList.contains('is-fullscreen-fallback')&&!event.defaultPrevented&&$('#startMenu').hidden&&$('#notificationPanel').hidden&&!document.querySelector('dialog[open]')){
+      event.preventDefault();
+      leaveFullscreenFallback('Exited fullscreen mode.');
+    }
+  },true);
+  updateFullscreenControl();
+}
+
 function bindDesktopShell(){
+  bindFullscreenControls();
   initializeWindowHost();syncWindowManager();bindWindowInteractions();renderStartApps();
   bindCoreApps();
   $('#startButton').addEventListener('click',()=>$('#startMenu').hidden?openStartMenu():closeStartMenu());

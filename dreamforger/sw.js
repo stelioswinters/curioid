@@ -1,4 +1,4 @@
-const CACHE='knightmare-os-dreamforger-0.19.0-curioid-v1.395';
+const CACHE='knightmare-os-dreamforger-0.19.1-curioid-v1.400';
 const ASSETS=[
   './','./index.html','./styles.css','./app.js','./os-shell.mjs','./window-manager.mjs','./shell-preferences.mjs','./storage-health.mjs','./project-context.mjs','./os-integration.mjs','./career-suite.js',
   './career-engine.mjs','./career-merge.mjs','./career-data.mjs',

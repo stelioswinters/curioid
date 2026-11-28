@@ -586,3 +586,8 @@ html.motion-reduced .retro-bella-panel.bella-avatar-mode .retro-bella-character 
 :where(.room-window.open .room-body,.room-window.open .room-mount) :where(.grid,.grid-layout,.flex,.row,.toolbar,.actions,.action-row,.controls,.card,.panel,.section,.form-row){min-width:0;max-inline-size:100%;}
 :where(.room-window.open .room-body,.room-window.open .room-mount) :where(dialog,[role="dialog"]){max-inline-size:min(calc(100vw - 16px),100%);max-block-size:calc(100dvh - 16px);box-sizing:border-box;}
 @media(max-width:620px){:where(.room-window.open .room-body,.room-window.open .room-mount) :where(.toolbar,.actions,.action-row,.controls){flex-wrap:wrap;min-width:0;max-width:100%;}}
+
+/* Shared fallback used by all desktop-style CURIOID operating systems when the browser Fullscreen API is absent or denied. */
+html.curioid-os-fullscreen-page-lock,body.curioid-os-fullscreen-page-lock{overflow:hidden!important;overscroll-behavior:none!important;}
+.curioid-os-fullscreen-fallback{position:fixed!important;inset:0!important;z-index:2147482000!important;width:100vw!important;height:var(--curioid-fullscreen-height,100dvh)!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;overflow:hidden!important;overscroll-behavior:contain!important;transform:none!important;}
+.curioid-os-fullscreen-fallback:focus{outline:none;}

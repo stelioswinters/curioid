@@ -520,7 +520,7 @@
       const CURIOID_RELEASE_SCOPE = new URL('.', window.location.href).pathname;
       const CURIOID_ACTIVE_RELEASE_KEY = `curioid:active-release:${CURIOID_RELEASE_SCOPE}:v1`;
       const CURIOID_RELEASE_CHANNEL = 'curioid:release-coordination:v1';
-      const currentRelease = document.querySelector('meta[name="curioid-release"]')?.content || 'v1.396';
+      const currentRelease = document.querySelector('meta[name="curioid-release"]')?.content || 'v1.400';
       let staleRelease = '', staleOverlay = null, releaseChannel = null;
       const compareReleaseTags = (left, right) => {
         const parse = value => {
@@ -840,7 +840,7 @@
 
       // CSS-built previews communicate each project's visual family without opening it,
       // fetching screenshots, creating image files or initializing any app runtime.
-      function createProjectPreview(roomId, info, categoryId) {
+      function createProjectPreview(roomId, info, categoryId, options = {}) {
         const preview = document.createElement('span');
         preview.className = 'project-preview';
         preview.dataset.previewCategory = categoryId || 'creative-tools';
@@ -848,6 +848,10 @@
         preview.setAttribute('aria-hidden', 'true');
         const seed = Array.from(roomId).reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) >>> 0, 7);
         preview.dataset.previewVariant = String(seed % 4);
+        preview.style.setProperty('--preview-identity-tilt', `${(seed % 29) - 14}deg`);
+        preview.style.setProperty('--preview-identity-scale', (0.88 + ((seed >>> 5) % 25) / 100).toFixed(2));
+        preview.style.setProperty('--preview-glow-x', `${18 + (seed % 65)}%`);
+        preview.style.setProperty('--preview-glow-y', `${18 + ((seed >>> 4) % 62)}%`);
 
         const frame = document.createElement('span'); frame.className = 'project-preview-window';
         const chrome = document.createElement('span'); chrome.className = 'project-preview-chrome';
@@ -908,9 +912,17 @@
           for (let i = 0; i < 4; i++) add(swatches, 'i', '');
         }
 
+        const identityMark = add(motif, 'span', 'preview-identity-mark', String(ROOM_ICON_BY_ID[roomId] || info?.icon || '◈'));
+        identityMark.setAttribute('aria-hidden', 'true');
+        const identityTitle = add(screen, 'span', 'preview-identity-title', projectDisplayTitle(roomId, info?.title || roomId));
+        identityTitle.title = projectDisplayTitle(roomId, info?.title || roomId);
         screen.appendChild(motif);
         frame.append(chrome, screen);
         preview.appendChild(frame);
+        if (typeof options.description === 'string' && options.description.trim()) {
+          const description = add(preview, 'span', 'preview-description', options.description.trim());
+          description.title = options.description.trim();
+        }
         return preview;
       }
 
@@ -957,8 +969,9 @@
           button.className = 'featured-project-card';
           button.dataset.featuredProject = item.id;
           const title = projectDisplayTitle(item.id, item.info.title);
-          button.setAttribute('aria-label', `Open featured project: ${title}`);
-          button.appendChild(createProjectPreview(item.id, item.info, item.category.id));
+          const description = String(item.info.description || item.category.title || 'Explore this CURIOID project.').trim();
+          button.setAttribute('aria-label', `Open featured project: ${title}. ${description}`);
+          button.appendChild(createProjectPreview(item.id, item.info, item.category.id, { description }));
           const caption = document.createElement('span');
           caption.className = 'featured-project-title';
           caption.textContent = title;
@@ -1445,8 +1458,8 @@
       const healthDownloadButton = $('[data-health-download]', controlCenter);
       const healthDetails = $('[data-health-details]', controlCenter);
       const healthDetailsSummary = $('[data-health-details-summary]', controlCenter);
-      const HEALTH_MODULE_HASH = '7657c4d56ade162bf99d178e970bc23fb3485ca2c6afd57988b587006a7e86ae';
-      const HEALTH_MODULE_SRI = 'sha384-zZWzw6Zeppljcs+ypV3Qs5yJZD6CiEv0G9BMCOarjaCozCVDwS9PKxKhJRzTXRqj';
+      const HEALTH_MODULE_HASH = '2b05af5e7f9fd7a806682b497f6833682a1738a00a89377511fab4d34205b1ac';
+      const HEALTH_MODULE_SRI = 'sha384-bXft6DDiHcbtV7KTkel24dUv2eg6QgapcwE89c2L7QWy/JuaAm+l0Yz8A3wy4G2c';
       let healthApi = null, healthModulePromise = null, healthFailureReportUrl = null, healthFailureReportFilename = ''; 
       window.addEventListener('pagehide',()=>{if(healthFailureReportUrl){try{URL.revokeObjectURL(healthFailureReportUrl);}catch(_){}healthFailureReportUrl=null;}},{once:true});
       const createHealthApi = () => window.CurioidHealthCheck.create({runButton:healthRunButton,repairButton:healthRepairButton,status:healthStatus,state:healthState,results:healthResults,downloadButton:healthDownloadButton,details:healthDetails,detailsSummary:healthDetailsSummary,formatStorageSize,expectedHealthHash:HEALTH_MODULE_HASH});
@@ -1461,7 +1474,7 @@
         // Re-register the same scope with the new script URL. Merely calling
         // getRegistration()/update() would keep the old service-worker.js (and
         // its stale cache) in control indefinitely.
-        const registration = await sw.register(new URL('service-worker-current.js?release=v1.396', siteRoot).href, {scope:siteRoot.pathname, updateViaCache:'none'});
+        const registration = await sw.register(new URL('service-worker-current.js?release=v1.400', siteRoot).href, {scope:siteRoot.pathname, updateViaCache:'none'});
         await Promise.race([registration.update(), new Promise((_,reject)=>setTimeout(()=>reject(new Error('Service-worker update check timed out.')),timeoutMs))]);
         if (!registration.waiting && registration.installing) {
           await new Promise(resolve => {
@@ -1493,7 +1506,7 @@
         });
       }
       function scheduleWorkerRecoveryReload() {
-        try { sessionStorage.setItem('curioid-worker-recovery-v1.396','1'); } catch (_) {}
+        try { sessionStorage.setItem('curioid-worker-recovery-v1.400','1'); } catch (_) {}
         const error = new Error('A newer CURIOID offline shell was activated. Reloading this page to reopen project assets from the matching release.');
         error.code = 'CURIOID_SW_RECOVERY_RELOAD';
         setTimeout(() => window.location.reload(), 80);
@@ -1505,7 +1518,7 @@
         curioidWorkerRepairPromise = (async () => {
           try {
             let attempted = false;
-            try { attempted = sessionStorage.getItem('curioid-worker-recovery-v1.396') === '1'; } catch (_) {}
+            try { attempted = sessionStorage.getItem('curioid-worker-recovery-v1.400') === '1'; } catch (_) {}
             if (attempted) return false;
             const result = await refreshCurioidWorker({activateWaiting:true,timeoutMs:12000});
             if (result.activated) throw scheduleWorkerRecoveryReload();
@@ -1767,7 +1780,7 @@
           const saved=localStorage.getItem(SITE_MEMORY_PREFERENCE_KEY);
           if(saved==='1')return true;
           if(saved==='0')return false;
-          // Preserve the v1.396 behavior for existing visitors who already have
+          // Preserve the previously released behavior for existing visitors who already have
           // recent/session records. New visitors opt in before history is stored.
           return localStorage.getItem(SITE_RECENTS_KEY)!==null||localStorage.getItem(SITE_SESSION_KEY)!==null;
         }catch(_){return false;}
@@ -2322,7 +2335,7 @@
       // core owns storage, Kernel, navigation and lifecycle APIs; modules are
       // evaluated only after a visitor opens a project in that category.
       const PROJECT_CATEGORY_ASSETS = Object.freeze({
-        "operating-systems": { file: "projects-category-operating-systems.js", hash: "70d861f8b72c45412e09c416ecf6bf21d9c1507e3f4e8489a70d9e2bcc2e57a1", integrity: "sha384-ZBp2DdxO0PDqC73nDXtovUaAra+36/0E6QRPaYW+dFbiQwGtiRSlRdFUUTnR/5s5" },
+        "operating-systems": { file: "projects-category-operating-systems.js", hash: "3f9293a7fb51c80b60619c8d771341ee4a45a070ec05830977ef336d2c427c12", integrity: "sha384-hdHBpb8r2uyuUN1dilr/nNFK8RHXkLF22VYphcUBGeax0QSk4HzZSeqvrFFsgUvN" },
         "strange-archives": { file: "projects-category-strange-archives.js", hash: "23a87a7fc7e8e2e82611070415a5cfc2760078b6a64ecd977318e1f93f2aa664", integrity: "sha384-kYYQvVMFISfqjwntWHqKV5y/oBaloFE4WG1rtH2QPeB6//AUDfiflM22FLGp7lzY" },
         "web-experiments": { file: "projects-category-web-experiments.js", hash: "d9d30ce2e5c31e81af0fabe07f75e008433c45fbca17011eda24b3f670acbe3c", integrity: "sha384-wz3LV9EUQ+5IxLl94h3D7vZHwmbYhsHeWgzCO6aJtEHhyDOZwsIDCLJhs2+M1iFe" },
         "tiny-games": { file: "projects-category-tiny-games.js", hash: "2a4e5a029ec6e7d66c1462bc74bf68ef4a0936499f64d19164a135708b9c7981", integrity: "sha384-GYdk/+yvODPAhLNszlhljiQMVqtjabdUszsCR0Qos6Z/Hm6aS+TRUrA1R19pbGzX" },
@@ -2447,8 +2460,8 @@
         };
 
         const PROJECT_STYLES_FILE = "projects-styles.css";
-        const PROJECT_STYLES_SHA256 = '3a9a3fed38b892f93c211ad39334435030152f10903b8ec5fdd4a0f26f4470e2';
-        const PROJECT_STYLES_SRI = 'sha384-VGr6qrgKVemsV1kAqRDIFguxQKVK4Qfv/7kOc3TvROPHmZbx6Igtf9juq7jPLpKH';
+        const PROJECT_STYLES_SHA256 = 'ce2744f455aad00b6cf3d51b2fdba877bff4f5562248d54b820086835ed86d78';
+        const PROJECT_STYLES_SRI = 'sha384-S/A87aR5GKvkAfZs4Z/l1bmzM5rPE//0WZ7BnwiKFJnFvor8RdtILPZoc9Do3xxk';
         const loadProjectCss = ({ retry = false } = {}) => {
           if (document.querySelector('[data-curioid-project-css][data-loaded="true"]')) {
             projectCssError = null;
@@ -2602,7 +2615,7 @@
           // Refresh the registration metadata without activating a waiting worker.
           // This ensures the current release can receive the diagnostic pre-cache
           // command even when the site was opened before its update finished.
-          registration = await serviceWorker.register(new URL("service-worker-current.js?release=v1.396", serviceRoot).href, {scope:serviceRoot.pathname, updateViaCache:"none"});
+          registration = await serviceWorker.register(new URL("service-worker-current.js?release=v1.400", serviceRoot).href, {scope:serviceRoot.pathname, updateViaCache:"none"});
           await Promise.race([registration.update(), new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service-worker update check timed out")), Math.min(timeoutMs,15000)))]);
         } catch (error) {
           try { registration = await serviceWorker.getRegistration(serviceRoot.href); } catch (_) {}
@@ -2611,7 +2624,7 @@
         const isCurrent = worker => {
           try {
             const url = new URL(worker?.scriptURL || "");
-            return url.pathname.endsWith("/service-worker-current.js") && url.searchParams.get("release") === "v1.396";
+            return url.pathname.endsWith("/service-worker-current.js") && url.searchParams.get("release") === "v1.400";
           } catch (_) { return false; }
         };
         if (!isCurrent(registration?.waiting) && isCurrent(registration?.installing)) {
@@ -2628,7 +2641,7 @@
           try { registration = await serviceWorker.getRegistration(serviceRoot.href) || registration; } catch (_) {}
         }
         const worker = isCurrent(registration?.waiting) ? registration.waiting : isCurrent(registration?.active) ? registration.active : null;
-        if (!worker) return { available:false, reason:"No current v1.396 worker finished installing. The service-worker update may still be downloading.", active:registration?.active?.scriptURL || null, waiting:registration?.waiting?.scriptURL || null, installing:registration?.installing?.scriptURL || null };
+        if (!worker) return { available:false, reason:"No current v1.400 worker finished installing. The service-worker update may still be downloading.", active:registration?.active?.scriptURL || null, waiting:registration?.waiting?.scriptURL || null, installing:registration?.installing?.scriptURL || null };
         const send = (command, limit) => new Promise((resolve, reject) => {
           const channel = new MessageChannel();
           let settled = false;
@@ -2643,7 +2656,7 @@
           const timer = setTimeout(() => finish(new Error(`${command} timed out`)), limit);
           channel.port1.onmessage = event => finish(null, event.data || { ok:false, reason:"Worker returned an empty response." });
           channel.port1.onmessageerror = () => finish(new Error(`${command} response could not be decoded`));
-          try { worker.postMessage({ type:command, release:"v1.396" }, [channel.port2]); }
+          try { worker.postMessage({ type:command, release:"v1.400" }, [channel.port2]); }
           catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
         });
         if (worker === registration?.active && !serviceWorker.controller) {
@@ -2718,8 +2731,8 @@
       // executes the 1.29 MB bundle while the visitor is only browsing cards.
       // The real app-open path still performs SHA-256/SRI verification before use.
       const SHARED_PREFETCH_ASSETS = Object.freeze([
-        { file: "projects-core.js", hash: "af961b333e3633aab2bc7aecf2551a87aab9de222c9c056f7f21bf83a15fdf6f", as: "script" },
-        { file: "projects-styles.css", hash: "b0fe98f57d22d20206f174d71fe883a96dca51c817b837bfe8ac925f6f13864d", as: "style" }
+        { file: "projects-core.js", hash: "4e06b0c4021c6c930036397ad4462052af8ebd6dc22d55050180271c1e898632", as: "script" },
+        { file: "projects-styles.css", hash: "ce2744f455aad00b6cf3d51b2fdba877bff4f5562248d54b820086835ed86d78", as: "style" }
       ]);
       let projectPrefetchScheduled = false;
       const projectPrefetchHints = new Set();
@@ -4025,7 +4038,7 @@
         if (isSecureSite) {
           const registerCurioidOfflineShell = () => {
             const siteRoot = new URL("./", document.baseURI);
-            navigator.serviceWorker.register(new URL("service-worker-current.js?release=v1.396", siteRoot).href, {
+            navigator.serviceWorker.register(new URL("service-worker-current.js?release=v1.400", siteRoot).href, {
               scope: siteRoot.pathname,
               updateViaCache: "none"
             }).then(registration => {

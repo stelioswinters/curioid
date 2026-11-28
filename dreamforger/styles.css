@@ -293,3 +293,14 @@
 @media(max-width:720px){.os-hub-button{padding:7px 8px}.os-hub-button span{display:none}.os-hub-grid{grid-template-columns:1fr}.os-hub-handoff{align-items:flex-start;flex-direction:column}.os-hub-message{align-items:flex-start;flex-wrap:wrap}.os-hub-message strong{min-width:0}}
 
 .os-hub-references{margin-top:14px;padding:13px;border:1px solid #29364b;border-radius:7px;background:#0d1522}.os-hub-references-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.os-hub-references-head h3{margin:0;color:var(--lime);font:8px var(--mono);letter-spacing:.1em}.os-hub-references-head>span{color:#8190a5;font:7px var(--mono);letter-spacing:.08em}.os-hub-reference{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #29364b}.os-hub-reference>div{display:grid;gap:3px;min-width:0}.os-hub-reference b{font-size:10px;color:#e0e9f5;overflow-wrap:anywhere}.os-hub-reference small{font-size:8px;color:#9eacc0;overflow-wrap:anywhere}.os-hub-reference code{max-width:36%;color:#9baed0;font-size:8px;overflow-wrap:anywhere;text-align:right}.os-hub-reference-empty{margin:0;color:#9eacc0;font-size:9px;line-height:1.55}.os-hub-references .os-hub-reference-empty a{color:var(--lime)}@media(max-width:720px){.os-hub-references-head{align-items:flex-start;flex-direction:column;gap:5px}.os-hub-reference{align-items:flex-start;flex-direction:column}.os-hub-reference code{max-width:100%;text-align:left}}
+
+
+/* DREAMFORGER 0.19.1 — native fullscreen and embedded-browser fallback. */
+#fullscreenButton{flex:0 0 29px;font-size:17px;line-height:1}
+#fullscreenButton[aria-pressed="true"]{border-color:#718d51;color:var(--lime);background:#c6f36b12}
+#appShell:fullscreen,#appShell:-webkit-full-screen{width:100%;height:100%;min-height:100%;overflow:auto;background:var(--bg)}
+html.dreamforger-fullscreen-fallback,body.dreamforger-fullscreen-fallback{width:100%;height:100%;min-height:100%;overflow:hidden}
+.app-shell.is-fullscreen-fallback{position:fixed;inset:0;z-index:2147482000;width:100vw;height:100dvh;min-height:0;overflow:auto;background:var(--bg);overscroll-behavior:contain}
+.app-shell.is-fullscreen-fallback .topbar{position:sticky;top:0}
+.app-shell.is-fullscreen-fallback .desktop-layout{min-height:calc(100dvh - 106px)}
+@media(max-width:720px){.app-shell.is-fullscreen-fallback .desktop-layout{min-height:calc(100dvh - 98px)}.topbar-actions{gap:6px}#fullscreenButton{flex-basis:29px}}
