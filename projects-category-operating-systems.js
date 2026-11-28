@@ -10997,7 +10997,7 @@ function bindAuraSynthesis(root, api = {}) {
   function dreamforgerMarkup(){return `
     <section class="dreamforger-host" data-dreamforger-host>
       <header class="dreamforger-host-header"><div><span class="eyebrow">CURIOID CREATIVE STUDIO / 07</span><h2>VISIONS SHAPER DELUXE</h2><p>Connect research, visual material, sound and production into one coherent creative project.</p></div><span class="dreamforger-host-mark" aria-hidden="true">✧</span></header>
-      <div class="dreamforger-host-frame-wrap"><p class="dreamforger-host-status" data-dreamforger-status role="status">Loading Visions Shaper Deluxe…</p><iframe title="Visions Shaper Deluxe creative studio inside CURIOID" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" data-dreamforger-frame></iframe></div>
+      <div class="dreamforger-host-frame-wrap"><p class="dreamforger-host-status" data-dreamforger-status role="status">Loading Visions Shaper Deluxe…</p><iframe title="Visions Shaper Deluxe creative studio inside CURIOID" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" data-curioid-embedded-frame data-dreamforger-frame></iframe></div>
       <noscript>Visions Shaper Deluxe runs inside CURIOID and requires JavaScript.</noscript>
     </section>`;}
   function bindDreamforger(host,api={}){

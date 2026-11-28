@@ -68,6 +68,8 @@ assert.equal(runtimeHash, crypto.createHash('sha256').update(health).digest('hex
 assert.equal(runtimeSri, 'sha384-' + crypto.createHash('sha384').update(health).digest('base64'), 'Health Check SHA-384 loader pin is stale.');
 
 // Visible product copy is CURIOID-native; internal IDs and storage keys intentionally remain unchanged.
+const osCategory = fs.readFileSync('projects-category-operating-systems.js','utf8');
+assert.match(osCategory, /<iframe title="Visions Shaper Deluxe creative studio inside CURIOID"[^>]*data-curioid-embedded-frame[^>]*data-dreamforger-frame>/, 'The fixed first-party Visions Shaper frame must use CURIOID’s explicit trusted-frame contract.');
 const studioHtml = fs.readFileSync('dreamforger/index.html','utf8');
 assert.doesNotMatch(studioHtml, /DREAMFORGER|KNIGHTMARE/i, 'Obsolete studio branding remains visible in the studio page.');
 assert.match(studioHtml, /VISIONS<span> SHAPER DELUXE<\/span>/, 'The embedded studio brand is missing.');
