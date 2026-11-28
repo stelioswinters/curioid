@@ -59,7 +59,7 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     const workerSource = fs.readFileSync('service-worker-current.js', 'utf8');
     const runtimeSource = fs.readFileSync('site-runtime-current.js', 'utf8');
     assert.equal(workerSource.match(/const RELEASE_ID = '(v1\.\d+)'/)?.[1], release, 'Page and worker releases differ.');
-    assert.ok(runtimeSource.includes(`service-worker-current.js?release=${release}`), 'Runtime worker registration release differs.');
+    assert.ok(runtimeSource.includes("service-worker-current.js?release=' + readCurioidFooterRelease()"), 'Runtime worker registration must derive its release from the CURIOID footer.');
     const runtimeVersions = [...runtimeSource.matchAll(/v1\.\d+/g)].map(match => match[0]);
     assert.ok(runtimeVersions.length && runtimeVersions.every(version => version === release), 'Runtime embeds mixed release versions.');
     assert.equal(await page.locator('.site-version').innerText(), release, 'Footer version differs from page release.');
