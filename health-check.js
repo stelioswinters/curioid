@@ -488,7 +488,7 @@
       try { device=await healthTimeout(request,6000,'WebGPU device request'); }
       catch(error) { request.then(lateDevice=>lateDevice?.destroy?.()).catch(()=>{}); throw error; }
       if(!device)throw new Error('The WebGPU adapter did not create a device.');
-      const shader=device.createShaderModule({code:\`
+      const shader=device.createShaderModule({code:`
         @group(0) @binding(0) var<storage, read> inputState: array<vec2<f32>>;
         @group(0) @binding(1) var<storage, read_write> outputState: array<vec2<f32>>;
         @compute @workgroup_size(1)
@@ -499,7 +499,7 @@
           outputState[0] = (a + b) * invSqrt2;
           outputState[1] = (a - b) * invSqrt2;
         }
-      \`});
+      `});
       const pipeline=device.createComputePipeline({
         layout:'auto',
         compute:{module:shader,entryPoint:'main'}
