@@ -154,8 +154,10 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       }
 
       if (project === 'dreamforger') {
-        phase = 'checking Visions Shaper Deluxe quote calculator';
+        phase = 'checking DREAMFORGER quote calculator';
         const studio = room.frameLocator('iframe[data-dreamforger-frame]');
+        assert.match(await studio.locator('html').evaluate(node => node.ownerDocument.title), /VISIONS SHAPER DELUXE/i, 'The standalone studio tab title changed.');
+        assert.equal(await studio.locator('a.brand').getAttribute('aria-label'), 'DREAMFORGER home', 'The visible operating-system brand was not restored.');
         await studio.locator('button.nav-item[data-view="studio"]').click({ timeout: 10000 });
         await studio.locator('#studioOpenCareer').click({ timeout: 10000 });
         await studio.locator('#careerTabQuote').click({ timeout: 10000 });

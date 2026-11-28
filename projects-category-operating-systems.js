@@ -10996,9 +10996,9 @@ function bindAuraSynthesis(root, api = {}) {
   if (!window.CurioidProjects?.registerCategory) throw new Error('CURIOID shared core must load before the operating-systems category bundle.');
   function dreamforgerMarkup(){return `
     <section class="dreamforger-host" data-dreamforger-host>
-      <header class="dreamforger-host-header"><div><span class="eyebrow">CURIOID CREATIVE STUDIO / 07</span><h2>VISIONS SHAPER DELUXE</h2><p>Connect research, visual material, sound and production into one coherent creative project.</p></div><span class="dreamforger-host-mark" aria-hidden="true">✧</span></header>
-      <div class="dreamforger-host-frame-wrap"><p class="dreamforger-host-status" data-dreamforger-status role="status">Loading Visions Shaper Deluxe…</p><iframe title="Visions Shaper Deluxe creative studio inside CURIOID" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" data-curioid-embedded-frame data-dreamforger-frame></iframe></div>
-      <noscript>Visions Shaper Deluxe runs inside CURIOID and requires JavaScript.</noscript>
+      <header class="dreamforger-host-header"><div><span class="eyebrow">CURIOID CREATIVE STUDIO / 07</span><h2>DREAMFORGER</h2><p>Connect research, visual material, sound and production into one coherent creative project.</p></div><span class="dreamforger-host-mark" aria-hidden="true">✧</span></header>
+      <div class="dreamforger-host-frame-wrap"><p class="dreamforger-host-status" data-dreamforger-status role="status">Loading DREAMFORGER…</p><iframe title="DREAMFORGER creative studio inside CURIOID" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" data-curioid-embedded-frame data-dreamforger-frame></iframe></div>
+      <noscript>DREAMFORGER runs inside CURIOID and requires JavaScript.</noscript>
     </section>`;}
   function bindDreamforger(host,api={}){
     const frame=host.querySelector('[data-dreamforger-frame]');if(!frame)return()=>{};
@@ -11006,7 +11006,7 @@ function bindAuraSynthesis(root, api = {}) {
     const base=window.CURIOID_PROJECT_ASSET_BASE_URL||new URL('.',window.location.href).href;
     const src=new URL('dreamforger/index.html',base);
     const onLoad=()=>{if(!disposed&&status)status.remove();};
-    const onError=()=>{if(disposed||!status)return;status.replaceChildren(document.createTextNode('Visions Shaper Deluxe could not load inside this window. '));const link=document.createElement('a');link.href=src.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open it in a new tab ↗';status.append(link);};
+    const onError=()=>{if(disposed||!status)return;status.replaceChildren(document.createTextNode('DREAMFORGER could not load inside this window. '));const link=document.createElement('a');link.href=src.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open it in a new tab ↗';status.append(link);};
     frame.addEventListener('load',onLoad);frame.addEventListener('error',onError);frame.src=src.href;
     const cleanup=()=>{if(disposed)return;disposed=true;frame.removeEventListener('load',onLoad);frame.removeEventListener('error',onError);try{frame.contentWindow?.postMessage({type:'DREAMFORGER_HOST_DISPOSE'},window.location.origin);}catch(_){}frame.src='about:blank';};
     api.registerCleanup?.(cleanup,'dreamforger-first-party-frame');
