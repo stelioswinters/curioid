@@ -36,3 +36,9 @@ assert.match(release, /const nextRelease = currentRelease/,
   'Release refresh must keep generated identities tied to the footer value.');
 
 console.log('Performance regression audit passed: catalogue remains demand-rendered; project/control/layout diagnostics yield; Health Check worker version is release-synchronized.');
+
+const careerSuite = fs.readFileSync('dreamforger/career-suite.js','utf8');
+assert.match(careerSuite, /function renderQuote\(\)/, 'Career Suite quote calculator must render a cost breakdown.');
+assert.match(careerSuite, /quote-grand/, 'Career Suite quote calculator must show an explicit total.');
+const desktopApp = fs.readFileSync('dreamforger/app.js','utf8');
+assert.match(desktopApp, /maximized:Boolean\(state\?\.maximized\)/, 'Window layout persistence must handle unopened windows without state.');

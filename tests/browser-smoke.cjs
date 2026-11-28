@@ -29,9 +29,9 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     activePage = page;
     page.setDefaultTimeout(15000);
     page.setDefaultNavigationTimeout(30000);
-    page.on('pageerror', error => failures.push(`pageerror: ${error.message}`));
+    page.on('pageerror', error => failures.push(`pageerror: ${error.stack || error.message}`));
     page.on('console', message => {
-      if (message.type() === 'error') failures.push(`console: ${message.text().slice(0, 300)}`);
+      if (message.type() === 'error') failures.push(`console: ${message.text().slice(0, 1200)}`);
     });
     page.on('requestfailed', request => failures.push(`request failed: ${request.url()} (${request.failure()?.errorText || 'unknown'})`));
 
@@ -151,6 +151,18 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
         if (await acknowledge.count()) await acknowledge.click({ timeout: 3000 });
         else if (await notesDialog.locator('button').count()) await notesDialog.locator('button').last().click({ timeout: 3000 });
         await notesDialog.waitFor({ state: 'hidden', timeout: 5000 });
+      }
+
+      if (project === 'dreamforger') {
+        phase = 'checking Visions Shaper Deluxe quote calculator';
+        const studio = room.frameLocator('iframe[data-dreamforger-frame]');
+        await studio.locator('#careerTabQuote').click({ timeout: 10000 });
+        const quoteOutput = studio.locator('#quoteOutput');
+        await quoteOutput.waitFor({ state: 'visible', timeout: 10000 });
+        const quoteText = await quoteOutput.innerText();
+        assert.match(quoteText, /CORE LABOUR/i, 'Career Suite quote calculator did not render its cost breakdown.');
+        assert.match(quoteText, /ESTIMATED TOTAL/i, 'Career Suite quote calculator did not render its total.');
+        assert.match(quoteText, /€/u, 'Career Suite quote calculator did not format a currency total.');
       }
 
       // Sample actual layout at compact and desktop widths; do not activate app controls.

@@ -911,7 +911,7 @@ function saveShellLayout(immediate=false){
   for(const [id,win] of windowElements){
     const state=windowManagerState.windows[id];
     if(!win.isConnected) continue;
-    windows[id]={x:Math.round(parseFloat(win.style.left)||0),y:Math.round(parseFloat(win.style.top)||0),width:Math.round(parseFloat(win.style.width)||win.offsetWidth||420),height:Math.round(parseFloat(win.style.height)||win.offsetHeight||320),maximized:Boolean(state.maximized)};
+    windows[id]={x:Math.round(parseFloat(win.style.left)||0),y:Math.round(parseFloat(win.style.top)||0),width:Math.round(parseFloat(win.style.width)||win.offsetWidth||420),height:Math.round(parseFloat(win.style.height)||win.offsetHeight||320),maximized:Boolean(state?.maximized)};
   }
   shellPreferences={...shellPreferences,windows};
   if(shellPreferenceSaveTimer)clearTimeout(shellPreferenceSaveTimer);
