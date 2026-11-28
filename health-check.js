@@ -476,6 +476,62 @@
     } catch(error) { return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)}; }
     finally { try{sender?.close();receiver?.close();}catch(_){} }
   }
+  async function probeWebGpuQuantumState() {
+    if (!navigator.gpu || typeof GPUBufferUsage !== 'object' || typeof GPUMapMode !== 'object') {
+      return {ok:false,warning:true,detail:'WebGPU compute is not exposed by this browser. CURIOID continues to use its existing 2D/WebGL and CPU paths; no data or permissions were requested.'};
+    }
+    let device=null,input=null,output=null,readback=null,mapped=false;
+    try {
+      const adapter=await healthTimeout(navigator.gpu.requestAdapter(),6000,'WebGPU adapter request');
+      if(!adapter)return {ok:false,warning:true,detail:'WebGPU is exposed, but the browser did not provide a usable GPU adapter. No project data was accessed.'};
+      const request=adapter.requestDevice();
+      try { device=await healthTimeout(request,6000,'WebGPU device request'); }
+      catch(error) { request.then(lateDevice=>lateDevice?.destroy?.()).catch(()=>{}); throw error; }
+      if(!device)throw new Error('The WebGPU adapter did not create a device.');
+      const shader=device.createShaderModule({code:\`
+        @group(0) @binding(0) var<storage, read> inputState: array<vec2<f32>>;
+        @group(0) @binding(1) var<storage, read_write> outputState: array<vec2<f32>>;
+        @compute @workgroup_size(1)
+        fn main() {
+          let invSqrt2 = 0.7071067811865476;
+          let a = inputState[0];
+          let b = inputState[1];
+          outputState[0] = (a + b) * invSqrt2;
+          outputState[1] = (a - b) * invSqrt2;
+        }
+      \`});
+      const pipeline=device.createComputePipeline({
+        layout:'auto',
+        compute:{module:shader,entryPoint:'main'}
+      });
+      input=device.createBuffer({size:16,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
+      output=device.createBuffer({size:16,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
+      readback=device.createBuffer({size:16,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+      device.queue.writeBuffer(input,0,new Float32Array([1,0,0,0]));
+      const bindGroup=device.createBindGroup({
+        layout:pipeline.getBindGroupLayout(0),
+        entries:[{binding:0,resource:{buffer:input}},{binding:1,resource:{buffer:output}}]
+      });
+      const encoder=device.createCommandEncoder();
+      const pass=encoder.beginComputePass();
+      pass.setPipeline(pipeline);pass.setBindGroup(0,bindGroup);pass.dispatchWorkgroups(1);pass.end();
+      encoder.copyBufferToBuffer(output,0,readback,0,16);
+      device.queue.submit([encoder.finish()]);
+      await healthTimeout(readback.mapAsync(GPUMapMode.READ),6000,'WebGPU quantum-state readback');
+      mapped=true;
+      const state=new Float32Array(readback.getMappedRange().slice(0));
+      const expected=Math.SQRT1_2;
+      const close=(actual,target)=>Number.isFinite(actual)&&Math.abs(actual-target)<0.0005;
+      const valid=state.length===4&&close(state[0],expected)&&close(state[1],0)&&close(state[2],expected)&&close(state[3],0);
+      if(!valid)throw new Error('GPU Hadamard output did not match the expected normalized |0> → (|0> + |1>)/√2 state.');
+      return {ok:true,detail:'WebGPU adapter and compute dispatch passed. A temporary GPU kernel applied a Hadamard gate to the one-qubit |0> state and verified amplitudes 1/√2, 1/√2 by readback. This is a tiny classical quantum-state simulation, not a connection to quantum hardware. GPU buffers and device were destroyed; no user data or GPU-identifying details were read.'};
+    } catch(error) {
+      return {ok:false,warning:true,detail:String(error?.message||error).slice(0,240)};
+    } finally {
+      try{if(mapped)readback?.unmap();}catch(_){}
+      try{input?.destroy();output?.destroy();readback?.destroy();device?.destroy();}catch(_){}
+    }
+  }
   async function probeWasmExecution() {
     if(typeof WebAssembly!=='object')return {ok:false,warning:true,detail:'WebAssembly is unavailable.'};
     // CURIOID deliberately omits wasm-unsafe-eval from its script CSP. Do not
@@ -1937,11 +1993,11 @@
     const sessionStorageResult = await (async()=>{try{return await probeWebStorage(window.sessionStorage,'sessionStorage');}catch(error){return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)};}})();
     add('Local storage', localStorageResult);
     add('Session storage', sessionStorageResult);
-    const [idb,opfs,cacheProbe,workerProbe,idbRollback,idbUpgrade,cryptoProbe,compressionProbe,broadcastProbe,wasmProbe] = await Promise.all([
-      probeTemporaryIndexedDB(),probeOpfs(),probeCacheStorage(),probeWorker(),probeIndexedDBRollback(),probeIndexedDBUpgradeLifecycle(),probeCryptoCanary(),probeCompressionCanary(),probeBroadcastChannel(),probeWasmExecution()
+    const [idb,opfs,cacheProbe,workerProbe,idbRollback,idbUpgrade,cryptoProbe,compressionProbe,broadcastProbe,wasmProbe,webgpuQuantumProbe] = await Promise.all([
+      probeTemporaryIndexedDB(),probeOpfs(),probeCacheStorage(),probeWorker(),probeIndexedDBRollback(),probeIndexedDBUpgradeLifecycle(),probeCryptoCanary(),probeCompressionCanary(),probeBroadcastChannel(),probeWasmExecution(),probeWebGpuQuantumState()
     ]);
     add('IndexedDB read/write',idb); add('OPFS staged write/read/remove',opfs); add('Cache Storage read/write',cacheProbe); add('Web Worker execution',workerProbe);
-    add('IndexedDB transaction rollback canary',idbRollback); add('IndexedDB blocked schema-upgrade lifecycle',idbUpgrade); add('Web Crypto known-answer test',cryptoProbe); add('Compression round-trip',compressionProbe); add('BroadcastChannel message round-trip',broadcastProbe); add('WebAssembly compile/instantiate',wasmProbe);
+    add('IndexedDB transaction rollback canary',idbRollback); add('IndexedDB blocked schema-upgrade lifecycle',idbUpgrade); add('Web Crypto known-answer test',cryptoProbe); add('Compression round-trip',compressionProbe); add('BroadcastChannel message round-trip',broadcastProbe); add('WebAssembly compile/instantiate',wasmProbe); add('WebGPU quantum-state compute canary',webgpuQuantumProbe);
     const storageInventory=await discoverStorageInventory();
     window.__CURIOID_HEALTH_STORAGE_INVENTORY=storageInventory;
     add('Origin storage inventory coverage',storageInventory.indexedDB.supported||storageInventory.opfs.supported
@@ -1996,7 +2052,7 @@
       try { const manifest=await manifestResponse.json(); add('PWA manifest',manifest?.name&&manifest?.start_url?{ok:true,detail:`Manifest loaded; name “${String(manifest.name).slice(0,80)}”; start URL ${String(manifest.start_url).slice(0,120)}.`}:{ok:false,warning:true,detail:'Manifest loaded but required name or start_url fields are missing.'}); }
       catch(error) { add('PWA manifest',{ok:false,detail:`Manifest response could not be parsed: ${String(error?.message||error).slice(0,180)}`}); }
     }
-    const browserApis = { ResizeObserver:typeof ResizeObserver==='function', IntersectionObserver:typeof IntersectionObserver==='function', MutationObserver:typeof MutationObserver==='function', BroadcastChannel:typeof BroadcastChannel==='function', WebLocks:!!navigator.locks?.request, AbortController:typeof AbortController==='function', CompressionStream:typeof CompressionStream==='function', OffscreenCanvas:typeof OffscreenCanvas==='function', FileSystemAccess:typeof showOpenFilePicker==='function', WebGPU:!!navigator.gpu, WebCodecs:typeof VideoDecoder==='function'||typeof AudioDecoder==='function', WebShare:typeof navigator.share==='function', Clipboard:!!navigator.clipboard?.writeText, Notifications:typeof Notification==='function' };
+    const browserApis = { ResizeObserver:typeof ResizeObserver==='function', IntersectionObserver:typeof IntersectionObserver==='function', MutationObserver:typeof MutationObserver==='function', BroadcastChannel:typeof BroadcastChannel==='function', WebLocks:!!navigator.locks?.request, AbortController:typeof AbortController==='function', CompressionStream:typeof CompressionStream==='function', OffscreenCanvas:typeof OffscreenCanvas==='function', FileSystemAccess:typeof showOpenFilePicker==='function', WebGPU:!!navigator.gpu, WebNN:!!navigator.ml, WebXR:!!navigator.xr, WebTransport:typeof WebTransport==='function', WebCodecs:typeof VideoDecoder==='function'||typeof AudioDecoder==='function', WebShare:typeof navigator.share==='function', Clipboard:!!navigator.clipboard?.writeText, Notifications:typeof Notification==='function' };
     const optionalMissing=Object.entries(browserApis).filter(([,available])=>!available).map(([name])=>name);
     add('Browser capability matrix',{ok:true,detail:`Available: ${Object.entries(browserApis).filter(([,available])=>available).map(([name])=>name).join(', ')||'none'}. Not exposed: ${optionalMissing.join(', ')||'none'}. Optional/experimental APIs are recorded as capabilities, not failures; Health Check never requests permissions.`});
     const buttons=[...document.querySelectorAll('button')];
