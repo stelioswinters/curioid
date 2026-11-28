@@ -1,7 +1,11 @@
-/* CURIOID v1.404 lazy Health Check module. Runs only when requested. */
+/* CURIOID lazy Health Check module. Runs only when requested. */
 (function (root) {
   'use strict';
-  const EXPECTED_RELEASE = 'v1.404';
+  const EXPECTED_RELEASE = (() => {
+    const release = document.querySelector('.site-footer .site-version')?.textContent?.trim() || '';
+    if (!/^v1\\.\\d+$/.test(release)) throw new Error('CURIOID footer release marker is missing or malformed.');
+    return release;
+  })();
   const HEALTH_PROBE_PREFIX = '__curioid_health_probe_';
   function create(options) {
     const {
@@ -130,10 +134,10 @@
     const timer = window.setTimeout(() => reject(new Error(`${label} timed out`)), ms);
     Promise.resolve(promise).then(value => { window.clearTimeout(timer); resolve(value); }, error => { window.clearTimeout(timer); reject(error); });
   });
-  // Long diagnostics should not monopolize the browser's main thread. A timer
-  // task is broadly supported and gives input, paint and accessibility updates
-  // a chance to run between bounded batches.
-  const yieldToMainThread = () => new Promise(resolve => window.setTimeout(resolve, 0));
+  // Use prioritized cooperative yielding where supported; keep a portable fallback.
+  const yieldToMainThread = () => typeof window.scheduler?.yield === 'function'
+    ? window.scheduler.yield()
+    : new Promise(resolve => window.setTimeout(resolve, 0));
   function paintHealthResults(rows, statusText, stateText) {
     if (healthResults) {
       healthResults.replaceChildren();

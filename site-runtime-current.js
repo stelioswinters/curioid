@@ -1,3 +1,10 @@
+function readCurioidFooterRelease() {
+  const marker = document.querySelector('.site-footer .site-version');
+  const release = marker?.textContent?.trim() || '';
+  if (!/^v1\\.\\d+$/.test(release)) throw new Error('CURIOID footer release marker is missing or malformed.');
+  return release;
+}
+
 
     // Bundled Runtime Supervisor (kept first so all app modules share its lifecycle service).
 /* CURIOID Runtime Supervisor 1.0.0
@@ -520,7 +527,7 @@
       const CURIOID_RELEASE_SCOPE = new URL('.', window.location.href).pathname;
       const CURIOID_ACTIVE_RELEASE_KEY = `curioid:active-release:${CURIOID_RELEASE_SCOPE}:v1`;
       const CURIOID_RELEASE_CHANNEL = 'curioid:release-coordination:v1';
-      const currentRelease = document.querySelector('meta[name="curioid-release"]')?.content || 'v1.403';
+      const currentRelease = readCurioidFooterRelease();
       let staleRelease = '', staleOverlay = null, releaseChannel = null;
       const compareReleaseTags = (left, right) => {
         const parse = value => {
@@ -899,9 +906,6 @@
         preview.style.setProperty('--preview-motif-scale', (0.88 + ((seed >>> 9) % 25) / 100).toFixed(2));
 
         const frame = document.createElement('span'); frame.className = 'project-preview-window';
-        const chrome = document.createElement('span'); chrome.className = 'project-preview-chrome';
-        for (let i = 0; i < 3; i++) { const dot = document.createElement('span'); dot.className = 'preview-chrome-dot'; chrome.appendChild(dot); }
-        const chromeLine = document.createElement('span'); chromeLine.className = 'preview-chrome-line'; chrome.appendChild(chromeLine);
         const screen = document.createElement('span'); screen.className = 'project-preview-screen';
         const motif = document.createElement('span'); motif.className = 'preview-motif';
         const add = (parent, tag, className, value = '') => {
@@ -959,10 +963,8 @@
 
         const identityMark = add(motif, 'span', 'preview-identity-mark', String(ROOM_ICON_BY_ID[roomId] || info?.icon || '◈'));
         identityMark.setAttribute('aria-hidden', 'true');
-        const identityTitle = add(screen, 'span', 'preview-identity-title', projectDisplayTitle(roomId, info?.title || roomId));
-        identityTitle.title = projectDisplayTitle(roomId, info?.title || roomId);
         screen.appendChild(motif);
-        frame.append(chrome, screen);
+        frame.appendChild(screen);
         preview.appendChild(frame);
         if (typeof options.description === 'string' && options.description.trim()) {
           const description = add(preview, 'span', 'preview-description', options.description.trim());
@@ -1503,8 +1505,8 @@
       const healthDownloadButton = $('[data-health-download]', controlCenter);
       const healthDetails = $('[data-health-details]', controlCenter);
       const healthDetailsSummary = $('[data-health-details-summary]', controlCenter);
-      const HEALTH_MODULE_HASH = '7594e3755020bb9ddc4ca4119b2e32d206a586d3b0a68d30363fd37ba66391a7';
-      const HEALTH_MODULE_SRI = 'sha384-vNYmpZFEFl7u8MVhDzroQ58JFPV6wyZT5jkTjXwjsLd+oCymJfLdQPghvrTUT+/a';
+      const HEALTH_MODULE_HASH = 'f96ba6d39eb23003d73efea9d6ca90d77b0397298cde0352d317b137e589ec99';
+      const HEALTH_MODULE_SRI = 'sha384-nldXI/2uWKEHAdm/oE455KQ39iRMYo8SfNUjBpTZpap+/DDylqzyN34L60cFF67K';
       let healthApi = null, healthModulePromise = null, healthFailureReportUrl = null, healthFailureReportFilename = ''; 
       window.addEventListener('pagehide',()=>{if(healthFailureReportUrl){try{URL.revokeObjectURL(healthFailureReportUrl);}catch(_){}healthFailureReportUrl=null;}},{once:true});
       const createHealthApi = () => window.CurioidHealthCheck.create({runButton:healthRunButton,repairButton:healthRepairButton,status:healthStatus,state:healthState,results:healthResults,downloadButton:healthDownloadButton,details:healthDetails,detailsSummary:healthDetailsSummary,formatStorageSize,expectedHealthHash:HEALTH_MODULE_HASH});
@@ -1519,7 +1521,7 @@
         // Re-register the same scope with the new script URL. Merely calling
         // getRegistration()/update() would keep the old service-worker.js (and
         // its stale cache) in control indefinitely.
-        const registration = await sw.register(new URL('service-worker-current.js?release=v1.403', siteRoot).href, {scope:siteRoot.pathname, updateViaCache:'none'});
+        const registration = await sw.register(new URL('service-worker-current.js?release=' + readCurioidFooterRelease(), siteRoot).href, {scope:siteRoot.pathname, updateViaCache:'none'});
         await Promise.race([registration.update(), new Promise((_,reject)=>setTimeout(()=>reject(new Error('Service-worker update check timed out.')),timeoutMs))]);
         if (!registration.waiting && registration.installing) {
           await new Promise(resolve => {
@@ -1551,7 +1553,7 @@
         });
       }
       function scheduleWorkerRecoveryReload() {
-        try { sessionStorage.setItem('curioid-worker-recovery-v1.403','1'); } catch (_) {}
+        try { sessionStorage.setItem('curioid-worker-recovery-' + readCurioidFooterRelease(),'1'); } catch (_) {}
         const error = new Error('A newer CURIOID offline shell was activated. Reloading this page to reopen project assets from the matching release.');
         error.code = 'CURIOID_SW_RECOVERY_RELOAD';
         setTimeout(() => window.location.reload(), 80);
@@ -1563,7 +1565,7 @@
         curioidWorkerRepairPromise = (async () => {
           try {
             let attempted = false;
-            try { attempted = sessionStorage.getItem('curioid-worker-recovery-v1.403') === '1'; } catch (_) {}
+            try { attempted = sessionStorage.getItem('curioid-worker-recovery-' + readCurioidFooterRelease()) === '1'; } catch (_) {}
             if (attempted) return false;
             const result = await refreshCurioidWorker({activateWaiting:true,timeoutMs:12000});
             if (result.activated) throw scheduleWorkerRecoveryReload();
@@ -2380,7 +2382,7 @@
       // core owns storage, Kernel, navigation and lifecycle APIs; modules are
       // evaluated only after a visitor opens a project in that category.
       const PROJECT_CATEGORY_ASSETS = Object.freeze({
-        "operating-systems": { file: "projects-category-operating-systems.js", hash: "3f9293a7fb51c80b60619c8d771341ee4a45a070ec05830977ef336d2c427c12", integrity: "sha384-hdHBpb8r2uyuUN1dilr/nNFK8RHXkLF22VYphcUBGeax0QSk4HzZSeqvrFFsgUvN" },
+        "operating-systems": { file: "projects-category-operating-systems.js", hash: "af761c20a4cbfc295b9af40679f718a70b667f3fe93c9dc7f72a9399b78a66e2", integrity: "sha384-NStWw7DkcchkqBGG765bW942PzpfagZnt7HB8ppnW/grKF9RpiRyHHlnPyslfFg9" },
         "strange-archives": { file: "projects-category-strange-archives.js", hash: "23a87a7fc7e8e2e82611070415a5cfc2760078b6a64ecd977318e1f93f2aa664", integrity: "sha384-kYYQvVMFISfqjwntWHqKV5y/oBaloFE4WG1rtH2QPeB6//AUDfiflM22FLGp7lzY" },
         "web-experiments": { file: "projects-category-web-experiments.js", hash: "d9d30ce2e5c31e81af0fabe07f75e008433c45fbca17011eda24b3f670acbe3c", integrity: "sha384-wz3LV9EUQ+5IxLl94h3D7vZHwmbYhsHeWgzCO6aJtEHhyDOZwsIDCLJhs2+M1iFe" },
         "tiny-games": { file: "projects-category-tiny-games.js", hash: "2a4e5a029ec6e7d66c1462bc74bf68ef4a0936499f64d19164a135708b9c7981", integrity: "sha384-GYdk/+yvODPAhLNszlhljiQMVqtjabdUszsCR0Qos6Z/Hm6aS+TRUrA1R19pbGzX" },
@@ -2660,7 +2662,7 @@
           // Refresh the registration metadata without activating a waiting worker.
           // This ensures the current release can receive the diagnostic pre-cache
           // command even when the site was opened before its update finished.
-          registration = await serviceWorker.register(new URL("service-worker-current.js?release=v1.403", serviceRoot).href, {scope:serviceRoot.pathname, updateViaCache:"none"});
+          registration = await serviceWorker.register(new URL('service-worker-current.js?release=' + readCurioidFooterRelease(), serviceRoot).href, {scope:serviceRoot.pathname, updateViaCache:"none"});
           await Promise.race([registration.update(), new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service-worker update check timed out")), Math.min(timeoutMs,15000)))]);
         } catch (error) {
           try { registration = await serviceWorker.getRegistration(serviceRoot.href); } catch (_) {}
@@ -2669,7 +2671,7 @@
         const isCurrent = worker => {
           try {
             const url = new URL(worker?.scriptURL || "");
-            return url.pathname.endsWith("/service-worker-current.js") && url.searchParams.get("release") === "v1.403";
+            return url.pathname.endsWith("/service-worker-current.js") && url.searchParams.get("release") === readCurioidFooterRelease();
           } catch (_) { return false; }
         };
         if (!isCurrent(registration?.waiting) && isCurrent(registration?.installing)) {
@@ -2686,7 +2688,7 @@
           try { registration = await serviceWorker.getRegistration(serviceRoot.href) || registration; } catch (_) {}
         }
         const worker = isCurrent(registration?.waiting) ? registration.waiting : isCurrent(registration?.active) ? registration.active : null;
-        if (!worker) return { available:false, reason:"No current v1.403 worker finished installing. The service-worker update may still be downloading.", active:registration?.active?.scriptURL || null, waiting:registration?.waiting?.scriptURL || null, installing:registration?.installing?.scriptURL || null };
+        if (!worker) return { available:false, reason:"No current " + readCurioidFooterRelease() + " worker finished installing. The service-worker update may still be downloading.", active:registration?.active?.scriptURL || null, waiting:registration?.waiting?.scriptURL || null, installing:registration?.installing?.scriptURL || null };
         const send = (command, limit) => new Promise((resolve, reject) => {
           const channel = new MessageChannel();
           let settled = false;
@@ -2701,7 +2703,7 @@
           const timer = setTimeout(() => finish(new Error(`${command} timed out`)), limit);
           channel.port1.onmessage = event => finish(null, event.data || { ok:false, reason:"Worker returned an empty response." });
           channel.port1.onmessageerror = () => finish(new Error(`${command} response could not be decoded`));
-          try { worker.postMessage({ type:command, release:"v1.403" }, [channel.port2]); }
+          try { worker.postMessage({ type:command, release:readCurioidFooterRelease() }, [channel.port2]); }
           catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
         });
         if (worker === registration?.active && !serviceWorker.controller) {
@@ -4077,7 +4079,7 @@
         if (isSecureSite) {
           const registerCurioidOfflineShell = () => {
             const siteRoot = new URL("./", document.baseURI);
-            navigator.serviceWorker.register(new URL("service-worker-current.js?release=v1.403", siteRoot).href, {
+            navigator.serviceWorker.register(new URL('service-worker-current.js?release=' + readCurioidFooterRelease(), siteRoot).href, {
               scope: siteRoot.pathname,
               updateViaCache: "none"
             }).then(registration => {

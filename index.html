@@ -7,9 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="site-runtime-current.js?v=sha256-062cebf719699189b1980a779a030e5605eb267b694f32dfdda60e07411abb47" as="script" integrity="sha384-CnUIqkqGJ8xUcLdNIYLaCGS7AIDb3BpERdjdM9RV7O+7+JFd0JxfOLCqTFCwUxzp" crossorigin="anonymous" fetchpriority="high">
+  <link rel="preload" href="site-runtime-current.js?v=sha256-568e6b9bb38419ec92e46e6e54fdeebf422e49e6a46656e1825bef29de00cfe5" as="script" integrity="sha384-oKYRyZzdxKQvV4x/rYpfKz8/VDaaopDRUcTjUjkuxgYlP656OzGCC5Zicpf1LiVV" crossorigin="anonymous" fetchpriority="high">
   <meta name="description" content="Browser games, music experiments, visual art, independent digital worlds and curious creative tools. No downloads or account needed.">
-  <meta name="curioid-release" content="v1.404">
+  <meta name="curioid-release" content="v1.405">
   <meta name="curioid-document" content="index.html">
   <meta name="curioid-project-count" content="60">
   <meta name="curioid-category-count" content="7">
@@ -331,12 +331,11 @@
     .discovery-kicker { margin:0 0 5px; color:var(--acid); font:9px ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.16em; }
     .discovery-heading h2 { margin:0; color:#efeee9; font-size:clamp(19px,2.4vw,25px); font-weight:780; letter-spacing:-.045em; }
     .discovery-heading>p { max-width:240px; margin:0; color:#858390; font-size:10px; line-height:1.55; text-align:right; }
-    .discovery-all-compact { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-width:38px; min-height:25px; padding:4px 8px; border:1px solid rgba(193,165,255,.38); border-radius:6px; background:rgba(193,165,255,.055); color:#c1a5ff; font:800 9px/1 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.13em; cursor:pointer; transition:background .15s ease,border-color .15s ease,color .15s ease,transform .15s ease; }
-    .discovery-all-compact:hover,.discovery-all-compact[aria-pressed="true"] { border-color:#c1a5ff; background:rgba(193,165,255,.14); color:#fff; transform:translateY(-1px); }
+    .discovery-all-compact { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-width:44px; min-height:29px; margin-left:5px; padding:6px 10px; border:1px solid rgba(193,165,255,.42); border-radius:6px; background:rgba(193,165,255,.065); color:#c1a5ff; font:800 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.13em; cursor:pointer; transform:translate(3px,4px); transition:background .15s ease,border-color .15s ease,color .15s ease,transform .15s ease; }
+    .discovery-all-compact:hover,.discovery-all-compact[aria-pressed="true"] { border-color:#c1a5ff; background:rgba(193,165,255,.14); color:#fff; transform:translate(3px,2px); }
     .discovery-all-compact:focus-visible { outline:2px solid #c1a5ff; outline-offset:3px; }
     .discovery-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(142px,auto); gap:10px; align-items:stretch; }
-    .discovery-build-row { display:flex; justify-content:flex-start; margin-top:11px; }
-    .discovery-card-build { width:min(390px,100%); min-height:88px; }
+    .discovery-card-build { width:100%; min-height:142px; height:100%; }
     .discovery-card { --browse-accent:#c1a5ff; position:relative; display:grid; grid-template-columns:34px minmax(0,1fr); grid-template-rows:auto minmax(34px,1fr) auto; align-content:stretch; align-items:start; gap:5px 11px; min-width:0; min-height:142px; height:100%; padding:15px; overflow:hidden; border:1px solid #343540; border-radius:12px; background:linear-gradient(140deg,rgba(255,255,255,.035),rgba(255,255,255,.008) 62%),#171820; color:#e9e7ef; text-align:left; cursor:pointer; transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease; }
     .discovery-card::after { content:""; position:absolute; top:-34px; right:0; width:95px; height:95px; border-radius:50%; background:var(--browse-accent); opacity:.065; filter:blur(2px); pointer-events:none; }
     .discovery-card:hover,.discovery-card:focus-visible { transform:translateY(-2px); border-color:color-mix(in srgb,var(--browse-accent) 65%,#343540); background:linear-gradient(140deg,color-mix(in srgb,var(--browse-accent) 8%,#171820),#171820 75%); box-shadow:0 9px 24px rgba(0,0,0,.16); }
@@ -488,12 +487,7 @@
     .project-preview[data-preview-category="sound-motion"] { --preview-accent:#80dce1; --preview-secondary:#b9a5ff; --preview-background:#182a36; }
     .project-preview[data-preview-category="creative-tools"] { --preview-accent:#f0a27d; --preview-secondary:#b8e77e; --preview-background:#252832; }
     .project-preview-window { position:absolute; inset:6px; overflow:hidden; border:1px solid color-mix(in srgb,var(--preview-accent) 25%,#3b3d47); border-radius:5px; background:linear-gradient(135deg,rgba(255,255,255,.045),transparent 58%),var(--preview-background); box-shadow:inset 0 0 22px rgba(0,0,0,.18); }
-    .project-preview-chrome { position:relative; z-index:2; display:flex; align-items:center; gap:4px; height:12px; padding:0 6px; border-bottom:1px solid rgba(255,255,255,.1); background:rgba(7,9,14,.32); }
-    .preview-chrome-dot { width:4px; height:4px; flex:0 0 4px; border-radius:50%; background:var(--preview-accent); opacity:.82; }
-    .preview-chrome-dot:nth-child(2) { background:var(--preview-secondary); }
-    .preview-chrome-dot:nth-child(3) { background:#918b9e; }
-    .preview-chrome-line { width:22%; height:2px; margin-left:auto; border-radius:2px; background:rgba(255,255,255,.2); }
-    .project-preview-screen { position:absolute; inset:12px 0 0; overflow:hidden; }
+    .project-preview-screen { position:absolute; inset:0; overflow:hidden; }
     .preview-motif { position:absolute; inset:0; overflow:hidden; transform:rotate(var(--preview-motif-tilt,0deg)) scale(var(--preview-motif-scale,1)); transform-origin:center; }
     .preview-desktop-grid { position:absolute; inset:9px 9px 12px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:7px; }
     .preview-desktop-icon { display:grid; align-content:start; justify-items:center; gap:3px; min-width:0; color:var(--preview-secondary); font-size:clamp(9px,1.3vw,16px); text-shadow:0 1px 3px #000; }
@@ -530,7 +524,6 @@
     .project-preview-window::before { content:""; position:absolute; z-index:0; inset:0; pointer-events:none; background:radial-gradient(circle at var(--preview-glow-x,50%) var(--preview-glow-y,45%),color-mix(in srgb,var(--preview-accent) 24%,transparent),transparent 58%); }
     .project-preview-screen { z-index:1; }
     .preview-identity-mark { position:absolute; z-index:2; inset:0; display:grid; place-items:center; color:var(--preview-accent); font:900 clamp(28px,5.4vw,66px)/1 system-ui,sans-serif; text-shadow:0 5px 20px rgba(0,0,0,.32); opacity:.21; transform:rotate(var(--preview-identity-tilt,0deg)) scale(var(--preview-identity-scale,1)); pointer-events:none; }
-    .preview-identity-title { position:absolute; z-index:4; left:5px; right:5px; bottom:4px; display:block; max-width:calc(100% - 10px); overflow:hidden; padding:3px 6px; border:1px solid color-mix(in srgb,var(--preview-accent) 32%,transparent); border-radius:3px; background:linear-gradient(90deg,rgba(7,9,14,.91),rgba(7,9,14,.62)); color:#f3f1f7; font:800 8px/1.2 system-ui,sans-serif; letter-spacing:.045em; text-overflow:ellipsis; white-space:nowrap; text-shadow:0 1px 3px #000; }
     .preview-description { position:absolute; z-index:6; right:5px; bottom:23px; left:5px; max-height:0; overflow:hidden; padding:0 7px; border:1px solid transparent; border-radius:4px; background:rgba(7,9,14,.9); color:#e9e7ef; font:9px/1.35 system-ui,sans-serif; opacity:0; transform:translateY(4px); transition:max-height .18s ease,opacity .18s ease,transform .18s ease,padding .18s ease; pointer-events:none; }
     .featured-project-card:hover .preview-description,.featured-project-card:focus-visible .preview-description { max-height:48px; padding:6px 7px; border-color:color-mix(in srgb,var(--preview-accent) 35%,transparent); opacity:1; transform:none; }
     @media(prefers-reduced-motion:reduce) { .preview-description { transition:none; } }
@@ -1215,6 +1208,9 @@
   :where(.room-window,.room-body,.room-mount,.site-control-panel) :where(input,select,textarea,button){max-inline-size:100%;box-sizing:border-box;}
   :where(.main,.site-control-panel,.room-window,.room-body) :where(img,svg,video,canvas,iframe){max-inline-size:100%;}
   @media(max-width:560px){:where(.site-control-health-actions,.site-control-storage-actions,.site-control-preference-actions){align-items:stretch;}}
+
+    /* Defer off-screen catalogue cards without removing them from the accessibility tree. */
+    @supports (content-visibility: auto) { #categorySections .room-window:not([hidden]) { content-visibility:auto; contain-intrinsic-size:auto 230px; } }
 </style>
 </head>
 <body>
@@ -1389,9 +1385,7 @@
           <button class="discovery-card" type="button" data-browse-category="strange-archives" data-tone="archive" aria-pressed="false"><span class="discovery-glyph" aria-hidden="true">⌑</span><span class="discovery-title">STORIES</span><span class="discovery-description">Unusual archives, impossible objects and lost fragments.</span><span class="discovery-meta">STORIES <b>05</b></span></button>
           <button class="discovery-card" type="button" data-browse-category="creative-tools" data-tone="tools" aria-pressed="false"><span class="discovery-glyph" aria-hidden="true">⌘</span><span class="discovery-title">TOOLS</span><span class="discovery-description">Clever creative utilities for making and tinkering.</span><span class="discovery-meta">CREATIVE TOOLS <b>17</b></span></button>
         </div>
-        <div class="discovery-build-row">
-          <button class="discovery-card discovery-card-build" type="button" data-build-project="sandbox-os" data-tone="build"><span class="discovery-glyph" aria-hidden="true">✳</span><span class="discovery-title">BUILD</span><span class="discovery-description">Design a digital world and make it your own.</span><span class="discovery-meta">MAKE YOUR OWN WORLD <b>↗</b></span></button>
-        </div>
+        <button class="discovery-card discovery-card-build" type="button" data-build-project="sandbox-os" data-tone="build"><span class="discovery-glyph" aria-hidden="true">✳</span><span class="discovery-title">BUILD</span><span class="discovery-description">Design a digital world and make it your own.</span><span class="discovery-meta">MAKE YOUR OWN WORLD <b>↗</b></span></button>
       </section>
       <div class="rooms-label" id="catalogLabel" hidden>
         <div class="rooms-label-actions">
@@ -1403,7 +1397,7 @@
       <p class="search-results-status" id="searchResultsStatus" aria-live="polite" hidden></p>
       <div class="search-empty" id="searchEmpty" hidden>No projects match that search. Try another word or tag.</div>
       <div class="category-stack" id="categorySections" aria-label="Project collections" hidden></div>
-      <footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v1.404</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
+      <footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v1.405</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
     </div>
   </main>
 
@@ -1514,6 +1508,6 @@
 
 
 
-  <script src="site-runtime-current.js?v=sha256-062cebf719699189b1980a779a030e5605eb267b694f32dfdda60e07411abb47" defer integrity="sha384-CnUIqkqGJ8xUcLdNIYLaCGS7AIDb3BpERdjdM9RV7O+7+JFd0JxfOLCqTFCwUxzp" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="site-runtime-current.js?v=sha256-568e6b9bb38419ec92e46e6e54fdeebf422e49e6a46656e1825bef29de00cfe5" defer integrity="sha384-oKYRyZzdxKQvV4x/rYpfKz8/VDaaopDRUcTjUjkuxgYlP656OzGCC5Zicpf1LiVV" crossorigin="anonymous" data-cfasync="false"></script>
 </body>
 </html>

@@ -1,9 +1,11 @@
-const CACHE='knightmare-os-dreamforger-0.19.1-curioid-v1.400';
+const RELEASE_ID = new URL(self.location.href).searchParams.get('release') || '';
+if (!/^v1\\.\\d+$/.test(RELEASE_ID)) throw new Error('The embedded workspace requires the active CURIOID site release.');
+const CACHE = 'curioid-visions-shaper-' + RELEASE_ID;
 const ASSETS=[
   './','./index.html','./styles.css','./app.js','./os-shell.mjs','./window-manager.mjs','./shell-preferences.mjs','./storage-health.mjs','./project-context.mjs','./os-integration.mjs','./career-suite.js',
   './career-engine.mjs','./career-merge.mjs','./career-data.mjs',
   './career-project-store.mjs','./engine.mjs','./project-map.mjs','./project-workflow.mjs','./project-history.mjs','./project-intelligence.mjs',
-  './storage-reconcile.mjs','./storage-lock.mjs','./storage-epoch.mjs','./storage-budget.mjs','./indexeddb-store.mjs','./manifest.webmanifest','./favicon.svg'
+  './storage-reconcile.mjs','./storage-lock.mjs','./storage-epoch.mjs','./storage-budget.mjs','./indexeddb-store.mjs'
 ];
 const ASSET_SET=new Set(ASSETS.map(path=>new URL(path,self.registration.scope).pathname));
 
@@ -14,7 +16,7 @@ self.addEventListener('install',event=>event.waitUntil(
 self.addEventListener('activate',event=>event.waitUntil(
   caches.keys()
     .then(keys=>Promise.all(keys.filter(key=>
-      (key.startsWith('dreamforge-os-')||key.startsWith('dreamforger-os-')||key.startsWith('knightmare-os-dreamforger-'))&&key!==CACHE
+      (key.startsWith('dreamforge-os-')||key.startsWith('dreamforger-os-')||key.startsWith('knightmare-os-dreamforger-')||key.startsWith('curioid-visions-shaper-'))&&key!==CACHE
     ).map(key=>caches.delete(key))))
 ));
 

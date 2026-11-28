@@ -123,15 +123,16 @@ for (const entry of entries) {
 }
 worker = worker.replace(workerTable[1], updatedTable);
 
-const currentRelease = worker.match(/const RELEASE_ID = '(v1\.\d+)';/)?.[1];
-if (!currentRelease) throw new Error('Could not read service-worker release ID.');
-let healthSource = fs.readFileSync('health-check.js','utf8');
-const healthExpectedRelease = healthSource.match(/const EXPECTED_RELEASE = '(v1\.\d+)';/)?.[1];
-const healthCommentRelease = healthSource.match(/^\/\* CURIOID (v1\.\d+) lazy Health Check module/m)?.[1];
-if (!healthExpectedRelease || !healthCommentRelease) throw new Error('Health Check release markers are missing.');
-// Health Check independently verifies/registers the service-worker release.
-// Keep its module and both release markers synchronized with the worker.
-if (healthExpectedRelease !== currentRelease || healthCommentRelease !== currentRelease) changed = true;
+const currentRelease = html.get('index.html').match(/<small class="site-version">(v1\\.\\d+)<\\/small>/)?.[1];
+if (!currentRelease) throw new Error('Homepage footer is missing its CURIOID release number.');
+const workerRelease = worker.match(/const RELEASE_ID = '(v1\\.\\d+)';/)?.[1];
+if (!workerRelease) throw new Error('Could not read service-worker release ID.');
+if (workerRelease !== currentRelease) changed = true;
+const healthSource = fs.readFileSync('health-check.js','utf8');
+if (!healthSource.includes('const EXPECTED_RELEASE = (() => {') ||
+    !healthSource.includes("document.querySelector('.site-footer .site-version')")) {
+  throw new Error('Health Check must derive its expected release from the homepage footer.');
+}
 const currentRuntimeHash = sha256(Buffer.from(runtime));
 const currentRuntimeSri = sha384(Buffer.from(runtime));
 
@@ -177,15 +178,7 @@ if (!changed) {
   process.exit(0);
 }
 
-const releaseNumber = Number(currentRelease.slice(3)) + 1;
-const nextRelease = 'v1.' + releaseNumber;
-healthSource = healthSource.replace(/^\/\* CURIOID v1\.\d+ lazy Health Check module/m, '/* CURIOID ' + nextRelease + ' lazy Health Check module');
-healthSource = healthSource.replace(/const EXPECTED_RELEASE = 'v1\.\d+';/, "const EXPECTED_RELEASE = '" + nextRelease + "';");
-fs.writeFileSync('health-check.js', healthSource);
-// The Health Check source changed with the release, so refresh its executable
-// module pins after its release constant has been updated.
-runtime = runtime.replace(/(const HEALTH_MODULE_HASH = ')[a-f0-9]{64}(';)/, '$1' + fileHash('health-check.js') + '$2');
-runtime = runtime.replace(/(const HEALTH_MODULE_SRI = ')sha384-[^']+(';)/, '$1' + fileSri('health-check.js') + '$2');
+const nextRelease = currentRelease;
 worker = worker.replace(/const RELEASE_ID = 'v1\.\d+';/, "const RELEASE_ID = '" + nextRelease + "';");
 worker = worker.replace(/CURIOID v1\.\d+ offline shell/, 'CURIOID ' + nextRelease + ' offline shell');
 
@@ -222,4 +215,4 @@ worker = worker.replace(expectedMatch[1], finalTable);
 for (const [file, source] of html) fs.writeFileSync(file, source);
 fs.writeFileSync('site-runtime-current.js', runtime);
 fs.writeFileSync('service-worker-current.js', worker);
-console.log(`Refreshed runtime SRI, category descriptors, prefetch hashes, page release markers and service-worker manifest: ${currentRelease} -> ${nextRelease}.`);
+console.log(`Aligned runtime SRI, category descriptors, page release markers and service-worker manifest to the homepage footer release. ${currentRelease} -> ${nextRelease}.`);
