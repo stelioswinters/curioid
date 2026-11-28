@@ -61,6 +61,11 @@ jobs:
 
       - name: Run animated garden rendering cache audit
         run: node tests/garden-render-cache-audit.cjs
+      - name: Run CSP, release and branding integrity audit
+        run: node tests/csp-integrity-audit.cjs
+
+      - name: Run performance regression audit
+        run: node tests/performance-regression-audit.cjs
 
       - name: Run full browser smoke suite
         run: node tests/browser-smoke.cjs

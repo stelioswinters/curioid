@@ -60,8 +60,8 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     const runtimeSource = fs.readFileSync('site-runtime-current.js', 'utf8');
     assert.equal(workerSource.match(/const RELEASE_ID = '(v1\.\d+)'/)?.[1], release, 'Page and worker releases differ.');
     assert.ok(runtimeSource.includes("service-worker-current.js?release=' + readCurioidFooterRelease()"), 'Runtime worker registration must derive its release from the CURIOID footer.');
-    const runtimeVersions = [...runtimeSource.matchAll(/v1\.\d+/g)].map(match => match[0]);
-    assert.ok(runtimeVersions.length && runtimeVersions.every(version => version === release), 'Runtime embeds mixed release versions.');
+    assert.ok(runtimeSource.includes('function readCurioidFooterRelease()'), 'Runtime must expose the footer-owned release reader.');
+    assert.doesNotMatch(runtimeSource, /v1\.\d{2,}/, 'Runtime must not embed a fixed CURIOID release number.');
     assert.equal(await page.locator('.site-version').innerText(), release, 'Footer version differs from page release.');
     for (const file of ['applications-tools-apps.html', 'music-audio-apps.html', 'chroma-loom.html', 'curioids.html']) {
       const source = fs.readFileSync(file, 'utf8');

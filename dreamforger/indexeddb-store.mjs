@@ -32,7 +32,7 @@ export function openWorkspaceDatabase(indexedDB = globalThis.indexedDB, database
       resolve(db);
     };
     request.onerror = () => reject(request.error || new Error('Could not open workspace database'));
-    request.onblocked = () => reject(new Error('Database upgrade is blocked by another open Dreamforger tab. Close other tabs and retry.'));
+    request.onblocked = () => reject(new Error('Database upgrade is blocked by another open Visions Shaper Deluxe tab. Close other tabs and retry.'));
   });
 }
 

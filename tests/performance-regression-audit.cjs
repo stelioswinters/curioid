@@ -26,9 +26,13 @@ assert.match(health, /const inspectDocumentControls = async/,
   'Standalone/live control audits must be asynchronous.');
 assert.match(health, /if\(nodeIndex&&nodeIndex%160===0\)await yieldToMainThread\(\)/,
   'Rendered layout scan must yield between bounded DOM batches.');
-assert.match(release, /healthExpectedRelease !== currentRelease/,
-  'Release refresh must detect a stale Health Check expected-release marker.');
-assert.ok(release.includes('healthSource = healthSource.replace(/const EXPECTED_RELEASE'),
-  'Release refresh must update the Health Check worker-release contract.');
+assert.ok(health.includes('const EXPECTED_RELEASE = (() => {'),
+  'Health Check release must be derived at runtime from the main footer.');
+assert.ok(health.includes("document.querySelector('.site-footer .site-version')"),
+  'Health Check must use the footer-owned release marker.');
+assert.match(release, /const currentRelease = html\.get\('index\.html'\)\.match/,
+  'Release refresh must read the authoritative homepage footer release.');
+assert.match(release, /const nextRelease = currentRelease/,
+  'Release refresh must keep generated identities tied to the footer value.');
 
 console.log('Performance regression audit passed: catalogue remains demand-rendered; project/control/layout diagnostics yield; Health Check worker version is release-synchronized.');

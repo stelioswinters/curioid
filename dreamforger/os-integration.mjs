@@ -41,7 +41,7 @@ export const OS_REGISTRY = Object.freeze([
   { id:'umbra-os', name:'UMBRA Studio', kind:'os', role:'Visual alchemist', domain:'Visual creation and image manipulation' },
   { id:'aether-os', name:'Aether.OS', kind:'os', role:'Knowledge explorer', domain:'Cognition, evidence and semantic connections' },
   { id:'aura-synthesis', name:'AURA//SYNTHESIS', kind:'os', role:'Creative administrator', domain:'Production records, routines and creative operations' },
-  { id:DREAMFORGER_EXPERIENCE_ID, name:'DREAMFORGER', kind:'os', role:'Creative integrator', domain:'Research, design, prototyping and production', local:true },
+  { id:DREAMFORGER_EXPERIENCE_ID, name:'Visions Shaper Deluxe', kind:'os', role:'Creative integrator', domain:'Research, design, prototyping and production', local:true },
   { id:'sandbox-os', name:'Sandbox OS', kind:'environment', hostId:'dead-interface', role:'Playful architect', domain:'A configurable Doors98-hosted environment for custom desktop building' },
   { id:'kineta-hyperion', name:'KINETA // HYPERION', kind:'experience', role:'Energetic mover', domain:'Movement, artificial life and kinetic interaction' }
 ]);
@@ -198,11 +198,11 @@ function manifestForDreamforger(existing) {
   const providedTypes=Array.isArray(provides.artifactTypes)?provides.artifactTypes:[];
   const capabilities=Array.isArray(consumes.capabilities)?consumes.capabilities:[];
   const artifactTypes=providedTypes.some(item=>(typeof item==='string'?item:item?.id)===DREAMFORGER_ARTIFACT_TYPE)
-    ? providedTypes : [...providedTypes,{id:DREAMFORGER_ARTIFACT_TYPE,version:'1.0.0',description:'A bounded, user-approved DREAMFORGER Studio project export.'}];
+    ? providedTypes : [...providedTypes,{id:DREAMFORGER_ARTIFACT_TYPE,version:'1.0.0',description:'A bounded, user-approved Visions Shaper Deluxe project export.'}];
   const requiredCapabilities=capabilities.some(item=>(typeof item==='string'?item:item?.id)===CURIOID_EXCHANGE_CAPABILITY)
     ? capabilities : [...capabilities,{id:CURIOID_EXCHANGE_CAPABILITY,ownerExperienceId:CURIOID_EXCHANGE_OWNER,version:'^1.0.0',description:'Send an approved project artifact to CURIOID Exchange Universal Space.'}];
   return {
-    ...current,id:DREAMFORGER_EXPERIENCE_ID,kind:'os',name:'DREAMFORGER',version:DREAMFORGER_ADAPTER_VERSION,creator:'KNIGHTMARE',
+    ...current,id:DREAMFORGER_EXPERIENCE_ID,kind:'os',name:'Visions Shaper Deluxe',version:DREAMFORGER_ADAPTER_VERSION,creator:'CURIOID',
     description:'A local-first creative development operating system integrated with CURIOID native artifacts and metadata-only cross-OS references.',
     requires:{kernel:`>=${CURIOID_MIN_KERNEL_VERSION}`,connect:'^1.0.0'},
     provides:{...provides,artifactTypes},
@@ -255,7 +255,7 @@ export function connectDreamforgerToCurioid(host=globalThis.window,callbacks={})
     existingExperience=Boolean(existing);
     if(!existing){
       kernel.registerExperience({
-        id:DREAMFORGER_EXPERIENCE_ID,name:'DREAMFORGER',version:DREAMFORGER_ADAPTER_VERSION,category:'Operating Systems',
+        id:DREAMFORGER_EXPERIENCE_ID,name:'Visions Shaper Deluxe',version:DREAMFORGER_ADAPTER_VERSION,category:'Operating Systems',
         description:'Creative research, design, prototyping and production workstation.',
         profile:{integrationId:'dreamforger-curioid-connect-v1',localOnly:true,role:'independent-operating-system'},
         manifest:manifestForDreamforger(null)
@@ -280,31 +280,31 @@ export function connectDreamforgerToCurioid(host=globalThis.window,callbacks={})
     try{localServices=host.CurioidLocalServices?.forExperience?.(DREAMFORGER_EXPERIENCE_ID)||null;}catch{localServices=null;}
     if(!artifactTypePreexisting){
       session.artifacts.registerType({
-        id:DREAMFORGER_ARTIFACT_TYPE,version:'1.0.0',name:'DREAMFORGER Project',
+        id:DREAMFORGER_ARTIFACT_TYPE,version:'1.0.0',name:'Visions Shaper Deluxe Project',
         description:'Versioned JSON project handoff; imported as a new copy, never as an overwrite.',
         mediaTypes:['application/json'],schema:HANDOFF_SCHEMA
       });
     }
     adapterDisposer=kernel.registerAdapter({
       ownerExperienceId:DREAMFORGER_EXPERIENCE_ID,
-      name:'DREAMFORGER Reference & Project Adapter',
+      name:'Visions Shaper Deluxe Reference & Project Adapter',
       version:DREAMFORGER_ADAPTER_VERSION,
       artifactTypeVersion:'1.0.0',
-      description:'Copies validated DREAMFORGER projects; records metadata-only references to declared native CURIOID OS artifacts.',
+      description:'Copies validated Visions Shaper Deluxe projects; records metadata-only references to declared native CURIOID OS artifacts.',
       artifactTypes:DREAMFORGER_ACCEPTED_ARTIFACT_TYPES,
       exportArtifactTypes:[DREAMFORGER_ARTIFACT_TYPE],
       exportData:async()=>{
         if(typeof callbacks.exportProjects!=='function')return [];
         const output=await callbacks.exportProjects();
-        if(!Array.isArray(output))throw new Error('DREAMFORGER export callback returned an invalid collection.');
+        if(!Array.isArray(output))throw new Error('Visions Shaper Deluxe export callback returned an invalid collection.');
         return output;
       },
       setImportBusy:busy=>{try{callbacks.setImportBusy?.(Boolean(busy));}catch{}},
       importArtifact:async(payload,meta)=>{
         if(!meta||typeof meta!=='object')throw new Error('The incoming artifact metadata is missing.');
         if(meta.type===DREAMFORGER_ARTIFACT_TYPE){
-          if(meta.sourceExperienceId!==DREAMFORGER_EXPERIENCE_ID)throw new Error('A DREAMFORGER project artifact has an unexpected source operating system.');
-          if(typeof callbacks.importProjectCopy!=='function')throw new Error('The DREAMFORGER Studio copy importer is not ready.');
+          if(meta.sourceExperienceId!==DREAMFORGER_EXPERIENCE_ID)throw new Error('A Visions Shaper Deluxe project artifact has an unexpected source operating system.');
+          if(typeof callbacks.importProjectCopy!=='function')throw new Error('The Visions Shaper Deluxe project importer is not ready.');
           return callbacks.importProjectCopy(payload,meta);
         }
         if(SOURCE_ID_BY_ARTIFACT_TYPE.get(String(meta.type||''))!==String(meta.sourceExperienceId||''))throw new Error('The incoming artifact does not match the declared native source and type.');
@@ -360,7 +360,7 @@ export function launchCurioidSystem(host,id) {
 export async function sendProjectToCurioidExchange(connection,project,host=globalThis.window,{approved=false}={}) {
   host=resolveCurioidHost(host);
   if(approved!==true)throw new Error('An explicit user approval is required before sharing a Studio project.');
-  if(!connection?.connected||!connection.session)throw new Error('DREAMFORGER is not connected to the CURIOID host runtime.');
+  if(!connection?.connected||!connection.session)throw new Error('Visions Shaper Deluxe is not connected to the CURIOID host runtime.');
   if(!project||typeof project!=='object'||Array.isArray(project)||typeof project.id!=='string'||typeof project.title!=='string')throw new TypeError('A valid Studio project is required.');
   const payload={format:'dreamforge-project-handoff',schemaVersion:1,project};
   const serialized=JSON.stringify(payload);
@@ -377,27 +377,27 @@ export async function sendProjectToCurioidExchange(connection,project,host=globa
   return lockManager.request(`curioid:dreamforger:exchange-send:v1:${fingerprint}`,{mode:'exclusive'},async()=>{
     const permission=await connection.permissionStatus();
     if(!permission.available)throw new Error('CURIOID Exchange is not available in this host build.');
-    if(!permission.granted)throw new Error('Permission not granted yet. In CURIOID Exchange, open Kernel Bridge, select DREAMFORGER and grant access.');
+    if(!permission.granted)throw new Error('Permission not granted yet. In CURIOID Exchange, open Kernel Bridge, select Visions Shaper Deluxe and grant access.');
     // Exchange's own unique deliveryKey is based on sender + Kernel artifact ID.
     // Reusing the same artifact makes an uncertain timeout safe to retry.
     const priorArtifacts=await host.CurioidKernel.listArtifacts({sourceExperienceId:DREAMFORGER_EXPERIENCE_ID,type:DREAMFORGER_ARTIFACT_TYPE,limit:500});
     if(!Array.isArray(priorArtifacts))throw new Error('The Kernel artifact index returned an invalid result. No new artifact was created.');
     const prior=priorArtifacts.find(item=>item?.sourceExperienceId===DREAMFORGER_EXPERIENCE_ID&&item?.type===DREAMFORGER_ARTIFACT_TYPE&&item?.metadata?.handoffFingerprint===fingerprint);
-    if(priorArtifacts.length>=500&&!prior)throw new Error('The DREAMFORGER artifact history reached its 500-item verification ceiling. Archive older handoffs before creating another to prevent duplicate Exchange deliveries.');
+    if(priorArtifacts.length>=500&&!prior)throw new Error('The Visions Shaper Deluxe artifact history reached its 500-item verification ceiling. Archive older handoffs before creating another to prevent duplicate Exchange deliveries.');
     let artifact=prior||null;
     if(!artifact) {
       artifact=await connection.session.artifacts.create({
         type:DREAMFORGER_ARTIFACT_TYPE,
-        title:`DREAMFORGER · ${project.title}`.slice(0,160),
+        title:`Visions Shaper Deluxe · ${project.title}`.slice(0,160),
         data:payload,
         mediaType:'application/json',
         metadata:{projectId:project.id,projectVersion:project.appVersion||DREAMFORGER_ADAPTER_VERSION,handoffFormat:'dreamforge-project-handoff-v1',handoffFingerprint:fingerprint,handoffIdempotencyVersion:1}
       });
     }
     try {
-      const receipt=await connection.session.capabilities.call(CURIOID_EXCHANGE_CAPABILITY,{artifactId:artifact.id,destination:'shared',title:`DREAMFORGER · ${project.title}`.slice(0,120)});
+      const receipt=await connection.session.capabilities.call(CURIOID_EXCHANGE_CAPABILITY,{artifactId:artifact.id,destination:'shared',title:`Visions Shaper Deluxe · ${project.title}`.slice(0,120)});
       if(!receipt?.accepted)throw new Error('CURIOID Exchange did not confirm receipt. The Kernel artifact was retained so the same handoff can be retried safely.');
-      try{host?.CurioidNotifications?.notify?.(`DREAMFORGER sent ${project.title||'a project'} to CURIOID Exchange Universal Space.`,{sourceId:DREAMFORGER_EXPERIENCE_ID});}catch{}
+      try{host?.CurioidNotifications?.notify?.(`Visions Shaper Deluxe sent ${project.title||'a project'} to CURIOID Exchange Universal Space.`,{sourceId:DREAMFORGER_EXPERIENCE_ID});}catch{}
       return Object.freeze({accepted:true,artifactId:artifact.id,itemId:receipt.itemId,folderId:receipt.folderId||'shared',bytes:byteLength,reusedArtifact:Boolean(prior)});
     } catch(error) {
       // Do not delete after capability invocation. Exchange may have committed

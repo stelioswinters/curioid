@@ -1,0 +1,5 @@
+exclude:
+  - .github/
+  - scripts/
+  - tests/
+  - CURIOID-DEPLOYMENT-NOTES-v1.404.txt

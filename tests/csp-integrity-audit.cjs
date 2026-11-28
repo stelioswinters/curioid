@@ -47,17 +47,36 @@ assert.match(runtime, /Object\.freeze\(\{ id: 'aether-os', name: 'Cognitive Fiel
 assert.doesNotMatch(runtime, /Object\.freeze\(\{ id: 'umbra-os', name: 'Umbra Studio|Object\.freeze\(\{ id: 'aether-os', name: 'Aether \/ Cognitive Field|Object\.freeze\(\{ id: 'dreamforger', name: 'DREAMFORGER'/,
   'Old branded OS catalogue names remain in the project listing.');
 
-console.log(`CSP/catalogue/release audit passed: ${checkedScripts} inline executable scripts authorized; Sandbox srcdoc hash matches; project-list names and Health Check release/SRI are aligned.`);
-
 const worker = fs.readFileSync('service-worker-current.js','utf8');
+const footerRelease = index.match(/<small class="site-version">(v1\.\d+)<\/small>/)?.[1];
+const pageRelease = index.match(/<meta name="curioid-release" content="(v1\.\d+)"/)?.[1];
 const workerRelease = worker.match(/const RELEASE_ID = '(v1\.\d+)';/)?.[1];
+assert.ok(footerRelease, 'Homepage footer release marker is missing.');
+assert.equal(pageRelease, footerRelease, 'Homepage meta release and footer release differ.');
+assert.equal(workerRelease, footerRelease, 'Service-worker release and homepage footer release differ.');
+assert.ok(runtime.includes('function readCurioidFooterRelease()'), 'Runtime release reader is missing.');
+assert.ok(runtime.includes("document.querySelector('.site-footer .site-version')"), 'Runtime does not read the footer-owned release.');
+assert.doesNotMatch(runtime, /v1\.\d{2,}/, 'Runtime contains a hard-coded CURIOID release number.');
+
 const health = fs.readFileSync('health-check.js','utf8');
-const healthRelease = health.match(/const EXPECTED_RELEASE = '(v1\.\d+)';/)?.[1];
-const healthCommentRelease = health.match(/^\/\* CURIOID (v1\.\d+) lazy Health Check module/m)?.[1];
-assert.ok(workerRelease, 'Service-worker release marker is missing.');
-assert.equal(healthRelease, workerRelease, 'Health Check EXPECTED_RELEASE does not match the service worker.');
-assert.equal(healthCommentRelease, workerRelease, 'Health Check module header release does not match the service worker.');
+assert.ok(health.includes('const EXPECTED_RELEASE = (() => {'), 'Health Check release must be computed dynamically.');
+assert.ok(health.includes("document.querySelector('.site-footer .site-version')"), 'Health Check must derive its expected release from the main footer.');
+assert.ok(health.includes('if (!/^v1\\.\\d+$/.test(release))'), 'Health Check must validate the footer release format.');
 const runtimeHash = runtime.match(/const HEALTH_MODULE_HASH = '([a-f0-9]{64})'/)?.[1];
 const runtimeSri = runtime.match(/const HEALTH_MODULE_SRI = '(sha384-[^']+)'/)?.[1];
 assert.equal(runtimeHash, crypto.createHash('sha256').update(health).digest('hex'), 'Health Check SHA-256 loader pin is stale.');
 assert.equal(runtimeSri, 'sha384-' + crypto.createHash('sha384').update(health).digest('base64'), 'Health Check SHA-384 loader pin is stale.');
+
+// Visible product copy is CURIOID-native; internal IDs and storage keys intentionally remain unchanged.
+const studioHtml = fs.readFileSync('dreamforger/index.html','utf8');
+assert.doesNotMatch(studioHtml, /DREAMFORGER|KNIGHTMARE/i, 'Obsolete studio branding remains visible in the studio page.');
+assert.match(studioHtml, /VISIONS<span> SHAPER DELUXE<\/span>/, 'The embedded studio brand is missing.');
+const engine = fs.readFileSync('dreamforger/engine.mjs','utf8');
+assert.doesNotMatch(engine, /DREAMFORGER\s*\//, 'Generated artwork still carries the obsolete product watermark.');
+const studioApp = fs.readFileSync('dreamforger/app.js','utf8');
+assert.doesNotMatch(studioApp, /KNIGHTMARE FIELD DOSSIER|dreamforge-archive\.dreamforge|dreamforger-raw-recovery\.json|dreamforger-studio-workspace-backup\.json|dreamforger-project'\)\}\.dreamforge-project\.json/i, 'A visible studio heading or exported file still uses the obsolete product label.');
+const integration = fs.readFileSync('dreamforger/os-integration.mjs','utf8');
+assert.doesNotMatch(integration, /name:'DREAMFORGER'|creator:'KNIGHTMARE'|DREAMFORGER Project|DREAMFORGER Reference & Project Adapter|DREAMFORGER is not connected|select DREAMFORGER|DREAMFORGER · /, 'A native adapter name, Exchange prompt or artifact title still exposes the old brand.');
+assert.doesNotMatch(runtime, /DREAMFORGER is a project-centred|DREAMFORGER Native Adapter/, 'A runtime-facing description or adapter name still exposes the old brand.');
+
+console.log('CSP, release and branding audit passed: inline executable scripts authorized; footer, worker and dynamic Health Check agree; visible creative-studio copy is CURIOID-native.');
