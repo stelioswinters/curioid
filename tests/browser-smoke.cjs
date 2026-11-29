@@ -81,6 +81,47 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       }
       await route.fulfill({ status: 404, contentType: 'application/json', headers: cors, body: JSON.stringify({ error: 'Not found.' }) });
     });
+    phase = 'verifying optional homepage features wait for browser idle';
+    const deferredPage = await context.newPage();
+    await deferredPage.addInitScript(() => {
+      const idleQueue = [];
+      window.__curioidTestIdleQueue = idleQueue;
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback = (callback, options) => {
+          idleQueue.push({ callback, options });
+          return idleQueue.length;
+        };
+      }
+    });
+    await deferredPage.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await deferredPage.waitForFunction(() => typeof window.CurioidNavigateToProject === 'function', null, { timeout: 45000 });
+    const optionalBeforeIdle = await deferredPage.evaluate(() => ({
+      toolboxScript: Boolean(document.querySelector('script[data-curioid-optional-asset="visitor-toolbox.js"]')),
+      sparkScript: Boolean(document.querySelector('script[data-curioid-optional-asset="daily-spark.js"]')),
+      toolboxStylesheet: Boolean(document.querySelector('link[data-curioid-optional-asset="visitor-toolbox.css"]')),
+      queuedIdleCallbacks: window.__curioidTestIdleQueue?.length || 0
+    }));
+    assert.equal(optionalBeforeIdle.toolboxScript, false, 'Visitor Toolbox JavaScript should not load during the initial page startup.');
+    assert.equal(optionalBeforeIdle.sparkScript, false, 'Daily Spark JavaScript should not load during the initial page startup.');
+    assert.equal(optionalBeforeIdle.toolboxStylesheet, false, 'Visitor Toolbox CSS should not block the initial page render.');
+    assert.ok(optionalBeforeIdle.queuedIdleCallbacks >= 1, 'Optional homepage features should be scheduled for an idle callback.');
+    await deferredPage.evaluate(() => {
+      const queued = window.__curioidTestIdleQueue.splice(0);
+      window.requestIdleCallback = undefined;
+      for (const item of queued) item.callback({ didTimeout: false, timeRemaining: () => 50 });
+    });
+    const deferredToolbox = deferredPage.locator('#curioid-toolbox-root');
+    await deferredToolbox.locator('.vt-launcher').waitFor({ state: 'visible', timeout: 8000 });
+    const optionalAfterIdle = await deferredPage.evaluate(() => ({
+      toolboxScript: document.querySelector('script[data-curioid-optional-asset="visitor-toolbox.js"]')?.integrity || '',
+      sparkScript: document.querySelector('script[data-curioid-optional-asset="daily-spark.js"]')?.integrity || '',
+      toolboxStylesheet: document.querySelector('link[data-curioid-optional-asset="visitor-toolbox.css"]')?.integrity || ''
+    }));
+    assert.match(optionalAfterIdle.toolboxScript, /^sha384-/);
+    assert.match(optionalAfterIdle.sparkScript, /^sha384-/);
+    assert.match(optionalAfterIdle.toolboxStylesheet, /^sha384-/);
+    await deferredPage.close();
+
     const page = await context.newPage();
     activePage = page;
     page.setDefaultTimeout(15000);
