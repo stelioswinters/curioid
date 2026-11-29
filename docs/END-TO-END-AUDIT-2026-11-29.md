@@ -376,3 +376,44 @@ The run reached the Curioids standalone test after completing the 60-project mou
 ### New interaction-testing tranche
 
 Start with reusable fixtures for repeated OS service controls, then add project-specific tests for each app's distinctive behavior. Tests must assert the before/after state and recovery result, not only that clicks are accepted. Treat file picker selection, downloads, data imports and external sends as separate test capabilities. Use synthetic files and disposable browser profiles; never activate these against a visitor's real saved work.
+
+
+## 18. Second audit tranche: destructive action, offline launch and standalone identity
+
+### VANTA DECK session reset
+
+The former “Wipe All Data” label overstated the scope: its handler only cleared the current VANTA DECK session's transient results and inputs. It also acted immediately. The audit branch renames it to “Clear Session” and asks for confirmation that explicitly states the session-only scope. Chromium verifies that dismissing the prompt preserves an entered text/result pair and accepting it clears those values. This does not clear CURIOID site data or other app storage.
+
+### Food Foundry offline delivery
+
+The audit found that `projects-os-food-foundry.js` was in the service worker's on-demand cache allowlist and SHA-256 manifest but absent from the actual `DIAGNOSTIC_PRECACHE_PATHS` list. A weak static contract had accidentally matched the on-demand allowlist and gave false confidence that the module was in the explicit precache.
+
+The branch now:
+- Adds the Food Foundry binder to the actual verified diagnostic precache.
+- Changes the static contract to parse and inspect that exact array.
+- Adds a Chromium service-worker smoke test that asks the active worker to precache and verify the current release, disables network connectivity, fetches the exact hash-versioned module, rejects a forged hash URL, then opens NOURISH while offline and asserts the SRI-loaded binder registers and mounts.
+
+The service-worker offline smoke was included in the completed visitor/binder contract stage of workflow run 46298684432. The overall run later failed in the standalone title assertion; therefore the offline subtest completed successfully, while the full browser suite remains failed pending a clean rerun.
+
+### Standalone identity and metadata
+
+Applications & Tools, Music & Audio and Curioids previously all presented the generic browser title “CURIOID”. The two bootstrap scripts also overwrote their HTML titles at runtime. The branch now preserves the actual app identity after bootstrap:
+- VANTA DECK / DevToys in the shared Applications & Tools page.
+- D4RK L00P3R in Music & Audio.
+- Curioids in its creature arena page.
+
+The shared Applications & Tools description now covers both VANTA DECK and DevToys; Music & Audio describes its drum machine/sampler; Chroma Loom has a task-oriented puzzle description. The pages remain intentionally `noindex,nofollow`; this tranche does not change the sitemap or indexation policy. Chromium asserts the final runtime title, descriptive metadata and noindex policy for the relevant pages.
+
+### Visitor Toolbox workflow coverage
+
+The browser suite now exercises the local-first Toolbox in a fresh context:
+- Create and autosave a Notepad note.
+- Add a checklist item, mark it complete and verify persisted state.
+- Transform Text Lab content and save it into Notepad.
+- Add an HTTPS bookmark, reject FTP and preserve the existing shelf.
+- Export a full backup after confirming its privacy warning.
+- Add post-backup data, restore the backup with an explicit replacement confirmation, and verify post-backup data is removed while prior notes, tasks, bookmark and completion state return.
+- Cancel note deletion and preserve the note, then explicitly confirm deletion.
+- Reject a malformed backup and verify that the notes, tasks and bookmarks in local storage are unchanged.
+
+These new functional checks are queued in the latest PR quality workflow. They should not be described as passing until the exact latest head run completes.
