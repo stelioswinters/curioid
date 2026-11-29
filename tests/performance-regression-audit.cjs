@@ -6,6 +6,24 @@ const runtime = fs.readFileSync('site-runtime-current.js', 'utf8');
 const core = fs.readFileSync('projects-core.js', 'utf8');
 const health = fs.readFileSync('health-check.js', 'utf8');
 const release = fs.readFileSync('scripts/refresh-release-integrity.cjs', 'utf8');
+const homepage = fs.readFileSync('index.html', 'utf8');
+const worker = fs.readFileSync('service-worker-current.js', 'utf8');
+
+assert.doesNotMatch(homepage, /<(?:script|link)\\b[^>]+(?:daily-spark\\.js|visitor-toolbox\\.(?:js|css))/i,
+  'Optional Daily Spark and Visitor Toolbox assets must not be loaded as render-start resources.');
+const optionalLoader = homepage.match(/<script\\b[^>]*id="curioid-optional-features-loader"[^>]*>([\\s\\S]*?)<\\/script>/i)?.[1] || '';
+assert.ok(optionalLoader, 'A self-contained optional-feature loader must remain present in the homepage.');
+assert.match(optionalLoader, /DOMContentLoaded/);
+assert.match(optionalLoader, /requestIdleCallback\\(startOptionalFeatures, \\{ timeout: 1600 \\}\\)/,
+  'Optional features should load during idle time with a bounded 1.6-second maximum wait.');
+assert.match(optionalLoader, /setTimeout\\(startOptionalFeatures, 450\\)/,
+  'Browsers without requestIdleCallback need a prompt fallback.');
+assert.match(optionalLoader, /stylesheet\\.integrity = 'sha384-/);
+assert.match(optionalLoader, /script\\.integrity = asset\\.integrity/);
+assert.match(optionalLoader, /script\\.async = true/);
+assert.match(worker, /'visitor-toolbox\\.js', 'visitor-toolbox\\.css'/);
+assert.match(worker, /'daily-spark\\.js'/,
+  'The optional feature assets must remain eligible for verified service-worker caching after they are requested.');
 
 assert.doesNotMatch(runtime, /warmCatalogueWhenIdle/,
   'The homepage must not eagerly build all 59 project cards after an idle timeout.');
