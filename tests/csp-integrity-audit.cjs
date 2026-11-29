@@ -55,7 +55,7 @@ assert.ok(footerRelease, 'Homepage footer release marker is missing.');
 assert.equal(pageRelease, footerRelease, 'Homepage meta release and footer release differ.');
 assert.equal(workerRelease, footerRelease, 'Service-worker release and homepage footer release differ.');
 for (const file of htmlFiles) {
-  const marker = fs.readFileSync(file, 'utf8').match(/<meta name="curioid-release" content="(v1\\.\\d+)"/);
+  const marker = fs.readFileSync(file, 'utf8').match(/<meta name="curioid-release" content="(v1\.\d+)"/);
   assert.ok(marker, file + ' is missing its release marker.');
   assert.equal(marker[1], footerRelease, file + ' release marker differs from the homepage footer.');
 }
