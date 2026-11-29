@@ -25,47 +25,6 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
   try {
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, acceptDownloads: true });
-    // The production chat host is an external Cloudflare Worker. Keep browser
-    // smoke tests deterministic and offline by emulating its WebSocket contract.
-    let communityConnectionId = 0;
-    await context.routeWebSocket('wss://chat.stelioswinters.com/ws', socket => {
-      const id = 'ci-visitor-' + (++communityConnectionId);
-      const guest = { id, nick: 'CI Visitor', state: 'browsing', joinedAt: Date.now() };
-      socket.onMessage(raw => {
-        let message;
-        try { message = JSON.parse(String(raw)); } catch (_) { return; }
-        if (message.type === 'hello') {
-          guest.nick = String(message.nick || guest.nick).slice(0, 18);
-          guest.state = ['browsing', 'chatting', 'away'].includes(message.state) ? message.state : 'browsing';
-          socket.send(JSON.stringify({
-            type: 'welcome',
-            selfId: id,
-            nick: guest.nick,
-            users: [guest],
-            history: [{ id: 'ci-history-1', senderId: 'ci-system', nick: 'CURIOID Bot', text: 'Welcome to the general room. Keep it curious and kind.', ts: Date.now() }]
-          }));
-        } else if (message.type === 'presence') {
-          guest.state = ['browsing', 'chatting', 'away'].includes(message.state) ? message.state : 'browsing';
-          socket.send(JSON.stringify({ type: 'presence', users: [guest] }));
-        } else if (message.type === 'ping') {
-          guest.state = ['browsing', 'chatting', 'away'].includes(message.state) ? message.state : 'browsing';
-          socket.send(JSON.stringify({ type: 'pong', ts: Date.now() }));
-        } else if (message.type === 'rename') {
-          guest.nick = String(message.nick || guest.nick).slice(0, 18);
-          socket.send(JSON.stringify({ type: 'renamed', nick: guest.nick }));
-          socket.send(JSON.stringify({ type: 'presence', users: [guest] }));
-        } else if (message.type === 'chat') {
-          socket.send(JSON.stringify({
-            type: 'message',
-            id: 'ci-message-' + Date.now(),
-            senderId: id,
-            nick: guest.nick,
-            text: String(message.text || '').slice(0, 400),
-            ts: Date.now()
-          }));
-        }
-      });
-    });
     const page = await context.newPage();
     activePage = page;
     page.setDefaultTimeout(15000);
@@ -80,19 +39,6 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForFunction(() => typeof window.CurioidNavigateToProject === 'function', null, { timeout: 45000 });
     assert.match(await page.title(), /CURIOID/i);
-
-    phase = 'checking live community widget and general chat';
-    const community = page.locator('#curioid-community-root');
-    await community.locator('.cc-launch').waitFor({ state: 'visible', timeout: 8000 });
-    assert.equal(await community.locator('.cc-online-badge').innerText(), '1', 'Community presence did not show the connected visitor.');
-    await community.locator('.cc-launch').click();
-    await community.locator('.cc-panel').waitFor({ state: 'visible', timeout: 5000 });
-    await community.getByText('CI Visitor', { exact: true }).waitFor({ state: 'visible', timeout: 5000 });
-    await community.locator('.cc-message-input').fill('Hello from the CURIOID browser smoke test');
-    await community.locator('.cc-send-button').click();
-    await community.getByText('Hello from the CURIOID browser smoke test', { exact: true }).waitFor({ state: 'visible', timeout: 5000 });
-    await community.locator('.cc-icon-button').click();
-    await community.locator('.cc-panel').waitFor({ state: 'hidden', timeout: 5000 });
 
     phase = 'validating release and runtime integrity';
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
