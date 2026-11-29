@@ -158,8 +158,15 @@ bool parseSource(const QJsonValue &value, AppManifest *manifest, QString *error)
     const QJsonObject source = value.toObject();
     if (!onlyKeys(source, {"id", "kind", "uri", "sha256", "signatureStatus"},
                   "source", error)) return false;
-    if (!optionalString(source, "id", 128, &manifest->sourceId, error, "source")
-        || !optionalString(source, "uri", 4096, &manifest->sourceUri, error, "source"))
+    if (source.contains("id")) {
+        if (!requiredString(source, "id", 128, &manifest->sourceId, error, "source"))
+            return false;
+        if (!QRegularExpression("^[a-z0-9][a-z0-9._-]{1,127}$")
+                 .match(manifest->sourceId).hasMatch())
+            return fail(error, "source.id has an invalid format.");
+    }
+    if (source.contains("uri")
+        && !requiredString(source, "uri", 4096, &manifest->sourceUri, error, "source"))
         return false;
 
     const QString kind = source.value("kind").toString();
@@ -171,14 +178,14 @@ bool parseSource(const QJsonValue &value, AppManifest *manifest, QString *error)
 
     QString sha256;
     if (!optionalString(source, "sha256", 64, &sha256, error, "source")) return false;
-    if (!sha256.isEmpty()
+    if (source.contains("sha256")
         && !QRegularExpression("^[a-f0-9]{64}$").match(sha256).hasMatch())
         return fail(error, "source.sha256 must be a lowercase SHA-256 digest.");
 
     QString signatureStatus;
     if (!optionalString(source, "signatureStatus", 32, &signatureStatus, error, "source"))
         return false;
-    if (!signatureStatus.isEmpty()
+    if (source.contains("signatureStatus")
         && !in(signatureStatus, {"verified", "unsigned", "invalid", "unknown",
                                  "not-applicable"}))
         return fail(error, "source.signatureStatus contains an unsupported value.");
@@ -214,6 +221,9 @@ bool parseResources(const QJsonValue &value, AppManifest *manifest, QString *err
         || !optionalString(resources, "minimumGpuApi", 80,
                            &manifest->minimumGpuApi, error, "resources"))
         return false;
+    if (resources.contains("minimumGpuApi")
+        && manifest->minimumGpuApi.trimmed().isEmpty())
+        return fail(error, "resources.minimumGpuApi must not be empty when declared.");
     return true;
 }
 
@@ -283,7 +293,9 @@ bool parseCompatibility(const QJsonValue &value, AppManifest *manifest,
 
     if (!optionalString(compatibility, "status", 32, &manifest->compatibility,
                         error, "compatibility")) return false;
-    if (manifest->compatibility.isEmpty()) manifest->compatibility = "unknown";
+    if (compatibility.contains("status") && manifest->compatibility.isEmpty())
+        return fail(error, "compatibility.status must not be empty.");
+    if (!compatibility.contains("status")) manifest->compatibility = "unknown";
     if (!in(manifest->compatibility, {"native", "verified", "mostly-working",
                                      "partial", "experimental", "blocked", "unknown"}))
         return fail(error, "Unknown compatibility status.");
