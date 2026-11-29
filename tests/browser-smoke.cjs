@@ -607,7 +607,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
           const labelledBy = labelledByIds.map(id => mount.querySelector('[id="' + CSS.escape(id) + '"]')?.textContent || '').join(' ');
           const nativeLabels = node.labels ? [...node.labels].map(label => label.textContent || '') : [];
           const explicitLabel = node.getAttribute('aria-label') || labelledBy || nativeLabels.join(' ') ||
-            node.closest('label')?.textContent || node.getAttribute('title') || node.getAttribute('alt') || node.getAttribute('placeholder') || '';
+            node.closest('label')?.textContent || node.getAttribute('title') || node.getAttribute('alt') || node.getAttribute('placeholder') || node.textContent || '';
           const name = String(explicitLabel || '').replace(/\s+/g, ' ').trim().slice(0, 180);
           const type = node.getAttribute('type') || node.tagName.toLowerCase();
           const signature = [node.tagName.toLowerCase(), type, node.id || '', node.getAttribute('data-action') || node.getAttribute('data-action-id') || '', name].join('|');
