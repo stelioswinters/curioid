@@ -720,6 +720,35 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
           assert.equal(await standalone.locator(`#zt-panel-${tab}`).evaluate(node => !node.classList.contains('zt-hidden')), true,
             `VANTA DECK ${tab} tab did not switch panels.`);
         }
+
+        // Exercise the non-destructive path first, then confirm the explicit
+        // session reset against disposable browser state.
+        await standalone.locator('[data-zt-tab="tools"]').click();
+        const textInput = standalone.locator('#zt-text-input');
+        const textOutput = standalone.locator('#zt-text-output');
+        await textInput.fill('curioid session reset regression');
+        await standalone.locator('[data-zt-action="text-stats"]').click();
+        await standalone.waitForFunction(() => /Words:\\s*4/.test(document.querySelector('#zt-text-output')?.value || ''), null, { timeout: 5000 });
+        const beforeCancelledReset = await textOutput.inputValue();
+        assert.ok(beforeCancelledReset.includes('curioid session reset regression'));
+
+        const cancelWipeDialog = standalone.waitForEvent('dialog');
+        await standalone.locator('[data-zt-action="wipe"]').click();
+        const cancelWipe = await cancelWipeDialog;
+        assert.equal(cancelWipe.type(), 'confirm', 'VANTA DECK Clear Session must request confirmation.');
+        await cancelWipe.dismiss();
+        assert.equal(await textInput.inputValue(), 'curioid session reset regression',
+          'Cancelling VANTA DECK Clear Session must preserve the input.');
+        assert.equal(await textOutput.inputValue(), beforeCancelledReset,
+          'Cancelling VANTA DECK Clear Session must preserve generated results.');
+
+        const acceptWipeDialog = standalone.waitForEvent('dialog');
+        await standalone.locator('[data-zt-action="wipe"]').click();
+        const acceptWipe = await acceptWipeDialog;
+        await acceptWipe.accept();
+        assert.equal(await textInput.inputValue(), '', 'Confirming VANTA DECK Clear Session must clear its input.');
+        assert.equal(await textOutput.inputValue(), '', 'Confirming VANTA DECK Clear Session must clear generated results.');
+        await standalone.waitForFunction(() => /Session data wiped/i.test(document.body.textContent || ''), null, { timeout: 5000 });
       }
       if (app === 'devtoys') {
         assert.ok(await standalone.locator('.dt-tool-link').count() >= 30);
