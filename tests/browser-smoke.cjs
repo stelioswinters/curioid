@@ -615,6 +615,16 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         return { project: root.dataset.room || '', controlCount: controls.length, missingNames: controls.filter(item => !item.named).length, duplicateIds, controls };
       });
       actionInventory.push({ category, ...inventory });
+      fs.writeFileSync('curioid-action-inventory.partial.json', JSON.stringify({
+        generatedAt: new Date().toISOString(),
+        release,
+        catalogueCount: allProjects.length,
+        mountedCount: actionInventory.length,
+        totalControls: actionInventory.reduce((sum, item) => sum + (item.controlCount || 0), 0),
+        controlsWithoutDetectedNames: actionInventory.reduce((sum, item) => sum + (item.missingNames || 0), 0),
+        duplicateIds: actionInventory.flatMap(item => item.duplicateIds.map(id => ({ project: item.project, id }))),
+        projects: actionInventory
+      }, null, 2));
 
       // Measure every project's window at narrow phone and desktop widths.
       {
