@@ -192,6 +192,9 @@ function updateHtmlAssetTags(source, runtimeBytes) {
 for (const [file, source] of html) {
   const marker = source.match(/<meta[^>]+name="curioid-release"[^>]+content="(v1\.\d+)"/);
   if (marker && marker[1] !== currentRelease) changed = true;
+  // Legacy standalone build markers are site-release aliases, not independent versions.
+  const buildMarker = source.match(/<meta\b(?=[^>]*name="curioids-build")[^>]*\bcontent="(v1\.\d+)"/i);
+  if (buildMarker && buildMarker[1] !== currentRelease) changed = true;
 }
 const footer = html.get('index.html').match(/<small class="site-version">(v1\.\d+)<\/small>/)?.[1];
 if (footer !== currentRelease) changed = true;
@@ -215,6 +218,7 @@ worker = worker.replace(/CURIOID v1\.\d+ offline shell/, 'CURIOID ' + nextReleas
 
 for (const [file, source] of html) {
   let next = source.replace(/(<meta[^>]+name="curioid-release"[^>]+content=")v1\.\d+(")/, '$1' + nextRelease + '$2');
+  next = next.replace(/(<meta\b(?=[^>]*name="curioids-build")[^>]*\bcontent=")v1\.\d+(")/i, '$1' + nextRelease + '$2');
   if (file === 'index.html') next = next.replace(/(<small class="site-version">)v1\.\d+(<\/small>)/, '$1' + nextRelease + '$2');
   html.set(file, next);
 }
