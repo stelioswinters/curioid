@@ -166,11 +166,13 @@ function updateHtmlAssetTags(source, runtimeBytes) {
 // cannot see their integrity values.
 const applicationsToolsPage = html.get('applications-tools-apps.html');
 if (!applicationsToolsPage) throw new Error('Applications & Tools standalone page is missing.');
-const standaloneSriPattern = /(const sri=\\{\\s*'vanta-deck-app\\.js':')sha384-[^']+(','glitchyard-app\\.js':')sha384-[^']+('\s*\\};)/;
-const standaloneSriMatch = applicationsToolsPage.match(standaloneSriPattern);
-if (!standaloneSriMatch) throw new Error('Could not locate standalone Applications & Tools script integrity declarations.');
-const nextStandaloneSri = applicationsToolsPage.replace(standaloneSriPattern,
-  '$1' + fileSri('vanta-deck-app.js') + '$2' + '$3' + fileSri('glitchyard-app.js') + '$4');
+const vantaSriPattern = /('vanta-deck-app\.js':')sha384-[^']+/;
+const glitchyardSriPattern = /('glitchyard-app\.js':')sha384-[^']+/;
+if (!vantaSriPattern.test(applicationsToolsPage) || !glitchyardSriPattern.test(applicationsToolsPage))
+  throw new Error('Could not locate standalone Applications & Tools script integrity declarations.');
+const nextStandaloneSri = applicationsToolsPage
+  .replace(vantaSriPattern, '$1' + fileSri('vanta-deck-app.js'))
+  .replace(glitchyardSriPattern, '$1' + fileSri('glitchyard-app.js'));
 if (nextStandaloneSri !== applicationsToolsPage) {
   html.set('applications-tools-apps.html', nextStandaloneSri);
   changed = true;
