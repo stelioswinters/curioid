@@ -732,6 +732,144 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       await standalone.close();
     }
 
+    phase = 'testing Chroma Loom standalone interactions and export';
+    const standaloneContext = await browser.newContext({
+      viewport: { width: 1365, height: 900 },
+      acceptDownloads: true,
+      serviceWorkers: 'block'
+    });
+    try {
+      const chroma = await standaloneContext.newPage();
+      const chromaErrors = [];
+      chroma.on('pageerror', error => chromaErrors.push(error.message));
+      await chroma.goto(\`\${BASE}/chroma-loom.html\`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await chroma.locator('#uiSwatches button').first().waitFor({ state: 'visible', timeout: 12000 });
+      const startingMoves = Number((await chroma.locator('#uiMoves').innerText()).trim());
+      assert.equal(startingMoves, 13, 'Chroma Loom should start with its documented 13 moves.');
+      await chroma.locator('#uiPalette').selectOption('bauhaus');
+      await chroma.locator('#uiWeave').selectOption('cross');
+      await chroma.locator('#uiHints').click();
+      assert.equal(await chroma.locator('#uiHints').evaluate(node => node.classList.contains('on')), true);
+      await chroma.locator('#uiGlyphs').click();
+      assert.equal(await chroma.locator('#uiGlyphs').evaluate(node => node.classList.contains('on')), true);
+      await chroma.locator('#uiSound').click();
+      assert.equal(await chroma.locator('#uiSound').evaluate(node => node.classList.contains('on')), false);
+      const playableSwatch = chroma.locator('#uiSwatches button:not(:disabled)').first();
+      await playableSwatch.click();
+      await chroma.waitForFunction(() => Number(document.querySelector('#uiMoves')?.textContent) === 12, null, { timeout: 5000 });
+      assert.equal(await chroma.locator('#uiUndo').isEnabled(), true, 'A successful colour move should enable Undo.');
+      await chroma.locator('#uiUndo').click();
+      await chroma.waitForFunction(() => Number(document.querySelector('#uiMoves')?.textContent) === 13, null, { timeout: 5000 });
+      const chromaDownloadPromise = chroma.waitForEvent('download');
+      await chroma.locator('#uiSave').click();
+      const chromaDownload = await chromaDownloadPromise;
+      assert.match(chromaDownload.suggestedFilename(), /^chroma-loom-ring-\d+\.png$/);
+      const chromaPath = await chromaDownload.path();
+      assert.ok(chromaPath, 'Chroma Loom export did not create a downloadable file.');
+      const pngHeader = fs.readFileSync(chromaPath).subarray(0, 8);
+      assert.deepEqual([...pngHeader], [137, 80, 78, 71, 13, 10, 26, 10], 'Chroma Loom export is not a valid PNG.');
+      await chroma.locator('#uiReset').click();
+      await chroma.waitForFunction(() => Number(document.querySelector('#uiMoves')?.textContent) === 13, null, { timeout: 5000 });
+      for (const width of [320, 375, 768, 1365]) {
+        await chroma.setViewportSize({ width, height: 800 });
+        const geometry = await chroma.evaluate(() => ({
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth,
+          canvas: document.querySelector('#canvas')?.getBoundingClientRect().width || 0
+        }));
+        assert.ok(geometry.document <= geometry.viewport + 2, \`Chroma Loom horizontal overflow at \${width}px: \${JSON.stringify(geometry)}\`);
+        assert.ok(geometry.canvas > 0, \`Chroma Loom canvas disappeared at \${width}px.\`);
+      }
+      assert.deepEqual(chromaErrors, [], 'Chroma Loom standalone generated browser errors.');
+      await chroma.close();
+
+      phase = 'testing Curioids standalone gameplay, local forms and backup recovery';
+      const curioids = await standaloneContext.newPage();
+      const curioidsErrors = [];
+      curioids.on('pageerror', error => curioidsErrors.push(error.message));
+      await curioids.goto(\`\${BASE}/curioids.html\`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await curioids.locator('#btn-feed').waitFor({ state: 'visible', timeout: 12000 });
+      const feedCount = async () => Number((await curioids.locator('#feed-count').innerText()).trim());
+      const initialFeed = await feedCount();
+      await curioids.locator('#tab-pool').click();
+      assert.equal(await curioids.locator('#tab-pool').evaluate(node => node.classList.contains('active')), true);
+      await curioids.locator('#btn-auto-pool').click();
+      assert.match((await curioids.locator('#pool-count-label').innerText()).trim(), /\d+ \/ 20/);
+      await curioids.locator('#tab-world').click();
+      assert.equal(await curioids.locator('#tab-world').evaluate(node => node.classList.contains('active')), true);
+      await curioids.locator('#btn-feed').click();
+      assert.equal(await feedCount(), initialFeed + 1, 'Feed action did not update its local counter.');
+      await curioids.locator('#btn-ping').click();
+      assert.match(await curioids.locator('#toast-container').innerText(), /Ping sent/i);
+      await curioids.locator('#calc-a').fill('12');
+      await curioids.locator('#calc-b').fill('13');
+      await curioids.locator('#calc-form button[type="submit"]').click();
+      assert.match(await curioids.locator('#calc-result').innerText(), /156/);
+      const notePayload = '<img src=x onerror=alert(1)> hello';
+      await curioids.locator('#note-input').fill(notePayload);
+      await curioids.locator('#note-form button[type="submit"]').click();
+      assert.equal(await curioids.locator('#note-output').innerText(), 'Posted: "' + notePayload + '"');
+      assert.equal(await curioids.locator('#note-output img').count(), 0, 'Curioids rendered note text as HTML instead of plain text.');
+      await curioids.locator('#theme-toggle').click();
+      assert.equal(await curioids.locator('body').evaluate(node => node.classList.contains('light-theme')), true);
+      await curioids.waitForFunction(() => {
+        try {
+          const state = JSON.parse(localStorage.getItem('curioids_save_v4') || 'null');
+          return Number.isFinite(state?.feedCount);
+        } catch (_) { return false; }
+      }, null, { timeout: 8000 });
+      const savedFeedCount = await feedCount();
+      const saveDownloadPromise = curioids.waitForEvent('download');
+      await curioids.locator('#btn-export-save').click();
+      const saveDownload = await saveDownloadPromise;
+      assert.match(saveDownload.suggestedFilename(), /^curioids-arena-save-.*\.json$/);
+      const savePath = await saveDownload.path();
+      assert.ok(savePath, 'Curioids save export did not create a downloadable file.');
+      const backup = JSON.parse(fs.readFileSync(savePath, 'utf8'));
+      assert.equal(backup.format, 'curioids-arena-save');
+      assert.equal(backup.version, 1);
+      assert.equal(backup.state.feedCount, savedFeedCount, 'Curioids backup did not include the current feed state.');
+      await curioids.locator('#btn-feed').click();
+      assert.equal(await feedCount(), savedFeedCount + 1);
+      let importDialog;
+      curioids.once('dialog', dialog => {
+        importDialog = dialog;
+        void dialog.accept();
+      });
+      const [saveChooser] = await Promise.all([
+        curioids.waitForEvent('filechooser'),
+        curioids.locator('#btn-import-save').click()
+      ]);
+      await saveChooser.setFiles(savePath);
+      await curioids.waitForFunction(() => /Arena save restored and verified/i.test(document.querySelector('#toast-container')?.textContent || ''), null, { timeout: 12000 });
+      assert.ok(importDialog, 'Curioids import did not show an explicit confirmation dialog.');
+      assert.equal(await feedCount(), savedFeedCount, 'Curioids did not restore the exported local save state.');
+      const beforeCancelledReset = await feedCount();
+      curioids.once('dialog', dialog => void dialog.dismiss());
+      await curioids.locator('#reset-save').click();
+      assert.equal(await feedCount(), beforeCancelledReset, 'Cancelling Curioids reset changed saved progress.');
+      fs.writeFileSync('/tmp/curioid-invalid-arena-save.json', '{"format":"not-a-curioids-save"}', 'utf8');
+      const [invalidChooser] = await Promise.all([
+        curioids.waitForEvent('filechooser'),
+        curioids.locator('#btn-import-save').click()
+      ]);
+      await invalidChooser.setFiles('/tmp/curioid-invalid-arena-save.json');
+      await curioids.waitForFunction(() => /Import failed/i.test(document.querySelector('#toast-container')?.textContent || ''), null, { timeout: 8000 });
+      assert.equal(await feedCount(), beforeCancelledReset, 'Invalid Curioids import changed saved progress.');
+      for (const width of [320, 360, 375, 768, 1365]) {
+        await curioids.setViewportSize({ width, height: 800 });
+        const geometry = await curioids.evaluate(() => ({
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth
+        }));
+        assert.ok(geometry.document <= geometry.viewport + 2, \`Curioids horizontal overflow at \${width}px: \${JSON.stringify(geometry)}\`);
+      }
+      assert.deepEqual(curioidsErrors, [], 'Curioids standalone generated browser errors.');
+      await curioids.close();
+    } finally {
+      await standaloneContext.close();
+    }
+
     phase = 'checking responsive homepage widths';
     const mobilePage = await context.newPage();
     mobilePage.setDefaultTimeout(8000);
