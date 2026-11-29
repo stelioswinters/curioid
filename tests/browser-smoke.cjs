@@ -788,6 +788,16 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       const curioidsErrors = [];
       curioids.on('pageerror', error => curioidsErrors.push(error.message));
       await curioids.goto(`${BASE}/curioids.html`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      // Curioids deliberately presents a first-visit, non-destructive egg-hunt
+      // guide. Dismiss only that explanation; do not turn Egg Hunt on or alter
+      // collection/save state as part of test setup.
+      const eggGuide = curioids.locator('#egg-hunt-guide');
+      const eggGuideClose = curioids.locator('#egg-hunt-guide-close');
+      await eggGuideClose.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+      if (await eggGuide.evaluate(node => Boolean(node?.open))) {
+        await eggGuideClose.click({ timeout: 5000 });
+        await eggGuide.waitFor({ state: 'hidden', timeout: 5000 });
+      }
       await curioids.locator('.tab-btn[data-tab="world"]').click();
       assert.equal(await curioids.locator('.tab-btn[data-tab="world"]').evaluate(node => node.classList.contains('active')), true,
         'Curioids world tab should activate before its controls are exercised.');
