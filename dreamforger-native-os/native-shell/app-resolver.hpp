@@ -10,9 +10,11 @@
 namespace Dreamforger {
 struct AppManifest {
     QString id, name, version, platform, backend, state, compatibility, sourceId, sourceUri, evidenceId, evidenceDigest, evidenceAppVersion, evidenceBackendVersion, evidenceResult;
+    QString minimumGpuApi;
     QDate evidenceTestedAt;
     QStringList architectures;
     int minimumRamMiB = 0;
+    int minimumDiskMiB = 0;
     bool requiresVirtualization = false;
 };
 struct HostCapabilities {
