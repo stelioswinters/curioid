@@ -1236,7 +1236,6 @@
   .daily-spark-status{grid-column:1/-1;margin:0;color:#8f91a0;font-size:10px}
   @media(max-width:680px){.daily-spark{grid-template-columns:minmax(0,1fr)}.daily-spark-actions{justify-content:flex-start}.daily-spark-status{grid-column:1}}
 </style>
-  <link rel="stylesheet" href="visitor-toolbox.css?v=sha256-9c604108a2f31d12ed06a0004b8d7497576dd42089f451149825d4b2537b72cc" integrity="sha384-WT4odGnzdp5ZOWM0XuIjWCrHjmS8SQ6pyaRLNOxotCMczkvm/5LWVg4R1UlXEXSH" crossorigin="anonymous" data-cfasync="false">
 </head>
 <body>
   <noscript><div class="noscript-notice">CURIOID needs JavaScript enabled to open its interactive projects. No account or remote AI service is required.</div></noscript>
@@ -1554,7 +1553,67 @@
 
 
   <script src="site-runtime-current.js?v=sha256-505a8820ccdfc33c33848137181d6b72b4619f3c7f53f1efb10279620dc94382" defer integrity="sha384-R7y4vqxJHewmzVyjOxIRQIA1iQnkQHq1V2IbsJVou+iD7U7k77W5VTLCTqnaofj8" crossorigin="anonymous" data-cfasync="false"></script>
-  <script src="daily-spark.js" defer integrity="sha384-JhHiCEIW33+7aJXksOSV2XTfA8fnPQwmh/Pma7OydmjwoDn5nqP2bFTSB/jDUrvN" crossorigin="anonymous" data-cfasync="false"></script>
-  <script src="visitor-toolbox.js?v=sha256-f4a00b021cb508bb3dcfa1c5e0cec2225aa617954f7ac35c14557b9fcbc89709" defer integrity="sha384-CdI6AMkqE0l1+thMdVY0Xxw167WnCMRQgO5BIDYYzPf2/Cd/jn7peqz0lWfvRjrf" crossorigin="anonymous" data-cfasync="false"></script>
+  <script data-cfasync="false" id="curioid-optional-features-loader">
+(() => {
+  'use strict';
+  let started = false;
+  const optionalAssets = [
+    {
+      file: 'daily-spark.js',
+      src: 'daily-spark.js',
+      integrity: 'sha384-JhHiCEIW33+7aJXksOSV2XTfA8fnPQwmh/Pma7OydmjwoDn5nqP2bFTSB/jDUrvN'
+    },
+    {
+      file: 'visitor-toolbox.js',
+      src: 'visitor-toolbox.js?v=sha256-f4a00b021cb508bb3dcfa1c5e0cec2225aa617954f7ac35c14557b9fcbc89709',
+      integrity: 'sha384-CdI6AMkqE0l1+thMdVY0Xxw167WnCMRQgO5BIDYYzPf2/Cd/jn7peqz0lWfvRjrf'
+    }
+  ];
+  function startOptionalFeatures() {
+    if (started) return;
+    started = true;
+    const stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = 'visitor-toolbox.css?v=sha256-9c604108a2f31d12ed06a0004b8d7497576dd42089f451149825d4b2537b72cc';
+    stylesheet.integrity = 'sha384-WT4odGnzdp5ZOWM0XuIjWCrHjmS8SQ6pyaRLNOxotCMczkvm/5LWVg4R1UlXEXSH';
+    stylesheet.crossOrigin = 'anonymous';
+    stylesheet.referrerPolicy = 'strict-origin-when-cross-origin';
+    stylesheet.setAttribute('data-cfasync', 'false');
+    stylesheet.dataset.curioidOptionalAsset = 'visitor-toolbox.css';
+    stylesheet.addEventListener('error', () => {
+      document.documentElement.dataset.curioidOptionalStyleError = 'true';
+    }, { once: true });
+    document.head.appendChild(stylesheet);
+
+    for (const asset of optionalAssets) {
+      const script = document.createElement('script');
+      script.src = asset.src;
+      script.integrity = asset.integrity;
+      script.crossOrigin = 'anonymous';
+      script.referrerPolicy = 'strict-origin-when-cross-origin';
+      script.async = true;
+      script.setAttribute('data-cfasync', 'false');
+      script.dataset.curioidOptionalAsset = asset.file;
+      script.addEventListener('error', () => {
+        document.documentElement.dataset.curioidOptionalScriptError = asset.file;
+      }, { once: true });
+      document.head.appendChild(script);
+    }
+    window.dispatchEvent(new Event('curioid:optional-features-started'));
+  }
+  function scheduleOptionalFeatures() {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(startOptionalFeatures, { timeout: 1600 });
+    } else {
+      window.setTimeout(startOptionalFeatures, 450);
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scheduleOptionalFeatures, { once: true });
+  } else {
+    scheduleOptionalFeatures();
+  }
+})();
+  </script>
 </body>
 </html>
