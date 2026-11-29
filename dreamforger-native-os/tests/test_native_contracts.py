@@ -75,8 +75,16 @@ class NativeContracts(unittest.TestCase):
         for app_id in ["files", "terminal", "settings", "software"]:
             self.assertIn('{"' + app_id + '"', source)
         self.assertIn("QProcess::startDetached", source)
-        self.assertNotIn("system(", source)
-        self.assertNotIn("exec(", source)
+        for app_id, executable in [
+            ("files", "/usr/bin/dolphin"),
+            ("terminal", "/usr/bin/konsole"),
+            ("settings", "/usr/bin/systemsettings"),
+            ("software", "/usr/bin/plasma-discover"),
+        ]:
+            self.assertIn('{"' + app_id + '", "' + executable + '"}', source)
+        for forbidden in ["system(", "startCommand(", "QProcess::execute(", "popen(", "execvp("]:
+            self.assertNotIn(forbidden, source)
+        self.assertIn("kMaximumManifestBytes", source)
 
     def test_application_schema_requires_evidence_for_verified_claims(self):
         manifest = self.valid_application()
