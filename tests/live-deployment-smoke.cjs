@@ -137,6 +137,61 @@ function isCloudflareEdgeBlock(status, headers) {
     && Boolean(headers?.get?.('cf-ray'));
 }
 
+const REQUIRED_SECURITY_HEADERS = [
+  'x-content-type-options', 'referrer-policy', 'strict-transport-security',
+  'permissions-policy', 'x-frame-options', 'x-permitted-cross-domain-policies',
+  'content-security-policy'
+];
+
+function assertSecurityHeaders(response, label) {
+  const missing = REQUIRED_SECURITY_HEADERS.filter(name => !response.headers.get(name));
+  assert.deepEqual(missing, [], label + ' is missing required edge security headers.');
+  assert.equal(response.headers.get('x-content-type-options')?.toLowerCase(), 'nosniff', label + ' has an unexpected nosniff policy.');
+  assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin', label + ' has an unexpected referrer policy.');
+  assert.match(response.headers.get('strict-transport-security') || '', /max-age=31536000/i, label + ' is missing the expected one-year HSTS policy.');
+  assert.match(response.headers.get('content-security-policy') || '', /frame-ancestors\\s+'self'/i, label + ' is missing the frame-ancestors restriction.');
+}
+
+async function verifyVisitorInbox() {
+  const endpoint = 'https://chat.stelioswinters.com';
+  const origin = BASE_URL.origin;
+  const health = await fetch(endpoint + '/health', {
+    cache: 'no-store',
+    headers: { Origin: origin },
+    signal: AbortSignal.timeout(12000)
+  });
+  assert.equal(health.status, 200, 'Visitor inbox health endpoint returned HTTP ' + health.status + '.');
+  assert.equal(health.headers.get('access-control-allow-origin'), origin, 'Visitor inbox health endpoint did not allow the CURIOID origin.');
+  const payload = await health.json();
+  assert.equal(payload.ok, true, 'Visitor inbox health payload does not report readiness.');
+  assert.equal(payload.service, 'curioid-visitor-inbox', 'Unexpected service answered at the visitor inbox endpoint.');
+  assert.equal(payload.retentionDays, 90, 'Visitor inbox retention contract differs from the published policy.');
+
+  const preflight = await fetch(endpoint + '/api/tickets', {
+    method: 'OPTIONS', cache: 'no-store',
+    headers: {
+      Origin: origin,
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'authorization,content-type'
+    },
+    signal: AbortSignal.timeout(12000)
+  });
+  assert.equal(preflight.status, 204, 'Visitor inbox browser preflight did not return HTTP 204.');
+  assert.equal(preflight.headers.get('access-control-allow-origin'), origin, 'Visitor inbox preflight allowed the wrong origin.');
+  assert.match(preflight.headers.get('access-control-allow-methods') || '', /\\bPOST\\b/i, 'Visitor inbox preflight did not allow POST.');
+  assert.match(preflight.headers.get('access-control-allow-headers') || '', /authorization/i, 'Visitor inbox preflight did not allow Authorization.');
+  assert.match(preflight.headers.get('access-control-allow-headers') || '', /content-type/i, 'Visitor inbox preflight did not allow Content-Type.');
+
+  const hostile = await fetch(endpoint + '/api/tickets', {
+    method: 'OPTIONS', cache: 'no-store',
+    headers: { Origin: 'https://attacker.invalid', 'Access-Control-Request-Method': 'POST' },
+    signal: AbortSignal.timeout(12000)
+  });
+  assert.equal(hostile.status, 403, 'Visitor inbox accepted an unapproved origin preflight.');
+  assert.equal(hostile.headers.get('access-control-allow-origin'), null, 'Visitor inbox reflected an unapproved origin.');
+  return { health: 'ready', cors: 'approved origin accepted; hostile origin denied' };
+}
+
 function assertHtmlResponse(response, label) {
   assert.match(response.contentType, /text\/html/i, label + ' did not return an HTML content type.');
   assert.match(response.text(), /<!doctype\s+html|<html\b/i, label + ' did not return an HTML document.');
@@ -152,10 +207,10 @@ async function runLive(contract) {
     try {
       const indexResponse = await fetchLive('index.html', 'index-' + attempt);
       if (indexResponse.blockedByEdge) {
-        console.warn('::warning::Cloudflare returned HTTP 403 to the GitHub-hosted live probe (cf-ray present). The published site could not be independently verified from this runner; run Health Check from a normal browser session.');
-        return { verified: false, blockedByEdge: true };
+        throw new Error('Cloudflare returned HTTP 403 to the GitHub-hosted live probe (cf-ray present). Live deployment is UNKNOWN, not passed; verify from a normal browser session.');
       }
       assertHtmlResponse(indexResponse, 'Live homepage');
+      assertSecurityHeaders(indexResponse, 'Live homepage');
       const liveIndex = indexResponse.text();
       const liveFooter = readFooterRelease(liveIndex);
       const liveMeta = readMetaRelease(liveIndex);
@@ -201,6 +256,7 @@ async function runLive(contract) {
       return;
     } catch (error) {
       lastError = error;
+      if (/Cloudflare returned HTTP 403/.test(error?.message || '')) throw error;
       if (attempt < attempts) {
         process.stdout.write('Live deployment not ready (attempt ' + attempt + '/' + attempts + '): ' + error.message + '\n');
         await new Promise(resolve => setTimeout(resolve, 10000));
