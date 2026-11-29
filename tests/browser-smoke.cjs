@@ -786,6 +786,13 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       const chromaErrors = [];
       chroma.on('pageerror', error => chromaErrors.push(error.message));
       await chroma.goto(`${BASE}/chroma-loom.html`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      assert.match(await chroma.title(), /CHROMA LOOM/i, 'Chroma Loom should identify itself in the browser tab.');
+      const chromaMetadata = await chroma.evaluate(() => ({
+        description: document.querySelector('meta[name="description"]')?.content || '',
+        robots: document.querySelector('meta[name="robots"]')?.content || ''
+      }));
+      assert.ok(chromaMetadata.description.length >= 50, 'Chroma Loom should have a useful standalone description.');
+      assert.match(chromaMetadata.robots, /noindex/i, 'Chroma Loom should retain its intentional noindex policy.');
       await chroma.locator('#uiSwatches button').first().waitFor({ state: 'visible', timeout: 12000 });
       const startingMoves = Number((await chroma.locator('#uiMoves').innerText()).trim());
       assert.equal(startingMoves, 13, 'Chroma Loom should start with its documented 13 moves.');
