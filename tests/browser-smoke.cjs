@@ -227,7 +227,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
     assert.equal(localToolboxBackup.format, 'CURIOID-TOOLBOX-BACKUP');
     assert.equal(localToolboxBackup.schemaVersion, 1);
     assert.ok(localToolboxBackup.data.notes.some(item => item.title === 'Audit fixture note'));
-    assert.ok(backup.data.notes.some(item => item.title === 'Text Lab draft'));
+    assert.ok(localToolboxBackup.data.notes.some(item => item.title === 'Text Lab draft'));
     assert.ok(localToolboxBackup.data.tasks.some(item => item.text === 'Verify the CURIOID audit' && item.done === true));
     assert.ok(localToolboxBackup.data.bookmarks.some(item => item.title === 'CURIOID test link'));
 
