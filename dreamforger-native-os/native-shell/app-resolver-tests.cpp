@@ -20,10 +20,12 @@ void check(bool ok, const char *message) {
 QByteArray jsonFor(QString backend = "flatpak", QString platform = "linux",
                    QString status = "native") {
     QJsonObject compatibility{{"status", status}};
+    const QString recentTestDate =
+        QDate::currentDate().addDays(-7).toString(Qt::ISODate) + "T12:00:00Z";
     if (status == "verified" || status == "mostly-working" || status == "partial") {
         compatibility.insert("evidence", QJsonObject{
-            {"id", "evidence-2026-01"},
-            {"testedAt", "2026-11-20T12:00:00Z"},
+            {"id", "evidence-dynamic-test-fixture"},
+            {"testedAt", recentTestDate},
             {"appVersion", "1.2.3"},
             {"backendVersion", "10.0"},
             {"hostProfile", "x86_64-ci"},
@@ -179,8 +181,6 @@ int main(int argc, char **argv) {
               == Decision::Blocked,
           "blocked route must be rejected");
 
-    AppManifest output;
-    QString error;
     QJsonObject bad = rootFor(jsonFor());
     bad.insert("id", "../escape");
     rejects(bad, "path-like IDs must be rejected");
