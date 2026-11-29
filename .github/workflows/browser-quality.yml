@@ -214,13 +214,15 @@ jobs:
 
   live-deployment-smoke:
     needs: [browser-smoke, release-integrity-refresh]
-    if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && needs.browser-smoke.result == 'success' && (needs.release-integrity-refresh.result == 'success' || needs.release-integrity-refresh.result == 'skipped') && needs.release-integrity-refresh.outputs.committed != 'true'
+    if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && needs.browser-smoke.result == 'success' && (needs.release-integrity-refresh.result == 'success' || needs.release-integrity-refresh.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
