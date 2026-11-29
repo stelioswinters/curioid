@@ -70,11 +70,25 @@ assert.equal(runtimeSri, 'sha384-' + crypto.createHash('sha384').update(health).
 // Visible product copy is CURIOID-native; internal IDs and storage keys intentionally remain unchanged.
 const osCategory = fs.readFileSync('projects-category-operating-systems.js','utf8');
 assert.match(osCategory, /<iframe title="DREAMFORGER creative studio inside CURIOID"[^>]*data-curioid-embedded-frame[^>]*data-dreamforger-frame>/, 'The DREAMFORGER frame must use CURIOID’s explicit trusted-frame contract.');
+const applicationsToolsBootstrap = fs.readFileSync('applications-tools-bootstrap.js','utf8');
+const applicationsToolsHtml = fs.readFileSync('applications-tools-apps.html','utf8');
+const applicationsToolsBootstrapTag = applicationsToolsHtml.match(/<script\b[^>]*src="applications-tools-bootstrap\.js"[^>]*>/i)?.[0] || '';
+const applicationsToolsBootstrapSri = applicationsToolsBootstrapTag.match(/\bintegrity="(sha384-[^"]+)"/i)?.[1];
+const fileSri = file => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(file)).digest('base64');
+assert.ok(applicationsToolsBootstrapSri, 'Applications & Tools bootstrap must be loaded with an SRI pin.');
+assert.equal(applicationsToolsBootstrapSri, fileSri('applications-tools-bootstrap.js'), 'Applications & Tools bootstrap SRI is stale.');
+const vantaDeckSri = applicationsToolsBootstrap.match(/['"]vanta-deck-app\.js['"]\s*:\s*'(sha384-[^']+)'/)?.[1];
+const glitchyardSri = applicationsToolsBootstrap.match(/['"]glitchyard-app\.js['"]\s*:\s*'(sha384-[^']+)'/)?.[1];
+assert.equal(vantaDeckSri, fileSri('vanta-deck-app.js'), 'VANTA DECK dynamic loader SRI is stale.');
+assert.equal(glitchyardSri, fileSri('glitchyard-app.js'), 'GLITCHYARD dynamic loader SRI is stale.');
+
+// Curioids keeps storage recovery guards in its separately loaded, integrity-pinned application module.
 const curioidsArena = fs.readFileSync('curioids-app.js','utf8');
 const curioidsDocument = fs.readFileSync('curioids.html','utf8');
-const curioidsAppTag = curioidsDocument.match(/<script\\b[^>]*src="curioids-app\\.js"[^>]*>/i)?.[0] || '';
-assert.match(curioidsAppTag, /\\bintegrity="sha384-[A-Za-z0-9+/=]+"/i, 'Curioids application script must use a SHA-384 integrity pin.');
-assert.match(curioidsAppTag, /\\bcrossorigin="anonymous"/i, 'Curioids application script must request anonymous CORS for integrity verification.');
+const curioidsAppTag = curioidsDocument.match(/<script\b[^>]*src="curioids-app\.js"[^>]*>/i)?.[0] || '';
+assert.ok(curioidsAppTag, 'Curioids must load its separated application module.');
+assert.match(curioidsAppTag, /\bintegrity="sha384-[A-Za-z0-9+/=]+"/i, 'Curioids application script must use a SHA-384 integrity pin.');
+assert.match(curioidsAppTag, /\bcrossorigin="anonymous"/i, 'Curioids application script must request anonymous CORS for integrity verification.');
 assert.ok(curioidsArena.indexOf('let stateStorageReadOnly = false;') < curioidsArena.indexOf('let state = loadState();'),
   'Curioids arena storage guards must initialize before the first loadState call.');
 const studioHtml = fs.readFileSync('dreamforger/index.html','utf8');

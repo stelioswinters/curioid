@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stelioswinters.com/schemas/dreamforger-native-bridge-request-v1.schema.json",
+  "title": "DREAMFORGER Native Bridge Request",
+  "description": "Allowlisted request envelope for a paired CURIOID companion. It intentionally has no arbitrary process execution method.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocolVersion", "requestId", "sessionNonce", "method", "params"],
+  "properties": {
+    "protocolVersion": {"const": 1},
+    "requestId": {"type": "string", "format": "uuid"},
+    "sessionNonce": {"type": "string", "minLength": 24, "maxLength": 256},
+    "method": {"enum": ["system.getCapabilities", "system.getHealth", "apps.list", "apps.open", "files.open", "files.save", "projects.import", "projects.export", "notifications.create"]},
+    "params": {"type": "object"},
+    "createdAt": {"type": "string", "format": "date-time"}
+  },
+  "allOf": [
+    {"if": {"properties": {"method": {"const": "system.getCapabilities"}}}, "then": {"properties": {"params": {"type": "object", "maxProperties": 0}}}},
+    {"if": {"properties": {"method": {"const": "system.getHealth"}}}, "then": {"properties": {"params": {"type": "object", "maxProperties": 1, "properties": {"detail": {"enum": ["summary", "diagnostic"]}}, "additionalProperties": false}}}},
+    {"if": {"properties": {"method": {"const": "apps.list"}}}, "then": {"properties": {"params": {"type": "object", "maxProperties": 2, "properties": {"query": {"type": "string", "maxLength": 200}, "platform": {"enum": ["linux", "windows", "macos", "web", "vm", "other"]}}, "additionalProperties": false}}}},
+    {"if": {"properties": {"method": {"const": "apps.open"}}}, "then": {"properties": {"params": {"type": "object", "required": ["appId"], "properties": {"appId": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"}, "arguments": {"type": "array", "maxItems": 32, "items": {"type": "string", "maxLength": 1024}}}, "additionalProperties": false}}}},
+    {"if": {"properties": {"method": {"const": "files.open"}}}, "then": {"properties": {"params": {"type": "object", "properties": {"mime": {"type": "string", "maxLength": 160}, "multiple": {"type": "boolean"}, "purpose": {"enum": ["open", "import", "attach"]}}, "additionalProperties": false}}}},
+    {"if": {"properties": {"method": {"const": "files.save"}}}, "then": {"properties": {"params": {"type": "object", "required": ["handleId", "suggestedName"], "properties": {"handleId": {"type": "string", "minLength": 16, "maxLength": 256}, "suggestedName": {"type": "string", "minLength": 1, "maxLength": 240}, "mime": {"type": "string", "maxLength": 160}}, "additionalProperties": false}}}},
+    {"if": {"properties": {"method": {"const": "projects.import"}}}, "then": {"properties": {"params": {"type": "object", "required": ["handleId", "artifactType"], "properties": {"handleId": {"type": "string", "minLength": 16, "maxLength": 256}, "artifactType": {"type": "string", "maxLength": 120}, "projectId": {"type": "string", "maxLength": 160}}, "additionalProperties": false}}}},
+    {"if": {"properties": {"method": {"const": "projects.export"}}}, "then": {"properties": {"params": {"type": "object", "required": ["projectId"], "properties": {"projectId": {"type": "string", "minLength": 1, "maxLength": 160}, "artifactType": {"type": "string", "maxLength": 120}}, "additionalProperties": false}}}},
+    {"if": {"properties": {"method": {"const": "notifications.create"}}}, "then": {"properties": {"params": {"type": "object", "required": ["title", "body"], "properties": {"title": {"type": "string", "minLength": 1, "maxLength": 120}, "body": {"type": "string", "maxLength": 1000}, "appId": {"type": "string", "maxLength": 128}}, "additionalProperties": false}}}}
+  ]
+}
