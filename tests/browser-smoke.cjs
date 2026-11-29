@@ -197,6 +197,12 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
     assert.equal(await deferredToolbox.locator('.vt-bookmark-item').count(), 1);
     assert.equal(await deferredToolbox.locator('.vt-bookmark-item a').getAttribute('href'),
       'https://example.com/curioid-audit-fixture');
+    await bookmarkForm.locator('input[name="title"]').fill('Duplicate CURIOID test link');
+    await bookmarkForm.locator('input[name="url"]').fill('https://example.com/curioid-audit-fixture');
+    await bookmarkForm.locator('button[type="submit"]').click();
+    await deferredToolbox.locator('.vt-status').filter({ hasText: 'already on your shelf' }).waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await deferredToolbox.locator('.vt-bookmark-item').count(), 1,
+      'Adding a duplicate bookmark must not create another entry.');
     await bookmarkForm.locator('input[name="title"]').fill('Unsupported scheme');
     await bookmarkForm.locator('input[name="url"]').fill('ftp://example.com/curioid-audit-fixture');
     await bookmarkForm.locator('button[type="submit"]').click();
@@ -460,8 +466,8 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       page.waitForEvent('download'),
       toolbox.locator('[data-action="export-backup"]').click()
     ]);
-    const localToolboxBackupPath = await backupDownload.path();
-    const backupPayload = JSON.parse(fs.readFileSync(localToolboxBackupPath, 'utf8'));
+    const backupPath = await backupDownload.path();
+    const backupPayload = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
     assert.equal(backupPayload.format, 'CURIOID-TOOLBOX-BACKUP');
     assert.equal(backupPayload.schemaVersion, 1);
     assert.ok(backupPayload.data.notes.some(item => item.title === 'Smoke test note'));
