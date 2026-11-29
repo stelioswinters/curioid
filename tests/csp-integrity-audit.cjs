@@ -70,7 +70,9 @@ assert.equal(runtimeSri, 'sha384-' + crypto.createHash('sha384').update(health).
 // Visible product copy is CURIOID-native; internal IDs and storage keys intentionally remain unchanged.
 const osCategory = fs.readFileSync('projects-category-operating-systems.js','utf8');
 assert.match(osCategory, /<iframe title="DREAMFORGER creative studio inside CURIOID"[^>]*data-curioid-embedded-frame[^>]*data-dreamforger-frame>/, 'The DREAMFORGER frame must use CURIOID’s explicit trusted-frame contract.');
-const curioidsArena = fs.readFileSync('curioids.html','utf8');
+const curioidsArena = fs.readFileSync('curioids-app.js','utf8');
+const curioidsDocument = fs.readFileSync('curioids.html','utf8');
+assert.match(curioidsDocument, /<script id="curioid-curioids-app" src="curioids-app\\.js" integrity="sha384-[A-Za-z0-9+/=]+" crossorigin="anonymous"/, 'Curioids must load its separated application from a locally integrity-pinned script.');
 assert.ok(curioidsArena.indexOf('let stateStorageReadOnly = false;') < curioidsArena.indexOf('let state = loadState();'),
   'Curioids arena storage guards must initialize before the first loadState call.');
 const studioHtml = fs.readFileSync('dreamforger/index.html','utf8');
