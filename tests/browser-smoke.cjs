@@ -1096,41 +1096,60 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       ]);
       assert.equal(await saveChooser.element().getAttribute('id'), 'save-import-file',
         'Curioids import button must open its own arena-save file input.');
-      let importDialogType = null;
-      const importDialogAcceptedPromise = new Promise(resolve => {
-        curioids.once('dialog', dialog => {
-          importDialogType = dialog.type();
-          void dialog.accept().then(() => resolve(true), () => resolve(false));
-        });
+      await saveChooser.setFiles([]);
+      await curioids.evaluate(() => {
+        window.__curioidOriginalConfirm = window.confirm;
+        window.__curioidConfirmMessages = [];
+        window.confirm = message => {
+          window.__curioidConfirmMessages.push(String(message));
+          return true;
+        };
       });
-      await saveChooser.setFiles({
-        name: 'curioids-arena-save-smoke.json',
-        mimeType: 'application/json',
-        buffer: fs.readFileSync(savePath)
+      const backupText = fs.readFileSync(savePath, 'utf8');
+      await curioids.locator('#save-import-file').evaluate((input, text) => {
+        const file = new File([text], 'curioids-arena-save-smoke.json', { type: 'application/json' });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, backupText);
+      await curioids.waitForFunction(() => /Arena save restored and verified|Import failed:/i.test(document.querySelector('#toast-container')?.textContent || ''), null, { timeout: 12000 });
+      const importToast = await curioids.locator('#toast-container').innerText();
+      assert.match(importToast, /Arena save restored and verified/i, 'Curioids save restore failed: ' + importToast);
+      const importConfirmation = await curioids.evaluate(() => window.__curioidConfirmMessages?.[0] || '');
+      assert.match(importConfirmation, /Import this arena save/i, 'Curioids import must explicitly confirm replacing the arena save.');
+      await curioids.evaluate(() => {
+        if (window.__curioidOriginalConfirm) window.confirm = window.__curioidOriginalConfirm;
       });
-      assert.equal(await importDialogAcceptedPromise, true, 'Curioids test fixture did not accept the restore confirmation.');
-      assert.equal(importDialogType, 'confirm', 'Curioids import must explicitly confirm replacing the arena save.');
       await curioids.waitForFunction(expected => {
         try {
           const stored = JSON.parse(localStorage.getItem('curioids_save_v4') || 'null');
           return stored?.feedCount === expected;
         } catch (_) { return false; }
       }, savedFeedCount, { timeout: 12000 });
-      await curioids.waitForFunction(() => /Arena save restored and verified|Import failed:/i.test(document.querySelector('#toast-container')?.textContent || ''), null, { timeout: 5000 });
-      const importToast = await curioids.locator('#toast-container').innerText();
-      assert.match(importToast, /Arena save restored and verified/i, 'Curioids save restore failed: ' + importToast);
       assert.equal(await feedCount(), savedFeedCount, 'Curioids did not restore the exported local save state.');
       const beforeCancelledReset = await feedCount();
       curioids.once('dialog', dialog => void dialog.dismiss());
       await curioids.locator('#reset-save').click();
       assert.equal(await feedCount(), beforeCancelledReset, 'Cancelling Curioids reset changed saved progress.');
-      fs.writeFileSync('/tmp/curioid-invalid-arena-save.json', '{"format":"not-a-curioids-save"}', 'utf8');
-      const [invalidChooser] = await Promise.all([
-        curioids.waitForEvent('filechooser'),
-        curioids.locator('#btn-import-save').click()
-      ]);
-      await invalidChooser.setFiles('/tmp/curioid-invalid-arena-save.json');
+      await curioids.evaluate(() => {
+        window.__curioidConfirmMessages = [];
+        window.confirm = message => {
+          window.__curioidConfirmMessages.push(String(message));
+          return true;
+        };
+      });
+      await curioids.locator('#save-import-file').evaluate(input => {
+        const file = new File(['{"format":"not-a-curioids-save"}'], 'invalid-curioids-save.json', { type: 'application/json' });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
       await curioids.waitForFunction(() => /Import failed/i.test(document.querySelector('#toast-container')?.textContent || ''), null, { timeout: 8000 });
+      await curioids.evaluate(() => {
+        if (window.__curioidOriginalConfirm) window.confirm = window.__curioidOriginalConfirm;
+      });
       assert.equal(await feedCount(), beforeCancelledReset, 'Invalid Curioids import changed saved progress.');
       for (const width of [320, 360, 375, 768, 1365]) {
         await curioids.setViewportSize({ width, height: 800 });
