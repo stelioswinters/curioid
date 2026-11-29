@@ -9,10 +9,10 @@ const release = fs.readFileSync('scripts/refresh-release-integrity.cjs', 'utf8')
 const homepage = fs.readFileSync('index.html', 'utf8');
 const worker = fs.readFileSync('service-worker-current.js', 'utf8');
 
-const initialScriptSources = [...homepage.matchAll(/<script\\b[^>]*\\bsrc="([^"]+)"/gi)].map(match => match[1].split('?')[0]);
+const initialScriptSources = [...homepage.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/gi)].map(match => match[1].split('?')[0]);
 assert.deepEqual(initialScriptSources, ['site-runtime-current.js'],
   'Only the essential CURIOID runtime should execute as a static external script during initial startup.');
-const initialStylesheetSources = [...homepage.matchAll(/<link\\b(?=[^>]*\\brel="stylesheet")[^>]*\\bhref="([^"]+)"/gi)].map(match => match[1].split('?')[0]);
+const initialStylesheetSources = [...homepage.matchAll(/<link\b(?=[^>]*\brel="stylesheet")[^>]*\bhref="([^"]+)"/gi)].map(match => match[1].split('?')[0]);
 assert.deepEqual(initialStylesheetSources, [],
   'Optional feature styles must not be a render-start stylesheet request.');
 assert.ok(Buffer.byteLength(homepage, 'utf8') <= 200 * 1024,
@@ -20,20 +20,20 @@ assert.ok(Buffer.byteLength(homepage, 'utf8') <= 200 * 1024,
 assert.ok(Buffer.byteLength(runtime, 'utf8') <= 340 * 1024,
   'The essential shared runtime exceeded its 340 KiB source budget.');
 
-assert.doesNotMatch(homepage, /<(?:script|link)\\b[^>]+(?:daily-spark\\.js|visitor-toolbox\\.(?:js|css))/i,
+assert.doesNotMatch(homepage, /<(?:script|link)\b[^>]+(?:daily-spark\.js|visitor-toolbox\.(?:js|css))/i,
   'Optional Daily Spark and Visitor Toolbox assets must not be loaded as render-start resources.');
-const optionalLoader = homepage.match(/<script\\b[^>]*id="curioid-optional-features-loader"[^>]*>([\\s\\S]*?)<\\/script>/i)?.[1] || '';
+const optionalLoader = homepage.match(/<script\b[^>]*id="curioid-optional-features-loader"[^>]*>([\s\S]*?)<\/script>/i)?.[1] || '';
 assert.ok(optionalLoader, 'A self-contained optional-feature loader must remain present in the homepage.');
 assert.match(optionalLoader, /DOMContentLoaded/);
-assert.match(optionalLoader, /requestIdleCallback\\(startOptionalFeatures, \\{ timeout: 1600 \\}\\)/,
+assert.match(optionalLoader, /requestIdleCallback\(startOptionalFeatures, \{ timeout: 1600 \}\)/,
   'Optional features should load during idle time with a bounded 1.6-second maximum wait.');
-assert.match(optionalLoader, /setTimeout\\(startOptionalFeatures, 450\\)/,
+assert.match(optionalLoader, /setTimeout\(startOptionalFeatures, 450\)/,
   'Browsers without requestIdleCallback need a prompt fallback.');
-assert.match(optionalLoader, /stylesheet\\.integrity = 'sha384-/);
-assert.match(optionalLoader, /script\\.integrity = asset\\.integrity/);
-assert.match(optionalLoader, /script\\.async = true/);
-assert.match(worker, /'visitor-toolbox\\.js', 'visitor-toolbox\\.css'/);
-assert.match(worker, /'daily-spark\\.js'/,
+assert.match(optionalLoader, /stylesheet\.integrity = 'sha384-/);
+assert.match(optionalLoader, /script\.integrity = asset\.integrity/);
+assert.match(optionalLoader, /script\.async = true/);
+assert.match(worker, /'visitor-toolbox\.js', 'visitor-toolbox\.css'/);
+assert.match(worker, /'daily-spark\.js'/,
   'The optional feature assets must remain eligible for verified service-worker caching after they are requested.');
 
 assert.doesNotMatch(runtime, /warmCatalogueWhenIdle/,
