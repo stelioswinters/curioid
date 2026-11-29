@@ -742,12 +742,12 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       const chroma = await standaloneContext.newPage();
       const chromaErrors = [];
       chroma.on('pageerror', error => chromaErrors.push(error.message));
-      await chroma.goto(\`\${BASE}/chroma-loom.html\`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await chroma.goto(`${BASE}/chroma-loom.html`, { waitUntil: 'domcontentloaded', timeout: 20000 });
       await chroma.locator('#uiSwatches button').first().waitFor({ state: 'visible', timeout: 12000 });
       const startingMoves = Number((await chroma.locator('#uiMoves').innerText()).trim());
       assert.equal(startingMoves, 13, 'Chroma Loom should start with its documented 13 moves.');
       await chroma.locator('#uiPalette').selectOption('bauhaus');
-      await chroma.locator('#uiWeave').selectOption('cross');
+      await chroma.locator('#uiWeave').selectOption('rings');
       await chroma.locator('#uiHints').click();
       assert.equal(await chroma.locator('#uiHints').evaluate(node => node.classList.contains('on')), true);
       await chroma.locator('#uiGlyphs').click();
@@ -777,8 +777,8 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
           document: document.documentElement.scrollWidth,
           canvas: document.querySelector('#canvas')?.getBoundingClientRect().width || 0
         }));
-        assert.ok(geometry.document <= geometry.viewport + 2, \`Chroma Loom horizontal overflow at \${width}px: \${JSON.stringify(geometry)}\`);
-        assert.ok(geometry.canvas > 0, \`Chroma Loom canvas disappeared at \${width}px.\`);
+        assert.ok(geometry.document <= geometry.viewport + 2, `Chroma Loom horizontal overflow at ${width}px: ${JSON.stringify(geometry)}`);
+        assert.ok(geometry.canvas > 0, `Chroma Loom canvas disappeared at ${width}px.`);
       }
       assert.deepEqual(chromaErrors, [], 'Chroma Loom standalone generated browser errors.');
       await chroma.close();
@@ -787,16 +787,16 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       const curioids = await standaloneContext.newPage();
       const curioidsErrors = [];
       curioids.on('pageerror', error => curioidsErrors.push(error.message));
-      await curioids.goto(\`\${BASE}/curioids.html\`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await curioids.goto(`${BASE}/curioids.html`, { waitUntil: 'domcontentloaded', timeout: 20000 });
       await curioids.locator('#btn-feed').waitFor({ state: 'visible', timeout: 12000 });
       const feedCount = async () => Number((await curioids.locator('#feed-count').innerText()).trim());
       const initialFeed = await feedCount();
-      await curioids.locator('#tab-pool').click();
-      assert.equal(await curioids.locator('#tab-pool').evaluate(node => node.classList.contains('active')), true);
+      await curioids.locator('.tab-btn[data-tab="pool"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="pool"]').evaluate(node => node.classList.contains('active')), true);
       await curioids.locator('#btn-auto-pool').click();
       assert.match((await curioids.locator('#pool-count-label').innerText()).trim(), /\d+ \/ 20/);
-      await curioids.locator('#tab-world').click();
-      assert.equal(await curioids.locator('#tab-world').evaluate(node => node.classList.contains('active')), true);
+      await curioids.locator('.tab-btn[data-tab="world"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="world"]').evaluate(node => node.classList.contains('active')), true);
       await curioids.locator('#btn-feed').click();
       assert.equal(await feedCount(), initialFeed + 1, 'Feed action did not update its local counter.');
       await curioids.locator('#btn-ping').click();
@@ -862,7 +862,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
           viewport: document.documentElement.clientWidth,
           document: document.documentElement.scrollWidth
         }));
-        assert.ok(geometry.document <= geometry.viewport + 2, \`Curioids horizontal overflow at \${width}px: \${JSON.stringify(geometry)}\`);
+        assert.ok(geometry.document <= geometry.viewport + 2, `Curioids horizontal overflow at ${width}px: ${JSON.stringify(geometry)}`);
       }
       assert.deepEqual(curioidsErrors, [], 'Curioids standalone generated browser errors.');
       await curioids.close();
