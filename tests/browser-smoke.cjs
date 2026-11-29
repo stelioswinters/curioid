@@ -1103,7 +1103,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         }), { once: true, capture: true });
       }));
       const importDialogPromise = curioids.waitForEvent('dialog');
-      await saveChooser.setFiles(savePath);
+      await curioids.locator('#save-import-file').setInputFiles(savePath);
       const selectedFile = await fileChangePromise;
       assert.match(selectedFile.name, /curioids-arena-save-.*\.json$/);
       assert.ok(selectedFile.size > 0, 'Curioids import selected an empty save file.');
