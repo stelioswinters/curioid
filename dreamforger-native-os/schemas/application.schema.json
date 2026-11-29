@@ -21,7 +21,7 @@
       "properties": {
         "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,127}$"},
         "kind": {"enum": ["flathub", "fedora", "publisher", "local-file", "user-media", "companion", "curioid", "other"]},
-        "uri": {"type": "string", "maxLength": 4096},
+        "uri": {"type": "string", "minLength": 1, "maxLength": 4096, "format": "uri", "pattern": "^(https://|file://)"},
         "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
         "signatureStatus": {"enum": ["verified", "unsigned", "invalid", "unknown", "not-applicable"], "description": "Untrusted declaration only. The host must independently verify package and source signatures."}
       }
@@ -36,7 +36,7 @@
         "minimumRamMiB": {"type": "integer", "minimum": 0, "maximum": 1048576},
         "minimumDiskMiB": {"type": "integer", "minimum": 0, "maximum": 104857600},
         "requiresVirtualization": {"type": "boolean"},
-        "minimumGpuApi": {"type": "string", "maxLength": 80}
+        "minimumGpuApi": {"type": "string", "minLength": 1, "maxLength": 80}
       }
     },
     "state": {"enum": ["available", "installed", "updating", "failed", "disabled", "experimental", "unsupported"]},
