@@ -42,7 +42,7 @@ The v1.423 main-branch Chromium suite, release-integrity checks and platform aud
 - The loader uses a same-origin URL, SHA-384 Subresource Integrity, a 15-second timeout and a retryable error state. A late module result is ignored when the host has been disposed or replaced; a successfully fetched module can remain registered for a later open.
 - The module is included in the service-worker SHA-256 manifest, on-demand cacheable assets and explicit OS critical precache.
 - The v1.423 main-branch static binder contract, release-integrity refresh, persistence/security/platform audits and normal Chromium open/close/SRI checks passed. These checks do not yet prove the module works while offline.
-- Follow-up QA adds a first-request failure, retry, delayed response and close-before-response scenario. That test is being prepared separately; merge it only after the new PR's Chromium run passes. A dedicated service-worker offline/failure test remains outstanding.
+- The latest main-branch follow-up test now injects a first-request failure, retries, holds the response, closes the OS window before releasing the response, verifies that the disposed host is not rebound, then reopens and verifies the cached module. The test source is present in `tests/browser-smoke.cjs` and the current quality workflow run is in progress; do not mark this newest test as passed until that run completes. A dedicated service-worker offline/failure test remains outstanding.
 
 ## Roadmap priorities
 
