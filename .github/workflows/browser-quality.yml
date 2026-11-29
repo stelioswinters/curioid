@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: curioid-\${{ github.workflow }}-\${{ github.event_name }}-\${{ github.ref }}
+  group: curioid-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -103,7 +103,7 @@ jobs:
     if: github.event_name != 'issues'
     runs-on: ubuntu-latest
     outputs:
-      native_os: \${{ steps.detect.outputs.native_os }}
+      native_os: ${{ steps.detect.outputs.native_os }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -111,10 +111,10 @@ jobs:
       - name: Detect native OS changes
         id: detect
         env:
-          EVENT_NAME: \${{ github.event_name }}
-          PR_BASE_SHA: \${{ github.event.pull_request.base.sha }}
-          PUSH_BEFORE_SHA: \${{ github.event.before }}
-          MANUAL_NATIVE: \${{ inputs.run_native_prototype }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          MANUAL_NATIVE: ${{ inputs.run_native_prototype }}
         run: |
           set -euo pipefail
           native_os=false
@@ -177,7 +177,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      committed: \${{ steps.refresh.outputs.committed }}
+      committed: ${{ steps.refresh.outputs.committed }}
     permissions:
       contents: write
     steps:
@@ -273,15 +273,15 @@ jobs:
             Summarize the problem, affected area, and useful reproduction detail.
 
             Issue title (JSON string):
-            \${{ toJSON(github.event.issue.title) }}
+            ${{ toJSON(github.event.issue.title) }}
 
             Issue body (JSON string):
-            \${{ toJSON(github.event.issue.body) }}
+            ${{ toJSON(github.event.issue.body) }}
       - name: Post the summary
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-          ISSUE_NUMBER: \${{ github.event.issue.number }}
-          RESPONSE: \${{ steps.inference.outputs.response }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          RESPONSE: ${{ steps.inference.outputs.response }}
         run: gh issue comment "$ISSUE_NUMBER" --body "$RESPONSE"
 
   cleanup-completed-runs:
@@ -293,8 +293,8 @@ jobs:
     steps:
       - name: Keep the newest completed run and prune older runs
         env:
-          GH_TOKEN: \${{ github.token }}
-          REPO: \${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           gh api --paginate "repos/$REPO/actions/runs?per_page=100" \
