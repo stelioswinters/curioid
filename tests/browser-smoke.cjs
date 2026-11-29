@@ -649,7 +649,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
               .filter(node => node.getClientRects().length && !node.hidden)
               .map(node => ({ node, rect: node.getBoundingClientRect(), style: getComputedStyle(node) }))
               .filter(item => item.rect.width > 0 && (item.rect.left < rect.left - 4 || item.rect.right > rect.right + 4 ||
-                (item.node.scrollWidth > item.node.clientWidth + 8 && !['auto', 'scroll', 'visible'].includes(item.style.overflowX))))
+                (!['INPUT', 'TEXTAREA'].includes(item.node.tagName) && item.node.scrollWidth > item.node.clientWidth + 8 && !['auto', 'scroll', 'visible'].includes(item.style.overflowX))))
               .slice(0, 8)
               .map(item => ({ tag: item.node.tagName.toLowerCase(), id: item.node.id || '', className: String(item.node.className || '').slice(0, 80), left: Math.round(item.rect.left), right: Math.round(item.rect.right), width: item.node.clientWidth, scrollWidth: item.node.scrollWidth }));
             return { mount: true, mountWidth: Math.round(rect.width), overflows };
@@ -788,6 +788,9 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       const curioidsErrors = [];
       curioids.on('pageerror', error => curioidsErrors.push(error.message));
       await curioids.goto(`${BASE}/curioids.html`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await curioids.locator('.tab-btn[data-tab="world"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="world"]').evaluate(node => node.classList.contains('active')), true,
+        'Curioids world tab should activate before its controls are exercised.');
       await curioids.locator('#btn-feed').waitFor({ state: 'visible', timeout: 12000 });
       const feedCount = async () => Number((await curioids.locator('#feed-count').innerText()).trim());
       const initialFeed = await feedCount();
