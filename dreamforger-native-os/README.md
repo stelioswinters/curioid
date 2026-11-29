@@ -1,0 +1,26 @@
+# DREAMFORGER Native OS
+
+DREAMFORGER is moving from a browser-only creative desktop to a bootable, installable operating-system distribution. This project is intentionally separate from the public static CURIOID website.
+
+## First platform baseline
+
+- Linux kernel and Fedora userspace.
+- Fedora Kinoite / KDE Plasma Wayland as the first prototype base.
+- KWin owns windows, workspaces and composition; DREAMFORGER supplies the coherent desktop shell.
+- Flatpak/Flathub for desktop applications; native system packages for OS components; Toolbx/Distrobox for developer environments.
+- Wine/Bottles/Proton for Windows compatibility, with QEMU/KVM + libvirt as a real Windows guest fallback.
+- Darling as an explicitly experimental macOS compatibility backend. Real macOS virtualisation is only considered on supported Apple-branded hardware and within applicable Apple licence terms.
+- CURIOID stays the creative ecosystem and companion web client, connected through a versioned, allowlisted native bridge.
+
+## Project files
+
+- ARCHITECTURE.md: system stack and compatibility design.
+- ROADMAP.md: milestones and acceptance gates.
+- schemas/application.schema.json: backend-neutral app registry schema.
+- Website QOL/QA plan: ../../docs/WEBSITE-QOL-AND-QA.md.
+
+## Product rule
+
+One desktop, one application catalogue, one file manager, one permission model, one update/recovery path. Compatibility backends are selected automatically where possible and shown honestly to the user. No universal compatibility claims; no arbitrary shell-execution endpoint exposed to browser content.
+
+This source tree is a native engineering foundation, not a finished OS image. The first release gate is a reproducible bootable VM/USB image with install, native Linux app install, file management, terminal, update and rollback working end-to-end.
