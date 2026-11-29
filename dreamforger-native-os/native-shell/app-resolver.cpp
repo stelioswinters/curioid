@@ -1,5 +1,6 @@
 #include "app-resolver.hpp"
 #include <QDate>
+#include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -61,6 +62,7 @@ bool parseAppManifest(const QByteArray &json, AppManifest *out, QString *error) 
     if (root.value("schemaVersion").toInt(-1) != 1) return fail(error, "Unsupported manifest schema version.");
     AppManifest m;
     m.id = root.value("id").toString(); m.name = root.value("name").toString();
+    m.version = root.value("version").toString();
     m.platform = root.value("platform").toString(); m.backend = root.value("backend").toString();
     m.state = root.value("state").toString();
     static const QRegularExpression idRe("^[a-z0-9][a-z0-9._-]{2,127}$");
@@ -84,20 +86,31 @@ bool parseAppManifest(const QByteArray &json, AppManifest *out, QString *error) 
     if (m.minimumRamMiB < 0 || m.minimumRamMiB > 1048576) return fail(error, "Invalid minimum RAM requirement.");
     const auto source = root.value("source").toObject();
     m.sourceId = source.value("id").toString().trimmed();
+    m.sourceUri = source.value("uri").toString().trimmed();
     const auto compatibility = root.value("compatibility").toObject();
     m.compatibility = compatibility.value("status").toString("unknown");
     if (!in(m.compatibility, {"native","verified","mostly-working","partial","experimental","blocked","unknown"})) return fail(error, "Unknown compatibility status.");
     const auto evidence = compatibility.value("evidence").toObject();
     m.evidenceId = evidence.value("id").toString().trimmed();
+    m.evidenceTestedAt = QDate::fromString(evidence.value("testedAt").toString().left(10), Qt::ISODate);
+    m.evidenceAppVersion = evidence.value("appVersion").toString();
+    m.evidenceBackendVersion = evidence.value("backendVersion").toString();
+    m.evidenceResult = evidence.value("result").toString();
     if (in(m.compatibility, {"verified","mostly-working","partial"})) {
-        const QDate testedAt = QDate::fromString(evidence.value("testedAt").toString().left(10), Qt::ISODate);
-        if (m.evidenceId.isEmpty() || !testedAt.isValid()
-            || evidence.value("appVersion").toString().isEmpty()
-            || evidence.value("backendVersion").toString().isEmpty()
+        if (m.evidenceId.isEmpty() || !m.evidenceTestedAt.isValid()
+            || m.evidenceAppVersion.isEmpty() || m.evidenceBackendVersion.isEmpty()
             || evidence.value("hostProfile").toString().isEmpty()
             || evidence.value("testSuiteVersion").toString().isEmpty()
-            || !in(evidence.value("result").toString(), {"pass","partial","fail"}))
+            || !in(m.evidenceResult, {"pass","partial","fail"}))
             return fail(error, "Compatibility claims require complete dated evidence.");
+        if (m.version.size() && m.evidenceAppVersion != m.version)
+            return fail(error, "Compatibility evidence app version does not match the manifest version.");
+        if ((m.compatibility == "verified" || m.compatibility == "mostly-working") && m.evidenceResult != "pass")
+            return fail(error, "Verified/mostly-working status requires a passing test result.");
+        if (m.compatibility == "partial" && m.evidenceResult != "partial")
+            return fail(error, "Partial status requires a partial test result.");
+        m.evidenceDigest = QString::fromLatin1(QCryptographicHash::hash(
+            QJsonDocument(evidence).toJson(QJsonDocument::Compact), QCryptographicHash::Sha256).toHex());
     }
     if (!isValidPlatformBackend(m.platform, m.backend)) return fail(error, "Backend does not match target platform.");
     *out = m; if (error) error->clear(); return true;
@@ -113,14 +126,19 @@ AppResolution resolveApp(const AppManifest &m, const HostCapabilities &h) {
     if (m.requiresVirtualization && !h.virtualizationAvailable)
         return resultFor(m,Decision::Blocked,"VIRTUALIZATION UNAVAILABLE","Requires hardware virtualization and accessible KVM.");
     // Imported JSON cannot assert its own trust. Trusted IDs come from host verifiers only.
-    if (m.sourceId.isEmpty() || !h.trustedSourceIds.contains(m.sourceId))
-        return resultFor(m,Decision::NeedsReview,"SOURCE NOT VERIFIED","Source is not in the host trusted-source registry. Manifest signature claims are not proof.");
+    if (m.sourceId.isEmpty() || m.sourceUri.isEmpty() || h.trustedSources.value(m.sourceId) != m.sourceUri)
+        return resultFor(m,Decision::NeedsReview,"SOURCE NOT VERIFIED","Source ID and exact URI are not in the host trusted-source registry. Manifest signature claims are not proof.");
     if (m.compatibility == "blocked") return resultFor(m,Decision::Blocked,"KNOWN BLOCKER","Trusted or untrusted manifest declares a compatibility blocker; route is not recommended.");
     if (m.compatibility == "unknown") return resultFor(m,Decision::NeedsReview,"UNTESTED","No verified compatibility result exists.");
     if (m.compatibility == "native" && m.platform != "linux")
         return resultFor(m,Decision::Blocked,"INVALID CLAIM","Native status is only valid for Linux applications on Linux.");
-    if (in(m.compatibility, {"verified","mostly-working","partial"}) && (m.evidenceId.isEmpty() || !h.trustedEvidenceIds.contains(m.evidenceId)))
-        return resultFor(m,Decision::NeedsReview,"EVIDENCE NOT VERIFIED","Evidence is only a manifest claim until a trusted compatibility database verifies it.");
+    if (in(m.compatibility, {"verified","mostly-working","partial"})) {
+        if (m.evidenceId.isEmpty() || h.trustedEvidenceDigests.value(m.evidenceId) != m.evidenceDigest)
+            return resultFor(m,Decision::NeedsReview,"EVIDENCE NOT VERIFIED","Evidence bytes do not match an independently trusted compatibility record.");
+        const qint64 ageDays = m.evidenceTestedAt.daysTo(QDate::currentDate());
+        if (ageDays < -1 || ageDays > 365)
+            return resultFor(m,Decision::NeedsReview,"STALE COMPATIBILITY","Compatibility evidence is future-dated or older than 365 days and must be retested.");
+    }
     if (m.compatibility == "partial" || m.compatibility == "experimental" || m.state == "experimental")
         return resultFor(m,Decision::NeedsReview,"EXPERIMENTAL","This route requires deliberate user review and is never automatically recommended.");
     if (!in(m.compatibility, {"native","verified","mostly-working"}))
