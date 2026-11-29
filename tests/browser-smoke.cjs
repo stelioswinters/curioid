@@ -1096,15 +1096,20 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       ]);
       assert.equal(await saveChooser.element().getAttribute('id'), 'save-import-file',
         'Curioids import button must open its own arena-save file input.');
-      const importDialogPromise = curioids.waitForEvent('dialog');
+      let importDialogType = null;
+      let importDialogAccepted = false;
+      curioids.once('dialog', dialog => {
+        importDialogType = dialog.type();
+        void dialog.accept().then(() => { importDialogAccepted = true; });
+      });
       await saveChooser.setFiles({
         name: 'curioids-arena-save-smoke.json',
         mimeType: 'application/json',
         buffer: fs.readFileSync(savePath)
       });
-      const importDialog = await importDialogPromise;
-      assert.equal(importDialog.type(), 'confirm', 'Curioids import must explicitly confirm replacing the arena save.');
-      await importDialog.accept();
+      assert.equal(importDialogType, 'confirm', 'Curioids import must explicitly confirm replacing the arena save.');
+      await curioids.waitForFunction(() => document.querySelector('#save-import-file')?.files?.length === 0, null, { timeout: 5000 }).catch(() => {});
+      assert.equal(importDialogAccepted, true, 'Curioids test fixture did not accept the restore confirmation.');
       await curioids.waitForFunction(expected => {
         try {
           const stored = JSON.parse(localStorage.getItem('curioids_save_v4') || 'null');
