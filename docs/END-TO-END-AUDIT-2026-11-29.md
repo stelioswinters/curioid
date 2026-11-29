@@ -364,6 +364,11 @@ The six browser OSes account for 1,437 of the 2,368 inventoried controls. The la
 - All ten missing-name detections are hidden file inputs. The visible control that opens each chooser still needs a meaningful accessible name and a dedicated file-selection test; hidden elements should not be forced into the tab order merely to satisfy the scanner.
 - The current layout probe compares controls against the outer project mount. It records useful candidates, but absolute desktop widgets, horizontally scrollable docks, node canvases and intentionally wide sequencers can be valid within their own inner viewport. Rework the probe to understand scroll containers before declaring these findings defects.
 
+
+### VANTA DECK: confirmed session reset
+
+The full-catalogue inventory and live page inspection identified a destructive-looking “Wipe All Data” action in VANTA DECK. Its implementation only clears transient session outputs and form state, but it previously acted immediately and implied broader data deletion than it performed. The audit branch renames it to “Clear Session”, states the exact scope in its confirmation prompt, and tests both outcomes: cancel preserves an entered text/result pair; confirm clears that pair. The check runs against a disposable browser context and does not touch browser-persistent site data.
+
 ### Browser failure investigated and corrected
 
 The run reached the Curioids standalone test after completing the 60-project mount/close stage. It then timed out because the app's first-visit “Go on an egg hunt!” modal correctly intercepted the test's attempt to select the World tab. The latest audit branch now waits for and dismisses only the guide's “LET'S EXPLORE” control before continuing. This acknowledges the informational overlay without enabling Egg Hunt or mutating collection state. The updated browser suite is running again; the correction is not considered verified until that rerun completes.
