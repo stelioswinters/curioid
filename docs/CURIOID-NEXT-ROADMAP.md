@@ -1,6 +1,6 @@
 # CURIOID engineering roadmap
 
-Updated: 2026-11-29. Published source baseline: **v1.422** on GitHub `main`. PR #13 (mobile, keyboard and reduced-motion Toolbox coverage) has been merged and its main-branch CI and Pages deployment passed. The Food Foundry lazy-binder experiment is being tested on a separate v1.423 candidate branch; it is not published.
+Updated: 2026-11-29. Published source baseline: **v1.423** on GitHub `main` (release commit `7a14fc11bca8bdea05ffc7d883855794613bfdfc`). PR #13's mobile, keyboard and reduced-motion coverage is merged. The Food Foundry / NOURISH lazy-binder extraction is included in v1.423; platform quality and the GitHub Pages deployment completed successfully.
 
 ## Product direction
 
@@ -19,7 +19,7 @@ CURIOID should feel like a small, independent creative playground, not an empty 
 - **v1.422 startup improvement:** Daily Spark and Visitor Toolbox CSS/JavaScript are no longer parser-discovered startup resources. A DOM-ready/idle loader with a 1.6-second idle timeout and 450 ms fallback injects them with SHA-384 SRI. The project runtime remains the only static external script in the initial document; the project catalogue and OS bundles remain demand-loaded.
 - **Mobile and keyboard QA:** the permanent Chromium suite checks Toolbox geometry at five phone/tablet widths, Escape/focus return, arrow-key tab navigation, single-column Notes and reduced-motion behavior.
 
-The v1.422 main-branch Chromium suite, performance contracts and release-integrity checks passed. GitHub Pages reported a successful deployment. The GitHub-hosted probe against the custom domain received a Cloudflare 403 challenge, so this is not being treated as an independent custom-domain verification. The Cloudflare deploy job skipped because its required repository secrets were empty.
+The v1.423 main-branch Chromium suite, release-integrity checks and platform audits passed; GitHub Pages reported a successful deployment. The Cloudflare Worker job did not deploy: its guarded step skipped because `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `INBOX_ADMIN_TOKEN` were empty. The custom-domain probe also received a Cloudflare 403 challenge, so the latest source/Pages build is verified but the live custom-domain content and Worker services are not independently verified.
 
 ## Published v1.422 startup improvement
 
@@ -35,14 +35,14 @@ The v1.422 main-branch Chromium suite, performance contracts and release-integri
 - It verifies the panel remains within the viewport, the internal panel has no horizontal spill, the Notes editor stacks at 320px, Escape returns focus to the launcher, arrow keys move the selected tab, and reduced-motion disables its transitions.
 - PR #13 was merged; its main-branch browser workflow and Pages deployment succeeded. These are regression checks, not a substitute for manual iOS/Android and assistive-technology testing.
 
-## v1.423 Food Foundry binder prototype (PR pending)
+## v1.423 Food Foundry binder extraction (published on main)
 
-- The 173 KB Food Foundry/Nourish binder and its pantry catalogue have been moved from the 2.39 MB OS category bundle into `projects-os-food-foundry.js`.
-- All seven OS IDs and the full catalogue remain registered synchronously. The Food Foundry binder is now a synchronous lifecycle-aware wrapper that requests its module only when its window opens.
-- Module loading uses same-origin SHA-384 SRI, a bounded 15-second failure timeout, retry after a failed request, and guards against mounting after the host closes or is replaced.
-- The new file is included in the service-worker SHA-256 manifest, on-demand cacheable assets and explicit OS critical precache.
-- The static binder contract and the existing security, persistence, platform and performance audit groups passed on the candidate branch.
-- The full Chromium test is being added to verify the module is absent before open, loads with the exact SRI/origin, registers successfully, and clears loading/ready state on close. Offline behavior, retry after actual network/SRI failure and unmount-during-download still need dedicated browser fault-injection tests before calling the extraction complete.
+- The 178,820-byte Food Foundry / NOURISH binder and pantry catalogue now live in `projects-os-food-foundry.js`, outside the 2,218,883-byte operating-systems category bundle. Approximately 175 KB of source moved out of the category bundle; it is requested only when NOURISH opens.
+- All seven OS entries remain registered synchronously. A synchronous lifecycle-aware wrapper starts the module request on open and returns cleanup immediately.
+- The loader uses a same-origin URL, SHA-384 Subresource Integrity, a 15-second timeout and a retryable error state. A late module result is ignored when the host has been disposed or replaced; a successfully fetched module can remain registered for a later open.
+- The module is included in the service-worker SHA-256 manifest, on-demand cacheable assets and explicit OS critical precache.
+- The v1.423 main-branch static binder contract, release-integrity refresh, persistence/security/platform audits and normal Chromium open/close/SRI checks passed. These checks do not yet prove the module works while offline.
+- Follow-up QA adds a first-request failure, retry, delayed response and close-before-response scenario. That test is being prepared separately; merge it only after the new PR's Chromium run passes. A dedicated service-worker offline/failure test remains outstanding.
 
 ## Roadmap priorities
 
@@ -56,7 +56,7 @@ The v1.422 main-branch Chromium suite, performance contracts and release-integri
 
 ### 2. Operating-system bundle modularization
 
-The operating-systems category remains a large monolithic bundle (2,393,691 bytes, about 2.39 MB), while the shared project core is about 1.81 MB. A static AST inventory of the exact OS bundle bytes shows the binder size is not evenly distributed:
+After the Food Foundry extraction, the operating-systems category bundle is 2,218,883 bytes (about 2.22 MB); the shared project core is about 1.81 MB. The following binder sizes describe the pre-extraction v1.422 source inventory, showing where the remaining weight is concentrated:
 
 | Binder | Source bytes |
 |---|---:|
@@ -68,23 +68,23 @@ The operating-systems category remains a large monolithic bundle (2,393,691 byte
 | Aether | 93,674 |
 | DREAMFORGER host | 1,212 |
 
-Doors98 alone is about half the OS bundle. Its binder directly references 28 top-level helpers/constants. A conservative dependency scan estimates a 1.25 MB closure including the binder; this scan intentionally over-approximates some references and is a planning map, not an extraction-ready dependency graph. Six OS binders share the fullscreen helper, and four share the lazy pronunciation-data loader.
+Doors98 was about half of the pre-extraction bundle. Its binder directly references 28 top-level helpers/constants. A conservative dependency scan estimates a 1.25 MB closure including the binder; this scan intentionally over-approximates some references and is a planning map, not an extraction-ready dependency graph. Six OS binders share the fullscreen helper, and four share the lazy pronunciation-data loader.
 
 The core currently requires each category to register its complete expected project-ID set at once, and calls the binder synchronously during mount. Do not loosen those contracts casually. A safer extraction shape is to keep the current complete category registration and markup functions, replace each heavyweight binder with a synchronous lifecycle-aware wrapper, then load that OS's module on demand using same-origin SHA-384 SRI. The wrapper must:
-- return cleanup immediately and cancel stale/in-flight loads when the app closes;
+- return cleanup immediately and ignore the eventual result of an in-flight load after the app closes; a fetched module may remain cached for the next open;
 - never bind a module after its host has been disposed or replaced;
 - show an accessible retry/error state when the chunk fails integrity or network checks;
 - expose only a small, explicit shared OS helper contract;
 - keep per-OS storage, Kernel/Connect/Exchange ownership and desktop lifecycle unchanged;
 - retain each module in verified offline caching, with a defined offline fallback.
 
-A per-OS module should not be considered complete until Chromium has opened and closed every OS, repeated a load after failure, verified offline behavior, and confirmed the registry still contains all 59 project IDs.
+A per-OS module should not be considered complete until Chromium has opened and closed every OS, retried after a network or integrity failure, verified service-worker offline behavior, and confirmed the complete published project registry is still present.
 
 Proposed sequence:
 - finish a symbol-resolved dependency graph for each binder (distinguish true lexical dependencies from similarly named local variables);
 - identify the shared fullscreen and pronunciation-data contracts, and expose them deliberately rather than copying core state;
-- complete the Food Foundry prototype gate: real browser open/close, offline cache, failed-download retry and unmount-during-download tests;
-- use the verified Food Foundry extraction as the reference pattern before moving another OS binder;
+- finish Food Foundry's failure/retry/close-during-load Chromium test and a real service-worker offline test;
+- use the Food Foundry extraction as the reference pattern only after those checks pass, then select the next low-risk binder;
 - only then move the remaining binders into their own chunks and update the worker's verified asset manifest;
 - compare cold first-open cost for each OS before and after on a slow connection and an ordinary desktop;
 - retain a rollback path until every OS passes.
@@ -111,8 +111,8 @@ Minification alone is not the final goal; reduce bytes and browser work without 
 ### 5. Security, privacy and deployment
 
 - Complete the DOM sink review by tracing untrusted data into each HTML/URL/attribute/style sink; do not bulk-replace safe template-controlled markup.
-- Add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `INBOX_ADMIN_TOKEN` as repository Actions secrets. Never commit or paste their values into source, chat or reports.
-- Deploy the visitor-inbox Durable Object Worker and edge response-header Worker; verify the health endpoint, real CORS behavior and actual response headers from a normal browser.
+- Add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `INBOX_ADMIN_TOKEN` as repository Actions secrets. The v1.423 run confirmed these are currently missing because the deploy step skipped. Never commit or paste their values into source, chat or reports.
+- Deploy the visitor-inbox Durable Object Worker and edge response-header Worker; verify the health endpoint, real CORS behavior and actual response headers from a normal browser. The current GitHub-hosted live probe is challenged with Cloudflare HTTP 403, so a green job is not proof of a live content check.
 - Test one genuine visitor ticket, a correct and incorrect recovery code, owner reply, close/reopen, expiry cleanup and the offline unsent-draft path.
 - Keep analytics, cloud sync and accounts opt-in; local-only features must remain useful without them.
 

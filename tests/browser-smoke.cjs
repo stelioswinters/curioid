@@ -13,6 +13,8 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
   let phase = 'starting Chromium';
   const startedAt = Date.now();
   const failures = [];
+  let allowOneIntentionalFoodModuleFailure = false;
+  let intentionalFoodModuleFailureUrl = '';
   const watchdog = setTimeout(() => {
     const message = `Browser smoke exceeded ${Math.round(RUN_TIMEOUT / 60000)} minutes during: ${phase}`;
     console.error(message);
@@ -24,7 +26,7 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
 
   try {
     browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, acceptDownloads: true });
+    const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, acceptDownloads: true, serviceWorkers: 'block' });
     // Keep the visitor inbox deterministic in CI while exercising its real browser contract.
     const testTicketId = '11111111-1111-4111-8111-111111111111';
     const testRecoveryCode = 'ci-recovery-code-0123456789-abcdefgh-ABCDEFGH';
@@ -184,9 +186,14 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     page.setDefaultNavigationTimeout(30000);
     page.on('pageerror', error => failures.push(`pageerror: ${error.stack || error.message}`));
     page.on('console', message => {
-      if (message.type() === 'error') failures.push(`console: ${message.text().slice(0, 1200)}`);
+      if (message.type() !== 'error') return;
+      if (allowOneIntentionalFoodModuleFailure && message.text().includes('Failed to load resource: net::ERR_FAILED')) return;
+      failures.push(`console: ${message.text().slice(0, 1200)}`);
     });
-    page.on('requestfailed', request => failures.push(`request failed: ${request.url()} (${request.failure()?.errorText || 'unknown'})`));
+    page.on('requestfailed', request => {
+      if (allowOneIntentionalFoodModuleFailure && request.url() === intentionalFoodModuleFailureUrl) return;
+      failures.push(`request failed: ${request.url()} (${request.failure()?.errorText || 'unknown'})`);
+    });
 
     phase = 'opening homepage';
     await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -449,9 +456,33 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       const room = page.locator(`#room-${project}`);
       await room.scrollIntoViewIfNeeded();
       const heading = room.locator('.room-heading');
+      let releaseFoodModuleResponse = null;
+      let foodModuleResponseStarted = null;
       if (project === 'food-alchemy') {
         assert.equal(await page.locator('script[data-curioid-os-module="food-alchemy"]').count(), 0,
           'Food Foundry must not request its binder module before the OS is opened.');
+
+        // First request fails, Retry is deliberately held in flight, then the
+        // window closes before the response is released. This proves that a
+        // late module registration cannot mount into a disposed window.
+        let failFirstFoodModuleRequest = true;
+        let signalFoodModuleRequestStarted;
+        foodModuleResponseStarted = new Promise(resolve => { signalFoodModuleRequestStarted = resolve; });
+        let releaseResponse;
+        const heldResponse = new Promise(resolve => { releaseResponse = resolve; });
+        releaseFoodModuleResponse = releaseResponse;
+        await page.route('**/projects-os-food-foundry.js*', async route => {
+          if (failFirstFoodModuleRequest) {
+            failFirstFoodModuleRequest = false;
+            allowOneIntentionalFoodModuleFailure = true;
+            intentionalFoodModuleFailureUrl = route.request().url();
+            await route.abort('failed');
+            return;
+          }
+          signalFoodModuleRequestStarted();
+          await heldResponse;
+          await route.continue();
+        });
       }
       await heading.click({ timeout: 8000 });
       await page.waitForFunction(id => {
@@ -464,7 +495,55 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
         throw new Error(`${project} failed to mount: ${loadState.error || 'unknown load failure'}`);
       }
       if (project === 'food-alchemy') {
-        phase = 'verifying Food Foundry on-demand OS binder';
+        phase = 'verifying Food Foundry retry and close-during-load lifecycle';
+        const retryButton = room.locator('.os-module-load-status[role="alert"] button');
+        await retryButton.waitFor({ state: 'visible', timeout: 12000 });
+        assert.match(await retryButton.innerText(), /retry loading nourish/i,
+          'A failed Food Foundry module request should present an accessible retry action.');
+        // The rejected script creates one expected requestfailed event and one
+        // matching console message; every other browser error remains fatal.
+        allowOneIntentionalFoodModuleFailure = false;
+        intentionalFoodModuleFailureUrl = '';
+
+        await retryButton.click();
+        await foodModuleResponseStarted;
+        await heading.click({ timeout: 8000 });
+        await page.waitForFunction(id => document.getElementById('room-' + id)?.dataset.loaded === 'false',
+          project, { timeout: 8000 });
+        const disposedState = await page.evaluate(() => {
+          const root = document.querySelector('#room-food-alchemy .room-mount');
+          return {
+            loading: root?.dataset.curioidOsBinderLoading || '',
+            ready: root?.dataset.curioidOsBinderReady || ''
+          };
+        });
+        assert.notEqual(disposedState.loading, 'food-alchemy',
+          'Closing the Food Foundry window should clear its pending state.');
+        assert.notEqual(disposedState.ready, 'food-alchemy',
+          'Closing the Food Foundry window should clear its ready state.');
+
+        releaseFoodModuleResponse();
+        await page.waitForFunction(() =>
+          document.querySelector('script[data-curioid-os-module="food-alchemy"]')?.dataset.curioidReady === 'true' &&
+          typeof window.CurioidOperatingSystemBinders?.['food-alchemy'] === 'function',
+        null, { timeout: 12000 });
+        const lateLoadState = await page.evaluate(() => {
+          const root = document.querySelector('#room-food-alchemy .room-mount');
+          return {
+            loading: root?.dataset.curioidOsBinderLoading || '',
+            ready: root?.dataset.curioidOsBinderReady || ''
+          };
+        });
+        assert.notEqual(lateLoadState.ready, 'food-alchemy',
+          'A module that finishes loading after close must not bind into the disposed Food Foundry window.');
+        assert.notEqual(lateLoadState.loading, 'food-alchemy',
+          'A disposed Food Foundry window must not return to a loading state.');
+
+        await page.unroute('**/projects-os-food-foundry.js*');
+        await heading.click({ timeout: 8000 });
+        await page.waitForFunction(id => document.getElementById('room-' + id)?.dataset.loaded === 'true',
+          project, { timeout: PROJECT_TIMEOUT });
+        phase = 'verifying Food Foundry cached on-demand OS binder';
         await page.waitForFunction(() => {
           const root = document.querySelector('#room-food-alchemy .room-mount');
           const script = document.querySelector('script[data-curioid-os-module="food-alchemy"]');
