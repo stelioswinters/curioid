@@ -706,6 +706,13 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       await standalone.waitForFunction(expected => document.body?.dataset.app === expected, app, { timeout: 12000 });
       await standalone.locator(selector).waitFor({ state: 'visible', timeout: 12000 });
       if (app === 'dark-looper') {
+        assert.match(await standalone.title(), /D4RK L00P3R/i, 'D4RK L00P3R should identify itself in the browser tab.');
+        const metadata = await standalone.evaluate(() => ({
+          description: document.querySelector('meta[name="description"]')?.content || '',
+          robots: document.querySelector('meta[name="robots"]')?.content || ''
+        }));
+        assert.ok(metadata.description.length >= 40, 'D4RK L00P3R should have a useful standalone description.');
+        assert.match(metadata.robots, /noindex/i, 'D4RK L00P3R should retain its intentional noindex policy.');
         const pads = standalone.locator('#padsGrid .pad');
         assert.equal(await pads.count(), 12);
         const before = (await standalone.locator('#mpcStatus').innerText()).trim();
@@ -714,6 +721,13 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         assert.notEqual((await standalone.locator('#mpcStatus').innerText()).trim(), before, 'D4RK L00PER pad interaction did not update status.');
       }
       if (app === 'vanta-deck') {
+        assert.match(await standalone.title(), /VANTA DECK/i, 'VANTA DECK should identify itself in the browser tab.');
+        const metadata = await standalone.evaluate(() => ({
+          description: document.querySelector('meta[name="description"]')?.content || '',
+          robots: document.querySelector('meta[name="robots"]')?.content || ''
+        }));
+        assert.ok(metadata.description.length >= 40, 'VANTA DECK should have a useful standalone description.');
+        assert.match(metadata.robots, /noindex/i, 'VANTA DECK should retain its intentional noindex policy.');
         assert.equal(await standalone.locator('[data-zt-tab]').count(), 3);
         for (const tab of ['life','tools','pc']) {
           await standalone.locator(`[data-zt-tab="${tab}"]`).click();
@@ -817,6 +831,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       const curioidsErrors = [];
       curioids.on('pageerror', error => curioidsErrors.push(error.message));
       await curioids.goto(`${BASE}/curioids.html`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      assert.match(await curioids.title(), /Curioids.*Creature Arena/i, 'Curioids should identify itself in the browser tab.');
       // Curioids deliberately presents a first-visit, non-destructive egg-hunt
       // guide. Dismiss only that explanation; do not turn Egg Hunt on or alter
       // collection/save state as part of test setup.
