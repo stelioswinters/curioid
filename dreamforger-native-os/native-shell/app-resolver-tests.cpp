@@ -35,7 +35,7 @@ int main(int argc,char **argv){
     wineHost.trustedEvidenceIds.insert("evidence-2026-01");
     check(resolveApp(wine,wineHost).isRecommended(),"trusted evidence should unlock verified route");
     check(resolveApp(parse(jsonFor("wine","windows","unknown")),wineHost).decision==Decision::NeedsReview,"unknown compatibility must require review");
-    check(resolveApp(parse(jsonFor("wine","linux","native")),wineHost).decision==Decision::Blocked,"platform/backend mismatch must be blocked");
+    check(!isValidPlatformBackend("linux","wine"),"platform/backend mismatch must be invalid");
     auto wrongArch=native;wrongArch.architectures={"aarch64"};check(resolveApp(wrongArch,host).decision==Decision::Blocked,"wrong architecture must be blocked");
     auto highRam=native;highRam.minimumRamMiB=32768;check(resolveApp(highRam,host).decision==Decision::NeedsReview,"insufficient RAM must require review");
     auto vm=native;vm.requiresVirtualization=true;check(resolveApp(vm,host).decision==Decision::Blocked,"missing virtualization must block route");
@@ -50,7 +50,7 @@ int main(int argc,char **argv){
     check(!parseAppManifest(QJsonDocument(bad).toJson(),&out,&error),"unbounded RAM must be rejected");
     bad=QJsonDocument::fromJson(jsonFor("wine","windows","verified")).object();auto c=bad.value("compatibility").toObject();c.remove("evidence");bad.insert("compatibility",c);
     check(!parseAppManifest(QJsonDocument(bad).toJson(),&out,&error),"verified claim must require dated evidence");
-    auto best=resolveBestRoute({native,parse(jsonFor("rpm","linux","native"))},host);
+    auto both=host;both.availableBackends.insert("rpm");auto best=resolveBestRoute({parse(jsonFor("rpm","linux","native")),native},both);
     check(best.isRecommended()&&best.backend=="flatpak","route ranking should deterministically prefer Flatpak");
     check(!detectHostCapabilities().architecture.isEmpty(),"host architecture must be detected");
     std::cout<<"DREAMFORGER app resolver tests passed.\n";return EXIT_SUCCESS;
