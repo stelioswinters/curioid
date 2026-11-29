@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const vanta = fs.readFileSync('vanta-deck-app.js', 'utf8');
 const csp = fs.readFileSync('index.html', 'utf8');
 const health = fs.readFileSync('health-check.js', 'utf8');
-const applicationsToolsPage = fs.readFileSync('applications-tools-apps.html', 'utf8');
+const applicationsToolsBootstrap = fs.readFileSync('applications-tools-bootstrap.js', 'utf8');
 const dreamforgerWorker = fs.readFileSync('dreamforger/sw.js', 'utf8');
 
 assert.match(vanta, /function runCpuBench\(\)[\s\S]*?new Worker\(url\)/,
@@ -55,9 +55,9 @@ assert.match(health, /WebGL2:/, 'Health Check must report WebGL2 API availabilit
 
 for (const file of ['vanta-deck-app.js', 'glitchyard-app.js']) {
   const marker = "'" + file + "':'";
-  const offset = applicationsToolsPage.indexOf(marker);
-  assert.notEqual(offset, -1, 'Applications & Tools must declare SRI for ' + file);
-  const match = applicationsToolsPage.slice(offset + marker.length).match(/^sha384-[^']+/);
+  const offset = applicationsToolsBootstrap.indexOf(marker);
+  assert.notEqual(offset, -1, 'Applications & Tools bootstrap must declare SRI for ' + file);
+  const match = applicationsToolsBootstrap.slice(offset + marker.length).match(/^sha384-[^']+/);
   const expected = 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(file)).digest('base64');
   assert.ok(match, 'Applications & Tools SRI value is missing for ' + file);
   assert.equal(match[0], expected, 'Applications & Tools SRI is stale for ' + file);
