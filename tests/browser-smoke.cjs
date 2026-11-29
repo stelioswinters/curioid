@@ -120,6 +120,62 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     assert.match(optionalAfterIdle.toolboxScript, /^sha384-/);
     assert.match(optionalAfterIdle.sparkScript, /^sha384-/);
     assert.match(optionalAfterIdle.toolboxStylesheet, /^sha384-/);
+
+    phase = 'checking Visitor Toolbox phone and tablet layouts';
+    await deferredToolbox.locator('.vt-launcher').click();
+    await deferredToolbox.locator('.vt-panel').waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await deferredToolbox.locator('.vt-close').evaluate(node => document.activeElement === node),
+      true, 'Opening the Toolbox should move keyboard focus to its close control.');
+    await deferredPage.keyboard.press('Escape');
+    await deferredToolbox.locator('.vt-panel').waitFor({ state: 'hidden', timeout: 3000 });
+    assert.equal(await deferredToolbox.locator('.vt-launcher').evaluate(node => document.activeElement === node),
+      true, 'Escape should close the Toolbox and return focus to its launcher.');
+    await deferredPage.keyboard.press('Enter');
+    await deferredToolbox.locator('.vt-panel').waitFor({ state: 'visible', timeout: 3000 });
+    const inboxTab = deferredToolbox.locator('.vt-tab[data-tab="inbox"]');
+    await inboxTab.focus();
+    await deferredPage.keyboard.press('ArrowRight');
+    assert.equal(await deferredToolbox.locator('.vt-tab[data-tab="notes"]').getAttribute('aria-selected'), 'true',
+      'ArrowRight should move the selected Toolbox tab.');
+    assert.equal(await deferredToolbox.locator('.vt-tab[data-tab="notes"]').evaluate(node => document.activeElement === node),
+      true, 'Arrow-key tab navigation should move keyboard focus with selection.');
+    for (const viewport of [{ width:320, height:568 }, { width:360, height:640 }, { width:375, height:667 }, { width:520, height:800 }, { width:768, height:900 }]) {
+      await deferredPage.setViewportSize(viewport);
+      const geometry = await deferredToolbox.locator('.vt-panel').evaluate(panel => {
+        const rect = panel.getBoundingClientRect();
+        return {
+          left:rect.left, top:rect.top, right:rect.right, bottom:rect.bottom,
+          width:rect.width, height:rect.height,
+          viewportWidth:window.innerWidth, viewportHeight:window.innerHeight,
+          bodyWidth:document.documentElement.scrollWidth,
+          panelOverflow:panel.scrollWidth > panel.clientWidth
+        };
+      });
+      assert.ok(geometry.left >= -1, `Toolbox panel clips beyond the left edge at ${viewport.width}px: ${JSON.stringify(geometry)}`);
+      assert.ok(geometry.right <= geometry.viewportWidth + 1, `Toolbox panel clips beyond the right edge at ${viewport.width}px: ${JSON.stringify(geometry)}`);
+      assert.ok(geometry.top >= -1, `Toolbox panel clips above the viewport at ${viewport.height}px: ${JSON.stringify(geometry)}`);
+      assert.ok(geometry.bottom <= geometry.viewportHeight + 1, `Toolbox panel clips below the viewport at ${viewport.height}px: ${JSON.stringify(geometry)}`);
+      assert.equal(geometry.panelOverflow, false, `Toolbox panel has horizontal content spill at ${viewport.width}px.`);
+    }
+    await deferredPage.setViewportSize({ width:320, height:568 });
+    await deferredToolbox.getByRole('tab', { name: 'Notepad' }).click();
+    const notesLayout = await deferredToolbox.locator('.vt-notes-layout').evaluate(node => {
+      const style = getComputedStyle(node);
+      const rect = node.getBoundingClientRect();
+      return {
+        columns:style.gridTemplateColumns.trim().split(/\s+/).length,
+        left:rect.left, right:rect.right,
+        editorRight:node.querySelector('.vt-note-editor')?.getBoundingClientRect().right || rect.right,
+        viewportWidth:window.innerWidth
+      };
+    });
+    assert.equal(notesLayout.columns, 1, 'At 320px the Notepad list and editor should stack into one column.');
+    assert.ok(notesLayout.left >= 0 && notesLayout.editorRight <= notesLayout.viewportWidth + 1,
+      'The phone-sized Notepad layout should keep both list and editor inside the viewport.');
+    await deferredPage.emulateMedia({ reducedMotion:'reduce' });
+    const reducedMotion = await deferredToolbox.locator('.vt-launcher').evaluate(node => getComputedStyle(node).transitionDuration);
+    assert.ok(reducedMotion.split(',').every(value => parseFloat(value) === 0),
+      'The Toolbox launcher should respect prefers-reduced-motion.');
     await deferredPage.close();
 
     const page = await context.newPage();

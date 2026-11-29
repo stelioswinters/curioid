@@ -1,6 +1,6 @@
 # CURIOID engineering roadmap
 
-Updated: 2026-11-29. Published source baseline: **v1.421** on GitHub `main`. The current performance pass is preparing a v1.422 candidate; it is not published until its PR is merged and Pages deployment succeeds.
+Updated: 2026-11-29. Published source baseline: **v1.422** on GitHub `main` (merged commit `15d66b1e6d482a32b9cc05fe60749eab90024308`; final Pages build commit `866ed9768a87c9038f54a2ebbb52d92304aeb6f1`). A follow-up mobile/keyboard quality PR is under test and is not part of the published release yet.
 
 ## Product direction
 
@@ -16,15 +16,23 @@ CURIOID should feel like a small, independent creative playground, not an empty 
 - **Demand-loaded project catalogue:** project categories are loaded only when selected or opened. The site does not eagerly execute all project modules on the landing page.
 - **Release integrity:** homepage footer owns the version; standalone documents, service worker, asset hashes, runtime SRI and Health Check release pins are synchronized by an idempotent script.
 - **CI:** one consolidated quality workflow runs release, CSP, storage, lifecycle, feature, performance and Chromium browser checks; packages the source; and conditionally deploys Cloudflare Workers.
+- **v1.422 startup improvement:** Daily Spark and Visitor Toolbox CSS/JavaScript are no longer parser-discovered startup resources. A DOM-ready/idle loader with a 1.6-second idle timeout and 450 ms fallback injects them with SHA-384 SRI. The project runtime remains the only static external script in the initial document; the project catalogue and OS bundles remain demand-loaded.
 
-The v1.421 main-branch run passed the full Chromium smoke suite and release-integrity checks. GitHub Pages reported a successful deployment. The GitHub-hosted probe against the custom domain received a Cloudflare 403 challenge, so this is not being treated as an independent custom-domain verification. The Cloudflare deploy job skipped because its required repository secrets were empty.
+The v1.422 main-branch Chromium suite, performance contracts and release-integrity checks passed. GitHub Pages reported a successful deployment. The GitHub-hosted probe against the custom domain received a Cloudflare 403 challenge, so this is not being treated as an independent custom-domain verification. The Cloudflare deploy job skipped because its required repository secrets were empty.
 
-## Current v1.422 performance pass
+## Published v1.422 startup improvement
 
-- Defer the optional Daily Spark and Visitor Toolbox CSS/JavaScript until the browser reaches an idle window, with a bounded fallback delay.
-- Keep dynamic assets protected by Subresource Integrity and eligible for verified service-worker caching.
-- Add a browser test proving these optional resources are absent during initial startup, then load successfully after the idle callback.
-- Preserve the main runtime, catalogue and operating-system launch paths. No project implementation is split or rewritten in this pass.
+- Daily Spark and Visitor Toolbox CSS/JavaScript are injected after DOMContentLoaded during a browser idle window. The idle callback times out after 1.6 seconds; browsers without requestIdleCallback use a 450 ms fallback.
+- Dynamic assets retain SHA-384 SRI, same-origin paths and service-worker cache eligibility.
+- Chromium proves these optional resources are absent before idle, then loads them and verifies all SRI attributes.
+- Performance contracts enforce a 200 KiB initial HTML shell budget and 340 KiB essential runtime budget. These are source-size/request-shape checks, not a Core Web Vitals result.
+- The main runtime, catalogue, category assets and OS launch code were not changed by this pass.
+
+## v1.423 quality gate (PR #13, not yet published)
+
+- Chromium now checks the Toolbox at 320, 360, 375, 520 and 768 CSS pixel widths.
+- It verifies the panel remains within the viewport, the internal panel has no horizontal spill, the Notes editor stacks at 320px, Escape returns focus to the launcher, arrow keys move the selected tab, and reduced-motion disables its transitions.
+- The latest browser run passed. The PR still needs its final head/check verification and merge before these tests are part of main.
 
 ## Roadmap priorities
 
@@ -38,14 +46,36 @@ The v1.421 main-branch run passed the full Chromium smoke suite and release-inte
 
 ### 2. Operating-system bundle modularization
 
-The operating-systems category remains a large monolithic bundle (about 2.39 MB), while the shared project core is about 1.81 MB. Split only along real module boundaries with explicit shared APIs. Preserve all project IDs, catalogue registration order, storage ownership, Kernel/Connect/Exchange contracts, application state, SRI, offline precache and cross-OS launch behavior. Do not text-split closures that depend on private helpers.
+The operating-systems category remains a large monolithic bundle (2,393,691 bytes, about 2.39 MB), while the shared project core is about 1.81 MB. A static AST inventory of the exact OS bundle bytes shows the binder size is not evenly distributed:
+
+| Binder | Source bytes |
+|---|---:|
+| Doors98 (`bindDead`) | 1,209,715 |
+| AURA Synthesis | 275,359 |
+| Echonoise | 272,770 |
+| Food Foundry / Nourish | 173,533 |
+| UMBRA OS | 150,468 |
+| Aether | 93,674 |
+| DREAMFORGER host | 1,212 |
+
+Doors98 alone is about half the OS bundle. Its binder directly references 28 top-level helpers/constants. A conservative dependency scan estimates a 1.25 MB closure including the binder; this scan intentionally over-approximates some references and is a planning map, not an extraction-ready dependency graph. Six OS binders share the fullscreen helper, and four share the lazy pronunciation-data loader.
+
+The core currently requires each category to register its complete expected project-ID set at once, and calls the binder synchronously during mount. Do not loosen those contracts casually. A safer extraction shape is to keep the current complete category registration and markup functions, replace each heavyweight binder with a synchronous lifecycle-aware wrapper, then load that OS's module on demand using same-origin SHA-384 SRI. The wrapper must:
+- return cleanup immediately and cancel stale/in-flight loads when the app closes;
+- never bind a module after its host has been disposed or replaced;
+- show an accessible retry/error state when the chunk fails integrity or network checks;
+- expose only a small, explicit shared OS helper contract;
+- keep per-OS storage, Kernel/Connect/Exchange ownership and desktop lifecycle unchanged;
+- retain each module in verified offline caching, with a defined offline fallback.
+
+A per-OS module should not be considered complete until Chromium has opened and closed every OS, repeated a load after failure, verified offline behavior, and confirmed the registry still contains all 59 project IDs.
 
 Proposed sequence:
-- map each OS entry point and its transitive helper dependencies;
-- extract a small shared OS runtime contract;
-- create separately loadable OS modules;
-- add per-OS registration, duplicate-ID, SRI and launch/close regression tests;
-- compare cold first-open cost for each OS before and after;
+- finish a symbol-resolved dependency graph for each binder (distinguish true lexical dependencies from similarly named local variables);
+- identify the shared fullscreen and pronunciation-data contracts, and expose them deliberately rather than copying core state;
+- prototype the asynchronous binder wrapper with one low-risk OS first, including unmount-during-download and retry tests;
+- only then move the remaining binders into their own chunks and update the worker's verified asset manifest;
+- compare cold first-open cost for each OS before and after on a slow connection and an ordinary desktop;
 - retain a rollback path until every OS passes.
 
 ### 3. Shared stylesheet and rendering
