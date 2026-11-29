@@ -271,14 +271,23 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
     }, null, { timeout: 5000 });
     const deleteCandidate = deferredToolbox.locator('.vt-note-item').filter({ hasText: 'Temporary deletion fixture' });
     const deleteButton = deleteCandidate.locator('[data-action="delete-note"]');
-    const deleteCancelPromise = deferredPage.waitForEvent('dialog');
-    await deleteButton.click();
-    const deleteCancel = await deleteCancelPromise;
+    await deferredPage.waitForFunction(() => {
+      const row = [...document.querySelectorAll('#curioid-toolbox-root .vt-note-item')]
+        .find(item => item.textContent.includes('Temporary deletion fixture'));
+      return row?.querySelector('[data-action="delete-note"]')?.getAttribute('aria-label') === 'Delete Temporary deletion fixture';
+    }, null, { timeout: 5000 });
+    const [deleteCancel] = await Promise.all([
+      deferredPage.waitForEvent('dialog'),
+      deleteButton.click()
+    ]);
+    assert.equal(deleteCancel.type(), 'confirm', 'Deleting a note must ask for confirmation.');
     await deleteCancel.dismiss();
     assert.equal(await deleteCandidate.count(), 1, 'Cancelling note deletion must preserve the note.');
-    const deleteAcceptPromise = deferredPage.waitForEvent('dialog');
-    await deleteButton.click();
-    const deleteAccept = await deleteAcceptPromise;
+    const [deleteAccept] = await Promise.all([
+      deferredPage.waitForEvent('dialog'),
+      deleteButton.click()
+    ]);
+    assert.equal(deleteAccept.type(), 'confirm', 'Deleting a note must ask for confirmation.');
     await deleteAccept.accept();
     await deferredToolbox.locator('.vt-note-item').filter({ hasText: 'Temporary deletion fixture' }).waitFor({ state: 'detached', timeout: 5000 });
 
