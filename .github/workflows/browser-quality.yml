@@ -101,7 +101,7 @@ jobs:
   detect-native-changes:
     runs-on: ubuntu-latest
     outputs:
-      native_os: \${{ steps.detect.outputs.native_os }}
+      native_os: ${{ steps.detect.outputs.native_os }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -109,10 +109,10 @@ jobs:
       - name: Detect native OS changes
         id: detect
         env:
-          EVENT_NAME: \${{ github.event_name }}
-          PR_BASE_SHA: \${{ github.event.pull_request.base.sha }}
-          PUSH_BEFORE_SHA: \${{ github.event.before }}
-          MANUAL_NATIVE: \${{ inputs.run_native_prototype }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          MANUAL_NATIVE: ${{ inputs.run_native_prototype }}
         run: |
           native_os=false
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$MANUAL_NATIVE" = "true" ]; then
