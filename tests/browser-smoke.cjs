@@ -5,7 +5,7 @@ const fs = require('node:fs');
 
 const BASE = 'http://127.0.0.1:4173';
 const PROJECT_TIMEOUT = 25000;
-const RUN_TIMEOUT = 12 * 60 * 1000;
+const RUN_TIMEOUT = 20 * 60 * 1000;
 
 (async () => {
   let browser = null;
@@ -13,6 +13,7 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
   let phase = 'starting Chromium';
   const startedAt = Date.now();
   const failures = [];
+  const actionInventory = [];
   let allowOneIntentionalFoodModuleFailure = false;
   let intentionalFoodModuleFailureUrl = '';
   const watchdog = setTimeout(() => {
@@ -436,17 +437,11 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       })))
     );
     assert.ok(allProjects.length >= 59, `Expected at least 59 catalogue projects, found ${allProjects.length}.`);
-    // Load one representative from every category plus the complete OS family and
-    // the high-risk standalone/app integrations. Loading every room serially made
-    // this CI smoke test take many minutes without increasing category coverage.
-    const selectedIds = new Set([
-      ...allProjects.filter((item, index, list) => list.findIndex(candidate => candidate.category === item.category) === index).map(item => item.project),
-      ...allProjects.filter(item => item.category === 'operating-systems').map(item => item.project),
-      'dark-looper','vanta-deck','devtoys','echonoise-os','kineta-hyperion',
-      'dreamforger','aura-synthesis','aether-os','umbra-os','sandbox-os','dead-interface'
-    ]);
-    const projectsToOpen = allProjects.filter(item => selectedIds.has(item.project));
-    assert.ok(projectsToOpen.length >= 14, `Expected at least 14 targeted project smoke cases, found ${projectsToOpen.length}.`);
+    // Open and close every catalogue entry. This is intentionally a load/lifecycle pass;
+    // controls with destructive, external, permission or file side effects are inventoried
+    // and classified, never blindly activated.
+    const projectsToOpen = allProjects.slice();
+    assert.equal(projectsToOpen.length, allProjects.length, 'The project smoke run must cover the complete catalogue.');
     const layoutFindings = [];
     const loadFailures = [];
     for (let index = 0; index < projectsToOpen.length; index++) {
@@ -599,9 +594,31 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
         assert.match(quoteText, /€/u, 'Career Suite quote calculator did not format a currency total.');
       }
 
-      // Sample actual layout at compact and desktop widths; do not activate app controls.
-      if (index % 8 === 0 || ['dead-interface', 'food-alchemy', 'echonoise-os', 'umbra-os', 'aether-os', 'aura-synthesis', 'dreamforger', 'sandbox-os'].includes(project)) {
-        for (const width of [360, 1365]) {
+      // Inventory the rendered interactive surface of every project without activation.
+      const inventory = await room.evaluate(root => {
+        const mount = root.querySelector('.room-mount');
+        if (!mount) return { project: root.dataset.room || '', controlCount: 0, controls: [], missingNames: 0, duplicateIds: [] };
+        const candidates = [...mount.querySelectorAll('button,a[href],input:not([type="hidden"]),select,textarea,[role="button"],[role="tab"],[role="menuitem"],[contenteditable="true"],[tabindex]:not([tabindex="-1"])')];
+        const idCounts = new Map();
+        for (const node of mount.querySelectorAll('[id]')) idCounts.set(node.id, (idCounts.get(node.id) || 0) + 1);
+        const duplicateIds = [...idCounts].filter(([, count]) => count > 1).map(([id]) => id);
+        const controls = candidates.map((node, controlIndex) => {
+          const labelledBy = (node.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map(id => document.getElementById(id)?.textContent || '').join(' ');
+          const labels = node.labels ? [...node.labels].map(label => label.textContent || '').join(' ') : '';
+          const name = (node.getAttribute('aria-label') || labelledBy || labels || node.getAttribute('title') || node.textContent || node.getAttribute('alt') || node.getAttribute('placeholder') || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+          const type = node.getAttribute('type') || node.tagName.toLowerCase();
+          const signature = [node.tagName.toLowerCase(), type, node.id || '', node.getAttribute('data-action') || node.getAttribute('data-action-id') || '', name].join('|');
+          const sensitive = /\b(delete|erase|wipe|reset|clear all|format|remove|uninstall|overwrite|restore|permission|grant|revoke|camera|microphone|filesystem|folder access|purchase|payment|send|submit|upload|download|import|export|backup|save)\b/i.test(name + ' ' + signature);
+          const kind = sensitive ? 'manual-review-side-effect' : node.matches('a[href]') ? 'navigation' : node.matches('input,select,textarea,[contenteditable="true"]') ? 'input-or-state' : 'ordinary-control';
+          return { ref: (root.dataset.room || 'project') + ':' + (controlIndex + 1), tag: node.tagName.toLowerCase(), type, id: node.id || '', authoredAction: node.getAttribute('data-action') || node.getAttribute('data-action-id') || '', name, named: Boolean(name), kind, disabled: Boolean(node.disabled), hidden: !node.getClientRects().length || node.hidden };
+        });
+        return { project: root.dataset.room || '', controlCount: controls.length, missingNames: controls.filter(item => !item.named).length, duplicateIds, controls };
+      });
+      actionInventory.push({ category, ...inventory });
+
+      // Measure every project's window at narrow phone and desktop widths.
+      {
+        for (const width of [320, 360, 375, 768, 1024, 1365]) {
           await page.setViewportSize({ width, height: 800 });
           const layout = await room.evaluate(root => {
             const mount = root.querySelector('.room-mount');
@@ -630,7 +647,20 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       }
     }
     assert.deepEqual(loadFailures, []);
-    console.log(`Mounted and closed ${projectsToOpen.length} targeted project windows (${allProjects.length} catalogue entries inventoried) without auto-activating app controls.`);
+    fs.writeFileSync('curioid-action-inventory.json', JSON.stringify({
+      generatedAt: new Date().toISOString(),
+      release,
+      catalogueCount: allProjects.length,
+      mountedCount: projectsToOpen.length,
+      totalControls: actionInventory.reduce((sum, item) => sum + (item.controlCount || 0), 0),
+      controlsWithoutDetectedNames: actionInventory.reduce((sum, item) => sum + (item.missingNames || 0), 0),
+      duplicateIds: actionInventory.flatMap(item => item.duplicateIds.map(id => ({ project: item.project, id }))),
+      projects: actionInventory
+    }, null, 2));
+    console.log('Mounted and closed all ' + projectsToOpen.length + ' catalogue project windows. Action inventory: ' +
+      actionInventory.reduce((sum, item) => sum + (item.controlCount || 0), 0) + ' controls; ' +
+      actionInventory.reduce((sum, item) => sum + (item.missingNames || 0), 0) +
+      ' without a detected name. Controls were classified but not blindly activated.');
     if (layoutFindings.length) console.log('Responsive layout findings:', JSON.stringify(layoutFindings.slice(0, 30)));
 
     phase = 'testing catalogue search';
