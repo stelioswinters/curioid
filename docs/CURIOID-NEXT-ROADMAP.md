@@ -1,6 +1,6 @@
 # CURIOID engineering roadmap
 
-Updated: 2026-11-29. Published source baseline: **v1.422** on GitHub `main` (merged commit `15d66b1e6d482a32b9cc05fe60749eab90024308`; final Pages build commit `866ed9768a87c9038f54a2ebbb52d92304aeb6f1`). A follow-up mobile/keyboard quality PR is under test and is not part of the published release yet.
+Updated: 2026-11-29. Published source baseline: **v1.422** on GitHub `main`. PR #13 (mobile, keyboard and reduced-motion Toolbox coverage) has been merged and its main-branch CI and Pages deployment passed. The Food Foundry lazy-binder experiment is being tested on a separate v1.423 candidate branch; it is not published.
 
 ## Product direction
 
@@ -17,6 +17,7 @@ CURIOID should feel like a small, independent creative playground, not an empty 
 - **Release integrity:** homepage footer owns the version; standalone documents, service worker, asset hashes, runtime SRI and Health Check release pins are synchronized by an idempotent script.
 - **CI:** one consolidated quality workflow runs release, CSP, storage, lifecycle, feature, performance and Chromium browser checks; packages the source; and conditionally deploys Cloudflare Workers.
 - **v1.422 startup improvement:** Daily Spark and Visitor Toolbox CSS/JavaScript are no longer parser-discovered startup resources. A DOM-ready/idle loader with a 1.6-second idle timeout and 450 ms fallback injects them with SHA-384 SRI. The project runtime remains the only static external script in the initial document; the project catalogue and OS bundles remain demand-loaded.
+- **Mobile and keyboard QA:** the permanent Chromium suite checks Toolbox geometry at five phone/tablet widths, Escape/focus return, arrow-key tab navigation, single-column Notes and reduced-motion behavior.
 
 The v1.422 main-branch Chromium suite, performance contracts and release-integrity checks passed. GitHub Pages reported a successful deployment. The GitHub-hosted probe against the custom domain received a Cloudflare 403 challenge, so this is not being treated as an independent custom-domain verification. The Cloudflare deploy job skipped because its required repository secrets were empty.
 
@@ -28,11 +29,20 @@ The v1.422 main-branch Chromium suite, performance contracts and release-integri
 - Performance contracts enforce a 200 KiB initial HTML shell budget and 340 KiB essential runtime budget. These are source-size/request-shape checks, not a Core Web Vitals result.
 - The main runtime, catalogue, category assets and OS launch code were not changed by this pass.
 
-## v1.423 quality gate (PR #13, not yet published)
+## v1.422 mobile and keyboard coverage (merged PR #13)
 
-- Chromium now checks the Toolbox at 320, 360, 375, 520 and 768 CSS pixel widths.
+- Chromium checks the Toolbox at 320, 360, 375, 520 and 768 CSS pixel widths.
 - It verifies the panel remains within the viewport, the internal panel has no horizontal spill, the Notes editor stacks at 320px, Escape returns focus to the launcher, arrow keys move the selected tab, and reduced-motion disables its transitions.
-- The latest browser run passed. The PR still needs its final head/check verification and merge before these tests are part of main.
+- PR #13 was merged; its main-branch browser workflow and Pages deployment succeeded. These are regression checks, not a substitute for manual iOS/Android and assistive-technology testing.
+
+## v1.423 Food Foundry binder prototype (PR pending)
+
+- The 173 KB Food Foundry/Nourish binder and its pantry catalogue have been moved from the 2.39 MB OS category bundle into `projects-os-food-foundry.js`.
+- All seven OS IDs and the full catalogue remain registered synchronously. The Food Foundry binder is now a synchronous lifecycle-aware wrapper that requests its module only when its window opens.
+- Module loading uses same-origin SHA-384 SRI, a bounded 15-second failure timeout, retry after a failed request, and guards against mounting after the host closes or is replaced.
+- The new file is included in the service-worker SHA-256 manifest, on-demand cacheable assets and explicit OS critical precache.
+- The static binder contract and the existing security, persistence, platform and performance audit groups passed on the candidate branch.
+- The full Chromium test is being added to verify the module is absent before open, loads with the exact SRI/origin, registers successfully, and clears loading/ready state on close. Offline behavior, retry after actual network/SRI failure and unmount-during-download still need dedicated browser fault-injection tests before calling the extraction complete.
 
 ## Roadmap priorities
 
@@ -73,7 +83,8 @@ A per-OS module should not be considered complete until Chromium has opened and 
 Proposed sequence:
 - finish a symbol-resolved dependency graph for each binder (distinguish true lexical dependencies from similarly named local variables);
 - identify the shared fullscreen and pronunciation-data contracts, and expose them deliberately rather than copying core state;
-- prototype the asynchronous binder wrapper with one low-risk OS first, including unmount-during-download and retry tests;
+- complete the Food Foundry prototype gate: real browser open/close, offline cache, failed-download retry and unmount-during-download tests;
+- use the verified Food Foundry extraction as the reference pattern before moving another OS binder;
 - only then move the remaining binders into their own chunks and update the worker's verified asset manifest;
 - compare cold first-open cost for each OS before and after on a slow connection and an ordinary desktop;
 - retain a rollback path until every OS passes.

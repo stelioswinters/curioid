@@ -449,6 +449,10 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       const room = page.locator(`#room-${project}`);
       await room.scrollIntoViewIfNeeded();
       const heading = room.locator('.room-heading');
+      if (project === 'food-alchemy') {
+        assert.equal(await page.locator('script[data-curioid-os-module="food-alchemy"]').count(), 0,
+          'Food Foundry must not request its binder module before the OS is opened.');
+      }
       await heading.click({ timeout: 8000 });
       await page.waitForFunction(id => {
         const node = document.getElementById(`room-${id}`);
@@ -458,6 +462,37 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       if (loadState.loaded !== 'true') {
         loadFailures.push({ project, error: loadState.error || 'project did not finish loading' });
         throw new Error(`${project} failed to mount: ${loadState.error || 'unknown load failure'}`);
+      }
+      if (project === 'food-alchemy') {
+        phase = 'verifying Food Foundry on-demand OS binder';
+        await page.waitForFunction(() => {
+          const root = document.querySelector('#room-food-alchemy .room-mount');
+          const script = document.querySelector('script[data-curioid-os-module="food-alchemy"]');
+          return root?.dataset.curioidOsBinderReady === 'food-alchemy' &&
+            script?.dataset.curioidReady === 'true';
+        }, null, { timeout: 12000 });
+        const binderState = await page.evaluate(() => {
+          const root = document.querySelector('#room-food-alchemy .room-mount');
+          const script = document.querySelector('script[data-curioid-os-module="food-alchemy"]');
+          return {
+            ready: root?.dataset.curioidOsBinderReady || '',
+            loading: root?.dataset.curioidOsBinderLoading || '',
+            scriptReady: script?.dataset.curioidReady || '',
+            integrity: script?.integrity || '',
+            crossOrigin: script?.crossOrigin || '',
+            scriptOrigin: script?.src ? new URL(script.src).origin : '',
+            pageOrigin: location.origin,
+            binderRegistered: typeof window.CurioidOperatingSystemBinders?.['food-alchemy']
+          };
+        });
+        assert.equal(binderState.ready, 'food-alchemy');
+        assert.equal(binderState.loading, '');
+        assert.equal(binderState.scriptReady, 'true');
+        assert.match(binderState.integrity, /^sha384-/);
+        assert.equal(binderState.integrity, 'sha384-A1pfXV8faryAQcu9DQJe/lKaKtAz1PZmki0P5a+gFZvBqQuNK4z6wsT9cbm/UGYb');
+        assert.equal(binderState.crossOrigin, 'anonymous');
+        assert.equal(binderState.scriptOrigin, binderState.pageOrigin);
+        assert.equal(binderState.binderRegistered, 'function');
       }
 
       // Only acknowledge the non-destructive first-use information notice.
@@ -508,6 +543,12 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       await page.setViewportSize({ width: 1365, height: 900 });
       await heading.click({ timeout: 8000 });
       await page.waitForFunction(id => document.getElementById(`room-${id}`)?.dataset.loaded === 'false', project, { timeout: 8000 });
+      if (project === 'food-alchemy') {
+        await page.waitForFunction(() => {
+          const root = document.querySelector('#room-food-alchemy .room-mount');
+          return root && !root.dataset.curioidOsBinderLoading && !root.dataset.curioidOsBinderReady;
+        }, null, { timeout: 5000 });
+      }
     }
     assert.deepEqual(loadFailures, []);
     console.log(`Mounted and closed ${projectsToOpen.length} targeted project windows (${allProjects.length} catalogue entries inventoried) without auto-activating app controls.`);

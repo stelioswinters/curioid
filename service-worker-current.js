@@ -1,6 +1,6 @@
-/* CURIOID v1.422 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v1.423 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v1.422';
+const RELEASE_ID = 'v1.423';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
@@ -10,25 +10,26 @@ const EXPECTED_SHA256 = Object.freeze({
   "chroma-loom-app.js": "b272ab980dffc7b8a9f1b3b47e00a68087f38cb105f58dcb3b3abbb57cc71aa2",
   "curioids-app.js": "92b8ee08fa268461ff92738b941cc292e82f111dc394186bcc956d8bffb6573f",
   "music-audio-bootstrap.js": "b9e40af2856ce57484fbda1a5fde253e3a6a3137722ca18edb23ca76dd39cfa0",
-  "applications-tools-apps.html": "c5b27caf9146b6d1b4d583d851e271ce24c935164cff9b651ec0321e1e740ec3",
-  "chroma-loom.html": "4c3593c2c82b1a162ff6d62905b30483636829c60783843dd2fca96b33e53265",
+  "applications-tools-apps.html": "c17ff4aa7d72a935ccd682549c0e0ca5f4d857de8dde584b17e64b5647e19dbb",
+  "chroma-loom.html": "419cc61236da60d5ba4aa63ddf91dc9268952f0fe92d43e087b967dc498d5f1e",
   "curioid-icon-192.png": "32799afd1249c7fdeac1ce46bc12f09a2dcbf9ed4fb104cd80664be64a99c887",
   "curioid-icon-512.png": "f5d307fcb59d1460bde3255c54ed57c281fd8e39cbbd82450250c6771a109086",
   "visitor-toolbox.css": "9c604108a2f31d12ed06a0004b8d7497576dd42089f451149825d4b2537b72cc",
   "visitor-toolbox.js": "f4a00b021cb508bb3dcfa1c5e0cec2225aa617954f7ac35c14557b9fcbc89709",
   "curioid-icon.svg": "d2a0e03abcf6fa43325036af29ff2762c8af2ed039082687e76ef9059f1cfd78",
-  "curioids.html": "fe6f42c88cdedc57b128ac8e536e2ae0c4f074cff65788fa774aae973fadb69a",
+  "curioids.html": "f3a5eeca6d83cc5d82e8d27e9081417375cfb41416460999d2d342eeffe9d4a0",
   "daily-spark.js": "fc2d69fcc50c1a3dbde402562d707306833f54247f27ea4c16ac54a8af85abf9",
-  "doors98-v86-frame.html": "c0c977d92c1b250b117daebfe758448a0cf8243f70dda24456333f6ec0a529f2",
+  "doors98-v86-frame.html": "4733bbcecf33f1e595d12a7683b39f5f0a6d0287ad598144f5664e47845f7a4b",
   "dark-looper-app.js": "470251adba5b3f82c4c768b561fdc7490d4f9accda867a2fd7a8282761cd85a5",
   "glitchyard-app.js": "48a243aa8e9c728fe82277f42c3666484068b9bbe1b1c96b1ba6ccac7364ca78",
   "health-check.js": "b23137f07a0247d09df9649ea22da928639c4cc6fa6d4927c8c55669a3f5b884",
-  "index.html": "38558e8a10fcdc3d5f9f7de4cf42ffb55ad37623d7ec6ea228c01bdaca4daea8",
+  "index.html": "fe4f60d999333824c9e68ef21436160b044d836cbb34255e8f568dc312c88f96",
   "manifest.webmanifest": "e08236505cfa80a962c1f87ee931764aa3eb7891f9345f21ceccecaf4af7afa0",
-  "music-audio-apps.html": "9643f8e10dbf5461b7bd8e8e45adea584b6865d6ca711c74f47a2b5bbc0a828c",
+  "music-audio-apps.html": "8ff734945b6cf990f66b95fc3ce50e841ab225db6044acbad6dcae5c08e4538a",
   "projects-category-creative-tools.js": "a3d06ab68123db9fa422f776ea9a76741b61ed97d9a2c23323faaf6176b64fa6",
   "projects-category-digital-art.js": "ad88cbd1d6488934587117c7b47f64bc55ac2ad2b5fd74e9d50c4b0b9b898738",
-  "projects-category-operating-systems.js": "51f7dcbd48e24c60a03ce59aae6ab7beaecd3dc045b7bfb3aea1339c3b207f3c",
+  "projects-category-operating-systems.js": "7dc1675ae400b16678ca21cb5f70bcc75d4fed50234fd2e07eb9687f750b63ce",
+  "projects-os-food-foundry.js": "1bc1ef645e61367707d2c248adeba6b2d996e04ea7bce6b3c096263354cef4dc",
   "projects-category-sound-motion.js": "15148a302d597237747a14c493574975cd79da87133714e0f998853baceda2a7",
   "projects-category-strange-archives.js": "23a87a7fc7e8e2e82611070415a5cfc2760078b6a64ecd977318e1f93f2aa664",
   "projects-category-tiny-games.js": "2a4e5a029ec6e7d66c1462bc74bf68ef4a0936499f64d19164a135708b9c7981",
@@ -36,7 +37,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "projects-core.js": "626c7e3dc0ebeff40b9f9f132e300cf66523a1393aa8de1efb8b8a03f30ae3c1",
   "projects-styles.css": "73e6f686a3657deeb6f89f219b9f7887926fe38eabe5a71ae5c8d48ebc872d88",
   "robots.txt": "b323d0c5ad8c3c714e2cd2abf20921804c79024a49d7c3e889a925d3640e3a50",
-  "site-runtime-current.js": "505a8820ccdfc33c33848137181d6b72b4619f3c7f53f1efb10279620dc94382",
+  "site-runtime-current.js": "c8e5e69aa3ea292505f3b79c80a166a298b0074e5a848ec585343922e17687e4",
   "sitemap.xml": "f8f04693a025774482ea129c14d24741b83584deb3a69f75f29fb0b8dddb15f3",
   "social-preview.png": "562537c5503eda0ce9958e11fad368fddc93a16475d49695e201df0d6b2f9809",
   "vanta-deck-app.js": "c80a2ad73e318ee4241e4b9fc9e43f692f5a7ca22bf00e108593c607f0b338dd",
@@ -55,7 +56,7 @@ const SHELL_PATHS = [
   'daily-spark.js'
 ];
 const ON_DEMAND_CACHEABLE = new Set([
-  'visitor-toolbox.js', 'visitor-toolbox.css', 'projects-core.js', 'projects-category-operating-systems.js', 'projects-category-strange-archives.js',
+  'visitor-toolbox.js', 'visitor-toolbox.css', 'projects-core.js', 'projects-category-operating-systems.js', 'projects-os-food-foundry.js', 'projects-category-strange-archives.js',
   'projects-category-web-experiments.js', 'projects-category-tiny-games.js', 'projects-category-digital-art.js',
   'projects-category-sound-motion.js', 'projects-category-creative-tools.js', 'projects-styles.css',
   'health-check.js', 'music-audio-apps.html', 'applications-tools-apps.html', 'vocal-lexicon.js', 'vocal-lexicon-data.json',
