@@ -1,0 +1,1 @@
+One-shot trigger; the preparation job removes this file after consuming the release patch.
