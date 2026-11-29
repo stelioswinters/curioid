@@ -1,10 +1,12 @@
 'use strict';
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 
 const vanta = fs.readFileSync('vanta-deck-app.js', 'utf8');
 const csp = fs.readFileSync('index.html', 'utf8');
 const health = fs.readFileSync('health-check.js', 'utf8');
+const applicationsToolsPage = fs.readFileSync('applications-tools-apps.html', 'utf8');
 const dreamforgerWorker = fs.readFileSync('dreamforger/sw.js', 'utf8');
 
 assert.match(vanta, /function runCpuBench\(\)[\s\S]*?new Worker\(url\)/,
@@ -51,4 +53,13 @@ assert.match(health, /MediaRecorder:/, 'Health Check must report MediaRecorder a
 assert.match(health, /WebRTC:/, 'Health Check must report WebRTC API availability.');
 assert.match(health, /WebGL2:/, 'Health Check must report WebGL2 API availability.');
 
-console.log('Advanced platform audit passed: real WebGPU compute readback, worker-first CPU benchmark, bounded fallback, cancellation and GPU cleanup are present.');
+for (const file of ['vanta-deck-app.js', 'glitchyard-app.js']) {
+  const match = applicationsToolsPage.match(new RegExp("'" + file.replace(/[.*+?^${}()|[\]\\]/g, '\\assert.match(health, /WebGL2:/, 'Health Check must report WebGL2 API availability.');') + "':(\\'sha384-[^']+\\')"));
+  const expected = 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(file)).digest('base64');
+  assert.ok(match, 'Applications & Tools must declare SRI for ' + file);
+  assert.equal(match[1].slice(1, -1), expected, 'Applications & Tools SRI is stale for ' + file);
+}
+
+
+
+console.log('Advanced platform audit passed: real WebGPU compute readback, worker-first CPU benchmark, bounded fallback, cancellation, GPU cleanup and standalone loader SRI are verified.');
