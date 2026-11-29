@@ -39,6 +39,7 @@ function makeEnv() {
   const durable = new VisitorInbox(ctx, { INBOX_ADMIN_TOKEN: ADMIN });
   return {
     data,
+    storage,
     alarms,
     INBOX_ADMIN_TOKEN: ADMIN,
     VISITOR_INBOX: { idFromName: () => 'test-inbox', get: () => ({ fetch: request => durable.fetch(request) }) }
@@ -134,6 +135,20 @@ test('simultaneous ticket submissions cannot race the same session counter', asy
   const limit = [...env.data.entries()].find(([key]) => key.startsWith('limit:'))?.[1];
   assert.equal(limit?.count, 1);
   assert.ok(limit?.lastAt > 0);
+});
+
+test('fails closed when the synchronous storage capability is unavailable', async () => {
+  const env = makeEnv();
+  delete env.storage.kv;
+  const response = await Worker.fetch(makeRequest('/api/tickets', 'POST', {
+    type: 'support',
+    subject: 'Storage failure',
+    message: 'This request must not be stored in an unavailable environment.',
+    clientId: '0123456789abcdef0123456789abcdef'
+  }), env);
+  assert.equal(response.status, 503);
+  assert.match((await parse(response)).data.error, /not submitted/i);
+  assert.equal([...env.data.keys()].filter(key => key.startsWith('ticket:')).length, 0);
 });
 
 test('answers the CORS preflight without allowing unknown origins', async () => {
