@@ -148,6 +148,21 @@ class NativeContracts(unittest.TestCase):
         manifest["installCommand"] = "arbitrary host command"
         self.assertTrue(list(self.app_validator.iter_errors(manifest)))
 
+    def test_application_schema_requires_absolute_secure_source_uri(self):
+        invalid_uris = ["/etc/passwd", "http://packages.example.invalid/app", ""]
+        for uri in invalid_uris:
+            with self.subTest(uri=uri):
+                manifest = self.valid_application()
+                manifest["source"] = {"id": "trusted-fedora", "uri": uri}
+                self.assertTrue(list(self.app_validator.iter_errors(manifest)))
+
+        manifest = self.valid_application()
+        manifest["source"] = {
+            "id": "trusted-fedora",
+            "uri": "https://packages.example.invalid/app",
+        }
+        self.assertEqual(list(self.app_validator.iter_errors(manifest)), [])
+
 
 if __name__ == "__main__":
     unittest.main()
