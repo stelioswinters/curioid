@@ -1096,15 +1096,21 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       ]);
       assert.equal(await saveChooser.element().getAttribute('id'), 'save-import-file',
         'Curioids import button must open its own arena-save file input.');
-      const fileChangePromise = curioids.locator('#save-import-file').evaluate(input => new Promise(resolve => {
-        input.addEventListener('change', () => resolve({
-          name: input.files?.[0]?.name || '',
-          size: input.files?.[0]?.size || 0
-        }), { once: true, capture: true });
-      }));
+      await curioids.locator('#save-import-file').evaluate(input => {
+        input.dataset.curioidTestChange = 'pending';
+        input.addEventListener('change', () => {
+          input.dataset.curioidTestChange = 'seen';
+          input.dataset.curioidTestFileName = input.files?.[0]?.name || '';
+          input.dataset.curioidTestFileSize = String(input.files?.[0]?.size || 0);
+        }, { once: true, capture: true });
+      });
       const importDialogPromise = curioids.waitForEvent('dialog');
       await curioids.locator('#save-import-file').setInputFiles(savePath);
-      const selectedFile = await fileChangePromise;
+      await curioids.waitForFunction(() => document.querySelector('#save-import-file')?.dataset.curioidTestChange === 'seen', null, { timeout: 5000 });
+      const selectedFile = await curioids.locator('#save-import-file').evaluate(input => ({
+        name: input.dataset.curioidTestFileName || '',
+        size: Number(input.dataset.curioidTestFileSize || 0)
+      }));
       assert.match(selectedFile.name, /curioids-arena-save-.*\.json$/);
       assert.ok(selectedFile.size > 0, 'Curioids import selected an empty save file.');
       const importDialog = await importDialogPromise;
