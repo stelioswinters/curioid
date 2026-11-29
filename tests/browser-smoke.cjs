@@ -1094,8 +1094,19 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         curioids.waitForEvent('filechooser'),
         curioids.locator('#btn-import-save').click()
       ]);
+      assert.equal(await saveChooser.element().getAttribute('id'), 'save-import-file',
+        'Curioids import button must open its own arena-save file input.');
+      const fileChangePromise = curioids.locator('#save-import-file').evaluate(input => new Promise(resolve => {
+        input.addEventListener('change', () => resolve({
+          name: input.files?.[0]?.name || '',
+          size: input.files?.[0]?.size || 0
+        }), { once: true, capture: true });
+      }));
       const importDialogPromise = curioids.waitForEvent('dialog');
       await saveChooser.setFiles(savePath);
+      const selectedFile = await fileChangePromise;
+      assert.match(selectedFile.name, /curioids-arena-save-.*\.json$/);
+      assert.ok(selectedFile.size > 0, 'Curioids import selected an empty save file.');
       const importDialog = await importDialogPromise;
       assert.equal(importDialog.type(), 'confirm', 'Curioids import must explicitly confirm replacing the arena save.');
       await importDialog.accept();
