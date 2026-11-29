@@ -603,14 +603,25 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         for (const node of mount.querySelectorAll('[id]')) idCounts.set(node.id, (idCounts.get(node.id) || 0) + 1);
         const duplicateIds = [...idCounts].filter(([, count]) => count > 1).map(([id]) => id);
         const controls = candidates.map((node, controlIndex) => {
-          const labelledBy = (node.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean).map(id => document.getElementById(id)?.textContent || '').join(' ');
-          const labels = node.labels ? [...node.labels].map(label => label.textContent || '').join(' ') : '';
-          const name = (node.getAttribute('aria-label') || labelledBy || labels || node.getAttribute('title') || node.textContent || node.getAttribute('alt') || node.getAttribute('placeholder') || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+          const labelledByIds = (node.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+          const labelledBy = labelledByIds.map(id => mount.querySelector('[id="' + CSS.escape(id) + '"]')?.textContent || '').join(' ');
+          const nativeLabels = node.labels ? [...node.labels].map(label => label.textContent || '') : [];
+          const explicitLabel = node.getAttribute('aria-label') || labelledBy || nativeLabels.join(' ') ||
+            node.closest('label')?.textContent || node.getAttribute('title') || node.getAttribute('alt') || node.getAttribute('placeholder') || '';
+          const name = String(explicitLabel || '').replace(/\s+/g, ' ').trim().slice(0, 180);
           const type = node.getAttribute('type') || node.tagName.toLowerCase();
           const signature = [node.tagName.toLowerCase(), type, node.id || '', node.getAttribute('data-action') || node.getAttribute('data-action-id') || '', name].join('|');
           const sensitive = /\b(delete|erase|wipe|reset|clear all|format|remove|uninstall|overwrite|restore|permission|grant|revoke|camera|microphone|filesystem|folder access|purchase|payment|send|submit|upload|download|import|export|backup|save)\b/i.test(name + ' ' + signature);
           const kind = sensitive ? 'manual-review-side-effect' : node.matches('a[href]') ? 'navigation' : node.matches('input,select,textarea,[contenteditable="true"]') ? 'input-or-state' : 'ordinary-control';
-          return { ref: (root.dataset.room || 'project') + ':' + (controlIndex + 1), tag: node.tagName.toLowerCase(), type, id: node.id || '', authoredAction: node.getAttribute('data-action') || node.getAttribute('data-action-id') || '', name, named: Boolean(name), kind, disabled: Boolean(node.disabled), hidden: !node.getClientRects().length || node.hidden };
+          const contextHost = node.closest('label,.tool-control,.kineta-control,.eno-field,.retro-field,.control-row,.setting-row') || node.parentElement;
+          const contextText = String(contextHost?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+          const debug = !name && node.matches('input[type="range"]') ? {
+            labelCount: nativeLabels.length,
+            nearestLabel: String(node.closest('label')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 220),
+            contextText,
+            outerHTML: node.outerHTML.slice(0, 500)
+          } : undefined;
+          return { ref: (root.dataset.room || 'project') + ':' + (controlIndex + 1), tag: node.tagName.toLowerCase(), type, id: node.id || '', authoredAction: node.getAttribute('data-action') || node.getAttribute('data-action-id') || '', name, named: Boolean(name), kind, disabled: Boolean(node.disabled), hidden: !node.getClientRects().length || node.hidden, ...(debug ? { debug } : {}) };
         });
         return { project: root.dataset.room || '', controlCount: controls.length, missingNames: controls.filter(item => !item.named).length, duplicateIds, controls };
       });
