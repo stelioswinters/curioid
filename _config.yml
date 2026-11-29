@@ -2,4 +2,6 @@ exclude:
   - .github/
   - scripts/
   - tests/
+  - docs/
+  - dreamforger-native-os/
   - CURIOID-DEPLOYMENT-NOTES-v1.404.txt

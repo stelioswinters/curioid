@@ -42,3 +42,21 @@ CI should inventory every catalogue project, mount every room at least once, exe
 ## Native transition
 
 The static website stays useful without a native companion. Native mode is optional and paired explicitly. The bridge may open a registered native app or a user-selected file using named capabilities; it never exposes arbitrary host shell execution.
+
+
+## Deployment parity gate
+
+The post-deployment smoke test is part of the canonical browser-quality workflow. On pushes to `main`, after the local browser suite passes, it retries the published site and verifies:
+
+- Homepage footer release and `curioid-release` metadata match the repository build.
+- The service worker reports that same footer-owned release.
+- The runtime preload SHA-384 integrity value matches the published runtime bytes.
+- The runtime's Health Check SHA-256/SHA-384 pins match the published Health Check module.
+- The web app manifest parses and the four standalone tools return HTML with HTTP 200: Applications & Tools, Chroma Loom, Curioids and Music & Audio.
+- Cache-busting requests and bounded retries distinguish a Pages/CDN propagation delay from a broken deployment.
+
+The same script has a local `--self-test` mode, so release/worker/hash drift is caught before any deployment. Host response-header observations are warnings rather than false deployment blockers because `_headers` support depends on the hosting/CDN layer.
+
+## Workflow ownership and Pages boundaries
+
+The native DREAMFORGER schema tests and bootc image build are conditional jobs inside the existing CURIOID browser-quality workflow. This avoids creating a separate always-present workflow for every project area; native image builds run only when native OS files change or when explicitly requested from workflow dispatch. The source-only `docs/` and `dreamforger-native-os/` directories are excluded from the static Pages output. The browser-only CURIOID site remains independently usable and does not ship a host bridge or execute native binaries.
