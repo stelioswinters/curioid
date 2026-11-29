@@ -276,19 +276,21 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         .find(item => item.textContent.includes('Temporary deletion fixture'));
       return row?.querySelector('[data-action="delete-note"]')?.getAttribute('aria-label') === 'Delete Temporary deletion fixture';
     }, null, { timeout: 5000 });
-    const [deleteCancel] = await Promise.all([
-      deferredPage.waitForEvent('dialog'),
-      deleteButton.click()
-    ]);
-    assert.equal(deleteCancel.type(), 'confirm', 'Deleting a note must ask for confirmation.');
-    await deleteCancel.dismiss();
+    let deleteCancelConfirmationSeen = false;
+    deferredPage.once('dialog', dialog => {
+      deleteCancelConfirmationSeen = dialog.type() === 'confirm';
+      void dialog.dismiss();
+    });
+    await deleteButton.click();
+    assert.equal(deleteCancelConfirmationSeen, true, 'Deleting a note must ask for confirmation.');
     assert.equal(await deleteCandidate.count(), 1, 'Cancelling note deletion must preserve the note.');
-    const [deleteAccept] = await Promise.all([
-      deferredPage.waitForEvent('dialog'),
-      deleteButton.click()
-    ]);
-    assert.equal(deleteAccept.type(), 'confirm', 'Deleting a note must ask for confirmation.');
-    await deleteAccept.accept();
+    let deleteAcceptConfirmationSeen = false;
+    deferredPage.once('dialog', dialog => {
+      deleteAcceptConfirmationSeen = dialog.type() === 'confirm';
+      void dialog.accept();
+    });
+    await deleteButton.click();
+    assert.equal(deleteAcceptConfirmationSeen, true, 'Deleting a note must ask for confirmation.');
     await deferredToolbox.locator('.vt-note-item').filter({ hasText: 'Temporary deletion fixture' }).waitFor({ state: 'detached', timeout: 5000 });
 
     // A malformed backup must be rejected before local storage is mutated.
