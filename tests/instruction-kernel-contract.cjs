@@ -155,7 +155,7 @@ test('Bella invokes the policy router before its intent/action routes', () => {
 test('instruction engine does not claim generative model connectivity', () => {
   assert.match(coreSource, /generativeModelConnected:\s*false/);
   assert.match(coreSource, /cloudInference:\s*false/);
-  assert.match(operatingSystemsSource, /local, rule-based assistant, not a cloud AI/i);
+  assert.match(operatingSystemsSource, /local rule-based assistant, not a cloud AI/i);
 });
 
 console.log('CURIOID instruction-kernel contract passed: ' + count + ' supplemental checks; ' +
