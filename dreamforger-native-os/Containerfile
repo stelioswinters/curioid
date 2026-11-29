@@ -6,7 +6,7 @@ RUN dnf -y install \
     plasma-workspace kwin sddm dolphin konsole systemsettings plasma-discover \
     flatpak xdg-desktop-portal xdg-desktop-portal-kde \
     qt6-qtbase qt6-qtdeclarative qt6-qtquickcontrols2 \
-    qt6-qtbase-devel qt6-qtdeclarative-devel cmake gcc-c++ \
+    qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtquickcontrols2-devel cmake gcc-c++ \
     && dnf clean all
 
 COPY native-shell/ /usr/src/dreamforger/native-shell/
