@@ -1,6 +1,6 @@
-/* CURIOID v1.413 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v1.414 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v1.413';
+const RELEASE_ID = 'v1.414';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
@@ -10,22 +10,22 @@ const EXPECTED_SHA256 = Object.freeze({
   "chroma-loom-app.js": "b272ab980dffc7b8a9f1b3b47e00a68087f38cb105f58dcb3b3abbb57cc71aa2",
   "curioids-app.js": "92b8ee08fa268461ff92738b941cc292e82f111dc394186bcc956d8bffb6573f",
   "music-audio-bootstrap.js": "b9e40af2856ce57484fbda1a5fde253e3a6a3137722ca18edb23ca76dd39cfa0",
-  "applications-tools-apps.html": "f482906fb69cf9816b65391eda35783a5422809af46fd28cdd1271311a1110aa",
-  "chroma-loom.html": "8e258f1597965d8a455c4c4ce0c38aa138d7576a63cbe5835910352a8081fc45",
+  "applications-tools-apps.html": "fd6d04825b69173de6523de622e588cba0a56181c87207d403c7c8a76d03df6e",
+  "chroma-loom.html": "f24343d1dc796e3e598db78f86dda7eeacef9b89c648f5e0ab43e4861344991f",
   "curioid-icon-192.png": "32799afd1249c7fdeac1ce46bc12f09a2dcbf9ed4fb104cd80664be64a99c887",
   "curioid-icon-512.png": "f5d307fcb59d1460bde3255c54ed57c281fd8e39cbbd82450250c6771a109086",
-  "community-chat.css": "846d8c52d39f6f3e248fe7584417df1b13d067e415cbd645217901b828c24633",
-  "community-chat.js": "bc313f17ac0fce230057b737f9e1a3f466bc6a800fef1ea71fa6a066f3098202",
+  "community-chat.css": "475506d023b025465297ed4e54200ddece66596b4cb18532c2a8a73ae104d8db",
+  "community-chat.js": "e434f3ae5a6097c3a1f3399a2061a2766e98dfd54cc2c98f421ba6f32bc5fcc0",
   "curioid-icon.svg": "d2a0e03abcf6fa43325036af29ff2762c8af2ed039082687e76ef9059f1cfd78",
-  "curioids.html": "e4b4521d617afe83532e4e21e7b78e089e952c13bd036a749ced4c296b39d2e6",
+  "curioids.html": "6b0c483c28e523f2af7b64eed42458a0e5069f68fb2755eb60607f6d3ab1e583",
   "daily-spark.js": "fc2d69fcc50c1a3dbde402562d707306833f54247f27ea4c16ac54a8af85abf9",
-  "doors98-v86-frame.html": "28bcc74b36408170be4f60864655625b9f8e4d345b907f9ce0120d0f54dad83e",
+  "doors98-v86-frame.html": "70dca25fefc6c7a1225741d61c2f8c87f3e8c5300fc91315f38503ebeb0469d8",
   "dark-looper-app.js": "470251adba5b3f82c4c768b561fdc7490d4f9accda867a2fd7a8282761cd85a5",
   "glitchyard-app.js": "48a243aa8e9c728fe82277f42c3666484068b9bbe1b1c96b1ba6ccac7364ca78",
   "health-check.js": "b23137f07a0247d09df9649ea22da928639c4cc6fa6d4927c8c55669a3f5b884",
-  "index.html": "84299940f1e7d779dfbb36ca7d40e93aa0df4c39873866a9eecd95b55320324c",
+  "index.html": "27a99bcafe3590484cf94347af58e8c19dc8ca0b478331d8f351986be9712c46",
   "manifest.webmanifest": "e08236505cfa80a962c1f87ee931764aa3eb7891f9345f21ceccecaf4af7afa0",
-  "music-audio-apps.html": "cf5da961282ef598018c08f97833932a72c26578463a4051b0e96908f2d7d8c8",
+  "music-audio-apps.html": "c38ab025a88b7206b7c69aa52eeee450295d92b8eaec51fce652d16b6ef303d4",
   "projects-category-creative-tools.js": "a3d06ab68123db9fa422f776ea9a76741b61ed97d9a2c23323faaf6176b64fa6",
   "projects-category-digital-art.js": "ad88cbd1d6488934587117c7b47f64bc55ac2ad2b5fd74e9d50c4b0b9b898738",
   "projects-category-operating-systems.js": "51f7dcbd48e24c60a03ce59aae6ab7beaecd3dc045b7bfb3aea1339c3b207f3c",
