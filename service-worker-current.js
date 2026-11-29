@@ -14,6 +14,8 @@ const EXPECTED_SHA256 = Object.freeze({
   "chroma-loom.html": "6db2e59d48f3924c35835ed7594894c131cca0b7063726d0b97beaed19791414",
   "curioid-icon-192.png": "32799afd1249c7fdeac1ce46bc12f09a2dcbf9ed4fb104cd80664be64a99c887",
   "curioid-icon-512.png": "f5d307fcb59d1460bde3255c54ed57c281fd8e39cbbd82450250c6771a109086",
+  "community-chat.css": "0000000000000000000000000000000000000000000000000000000000000000",
+  "community-chat.js": "0000000000000000000000000000000000000000000000000000000000000000",
   "curioid-icon.svg": "d2a0e03abcf6fa43325036af29ff2762c8af2ed039082687e76ef9059f1cfd78",
   "curioids.html": "706c752d4dc07a6ba3395feb0a6d9bd575412e09fc03a0a10e41616117ecfd3b",
   "daily-spark.js": "fc2d69fcc50c1a3dbde402562d707306833f54247f27ea4c16ac54a8af85abf9",
@@ -53,7 +55,7 @@ const SHELL_PATHS = [
   'daily-spark.js'
 ];
 const ON_DEMAND_CACHEABLE = new Set([
-  'projects-core.js', 'projects-category-operating-systems.js', 'projects-category-strange-archives.js',
+  'community-chat.js', 'community-chat.css', 'projects-core.js', 'projects-category-operating-systems.js', 'projects-category-strange-archives.js',
   'projects-category-web-experiments.js', 'projects-category-tiny-games.js', 'projects-category-digital-art.js',
   'projects-category-sound-motion.js', 'projects-category-creative-tools.js', 'projects-styles.css',
   'health-check.js', 'music-audio-apps.html', 'applications-tools-apps.html', 'vocal-lexicon.js', 'vocal-lexicon-data.json',

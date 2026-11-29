@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="site-runtime-current.js?v=sha256-505a8820ccdfc33c33848137181d6b72b4619f3c7f53f1efb10279620dc94382" as="script" integrity="sha384-R7y4vqxJHewmzVyjOxIRQIA1iQnkQHq1V2IbsJVou+iD7U7k77W5VTLCTqnaofj8" crossorigin="anonymous" fetchpriority="high">
-  <meta name="description" content="Browser games, music experiments, visual art, independent digital worlds and curious creative tools. No downloads or account needed.">
+  <meta name="description" content="Browser games, music experiments, visual art, independent digital worlds, creative tools and a live community. No downloads or account needed.">
   <meta name="curioid-release" content="v1.412">
   <meta name="curioid-document" content="index.html">
   <meta name="curioid-project-count" content="60">
@@ -19,7 +19,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <!-- GitHub Pages cannot configure a Permissions-Policy response header. Sensitive features are denied on every untrusted iframe using its allow attribute. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-aHI9x19kygkN7s1is/CayauZmM8YlaltoX1D1ChFN5M=' 'sha256-EYaU18cY35Vqri1gISVu7yLr2PBA7MLTrsrSeAp/KU4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' blob: 'wasm-unsafe-eval' 'sha256-aHI9x19kygkN7s1is/CayauZmM8YlaltoX1D1ChFN5M=' 'sha256-EYaU18cY35Vqri1gISVu7yLr2PBA7MLTrsrSeAp/KU4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' blob: https://chat.stelioswinters.com wss://chat.stelioswinters.com; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
   <script data-cfasync="false" id="curioid-frame-guard">
 (() => {
   let blocked = false;
@@ -73,11 +73,11 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CURIOID">
   <meta property="og:title" content="CURIOID | Browser Games, Music, Art &amp; Creative Worlds">
-  <meta property="og:description" content="Browser games, music experiments, visual art, independent digital worlds and curious creative tools. No downloads or account needed.">
+  <meta property="og:description" content="Browser games, music experiments, visual art, independent digital worlds, creative tools and a live community. No downloads or account needed.">
   <meta property="og:url" content="https://stelioswinters.com/curioid/">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="CURIOID | Browser Games, Music, Art &amp; Creative Worlds">
-  <meta name="twitter:description" content="Browser games, music experiments, visual art, independent digital worlds and curious creative tools. No downloads or account needed.">
+  <meta name="twitter:description" content="Browser games, music experiments, visual art, independent digital worlds, creative tools and a live community. No downloads or account needed.">
   <meta property="og:image" content="https://stelioswinters.com/curioid/social-preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -85,7 +85,7 @@
   <meta name="twitter:image" content="https://stelioswinters.com/curioid/social-preview.png">
   <title>CURIOID</title>
   
-  <script data-cfasync="false" type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CURIOID","url":"https://stelioswinters.com/curioid/","description":"Browser games, music experiments, visual art, independent digital worlds and curious creative tools. No downloads or account needed.","creator":{"@type":"Person","name":"Stelios Winters"},"inLanguage":"en","isAccessibleForFree":true}</script>
+  <script data-cfasync="false" type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"CURIOID","url":"https://stelioswinters.com/curioid/","description":"Browser games, music experiments, visual art, independent digital worlds, creative tools and a live community. No downloads or account needed.","creator":{"@type":"Person","name":"Stelios Winters"},"inLanguage":"en","isAccessibleForFree":true}</script>
   <link rel="icon" type="image/svg+xml" href="curioid-icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="curioid-icon-192.png">
   <link rel="apple-touch-icon" href="curioid-icon-192.png">
@@ -1236,6 +1236,7 @@
   .daily-spark-status{grid-column:1/-1;margin:0;color:#8f91a0;font-size:10px}
   @media(max-width:680px){.daily-spark{grid-template-columns:minmax(0,1fr)}.daily-spark-actions{justify-content:flex-start}.daily-spark-status{grid-column:1}}
 </style>
+  <link rel="stylesheet" href="community-chat.css?v=sha256-0000000000000000000000000000000000000000000000000000000000000000" integrity="sha384-PLACEHOLDER" crossorigin="anonymous" data-cfasync="false">
 </head>
 <body>
   <noscript><div class="noscript-notice">CURIOID needs JavaScript enabled to open its interactive projects. No account or remote AI service is required.</div></noscript>
@@ -1321,10 +1322,11 @@
           <header><div><b>Notifications</b><small>Updates when you choose to look</small></div><div><button type="button" data-notification-read-all>Mark read</button><button type="button" data-notification-clear>Clear</button></div></header>
           <div class="notification-tabs" role="tablist" aria-label="Notification sections">
             <button type="button" id="notificationActivityTab" role="tab" data-notification-tab="activity" aria-selected="true" aria-controls="notificationActivityView">Activity</button>
-            <button type="button" id="notificationUpdatesTab" role="tab" data-notification-tab="updates" aria-selected="false" aria-controls="notificationUpdatesView" tabindex="-1">New &amp; Updated <span>14</span></button>
+            <button type="button" id="notificationUpdatesTab" role="tab" data-notification-tab="updates" aria-selected="false" aria-controls="notificationUpdatesView" tabindex="-1">New &amp; Updated <span>15</span></button>
           </div>
           <div class="site-notification-list" id="notificationActivityView" role="tabpanel" aria-labelledby="notificationActivityTab" data-notification-list><p class="site-notification-empty">You're all caught up.</p></div>
           <div class="site-notification-updates" id="notificationUpdatesView" role="tabpanel" aria-labelledby="notificationUpdatesTab" hidden>
+            <article><small>v1.413</small><h3>A live community around the CURIOID worlds</h3><p>Added anonymous live visitor presence and a shared general chat. The list distinguishes people browsing the site from people actively chatting; guest names are temporary, messages are text-only and bounded, and the room does not require an account. Added a Cloudflare Durable Object backend and an edge response-header Worker so production security policy can be applied where static hosting cannot set headers.</p></article>
             <article><small>v1.412</small><h3>Daily Spark, one coordinated update action and a lighter native OS build</h3><p>Added a local daily creative prompt that opens existing CURIOID projects on demand and records progress on the visitor’s device. Consolidated stale-release notices and the Control Panel update action under one CURIOID updater, coordinated across tabs and registered offline shells. The release builder now advances the footer-owned version automatically and synchronizes page CSP hashes, external SRI and the offline manifest. DREAMFORGER’s native image now separates build tools from runtime packages; its installable OS, hardware, rollback and compatibility gates remain explicit alpha milestones.</p></article>
             <article><small>v1.411</small><h3>Accurate catalogue diagnostics and edge-resistant standalone apps</h3><p>Health Check now audits the full lazy-loaded project catalogue without mistaking unopened rooms for missing apps, and reports mounted windows separately. Standalone app boot code now loads from local SHA-384-pinned files instead of large inline scripts, protecting strict CSP checks from HTML edge rewriting. Echonoise diagnostics now recognize the actual harmonic Phoneme Singer implementation rather than obsolete source patterns.</p></article>
             <article><small>v1.410</small><h3>One-click updates, clearer assistants and repaired desktop interactions</h3><p>CURIOID applies the complete waiting site release from one update action. Corrected text sizing across project layouts, added an animated assistant companion mode, repaired Doors98 and AURA Start menus, and improved Echonoise phoneme balance and desktop audio startup.</p></article>
@@ -1552,5 +1554,6 @@
 
   <script src="site-runtime-current.js?v=sha256-505a8820ccdfc33c33848137181d6b72b4619f3c7f53f1efb10279620dc94382" defer integrity="sha384-R7y4vqxJHewmzVyjOxIRQIA1iQnkQHq1V2IbsJVou+iD7U7k77W5VTLCTqnaofj8" crossorigin="anonymous" data-cfasync="false"></script>
   <script src="daily-spark.js" defer integrity="sha384-JhHiCEIW33+7aJXksOSV2XTfA8fnPQwmh/Pma7OydmjwoDn5nqP2bFTSB/jDUrvN" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="community-chat.js?v=sha256-0000000000000000000000000000000000000000000000000000000000000000" defer integrity="sha384-PLACEHOLDER" crossorigin="anonymous" data-cfasync="false"></script>
 </body>
 </html>

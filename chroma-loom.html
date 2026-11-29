@@ -7,7 +7,7 @@
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'sha256-P/38yGAfRlPMxJs3DQUfV7R6jVihNOKZI8YbqELEvHg='; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'sha256-P/38yGAfRlPMxJs3DQUfV7R6jVihNOKZI8YbqELEvHg='; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src 'self'; connect-src https://chat.stelioswinters.com wss://chat.stelioswinters.com; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
   <script data-cfasync="false" id="curioid-frame-guard">
 (() => {
   let blocked = false;
@@ -201,6 +201,7 @@
 }
 
 </style>
+  <link rel="stylesheet" href="community-chat.css?v=sha256-0000000000000000000000000000000000000000000000000000000000000000" integrity="sha384-PLACEHOLDER" crossorigin="anonymous" data-cfasync="false">
 </head>
 <body>
 <div id="app">
@@ -270,5 +271,6 @@
 </div>
 
 <script id="curioid-chroma-loom-app" src="chroma-loom-app.js" integrity="sha384-H+OOEwICUnE1k6W5ptdx5C12zOR0BYEw3T7cgNMmWDO5Y0WREzkbXx/drdCVtWOI" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="community-chat.js?v=sha256-0000000000000000000000000000000000000000000000000000000000000000" defer integrity="sha384-PLACEHOLDER" crossorigin="anonymous" data-cfasync="false"></script>
 </body>
 </html>
