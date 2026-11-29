@@ -920,20 +920,25 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         const beforeCancelledReset = await textOutput.inputValue();
         assert.ok(beforeCancelledReset.includes('curioid session reset regression'));
 
-        const cancelWipeDialog = standalone.waitForEvent('dialog');
+        let cancelWipeConfirmationSeen = false;
+        standalone.once('dialog', dialog => {
+          cancelWipeConfirmationSeen = dialog.type() === 'confirm';
+          void dialog.dismiss();
+        });
         await standalone.locator('[data-zt-action="wipe"]').click();
-        const cancelWipe = await cancelWipeDialog;
-        assert.equal(cancelWipe.type(), 'confirm', 'VANTA DECK Clear Session must request confirmation.');
-        await cancelWipe.dismiss();
+        assert.equal(cancelWipeConfirmationSeen, true, 'VANTA DECK Clear Session must request confirmation.');
         assert.equal(await textInput.inputValue(), 'curioid session reset regression',
           'Cancelling VANTA DECK Clear Session must preserve the input.');
         assert.equal(await textOutput.inputValue(), beforeCancelledReset,
           'Cancelling VANTA DECK Clear Session must preserve generated results.');
 
-        const acceptWipeDialog = standalone.waitForEvent('dialog');
+        let acceptWipeConfirmationSeen = false;
+        standalone.once('dialog', dialog => {
+          acceptWipeConfirmationSeen = dialog.type() === 'confirm';
+          void dialog.accept();
+        });
         await standalone.locator('[data-zt-action="wipe"]').click();
-        const acceptWipe = await acceptWipeDialog;
-        await acceptWipe.accept();
+        assert.equal(acceptWipeConfirmationSeen, true, 'VANTA DECK Clear Session must request confirmation.');
         assert.equal(await textInput.inputValue(), '', 'Confirming VANTA DECK Clear Session must clear its input.');
         assert.equal(await textOutput.inputValue(), '', 'Confirming VANTA DECK Clear Session must clear generated results.');
         await standalone.waitForFunction(() => /Session data wiped/i.test(document.body.textContent || ''), null, { timeout: 5000 });
