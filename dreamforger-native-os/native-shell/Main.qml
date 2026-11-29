@@ -78,17 +78,16 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             text: modelData
                             flat: true
-                            checkable: true
-                            checked: index === root.selectedWorkspaceIndex
+                            checkable: false
                             onClicked: root.selectedWorkspaceIndex = index
                             background: Rectangle {
                                 radius: 8
-                                color: workspaceButton.checked ? "#252d3b" : "transparent"
-                                border.color: workspaceButton.checked ? root.accent : "#252b3a"
+                                color: index === root.selectedWorkspaceIndex ? "#252d3b" : "transparent"
+                                border.color: index === root.selectedWorkspaceIndex ? root.accent : "#252b3a"
                             }
                             contentItem: Label {
                                 text: workspaceButton.text
-                                color: workspaceButton.checked ? root.accent : "#e8ebf3"
+                                color: index === root.selectedWorkspaceIndex ? root.accent : "#e8ebf3"
                                 verticalAlignment: Text.AlignVCenter
                                 leftPadding: 8
                             }
