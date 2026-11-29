@@ -15,8 +15,13 @@ DREAMFORGER is moving from a browser-only creative desktop to a bootable, instal
 ## Project files
 
 - ARCHITECTURE.md: system stack and compatibility design.
+- PRODUCT-EXPERIENCE.md: signature DREAMFORGER workflows and interaction principles.
 - ROADMAP.md: milestones and acceptance gates.
-- schemas/application.schema.json: backend-neutral app registry schema.
+- APP-COMPATIBILITY.md: app routing, evidence and compatibility policy.
+- CONTINUITY-FABRIC.md: typed handoff between native apps and CURIOID.
+- BUILDING.md and Containerfile: experimental bootc image and native Qt Quick shell preview.
+- schemas/: backend-neutral app registry and allowlisted bridge contracts.
+- tests/: native contract checks.
 - Website QOL/QA plan: ../../docs/WEBSITE-QOL-AND-QA.md.
 
 ## Product rule
