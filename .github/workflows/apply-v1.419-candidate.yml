@@ -44,8 +44,8 @@ jobs:
           cat .github/release/patch*.b64 | base64 --decode > /tmp/curioid-v1.419.patch.xz
           xz --test /tmp/curioid-v1.419.patch.xz
           xz --decompress --stdout /tmp/curioid-v1.419.patch.xz > /tmp/curioid-v1.419.patch
-          git apply --check --exclude='.github/workflows/browser-quality.yml' /tmp/curioid-v1.419.patch
-          git apply --exclude='.github/workflows/browser-quality.yml' /tmp/curioid-v1.419.patch
+          git apply --check /tmp/curioid-v1.419.patch
+          git apply /tmp/curioid-v1.419.patch
           rm -rf .github/release
       - name: Run source syntax checks
         if: steps.patch.outputs.present == 'true'
@@ -77,11 +77,12 @@ jobs:
           node tests/system-backup-contract.cjs
           node --test tests/visitor-inbox-worker.test.mjs tests/dreamforger-storage-contracts.test.mjs
           git diff --check
-      - name: Commit the complete release candidate
+      - name: Commit the complete release candidate except the protected CI workflow
         if: steps.patch.outputs.present == 'true'
         shell: bash
         run: |
           set -euo pipefail
+          git restore --worktree -- .github/workflows/browser-quality.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
