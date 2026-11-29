@@ -388,9 +388,10 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
     await toolbox.getByRole('tab', { name: 'Checklist' }).click();
     await toolbox.locator('[data-form="add-task"] input[name="task"]').fill('Check local persistence');
     await toolbox.locator('[data-form="add-task"] button[type="submit"]').click();
-    assert.equal(await toolbox.locator('.vt-task-item').count(), 1, 'Checklist did not add an item.');
-    await toolbox.locator('.vt-task-item input[type="checkbox"]').check();
-    await toolbox.locator('.vt-task-item .is-done').waitFor({ state: 'visible', timeout: 3000 });
+    const addedChecklistItem = toolbox.locator('.vt-task-item').filter({ hasText: 'Check local persistence' });
+    assert.equal(await addedChecklistItem.count(), 1, 'Checklist did not add the requested item exactly once.');
+    await addedChecklistItem.locator('input[type="checkbox"]').check();
+    await addedChecklistItem.locator('.is-done').waitFor({ state: 'visible', timeout: 3000 });
 
     await toolbox.getByRole('tab', { name: 'Text lab' }).click();
     const textLab = toolbox.locator('[data-text-lab]');
