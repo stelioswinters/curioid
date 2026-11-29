@@ -3,7 +3,7 @@
   const file='dark-looper-app.js';
   const integrity='sha384-WyyDEuLnTPE4BfcmCuk8rtle67RKMMF7T1tY1a4c+ax/Sm5pRLtpyaEji+E6mdee';
   document.body.dataset.app='dark-looper';
-  document.title='CURIOID';
+  document.title='D4RK L00P3R | CURIOID Music Studio';
   const section=document.querySelector('[data-studio-app="dark-looper"]');
   if(section)section.hidden=false;
   const script=document.createElement('script');script.src=new URL(file,location.href).href;script.async=false;script.integrity=integrity;script.crossOrigin='anonymous';script.referrerPolicy='no-referrer';
