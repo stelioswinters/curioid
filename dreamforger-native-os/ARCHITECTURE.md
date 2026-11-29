@@ -10,7 +10,7 @@ The desktop combines a macOS-inspired global menu, polished window controls, wor
 
 ## Foundation decision
 
-Start from Fedora Kinoite (KDE Plasma Wayland) rather than creating a distribution or compositor from scratch. It provides an atomic desktop, whole-system updates with rollback, Flatpak application delivery and Toolbx developer environments. Create a reproducible DREAMFORGER profile/image on top. Once the package set and installer are mature, move to a bootc image pipeline. Validate hardware, GPU, Wi-Fi, suspend/resume and VM support before freezing the base.
+Use Fedora Kinoite as the reference desktop and compatibility test bed, but build the product image as a Fedora bootc-derived image with a KDE Plasma/Wayland session. This avoids treating Kinoite itself as a custom-image authoring platform while using the same Fedora ecosystem. bootc makes the OS image reproducible and deployable; image-builder can turn it into qcow2/ISO artifacts. The initial prototype keeps Plasma as the recoverable session and launches DREAMFORGER as a native Qt Quick shell application. Only promote it to the primary shell after session recovery, accessibility, multi-monitor and crash-restart gates pass. Validate hardware, GPU, Wi-Fi, suspend/resume and VM support before freezing the base.
 
 ## Layer map
 
