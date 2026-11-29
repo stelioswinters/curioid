@@ -1076,6 +1076,9 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       assert.equal(backup.format, 'curioids-arena-save');
       assert.equal(backup.version, 1);
       assert.equal(backup.state.feedCount, savedFeedCount, 'Curioids backup did not include the current feed state.');
+      await curioids.locator('.tab-btn[data-tab="world"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="world"]').evaluate(node => node.classList.contains('active')), true,
+        'Curioids world tab must be active before feeding again.');
       await curioids.locator('#btn-feed').click();
       assert.equal(await feedCount(), savedFeedCount + 1);
       let importDialog;
