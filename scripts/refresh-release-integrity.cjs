@@ -35,6 +35,18 @@ for (const entry of [
   }
 }
 
+let osCategory = fs.readFileSync('projects-category-operating-systems.js','utf8');
+const osModulePattern = /(file:\s*'projects-os-food-foundry\.js',\s*hash:\s*')([a-f0-9]{64})(',\s*integrity:\s*')(sha384-[A-Za-z0-9+/=]+)(')/;
+const osModuleMatch = osCategory.match(osModulePattern);
+if (!osModuleMatch) throw new Error('Missing on-demand OS module integrity descriptor for projects-os-food-foundry.js');
+const osModuleHash = fileHash('projects-os-food-foundry.js');
+const osModuleSri = fileSri('projects-os-food-foundry.js');
+if (osModuleMatch[2] !== osModuleHash || osModuleMatch[4] !== osModuleSri) {
+  osCategory = osCategory.replace(osModulePattern, (_whole, before, _oldHash, middle, _oldSri, after) => before + osModuleHash + middle + osModuleSri + after);
+  changed = true;
+}
+const releaseAssetBytes = file => file === 'applications-tools-bootstrap.js' ? Buffer.from(toolsBootstrap,'utf8') : file === 'projects-category-operating-systems.js' ? Buffer.from(osCategory,'utf8') : read(file);
+
 // Keep each document's CSP meta hash list aligned with its actual inline executable
 // scripts. Hashes used by generated srcdoc payloads are intentionally preserved.
 for (const [file, original] of html) {
@@ -101,7 +113,8 @@ let categoryCount = 0;
 runtime = runtime.replace(categoryPattern, (whole, a, file, b, oldHash, c, oldSri, d) => {
   if (!exists(file)) throw new Error('Missing category bundle: ' + file);
   categoryCount++;
-  const hash = fileHash(file), sri = fileSri(file);
+  const bytes = file === 'projects-category-operating-systems.js' ? Buffer.from(osCategory,'utf8') : read(file);
+  const hash = sha256(bytes), sri = sha384(bytes);
   if (oldHash !== hash || oldSri !== sri) changed = true;
   return a + file + b + hash + c + sri + d;
 });
@@ -130,7 +143,7 @@ let updatedTable = workerTable[1];
 for (const entry of entries) {
   const file = entry[2];
   if (!exists(file)) throw new Error('Missing service-worker cached asset: ' + file);
-  const assetBytes = file === 'applications-tools-bootstrap.js' ? Buffer.from(toolsBootstrap, 'utf8') : read(file);
+  const assetBytes = releaseAssetBytes(file);
   const hash = sha256(assetBytes);
   if (!entry[0].includes(hash)) changed = true;
   updatedTable = updatedTable.replace(entry[0], entry[1] + hash + entry[3]);
@@ -224,7 +237,7 @@ const finalHtmlBytes = new Map([...html].map(([file, source]) => [file, Buffer.f
 const expectedMatch = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\{([\s\S]*?)\n\}\);/);
 if (!expectedMatch) throw new Error('Service-worker table disappeared during release update.');
 const finalTable = expectedMatch[1].replace(/("([^"]+)":\s*")[a-f0-9]{64}("\s*,?)/g, (whole, before, file, after) => {
-  const bytes = finalHtmlBytes.get(file) || (file === 'site-runtime-current.js' ? finalRuntimeBytes : file === 'applications-tools-bootstrap.js' ? Buffer.from(toolsBootstrap, 'utf8') : exists(file) ? read(file) : null);
+  const bytes = finalHtmlBytes.get(file) || (file === 'site-runtime-current.js' ? finalRuntimeBytes : file === 'applications-tools-bootstrap.js' ? Buffer.from(toolsBootstrap, 'utf8') : file === 'projects-category-operating-systems.js' ? Buffer.from(osCategory,'utf8') : exists(file) ? read(file) : null);
   if (!bytes) throw new Error('Cannot hash final cached asset: ' + file);
   return before + sha256(bytes) + after;
 });
@@ -234,4 +247,5 @@ for (const [file, source] of html) fs.writeFileSync(file, source);
 fs.writeFileSync('site-runtime-current.js', runtime);
 fs.writeFileSync('service-worker-current.js', worker);
 fs.writeFileSync('applications-tools-bootstrap.js', toolsBootstrap);
+fs.writeFileSync('projects-category-operating-systems.js', osCategory);
 console.log(`Aligned runtime SRI, category descriptors, page release markers and service-worker manifest to the homepage footer release. ${currentRelease} -> ${nextRelease}.`);
