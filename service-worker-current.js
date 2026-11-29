@@ -227,7 +227,7 @@ self.addEventListener('install', event => {
 });
 const DIAGNOSTIC_PRECACHE_PATHS = Object.freeze([
   'projects-core.js', 'projects-styles.css', 'health-check.js', 'daily-spark.js',
-  'projects-category-operating-systems.js', 'projects-category-strange-archives.js',
+  'projects-category-operating-systems.js', 'projects-os-food-foundry.js', 'projects-category-strange-archives.js',
   'projects-category-web-experiments.js', 'projects-category-tiny-games.js',
   'projects-category-digital-art.js', 'projects-category-sound-motion.js',
   'projects-category-creative-tools.js', 'vocal-lexicon.js', 'vocal-lexicon-data.json', 'chroma-loom.html', 'doors98-v86-frame.html', 'dark-looper-app.js',
