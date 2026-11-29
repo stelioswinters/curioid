@@ -1,0 +1,22 @@
+# Experimental DREAMFORGER bootc image. Build only in CI/VM until hardware validation is complete.
+FROM quay.io/fedora/fedora-bootc:44
+
+ENV LANG=en_US.UTF-8
+RUN dnf -y install \
+    plasma-workspace kwin sddm dolphin konsole systemsettings plasma-discover \
+    flatpak xdg-desktop-portal xdg-desktop-portal-kde \
+    qt6-qtbase qt6-qtdeclarative qt6-qtquickcontrols2 \
+    qt6-qtbase-devel qt6-qtdeclarative-devel cmake gcc-c++ \
+    && dnf clean all
+
+COPY native-shell/ /usr/src/dreamforger/native-shell/
+RUN cmake -S /usr/src/dreamforger/native-shell -B /tmp/dreamforger-build -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build /tmp/dreamforger-build --parallel \
+    && install -D -m 0755 /tmp/dreamforger-build/dreamforger-shell /usr/bin/dreamforger-shell \
+    && install -D -m 0644 /usr/src/dreamforger/native-shell/org.dreamforger.Shell.desktop /usr/share/applications/org.dreamforger.Shell.desktop \
+    && rm -rf /tmp/dreamforger-build /usr/src/dreamforger
+
+RUN systemctl enable sddm.service
+LABEL org.opencontainers.image.title="DREAMFORGER OS (experimental)"
+LABEL org.opencontainers.image.description="Bootable Fedora bootc desktop prototype with a native DREAMFORGER shell launcher"
+LABEL org.opencontainers.image.licenses="MIT"
