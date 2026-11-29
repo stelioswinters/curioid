@@ -12,20 +12,30 @@ const makeRequest = (path, method = 'GET', body, headers = {}) => new Request('h
 function makeEnv() {
   const data = new Map();
   const alarms = [];
-  const ctx = {
-    storage: {
-      async get(key) { return data.get(key); },
-      async put(key, value) { data.set(key, structuredClone(value)); },
-      async delete(key) { return data.delete(key); },
-      async list(options = {}) {
+  const storage = {
+    async get(key) { return data.get(key); },
+    async put(key, value) { data.set(key, structuredClone(value)); },
+    async delete(key) { return data.delete(key); },
+    async list(options = {}) {
+      const keys = [...data.keys()].filter(key => key.startsWith(options.prefix || ''))
+        .filter(key => !options.startAfter || key > options.startAfter).sort();
+      return new Map(keys.slice(0, options.limit || 1000).map(key => [key, structuredClone(data.get(key))]));
+    },
+    async setAlarm(value) { alarms.push(value); },
+    async deleteAlarm() { alarms.push(null); },
+    // Mirrors the synchronous KV API exposed by SQLite-backed Durable Objects.
+    kv: {
+      get(key) { const value = data.get(key); return value === undefined ? undefined : structuredClone(value); },
+      put(key, value) { data.set(key, structuredClone(value)); },
+      delete(key) { return data.delete(key); },
+      list(options = {}) {
         const keys = [...data.keys()].filter(key => key.startsWith(options.prefix || ''))
           .filter(key => !options.startAfter || key > options.startAfter).sort();
         return new Map(keys.slice(0, options.limit || 1000).map(key => [key, structuredClone(data.get(key))]));
-      },
-      async setAlarm(value) { alarms.push(value); },
-      async deleteAlarm() { alarms.push(null); }
+      }
     }
   };
+  const ctx = { storage };
   const durable = new VisitorInbox(ctx, { INBOX_ADMIN_TOKEN: ADMIN });
   return {
     data,
@@ -104,6 +114,26 @@ test('validates input and applies anonymous session rate limits', async () => {
   assert.equal(first.status, 201);
   const second = await Worker.fetch(makeRequest('/api/tickets', 'POST', body), env);
   assert.equal(second.status, 429);
+});
+
+test('simultaneous ticket submissions cannot race the same session counter', async () => {
+  const env = makeEnv();
+  const body = {
+    type: 'feedback',
+    subject: 'Concurrent test',
+    message: 'Two requests arrive together using the same temporary session identifier.',
+    clientId: '0123456789abcdef0123456789abcdef'
+  };
+  const [first, second] = await Promise.all([
+    Worker.fetch(makeRequest('/api/tickets', 'POST', body), env),
+    Worker.fetch(makeRequest('/api/tickets', 'POST', body), env)
+  ]);
+  const statuses = [first.status, second.status].sort((a, b) => a - b);
+  assert.deepEqual(statuses, [201, 429]);
+  assert.equal([...env.data.keys()].filter(key => key.startsWith('ticket:')).length, 1);
+  const limit = [...env.data.entries()].find(([key]) => key.startsWith('limit:'))?.[1];
+  assert.equal(limit?.count, 1);
+  assert.ok(limit?.lastAt > 0);
 });
 
 test('answers the CORS preflight without allowing unknown origins', async () => {
