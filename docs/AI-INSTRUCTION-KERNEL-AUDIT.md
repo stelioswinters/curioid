@@ -144,8 +144,8 @@ Before posting, validate:
 ## 6. Implementation gates
 
 1. Confirm whether any separate private/deployed AI prompt exists outside this repository before claiming this is the complete kernel audit.
-2. Implement a deterministic output validator in the workflow before posting.
-3. Add unit tests for the validator and prompt fixture tests for adversarial issue bodies.
+2. **Implemented in this audit branch:** a deterministic output validator now gates the issue-summary comment; rejected output fails closed and rejected content is not written to workflow logs.
+3. **Implemented in this audit branch:** unit tests cover plain text, whitespace, empty output, length, HTML, links, mentions, markdown, control characters and common credential-shaped strings. CI execution is pending; prompt/model behavior still requires adversarial integration fixtures.
 4. Use a fixed test model/provider configuration where supported; otherwise assert output invariants rather than exact wording.
 5. Add a workflow integration test that proves invalid model output never reaches the comment API.
 6. Review action version pinning, permissions and secret exposure.
