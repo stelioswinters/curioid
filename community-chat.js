@@ -31,6 +31,8 @@
   let panelOpen = false;
   let editorOpen = false;
   let renderedMessages = 0;
+  let backendAvailable = false;
+  let backendProbe = null;
 
   const root = el("div");
   root.id = "curioid-community-root";
@@ -139,6 +141,66 @@
   function setStatus(message, state) {
     connectionStatus.textContent = message;
     connectionStatus.dataset.state = state || "neutral";
+  }
+
+  function showOffline() {
+    backendAvailable = false;
+    onlineBadge.textContent = "—";
+    onlineBadge.setAttribute("aria-label", "Community service is not connected");
+    messageInput.disabled = true;
+    sendButton.disabled = true;
+    messageInput.placeholder = "The live room is not connected yet";
+    messages.replaceChildren(el(
+      "p",
+      "cc-offline-notice",
+      "The live community service is not connected yet. No visitor count or messages are being invented. This room will become live automatically when the community server is deployed."
+    ));
+    renderedMessages = 0;
+    setStatus("Community server not connected", "warning");
+  }
+
+  async function ensureBackend() {
+    if (backendAvailable) return true;
+    if (!backendProbe) {
+      backendProbe = (async () => {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 3500);
+        try {
+          const response = await fetch("https://chat.stelioswinters.com/health", {
+            method: "GET",
+            mode: "cors",
+            cache: "no-store",
+            credentials: "omit",
+            signal: controller.signal
+          });
+          if (!response.ok) return false;
+          const status = await response.json();
+          return status?.ok === true &&
+            status?.service === "curioid-community-chat" &&
+            status?.room === "general";
+        } catch (_) {
+          return false;
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      })();
+    }
+    const available = await backendProbe;
+    backendProbe = null;
+    backendAvailable = available;
+    if (!available) {
+      showOffline();
+      return false;
+    }
+    messageInput.disabled = false;
+    sendButton.disabled = false;
+    messageInput.placeholder = "Say hello to the curious…";
+    onlineBadge.textContent = "0";
+    onlineBadge.setAttribute("aria-label", "Community service ready; connecting to visitors");
+    setStatus("Server ready · connecting", "neutral");
+    messages.replaceChildren(el("p", "cc-offline-notice", "Joining the general room…"));
+    renderedMessages = 0;
+    return true;
   }
 
   function send(payload) {
@@ -265,7 +327,7 @@
   }
 
   function connect() {
-    if (disposed || (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING))) return;
+    if (!backendAvailable || disposed || (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING))) return;
     setStatus("Connecting…", "neutral");
     let connection;
     try { connection = new WebSocket(ENDPOINT); } catch (_) { scheduleReconnect(); return; }
@@ -307,9 +369,15 @@
     launch.classList.add("cc-expanded");
     unreadCount = 0;
     updateUnread();
-    connect();
-    sendPresence();
-    window.requestAnimationFrame(() => messageInput.focus());
+    ensureBackend().then(available => {
+      if (available) {
+        connect();
+        sendPresence();
+        window.requestAnimationFrame(() => messageInput.focus());
+      } else {
+        window.requestAnimationFrame(() => closeButton.focus());
+      }
+    });
   }
 
   function closePanel() {
@@ -384,9 +452,9 @@
   });
   window.addEventListener("pageshow", () => {
     disposed = false;
-    connect();
+    ensureBackend().then(available => { if (available) connect(); });
   });
 
   updateUnread();
-  connect();
+  ensureBackend().then(available => { if (available && !disposed) connect(); });
 })();

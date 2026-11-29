@@ -27,6 +27,16 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, acceptDownloads: true });
     // The production chat host is an external Cloudflare Worker. Keep browser
     // smoke tests deterministic and offline by emulating its WebSocket contract.
+    await context.route('https://chat.stelioswinters.com/health', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: {
+        'Access-Control-Allow-Origin': 'http://127.0.0.1:4173',
+        'Cache-Control': 'no-store',
+        'Vary': 'Origin'
+      },
+      body: JSON.stringify({ ok: true, service: 'curioid-community-chat', room: 'general' })
+    }));
     let communityConnectionId = 0;
     await context.routeWebSocket('wss://chat.stelioswinters.com/ws', socket => {
       const id = 'ci-visitor-' + (++communityConnectionId);
