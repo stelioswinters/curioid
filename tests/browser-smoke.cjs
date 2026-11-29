@@ -1104,7 +1104,11 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
           input.dataset.curioidTestFileSize = String(input.files?.[0]?.size || 0);
         }, { once: true, capture: true });
       });
-      await curioids.locator('#save-import-file').setInputFiles(savePath);
+      await curioids.locator('#save-import-file').setInputFiles({
+        name: 'curioids-arena-save-smoke.json',
+        mimeType: 'application/json',
+        buffer: fs.readFileSync(savePath)
+      });
       await curioids.waitForFunction(() => document.querySelector('#save-import-file')?.dataset.curioidTestChange === 'seen', null, { timeout: 5000 });
       const selectedFile = await curioids.locator('#save-import-file').evaluate(input => ({
         name: input.dataset.curioidTestFileName || '',
