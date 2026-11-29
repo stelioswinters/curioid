@@ -916,7 +916,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         const textOutput = standalone.locator('#zt-text-output');
         await textInput.fill('curioid session reset regression');
         await standalone.locator('[data-zt-action="text-stats"]').click();
-        await standalone.waitForFunction(() => /Words:\\s*4/.test(document.querySelector('#zt-text-output')?.value || ''), null, { timeout: 5000 });
+        await standalone.waitForFunction(() => /Words:\s*4/.test(document.querySelector('#zt-text-output')?.value || ''), null, { timeout: 5000 });
         const beforeCancelledReset = await textOutput.inputValue();
         assert.ok(beforeCancelledReset.includes('curioid session reset regression'));
 
