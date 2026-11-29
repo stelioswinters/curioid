@@ -177,10 +177,10 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
     }, null, { timeout: 5000 });
 
     await deferredToolbox.locator('.vt-tab[data-tab="text"]').click();
-    const textLab = deferredToolbox.locator('[data-text-lab]');
-    await textLab.fill('one local text lab fixture');
+    const toolboxTextLab = deferredToolbox.locator('[data-text-lab]');
+    await toolboxTextLab.fill('one local text lab fixture');
     await deferredToolbox.locator('[data-action="uppercase"]').click();
-    assert.equal(await textLab.inputValue(), 'ONE LOCAL TEXT LAB FIXTURE',
+    assert.equal(await toolboxTextLab.inputValue(), 'ONE LOCAL TEXT LAB FIXTURE',
       'Text Lab uppercase must transform the editor content.');
     await deferredToolbox.locator('[data-action="save-text-note"]').click();
     await deferredToolbox.locator('.vt-tab[data-tab="notes"]').waitFor({ state: 'visible' });
