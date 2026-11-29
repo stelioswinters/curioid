@@ -1099,10 +1099,21 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       await curioids.locator('#save-import-file').evaluate(input => {
         input.dataset.curioidTestChange = 'pending';
         input.addEventListener('change', () => {
+          const file = input.files?.[0];
           input.dataset.curioidTestChange = 'seen';
-          input.dataset.curioidTestFileName = input.files?.[0]?.name || '';
-          input.dataset.curioidTestFileSize = String(input.files?.[0]?.size || 0);
+          input.dataset.curioidTestFileName = file?.name || '';
+          input.dataset.curioidTestFileSize = String(file?.size || 0);
+          input.dataset.curioidTestFileType = file?.type || '';
+          input.dataset.curioidTestFileText = 'pending';
+          if (file) file.text().then(value => {
+            input.dataset.curioidTestFileText = 'read:' + value.length;
+          }).catch(error => {
+            input.dataset.curioidTestFileText = 'error:' + String(error?.message || error);
+          });
         }, { once: true, capture: true });
+        input.addEventListener('change', () => {
+          input.dataset.curioidTestAfterAppHandlerFiles = String(input.files?.length || 0);
+        }, { once: true });
       });
       await saveChooser.setFiles({
         name: 'curioids-arena-save-smoke.json',
@@ -1116,6 +1127,11 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       }));
       assert.match(selectedFile.name, /curioids-arena-save-.*\.json$/);
       assert.ok(selectedFile.size > 0, 'Curioids import selected an empty save file.');
+      await curioids.waitForFunction(() => {
+        const input = document.querySelector('#save-import-file');
+        return input?.dataset.curioidTestAfterAppHandlerFiles !== undefined
+          && input?.dataset.curioidTestFileText?.startsWith('read:');
+      }, null, { timeout: 5000 });
       const importOutcome = await Promise.race([
         curioids.waitForEvent('dialog').then(dialog => ({ dialog })).catch(() => null),
         curioids.waitForFunction(() => {
