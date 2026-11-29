@@ -47,9 +47,25 @@ Do not infer compatibility from an installer successfully launching. A real app 
 - Windows/macOS media and licences are user supplied.
 - Kernel drivers, anti-cheat and DRM are separately documented; no bypass claims.
 
-
 ## Resolver trust contract
 
-Imported manifest fields are untrusted claims. `source.signatureStatus` is informational only and never grants trust. A source must be present in the host's independently maintained trusted-source registry. Verified/mostly-working/partial compatibility claims also need an evidence record whose ID is independently present in the host's trusted-evidence registry.
+Imported manifest fields are untrusted claims. source.signatureStatus is informational only and never grants trust. A source must be present in the host's independently maintained trusted-source registry. Verified/mostly-working/partial compatibility claims also need an evidence record whose ID is independently present in the host's trusted-evidence registry.
 
-The current native shell deliberately starts with empty trust registries because the cryptographic repository/evidence verifier is not implemented yet. A manifest inspection can therefore report `SOURCE NOT VERIFIED` or `EVIDENCE NOT VERIFIED`; it will not recommend automatic installation. This is intentional fail-closed behavior, not a failed feature. The resolver is analysis-only and never downloads, installs, launches or executes a package.
+The current native shell deliberately starts with empty trust registries because the cryptographic repository/evidence verifier is not implemented yet. A manifest inspection can therefore report SOURCE NOT VERIFIED or EVIDENCE NOT VERIFIED; it will not recommend automatic installation. This is intentional fail-closed behavior, not a failed feature. The resolver is analysis-only and never downloads, installs, launches or executes a package.
+
+## Native parser guarantees and unresolved probes
+
+The C++ parser enforces its own input contract instead of relying exclusively on a separate schema-checking layer. It rejects unsupported root/nested fields, wrong JSON value types, fractional or out-of-range resource numbers, invalid source URI schemes, embedded HTTPS credentials, duplicate architecture declarations, incomplete evidence and evidence timestamps without an explicit timezone. It validates optional runtime, permissions, file associations, data-retention policy and compatibility arrays before returning a manifest.
+
+The route resolver also fails closed when host capability information is incomplete:
+- A declared RAM minimum with unknown host RAM returns RAM UNKNOWN and requires review.
+- A declared free-disk minimum returns STORAGE NOT VERIFIED until the actual install destination is known and measured. Checking only the root filesystem would be misleading.
+- A declared GPU API returns GPU REQUIREMENT NOT VERIFIED until the actual device and driver capability probe is implemented.
+- An unknown host or manifest architecture requires review. A known mismatch is blocked.
+- Experimental compatibility is always user-reviewed, even if an experimental opt-in flag is present.
+
+These checks do not install or execute anything. They are preflight policy only. The next steps are a separately verified trust store, target-aware capability probes, a read-only catalogue and only then transactional Flatpak integration.
+
+## Test expectations
+
+Every resolver change must pass the native C++ CTest suite as part of the bootc image build, plus Python JSON Schema contract tests. Regression cases include forged source/evidence claims, exact-URI mismatches, stale/future evidence, malformed fields, unknown host RAM/architecture, and requirements that cannot yet be measured. Tests must run under CI discovery; test functions placed after an early unittest.main() block are not considered covered.
