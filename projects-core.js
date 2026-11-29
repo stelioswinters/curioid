@@ -15405,13 +15405,19 @@ await CurioidOS.connect.grantMessage('request-summary', 'aether-os');
       const loadedCategories = [...curioidLoadedCategories].sort();
       const unknownLoadedCategories = loadedCategories.filter(category => !categories.includes(category));
       const loadedMissingModules = loadedCategories.flatMap(category => (CURIOID_EXPECTED_CATEGORY_MODULES[category] || []).filter(id => !Array.isArray(modules[id]) || modules[id].length !== 2 || modules[id].some(entry => typeof entry !== 'function'))).sort();
-      const roomIds = [...document.querySelectorAll('.room-window[data-room]')].map(room => room.getAttribute('data-room')).filter(Boolean);
-      const expectedRoomIds = new Set([...ids, 'sandbox-os']);
-      const duplicateRoomIds = [...counts(roomIds)].filter(([, count]) => count > 1).map(([id]) => id).sort();
-      const missingRooms = [...expectedRoomIds].filter(id => !roomIds.includes(id)).sort();
-      const unexpectedRooms = roomIds.filter(id => !expectedRoomIds.has(id)).sort();
-      const ok = duplicateIds.length === 0 && duplicateCategoryIds.length === 0 && unmappedIds.length === 0 && unexpectedCategoryIds.length === 0 && categoryMapExtras.length === 0 && categoryIdSet.size === ids.length && ids.every(id => categoryIdSet.has(id)) && unknownLoadedCategories.length === 0 && loadedMissingModules.length === 0 && duplicateRoomIds.length === 0 && missingRooms.length === 0 && unexpectedRooms.length === 0;
-      return Object.freeze({ ok, moduleIds: ids.length, categories: categories.length, loadedCategories, roomCount: roomIds.length, duplicateIds, duplicateCategoryIds, duplicateRoomIds, unmappedIds, unexpectedCategoryIds, categoryMapExtras, unknownLoadedCategories, loadedMissingModules, missingRooms, unexpectedRooms });
+      // Catalogue registration is independent of mounted windows. CURIOID mounts
+      // project rooms lazily, so a first-load audit normally sees zero .room-window
+      // elements even though all 59 project IDs are registered. Compare the category
+      // manifest to the public ID catalogue; inspect mounted windows only for unknown
+      // IDs and report their count separately.
+      const expectedRoomIds = new Set([...categoryIds, 'sandbox-os']);
+      const catalogueRoomIds = [...new Set([...ids, 'sandbox-os'])];
+      const mountedRoomIds = [...document.querySelectorAll('.room-window[data-room]')].map(room => room.getAttribute('data-room')).filter(Boolean);
+      const duplicateRoomIds = [...counts(mountedRoomIds)].filter(([, count]) => count > 1).map(([id]) => id).sort();
+      const missingRooms = [...expectedRoomIds].filter(id => id !== 'sandbox-os' && !idSet.has(id)).sort();
+      const unexpectedRooms = mountedRoomIds.filter(id => !expectedRoomIds.has(id)).sort();
+      const ok = duplicateIds.length === 0 && duplicateCategoryIds.length === 0 && unmappedIds.length === 0 && unexpectedCategoryIds.length === 0 && categoryMapExtras.length === 0 && categoryIdSet.size === ids.length && ids.every(id => categoryIdSet.has(id)) && unknownLoadedCategories.length === 0 && loadedMissingModules.length === 0 && missingRooms.length === 0 && unexpectedRooms.length === 0;
+      return Object.freeze({ ok, moduleIds: ids.length, categories: categories.length, loadedCategories, roomCount: catalogueRoomIds.length, mountedRoomCount: mountedRoomIds.length, duplicateIds, duplicateCategoryIds, duplicateRoomIds, unmappedIds, unexpectedCategoryIds, categoryMapExtras, unknownLoadedCategories, loadedMissingModules, missingRooms, unexpectedRooms });
     },
     // Read-only UI census: render each registered template into an inert template
     // fragment, inspect its controls/options, and compare selectors with the binder.

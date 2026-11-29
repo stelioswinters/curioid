@@ -1423,7 +1423,8 @@
       window.__CURIOID_HEALTH_LAYOUT_AUDIT=null;
       add('Whole-page layout, clipping & viewport overflow',{ok:false,warning:true,detail:`Rendered layout measurement could not complete: ${String(error?.message||error).slice(0,180)}.`});
     }
-    const roomCount = document.querySelectorAll('.room-window[data-room]').length;
+    const mountedRoomCount = document.querySelectorAll('.room-window[data-room]').length;
+    const catalogueRoomCount = Number.isInteger(projects?.ids?.length) ? projects.ids.length + 1 : mountedRoomCount;
     const osIds = ['dead-interface','food-alchemy','echonoise-os','umbra-os','aether-os','aura-synthesis','dreamforger'];
     const osBootReady = osIds.every(id => projects?.ids?.includes(id));
     add('Secure context', isSecureContext ? {ok:true,detail:'The page is running in a secure context.'} : {ok:false,detail:'HTTPS is required for service workers and several storage APIs.'});
@@ -1447,7 +1448,7 @@
       const detail=`HTTP ${headerResponse.status}; Content-Type ${contentType||'not exposed'}; X-Content-Type-Options ${xcto?'nosniff':'missing/weak'}; Referrer-Policy ${header('referrer-policy')||'missing'}; framing ${framing?'restricted to same-origin':'not restricted by a response header'}; Permissions-Policy ${permissions||'missing'}; X-Permitted-Cross-Domain-Policies ${crossDomainPolicy?'none':'missing/weak'}; HSTS ${location.protocol!=='https:'?'not applicable on HTTP':hsts||'missing'}. ${missing.length?`Needs host configuration: ${missing.join(', ')}.`:'Core response-header safeguards are present.'} The page's meta CSP is checked separately; frame-ancestors requires a response header.`;
       add('Hosting response security headers',missing.length?{ok:false,warning:true,detail}:{ok:true,detail});
     } catch(error) { add('Hosting response security headers',{ok:false,warning:true,detail:`Could not inspect response headers: ${String(error?.message||error).slice(0,180)}. Check the hosting configuration.`}); }
-    add('Page and catalogue', roomCount ? {ok:true,detail:`${roomCount} project room(s) are present in the page.`} : {ok:false,detail:'No project rooms were found in the page.'});
+    add('Page and catalogue', catalogueRoomCount ? {ok:true,detail:`${Math.max(0,catalogueRoomCount-1)} project templates plus native Sandbox OS are registered. ${mountedRoomCount} project window(s) are currently mounted; rooms load on demand.`} : {ok:false,warning:true,detail:'The project catalogue has not initialized yet. No project windows are currently mounted.'});
     add('Browser tab title',document.title==='CURIOID'?{ok:true,detail:'The active browser tab title is exactly CURIOID.'}:{ok:false,detail:`Expected the exact tab title CURIOID; received ${JSON.stringify(document.title)}.`});
     const fullscreenStyle=document.getElementById('curioid-fullscreen-app-layout');
     const fullscreenLayer=document.getElementById('curioid-app-layer');
@@ -1482,7 +1483,7 @@
     add('OS boot contracts', projects ? (osBootReady ? {ok:true,detail:'All seven independent OS project IDs are catalogued; their category modules load on demand.'} : {ok:false,detail:`One or more expected OS modules are missing. Found: ${(projects.ids||[]).filter(id=>osIds.includes(id)).join(', ')||'none'}.`}) : {ok:false,warning:true,detail:'Not evaluated because the shared project core has not initialized in this tab.'});
     let registryAudit = null;
     try { registryAudit = projects?.inspectRegistry?.() || null; } catch (error) { registryAudit = { ok:false, detail:String(error?.message||error).slice(0,220) }; }
-    add('Catalogue and module registry integrity', registryAudit ? (registryAudit.ok ? {ok:true,detail:`${registryAudit.moduleIds} unique module IDs across ${registryAudit.categories} categories; ${registryAudit.roomCount} catalogue rooms match the module map and native Sandbox OS; ${registryAudit.loadedCategories.length} category bundle(s) registered this session.`} : {ok:false,detail:`Registry mismatch. Duplicate module IDs: ${registryAudit.duplicateIds?.join(', ')||'none'}; unmapped IDs: ${registryAudit.unmappedIds?.join(', ')||'none'}; missing rooms: ${registryAudit.missingRooms?.join(', ')||'none'}; unexpected rooms: ${registryAudit.unexpectedRooms?.join(', ')||'none'}; invalid loaded modules: ${registryAudit.loadedMissingModules?.join(', ')||'none'}.`}) : {ok:false,warning:true,detail:'The current runtime does not expose its read-only registry audit.'});
+    add('Catalogue and module registry integrity', registryAudit ? (registryAudit.ok ? {ok:true,detail:`${registryAudit.moduleIds} unique module IDs across ${registryAudit.categories} categories; ${registryAudit.roomCount} catalogue rooms are registered independently of ${registryAudit.mountedRoomCount||0} currently mounted window(s); ${registryAudit.loadedCategories.length} category bundle(s) registered this session.`} : {ok:false,detail:`Registry mismatch. Duplicate module IDs: ${registryAudit.duplicateIds?.join(', ')||'none'}; unmapped IDs: ${registryAudit.unmappedIds?.join(', ')||'none'}; missing rooms: ${registryAudit.missingRooms?.join(', ')||'none'}; unexpected rooms: ${registryAudit.unexpectedRooms?.join(', ')||'none'}; invalid loaded modules: ${registryAudit.loadedMissingModules?.join(', ')||'none'}.`}) : {ok:false,warning:true,detail:'The current runtime does not expose its read-only registry audit.'});
     const restoreJournalKey = 'curioid-system-restore-journal-v1';
     let restoreJournalStatus = {ok:true,detail:'No interrupted system-restore recovery marker is present.'};
     try {
@@ -1591,7 +1592,7 @@
         const policy=doc.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content||'';
         const scriptSrc=policy.match(/(?:^|;)\s*script-src\s+([^;]+)/i)?.[1]||'';
         const missing=[],checked=[];
-        if(!scriptSrc.includes("'strict-dynamic'"))missing.push('script-src lacks strict-dynamic');
+        if(!scriptSrc.includes("'self'")||scriptSrc.includes("'unsafe-inline'")||scriptSrc.includes("'unsafe-eval'"))missing.push('script-src must allow same-origin scripts without unsafe-inline/eval');
         const executableTypes=new Set(['','text/javascript','application/javascript','application/ecmascript','text/ecmascript']);
         for(const node of [...doc.querySelectorAll('script:not([src])')]){
           const type=(node.getAttribute('type')||'').trim().toLowerCase();
@@ -1602,15 +1603,30 @@
           else checked.push(node.id||'inline script');
         }
         const bootstrap=doc.getElementById(bootstrapId);
-        if(!bootstrap)missing.push(`${bootstrapId}: bootstrap missing`);
-        else if(!/script\.integrity\s*=\s*integrity/.test(bootstrap.textContent||''))missing.push(`${bootstrapId}: external script SRI is not assigned`);
+        let bootstrapSource='';
+        if(!bootstrap||!bootstrap.src)missing.push(`${bootstrapId}: external bootstrap missing`);
+        else {
+          try {
+            const bootstrapUrl=new URL(bootstrap.getAttribute('src'),location.href);
+            if(bootstrapUrl.origin!==location.origin)missing.push(`${bootstrapId}: bootstrap is not same-origin`);
+            if(!/^sha384-[A-Za-z0-9+/]+={0,2}$/.test(bootstrap.integrity||''))missing.push(`${bootstrapId}: bootstrap SRI declaration missing`);
+            const bootstrapResponse=await healthTimeout(fetch(bootstrapUrl.href,{cache:'no-store',credentials:'same-origin'}),10000,`${bootstrapId} SRI audit`);
+            if(!bootstrapResponse.ok)missing.push(`${bootstrapId}: HTTP ${bootstrapResponse.status}`);
+            else {
+              const bytes=await bootstrapResponse.arrayBuffer(),digest=await crypto.subtle.digest('SHA-384',bytes);
+              const sri=`sha384-${btoa(Array.from(new Uint8Array(digest),byte=>String.fromCharCode(byte)).join(''))}`;
+              if(bootstrap.integrity!==sri)missing.push(`${bootstrapId}: downloaded bootstrap SRI mismatch`);
+              else {bootstrapSource=new TextDecoder().decode(bytes);checked.push(`${bootstrapId} SRI matched`);}
+            }
+          } catch(error) { missing.push(`${bootstrapId}: ${String(error?.message||error).slice(0,120)}`); }
+        }
         const appResults=[];
         for(const file of appFiles){
           const appResponse=await healthTimeout(fetch(new URL(file,deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),10000,`${file} SRI audit`);
           if(!appResponse.ok){missing.push(`${file}: HTTP ${appResponse.status}`);continue;}
           const bytes=await appResponse.arrayBuffer(),digest=await crypto.subtle.digest('SHA-384',bytes);
           const sri=`sha384-${btoa(Array.from(new Uint8Array(digest),byte=>String.fromCharCode(byte)).join(''))}`;
-          if(!(bootstrap?.textContent||'').includes(sri))missing.push(`${file}: page bootstrap SRI does not match downloaded bytes`);
+          if(!bootstrapSource.includes(sri))missing.push(`${file}: external bootstrap does not declare the matching SHA-384 integrity`);
           else appResults.push(`${file} SRI matched`);
         }
         return {path,missing,checked,appResults};
@@ -1623,7 +1639,7 @@
       const verified=standalone.flatMap(item=>[...item.checked,...item.appResults]);
       add('Standalone studio CSP and external SRI boot contracts',missing.length
         ?{ok:false,detail:missing.join('; ')}
-        :{ok:true,detail:`Both standalone pages authorize their exact inline launchers with CSP hashes and strict-dynamic. All ${verified.filter(item=>item.endsWith('SRI matched')).length} external studio payloads match their declared SHA-384 integrity; no inert script-text injection remains.`});
+        :{ok:true,detail:`Both standalone pages use a strict same-origin script policy, keep the anti-framing guard hash-authorized, and load their local bootstrap and app payloads with matching SHA-384 SRI. Verified ${verified.filter(item=>item.endsWith('SRI matched')).length} external script(s).`});
     } catch(error) { add('Standalone studio CSP and external SRI boot contracts',{ok:false,detail:String(error?.message||error).slice(0,240)}); }
     // Audit inline executable script hashes on the other separately published HTML
     // documents too. JSON-LD is data, not executable JavaScript, and is excluded.
@@ -1709,8 +1725,8 @@
         sandboxChildMessagesUseExactHostOrigin:coreSecurity.includes('safeHostOrigin=inlineSafeJson(String(hostOrigin||window.location.origin))')&&coreSecurity.includes('event.origin!==hostOrigin')&&coreSecurity.includes('type:\'request\',id,method,payload},hostOrigin)'),
         customOsWorkerDisablesWasmAndSharedMemory:coreSecurity.includes("'WebAssembly','SharedArrayBuffer','Atomics'")&&coreSecurity.includes('webAssembly:false,sharedMemory:false'),
         legacyOsSourceNeverRuns:coreSecurity.includes('legacy JavaScript that is preserved for migration but is never executed')&&coreSecurity.includes('data-cos-js readonly')&&!coreSecurity.includes("${pkg.source.workerJs?'':userJs}"),
-        applicationsPageUsesStrictCsp:appsPageSecurity.includes("'strict-dynamic'")&&!/script-src[^;]*'unsafe-(?:inline|eval)'/.test(appsPageSecurity),
-        musicPageUsesStrictCsp:musicPageSecurity.includes("'strict-dynamic'")&&!/script-src[^;]*'unsafe-(?:inline|eval)'/.test(musicPageSecurity),
+        applicationsPageUsesStrictCsp:/script-src\s+'self'/.test(appsPageSecurity)&&!/script-src[^;]*'unsafe-(?:inline|eval)'/.test(appsPageSecurity),
+        musicPageUsesStrictCsp:/script-src\s+'self'/.test(musicPageSecurity)&&!/script-src[^;]*'unsafe-(?:inline|eval)'/.test(musicPageSecurity),
         noDynamicCodeExecution:/\beval\s*\(|new\s+Function\s*\(/.test(vantaSecurity+darkSecurity+glitchSecurity+coreSecurity)===false,
         privacySafeInteractionObserver:coreSecurity.includes('event.isTrusted !== true')&&coreSecurity.includes('privacy-safe-interaction-observer')&&coreSecurity.includes('curioidInteractionHistory')&&!/event\.target\.value|event\.key|innerText.*interaction/i.test(coreSecurity.slice(coreSecurity.indexOf('Privacy-safe interaction observations'),coreSecurity.indexOf('window.CurioidProjects'))),
         standaloneStudioFramesUseOpaqueSandbox:siteRuntimeSource.includes('frame.setAttribute("sandbox", "allow-scripts allow-downloads")')&&siteRuntimeSource.includes('frame.referrerPolicy = "strict-origin"')&&siteRuntimeSource.includes('frame.allow = "autoplay; clipboard-write"'),
@@ -1757,11 +1773,11 @@
       ]);
       if(!osResponse.ok||!coreResponse.ok)throw new Error(`Source fetch failed: OS ${osResponse.status}, core ${coreResponse.status}`);
       const [osSource,coreSource]=await Promise.all([osResponse.text(),coreResponse.text()]);
-      const singerChecks={dedicatedVowel:osSource.includes('function synthSingerVowel('),harmonicSource:osSource.includes('function getSingerPeriodicWave('),modeRouting:osSource.includes("state.vocalMode==='singer')synthSingerVowel"),consonantProjection:osSource.includes("singerProjection=state.vocalMode==='singer'?.42:1"),vowelTiming:osSource.includes('function allocatePhonemeDurations(')&&osSource.includes('return /1$/.test(String(phone))?2.55:2.15')};
+      const singerChecks={dedicatedVowel:osSource.includes('function synthSingerVowel('),harmonicSource:osSource.includes('function getSingerPeriodicWave(')&&osSource.includes('ctx.createPeriodicWave(real,imag'),modeRouting:osSource.includes("if(state.vocalMode==='singer')synthSingerVowel"),consonantEnvelope:osSource.includes("const singer=state.vocalMode==='singer'")&&osSource.includes('singer?.078:.060')&&osSource.includes('singer?.112:.092'),phonemeTiming:osSource.includes('function allocatePhonemeDurations(phones,totalDuration)')&&osSource.includes("state.vocalMode==='singer'?1.8:2.55")&&osSource.includes("state.vocalMode==='singer'?.65:.38")};
       const singerOk=Object.values(singerChecks).every(Boolean);
       add('Echonoise Phoneme Singer synthesis contract',singerOk
-        ?{ok:true,detail:'The built-in Singer has a separate harmonic source, singer-formant resonators, ARPABET vowel routing, longer stressed-vowel allocation and restrained consonant projection. This source check cannot judge subjective audio quality; a realistic recorded singer timbre still requires an imported compatible voicebank.'}
-        :{ok:false,detail:`Dedicated singer path is incomplete: ${Object.entries(singerChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
+        ?{ok:true,detail:'The procedural Singer has its own harmonic oscillator, ARPABET formant routing, singer-specific vowel/consonant timing and separate consonant envelopes. This is synthetic timbre, not a recorded human voice; naturalistic singing requires an imported compatible UTAU/OpenUtau voicebank. Speaker playback quality still needs a real device test.'}
+        :{ok:false,detail:`Dedicated singer source contract is incomplete: ${Object.entries(singerChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
       const nourishGroupStart=osSource.indexOf("root.addEventListener('curioid:desktop-group-move'");
       const nourishGroupEnd=nourishGroupStart>=0?osSource.indexOf("root.addEventListener('contextmenu'",nourishGroupStart):-1;
       const nourishGroupBody=nourishGroupStart>=0?osSource.slice(nourishGroupStart,nourishGroupEnd>nourishGroupStart?nourishGroupEnd:nourishGroupStart+5000):'';

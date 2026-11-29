@@ -1,0 +1,13 @@
+(()=>{
+  'use strict';
+  const file='dark-looper-app.js';
+  const integrity='sha384-WyyDEuLnTPE4BfcmCuk8rtle67RKMMF7T1tY1a4c+ax/Sm5pRLtpyaEji+E6mdee';
+  document.body.dataset.app='dark-looper';
+  document.title='CURIOID';
+  const section=document.querySelector('[data-studio-app="dark-looper"]');
+  if(section)section.hidden=false;
+  const script=document.createElement('script');script.src=new URL(file,location.href).href;script.async=false;script.integrity=integrity;script.crossOrigin='anonymous';script.referrerPolicy='no-referrer';
+  script.onerror=()=>{const box=document.createElement('div');box.setAttribute('role','alert');box.style.cssText='margin:24px;padding:18px;border:1px solid #b45309;border-radius:12px;background:#241b13;color:#ffdfad;font:14px/1.55 system-ui';box.textContent='D4RK L00PER could not start. Its verified local script failed to load. Check the deployment file set and release hashes.';(section||document.body).appendChild(box);};
+  document.head.appendChild(script);
+  /* Disposal is handled by the trusted opaque-origin parent bridge installed in the frame guard. */
+})();

@@ -1505,8 +1505,8 @@ function readCurioidFooterRelease() {
       const healthDownloadButton = $('[data-health-download]', controlCenter);
       const healthDetails = $('[data-health-details]', controlCenter);
       const healthDetailsSummary = $('[data-health-details-summary]', controlCenter);
-      const HEALTH_MODULE_HASH = '1d7d4864a03c72e8016eee724bd7ed3bca3e2276cc73609f5663344026aa9508';
-      const HEALTH_MODULE_SRI = 'sha384-TQdiv/cder56VEY08yMXCpSDUhyEP+gZUD5iLf7Qo5hW4M5S5ulAF2WPZ4F2nWf+';
+      const HEALTH_MODULE_HASH = 'b23137f07a0247d09df9649ea22da928639c4cc6fa6d4927c8c55669a3f5b884';
+      const HEALTH_MODULE_SRI = 'sha384-9IIdhNxsnfrLCV52e1YPPOx4bZdKeOUU5toT6VKSdllq+wFEZdbckHamnoaEJf9i';
       let healthApi = null, healthModulePromise = null, healthFailureReportUrl = null, healthFailureReportFilename = ''; 
       window.addEventListener('pagehide',()=>{if(healthFailureReportUrl){try{URL.revokeObjectURL(healthFailureReportUrl);}catch(_){}healthFailureReportUrl=null;}},{once:true});
       const createHealthApi = () => window.CurioidHealthCheck.create({runButton:healthRunButton,repairButton:healthRepairButton,status:healthStatus,state:healthState,results:healthResults,downloadButton:healthDownloadButton,details:healthDetails,detailsSummary:healthDetailsSummary,formatStorageSize,expectedHealthHash:HEALTH_MODULE_HASH});
@@ -2614,7 +2614,7 @@ function readCurioidFooterRelease() {
           const jsTiming = startCurioidAssetTiming('project-js');
           return loadAssetWithFallback({
             type: "script",
-            file: "projects-core.js", hash: "3f869d7362b2872a38bb98aa1a40ee8ca1845c7ced2141b25156e2d4e3abeb06", integrity: "sha384-JPx6qO0dNGubKJpGKGvzONouTkQJn5EWqR5xINRwvrVqW/64zI62hj5j166FDIrV",
+            file: "projects-core.js", hash: "626c7e3dc0ebeff40b9f9f132e300cf66523a1393aa8de1efb8b8a03f30ae3c1", integrity: "sha384-v+tFzDRj8VwaOOwPWaUvh+mMBg9xNNsPMemcsgcLF6SSZxuGwtZeLF+vIZCWgYzw",
             expected: "Project code",
             isReady: () => Boolean(window.CurioidProjects),
             markReady: element => {
@@ -2806,7 +2806,7 @@ function readCurioidFooterRelease() {
       // executes the 1.29 MB bundle while the visitor is only browsing cards.
       // The real app-open path still performs SHA-256/SRI verification before use.
       const SHARED_PREFETCH_ASSETS = Object.freeze([
-        { file: "projects-core.js", hash: "3f869d7362b2872a38bb98aa1a40ee8ca1845c7ced2141b25156e2d4e3abeb06", as: "script" },
+        { file: "projects-core.js", hash: "626c7e3dc0ebeff40b9f9f132e300cf66523a1393aa8de1efb8b8a03f30ae3c1", as: "script" },
         { file: "projects-styles.css", hash: "73e6f686a3657deeb6f89f219b9f7887926fe38eabe5a71ae5c8d48ebc872d88", as: "style" }
       ]);
       let projectPrefetchScheduled = false;

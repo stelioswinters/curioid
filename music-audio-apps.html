@@ -2,14 +2,14 @@
 
 <html lang="en">
 <head>
-<meta name="curioid-release" content="v1.410">
+<meta name="curioid-release" content="v1.411">
 <meta name="curioid-document" content="music-audio-apps.html">
 
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta content="#10131a" name="theme-color"/>
 <meta content="noindex,nofollow" name="robots"/>
-<meta content="default-src 'self';script-src 'self' 'strict-dynamic' 'sha256-7tfxcDo611s8f1N/TKYkAvXToalij/ienMXq0vocHw8=' 'sha256-ueQK8oVs5XSE+9oaX94lPjpqMTdyLKGO2yPKdt05z6A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" http-equiv="Content-Security-Policy"/>
+<meta content="default-src 'self';script-src 'self' 'sha256-7tfxcDo611s8f1N/TKYkAvXToalij/ienMXq0vocHw8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" http-equiv="Content-Security-Policy"/>
   <script data-cfasync="false" id="curioid-frame-guard">
 (() => {
   const embedded = window.top !== window.self;
@@ -453,18 +453,6 @@ body {
 </div>
 </div>
 </section>
-<script data-cfasync="false" id="curioid-music-audio-bootstrap">(()=>{
-  'use strict';
-  const file='dark-looper-app.js';
-  const integrity='sha384-WyyDEuLnTPE4BfcmCuk8rtle67RKMMF7T1tY1a4c+ax/Sm5pRLtpyaEji+E6mdee';
-  document.body.dataset.app='dark-looper';
-  document.title='CURIOID';
-  const section=document.querySelector('[data-studio-app="dark-looper"]');
-  if(section)section.hidden=false;
-  const script=document.createElement('script');script.src=new URL(file,location.href).href;script.async=false;script.integrity=integrity;script.crossOrigin='anonymous';script.referrerPolicy='no-referrer';
-  script.onerror=()=>{const box=document.createElement('div');box.setAttribute('role','alert');box.style.cssText='margin:24px;padding:18px;border:1px solid #b45309;border-radius:12px;background:#241b13;color:#ffdfad;font:14px/1.55 system-ui';box.textContent='D4RK L00PER could not start. Its verified local script failed to load. Check the deployment file set and release hashes.';(section||document.body).appendChild(box);};
-  document.head.appendChild(script);
-  /* Disposal is handled by the trusted opaque-origin parent bridge installed in the frame guard. */
-})();</script>
+<script id="curioid-music-audio-bootstrap" src="music-audio-bootstrap.js" integrity="sha384-0AAyI4HklWFBW1aPi6sAJM1g4AeZpxq6SvjinwXt9PetRKi/b+5K7xsXMlBSjV4Y" crossorigin="anonymous" data-cfasync="false"></script>
 </body>
 </html>
