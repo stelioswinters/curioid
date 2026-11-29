@@ -83,13 +83,15 @@ jobs:
         run: node tests/update-coordinator-contract.cjs
       - name: Run performance regression audit
         run: node tests/performance-regression-audit.cjs
-      - name: Run visitor toolbox and asynchronous inbox contracts
+      - name: Run visitor, asynchronous inbox and lazy OS binder contracts
         run: |
           node --check visitor-toolbox.js
           node --check visitor-inbox-admin.js
           node --check cloudflare/visitor-inbox/src/index.mjs
           node --check cloudflare/edge-headers/src/index.mjs
+          node --check projects-os-food-foundry.js
           node tests/visitor-toolbox-contract.cjs
+          node tests/os-binder-lazy-loading.cjs
           node tests/security-lifecycle-contract.cjs
           node tests/system-backup-contract.cjs
           node --test tests/visitor-inbox-worker.test.mjs
