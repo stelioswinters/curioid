@@ -54,12 +54,11 @@ assert.match(health, /WebRTC:/, 'Health Check must report WebRTC API availabilit
 assert.match(health, /WebGL2:/, 'Health Check must report WebGL2 API availability.');
 
 for (const file of ['vanta-deck-app.js', 'glitchyard-app.js']) {
-  const match = applicationsToolsPage.match(new RegExp("'" + file.replace(/[.*+?^${}()|[\]\\]/g, '\\assert.match(health, /WebGL2:/, 'Health Check must report WebGL2 API availability.');') + "':(\\'sha384-[^']+\\')"));
+  const escaped = file.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
+  const match = applicationsToolsPage.match(new RegExp("'" + escaped + "':'(sha384-[^']+)'"));
   const expected = 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(file)).digest('base64');
   assert.ok(match, 'Applications & Tools must declare SRI for ' + file);
-  assert.equal(match[1].slice(1, -1), expected, 'Applications & Tools SRI is stale for ' + file);
+  assert.equal(match[1], expected, 'Applications & Tools SRI is stale for ' + file);
 }
-
-
 
 console.log('Advanced platform audit passed: real WebGPU compute readback, worker-first CPU benchmark, bounded fallback, cancellation, GPU cleanup and standalone loader SRI are verified.');
