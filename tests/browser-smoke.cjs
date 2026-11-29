@@ -211,13 +211,15 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       'An unsupported bookmark protocol must not be added.');
 
     await deferredToolbox.locator('.vt-tab[data-tab="about"]').click();
-    const backupDialogPromise = deferredPage.waitForEvent('dialog');
+    let backupConfirmationSeen = false;
+    deferredPage.once('dialog', dialog => {
+      backupConfirmationSeen = dialog.type() === 'confirm';
+      void dialog.accept();
+    });
     const localToolboxBackupDownloadPromise = deferredPage.waitForEvent('download');
     await deferredToolbox.locator('[data-action="export-backup"]').click();
-    const backupDialog = await backupDialogPromise;
-    assert.equal(backupDialog.type(), 'confirm', 'Full Toolbox export must disclose its private contents and ask first.');
-    await backupDialog.accept();
     const localToolboxBackupDownload = await localToolboxBackupDownloadPromise;
+    assert.equal(backupConfirmationSeen, true, 'Full Toolbox export must disclose its private contents and ask first.');
     assert.match(localToolboxBackupDownload.suggestedFilename(), /^curioid-toolbox-backup-.*\.json$/);
     const localToolboxBackupPath = await localToolboxBackupDownload.path();
     assert.ok(localToolboxBackupPath, 'The Toolbox backup export did not create a file.');
