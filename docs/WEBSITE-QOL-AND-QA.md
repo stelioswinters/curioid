@@ -1,0 +1,44 @@
+# CURIOID — Website optimisation and QOL
+
+## Baseline to remeasure
+
+Recovered v1.406/v1.407-era diagnostics identified large shared assets: projects-core about 1.8 MB, projects-styles about 1.0 MB, the operating-systems category about 2.4 MB, and vocal lexicon data about 3.0 MB. A previous browser diagnosis saw a longest task around 1.5 seconds and a cumulative blocking proxy around 6.3 seconds. These are historical signals; remeasure the exact current release before claiming a current regression.
+
+## Performance priorities
+
+1. Measure startup, FCP/LCP/INP/CLS, long tasks, JS parse/eval, CSS recalculation, image decode, network waterfalls and memory.
+2. Split category bundles; keep catalogue metadata small and load project code only when opened.
+3. Virtualise catalogues while preserving keyboard, anchor and accessibility behavior.
+4. Defer inactive project styles and reduce global CSS work only with visual regression tests.
+5. Pause hidden animations/audio, cap concurrent decoders/downloads, use workers for expensive parsing, and dispose observers/listeners/timers/AudioContexts/object URLs.
+6. Every project implements mount/suspend/resume/dispose. Repeated open/close must return resource counts near baseline.
+7. Keep service-worker integrity and release IDs aligned with the homepage footer; test offline and stale-release behavior.
+
+## QOL across the site
+
+- Global search across rooms, apps, docs, saved creations and help.
+- Favourites, pinned apps, recents and predictable state restore.
+- Command palette, consistent keyboard shortcuts and visible shortcut hints.
+- Undo/redo for reversible edits; clear project history for mutations.
+- Consistent loading/saving/progress/offline/error states and safe local autosave.
+- Keyboard, screen-reader, focus restoration, scaling, contrast and reduced-motion support.
+- Reliable import/export validation, schema migration and conflict resolution.
+- Touch-sized controls and responsive layout without hiding existing features.
+
+## Exhaustive interaction test model
+
+Every control gets a stable action ID, owner project, action category, safety class, expected output/state, fixture and test ID. Do not infer action semantics only from the button label.
+
+- Read-only actions: activate and assert output.
+- Reversible state changes: activate, assert and restore.
+- File writes/deletes: disposable filesystem fixtures only.
+- Permission/network/device actions: mock first; separately test grants on a dedicated device.
+- Destructive reset/payment/account actions: disposable accounts/data or explicit manual sign-off.
+
+Each action test asserts pointer and keyboard behavior, success/error/cancel paths, rapid double activation, reopening and cleanup. Merely clicking a button is not coverage.
+
+CI should inventory every catalogue project, mount every room at least once, execute registered actions against fixtures, capture console/page/network failures, test mobile/desktop widths, run accessibility checks and soak repeated open/close sessions. Performance budgets must be based on measured hardware classes.
+
+## Native transition
+
+The static website stays useful without a native companion. Native mode is optional and paired explicitly. The bridge may open a registered native app or a user-selected file using named capabilities; it never exposes arbitrary host shell execution.
