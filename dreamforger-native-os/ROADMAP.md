@@ -27,7 +27,29 @@ Encryption, Secure Boot, firewall, permissions, signed updates, health-gated rol
 ## 8. Public native alpha
 Downloadable image, checksums/signatures, reproducible metadata, stable/preview/experimental channels, compatibility database and release notes. Exit: no unresolved critical data-loss/security defects.
 
+## Current implementation baseline — 2026-11-29
+
+The experimental Fedora bootc image now builds in CI and runs the native C++ resolver test target during its image build. The Qt Quick shell has a fixed-ID launcher for Files, Terminal, Settings and App Centre. The application manifest inspector is deliberately analysis-only: no package downloads, installs, filesystem writes or application execution are exposed through it. The browser CURIOID experience remains separate and independently usable.
+
+The resolver validates JSON types and bounds in native code instead of assuming that every imported manifest passed the Python/JSON Schema validator. It rejects unknown fields and malformed nested objects, requires timezone-bearing evidence timestamps, checks exact source ID/URI matches against a host registry, and requires a separately trusted evidence digest. A declared RAM requirement with unknown host RAM requires review. A declared storage or GPU API requirement also requires review until the actual target volume and graphics driver can be measured. These are explicit incomplete probes, not automatic passes.
+
+Trust registries remain empty until their independent verification mechanisms are implemented. An empty registry intentionally means there is no verified installer recommendation. Do not populate trust by importing an app's own manifest or signatureStatus.
+
+## Next implementation gates
+
+1. **Independent trust service.** Define a versioned trust-store format, pinned key lifecycle, revocation and expiry, canonical evidence serialization, key rotation, audit records and recovery. Verify signed catalogues and evidence bundles in a dedicated library. Imported app records must never be able to add trusted keys or evidence digests.
+2. **Target-aware capability probes.** Measure the actual destination filesystem, available bytes and mount flags; detect GPU vendor, device, driver and supported APIs; identify CPU features and kernel/runtime constraints. Probe results need timestamps and explicit unknown states. Until a probe can prove a requirement, route selection remains review-only.
+3. **Native service boundary.** Implement a narrow D-Bus service with typed requests, session pairing, per-method capabilities, origin validation in the companion adapter, replay protection, rate limits and audit events. Use PolicyKit for privileged operations. No generic command, path, URL or process-execution method.
+4. **Read-only App Centre catalogue.** Add catalogue browsing, search, source details, compatibility labels, permission summaries and backend availability before any install support. Use curated fixtures first; production records arrive only from the verified catalogue service.
+5. **Transactional app management.** Add Flatpak as the first user-facing install backend. Model fetch, verification, permission review, install, health check, update, rollback and uninstall as cancellable states. Preserve user data by default; never delete app data silently. Keep system RPM changes behind a separate privileged policy.
+6. **Native Files integration.** Use desktop portals/KIO for user-mediated open/save, not raw home-directory access. Add tabs, split view, recents, safe previews and transfer queues. Use disposable fixtures to test interruption, duplicate names, permission denial, removable media loss and crash recovery.
+7. **Windows runtime integration.** Add Bottles-managed per-app Wine prefixes first, then Proton/UMU for suitable games. Keep prefixes isolated and permissions visible. Add a QEMU/KVM + libvirt fallback only after VM lifecycle, snapshots, licensing prompts, shared-folder scoping and recovery tests pass.
+8. **macOS path.** Treat Darling as a separately versioned experimental runtime with app-specific test evidence. A paired supported Mac is the supported path for software requiring actual macOS. Do not advertise generic PC macOS virtualisation or bundle OS images.
+9. **Boot, update and recovery.** Produce a signed bootable VM image first, then hardware installation media. Test Secure Boot, encryption, safe graphics, boot failures, update interruption, deployment rollback, recovery media and off-device backup restoration.
+10. **Hardware and accessibility qualification.** Test Intel/AMD x86_64 first, integrated graphics first, NVIDIA separately, then suspend/resume, audio, Bluetooth, Wi-Fi, touch, multiple displays, high DPI, keyboard-only operation and screen readers. A successful container image build is not a hardware validation result.
+
 ## Parallel CURIOID website work
+
 1. Profile current release on desktop and low-memory/mobile; remeasure FCP/LCP/INP/CLS, long tasks, parse/eval, waterfalls and memory.
 2. Split the large category bundles; keep catalogue metadata small and load project code only when opened.
 3. Virtualise catalogue lists while preserving keyboard/anchor/accessibility behavior.
@@ -38,4 +60,5 @@ Downloadable image, checksums/signatures, reproducible metadata, stable/preview/
 8. Keep one footer-owned release version, integrity metadata, offline shell, deploy and post-deploy smoke checks.
 
 ## Interaction test rule
+
 Every action gets a stable action ID, owner, expected effect, safety class and fixture. Exercise every read-only and reversible action. Use disposable files/DBs for writes/deletes. Mock browser permissions, networking and devices first. Destructive reset/account/payment operations require disposable accounts or explicit manual sign-off. A button is covered only when its effect, error/cancel branches, keyboard path and cleanup are asserted.
