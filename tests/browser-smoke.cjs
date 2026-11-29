@@ -245,7 +245,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
     await taskTab.click();
     assert.equal(await deferredToolbox.locator('.vt-task-item').count(), 1,
       'Restoring the Toolbox backup must remove data created after the export.');
-    assert.equal(await deferredToolbox.locator('.vt-task-item').innerText(), 'Verify the CURIOID audit');
+    assert.equal(await deferredToolbox.locator('.vt-task-label span').innerText(), 'Verify the CURIOID audit');
     assert.equal(await deferredToolbox.locator('.vt-task-item [data-action="toggle-task"]').first().isChecked(), true,
       'Restoring the Toolbox backup must preserve the checklist completion state.');
     await deferredToolbox.locator('.vt-tab[data-tab="bookmarks"]').click();
@@ -261,7 +261,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       try { return JSON.parse(localStorage.getItem('curioid.toolbox.notes.v1') || '[]').some(item => item.title === 'Temporary deletion fixture'); }
       catch (_) { return false; }
     }, null, { timeout: 5000 });
-    const deleteCandidate = deferredToolbox.locator('.vt-note-item').filter({ has: deferredToolbox.locator('[data-action="select-note"]', { hasText: 'Temporary deletion fixture' }) });
+    const deleteCandidate = deferredToolbox.locator('.vt-note-item').filter({ hasText: 'Temporary deletion fixture' });
     const deleteButton = deleteCandidate.locator('[data-action="delete-note"]');
     const deleteCancelPromise = deferredPage.waitForEvent('dialog');
     await deleteButton.click();
