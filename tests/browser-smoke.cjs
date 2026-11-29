@@ -124,6 +124,21 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     phase = 'checking Visitor Toolbox phone and tablet layouts';
     await deferredToolbox.locator('.vt-launcher').click();
     await deferredToolbox.locator('.vt-panel').waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await deferredToolbox.locator('.vt-close').evaluate(node => document.activeElement === node),
+      true, 'Opening the Toolbox should move keyboard focus to its close control.');
+    await deferredPage.keyboard.press('Escape');
+    await deferredToolbox.locator('.vt-panel').waitFor({ state: 'hidden', timeout: 3000 });
+    assert.equal(await deferredToolbox.locator('.vt-launcher').evaluate(node => document.activeElement === node),
+      true, 'Escape should close the Toolbox and return focus to its launcher.');
+    await deferredPage.keyboard.press('Enter');
+    await deferredToolbox.locator('.vt-panel').waitFor({ state: 'visible', timeout: 3000 });
+    const inboxTab = deferredToolbox.locator('.vt-tab[data-tab="inbox"]');
+    await inboxTab.focus();
+    await deferredPage.keyboard.press('ArrowRight');
+    assert.equal(await deferredToolbox.locator('.vt-tab[data-tab="notes"]').getAttribute('aria-selected'), 'true',
+      'ArrowRight should move the selected Toolbox tab.');
+    assert.equal(await deferredToolbox.locator('.vt-tab[data-tab="notes"]').evaluate(node => document.activeElement === node),
+      true, 'Arrow-key tab navigation should move keyboard focus with selection.');
     for (const viewport of [{ width:320, height:568 }, { width:360, height:640 }, { width:375, height:667 }, { width:520, height:800 }, { width:768, height:900 }]) {
       await deferredPage.setViewportSize(viewport);
       const geometry = await deferredToolbox.locator('.vt-panel').evaluate(panel => {
