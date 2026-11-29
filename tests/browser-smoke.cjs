@@ -1081,6 +1081,9 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         'Curioids world tab must be active before feeding again.');
       await curioids.locator('#btn-feed').click();
       assert.equal(await feedCount(), savedFeedCount + 1);
+      await curioids.locator('.tab-btn[data-tab="arena"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="arena"]').evaluate(node => node.classList.contains('active')), true,
+        'Curioids arena tab must be active before importing a save.');
       let importDialog;
       curioids.once('dialog', dialog => {
         importDialog = dialog;
