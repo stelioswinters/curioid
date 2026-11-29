@@ -13,7 +13,7 @@ const fileSri = file => sha384(read(file));
 const exists = file => fs.existsSync(file) && fs.statSync(file).isFile();
 const rootFiles = fs.readdirSync('.').filter(file => file.endsWith('.html'));
 if (!rootFiles.includes('index.html')) throw new Error('index.html is missing.');
-for (const required of ['site-runtime-current.js','service-worker-current.js','health-check.js','projects-core.js','projects-styles.css']) {
+for (const required of ['site-runtime-current.js','service-worker-current.js','health-check.js','projects-core.js','projects-styles.css','applications-tools-bootstrap.js']) {
   if (!exists(required)) throw new Error('Required release file is missing: ' + required);
 }
 
@@ -21,6 +21,19 @@ let runtime = fs.readFileSync('site-runtime-current.js','utf8');
 let worker = fs.readFileSync('service-worker-current.js','utf8');
 const html = new Map(rootFiles.map(file => [file, fs.readFileSync(file,'utf8')]));
 let changed = false;
+let toolsBootstrap = read('applications-tools-bootstrap.js').toString('utf8');
+for (const entry of [
+  { file: 'vanta-deck-app.js', pattern: /('vanta-deck-app\.js'\s*:\s*')sha384-[^']+(')/ },
+  { file: 'glitchyard-app.js', pattern: /('glitchyard-app\.js'\s*:\s*')sha384-[^']+(')/ }
+]) {
+  const match = toolsBootstrap.match(entry.pattern);
+  if (!match) throw new Error('Missing dynamic Applications & Tools SRI declaration for ' + entry.file);
+  const nextSri = fileSri(entry.file);
+  if (match[0] !== match[1] + nextSri + match[2]) {
+    toolsBootstrap = toolsBootstrap.replace(entry.pattern, (_whole, before, after) => before + nextSri + after);
+    changed = true;
+  }
+}
 
 // Keep each document's CSP meta hash list aligned with its actual inline executable
 // scripts. Hashes used by generated srcdoc payloads are intentionally preserved.
@@ -117,7 +130,8 @@ let updatedTable = workerTable[1];
 for (const entry of entries) {
   const file = entry[2];
   if (!exists(file)) throw new Error('Missing service-worker cached asset: ' + file);
-  const hash = fileHash(file);
+  const assetBytes = file === 'applications-tools-bootstrap.js' ? Buffer.from(toolsBootstrap, 'utf8') : read(file);
+  const hash = sha256(assetBytes);
   if (!entry[0].includes(hash)) changed = true;
   updatedTable = updatedTable.replace(entry[0], entry[1] + hash + entry[3]);
 }
@@ -147,7 +161,7 @@ function updateHtmlAssetTags(source, runtimeBytes) {
     if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(url)) return tag;
     const file = url.split(/[?#]/)[0];
     if (!file || !exists(file)) return tag;
-    const bytes = file === 'site-runtime-current.js' ? runtimeBytes : read(file);
+    const bytes = file === 'site-runtime-current.js' ? runtimeBytes : file === 'applications-tools-bootstrap.js' ? Buffer.from(toolsBootstrap, 'utf8') : read(file);
     const hash = sha256(bytes), sri = sha384(bytes);
     let next = tag;
     if (/[?&]v=sha256-[a-f0-9]{64}/.test(next)) {
@@ -206,7 +220,7 @@ const finalHtmlBytes = new Map([...html].map(([file, source]) => [file, Buffer.f
 const expectedMatch = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\{([\s\S]*?)\n\}\);/);
 if (!expectedMatch) throw new Error('Service-worker table disappeared during release update.');
 const finalTable = expectedMatch[1].replace(/("([^"]+)":\s*")[a-f0-9]{64}("\s*,?)/g, (whole, before, file, after) => {
-  const bytes = finalHtmlBytes.get(file) || (file === 'site-runtime-current.js' ? finalRuntimeBytes : exists(file) ? read(file) : null);
+  const bytes = finalHtmlBytes.get(file) || (file === 'site-runtime-current.js' ? finalRuntimeBytes : file === 'applications-tools-bootstrap.js' ? Buffer.from(toolsBootstrap, 'utf8') : exists(file) ? read(file) : null);
   if (!bytes) throw new Error('Cannot hash final cached asset: ' + file);
   return before + sha256(bytes) + after;
 });
@@ -215,4 +229,5 @@ worker = worker.replace(expectedMatch[1], finalTable);
 for (const [file, source] of html) fs.writeFileSync(file, source);
 fs.writeFileSync('site-runtime-current.js', runtime);
 fs.writeFileSync('service-worker-current.js', worker);
+fs.writeFileSync('applications-tools-bootstrap.js', toolsBootstrap);
 console.log(`Aligned runtime SRI, category descriptors, page release markers and service-worker manifest to the homepage footer release. ${currentRelease} -> ${nextRelease}.`);
