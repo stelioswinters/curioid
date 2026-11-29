@@ -1,21 +1,61 @@
 import json
 import pathlib
 import unittest
+from jsonschema import Draft202012Validator, FormatChecker
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 class NativeContracts(unittest.TestCase):
-    def test_application_manifest_schema_is_valid_json(self):
-        schema = json.loads((ROOT / "schemas/application.schema.json").read_text())
-        self.assertEqual(schema["title"], "DREAMFORGER Application Manifest")
-        self.assertIn("backend", schema["properties"])
+    @classmethod
+    def setUpClass(cls):
+        cls.app_schema = json.loads((ROOT / "schemas/application.schema.json").read_text())
+        cls.bridge_schema = json.loads((ROOT / "schemas/native-bridge-request.schema.json").read_text())
+        Draft202012Validator.check_schema(cls.app_schema)
+        Draft202012Validator.check_schema(cls.bridge_schema)
+        cls.app_validator = Draft202012Validator(cls.app_schema, format_checker=FormatChecker())
+        cls.bridge_validator = Draft202012Validator(cls.bridge_schema, format_checker=FormatChecker())
 
-    def test_native_bridge_is_allowlisted_and_has_no_exec(self):
-        schema = json.loads((ROOT / "schemas/native-bridge-request.schema.json").read_text())
-        methods = schema["properties"]["method"]["enum"]
-        self.assertIn("apps.open", methods)
-        self.assertNotIn("exec", methods)
-        self.assertNotIn("system.exec", methods)
+    def test_application_manifest_accepts_native_linux_app(self):
+        manifest = {
+            "schemaVersion": 1,
+            "id": "org.dreamforger.files",
+            "name": "DREAMFORGER Files",
+            "platform": "linux",
+            "backend": "flatpak",
+            "state": "available",
+            "permissions": ["files-selected"]
+        }
+        self.assertEqual(list(self.app_validator.iter_errors(manifest)), [])
+
+    def test_bridge_accepts_scoped_app_launch(self):
+        request = {
+            "protocolVersion": 1,
+            "requestId": "f2f03e5a-8e5c-4e31-b1d4-0b7f91e5e9d8",
+            "sessionNonce": "0123456789abcdef0123456789abcdef",
+            "method": "apps.open",
+            "params": {"appId": "org.dreamforger.files", "arguments": ["--new-window"]}
+        }
+        self.assertEqual(list(self.bridge_validator.iter_errors(request)), [])
+
+    def test_bridge_rejects_arbitrary_execution_and_unknown_fields(self):
+        request = {
+            "protocolVersion": 1,
+            "requestId": "f2f03e5a-8e5c-4e31-b1d4-0b7f91e5e9d8",
+            "sessionNonce": "0123456789abcdef0123456789abcdef",
+            "method": "system.exec",
+            "params": {"command": "rm -rf /"}
+        }
+        self.assertTrue(list(self.bridge_validator.iter_errors(request)))
+
+    def test_bridge_requires_app_id_for_launch(self):
+        request = {
+            "protocolVersion": 1,
+            "requestId": "f2f03e5a-8e5c-4e31-b1d4-0b7f91e5e9d8",
+            "sessionNonce": "0123456789abcdef0123456789abcdef",
+            "method": "apps.open",
+            "params": {"arguments": ["--new-window"]}
+        }
+        self.assertTrue(list(self.bridge_validator.iter_errors(request)))
 
     def test_launcher_has_only_known_app_ids(self):
         source = (ROOT / "native-shell/main.cpp").read_text()
