@@ -51,6 +51,37 @@ jobs:
           git apply --check /tmp/curioid-food-os.patch
           git apply /tmp/curioid-food-os.patch
           rm -rf .github/release
+      - name: Add the split OS module to the verified offline manifest
+        if: steps.patch.outputs.present == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const file = 'projects-os-food-foundry.js';
+          const hash = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+          let worker = fs.readFileSync('service-worker-current.js', 'utf8');
+          if (!worker.includes('"projects-os-food-foundry.js":')) {
+            const tableAnchor = /("projects-category-operating-systems\\.js": "[a-f0-9]{64}",\\n)/;
+            if (!tableAnchor.test(worker)) throw new Error('Could not locate the category hash insertion point.');
+            worker = worker.replace(tableAnchor, '$1  "projects-os-food-foundry.js": "' + hash + '",\\n');
+          } else {
+            worker = worker.replace(/("projects-os-food-foundry\\.js": ")[a-f0-9]{64}(")/, '$1' + hash + '$2');
+          }
+          if (!worker.includes("'projects-os-food-foundry.js'")) {
+            const cacheAnchor = "'projects-core.js', 'projects-category-operating-systems.js',";
+            if (!worker.includes(cacheAnchor)) throw new Error('Could not locate the on-demand cache list.');
+            worker = worker.replace(cacheAnchor, cacheAnchor + " 'projects-os-food-foundry.js',");
+          }
+          const precacheAnchor = "'projects-category-operating-systems.js', 'projects-category-strange-archives.js',";
+          const expectedPrecache = "'projects-category-operating-systems.js', 'projects-os-food-foundry.js', 'projects-category-strange-archives.js',";
+          if (!worker.includes(expectedPrecache)) {
+            if (!worker.includes(precacheAnchor)) throw new Error('Could not locate the explicit OS offline precache list.');
+            worker = worker.replace(precacheAnchor, expectedPrecache);
+          }
+          fs.writeFileSync('service-worker-current.js', worker);
+          NODE
       - name: Check JavaScript syntax
         if: steps.patch.outputs.present == 'true'
         shell: bash
