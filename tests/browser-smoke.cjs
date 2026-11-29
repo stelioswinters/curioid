@@ -812,6 +812,8 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       assert.equal(await curioids.locator('#note-output img').count(), 0, 'Curioids rendered note text as HTML instead of plain text.');
       await curioids.locator('#theme-toggle').click();
       assert.equal(await curioids.locator('body').evaluate(node => node.classList.contains('light-theme')), true);
+      await curioids.locator('.tab-btn[data-tab="arena"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="arena"]').evaluate(node => node.classList.contains('active')), true);
       await curioids.waitForFunction(() => {
         try {
           const state = JSON.parse(localStorage.getItem('curioids_save_v4') || 'null');
