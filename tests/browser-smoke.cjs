@@ -1090,20 +1090,22 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       await curioids.locator('.tab-btn[data-tab="arena"]').click();
       assert.equal(await curioids.locator('.tab-btn[data-tab="arena"]').evaluate(node => node.classList.contains('active')), true,
         'Curioids arena tab must be active before importing a save.');
-      let importDialog;
-      curioids.once('dialog', dialog => {
-        importDialog = dialog;
-        void dialog.accept();
-      });
       const [saveChooser] = await Promise.all([
         curioids.waitForEvent('filechooser'),
         curioids.locator('#btn-import-save').click()
       ]);
+      const importDialogPromise = curioids.waitForEvent('dialog');
       await saveChooser.setFiles(savePath);
-      await curioids.waitForFunction(() => /Arena save restored and verified|Import failed:/i.test(document.querySelector('#toast-container')?.textContent || ''), null, { timeout: 12000 });
-      const importToast = await curioids.locator('#toast-container').innerText();
-      assert.match(importToast, /Arena save restored and verified/i, 'Curioids save restore failed: ' + importToast);
-      assert.ok(importDialog, 'Curioids import did not show an explicit confirmation dialog.');
+      const importDialog = await importDialogPromise;
+      assert.equal(importDialog.type(), 'confirm', 'Curioids import must explicitly confirm replacing the arena save.');
+      await importDialog.accept();
+      await curioids.waitForFunction(expected => {
+        try {
+          const stored = JSON.parse(localStorage.getItem('curioids_save_v4') || 'null');
+          return stored?.feedCount === expected;
+        } catch (_) { return false; }
+      }, savedFeedCount, { timeout: 12000 });
+      await curioids.waitForFunction(() => /Arena save restored and verified/i.test(document.querySelector('#toast-container')?.textContent || ''), null, { timeout: 5000 });
       assert.equal(await feedCount(), savedFeedCount, 'Curioids did not restore the exported local save state.');
       const beforeCancelledReset = await feedCount();
       curioids.once('dialog', dialog => void dialog.dismiss());
