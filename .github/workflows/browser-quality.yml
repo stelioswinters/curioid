@@ -22,6 +22,20 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Python for DREAMFORGER native contracts
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate DREAMFORGER native schemas and contracts
+        run: |
+          python -m json.tool dreamforger-native-os/schemas/application.schema.json > /dev/null
+          python -m json.tool dreamforger-native-os/schemas/native-bridge-request.schema.json > /dev/null
+          python -m unittest discover -s dreamforger-native-os/tests -v
+
+      - name: Build DREAMFORGER bootc prototype container
+        run: docker build --pull -f dreamforger-native-os/Containerfile -t dreamforger-os:ci dreamforger-native-os
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
