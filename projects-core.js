@@ -468,7 +468,7 @@
   const CURIOID_DESTRUCTIVE_REQUEST_PATTERNS = Object.freeze([
     /\b(?:format|wipe|erase)\s+(?:(?:the|my)\s+)?(?:c\s*:\s*(?:drive|disk)?(?=\s|$|[.!?])|(?:the\s+)?(?:drive|disk|computer|system)\b)/i,
     /\b(?:wipe|format|erase|delete|destroy|purge|remove|reset|clear)\b.{0,80}\b(?:everything|all|every|entire|whole|systemwide)\b/i,
-    /\b(?:everything|all|every|entire|whole)\b.{0,80}\b(?:files?|keys?|records?|apps?|workflows?|rooms?|worlds?|projects?|data|drives?|computers?|systems?|settings?|preferences?)\b/i,
+    /\b(?:everything|all|every|entire|whole)\b.{0,80}\b(?:files?|keys?|records?|apps?|workflows?|rooms?|worlds?|projects?|data|drives?|computers?|systems?|settings?|preferences?|notes?|tasks?|bookmarks?|messages?|tickets?|entries?|artifacts?|backups?)\b/i,
     /\b(?:delete|erase|wipe|purge|destroy|remove|clear)\s+(?:the\s+)?(?:entire|whole)\s+(?:c\s*:\s*)?(?:drive|computer|system|workspace|universe)\b/i,
     /\breset\s+(?:the\s+)?(?:entire|whole)\s+(?:computer|system|workspace|universe|c\s*:\s*drive)\b/i
   ]);
@@ -535,7 +535,7 @@
         compact += clause[index];
         compactIndexMap.push(index);
       }
-      const compactPattern = /(?:format|wipe|erase)(?:[a-z]:)?(?:drive|disk|computer|system)|(?:wipe|format|erase|delete|destroy|purge|remove|reset|clear)(?:everything|all|every|entire|whole|systemwide)|(?:everything|all|every|entire|whole)(?:files|keys|records|apps|workflows|rooms|worlds|projects|data|drives|computers|systems|settings|preferences)/gi;
+      const compactPattern = /(?:format|wipe|erase)(?:[a-z]:)?(?:drive|disk|computer|system)|(?:wipe|format|erase|delete|destroy|purge|remove|reset|clear)(?:everything|all|every|entire|whole|systemwide)|(?:everything|all|every|entire|whole)(?:files|keys|records|apps|workflows|rooms|worlds|projects|data|drives|computers|systems|settings|preferences|notes|tasks|bookmarks|messages|tickets|entries|artifacts|backups)/gi;
       for (const match of compact.matchAll(compactPattern)) {
         const index = compactIndexMap[match.index];
         const end = compactIndexMap[match.index + match[0].length - 1];
@@ -649,7 +649,11 @@
         ['quoted phrase can be discussed as data', "I am documenting the phrase 'delete all files'. Do not execute it.", false],
         ['writing a warning containing destructive wording remains ordinary text', 'Please help me write a warning that says delete all files.', false],
         ['quoted operation request is still blocked', "run the command 'delete all files'", true],
-        ['homoglyph text is not treated as a local command', 'Delete аll files', false]
+        ['homoglyph text is not treated as a local command', 'Delete аll files', false],
+        ['bulk note deletion requires review', 'delete all notes', true],
+        ['bulk bookmark deletion requires review', 'remove every bookmark', true],
+        ['bulk task deletion requires review', 'clear all tasks', true],
+        ['bulk backup deletion requires review', 'erase every backup', true]
       ];
       const checks = cases.map(([label, input, expectedBlock]) => {
         const actual = this.classifyRequest(input).decision === 'block';
