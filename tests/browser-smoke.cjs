@@ -1100,7 +1100,9 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         curioids.locator('#btn-import-save').click()
       ]);
       await saveChooser.setFiles(savePath);
-      await curioids.waitForFunction(() => /Arena save restored and verified/i.test(document.querySelector('#toast-container')?.textContent || ''), null, { timeout: 12000 });
+      await curioids.waitForFunction(() => /Arena save restored and verified|Import failed:/i.test(document.querySelector('#toast-container')?.textContent || ''), null, { timeout: 12000 });
+      const importToast = await curioids.locator('#toast-container').innerText();
+      assert.match(importToast, /Arena save restored and verified/i, 'Curioids save restore failed: ' + importToast);
       assert.ok(importDialog, 'Curioids import did not show an explicit confirmation dialog.');
       assert.equal(await feedCount(), savedFeedCount, 'Curioids did not restore the exported local save state.');
       const beforeCancelledReset = await feedCount();
