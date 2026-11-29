@@ -765,6 +765,8 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         await standalone.waitForFunction(() => /Session data wiped/i.test(document.body.textContent || ''), null, { timeout: 5000 });
       }
       if (app === 'devtoys') {
+        assert.match(await standalone.title(), /DevToys.*CURIOID Developer Tools/i,
+          'DevToys should identify itself in the browser tab when selected.');
         assert.ok(await standalone.locator('.dt-tool-link').count() >= 30);
         await standalone.locator('[data-dt-input]').fill('{"curioid":"smoke","items":[1,2,3]}');
         await standalone.locator('[data-dt-run]').click();
