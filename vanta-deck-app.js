@@ -891,6 +891,8 @@
       }
 
       function wipeAll() {
+        const accepted = window.confirm('Clear VANTA DECK session results and reset its inputs? This affects only the current session.');
+        if (!accepted) return;
         stopBreath();
         stopTimer();
         state.pcReport = '';
