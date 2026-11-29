@@ -13,6 +13,8 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
   let phase = 'starting Chromium';
   const startedAt = Date.now();
   const failures = [];
+  let allowOneIntentionalFoodModuleFailure = false;
+  let intentionalFoodModuleFailureUrl = '';
   const watchdog = setTimeout(() => {
     const message = `Browser smoke exceeded ${Math.round(RUN_TIMEOUT / 60000)} minutes during: ${phase}`;
     console.error(message);
@@ -184,9 +186,14 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     page.setDefaultNavigationTimeout(30000);
     page.on('pageerror', error => failures.push(`pageerror: ${error.stack || error.message}`));
     page.on('console', message => {
-      if (message.type() === 'error') failures.push(`console: ${message.text().slice(0, 1200)}`);
+      if (message.type() !== 'error') return;
+      if (allowOneIntentionalFoodModuleFailure && message.text().includes('Failed to load resource: net::ERR_FAILED')) return;
+      failures.push(`console: ${message.text().slice(0, 1200)}`);
     });
-    page.on('requestfailed', request => failures.push(`request failed: ${request.url()} (${request.failure()?.errorText || 'unknown'})`));
+    page.on('requestfailed', request => {
+      if (allowOneIntentionalFoodModuleFailure && request.url() === intentionalFoodModuleFailureUrl) return;
+      failures.push(`request failed: ${request.url()} (${request.failure()?.errorText || 'unknown'})`);
+    });
 
     phase = 'opening homepage';
     await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -467,6 +474,8 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
         await page.route('**/projects-os-food-foundry.js*', async route => {
           if (failFirstFoodModuleRequest) {
             failFirstFoodModuleRequest = false;
+            allowOneIntentionalFoodModuleFailure = true;
+            intentionalFoodModuleFailureUrl = route.request().url();
             await route.abort('failed');
             return;
           }
@@ -491,6 +500,10 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
         await retryButton.waitFor({ state: 'visible', timeout: 12000 });
         assert.match(await retryButton.innerText(), /retry loading nourish/i,
           'A failed Food Foundry module request should present an accessible retry action.');
+        // The rejected script creates one expected requestfailed event and one
+        // matching console message; every other browser error remains fatal.
+        allowOneIntentionalFoodModuleFailure = false;
+        intentionalFoodModuleFailureUrl = '';
 
         await retryButton.click();
         await foodModuleResponseStarted;
