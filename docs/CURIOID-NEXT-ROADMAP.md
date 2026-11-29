@@ -42,7 +42,7 @@ The v1.423 main-branch Chromium suite, release-integrity checks and platform aud
 - The loader uses a same-origin URL, SHA-384 Subresource Integrity, a 15-second timeout and a retryable error state. A late module result is ignored when the host has been disposed or replaced; a successfully fetched module can remain registered for a later open.
 - The module is included in the service-worker SHA-256 manifest, on-demand cacheable assets and explicit OS critical precache.
 - The v1.423 main-branch static binder contract, release-integrity refresh, persistence/security/platform audits and normal Chromium open/close/SRI checks passed. These checks do not yet prove the module works while offline.
-- Follow-up QA adds a first-request failure, retry, delayed response and close-before-response scenario. That test is being prepared separately; merge it only after the new PR's Chromium run passes. A dedicated service-worker offline/failure test remains outstanding.
+- PR #16 is merged (main commit 1efd9b6) and its Chromium regression test now injects a first-request failure, verifies the retry action, delays the second response, closes the OS before the response is released, confirms the disposed host is not mounted, and reopens from the cached module. The main-branch browser run passed. A dedicated service-worker offline/failure test remains outstanding.
 
 ## Roadmap priorities
 
@@ -139,3 +139,10 @@ A change is complete only when:
 - the live result is verified from a normal browser when the domain's edge protections block automated probes;
 - any service needing external credentials is actually deployed and exercised, not merely marked as a successful skipped workflow;
 - limitations and owner/device-dependent tests are clearly recorded.
+
+
+## Whole-site and Instruction Kernel audit — 2026-11-29
+
+A separate audit branch, audit/end-to-end-kernel-hardening-v1.424, is being prepared. It upgrades the local deterministic Instruction Kernel to v1.6.0; adds an adversarial Node VM policy suite to required CI; expands Chromium project loading to every catalogue entry and records a per-project action inventory without auto-activating destructive, file, permission or device controls; samples six viewport widths per project; corrects the release-refresh git add allowlist; makes live-deployment verification fail rather than report success when Cloudflare returns 403; and splits edge-header and visitor-inbox deployment into independent secret gates. The live smoke will verify required edge headers and inbox health/CORS after deployment. These changes remain pending until the branch's PR and CI are complete; they are not yet part of the v1.423 main release.
+
+The full findings, priorities, expected test outcomes and owner-controlled tasks are recorded in docs/END-TO-END-AUDIT-2026-11-29.md. The revised local policy contract is documented in docs/AI-INSTRUCTION-KERNEL-v1.6.0.md.
