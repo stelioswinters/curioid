@@ -526,6 +526,21 @@ function readCurioidFooterRelease() {
       // freeze interactive mutations instead of continuing with stale storage code.
       const CURIOID_RELEASE_SCOPE = new URL('.', window.location.href).pathname;
       const CURIOID_ACTIVE_RELEASE_KEY = `curioid:active-release:${CURIOID_RELEASE_SCOPE}:v1`;
+      const CURIOID_UPDATE_PROMPT_KEY = `curioid:update-prompt:${CURIOID_RELEASE_SCOPE}:v1`;
+      const claimUpdatePrompt = release => {
+        try {
+          if (localStorage.getItem(CURIOID_UPDATE_PROMPT_KEY) === release) return false;
+          localStorage.setItem(CURIOID_UPDATE_PROMPT_KEY, release);
+          if (localStorage.getItem(CURIOID_UPDATE_PROMPT_KEY) === release) return true;
+        } catch (_) {}
+        // Keep the update action available in private/restricted storage contexts.
+        try {
+          const sessionKey = CURIOID_UPDATE_PROMPT_KEY + ':session';
+          if (sessionStorage.getItem(sessionKey) === release) return false;
+          sessionStorage.setItem(sessionKey, release);
+          return true;
+        } catch (_) { return true; }
+      };
       const CURIOID_RELEASE_CHANNEL = 'curioid:release-coordination:v1';
       const currentRelease = readCurioidFooterRelease();
       let staleRelease = '', staleOverlay = null, releaseChannel = null;
@@ -558,7 +573,8 @@ function readCurioidFooterRelease() {
           loaded: currentRelease, current: staleRelease, disposedProjectScopes
         });
         document.documentElement.classList.add('curioid-stale-release');
-        if (!staleOverlay && document.body) {
+        // One tab owns the update dialog for this release. Other stale tabs freeze quietly.
+        if (claimUpdatePrompt(staleRelease) && !staleOverlay && document.body) {
           const style = document.createElement('style');
           style.textContent = '.curioid-stale-release-overlay{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:rgba(7,9,14,.94);color:#f5f5f5;font:15px/1.6 system-ui,sans-serif}.curioid-stale-release-card{width:min(100%,520px);padding:24px;border:1px solid #6f7d8c;border-radius:12px;background:#171c25;box-shadow:0 20px 70px #0009}.curioid-stale-release-card h1{margin:0 0 12px;font-size:22px}.curioid-stale-release-card p{margin:8px 0 18px}.curioid-stale-release-card button{padding:10px 16px;border:1px solid #aeb9c6;border-radius:7px;background:#e8edf2;color:#111;font:700 14px system-ui;cursor:pointer}';
           const card = document.createElement('section');
@@ -572,11 +588,33 @@ function readCurioidFooterRelease() {
           const detail = document.createElement('p');
           detail.textContent = `This tab loaded ${currentRelease}, but another tab has ${staleRelease}. Editing is paused to prevent older code from overwriting data handled by the newer release. Your browser storage has not been cleared.`;
           const note = document.createElement('p');
-          note.textContent = `Tracked project resources have been stopped (${disposedProjectScopes} active project scope${disposedProjectScopes === 1 ? '' : 's'}). Reload this tab to continue. Any unsaved changes held only in memory may be lost.`;
+          note.id = 'curioid-stale-release-note';
+          note.textContent = `Tracked project resources have been stopped (${disposedProjectScopes} active project scope${disposedProjectScopes === 1 ? '' : 's'}). Unsaved changes held only in memory may be lost. One action will update CURIOID and every registered embedded offline shell.`;
           const button = document.createElement('button');
           button.type = 'button';
-          button.textContent = 'Reload current release';
-          button.addEventListener('click', () => window.location.reload());
+          button.textContent = 'Update CURIOID';
+          button.setAttribute('aria-describedby', note.id);
+          let updateRunning = false;
+          button.addEventListener('click', async () => {
+            if (updateRunning) return;
+            updateRunning = true;
+            button.disabled = true;
+            button.textContent = 'Updating CURIOID…';
+            note.textContent = 'Checking and updating every registered CURIOID offline shell. Saved browser data is not cleared.';
+            try {
+              const updater = window.CurioidServiceWorkerUpdater;
+              if (!updater || typeof updater.refreshAll !== 'function') throw new Error('The update coordinator is not ready. Reload this tab and try again.');
+              const result = await updater.refreshAll({ targetRelease: staleRelease, timeoutMs: 18000, requireWaiting: false, activateWaiting: true });
+              note.textContent = result?.activated ? 'All waiting CURIOID offline shells are updated. Reloading this tab now.' : 'No waiting shell remains. Reloading to pick up the current published release.';
+              button.textContent = 'Reloading…';
+              window.setTimeout(() => window.location.reload(), 180);
+            } catch (error) {
+              note.textContent = String(error?.message || error).slice(0, 360);
+              button.disabled = false;
+              button.textContent = 'Retry update';
+              updateRunning = false;
+            }
+          });
           card.append(heading, detail, note, button);
           staleOverlay = document.createElement('div');
           staleOverlay.className = 'curioid-stale-release-overlay';
@@ -1512,10 +1550,11 @@ function readCurioidFooterRelease() {
       const createHealthApi = () => window.CurioidHealthCheck.create({runButton:healthRunButton,repairButton:healthRepairButton,status:healthStatus,state:healthState,results:healthResults,downloadButton:healthDownloadButton,details:healthDetails,detailsSummary:healthDetailsSummary,formatStorageSize,expectedHealthHash:HEALTH_MODULE_HASH});
       let curioidWorkerRepairPromise = null;
       let curioidAllWorkerRefreshPromise = null;
-      async function runCurioidAllWorkerUpdate({rootRegistration=null, timeoutMs=18000, requireWaiting=false, activateWaiting=true, requestId=''}={}) {
+      async function runCurioidAllWorkerUpdate({rootRegistration=null, targetRelease=null, timeoutMs=18000, requireWaiting=false, activateWaiting=true, requestId=''}={}) {
         const sw=navigator.serviceWorker;
         if(!sw)throw new Error('This browser does not support service workers.');
-        const siteRoot=new URL('.',window.location.href),rootPath=siteRoot.pathname,release=readCurioidFooterRelease();
+        const siteRoot=new URL('.',window.location.href),rootPath=siteRoot.pathname,release=String(targetRelease||readCurioidFooterRelease()).slice(0,24);
+        if(!/^v1\.\d+$/.test(release))throw new Error('The requested CURIOID release identifier is invalid.');
         const rootUrl=new URL('service-worker-current.js',siteRoot);rootUrl.searchParams.set('release',release);
         const rootReg=rootRegistration||await sw.register(rootUrl.href,{scope:rootPath,updateViaCache:'none'});
         const registrations=await sw.getRegistrations();
@@ -1578,8 +1617,8 @@ function readCurioidFooterRelease() {
         curioidAllWorkerRefreshPromise=runCurioidAllWorkerUpdate(options).finally(()=>{curioidAllWorkerRefreshPromise=null;});
         return curioidAllWorkerRefreshPromise;
       }});
-      async function refreshCurioidWorker({activateWaiting=true, timeoutMs=12000}={}) {
-        return window.CurioidServiceWorkerUpdater.refreshAll({timeoutMs,requireWaiting:false,activateWaiting});
+      async function refreshCurioidWorker({targetRelease=readCurioidFooterRelease(), activateWaiting=true, timeoutMs=12000}={}) {
+        return window.CurioidServiceWorkerUpdater.refreshAll({targetRelease,timeoutMs,requireWaiting:false,activateWaiting});
       }
       function scheduleWorkerRecoveryReload() {
         try { sessionStorage.setItem('curioid-worker-recovery-' + readCurioidFooterRelease(),'1'); } catch (_) {}
@@ -1690,18 +1729,18 @@ function readCurioidFooterRelease() {
       });
       healthRepairButton?.addEventListener('click',async()=>{
         if(!healthRepairButton)return;
-        healthRepairButton.disabled=true;healthRepairButton.textContent='Updating all…';
-        if(healthStatus)healthStatus.textContent='Checking every registered CURIOID offline shell, including DREAMFORGER. Saved projects and browser storage will not be cleared.';
+        healthRepairButton.disabled=true;healthRepairButton.textContent='Updating CURIOID…';
+        if(healthStatus)healthStatus.textContent='Checking and updating CURIOID and every registered offline shell, including DREAMFORGER. Saved projects and browser storage will not be cleared.';
         try{
           const result=await refreshCurioidWorker({activateWaiting:true,timeoutMs:18000});
           if(result.activated){if(healthStatus)healthStatus.textContent=`Activated ${result.count} offline shell(s) together. Reloading the complete release…`;setTimeout(()=>window.location.reload(),180);return;}
-          if(healthStatus)healthStatus.textContent='Every registered CURIOID offline shell is current. No waiting update needed activation; saved data and caches were not cleared.';
+          if(healthStatus)healthStatus.textContent='CURIOID and every registered offline shell are current. No waiting update needed activation; saved data and caches were not cleared.';
           if(healthState){healthState.textContent='CHECKED';healthState.dataset.state='healthy';}
         }catch(error){
           const message=String(error?.message||error).slice(0,220);
           if(healthStatus)healthStatus.textContent=`The complete offline-shell update could not finish: ${message}`;
           if(healthState){healthState.textContent=/Close your other CURIOID tab/i.test(message)?'UPDATE BLOCKED':'UNAVAILABLE';healthState.dataset.state='issues-found';}
-        }finally{if(healthRepairButton.isConnected){healthRepairButton.disabled=false;healthRepairButton.textContent='Update all offline shells';}}
+        }finally{if(healthRepairButton.isConnected){healthRepairButton.disabled=false;healthRepairButton.textContent='Update CURIOID';}}
       });
       function openSiteControlCenter() {
         if (!controlCenter) return;
@@ -2463,7 +2502,7 @@ function readCurioidFooterRelease() {
           const attempt = index => {
             if (index >= urls.length) {
               const details = failures.map(item => `${item.url}: ${item.reason}`).join("; ");
-              const error = new Error(`${expected} could not be loaded. Tried ${details || urls.join(", ")}. Check that ${file} is beside index.html with the exact lowercase filename and belongs to the same release. If an older CURIOID tab or cached service worker is active, close other CURIOID tabs and use Control Panel → Health Check → Update all offline shells.`);
+              const error = new Error(`${expected} could not be loaded. Tried ${details || urls.join(", ")}. Check that ${file} is beside index.html with the exact lowercase filename and belongs to the same release. If an older CURIOID tab or cached service worker is active, close other CURIOID tabs and use Control Panel → Health Check → Update CURIOID.`);
               error.code = "CURIOID_PROJECT_ASSET_LOAD_FAILED";
               error.attemptedUrls = urls.slice();
               error.failures = failures.slice();
@@ -4147,7 +4186,7 @@ function readCurioidFooterRelease() {
                   const button = banner.querySelector("[data-curioid-update-apply]");
                   const detail = banner.querySelector("small");
                   if (!button || button.disabled) return;
-                  button.disabled = true; button.textContent = "Updating all…"; updateAccepted = false;
+                  button.disabled = true; button.textContent = "Updating CURIOID…"; updateAccepted = false;
                   if (detail) detail.textContent = "Checking every CURIOID offline shell, including DREAMFORGER, then activating all ready updates together…";
                   const requestId = `curioid-update-${readCurioidFooterRelease()}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
                   try {

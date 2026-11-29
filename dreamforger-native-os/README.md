@@ -1,43 +1,40 @@
-# DREAMFORGER Native OS
+# DREAMFORGER Native OS — engineering alpha
 
-DREAMFORGER is moving from a browser-only creative desktop to a bootable, installable operating-system distribution. This project is intentionally separate from the public static CURIOID website.
+DREAMFORGER is being developed as a native, installable creative operating system with CURIOID as its companion creative hub. This folder contains the native OS source and build recipe; it is not a second website and has no independent public release number.
 
-## First platform baseline
+## Current implementation
 
-- Linux kernel and Fedora userspace.
-- Fedora Kinoite / KDE Plasma Wayland as the first prototype base.
-- KWin owns windows, workspaces and composition; DREAMFORGER supplies the coherent desktop shell.
-- Flatpak/Flathub for desktop applications; native system packages for OS components; Toolbx/Distrobox for developer environments.
-- Wine/Bottles/Proton for Windows compatibility, with QEMU/KVM + libvirt as a real Windows guest fallback.
-- Darling as an explicitly experimental macOS compatibility backend. Real macOS virtualisation is only considered on supported Apple-branded hardware and within applicable Apple licence terms.
-- CURIOID stays the creative ecosystem and companion web client, connected through a versioned, allowlisted native bridge.
+- Fedora bootc 44 image recipe with KDE Plasma/KWin, SDDM, Dolphin, Konsole, System Settings, Discover, Flatpak and desktop portals.
+- Multi-stage image build: CMake/Qt compilers and development headers remain in the build stage and are not copied into the runtime image.
+- Native Qt Quick shell preview with fixed, allowlisted launch IDs for Files, Terminal, Settings and App Centre. The UI cannot pass an arbitrary path, shell command, arguments, working directory or environment.
+- App Centre opens the installed KDE Discover application. It does not yet implement a custom DREAMFORGER catalogue, transactional installer, permission review or rollback.
+- Native app-manifest inspector validates the schema and compatibility evidence, then reports a route. It is analysis-only and does not download, install, modify or execute applications.
+- Native C++ contract tests run during the container build and in the conditional CI job.
+- The first native app resolver supports Fedora/Flatpak, RPM, Toolbox/Distrobox, Wine/Proton and QEMU/KVM detection. Darling is listed only as experimental. No imported manifest can grant itself publisher or evidence trust.
 
-## Project files
+## Architecture direction
 
-- ARCHITECTURE.md: system stack and compatibility design.
-- PRODUCT-EXPERIENCE.md: signature DREAMFORGER workflows and interaction principles.
-- ROADMAP.md: milestones and acceptance gates.
-- APP-COMPATIBILITY.md: app routing, evidence and compatibility policy.
-- CONTINUITY-FABRIC.md: typed handoff between native apps and CURIOID.
-- BUILDING.md and Containerfile: experimental bootc image and native Qt Quick shell preview.
-- schemas/: backend-neutral app registry and allowlisted bridge contracts.
-- native-shell/app-resolver.*: deterministic runtime, architecture, RAM, virtualization and trust-aware route inspection.
-- tests/: native contract checks.
-- Website QOL/QA plan: ../../docs/WEBSITE-QOL-AND-QA.md.
+- Fedora bootc and an immutable/transactional system image for atomic updates and rollback.
+- KDE Plasma/Wayland and KWin as the tested compositor/window manager base; DREAMFORGER owns a cohesive shell and creative workflows without forking core desktop infrastructure prematurely.
+- Flatpak for user applications, portals/KIO for user-mediated file access, and separate privileged policy for system RPM changes.
+- Bottles/Wine and Proton/UMU as per-app Windows compatibility paths, with QEMU/KVM as an isolated Windows guest fallback.
+- Darling as an experimental macOS compatibility route only. Software requiring actual macOS uses a paired supported Mac; macOS virtualisation is not offered on generic PC hardware.
+- One local-first CURIOID/DREAMFORGER data and handoff model through versioned, allowlisted contracts. Browser code never gets arbitrary host shell access.
 
-## Implemented foundation
+## What is not production-ready yet
 
-- Fedora bootc image recipe builds in CI and executes the native C++ resolver tests through CTest.
-- The Qt Quick shell launcher exposes only four fixed application IDs: Files, Terminal, Settings and App Centre. No arbitrary executable path, shell command or argument list is accepted from QML.
-- The manifest inspector is analysis-only. It does not download, install, modify or execute applications.
-- Native parsing independently validates JSON types, bounds, nested fields, source URIs, compatibility evidence and policy arrays.
-- A manifest cannot grant its own source or evidence trust. The trusted-source and trusted-evidence registries remain empty until independent verifiers are implemented.
-- Unknown RAM, install-target storage and GPU requirements do not silently pass preflight checks.
+There is no installer ISO, signed update channel, Secure Boot qualification, disk-encryption flow, recovery environment, transactional App Centre, production native bridge, Windows app compatibility matrix, macOS compatibility claim or physical-hardware qualification. The current native build is an engineering alpha foundation. The website CI image-build success proves that the container recipe builds and its tests pass; it does not prove that the image installs or operates reliably on a real PC.
 
-## Product rule
+## Project map
 
-One desktop, one application catalogue, one file manager, one permission model, one update/recovery path. Compatibility backends are selected automatically where possible and shown honestly to the user. No universal compatibility claims; no arbitrary shell-execution endpoint exposed to browser content.
+- `ARCHITECTURE.md`: system boundaries and security model.
+- `PRODUCT-EXPERIENCE.md`: native UX direction and workflows.
+- `ROADMAP.md`: milestones, acceptance gates and dependencies.
+- `APP-COMPATIBILITY.md`: evidence-driven runtime selection policy.
+- `CONTINUITY-FABRIC.md`: safe data handoff between native apps and CURIOID.
+- `BUILDING.md` and `Containerfile`: reproducible development/CI image build.
+- `schemas/`: native app and bridge contracts.
+- `native-shell/`: Qt Quick shell and C++ compatibility resolver.
+- `tests/`: schema and native contract tests.
 
-App compatibility inspection is analysis-only. It does not install, download, execute or modify applications. Trusted source and compatibility registries are never populated from imported manifest claims.
-
-This source tree is a native engineering foundation, not a finished OS image. The first release gate is a reproducible bootable VM/USB image with install, native Linux app install, file management, terminal, update and rollback working end-to-end.
+The single user-facing release authority remains the CURIOID homepage footer. DREAMFORGER follows that release and does not publish a separate version number.

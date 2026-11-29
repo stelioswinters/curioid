@@ -85,3 +85,18 @@ The following items remain open until the corresponding evidence exists:
 - **Full-system backup:** Browser Vault had no verified full-system backup in the reported state. Create an export, inspect its contents and metadata, and test restore into a disposable browser profile before claiming backup recovery is complete.
 
 Do not turn a source audit, a detected API, a successful HTML response or a generated archive into a stronger claim than the evidence supports. Preserve these four items as explicit release acceptance gates until they have been independently verified.
+
+
+## Live health report — v1.411, 2026-11-29
+
+The latest user-run Health Check reported all seven category bundles loaded and executed through the production SRI loader; 59 project IDs registered, registry audit passed, and 60 catalogue rooms registered including Sandbox OS. All four standalone pages returned HTTP 200. The service worker was active and controlling the page, its 16 required shell entries were cached, the 17 critical project assets were verified, and runtime, styles, category and standalone app scripts matched their current SRI/cache identities.
+
+The current viewport measured 0 px document horizontal overflow and no visible label clipping. The report found no broken fragment links, duplicate IDs, unresolved ARIA references, or security/render issues. These results apply to the tested desktop viewport and loaded session only; they do not prove every closed app's behavior or a full WCAG audit.
+
+Performance signals to keep tracking: seven 50 ms+ long tasks with a 502 ms maximum; 27 long animation frames with a 517 ms maximum; 1,465 ms sampled long-task total; 1,140 ms animation-frame blocking total; 160 ms p75 local interaction duration; and a 1.8 MB shared core plus a 2.39 MB OS category bundle. The category and app bundles remain on-demand; do not eagerly load the operating-system category from the homepage. Prioritize smaller per-OS modules only after a dependency map and regression harness exist.
+
+The new Daily Spark is a separate 8 KB-class local module, loaded with SRI and cached by the service worker. It opens an existing project only after an explicit click, rotates by the visitor's local date, stores at most 90 completion records locally and coordinates writes through Web Locks where available. It adds no network call, account, analytics, Worker or eager OS bundle loading.
+
+The update prompt now has one release-scoped ownership claim. Both the stale-release dialog and Control Panel use the same all-shell updater and the same “Update CURIOID” wording; the root worker and an already-registered DREAMFORGER worker are refreshed together. Existing cross-tab service-worker activation safety remains in place: when multiple CURIOID tabs are open, the update action asks the visitor to close the other tabs rather than forcing an unsafe activation. Storage and caches are never cleared by the update action.
+
+Open acceptance gates remain: Cloudflare response security headers have to be configured and verified at the host; Echonoise needs a physical speaker/headphone listening test; 760 controls without obvious static wiring evidence and six possible accessible-name candidates need targeted manual review; and no verified full-system backup/restore test exists yet. The user report found four individual OS backups but not a full-system recovery backup. Do not mark any of those items complete based on a static source check or archive creation.

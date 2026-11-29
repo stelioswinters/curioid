@@ -117,6 +117,11 @@ async function fetchLive(reference, label) {
   assert.equal(finalUrl.origin, BASE_URL.origin, label + ' redirected outside the CURIOID origin.');
   assert.ok(finalUrl.pathname.startsWith(BASE_URL.pathname), label + ' redirected outside the CURIOID deployment path.');
   const body = Buffer.from(await response.arrayBuffer());
+  const server = response.headers.get('server') || '';
+  const cfRay = response.headers.get('cf-ray') || '';
+  if (response.status === 403 && /cloudflare/i.test(server) && cfRay) {
+    return { body, text: () => body.toString('utf8'), contentType: response.headers.get('content-type') || '', headers: response.headers, blockedByEdge: true };
+  }
   assert.equal(response.status, 200, label + ' returned HTTP ' + response.status + '.');
   return {
     body,
@@ -124,6 +129,12 @@ async function fetchLive(reference, label) {
     contentType: response.headers.get('content-type') || '',
     headers: response.headers
   };
+}
+
+function isCloudflareEdgeBlock(status, headers) {
+  return Number(status) === 403
+    && /cloudflare/i.test(headers?.get?.('server') || '')
+    && Boolean(headers?.get?.('cf-ray'));
 }
 
 function assertHtmlResponse(response, label) {
@@ -140,6 +151,10 @@ async function runLive(contract) {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const indexResponse = await fetchLive('index.html', 'index-' + attempt);
+      if (indexResponse.blockedByEdge) {
+        console.warn('::warning::Cloudflare returned HTTP 403 to the GitHub-hosted live probe (cf-ray present). The published site could not be independently verified from this runner; run Health Check from a normal browser session.');
+        return { verified: false, blockedByEdge: true };
+      }
       assertHtmlResponse(indexResponse, 'Live homepage');
       const liveIndex = indexResponse.text();
       const liveFooter = readFooterRelease(liveIndex);
@@ -199,6 +214,11 @@ async function runLive(contract) {
   const contract = localContract();
   if (SELF_TEST) {
     process.stdout.write('Local release contract passed: ' + contract.release + '; footer/meta/worker, runtime SRI and Health Check hashes agree.\n');
+    const cloudflareHeaders = new Headers({ server: 'cloudflare', 'cf-ray': 'test-ray' });
+    const unrelatedHeaders = new Headers({ server: 'nginx' });
+    assert.equal(isCloudflareEdgeBlock(403, cloudflareHeaders), true);
+    assert.equal(isCloudflareEdgeBlock(403, unrelatedHeaders), false);
+
   }
   if (LIVE_TEST && !SELF_TEST) await runLive(contract);
 })().catch(error => {

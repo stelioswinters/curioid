@@ -16,6 +16,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "curioid-icon-512.png": "f5d307fcb59d1460bde3255c54ed57c281fd8e39cbbd82450250c6771a109086",
   "curioid-icon.svg": "d2a0e03abcf6fa43325036af29ff2762c8af2ed039082687e76ef9059f1cfd78",
   "curioids.html": "da65cf4064054397a17dc60209a015900fbea5dd3fdae88cf12b8158e5529790",
+  "daily-spark.js": "0000000000000000000000000000000000000000000000000000000000000000",
   "doors98-v86-frame.html": "0c34df15ab4f52c5202dc02e7eb8bd85b51408b58bce5e814c6f6a0a6ae7aba3",
   "dark-looper-app.js": "470251adba5b3f82c4c768b561fdc7490d4f9accda867a2fd7a8282761cd85a5",
   "glitchyard-app.js": "48a243aa8e9c728fe82277f42c3666484068b9bbe1b1c96b1ba6ccac7364ca78",
@@ -48,14 +49,15 @@ const SHELL_PATHS = [
   'manifest.webmanifest',
   'curioid-icon.svg',
   'curioid-icon-192.png',
-  'curioid-icon-512.png'
+  'curioid-icon-512.png',
+  'daily-spark.js'
 ];
 const ON_DEMAND_CACHEABLE = new Set([
   'projects-core.js', 'projects-category-operating-systems.js', 'projects-category-strange-archives.js',
   'projects-category-web-experiments.js', 'projects-category-tiny-games.js', 'projects-category-digital-art.js',
   'projects-category-sound-motion.js', 'projects-category-creative-tools.js', 'projects-styles.css',
   'health-check.js', 'music-audio-apps.html', 'applications-tools-apps.html', 'vocal-lexicon.js', 'vocal-lexicon-data.json',
-  'curioids.html', 'doors98-v86-frame.html', 'robots.txt', 'sitemap.xml', 'social-preview.png', 'chroma-loom.html', 'dark-looper-app.js', 'glitchyard-app.js', 'vanta-deck-app.js', 'curioids-app.js', 'chroma-loom-app.js', 'music-audio-bootstrap.js', 'applications-tools-bootstrap.js'
+  'curioids.html', 'daily-spark.js', 'doors98-v86-frame.html', 'robots.txt', 'sitemap.xml', 'social-preview.png', 'chroma-loom.html', 'dark-looper-app.js', 'glitchyard-app.js', 'vanta-deck-app.js', 'curioids-app.js', 'chroma-loom-app.js', 'music-audio-bootstrap.js', 'applications-tools-bootstrap.js'
 ]);
 const CACHEABLE_DOCUMENTS = new Set(['index.html', 'curioids.html', 'music-audio-apps.html', 'applications-tools-apps.html', 'chroma-loom.html', 'doors98-v86-frame.html']);
 // HTML is checked by its release/document/CSP identity, not its raw bytes.
@@ -221,7 +223,7 @@ self.addEventListener('install', event => {
   })());
 });
 const DIAGNOSTIC_PRECACHE_PATHS = Object.freeze([
-  'projects-core.js', 'projects-styles.css', 'health-check.js',
+  'projects-core.js', 'projects-styles.css', 'health-check.js', 'daily-spark.js',
   'projects-category-operating-systems.js', 'projects-category-strange-archives.js',
   'projects-category-web-experiments.js', 'projects-category-tiny-games.js',
   'projects-category-digital-art.js', 'projects-category-sound-motion.js',

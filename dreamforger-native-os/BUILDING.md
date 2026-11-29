@@ -1,31 +1,33 @@
-# Building the native prototype
+# Building the DREAMFORGER native engineering image
 
-## Build the image container
+## Build with Podman
 
-On a Fedora or other Podman-capable Linux host:
+From the repository root:
 
 ```bash
-podman build -f Containerfile -t localhost/dreamforger-os:dev .
+podman build -f dreamforger-native-os/Containerfile \
+  -t localhost/dreamforger-os:engineering .
 ```
 
-This builds the bootc container image. It does **not** create an installer ISO or prove that it boots on physical hardware.
+The multi-stage recipe compiles the Qt Quick shell and runs CTest in a build stage. The final bootc image contains the desktop, runtime Qt libraries and the shell executable, not the CMake/GCC/Qt development toolchain.
 
-## Run the native shell in a desktop session
+## CI artifact and limits
 
-The Containerfile installs the shell binary and a desktop entry. On a booted test image, launch **DREAMFORGER Shell Preview** from the app launcher. It opens as a normal native Qt Quick application inside Plasma. This is deliberate: do not replace the default desktop shell until the native app launcher, session recovery, accessibility, multi-monitor behavior and crash recovery have passed testing.
+The repository workflow builds this image only when native OS source files change (or when explicitly requested). It records the image architecture and byte size. A successful image build does not create an installer ISO, prove first boot, validate hardware drivers, or qualify rollback.
 
-## Build an installer image
+## VM-first validation
 
-Use the upstream bootc image-builder workflow after the container build succeeds. Start with a disposable QEMU/KVM VM and qcow2 disk. Only create a USB installer after the VM has passed install, boot, update, rollback and recovery tests.
+Use a disposable QEMU/KVM virtual machine with a separate qcow2 disk. Build a bootc installer with the upstream bootc image-builder tooling only after the container build has passed. Keep the existing host OS and all personal disks disconnected from the test VM.
 
-## First boot test gate
+Test, in order:
 
-- UEFI boot and installer complete.
-- SDDM login works and recovery console is available.
-- Plasma desktop remains usable if DREAMFORGER shell crashes.
-- Files, Terminal, Settings and Discover launch from the shell.
-- Reboot, suspend/resume and display resize work.
-- OS update and rollback return to a working desktop.
-- No user files are lost during failed update or rollback.
+1. UEFI boot, installation to the disposable disk and first SDDM login.
+2. Plasma remains usable if the DREAMFORGER shell fails or is terminated.
+3. Files, Terminal, Settings and Discover launch from fixed IDs.
+4. Keyboard-only operation, screen-reader labels, scaling, resize and multiple displays.
+5. Network loss, package source failures, application install cancellation and reboot.
+6. Suspend/resume, audio, graphics acceleration and virtual device handling.
+7. Signed update, interrupted update, rollback and recovery media.
+8. Export user data, restore into a fresh VM and compare file hashes.
 
-Do not install this experimental image over a user's only computer.
+Do not install the engineering image over a user's only computer. Do not publish it as a production OS until every critical install, boot, data-retention, security, update and recovery gate has reproducible evidence.

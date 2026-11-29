@@ -29,7 +29,7 @@ Downloadable image, checksums/signatures, reproducible metadata, stable/preview/
 
 ## Current implementation baseline — 2026-11-29
 
-The experimental Fedora bootc image now builds in CI and runs the native C++ resolver test target during its image build. The Qt Quick shell has a fixed-ID launcher for Files, Terminal, Settings and App Centre. The application manifest inspector is deliberately analysis-only: no package downloads, installs, filesystem writes or application execution are exposed through it. The browser CURIOID experience remains separate and independently usable.
+The experimental Fedora bootc image now builds in CI and runs the native C++ resolver test target during its image build. The container recipe uses separate build and runtime stages so compilers and Qt development packages do not ship in the booted image. The Qt Quick shell has a fixed-ID launcher for Files, Terminal, Settings and App Centre. The application manifest inspector is deliberately analysis-only: no package downloads, installs, filesystem writes or application execution are exposed through it. The browser CURIOID experience remains separate and independently usable.
 
 The resolver validates JSON types and bounds in native code instead of assuming that every imported manifest passed the Python/JSON Schema validator. It rejects unknown fields and malformed nested objects, requires timezone-bearing evidence timestamps, checks exact source ID/URI matches against a host registry, and requires a separately trusted evidence digest. A declared RAM requirement with unknown host RAM requires review. A declared storage or GPU API requirement also requires review until the actual target volume and graphics driver can be measured. These are explicit incomplete probes, not automatic passes.
 
@@ -62,3 +62,12 @@ Trust registries remain empty until their independent verification mechanisms ar
 ## Interaction test rule
 
 Every action gets a stable action ID, owner, expected effect, safety class and fixture. Exercise every read-only and reversible action. Use disposable files/DBs for writes/deletes. Mock browser permissions, networking and devices first. Destructive reset/account/payment operations require disposable accounts or explicit manual sign-off. A button is covered only when its effect, error/cancel branches, keyboard path and cleanup are asserted.
+
+
+## Native image optimisation and explicit release status — 2026-11-29
+
+- The Containerfile now uses a build stage for Qt/CMake/GCC and a runtime stage for Plasma, Qt runtime libraries and the fixed-ID shell launcher. CI builds the same multi-stage image and runs CTest before copying the binary into the final image.
+- The native App Centre still delegates to KDE Discover. A DREAMFORGER-owned Flatpak catalogue, source/publisher verification, permission summary, cancellable transaction journal, app data retention and rollback are not implemented yet.
+- No custom native file manager, update daemon, installer ISO, Secure Boot chain, encryption wizard, recovery environment, hardware driver matrix or validated Windows/macOS compatibility environment is included yet.
+- Keep KDE/Plasma as the mature desktop infrastructure instead of reimplementing window management. DREAMFORGER should concentrate on a polished shell, unified launch/search, creative workflows, permission-aware app centre and recovery. This reduces maintenance and runtime overhead.
+- Production gate: the VM must install and boot from a signed image, retain user data across an interrupted update and rollback, recover from a failed shell session, run native Linux apps, and pass accessibility/hardware tests before a public installer is labelled production.
