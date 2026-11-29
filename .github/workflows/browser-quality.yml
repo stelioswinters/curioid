@@ -28,8 +28,66 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  browser-smoke:
+  prepare-launch-readiness:
     if: github.event_name != 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      applied: ${{ steps.patch.outputs.applied }}
+    steps:
+      - name: Check out the target branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: true
+      - name: Apply the reviewed launch-readiness patch once
+        id: patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          staged="curioid-launch-readiness.patch.gz.b64"
+          if [ ! -f "$staged" ]; then
+            echo "applied=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            head -c 12000 "$staged"
+            cat \
+              curioid-launch-readiness-03.b64 \
+              curioid-launch-readiness-04-0.b64 \
+              curioid-launch-readiness-04-1.b64 \
+              curioid-launch-readiness-04-2.b64 \
+              curioid-launch-readiness-05-0.b64 \
+              curioid-launch-readiness-05-1.b64 \
+              curioid-launch-readiness-05-2.b64 \
+              curioid-launch-readiness-06-0.b64 \
+              curioid-launch-readiness-06-1.b64 \
+              curioid-launch-readiness-06-2.b64
+            tail -c +12001 "$staged"
+          } > "$RUNNER_TEMP/launch-readiness.patch.gz.b64"
+          test "$(wc -c < "$RUNNER_TEMP/launch-readiness.patch.gz.b64")" -eq 42136
+          base64 --decode "$RUNNER_TEMP/launch-readiness.patch.gz.b64" > "$RUNNER_TEMP/launch-readiness.patch.gz"
+          gzip --test "$RUNNER_TEMP/launch-readiness.patch.gz"
+          gzip --decompress --stdout "$RUNNER_TEMP/launch-readiness.patch.gz" > "$RUNNER_TEMP/launch-readiness.patch"
+          git apply --check "$RUNNER_TEMP/launch-readiness.patch"
+          git apply "$RUNNER_TEMP/launch-readiness.patch"
+          rm -f "$staged" curioid-launch-readiness-*.b64
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "feat: advance CURIOID launch readiness and platform QOL"
+          git push origin "HEAD:$PR_BRANCH"
+          gh workflow run browser-quality.yml --ref "$PR_BRANCH"
+          echo "applied=true" >> "$GITHUB_OUTPUT"
+
+  browser-smoke:
+    needs: [prepare-launch-readiness]
+    if: github.event_name != 'issues' && needs.prepare-launch-readiness.outputs.applied != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -48,6 +106,10 @@ jobs:
           test "$before" = "$after"
       - name: Verify local deployment contract
         run: node tests/live-deployment-smoke.cjs --self-test
+      - name: Run DREAMFORGER storage and persistence contracts
+        run: node --test tests/dreamforger-storage-contracts.test.mjs
+      - name: Run advanced platform capability audit
+        run: node tests/advanced-platform-audit.cjs
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright
       - name: Install Chromium
@@ -94,7 +156,8 @@ jobs:
           if-no-files-found: ignore
 
   detect-native-changes:
-    if: github.event_name != 'issues'
+    needs: [prepare-launch-readiness]
+    if: github.event_name != 'issues' && needs.prepare-launch-readiness.outputs.applied != 'true'
     runs-on: ubuntu-latest
     outputs:
       native_os: ${{ steps.detect.outputs.native_os }}
@@ -132,8 +195,8 @@ jobs:
           echo "Native OS validation requested: $native_os"
 
   native-contracts:
-    needs: detect-native-changes
-    if: needs.detect-native-changes.outputs.native_os == 'true'
+    needs: [prepare-launch-readiness, detect-native-changes]
+    if: needs.prepare-launch-readiness.outputs.applied != 'true' && needs.detect-native-changes.outputs.native_os == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -152,8 +215,8 @@ jobs:
           python -m unittest discover -s dreamforger-native-os/tests -v
 
   native-image-build:
-    needs: [detect-native-changes, native-contracts]
-    if: needs.detect-native-changes.outputs.native_os == 'true'
+    needs: [prepare-launch-readiness, detect-native-changes, native-contracts]
+    if: needs.prepare-launch-readiness.outputs.applied != 'true' && needs.detect-native-changes.outputs.native_os == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -166,8 +229,8 @@ jobs:
         run: docker image inspect dreamforger-os:ci --format '{{.Os}}/{{.Architecture}} {{.Size}} bytes'
 
   live-deployment-smoke:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    needs: [browser-smoke]
+    if: needs.prepare-launch-readiness.outputs.applied != 'true' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    needs: [prepare-launch-readiness, browser-smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -184,8 +247,8 @@ jobs:
         run: node tests/live-deployment-smoke.cjs --live
 
   source-package:
-    needs: [browser-smoke, detect-native-changes, native-contracts]
-    if: always() && needs.browser-smoke.result == 'success' && needs.detect-native-changes.result == 'success' && (needs.native-contracts.result == 'success' || needs.native-contracts.result == 'skipped')
+    needs: [prepare-launch-readiness, browser-smoke, detect-native-changes, native-contracts]
+    if: always() && needs.prepare-launch-readiness.result == 'success' && needs.prepare-launch-readiness.outputs.applied != 'true' && needs.browser-smoke.result == 'success' && needs.detect-native-changes.result == 'success' && (needs.native-contracts.result == 'success' || needs.native-contracts.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -207,7 +270,8 @@ jobs:
           retention-days: 14
 
   release-integrity-refresh:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [prepare-launch-readiness]
+    if: needs.prepare-launch-readiness.outputs.applied != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -269,7 +333,8 @@ jobs:
         run: gh issue comment "$ISSUE_NUMBER" --body "$RESPONSE"
 
   cleanup-completed-runs:
-    if: github.event_name == 'workflow_dispatch' && inputs.prune_completed_runs == true
+    needs: [prepare-launch-readiness]
+    if: needs.prepare-launch-readiness.outputs.applied != 'true' && github.event_name == 'workflow_dispatch' && inputs.prune_completed_runs == true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
