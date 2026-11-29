@@ -4,6 +4,9 @@
  * path or deletes localStorage. Migration is a verified shadow copy so the
  * legacy source remains recoverable until a later release explicitly cuts over.
  */
+import {DREAMFORGER_USER_DATA_KEYS} from './storage-keys.mjs';
+import {getSafeLocalStorage} from './storage-access.mjs';
+
 export const DREAMFORGER_DB = 'dreamforger.workspace';
 export const DREAMFORGER_DB_VERSION = 1;
 const RECORDS = 'records';
@@ -59,15 +62,11 @@ export async function writeWorkspaceRecords(db, entries) {
   });
 }
 
-const LEGACY_KEYS = Object.freeze([
-  'dreamforge.archive.v1',
-  'dreamforge.studio.v1',
-  'dreamforger.career-suite.v1',
-  'dreamforger.storage-epoch.v1'
-]);
+const LEGACY_KEYS = DREAMFORGER_USER_DATA_KEYS;
 
-/** Read-only inventory: values are not parsed, normalized, or rewritten. */
-export function inspectLegacyWorkspace(storage = globalThis.localStorage) {
+/** Read-only inventory: values are not parsed, normalized, or rewritten. Internal storage-epoch metadata is intentionally excluded. */
+export function inspectLegacyWorkspace(storage, globalObject = globalThis) {
+  storage = storage === undefined ? getSafeLocalStorage(globalObject) : storage;
   if (!storage?.getItem) throw new Error('Legacy browser storage is unavailable.');
   return LEGACY_KEYS.map(key => {
     const value = storage.getItem(key);
@@ -84,7 +83,9 @@ async function sha256Hex(value, cryptoProvider=globalThis.crypto){
 }
 
 /** Read-only migration preview. It does not parse, rewrite or delete source data. */
-export async function previewLegacyWorkspaceMigration({storage=globalThis.localStorage,cryptoProvider=globalThis.crypto}={}){
+export async function previewLegacyWorkspaceMigration(options={}){
+  const storage=options.storage===undefined?getSafeLocalStorage(options.globalObject||globalThis):options.storage;
+  const cryptoProvider=options.cryptoProvider||globalThis.crypto;
   const inventory=inspectLegacyWorkspace(storage);
   const records=await Promise.all(inventory.map(async item=>({
     key:item.key,present:item.present,characters:item.characters,
@@ -98,7 +99,9 @@ export async function previewLegacyWorkspaceMigration({storage=globalThis.localS
  * Verified shadow migration. Every source string is copied byte-for-byte as a
  * JS string, read back, and compared. The old keys are never removed here.
  */
-export async function shadowMigrateLegacyWorkspace({ db, storage = globalThis.localStorage, now = () => new Date().toISOString(), cryptoProvider = globalThis.crypto }) {
+export async function shadowMigrateLegacyWorkspace(options = {}) {
+  const { db, now = () => new Date().toISOString(), cryptoProvider = globalThis.crypto } = options;
+  const storage = options.storage === undefined ? getSafeLocalStorage(options.globalObject || globalThis) : options.storage;
   if (!db) throw new TypeError('An opened IndexedDB database is required.');
   const inventory = inspectLegacyWorkspace(storage);
   const entries = await Promise.all(inventory.filter(item => item.present).map(async item => ({ key: `legacy:${item.key}`, value: item.value, sourceKey:item.key, sha256:await sha256Hex(item.value,cryptoProvider) })));

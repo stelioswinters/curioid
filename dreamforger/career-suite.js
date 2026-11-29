@@ -3,10 +3,14 @@ import {createCareerDefaults,normalizeCareerData,hasCareerNormalizationLoss} fro
 import {updateCareerProject,readCareerProject,findCareerProject} from './career-project-store.mjs';
 import {reconcileCareerDraft} from './career-merge.mjs';
 import {withExclusiveStorageLock} from './storage-lock.mjs';
-import {readStorageEpoch} from './storage-epoch.mjs';
+import {readStorageEpoch,isStorageEpochWritable} from './storage-epoch.mjs';
 import {storageBudgetAllows} from './storage-budget.mjs';
+import {DREAMFORGER_STORAGE_KEYS as STORAGE_KEYS} from './storage-keys.mjs';
+import {getSafeLocalStorage} from './storage-access.mjs';
+import {readCareerWorkspace,readLegacyCareerDraft} from './career-storage-reader.mjs';
 /* Dreamforger Career Suite — local-first professional tools. */
-const KEY='dreamforger.career-suite.v1',STUDIO_KEY='dreamforge.studio.v1',STUDIO_LOCK='dreamforger:studio-storage',LEGACY_LOCK='dreamforger:legacy-career-storage';
+const KEY=STORAGE_KEYS.careerSuite,STUDIO_KEY=STORAGE_KEYS.studio,STUDIO_LOCK='dreamforger:studio-storage',LEGACY_LOCK='dreamforger:legacy-career-storage';
+const localStorage=getSafeLocalStorage();
 const $=(s,r=document)=>r.querySelector(s);
 const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15,40 +19,17 @@ let activeProjectId=null,legacyRecoveryRaw=null,projectRecoveryRaw=null,recovery
 let careerBaselineData=createCareerDefaults();
 let data=load();let active='brief';
 function clone(x){return JSON.parse(JSON.stringify(x));}
-function readWorkspace(){
-  try{
-    const raw=localStorage.getItem(STUDIO_KEY);if(!raw)return null;
-    const parsed=JSON.parse(raw);
-    if(parsed?.format==='dreamforge-studio-library'&&parsed.version===1&&Array.isArray(parsed.projects)){
-      if(parsed.projects.length>8||Object.keys(parsed).some(key=>!['format','version','activeId','projects'].includes(key))||(parsed.activeId!=null&&(typeof parsed.activeId!=='string'||parsed.activeId.length>120)))return {invalid:true,raw};
-      const ids=parsed.projects.map(project=>project?.id);
-      if(ids.some(id=>typeof id!=='string'||!id)||new Set(ids).size!==ids.length||(parsed.activeId!=null&&!ids.includes(parsed.activeId)))return {invalid:true,raw};
-      const project=parsed.projects.find(p=>p?.id===parsed.activeId)||parsed.projects[0]||null;
-      return {raw:parsed,project,projectId:project?.id||null};
-    }
-    if(parsed?.format==='dreamforge-studio'&&parsed.version===1&&parsed.creation){
-      if(Object.keys(parsed).some(key=>!['format','version','id','creation','title','tagline','audience','goal','firstStep','success','notes','tasks','canvasNodes','career','snapshots','updatedAt','parentProjectId','appVersion','exportedAt','exportNotice'].includes(key)))return {invalid:true,raw};
-      return {raw:parsed,project:parsed,projectId:parsed.id||null,legacy:true};
-    }
-    return {invalid:true,raw};
-  }catch{return {invalid:true};}
-}
+function readWorkspace(){return readCareerWorkspace(localStorage,STUDIO_KEY);}
 function readLegacyDraft(){
-  try{
-    const raw=localStorage.getItem(KEY);if(!raw)return null;
-    const parsed=JSON.parse(raw);
-    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||hasCareerNormalizationLoss(parsed))throw Error('invalid');
-    return normalizeCareerData(parsed);
-  }catch{
-    const raw=localStorage.getItem(KEY);
-    if(raw)legacyRecoveryRaw=raw;
-    return raw?{...createCareerDefaults(),_recovery:raw}:null;
-  }
+  const result=readLegacyCareerDraft(localStorage,KEY);
+  if(result.status==='recovery')legacyRecoveryRaw=result.raw;
+  return result.data;
 }
 async function writeProjectCareer(projectId,next,revision){
   const transactionEpoch=loadedStorageEpoch;
   try{
     return await withExclusiveStorageLock(STUDIO_LOCK,async()=>{
+      if(!isStorageEpochWritable(transactionEpoch)){careerConflict=transactionEpoch==='unavailable'?'Browser storage is unavailable or blocked by privacy settings. Export your dossier before leaving.':'A previous Clear all data operation was interrupted. Reload, then retry Clear all to finish the reset before saving.';return false;}
       if(readStorageEpoch()!==transactionEpoch||transactionEpoch!==loadedStorageEpoch){careerConflict='Local data was reset in another tab. Reload before saving this draft.';return false;}
       const stored=localStorage.getItem(STUDIO_KEY);if(!stored)return false;
       const raw=JSON.parse(stored),normalized=normalizeCareerData(next);
@@ -89,10 +70,9 @@ function load(){
     const legacy=readLegacyDraft();
     const initial=legacy||createCareerDefaults();
     careerBaselineData=clone(initial);
-    careerBaselineData=clone(initial);
     return initial;
   }
-  if(workspace?.invalid){const original=workspace.raw||localStorage.getItem(STUDIO_KEY);projectRecoveryRaw=original||null;return {...createCareerDefaults(),_recovery:original||'unsupported-workspace'};}
+  if(workspace?.invalid){const original=workspace.raw;projectRecoveryRaw=original||null;return {...createCareerDefaults(),_recovery:original||'unsupported-workspace'};}
   activeProjectId=null;
   const legacy=readLegacyDraft()||createCareerDefaults();
   careerBaselineData=clone(legacy._recovery?createCareerDefaults():legacy);
@@ -122,7 +102,7 @@ async function save(){
     clearCareerSaveConflict();$('#careerSaveState').textContent='SAVED WITH ACTIVE PROJECT';$('#careerSaveState').dataset.state='saved';saveDirty=careerRevision!==revision;
     return !saveDirty;
   }
-  const transactionEpoch=loadedStorageEpoch;try{const result=await withExclusiveStorageLock(LEGACY_LOCK,async()=>{if(readStorageEpoch()!==transactionEpoch||transactionEpoch!==loadedStorageEpoch)return {ok:false,reason:'Local data was reset in another tab. Reload before saving.'};let remote=createCareerDefaults();const raw=localStorage.getItem(KEY);if(raw){let parsed;try{parsed=JSON.parse(raw);}catch{return {ok:false,reason:'The stored Career Suite draft is malformed. Export the original recovery data before continuing.'};}if(hasCareerNormalizationLoss(parsed)&&!recoveryExported)return {ok:false,reason:'The stored Career Suite draft contains unsupported or damaged fields. Its original data was preserved.'};remote=normalizeCareerData(parsed);}const merged=reconcileCareerDraft(careerBaselineData,normalized,remote);if(!merged.ok)return {ok:false,reason:merged.reason};const finalData=normalizeCareerData(merged.data),serialized=JSON.stringify(finalData);if(!storageBudgetAllows(localStorage,KEY,serialized))return {ok:false,reason:'The safe 4 MiB browser-storage budget is full. Export your dossier and trim stored project data before saving.'};localStorage.setItem(KEY,serialized);careerBaselineData=clone(finalData);return {ok:true,data:finalData};});if(!result.ok){careerConflict=result.reason;showCareerSaveConflict(careerConflict);saveDirty=true;return false;}if(careerRevision===revision){data=clone(result.data);syncCareerFieldsFromData();}$('#careerSaveState').textContent='SAVED LOCALLY';$('#careerSaveState').dataset.state='saved';window.dispatchEvent(new Event('dreamforger:storage-updated'));saveDirty=careerRevision!==revision;return !saveDirty;}
+  const transactionEpoch=loadedStorageEpoch;try{const result=await withExclusiveStorageLock(LEGACY_LOCK,async()=>{if(!isStorageEpochWritable(transactionEpoch))return {ok:false,reason:transactionEpoch==='unavailable'?'Browser storage is unavailable or blocked by privacy settings. Export your dossier before leaving.':'A previous Clear all data operation was interrupted. Reload, then retry Clear all to finish the reset before saving.'};if(readStorageEpoch()!==transactionEpoch||transactionEpoch!==loadedStorageEpoch)return {ok:false,reason:'Local data was reset in another tab. Reload before saving.'};let remote=createCareerDefaults();const raw=localStorage.getItem(KEY);if(raw){let parsed;try{parsed=JSON.parse(raw);}catch{return {ok:false,reason:'The stored Career Suite draft is malformed. Export the original recovery data before continuing.'};}if(hasCareerNormalizationLoss(parsed)&&!recoveryExported)return {ok:false,reason:'The stored Career Suite draft contains unsupported or damaged fields. Its original data was preserved.'};remote=normalizeCareerData(parsed);}const merged=reconcileCareerDraft(careerBaselineData,normalized,remote);if(!merged.ok)return {ok:false,reason:merged.reason};const finalData=normalizeCareerData(merged.data),serialized=JSON.stringify(finalData);if(!storageBudgetAllows(localStorage,KEY,serialized))return {ok:false,reason:'The safe 4 MiB browser-storage budget is full. Export your dossier and trim stored project data before saving.'};localStorage.setItem(KEY,serialized);careerBaselineData=clone(finalData);return {ok:true,data:finalData};});if(!result.ok){careerConflict=result.reason;showCareerSaveConflict(careerConflict);saveDirty=true;return false;}if(careerRevision===revision){data=clone(result.data);syncCareerFieldsFromData();}$('#careerSaveState').textContent='SAVED LOCALLY';$('#careerSaveState').dataset.state='saved';window.dispatchEvent(new Event('dreamforger:storage-updated'));saveDirty=careerRevision!==revision;return !saveDirty;}
   catch(error){careerConflict=error?.message||'Storage lock or quota failure.';showCareerSaveConflict(careerConflict);saveDirty=true;return false;}
 }
 function showCareerSaveConflict(message){

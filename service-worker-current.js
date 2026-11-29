@@ -1,38 +1,38 @@
-/* CURIOID v1.407 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v1.410 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v1.407';
+const RELEASE_ID = 'v1.410';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
 const LEGACY_CACHE_PATTERN = /^curioid-shell-v1\.\d+$/;
 const EXPECTED_SHA256 = Object.freeze({
-  "applications-tools-apps.html": "263d467e9a63b981b1abda59370203cf2ad14e688d0ad88b8dca3c3a43ad1ade",
-  "chroma-loom.html": "2731503faf36a33b75836c6ee30e2f5fa0c4f71d57802dfc211579031d978cbd",
+  "applications-tools-apps.html": "196ab3526ab14d14fbf234d3383fc694df4dd1758f06375099886958240166d0",
+  "chroma-loom.html": "899081babcff66131517ea9ebfe13872efdbf30474af94e7f5f01ac0d8b6a673",
   "curioid-icon-192.png": "32799afd1249c7fdeac1ce46bc12f09a2dcbf9ed4fb104cd80664be64a99c887",
   "curioid-icon-512.png": "f5d307fcb59d1460bde3255c54ed57c281fd8e39cbbd82450250c6771a109086",
   "curioid-icon.svg": "d2a0e03abcf6fa43325036af29ff2762c8af2ed039082687e76ef9059f1cfd78",
-  "curioids.html": "2b018a63a90d7b967f3b197397965056ebcf8017c876c95731fb73f886f569af",
-  "doors98-v86-frame.html": "7cfe243c2ce3d0e42401ca999aea818abc43221fc5cc04100a3440a6de8f504c",
+  "curioids.html": "96b964b0f587853364a2e20b1928b61ffc135d47d1e72b2ce8a9f56dc60a96ff",
+  "doors98-v86-frame.html": "58f008b476c19cfa5a3653d69abdefb5faa04f31d2d7e390e622434244626b97",
   "dark-looper-app.js": "470251adba5b3f82c4c768b561fdc7490d4f9accda867a2fd7a8282761cd85a5",
   "glitchyard-app.js": "48a243aa8e9c728fe82277f42c3666484068b9bbe1b1c96b1ba6ccac7364ca78",
-  "health-check.js": "36f41b432dbbcbbd3ce6f95193219f5c2c86449b99b8985dd4317d9ff979d6bb",
-  "index.html": "ed9a59b690b073dee096b3324b265977a4d81f0c0edc1fabe3cd08b4225bb987",
+  "health-check.js": "1d7d4864a03c72e8016eee724bd7ed3bca3e2276cc73609f5663344026aa9508",
+  "index.html": "5041b67a732b7d7886857e325882d7d08d0cf46dd64d62ed5c170d1d8c49cae4",
   "manifest.webmanifest": "e08236505cfa80a962c1f87ee931764aa3eb7891f9345f21ceccecaf4af7afa0",
-  "music-audio-apps.html": "467340f58ea0916d899ae24c027d002b8203135b9b07bb7800183888b8af00a8",
+  "music-audio-apps.html": "08a1126531383eb2aea7523ead8b9f406e50efbdd297fccf65285d465cd69d22",
   "projects-category-creative-tools.js": "a3d06ab68123db9fa422f776ea9a76741b61ed97d9a2c23323faaf6176b64fa6",
   "projects-category-digital-art.js": "ad88cbd1d6488934587117c7b47f64bc55ac2ad2b5fd74e9d50c4b0b9b898738",
-  "projects-category-operating-systems.js": "69d71959b1a3339dfa514bd464296adeeeea896d56d10927f113b7fa852da0d6",
+  "projects-category-operating-systems.js": "51f7dcbd48e24c60a03ce59aae6ab7beaecd3dc045b7bfb3aea1339c3b207f3c",
   "projects-category-sound-motion.js": "15148a302d597237747a14c493574975cd79da87133714e0f998853baceda2a7",
   "projects-category-strange-archives.js": "23a87a7fc7e8e2e82611070415a5cfc2760078b6a64ecd977318e1f93f2aa664",
   "projects-category-tiny-games.js": "2a4e5a029ec6e7d66c1462bc74bf68ef4a0936499f64d19164a135708b9c7981",
   "projects-category-web-experiments.js": "d9d30ce2e5c31e81af0fabe07f75e008433c45fbca17011eda24b3f670acbe3c",
-  "projects-core.js": "34983118a14da8293c9d8b92c2226a133efd7afde7e8725af45db303a3f15115",
-  "projects-styles.css": "ce2744f455aad00b6cf3d51b2fdba877bff4f5562248d54b820086835ed86d78",
+  "projects-core.js": "3f869d7362b2872a38bb98aa1a40ee8ca1845c7ced2141b25156e2d4e3abeb06",
+  "projects-styles.css": "73e6f686a3657deeb6f89f219b9f7887926fe38eabe5a71ae5c8d48ebc872d88",
   "robots.txt": "23877fe9514ab6e1c28495d254d75a56a96b79b0cf1e313102e0a74536c922d4",
-  "site-runtime-current.js": "cfb940cdf32d8de2dda0935e2478c8519dc09cdf31c37a0f093182e54abae155",
+  "site-runtime-current.js": "6fa921ecbb8c330b82df40388840750878141fff6ee47fd9dc2a4aee06884edc",
   "sitemap.xml": "f8f04693a025774482ea129c14d24741b83584deb3a69f75f29fb0b8dddb15f3",
   "social-preview.png": "562537c5503eda0ce9958e11fad368fddc93a16475d49695e201df0d6b2f9809",
-  "vanta-deck-app.js": "47b25c2ec7e4d05028579eee4111d647817a3004ddb1092089df767276fd7705",
+  "vanta-deck-app.js": "c80a2ad73e318ee4241e4b9fc9e43f692f5a7ca22bf00e108593c607f0b338dd",
   "vocal-lexicon-data.json": "0a9c758a0ca06a83ca318d8bb38e8703518a5a4b705a449be45be0914bfeb5ee",
   "vocal-lexicon.js": "7d9f5ed6e4edbf0abd4251560c757f006ba3dd8a8ee3390b302a38382c587ab6"
 });
@@ -294,9 +294,10 @@ self.addEventListener('message', event => {
     try {
       const clients = await self.clients.matchAll({type:'window', includeUncontrolled:true});
       const scoped = clients.filter(safeScopedClient);
-      if (scoped.length > 1) { replyToMessage(event,{type:'CURIOID_UPDATE_BLOCKED', openTabs:scoped.length}); return; }
+      if (scoped.length > 1) { replyToMessage(event,{type:'CURIOID_UPDATE_BLOCKED',requestId:String(event.data?.requestId||''),scope:self.registration.scope,openTabs:scoped.length}); return; }
       await self.skipWaiting();
-    } catch (_) { replyToMessage(event,{type:'CURIOID_UPDATE_BLOCKED', openTabs:null}); }
+      replyToMessage(event,{type:'CURIOID_UPDATE_ACCEPTED',requestId:String(event.data?.requestId||''),scope:self.registration.scope,release:RELEASE_ID});
+    } catch (_) { replyToMessage(event,{type:'CURIOID_UPDATE_BLOCKED',requestId:String(event.data?.requestId||''),scope:self.registration.scope,openTabs:null}); }
   })());
 });
 self.addEventListener('activate', event => {

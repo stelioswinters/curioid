@@ -4,10 +4,34 @@ const CACHE = 'curioid-visions-shaper-' + RELEASE_ID;
 const ASSETS=[
   './','./index.html','./styles.css','./app.js','./os-shell.mjs','./window-manager.mjs','./shell-preferences.mjs','./storage-health.mjs','./project-context.mjs','./os-integration.mjs','./career-suite.js',
   './career-engine.mjs','./career-merge.mjs','./career-data.mjs',
-  './career-project-store.mjs','./engine.mjs','./project-map.mjs','./project-workflow.mjs','./project-history.mjs','./project-intelligence.mjs',
-  './storage-reconcile.mjs','./storage-lock.mjs','./storage-epoch.mjs','./storage-budget.mjs','./indexeddb-store.mjs'
+  './career-project-store.mjs','./career-storage-reader.mjs','./storage-access.mjs','./engine.mjs','./project-map.mjs','./project-workflow.mjs','./project-history.mjs','./project-intelligence.mjs',
+  './storage-reconcile.mjs','./storage-lock.mjs','./storage-epoch.mjs','./storage-budget.mjs','./indexeddb-store.mjs','./storage-keys.mjs'
 ];
 const ASSET_SET=new Set(ASSETS.map(path=>new URL(path,self.registration.scope).pathname));
+
+function safeParentClient(client){
+  try{const url=new URL(client.url),scope=new URL(self.registration.scope),parent=new URL('../',scope);return url.origin===scope.origin&&url.pathname.startsWith(parent.pathname);}catch(_){return false;}
+}
+function safeScopedClient(client){
+  try{const url=new URL(client.url),scope=new URL(self.registration.scope);return url.origin===scope.origin&&url.pathname.startsWith(scope.pathname);}catch(_){return false;}
+}
+function replyToMessage(event,data){try{if(event.ports?.[0])event.ports[0].postMessage(data);else event.source?.postMessage(data);}catch(_){}}
+self.addEventListener('message',event=>{
+  // The host CURIOID page orchestrates all nested workers from one update button.
+  // Accept its same-origin parent-scope request, while counting only clients
+  // actually inside this narrower DREAMFORGER scope. The root worker separately
+  // guards the full CURIOID tab set before the shared page reloads.
+  if(!safeParentClient(event.source)||event.data?.type!=='CURIOID_ACTIVATE_UPDATE')return;
+  event.waitUntil((async()=>{
+    try{
+      const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      const scoped=clients.filter(safeScopedClient);
+      if(scoped.length>1){replyToMessage(event,{type:'CURIOID_UPDATE_BLOCKED',requestId:String(event.data?.requestId||''),scope:self.registration.scope,openTabs:scoped.length});return;}
+      await self.skipWaiting();
+      replyToMessage(event,{type:'CURIOID_UPDATE_ACCEPTED',requestId:String(event.data?.requestId||''),scope:self.registration.scope,release:RELEASE_ID});
+    }catch(_){replyToMessage(event,{type:'CURIOID_UPDATE_BLOCKED',requestId:String(event.data?.requestId||''),scope:self.registration.scope,openTabs:null});}
+  })());
+});
 
 self.addEventListener('install',event=>event.waitUntil(
   caches.open(CACHE).then(cache=>cache.addAll(ASSETS))

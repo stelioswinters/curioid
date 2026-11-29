@@ -2,14 +2,14 @@
 
 <html lang="en">
 <head>
-<meta name="curioid-release" content="v1.407">
+<meta name="curioid-release" content="v1.410">
 <meta name="curioid-document" content="applications-tools-apps.html">
 
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta content="#10131a" name="theme-color"/>
 <meta content="noindex,nofollow" name="robots"/>
-<meta content="default-src 'self';script-src 'self' 'strict-dynamic' 'sha256-7tfxcDo611s8f1N/TKYkAvXToalij/ienMXq0vocHw8=' 'sha256-HJz91uLcOJjGvlWH5KjnMDMa0sJvAs1/Sxglki5lGnU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" http-equiv="Content-Security-Policy"/>
+<meta content="default-src 'self';script-src 'self' 'strict-dynamic' 'sha256-7tfxcDo611s8f1N/TKYkAvXToalij/ienMXq0vocHw8=' 'sha256-HJz91uLcOJjGvlWH5KjnMDMa0sJvAs1/Sxglki5lGnU=' 'sha256-Q3yd9Gf/yj/9kf8OnXDSC3gAUawB7rHoQJbXN0L3Yh0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob: data:; connect-src 'self' blob:; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" http-equiv="Content-Security-Policy"/>
   <script data-cfasync="false" id="curioid-frame-guard">
 (() => {
   const embedded = window.top !== window.self;
@@ -698,8 +698,10 @@ body {
 <style id="curioid-v1-342-layout-guard">
   :where(main,section,article,aside,header,footer,form,fieldset,nav,div,label,details,summary,
     .container,.workspace,.workbench,.app-shell,.app-content,.tool-pane,.tool-card,.panel,.card) { min-width:0; }
-  :where(h1,h2,h3,h4,h5,p,li,small,label,legend,summary,button,a,span,b,strong,output,figcaption) { overflow-wrap:anywhere; word-break:normal; }
-  :where(button,[role="button"],input,select,textarea,output) { min-width:0; max-width:100%; white-space:normal; }
+  :where(h1,h2,h3,h4,h5,p,li,small,label,legend,summary,button,a,span,b,strong,output,figcaption) { min-width:auto; overflow-wrap:break-word; word-break:normal; }
+  :where(button,[role="button"]) { min-width:auto; max-width:100%; white-space:normal; }
+  :where(input,select,textarea) { min-width:0; max-width:100%; white-space:normal; }
+  :where(output) { min-width:auto; max-width:100%; white-space:normal; }
   :where(img,svg,video,canvas,iframe) { max-width:100%; }
   :where(pre,pre code,table,textarea,.code-output,.console-output) { max-width:100%; }
   @media(max-width:680px) {
@@ -714,8 +716,8 @@ body {
 /* CURIOID v1.385 cross-page content-fit safeguards. These rules preserve nodes and
    content; code/data surfaces keep their own horizontal scrolling where needed. */
 :where(html,body,main,header,footer,section,article,aside,nav,form,fieldset,dialog,div,ul,ol,li,dl,dt,dd,figure,figcaption,table,thead,tbody,tfoot,tr,th,td){min-width:0;}
-:where(h1,h2,h3,h4,h5,h6,p,li,label,legend,summary,figcaption,dt,dd,blockquote,a,output,.description,.help,.status,.message,.readout,.notice,.toast){overflow-wrap:anywhere;word-break:normal;}
-:where(button,[role="button"],input,select,textarea){box-sizing:border-box;min-width:0;max-width:100%;}
+:where(h1,h2,h3,h4,h5,h6,p,li,label,legend,summary,figcaption,dt,dd,blockquote,a,output,.description,.help,.status,.message,.readout,.notice,.toast){min-width:auto;overflow-wrap:break-word;word-break:normal;}
+:where(button,[role="button"]){box-sizing:border-box;min-width:auto;max-width:100%;}:where(input,select,textarea){box-sizing:border-box;min-width:0;max-width:100%;}
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea){max-inline-size:100%;}
 :where(img,picture,video,iframe,svg){max-inline-size:100%;}
 :where(img,video){block-size:auto;}
@@ -723,7 +725,7 @@ body {
 :where(table){max-inline-size:100%;}
 :where(.room-window .room-mount,.room-window .room-body,.room-window .room-content,.room-window .room-header,.room-window .room-footer){min-width:0;max-width:100%;}
 :where(.room-window .room-mount,.room-window .room-body) :where(.toolbar,.tool-row,.tool-bar,.actions,.action-row,.button-row,.control-row,.form-actions,.tabs,.tab-list,[role="tablist"]){min-width:0;max-width:100%;flex-wrap:wrap;}
-:where(.room-window .room-mount,.room-window .room-body) :where(.toolbar,.tool-row,.tool-bar,.actions,.action-row,.button-row,.control-row,.form-actions) :where(button,a,input,select){min-width:0;max-width:100%;}
+:where(.room-window .room-mount,.room-window .room-body) :where(.toolbar,.tool-row,.tool-bar,.actions,.action-row,.button-row,.control-row,.form-actions) :where(button,a){min-width:auto;max-width:100%;}:where(.room-window .room-mount,.room-window .room-body) :where(.toolbar,.tool-row,.tool-bar,.actions,.action-row,.button-row,.control-row,.form-actions) :where(input,select){min-width:0;max-width:100%;flex-shrink:1;}
 :where(.room-window .room-mount,.room-window .room-body) :where(.grid,.form-grid,.card-grid,.panel-grid,.workspace-grid,.editor-grid,.split-layout,.column-layout){min-width:0;max-width:100%;}
 :where(.room-window .room-mount,.room-window .room-body) :where(input[type="file"],input[type="text"],input[type="search"],input[type="email"],input[type="url"],input[type="number"],select,textarea){box-sizing:border-box;min-width:0;max-width:100%;}
 @media(max-width:760px){
@@ -1017,7 +1019,7 @@ body {
   const section=document.querySelector(`[data-studio-app="${active}"]`);
   if(section)section.hidden=false;
   const sources={ 'vanta-deck':'vanta-deck-app.js', 'devtoys':'glitchyard-app.js' };
-  const sri={'vanta-deck-app.js':'sha384-Ue4ohMQ9ETdgQuT9FnopDzmuBQgqP582k9OaVsBmArahK+NraGZ/V82jGMo+D8HN','glitchyard-app.js':'sha384-3M5E32dbNGKR2bjdVWPAQv9Jcs6sJ3VNBHcdudySkak+NoYZ75g161cedpKRYOVo'};
+  const sri={'vanta-deck-app.js':'sha384-TRNlUt4cs70v1rzU4LpGKV4ebTWMz0r6KXK+xLPDnTHYt64yDCayZKTbcZJ2+HBU','glitchyard-app.js':'sha384-3M5E32dbNGKR2bjdVWPAQv9Jcs6sJ3VNBHcdudySkak+NoYZ75g161cedpKRYOVo'};
   const showFailure=(message)=>{const host=(active==='devtoys'?document.getElementById('studio-glitchyard-mount'):section)||section||document.body;const box=document.createElement('div');box.setAttribute('role','alert');box.style.cssText='margin:24px;padding:18px;border:1px solid #b45309;border-radius:12px;background:#241b13;color:#ffdfad;font:14px/1.55 system-ui';box.textContent='This studio could not start. '+message+' Refresh the page after the current release files have finished deploying.';host.replaceChildren(box);};
   function loadLocalScript(file,integrity){return new Promise((resolve,reject)=>{if(!/^sha384-[A-Za-z0-9+/]+={0,2}$/.test(integrity||''))return reject(new Error('The release integrity declaration for '+file+' is missing or malformed.'));const script=document.createElement('script');script.src=new URL(file,location.href).href;script.async=false;script.integrity=integrity;script.crossOrigin='anonymous';script.referrerPolicy='no-referrer';script.onload=()=>resolve();script.onerror=()=>reject(new Error('The SRI-verified '+file+' script failed to load. Check that the file is beside this page and belongs to the same release.'));document.head.appendChild(script);});}
   let cleanup=()=>{};

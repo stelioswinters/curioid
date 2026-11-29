@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="curioid-release" content="v1.407">
+<meta name="curioid-release" content="v1.410">
 <meta name="curioid-document" content="chroma-loom.html">
 <meta name="robots" content="noindex,nofollow">
 
@@ -163,8 +163,10 @@
 <style id="curioid-v1-342-layout-guard">
   :where(main,section,article,aside,header,footer,form,fieldset,nav,div,label,details,summary,
     .container,.workspace,.workbench,.app-shell,.app-content,.tool-pane,.tool-card,.panel,.card) { min-width:0; }
-  :where(h1,h2,h3,h4,h5,p,li,small,label,legend,summary,button,a,span,b,strong,output,figcaption) { overflow-wrap:anywhere; word-break:normal; }
-  :where(button,[role="button"],input,select,textarea,output) { min-width:0; max-width:100%; white-space:normal; }
+  :where(h1,h2,h3,h4,h5,p,li,small,label,legend,summary,button,a,span,b,strong,output,figcaption) { min-width:auto; overflow-wrap:break-word; word-break:normal; }
+  :where(button,[role="button"]) { min-width:auto; max-width:100%; white-space:normal; }
+  :where(input,select,textarea) { min-width:0; max-width:100%; white-space:normal; }
+  :where(output) { min-width:auto; max-width:100%; white-space:normal; }
   :where(img,svg,video,canvas,iframe) { max-width:100%; }
   :where(pre,pre code,table,textarea,.code-output,.console-output) { max-width:100%; }
   @media(max-width:680px) {
@@ -179,8 +181,8 @@
 /* CURIOID v1.385 cross-page content-fit safeguards. These rules preserve nodes and
    content; code/data surfaces keep their own horizontal scrolling where needed. */
 :where(html,body,main,header,footer,section,article,aside,nav,form,fieldset,dialog,div,ul,ol,li,dl,dt,dd,figure,figcaption,table,thead,tbody,tfoot,tr,th,td){min-width:0;}
-:where(h1,h2,h3,h4,h5,h6,p,li,label,legend,summary,figcaption,dt,dd,blockquote,a,output,.description,.help,.status,.message,.readout,.notice,.toast){overflow-wrap:anywhere;word-break:normal;}
-:where(button,[role="button"],input,select,textarea){box-sizing:border-box;min-width:0;max-width:100%;}
+:where(h1,h2,h3,h4,h5,h6,p,li,label,legend,summary,figcaption,dt,dd,blockquote,a,output,.description,.help,.status,.message,.readout,.notice,.toast){min-width:auto;overflow-wrap:break-word;word-break:normal;}
+:where(button,[role="button"]){box-sizing:border-box;min-width:auto;max-width:100%;}:where(input,select,textarea){box-sizing:border-box;min-width:0;max-width:100%;}
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),select,textarea){max-inline-size:100%;}
 :where(img,picture,video,iframe,svg){max-inline-size:100%;}
 :where(img,video){block-size:auto;}
@@ -188,7 +190,7 @@
 :where(table){max-inline-size:100%;}
 :where(.room-window .room-mount,.room-window .room-body,.room-window .room-content,.room-window .room-header,.room-window .room-footer){min-width:0;max-width:100%;}
 :where(.room-window .room-mount,.room-window .room-body) :where(.toolbar,.tool-row,.tool-bar,.actions,.action-row,.button-row,.control-row,.form-actions,.tabs,.tab-list,[role="tablist"]){min-width:0;max-width:100%;flex-wrap:wrap;}
-:where(.room-window .room-mount,.room-window .room-body) :where(.toolbar,.tool-row,.tool-bar,.actions,.action-row,.button-row,.control-row,.form-actions) :where(button,a,input,select){min-width:0;max-width:100%;}
+:where(.room-window .room-mount,.room-window .room-body) :where(.toolbar,.tool-row,.tool-bar,.actions,.action-row,.button-row,.control-row,.form-actions) :where(button,a){min-width:auto;max-width:100%;}:where(.room-window .room-mount,.room-window .room-body) :where(.toolbar,.tool-row,.tool-bar,.actions,.action-row,.button-row,.control-row,.form-actions) :where(input,select){min-width:0;max-width:100%;flex-shrink:1;}
 :where(.room-window .room-mount,.room-window .room-body) :where(.grid,.form-grid,.card-grid,.panel-grid,.workspace-grid,.editor-grid,.split-layout,.column-layout){min-width:0;max-width:100%;}
 :where(.room-window .room-mount,.room-window .room-body) :where(input[type="file"],input[type="text"],input[type="search"],input[type="email"],input[type="url"],input[type="number"],select,textarea){box-sizing:border-box;min-width:0;max-width:100%;}
 @media(max-width:760px){
