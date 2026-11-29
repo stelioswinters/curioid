@@ -7,10 +7,11 @@ function validateIssueSummary(input) {
   const summary = input.replace(/[\t\r\n ]+/g, ' ').trim();
   if (!summary) return { ok: false, reason: 'Summary is empty.' };
   if (summary.length > 600) return { ok: false, reason: 'Summary exceeds 600 characters.' };
-  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/u.test(summary)) {
-    return { ok: false, reason: 'Summary contains control characters.' };
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/u.test(summary)) {
+    return { ok: false, reason: 'Summary contains control, zero-width or bidirectional formatting characters.' };
   }
-  if (/<[^>]*>|!?(?:\[[^\]]*\]\([^)]*\))|https?:\/\/|www\.|@[A-Za-z0-9_-]+|\x60|\*\*|^#{1,6}\s|^>\s/mu.test(summary)) {
+  const markdownEmphasis = /(?:^|[\s([{])\*{1,2}\S[\s\S]*?\S\*{1,2}(?=$|[\s)\]},.!?;:])|(?:^|[\s([{])_{1,2}\S[\s\S]*?\S_{1,2}(?=$|[\s)\]},.!?;:])|~~\S[\s\S]*?\S~~/u;
+  if (/<[^>]*>|!?(?:\[[^\]]*\]\([^)]*\))|https?:\/\/|www\.|@[A-Za-z0-9_-]+|\x60|^#{1,6}\s|^>\s|^(?:[-+*]|\d+\.)\s|markdownEmphasis.test(summary)) {
     return { ok: false, reason: 'Summary contains markup, links or mentions.' };
   }
   if (/(?:gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/u.test(summary)) {
