@@ -147,7 +147,7 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       const style = getComputedStyle(node);
       const rect = node.getBoundingClientRect();
       return {
-        columns:style.gridTemplateColumns.trim().split(/\\s+/).length,
+        columns:style.gridTemplateColumns.trim().split(/\s+/).length,
         left:rect.left, right:rect.right,
         editorRight:node.querySelector('.vt-note-editor')?.getBoundingClientRect().right || rect.right,
         viewportWidth:window.innerWidth
