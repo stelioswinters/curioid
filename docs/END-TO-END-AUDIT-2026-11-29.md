@@ -328,7 +328,7 @@ These cannot safely be guessed or completed from repository source alone:
 1. Merge the source/test corrections only after the new branch's full browser and platform CI passes.
 2. Confirm v1.424 is served by the custom domain in a normal browser, with service-worker release and asset hashes aligned.
 3. Deploy the independent edge-header and inbox Workers; verify headers, health, CORS and one genuine ticket lifecycle.
-4. Review the generated 59-project action inventory and convert every important control into a risk-specific fixture with expected state/output.
+4. Review the generated 60-project action inventory and convert every important control into a risk-specific fixture with expected state/output.
 5. Finish service-worker offline and failed-integrity tests for lazy OS modules.
 6. Drill Browser Vault and each OS backup restore on a disposable profile.
 7. Perform manual accessibility and real mobile/device tests.
@@ -337,3 +337,37 @@ These cannot safely be guessed or completed from repository source alone:
 10. Continue DREAMFORGER native qualification behind its independent hardware and compatibility gates.
 
 **Completion rule:** no feature is done solely because it exists in source or renders once. It must have a defined owner, expected state, normal path, cancel/error path, recovery behavior and relevant automated or manual evidence.
+
+
+## 17. Measured full-catalogue inventory and browser findings
+
+A completed Chromium run on the v1.424 audit branch produced the uploaded `curioid-action-inventory.json` artifact (workflow run 46297771637). The later standalone-app phase failed, so these results are valid for the project-mount/inventory phase only; the entire workflow was not green.
+
+| Measure | Observed result | Interpretation |
+|---|---:|---|
+| Catalogue projects | 60 | All catalogue entries were discovered |
+| Project windows mounted and closed | 60 / 60 | Every project completed the mount/close stage before the later standalone phase |
+| Interactive controls inventoried | 2,368 | Structural inventory, not action execution coverage |
+| Duplicate IDs within project mounts | 0 | No duplicates detected in the scanned mounts |
+| Controls without a detected accessible name | 10 | All ten were hidden `input[type=file]` elements; this is not a blanket accessibility pass |
+| Conservative manual-review-side-effect class | 386 | Includes save/export/import/restore/permission/send/reset wording; deliberately broad and not a count of destructive operations |
+| Ordinary controls | 1,521 | Candidate set for safe, fixture-backed interaction tests |
+| Input/state controls | 460 | Includes normal form fields and stateful controls |
+| Navigation controls | 1 | Candidate count reflects this scanner's selector/DOM approach, not the site's total navigation links |
+
+The six browser OSes account for 1,437 of the 2,368 inventoried controls. The largest project counts were DEAD-INTERFACE (385), UMBRA OS (377), Echonoise (246), Aether (161), Food Foundry/NOURISH (139) and AURA Synthesis (124). The remaining catalogue covers tools, games, art, sound and archive experiences.
+
+### What the inventory does and does not prove
+
+- The 60/60 result means each catalogue project mounted and closed in that Chromium session. It does not mean every control inside each project was activated.
+- The 386 side-effect classifications are intentionally cautious. The scanner classifies words such as “save”, “export”, “import”, “send” and “restore” together. The next registry revision must separate local reversible writes, file chooser actions, downloads, destructive mutations, permissions, external messages and cross-app transfers.
+- All ten missing-name detections are hidden file inputs. The visible control that opens each chooser still needs a meaningful accessible name and a dedicated file-selection test; hidden elements should not be forced into the tab order merely to satisfy the scanner.
+- The current layout probe compares controls against the outer project mount. It records useful candidates, but absolute desktop widgets, horizontally scrollable docks, node canvases and intentionally wide sequencers can be valid within their own inner viewport. Rework the probe to understand scroll containers before declaring these findings defects.
+
+### Browser failure investigated and corrected
+
+The run reached the Curioids standalone test after completing the 60-project mount/close stage. It then timed out because the app's first-visit “Go on an egg hunt!” modal correctly intercepted the test's attempt to select the World tab. The latest audit branch now waits for and dismisses only the guide's “LET'S EXPLORE” control before continuing. This acknowledges the informational overlay without enabling Egg Hunt or mutating collection state. The updated browser suite is running again; the correction is not considered verified until that rerun completes.
+
+### New interaction-testing tranche
+
+Start with reusable fixtures for repeated OS service controls, then add project-specific tests for each app's distinctive behavior. Tests must assert the before/after state and recovery result, not only that clicks are accepted. Treat file picker selection, downloads, data imports and external sends as separate test capabilities. Use synthetic files and disposable browser profiles; never activate these against a visitor's real saved work.
