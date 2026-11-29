@@ -41,9 +41,10 @@ assert.ok(asset, 'The module needs a SHA-256 URL identity and a SHA-384 SRI decl
 assert.equal(asset[1], sha256(moduleBytes), 'The OS module URL hash must match the exact module bytes.');
 assert.equal(asset[2], sha384(moduleBytes), 'The OS module SRI must match the exact module bytes.');
 assert.match(worker, new RegExp('"projects-os-food-foundry\\.js": "' + asset[1] + '"'));
-assert.match(worker, /'projects-os-food-foundry\.js'/, 'The module must be on-demand service-worker cacheable.');
-assert.match(worker, /'projects-os-food-foundry\.js',[^\n]*'projects-category-strange-archives\.js'/,
-  'The module should be included in the explicit offline critical-asset pre-cache.');
+const diagnosticPrecache = worker.match(/const DIAGNOSTIC_PRECACHE_PATHS = Object\.freeze\(\[([\s\S]*?)\]\);/);
+assert.ok(diagnosticPrecache, 'The service worker must expose its bounded diagnostic precache path list.');
+assert.match(diagnosticPrecache[1], /'projects-os-food-foundry\.js'/,
+  'The Food Foundry module must be included in the explicit offline diagnostic precache, not merely the on-demand cache allowlist.');
 assert.match(release, /projects-os-food-foundry\.js/);
 assert.match(release, /osModulePattern/);
 assert.match(release, /Buffer\.from\(osCategory/,

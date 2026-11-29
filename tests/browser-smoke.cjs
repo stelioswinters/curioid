@@ -5,7 +5,7 @@ const fs = require('node:fs');
 
 const BASE = 'http://127.0.0.1:4173';
 const PROJECT_TIMEOUT = 25000;
-const RUN_TIMEOUT = 12 * 60 * 1000;
+const RUN_TIMEOUT = 20 * 60 * 1000;
 
 (async () => {
   let browser = null;
@@ -13,6 +13,7 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
   let phase = 'starting Chromium';
   const startedAt = Date.now();
   const failures = [];
+  const actionInventory = [];
   let allowOneIntentionalFoodModuleFailure = false;
   let intentionalFoodModuleFailureUrl = '';
   const watchdog = setTimeout(() => {
@@ -141,6 +142,178 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       'ArrowRight should move the selected Toolbox tab.');
     assert.equal(await deferredToolbox.locator('.vt-tab[data-tab="notes"]').evaluate(node => document.activeElement === node),
       true, 'Arrow-key tab navigation should move keyboard focus with selection.');
+
+    // Exercise local-first Toolbox workflows in this fresh browser profile.
+    // These are synthetic fixtures and never touch the visitor's real browser data.
+    const noteTab = deferredToolbox.locator('.vt-tab[data-tab="notes"]');
+    await noteTab.click();
+    await deferredToolbox.locator('[data-action="new-note"]').click();
+    const noteTitle = deferredToolbox.locator('[data-note-field="title"]');
+    const noteBody = deferredToolbox.locator('[data-note-field="body"]');
+    await noteTitle.fill('Audit fixture note');
+    await noteBody.fill('Private local note survives reloads and exports.');
+    await deferredPage.waitForFunction(() => {
+      try {
+        const notes = JSON.parse(localStorage.getItem('curioid.toolbox.notes.v1') || '[]');
+        return notes.some(item => item.title === 'Audit fixture note' &&
+          item.body === 'Private local note survives reloads and exports.');
+      } catch (_) { return false; }
+    }, null, { timeout: 5000 });
+
+    const taskTab = deferredToolbox.locator('.vt-tab[data-tab="tasks"]');
+    await taskTab.click();
+    const taskForm = deferredToolbox.locator('form[data-form="add-task"]');
+    await taskForm.locator('input[name="task"]').fill('Verify the CURIOID audit');
+    await taskForm.locator('button[type="submit"]').click();
+    const taskCheckbox = deferredToolbox.locator('.vt-task-item [data-action="toggle-task"]').first();
+    await taskCheckbox.waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await taskCheckbox.isChecked(), false, 'A newly added checklist item should start unchecked.');
+    await taskCheckbox.check();
+    await deferredPage.waitForFunction(() => {
+      try {
+        const tasks = JSON.parse(localStorage.getItem('curioid.toolbox.tasks.v1') || '[]');
+        return tasks.some(item => item.text === 'Verify the CURIOID audit' && item.done === true);
+      } catch (_) { return false; }
+    }, null, { timeout: 5000 });
+
+    await deferredToolbox.locator('.vt-tab[data-tab="text"]').click();
+    const toolboxTextLab = deferredToolbox.locator('[data-text-lab]');
+    await toolboxTextLab.fill('one local text lab fixture');
+    await deferredToolbox.locator('[data-action="uppercase"]').click();
+    assert.equal(await toolboxTextLab.inputValue(), 'ONE LOCAL TEXT LAB FIXTURE',
+      'Text Lab uppercase must transform the editor content.');
+    await deferredToolbox.locator('[data-action="save-text-note"]').click();
+    await deferredToolbox.locator('.vt-tab[data-tab="notes"]').waitFor({ state: 'visible' });
+    assert.equal(await deferredToolbox.locator('[data-note-field="title"]').inputValue(), 'Text Lab draft');
+    assert.equal(await deferredToolbox.locator('[data-note-field="body"]').inputValue(), 'ONE LOCAL TEXT LAB FIXTURE',
+      'Text Lab should save transformed content into Notepad.');
+
+    await deferredToolbox.locator('.vt-tab[data-tab="bookmarks"]').click();
+    const bookmarkForm = deferredToolbox.locator('form[data-form="add-bookmark"]');
+    await bookmarkForm.locator('input[name="title"]').fill('CURIOID test link');
+    await bookmarkForm.locator('input[name="url"]').fill('https://example.com/curioid-audit-fixture');
+    await bookmarkForm.locator('button[type="submit"]').click();
+    await deferredToolbox.locator('.vt-bookmark-item a').waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await deferredToolbox.locator('.vt-bookmark-item').count(), 1);
+    assert.equal(await deferredToolbox.locator('.vt-bookmark-item a').getAttribute('href'),
+      'https://example.com/curioid-audit-fixture');
+    await bookmarkForm.locator('input[name="title"]').fill('Duplicate CURIOID test link');
+    await bookmarkForm.locator('input[name="url"]').fill('https://example.com/curioid-audit-fixture');
+    await bookmarkForm.locator('button[type="submit"]').click();
+    await deferredToolbox.locator('.vt-status').filter({ hasText: 'already on your shelf' }).waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await deferredToolbox.locator('.vt-bookmark-item').count(), 1,
+      'Adding a duplicate bookmark must not create another entry.');
+    await bookmarkForm.locator('input[name="title"]').fill('Unsupported scheme');
+    await bookmarkForm.locator('input[name="url"]').fill('ftp://example.com/curioid-audit-fixture');
+    await bookmarkForm.locator('button[type="submit"]').click();
+    await deferredToolbox.locator('.vt-status').filter({ hasText: 'HTTP or HTTPS' }).waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await deferredToolbox.locator('.vt-bookmark-item').count(), 1,
+      'An unsupported bookmark protocol must not be added.');
+
+    await deferredToolbox.locator('.vt-tab[data-tab="about"]').click();
+    let backupConfirmationSeen = false;
+    deferredPage.once('dialog', dialog => {
+      backupConfirmationSeen = dialog.type() === 'confirm';
+      void dialog.accept();
+    });
+    const localToolboxBackupDownloadPromise = deferredPage.waitForEvent('download');
+    await deferredToolbox.locator('[data-action="export-backup"]').click();
+    const localToolboxBackupDownload = await localToolboxBackupDownloadPromise;
+    assert.equal(backupConfirmationSeen, true, 'Full Toolbox export must disclose its private contents and ask first.');
+    assert.match(localToolboxBackupDownload.suggestedFilename(), /^curioid-toolbox-backup-.*\.json$/);
+    const localToolboxBackupPath = await localToolboxBackupDownload.path();
+    assert.ok(localToolboxBackupPath, 'The Toolbox backup export did not create a file.');
+    const localToolboxBackup = JSON.parse(fs.readFileSync(localToolboxBackupPath, 'utf8'));
+    assert.equal(localToolboxBackup.format, 'CURIOID-TOOLBOX-BACKUP');
+    assert.equal(localToolboxBackup.schemaVersion, 1);
+    assert.ok(localToolboxBackup.data.notes.some(item => item.title === 'Audit fixture note'));
+    assert.ok(localToolboxBackup.data.notes.some(item => item.title === 'Text Lab draft'));
+    assert.ok(localToolboxBackup.data.tasks.some(item => item.text === 'Verify the CURIOID audit' && item.done === true));
+    assert.ok(localToolboxBackup.data.bookmarks.some(item => item.title === 'CURIOID test link'));
+
+    // Add a new item after export; restoring the verified backup must remove it.
+    await taskTab.click();
+    const extraTaskForm = deferredToolbox.locator('form[data-form="add-task"]');
+    await extraTaskForm.locator('input[name="task"]').fill('This task should disappear after restore');
+    await extraTaskForm.locator('button[type="submit"]').click();
+    assert.equal(await deferredToolbox.locator('.vt-task-item').count(), 2);
+
+    await deferredToolbox.locator('.vt-tab[data-tab="about"]').click();
+    const [backupChooser] = await Promise.all([
+      deferredPage.waitForEvent('filechooser'),
+      deferredToolbox.locator('[data-action="import-backup"]').click()
+    ]);
+    const restoreDialogPromise = deferredPage.waitForEvent('dialog');
+    await backupChooser.setFiles(localToolboxBackupPath);
+    const restoreDialog = await restoreDialogPromise;
+    assert.equal(restoreDialog.type(), 'confirm', 'Restoring a Toolbox backup must clearly confirm that current local data will be replaced.');
+    await restoreDialog.accept();
+    await deferredToolbox.locator('.vt-status').filter({ hasText: 'Backup restored on this device.' }).waitFor({ state: 'visible', timeout: 10000 });
+
+    await taskTab.click();
+    assert.equal(await deferredToolbox.locator('.vt-task-item').count(), 1,
+      'Restoring the Toolbox backup must remove data created after the export.');
+    assert.equal(await deferredToolbox.locator('.vt-task-label span').innerText(), 'Verify the CURIOID audit');
+    assert.equal(await deferredToolbox.locator('.vt-task-item [data-action="toggle-task"]').first().isChecked(), true,
+      'Restoring the Toolbox backup must preserve the checklist completion state.');
+    await deferredToolbox.locator('.vt-tab[data-tab="bookmarks"]').click();
+    assert.equal(await deferredToolbox.locator('.vt-bookmark-item').count(), 1);
+    await deferredToolbox.locator('.vt-tab[data-tab="notes"]').click();
+    assert.equal(await deferredToolbox.locator('[data-note-field="title"]').inputValue(), 'Text Lab draft');
+    assert.equal(await deferredToolbox.locator('[data-note-field="body"]').inputValue(), 'ONE LOCAL TEXT LAB FIXTURE');
+
+    // Confirm note deletion is reversible until the user accepts the prompt.
+    await deferredToolbox.locator('[data-action="new-note"]').click();
+    await deferredToolbox.locator('[data-note-field="title"]').fill('Temporary deletion fixture');
+    await deferredPage.waitForFunction(() => {
+      try { return JSON.parse(localStorage.getItem('curioid.toolbox.notes.v1') || '[]').some(item => item.title === 'Temporary deletion fixture'); }
+      catch (_) { return false; }
+    }, null, { timeout: 5000 });
+    const deleteCandidate = deferredToolbox.locator('.vt-note-item').filter({ hasText: 'Temporary deletion fixture' });
+    const deleteButton = deleteCandidate.locator('[data-action="delete-note"]');
+    await deferredPage.waitForFunction(() => {
+      const row = [...document.querySelectorAll('#curioid-toolbox-root .vt-note-item')]
+        .find(item => item.textContent.includes('Temporary deletion fixture'));
+      return row?.querySelector('[data-action="delete-note"]')?.getAttribute('aria-label') === 'Delete Temporary deletion fixture';
+    }, null, { timeout: 5000 });
+    let deleteCancelConfirmationSeen = false;
+    deferredPage.once('dialog', dialog => {
+      deleteCancelConfirmationSeen = dialog.type() === 'confirm';
+      void dialog.dismiss();
+    });
+    await deleteButton.click();
+    assert.equal(deleteCancelConfirmationSeen, true, 'Deleting a note must ask for confirmation.');
+    assert.equal(await deleteCandidate.count(), 1, 'Cancelling note deletion must preserve the note.');
+    let deleteAcceptConfirmationSeen = false;
+    deferredPage.once('dialog', dialog => {
+      deleteAcceptConfirmationSeen = dialog.type() === 'confirm';
+      void dialog.accept();
+    });
+    await deleteButton.click();
+    assert.equal(deleteAcceptConfirmationSeen, true, 'Deleting a note must ask for confirmation.');
+    await deferredToolbox.locator('.vt-note-item').filter({ hasText: 'Temporary deletion fixture' }).waitFor({ state: 'detached', timeout: 5000 });
+
+    // A malformed backup must be rejected before local storage is mutated.
+    await deferredToolbox.locator('.vt-tab[data-tab="about"]').click();
+    const beforeInvalidImport = await deferredPage.evaluate(() => ({
+      notes: localStorage.getItem('curioid.toolbox.notes.v1'),
+      tasks: localStorage.getItem('curioid.toolbox.tasks.v1'),
+      bookmarks: localStorage.getItem('curioid.toolbox.bookmarks.v1')
+    }));
+    fs.writeFileSync('/tmp/curioid-invalid-toolbox-backup.json', '{"format":"not-a-curioid-toolbox-backup"}', 'utf8');
+    const [invalidBackupChooser] = await Promise.all([
+      deferredPage.waitForEvent('filechooser'),
+      deferredToolbox.locator('[data-action="import-backup"]').click()
+    ]);
+    await invalidBackupChooser.setFiles('/tmp/curioid-invalid-toolbox-backup.json');
+    await deferredToolbox.locator('.vt-status').filter({ hasText: 'not a supported CURIOID toolbox backup' }).waitFor({ state: 'visible', timeout: 5000 });
+    const afterInvalidImport = await deferredPage.evaluate(() => ({
+      notes: localStorage.getItem('curioid.toolbox.notes.v1'),
+      tasks: localStorage.getItem('curioid.toolbox.tasks.v1'),
+      bookmarks: localStorage.getItem('curioid.toolbox.bookmarks.v1')
+    }));
+    assert.deepEqual(afterInvalidImport, beforeInvalidImport,
+      'An invalid Toolbox backup must be rejected without changing existing local data.');
     for (const viewport of [{ width:320, height:568 }, { width:360, height:640 }, { width:375, height:667 }, { width:520, height:800 }, { width:768, height:900 }]) {
       await deferredPage.setViewportSize(viewport);
       const geometry = await deferredToolbox.locator('.vt-panel').evaluate(panel => {
@@ -215,9 +388,10 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     await toolbox.getByRole('tab', { name: 'Checklist' }).click();
     await toolbox.locator('[data-form="add-task"] input[name="task"]').fill('Check local persistence');
     await toolbox.locator('[data-form="add-task"] button[type="submit"]').click();
-    assert.equal(await toolbox.locator('.vt-task-item').count(), 1, 'Checklist did not add an item.');
-    await toolbox.locator('.vt-task-item input[type="checkbox"]').check();
-    await toolbox.locator('.vt-task-item .is-done').waitFor({ state: 'visible', timeout: 3000 });
+    const addedChecklistItem = toolbox.locator('.vt-task-item').filter({ hasText: 'Check local persistence' });
+    assert.equal(await addedChecklistItem.count(), 1, 'Checklist did not add the requested item exactly once.');
+    await addedChecklistItem.locator('input[type="checkbox"]').check();
+    await addedChecklistItem.locator('.is-done').waitFor({ state: 'visible', timeout: 3000 });
 
     await toolbox.getByRole('tab', { name: 'Text lab' }).click();
     const textLab = toolbox.locator('[data-text-lab]');
@@ -243,15 +417,16 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     assert.ok((await toolbox.locator('[data-note-field="body"]').inputValue()).length > 20, 'Prompt should save into Notepad.');
 
     await toolbox.getByRole('tab', { name: 'Bookmarks' }).click();
-    await toolbox.locator('[data-form="add-bookmark"] input[name="title"]').fill('CURIOID test link');
+    await toolbox.locator('[data-form="add-bookmark"] input[name="title"]').fill('CURIOID homepage smoke link');
     await toolbox.locator('[data-form="add-bookmark"] input[name="url"]').fill('https://example.com/');
     await toolbox.locator('[data-form="add-bookmark"] button[type="submit"]').click();
-    const bookmark = toolbox.locator('.vt-bookmark-link').filter({ hasText: 'CURIOID test link' });
+    const bookmark = toolbox.locator('.vt-bookmark-link').filter({ hasText: 'CURIOID homepage smoke link' });
     await bookmark.waitFor({ state: 'visible', timeout: 3000 });
     assert.equal(await bookmark.getAttribute('target'), '_blank');
     assert.match(await bookmark.getAttribute('rel'), /noopener/);
-    await toolbox.locator('.vt-bookmark-item').filter({ hasText: 'CURIOID test link' }).getByRole('button', { name: 'Remove' }).click();
-    assert.equal(await toolbox.locator('.vt-bookmark-link').count(), 0, 'Bookmark removal did not update the shelf.');
+    await toolbox.locator('.vt-bookmark-item').filter({ hasText: 'CURIOID homepage smoke link' }).getByRole('button', { name: 'Remove' }).click();
+    assert.equal(await toolbox.locator('.vt-bookmark-link').count(), 1, 'Removing the homepage fixture should preserve the earlier page’s bookmark.');
+    assert.equal(await toolbox.locator('.vt-bookmark-link').first().getAttribute('href'), 'https://example.com/curioid-audit-fixture');
     await toolbox.locator('[data-form="add-bookmark"] input[name="title"]').fill('Backup restore link');
     await toolbox.locator('[data-form="add-bookmark"] input[name="url"]').fill('https://example.com/backup');
     await toolbox.locator('[data-form="add-bookmark"] button[type="submit"]').click();
@@ -436,17 +611,11 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       })))
     );
     assert.ok(allProjects.length >= 59, `Expected at least 59 catalogue projects, found ${allProjects.length}.`);
-    // Load one representative from every category plus the complete OS family and
-    // the high-risk standalone/app integrations. Loading every room serially made
-    // this CI smoke test take many minutes without increasing category coverage.
-    const selectedIds = new Set([
-      ...allProjects.filter((item, index, list) => list.findIndex(candidate => candidate.category === item.category) === index).map(item => item.project),
-      ...allProjects.filter(item => item.category === 'operating-systems').map(item => item.project),
-      'dark-looper','vanta-deck','devtoys','echonoise-os','kineta-hyperion',
-      'dreamforger','aura-synthesis','aether-os','umbra-os','sandbox-os','dead-interface'
-    ]);
-    const projectsToOpen = allProjects.filter(item => selectedIds.has(item.project));
-    assert.ok(projectsToOpen.length >= 14, `Expected at least 14 targeted project smoke cases, found ${projectsToOpen.length}.`);
+    // Open and close every catalogue entry. This is intentionally a load/lifecycle pass;
+    // controls with destructive, external, permission or file side effects are inventoried
+    // and classified, never blindly activated.
+    const projectsToOpen = allProjects.slice();
+    assert.equal(projectsToOpen.length, allProjects.length, 'The project smoke run must cover the complete catalogue.');
     const layoutFindings = [];
     const loadFailures = [];
     for (let index = 0; index < projectsToOpen.length; index++) {
@@ -599,9 +768,52 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
         assert.match(quoteText, /€/u, 'Career Suite quote calculator did not format a currency total.');
       }
 
-      // Sample actual layout at compact and desktop widths; do not activate app controls.
-      if (index % 8 === 0 || ['dead-interface', 'food-alchemy', 'echonoise-os', 'umbra-os', 'aether-os', 'aura-synthesis', 'dreamforger', 'sandbox-os'].includes(project)) {
-        for (const width of [360, 1365]) {
+      // Inventory the rendered interactive surface of every project without activation.
+      const inventory = await room.evaluate(root => {
+        const mount = root.querySelector('.room-mount');
+        if (!mount) return { project: root.dataset.room || '', controlCount: 0, controls: [], missingNames: 0, duplicateIds: [] };
+        const candidates = [...mount.querySelectorAll('button,a[href],input:not([type="hidden"]),select,textarea,[role="button"],[role="tab"],[role="menuitem"],[contenteditable="true"],[tabindex]:not([tabindex="-1"])')];
+        const idCounts = new Map();
+        for (const node of mount.querySelectorAll('[id]')) idCounts.set(node.id, (idCounts.get(node.id) || 0) + 1);
+        const duplicateIds = [...idCounts].filter(([, count]) => count > 1).map(([id]) => id);
+        const controls = candidates.map((node, controlIndex) => {
+          const labelledByIds = (node.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+          const labelledBy = labelledByIds.map(id => mount.querySelector('[id="' + CSS.escape(id) + '"]')?.textContent || '').join(' ');
+          const nativeLabels = node.labels ? [...node.labels].map(label => label.textContent || '') : [];
+          const explicitLabel = node.getAttribute('aria-label') || labelledBy || nativeLabels.join(' ') ||
+            node.closest('label')?.textContent || node.getAttribute('title') || node.getAttribute('alt') || node.getAttribute('placeholder') || node.textContent || '';
+          const name = String(explicitLabel || '').replace(/\s+/g, ' ').trim().slice(0, 180);
+          const type = node.getAttribute('type') || node.tagName.toLowerCase();
+          const signature = [node.tagName.toLowerCase(), type, node.id || '', node.getAttribute('data-action') || node.getAttribute('data-action-id') || '', name].join('|');
+          const sensitive = /\b(delete|erase|wipe|reset|clear all|format|remove|uninstall|overwrite|restore|permission|grant|revoke|camera|microphone|filesystem|folder access|purchase|payment|send|submit|upload|download|import|export|backup|save)\b/i.test(name + ' ' + signature);
+          const kind = sensitive ? 'manual-review-side-effect' : node.matches('a[href]') ? 'navigation' : node.matches('input,select,textarea,[contenteditable="true"]') ? 'input-or-state' : 'ordinary-control';
+          const contextHost = node.closest('label,.tool-control,.kineta-control,.eno-field,.retro-field,.control-row,.setting-row') || node.parentElement;
+          const contextText = String(contextHost?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+          const debug = !name && node.matches('input[type="range"]') ? {
+            labelCount: nativeLabels.length,
+            nearestLabel: String(node.closest('label')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 220),
+            contextText,
+            outerHTML: node.outerHTML.slice(0, 500)
+          } : undefined;
+          return { ref: (root.dataset.room || 'project') + ':' + (controlIndex + 1), tag: node.tagName.toLowerCase(), type, id: node.id || '', authoredAction: node.getAttribute('data-action') || node.getAttribute('data-action-id') || '', name, named: Boolean(name), kind, disabled: Boolean(node.disabled), hidden: !node.getClientRects().length || node.hidden, ...(debug ? { debug } : {}) };
+        });
+        return { project: root.dataset.room || '', controlCount: controls.length, missingNames: controls.filter(item => !item.named).length, duplicateIds, controls };
+      });
+      actionInventory.push({ category, ...inventory });
+      fs.writeFileSync('curioid-action-inventory.partial.json', JSON.stringify({
+        generatedAt: new Date().toISOString(),
+        release,
+        catalogueCount: allProjects.length,
+        mountedCount: actionInventory.length,
+        totalControls: actionInventory.reduce((sum, item) => sum + (item.controlCount || 0), 0),
+        controlsWithoutDetectedNames: actionInventory.reduce((sum, item) => sum + (item.missingNames || 0), 0),
+        duplicateIds: actionInventory.flatMap(item => item.duplicateIds.map(id => ({ project: item.project, id }))),
+        projects: actionInventory
+      }, null, 2));
+
+      // Measure every project's window at narrow phone and desktop widths.
+      {
+        for (const width of [320, 360, 375, 768, 1024, 1365]) {
           await page.setViewportSize({ width, height: 800 });
           const layout = await room.evaluate(root => {
             const mount = root.querySelector('.room-mount');
@@ -611,7 +823,7 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
               .filter(node => node.getClientRects().length && !node.hidden)
               .map(node => ({ node, rect: node.getBoundingClientRect(), style: getComputedStyle(node) }))
               .filter(item => item.rect.width > 0 && (item.rect.left < rect.left - 4 || item.rect.right > rect.right + 4 ||
-                (item.node.scrollWidth > item.node.clientWidth + 8 && !['auto', 'scroll', 'visible'].includes(item.style.overflowX))))
+                (!['INPUT', 'TEXTAREA'].includes(item.node.tagName) && item.node.scrollWidth > item.node.clientWidth + 8 && !['auto', 'scroll', 'visible'].includes(item.style.overflowX))))
               .slice(0, 8)
               .map(item => ({ tag: item.node.tagName.toLowerCase(), id: item.node.id || '', className: String(item.node.className || '').slice(0, 80), left: Math.round(item.rect.left), right: Math.round(item.rect.right), width: item.node.clientWidth, scrollWidth: item.node.scrollWidth }));
             return { mount: true, mountWidth: Math.round(rect.width), overflows };
@@ -630,7 +842,20 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       }
     }
     assert.deepEqual(loadFailures, []);
-    console.log(`Mounted and closed ${projectsToOpen.length} targeted project windows (${allProjects.length} catalogue entries inventoried) without auto-activating app controls.`);
+    fs.writeFileSync('curioid-action-inventory.json', JSON.stringify({
+      generatedAt: new Date().toISOString(),
+      release,
+      catalogueCount: allProjects.length,
+      mountedCount: projectsToOpen.length,
+      totalControls: actionInventory.reduce((sum, item) => sum + (item.controlCount || 0), 0),
+      controlsWithoutDetectedNames: actionInventory.reduce((sum, item) => sum + (item.missingNames || 0), 0),
+      duplicateIds: actionInventory.flatMap(item => item.duplicateIds.map(id => ({ project: item.project, id }))),
+      projects: actionInventory
+    }, null, 2));
+    console.log('Mounted and closed all ' + projectsToOpen.length + ' catalogue project windows. Action inventory: ' +
+      actionInventory.reduce((sum, item) => sum + (item.controlCount || 0), 0) + ' controls; ' +
+      actionInventory.reduce((sum, item) => sum + (item.missingNames || 0), 0) +
+      ' without a detected name. Controls were classified but not blindly activated.');
     if (layoutFindings.length) console.log('Responsive layout findings:', JSON.stringify(layoutFindings.slice(0, 30)));
 
     phase = 'testing catalogue search';
@@ -655,6 +880,13 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       await standalone.waitForFunction(expected => document.body?.dataset.app === expected, app, { timeout: 12000 });
       await standalone.locator(selector).waitFor({ state: 'visible', timeout: 12000 });
       if (app === 'dark-looper') {
+        assert.match(await standalone.title(), /D4RK L00P3R/i, 'D4RK L00P3R should identify itself in the browser tab.');
+        const metadata = await standalone.evaluate(() => ({
+          description: document.querySelector('meta[name="description"]')?.content || '',
+          robots: document.querySelector('meta[name="robots"]')?.content || ''
+        }));
+        assert.ok(metadata.description.length >= 40, 'D4RK L00P3R should have a useful standalone description.');
+        assert.match(metadata.robots, /noindex/i, 'D4RK L00P3R should retain its intentional noindex policy.');
         const pads = standalone.locator('#padsGrid .pad');
         assert.equal(await pads.count(), 12);
         const before = (await standalone.locator('#mpcStatus').innerText()).trim();
@@ -663,14 +895,57 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
         assert.notEqual((await standalone.locator('#mpcStatus').innerText()).trim(), before, 'D4RK L00PER pad interaction did not update status.');
       }
       if (app === 'vanta-deck') {
+        assert.match(await standalone.title(), /VANTA DECK/i, 'VANTA DECK should identify itself in the browser tab.');
+        const metadata = await standalone.evaluate(() => ({
+          description: document.querySelector('meta[name="description"]')?.content || '',
+          robots: document.querySelector('meta[name="robots"]')?.content || ''
+        }));
+        assert.ok(metadata.description.length >= 40, 'VANTA DECK should have a useful standalone description.');
+        assert.match(metadata.robots, /noindex/i, 'VANTA DECK should retain its intentional noindex policy.');
         assert.equal(await standalone.locator('[data-zt-tab]').count(), 3);
         for (const tab of ['life','tools','pc']) {
           await standalone.locator(`[data-zt-tab="${tab}"]`).click();
           assert.equal(await standalone.locator(`#zt-panel-${tab}`).evaluate(node => !node.classList.contains('zt-hidden')), true,
             `VANTA DECK ${tab} tab did not switch panels.`);
         }
+
+        // Exercise the non-destructive path first, then confirm the explicit
+        // session reset against disposable browser state.
+        await standalone.locator('[data-zt-tab="tools"]').click();
+        const textInput = standalone.locator('#zt-text-input');
+        const textOutput = standalone.locator('#zt-text-output');
+        await textInput.fill('curioid session reset regression');
+        await standalone.locator('[data-zt-action="text-stats"]').click();
+        await standalone.waitForFunction(() => /Words:\s*4/.test(document.querySelector('#zt-text-output')?.value || ''), null, { timeout: 5000 });
+        const beforeCancelledReset = await textOutput.inputValue();
+        assert.ok(beforeCancelledReset.includes('curioid session reset regression'));
+
+        let cancelWipeConfirmationSeen = false;
+        standalone.once('dialog', dialog => {
+          cancelWipeConfirmationSeen = dialog.type() === 'confirm';
+          void dialog.dismiss();
+        });
+        await standalone.locator('[data-zt-action="wipe"]').click();
+        assert.equal(cancelWipeConfirmationSeen, true, 'VANTA DECK Clear Session must request confirmation.');
+        assert.equal(await textInput.inputValue(), 'curioid session reset regression',
+          'Cancelling VANTA DECK Clear Session must preserve the input.');
+        assert.equal(await textOutput.inputValue(), beforeCancelledReset,
+          'Cancelling VANTA DECK Clear Session must preserve generated results.');
+
+        let acceptWipeConfirmationSeen = false;
+        standalone.once('dialog', dialog => {
+          acceptWipeConfirmationSeen = dialog.type() === 'confirm';
+          void dialog.accept();
+        });
+        await standalone.locator('[data-zt-action="wipe"]').click();
+        assert.equal(acceptWipeConfirmationSeen, true, 'VANTA DECK Clear Session must request confirmation.');
+        assert.equal(await textInput.inputValue(), '', 'Confirming VANTA DECK Clear Session must clear its input.');
+        assert.equal(await textOutput.inputValue(), '', 'Confirming VANTA DECK Clear Session must clear generated results.');
+        await standalone.waitForFunction(() => /Session data wiped/i.test(document.body.textContent || ''), null, { timeout: 5000 });
       }
       if (app === 'devtoys') {
+        assert.match(await standalone.title(), /DevToys.*CURIOID Developer Tools/i,
+          'DevToys should identify itself in the browser tab when selected.');
         assert.ok(await standalone.locator('.dt-tool-link').count() >= 30);
         await standalone.locator('[data-dt-input]').fill('{"curioid":"smoke","items":[1,2,3]}');
         await standalone.locator('[data-dt-run]').click();
@@ -679,6 +954,215 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       }
       assert.deepEqual(errors, [], `${app} standalone launch generated page errors.`);
       await standalone.close();
+    }
+
+    phase = 'testing Chroma Loom standalone interactions and export';
+    const standaloneContext = await browser.newContext({
+      viewport: { width: 1365, height: 900 },
+      acceptDownloads: true,
+      serviceWorkers: 'block'
+    });
+    try {
+      const chroma = await standaloneContext.newPage();
+      const chromaErrors = [];
+      chroma.on('pageerror', error => chromaErrors.push(error.message));
+      await chroma.goto(`${BASE}/chroma-loom.html`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      assert.match(await chroma.title(), /CHROMA LOOM/i, 'Chroma Loom should identify itself in the browser tab.');
+      const chromaMetadata = await chroma.evaluate(() => ({
+        description: document.querySelector('meta[name="description"]')?.content || '',
+        robots: document.querySelector('meta[name="robots"]')?.content || ''
+      }));
+      assert.ok(chromaMetadata.description.length >= 50, 'Chroma Loom should have a useful standalone description.');
+      assert.match(chromaMetadata.robots, /noindex/i, 'Chroma Loom should retain its intentional noindex policy.');
+      await chroma.locator('#uiSwatches button').first().waitFor({ state: 'visible', timeout: 12000 });
+      const startingMoves = Number((await chroma.locator('#uiMoves').innerText()).trim());
+      assert.equal(startingMoves, 13, 'Chroma Loom should start with its documented 13 moves.');
+      await chroma.locator('#uiPalette').selectOption('bauhaus');
+      await chroma.locator('#uiWeave').selectOption('rings');
+      await chroma.locator('#uiHints').click();
+      assert.equal(await chroma.locator('#uiHints').evaluate(node => node.classList.contains('on')), true);
+      await chroma.locator('#uiGlyphs').click();
+      assert.equal(await chroma.locator('#uiGlyphs').evaluate(node => node.classList.contains('on')), true);
+      await chroma.locator('#uiSound').click();
+      assert.equal(await chroma.locator('#uiSound').evaluate(node => node.classList.contains('on')), false);
+      const playableSwatch = chroma.locator('#uiSwatches button:not(:disabled)').first();
+      await playableSwatch.click();
+      await chroma.waitForFunction(() => Number(document.querySelector('#uiMoves')?.textContent) === 12, null, { timeout: 5000 });
+      assert.equal(await chroma.locator('#uiUndo').isEnabled(), true, 'A successful colour move should enable Undo.');
+      await chroma.locator('#uiUndo').click();
+      await chroma.waitForFunction(() => Number(document.querySelector('#uiMoves')?.textContent) === 13, null, { timeout: 5000 });
+      const chromaDownloadPromise = chroma.waitForEvent('download');
+      await chroma.locator('#uiSave').click();
+      const chromaDownload = await chromaDownloadPromise;
+      assert.match(chromaDownload.suggestedFilename(), /^chroma-loom-ring-\d+\.png$/);
+      const chromaPath = await chromaDownload.path();
+      assert.ok(chromaPath, 'Chroma Loom export did not create a downloadable file.');
+      const pngHeader = fs.readFileSync(chromaPath).subarray(0, 8);
+      assert.deepEqual([...pngHeader], [137, 80, 78, 71, 13, 10, 26, 10], 'Chroma Loom export is not a valid PNG.');
+      await chroma.locator('#uiReset').click();
+      await chroma.waitForFunction(() => Number(document.querySelector('#uiMoves')?.textContent) === 13, null, { timeout: 5000 });
+      for (const width of [320, 375, 768, 1365]) {
+        await chroma.setViewportSize({ width, height: 800 });
+        const geometry = await chroma.evaluate(() => ({
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth,
+          canvas: document.querySelector('#canvas')?.getBoundingClientRect().width || 0
+        }));
+        assert.ok(geometry.document <= geometry.viewport + 2, `Chroma Loom horizontal overflow at ${width}px: ${JSON.stringify(geometry)}`);
+        assert.ok(geometry.canvas > 0, `Chroma Loom canvas disappeared at ${width}px.`);
+      }
+      assert.deepEqual(chromaErrors, [], 'Chroma Loom standalone generated browser errors.');
+      await chroma.close();
+
+      phase = 'testing Curioids standalone gameplay, local forms and backup recovery';
+      const curioids = await standaloneContext.newPage();
+      const curioidsErrors = [];
+      curioids.on('pageerror', error => curioidsErrors.push(error.message));
+      await curioids.goto(`${BASE}/curioids.html`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      assert.match(await curioids.title(), /Curioids.*Creature Arena/i, 'Curioids should identify itself in the browser tab.');
+      // Curioids deliberately presents a first-visit, non-destructive egg-hunt
+      // guide. Dismiss only that explanation; do not turn Egg Hunt on or alter
+      // collection/save state as part of test setup.
+      const eggGuide = curioids.locator('#egg-hunt-guide');
+      const eggGuideClose = curioids.locator('#egg-hunt-guide-close');
+      await eggGuideClose.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+      if (await eggGuide.evaluate(node => Boolean(node?.open))) {
+        await eggGuideClose.click({ timeout: 5000 });
+        await eggGuide.waitFor({ state: 'hidden', timeout: 5000 });
+      }
+      await curioids.locator('.tab-btn[data-tab="world"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="world"]').evaluate(node => node.classList.contains('active')), true,
+        'Curioids world tab should activate before its controls are exercised.');
+      await curioids.locator('#btn-feed').waitFor({ state: 'visible', timeout: 12000 });
+      const feedCount = async () => Number((await curioids.locator('#feed-count').innerText()).trim());
+      const initialFeed = await feedCount();
+      await curioids.locator('.tab-btn[data-tab="pool"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="pool"]').evaluate(node => node.classList.contains('active')), true);
+      await curioids.locator('#btn-auto-pool').click();
+      assert.match((await curioids.locator('#pool-count-label').innerText()).trim(), /\d+ \/ 20/);
+      await curioids.locator('.tab-btn[data-tab="world"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="world"]').evaluate(node => node.classList.contains('active')), true);
+      await curioids.locator('#btn-feed').click();
+      assert.equal(await feedCount(), initialFeed + 1, 'Feed action did not update its local counter.');
+      await curioids.locator('#btn-ping').click();
+      assert.match(await curioids.locator('#toast-container').innerText(), /Ping sent/i);
+      await curioids.locator('#calc-a').fill('12');
+      await curioids.locator('#calc-b').fill('13');
+      await curioids.locator('#calc-form button[type="submit"]').click();
+      assert.match(await curioids.locator('#calc-result').innerText(), /156/);
+      const notePayload = '<img src=x onerror=alert(1)> hello';
+      await curioids.locator('#note-input').fill(notePayload);
+      await curioids.locator('#note-form button[type="submit"]').click();
+      assert.equal(await curioids.locator('#note-output').innerText(), 'Posted: "' + notePayload + '"');
+      assert.equal(await curioids.locator('#note-output img').count(), 0, 'Curioids rendered note text as HTML instead of plain text.');
+      await curioids.locator('#theme-toggle').click();
+      assert.equal(await curioids.locator('body').evaluate(node => node.classList.contains('light-theme')), true);
+      await curioids.locator('.tab-btn[data-tab="arena"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="arena"]').evaluate(node => node.classList.contains('active')), true);
+      await curioids.waitForFunction(() => {
+        try {
+          const state = JSON.parse(localStorage.getItem('curioids_save_v4') || 'null');
+          return Number.isFinite(state?.feedCount);
+        } catch (_) { return false; }
+      }, null, { timeout: 8000 });
+      const savedFeedCount = await feedCount();
+      const saveDownloadPromise = curioids.waitForEvent('download');
+      await curioids.locator('#btn-export-save').click();
+      const saveDownload = await saveDownloadPromise;
+      assert.match(saveDownload.suggestedFilename(), /^curioids-arena-save-.*\.json$/);
+      const savePath = await saveDownload.path();
+      assert.ok(savePath, 'Curioids save export did not create a downloadable file.');
+      const backup = JSON.parse(fs.readFileSync(savePath, 'utf8'));
+      assert.equal(backup.format, 'curioids-arena-save');
+      assert.equal(backup.version, 1);
+      assert.equal(backup.state.feedCount, savedFeedCount, 'Curioids backup did not include the current feed state.');
+      await curioids.locator('.tab-btn[data-tab="world"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="world"]').evaluate(node => node.classList.contains('active')), true,
+        'Curioids world tab must be active before feeding again.');
+      await curioids.locator('#btn-feed').click();
+      assert.equal(await feedCount(), savedFeedCount + 1);
+      await curioids.waitForFunction(expected => {
+        try {
+          const stored = JSON.parse(localStorage.getItem('curioids_save_v4') || 'null');
+          return stored?.feedCount === expected;
+        } catch (_) { return false; }
+      }, savedFeedCount + 1, { timeout: 8000 });
+      await curioids.locator('.tab-btn[data-tab="arena"]').click();
+      assert.equal(await curioids.locator('.tab-btn[data-tab="arena"]').evaluate(node => node.classList.contains('active')), true,
+        'Curioids arena tab must be active before importing a save.');
+      const [saveChooser] = await Promise.all([
+        curioids.waitForEvent('filechooser'),
+        curioids.locator('#btn-import-save').click()
+      ]);
+      assert.equal(await saveChooser.element().getAttribute('id'), 'save-import-file',
+        'Curioids import button must open its own arena-save file input.');
+      await saveChooser.setFiles([]);
+      await curioids.evaluate(() => {
+        window.__curioidOriginalConfirm = window.confirm;
+        window.__curioidConfirmMessages = [];
+        window.confirm = message => {
+          window.__curioidConfirmMessages.push(String(message));
+          return true;
+        };
+      });
+      const backupText = fs.readFileSync(savePath, 'utf8');
+      await curioids.locator('#save-import-file').evaluate((input, text) => {
+        const file = new File([text], 'curioids-arena-save-smoke.json', { type: 'application/json' });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, backupText);
+      await curioids.waitForFunction(() => /Arena save restored and verified|Import failed:/i.test(document.querySelector('#toast-container')?.textContent || ''), null, { timeout: 12000 });
+      const importToast = await curioids.locator('#toast-container').innerText();
+      assert.match(importToast, /Arena save restored and verified/i, 'Curioids save restore failed: ' + importToast);
+      const importConfirmation = await curioids.evaluate(() => window.__curioidConfirmMessages?.[0] || '');
+      assert.match(importConfirmation, /Import this arena save/i, 'Curioids import must explicitly confirm replacing the arena save.');
+      await curioids.evaluate(() => {
+        if (window.__curioidOriginalConfirm) window.confirm = window.__curioidOriginalConfirm;
+      });
+      await curioids.waitForFunction(expected => {
+        try {
+          const stored = JSON.parse(localStorage.getItem('curioids_save_v4') || 'null');
+          return stored?.feedCount === expected;
+        } catch (_) { return false; }
+      }, savedFeedCount, { timeout: 12000 });
+      assert.equal(await feedCount(), savedFeedCount, 'Curioids did not restore the exported local save state.');
+      const beforeCancelledReset = await feedCount();
+      curioids.once('dialog', dialog => void dialog.dismiss());
+      await curioids.locator('#reset-save').click();
+      assert.equal(await feedCount(), beforeCancelledReset, 'Cancelling Curioids reset changed saved progress.');
+      await curioids.evaluate(() => {
+        window.__curioidConfirmMessages = [];
+        window.confirm = message => {
+          window.__curioidConfirmMessages.push(String(message));
+          return true;
+        };
+      });
+      await curioids.locator('#save-import-file').evaluate(input => {
+        const file = new File(['{"format":"not-a-curioids-save"}'], 'invalid-curioids-save.json', { type: 'application/json' });
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await curioids.waitForFunction(() => /Import failed/i.test(document.querySelector('#toast-container')?.textContent || ''), null, { timeout: 8000 });
+      await curioids.evaluate(() => {
+        if (window.__curioidOriginalConfirm) window.confirm = window.__curioidOriginalConfirm;
+      });
+      assert.equal(await feedCount(), beforeCancelledReset, 'Invalid Curioids import changed saved progress.');
+      for (const width of [320, 360, 375, 768, 1365]) {
+        await curioids.setViewportSize({ width, height: 800 });
+        const geometry = await curioids.evaluate(() => ({
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth
+        }));
+        assert.ok(geometry.document <= geometry.viewport + 2, `Curioids horizontal overflow at ${width}px: ${JSON.stringify(geometry)}`);
+      }
+      assert.deepEqual(curioidsErrors, [], 'Curioids standalone generated browser errors.');
+      await curioids.close();
+    } finally {
+      await standaloneContext.close();
     }
 
     phase = 'checking responsive homepage widths';

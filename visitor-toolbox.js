@@ -879,8 +879,12 @@
         saveNotes();
         const fresh = panel.querySelector('.vt-note-editor .vt-footnote');
         if (fresh) fresh.textContent = item.body.length + ' characters · saved';
-        const activeTab = panel.querySelector('.vt-note-select.is-active');
-        if (activeTab) activeTab.textContent = item.title;
+        const selectedNoteButton = panel.querySelector('.vt-note-select.is-active');
+        if (selectedNoteButton) {
+          selectedNoteButton.textContent = item.title;
+          const deleteButton = selectedNoteButton.closest('.vt-note-item')?.querySelector('[data-action="delete-note"]');
+          if (deleteButton) deleteButton.setAttribute('aria-label', 'Delete ' + (item.title || 'note'));
+        }
       }, 350);
     } else if (target.matches('[data-text-lab]')) updateTextStats();
   });

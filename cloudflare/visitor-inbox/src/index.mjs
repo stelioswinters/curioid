@@ -144,9 +144,20 @@ export class VisitorInbox {
     if (!/^[a-f0-9-]{16,64}$/i.test(clientId)) return error('The temporary browser session is invalid. Refresh and try again.', 400, origin);
 
     const now = Date.now();
+    // Complete all asynchronous hashing before the rate-limit read. The
+    // SQLite-backed Durable Object exposes synchronous KV methods at
+    // ctx.storage.kv; this makes the read/check/ticket-write/counter-write
+    // sequence non-interleaving and transactionally grouped.
     const clientHash = await digest(clientId);
+    const id = crypto.randomUUID();
+    const recoveryCode = randomCode();
+    const tokenHash = await digest(recoveryCode);
+    const storage = this.ctx.storage.kv;
+    if (!storage || typeof storage.get !== 'function' || typeof storage.put !== 'function') {
+      return error('The inbox storage service is temporarily unavailable. Your message was not submitted.', 503, origin);
+    }
     const limitKey = 'limit:' + clientHash;
-    const current = await this.ctx.storage.get(limitKey) || { windowStart: now, count: 0, lastAt: 0 };
+    const current = storage.get(limitKey) || { windowStart: now, count: 0, lastAt: 0 };
     if (now - Number(current.windowStart || 0) >= 24 * 60 * 60 * 1000) {
       current.windowStart = now;
       current.count = 0;
@@ -155,11 +166,9 @@ export class VisitorInbox {
       return error('Please wait before sending another message. This browser session has a small daily submission limit.', 429, origin);
     }
 
-    const id = crypto.randomUUID();
-    const recoveryCode = randomCode();
     const ticket = {
       id,
-      tokenHash: await digest(recoveryCode),
+      tokenHash,
       type,
       subject,
       message,
@@ -168,11 +177,19 @@ export class VisitorInbox {
       updatedAt: now,
       replies: []
     };
-    await this.ctx.storage.put('ticket:' + id, ticket);
     current.count = Number(current.count || 0) + 1;
     current.lastAt = now;
-    await this.ctx.storage.put(limitKey, current);
-    await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
+    // Both synchronous writes are made with no await between them. The
+    // SQLite-backed Durable Object storage batches this into an atomic write.
+    storage.put('ticket:' + id, ticket);
+    storage.put(limitKey, current);
+    try {
+      await this.ctx.storage.setAlarm(now + 24 * 60 * 60 * 1000);
+    } catch (alarmError) {
+      // The ticket already exists and can be retrieved, so do not tell the
+      // visitor it failed or invite an accidental duplicate submission.
+      console.error('Visitor inbox ticket was saved but its retention alarm could not be refreshed.', alarmError);
+    }
     return json({ ticketId: id, recoveryCode, status: ticket.status, createdAt: now, updatedAt: now }, 201, origin);
   }
 
