@@ -92,7 +92,7 @@ The custom-domain Cloudflare challenge prevents the current GitHub runner from e
 - Test light text against all accent, status and disabled colours; do not assume semantic colour names imply WCAG contrast.
 - Preserve OS identities while standardising common actions, status messages, focus rings, error panels and close behaviour.
 
-The new Chromium pass samples 320, 360, 375, 768, 1024 and 1366 CSS-pixel widths for every catalogue project. Its overflow findings are retained for review; a DOM geometry test is not a full visual or touch-device audit.
+The new Chromium pass samples 320, 360, 375, 768, 1024 and 1365 CSS-pixel widths for every catalogue project. Its overflow findings are retained for review; a DOM geometry test is not a full visual or touch-device audit.
 
 ## 6. Accessibility and interaction reliability
 
@@ -176,6 +176,10 @@ The previous workflow treated missing Cloudflare secrets as a successful skip an
 - Visitor inbox Worker: Cloudflare API token + account ID + admin token.
 
 Each deployment now fails with a visible missing-secret error rather than reporting a green skipped job. The live smoke waits for both Workers, checks the edge security headers on homepage and standalone documents, and tests inbox health plus approved/unapproved CORS preflights.
+
+### Visitor inbox rate-limit nuance
+
+The worker's daily quota is keyed by a visitor-provided temporary browser session ID. This can be reset or rotated, so it is only best-effort abuse friction, not strong anonymous abuse prevention. A separate hardening change moves the read/check/ticket/counter writes to the SQLite-backed Durable Object's synchronous KV API, with no asynchronous yield inside the critical sequence. Concurrent requests using the same session ID must produce one accepted ticket and one HTTP 429; storage unavailability must produce HTTP 503 with no ticket created. This does not prevent an attacker from changing the session ID. Stronger IP-based Cloudflare edge rate limiting would introduce an explicit source-IP processing decision and needs owner approval; it has not been silently enabled.
 
 Required repository secrets remain owner-managed and must never be pasted into a chat or commit:
 - CLOUDFLARE_API_TOKEN
