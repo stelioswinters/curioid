@@ -96,6 +96,7 @@ jobs:
           node --check projects-os-food-foundry.js
           node tests/visitor-toolbox-contract.cjs
           node tests/os-binder-lazy-loading.cjs
+          node tests/service-worker-offline-smoke.cjs
           node tests/security-lifecycle-contract.cjs
           node tests/system-backup-contract.cjs
           node --test tests/visitor-inbox-worker.test.mjs
