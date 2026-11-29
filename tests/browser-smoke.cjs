@@ -174,8 +174,10 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     adminPage.setDefaultTimeout(10000);
     await adminPage.goto(`${BASE}/visitor-inbox-admin.html`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await adminPage.locator('#admin-token').fill(testAdminToken);
+    // Changing the filter automatically loads the list; do not trigger a second
+    // overlapping load, which could replace the reply textarea while it is edited.
     await adminPage.locator('#admin-filter').selectOption('all');
-    await adminPage.locator('#admin-load').click();
+    await adminPage.locator('.admin-ticket').filter({ hasText: testTicketId }).waitFor({ state: 'visible', timeout: 5000 });
     const adminTicket = adminPage.locator('.admin-ticket').filter({ hasText: testTicketId });
     await adminTicket.waitFor({ state: 'visible', timeout: 5000 });
     await adminTicket.locator('.admin-reply-input').fill('Thanks for the report. The owner reply reached the private inbox.');
