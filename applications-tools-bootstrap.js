@@ -6,7 +6,7 @@
   catch (_) { requested='vanta-deck'; }
   const active=allowed.has(requested)?requested:'vanta-deck';
   document.body.dataset.app=active;
-  document.title='CURIOID';
+  document.title=active==='devtoys'?'DevToys | CURIOID Developer Tools':'VANTA DECK | CURIOID Tools';
   const section=document.querySelector(`[data-studio-app="${active}"]`);
   if(section)section.hidden=false;
   const sources={ 'vanta-deck':'vanta-deck-app.js', 'devtoys':'glitchyard-app.js' };
