@@ -61,15 +61,19 @@ jobs:
           const crypto = require('node:crypto');
           const file = 'projects-os-food-foundry.js';
           const hash = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+          const newline = String.fromCharCode(10);
           let worker = fs.readFileSync('service-worker-current.js', 'utf8');
-          if (!worker.includes('"projects-os-food-foundry.js":')) {
-            const tableAnchor = '"projects-category-operating-systems.js": "51f7dcbd48e24c60a03ce59aae6ab7beaecd3dc045b7bfb3aea1339c3b207f3c",\\n';
-            if (!worker.includes(tableAnchor)) throw new Error('Could not locate the category hash insertion point.');
-            worker = worker.replace(tableAnchor, tableAnchor + '  "projects-os-food-foundry.js": "' + hash + '",\\n');
+          const tableEntry = '"projects-category-operating-systems.js": "51f7dcbd48e24c60a03ce59aae6ab7beaecd3dc045b7bfb3aea1339c3b207f3c",';
+          const newEntry = '"projects-os-food-foundry.js": "' + hash + '",';
+          const oldStart = worker.indexOf('"projects-os-food-foundry.js":');
+          if (oldStart >= 0) {
+            const oldEnd = worker.indexOf(newline, oldStart);
+            worker = worker.slice(0, oldStart) + '  ' + newEntry + worker.slice(oldEnd);
           } else {
-            const line = worker.split('\\n').find(value => value.includes('"projects-os-food-foundry.js":'));
-            if (!line) throw new Error('Could not locate the existing Food Foundry hash.');
-            worker = worker.replace(line, '  "projects-os-food-foundry.js": "' + hash + '",');
+            const tableAt = worker.indexOf(tableEntry);
+            if (tableAt < 0) throw new Error('Could not locate the category hash insertion point.');
+            const afterEntry = tableAt + tableEntry.length;
+            worker = worker.slice(0, afterEntry) + newline + '  ' + newEntry + worker.slice(afterEntry);
           }
           if (!worker.includes("'projects-os-food-foundry.js'")) {
             const cacheAnchor = "'projects-core.js', 'projects-category-operating-systems.js',";
