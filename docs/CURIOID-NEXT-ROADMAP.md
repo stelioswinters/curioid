@@ -1,60 +1,72 @@
-# CURIOID next engineering roadmap
+# CURIOID engineering roadmap
 
-Baseline: production Health Check supplied for v1.412 on 2026-11-29. These priorities are driven by observed diagnostics, not invented visitor telemetry.
+Updated: 2026-11-29. Candidate: v1.419. The previous live baseline was v1.414 in GitHub `main`; v1.415–v1.419 remain local release candidates until merged, published and verified from a normal browser session.
 
-## P0 — Deployment and shared community infrastructure
+## Product direction
 
-- Apply response security headers at the CDN/origin boundary; the repository header rules exist but the live response does not currently return those headers.
-- Deploy the shared, anonymous Community room through a Durable Object. Keep all visitors distinct from people actively chatting, expose only temporary guest labels, and cap message size, rate and history.
-- Keep the single GitHub Actions workflow and add explicit deployment/contract checks rather than creating duplicate workflows.
-- Re-run the live deployment contract after every release and verify the service-worker release, cache manifest and published SRI pins agree.
+CURIOID is a quiet, useful creative playground first. The floating public chat/presence concept was intentionally dropped: an empty room should not make the site feel abandoned. The floating Visitor Toolbox offers tools that work immediately, whether or not another visitor is online.
 
-## P1 — Recovery before expanding storage
+## Implemented in the v1.416 source candidate
 
-- Produce and verify a full-system Browser Vault recovery backup. The v1.412 diagnostic found four individual OS backups but no verified full-system backup.
-- Run restore drills against a disposable profile: missing records, interrupted writes, quota exhaustion, stale tabs, corrupt JSON, failed imports, and rollback after an interrupted restore.
-- Keep legacy source records intact until a full restore and rollback have been verified. Preserve export access when storage is denied or read-only.
-- Extend the existing storage repository boundary gradually; do not create a second Exchange, Kernel, backup or permission store.
+- **Visitor Toolbox:** Message Desk, private Notepad, Checklist, Text Lab, Colour Palette Lab, Creative Prompt Generator and Bookmark Shelf.
+- **Private asynchronous inbox:** support, feedback, bug reports and ideas; visitor recovery codes; visitor-initiated reply checks; admin reply, close and reopen actions; 90-day retention; strict origin checks; bounded input and per-session rate limits. No live chat or public visitor counter.
+- **Offline behavior:** local tools work without the inbox. Failed submissions remain clearly labelled as unsent local drafts. No fake delivery or presence is shown.
+- **Toolbox cross-tool workflow:** Text Lab can save directly into Notepad, avoiding a copy/paste handoff.
+- **Toolbox data portability:** export one versioned JSON backup of notes, checklist items, bookmarks, unsent drafts and saved tickets; validate schema, sizes, timestamps and bookmark protocols before restore; preserve previous local values if a multi-key write fails; clearly warn that ticket recovery codes are secrets; provide a scoped local-data reset. The session identifier is not included in backups.
+- **Local privacy:** notes, tasks, bookmarks, ticket recovery codes and drafts stay in the visitor's browser unless the visitor exports or submits them. No account or email address is required.
+- **Release integrity:** footer-owned version, page metadata, service worker, asset hashes, preload/runtime SRI and Health Check pins are synchronized by one idempotent release script.
+- **Deployment automation:** one consolidated GitHub Actions workflow runs browser, release, storage, lifecycle, backup, feature and platform checks; creates a source artifact; and conditionally deploys Cloudflare Workers when the required secrets are available.
+- **Browser Vault:** the full-system backup/restore engine is already implemented, including per-database snapshots, bounded SHA-256 chunks, full backup validation, durable verified pre-restore safety copies, a recovery journal, independent restore read-back and rollback. Backup consistency is explicitly per-resource, not an atomic snapshot of the whole browser profile.
+- **Embedded application lifecycle:** host disposal signals child apps, removes frame message handlers, cancels observer work and unloads frames; late frame loads and late height messages are guarded. D4RK L00P3R and VANTA DECK dispose timers, workers and media resources.
+- **DREAMFORGER integration:** the browser studio remains part of CURIOID and continues to use the host's catalogue, Kernel, Connect, App SDK and Exchange contracts rather than introducing a second platform registry.
 
-## P1 — Reduce startup and interaction stalls
+## Automated checks added or strengthened in v1.416
 
-- Profile the 2.39 MB operating-systems category bundle and its measured 1.7-second load. Split independent operating-system implementations into smaller verified modules without changing project IDs or lazy-launch behavior.
-- Trace the 487 ms long task and 500 ms long animation frame to their actual scripts before moving work. Move bounded compute to Worker/WASM where the feature and data contract support it.
-- Add task scheduling, cancellation, progress, memory ceilings and disposal to every heavy worker path. Keep WebGPU optional and retain Canvas/WebGL/WASM fallbacks.
-- Measure real browser field behavior after each change. Keep local navigation timings distinct from field Core Web Vitals.
+- Browser contract coverage for all seven toolbox mini-apps, local persistence, colour/prompt save-to-notes, safe bookmark behavior, ticket export, owner replies, ticket closure/reopening and visitor retrieval.
+- Browser contract coverage for full toolbox backup export, ticket recovery-code/reply retention, restore into cleared storage and complete local-data reset; source contracts cover schema validation, bounded imports and rollback handling.
+- Worker tests for private recovery-code access, wrong-code rejection, rate limiting, CORS preflight, admin authorization, safe ticket status transitions and response data that never exposes token hashes.
+- Focused contracts for embedded-frame late-load disposal and lifecycle cleanup.
+- Focused source contracts for full-system backup validation, verified safety copies, restore journal ordering, per-database read-back and reverse-order rollback.
 
-## P2 — Control and accessibility audit
+Automated source contracts are not a substitute for real-device and destructive restore drills. The full browser suite must still pass in GitHub Actions after the candidate is submitted, and the real owner/visitor inbox must be exercised after Cloudflare deployment.
 
-- Review the 766 reported accessibility, static wiring-evidence and consistency candidates by project family. The 760 controls without an obvious selector match are review candidates, not proven defects.
-- Add stable action contracts and meaningful result-state assertions to representative high-risk workflows. Do not force-click destructive, storage, upload, download, permission, reset or navigation actions.
-- Repair the six controls flagged for possible accessible names, then rerun the structural audit.
-- Extend rendered checks across 320 CSS-pixel screens, portrait/landscape, 200% and 400% zoom, keyboard-only use and a real screen reader.
+## Release gates still requiring account or device access
 
-## P2 — Security and runtime lifecycle
+1. Add repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `INBOX_ADMIN_TOKEN`. Never place any of them in repository files or a public report.
+2. Confirm `chat.stelioswinters.com` is a Cloudflare custom domain in the intended account and that the `stelioswinters.com/curioid/*` edge route is available to the deployment token.
+3. Deploy the visitor-inbox Durable Object Worker and security-header Worker. Verify the public `/health` endpoint and the actual response headers from a normal browser, not a GitHub runner behind a Cloudflare challenge.
+4. Test a real visitor ticket from a clean browser profile, owner reply, wrong recovery code, correct recovery code, ticket close/reopen, expiry cleanup and the no-service local-draft path.
+5. Create a fresh full-system Browser Vault backup on a disposable profile. Restore it into another clean profile and confirm the expected OS data and attachments. Inject interruption, quota and invalid/corrupt backup failures only against disposable data. Verify recovery journal behavior and restore the safety copy where appropriate.
+6. Run desktop Brave/Chrome/Firefox and Android/iOS checks for mobile layout, keyboard focus, touch targets, clipboard/download prompts, offline update and service-worker recovery. A screen-reader pass remains a human QA task.
+7. Complete the DOM-sink review per individual source/data path. The current counts are search leads, not vulnerability findings. Review untrusted-data provenance and contextual escaping before changing any sink.
 
-- Source-review all dynamic HTML sinks individually; the current static count is an inventory, not a vulnerability verdict.
-- Resolve the opaqueFrameDisposeStopsLateLoads lifecycle contract with a regression test that demonstrates late network/script completion cannot revive disposed frames.
-- Validate message origin, source identity, schema, size, sequence and lifetime at every frame/Worker boundary.
-- Keep strict SRI/CSP checks, and verify response headers from the actual public hostname rather than treating repository configuration as proof of deployment.
+## Performance roadmap (not claimed complete)
 
-## P3 — DREAMFORGER/native platform maturity
+- The operating-systems category remains a large monolithic bundle (about 2.39 MB) and the shared project stylesheet remains large (about 997 KB). Measure actual cold/warm transfer, parse/compile, execution and memory on representative devices before optimizing.
+- Split OS implementations only along real module boundaries. Preserve project IDs, catalogue registration order, application state, SRI, offline precache and cross-OS launch behavior. Do not perform a text-only split of closures that share private helpers.
+- Continue profiling the reported long task and animation-frame stalls. Move bounded compute to dedicated Workers/WASM only where cancellation, limits, progress, disposal and deterministic fallback are implemented.
+- Recheck CSS duplication, selector cost, font/image payload, animation wakeups and idle observers. Prefer shared primitives and reduced-motion behavior without flattening each OS's distinct visual language.
+- Benchmark on a real low-to-mid-range Android device and an ordinary desktop. Do not present synthetic tests as Core Web Vitals or real visitor behavior.
 
-- Keep the browser experience useful and independent while the native OS remains experimental.
-- Continue the fixed application registry, typed native bridge, independent native schema validation, bounded compatibility inspection and fail-closed installer trust.
-- Next native gates: reproducible build, VM boot, physical USB boot, signed update chain, secure boot, rollback/recovery, encrypted user data, suspend/resume and hardware-driver validation.
-- Windows/macOS application compatibility must be proven per app/runtime, never inferred from file extensions or marketing language.
+## DREAMFORGER/native maturity (not claimed complete)
 
-## Release quality targets
+- Continue the native OS prototype as a separately gated build while the browser studio remains useful.
+- Complete reproducible x86_64 builds, VM boot, physical USB boot, signed update and rollback chain, Secure Boot, encrypted user data, suspend/resume and real hardware-driver validation.
+- Test application execution per compatibility runtime and individual app. Do not promise universal Windows/macOS/Linux binary compatibility based only on app packaging or file extensions.
+- Keep the native bridge capability-scoped, schema-validated and fail-closed. Native guest isolation must be proven independently; browser iframe sandboxing is not a hardware security boundary.
 
-- No known broken first-party links, missing catalogue registrations or stale release/SRI/cache identities.
+## Release acceptance criteria
+
+- One authoritative version at the homepage footer; all documents, service worker, runtime and SRI metadata match it.
+- No unresolved same-origin links or required assets; standalone pages return expected HTML rather than 404/502.
 - No new console, CSP, Worker, IndexedDB or service-worker errors in a clean browser profile.
-- No project data loss in cross-tab, crash, import, export or restore failure-injection tests.
-- No keyboard trap, focus loss, text clipping or non-scrollable overflow at supported viewport sizes.
-- Performance improvements must be measured on representative desktop and mobile devices; no synthetic score is presented as a real visitor conversion result.
+- No data loss under cross-tab, crash, import, export, backup or restore failure injection.
+- No keyboard trap, focus loss or horizontal overflow at supported mobile widths and zoom.
+- Public Workers and response headers are verified from the real domain; no CI mock is counted as a production service check.
 
 ## Explicit non-goals
 
-- Do not require accounts, cloud sync, analytics, tracking pixels or remote AI to use CURIOID.
-- Do not turn every passive visitor into a chat participant; presence and chat activity are different states.
-- Do not collapse the independent operating systems into one generic UI.
-- Do not ship experimental APIs without a conventional fallback and a user-visible capability state.
+- No mandatory accounts, cloud sync, analytics, tracking pixels or remote AI for core site use.
+- No live public chat or visitor counter as the default reason to open the visitor toolbox.
+- No single generic OS UI replacing the existing independent operating systems.
+- No unbounded background tasks or experimental API without capability detection and a conventional fallback.

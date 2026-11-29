@@ -14,7 +14,7 @@ CURIOID should become a place people return to because it offers something to pl
 
 ## Next hub layers
 
-1. **Personal start page:** favourites, recent creations and pinned rooms from existing local metadata, with a privacy reset and no remote profile.
+1. **Dedicated personal start page (foundation already exists):** the Control Panel already has local favourites, recent projects, restore-last-session (up to eight experiences), a memory toggle and recovery import/export. Next, make this personal space easier to reach from the homepage and unify pinned apps/rooms without creating a second storage system or remote profile.
 2. **Creative streaks without pressure:** optional weekly themes, small challenges and collections; allow skips and never punish a missed day.
 3. **Community discovery (opt-in):** curated public creations and remix links only after a safe publishing backend, abuse reporting, copyright workflow and clear privacy rules exist. Do not add a public upload surface to the static site without those controls.
 4. **Creator toolkit:** project templates, guided tutorials, save/export handoff and a single library for artifacts from UMBRA, Echonoise, AURA, AETHER, NOURISH, Doors98 and DREAMFORGER.

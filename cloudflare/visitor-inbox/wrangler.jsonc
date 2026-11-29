@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
-  "name": "curioid-community-chat",
+  "name": "curioid-visitor-inbox",
   "main": "src/index.mjs",
   "compatibility_date": "2026-11-29",
   "workers_dev": false,
@@ -13,15 +13,15 @@
   "durable_objects": {
     "bindings": [
       {
-        "name": "COMMUNITY_ROOM",
-        "class_name": "CommunityRoom"
+        "name": "VISITOR_INBOX",
+        "class_name": "VisitorInbox"
       }
     ]
   },
   "migrations": [
     {
       "tag": "v1",
-      "new_sqlite_classes": ["CommunityRoom"]
+      "new_sqlite_classes": ["VisitorInbox"]
     }
   ]
 }

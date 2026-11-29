@@ -16,13 +16,13 @@ Recovered v1.406/v1.407-era diagnostics identified large shared assets: projects
 
 ## QOL across the site
 
-- Global search across rooms, apps, docs, saved creations and help.
-- Favourites, pinned apps, recents and predictable state restore.
-- Command palette, consistent keyboard shortcuts and visible shortcut hints.
+- **Search:** the catalogue search and command palette already cover projects and actions. Extend discovery to docs, saved creations and help without uploading local content.
+- **Personal shortcuts:** the Control Panel already stores favourites and recent projects locally, restores up to eight experiences from the last session and supports recovery import/export. Next, unify pinned apps and a more reachable start-page surface without creating duplicate storage.
+- **Command palette:** already present with keyboard access. Continue adding useful actions and clear shortcut hints as new site functions arrive.
 - Undo/redo for reversible edits; clear project history for mutations.
 - Consistent loading/saving/progress/offline/error states and safe local autosave.
 - Keyboard, screen-reader, focus restoration, scaling, contrast and reduced-motion support.
-- Reliable import/export validation, schema migration and conflict resolution.
+- Reliable import/export validation, schema migration and conflict resolution. Browser Vault has the full-system source implementation; the Visitor Toolbox now has a versioned local JSON backup. Both still need end-to-end restore/failure drills on disposable browser profiles.
 - Touch-sized controls and responsive layout without hiding existing features.
 
 ## Exhaustive interaction test model
@@ -100,3 +100,10 @@ The new Daily Spark is a separate 8 KB-class local module, loaded with SRI and c
 The update prompt now has one release-scoped ownership claim. Both the stale-release dialog and Control Panel use the same all-shell updater and the same “Update CURIOID” wording; the root worker and an already-registered DREAMFORGER worker are refreshed together. Existing cross-tab service-worker activation safety remains in place: when multiple CURIOID tabs are open, the update action asks the visitor to close the other tabs rather than forcing an unsafe activation. Storage and caches are never cleared by the update action.
 
 Open acceptance gates remain: Cloudflare response security headers have to be configured and verified at the host; Echonoise needs a physical speaker/headphone listening test; 760 controls without obvious static wiring evidence and six possible accessible-name candidates need targeted manual review; and no verified full-system backup/restore test exists yet. The user report found four individual OS backups but not a full-system recovery backup. Do not mark any of those items complete based on a static source check or archive creation.
+
+
+## Visitor Toolbox data portability — v1.419 candidate
+
+The Visitor Toolbox now has one versioned JSON export/restore path for notes, checklist items, tickets, unsent message drafts and bookmarks. Import validates the complete payload before writing, rejects unknown bookmark protocols and oversized fields, and restores previous localStorage values if one of the writes fails. A separate reset removes only the toolbox keys and its session-scoped message-service identifier. Backups contain ticket recovery codes; the UI warns users to keep the file private. The backup does not include transient Text Lab contents or the session identifier. The browser test exercises export, restoring into cleared storage, preserving ticket replies and clearing the data again.
+
+The Text Lab also has a direct Save to Notepad action, with an explicit empty-input guard and the same note-size limit as the editor. Its browser smoke check verifies the complete handoff.
