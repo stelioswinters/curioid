@@ -429,15 +429,21 @@ AppResolution resolveApp(const AppManifest &manifest, const HostCapabilities &ho
         return resultFor(manifest, Decision::Blocked, "UNAVAILABLE",
                          "Application state is " + manifest.state + ".");
 
-    if (!manifest.architectures.isEmpty()
+    if (manifest.platform != "web"
         && !manifest.architectures.contains("universal")) {
-        if (host.architecture.isEmpty() || host.architecture == "unknown"
-            || manifest.architectures.contains("unknown"))
+        if (manifest.architectures.isEmpty())
             return resultFor(manifest, Decision::NeedsReview, "ARCHITECTURE UNKNOWN",
-                             "The manifest or host does not provide enough architecture information to verify this route.");
-        if (!manifest.architectures.contains(host.architecture))
+                             "The manifest does not declare supported CPU architectures.");
+        if (host.architecture.isEmpty() || host.architecture == "unknown")
+            return resultFor(manifest, Decision::NeedsReview, "ARCHITECTURE UNKNOWN",
+                             "The host CPU architecture could not be detected.");
+        if (!manifest.architectures.contains(host.architecture)) {
+            if (manifest.architectures.contains("unknown"))
+                return resultFor(manifest, Decision::NeedsReview, "ARCHITECTURE UNKNOWN",
+                                 "The manifest includes an unknown architecture and does not prove support for this host.");
             return resultFor(manifest, Decision::Blocked, "ARCHITECTURE MISMATCH",
                              "No declared support for host architecture " + host.architecture + ".");
+        }
     }
 
     if (!host.availableBackends.contains(manifest.backend))
@@ -490,7 +496,7 @@ AppResolution resolveApp(const AppManifest &manifest, const HostCapabilities &ho
             return resultFor(manifest, Decision::NeedsReview, "EVIDENCE NOT VERIFIED",
                              "Evidence bytes do not match an independently trusted compatibility record.");
         const qint64 ageDays = manifest.evidenceTestedAt.daysTo(QDate::currentDate());
-        if (ageDays < -1 || ageDays > 365)
+        if (ageDays < 0 || ageDays > 365)
             return resultFor(manifest, Decision::NeedsReview, "STALE COMPATIBILITY",
                              "Compatibility evidence is future-dated or older than 365 days and must be retested.");
     }
