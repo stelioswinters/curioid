@@ -16,7 +16,7 @@
   const getSession = key => { try { return sessionStorage.getItem(key); } catch (_) { return null; } };
   const setSession = (key, value) => { try { sessionStorage.setItem(key, value); } catch (_) {} };
   const guestName = () => "Guest-" + String(Math.floor(1000 + Math.random() * 9000));
-  const cleanName = value => String(value || "").replace(/[\u0000-\u001f\u007f-\u009f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 18);
+  const cleanName = value => Array.from(String(value || "").replace(/[\u0000-\u001f\u007f-\u009f<>]/g, " ").replace(/\s+/g, " ").trim()).slice(0, 18).join("");
 
   let nickname = cleanName(getSession(NAME_KEY)) || guestName();
   setSession(NAME_KEY, nickname);
@@ -115,7 +115,7 @@
   const privacyNote = el(
     "p",
     "cc-privacy-note",
-    "Your temporary guest name appears while this page is open. Browsing means the page is open; In general chat means the room is open. Chat is public, so keep personal details private."
+    "Your temporary guest name appears while this page is open. Browsing means the page is open; In general chat means the room is open. Messages are public and kept for up to 7 days. Keep personal details private."
   );
 
   const compose = el("form", "cc-compose");

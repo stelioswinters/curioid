@@ -318,7 +318,8 @@ jobs:
             done
 
   cloudflare-services:
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    needs: [browser-smoke, release-integrity-refresh]
+    if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && needs.browser-smoke.result == 'success' && (needs.release-integrity-refresh.result == 'success' || needs.release-integrity-refresh.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

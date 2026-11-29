@@ -23,6 +23,7 @@ assert.match(chat, /"away"/);
 assert.match(chat, /textContent/, 'Guest names and messages must render as text.');
 assert.doesNotMatch(chat, /\.innerHTML\s*=|insertAdjacentHTML|document\.write|eval\s*\(/);
 assert.match(chat, /maxLength/);
+assert.match(chat, /kept for up to 7 days/i, 'Chat retention must be clear before people post.');
 assert.match(css, /prefers-reduced-motion/);
 assert.match(css, /max-width:520px/);
 assert.match(css, /focus-visible/);
