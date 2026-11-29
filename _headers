@@ -33,3 +33,9 @@
 
 /projects-styles.css
   Cache-Control: public, max-age=31536000, immutable
+
+/community-chat.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/community-chat.css
+  Cache-Control: public, max-age=31536000, immutable

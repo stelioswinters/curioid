@@ -1,0 +1,13 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "curioid-edge-security-headers",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-11-29",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "stelioswinters.com/curioid/*",
+      "zone_name": "stelioswinters.com"
+    }
+  ]
+}

@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex,nofollow" />
   <meta name="description" content="Curioids: a local full-body creature auto-battler and CURIOID website exploration game." />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'sha256-aHI9x19kygkN7s1is/CayauZmM8YlaltoX1D1ChFN5M='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'sha256-aHI9x19kygkN7s1is/CayauZmM8YlaltoX1D1ChFN5M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: https://chat.stelioswinters.com wss://chat.stelioswinters.com; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests" />
   <script data-cfasync="false" id="curioid-frame-guard">
 (() => {
   let blocked = false;
@@ -842,6 +842,7 @@
 }
 
 </style>
+  <link rel="stylesheet" href="community-chat.css?v=sha256-0000000000000000000000000000000000000000000000000000000000000000" integrity="sha384-PLACEHOLDER" crossorigin="anonymous" data-cfasync="false">
 </head>
 <body>
   <header class="hud">
@@ -1079,5 +1080,6 @@
   </main>
 
   <script id="curioid-curioids-app" src="curioids-app.js" integrity="sha384-gsdXDYY4ESow3A4mZH+0JQhDbTMMkEXb+DaKZ6K81Q2lDmtC8Xpn1MrerwJugIfp" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="community-chat.js?v=sha256-0000000000000000000000000000000000000000000000000000000000000000" defer integrity="sha384-PLACEHOLDER" crossorigin="anonymous" data-cfasync="false"></script>
 </body>
 </html>
