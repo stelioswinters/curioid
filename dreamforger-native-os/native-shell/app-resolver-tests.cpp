@@ -116,6 +116,10 @@ int main(int argc, char **argv) {
     staleWine.evidenceTestedAt = QDate::currentDate().addDays(-400);
     check(resolveApp(staleWine, wineHost).decision == Decision::NeedsReview,
           "stale evidence must no longer be trusted");
+    AppManifest futureWine = wine;
+    futureWine.evidenceTestedAt = QDate::currentDate().addDays(1);
+    check(resolveApp(futureWine, wineHost).decision == Decision::NeedsReview,
+          "future-dated evidence must not be trusted");
 
     check(resolveApp(parse(jsonFor("wine", "windows", "unknown")), wineHost).decision
               == Decision::NeedsReview,
@@ -131,6 +135,14 @@ int main(int argc, char **argv) {
     unknownArchitecture.architecture.clear();
     check(resolveApp(native, unknownArchitecture).decision == Decision::NeedsReview,
           "unknown host architecture must require review");
+    AppManifest noDeclaredArchitecture = native;
+    noDeclaredArchitecture.architectures.clear();
+    check(resolveApp(noDeclaredArchitecture, host).decision == Decision::NeedsReview,
+          "missing manifest architecture must require review");
+    AppManifest unknownDeclaredArchitecture = native;
+    unknownDeclaredArchitecture.architectures = {"unknown"};
+    check(resolveApp(unknownDeclaredArchitecture, host).decision == Decision::NeedsReview,
+          "unknown manifest architecture must require review");
 
     AppManifest highRam = native;
     highRam.minimumRamMiB = 32768;
@@ -208,6 +220,12 @@ int main(int argc, char **argv) {
     bad = rootFor(jsonFor());
     bad.insert("source", QJsonArray{});
     rejects(bad, "non-object source declarations must be rejected");
+
+    bad = rootFor(jsonFor());
+    source = bad.value("source").toObject();
+    source.insert("uri", "http://packages.example.invalid/app");
+    bad.insert("source", source);
+    rejects(bad, "insecure HTTP source URLs must be rejected");
 
     bad = rootFor(jsonFor());
     QJsonObject source = bad.value("source").toObject();
