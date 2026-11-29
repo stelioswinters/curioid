@@ -9,6 +9,17 @@ const release = fs.readFileSync('scripts/refresh-release-integrity.cjs', 'utf8')
 const homepage = fs.readFileSync('index.html', 'utf8');
 const worker = fs.readFileSync('service-worker-current.js', 'utf8');
 
+const initialScriptSources = [...homepage.matchAll(/<script\\b[^>]*\\bsrc="([^"]+)"/gi)].map(match => match[1].split('?')[0]);
+assert.deepEqual(initialScriptSources, ['site-runtime-current.js'],
+  'Only the essential CURIOID runtime should execute as a static external script during initial startup.');
+const initialStylesheetSources = [...homepage.matchAll(/<link\\b(?=[^>]*\\brel="stylesheet")[^>]*\\bhref="([^"]+)"/gi)].map(match => match[1].split('?')[0]);
+assert.deepEqual(initialStylesheetSources, [],
+  'Optional feature styles must not be a render-start stylesheet request.');
+assert.ok(Buffer.byteLength(homepage, 'utf8') <= 200 * 1024,
+  'The initial HTML shell exceeded its 200 KiB source budget.');
+assert.ok(Buffer.byteLength(runtime, 'utf8') <= 340 * 1024,
+  'The essential shared runtime exceeded its 340 KiB source budget.');
+
 assert.doesNotMatch(homepage, /<(?:script|link)\\b[^>]+(?:daily-spark\\.js|visitor-toolbox\\.(?:js|css))/i,
   'Optional Daily Spark and Visitor Toolbox assets must not be loaded as render-start resources.');
 const optionalLoader = homepage.match(/<script\\b[^>]*id="curioid-optional-features-loader"[^>]*>([\\s\\S]*?)<\\/script>/i)?.[1] || '';
@@ -53,7 +64,7 @@ assert.match(release, /const currentRelease = html\.get\('index\.html'\)\.match/
 assert.ok(release.includes("const nextRelease = changed ? 'v1.' + String(releaseNumber + 1) : currentRelease"),
   'A changed release must advance the footer-owned version exactly once.');
 
-console.log('Performance regression audit passed: catalogue remains demand-rendered; project/control/layout diagnostics yield; Health Check worker version is release-synchronized.');
+console.log('Performance regression audit passed: the initial HTML/runtime budgets hold, optional tools wait for idle, catalogue bundles remain demand-loaded, diagnostics yield and Health Check follows the footer-owned release.');
 
 const careerSuite = fs.readFileSync('dreamforger/career-suite.js','utf8');
 assert.match(careerSuite, /function renderQuote\(\)/, 'Career Suite quote calculator must render a cost breakdown.');
