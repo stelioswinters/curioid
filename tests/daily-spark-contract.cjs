@@ -8,11 +8,11 @@ const worker = fs.readFileSync('service-worker-current.js', 'utf8');
 const release = fs.readFileSync('scripts/refresh-release-integrity.cjs', 'utf8');
 
 assert.match(html, /data-daily-spark/, 'Homepage must include the Daily Spark panel.');
-assert.match(html, /file: 'daily-spark\.js',[\\s\\S]{0,260}integrity: 'sha384-[^']+'/,
+assert.match(html, /file: 'daily-spark\.js',[\s\S]{0,260}integrity: 'sha384-[^']+'/,
   'Daily Spark must be dynamically loaded with an explicit SRI pin.');
-assert.match(html, /requestIdleCallback\\(startOptionalFeatures, \\{ timeout: 1600 \\}\\)/,
+assert.match(html, /requestIdleCallback\(startOptionalFeatures, \{ timeout: 1600 \}\)/,
   'Daily Spark should not delay initial startup; it must join the bounded idle-loading phase.');
-assert.doesNotMatch(html, /<script\\s+src="daily-spark\\.js"/,
+assert.doesNotMatch(html, /<script\s+src="daily-spark\.js"/,
   'Daily Spark must not be a parser-discovered startup script.');
 assert.match(script, /CurioidNavigateToProject/, 'Daily Spark must launch only through the existing catalogue launcher.');
 assert.match(script, /curioid-daily-spark-v1/, 'Daily Spark progress must use its own versioned storage key.');
