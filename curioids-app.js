@@ -1926,13 +1926,14 @@
       const fileType = String(file.type || "").trim().toLowerCase();
       const jsonMime = !fileType || ["application/json", "text/json", "application/octet-stream"].includes(fileType);
       if (!/\.json$/i.test(fileName) || !jsonMime) return toast("Choose a .json arena backup with a JSON-compatible file type.");
+      // Keep the native prompt inside the file-selection user gesture. Awaiting File.text() first can expire transient activation and suppress the confirmation in some browsers.
+      if (!confirm("Import this arena save? Your current arena run will be replaced. Your website egg-hunt record will remain untouched.")) return;
       try {
         const raw = await file.text();
         if (raw.length > 1572864) throw new Error("The save file exceeds the 1.5 MB safety limit.");
         const payload = JSON.parse(raw);
         const incoming = payload?.format === "curioids-arena-save" && payload.version === 1 ? payload.state : payload;
         if (!incoming || typeof incoming !== "object" || Array.isArray(incoming) || !Array.isArray(incoming.unlocked)) throw new Error("This is not a compatible Curioids arena save.");
-        if (!confirm("Import this arena save? Your current arena run will be replaced. Your website egg-hunt record will remain untouched.")) return;
         if (stateStorageReadOnly && !stateStorageRecoveryExported) throw new Error("The current arena storage is read-only. Export a complete recovery copy containing the original bytes before importing over it.");
         const previousState = state;
         const expectedRaw = stateStorageReadOnly ? stateStorageObservedRaw : stateStorageRaw;
