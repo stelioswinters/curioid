@@ -84,7 +84,7 @@ function localContract() {
   const metaRelease = readMetaRelease(index);
   const workerRelease = readWorkerRelease(worker);
   const preload = readRuntimePreload(index);
-  const pins = readHealthPins(runtime);
+  const pins = readHealthPins(runtime.toString('utf8'));
 
   assert.equal(metaRelease, footerRelease, 'Local homepage meta release differs from its footer-owned release.');
   assert.equal(workerRelease, footerRelease, 'Local service-worker release differs from the homepage footer.');
