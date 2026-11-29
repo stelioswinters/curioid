@@ -142,6 +142,159 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       'ArrowRight should move the selected Toolbox tab.');
     assert.equal(await deferredToolbox.locator('.vt-tab[data-tab="notes"]').evaluate(node => document.activeElement === node),
       true, 'Arrow-key tab navigation should move keyboard focus with selection.');
+
+    // Exercise local-first Toolbox workflows in this fresh browser profile.
+    // These are synthetic fixtures and never touch the visitor's real browser data.
+    const noteTab = deferredToolbox.locator('.vt-tab[data-tab="notes"]');
+    await noteTab.click();
+    await deferredToolbox.locator('[data-action="new-note"]').click();
+    const noteTitle = deferredToolbox.locator('[data-note-field="title"]');
+    const noteBody = deferredToolbox.locator('[data-note-field="body"]');
+    await noteTitle.fill('Audit fixture note');
+    await noteBody.fill('Private local note survives reloads and exports.');
+    await deferredPage.waitForFunction(() => {
+      try {
+        const notes = JSON.parse(localStorage.getItem('curioid.toolbox.notes.v1') || '[]');
+        return notes.some(item => item.title === 'Audit fixture note' &&
+          item.body === 'Private local note survives reloads and exports.');
+      } catch (_) { return false; }
+    }, null, { timeout: 5000 });
+
+    const taskTab = deferredToolbox.locator('.vt-tab[data-tab="tasks"]');
+    await taskTab.click();
+    const taskForm = deferredToolbox.locator('form[data-form="add-task"]');
+    await taskForm.locator('input[name="task"]').fill('Verify the CURIOID audit');
+    await taskForm.locator('button[type="submit"]').click();
+    const taskCheckbox = deferredToolbox.locator('.vt-task-item [data-action="toggle-task"]').first();
+    await taskCheckbox.waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await taskCheckbox.isChecked(), false, 'A newly added checklist item should start unchecked.');
+    await taskCheckbox.check();
+    await deferredPage.waitForFunction(() => {
+      try {
+        const tasks = JSON.parse(localStorage.getItem('curioid.toolbox.tasks.v1') || '[]');
+        return tasks.some(item => item.text === 'Verify the CURIOID audit' && item.done === true);
+      } catch (_) { return false; }
+    }, null, { timeout: 5000 });
+
+    await deferredToolbox.locator('.vt-tab[data-tab="text"]').click();
+    const textLab = deferredToolbox.locator('[data-text-lab]');
+    await textLab.fill('one local text lab fixture');
+    await deferredToolbox.locator('[data-action="uppercase"]').click();
+    assert.equal(await textLab.inputValue(), 'ONE LOCAL TEXT LAB FIXTURE',
+      'Text Lab uppercase must transform the editor content.');
+    await deferredToolbox.locator('[data-action="save-text-note"]').click();
+    await deferredToolbox.locator('.vt-tab[data-tab="notes"]').waitFor({ state: 'visible' });
+    assert.equal(await deferredToolbox.locator('[data-note-field="title"]').inputValue(), 'Text Lab draft');
+    assert.equal(await deferredToolbox.locator('[data-note-field="body"]').inputValue(), 'ONE LOCAL TEXT LAB FIXTURE',
+      'Text Lab should save transformed content into Notepad.');
+
+    await deferredToolbox.locator('.vt-tab[data-tab="bookmarks"]').click();
+    const bookmarkForm = deferredToolbox.locator('form[data-form="add-bookmark"]');
+    await bookmarkForm.locator('input[name="title"]').fill('CURIOID test link');
+    await bookmarkForm.locator('input[name="url"]').fill('https://example.com/curioid-audit-fixture');
+    await bookmarkForm.locator('button[type="submit"]').click();
+    await deferredToolbox.locator('.vt-bookmark-item a').waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await deferredToolbox.locator('.vt-bookmark-item').count(), 1);
+    assert.equal(await deferredToolbox.locator('.vt-bookmark-item a').getAttribute('href'),
+      'https://example.com/curioid-audit-fixture');
+    await bookmarkForm.locator('input[name="title"]').fill('Unsupported scheme');
+    await bookmarkForm.locator('input[name="url"]').fill('ftp://example.com/curioid-audit-fixture');
+    await bookmarkForm.locator('button[type="submit"]').click();
+    await deferredToolbox.locator('.vt-status').filter({ hasText: 'HTTP or HTTPS' }).waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await deferredToolbox.locator('.vt-bookmark-item').count(), 1,
+      'An unsupported bookmark protocol must not be added.');
+
+    await deferredToolbox.locator('.vt-tab[data-tab="about"]').click();
+    const backupDialogPromise = deferredPage.waitForEvent('dialog');
+    const backupDownloadPromise = deferredPage.waitForEvent('download');
+    await deferredToolbox.locator('[data-action="export-backup"]').click();
+    const backupDialog = await backupDialogPromise;
+    assert.equal(backupDialog.type(), 'confirm', 'Full Toolbox export must disclose its private contents and ask first.');
+    await backupDialog.accept();
+    const backupDownload = await backupDownloadPromise;
+    assert.match(backupDownload.suggestedFilename(), /^curioid-toolbox-backup-.*\.json$/);
+    const backupPath = await backupDownload.path();
+    assert.ok(backupPath, 'The Toolbox backup export did not create a file.');
+    const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+    assert.equal(backup.format, 'CURIOID-TOOLBOX-BACKUP');
+    assert.equal(backup.schemaVersion, 1);
+    assert.ok(backup.data.notes.some(item => item.title === 'Audit fixture note'));
+    assert.ok(backup.data.notes.some(item => item.title === 'Text Lab draft'));
+    assert.ok(backup.data.tasks.some(item => item.text === 'Verify the CURIOID audit' && item.done === true));
+    assert.ok(backup.data.bookmarks.some(item => item.title === 'CURIOID test link'));
+
+    // Add a new item after export; restoring the verified backup must remove it.
+    await taskTab.click();
+    const extraTaskForm = deferredToolbox.locator('form[data-form="add-task"]');
+    await extraTaskForm.locator('input[name="task"]').fill('This task should disappear after restore');
+    await extraTaskForm.locator('button[type="submit"]').click();
+    assert.equal(await deferredToolbox.locator('.vt-task-item').count(), 2);
+
+    await deferredToolbox.locator('.vt-tab[data-tab="about"]').click();
+    const [backupChooser] = await Promise.all([
+      deferredPage.waitForEvent('filechooser'),
+      deferredToolbox.locator('[data-action="import-backup"]').click()
+    ]);
+    const restoreDialogPromise = deferredPage.waitForEvent('dialog');
+    await backupChooser.setFiles(backupPath);
+    const restoreDialog = await restoreDialogPromise;
+    assert.equal(restoreDialog.type(), 'confirm', 'Restoring a Toolbox backup must clearly confirm that current local data will be replaced.');
+    await restoreDialog.accept();
+    await deferredToolbox.locator('.vt-status').filter({ hasText: 'Backup restored on this device.' }).waitFor({ state: 'visible', timeout: 10000 });
+
+    await taskTab.click();
+    assert.equal(await deferredToolbox.locator('.vt-task-item').count(), 1,
+      'Restoring the Toolbox backup must remove data created after the export.');
+    assert.equal(await deferredToolbox.locator('.vt-task-item').innerText(), 'Verify the CURIOID audit');
+    assert.equal(await deferredToolbox.locator('.vt-task-item [data-action="toggle-task"]').first().isChecked(), true,
+      'Restoring the Toolbox backup must preserve the checklist completion state.');
+    await deferredToolbox.locator('.vt-tab[data-tab="bookmarks"]').click();
+    assert.equal(await deferredToolbox.locator('.vt-bookmark-item').count(), 1);
+    await deferredToolbox.locator('.vt-tab[data-tab="notes"]').click();
+    assert.equal(await deferredToolbox.locator('[data-note-field="title"]').inputValue(), 'Text Lab draft');
+    assert.equal(await deferredToolbox.locator('[data-note-field="body"]').inputValue(), 'ONE LOCAL TEXT LAB FIXTURE');
+
+    // Confirm note deletion is reversible until the user accepts the prompt.
+    await deferredToolbox.locator('[data-action="new-note"]').click();
+    await deferredToolbox.locator('[data-note-field="title"]').fill('Temporary deletion fixture');
+    await deferredPage.waitForFunction(() => {
+      try { return JSON.parse(localStorage.getItem('curioid.toolbox.notes.v1') || '[]').some(item => item.title === 'Temporary deletion fixture'); }
+      catch (_) { return false; }
+    }, null, { timeout: 5000 });
+    const deleteCandidate = deferredToolbox.locator('.vt-note-item').filter({ has: deferredToolbox.locator('[data-action="select-note"]', { hasText: 'Temporary deletion fixture' }) });
+    const deleteButton = deleteCandidate.locator('[data-action="delete-note"]');
+    const deleteCancelPromise = deferredPage.waitForEvent('dialog');
+    await deleteButton.click();
+    const deleteCancel = await deleteCancelPromise;
+    await deleteCancel.dismiss();
+    assert.equal(await deleteCandidate.count(), 1, 'Cancelling note deletion must preserve the note.');
+    const deleteAcceptPromise = deferredPage.waitForEvent('dialog');
+    await deleteButton.click();
+    const deleteAccept = await deleteAcceptPromise;
+    await deleteAccept.accept();
+    await deferredToolbox.locator('.vt-note-item').filter({ hasText: 'Temporary deletion fixture' }).waitFor({ state: 'detached', timeout: 5000 });
+
+    // A malformed backup must be rejected before local storage is mutated.
+    await deferredToolbox.locator('.vt-tab[data-tab="about"]').click();
+    const beforeInvalidImport = await deferredPage.evaluate(() => ({
+      notes: localStorage.getItem('curioid.toolbox.notes.v1'),
+      tasks: localStorage.getItem('curioid.toolbox.tasks.v1'),
+      bookmarks: localStorage.getItem('curioid.toolbox.bookmarks.v1')
+    }));
+    fs.writeFileSync('/tmp/curioid-invalid-toolbox-backup.json', '{"format":"not-a-curioid-toolbox-backup"}', 'utf8');
+    const [invalidBackupChooser] = await Promise.all([
+      deferredPage.waitForEvent('filechooser'),
+      deferredToolbox.locator('[data-action="import-backup"]').click()
+    ]);
+    await invalidBackupChooser.setFiles('/tmp/curioid-invalid-toolbox-backup.json');
+    await deferredToolbox.locator('.vt-status').filter({ hasText: 'not a supported CURIOID toolbox backup' }).waitFor({ state: 'visible', timeout: 5000 });
+    const afterInvalidImport = await deferredPage.evaluate(() => ({
+      notes: localStorage.getItem('curioid.toolbox.notes.v1'),
+      tasks: localStorage.getItem('curioid.toolbox.tasks.v1'),
+      bookmarks: localStorage.getItem('curioid.toolbox.bookmarks.v1')
+    }));
+    assert.deepEqual(afterInvalidImport, beforeInvalidImport,
+      'An invalid Toolbox backup must be rejected without changing existing local data.');
     for (const viewport of [{ width:320, height:568 }, { width:360, height:640 }, { width:375, height:667 }, { width:520, height:800 }, { width:768, height:900 }]) {
       await deferredPage.setViewportSize(viewport);
       const geometry = await deferredToolbox.locator('.vt-panel').evaluate(panel => {
