@@ -43,6 +43,21 @@ test('rejects markdown formatting and code delimiters', () => {
   assert.equal(validateIssueSummary('`rm -rf`').ok, false);
 });
 
+test('rejects inline Markdown emphasis and strikethrough', () => {
+  assert.equal(validateIssueSummary('*Important failure*').ok, false);
+  assert.equal(validateIssueSummary('_Important failure_').ok, false);
+  assert.equal(validateIssueSummary('~~Important failure~~').ok, false);
+});
+
+test('accepts ordinary filenames that contain underscores', () => {
+  assert.equal(validateIssueSummary('Importing settings_backup_v2.json fails in the editor.').ok, true);
+});
+
+test('rejects invisible bidirectional formatting controls', () => {
+  assert.equal(validateIssueSummary('The page loads \u202E after opening.').ok, false);
+  assert.equal(validateIssueSummary('A hidden\u200Bspace is present.').ok, false);
+});
+
 test('rejects control characters', () => {
   assert.equal(validateIssueSummary('Bad\u0000output').ok, false);
 });
