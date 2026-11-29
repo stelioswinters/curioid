@@ -83,12 +83,16 @@ jobs:
         run: node tests/update-coordinator-contract.cjs
       - name: Run performance regression audit
         run: node tests/performance-regression-audit.cjs
-      - name: Run community chat and hosting hardening contracts
+      - name: Run visitor toolbox and asynchronous inbox contracts
         run: |
-          node --check community-chat.js
-          node --check cloudflare/community-chat/src/index.mjs
+          node --check visitor-toolbox.js
+          node --check visitor-inbox-admin.js
+          node --check cloudflare/visitor-inbox/src/index.mjs
           node --check cloudflare/edge-headers/src/index.mjs
-          node tests/community-chat-contract.cjs
+          node tests/visitor-toolbox-contract.cjs
+          node tests/security-lifecycle-contract.cjs
+          node tests/system-backup-contract.cjs
+          node --test tests/visitor-inbox-worker.test.mjs
       - name: Run full browser smoke suite
         run: node tests/browser-smoke.cjs
       - name: Upload browser failure diagnostics
@@ -331,16 +335,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Deploy chat and edge response-header Workers
+      - name: Deploy visitor inbox and edge response-header Workers
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          INBOX_ADMIN_TOKEN: ${{ secrets.INBOX_ADMIN_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "::notice title=Cloudflare deployment skipped::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to deploy the live chat and response-header Workers."
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" || -z "$INBOX_ADMIN_TOKEN" ]]; then
+            echo "::notice title=Cloudflare deployment skipped::Set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and INBOX_ADMIN_TOKEN repository secrets to deploy the visitor inbox and edge response-header Workers."
             exit 0
           fi
-          npx --yes wrangler@4 deploy --config cloudflare/community-chat/wrangler.jsonc
+          if [[ ${#INBOX_ADMIN_TOKEN} -lt 32 ]]; then
+            echo "INBOX_ADMIN_TOKEN must contain at least 32 characters."
+            exit 1
+          fi
+          npx --yes wrangler@4 deploy --config cloudflare/visitor-inbox/wrangler.jsonc
+          printf '%s' "$INBOX_ADMIN_TOKEN" | npx --yes wrangler@4 secret put INBOX_ADMIN_TOKEN --config cloudflare/visitor-inbox/wrangler.jsonc
           npx --yes wrangler@4 deploy --config cloudflare/edge-headers/wrangler.jsonc
