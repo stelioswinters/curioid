@@ -99,6 +99,16 @@ jobs:
           node --test tests/visitor-inbox-worker.test.mjs
       - name: Run full browser smoke suite
         run: node tests/browser-smoke.cjs
+      - name: Upload whole-site action inventory
+        if: always() && hashFiles('curioid-action-inventory*.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioid-whole-site-action-inventory
+          path: |
+            curioid-action-inventory.json
+            curioid-action-inventory.partial.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Upload browser failure diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
