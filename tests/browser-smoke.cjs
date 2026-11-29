@@ -157,6 +157,7 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
       assert.ok(geometry.bottom <= geometry.viewportHeight + 1, `Toolbox panel clips below the viewport at ${viewport.height}px: ${JSON.stringify(geometry)}`);
       assert.equal(geometry.panelOverflow, false, `Toolbox panel has horizontal content spill at ${viewport.width}px.`);
     }
+    await deferredPage.setViewportSize({ width:320, height:568 });
     await deferredToolbox.getByRole('tab', { name: 'Notepad' }).click();
     const notesLayout = await deferredToolbox.locator('.vt-notes-layout').evaluate(node => {
       const style = getComputedStyle(node);
