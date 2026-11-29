@@ -77,6 +77,12 @@ jobs:
         run: node tests/garden-render-cache-audit.cjs
       - name: Run CSP, release, dynamic SRI and branding audit
         run: node tests/csp-integrity-audit.cjs
+      - name: Run daily spark product contract
+        run: node tests/daily-spark-contract.cjs
+      - name: Run daily spark product contract
+        run: node tests/daily-spark-contract.cjs
+      - name: Run single update coordinator contract
+        run: node tests/update-coordinator-contract.cjs
       - name: Run performance regression audit
         run: node tests/performance-regression-audit.cjs
       - name: Run full browser smoke suite

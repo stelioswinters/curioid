@@ -1222,6 +1222,20 @@
     /* Defer off-screen catalogue cards without removing them from the accessibility tree. */
     @supports (content-visibility: auto) { #categorySections .room-window:not([hidden]) { content-visibility:auto; contain-intrinsic-size:auto 230px; } }
 </style>
+<style id="daily-spark-styles">
+  .daily-spark{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(210px,.65fr);gap:14px;align-items:center;margin:0 0 18px;padding:clamp(16px,2.4vw,24px);border:1px solid rgba(185,244,90,.25);border-radius:16px;background:radial-gradient(ellipse at 92% 10%,rgba(185,244,90,.10),transparent 46%),linear-gradient(145deg,#191a22,#13141b);color:#e9e9ef}
+  .daily-spark-kicker{margin:0 0 6px;color:#b9f45a;font:700 9px ui-monospace,monospace;letter-spacing:.16em}
+  .daily-spark h2{margin:0 0 6px;font-size:clamp(18px,2.5vw,25px);letter-spacing:-.035em}
+  .daily-spark-description{max-width:65ch;margin:0;color:#a8a9b5;font-size:13px;line-height:1.55}
+  .daily-spark-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .daily-spark-meta span{padding:5px 8px;border:1px solid #373944;border-radius:999px;color:#c5c6cf;font:9px ui-monospace,monospace}
+  .daily-spark-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+  .daily-spark-actions button{min-height:38px;padding:8px 12px;border:1px solid #4b5637;border-radius:9px;background:#20261b;color:#e8f7cf;font:700 11px system-ui,sans-serif;cursor:pointer}
+  .daily-spark-actions button[data-daily-open]{background:#b9f45a;border-color:#b9f45a;color:#15180f}
+  .daily-spark-actions button:disabled{opacity:.55;cursor:default}
+  .daily-spark-status{grid-column:1/-1;margin:0;color:#8f91a0;font-size:10px}
+  @media(max-width:680px){.daily-spark{grid-template-columns:minmax(0,1fr)}.daily-spark-actions{justify-content:flex-start}.daily-spark-status{grid-column:1}}
+</style>
 </head>
 <body>
   <noscript><div class="noscript-notice">CURIOID needs JavaScript enabled to open its interactive projects. No account or remote AI service is required.</div></noscript>
@@ -1311,6 +1325,7 @@
           </div>
           <div class="site-notification-list" id="notificationActivityView" role="tabpanel" aria-labelledby="notificationActivityTab" data-notification-list><p class="site-notification-empty">You're all caught up.</p></div>
           <div class="site-notification-updates" id="notificationUpdatesView" role="tabpanel" aria-labelledby="notificationUpdatesTab" hidden>
+            <article><small>v1.412</small><h3>Daily Spark, one coordinated update action and a lighter native OS build</h3><p>Added a local daily creative prompt that opens existing CURIOID projects on demand and records progress on the visitor’s device. Consolidated stale-release notices and the Control Panel update action under one CURIOID updater, coordinated across tabs and registered offline shells. The release builder now advances the footer-owned version automatically and synchronizes page CSP hashes, external SRI and the offline manifest. DREAMFORGER’s native image now separates build tools from runtime packages; its installable OS, hardware, rollback and compatibility gates remain explicit alpha milestones.</p></article>
             <article><small>v1.411</small><h3>Accurate catalogue diagnostics and edge-resistant standalone apps</h3><p>Health Check now audits the full lazy-loaded project catalogue without mistaking unopened rooms for missing apps, and reports mounted windows separately. Standalone app boot code now loads from local SHA-384-pinned files instead of large inline scripts, protecting strict CSP checks from HTML edge rewriting. Echonoise diagnostics now recognize the actual harmonic Phoneme Singer implementation rather than obsolete source patterns.</p></article>
             <article><small>v1.410</small><h3>One-click updates, clearer assistants and repaired desktop interactions</h3><p>CURIOID applies the complete waiting site release from one update action. Corrected text sizing across project layouts, added an animated assistant companion mode, repaired Doors98 and AURA Start menus, and improved Echonoise phoneme balance and desktop audio startup.</p></article>
             <article><small>v1.407</small><h3>DREAMFORGER identity restored; VISIONS SHAPER DELUXE retained as its tab title</h3><p>Restored DREAMFORGER as the operating system’s visible name across its desktop, catalogue, OS Hub, help, exports and native CURIOID integration. VISIONS SHAPER DELUXE remains only as the standalone document tab title. Existing project IDs, data stores, saved work, Exchange artifact types and integration contracts are preserved. Health Check now validates real WebGPU compute with a tiny single-qubit Hadamard state-vector canary and releases all temporary GPU resources.</p></article>
@@ -1380,6 +1395,19 @@
           <div class="featured-preview-grid" id="featuredPreviewGrid" role="group" aria-label="Featured projects"></div>
           <button class="featured-carousel-arrow" id="featuredNext" type="button" aria-label="Show next six featured projects" aria-controls="featuredPreviewGrid" title="Next six">›</button>
         </div>
+      </section>
+      <section class="daily-spark" data-daily-spark aria-labelledby="dailySparkTitle">
+        <div>
+          <p class="daily-spark-kicker">CURIOID / TODAY'S CREATIVE SPARK</p>
+          <h2 id="dailySparkTitle" data-daily-title>Make something small. Make it yours.</h2>
+          <p class="daily-spark-description" data-daily-description>One gentle prompt each day, drawn from the existing CURIOID worlds. Open a room only when you choose to play.</p>
+          <div class="daily-spark-meta"><span data-daily-date>DAILY</span><span data-daily-world>CREATIVE WORLD</span><span data-daily-streak>0-DAY STREAK</span></div>
+        </div>
+        <div class="daily-spark-actions">
+          <button type="button" data-daily-open>Open today's world</button>
+          <button type="button" data-daily-complete>Mark complete</button>
+        </div>
+        <p class="daily-spark-status" data-daily-status role="status" aria-live="polite">A new spark arrives each local day. Progress is stored only on this device.</p>
       </section>
       <hr class="section-rule featured-divider">
       <section class="discovery-section" id="discoveryChoices" aria-labelledby="discoveryHeading">
@@ -1523,5 +1551,6 @@
 
 
   <script src="site-runtime-current.js?v=sha256-8636027562bf16a13a715c69e770b8c50c1667c780095a63622684f5d06262ec" defer integrity="sha384-SB7Wgi63tWdnn32MVuUbTvnUktRzkvHgGn8//Mwahd3ZGgk6fr5JV1zWjeoOjdFO" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="daily-spark.js" defer integrity="sha384-PLACEHOLDER" crossorigin="anonymous" data-cfasync="false"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ const fileSri = file => sha384(read(file));
 const exists = file => fs.existsSync(file) && fs.statSync(file).isFile();
 const rootFiles = fs.readdirSync('.').filter(file => file.endsWith('.html'));
 if (!rootFiles.includes('index.html')) throw new Error('index.html is missing.');
-for (const required of ['site-runtime-current.js','service-worker-current.js','health-check.js','projects-core.js','projects-styles.css','applications-tools-bootstrap.js']) {
+for (const required of ['site-runtime-current.js','service-worker-current.js','health-check.js','projects-core.js','projects-styles.css','applications-tools-bootstrap.js','daily-spark.js']) {
   if (!exists(required)) throw new Error('Required release file is missing: ' + required);
 }
 
@@ -192,7 +192,11 @@ if (!changed) {
   process.exit(0);
 }
 
-const nextRelease = currentRelease;
+const releaseNumber = Number(currentRelease.slice('v1.'.length));
+if (!Number.isSafeInteger(releaseNumber) || releaseNumber < 0 || releaseNumber >= 999999) {
+  throw new Error('Homepage footer release number is invalid or exhausted.');
+}
+const nextRelease = changed ? 'v1.' + String(releaseNumber + 1) : currentRelease;
 worker = worker.replace(/const RELEASE_ID = 'v1\.\d+';/, "const RELEASE_ID = '" + nextRelease + "';");
 worker = worker.replace(/CURIOID v1\.\d+ offline shell/, 'CURIOID ' + nextRelease + ' offline shell');
 
