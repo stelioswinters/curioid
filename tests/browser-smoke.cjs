@@ -25,56 +25,61 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
   try {
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, acceptDownloads: true });
-    // The production chat host is an external Cloudflare Worker. Keep browser
-    // smoke tests deterministic and offline by emulating its WebSocket contract.
-    await context.route('https://chat.stelioswinters.com/health', route => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: {
-        'Access-Control-Allow-Origin': 'http://127.0.0.1:4173',
-        'Cache-Control': 'no-store',
-        'Vary': 'Origin'
-      },
-      body: JSON.stringify({ ok: true, service: 'curioid-community-chat', room: 'general' })
-    }));
-    let communityConnectionId = 0;
-    await context.routeWebSocket('wss://chat.stelioswinters.com/ws', socket => {
-      const id = 'ci-visitor-' + (++communityConnectionId);
-      const guest = { id, nick: 'CI Visitor', state: 'browsing', joinedAt: Date.now() };
-      socket.onMessage(raw => {
-        let message;
-        try { message = JSON.parse(String(raw)); } catch (_) { return; }
-        if (message.type === 'hello') {
-          guest.nick = 'CI Visitor';
-          guest.state = ['browsing', 'chatting', 'away'].includes(message.state) ? message.state : 'browsing';
-          socket.send(JSON.stringify({
-            type: 'welcome',
-            selfId: id,
-            nick: guest.nick,
-            users: [guest],
-            history: [{ id: 'ci-history-1', senderId: 'ci-system', nick: 'CURIOID Bot', text: 'Welcome to the general room. Keep it curious and kind.', ts: Date.now() }]
-          }));
-        } else if (message.type === 'presence') {
-          guest.state = ['browsing', 'chatting', 'away'].includes(message.state) ? message.state : 'browsing';
-          socket.send(JSON.stringify({ type: 'presence', users: [guest] }));
-        } else if (message.type === 'ping') {
-          guest.state = ['browsing', 'chatting', 'away'].includes(message.state) ? message.state : 'browsing';
-          socket.send(JSON.stringify({ type: 'pong', ts: Date.now() }));
-        } else if (message.type === 'rename') {
-          guest.nick = String(message.nick || guest.nick).slice(0, 18);
-          socket.send(JSON.stringify({ type: 'renamed', nick: guest.nick }));
-          socket.send(JSON.stringify({ type: 'presence', users: [guest] }));
-        } else if (message.type === 'chat') {
-          socket.send(JSON.stringify({
-            type: 'message',
-            id: 'ci-message-' + Date.now(),
-            senderId: id,
-            nick: guest.nick,
-            text: String(message.text || '').slice(0, 400),
-            ts: Date.now()
-          }));
+    // Keep the visitor inbox deterministic in CI while exercising its real browser contract.
+    const testTicketId = '11111111-1111-4111-8111-111111111111';
+    const testRecoveryCode = 'ci-recovery-code-0123456789-abcdefgh-ABCDEFGH';
+    const testAdminToken = 'ci-admin-token-0123456789-abcdefgh-ABCDEFGH';
+    let testTicket = null;
+    await context.route('https://chat.stelioswinters.com/**', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const cors = { 'Access-Control-Allow-Origin': 'http://127.0.0.1:4173', 'Vary': 'Origin', 'Cache-Control': 'no-store' };
+      if (request.method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' } });
+        return;
+      }
+      if (url.pathname === '/health') {
+        await route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ ok: true, service: 'curioid-visitor-inbox', retentionDays: 90 }) });
+        return;
+      }
+      if (url.pathname === '/api/tickets' && request.method() === 'POST') {
+        const body = request.postDataJSON();
+        testTicket = { id: testTicketId, type: body.type, subject: body.subject, message: body.message, status: 'open', createdAt: Date.now(), updatedAt: Date.now(), replies: [] };
+        await route.fulfill({ status: 201, contentType: 'application/json', headers: cors, body: JSON.stringify({ ticketId: testTicketId, recoveryCode: testRecoveryCode, status: 'open', createdAt: testTicket.createdAt, updatedAt: testTicket.updatedAt }) });
+        return;
+      }
+      if (url.pathname === '/api/tickets/' + testTicketId && request.method() === 'GET') {
+        assert.equal(request.headers()['authorization'], 'Bearer ' + testRecoveryCode, 'Ticket reply lookup did not send the private recovery code.');
+        await route.fulfill({ status: testTicket ? 200 : 404, contentType: 'application/json', headers: cors, body: JSON.stringify(testTicket ? { ticket: testTicket } : { error: 'Ticket not found.' }) });
+        return;
+      }
+      if (url.pathname === '/api/admin/tickets' && request.method() === 'GET') {
+        assert.equal(request.headers()['authorization'], 'Bearer ' + testAdminToken, 'Admin ticket listing did not use the owner token.');
+        const filter = url.searchParams.get('status') || 'open';
+        const tickets = testTicket && (filter === 'all' || testTicket.status === filter) ? [testTicket] : [];
+        await route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ tickets }) });
+        return;
+      }
+      const statusMatch = /^\/api\/admin\/tickets\/([^/]+)\/status$/.exec(url.pathname);
+      if (statusMatch && request.method() === 'POST') {
+        assert.equal(request.headers()['authorization'], 'Bearer ' + testAdminToken, 'Ticket status update did not use the owner token.');
+        const body = request.postDataJSON();
+        if (testTicket && body.status) { testTicket.status = body.status; testTicket.updatedAt = Date.now(); }
+        await route.fulfill({ status: testTicket ? 200 : 404, contentType: 'application/json', headers: cors, body: JSON.stringify(testTicket ? { ticket: testTicket } : { error: 'Ticket not found.' }) });
+        return;
+      }
+      const replyMatch = /^\/api\/admin\/tickets\/([^/]+)\/reply$/.exec(url.pathname);
+      if (replyMatch && request.method() === 'POST') {
+        assert.equal(request.headers()['authorization'], 'Bearer ' + testAdminToken, 'Ticket reply did not use the owner token.');
+        const body = request.postDataJSON();
+        if (testTicket && body.body) {
+          testTicket.replies.push({ body: body.body, createdAt: Date.now() });
+          testTicket.status = 'answered'; testTicket.updatedAt = Date.now();
         }
-      });
+        await route.fulfill({ status: testTicket ? 200 : 404, contentType: 'application/json', headers: cors, body: JSON.stringify(testTicket ? { ticket: testTicket } : { error: 'Ticket not found.' }) });
+        return;
+      }
+      await route.fulfill({ status: 404, contentType: 'application/json', headers: cors, body: JSON.stringify({ error: 'Not found.' }) });
     });
     const page = await context.newPage();
     activePage = page;
@@ -91,19 +96,164 @@ const RUN_TIMEOUT = 12 * 60 * 1000;
     await page.waitForFunction(() => typeof window.CurioidNavigateToProject === 'function', null, { timeout: 45000 });
     assert.match(await page.title(), /CURIOID/i);
 
-    phase = 'checking live community widget and general chat';
-    const community = page.locator('#curioid-community-root');
-    await community.locator('.cc-launch').waitFor({ state: 'visible', timeout: 8000 });
-    await page.waitForFunction(() => document.querySelector('#curioid-community-root .cc-online-badge')?.textContent === '1', null, { timeout: 5000 });
-    assert.equal(await community.locator('.cc-online-badge').innerText(), '1', 'Community presence did not show the connected visitor.');
-    await community.locator('.cc-launch').click();
-    await community.locator('.cc-panel').waitFor({ state: 'visible', timeout: 5000 });
-    await community.getByText('CI Visitor', { exact: true }).waitFor({ state: 'visible', timeout: 5000 });
-    await community.locator('.cc-message-input').fill('Hello from the CURIOID browser smoke test');
-    await community.locator('.cc-send-button').click();
-    await community.getByText('Hello from the CURIOID browser smoke test', { exact: true }).waitFor({ state: 'visible', timeout: 5000 });
-    await community.locator('.cc-icon-button').click();
-    await community.locator('.cc-panel').waitFor({ state: 'hidden', timeout: 5000 });
+    phase = 'checking visitor toolbox local mini apps and asynchronous inbox';
+    const toolbox = page.locator('#curioid-toolbox-root');
+    await toolbox.locator('.vt-launcher').waitFor({ state: 'visible', timeout: 8000 });
+    await toolbox.locator('.vt-launcher').click();
+    await toolbox.locator('.vt-panel').waitFor({ state: 'visible', timeout: 5000 });
+
+    await toolbox.getByRole('tab', { name: 'Notepad' }).click();
+    await toolbox.locator('[data-action="new-note"]').click();
+    await toolbox.locator('[data-note-field="title"]').fill('Smoke test note');
+    await toolbox.locator('[data-note-field="body"]').fill('This note survives a page reload.');
+    await page.waitForFunction(() => document.querySelector('#curioid-toolbox-root .vt-note-editor .vt-footnote')?.textContent?.includes('saved'), null, { timeout: 5000 });
+
+    await toolbox.getByRole('tab', { name: 'Checklist' }).click();
+    await toolbox.locator('[data-form="add-task"] input[name="task"]').fill('Check local persistence');
+    await toolbox.locator('[data-form="add-task"] button[type="submit"]').click();
+    assert.equal(await toolbox.locator('.vt-task-item').count(), 1, 'Checklist did not add an item.');
+    await toolbox.locator('.vt-task-item input[type="checkbox"]').check();
+    await toolbox.locator('.vt-task-item .is-done').waitFor({ state: 'visible', timeout: 3000 });
+
+    await toolbox.getByRole('tab', { name: 'Text lab' }).click();
+    const textLab = toolbox.locator('[data-text-lab]');
+    await textLab.fill('one two\nthree');
+    assert.match(await toolbox.locator('.vt-text-stats').innerText(), /3 words/);
+    await toolbox.locator('[data-action="uppercase"]').click();
+    assert.equal(await textLab.inputValue(), 'ONE TWO\nTHREE');
+    await toolbox.locator('[data-action="save-text-note"]').click();
+    await toolbox.locator('[data-note-field="body"]').waitFor({ state: 'visible', timeout: 5000 });
+    assert.equal(await toolbox.locator('[data-note-field="body"]').inputValue(), 'ONE TWO\nTHREE', 'Text Lab could not save its contents directly to Notepad.');
+
+    await toolbox.getByRole('tab', { name: 'Palette' }).click();
+    assert.equal(await toolbox.locator('.vt-palette-swatch').count(), 5, 'Palette lab should show five colour swatches.');
+    assert.match(await toolbox.locator('.vt-palette-heading h4').innerText(), /.+/, 'Palette must have a name.');
+    await toolbox.locator('[data-action="save-palette-note"]').click();
+    await toolbox.locator('[data-note-field="body"]').waitFor({ state: 'visible', timeout: 5000 });
+    assert.match(await toolbox.locator('[data-note-field="body"]').inputValue(), /#[0-9A-F]{6}/i, 'Saved palette note must contain HEX colours.');
+
+    await toolbox.getByRole('tab', { name: 'Prompts' }).click();
+    assert.ok((await toolbox.locator('.vt-prompt-card').innerText()).length > 20, 'Prompt generator must produce a usable prompt.');
+    await toolbox.locator('[data-action="save-prompt-note"]').click();
+    await toolbox.locator('[data-note-field="body"]').waitFor({ state: 'visible', timeout: 5000 });
+    assert.ok((await toolbox.locator('[data-note-field="body"]').inputValue()).length > 20, 'Prompt should save into Notepad.');
+
+    await toolbox.getByRole('tab', { name: 'Bookmarks' }).click();
+    await toolbox.locator('[data-form="add-bookmark"] input[name="title"]').fill('CURIOID test link');
+    await toolbox.locator('[data-form="add-bookmark"] input[name="url"]').fill('https://example.com/');
+    await toolbox.locator('[data-form="add-bookmark"] button[type="submit"]').click();
+    const bookmark = toolbox.locator('.vt-bookmark-link').filter({ hasText: 'CURIOID test link' });
+    await bookmark.waitFor({ state: 'visible', timeout: 3000 });
+    assert.equal(await bookmark.getAttribute('target'), '_blank');
+    assert.match(await bookmark.getAttribute('rel'), /noopener/);
+    await toolbox.locator('.vt-bookmark-item').filter({ hasText: 'CURIOID test link' }).getByRole('button', { name: 'Remove' }).click();
+    assert.equal(await toolbox.locator('.vt-bookmark-link').count(), 0, 'Bookmark removal did not update the shelf.');
+    await toolbox.locator('[data-form="add-bookmark"] input[name="title"]').fill('Backup restore link');
+    await toolbox.locator('[data-form="add-bookmark"] input[name="url"]').fill('https://example.com/backup');
+    await toolbox.locator('[data-form="add-bookmark"] button[type="submit"]').click();
+
+    await toolbox.getByRole('tab', { name: 'Message desk' }).click();
+    await toolbox.locator('[data-form="submit-ticket"] select[name="type"]').selectOption('bug');
+    await toolbox.locator('[data-form="submit-ticket"] input[name="subject"]').fill('Browser smoke issue');
+    await toolbox.locator('[data-form="submit-ticket"] textarea[name="message"]').fill('The browser smoke test is verifying the asynchronous inbox flow.');
+    await toolbox.locator('[data-form="submit-ticket"] button[type="submit"]').click();
+    await toolbox.getByText(testTicketId, { exact: true }).waitFor({ state: 'visible', timeout: 8000 });
+
+    const [ticketExport] = await Promise.all([
+      page.waitForEvent('download'),
+      toolbox.locator('.vt-ticket [data-action="export-ticket"]').click()
+    ]);
+    assert.match(ticketExport.suggestedFilename(), /^curioid-ticket-.*\.txt$/);
+
+    await toolbox.locator('.vt-close').click();
+    await toolbox.locator('.vt-panel').waitFor({ state: 'hidden', timeout: 5000 });
+
+    phase = 'checking private owner inbox, asynchronous reply and ticket lifecycle';
+    const adminPage = await context.newPage();
+    activePage = adminPage;
+    adminPage.setDefaultTimeout(10000);
+    await adminPage.goto(`${BASE}/visitor-inbox-admin.html`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await adminPage.locator('#admin-token').fill(testAdminToken);
+    await adminPage.locator('#admin-filter').selectOption('all');
+    await adminPage.locator('#admin-load').click();
+    const adminTicket = adminPage.locator('.admin-ticket').filter({ hasText: testTicketId });
+    await adminTicket.waitFor({ state: 'visible', timeout: 5000 });
+    await adminTicket.locator('.admin-reply-input').fill('Thanks for the report. The owner reply reached the private inbox.');
+    await adminTicket.locator('.admin-reply-form button[type="submit"]').click();
+    await adminTicket.getByText('Thanks for the report. The owner reply reached the private inbox.', { exact: true }).waitFor({ state: 'visible', timeout: 5000 });
+    await adminTicket.locator('.admin-status-toggle').click();
+    await adminTicket.locator('.admin-state').filter({ hasText: 'closed' }).waitFor({ state: 'visible', timeout: 5000 });
+    await adminTicket.locator('.admin-status-toggle').click();
+    await adminTicket.locator('.admin-state').filter({ hasText: 'open' }).waitFor({ state: 'visible', timeout: 5000 });
+    await adminPage.close();
+
+    activePage = page;
+    await toolbox.locator('.vt-launcher').click();
+    await toolbox.getByRole('tab', { name: 'Message desk' }).click();
+    await toolbox.locator('.vt-ticket [data-action="check-ticket"]').click();
+    await toolbox.getByText('Thanks for the report. The owner reply reached the private inbox.', { exact: true }).waitFor({ state: 'visible', timeout: 8000 });
+
+    phase = 'checking full toolbox backup, validated restore and local reset';
+    page.on('dialog', dialog => dialog.accept());
+    await toolbox.getByRole('tab', { name: 'About' }).click();
+    const [backupDownload] = await Promise.all([
+      page.waitForEvent('download'),
+      toolbox.locator('[data-action="export-backup"]').click()
+    ]);
+    const backupPath = await backupDownload.path();
+    const backupPayload = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+    assert.equal(backupPayload.format, 'CURIOID-TOOLBOX-BACKUP');
+    assert.equal(backupPayload.schemaVersion, 1);
+    assert.ok(backupPayload.data.notes.some(item => item.title === 'Smoke test note'));
+    assert.ok(backupPayload.data.tasks.some(item => item.text === 'Check local persistence'));
+    assert.ok(backupPayload.data.tickets.some(item => item.id === testTicketId && item.token === testRecoveryCode));
+    assert.ok(backupPayload.data.tickets.some(item => item.replies.some(reply => reply.body.includes('owner reply'))));
+    assert.ok(backupPayload.data.bookmarks.some(item => item.title === 'Backup restore link'));
+    await page.evaluate(() => {
+      for (const key of ['curioid.toolbox.notes.v1','curioid.toolbox.tasks.v1','curioid.toolbox.tickets.v1','curioid.toolbox.drafts.v1','curioid.toolbox.bookmarks.v1']) localStorage.removeItem(key);
+    });
+    await toolbox.locator('[data-action="import-file"]').setInputFiles({
+      name: 'curioid-toolbox-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backupPayload))
+    });
+    await page.waitForFunction(() => document.querySelector('#curioid-toolbox-root .vt-status')?.textContent?.includes('Backup restored on this device.'), null, { timeout: 8000 });
+    const invalidBackup = { ...backupPayload, schemaVersion: 999 };
+    await toolbox.locator('[data-action="import-file"]').setInputFiles({
+      name: 'unsupported-curioid-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(invalidBackup))
+    });
+    await page.waitForFunction(() => document.querySelector('#curioid-toolbox-root .vt-status')?.textContent?.includes('not a supported CURIOID toolbox backup'), null, { timeout: 5000 });
+    const retainedAfterRejectedImport = await page.evaluate(() => ({
+      notes: JSON.parse(localStorage.getItem('curioid.toolbox.notes.v1') || '[]').length,
+      tickets: JSON.parse(localStorage.getItem('curioid.toolbox.tickets.v1') || '[]').length
+    }));
+    assert.ok(retainedAfterRejectedImport.notes > 0 && retainedAfterRejectedImport.tickets > 0, 'Rejected backup import changed existing user data.');
+    await toolbox.getByRole('tab', { name: 'Message desk' }).click();
+    await toolbox.getByText(testTicketId, { exact: true }).waitFor({ state: 'visible', timeout: 3000 });
+    await toolbox.getByText('Thanks for the report. The owner reply reached the private inbox.', { exact: true }).waitFor({ state: 'visible', timeout: 3000 });
+    await toolbox.getByRole('tab', { name: 'Bookmarks' }).click();
+    await toolbox.getByText('Backup restore link', { exact: true }).waitFor({ state: 'visible', timeout: 3000 });
+
+    await toolbox.locator('.vt-close').click();
+    await toolbox.locator('.vt-panel').waitFor({ state: 'hidden', timeout: 5000 });
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForFunction(() => typeof window.CurioidNavigateToProject === 'function', null, { timeout: 45000 });
+    const toolboxAfterReload = page.locator('#curioid-toolbox-root');
+    await toolboxAfterReload.locator('.vt-launcher').click();
+    await toolboxAfterReload.getByRole('tab', { name: 'Notepad' }).click();
+    await toolboxAfterReload.locator('[data-note-field="body"]').waitFor({ state: 'visible', timeout: 5000 });
+    assert.ok((await toolboxAfterReload.locator('.vt-note-item').count()) >= 3, 'Palette and prompt saves should be retained in Notepad.');
+    const noteTitles = await toolboxAfterReload.locator('.vt-note-select').allTextContents();
+    assert.ok(noteTitles.includes('Smoke test note'), 'Notepad title did not survive reload.');
+    assert.ok(noteTitles.some(value => value.startsWith('Palette · ')), 'Generated palette did not survive reload.');
+    assert.ok(noteTitles.includes('Creative prompt'), 'Generated prompt did not survive reload.');
+    await toolboxAfterReload.locator('.vt-note-select').filter({ hasText: 'Smoke test note' }).click();
+    assert.equal(await toolboxAfterReload.locator('[data-note-field="body"]').inputValue(), 'This note survives a page reload.', 'Original Notepad content did not survive mini-app transitions.');
+    await toolboxAfterReload.getByRole('tab', { name: 'About' }).click();
+    await toolboxAfterReload.locator('[data-action="clear-toolbox-data"]').click();
+    await page.waitForFunction(() => document.querySelector('#curioid-toolbox-root .vt-status')?.textContent?.includes('deleted from this device.'), null, { timeout: 5000 });
+    const remainingToolboxData = await page.evaluate(() => ['curioid.toolbox.notes.v1','curioid.toolbox.tasks.v1','curioid.toolbox.tickets.v1','curioid.toolbox.drafts.v1','curioid.toolbox.bookmarks.v1'].map(key => localStorage.getItem(key)));
+    assert.deepEqual(remainingToolboxData, [null, null, null, null, null], 'The local data reset left toolbox data behind.');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('curioid.toolbox.session.v1')), null, 'The local data reset left the temporary inbox session identifier behind.');
+    await toolboxAfterReload.locator('.vt-close').click();
 
     phase = 'validating release and runtime integrity';
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');

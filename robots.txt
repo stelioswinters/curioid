@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /curioid/visitor-inbox-admin.html
 
 Sitemap: https://stelioswinters.com/curioid/sitemap.xml
