@@ -1104,7 +1104,6 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
           input.dataset.curioidTestFileSize = String(input.files?.[0]?.size || 0);
         }, { once: true, capture: true });
       });
-      const importDialogPromise = curioids.waitForEvent('dialog');
       await curioids.locator('#save-import-file').setInputFiles(savePath);
       await curioids.waitForFunction(() => document.querySelector('#save-import-file')?.dataset.curioidTestChange === 'seen', null, { timeout: 5000 });
       const selectedFile = await curioids.locator('#save-import-file').evaluate(input => ({
@@ -1113,7 +1112,16 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       }));
       assert.match(selectedFile.name, /curioids-arena-save-.*\.json$/);
       assert.ok(selectedFile.size > 0, 'Curioids import selected an empty save file.');
-      const importDialog = await importDialogPromise;
+      const importOutcome = await Promise.race([
+        curioids.waitForEvent('dialog').then(dialog => ({ dialog })).catch(() => null),
+        curioids.waitForFunction(() => {
+          const message = document.querySelector('#toast-container')?.textContent || '';
+          return /Import failed:|Choose a \.json|Save file is too large|Finish or skip/i.test(message) ? message : false;
+        }, null, { timeout: 8000 }).then(toast => ({ toast })).catch(() => null)
+      ]);
+      assert.ok(importOutcome, 'Curioids import produced neither a confirmation nor a validation message.');
+      assert.ok(importOutcome.dialog, 'Curioids import did not confirm: ' + (importOutcome.toast || 'no validation message'));
+      const importDialog = importOutcome.dialog;
       assert.equal(importDialog.type(), 'confirm', 'Curioids import must explicitly confirm replacing the arena save.');
       await importDialog.accept();
       await curioids.waitForFunction(expected => {
