@@ -206,22 +206,22 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
 
     await deferredToolbox.locator('.vt-tab[data-tab="about"]').click();
     const backupDialogPromise = deferredPage.waitForEvent('dialog');
-    const backupDownloadPromise = deferredPage.waitForEvent('download');
+    const localToolboxBackupDownloadPromise = deferredPage.waitForEvent('download');
     await deferredToolbox.locator('[data-action="export-backup"]').click();
     const backupDialog = await backupDialogPromise;
     assert.equal(backupDialog.type(), 'confirm', 'Full Toolbox export must disclose its private contents and ask first.');
     await backupDialog.accept();
-    const backupDownload = await backupDownloadPromise;
-    assert.match(backupDownload.suggestedFilename(), /^curioid-toolbox-backup-.*\.json$/);
-    const backupPath = await backupDownload.path();
-    assert.ok(backupPath, 'The Toolbox backup export did not create a file.');
-    const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
-    assert.equal(backup.format, 'CURIOID-TOOLBOX-BACKUP');
-    assert.equal(backup.schemaVersion, 1);
-    assert.ok(backup.data.notes.some(item => item.title === 'Audit fixture note'));
+    const localToolboxBackupDownload = await localToolboxBackupDownloadPromise;
+    assert.match(localToolboxBackupDownload.suggestedFilename(), /^curioid-toolbox-backup-.*\.json$/);
+    const localToolboxBackupPath = await localToolboxBackupDownload.path();
+    assert.ok(localToolboxBackupPath, 'The Toolbox backup export did not create a file.');
+    const localToolboxBackup = JSON.parse(fs.readFileSync(localToolboxBackupPath, 'utf8'));
+    assert.equal(localToolboxBackup.format, 'CURIOID-TOOLBOX-BACKUP');
+    assert.equal(localToolboxBackup.schemaVersion, 1);
+    assert.ok(localToolboxBackup.data.notes.some(item => item.title === 'Audit fixture note'));
     assert.ok(backup.data.notes.some(item => item.title === 'Text Lab draft'));
-    assert.ok(backup.data.tasks.some(item => item.text === 'Verify the CURIOID audit' && item.done === true));
-    assert.ok(backup.data.bookmarks.some(item => item.title === 'CURIOID test link'));
+    assert.ok(localToolboxBackup.data.tasks.some(item => item.text === 'Verify the CURIOID audit' && item.done === true));
+    assert.ok(localToolboxBackup.data.bookmarks.some(item => item.title === 'CURIOID test link'));
 
     // Add a new item after export; restoring the verified backup must remove it.
     await taskTab.click();
@@ -236,7 +236,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       deferredToolbox.locator('[data-action="import-backup"]').click()
     ]);
     const restoreDialogPromise = deferredPage.waitForEvent('dialog');
-    await backupChooser.setFiles(backupPath);
+    await backupChooser.setFiles(localToolboxBackupPath);
     const restoreDialog = await restoreDialogPromise;
     assert.equal(restoreDialog.type(), 'confirm', 'Restoring a Toolbox backup must clearly confirm that current local data will be replaced.');
     await restoreDialog.accept();
@@ -460,8 +460,8 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       page.waitForEvent('download'),
       toolbox.locator('[data-action="export-backup"]').click()
     ]);
-    const backupPath = await backupDownload.path();
-    const backupPayload = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+    const localToolboxBackupPath = await backupDownload.path();
+    const backupPayload = JSON.parse(fs.readFileSync(localToolboxBackupPath, 'utf8'));
     assert.equal(backupPayload.format, 'CURIOID-TOOLBOX-BACKUP');
     assert.equal(backupPayload.schemaVersion, 1);
     assert.ok(backupPayload.data.notes.some(item => item.title === 'Smoke test note'));
