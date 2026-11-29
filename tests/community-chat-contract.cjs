@@ -24,6 +24,10 @@ assert.match(chat, /textContent/, 'Guest names and messages must render as text.
 assert.doesNotMatch(chat, /\.innerHTML\s*=|insertAdjacentHTML|document\.write|eval\s*\(/);
 assert.match(chat, /maxLength/);
 assert.match(chat, /kept for up to 7 days/i, 'Chat retention must be clear before people post.');
+assert.match(chat, /async function ensureBackend/, 'The UI must check service readiness before opening a WebSocket.');
+assert.match(chat, /No visitor count or messages are being invented/, 'Offline state must not imply fabricated presence.');
+assert.match(worker, /Access-Control-Allow-Origin/, 'The health endpoint must allow only the approved website origins.');
+assert.match(worker, /Vary": "Origin"/, 'The health endpoint must vary its CORS response by origin.');
 assert.match(css, /prefers-reduced-motion/);
 assert.match(css, /max-width:520px/);
 assert.match(css, /focus-visible/);

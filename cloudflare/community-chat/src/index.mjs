@@ -29,14 +29,17 @@ function cleanMessage(value) {
 function safeState(value) {
   return value === "chatting" || value === "away" ? value : "browsing";
 }
-function json(data, status) {
+function json(data, status, origin) {
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Vary": "Origin"
+  };
+  if (ALLOWED_ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return new Response(JSON.stringify(data), {
     status: status || 200,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff"
-    }
+    headers
   });
 }
 
@@ -44,7 +47,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
-      return json({ ok: true, service: "curioid-community-chat", room: "general" });
+      return json(
+        { ok: true, service: "curioid-community-chat", room: "general" },
+        200,
+        request.headers.get("Origin")
+      );
     }
     if (url.pathname !== "/ws") return new Response("Not found", { status: 404 });
     if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
