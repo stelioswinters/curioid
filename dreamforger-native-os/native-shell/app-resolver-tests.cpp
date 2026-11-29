@@ -1,5 +1,6 @@
 #include "app-resolver.hpp"
 #include <QCoreApplication>
+#include <QDate>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -20,20 +21,25 @@ QByteArray jsonFor(QString backend="flatpak",QString platform="linux",QString st
     }).toJson(QJsonDocument::Compact);
 }
 AppManifest parse(const QByteArray &data){AppManifest m;QString e;check(parseAppManifest(data,&m,&e),qPrintable(e));return m;}
-HostCapabilities hostFor(QString backend){HostCapabilities h;h.architecture="x86_64";h.memoryMiB=16384;h.availableBackends.insert(backend);h.trustedSourceIds.insert("trusted-fedora");return h;}
+HostCapabilities hostFor(QString backend){HostCapabilities h;h.architecture="x86_64";h.memoryMiB=16384;h.availableBackends.insert(backend);h.trustedSources.insert("trusted-fedora","https://packages.example.invalid/app");return h;}
 }
 int main(int argc,char **argv){
     QCoreApplication app(argc,argv);
     auto native=parse(jsonFor()); auto host=hostFor("flatpak");
     check(resolveApp(native,host).isRecommended(),"trusted native route should pass");
-    auto untrusted=hostFor("flatpak");untrusted.trustedSourceIds.clear();
+    auto untrusted=hostFor("flatpak");untrusted.trustedSources.clear();
     auto claimRoot=QJsonDocument::fromJson(jsonFor()).object();auto claimSource=claimRoot.value("source").toObject();claimSource.insert("signatureStatus","verified");claimRoot.insert("source",claimSource);
     auto claim=parse(QJsonDocument(claimRoot).toJson());
     check(resolveApp(claim,untrusted).decision==Decision::NeedsReview,"self-asserted signature must not establish trust");
     auto wine=parse(jsonFor("wine","windows","verified"));auto wineHost=hostFor("wine");
     check(resolveApp(wine,wineHost).decision==Decision::NeedsReview,"self-asserted compatibility evidence must not establish trust");
-    wineHost.trustedEvidenceIds.insert("evidence-2026-01");
+    wineHost.trustedEvidenceDigests.insert(wine.evidenceId,wine.evidenceDigest);
     check(resolveApp(wine,wineHost).isRecommended(),"trusted evidence should unlock verified route");
+    auto changedSource=native;changedSource.sourceUri="https://attacker.invalid/forged";
+    check(resolveApp(changedSource,host).decision==Decision::NeedsReview,"trusted source ID must also match exact URI");
+    auto staleWine=wine;staleWine.evidenceTestedAt=QDate::currentDate().addDays(-400);
+    check(resolveApp(staleWine,wineHost).decision==Decision::NeedsReview,"stale evidence must no longer be trusted");
+
     check(resolveApp(parse(jsonFor("wine","windows","unknown")),wineHost).decision==Decision::NeedsReview,"unknown compatibility must require review");
     check(!isValidPlatformBackend("linux","wine"),"platform/backend mismatch must be invalid");
     auto wrongArch=native;wrongArch.architectures={"aarch64"};check(resolveApp(wrongArch,host).decision==Decision::Blocked,"wrong architecture must be blocked");
