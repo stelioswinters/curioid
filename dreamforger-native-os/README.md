@@ -25,6 +25,15 @@ DREAMFORGER is moving from a browser-only creative desktop to a bootable, instal
 - tests/: native contract checks.
 - Website QOL/QA plan: ../../docs/WEBSITE-QOL-AND-QA.md.
 
+## Implemented foundation
+
+- Fedora bootc image recipe builds in CI and executes the native C++ resolver tests through CTest.
+- The Qt Quick shell launcher exposes only four fixed application IDs: Files, Terminal, Settings and App Centre. No arbitrary executable path, shell command or argument list is accepted from QML.
+- The manifest inspector is analysis-only. It does not download, install, modify or execute applications.
+- Native parsing independently validates JSON types, bounds, nested fields, source URIs, compatibility evidence and policy arrays.
+- A manifest cannot grant its own source or evidence trust. The trusted-source and trusted-evidence registries remain empty until independent verifiers are implemented.
+- Unknown RAM, install-target storage and GPU requirements do not silently pass preflight checks.
+
 ## Product rule
 
 One desktop, one application catalogue, one file manager, one permission model, one update/recovery path. Compatibility backends are selected automatically where possible and shown honestly to the user. No universal compatibility claims; no arbitrary shell-execution endpoint exposed to browser content.
