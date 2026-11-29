@@ -149,7 +149,7 @@ function assertSecurityHeaders(response, label) {
   assert.equal(response.headers.get('x-content-type-options')?.toLowerCase(), 'nosniff', label + ' has an unexpected nosniff policy.');
   assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin', label + ' has an unexpected referrer policy.');
   assert.match(response.headers.get('strict-transport-security') || '', /max-age=31536000/i, label + ' is missing the expected one-year HSTS policy.');
-  assert.match(response.headers.get('content-security-policy') || '', /frame-ancestors\\s+'self'/i, label + ' is missing the frame-ancestors restriction.');
+  assert.match(response.headers.get('content-security-policy') || '', /frame-ancestors\s+'self'/i, label + ' is missing the frame-ancestors restriction.');
 }
 
 async function verifyVisitorInbox() {
@@ -178,7 +178,7 @@ async function verifyVisitorInbox() {
   });
   assert.equal(preflight.status, 204, 'Visitor inbox browser preflight did not return HTTP 204.');
   assert.equal(preflight.headers.get('access-control-allow-origin'), origin, 'Visitor inbox preflight allowed the wrong origin.');
-  assert.match(preflight.headers.get('access-control-allow-methods') || '', /\\bPOST\\b/i, 'Visitor inbox preflight did not allow POST.');
+  assert.match(preflight.headers.get('access-control-allow-methods') || '', /\bPOST\b/i, 'Visitor inbox preflight did not allow POST.');
   assert.match(preflight.headers.get('access-control-allow-headers') || '', /authorization/i, 'Visitor inbox preflight did not allow Authorization.');
   assert.match(preflight.headers.get('access-control-allow-headers') || '', /content-type/i, 'Visitor inbox preflight did not allow Content-Type.');
 
@@ -240,19 +240,12 @@ async function runLive(contract) {
 
       for (let index = 0; index < pageResponses.length; index++) {
         assertHtmlResponse(pageResponses[index], REQUIRED_PAGES[index]);
+        assertSecurityHeaders(pageResponses[index], REQUIRED_PAGES[index]);
       }
+      const inbox = await verifyVisitorInbox();
 
-      const missingHeaders = [
-        'x-content-type-options',
-        'referrer-policy',
-        'strict-transport-security',
-        'permissions-policy'
-      ].filter(name => !indexResponse.headers.get(name));
-      if (missingHeaders.length) {
-        process.stdout.write('WARN: host/CDN response headers not observed: ' + missingHeaders.join(', ') + '\n');
-      }
-
-      process.stdout.write('Live deployment smoke passed: ' + contract.release + '; homepage, runtime SRI, Health Check hashes, service worker, manifest and ' + REQUIRED_PAGES.length + ' standalone pages returned valid responses.\n');
+      process.stdout.write('Live deployment smoke passed: ' + contract.release + '; homepage, runtime SRI, Health Check hashes, service worker, manifest, security headers on ' + (REQUIRED_PAGES.length + 1) + ' HTML pages, and visitor-inbox health/CORS verified.\n');
+      process.stdout.write('Visitor inbox: ' + inbox.health + '; ' + inbox.cors + '.\n');
       return;
     } catch (error) {
       lastError = error;
