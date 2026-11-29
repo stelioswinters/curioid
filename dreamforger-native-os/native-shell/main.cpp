@@ -1,3 +1,7 @@
+#include "app-resolver.hpp"
+
+#include <QFile>
+#include <QFileDialog>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -10,18 +14,19 @@
 class AppLauncher final : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString lastMessage READ lastMessage NOTIFY lastMessageChanged)
+    Q_PROPERTY(QString hostSummary READ hostSummary CONSTANT)
 public:
-    explicit AppLauncher(QObject *parent = nullptr) : QObject(parent) {}
+    explicit AppLauncher(QObject *parent = nullptr)
+        : QObject(parent), m_host(Dreamforger::detectHostCapabilities()) {}
+
     QString lastMessage() const { return m_lastMessage; }
+    QString hostSummary() const { return Dreamforger::hostCapabilitiesSummary(m_host); }
 
     Q_INVOKABLE bool openApp(const QString &appId) {
-        // Deliberately allowlist application IDs. Never accept executable paths,
-        // shell fragments, arbitrary arguments, or commands from QML/web content.
+        // Fixed application IDs only. No shell, executable path or arbitrary arguments.
         static const QHash<QString, QString> applications{
-            {"files", "dolphin"},
-            {"terminal", "konsole"},
-            {"settings", "systemsettings"},
-            {"software", "plasma-discover"}
+            {"files", "dolphin"}, {"terminal", "konsole"},
+            {"settings", "systemsettings"}, {"software", "plasma-discover"}
         };
         const auto it = applications.constFind(appId);
         if (it == applications.cend()) {
@@ -34,6 +39,34 @@ public:
         return started;
     }
 
+    Q_INVOKABLE void inspectManifest() {
+        const QString path = QFileDialog::getOpenFileName(
+            nullptr, "Inspect application manifest", QString(),
+            "DREAMFORGER application manifest (*.json);;JSON files (*.json)");
+        if (path.isEmpty()) {
+            setMessage("Manifest inspection cancelled. No files were changed.");
+            return;
+        }
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            setMessage("Could not read the selected manifest.");
+            return;
+        }
+        if (file.size() > 256 * 1024) {
+            setMessage("Manifest rejected: files larger than 256 KiB are not accepted.");
+            return;
+        }
+        Dreamforger::AppManifest manifest;
+        QString error;
+        if (!Dreamforger::parseAppManifest(file.readAll(), &manifest, &error)) {
+            setMessage("Manifest rejected: " + error);
+            return;
+        }
+        const auto decision = Dreamforger::resolveApp(manifest, m_host);
+        setMessage(QString("%1\n%2 / %3\n%4")
+                       .arg(manifest.name, decision.badge, manifest.backend, decision.reason));
+    }
+
 signals:
     void lastMessageChanged();
 private:
@@ -43,6 +76,7 @@ private:
         emit lastMessageChanged();
     }
     QString m_lastMessage;
+    Dreamforger::HostCapabilities m_host;
 };
 
 int main(int argc, char *argv[]) {

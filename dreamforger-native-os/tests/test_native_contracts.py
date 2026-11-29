@@ -66,3 +66,33 @@ class NativeContracts(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_application_schema_requires_evidence_for_verified_claims(self):
+        manifest = {
+            "schemaVersion": 1, "id": "org.example.app", "name": "Example",
+            "platform": "windows", "backend": "wine", "state": "available",
+            "compatibility": {"status": "verified"}
+        }
+        self.assertTrue(list(self.app_validator.iter_errors(manifest)))
+        manifest["compatibility"]["evidence"] = {
+            "id": "evidence-2026-01", "testedAt": "2026-11-20T12:00:00Z",
+            "appVersion": "1.2.3", "backendVersion": "10.0",
+            "hostProfile": "x86_64", "testSuiteVersion": "1", "result": "pass"
+        }
+        self.assertEqual(list(self.app_validator.iter_errors(manifest)), [])
+
+    def test_application_schema_enforces_platform_backend_pair(self):
+        manifest = {
+            "schemaVersion": 1, "id": "org.example.app", "name": "Example",
+            "platform": "linux", "backend": "wine", "state": "available"
+        }
+        self.assertTrue(list(self.app_validator.iter_errors(manifest)))
+
+    def test_application_schema_bounds_resource_requirements(self):
+        manifest = {
+            "schemaVersion": 1, "id": "org.example.app", "name": "Example",
+            "platform": "linux", "backend": "flatpak", "state": "available",
+            "resources": {"minimumRamMiB": 2000000}
+        }
+        self.assertTrue(list(self.app_validator.iter_errors(manifest)))

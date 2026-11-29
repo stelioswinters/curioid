@@ -112,7 +112,31 @@ ApplicationWindow {
                             }
                         }
                     }
-                    Label { text: appLauncher.lastMessage; color: root.accent; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        radius: 14
+                        color: "#171d2a"
+                        border.color: "#30394b"
+                        implicitHeight: compatibilityColumn.implicitHeight + 36
+                        ColumnLayout {
+                            id: compatibilityColumn
+                            anchors.fill: parent
+                            anchors.margins: 18
+                            spacing: 9
+                            Label { text: "APP COMPATIBILITY LAB"; color: root.accent; font.pixelSize: 11; font.bold: true }
+                            Label { text: "DEVICE / " + appLauncher.hostSummary; color: root.muted; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            Label {
+                                text: "Check architecture, installed runtimes, memory, virtualization, source trust and compatibility evidence before choosing a backend."
+                                color: root.muted
+                                wrapMode: Text.WordWrap
+                                Layout.fillWidth: true
+                            }
+                            Button { text: "INSPECT APPLICATION MANIFEST"; onClicked: appLauncher.inspectManifest() }
+                            Label { text: appLauncher.lastMessage; color: "#e8ebf3"; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            Label { text: "ANALYSIS ONLY · NO DOWNLOAD OR EXECUTION"; color: root.muted; font.pixelSize: 9 }
+                        }
+                    }
+
                     Rectangle {
                         Layout.fillWidth: true
                         radius: 14

@@ -12,6 +12,7 @@ RUN dnf -y install \
 COPY native-shell/ /usr/src/dreamforger/native-shell/
 RUN cmake -S /usr/src/dreamforger/native-shell -B /tmp/dreamforger-build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build /tmp/dreamforger-build --parallel \
+    && ctest --test-dir /tmp/dreamforger-build --output-on-failure \
     && install -D -m 0755 /tmp/dreamforger-build/dreamforger-shell /usr/bin/dreamforger-shell \
     && install -D -m 0644 /usr/src/dreamforger/native-shell/org.dreamforger.Shell.desktop /usr/share/applications/org.dreamforger.Shell.desktop \
     && rm -rf /tmp/dreamforger-build /usr/src/dreamforger

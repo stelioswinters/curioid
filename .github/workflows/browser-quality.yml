@@ -186,3 +186,27 @@ jobs:
         env:
           CURIOID_LIVE_URL: https://stelioswinters.com/curioid/
         run: node tests/live-deployment-smoke.cjs --live
+
+
+  source-package:
+    needs: [browser-smoke, detect-native-changes, native-contracts, native-image-build]
+    if: always() && needs.browser-smoke.result == 'success' && needs.detect-native-changes.result == 'success' && (needs.native-contracts.result == 'success' || needs.native-contracts.result == 'skipped') && (needs.native-image-build.result == 'success' || needs.native-image-build.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create complete source archive and checksum
+        run: |
+          git archive --format=zip --prefix=CURIOID/ HEAD -o CURIOID-complete-source.zip
+          sha256sum CURIOID-complete-source.zip > CURIOID-complete-source.sha256
+      - name: Upload complete project bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioid-complete-project
+          path: |
+            CURIOID-complete-source.zip
+            CURIOID-complete-source.sha256
+          if-no-files-found: error
+          retention-days: 14

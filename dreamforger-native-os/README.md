@@ -21,11 +21,14 @@ DREAMFORGER is moving from a browser-only creative desktop to a bootable, instal
 - CONTINUITY-FABRIC.md: typed handoff between native apps and CURIOID.
 - BUILDING.md and Containerfile: experimental bootc image and native Qt Quick shell preview.
 - schemas/: backend-neutral app registry and allowlisted bridge contracts.
+- native-shell/app-resolver.*: deterministic runtime, architecture, RAM, virtualization and trust-aware route inspection.
 - tests/: native contract checks.
 - Website QOL/QA plan: ../../docs/WEBSITE-QOL-AND-QA.md.
 
 ## Product rule
 
 One desktop, one application catalogue, one file manager, one permission model, one update/recovery path. Compatibility backends are selected automatically where possible and shown honestly to the user. No universal compatibility claims; no arbitrary shell-execution endpoint exposed to browser content.
+
+App compatibility inspection is analysis-only. It does not install, download, execute or modify applications. Trusted source and compatibility registries are never populated from imported manifest claims.
 
 This source tree is a native engineering foundation, not a finished OS image. The first release gate is a reproducible bootable VM/USB image with install, native Linux app install, file management, terminal, update and rollback working end-to-end.

@@ -46,3 +46,10 @@ Do not infer compatibility from an installer successfully launching. A real app 
 - No auto-run of downloaded installers; verify source/hash and ask before execution.
 - Windows/macOS media and licences are user supplied.
 - Kernel drivers, anti-cheat and DRM are separately documented; no bypass claims.
+
+
+## Resolver trust contract
+
+Imported manifest fields are untrusted claims. `source.signatureStatus` is informational only and never grants trust. A source must be present in the host's independently maintained trusted-source registry. Verified/mostly-working/partial compatibility claims also need an evidence record whose ID is independently present in the host's trusted-evidence registry.
+
+The current native shell deliberately starts with empty trust registries because the cryptographic repository/evidence verifier is not implemented yet. A manifest inspection can therefore report `SOURCE NOT VERIFIED` or `EVIDENCE NOT VERIFIED`; it will not recommend automatic installation. This is intentional fail-closed behavior, not a failed feature. The resolver is analysis-only and never downloads, installs, launches or executes a package.
