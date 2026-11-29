@@ -1,5 +1,7 @@
 #pragma once
 #include <QByteArray>
+#include <QDate>
+#include <QHash>
 #include <QSet>
 #include <QString>
 #include <QStringList>
@@ -7,7 +9,8 @@
 
 namespace Dreamforger {
 struct AppManifest {
-    QString id, name, platform, backend, state, compatibility, sourceId, evidenceId;
+    QString id, name, version, platform, backend, state, compatibility, sourceId, sourceUri, evidenceId, evidenceDigest, evidenceAppVersion, evidenceBackendVersion, evidenceResult;
+    QDate evidenceTestedAt;
     QStringList architectures;
     int minimumRamMiB = 0;
     bool requiresVirtualization = false;
@@ -15,7 +18,9 @@ struct AppManifest {
 struct HostCapabilities {
     QString architecture;
     int memoryMiB = 0;
-    QSet<QString> availableBackends, trustedSourceIds, trustedEvidenceIds;
+    QSet<QString> availableBackends;
+    QHash<QString, QString> trustedSources;
+    QHash<QString, QString> trustedEvidenceDigests;
     bool virtualizationAvailable = false;
     bool allowExperimental = false;
 };
