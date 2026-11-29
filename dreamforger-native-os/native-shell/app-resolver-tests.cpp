@@ -222,13 +222,13 @@ int main(int argc, char **argv) {
     rejects(bad, "non-object source declarations must be rejected");
 
     bad = rootFor(jsonFor());
-    source = bad.value("source").toObject();
+    QJsonObject source = bad.value("source").toObject();
     source.insert("uri", "http://packages.example.invalid/app");
     bad.insert("source", source);
     rejects(bad, "insecure HTTP source URLs must be rejected");
 
     bad = rootFor(jsonFor());
-    QJsonObject source = bad.value("source").toObject();
+    source = bad.value("source").toObject();
     source.insert("uri", "/etc/passwd");
     bad.insert("source", source);
     rejects(bad, "relative source paths must be rejected");
