@@ -27,6 +27,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install JSON Schema validator
+        run: python -m pip install --disable-pip-version-check jsonschema
+
       - name: Validate DREAMFORGER native schemas and contracts
         run: |
           python -m json.tool dreamforger-native-os/schemas/application.schema.json > /dev/null
