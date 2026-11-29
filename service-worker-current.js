@@ -15,8 +15,8 @@ const EXPECTED_SHA256 = Object.freeze({
   "doors98-v86-frame.html": "7cfe243c2ce3d0e42401ca999aea818abc43221fc5cc04100a3440a6de8f504c",
   "dark-looper-app.js": "470251adba5b3f82c4c768b561fdc7490d4f9accda867a2fd7a8282761cd85a5",
   "glitchyard-app.js": "48a243aa8e9c728fe82277f42c3666484068b9bbe1b1c96b1ba6ccac7364ca78",
-  "health-check.js": "36f41b432dbbcbbd3ce6f95193219f5c2c86449b99b8985dd4317d9ff979d6bb",
-  "index.html": "ed9a59b690b073dee096b3324b265977a4d81f0c0edc1fabe3cd08b4225bb987",
+  "health-check.js": "d57cabd178a14e5d001a846ad8b86a156344a1a0df6c39ab2f583ed5c399562d",
+  "index.html": "2a9da894c93875b116627a45037f968d2c53ad493f44bc36ee3f747f099c5c55",
   "manifest.webmanifest": "e08236505cfa80a962c1f87ee931764aa3eb7891f9345f21ceccecaf4af7afa0",
   "music-audio-apps.html": "467340f58ea0916d899ae24c027d002b8203135b9b07bb7800183888b8af00a8",
   "projects-category-creative-tools.js": "a3d06ab68123db9fa422f776ea9a76741b61ed97d9a2c23323faaf6176b64fa6",
@@ -29,10 +29,10 @@ const EXPECTED_SHA256 = Object.freeze({
   "projects-core.js": "34983118a14da8293c9d8b92c2226a133efd7afde7e8725af45db303a3f15115",
   "projects-styles.css": "ce2744f455aad00b6cf3d51b2fdba877bff4f5562248d54b820086835ed86d78",
   "robots.txt": "23877fe9514ab6e1c28495d254d75a56a96b79b0cf1e313102e0a74536c922d4",
-  "site-runtime-current.js": "cfb940cdf32d8de2dda0935e2478c8519dc09cdf31c37a0f093182e54abae155",
+  "site-runtime-current.js": "2abb6f2d42ce9d4cb308983acf9b4ec31714d942948dfebd52f2ef8da2093c2a",
   "sitemap.xml": "f8f04693a025774482ea129c14d24741b83584deb3a69f75f29fb0b8dddb15f3",
   "social-preview.png": "562537c5503eda0ce9958e11fad368fddc93a16475d49695e201df0d6b2f9809",
-  "vanta-deck-app.js": "47b25c2ec7e4d05028579eee4111d647817a3004ddb1092089df767276fd7705",
+  "vanta-deck-app.js": "c80a2ad73e318ee4241e4b9fc9e43f692f5a7ca22bf00e108593c607f0b338dd",
   "vocal-lexicon-data.json": "0a9c758a0ca06a83ca318d8bb38e8703518a5a4b705a449be45be0914bfeb5ee",
   "vocal-lexicon.js": "7d9f5ed6e4edbf0abd4251560c757f006ba3dd8a8ee3390b302a38382c587ab6"
 });

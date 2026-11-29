@@ -1,14 +1,12 @@
+import {DREAMFORGER_STORAGE_KEYS} from './storage-keys.mjs';
+import {getSafeLocalStorage} from './storage-access.mjs';
+
 /** Read-only storage inventory. Never returns stored values or mutates storage. */
-const TRACKED_KEYS = Object.freeze([
-  'dreamforge.archive.v1',
-  'dreamforge.studio.v1',
-  'dreamforger.career-suite.v1',
-  'dreamforger.shell-preferences.v1',
-  'dreamforger.storage-epoch.v1'
-]);
+const TRACKED_KEYS = Object.freeze(Object.values(DREAMFORGER_STORAGE_KEYS));
 const unavailable = budgetBytes => Object.freeze({available:false,usedBytes:null,budgetBytes,percent:null,records:Object.freeze([])});
 
-export function inspectStorageHealth(storage, budgetBytes = 4 * 1024 * 1024) {
+export function inspectStorageHealth(storage, budgetBytes = 4 * 1024 * 1024, globalObject = globalThis) {
+  storage = storage === undefined ? getSafeLocalStorage(globalObject) : storage;
   const budget=Number.isFinite(budgetBytes)&&budgetBytes>0?budgetBytes:4*1024*1024;
   if (!storage || !Number.isInteger(storage.length) || typeof storage.key !== 'function' || typeof storage.getItem !== 'function') return unavailable(budget);
   try {

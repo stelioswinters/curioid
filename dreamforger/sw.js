@@ -4,8 +4,8 @@ const CACHE = 'curioid-visions-shaper-' + RELEASE_ID;
 const ASSETS=[
   './','./index.html','./styles.css','./app.js','./os-shell.mjs','./window-manager.mjs','./shell-preferences.mjs','./storage-health.mjs','./project-context.mjs','./os-integration.mjs','./career-suite.js',
   './career-engine.mjs','./career-merge.mjs','./career-data.mjs',
-  './career-project-store.mjs','./engine.mjs','./project-map.mjs','./project-workflow.mjs','./project-history.mjs','./project-intelligence.mjs',
-  './storage-reconcile.mjs','./storage-lock.mjs','./storage-epoch.mjs','./storage-budget.mjs','./indexeddb-store.mjs'
+  './career-project-store.mjs','./career-storage-reader.mjs','./storage-access.mjs','./engine.mjs','./project-map.mjs','./project-workflow.mjs','./project-history.mjs','./project-intelligence.mjs',
+  './storage-reconcile.mjs','./storage-lock.mjs','./storage-epoch.mjs','./storage-budget.mjs','./indexeddb-store.mjs','./storage-keys.mjs'
 ];
 const ASSET_SET=new Set(ASSETS.map(path=>new URL(path,self.registration.scope).pathname));
 

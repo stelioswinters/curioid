@@ -4,7 +4,9 @@ import {normalizeProjectWorkflow,normalizeMapNodeWorkflow,compareProjectSnapshot
 import {normalizeCareerData,hasCareerNormalizationLoss} from './career-data.mjs';
 import {reconcileArchiveRecords,reconcileStudioProjects} from './storage-reconcile.mjs';
 import {withExclusiveStorageLock} from './storage-lock.mjs';
-import {STORAGE_EPOCH_KEY,readStorageEpoch} from './storage-epoch.mjs';
+import {STORAGE_EPOCH_KEY,readStorageEpoch,isStorageEpochWritable} from './storage-epoch.mjs';
+import {DREAMFORGER_STORAGE_KEYS as STORAGE_KEYS} from './storage-keys.mjs';
+import {getSafeLocalStorage} from './storage-access.mjs';
 import {estimateStorageUsage,storageBudgetAllows,LOCAL_STORAGE_BUDGET_BYTES} from './storage-budget.mjs';
 import {ProjectHistory,snapshotWorkflowState} from './project-history.mjs';
 import {analyzeProject} from './project-intelligence.mjs';
@@ -15,8 +17,9 @@ import {inspectStorageHealth} from './storage-health.mjs';
 import {createProjectContextState,recordProjectContextEvent} from './project-context.mjs';
 import {previewLegacyWorkspaceMigration} from './indexeddb-store.mjs';
 import {OS_REGISTRY,CURIOID_HOST_URL,DREAMFORGER_ARTIFACT_TYPE,MAX_PROJECT_HANDOFF_BYTES,inspectCurioidHost,connectDreamforgerToCurioid,launchCurioidSystem,sendProjectToCurioidExchange} from './os-integration.mjs';
+const localStorage=getSafeLocalStorage();
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
-const STORE='dreamforge.archive.v1', STUDIO_STORE='dreamforge.studio.v1', MAX_ITEMS=300;
+const STORE=STORAGE_KEYS.archive, STUDIO_STORE=STORAGE_KEYS.studio, MAX_ITEMS=300;
 function readCurioidHostRelease() {
   try {
     if (window.parent === window) return '';
@@ -48,6 +51,7 @@ async function persist(){
   if(archiveRecoveryWarning){$('#diagStorage').textContent='RECOVERY';toast('Archive recovery is required. Export the raw recovery file before replacing damaged data.');return false;}
   try{
     return await withExclusiveStorageLock(ARCHIVE_LOCK,async()=>{
+      if(!isStorageEpochWritable(transactionEpoch)){archiveConflictWarning=transactionEpoch==='unavailable'?'Browser storage is unavailable or blocked by privacy settings. Export any unsaved work before leaving.':'A previous Clear all data operation was interrupted. Reload, then retry Clear all to finish the reset before saving.';$('#diagStorage').textContent=transactionEpoch==='unavailable'?'STORAGE BLOCKED':'CLEAR INCOMPLETE';toast(archiveConflictWarning);return false;}
       if(readStorageEpoch()!==transactionEpoch||transactionEpoch!==loadedStorageEpoch){archiveConflictWarning='Local data was cleared or reset in another tab. Reload before writing to avoid restoring an old archive.';$('#diagStorage').textContent='CONFLICT';toast(archiveConflictWarning);return false;}
       const latestRaw=localStorage.getItem(STORE);
       if(latestRaw!==archiveBaselineRaw){
@@ -147,19 +151,22 @@ async function runMigrationPreview(){
     output.textContent=`READ-ONLY PREVIEW · ${report.recordCount} stored record(s) · ${report.totalCharacters} characters · ${report.estimatedBytes} estimated bytes · source unchanged\n${lines.join('\n')}\nNo IndexedDB write or storage cutover was performed.`;
   }catch(error){output.textContent=`PREVIEW UNAVAILABLE · ${error?.message||'Could not inspect local storage.'}\nNo source data was changed.`;}
 }
-function runDiagnostics(){const storageReport=inspectStorageHealth(localStorage,LOCAL_STORAGE_BUDGET_BYTES);const checks=[['Procedural engine',typeof createCreation==='function'],['Concept review',typeof evaluateConcept==='function'&&Number.isFinite(evaluateConcept({seed:1}).overall)],['Build-sheet exporter',typeof exportBuildSheet==='function'],['Local storage read/write',(()=>{try{const k='df-test';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return ok;}catch{return false;}})()],['Studio project persistence',(()=>{try{const k='df-studio-test';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return ok;}catch{return false;}})()],['Storage within conservative budget',storageReport.available&&storageReport.usedBytes<=storageReport.budgetBytes],['IndexedDB API available (not active)',Boolean(globalThis.indexedDB)],['Web Locks API available',Boolean(navigator.locks?.request)],['Service Worker API available',Boolean(navigator.serviceWorker)],['SVG renderer',renderCreationSvg(createCreation({seed:1})).includes('<svg')],['Download API',typeof URL.createObjectURL==='function'],['Secure context',window.isSecureContext||location.hostname==='localhost']];const warnings=[archiveRecoveryWarning,studioRecoveryWarning,archiveConflictWarning,studioConflictWarning].filter(Boolean);const pass=checks.filter(x=>x[1]).length;const output=checks.map(x=>`${x[1]?'PASS':'WARN'}  ${x[0]}`).join('   ·   ')+`   |   ${pass}/${checks.length} checks passed`+(warnings.length?`   |   RECOVERY WARNING: ${warnings.join(' ')}`:'');$('#diagnosticOutput').textContent=output;if($('#settingsDiagnosticResult'))$('#settingsDiagnosticResult').textContent=output;toast(warnings.length?'Diagnostics found data recovery warnings. Export recoverable data before saving.':`Diagnostics complete: ${pass}/${checks.length} checks passed.`);}
+function runDiagnostics(){const storageReport=inspectStorageHealth(localStorage,LOCAL_STORAGE_BUDGET_BYTES);const checks=[['Procedural engine',typeof createCreation==='function'],['Concept review',typeof evaluateConcept==='function'&&Number.isFinite(evaluateConcept({seed:1}).overall)],['Build-sheet exporter',typeof exportBuildSheet==='function'],['Local storage read/write',(()=>{try{const k='df-test';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return ok;}catch{return false;}})()],['Studio project persistence',(()=>{try{const k='df-studio-test';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return ok;}catch{return false;}})()],['Storage reset state is writable',isStorageEpochWritable(loadedStorageEpoch)],['Storage within conservative budget',storageReport.available&&storageReport.usedBytes<=storageReport.budgetBytes],['IndexedDB API available (not active)',Boolean(globalThis.indexedDB)],['Web Locks API available',Boolean(navigator.locks?.request)],['Service Worker API available',Boolean(navigator.serviceWorker)],['SVG renderer',renderCreationSvg(createCreation({seed:1})).includes('<svg')],['Download API',typeof URL.createObjectURL==='function'],['Secure context',window.isSecureContext||location.hostname==='localhost']];const warnings=[archiveRecoveryWarning,studioRecoveryWarning,archiveConflictWarning,studioConflictWarning].filter(Boolean);const pass=checks.filter(x=>x[1]).length;const output=checks.map(x=>`${x[1]?'PASS':'WARN'}  ${x[0]}`).join('   ·   ')+`   |   ${pass}/${checks.length} checks passed`+(warnings.length?`   |   RECOVERY WARNING: ${warnings.join(' ')}`:'');$('#diagnosticOutput').textContent=output;if($('#settingsDiagnosticResult'))$('#settingsDiagnosticResult').textContent=output;toast(warnings.length?'Diagnostics found data recovery warnings. Export recoverable data before saving.':`Diagnostics complete: ${pass}/${checks.length} checks passed.`);}
 function updateClock(){const d=new Date();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
 async function clearData(){
   if(!confirm('Clear ALL DREAMFORGER local data in this browser, including creations, Studio projects, Career Suite drafts, notes and snapshots? Export your backups first. This cannot be undone.'))return;
+  clearTimeout(shellPreferenceSaveTimer);shellPreferenceSaveTimer=null;
+  let destructivePhaseStarted=false;
   try{
     const nextEpoch=`${Date.now()}-${randomSeed()}`;
     await withExclusiveStorageLock(ARCHIVE_LOCK,()=>withExclusiveStorageLock(STUDIO_LOCK,()=>withExclusiveStorageLock(LEGACY_CAREER_LOCK,()=>{
       localStorage.setItem(STORAGE_EPOCH_KEY,`clearing:${nextEpoch}`);
-      localStorage.removeItem(STORE);localStorage.removeItem(STUDIO_STORE);localStorage.removeItem('dreamforger.career-suite.v1');localStorage.removeItem('dreamforger.shell-preferences.v1');
+      destructivePhaseStarted=true;
+      for(const key of [STORAGE_KEYS.archive,STORAGE_KEYS.studio,STORAGE_KEYS.careerSuite,STORAGE_KEYS.shellPreferences])localStorage.removeItem(key);
       localStorage.setItem(STORAGE_EPOCH_KEY,nextEpoch);
     })));
     loadedStorageEpoch=nextEpoch;
-  }catch(error){toast(error?.message||'Could not safely clear storage. No local data was intentionally removed.');return;}
+  }catch(error){toast(destructivePhaseStarted?'Clear was interrupted after deletion began. Some local items may already have been removed. Reload, then retry Clear all to finish the reset before restoring backups.':'Could not begin the clear operation. Existing local records were not deliberately changed.');return;}
   shellPreferences=createDefaultShellPreferences();applyShellPreferences();
   archive=[];archiveBaselineRaw=null;archiveBaseline=[];archiveRecoveryWarning='';archiveConflictWarning='';
   studioLibrary=[];studioProject=null;studioBaselineRaw=null;studioBaselineProjects=[];studioRecoveryWarning='';studioConflictWarning='';studioDirty=false;studioMutationRevision++;
@@ -304,6 +311,7 @@ async function persistStudio(){
   if(!studioProject&&studioLibrary.length===0){
     if(studioRecoveryWarning){studioDirty=true;showStudioSaveError('RECOVERY REQUIRED · EXPORT RAW DATA');return false;}
     try{return await withExclusiveStorageLock(STUDIO_LOCK,async()=>{
+      if(!isStorageEpochWritable(transactionEpoch)){studioDirty=true;const reason=transactionEpoch==='unavailable'?'Browser storage is unavailable or blocked by privacy settings. Export your project before leaving.':'A previous Clear all data operation was interrupted. Reload, then retry Clear all to finish the reset before saving.';showStudioSaveError(transactionEpoch==='unavailable'?'STORAGE BLOCKED · EXPORT PROJECT':'CLEAR INCOMPLETE · RETRY CLEAR');toast(reason);return false;}
       if(readStorageEpoch()!==transactionEpoch||transactionEpoch!==loadedStorageEpoch){studioDirty=true;showStudioSaveError('WORKSPACE RESET ELSEWHERE · RELOAD');return false;}
       const latestRaw=localStorage.getItem(STUDIO_STORE);let remote=[];
       if(latestRaw!==studioBaselineRaw){const parsed=parseStudioWorkspace(latestRaw);if(!parsed.ok){studioDirty=true;showStudioSaveError('CONFLICT · EXPORT AND RELOAD');return false;}remote=parsed.projects;}
@@ -319,6 +327,7 @@ async function persistStudio(){
   if(studioRecoveryWarning){studioDirty=true;showStudioSaveError('RECOVERY REQUIRED · EXPORT RAW DATA');return false;}
   try{
     return await withExclusiveStorageLock(STUDIO_LOCK,async()=>{
+      if(!isStorageEpochWritable(transactionEpoch)){studioConflictWarning=transactionEpoch==='unavailable'?'Browser storage is unavailable or blocked by privacy settings. Export your project before leaving.':'A previous Clear all data operation was interrupted. Reload, then retry Clear all to finish the reset before saving.';studioDirty=true;showStudioSaveError(transactionEpoch==='unavailable'?'STORAGE BLOCKED · EXPORT PROJECT':'CLEAR INCOMPLETE · RETRY CLEAR');toast(studioConflictWarning);return false;}
       if(readStorageEpoch()!==transactionEpoch||transactionEpoch!==loadedStorageEpoch){studioConflictWarning='Local data was cleared or reset in another tab. Reload before saving to prevent restoring stale projects.';studioDirty=true;showStudioSaveError('WORKSPACE RESET ELSEWHERE · RELOAD');toast(studioConflictWarning);return false;}
       let nextLibrary=localLibrary;const latestRaw=localStorage.getItem(STUDIO_STORE);
       if(latestRaw!==studioBaselineRaw){
@@ -806,7 +815,7 @@ function applyShellPreferences(){
   shell.style.zoom=String(shellPreferences.fontScale);
 }
 function saveShellPreferences(){
-  if(!writeShellPreferences(localStorage,shellPreferences)){toast('Interface preferences could not be saved. Project data is unaffected.');return false;}
+  if(!writeShellPreferences(localStorage,shellPreferences,loadedStorageEpoch)){toast('Interface preferences could not be saved. Local data may have been reset in another tab; reload before continuing. Project data is unaffected.');return false;}
   applyShellPreferences();renderSettingsDiagnostics();return true;
 }
 function renderSettingsDiagnostics(){
@@ -907,6 +916,7 @@ function bindWindowInteractions(){
   host.addEventListener('keydown',e=>{const titlebar=e.target.closest('.app-window-titlebar');if(!titlebar||!e.altKey||!e.key.startsWith('Arrow')||(!e.ctrlKey&&!e.shiftKey))return;const win=titlebar.closest('[data-window-app]');if(!win||windowManagerState.windows[win.dataset.windowApp]?.maximized)return;e.preventDefault();const step=e.shiftKey?40:20;let left=parseFloat(win.style.left)||0,top=parseFloat(win.style.top)||0,width=win.offsetWidth,height=win.offsetHeight;if(e.ctrlKey){if(e.key==='ArrowLeft')width-=step;if(e.key==='ArrowRight')width+=step;if(e.key==='ArrowUp')height-=step;if(e.key==='ArrowDown')height+=step;win.style.width=`${Math.max(360,Math.min($('#mainContent').clientWidth,width))}px`;win.style.height=`${Math.max(280,Math.min($('#mainContent').clientHeight,height))}px`;}else{if(e.key==='ArrowLeft')left-=step;if(e.key==='ArrowRight')left+=step;if(e.key==='ArrowUp')top-=step;if(e.key==='ArrowDown')top+=step;win.style.left=`${Math.max(0,Math.min($('#mainContent').clientWidth-80,left))}px`;win.style.top=`${Math.max(0,Math.min($('#mainContent').clientHeight-44,top))}px`;}});
 }
 function saveShellLayout(immediate=false){
+  const expectedEpoch=loadedStorageEpoch;
   const windows={};
   for(const [id,win] of windowElements){
     const state=windowManagerState.windows[id];
@@ -915,10 +925,10 @@ function saveShellLayout(immediate=false){
   }
   shellPreferences={...shellPreferences,windows};
   if(shellPreferenceSaveTimer)clearTimeout(shellPreferenceSaveTimer);
-  if(immediate){writeShellPreferences(localStorage,shellPreferences);return;}
-  shellPreferenceSaveTimer=setTimeout(()=>{if(!writeShellPreferences(localStorage,shellPreferences))toast('Desktop layout could not be saved. Project data is unaffected.');},180);
+  if(immediate){if(!writeShellPreferences(localStorage,shellPreferences,expectedEpoch))toast('Desktop layout was not saved because local data changed. Reload before continuing.');return;}
+  shellPreferenceSaveTimer=setTimeout(()=>{shellPreferenceSaveTimer=null;if(!writeShellPreferences(localStorage,shellPreferences,expectedEpoch))toast('Desktop layout could not be saved because local data changed. Project data is unaffected.');},180);
 }
-function resetShellLayout(){shellPreferences={...shellPreferences,windows:{}};writeShellPreferences(localStorage,shellPreferences);for(const [index,[id,win]] of [...windowElements.entries()].entries()){win.style.left=`${28+(index%3)*26}px`;win.style.top=`${24+(index%3)*22}px`;win.style.width=`min(920px, calc(100% - 24px))`;win.style.height='min(660px, calc(100% - 24px))';if(windowManagerState.windows[id]?.maximized)windowManagerState=reduceWindowManagerState(windowManagerState,{type:'toggle-maximize',appId:id});}syncWindowManager();toast('Default desktop arrangement restored.');}
+function resetShellLayout(){shellPreferences={...shellPreferences,windows:{}};const saved=writeShellPreferences(localStorage,shellPreferences,loadedStorageEpoch);for(const [index,[id,win]] of [...windowElements.entries()].entries()){win.style.left=`${28+(index%3)*26}px`;win.style.top=`${24+(index%3)*22}px`;win.style.width=`min(920px, calc(100% - 24px))`;win.style.height='min(660px, calc(100% - 24px))';if(windowManagerState.windows[id]?.maximized)windowManagerState=reduceWindowManagerState(windowManagerState,{type:'toggle-maximize',appId:id});}syncWindowManager();toast(saved?'Default desktop arrangement restored.':'Default arrangement applied for this session; saving was blocked because local data changed.');}
 function notify(title,detail=''){
   notificationItems.unshift({id:`n-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,title:String(title).slice(0,100),detail:String(detail).slice(0,220),time:new Date().toISOString(),read:false});
   notificationItems=notificationItems.slice(0,20);renderNotifications();
@@ -1146,4 +1156,5 @@ async function init(){bindDesktopShell();archive=loadArchive();renderArchiveCoun
   }
 }
 init().catch(error=>{console.error('DREAMFORGER initialization failed',error);const state=document.querySelector('#systemState');if(state)state.textContent='STARTUP ERROR · EXPORT LOCAL DATA';});
+if(loadedStorageEpoch.startsWith('clearing:'))setTimeout(()=>toast('A previous Clear all operation was interrupted. Saving is paused. Open Settings and retry Clear all to finish the reset.'),400);
 if(archiveRecoveryWarning||studioRecoveryWarning){const message='Recovery warning: '+[archiveRecoveryWarning,studioRecoveryWarning].filter(Boolean).join(' ');setTimeout(()=>toast(message),350);}

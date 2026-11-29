@@ -1,5 +1,6 @@
+import {DREAMFORGER_STORAGE_KEYS} from './storage-keys.mjs';
 /** Small, non-project desktop preferences. Never store creative/project content here. */
-export const SHELL_PREFERENCES_KEY = 'dreamforge.shell-preferences.v1';
+export const SHELL_PREFERENCES_KEY = DREAMFORGER_STORAGE_KEYS.shellPreferences;
 const APP_IDS = new Set(['home','forge','studio','explore','archive','files','system']);
 const clamp = (value,min,max) => Math.max(min,Math.min(max,Number.isFinite(value)?value:min));
 
@@ -24,8 +25,18 @@ export function readShellPreferences(storage){
   catch { return createDefaultShellPreferences(); }
 }
 
-export function writeShellPreferences(storage,input){
+export function writeShellPreferences(storage,input,expectedEpoch){
   const safe=normalizeShellPreferences(input);
-  try { const raw=JSON.stringify(safe); if(raw.length>4096) return false; storage?.setItem(SHELL_PREFERENCES_KEY,raw); return true; }
-  catch { return false; }
+  if(!storage||typeof storage.setItem!=='function')return false;
+  try {
+    if(expectedEpoch!==undefined){
+      if(typeof expectedEpoch!=='string'||typeof storage.getItem!=='function')return false;
+      const currentEpoch=storage.getItem(DREAMFORGER_STORAGE_KEYS.epoch)||'0';
+      if(currentEpoch!==expectedEpoch||currentEpoch.startsWith('clearing:'))return false;
+    }
+    const raw=JSON.stringify(safe);
+    if(raw.length>4096)return false;
+    storage.setItem(SHELL_PREFERENCES_KEY,raw);
+    return true;
+  } catch { return false; }
 }

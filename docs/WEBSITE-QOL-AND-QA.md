@@ -60,3 +60,14 @@ The same script has a local `--self-test` mode, so release/worker/hash drift is 
 ## Workflow ownership and Pages boundaries
 
 The native DREAMFORGER schema tests and bootc image build are conditional jobs inside the existing CURIOID browser-quality workflow. This avoids creating a separate always-present workflow for every project area; native image builds run only when native OS files change or when explicitly requested from workflow dispatch. The source-only `docs/` and `dreamforger-native-os/` directories are excluded from the static Pages output. The browser-only CURIOID site remains independently usable and does not ship a host bridge or execute native binaries.
+
+## Advanced platform pass — 2026-11-29
+
+- VANTA DECK's CPU benchmark now uses a dedicated Worker first, with a yielding fallback and disposal cancellation. Its WebGPU check executes a tiny deterministic WGSL compute workload and validates GPU readback; API presence alone is not treated as proof of GPU compute.
+- Health Check reports separate encoder/decoder availability, AudioWorklet, OPFS, persistence-request exposure, IndexedDB, workers, WebAssembly, cross-origin-isolated SharedArrayBuffer, WebGL2, MediaCapabilities, MediaRecorder, WebRTC, Prioritized Task Scheduling, Navigation API and View Transitions. This is local feature detection only; it does not request permissions or transmit a device profile.
+- DREAMFORGER storage keys are centralized. Clear-all, storage health and migration inventory use the same contract; the nested service worker now validates the full transitive import graph for the offline module precache.
+- Storage access is guarded when privacy settings make the localStorage getter unavailable or throw. Career Suite differentiates unavailable from empty storage and retains corrupt serialized bytes for recovery.
+- Shell-preference writes are epoch-checked at the time they were queued; stale tabs and delayed layout timers cannot restore preferences after Clear all data. The clear flow cancels its own pending timer and warns accurately if an interrupted operation may have removed some records. A `clearing:` tombstone blocks all subsequent writes, including after reload, until the clear operation is successfully completed.
+- New contract tests protect storage reset and stale-write behavior, denied storage, Career Suite recovery, offline module dependencies, migration-preview non-mutation, storage accounting, merge conflict handling, lock behavior, shell preference normalization and career-project isolation.
+
+These changes retain the footer-owned v1.407 release. Regenerate runtime SRI, Health Check pins and service-worker hashes with `node scripts/refresh-release-integrity.cjs` after any release-asset change, then run it a second time to prove idempotence. The launch gate still requires the remote Chromium suite and a deployment smoke on `main`; local source checks do not prove a Pages/CDN release.
