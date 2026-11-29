@@ -72,7 +72,9 @@ const osCategory = fs.readFileSync('projects-category-operating-systems.js','utf
 assert.match(osCategory, /<iframe title="DREAMFORGER creative studio inside CURIOID"[^>]*data-curioid-embedded-frame[^>]*data-dreamforger-frame>/, 'The DREAMFORGER frame must use CURIOID’s explicit trusted-frame contract.');
 const curioidsArena = fs.readFileSync('curioids-app.js','utf8');
 const curioidsDocument = fs.readFileSync('curioids.html','utf8');
-assert.match(curioidsDocument, /<script id="curioid-curioids-app" src="curioids-app\\.js" integrity="sha384-[A-Za-z0-9+/=]+" crossorigin="anonymous"/, 'Curioids must load its separated application from a locally integrity-pinned script.');
+const curioidsAppTag = curioidsDocument.match(/<script\\b[^>]*src="curioids-app\\.js"[^>]*>/i)?.[0] || '';
+assert.match(curioidsAppTag, /\\bintegrity="sha384-[A-Za-z0-9+/=]+"/i, 'Curioids application script must use a SHA-384 integrity pin.');
+assert.match(curioidsAppTag, /\\bcrossorigin="anonymous"/i, 'Curioids application script must request anonymous CORS for integrity verification.');
 assert.ok(curioidsArena.indexOf('let stateStorageReadOnly = false;') < curioidsArena.indexOf('let state = loadState();'),
   'Curioids arena storage guards must initialize before the first loadState call.');
 const studioHtml = fs.readFileSync('dreamforger/index.html','utf8');
