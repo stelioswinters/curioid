@@ -95,12 +95,21 @@ assert.match(admin, /Reopen ticket/);
 
 for (const page of ['index.html','curioids.html','chroma-loom.html','applications-tools-apps.html','music-audio-apps.html']) {
   const html = read(page);
-  assert.match(html, /visitor-toolbox\.css\?v=sha256-/i, page + ' must load toolbox styles.');
-  assert.match(html, /integrity="sha384-[^"]+"/, page + ' must pin toolbox styles with SRI.');
-  assert.equal(html.match(/<link\b[^>]*href="visitor-toolbox\.css[^\"]*"[^>]*>/i)?.[0].match(/integrity="([^"]+)"/)?.[1], sri('visitor-toolbox.css'), page + ' toolbox CSS SRI must match.');
-  const script = html.match(/<script\b[^>]*src="visitor-toolbox\.js[^\"]*"[^>]*>/i)?.[0] || '';
-  assert.ok(script, page + ' must load toolbox script.');
-  assert.equal(script.match(/integrity="([^"]+)"/)?.[1], sri('visitor-toolbox.js'), page + ' toolbox JS SRI must match.');
+  if (page === 'index.html') {
+    const loader = html.match(/<script\b[^>]*id="curioid-optional-features-loader"[^>]*>([\s\S]*?)<\/script>/i)?.[1] || '';
+    assert.ok(loader, 'Homepage optional features must use the delayed loader.');
+    const cssSri = loader.match(/stylesheet\.integrity = '(sha384-[^']+)'/)?.[1];
+    const jsSri = loader.match(/file: 'visitor-toolbox\.js',[\s\S]{0,260}integrity: '(sha384-[^']+)'/)?.[1];
+    assert.equal(cssSri, sri('visitor-toolbox.css'), page + ' toolbox CSS SRI must match.');
+    assert.equal(jsSri, sri('visitor-toolbox.js'), page + ' toolbox JS SRI must match.');
+  } else {
+    const css = html.match(/<link\b[^>]*href="visitor-toolbox\.css[^"]*"[^>]*>/i)?.[0] || '';
+    assert.ok(css, page + ' must load toolbox styles.');
+    assert.equal(css.match(/integrity="([^"]+)"/)?.[1], sri('visitor-toolbox.css'), page + ' toolbox CSS SRI must match.');
+    const script = html.match(/<script\b[^>]*src="visitor-toolbox\.js[^"]*"[^>]*>/i)?.[0] || '';
+    assert.ok(script, page + ' must load toolbox script.');
+    assert.equal(script.match(/integrity="([^"]+)"/)?.[1], sri('visitor-toolbox.js'), page + ' toolbox JS SRI must match.');
+  }
   assert.match(html, /https:\/\/chat\.stelioswinters\.com/);
   assert.doesNotMatch(html, /wss:\/\/chat\.stelioswinters\.com/);
 }
