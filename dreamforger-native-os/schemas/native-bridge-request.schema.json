@@ -1,0 +1,17 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://stelioswinters.com/schemas/dreamforger-native-bridge-v1.schema.json",
+  "title":"DREAMFORGER Native Bridge Request",
+  "description":"Allowlisted request envelope for a paired CURIOID companion. No arbitrary process execution method is permitted.",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["protocolVersion","requestId","sessionNonce","method","params"],
+  "properties":{
+    "protocolVersion":{"const":1},
+    "requestId":{"type":"string","format":"uuid"},
+    "sessionNonce":{"type":"string","minLength":24,"maxLength":256},
+    "method":{"enum":["system.getCapabilities","system.getHealth","apps.list","apps.open","files.open","files.save","projects.import","projects.export","notifications.create"]},
+    "params":{"type":"object"},
+    "createdAt":{"type":"string","format":"date-time"}
+  }
+}
