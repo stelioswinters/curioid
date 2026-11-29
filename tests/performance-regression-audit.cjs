@@ -32,7 +32,7 @@ assert.ok(health.includes("document.querySelector('.site-footer .site-version')"
   'Health Check must use the footer-owned release marker.');
 assert.match(release, /const currentRelease = html\.get\('index\.html'\)\.match/,
   'Release refresh must read the authoritative homepage footer release.');
-assert.match(release, /const nextRelease = changed \\? 'v1\\.' \\+ String\\(releaseNumber \\+ 1\\) : currentRelease/,
+assert.ok(release.includes("const nextRelease = changed ? 'v1.' + String(releaseNumber + 1) : currentRelease"),
   'A changed release must advance the footer-owned version exactly once.');
 
 console.log('Performance regression audit passed: catalogue remains demand-rendered; project/control/layout diagnostics yield; Health Check worker version is release-synchronized.');
