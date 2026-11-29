@@ -14,7 +14,6 @@ concurrency:
 
 jobs:
   apply-and-verify:
-    if: hashFiles('.github/release/patch*.b64') != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -23,11 +22,22 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: true
+      - name: Check for the one-shot patch
+        id: patch
+        shell: bash
+        run: |
+          if compgen -G ".github/release/patch*.b64" > /dev/null; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Set up Node.js
+        if: steps.patch.outputs.present == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Decode and verify the source patch
+        if: steps.patch.outputs.present == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -38,11 +48,13 @@ jobs:
           git apply --exclude='.github/workflows/browser-quality.yml' /tmp/curioid-v1.419.patch
           rm -rf .github/release
       - name: Run source syntax checks
+        if: steps.patch.outputs.present == 'true'
         shell: bash
         run: |
           set -euo pipefail
           find . -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) ! -path './node_modules/*' -print0 | xargs -0 -r -n1 node --check
       - name: Run release, security, and regression audits
+        if: steps.patch.outputs.present == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -66,6 +78,7 @@ jobs:
           node --test tests/visitor-inbox-worker.test.mjs tests/dreamforger-storage-contracts.test.mjs
           git diff --check
       - name: Commit the complete release candidate
+        if: steps.patch.outputs.present == 'true'
         shell: bash
         run: |
           set -euo pipefail
