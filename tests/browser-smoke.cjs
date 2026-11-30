@@ -627,6 +627,10 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       const heading = room.locator('.room-heading');
       let releaseFoodModuleResponse = null;
       let foodModuleResponseStarted = null;
+      if (project === 'aether-os') {
+        assert.equal(await page.locator('script[data-curioid-os-module="aether-os"]').count(), 0,
+          'Aether must not request its binder module before the OS is opened.');
+      }
       if (project === 'food-alchemy') {
         assert.equal(await page.locator('script[data-curioid-os-module="food-alchemy"]').count(), 0,
           'Food Foundry must not request its binder module before the OS is opened.');
@@ -665,8 +669,6 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       }
       if (project === 'aether-os') {
         phase = 'verifying Aether lazy module load and local workspace persistence';
-        assert.equal(await page.locator('script[data-curioid-os-module="aether-os"]').count(), 0,
-          'Aether must not request its binder module before the OS is opened.');
         await page.waitForFunction(() => {
           const root = document.querySelector('#room-aether-os .room-mount');
           const script = document.querySelector('script[data-curioid-os-module="aether-os"]');
