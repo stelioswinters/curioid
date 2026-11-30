@@ -35,3 +35,23 @@ RUN rpm -q plasma-discover-flatpak \
 LABEL org.opencontainers.image.title="DREAMFORGER OS (engineering alpha)"
 LABEL org.opencontainers.image.description="Fedora bootc desktop foundation with a native Qt Quick shell preview; not yet a production installer"
 LABEL org.opencontainers.image.licenses="MIT"
+
+
+# VM-only target for an owner-keyed, disposable QEMU evaluation image.
+# This stage is never part of the default runtime image.
+FROM runtime AS vm
+ARG DREAMFORGER_VM_SSH_PUBLIC_KEY
+RUN test -n "$DREAMFORGER_VM_SSH_PUBLIC_KEY" \
+    && printf '%s\\n' "$DREAMFORGER_VM_SSH_PUBLIC_KEY" | grep -Eq '^ssh-ed25519[[:space:]]+[A-Za-z0-9+/=]+([[:space:]][A-Za-z0-9._@+-]+)?$' \
+    && dnf -y install openssh-server sudo firewalld \
+    && dnf clean all \
+    && firewall-offline-cmd --zone=public --add-service=ssh \
+    && install -d -m 0755 /etc/sudoers.d /usr/lib/image-builder/bootc \
+    && printf '%s\\n' 'dreamforger ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-dreamforger-vm \
+    && chmod 0440 /etc/sudoers.d/90-dreamforger-vm \
+    && visudo -cf /etc/sudoers.d/90-dreamforger-vm \
+    && printf '[customizations.sshd]\\npassword_authentication = false\\nkbd_interactive_authentication = false\\npermit_root_login = "no"\\n\\n[[customizations.user]]\\nname = "dreamforger"\\nkey = "%s"\\ngroups = ["wheel"]\\n' "$DREAMFORGER_VM_SSH_PUBLIC_KEY" > /usr/lib/image-builder/bootc/blueprint.toml \
+    && systemctl enable sshd.service firewalld.service
+
+# Keep the normal runtime image as the default output of an ordinary build.
+FROM runtime AS final
