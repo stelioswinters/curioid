@@ -92,11 +92,12 @@ class NativeContracts(unittest.TestCase):
         final_start = containerfile.index("FROM runtime AS final")
         self.assertLess(vm_start, final_start, "The default final target must remain the ordinary runtime image.")
         self.assertNotIn("NOPASSWD", containerfile[:vm_start], "VM-only sudo policy must not leak into the normal image.")
+        self.assertNotIn("openssh-server sudo firewalld", containerfile[:vm_start])
         vm_stage = containerfile[vm_start:final_start]
         self.assertIn("DREAMFORGER_VM_SSH_PUBLIC_KEY", vm_stage)
         self.assertIn("openssh-server sudo firewalld", vm_stage)
         self.assertIn("firewall-offline-cmd --zone=public --add-service=ssh", vm_stage)
-        self.assertIn("dreamforger ALL=(ALL) NOPASSWD: ALL", vm_stage)
+        self.assertIn("dreamforger ALL=(root) NOPASSWD: /usr/bin/passwd dreamforger", vm_stage)
         self.assertIn("password_authentication = false", vm_stage)
         self.assertIn('permit_root_login = "no"', vm_stage)
         self.assertIn("/usr/lib/image-builder/bootc/blueprint.toml", vm_stage)
