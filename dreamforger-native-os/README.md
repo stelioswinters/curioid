@@ -9,7 +9,7 @@ DREAMFORGER is being developed as a native, installable creative operating syste
 - Native Qt Quick shell preview with fixed, allowlisted launch IDs for Files, Terminal, Settings and App Centre. The UI cannot pass an arbitrary path, shell command, arguments, working directory or environment.
 - App Centre opens KDE Discover. The image now includes Discover's Flatpak backend and a preconfigured, signature-verified Flathub remote. CI checks the package and remote configuration, but interactive browsing and an actual install/update/remove workflow remain unverified until the image is booted in a disposable VM. DREAMFORGER's own catalogue, transaction journal, permission review and rollback are not implemented.
 - Native app-manifest inspector validates the schema and compatibility evidence, then reports a route. It is analysis-only and does not download, install, modify or execute applications.
-- Native C++ contract tests run during the container build and in the conditional CI job.
+- Native C++ contract tests run during the container build and in the conditional CI job. The same build also launches the compiled Qt Quick module offscreen through `dreamforger-shell-qml-smoke`, catching QML startup/import failures before the image is assembled.
 - The first native app resolver supports Fedora/Flatpak, RPM, Toolbox/Distrobox, Wine/Proton and QEMU/KVM detection. Darling is listed only as experimental. No imported manifest can grant itself publisher or evidence trust.
 
 ## Architecture direction
