@@ -73,8 +73,8 @@ Every action gets a stable action ID, owner, expected effect, safety class and f
 - Production gate: the VM must install and boot from a signed image, retain user data across an interrupted update and rollback, recover from a failed shell session, run native Linux apps, and pass accessibility/hardware tests before a public installer is labelled production.
 
 
-## Linux App Centre wiring — engineering change candidate (2026-11-30)
+## Linux App Centre wiring — merged and image-build verified (2026-11-30)
 
 The Fedora 44 runtime image now has a specific package gate for `plasma-discover-flatpak`, in addition to KDE Discover and Flatpak. It also installs a signed Flathub `.flatpakrepo` descriptor into Flatpak's system remote configuration directory. The image build verifies that the Flatpak backend RPM is installed and that the system Flathub remote is recognised by Flatpak.
 
-This is the first concrete Linux app-centre prerequisite, not proof of working installs. The next acceptance gate is to boot the generated image in a disposable UEFI VM, open Discover, search a known test app, install it from Flathub, launch it, update it, remove it and confirm the user's data behavior. The result must be recorded with image digest, package versions, test app ID and VM profile before the Linux app-install milestone is marked working.
+This is the first concrete Linux app-centre foundation, not proof of interactive installs. PR #20 is merged as `70bc379f418d3484a4f5c8ce0de4963eaff69d7c`; its full browser suite, native schema/C++ contracts, source package and Fedora 44 bootc container image build all passed. The image build verifies the backend package, signed Flathub descriptor and registered system remote. The next acceptance gate is still to boot the generated image in a disposable UEFI VM, open Discover, search a known test app, install it from Flathub, launch it, update it, remove it and confirm user-data behavior. Record image digest, package versions, test app ID and VM profile before marking Linux app installation as working.
