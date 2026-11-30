@@ -167,6 +167,10 @@ jobs:
         run: |
           set -euo pipefail
           native_os=false
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$MANUAL_VM_BOOT" = "true" ] && [ "$MANUAL_VM_IMAGE" != "true" ]; then
+            echo "boot_vm_image requires build_vm_image=true."
+            exit 1
+          fi
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && { [ "$MANUAL_NATIVE" = "true" ] || [ "$MANUAL_VM_IMAGE" = "true" ] || [ "$MANUAL_VM_BOOT" = "true" ]; }; then
             native_os=true
           else
