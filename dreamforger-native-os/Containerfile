@@ -17,7 +17,7 @@ FROM quay.io/fedora/fedora-bootc:44 AS runtime
 
 ENV LANG=en_US.UTF-8
 RUN dnf -y install \
-    plasma-workspace kwin sddm dolphin konsole systemsettings plasma-discover \
+    plasma-workspace kwin sddm dolphin konsole systemsettings plasma-discover plasma-discover-flatpak \
     flatpak xdg-desktop-portal xdg-desktop-portal-kde \
     qt6-qtbase qt6-qtdeclarative qt6-qtquickcontrols2 \
     && dnf clean all
@@ -25,7 +25,12 @@ RUN dnf -y install \
 COPY --from=build /tmp/dreamforger-build/dreamforger-shell /usr/bin/dreamforger-shell
 COPY native-shell/org.dreamforger.Shell.desktop /usr/share/applications/org.dreamforger.Shell.desktop
 
-RUN systemctl enable sddm.service
+RUN install -d /usr/share/flatpak/remotes.d
+COPY config/flathub.flatpakrepo /usr/share/flatpak/remotes.d/flathub.flatpakrepo
+RUN rpm -q plasma-discover-flatpak \
+    && flatpak remote-add --system --if-not-exists flathub /usr/share/flatpak/remotes.d/flathub.flatpakrepo \
+    && flatpak remotes --system --columns=name | grep -Fxq flathub \
+    && systemctl enable sddm.service
 
 LABEL org.opencontainers.image.title="DREAMFORGER OS (engineering alpha)"
 LABEL org.opencontainers.image.description="Fedora bootc desktop foundation with a native Qt Quick shell preview; not yet a production installer"

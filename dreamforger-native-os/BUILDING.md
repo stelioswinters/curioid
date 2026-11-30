@@ -6,8 +6,10 @@ From the repository root:
 
 ```bash
 podman build -f dreamforger-native-os/Containerfile \
-  -t localhost/dreamforger-os:engineering .
+  -t localhost/dreamforger-os:engineering dreamforger-native-os
 ```
+
+The runtime image now includes KDE Discover's Flatpak backend and the signed Flathub remote descriptor at `/usr/share/flatpak/remotes.d/flathub.flatpakrepo`. The container build adds the signed local descriptor as a system remote using `flatpak remote-add --if-not-exists`, then checks that the backend package is installed and Flatpak recognises the system remote. This proves image configuration, not that Discover can successfully download and install an app; that still requires the disposable-VM test below.
 
 The multi-stage recipe compiles the Qt Quick shell and runs CTest in a build stage. The final bootc image contains the desktop, runtime Qt libraries and the shell executable, not the CMake/GCC/Qt development toolchain.
 
