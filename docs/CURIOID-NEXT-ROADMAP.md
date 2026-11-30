@@ -1,6 +1,6 @@
 # CURIOID engineering roadmap
 
-Updated: 2026-11-30. Published source baseline: **v1.426** on GitHub `main` (release-integrity refresh commit `f6e27b37a9f385a1bedded751356d567bc29608d`; latest source merge `39a0651e50c244085e25a2a3fc26ac7a709263ed`). PR #17 (whole-catalogue/Instruction Kernel), PR #19 (email-first Message Desk/deployment simplification), PR #20 (DREAMFORGER Discover/Flathub foundation), PR #21 (native Qt Quick startup smoke), PR #25 (Aether lazy binder) and PR #26 (optional DREAMFORGER UEFI/QEMU boot smoke) are merged. PR #25's final browser workflow passed all 60 project smoke checks and the 20/20 service-worker diagnostic asset checks, including Aether persistence across close/reopen and Aether/Food Foundry first-open offline delivery. PR #26's normal browser, native-contract and native-image jobs passed; its opt-in owner-keyed QEMU boot was not run during PR CI. GitHub Pages deployment run #250 for v1.426 succeeded. The public custom-domain crawler still reports v1.425, so live custom-domain release parity remains unverified until a normal browser/cache-bypassed request returns v1.426.
+Updated: 2026-11-30. Published source baseline: **v1.427** on GitHub `main` (release-integrity refresh commit `8cf03a26025f08923dbfd0be4cedae3a7e257293`; latest source merge `b6c8976e9476692c9af7eab587fac76d1a15f73b`). PR #17 (whole-catalogue/Instruction Kernel), #19 (email-first Message Desk/deployment simplification), #20 (DREAMFORGER Discover/Flathub foundation), #21 (native Qt Quick startup smoke), #25 (Aether lazy binder), #26 (optional DREAMFORGER UEFI/QEMU boot smoke), #27 (Node 24-compatible core Actions), #28 (accessible hidden file inputs and strict control-name audit) and #29 (Node 24 GitHub Models issue summarizer) are merged. PR #25's final browser workflow passed all 60 project smoke checks and the 20/20 service-worker diagnostic asset checks, including Aether persistence across close/reopen and Aether/Food Foundry first-open offline delivery. PR #28's final inventory found 2,370 controls, zero controls without detected names and zero duplicate project IDs across all 60 projects. PR #27 and #29 both passed the full platform browser workflow. GitHub Pages deployment run #255 succeeded for v1.427 after the accessibility change; workflow-only merge #29's Pages deployment run #256 also succeeded. The current public crawler still returns inconsistent stale content (v1.425 at `/curioid/`, v1.424 at `/curioid/index.html`), so live custom-domain release parity remains unverified until the manual cache-bypassed probe or a normal browser confirms v1.427.
 
 ## Product direction
 
@@ -15,20 +15,20 @@ CURIOID should feel like a small, independent creative playground, not an empty 
 - **Application lifecycle:** tracked scopes, disposal, frame messaging guards, cleanup of timers/workers/media and stale-load handling.
 - **Demand-loaded project catalogue:** project categories are loaded only when selected or opened. The site does not eagerly execute all project modules on the landing page.
 - **Release integrity:** homepage footer owns the version; standalone documents, service worker, asset hashes, runtime SRI and Health Check release pins are synchronized by an idempotent script.
-- **CI:** one consolidated quality workflow runs release, CSP, storage, lifecycle, feature, performance and Chromium browser checks and packages the source. GitHub Pages publishes the static site. The v1.425 release removes Worker deployment jobs and server-secret dependencies; an optional manual live-domain probe remains separate.
+- **CI:** one consolidated hand-maintained quality workflow runs release, CSP, storage, lifecycle, feature, performance and Chromium browser checks and packages the source. GitHub Pages publishes the static site. The maintained action set now uses Node 24 runtimes: checkout v7, setup-node v7, upload-artifact v7, setup-python v7 and ai-inference v2.1.1 with the GitHub Models provider explicitly selected. The issue-summary action's Copilot-only v3 is deliberately not used. PR #27 and PR #29 passed the full browser/platform workflow; the issue-opened AI inference event itself is not triggered by a PR run. The v1.425 release removed Worker deployment jobs and server-secret dependencies; an optional manual live-domain probe remains separate.
 - **v1.422 startup improvement:** Daily Spark and Visitor Toolbox CSS/JavaScript are no longer parser-discovered startup resources. A DOM-ready/idle loader with a 1.6-second idle timeout and 450 ms fallback injects them with SHA-384 SRI. The project runtime remains the only static external script in the initial document; the project catalogue and OS bundles remain demand-loaded.
-- **Mobile and keyboard QA:** the permanent Chromium suite checks Toolbox geometry at five phone/tablet widths, Escape/focus return, arrow-key tab navigation, single-column Notes and reduced-motion behavior.
+- **Mobile and keyboard QA:** the permanent Chromium suite checks Toolbox geometry at five phone/tablet widths, Escape/focus return, arrow-key tab navigation, single-column Notes and reduced-motion behavior. The whole-catalogue inventory now mounts/closes all 60 projects, audits 2,370 controls and fails on unnamed controls or duplicate project IDs. The v1.427 baseline has 0 unnamed controls and 0 duplicate IDs; this inventory classifies side effects but does not blindly activate destructive/device-facing controls.
 
 ## v1.426 Aether lazy extraction — merged and regression-verified (2026-11-30)
 
-- PR #25 moved Aether's approximately 97 KB binder and its bounded undo/redo history into projects-os-aether.js, requested only when Aether opens. The operating-systems category source decreased by 95,208 bytes (from 2,218,883 to 2,123,675 bytes); Aether's catalogue entry remains synchronously registered.
+- PR #25 moved Aether's approximately 97 KB binder and its bounded undo/redo history into projects-os-aether.js (97,908 bytes in the current source), requested only when Aether opens. The current operating-systems category bundle is 2,126,554 bytes; Aether's catalogue entry remains synchronously registered. Food Foundry is also split into its own 179,285-byte on-demand module.
 - Aether uses the shared lifecycle-aware lazy loader, SHA-384 SRI, SHA-256 release identity, service-worker hash/allowlist/diagnostic precache entries, retryable errors and disposal guards for late module responses.
 - The regression test now waits for Aether's own initialization before opening IndexedDB from the test harness. This avoids a test-only schema-creation race. The binder also treats its optional gravity-index status label as optional, so a missing presentation node cannot prevent the actual index worker or fallback from starting.
 - The final PR #25 quality run passed the complete bounded Chromium suite: 60 projects, seven collections, 148 Health Check rows, and Aether note persistence across close/reopen. The dedicated offline smoke verified 20/20 diagnostic assets and first-open offline launch for both Aether and Food Foundry.
 - This verifies Aether's normal browser persistence and offline-first-open path under the CI fixture. It does not imply a full offline audit of all 60 projects or cover every browser's storage eviction behavior.
 
 
-The v1.425 release-integrity refresh advanced v1.424 to v1.425 and removed the retired Worker deployment path. After PR #25 merged, the deterministic release-integrity job advanced the published source to v1.426, regenerated the release/SRI metadata and passed its idempotence check. GitHub Pages build/deploy run #250 completed successfully for that v1.426 release. The current public crawler still reports v1.425, so deployment success is not being treated as proof that the custom domain and edge cache serve v1.426. Recheck from a normal browser and a cache-bypassed request before marking parity complete. Cloudflare DNS/proxy settings have not been changed.
+The v1.425 release-integrity refresh advanced v1.424 to v1.425 and removed the retired Worker deployment path. PR #25's Aether extraction and PR #28's accessibility fix advanced the published source to v1.427; release hashes and generated SRI/cache metadata passed the deterministic idempotence check. GitHub Pages build/deploy run #255 completed successfully for v1.427, and workflow-only PR #29's Pages run #256 also succeeded without changing the website version. The current public crawler still returns v1.425 at `/curioid/` and v1.424 at `/curioid/index.html`, so deployment success is not being treated as proof that the custom domain and edge cache serve v1.427. The manual cache-bypassed live probe was not run from this session. Recheck from a normal browser and the workflow's manual live probe before marking parity complete. Cloudflare DNS/proxy settings have not been changed.
 
 ## Published v1.422 startup improvement
 
@@ -46,7 +46,7 @@ The v1.425 release-integrity refresh advanced v1.424 to v1.425 and removed the r
 
 ## v1.423 Food Foundry binder extraction (published on main)
 
-- The 178,820-byte Food Foundry / NOURISH binder and pantry catalogue now live in `projects-os-food-foundry.js`, outside the 2,218,883-byte operating-systems category bundle. Approximately 175 KB of source moved out of the category bundle; it is requested only when NOURISH opens.
+- The Food Foundry / NOURISH binder and pantry catalogue now live in `projects-os-food-foundry.js` (179,285 bytes in the current source), outside the operating-systems category bundle. It is requested only when NOURISH opens.
 - All seven OS entries remain registered synchronously. A synchronous lifecycle-aware wrapper starts the module request on open and returns cleanup immediately.
 - The loader uses a same-origin URL, SHA-384 Subresource Integrity, a 15-second timeout and a retryable error state. A late module result is ignored when the host has been disposed or replaced; a successfully fetched module can remain registered for a later open.
 - The module is included in the service-worker SHA-256 manifest, on-demand cacheable assets and explicit OS critical precache.
@@ -65,17 +65,17 @@ The v1.425 release-integrity refresh advanced v1.424 to v1.425 and removed the r
 
 ### 2. Operating-system bundle modularization
 
-After the Food Foundry extraction, the operating-systems category bundle is 2,218,883 bytes (about 2.22 MB); the shared project core is about 1.81 MB. The following binder sizes describe the pre-extraction v1.422 source inventory, showing where the remaining weight is concentrated:
+After the Food Foundry and Aether extractions, the operating-systems category bundle is 2,126,554 bytes (about 2.13 MB); the shared project core is 1,815,264 bytes (about 1.82 MB); the shared stylesheet is 1,020,816 bytes (about 1.02 MB). Food Foundry is 179,285 bytes and Aether is 97,908 bytes as separate on-demand modules. The binder sizes below are historical v1.422 pre-extraction estimates, useful only as a rough map of the remaining heavy areas, not current measured module sizes:
 
 | Binder | Source bytes |
 |---|---:|
 | Doors98 (`bindDead`) | 1,209,715 |
 | AURA Synthesis | 275,359 |
 | Echonoise | 272,770 |
-| Food Foundry / Nourish | 173,533 |
 | UMBRA OS | 150,468 |
-| Aether | 93,674 |
 | DREAMFORGER host | 1,212 |
+
+Food Foundry and Aether are now extracted into separate on-demand modules; their historical estimates (173,533 and 93,674 bytes respectively) are no longer part of the category bundle.
 
 Doors98 was about half of the pre-extraction bundle. Its binder directly references 28 top-level helpers/constants. A conservative dependency scan estimates a 1.25 MB closure including the binder; this scan intentionally over-approximates some references and is a planning map, not an extraction-ready dependency graph. Six OS binders share the fullscreen helper, and four share the lazy pronunciation-data loader.
 
@@ -90,11 +90,12 @@ The core currently requires each category to register its complete expected proj
 A per-OS module should not be considered complete until Chromium has opened and closed every OS, retried after a network or integrity failure, verified service-worker offline behavior, and confirmed the complete published project registry is still present.
 
 Proposed sequence:
-- finish a symbol-resolved dependency graph for each binder (distinguish true lexical dependencies from similarly named local variables);
-- identify the shared fullscreen and pronunciation-data contracts, and expose them deliberately rather than copying core state;
-- finish Food Foundry's failure/retry/close-during-load Chromium test and a real service-worker offline test;
-- use the Food Foundry extraction as the reference pattern only after those checks pass, then select the next low-risk binder;
-- only then move the remaining binders into their own chunks and update the worker's verified asset manifest;
+- record Food Foundry and Aether as completed reference extractions; their retry/disposal/SRI and offline-first-open tests now pass in CI;
+- generate a symbol-resolved dependency graph for UMBRA, Echonoise and AURA, distinguishing true lexical dependencies from similarly named local variables;
+- identify shared fullscreen and pronunciation-data contracts, and expose them deliberately rather than copying core state;
+- select the next binder only after its dependency closure, shared helpers, mount/dispose ownership and offline strategy are known; do not start with the large Doors98 binder solely because it is the largest;
+- preserve complete category registration and update the service worker's SHA-256 manifest, cache allowlist and diagnostic precache for each extracted module;
+- add retry, integrity failure, close-during-load, reopen and offline-first-open coverage for every new module;
 - compare cold first-open cost for each OS before and after on a slow connection and an ordinary desktop;
 - retain a rollback path until every OS passes.
 
@@ -154,7 +155,7 @@ A change is complete only when:
 
 ## Whole-site and Instruction Kernel audit — 2026-11-29
 
-The whole-site and Instruction Kernel audit was merged in PR #17 and is part of v1.424. The 60-project mount/close pass, 2,368-control inventory, six-viewport scan, VANTA DECK session reset, Curioids guide handling, Food Foundry offline precache and Instruction Kernel v1.6.0 contracts are now in main. The inventory is not a claim that every control has been activated.
+The whole-site and Instruction Kernel audit was merged in PR #17 and is part of v1.424. The 60-project mount/close pass, six-viewport scan, VANTA DECK session reset, Curioids guide handling, Food Foundry offline precache and Instruction Kernel v1.6.0 contracts are in main. The current v1.427 Chromium inventory has 60/60 projects, 2,370 controls, 0 unnamed controls and 0 duplicate project IDs. It classifies 386 controls for manual side-effect review; destructive, upload/download, permission, device and reset actions are not all automatically exercised.
 
 The full findings and test limits are recorded in docs/END-TO-END-AUDIT-2026-11-29.md. The local policy contract is documented in docs/AI-INSTRUCTION-KERNEL-v1.6.0.md.
 
