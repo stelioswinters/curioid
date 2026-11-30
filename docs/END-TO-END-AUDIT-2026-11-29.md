@@ -419,7 +419,7 @@ The browser suite now exercises the local-first Toolbox in a fresh context:
 These new functional checks are queued in the latest PR quality workflow. They should not be described as passing until the exact latest head run completes.
 
 
-## 19. Follow-up simplification — v1.425 candidate (2026-11-30)
+## 19. Follow-up simplification — v1.425 merged and deployed by GitHub Pages (2026-11-30)
 
 The v1.424 main-branch audit established that the Visitor Toolbox's local apps were independent of the remote service, while Message Desk submission, recovery lookup and owner replies still depended on a Cloudflare Durable Object Worker. The v1.424 Actions run confirmed that both Worker deployment jobs failed because repository secrets were not configured; the Pages deployment itself succeeded.
 
@@ -429,4 +429,4 @@ Previously downloaded tickets are retained as local archive records, including r
 
 The candidate removes Worker deployment jobs, Worker source/configuration, the admin console, the Worker test suite and the repository `_headers` file. GitHub Pages does not apply `_headers`; document-level CSP is retained, but custom HTTP response headers must not be reported as present without observing them on the live response. The live custom-domain probe remains a manual check because the edge challenge can return HTTP 403 to automation.
 
-Acceptance still requires the PR's full Chromium/platform workflow to pass, release metadata/SRI regeneration to be idempotent, GitHub Pages deployment to succeed after merge, and a manual normal-browser review of the custom domain. This candidate does not qualify DREAMFORGER as a bootable or hardware-tested OS.
+Acceptance status: PR #19's full Chromium/platform workflow passed; release metadata/SRI regeneration advanced the footer from v1.424 to v1.425 and passed its second-run idempotence check; the post-merge quality workflow passed; and GitHub Pages build/deploy completed successfully. A public crawler still returned the older v1.424 homepage content, so the custom-domain/edge-cache freshness check remains open for a normal browser or cache-bypassed request. Removing repository Worker source does not prove that an older deployed Worker was deleted. This website release does not qualify DREAMFORGER as a bootable or hardware-tested OS.
