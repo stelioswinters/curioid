@@ -3,12 +3,10 @@
   try { if (window.top !== window.self) return; } catch (_) { return; }
   if (document.getElementById('curioid-toolbox-root')) return;
 
-  const API = 'https://chat.stelioswinters.com';
   const STORE = Object.freeze({
     notes: 'curioid.toolbox.notes.v1',
     tasks: 'curioid.toolbox.tasks.v1',
     tickets: 'curioid.toolbox.tickets.v1',
-    session: 'curioid.toolbox.session.v1',
     drafts: 'curioid.toolbox.drafts.v1',
     bookmarks: 'curioid.toolbox.bookmarks.v1'
   });
@@ -21,6 +19,8 @@
   const BACKUP_FORMAT = 'CURIOID-TOOLBOX-BACKUP';
   const BACKUP_SCHEMA = 1;
   const TYPES = new Set(['support', 'feedback', 'bug', 'idea']);
+  const SUPPORT_EMAIL = 'info@stelioswinters.com';
+  const TYPE_LABELS = Object.freeze({ support: 'Support request', feedback: 'Feedback', bug: 'Bug report', idea: 'Suggestion / idea' });
   const PALETTES = Object.freeze([
     { name: 'Afterglow arcade', colors: ['#17152B','#5B4B8A','#D16A85','#F2A65A','#F7E7B3'] },
     { name: 'Moss and mineral', colors: ['#172B25','#315B48','#8BAA76','#D6C9A1','#E9E4D2'] },
@@ -91,12 +91,11 @@
 
   let activeTab = 'inbox';
   let selectedNote = notes[0]?.id || '';
-  let serviceReady = null;
-  let serviceProbe = null;
   let noteSaveTimer = 0;
-  let submitting = false;
   let currentPalette = PALETTES[0];
   let currentPrompt = '';
+  let preparedEmail = null;
+  let emailFormState = { type: 'feedback', subject: '', message: '' };
 
   const root = node('div', 'visitor-toolbox-root');
   root.id = 'curioid-toolbox-root';
@@ -190,111 +189,83 @@
     renderView();
   }
 
-  async function checkService() {
-    if (serviceReady === true) return true;
-    if (serviceProbe) return serviceProbe;
-    serviceProbe = (async () => {
-      const controller = new AbortController();
-      const timer = window.setTimeout(() => controller.abort(), 3500);
-      try {
-        const response = await fetch(API + '/health', {
-          method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit', signal: controller.signal
-        });
-        if (!response.ok) return false;
-        const data = await response.json();
-        return data?.ok === true && data?.service === 'curioid-visitor-inbox';
-      } catch (_) { return false; }
-      finally { window.clearTimeout(timer); }
-    })();
-    serviceReady = await serviceProbe;
-    serviceProbe = null;
-    return serviceReady;
-  }
-  function sessionId() {
-    try {
-      let id = sessionStorage.getItem(STORE.session);
-      if (!id || !/^[a-f0-9-]{16,64}$/i.test(id)) {
-        id = randomId();
-        sessionStorage.setItem(STORE.session, id);
-      }
-      return id;
-    } catch (_) { return randomId(); }
-  }
   function makeTicketRow(ticket) {
     const item = node('article', 'vt-ticket');
     const meta = node('div', 'vt-ticket-meta');
     meta.append(node('span', 'vt-ticket-type', ticket.type || 'Message'), node('time', '', dateLabel(ticket.updatedAt || ticket.createdAt)));
-    const heading = node('h4', '', ticket.subject || 'Your message');
-    const statusLabel = ticket.status === 'answered' ? 'Reply available' : ticket.status === 'closed' ? 'Closed' : 'Submitted · awaiting reply';
+    const heading = node('h4', '', ticket.subject || 'Previous message');
+    const statusLabel = ticket.status === 'answered' ? 'Saved reply available' : ticket.status === 'closed' ? 'Archived · was closed' : 'Archived · previously submitted';
     const detail = node('p', 'vt-ticket-detail', statusLabel);
     detail.dataset.state = ticket.status === 'answered' ? 'answered' : ticket.status === 'closed' ? 'closed' : 'open';
     const actions = node('div', 'vt-ticket-actions');
-    const check = button('Check replies', 'check-ticket', 'vt-button vt-button-secondary');
-    check.dataset.ticketId = ticket.id;
-    const copy = button('Copy recovery code', 'copy-ticket', 'vt-text-action');
+    const copy = button('Copy archived ticket details', 'copy-ticket', 'vt-text-action');
     copy.dataset.ticketId = ticket.id;
     const exportButton = button('Export .txt', 'export-ticket', 'vt-text-action');
     exportButton.dataset.ticketId = ticket.id;
-    actions.append(check, copy, exportButton);
+    actions.append(copy, exportButton);
     item.append(meta, heading, detail, actions);
     if (Array.isArray(ticket.replies) && ticket.replies.length) {
       const reply = node('div', 'vt-reply-preview');
       const latest = ticket.replies[ticket.replies.length - 1];
-      reply.append(node('strong', '', 'Latest reply'), node('p', '', latest.body || ''));
+      reply.append(node('strong', '', 'Previously saved reply'), node('p', '', latest.body || ''));
       item.append(reply);
     }
     return item;
   }
+
   function renderInbox() {
-    const wrap = section('Message desk', 'Send a private support request, feedback note, bug report or idea. Replies are asynchronous, not live chat.');
+    const wrap = section('Message desk', 'Send us a private note through your own email app. CURIOID does not send or store new messages on a server.');
+    wrap.append(node('p', 'vt-help', 'Recipient: ' + SUPPORT_EMAIL + '. Your email app will open with the details filled in; review the message and press Send there.'));
     const form = node('form', 'vt-form');
-    form.dataset.form = 'submit-ticket';
+    form.dataset.form = 'prepare-email';
     const typeLabel = node('label', 'vt-label', 'Message type');
-    const type = makeField('select', 'vt-select', '', 'Choose message type');
-    type.name = 'type';
-    for (const [value, label] of [['support','Support request'],['feedback','Feedback'],['bug','Bug report'],['idea','Suggestion / idea']]) {
-      const option = node('option', '', label); option.value = value; type.append(option);
-    }
+    const type = makeField('select', 'vt-select', '', 'Choose message type'); type.name = 'type';
+    for (const [value, label] of [['support','Support request'],['feedback','Feedback'],['bug','Bug report'],['idea','Suggestion / idea']]) { const option = node('option', '', label); option.value = value; type.append(option); }
+    type.value = emailFormState.type;
     typeLabel.append(type);
     const subjectLabel = node('label', 'vt-label', 'Subject');
-    const subject = makeField('input', 'vt-input', 'A few words about it', 'Message subject');
-    subject.name = 'subject'; subject.maxLength = 80; subject.required = true;
+    const subject = makeField('input', 'vt-input', 'A few words about it', 'Message subject'); subject.name = 'subject'; subject.maxLength = 80; subject.required = true;
+    subject.value = emailFormState.subject;
     subjectLabel.append(subject);
     const messageLabel = node('label', 'vt-label', 'Your message');
-    const message = makeField('textarea', 'vt-textarea', 'Tell us what happened or what you would like to share…', 'Your message');
-    message.name = 'message'; message.maxLength = 3000; message.minLength = 10; message.required = true; message.rows = 4;
+    const message = makeField('textarea', 'vt-textarea', 'Tell us what happened or what you would like to share…', 'Your message'); message.name = 'message'; message.maxLength = 3000; message.minLength = 10; message.required = true; message.rows = 4;
+    message.value = emailFormState.message;
     messageLabel.append(message);
     const actions = node('div', 'vt-form-actions');
-    const submit = button('Send message', 'submit-ticket', 'vt-button vt-button-primary');
-    submit.type = 'submit';
-    actions.append(node('span', 'vt-footnote', 'No account or email required.'), submit);
-    form.append(typeLabel, subjectLabel, messageLabel, actions);
-    wrap.append(form);
-
-    const pending = drafts.length ? node('div', 'vt-pending-drafts') : null;
-    if (pending) {
-      pending.append(node('strong', '', 'Unsent drafts on this device'));
+    const prepare = button('Prepare email', 'prepare-email', 'vt-button vt-button-primary'); prepare.type = 'submit';
+    const save = button('Save draft on this device', 'save-email-draft', 'vt-button vt-button-secondary');
+    actions.append(node('span', 'vt-footnote', 'No account or CURIOID inbox is required.'), prepare, save);
+    form.append(typeLabel, subjectLabel, messageLabel, actions); wrap.append(form);
+    const ready = section('Email draft ready', 'Nothing has been sent yet. Open your email app and review the message, or copy it if you do not have an email app configured.');
+    ready.classList.add('vt-email-ready'); ready.hidden = true; ready.dataset.emailReady = 'true';
+    const open = node('a', 'vt-button vt-button-primary', 'Open email app'); open.dataset.action = 'open-email'; open.rel = 'noopener noreferrer';
+    const copy = button('Copy email draft', 'copy-email-draft', 'vt-button vt-button-secondary');
+    const fallback = makeField('textarea', 'vt-textarea vt-email-fallback', '', 'Email draft text to copy manually'); fallback.readOnly = true; fallback.rows = 8; fallback.hidden = true;
+    ready.append(open, copy, fallback);
+    if (preparedEmail) {
+      const mailLinkIsShortEnough = preparedEmail.uri.length <= 1800;
+      open.href = preparedEmail.uri;
+      open.hidden = !mailLinkIsShortEnough;
+      fallback.value = mailLinkIsShortEnough ? '' : preparedEmail.copyText;
+      fallback.hidden = mailLinkIsShortEnough;
+      ready.hidden = false;
+    }
+    wrap.append(ready);
+    if (drafts.length) {
+      const pending = node('div', 'vt-pending-drafts'); pending.append(node('strong', '', 'Saved drafts on this device'));
       for (const draft of drafts) {
-        const row = node('div', 'vt-draft-row');
-        row.append(node('span', '', draft.subject || 'Unsent message'));
-        const retry = button('Try again', 'retry-draft', 'vt-text-action'); retry.dataset.draftId = draft.id;
-        row.append(retry); pending.append(row);
+        const row = node('div', 'vt-draft-row'); row.append(node('span', '', draft.subject || 'Untitled message'));
+        const load = button('Load draft', 'load-email-draft', 'vt-text-action'); load.dataset.draftId = draft.id;
+        const remove = button('Delete', 'delete-email-draft', 'vt-text-action'); remove.dataset.draftId = draft.id;
+        row.append(load, remove); pending.append(row);
       }
       wrap.append(pending);
     }
-
-    const saved = section('Your tickets', 'Only this browser remembers your recovery codes. Copy a code to check your replies on another device.');
-    if (!tickets.length) saved.append(node('p', 'vt-empty', 'No messages yet. Send one above, or use the recovery form below to look up an existing ticket.'));
-    else for (const ticket of tickets) saved.append(makeTicketRow(ticket));
-    const track = node('form', 'vt-track-form');
-    track.dataset.form = 'track-ticket';
-    track.append(node('h4', '', 'Find an existing ticket'));
-    const id = makeField('input', 'vt-input', 'Ticket ID', 'Ticket ID'); id.name = 'ticketId'; id.required = true; id.autocomplete = 'off';
-    const token = makeField('input', 'vt-input', 'Private recovery code', 'Private recovery code'); token.name = 'token'; token.required = true; token.autocomplete = 'off';
-    const lookup = button('Find ticket', 'track-ticket', 'vt-button vt-button-secondary'); lookup.type = 'submit';
-    track.append(id, token, lookup);
-    saved.append(track);
-    wrap.append(saved);
+    if (tickets.length) {
+      const archived = section('Previous online tickets', 'These are local copies from the retired online inbox. Replies already saved here remain readable, but CURIOID can no longer check for new replies. Export any details you need.');
+      for (const ticket of tickets) archived.append(makeTicketRow(ticket));
+      wrap.append(archived);
+    }
     body.append(wrap);
   }
 
@@ -443,7 +414,7 @@
   function renderAbout() {
     const wrap = section('Made for quiet moments', 'CURIOID should still be useful when the community is quiet. These tools do not depend on other visitors being online.');
     const items = [
-      ['Message desk','Send support requests, feedback, bug reports or ideas. The owner replies when available; there is no live-chat expectation.'],
+      ['Message desk','Prepare a private email to the CURIOID contact address, copy it as text, or save a draft locally. You review and send it yourself.'],
       ['Notepad','Write private notes that stay in this browser. Export them as plain text whenever you need a copy.'],
       ['Checklist','Keep a small personal to-do list without signing up.'],
       ['Text lab','Count words and characters, change letter case, copy text or save a draft directly into Notepad. Works offline.'],
@@ -458,7 +429,7 @@
     const dataCard = node('article', 'vt-about-card vt-data-card');
     dataCard.append(
       node('strong', '', 'Your data, your choice'),
-      node('p', '', 'Export or restore your notes, checklist, bookmarks, unsent drafts and saved message tickets in one file. The file stays on your device unless you choose where to put it.')
+      node('p', '', 'Export or restore your notes, checklist, bookmarks, saved email drafts and archived online tickets in one file. The file stays on your device unless you choose where to put it.')
     );
     const dataActions = node('div', 'vt-toolbar vt-data-actions');
     dataActions.append(
@@ -470,10 +441,10 @@
     importInput.type = 'file'; importInput.accept = '.json,application/json'; importInput.hidden = true;
     importInput.dataset.action = 'import-file'; importInput.setAttribute('aria-label', 'Choose a CURIOID toolbox backup JSON file');
     dataCard.append(dataActions, importInput);
-    dataCard.append(node('p', 'vt-data-warning', 'Important: backups include private ticket recovery codes and the messages associated with them. Anyone who gets the file may be able to view ticket replies. Keep it somewhere private. Imports replace the current toolbox data.'));
+    dataCard.append(node('p', 'vt-data-warning', 'Important: backups may include messages, old ticket recovery codes and replies from the previous online inbox. Keep the file private. Imports replace the current toolbox data on this device.'));
     wrap.append(dataCard);
 
-    wrap.append(node('p', 'vt-privacy', 'Privacy: local tools stay on your device. A message is sent to CURIOID only when you choose Send. Your ticket recovery code is the key to viewing replies; keep it private. Submitted tickets are retained for up to 90 days. No public visitor count, tracking profile or account is required.'));
+    wrap.append(node('p', 'vt-privacy', 'Privacy: notes, checklists, bookmarks and saved email drafts stay in this browser unless you export them. When you open the email app, CURIOID hands it a prefilled draft; your email provider handles sending and delivery. CURIOID cannot see the email or provide in-site replies. Previously saved online tickets remain local archive copies.'));
     body.append(wrap);
   }
 
@@ -489,88 +460,28 @@
     else renderAbout();
   }
 
-  async function apiRequest(path, options = {}) {
-    const response = await fetch(API + path, {
-      method: options.method || 'GET',
-      mode: 'cors', cache: 'no-store', credentials: 'omit',
-      headers: { ...(options.token ? { Authorization: 'Bearer ' + options.token } : {}), ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
-      body: options.body ? JSON.stringify(options.body) : undefined,
-      signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined
-    });
-    let payload = {};
-    try { payload = await response.json(); } catch (_) {}
-    if (!response.ok) throw new Error(payload.error || 'The message service returned an error (' + response.status + ').');
+  function readEmailPayload(form) {
+    if (!form) return null;
+    const payload = { type: TYPES.has(form.elements.type.value) ? form.elements.type.value : 'feedback', subject: cleanText(form.elements.subject.value, 80), message: cleanText(form.elements.message.value, 3000) };
+    if (payload.subject.length < 2 || payload.message.length < 10) { setStatus('Add a short subject and a message of at least 10 characters.', 'warning'); return null; }
     return payload;
+  }
+  function buildEmailDraft(payload) {
+    const pageUrl = new URL(location.href); pageUrl.search = ''; pageUrl.hash = '';
+    const subject = '[CURIOID] ' + TYPE_LABELS[payload.type] + ': ' + payload.subject;
+    const bodyText = ['Message type: ' + TYPE_LABELS[payload.type], 'Page: ' + document.title, 'Page URL: ' + pageUrl.href, '', payload.message].join('\n');
+    return { uri: 'mailto:' + SUPPORT_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(bodyText), copyText: 'To: ' + SUPPORT_EMAIL + '\nSubject: ' + subject + '\n\n' + bodyText };
   }
   function saveDraft(payload) {
     const draft = { id: randomId(), type: payload.type, subject: payload.subject, message: payload.message, savedAt: Date.now() };
-    drafts.unshift(draft); drafts = drafts.slice(0, 10); write(STORE.drafts, drafts);
-    renderView();
-    setStatus('The inbox is unavailable. Your message draft is saved on this device, but has not been sent.', 'warning');
+    const next = [draft, ...drafts].slice(0, 10);
+    if (!write(STORE.drafts, next)) { setStatus('This browser could not save the draft. Copy the email text before closing this page.', 'error'); return false; }
+    drafts = next; renderView(); setStatus('Draft saved on this device. It has not been sent.', 'success'); return true;
   }
-  async function sendTicket(payload, draftId = '') {
-    if (submitting) return;
-    submitting = true;
-    setStatus('Checking the message service…');
-    const formButton = panel.querySelector('[data-action="submit-ticket"]');
-    if (formButton) formButton.disabled = true;
-    try {
-      if (!await checkService()) throw new Error('The message service is not connected yet.');
-      setStatus('Sending your message…');
-      const result = await apiRequest('/api/tickets', {
-        method: 'POST',
-        body: { ...payload, clientId: sessionId() }
-      });
-      if (!result.ticketId || !result.recoveryCode) throw new Error('The inbox did not return a recovery code. Your message may not have been saved.');
-      tickets.unshift({ id: result.ticketId, token: result.recoveryCode, type: payload.type, subject: payload.subject, message: payload.message, status: 'open', createdAt: result.createdAt, updatedAt: result.updatedAt, replies: [] });
-      tickets = tickets.slice(0, MAX_TICKETS);
-      const recoverySaved = saveTickets();
-      if (draftId) { drafts = drafts.filter(item => item.id !== draftId); write(STORE.drafts, drafts); }
-      renderView();
-      setStatus(recoverySaved ? 'Message sent. Your recovery code is saved on this device.' : 'Message sent, but this browser could not save the recovery code. Copy it before closing this page.', recoverySaved ? 'success' : 'warning');
-      const ticket = tickets[0];
-      if (ticket) {
-        const box = node('div', 'vt-recovery-card');
-        box.append(node('strong', '', 'Your private recovery code'), node('p', '', ticket.id), node('code', '', ticket.token));
-        const copy = button('Copy recovery details', 'copy-ticket', 'vt-button vt-button-secondary'); copy.dataset.ticketId = ticket.id;
-        box.append(copy);
-        body.prepend(box);
-      }
-    } catch (error) {
-      saveDraft(payload);
-      setStatus((error.message || 'Could not send your message.') + ' It is saved locally, not submitted.', 'warning');
-    } finally {
-      submitting = false;
-      const buttonNow = panel.querySelector('[data-action="submit-ticket"]');
-      if (buttonNow) buttonNow.disabled = false;
-    }
-  }
-
-  async function checkTicket(ticket) {
-    setStatus('Checking for replies…');
-    try {
-      const result = await apiRequest('/api/tickets/' + encodeURIComponent(ticket.id), { token: ticket.token });
-      ticket.status = result.ticket.status;
-      ticket.message = result.ticket.message || ticket.message;
-      ticket.updatedAt = result.ticket.updatedAt;
-      ticket.replies = Array.isArray(result.ticket.replies) ? result.ticket.replies : [];
-      saveTickets(); renderView();
-      const count = ticket.replies.length;
-      setStatus(count ? count + (count === 1 ? ' reply' : ' replies') + ' found.' : 'No reply yet. Check again whenever convenient.', count ? 'success' : '');
-    } catch (error) { setStatus(error.message || 'Could not check this ticket.', 'warning'); }
-  }
-  async function trackTicket(form) {
-    const id = cleanText(form.elements.ticketId?.value, 80);
-    const token = cleanText(form.elements.token?.value, 120);
-    if (!id || !token) return;
-    setStatus('Looking up your ticket…');
-    try {
-      const result = await apiRequest('/api/tickets/' + encodeURIComponent(id), { token });
-      const ticket = { id, token, type: result.ticket.type, subject: result.ticket.subject, message: result.ticket.message, status: result.ticket.status, createdAt: result.ticket.createdAt, updatedAt: result.ticket.updatedAt, replies: result.ticket.replies || [] };
-      tickets = [ticket, ...tickets.filter(item => item.id !== id)].slice(0, MAX_TICKETS);
-      const saved = saveTickets(); renderView();
-      setStatus(saved ? 'Ticket restored on this device.' : 'Ticket found. Copy the recovery code because browser storage is unavailable.', saved ? 'success' : 'warning');
-    } catch (error) { setStatus(error.message || 'Ticket not found or recovery code is incorrect.', 'warning'); }
+  async function copyPreparedEmail() {
+    if (!preparedEmail) { setStatus('Prepare an email first.', 'warning'); return; }
+    try { await navigator.clipboard.writeText(preparedEmail.copyText); setStatus('Email address, subject and message copied. Paste them into any email app.', 'success'); }
+    catch (_) { const fallback = panel.querySelector('[data-email-ready] .vt-email-fallback'); if (fallback) { fallback.value = preparedEmail.copyText; fallback.hidden = false; fallback.focus(); fallback.select(); } setStatus('Clipboard access was blocked. The email text is selected below so you can copy it manually.', 'warning'); }
   }
 
   function backupTimestamp(value, label) {
@@ -694,11 +605,10 @@
     }
   }
   function clearToolboxData() {
-    if (!window.confirm('Delete all local CURIOID toolbox data on this device? This removes notes, checklist items, saved tickets and recovery codes, unsent drafts and bookmarks. This does not delete data from other browser profiles or the remote message service. Export a backup first if you may need it.')) return;
+    if (!window.confirm('Delete all local CURIOID toolbox data on this device? This removes notes, checklist items, archived tickets, old recovery codes, saved email drafts and bookmarks. It does not delete copies saved elsewhere or emails already sent. Export a backup first if you may need it.')) return;
     if (noteSaveTimer) { window.clearTimeout(noteSaveTimer); noteSaveTimer = 0; }
     try {
       for (const key of [STORE.notes, STORE.tasks, STORE.tickets, STORE.drafts, STORE.bookmarks]) localStorage.removeItem(key);
-      sessionStorage.removeItem(STORE.session);
       notes = []; tasks = []; tickets = []; drafts = []; bookmarks = []; selectedNote = '';
       renderView(); setStatus('Local toolbox data deleted from this device.', 'success');
     } catch (_) {
@@ -733,24 +643,24 @@
     catch (_) { setStatus('Clipboard access was blocked by the browser. Select and copy the text manually.', 'warning'); }
   }
   function exportTicket(ticket) {
-    const value = 'CURIOID ticket recovery\nTicket ID: ' + ticket.id + '\nRecovery code: ' + ticket.token + '\nStatus: ' + ticket.status + '\nSubject: ' + ticket.subject + '\n\nKeep this file private. Anyone with the recovery code can view replies to this ticket.';
+    const value = 'CURIOID archived ticket\nTicket ID: ' + ticket.id + '\nRecovery code (historical): ' + ticket.token + '\nStatus at last save: ' + ticket.status + '\nSubject: ' + ticket.subject + '\n\nThis is a local archive of a previous online ticket. The old reply service is no longer available through CURIOID. Keep this archive private.';
     copyText(value, 'Ticket ID and recovery code copied. Keep them private.');
   }
   function downloadTicket(ticket) {
     const lines = [
-      'CURIOID MESSAGE DESK',
+      'CURIOID MESSAGE DESK - ARCHIVED TICKET',
       'Ticket ID: ' + ticket.id,
       'Status: ' + ticket.status,
       'Type: ' + ticket.type,
       'Subject: ' + ticket.subject,
-      'Recovery code: ' + ticket.token,
+      'Historical recovery code: ' + ticket.token,
       '',
       'Original message:',
       ticket.message || '(Original message is available from the inbox.)',
       '',
       'Replies:',
       ...(Array.isArray(ticket.replies) ? ticket.replies.flatMap(reply => [dateLabel(reply.createdAt), reply.body || '', '']) : []),
-      'Keep this file private. Anyone with the recovery code can view this ticket.'
+      'This is a local archive of a previous online ticket. The old reply service is no longer available through CURIOID. Keep this archive private.'
     ];
     const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }));
     const link = node('a'); link.href = url; link.download = 'curioid-ticket-' + ticket.id.slice(0, 8) + '.txt';
@@ -818,25 +728,49 @@
     } else if (action === 'export-backup') exportToolboxBackup();
     else if (action === 'import-backup') panel.querySelector('[data-action="import-file"]')?.click();
     else if (action === 'clear-toolbox-data') clearToolboxData();
-    else if (action === 'check-ticket') {
-      const ticket = tickets.find(item => item.id === target.dataset.ticketId); if (ticket) checkTicket(ticket);
-    } else if (action === 'retry-draft') {
-      const draft = drafts.find(item => item.id === target.dataset.draftId); if (draft) sendTicket(draft, draft.id);
+    else if (action === 'save-email-draft') {
+      const payload = readEmailPayload(panel.querySelector('[data-form="prepare-email"]'));
+      if (payload) saveDraft(payload);
+    } else if (action === 'load-email-draft') {
+      const draft = drafts.find(item => item.id === target.dataset.draftId);
+      const form = panel.querySelector('[data-form="prepare-email"]');
+      if (draft && form) {
+        form.elements.type.value = draft.type; form.elements.subject.value = draft.subject; form.elements.message.value = draft.message;
+        emailFormState = { type: draft.type, subject: draft.subject, message: draft.message };
+        preparedEmail = null; const ready = panel.querySelector('[data-email-ready]'); if (ready) ready.hidden = true;
+        setStatus('Draft loaded. Prepare the email when you are ready.', 'success');
+      }
+    } else if (action === 'delete-email-draft') {
+      const next = drafts.filter(item => item.id !== target.dataset.draftId);
+      if (write(STORE.drafts, next)) { drafts = next; renderView(); setStatus('Draft deleted from this device.', 'success'); }
+      else setStatus('The draft could not be deleted from browser storage.', 'error');
+    } else if (action === 'copy-email-draft') {
+      copyPreparedEmail();
+    } else if (action === 'open-email') {
+      setStatus('Your email app should open with this draft. Review it and press Send there; CURIOID cannot confirm delivery.', 'success');
     }
   });
   root.addEventListener('submit', event => {
     const form = event.target.closest('form[data-form]'); if (!form) return;
     event.preventDefault();
-    if (form.dataset.form === 'submit-ticket') {
-      const payload = {
-        type: TYPES.has(form.elements.type.value) ? form.elements.type.value : 'feedback',
-        subject: cleanText(form.elements.subject.value, 80),
-        message: cleanText(form.elements.message.value, 3000)
-      };
-      if (payload.subject.length < 2 || payload.message.length < 10) { setStatus('Add a short subject and a message of at least 10 characters.', 'warning'); return; }
-      sendTicket(payload);
-    } else if (form.dataset.form === 'track-ticket') trackTicket(form);
-    else if (form.dataset.form === 'add-task') {
+    if (form.dataset.form === 'prepare-email') {
+      const payload = readEmailPayload(form); if (!payload) return;
+      preparedEmail = buildEmailDraft(payload);
+      const ready = panel.querySelector('[data-email-ready]');
+      const open = ready?.querySelector('[data-action="open-email"]');
+      const fallback = ready?.querySelector('.vt-email-fallback');
+      const mailLinkIsShortEnough = preparedEmail.uri.length <= 1800;
+      if (open) { open.href = preparedEmail.uri; open.hidden = !mailLinkIsShortEnough; }
+      if (fallback) {
+        fallback.value = mailLinkIsShortEnough ? '' : preparedEmail.copyText;
+        fallback.hidden = mailLinkIsShortEnough;
+      }
+      if (ready) ready.hidden = false;
+      setStatus(mailLinkIsShortEnough
+        ? 'Email draft prepared. Nothing has been sent yet.'
+        : 'This message is too long for a reliable email-app link. Copy the full draft and paste it into your email app.',
+        mailLinkIsShortEnough ? 'success' : 'warning');
+    } else if (form.dataset.form === 'add-task') {
       const value = cleanText(form.elements.task.value, 140);
       if (!value) return;
       if (tasks.length >= MAX_TASKS) { setStatus('The checklist holds up to ' + MAX_TASKS + ' items.', 'warning'); return; }
@@ -856,6 +790,12 @@
   });
   root.addEventListener('change', event => {
     const target = event.target;
+    if (target.closest('[data-form="prepare-email"]')) {
+      if (target.name === 'type' || target.name === 'subject' || target.name === 'message') emailFormState[target.name] = target.value;
+      preparedEmail = null;
+      const ready = panel.querySelector('[data-email-ready]');
+      if (ready) ready.hidden = true;
+    }
     if (target.matches('[data-action="import-file"]')) {
       const file = target.files?.[0];
       target.value = '';
@@ -867,6 +807,12 @@
   });
   root.addEventListener('input', event => {
     const target = event.target;
+    if (target.closest('[data-form="prepare-email"]')) {
+      if (target.name === 'type' || target.name === 'subject' || target.name === 'message') emailFormState[target.name] = target.value;
+      preparedEmail = null;
+      const ready = panel.querySelector('[data-email-ready]');
+      if (ready) ready.hidden = true;
+    }
     if (target.matches('[data-note-field]')) {
       const item = currentNote(); if (!item) return;
       if (target.dataset.noteField === 'title') item.title = cleanText(target.value, 80) || 'Untitled note';

@@ -28,62 +28,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
   try {
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, acceptDownloads: true, serviceWorkers: 'block' });
-    // Keep the visitor inbox deterministic in CI while exercising its real browser contract.
-    const testTicketId = '11111111-1111-4111-8111-111111111111';
-    const testRecoveryCode = 'ci-recovery-code-0123456789-abcdefgh-ABCDEFGH';
-    const testAdminToken = 'ci-admin-token-0123456789-abcdefgh-ABCDEFGH';
-    let testTicket = null;
-    await context.route('https://chat.stelioswinters.com/**', async route => {
-      const request = route.request();
-      const url = new URL(request.url());
-      const cors = { 'Access-Control-Allow-Origin': 'http://127.0.0.1:4173', 'Vary': 'Origin', 'Cache-Control': 'no-store' };
-      if (request.method() === 'OPTIONS') {
-        await route.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' } });
-        return;
-      }
-      if (url.pathname === '/health') {
-        await route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ ok: true, service: 'curioid-visitor-inbox', retentionDays: 90 }) });
-        return;
-      }
-      if (url.pathname === '/api/tickets' && request.method() === 'POST') {
-        const body = request.postDataJSON();
-        testTicket = { id: testTicketId, type: body.type, subject: body.subject, message: body.message, status: 'open', createdAt: Date.now(), updatedAt: Date.now(), replies: [] };
-        await route.fulfill({ status: 201, contentType: 'application/json', headers: cors, body: JSON.stringify({ ticketId: testTicketId, recoveryCode: testRecoveryCode, status: 'open', createdAt: testTicket.createdAt, updatedAt: testTicket.updatedAt }) });
-        return;
-      }
-      if (url.pathname === '/api/tickets/' + testTicketId && request.method() === 'GET') {
-        assert.equal(request.headers()['authorization'], 'Bearer ' + testRecoveryCode, 'Ticket reply lookup did not send the private recovery code.');
-        await route.fulfill({ status: testTicket ? 200 : 404, contentType: 'application/json', headers: cors, body: JSON.stringify(testTicket ? { ticket: testTicket } : { error: 'Ticket not found.' }) });
-        return;
-      }
-      if (url.pathname === '/api/admin/tickets' && request.method() === 'GET') {
-        assert.equal(request.headers()['authorization'], 'Bearer ' + testAdminToken, 'Admin ticket listing did not use the owner token.');
-        const filter = url.searchParams.get('status') || 'open';
-        const tickets = testTicket && (filter === 'all' || testTicket.status === filter) ? [testTicket] : [];
-        await route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ tickets }) });
-        return;
-      }
-      const statusMatch = /^\/api\/admin\/tickets\/([^/]+)\/status$/.exec(url.pathname);
-      if (statusMatch && request.method() === 'POST') {
-        assert.equal(request.headers()['authorization'], 'Bearer ' + testAdminToken, 'Ticket status update did not use the owner token.');
-        const body = request.postDataJSON();
-        if (testTicket && body.status) { testTicket.status = body.status; testTicket.updatedAt = Date.now(); }
-        await route.fulfill({ status: testTicket ? 200 : 404, contentType: 'application/json', headers: cors, body: JSON.stringify(testTicket ? { ticket: testTicket } : { error: 'Ticket not found.' }) });
-        return;
-      }
-      const replyMatch = /^\/api\/admin\/tickets\/([^/]+)\/reply$/.exec(url.pathname);
-      if (replyMatch && request.method() === 'POST') {
-        assert.equal(request.headers()['authorization'], 'Bearer ' + testAdminToken, 'Ticket reply did not use the owner token.');
-        const body = request.postDataJSON();
-        if (testTicket && body.body) {
-          testTicket.replies.push({ body: body.body, createdAt: Date.now() });
-          testTicket.status = 'answered'; testTicket.updatedAt = Date.now();
-        }
-        await route.fulfill({ status: testTicket ? 200 : 404, contentType: 'application/json', headers: cors, body: JSON.stringify(testTicket ? { ticket: testTicket } : { error: 'Ticket not found.' }) });
-        return;
-      }
-      await route.fulfill({ status: 404, contentType: 'application/json', headers: cors, body: JSON.stringify({ error: 'Not found.' }) });
-    });
+    phase = 'verifying optional homepage features wait for browser idle';
     phase = 'verifying optional homepage features wait for browser idle';
     const deferredPage = await context.newPage();
     await deferredPage.addInitScript(() => {
@@ -431,51 +376,106 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
     await toolbox.locator('[data-form="add-bookmark"] input[name="url"]').fill('https://example.com/backup');
     await toolbox.locator('[data-form="add-bookmark"] button[type="submit"]').click();
 
+    const testTicketId = '11111111-1111-4111-8111-111111111111';
+    const testRecoveryCode = 'ci-recovery-code-0123456789-abcdefgh-ABCDEFGH';
+    await page.evaluate(({ id, token }) => {
+      const now = Date.now();
+      const archive = [{
+        id, token, type: 'bug', subject: 'Legacy inbox ticket',
+        message: 'A previously submitted report retained for archive testing.',
+        status: 'answered', createdAt: now, updatedAt: now,
+        replies: [{ body: 'This reply was already saved before the email-only change.', createdAt: now }]
+      }];
+      localStorage.setItem('curioid.toolbox.tickets.v1', JSON.stringify(archive));
+    }, { id: testTicketId, token: testRecoveryCode });
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForFunction(() => typeof window.CurioidNavigateToProject === 'function', null, { timeout: 45000 });
+    await toolbox.locator('.vt-launcher').waitFor({ state: 'visible', timeout: 10000 });
+    await toolbox.locator('.vt-launcher').click();
     await toolbox.getByRole('tab', { name: 'Message desk' }).click();
-    await toolbox.locator('[data-form="submit-ticket"] select[name="type"]').selectOption('bug');
-    await toolbox.locator('[data-form="submit-ticket"] input[name="subject"]').fill('Browser smoke issue');
-    await toolbox.locator('[data-form="submit-ticket"] textarea[name="message"]').fill('The browser smoke test is verifying the asynchronous inbox flow.');
-    await toolbox.locator('[data-form="submit-ticket"] button[type="submit"]').click();
-    await toolbox.getByText(testTicketId, { exact: true }).waitFor({ state: 'visible', timeout: 8000 });
 
+    phase = 'checking email Message Desk, copy fallback, local drafts and archived tickets';
+    const emailForm = toolbox.locator('[data-form="prepare-email"]');
+    await emailForm.locator('select[name="type"]').selectOption('bug');
+    await emailForm.locator('input[name="subject"]').fill('Browser smoke issue');
+    await emailForm.locator('textarea[name="message"]').fill('The browser smoke test is verifying the email-first Message Desk.');
+    await emailForm.locator('button[type="submit"]').click();
+    const emailLink = toolbox.locator('a[data-action="open-email"]');
+    await emailLink.waitFor({ state: 'visible', timeout: 5000 });
+    const emailUrl = new URL(await emailLink.getAttribute('href'));
+    assert.equal(emailUrl.protocol, 'mailto:');
+    assert.equal(emailUrl.pathname, 'info@stelioswinters.com');
+    assert.equal(emailUrl.searchParams.get('subject'), '[CURIOID] Bug report: Browser smoke issue');
+    const emailBody = emailUrl.searchParams.get('body') || '';
+    assert.ok(emailBody.includes('email-first Message Desk'));
+    assert.ok(emailBody.includes('Page URL: http://127.0.0.1:4173/'));
+
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+    await toolbox.locator('[data-action="copy-email-draft"]').click();
+    await page.waitForFunction(expected => navigator.clipboard.readText().then(value => value.includes(expected)),
+      'The browser smoke test is verifying the email-first Message Desk.', { timeout: 5000 });
+    const copiedEmail = await page.evaluate(() => navigator.clipboard.readText());
+    assert.ok(copiedEmail.includes('To: info@stelioswinters.com'));
+    assert.ok(copiedEmail.includes('Browser smoke issue'));
+    assert.ok(copiedEmail.includes('email-first Message Desk'));
+
+    const longMessage = 'Long message fallback test. '.repeat(100).trimEnd();
+    const longMessageField = emailForm.locator('textarea[name="message"]');
+    await longMessageField.fill(longMessage);
+    const enteredLongMessage = await longMessageField.inputValue();
+    assert.equal(enteredLongMessage, longMessage, 'The browser must accept the full long message before preparing it.');
+    await emailForm.locator('button[type="submit"]').click();
+    assert.equal(await emailLink.isHidden(), true, 'Long mailto drafts should use the copy path rather than an unreliable oversized URI.');
+    const manualFallback = toolbox.locator('[data-email-ready] .vt-email-fallback');
+    assert.equal(await manualFallback.isVisible(), true,
+      'An oversized mailto draft must reveal the manual-copy text even when the clipboard is available.');
+    const manualFallbackText = await manualFallback.inputValue();
+    assert.ok(manualFallbackText.includes(longMessage),
+      'The visible manual-copy fallback must preserve the complete long message. ' +
+      JSON.stringify({ expectedLength: longMessage.length, enteredLength: enteredLongMessage.length,
+        fallbackLength: manualFallbackText.length, fallbackPrefix: manualFallbackText.slice(-160) }));
+    await toolbox.getByRole('tab', { name: 'Notepad' }).click();
+    await toolbox.getByRole('tab', { name: 'Message desk' }).click();
+    const restoredManualFallback = toolbox.locator('[data-email-ready] .vt-email-fallback');
+    assert.equal(await restoredManualFallback.isVisible(), true,
+      'Switching Toolbox tabs must preserve the prepared oversized-email fallback.');
+    assert.ok((await restoredManualFallback.inputValue()).includes(longMessage));
+    assert.equal(await emailForm.locator('input[name="subject"]').inputValue(), 'Browser smoke issue',
+      'Switching tabs must preserve the typed email subject.');
+    assert.equal(await emailForm.locator('textarea[name="message"]').inputValue(), longMessage,
+      'Switching tabs must preserve the typed email body.');
+    await toolbox.locator('[data-action="copy-email-draft"]').click();
+    await page.waitForFunction(expected => navigator.clipboard.readText().then(value => value.includes(expected)),
+      longMessage.slice(0, 100), { timeout: 5000 });
+    await emailForm.locator('textarea[name="message"]').fill('Edited after preparation.');
+    assert.equal(await toolbox.locator('[data-email-ready]').isHidden(), true,
+      'Editing a prepared message must invalidate the old email draft.');
+    await emailForm.locator('textarea[name="message"]').fill('The browser smoke test is verifying the email-first Message Desk.');
+
+    await emailForm.locator('[data-action="save-email-draft"]').click();
+    const draftRow = toolbox.locator('.vt-draft-row').filter({ hasText: 'Browser smoke issue' });
+    await draftRow.waitFor({ state: 'visible', timeout: 3000 });
+    await draftRow.locator('[data-action="load-email-draft"]').click();
+    assert.equal(await emailForm.locator('input[name="subject"]').inputValue(), 'Browser smoke issue');
+    await toolbox.locator('.vt-draft-row').filter({ hasText: 'Browser smoke issue' }).locator('[data-action="delete-email-draft"]').click();
+    assert.equal(await toolbox.locator('.vt-draft-row').count(), 0, 'Deleting a saved email draft should remove only that local draft.');
+
+    const archivedTicket = toolbox.locator('.vt-ticket').filter({ hasText: 'Legacy inbox ticket' });
+    await archivedTicket.waitFor({ state: 'visible', timeout: 3000 });
+    await archivedTicket.getByText('This reply was already saved before the email-only change.', { exact: true }).waitFor({ state: 'visible', timeout: 3000 });
+    assert.equal(await archivedTicket.locator('[data-action="check-ticket"]').count(), 0, 'Archived tickets must not imply that replies can still be fetched.');
     const [ticketExport] = await Promise.all([
       page.waitForEvent('download'),
-      toolbox.locator('.vt-ticket [data-action="export-ticket"]').click()
+      archivedTicket.locator('[data-action="export-ticket"]').click()
     ]);
     assert.match(ticketExport.suggestedFilename(), /^curioid-ticket-.*\.txt$/);
 
     await toolbox.locator('.vt-close').click();
     await toolbox.locator('.vt-panel').waitFor({ state: 'hidden', timeout: 5000 });
-
-    phase = 'checking private owner inbox, asynchronous reply and ticket lifecycle';
-    const adminPage = await context.newPage();
-    activePage = adminPage;
-    adminPage.setDefaultTimeout(10000);
-    await adminPage.goto(`${BASE}/visitor-inbox-admin.html`, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await adminPage.locator('#admin-token').fill(testAdminToken);
-    // Changing the filter automatically loads the list; do not trigger a second
-    // overlapping load, which could replace the reply textarea while it is edited.
-    await adminPage.locator('#admin-filter').selectOption('all');
-    await adminPage.locator('.admin-ticket').filter({ hasText: testTicketId }).waitFor({ state: 'visible', timeout: 5000 });
-    const adminTicket = adminPage.locator('.admin-ticket').filter({ hasText: testTicketId });
-    await adminTicket.waitFor({ state: 'visible', timeout: 5000 });
-    await adminTicket.locator('.admin-reply-input').fill('Thanks for the report. The owner reply reached the private inbox.');
-    await adminTicket.locator('.admin-reply-form button[type="submit"]').click();
-    await adminTicket.getByText('Thanks for the report. The owner reply reached the private inbox.', { exact: true }).waitFor({ state: 'visible', timeout: 5000 });
-    await adminTicket.locator('.admin-status-toggle').click();
-    await adminTicket.locator('.admin-state').filter({ hasText: 'closed' }).waitFor({ state: 'visible', timeout: 5000 });
-    await adminTicket.locator('.admin-status-toggle').click();
-    await adminTicket.locator('.admin-state').filter({ hasText: 'open' }).waitFor({ state: 'visible', timeout: 5000 });
-    await adminPage.close();
-
-    activePage = page;
-    await toolbox.locator('.vt-launcher').click();
-    await toolbox.getByRole('tab', { name: 'Message desk' }).click();
-    await toolbox.locator('.vt-ticket [data-action="check-ticket"]').click();
-    await toolbox.getByText('Thanks for the report. The owner reply reached the private inbox.', { exact: true }).waitFor({ state: 'visible', timeout: 8000 });
-
     phase = 'checking full toolbox backup, validated restore and local reset';
     page.on('dialog', dialog => dialog.accept());
+    await toolbox.locator('.vt-launcher').click();
+    await toolbox.locator('.vt-panel').waitFor({ state: 'visible', timeout: 5000 });
     await toolbox.getByRole('tab', { name: 'About' }).click();
     const [backupDownload] = await Promise.all([
       page.waitForEvent('download'),
@@ -488,7 +488,7 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
     assert.ok(backupPayload.data.notes.some(item => item.title === 'Smoke test note'));
     assert.ok(backupPayload.data.tasks.some(item => item.text === 'Check local persistence'));
     assert.ok(backupPayload.data.tickets.some(item => item.id === testTicketId && item.token === testRecoveryCode));
-    assert.ok(backupPayload.data.tickets.some(item => item.replies.some(reply => reply.body.includes('owner reply'))));
+    assert.ok(backupPayload.data.tickets.some(item => item.replies.some(reply => reply.body.includes('already saved before the email-only change'))));
     assert.ok(backupPayload.data.bookmarks.some(item => item.title === 'Backup restore link'));
     await page.evaluate(() => {
       for (const key of ['curioid.toolbox.notes.v1','curioid.toolbox.tasks.v1','curioid.toolbox.tickets.v1','curioid.toolbox.drafts.v1','curioid.toolbox.bookmarks.v1']) localStorage.removeItem(key);
@@ -508,10 +508,10 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
     }));
     assert.ok(retainedAfterRejectedImport.notes > 0 && retainedAfterRejectedImport.tickets > 0, 'Rejected backup import changed existing user data.');
     await toolbox.getByRole('tab', { name: 'Message desk' }).click();
-    const restoredTicketAction = toolbox.locator('.vt-ticket [data-action="check-ticket"]');
-    await restoredTicketAction.waitFor({ state: 'visible', timeout: 3000 });
-    assert.equal(await restoredTicketAction.getAttribute('data-ticket-id'), testTicketId, 'Restored ticket should retain its private ID without displaying the ID in the ticket list.');
-    await toolbox.getByText('Thanks for the report. The owner reply reached the private inbox.', { exact: true }).waitFor({ state: 'visible', timeout: 3000 });
+    const restoredArchive = toolbox.locator('.vt-ticket').filter({ hasText: 'Legacy inbox ticket' });
+    await restoredArchive.waitFor({ state: 'visible', timeout: 3000 });
+    assert.equal(await restoredArchive.locator('[data-action="check-ticket"]').count(), 0, 'Restored legacy tickets remain archives, not live inbox records.');
+    await restoredArchive.getByText('This reply was already saved before the email-only change.', { exact: true }).waitFor({ state: 'visible', timeout: 3000 });
     await toolbox.getByRole('tab', { name: 'Bookmarks' }).click();
     await toolbox.getByText('Backup restore link', { exact: true }).waitFor({ state: 'visible', timeout: 3000 });
 
