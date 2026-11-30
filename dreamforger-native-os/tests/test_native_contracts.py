@@ -59,6 +59,7 @@ class NativeContracts(unittest.TestCase):
             "COPY config/flathub.flatpakrepo /usr/share/flatpak/remotes.d/flathub.flatpakrepo",
             containerfile,
         )
+        self.assertIn("flatpak remote-add --system --if-not-exists flathub", containerfile)
         self.assertIn("flatpak remotes --system --columns=name", containerfile)
         self.assertNotIn("--no-gpg-verify", containerfile.lower())
 
