@@ -1,6 +1,6 @@
 # CURIOID engineering roadmap
 
-Updated: 2026-11-30. Published source baseline: **v1.424** on GitHub `main`. PR #17's whole-catalogue audit and Instruction Kernel hardening are merged. The email-first Message Desk and removal of optional Cloudflare Worker infrastructure are being prepared as v1.425 on branch `roadmap/v1.425-email-message-desk`; this candidate is not yet published.
+Updated: 2026-11-30. Published source baseline: **v1.425** on GitHub `main` (release-integrity commit `8016fadb7cba0eb02be6f2f93d663c90507b8cfb`). PR #17 (whole-catalogue/Instruction Kernel), PR #20 (DREAMFORGER Discover/Flathub foundation) and PR #19 (email-first Message Desk/deployment simplification) are merged. GitHub Pages build/deploy and the post-merge quality workflow completed successfully. The public homepage fetch still returned the cached v1.424 release content, so custom-domain cache freshness remains an explicit verification item.
 
 ## Product direction
 
@@ -10,16 +10,16 @@ CURIOID should feel like a small, independent creative playground, not an empty 
 
 - **Visitor Toolbox:** local-first Notepad, Checklist, Text Lab, Palette Lab, Creative Prompt Generator and Bookmark Shelf.
 - **Toolbox portability:** versioned full Toolbox backup, schema/size/protocol validation, guarded restore, rollback and scoped local reset.
-- **Email-first Message Desk (v1.425 candidate):** prepares a message to `info@stelioswinters.com` in the visitor's email app, offers a full-text copy fallback and stores unsent drafts locally. No account, inbox database, recovery-code service or remote API is required. Previously saved online tickets remain local archive copies.
+- **Email-first Message Desk (v1.425):** prepares a message to `info@stelioswinters.com` in the visitor's email app, offers a full-text copy fallback and stores unsent drafts locally. No account, inbox database, recovery-code service or remote API is required. Previously saved online tickets remain local archive copies; new replies are not fetched in CURIOID.
 - **Browser Vault:** full-system backup/restore engine with per-resource snapshots, bounded SHA-256 chunks, validated input, verified safety copies, recovery journal, independent read-back and rollback. This is not an atomic snapshot of all browser data.
 - **Application lifecycle:** tracked scopes, disposal, frame messaging guards, cleanup of timers/workers/media and stale-load handling.
 - **Demand-loaded project catalogue:** project categories are loaded only when selected or opened. The site does not eagerly execute all project modules on the landing page.
 - **Release integrity:** homepage footer owns the version; standalone documents, service worker, asset hashes, runtime SRI and Health Check release pins are synchronized by an idempotent script.
-- **CI:** one consolidated quality workflow runs release, CSP, storage, lifecycle, feature, performance and Chromium browser checks and packages the source. GitHub Pages publishes the static site. The v1.425 candidate removes Worker deployment and server-secret dependencies; optional live-domain probing is manual.
+- **CI:** one consolidated quality workflow runs release, CSP, storage, lifecycle, feature, performance and Chromium browser checks and packages the source. GitHub Pages publishes the static site. The v1.425 release removes Worker deployment jobs and server-secret dependencies; an optional manual live-domain probe remains separate.
 - **v1.422 startup improvement:** Daily Spark and Visitor Toolbox CSS/JavaScript are no longer parser-discovered startup resources. A DOM-ready/idle loader with a 1.6-second idle timeout and 450 ms fallback injects them with SHA-384 SRI. The project runtime remains the only static external script in the initial document; the project catalogue and OS bundles remain demand-loaded.
 - **Mobile and keyboard QA:** the permanent Chromium suite checks Toolbox geometry at five phone/tablet widths, Escape/focus return, arrow-key tab navigation, single-column Notes and reduced-motion behavior.
 
-The v1.424 GitHub Pages build/deployment passed. The consolidated quality run was red because its two optional Cloudflare Worker deployment jobs failed on missing repository secrets; the browser smoke, release-integrity refresh and source-package jobs passed. The custom-domain probe has received a Cloudflare 403 challenge, so live custom-domain verification remains separate. The v1.425 candidate removes those Worker jobs and keeps the live probe manual rather than treating a blocked probe as success.
+The v1.425 release-integrity refresh advanced v1.424 to v1.425, regenerated seven release/SRI files and passed the deterministic second-run check. The post-merge browser/platform workflow and GitHub Pages build/deploy both completed successfully. Cloudflare Worker deploy jobs are gone from the workflow. A public crawler fetch still returned the older v1.424 homepage while the deployed source and Pages workflow were at v1.425; treat custom-domain cache freshness as unverified until a normal browser or cache-bypassed request shows the new footer.
 
 ## Published v1.422 startup improvement
 
@@ -149,7 +149,7 @@ The whole-site and Instruction Kernel audit was merged in PR #17 and is part of 
 The full findings and test limits are recorded in docs/END-TO-END-AUDIT-2026-11-29.md. The local policy contract is documented in docs/AI-INSTRUCTION-KERNEL-v1.6.0.md.
 
 
-## v1.425 candidate — email-first support and deployment simplification
+## v1.425 merged — email-first support and deployment simplification
 
 - Replace the server-backed Message Desk with a prefilled `mailto:` draft to the public contact address, plus a copy-to-clipboard fallback.
 - Save drafts in browser storage with load/delete controls. No remote endpoint is called and the interface never says an email was sent.
@@ -158,4 +158,4 @@ The full findings and test limits are recorded in docs/END-TO-END-AUDIT-2026-11-
 - Keep Cloudflare DNS/proxy settings separate from this code change. If a historical Worker is already deployed, it must be inspected and removed manually after any old ticket data is exported; deleting repository source does not undeploy a remote Worker.
 - Keep response-header limitations explicit: document CSP remains, but GitHub Pages does not provide repository-controlled custom response headers.
 
-The candidate still requires a green pull-request CI run, a successful GitHub Pages deployment after merge, and a normal-browser check of the custom domain. A blocked live probe is recorded as unknown.
+The implementation is merged. PR #19's full Chromium/platform workflow passed; the post-merge quality workflow passed; and the GitHub Pages build/deploy completed successfully. The remaining live-host task is to verify the custom domain from a normal browser and resolve the stale v1.424 public fetch, potentially by purging only the affected edge cache. A blocked automated live probe remains unknown, not passed.
