@@ -30,7 +30,8 @@ COPY config/flathub.flatpakrepo /usr/share/flatpak/remotes.d/flathub.flatpakrepo
 RUN rpm -q plasma-discover-flatpak \
     && flatpak remote-add --system --if-not-exists flathub /usr/share/flatpak/remotes.d/flathub.flatpakrepo \
     && flatpak remotes --system --columns=name | grep -Fxq flathub \
-    && systemctl enable sddm.service
+    && systemctl enable sddm.service \
+    && systemctl set-default graphical.target
 
 LABEL org.opencontainers.image.title="DREAMFORGER OS (engineering alpha)"
 LABEL org.opencontainers.image.description="Fedora bootc desktop foundation with a native Qt Quick shell preview; not yet a production installer"
