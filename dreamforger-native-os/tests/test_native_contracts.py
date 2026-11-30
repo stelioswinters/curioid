@@ -1,3 +1,5 @@
+import base64
+import configparser
 import json
 import pathlib
 import unittest
@@ -46,6 +48,29 @@ class NativeContracts(unittest.TestCase):
             "method": "apps.open",
             "params": {"appId": "org.dreamforger.files", "arguments": ["--new-window"]},
         }
+
+
+    def test_discover_flatpak_backend_and_signed_flathub_remote_are_in_image(self):
+        containerfile = (ROOT / "Containerfile").read_text(encoding="utf-8")
+        remote_path = ROOT / "config/flathub.flatpakrepo"
+        self.assertTrue(remote_path.is_file(), "The image must ship a static Flathub remote descriptor.")
+        self.assertIn("plasma-discover-flatpak", containerfile)
+        self.assertIn(
+            "COPY config/flathub.flatpakrepo /usr/share/flatpak/remotes.d/flathub.flatpakrepo",
+            containerfile,
+        )
+        self.assertIn("flatpak remotes --system --columns=name", containerfile)
+        self.assertNotIn("--no-gpg-verify", containerfile.lower())
+
+        remote = configparser.ConfigParser(interpolation=None)
+        remote.read_string(remote_path.read_text(encoding="utf-8"))
+        self.assertIn("Flatpak Repo", remote)
+        self.assertEqual(remote["Flatpak Repo"]["title"], "Flathub")
+        self.assertEqual(remote["Flatpak Repo"]["url"], "https://dl.flathub.org/repo/")
+        self.assertEqual(remote["Flatpak Repo"]["homepage"], "https://flathub.org/")
+        decoded_key = base64.b64decode(remote["Flatpak Repo"]["gpgkey"], validate=True).decode("utf-8")
+        self.assertIn("BEGIN PGP PUBLIC KEY BLOCK", decoded_key)
+        self.assertIn("END PGP PUBLIC KEY BLOCK", decoded_key)
 
     def test_application_manifest_accepts_native_linux_app(self):
         self.assertEqual(list(self.app_validator.iter_errors(self.valid_application())), [])
