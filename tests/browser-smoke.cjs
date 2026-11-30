@@ -663,6 +663,41 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         loadFailures.push({ project, error: loadState.error || 'project did not finish loading' });
         throw new Error(`${project} failed to mount: ${loadState.error || 'unknown load failure'}`);
       }
+      if (project === 'aether-os') {
+        phase = 'verifying Aether lazy module load and local workspace persistence';
+        assert.equal(await page.locator('script[data-curioid-os-module="aether-os"]').count(), 0,
+          'Aether must not request its binder module before the OS is opened.');
+        await page.waitForFunction(() => {
+          const root = document.querySelector('#room-aether-os .room-mount');
+          const script = document.querySelector('script[data-curioid-os-module="aether-os"]');
+          return root?.dataset.curioidOsBinderReady === 'aether-os' &&
+            script?.dataset.curioidReady === 'true' &&
+            typeof window.CurioidOperatingSystemBinders?.['aether-os'] === 'function';
+        }, null, { timeout: 15000 });
+        const moduleState = await page.evaluate(() => {
+          const script = document.querySelector('script[data-curioid-os-module="aether-os"]');
+          return { integrity: script?.integrity || '', crossOrigin: script?.crossOrigin || '',
+            scriptOrigin: script?.src ? new URL(script.src).origin : '', pageOrigin: location.origin };
+        });
+        assert.match(moduleState.integrity, /^sha384-/);
+        assert.equal(moduleState.crossOrigin, 'anonymous');
+        assert.equal(moduleState.scriptOrigin, moduleState.pageOrigin);
+
+        const smokeTitle = 'Aether persistence check ' + Date.now();
+        await room.locator('[data-a-add-note]').first().click();
+        await room.locator('[data-a-node-dialog]').waitFor({ state: 'visible', timeout: 5000 });
+        await room.locator('[data-a-new-title]').fill(smokeTitle);
+        await room.locator('[data-a-new-content]').fill('A temporary browser regression note. This checks local save and reload.');
+        await room.locator('[data-a-node-form] button[type="submit"]').click();
+        await room.locator('.aether-node .aether-node-title').filter({ hasText: smokeTitle }).waitFor({ state: 'visible', timeout: 10000 });
+        await heading.click({ timeout: 8000 });
+        await page.waitForFunction(() => document.getElementById('room-aether-os')?.dataset.loaded === 'false',
+          null, { timeout: 8000 });
+        await heading.click({ timeout: 8000 });
+        await page.waitForFunction(() => document.getElementById('room-aether-os')?.dataset.loaded === 'true',
+          null, { timeout: PROJECT_TIMEOUT });
+        await room.locator('.aether-node .aether-node-title').filter({ hasText: smokeTitle }).waitFor({ state: 'visible', timeout: 12000 });
+      }
       if (project === 'food-alchemy') {
         phase = 'verifying Food Foundry retry and close-during-load lifecycle';
         const retryButton = room.locator('.os-module-load-status[role="alert"] button');
