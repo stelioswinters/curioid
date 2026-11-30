@@ -1,0 +1,48 @@
+name: Clean up completed Actions runs
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type DELETE
+        required: true
+        type: string
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  delete-completed-runs:
+    if: inputs.confirmation == 'DELETE'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete completed runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          page=1
+
+          while true; do
+            run_ids=$(
+              gh api \
+                --paginate \
+                --method GET \
+                --jq '.workflow_runs[] | select(.status == "completed") | .id' \
+                "repos/${REPOSITORY}/actions/runs?per_page=100&page=${page}"
+            )
+
+            [ -z "$run_ids" ] && break
+
+            while IFS= read -r run_id; do
+              [ -z "$run_id" ] && continue
+              echo "Deleting run ${run_id}"
+              gh api --method DELETE \
+                "repos/${REPOSITORY}/actions/runs/${run_id}" || true
+            done <<< "$run_ids"
+
+            page=$((page + 1))
+          done
