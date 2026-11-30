@@ -56,9 +56,9 @@ jobs:
       contents: read
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Verify local release contract and idempotence
@@ -121,7 +121,7 @@ jobs:
         run: node tests/browser-smoke.cjs
       - name: Upload whole-site action inventory
         if: always() && hashFiles('curioid-action-inventory*.json') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: curioid-whole-site-action-inventory
           path: |
@@ -131,7 +131,7 @@ jobs:
           retention-days: 14
       - name: Upload browser failure diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: curioid-browser-failure-diagnostics
           path: |
@@ -141,7 +141,7 @@ jobs:
           if-no-files-found: ignore
       - name: Upload local server log on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: curioid-static-server-log
           path: /tmp/curioid-http.log
@@ -153,7 +153,7 @@ jobs:
     outputs:
       native_os: ${{ steps.detect.outputs.native_os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Detect native OS changes
@@ -200,8 +200,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install JSON Schema validator
@@ -220,7 +220,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build DREAMFORGER bootc prototype
         run: docker build --pull -f dreamforger-native-os/Containerfile -t dreamforger-os:ci dreamforger-native-os
       - name: Build and verify the VM-only Containerfile target
@@ -377,7 +377,7 @@ jobs:
           EOF
       - name: Upload optional DREAMFORGER UEFI/QEMU disk
         if: github.event_name == 'workflow_dispatch' && inputs.build_vm_image == true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dreamforger-uefi-qemu-evaluation-${{ github.run_number }}
           path: |
@@ -398,12 +398,12 @@ jobs:
       contents: write
     steps:
       - name: Check out main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main
           persist-credentials: true
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Refresh verified integrity metadata
@@ -436,11 +436,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Verify the published CURIOID release, runtime SRI, service worker and document CSP
@@ -456,13 +456,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Create complete source archive and checksum
         run: |
           git archive --format=zip --prefix=CURIOID/ HEAD -o CURIOID-complete-source.zip
           sha256sum CURIOID-complete-source.zip > CURIOID-complete-source.sha256
       - name: Upload complete project bundle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: curioid-complete-project
           path: |
