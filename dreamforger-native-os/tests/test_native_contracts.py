@@ -55,6 +55,7 @@ class NativeContracts(unittest.TestCase):
         remote_path = ROOT / "config/flathub.flatpakrepo"
         self.assertTrue(remote_path.is_file(), "The image must ship a static Flathub remote descriptor.")
         self.assertIn("plasma-discover-flatpak", containerfile)
+        self.assertIn("systemctl set-default graphical.target", containerfile)
         self.assertIn(
             "COPY config/flathub.flatpakrepo /usr/share/flatpak/remotes.d/flathub.flatpakrepo",
             containerfile,
@@ -105,6 +106,13 @@ class NativeContracts(unittest.TestCase):
         self.assertIn("build_vm_image:", workflow)
         self.assertIn("vm_ssh_public_key:", workflow)
         self.assertIn("MANUAL_VM_IMAGE", workflow)
+        self.assertIn("boot_vm_image:", workflow)
+        self.assertIn("MANUAL_VM_BOOT", workflow)
+        self.assertIn("qemu-system-x86_64", workflow)
+        self.assertIn("guest-ping", workflow)
+        self.assertIn("guest-exec-status", workflow)
+        self.assertIn("systemctl is-active sddm.service", workflow)
+        self.assertIn("qemu-guest-agent", vm_stage)
         self.assertIn("ghcr.io/osbuild/image-builder-cli:latest", workflow)
         self.assertIn("--bootc-default-fs ext4", workflow)
         self.assertIn("ssh-keygen -q -t ed25519", workflow)

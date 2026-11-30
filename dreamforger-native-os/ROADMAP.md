@@ -48,6 +48,10 @@ Trust registries remain empty until their independent verification mechanisms ar
 9. **Boot, update and recovery.** Produce a signed bootable VM image first, then hardware installation media. Test Secure Boot, encryption, safe graphics, boot failures, update interruption, deployment rollback, recovery media and off-device backup restoration.
 10. **Hardware and accessibility qualification.** Test Intel/AMD x86_64 first, integrated graphics first, NVIDIA separately, then suspend/resume, audio, Bluetooth, Wi-Fi, touch, multiple displays, high DPI, keyboard-only operation and screen readers. A successful container image build is not a hardware validation result.
 
+## Disposable UEFI boot smoke — merged and CI-verified (2026-11-30)
+
+PR #26 adds an opt-in QEMU/OVMF boot of the disposable QCOW2 image. The VM-only image gains `qemu-guest-agent`; the host connects over a private Unix socket and checks guest readiness, the Discover Flatpak backend, the registered Flathub system remote and SDDM service state. The guest agent is not added to the normal runtime image. The PR's standard quality workflow passed, including the native image build and website/browser checks. The optional QEMU boot itself has not yet been run with an owner-supplied public key. This is a stronger first-boot/service acceptance gate, but it does not verify a graphical login, Discover UI, actual app install/update/remove, hardware acceleration or rollback.
+
 ## Parallel CURIOID website work
 
 1. Profile current release on desktop and low-memory/mobile; remeasure FCP/LCP/INP/CLS, long tasks, parse/eval, waterfalls and memory.

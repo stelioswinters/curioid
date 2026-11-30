@@ -17,6 +17,11 @@ on:
         required: false
         default: false
         type: boolean
+      boot_vm_image:
+        description: "Boot the disposable UEFI image in QEMU and verify the desktop/app-centre services"
+        required: false
+        default: false
+        type: boolean
       vm_ssh_public_key:
         description: "OpenSSH Ed25519 public key for the VM test account; never paste a private key"
         required: false
@@ -159,10 +164,15 @@ jobs:
           PUSH_BEFORE_SHA: ${{ github.event.before }}
           MANUAL_NATIVE: ${{ inputs.run_native_prototype }}
           MANUAL_VM_IMAGE: ${{ inputs.build_vm_image }}
+          MANUAL_VM_BOOT: ${{ inputs.boot_vm_image }}
         run: |
           set -euo pipefail
           native_os=false
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] && { [ "$MANUAL_NATIVE" = "true" ] || [ "$MANUAL_VM_IMAGE" = "true" ]; }; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$MANUAL_VM_BOOT" = "true" ] && [ "$MANUAL_VM_IMAGE" != "true" ]; then
+            echo "boot_vm_image requires build_vm_image=true."
+            exit 1
+          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && { [ "$MANUAL_NATIVE" = "true" ] || [ "$MANUAL_VM_IMAGE" = "true" ] || [ "$MANUAL_VM_BOOT" = "true" ]; }; then
             native_os=true
           else
             changed=""
@@ -270,6 +280,75 @@ jobs:
           qemu-img info --output=json output/DREAMFORGER-UEFI-TEST.qcow2 > output/qemu-img-info.json
           qemu-img check output/DREAMFORGER-UEFI-TEST.qcow2
           (cd output && sha256sum DREAMFORGER-UEFI-TEST.qcow2 > SHA256SUMS)
+          if [[ "${{ inputs.boot_vm_image }}" == "true" ]]; then
+            sudo apt-get install -y qemu-system-x86 ovmf
+            test -r /usr/share/OVMF/OVMF_CODE.fd
+            qemu-system-x86_64 \
+              -machine q35,accel=tcg,thread=multi -m 4096 -smp 4 \
+              -drive file=output/DREAMFORGER-UEFI-TEST.qcow2,if=virtio,format=qcow2 \
+              -bios /usr/share/OVMF/OVMF_CODE.fd \
+              -display none -serial none -monitor none \
+              -chardev socket,path="$RUNNER_TEMP/dreamforger-qga.sock",server=on,wait=off,id=qga0 \
+              -device virtio-serial \
+              -device virtserialport,chardev=qga0,name=org.qemu.guest_agent \
+              >"$RUNNER_TEMP/dreamforger-qemu.log" 2>&1 &
+            qemu_pid=$!
+            cleanup_qemu() { kill "$qemu_pid" 2>/dev/null || true; wait "$qemu_pid" 2>/dev/null || true; }
+            trap cleanup_qemu EXIT
+            python3 - <<'PY'
+          import json, os, socket, time, base64, sys
+
+          path = os.path.join(os.environ["RUNNER_TEMP"], "dreamforger-qga.sock")
+
+          def request(payload, timeout=5):
+              with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+                  sock.settimeout(timeout)
+                  sock.connect(path)
+                  sock.recv(65536)  # QGA greeting
+                  sock.sendall((json.dumps(payload) + "\n").encode())
+                  data = b""
+                  while b"\n" not in data:
+                      chunk = sock.recv(65536)
+                      if not chunk:
+                          raise RuntimeError("QGA closed the connection")
+                      data += chunk
+                  return json.loads(data.split(b"\n", 1)[0])
+
+          deadline = time.time() + 720
+          while time.time() < deadline:
+              try:
+                  request({"execute": "guest-ping"})
+                  break
+              except (OSError, TimeoutError, json.JSONDecodeError):
+                  time.sleep(5)
+          else:
+              print("DREAMFORGER did not expose the QEMU guest agent within 12 minutes.")
+              sys.exit(1)
+
+          def guest_command(command):
+              started = request({"execute": "guest-exec", "arguments": {
+                  "path": "/usr/bin/bash", "arg": ["-lc", command], "capture-output": True
+              }})["return"]["pid"]
+              end = time.time() + 90
+              while time.time() < end:
+                  result = request({"execute": "guest-exec-status", "arguments": {"pid": started}})["return"]
+                  if result.get("exited"):
+                      output = base64.b64decode(result.get("out-data", "")).decode(errors="replace")
+                      if result.get("exitcode") != 0:
+                          raise RuntimeError(f"Guest command failed ({result.get('exitcode')}): {output}")
+                      print(output)
+                      return
+                  time.sleep(2)
+              raise TimeoutError("Guest command did not finish within 90 seconds")
+
+          guest_command("rpm -q plasma-discover-flatpak qemu-guest-agent")
+          guest_command("flatpak remotes --system --columns=name | grep -Fx flathub")
+          guest_command("systemctl is-active sddm.service")
+          print("UEFI boot, guest-agent execution, Discover Flatpak backend, Flathub remote and SDDM service: PASS")
+          PY
+            cleanup_qemu
+            trap - EXIT
+          fi
           cat > output/README.txt <<'EOF'
           DREAMFORGER disposable UEFI/QEMU evaluation disk
           ================================================
@@ -292,6 +371,7 @@ jobs:
 
           Passwordless sudo is restricted to 'passwd dreamforger' and exists
           only in this VM target; it is not part of the normal runtime image.
+          The QEMU guest agent is enabled for local-only automated VM diagnostics.
           Keep the VM network private; do not expose port 22 to the public
           internet. Verify the SHA256SUMS file before booting.
           EOF
