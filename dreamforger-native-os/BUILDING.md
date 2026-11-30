@@ -11,11 +11,11 @@ podman build -f dreamforger-native-os/Containerfile \
 
 The runtime image now includes KDE Discover's Flatpak backend and the signed Flathub remote descriptor at `/usr/share/flatpak/remotes.d/flathub.flatpakrepo`. The container build adds the signed local descriptor as a system remote using `flatpak remote-add --if-not-exists`, then checks that the backend package is installed and Flatpak recognises the system remote. This proves image configuration, not that Discover can successfully download and install an app; that still requires the disposable-VM test below.
 
-The multi-stage recipe compiles the Qt Quick shell and runs CTest in a build stage. The final bootc image contains the desktop, runtime Qt libraries and the shell executable, not the CMake/GCC/Qt development toolchain.
+The multi-stage recipe compiles the Qt Quick shell and runs CTest in a build stage. CTest runs `dreamforger-app-resolver` and `dreamforger-shell-qml-smoke`; the latter starts the compiled Qt Quick module with `QT_QPA_PLATFORM=offscreen` and exits before the GUI event loop. The final bootc image contains the desktop, runtime Qt libraries and the shell executable, not the CMake/GCC/Qt development toolchain. This validates QML startup in a headless process, not a graphical login or desktop session.
 
 ## CI artifact and limits
 
-The repository workflow builds this image only when native OS source files change (or when explicitly requested). It records the image architecture and byte size. A successful image build does not create an installer ISO, prove first boot, validate hardware drivers, or qualify rollback.
+The repository workflow builds this image only when native OS source files change (or when explicitly requested). It records the image architecture and byte size, but does not upload the runner-local container image as a downloadable artifact. A successful image build does not create an installer ISO or VM disk, prove first boot, validate hardware drivers, or qualify rollback.
 
 ## VM-first validation
 
