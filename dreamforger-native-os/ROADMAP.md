@@ -85,3 +85,12 @@ This is the first concrete Linux app-centre foundation, not proof of interactive
 PR #21 adds an offscreen CTest which launches `dreamforger-shell --smoke-test`. The real Qt Quick module is loaded before the process exits. In the successful PR workflow, `dreamforger-app-resolver` passed and `dreamforger-shell-qml-smoke` passed; CTest reported 2/2 tests passed. The Fedora 44 image build then completed and recorded `linux/amd64` with an image size of 2,061,210,952 bytes. The image remained inside the CI runner; this workflow did not publish a bootable ISO or downloadable VM image.
 
 The next evidence must come from a disposable UEFI VM: graphical login, shell recovery, real Discover operation, and one complete Flatpak install/launch/update/remove cycle. Keep that result separate from the successful QML startup and container-build checks.
+
+
+## Optional QEMU evaluation-disk path — workflow added, manual build pending (2026-11-30)
+
+The Containerfile has a separate `vm` target for an owner-keyed disposable test image. It adds OpenSSH, a local firewall rule for SSH and a VM-only account configured from an Ed25519 public key. SSH password authentication and root SSH login are disabled. The only passwordless sudo permission is for `passwd dreamforger`, allowing the owner to set the account's SDDM password after connecting with the matching private key. The ordinary `final` target remains the unchanged runtime image.
+
+The workflow builds the VM-only stage with a temporary CI-generated public key to check package, sudoers, firewall and blueprint assembly. An opt-in manual run converts that image to a QCOW2 disk with the current Image Builder CLI, verifies it with `qemu-img`, computes SHA-256 and uploads a seven-day artifact. The ephemeral CI private key is not added to the image; the manual artifact uses only the owner-supplied public key.
+
+The optional Image Builder conversion has not yet been executed, and the disk has not been booted. The next acceptance gate remains a real UEFI VM first boot followed by a Discover/Flatpak install, launch, update and remove cycle. Do not treat the workflow source or successful VM-stage container build as proof of that lifecycle.
