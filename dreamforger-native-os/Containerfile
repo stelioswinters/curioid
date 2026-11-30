@@ -28,6 +28,7 @@ COPY native-shell/org.dreamforger.Shell.desktop /usr/share/applications/org.drea
 RUN install -d /usr/share/flatpak/remotes.d
 COPY config/flathub.flatpakrepo /usr/share/flatpak/remotes.d/flathub.flatpakrepo
 RUN rpm -q plasma-discover-flatpak \
+    && flatpak remote-add --system --if-not-exists flathub /usr/share/flatpak/remotes.d/flathub.flatpakrepo \
     && flatpak remotes --system --columns=name | grep -Fxq flathub \
     && systemctl enable sddm.service
 
