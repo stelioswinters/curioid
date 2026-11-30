@@ -1,6 +1,6 @@
-/* CURIOID v1.427 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v1.428 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v1.427';
+const RELEASE_ID = 'v1.428';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
@@ -10,22 +10,22 @@ const EXPECTED_SHA256 = Object.freeze({
   "chroma-loom-app.js": "b272ab980dffc7b8a9f1b3b47e00a68087f38cb105f58dcb3b3abbb57cc71aa2",
   "curioids-app.js": "9e81aabfc3194397ae0314aef273338db527387c23703359d6c74876d63b8151",
   "music-audio-bootstrap.js": "81e4a13daf6724a7012361629e536f50bbf805da2edc825c1b910fd1896d9ca3",
-  "applications-tools-apps.html": "49438c1c91a31da12102ba09de4d0c9e465d2eb3b3e5e633bd2b0f01cc9ccd84",
-  "chroma-loom.html": "8f1c8f6cd3b6a90566470663891c75546707e41864a6ee8758997d3bca68cf5b",
+  "applications-tools-apps.html": "b3a253e204a6e7f0b254c147212dfc17acea2e5a0b575447560cff3a5013934e",
+  "chroma-loom.html": "ba762c49af1fab1ef738b75cb04dfec268c356fba8535e5da3e288dca638b101",
   "curioid-icon-192.png": "32799afd1249c7fdeac1ce46bc12f09a2dcbf9ed4fb104cd80664be64a99c887",
   "curioid-icon-512.png": "f5d307fcb59d1460bde3255c54ed57c281fd8e39cbbd82450250c6771a109086",
   "visitor-toolbox.css": "9c604108a2f31d12ed06a0004b8d7497576dd42089f451149825d4b2537b72cc",
   "visitor-toolbox.js": "7d04b720f653582bfc4ff6820bbd25cd142b584868e36ef87b5fa9426a22e07c",
   "curioid-icon.svg": "d2a0e03abcf6fa43325036af29ff2762c8af2ed039082687e76ef9059f1cfd78",
-  "curioids.html": "7bd1d323c042e6a0712afb23b1b08ca3054ad24feaf70f721c5f83949d467f6d",
+  "curioids.html": "00412cc5c4397a75ec9989b91244b0b002cdb8e5cd59394d3e74a744cddb5a9b",
   "daily-spark.js": "fc2d69fcc50c1a3dbde402562d707306833f54247f27ea4c16ac54a8af85abf9",
-  "doors98-v86-frame.html": "dde8974ae12f43e741fd1e7b3e1688093f8090bf45d5ff549380ee4cbdd9b101",
+  "doors98-v86-frame.html": "461021193b8a5f4b214ec78164ea1c5bef365e46641cc1077e69d2888538a50b",
   "dark-looper-app.js": "470251adba5b3f82c4c768b561fdc7490d4f9accda867a2fd7a8282761cd85a5",
   "glitchyard-app.js": "48a243aa8e9c728fe82277f42c3666484068b9bbe1b1c96b1ba6ccac7364ca78",
   "health-check.js": "b23137f07a0247d09df9649ea22da928639c4cc6fa6d4927c8c55669a3f5b884",
-  "index.html": "b4de05d46faa247eb7b866d62bfdf4a86f4a4f12be8b9cb67a1e35adc8d0cced",
+  "index.html": "d87db746521c386a088a3d33f5a0ae4d4bbd16ba2d675ecdacedbd55373d2291",
   "manifest.webmanifest": "e08236505cfa80a962c1f87ee931764aa3eb7891f9345f21ceccecaf4af7afa0",
-  "music-audio-apps.html": "e79fb6abdb027671c833e025abca5ab8f8a07bb0032e8f550bf2ea83886bb0fc",
+  "music-audio-apps.html": "18fd909236078d2573eb13c4f986b0077ceadcc504e56227fe362bd8b05fa2c3",
   "projects-category-creative-tools.js": "a3d06ab68123db9fa422f776ea9a76741b61ed97d9a2c23323faaf6176b64fa6",
   "projects-category-digital-art.js": "ad88cbd1d6488934587117c7b47f64bc55ac2ad2b5fd74e9d50c4b0b9b898738",
   "projects-category-operating-systems.js": "2af447d154634196f29c4b8d63d53c5272befce79d4ef798d0b1158613c1c82e",
@@ -36,9 +36,9 @@ const EXPECTED_SHA256 = Object.freeze({
   "projects-category-tiny-games.js": "2a4e5a029ec6e7d66c1462bc74bf68ef4a0936499f64d19164a135708b9c7981",
   "projects-category-web-experiments.js": "d9d30ce2e5c31e81af0fabe07f75e008433c45fbca17011eda24b3f670acbe3c",
   "projects-core.js": "dc79e16f378659cc7f3b70085db34ead16249902388fa548c43bd6e125458fee",
-  "projects-styles.css": "73e6f686a3657deeb6f89f219b9f7887926fe38eabe5a71ae5c8d48ebc872d88",
+  "projects-styles.css": "fa7c92871b30401687af3ddc6dbafd584b5e79d14acdc9acffde31f2172ad9ce",
   "robots.txt": "23877fe9514ab6e1c28495d254d75a56a96b79b0cf1e313102e0a74536c922d4",
-  "site-runtime-current.js": "87f7804ccf2a461e3546ffc109b11e62312b7d0c5f3f315e6a997cf5043e66db",
+  "site-runtime-current.js": "ff31f84c25f61852febe439a57d4fb3d807da685a1224d2e69021c81bbbe7c34",
   "sitemap.xml": "f8f04693a025774482ea129c14d24741b83584deb3a69f75f29fb0b8dddb15f3",
   "social-preview.png": "562537c5503eda0ce9958e11fad368fddc93a16475d49695e201df0d6b2f9809",
   "vanta-deck-app.js": "e67da11fd9dfd3e2d9a0883623039d0c0e1784180b74a2cec435dc5c6aa8160a",
