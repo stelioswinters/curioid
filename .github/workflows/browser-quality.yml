@@ -283,7 +283,7 @@ jobs:
             sudo apt-get install -y qemu-system-x86 ovmf
             test -r /usr/share/OVMF/OVMF_CODE.fd
             qemu-system-x86_64 \
-              -machine q35,accel=tcg -m 8192 -smp 4 \
+              -machine q35,accel=tcg,thread=multi -m 4096 -smp 4 \
               -drive file=output/DREAMFORGER-UEFI-TEST.qcow2,if=virtio,format=qcow2 \
               -bios /usr/share/OVMF/OVMF_CODE.fd \
               -display none -serial none -monitor none \
@@ -304,14 +304,14 @@ jobs:
                   sock.settimeout(timeout)
                   sock.connect(path)
                   sock.recv(65536)  # QGA greeting
-                  sock.sendall((json.dumps(payload) + "\\n").encode())
+                  sock.sendall((json.dumps(payload) + "\n").encode())
                   data = b""
-                  while b"\\n" not in data:
+                  while b"\n" not in data:
                       chunk = sock.recv(65536)
                       if not chunk:
                           raise RuntimeError("QGA closed the connection")
                       data += chunk
-                  return json.loads(data.split(b"\\n", 1)[0])
+                  return json.loads(data.split(b"\n", 1)[0])
 
           deadline = time.time() + 720
           while time.time() < deadline:
@@ -370,6 +370,7 @@ jobs:
 
           Passwordless sudo is restricted to 'passwd dreamforger' and exists
           only in this VM target; it is not part of the normal runtime image.
+          The QEMU guest agent is enabled for local-only automated VM diagnostics.
           Keep the VM network private; do not expose port 22 to the public
           internet. Verify the SHA256SUMS file before booting.
           EOF
