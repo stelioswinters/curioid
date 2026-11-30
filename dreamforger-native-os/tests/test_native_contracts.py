@@ -85,6 +85,33 @@ class NativeContracts(unittest.TestCase):
         self.assertIn('ENVIRONMENT "QT_QPA_PLATFORM=offscreen"', cmake)
         self.assertIn("TIMEOUT 20", cmake)
 
+    def test_vm_evaluation_target_and_manual_qcow2_workflow_are_key_only(self):
+        containerfile = (ROOT / "Containerfile").read_text(encoding="utf-8")
+        workflow = (ROOT.parent / ".github/workflows/browser-quality.yml").read_text(encoding="utf-8")
+        vm_start = containerfile.index("FROM runtime AS vm")
+        final_start = containerfile.index("FROM runtime AS final")
+        self.assertLess(vm_start, final_start, "The default final target must remain the ordinary runtime image.")
+        self.assertNotIn("NOPASSWD", containerfile[:vm_start], "VM-only sudo policy must not leak into the normal image.")
+        vm_stage = containerfile[vm_start:final_start]
+        self.assertIn("DREAMFORGER_VM_SSH_PUBLIC_KEY", vm_stage)
+        self.assertIn("openssh-server sudo firewalld", vm_stage)
+        self.assertIn("firewall-offline-cmd --zone=public --add-service=ssh", vm_stage)
+        self.assertIn("dreamforger ALL=(ALL) NOPASSWD: ALL", vm_stage)
+        self.assertIn("password_authentication = false", vm_stage)
+        self.assertIn('permit_root_login = "no"', vm_stage)
+        self.assertIn("/usr/lib/image-builder/bootc/blueprint.toml", vm_stage)
+
+        self.assertIn("build_vm_image:", workflow)
+        self.assertIn("vm_ssh_public_key:", workflow)
+        self.assertIn("MANUAL_VM_IMAGE", workflow)
+        self.assertIn("ghcr.io/osbuild/image-builder-cli:latest", workflow)
+        self.assertIn("--bootc-default-fs ext4", workflow)
+        self.assertIn("ssh-keygen -q -t ed25519", workflow)
+        self.assertIn("qemu-img check", workflow)
+        self.assertIn("DREAMFORGER-UEFI-TEST.qcow2", workflow)
+        self.assertIn("retention-days: 7", workflow)
+        self.assertNotIn("VM_SSH_PRIVATE_KEY", workflow, "The workflow must never request or persist a private key.")
+
     def test_application_manifest_accepts_native_linux_app(self):
         self.assertEqual(list(self.app_validator.iter_errors(self.valid_application())), [])
 
