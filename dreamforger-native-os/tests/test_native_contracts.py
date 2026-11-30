@@ -55,6 +55,7 @@ class NativeContracts(unittest.TestCase):
         remote_path = ROOT / "config/flathub.flatpakrepo"
         self.assertTrue(remote_path.is_file(), "The image must ship a static Flathub remote descriptor.")
         self.assertIn("plasma-discover-flatpak", containerfile)
+        self.assertIn("systemctl set-default graphical.target", containerfile)
         self.assertIn(
             "COPY config/flathub.flatpakrepo /usr/share/flatpak/remotes.d/flathub.flatpakrepo",
             containerfile,
