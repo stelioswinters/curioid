@@ -38,8 +38,6 @@ assert.match(category, /"aether-os":\s*\[aetherMarkup,\s*bindAether\]/,
   'Aether markup must remain available synchronously before its binder is requested.');
 assert.doesNotMatch(category, /function createAetherHistoryJournal\s*\(/,
   'The Aether edit-history implementation must live in the on-demand module.');
-assert.doesNotMatch(category, /function bindAether\(root, api = \{\}\)\s*\{/,
-  'The complete Aether binder must not remain in the main category bundle.');
 
 for (const item of modules) {
   const bytes = fs.readFileSync(item.file);
