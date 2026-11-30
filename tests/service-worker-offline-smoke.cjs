@@ -11,10 +11,15 @@ const workerSource = fs.readFileSync('service-worker-current.js', 'utf8');
 const moduleBytes = fs.readFileSync('projects-os-food-foundry.js');
 const expectedHash = crypto.createHash('sha256').update(moduleBytes).digest('hex');
 const declaredHash = workerSource.match(/"projects-os-food-foundry\.js"\s*:\s*"([a-f0-9]{64})"/)?.[1];
+const aetherModuleBytes = fs.readFileSync('projects-os-aether.js');
+const aetherExpectedHash = crypto.createHash('sha256').update(aetherModuleBytes).digest('hex');
+const aetherDeclaredHash = workerSource.match(/"projects-os-aether\.js"\s*:\s*"([a-f0-9]{64})"/)?.[1];
 const release = workerSource.match(/\bconst RELEASE_ID\s*=\s*['"](v1\.\d+)['"]/)?.[1];
 
 assert.ok(declaredHash, 'The service worker must declare a SHA-256 identity for the Food Foundry module.');
 assert.equal(declaredHash, expectedHash, 'The service worker Food Foundry hash must match the exact module bytes.');
+assert.ok(aetherDeclaredHash, 'The service worker must declare a SHA-256 identity for the Aether module.');
+assert.equal(aetherDeclaredHash, aetherExpectedHash, 'The service worker Aether hash must match the exact module bytes.');
 assert.ok(release, 'The service worker release identity is missing.');
 
 (async () => {
@@ -54,6 +59,8 @@ assert.ok(release, 'The service worker release identity is missing.');
       JSON.stringify((precache.results || []).filter(item => !item.ok).slice(0, 12)));
     const foodAsset = (precache.results || []).find(item => item.file === 'projects-os-food-foundry.js');
     assert.equal(foodAsset?.ok, true, 'Food Foundry must be included in the verified offline diagnostic precache.');
+    const aetherAsset = (precache.results || []).find(item => item.file === 'projects-os-aether.js');
+    assert.equal(aetherAsset?.ok, true, 'Aether must be included in the verified offline diagnostic precache.');
 
     // The following requests must be answered from Cache Storage, not the network.
     await context.setOffline(true);
@@ -67,6 +74,17 @@ assert.ok(release, 'The service worker release identity is missing.');
     assert.equal(cachedModule.status, 200, 'The verified Food Foundry module should remain fetchable while offline.');
     assert.equal(cachedModule.hash, expectedHash, 'The offline module bytes differ from the expected release hash.');
     assert.equal(cachedModule.bytes, moduleBytes.byteLength, 'The offline module byte length changed.');
+
+    const cachedAetherModule = await page.evaluate(async hash => {
+      const response = await fetch('./projects-os-aether.js?v=sha256-' + hash, { cache: 'no-store' });
+      const bytes = await response.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const actual = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+      return { status: response.status, ok: response.ok, hash: actual, bytes: bytes.byteLength };
+    }, aetherExpectedHash);
+    assert.equal(cachedAetherModule.status, 200, 'The verified Aether module should remain fetchable while offline.');
+    assert.equal(cachedAetherModule.hash, aetherExpectedHash, 'The offline Aether module bytes differ from the expected release hash.');
+    assert.equal(cachedAetherModule.bytes, aetherModuleBytes.byteLength, 'The offline Aether module byte length changed.');
 
     const wrongHashStatus = await page.evaluate(async () => {
       const response = await fetch('./projects-os-food-foundry.js?v=sha256-' + '0'.repeat(64), { cache: 'no-store' });
@@ -89,10 +107,23 @@ assert.ok(release, 'The service worker release identity is missing.');
         typeof window.CurioidOperatingSystemBinders?.['food-alchemy'] === 'function';
     }, null, { timeout: 30000 });
 
-    assert.deepEqual(pageErrors, [], 'Offline Food Foundry launch generated browser errors.');
+    // Open Aether for the first time only after networking has been disabled too.
+    await page.evaluate(() => window.CurioidNavigateToProject('aether-os'));
+    await page.waitForFunction(() =>
+      document.getElementById('room-aether-os')?.dataset.loaded === 'true',
+    null, { timeout: 30000 });
+    await page.waitForFunction(() => {
+      const root = document.querySelector('#room-aether-os .room-mount');
+      const script = document.querySelector('script[data-curioid-os-module="aether-os"]');
+      return root?.dataset.curioidOsBinderReady === 'aether-os' &&
+        script?.dataset.curioidReady === 'true' &&
+        typeof window.CurioidOperatingSystemBinders?.['aether-os'] === 'function';
+    }, null, { timeout: 30000 });
+
+    assert.deepEqual(pageErrors, [], 'Offline Food Foundry/Aether launch generated browser errors.');
     console.log('Service-worker offline smoke passed: release ' + release +
       '; ' + precache.cachedCount + '/' + precache.expectedCount +
-      ' diagnostic assets verified; Food Foundry opened on its first try with the network disabled.');
+      ' diagnostic assets verified; Food Foundry and Aether opened on their first try with the network disabled.');
   } catch (error) {
     console.error('CURIOID SERVICE-WORKER OFFLINE SMOKE FAILURE');
     console.error(error?.stack || error);
