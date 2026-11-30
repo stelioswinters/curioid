@@ -42,6 +42,8 @@ function bindAether(root, api = {}){
     const aetherHistory=createAetherHistoryJournal();
     let aetherHistoryBusy=false,nodeEditDraft=null;
     const OPFS_ASSET_DIR='aether-assets-v1';
+    root.dataset.curioidAetherInitState='pending';
+    delete root.dataset.curioidAetherInitError;
     let aetherReadyResolve;const aetherReadyPromise=new Promise(resolve=>{aetherReadyResolve=resolve;});let aetherReady=false;
     const cleanText=v=>String(v??'').slice(0,MAX_TEXT);
     const uidA=()=>`a_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,8)}`;
@@ -625,7 +627,7 @@ function bindAether(root, api = {}){
     cleanup.push(addEvent(root,'dragleave',e=>{if(!root.contains(e.relatedTarget))root.classList.remove('aether-drop-active');}));
     cleanup.push(addEvent(root,'drop',e=>{root.classList.remove('aether-drop-active');const files=e.dataTransfer?.files;if(files?.length){e.preventDefault();const r=stage.getBoundingClientRect(),pos={x:(e.clientX-r.left-tx)/zoom,y:(e.clientY-r.top-ty)/zoom};ingestFiles(files,pos);}}));
     async function init(){await loadIndex();if(destroyed)return;const shared=await importSharedHash();if(!shared){const loaded=workspaces.find(w=>w.id===currentId);if(loaded)workspace=safeJsonClone(loaded);}renderWorkspaceList();renderNodes();updateViewFromSaved();initGravity();queueGravity();await updateStorageEstimate();if(destroyed)return;if(shared){clearAetherHistory();await persistWorkspace();}updateAetherHistoryButtons();aetherReady=true;aetherReadyResolve(true);if(!destroyed&&!workspace.nodes.length)say('Empty canvas ready. Add a thought, link or file.');}
-    init().catch(error=>{aetherReady=true;aetherReadyResolve(false);if(destroyed)return;workspaceStorageReadOnly=true;dbMode='RECOVERY REQUIRED';say(`Local vault unavailable: ${error.message}`);updateStorageLabels();renderNodes();fitMesh();});
+    init().then(()=>{aetherReady=true;root.dataset.curioidAetherInitState='ready';delete root.dataset.curioidAetherInitError;aetherReadyResolve(true);}).catch(error=>{aetherReady=true;root.dataset.curioidAetherInitState='error';root.dataset.curioidAetherInitError=String(error?.message||'Aether initialization failed').slice(0,240);aetherReadyResolve(false);if(destroyed)return;workspaceStorageReadOnly=true;dbMode='RECOVERY REQUIRED';say(`Local vault unavailable: ${error.message}`);updateStorageLabels();renderNodes();fitMesh();});
     const unregisterAetherAdapter=CurioidKernel.registerAdapter({
       ownerExperienceId:'aether-os',name:'Aether Knowledge Mesh Adapter',version:'1.0.0',
       description:'Shares local knowledge workspaces as portable node-and-edge collections. Imports other worlds as contextual notes or restores a collection into a separate workspace without executing imported code.',
