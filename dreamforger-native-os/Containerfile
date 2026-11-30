@@ -43,7 +43,7 @@ FROM runtime AS vm
 ARG DREAMFORGER_VM_SSH_PUBLIC_KEY
 RUN test -n "$DREAMFORGER_VM_SSH_PUBLIC_KEY" \
     && printf '%s\n' "$DREAMFORGER_VM_SSH_PUBLIC_KEY" | grep -Eq '^ssh-ed25519[[:space:]]+[A-Za-z0-9+/=]+([[:space:]][A-Za-z0-9._@+-]+)?$' \
-    && dnf -y install openssh-server sudo firewalld \
+    && dnf -y install openssh-server sudo firewalld qemu-guest-agent \
     && dnf clean all \
     && firewall-offline-cmd --zone=public --add-service=ssh \
     && install -d -m 0755 /etc/sudoers.d /usr/lib/image-builder/bootc \
@@ -51,7 +51,7 @@ RUN test -n "$DREAMFORGER_VM_SSH_PUBLIC_KEY" \
     && chmod 0440 /etc/sudoers.d/90-dreamforger-vm \
     && visudo -cf /etc/sudoers.d/90-dreamforger-vm \
     && printf '[customizations.sshd]\npassword_authentication = false\nkbd_interactive_authentication = false\npermit_root_login = "no"\n\n[[customizations.user]]\nname = "dreamforger"\nkey = "%s"\ngroups = ["wheel"]\n' "$DREAMFORGER_VM_SSH_PUBLIC_KEY" > /usr/lib/image-builder/bootc/blueprint.toml \
-    && systemctl enable sshd.service firewalld.service
+    && systemctl enable sshd.service firewalld.service qemu-guest-agent.service
 
 # Keep the normal runtime image as the default output of an ordinary build.
 FROM runtime AS final
