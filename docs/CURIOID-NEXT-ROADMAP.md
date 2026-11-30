@@ -1,6 +1,6 @@
 # CURIOID engineering roadmap
 
-Updated: 2026-11-30. Published source baseline: **v1.425** on GitHub `main` (release-integrity commit `8016fadb7cba0eb02be6f2f93d663c90507b8cfb`). PR #17 (whole-catalogue/Instruction Kernel), PR #20 (DREAMFORGER Discover/Flathub foundation) and PR #19 (email-first Message Desk/deployment simplification) are merged. GitHub Pages build/deploy and the post-merge quality workflow completed successfully. The public homepage fetch still returned the cached v1.424 release content, so custom-domain cache freshness remains an explicit verification item.
+Updated: 2026-11-30. Published source baseline: **v1.425** on GitHub `main` (release-integrity commit `8016fadb7cba0eb02be6f2f93d663c90507b8cfb`). PR #17 (whole-catalogue/Instruction Kernel), PR #19 (email-first Message Desk/deployment simplification), PR #20 (DREAMFORGER Discover/Flathub foundation) and PR #21 (native Qt Quick startup smoke test) are merged. The v1.425 GitHub Pages build/deploy and post-merge website quality workflow succeeded; PR #21's full quality workflow also passed the native and browser jobs. The public homepage fetch still returned cached v1.424 release content, so custom-domain cache freshness remains an explicit verification item.
 
 ## Product direction
 
@@ -111,9 +111,8 @@ Minification alone is not the final goal; reduce bytes and browser work without 
 ### 5. Security, privacy and deployment
 
 - Complete the DOM sink review by tracing untrusted data into each HTML/URL/attribute/style sink; do not bulk-replace safe template-controlled markup.
-- Complete the DOM sink review by tracing untrusted data into each HTML/URL/attribute/style sink; do not bulk-replace safe template-controlled markup.
 - Keep the Message Desk email-first: mailto handoff, copy fallback, clear unsent status and local draft storage. No background send or false delivery confirmation.
-- GitHub Pages does not apply the repository `_headers` file. The v1.425 candidate removes that ineffective file and the unconfigured response-header Worker. Document-level CSP remains; do not claim server response headers such as `frame-ancestors` are enforced unless the host actually returns them.
+- GitHub Pages does not apply the repository `_headers` file. v1.425 removed that ineffective file and the unused response-header Worker deployment. Document-level CSP remains; do not claim server response headers such as `frame-ancestors` are enforced unless the host actually returns them. Cloudflare DNS/proxy settings are separate and have not been changed.
 - Use the manual live probe to check the published footer, SRI, service worker, manifest and CSP meta. A Cloudflare 403 edge challenge means live status is unknown, not passed.
 - Keep analytics, cloud sync and accounts opt-in; local-only features must remain useful without them.
 
@@ -127,7 +126,9 @@ Minification alone is not the final goal; reduce bytes and browser work without 
 ### 7. DREAMFORGER evolution
 
 - Continue the browser-hosted OS as an integrated part of CURIOID using the existing Kernel, Connect, App SDK and Exchange.
-- Keep native OS work behind an independent validation gate: reproducible x86_64 image, VM boot, physical USB boot, signed update and rollback, Secure Boot, encrypted storage, suspend/resume and real device drivers.
+- Native baseline: Fedora 44 bootc image, KDE Discover + signed Flathub system remote, fixed-ID Qt Quick shell and CI tests for the native resolver plus real QML startup. PR #20 and PR #21 are merged; see `dreamforger-native-os/ROADMAP.md`.
+- Next native gate: produce a disposable UEFI VM image, boot it, verify SDDM/Plasma and shell recovery, then test a real Flatpak install, launch, update and removal. The current CI container build is not a VM boot or install test.
+- Keep native OS work behind an independent validation gate: physical USB boot, signed update and rollback, Secure Boot, encrypted storage, suspend/resume, hardware drivers and recovery.
 - Validate each Windows/Linux/macOS application through a named compatibility runtime. Do not promise universal binary compatibility based on extensions or packaging alone.
 - Keep native capabilities scope-limited, schema-validated and fail-closed. Browser iframe isolation is not a hardware security boundary.
 
@@ -151,11 +152,18 @@ The full findings and test limits are recorded in docs/END-TO-END-AUDIT-2026-11-
 
 ## v1.425 merged — email-first support and deployment simplification
 
-- Replace the server-backed Message Desk with a prefilled `mailto:` draft to the public contact address, plus a copy-to-clipboard fallback.
-- Save drafts in browser storage with load/delete controls. No remote endpoint is called and the interface never says an email was sent.
-- Preserve already downloaded online tickets as local archive copies; new replies cannot be fetched from the retired online inbox.
-- Remove the visitor-inbox Worker, admin console, Worker tests and Worker deployment jobs. Remove the unused Cloudflare `_headers` file because GitHub Pages does not apply it.
-- Keep Cloudflare DNS/proxy settings separate from this code change. If a historical Worker is already deployed, it must be inspected and removed manually after any old ticket data is exported; deleting repository source does not undeploy a remote Worker.
-- Keep response-header limitations explicit: document CSP remains, but GitHub Pages does not provide repository-controlled custom response headers.
+- Replaced the server-backed Message Desk with a prefilled `mailto:` draft to the public contact address, plus a copy-to-clipboard fallback.
+- Added local draft save/load/delete. No remote endpoint is called and the interface never says an email was sent.
+- Preserved already downloaded online tickets as local archive copies; new replies cannot be fetched from the retired online inbox.
+- Removed the visitor-inbox Worker, admin console, Worker tests and Worker deployment jobs. Removed the unused `_headers` file because GitHub Pages does not apply it.
+- Kept Cloudflare DNS/proxy settings separate from this code change. If a historical Worker is still deployed, inspect it and export any needed ticket data before manually removing it; deleting repository source does not undeploy a remote Worker or delete its stored data.
+- Kept response-header limitations explicit: document CSP remains, but GitHub Pages does not provide repository-controlled custom response headers. No inbox or edge-header Worker deployment is part of the current code path.
 
-The implementation is merged. PR #19's full Chromium/platform workflow passed; the post-merge quality workflow passed; and the GitHub Pages build/deploy completed successfully. The remaining live-host task is to verify the custom domain from a normal browser and resolve the stale v1.424 public fetch, potentially by purging only the affected edge cache. A blocked automated live probe remains unknown, not passed.
+The v1.425 implementation is merged and GitHub Pages reported a successful deployment. PR #19's full Chromium/platform workflow and the post-merge quality workflow passed. The remaining live-host task is to verify the custom domain from a normal browser and resolve the stale v1.424 public fetch; a cache purge should be targeted only after the actual response/cache path is identified. A blocked automated live probe remains unknown, not passed.
+
+## PR #21 merged — native Qt Quick startup smoke test (2026-11-30)
+
+- Added a `--smoke-test` mode that loads the compiled DREAMFORGER Qt Quick application and exits before entering the interactive GUI event loop.
+- Added an offscreen CTest target, `dreamforger-shell-qml-smoke`, with a 20-second timeout, plus a Python contract that keeps the test registered.
+- PR #21's full quality workflow passed: browser smoke, native schema/contracts, C++ resolver CTest, the new QML startup CTest, source packaging and Fedora 44 bootc image build. The QML startup test passed in 0.09 seconds; both CTest targets passed.
+- This confirms the shell module can be instantiated in CI. It does not confirm a graphical login, a UEFI VM boot, real Discover browsing, Flatpak installation, hardware support or rollback.
