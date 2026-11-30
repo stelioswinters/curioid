@@ -74,6 +74,17 @@ class NativeContracts(unittest.TestCase):
         self.assertEqual(decoded_key[0], 0x99, "The key must begin with an OpenPGP public-key packet.")
         self.assertEqual(decoded_key[3], 0x04, "The Flathub signing key must be an OpenPGP v4 public key.")
 
+    def test_native_shell_qml_startup_has_offscreen_ctest_smoke(self):
+        main_source = (ROOT / "native-shell/main.cpp").read_text(encoding="utf-8")
+        cmake = (ROOT / "native-shell/CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertIn('app.arguments().contains(QStringLiteral("--smoke-test"))', main_source)
+        self.assertIn(
+            "add_test(NAME dreamforger-shell-qml-smoke COMMAND dreamforger-shell --smoke-test)",
+            cmake,
+        )
+        self.assertIn('ENVIRONMENT "QT_QPA_PLATFORM=offscreen"', cmake)
+        self.assertIn("TIMEOUT 20", cmake)
+
     def test_application_manifest_accepts_native_linux_app(self):
         self.assertEqual(list(self.app_validator.iter_errors(self.valid_application())), [])
 

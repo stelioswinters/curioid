@@ -122,6 +122,9 @@ int main(int argc, char *argv[]) {
     engine.load(QUrl(QStringLiteral("qrc:/qt/qml/Dreamforger/Main.qml")));
     if (engine.rootObjects().isEmpty()) return 1;
 
+    // CI can exercise the real QML startup path without entering the GUI event loop.
+    if (app.arguments().contains(QStringLiteral("--smoke-test"))) return 0;
+
     return app.exec();
 }
 
