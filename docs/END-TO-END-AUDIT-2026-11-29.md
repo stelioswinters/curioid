@@ -430,3 +430,12 @@ Previously downloaded tickets are retained as local archive records, including r
 The candidate removes Worker deployment jobs, Worker source/configuration, the admin console, the Worker test suite and the repository `_headers` file. GitHub Pages does not apply `_headers`; document-level CSP is retained, but custom HTTP response headers must not be reported as present without observing them on the live response. The live custom-domain probe remains a manual check because the edge challenge can return HTTP 403 to automation.
 
 Acceptance status: PR #19's full Chromium/platform workflow passed; release metadata/SRI regeneration advanced the footer from v1.424 to v1.425 and passed its second-run idempotence check; the post-merge quality workflow passed; and GitHub Pages build/deploy completed successfully. A public crawler still returned the older v1.424 homepage content, so the custom-domain/edge-cache freshness check remains open for a normal browser or cache-bypassed request. Removing repository Worker source does not prove that an older deployed Worker was deleted. This website release does not qualify DREAMFORGER as a bootable or hardware-tested OS.
+
+
+## 20. DREAMFORGER UEFI/QEMU evaluation-image path — merged, container targets verified (2026-11-30)
+
+PR #23 adds a separate VM-only image target and a manual QCOW2 conversion workflow. Its VM account is configured with an owner-supplied Ed25519 public key; SSH password authentication and root SSH login are disabled; the only passwordless sudo permission is for setting the test user's own password. The ordinary runtime image remains unchanged.
+
+PR #23's full quality workflow `46358665350` passed the browser suite, native contracts, source packaging, standard Fedora 44 image build and VM-only target build. The optional Image Builder QCOW2 conversion and artifact upload were skipped because the pull request does not contain an owner public key. The VM disk has not yet been generated or booted; graphical login, Discover/Flatpak lifecycle, hardware compatibility, update and rollback remain unverified.
+
+The previously outstanding service-worker offline smoke is also now in the standard browser suite. In run `46358665350`, the full browser-smoke job passed, including the test that verifies Food Foundry's release hash, explicit precache, offline fetch, wrong-hash rejection and first offline launch. This closes the earlier test-status note for this specific path only; it is not an exhaustive whole-site offline guarantee.
