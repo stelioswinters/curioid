@@ -21,4 +21,11 @@ if(BUILD_TESTING)
     add_executable(dreamforger-app-resolver-tests app-resolver-tests.cpp)
     target_link_libraries(dreamforger-app-resolver-tests PRIVATE dreamforger-app-resolver Qt6::Core)
     add_test(NAME dreamforger-app-resolver COMMAND dreamforger-app-resolver-tests)
+
+    # Load the compiled Qt Quick module headlessly to catch runtime QML/import errors.
+    add_test(NAME dreamforger-shell-qml-smoke COMMAND dreamforger-shell --smoke-test)
+    set_tests_properties(dreamforger-shell-qml-smoke PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        TIMEOUT 20
+    )
 endif()
