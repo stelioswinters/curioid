@@ -928,6 +928,13 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       }
     }
     assert.deepEqual(loadFailures, []);
+    const unnamedControls = actionInventory.flatMap(item => item.controls
+      .filter(control => !control.named)
+      .map(control => ({ project: item.project, ref: control.ref, tag: control.tag, type: control.type, hidden: control.hidden })));
+    assert.deepEqual(unnamedControls, [],
+      'Every mounted catalogue control must have a detected accessible name. Add an aria-label or an associated visible label to intentionally hidden controls.');
+    const duplicateProjectIds = actionInventory.flatMap(item => item.duplicateIds.map(id => ({ project: item.project, id })));
+    assert.deepEqual(duplicateProjectIds, [], 'Project templates must not contain duplicate element IDs.');
     fs.writeFileSync('curioid-action-inventory.json', JSON.stringify({
       generatedAt: new Date().toISOString(),
       release,
