@@ -106,6 +106,7 @@ jobs:
         run: |
           node --check visitor-toolbox.js
           node --check projects-os-food-foundry.js
+          node --check projects-os-aether.js
           node tests/visitor-toolbox-contract.cjs
           node tests/os-binder-lazy-loading.cjs
           node tests/service-worker-offline-smoke.cjs
