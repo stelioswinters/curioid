@@ -906,9 +906,20 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
             if (!mount) return { mount: false };
             const rect = mount.getBoundingClientRect();
             const overflows = [...mount.querySelectorAll('button,input,select,textarea,[role="dialog"],.eno-window,.aether-node-layer')]
-              .filter(node => node.getClientRects().length && !node.hidden)
-              .map(node => ({ node, rect: node.getBoundingClientRect(), style: getComputedStyle(node) }))
-              .filter(item => item.rect.width > 0 && (item.rect.left < rect.left - 4 || item.rect.right > rect.right + 4 ||
+              .filter(node => node.getClientRects().length && !node.hidden && getComputedStyle(node).visibility !== 'hidden')
+              .map(node => {
+                const style = getComputedStyle(node);
+                let ancestor = node.parentElement;
+                let intentionallyContained = false;
+                while (ancestor && ancestor !== mount) {
+                  const overflowX = getComputedStyle(ancestor).overflowX;
+                  if (['auto', 'scroll', 'hidden', 'clip'].includes(overflowX)) { intentionallyContained = true; break; }
+                  ancestor = ancestor.parentElement;
+                }
+                return { node, rect: node.getBoundingClientRect(), style, intentionallyContained };
+              })
+              .filter(item => item.rect.width > 0 && ((!item.intentionallyContained &&
+                (item.rect.left < rect.left - 4 || item.rect.right > rect.right + 4)) ||
                 (!['INPUT', 'TEXTAREA'].includes(item.node.tagName) && item.node.scrollWidth > item.node.clientWidth + 8 && !['auto', 'scroll', 'visible'].includes(item.style.overflowX))))
               .slice(0, 8)
               .map(item => ({ tag: item.node.tagName.toLowerCase(), id: item.node.id || '', className: String(item.node.className || '').slice(0, 80), left: Math.round(item.rect.left), right: Math.round(item.rect.right), width: item.node.clientWidth, scrollWidth: item.node.scrollWidth }));

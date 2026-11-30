@@ -678,3 +678,9 @@ html.curioid-os-fullscreen-page-lock,body.curioid-os-fullscreen-page-lock{overfl
   box-sizing:border-box;flex:0 0 auto;width:max-content;min-width:max-content;max-width:100%;
   white-space:nowrap;overflow-wrap:normal;word-break:normal;
 }
+
+/* Narrow-screen sequencer: keep all 16 steps usable inside a horizontal scroll region. */
+@media (max-width:420px){
+  .echonoise-os .eno-sequencer-grid{display:block!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;scrollbar-width:thin;}
+  .echonoise-os .eno-track-row{min-width:365px!important;}
+}
