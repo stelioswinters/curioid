@@ -4,7 +4,7 @@ DREAMFORGER is being developed as a native, installable creative operating syste
 
 ## Current implementation
 
-- Fedora bootc 44 image recipe with KDE Plasma/KWin, SDDM, Dolphin, Konsole, System Settings, KDE Discover plus its Flatpak backend, Flatpak and desktop portals. A signed Flathub system-remote descriptor is included in the image.
+- Fedora bootc 44 image recipe with KDE Plasma/KWin, SDDM, Dolphin, Konsole, System Settings, KDE Discover plus its Flatpak backend, Flatpak and desktop portals. A signed Flathub system-remote descriptor is included in the image and registered as a system remote during image assembly.
 - Multi-stage image build: CMake/Qt compilers and development headers remain in the build stage and are not copied into the runtime image.
 - Native Qt Quick shell preview with fixed, allowlisted launch IDs for Files, Terminal, Settings and App Centre. The UI cannot pass an arbitrary path, shell command, arguments, working directory or environment.
 - App Centre opens KDE Discover. The image now includes Discover's Flatpak backend and a preconfigured, signature-verified Flathub remote. CI checks the package and remote configuration, but interactive browsing and an actual install/update/remove workflow remain unverified until the image is booted in a disposable VM. DREAMFORGER's own catalogue, transaction journal, permission review and rollback are not implemented.
