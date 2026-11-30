@@ -17,7 +17,7 @@ The multi-stage recipe compiles the Qt Quick shell and runs CTest in a build sta
 
 The repository workflow builds the normal runtime image and, in native-source validation, separately builds the VM-only stage using a temporary CI-generated SSH key. This checks package/configuration assembly; it does not upload that CI image. The normal runtime image remains free of the test SSH setup.
 
-A separate, opt-in manual workflow can create a disposable UEFI/QEMU QCOW2 disk. It requires one Ed25519 **public** key, creates a VM-only account, disables SSH password authentication and root SSH login, adds a narrow one-command sudo rule for setting the graphical-login password, and uploads a checksum-protected artifact for seven days. The manual Image Builder conversion and actual VM boot still need to be run and verified.
+A separate, opt-in manual workflow can create a disposable UEFI/QEMU QCOW2 disk. It requires one Ed25519 **public** key, creates a VM-only account, disables SSH password authentication and root SSH login, adds a narrow one-command sudo rule for setting the graphical-login password, and uploads a checksum-protected artifact for seven days. An optional QEMU boot smoke starts that disk with UEFI firmware and uses a local-only virtio guest-agent channel to verify that the guest booted, the Discover Flatpak backend and Flathub remote are present, and SDDM is active. The guest agent and SSH access exist only in the VM evaluation target. This automated smoke still does not replace a graphical login or interactive app installation test.
 
 ## Build an opt-in QEMU evaluation disk
 
@@ -26,7 +26,7 @@ A separate, opt-in manual workflow can create a disposable UEFI/QEMU QCOW2 disk.
    ssh-keygen -t ed25519 -f ~/.ssh/dreamforger_vm
    ```
    Keep `dreamforger_vm` private. Only the contents of `dreamforger_vm.pub` are supplied to GitHub.
-2. In GitHub, open **Actions → CURIOID platform quality → Run workflow** on `main`. Enable **Build a disposable UEFI/QEMU test disk** and paste the one-line contents of `dreamforger_vm.pub` into the public-key field. Never paste the private key.
+2. In GitHub, open **Actions → CURIOID platform quality → Run workflow** on `main`. Enable **Build a disposable UEFI/QEMU test disk** and paste the one-line contents of `dreamforger_vm.pub` into the public-key field. Optionally enable **Boot the disposable UEFI image in QEMU** to run the automated first-boot/service smoke before the artifact is uploaded. The boot option requires the build option. Never paste the private key.
 3. Download the `dreamforger-uefi-qemu-evaluation-*` artifact within seven days. From the directory containing the files, run `sha256sum -c SHA256SUMS`.
 4. Boot the QCOW2 in a disposable QEMU VM using UEFI firmware for your host:
    ```bash
