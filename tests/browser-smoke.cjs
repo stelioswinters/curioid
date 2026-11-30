@@ -692,6 +692,35 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         await room.locator('[data-a-new-content]').fill('A temporary browser regression note. This checks local save and reload.');
         await room.locator('[data-a-node-form] button[type="submit"]').click();
         await room.locator('.aether-node .aether-node-title').filter({ hasText: smokeTitle }).waitFor({ state: 'visible', timeout: 10000 });
+        // The title appearing in the live DOM precedes Aether's 260 ms autosave.
+        // Wait for the durable IndexedDB/local-fallback record before disposing
+        // the room, otherwise this test races the intentionally debounced save.
+        await page.waitForFunction(async title => {
+          const contains = records => Array.isArray(records) &&
+            records.some(record => Array.isArray(record?.nodes) &&
+              record.nodes.some(node => node?.title === title));
+          try {
+            const raw = localStorage.getItem('aether-os-workspace-index-v1');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (contains(Array.isArray(parsed) ? parsed : parsed?.workspaces)) return true;
+            }
+          } catch (_) {}
+          try {
+            const db = await (window.__curioidAetherSmokeDb ||= new Promise((resolve, reject) => {
+              const request = indexedDB.open('aether-os-local-v1', 1);
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+            }));
+            return await new Promise(resolve => {
+              const request = db.transaction('workspaces', 'readonly').objectStore('workspaces').getAll();
+              request.onsuccess = () => resolve(contains(request.result));
+              request.onerror = () => resolve(false);
+            });
+          } catch (_) {
+            return false;
+          }
+        }, smokeTitle, { timeout: 10000 });
         await heading.click({ timeout: 8000 });
         await page.waitForFunction(() => document.getElementById('room-aether-os')?.dataset.loaded === 'false',
           null, { timeout: 8000 });
