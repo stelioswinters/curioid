@@ -51,15 +51,17 @@ for (const entry of [
 }
 
 let osCategory = fs.readFileSync('projects-category-operating-systems.js','utf8');
-const osModulePattern = /(file:\s*'projects-os-food-foundry\.js',\s*hash:\s*')([a-f0-9]{64})(',\s*integrity:\s*')(sha384-[A-Za-z0-9+/=]+)(')/;
-const osModuleMatch = osCategory.match(osModulePattern);
-if (!osModuleMatch) throw new Error('Missing on-demand OS module integrity descriptor for projects-os-food-foundry.js');
-const osModuleHash = fileHash('projects-os-food-foundry.js');
-const osModuleSri = fileSri('projects-os-food-foundry.js');
-if (osModuleMatch[2] !== osModuleHash || osModuleMatch[4] !== osModuleSri) {
-  osCategory = osCategory.replace(osModulePattern, (_whole, before, _oldHash, middle, _oldSri, after) => before + osModuleHash + middle + osModuleSri + after);
-  changed = true;
-}
+const osModulePattern = /(file:\s*')((?:projects-os-[a-z0-9-]+)\.js)(',\s*hash:\s*')([a-f0-9]{64})(',\s*integrity:\s*')(sha384-[A-Za-z0-9+/=]+)(')/g;
+let osModuleCount = 0;
+osCategory = osCategory.replace(osModulePattern, (_whole, before, file, hashPrefix, oldHash, sriPrefix, oldSri, after) => {
+  if (!exists(file)) throw new Error('Missing on-demand OS module: ' + file);
+  osModuleCount++;
+  const hash = fileHash(file);
+  const sri = fileSri(file);
+  if (oldHash !== hash || oldSri !== sri) changed = true;
+  return before + file + hashPrefix + hash + sriPrefix + sri + after;
+});
+if (!osModuleCount) throw new Error('Missing on-demand OS module integrity descriptors.');
 const releaseAssetBytes = file => file === 'applications-tools-bootstrap.js' ? Buffer.from(toolsBootstrap,'utf8') : file === 'projects-category-operating-systems.js' ? Buffer.from(osCategory,'utf8') : read(file);
 
 // Keep each document's CSP meta hash list aligned with its actual inline executable

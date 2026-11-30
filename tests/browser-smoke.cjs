@@ -627,6 +627,10 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       const heading = room.locator('.room-heading');
       let releaseFoodModuleResponse = null;
       let foodModuleResponseStarted = null;
+      if (project === 'aether-os') {
+        assert.equal(await page.locator('script[data-curioid-os-module="aether-os"]').count(), 0,
+          'Aether must not request its binder module before the OS is opened.');
+      }
       if (project === 'food-alchemy') {
         assert.equal(await page.locator('script[data-curioid-os-module="food-alchemy"]').count(), 0,
           'Food Foundry must not request its binder module before the OS is opened.');
@@ -662,6 +666,88 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
       if (loadState.loaded !== 'true') {
         loadFailures.push({ project, error: loadState.error || 'project did not finish loading' });
         throw new Error(`${project} failed to mount: ${loadState.error || 'unknown load failure'}`);
+      }
+      if (project === 'aether-os') {
+        phase = 'verifying Aether lazy module load and local workspace persistence';
+        await page.waitForFunction(() => {
+          const root = document.querySelector('#room-aether-os .room-mount');
+          const script = document.querySelector('script[data-curioid-os-module="aether-os"]');
+          return root?.dataset.curioidOsBinderReady === 'aether-os' &&
+            script?.dataset.curioidReady === 'true' &&
+            typeof window.CurioidOperatingSystemBinders?.['aether-os'] === 'function';
+        }, null, { timeout: 15000 });
+        const moduleState = await page.evaluate(() => {
+          const script = document.querySelector('script[data-curioid-os-module="aether-os"]');
+          return { integrity: script?.integrity || '', crossOrigin: script?.crossOrigin || '',
+            scriptOrigin: script?.src ? new URL(script.src).origin : '', pageOrigin: location.origin };
+        });
+        assert.match(moduleState.integrity, /^sha384-/);
+        assert.equal(moduleState.crossOrigin, 'anonymous');
+        assert.equal(moduleState.scriptOrigin, moduleState.pageOrigin);
+
+        // Wait for Aether's own IndexedDB upgrade/load transaction to finish
+        // before opening the database from the test harness. Opening it first
+        // can create an empty version-1 database and win the schema-creation race.
+        await page.waitForFunction(() => {
+          const root = document.querySelector('#room-aether-os .room-mount');
+          return ['ready', 'error'].includes(root?.dataset.curioidAetherInitState);
+        }, null, { timeout: 15000 });
+        const aetherInitialization = await page.evaluate(() => {
+          const root = document.querySelector('#room-aether-os .room-mount');
+          return {
+            state: root?.dataset.curioidAetherInitState || 'missing',
+            error: root?.dataset.curioidAetherInitError || '',
+            storage: root?.querySelector('[data-a-storage-label]')?.textContent || ''
+          };
+        });
+        assert.equal(aetherInitialization.state, 'ready',
+          `Aether initialization must complete before persistence checks: ${aetherInitialization.error || aetherInitialization.storage}`);
+        assert.match(aetherInitialization.storage, /INDEXEDDB|FALLBACK/i,
+          'Aether must report a usable storage backend before the browser test inspects its database.');
+
+        const smokeTitle = 'Aether persistence check ' + Date.now();
+        await room.locator('[data-a-add-note]').first().click();
+        await room.locator('[data-a-node-dialog]').waitFor({ state: 'visible', timeout: 5000 });
+        await room.locator('[data-a-new-title]').fill(smokeTitle);
+        await room.locator('[data-a-new-content]').fill('A temporary browser regression note. This checks local save and reload.');
+        await room.locator('[data-a-node-form] button[type="submit"]').click();
+        await room.locator('.aether-node .aether-node-title').filter({ hasText: smokeTitle }).waitFor({ state: 'visible', timeout: 10000 });
+        // The title appearing in the live DOM precedes Aether's 260 ms autosave.
+        // Wait for the durable IndexedDB/local-fallback record before disposing
+        // the room, otherwise this test races the intentionally debounced save.
+        await page.waitForFunction(async title => {
+          const contains = records => Array.isArray(records) &&
+            records.some(record => Array.isArray(record?.nodes) &&
+              record.nodes.some(node => node?.title === title));
+          try {
+            const raw = localStorage.getItem('aether-os-workspace-index-v1');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (contains(Array.isArray(parsed) ? parsed : parsed?.workspaces)) return true;
+            }
+          } catch (_) {}
+          try {
+            const db = await (window.__curioidAetherSmokeDb ||= new Promise((resolve, reject) => {
+              const request = indexedDB.open('aether-os-local-v1', 1);
+              request.onsuccess = () => resolve(request.result);
+              request.onerror = () => reject(request.error);
+            }));
+            return await new Promise(resolve => {
+              const request = db.transaction('workspaces', 'readonly').objectStore('workspaces').getAll();
+              request.onsuccess = () => resolve(contains(request.result));
+              request.onerror = () => resolve(false);
+            });
+          } catch (_) {
+            return false;
+          }
+        }, smokeTitle, { timeout: 10000 });
+        await heading.click({ timeout: 8000 });
+        await page.waitForFunction(() => document.getElementById('room-aether-os')?.dataset.loaded === 'false',
+          null, { timeout: 8000 });
+        await heading.click({ timeout: 8000 });
+        await page.waitForFunction(() => document.getElementById('room-aether-os')?.dataset.loaded === 'true',
+          null, { timeout: PROJECT_TIMEOUT });
+        await room.locator('.aether-node .aether-node-title').filter({ hasText: smokeTitle }).waitFor({ state: 'visible', timeout: 12000 });
       }
       if (project === 'food-alchemy') {
         phase = 'verifying Food Foundry retry and close-during-load lifecycle';

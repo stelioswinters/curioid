@@ -30,6 +30,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "projects-category-digital-art.js": "ad88cbd1d6488934587117c7b47f64bc55ac2ad2b5fd74e9d50c4b0b9b898738",
   "projects-category-operating-systems.js": "7dc1675ae400b16678ca21cb5f70bcc75d4fed50234fd2e07eb9687f750b63ce",
   "projects-os-food-foundry.js": "1bc1ef645e61367707d2c248adeba6b2d996e04ea7bce6b3c096263354cef4dc",
+  "projects-os-aether.js": "0000000000000000000000000000000000000000000000000000000000000000",
   "projects-category-sound-motion.js": "15148a302d597237747a14c493574975cd79da87133714e0f998853baceda2a7",
   "projects-category-strange-archives.js": "23a87a7fc7e8e2e82611070415a5cfc2760078b6a64ecd977318e1f93f2aa664",
   "projects-category-tiny-games.js": "2a4e5a029ec6e7d66c1462bc74bf68ef4a0936499f64d19164a135708b9c7981",
@@ -56,7 +57,7 @@ const SHELL_PATHS = [
   'daily-spark.js'
 ];
 const ON_DEMAND_CACHEABLE = new Set([
-  'visitor-toolbox.js', 'visitor-toolbox.css', 'projects-core.js', 'projects-category-operating-systems.js', 'projects-os-food-foundry.js', 'projects-category-strange-archives.js',
+  'visitor-toolbox.js', 'visitor-toolbox.css', 'projects-core.js', 'projects-category-operating-systems.js', 'projects-os-food-foundry.js', 'projects-os-aether.js', 'projects-category-strange-archives.js',
   'projects-category-web-experiments.js', 'projects-category-tiny-games.js', 'projects-category-digital-art.js',
   'projects-category-sound-motion.js', 'projects-category-creative-tools.js', 'projects-styles.css',
   'health-check.js', 'music-audio-apps.html', 'applications-tools-apps.html', 'vocal-lexicon.js', 'vocal-lexicon-data.json',
@@ -227,7 +228,7 @@ self.addEventListener('install', event => {
 });
 const DIAGNOSTIC_PRECACHE_PATHS = Object.freeze([
   'projects-core.js', 'projects-styles.css', 'health-check.js', 'daily-spark.js',
-  'projects-category-operating-systems.js', 'projects-os-food-foundry.js', 'projects-category-strange-archives.js',
+  'projects-category-operating-systems.js', 'projects-os-food-foundry.js', 'projects-os-aether.js', 'projects-category-strange-archives.js',
   'projects-category-web-experiments.js', 'projects-category-tiny-games.js',
   'projects-category-digital-art.js', 'projects-category-sound-motion.js',
   'projects-category-creative-tools.js', 'vocal-lexicon.js', 'vocal-lexicon-data.json', 'chroma-loom.html', 'doors98-v86-frame.html', 'dark-looper-app.js',
