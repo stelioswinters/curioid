@@ -685,6 +685,26 @@ const RUN_TIMEOUT = 20 * 60 * 1000;
         assert.equal(moduleState.crossOrigin, 'anonymous');
         assert.equal(moduleState.scriptOrigin, moduleState.pageOrigin);
 
+        // Wait for Aether's own IndexedDB upgrade/load transaction to finish
+        // before opening the database from the test harness. Opening it first
+        // can create an empty version-1 database and win the schema-creation race.
+        await page.waitForFunction(() => {
+          const root = document.querySelector('#room-aether-os .room-mount');
+          return ['ready', 'error'].includes(root?.dataset.curioidAetherInitState);
+        }, null, { timeout: 15000 });
+        const aetherInitialization = await page.evaluate(() => {
+          const root = document.querySelector('#room-aether-os .room-mount');
+          return {
+            state: root?.dataset.curioidAetherInitState || 'missing',
+            error: root?.dataset.curioidAetherInitError || '',
+            storage: root?.querySelector('[data-a-storage-label]')?.textContent || ''
+          };
+        });
+        assert.equal(aetherInitialization.state, 'ready',
+          `Aether initialization must complete before persistence checks: ${aetherInitialization.error || aetherInitialization.storage}`);
+        assert.match(aetherInitialization.storage, /INDEXEDDB|FALLBACK/i,
+          'Aether must report a usable storage backend before the browser test inspects its database.');
+
         const smokeTitle = 'Aether persistence check ' + Date.now();
         await room.locator('[data-a-add-note]').first().click();
         await room.locator('[data-a-node-dialog]').waitFor({ state: 'visible', timeout: 5000 });
