@@ -9430,8 +9430,8 @@ function bindAuraSynthesis(root, api = {}) {
     }),
     'aether-os': Object.freeze({
       file: 'projects-os-aether.js',
-      hash: '0000000000000000000000000000000000000000000000000000000000000000',
-      integrity: 'sha384-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+      hash: 'd2ee84c674013268aa21ddc03377ec8b2dc6e905c544af4adc851cc2061fbafe',
+      integrity: 'sha384-AC95L5Ge2AYtGL/8ljabdhnNtkSF3ZahBPBzvfOXpFxqx8zwNvFSxp4HPYchBEkM'
     })
   });
   const osBinderModuleLoads = new Map();
