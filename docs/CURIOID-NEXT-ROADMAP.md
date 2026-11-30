@@ -41,8 +41,8 @@ The v1.425 release-integrity refresh advanced v1.424 to v1.425, regenerated seve
 - All seven OS entries remain registered synchronously. A synchronous lifecycle-aware wrapper starts the module request on open and returns cleanup immediately.
 - The loader uses a same-origin URL, SHA-384 Subresource Integrity, a 15-second timeout and a retryable error state. A late module result is ignored when the host has been disposed or replaced; a successfully fetched module can remain registered for a later open.
 - The module is included in the service-worker SHA-256 manifest, on-demand cacheable assets and explicit OS critical precache.
-- The v1.423 main-branch static binder contract, release-integrity refresh, persistence/security/platform audits and normal Chromium open/close/SRI checks passed. These checks do not yet prove the module works while offline.
-- PR #16 is merged (main commit 1efd9b6) and its Chromium regression test now injects a first-request failure, verifies the retry action, delays the second response, closes the OS before the response is released, confirms the disposed host is not mounted, and reopens from the cached module. The main-branch browser run passed. A dedicated service-worker offline/failure test remains outstanding.
+- The v1.423 main-branch static binder contract, release-integrity refresh, persistence/security/platform audits and normal Chromium open/close/SRI checks passed. Offline delivery is now checked by the dedicated service-worker smoke test described below; this does not imply that every project has full offline coverage.
+- PR #16 is merged (main commit 1efd9b6) and its Chromium regression test injects a first-request failure, verifies the retry action, delays the second response, closes the OS before the response is released, confirms the disposed host is not mounted, and reopens from the cached module. The separate `tests/service-worker-offline-smoke.cjs` test is now part of the standard browser workflow. It verifies active-worker release identity, the explicit diagnostic precache, Food Foundry's exact SHA-256, offline retrieval, stale/forged hash rejection and first offline opening of NOURISH. The PR #23 browser run passed the full suite. This remains a focused test of the Food Foundry offline path, not every project or every update/recovery failure.
 
 ## Roadmap priorities
 
@@ -167,3 +167,12 @@ The v1.425 implementation is merged and GitHub Pages reported a successful deplo
 - Added an offscreen CTest target, `dreamforger-shell-qml-smoke`, with a 20-second timeout, plus a Python contract that keeps the test registered.
 - PR #21's full quality workflow passed: browser smoke, native schema/contracts, C++ resolver CTest, the new QML startup CTest, source packaging and Fedora 44 bootc image build. The QML startup test passed in 0.09 seconds; both CTest targets passed.
 - This confirms the shell module can be instantiated in CI. It does not confirm a graphical login, a UEFI VM boot, real Discover browsing, Flatpak installation, hardware support or rollback.
+
+
+## PR #23 merged — DREAMFORGER UEFI/QEMU evaluation-disk path (2026-11-30)
+
+- Added a separate `vm` Containerfile target for a disposable test image. It uses an owner-supplied Ed25519 public key, disables SSH password authentication and root SSH login, opens SSH only in the VM test firewall configuration and limits passwordless sudo to `passwd dreamforger`.
+- The ordinary `final` runtime target remains unchanged and contains none of the VM-only SSH/sudo additions.
+- The normal Fedora 44 bootc image and the separate VM target both built successfully in CI. The PR's browser suite, native contracts and source-package job also passed in workflow run `46358665350`.
+- A manual workflow option now converts the VM target to a QCOW2 disk using the current osbuild Image Builder CLI, checks it with `qemu-img`, computes SHA-256 and uploads a seven-day artifact.
+- The actual Image Builder conversion was skipped in PR CI because it requires the owner’s public key. No QCOW2 artifact has yet been produced or booted. UEFI boot, graphical login, Discover/Flatpak install-update-remove, hardware and rollback tests remain open.
