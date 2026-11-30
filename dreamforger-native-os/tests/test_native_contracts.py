@@ -68,9 +68,10 @@ class NativeContracts(unittest.TestCase):
         self.assertEqual(remote["Flatpak Repo"]["title"], "Flathub")
         self.assertEqual(remote["Flatpak Repo"]["url"], "https://dl.flathub.org/repo/")
         self.assertEqual(remote["Flatpak Repo"]["homepage"], "https://flathub.org/")
-        decoded_key = base64.b64decode(remote["Flatpak Repo"]["gpgkey"], validate=True).decode("utf-8")
-        self.assertIn("BEGIN PGP PUBLIC KEY BLOCK", decoded_key)
-        self.assertIn("END PGP PUBLIC KEY BLOCK", decoded_key)
+        decoded_key = base64.b64decode(remote["Flatpak Repo"]["gpgkey"], validate=True)
+        self.assertGreater(len(decoded_key), 1024, "The Flathub signing key must not be truncated.")
+        self.assertEqual(decoded_key[0], 0x99, "The key must begin with an OpenPGP public-key packet.")
+        self.assertEqual(decoded_key[3], 0x04, "The Flathub signing key must be an OpenPGP v4 public key.")
 
     def test_application_manifest_accepts_native_linux_app(self):
         self.assertEqual(list(self.app_validator.iter_errors(self.valid_application())), [])
