@@ -1,6 +1,6 @@
 # CURIOID engineering roadmap
 
-Updated: 2026-11-29. Published source baseline: **v1.423** on GitHub `main` (release commit `7a14fc11bca8bdea05ffc7d883855794613bfdfc`). PR #13's mobile, keyboard and reduced-motion coverage is merged. The Food Foundry / NOURISH lazy-binder extraction is included in v1.423; platform quality and the GitHub Pages deployment completed successfully.
+Updated: 2026-11-30. Published source baseline: **v1.424** on GitHub `main`. PR #17's whole-catalogue audit and Instruction Kernel hardening are merged. The email-first Message Desk and removal of optional Cloudflare Worker infrastructure are being prepared as v1.425 on branch `roadmap/v1.425-email-message-desk`; this candidate is not yet published.
 
 ## Product direction
 
@@ -10,16 +10,16 @@ CURIOID should feel like a small, independent creative playground, not an empty 
 
 - **Visitor Toolbox:** local-first Notepad, Checklist, Text Lab, Palette Lab, Creative Prompt Generator and Bookmark Shelf.
 - **Toolbox portability:** versioned full Toolbox backup, schema/size/protocol validation, guarded restore, rollback and scoped local reset.
-- **Private Message Desk UI and backend source:** asynchronous support, feedback, bug reports and ideas, visitor recovery codes, owner replies and ticket status actions. The Cloudflare Worker is in the repository, but production activation remains blocked until its secrets are configured.
+- **Email-first Message Desk (v1.425 candidate):** prepares a message to `info@stelioswinters.com` in the visitor's email app, offers a full-text copy fallback and stores unsent drafts locally. No account, inbox database, recovery-code service or remote API is required. Previously saved online tickets remain local archive copies.
 - **Browser Vault:** full-system backup/restore engine with per-resource snapshots, bounded SHA-256 chunks, validated input, verified safety copies, recovery journal, independent read-back and rollback. This is not an atomic snapshot of all browser data.
 - **Application lifecycle:** tracked scopes, disposal, frame messaging guards, cleanup of timers/workers/media and stale-load handling.
 - **Demand-loaded project catalogue:** project categories are loaded only when selected or opened. The site does not eagerly execute all project modules on the landing page.
 - **Release integrity:** homepage footer owns the version; standalone documents, service worker, asset hashes, runtime SRI and Health Check release pins are synchronized by an idempotent script.
-- **CI:** one consolidated quality workflow runs release, CSP, storage, lifecycle, feature, performance and Chromium browser checks; packages the source; and conditionally deploys Cloudflare Workers.
+- **CI:** one consolidated quality workflow runs release, CSP, storage, lifecycle, feature, performance and Chromium browser checks and packages the source. GitHub Pages publishes the static site. The v1.425 candidate removes Worker deployment and server-secret dependencies; optional live-domain probing is manual.
 - **v1.422 startup improvement:** Daily Spark and Visitor Toolbox CSS/JavaScript are no longer parser-discovered startup resources. A DOM-ready/idle loader with a 1.6-second idle timeout and 450 ms fallback injects them with SHA-384 SRI. The project runtime remains the only static external script in the initial document; the project catalogue and OS bundles remain demand-loaded.
 - **Mobile and keyboard QA:** the permanent Chromium suite checks Toolbox geometry at five phone/tablet widths, Escape/focus return, arrow-key tab navigation, single-column Notes and reduced-motion behavior.
 
-The v1.423 main-branch Chromium suite, release-integrity checks and platform audits passed; GitHub Pages reported a successful deployment. The Cloudflare Worker job did not deploy: its guarded step skipped because `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `INBOX_ADMIN_TOKEN` were empty. The custom-domain probe also received a Cloudflare 403 challenge, so the latest source/Pages build is verified but the live custom-domain content and Worker services are not independently verified.
+The v1.424 GitHub Pages build/deployment passed. The consolidated quality run was red because its two optional Cloudflare Worker deployment jobs failed on missing repository secrets; the browser smoke, release-integrity refresh and source-package jobs passed. The custom-domain probe has received a Cloudflare 403 challenge, so live custom-domain verification remains separate. The v1.425 candidate removes those Worker jobs and keeps the live probe manual rather than treating a blocked probe as success.
 
 ## Published v1.422 startup improvement
 
@@ -111,9 +111,10 @@ Minification alone is not the final goal; reduce bytes and browser work without 
 ### 5. Security, privacy and deployment
 
 - Complete the DOM sink review by tracing untrusted data into each HTML/URL/attribute/style sink; do not bulk-replace safe template-controlled markup.
-- Add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `INBOX_ADMIN_TOKEN` as repository Actions secrets. The v1.423 run confirmed these are currently missing because the deploy step skipped. Never commit or paste their values into source, chat or reports.
-- Deploy the visitor-inbox Durable Object Worker and edge response-header Worker; verify the health endpoint, real CORS behavior and actual response headers from a normal browser. The current GitHub-hosted live probe is challenged with Cloudflare HTTP 403, so a green job is not proof of a live content check.
-- Test one genuine visitor ticket, a correct and incorrect recovery code, owner reply, close/reopen, expiry cleanup and the offline unsent-draft path.
+- Complete the DOM sink review by tracing untrusted data into each HTML/URL/attribute/style sink; do not bulk-replace safe template-controlled markup.
+- Keep the Message Desk email-first: mailto handoff, copy fallback, clear unsent status and local draft storage. No background send or false delivery confirmation.
+- GitHub Pages does not apply the repository `_headers` file. The v1.425 candidate removes that ineffective file and the unconfigured response-header Worker. Document-level CSP remains; do not claim server response headers such as `frame-ancestors` are enforced unless the host actually returns them.
+- Use the manual live probe to check the published footer, SRI, service worker, manifest and CSP meta. A Cloudflare 403 edge challenge means live status is unknown, not passed.
 - Keep analytics, cloud sync and accounts opt-in; local-only features must remain useful without them.
 
 ### 6. Storage, offline and release safety
@@ -143,6 +144,18 @@ A change is complete only when:
 
 ## Whole-site and Instruction Kernel audit — 2026-11-29
 
-A separate audit branch, audit/end-to-end-kernel-hardening-v1.424, is being prepared. It upgrades the local deterministic Instruction Kernel to v1.6.0; adds an adversarial Node VM policy suite to required CI; expands Chromium project loading to every catalogue entry and records a per-project action inventory without auto-activating destructive, file, permission or device controls; samples six viewport widths per project; corrects the release-refresh git add allowlist; makes live-deployment verification fail rather than report success when Cloudflare returns 403; and splits edge-header and visitor-inbox deployment into independent secret gates. The live smoke will verify required edge headers and inbox health/CORS after deployment. These changes remain pending until the branch's PR and CI are complete; they are not yet part of the v1.423 main release.
+The whole-site and Instruction Kernel audit was merged in PR #17 and is part of v1.424. The 60-project mount/close pass, 2,368-control inventory, six-viewport scan, VANTA DECK session reset, Curioids guide handling, Food Foundry offline precache and Instruction Kernel v1.6.0 contracts are now in main. The inventory is not a claim that every control has been activated.
 
-The full findings, priorities, expected test outcomes and owner-controlled tasks are recorded in docs/END-TO-END-AUDIT-2026-11-29.md. The revised local policy contract is documented in docs/AI-INSTRUCTION-KERNEL-v1.6.0.md.
+The full findings and test limits are recorded in docs/END-TO-END-AUDIT-2026-11-29.md. The local policy contract is documented in docs/AI-INSTRUCTION-KERNEL-v1.6.0.md.
+
+
+## v1.425 candidate — email-first support and deployment simplification
+
+- Replace the server-backed Message Desk with a prefilled `mailto:` draft to the public contact address, plus a copy-to-clipboard fallback.
+- Save drafts in browser storage with load/delete controls. No remote endpoint is called and the interface never says an email was sent.
+- Preserve already downloaded online tickets as local archive copies; new replies cannot be fetched from the retired online inbox.
+- Remove the visitor-inbox Worker, admin console, Worker tests and Worker deployment jobs. Remove the unused Cloudflare `_headers` file because GitHub Pages does not apply it.
+- Keep Cloudflare DNS/proxy settings separate from this code change. If a historical Worker is already deployed, it must be inspected and removed manually after any old ticket data is exported; deleting repository source does not undeploy a remote Worker.
+- Keep response-header limitations explicit: document CSP remains, but GitHub Pages does not provide repository-controlled custom response headers.
+
+The candidate still requires a green pull-request CI run, a successful GitHub Pages deployment after merge, and a normal-browser check of the custom domain. A blocked live probe is recorded as unknown.

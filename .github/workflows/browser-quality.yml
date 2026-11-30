@@ -17,6 +17,11 @@ on:
         required: false
         default: false
         type: boolean
+      run_live_probe:
+        description: "Manually probe the published custom domain (may be blocked by the edge challenge)"
+        required: false
+        default: false
+        type: boolean
   issues:
     types: [opened]
 
@@ -90,16 +95,12 @@ jobs:
       - name: Run visitor, asynchronous inbox and lazy OS binder contracts
         run: |
           node --check visitor-toolbox.js
-          node --check visitor-inbox-admin.js
-          node --check cloudflare/visitor-inbox/src/index.mjs
-          node --check cloudflare/edge-headers/src/index.mjs
           node --check projects-os-food-foundry.js
           node tests/visitor-toolbox-contract.cjs
           node tests/os-binder-lazy-loading.cjs
           node tests/service-worker-offline-smoke.cjs
           node tests/security-lifecycle-contract.cjs
           node tests/system-backup-contract.cjs
-          node --test tests/visitor-inbox-worker.test.mjs
       - name: Run full browser smoke suite
         run: node tests/browser-smoke.cjs
       - name: Upload whole-site action inventory
@@ -244,8 +245,8 @@ jobs:
           fi
 
   live-deployment-smoke:
-    needs: [browser-smoke, release-integrity-refresh, cloudflare-edge-headers, cloudflare-visitor-inbox]
-    if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && needs.browser-smoke.result == 'success' && (needs.release-integrity-refresh.result == 'success' || needs.release-integrity-refresh.result == 'skipped') && needs.cloudflare-edge-headers.result == 'success' && needs.cloudflare-visitor-inbox.result == 'success'
+    needs: [browser-smoke, release-integrity-refresh]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_live_probe == true && needs.browser-smoke.result == 'success' && needs.release-integrity-refresh.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -258,7 +259,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify the published CURIOID deployment
+      - name: Verify the published CURIOID release, runtime SRI, service worker and document CSP
         env:
           CURIOID_LIVE_URL: https://stelioswinters.com/curioid/
         run: node tests/live-deployment-smoke.cjs --live
@@ -345,63 +346,3 @@ jobs:
               gh api -X DELETE "repos/$REPO/actions/runs/$id" --silent
             done
 
-  cloudflare-edge-headers:
-    needs: [browser-smoke, release-integrity-refresh]
-    if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && needs.browser-smoke.result == 'success' && (needs.release-integrity-refresh.result == 'success' || needs.release-integrity-refresh.result == 'skipped')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Deploy edge security-header Worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          missing=()
-          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || missing+=("CLOUDFLARE_API_TOKEN")
-          [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || missing+=("CLOUDFLARE_ACCOUNT_ID")
-          if (( ${#missing[@]} )); then
-            echo "::error title=Cloudflare edge Worker not deployed::Missing repository secret(s): ${missing[*]}"
-            exit 1
-          fi
-          npx --yes wrangler@4 deploy --config cloudflare/edge-headers/wrangler.jsonc
-
-  cloudflare-visitor-inbox:
-    needs: [browser-smoke, release-integrity-refresh]
-    if: always() && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && needs.browser-smoke.result == 'success' && (needs.release-integrity-refresh.result == 'success' || needs.release-integrity-refresh.result == 'skipped')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Deploy asynchronous visitor-inbox Worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          INBOX_ADMIN_TOKEN: ${{ secrets.INBOX_ADMIN_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          missing=()
-          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || missing+=("CLOUDFLARE_API_TOKEN")
-          [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || missing+=("CLOUDFLARE_ACCOUNT_ID")
-          [[ -n "$INBOX_ADMIN_TOKEN" ]] || missing+=("INBOX_ADMIN_TOKEN")
-          if (( ${#missing[@]} )); then
-            echo "::error title=Visitor inbox Worker not deployed::Missing repository secret(s): ${missing[*]}"
-            exit 1
-          fi
-          if [[ ${#INBOX_ADMIN_TOKEN} -lt 32 ]]; then
-            echo "::error::INBOX_ADMIN_TOKEN must contain at least 32 characters."
-            exit 1
-          fi
-          npx --yes wrangler@4 deploy --config cloudflare/visitor-inbox/wrangler.jsonc
-          printf '%s' "$INBOX_ADMIN_TOKEN" | npx --yes wrangler@4 secret put INBOX_ADMIN_TOKEN --config cloudflare/visitor-inbox/wrangler.jsonc

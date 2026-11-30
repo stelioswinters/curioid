@@ -21,6 +21,21 @@ let runtime = fs.readFileSync('site-runtime-current.js','utf8');
 let worker = fs.readFileSync('service-worker-current.js','utf8');
 const html = new Map(rootFiles.map(file => [file, fs.readFileSync(file,'utf8')]));
 let changed = false;
+
+// Keep the deferred homepage Toolbox loader's inline SRI aligned with its asset.
+// Its integrity declaration is embedded in an inline loader and is not visible to
+// the generic external <script src> refresh pass below.
+const toolboxLoaderPattern = /(file: 'visitor-toolbox\.js',\s*src: ')(visitor-toolbox\.js\?v=curioid-v1\.\d+)('\s*,\s*integrity: ')(sha384-[^']+)(')/;
+let homepageForToolbox = html.get('index.html');
+const toolboxLoaderMatch = homepageForToolbox.match(toolboxLoaderPattern);
+if (!toolboxLoaderMatch) throw new Error('Missing deferred Visitor Toolbox loader integrity descriptor.');
+const nextToolboxLoader = toolboxLoaderMatch[1] + toolboxLoaderMatch[2] + toolboxLoaderMatch[3] +
+  fileSri('visitor-toolbox.js') + toolboxLoaderMatch[5];
+if (toolboxLoaderMatch[0] !== nextToolboxLoader) {
+  homepageForToolbox = homepageForToolbox.replace(toolboxLoaderPattern, nextToolboxLoader);
+  html.set('index.html', homepageForToolbox);
+  changed = true;
+}
 let toolsBootstrap = read('applications-tools-bootstrap.js').toString('utf8');
 for (const entry of [
   { file: 'vanta-deck-app.js', pattern: /('vanta-deck-app\.js'\s*:\s*')sha384-[^']+(')/ },
@@ -152,6 +167,9 @@ worker = worker.replace(workerTable[1], updatedTable);
 
 const currentRelease = html.get('index.html').match(/<small class="site-version">(v1\.\d+)<\/small>/)?.[1];
 if (!currentRelease) throw new Error('Homepage footer is missing its CURIOID release number.');
+const toolboxLoaderRelease = html.get('index.html').match(/file:\s*'visitor-toolbox\.js',\s*src:\s*'visitor-toolbox\.js\?v=curioid-(v1\.\d+)'/)?.[1];
+if (!toolboxLoaderRelease) throw new Error('Deferred Visitor Toolbox loader has no release-versioned asset URL.');
+if (toolboxLoaderRelease !== currentRelease) changed = true;
 const workerRelease = worker.match(/const RELEASE_ID = '(v1\.\d+)';/)?.[1];
 if (!workerRelease) throw new Error('Could not read service-worker release ID.');
 if (workerRelease !== currentRelease) changed = true;
@@ -219,8 +237,38 @@ worker = worker.replace(/CURIOID v1\.\d+ offline shell/, 'CURIOID ' + nextReleas
 for (const [file, source] of html) {
   let next = source.replace(/(<meta[^>]+name="curioid-release"[^>]+content=")v1\.\d+(")/, '$1' + nextRelease + '$2');
   next = next.replace(/(<meta\b(?=[^>]*name="curioids-build")[^>]*\bcontent=")v1\.\d+(")/i, '$1' + nextRelease + '$2');
+  next = next.replace(/(src: 'visitor-toolbox\.js\?v=curioid-)v1\.\d+(')/, '$1' + nextRelease + '$2');
   if (file === 'index.html') next = next.replace(/(<small class="site-version">)v1\.\d+(<\/small>)/, '$1' + nextRelease + '$2');
   html.set(file, next);
+}
+
+// Advancing the deferred Toolbox URL changes the contents of the inline loader
+// script. Add the final version's inline CSP hash after the release marker update,
+// otherwise the next idempotence pass would discover it and advance the release a
+// second time.
+for (const [file, original] of html) {
+  const cspTag = original.match(/<meta\b(?=[^>]*http-equiv="Content-Security-Policy")[^>]*>/i)?.[0];
+  if (!cspTag) continue;
+  const content = cspTag.match(/\bcontent="([^"]*)"/i)?.[1];
+  if (content == null) throw new Error('CSP meta tag has no double-quoted content in ' + file);
+  const hashes = [];
+  for (const match of original.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    const attrs = match[1];
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    const type = attrs.match(/\btype="([^"]+)"/i)?.[1]?.toLowerCase() || '';
+    if (type && !['module','text/javascript','application/javascript','text/ecmascript','application/ecmascript'].includes(type)) continue;
+    hashes.push(sha256(Buffer.from(match[2], 'utf8')));
+  }
+  let nextContent = content;
+  for (const hash of hashes) {
+    const token = "'sha256-" + Buffer.from(hash,'hex').toString('base64') + "'";
+    if (nextContent.includes(token)) continue;
+    if (!/script-src\s+[^;]*/i.test(nextContent)) throw new Error('CSP has no script-src directive in ' + file);
+    nextContent = nextContent.replace(/(script-src\s+[^;]*)/i, '$1 ' + token);
+  }
+  if (nextContent !== content) {
+    html.set(file, original.replace(cspTag, cspTag.replace(content, nextContent)));
+  }
 }
 
 const runtimeBytes = Buffer.from(runtime);

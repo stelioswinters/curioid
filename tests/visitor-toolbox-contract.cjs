@@ -7,12 +7,9 @@ const sri = file => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSy
 
 const app = read('visitor-toolbox.js');
 const css = read('visitor-toolbox.css');
-const admin = read('visitor-inbox-admin.js');
-const adminPage = read('visitor-inbox-admin.html');
-const worker = read('cloudflare/visitor-inbox/src/index.mjs');
-const config = read('cloudflare/visitor-inbox/wrangler.jsonc');
 const sw = read('service-worker-current.js');
 const workflow = read('.github/workflows/browser-quality.yml');
+const robots = read('robots.txt');
 
 assert.match(app, /Message desk/);
 assert.match(app, /Notepad/);
@@ -21,65 +18,35 @@ assert.match(app, /Text lab/);
 assert.match(app, /save-text-note/);
 assert.match(app, /Text Lab saved to Notepad/);
 assert.match(app, /saved on this device/i);
-assert.match(app, /not been sent/i, 'Offline submissions must never be shown as delivered.');
-assert.match(app, /recovery code/i);
-assert.match(app, /AbortSignal\.timeout/);
+assert.match(app, /SUPPORT_EMAIL = 'info@stelioswinters\.com'/);
+assert.ok(app.includes("mailto:' + SUPPORT_EMAIL"));
+assert.match(app, /copy-email-draft/);
+assert.match(app, /save-email-draft/);
+assert.match(app, /load-email-draft/);
+assert.match(app, /Previous online tickets/);
+assert.match(app, /Replies already saved here remain readable/);
+assert.doesNotMatch(app, /fetch\s*\(/, 'The Toolbox must not contact a remote inbox service.');
+assert.doesNotMatch(app, /https:\/\/chat\.stelioswinters\.com/);
+assert.doesNotMatch(app, /checkService|apiRequest|sendTicket|trackTicket|checkTicket/);
+assert.match(app, /recovery code/i, 'Legacy ticket recovery information must remain exportable.');
 assert.match(app, /MAX_NOTE_CHARS/);
 assert.match(app, /MAX_TASKS/);
+assert.match(app, /MAX_BOOKMARKS/);
 assert.doesNotMatch(app, /new WebSocket\s*\(|WebSocket\.OPEN|\.innerHTML\s*=|insertAdjacentHTML|document\.write|eval\s*\(/);
 assert.match(app, /textContent/);
-assert.match(app, /sessionStorage/);
+assert.doesNotMatch(app, /sessionStorage/);
 assert.match(css, /prefers-reduced-motion/);
 assert.match(css, /max-width:520px/);
 assert.match(css, /focus-visible/);
-assert.match(admin, /Authorization:\s*'Bearer '/);
-assert.match(adminPage, /name="robots" content="noindex,nofollow,noarchive"/);
-assert.match(adminPage, /visitor-inbox-admin\.js\?v=sha256-/);
-assert.match(adminPage, /integrity="sha384-/);
-assert.equal(adminPage.match(/integrity="(sha384-[^"]+)"/)?.[1], sri('visitor-inbox-admin.js'));
-assert.match(worker, /curioid-visitor-inbox/);
-assert.match(worker, /VISITOR_INBOX/);
-assert.match(worker, /INBOX_ADMIN_TOKEN/);
-assert.match(worker, /RETENTION_MS = 90 \* 24/);
-assert.match(worker, /MAX_TICKETS_PER_SESSION = 5/);
-assert.match(worker, /MIN_SUBMISSION_GAP_MS = 20000/);
-assert.match(worker, /MAX_MESSAGE = 3000/);
-assert.match(worker, /MAX_REPLY = 2000/);
-assert.match(worker, /crypto\.subtle\.digest\('SHA-256'/);
-assert.match(worker, /Bearer/);
-assert.match(worker, /Access-Control-Allow-Origin/);
-assert.doesNotMatch(worker, /CF-Connecting-IP|X-Forwarded-For|request\.cf\.colo|new WebSocketPair/);
-assert.match(config, /"class_name": "VisitorInbox"/);
-assert.match(config, /"tag": "v1"/);
-assert.ok(config.includes('"new_sqlite_classes": ["VisitorInbox"]'));
-assert.match(sw, /visitor-toolbox\.js/);
-assert.match(sw, /visitor-toolbox\.css/);
-assert.doesNotMatch(sw, /community-chat\.(?:js|css)/);
-assert.match(workflow, /visitor-toolbox-contract\.cjs/);
-assert.match(workflow, /visitor-inbox-worker\.test\.mjs/);
-assert.match(workflow, /INBOX_ADMIN_TOKEN/);
-assert.doesNotMatch(workflow, /deploy --config cloudflare\/community-chat/);
-
-
-assert.match(app, /Colour palette lab/);
-assert.match(app, /Creative prompt generator/);
-assert.match(app, /Bookmark shelf/);
-assert.match(app, /MAX_BOOKMARKS/);
-assert.match(app, /\['http:', 'https:'\]/);
-assert.match(app, /rel = 'noopener noreferrer'/);
-assert.match(app, /export-ticket/);
-assert.match(app, /downloadTicket\(/);
-assert.match(app, /saved to Notepad/);
 assert.match(app, /CURIOID-TOOLBOX-BACKUP/);
 assert.match(app, /schemaVersion: BACKUP_SCHEMA/);
 assert.match(app, /MAX_BACKUP_BYTES = 5 \* 1024 \* 1024/);
 assert.match(app, /validateToolboxBackup\(payload\)/);
-assert.match(app, /A-Za-z0-9_-\]\{40,64\}/);
-assert.match(app, /A-Za-z0-9_-\]\{16,120\}/);
-assert.match(app, /4 \* 1024 \* 1024/);
 assert.match(app, /persistImportedData\(next\)/);
 assert.match(app, /Your previous toolbox data was restored/);
-assert.match(app, /Anyone who gets the file may be able to view ticket replies/);
+assert.match(app, /A-Za-z0-9_-\]\{40,64\}/);
+assert.match(app, /A-Za-z0-9_-\]\{16,120\}/);
+assert.match(app, /old ticket recovery codes/);
 assert.match(app, /Imports replace the current toolbox data/);
 assert.match(app, /clearToolboxData\(\)/);
 assert.match(app, /Only HTTP and HTTPS bookmarks can be restored/);
@@ -88,13 +55,18 @@ assert.match(app, /Export full backup \(\.json\)/);
 assert.match(app, /Import backup/);
 assert.match(app, /Delete local toolbox data/);
 assert.match(app, /curioid\.toolbox\.bookmarks\.v1/);
-assert.match(worker, /setTicketStatus\(/);
-assert.match(worker, /setTicketStatus\(request, origin, id\)/);
-assert.match(admin, /admin-status-toggle/);
-assert.match(admin, /Reopen ticket/);
+assert.equal(/cloudflare|INBOX_ADMIN_TOKEN|visitor-inbox-worker/i.test(workflow), false,
+  'The standard quality workflow must not depend on optional Cloudflare services.');
+assert.match(workflow, /visitor-toolbox-contract\.cjs/);
+assert.match(sw, /visitor-toolbox\.js/);
+assert.match(sw, /visitor-toolbox\.css/);
+assert.equal(/visitor-inbox-admin|chat\.stelioswinters\.com/.test(sw), false);
+assert.equal(robots.includes('visitor-inbox-admin'), false);
 
 for (const page of ['index.html','curioids.html','chroma-loom.html','applications-tools-apps.html','music-audio-apps.html']) {
   const html = read(page);
+  assert.match(html, /Content-Security-Policy/i, page + ' must retain its document CSP.');
+  assert.doesNotMatch(html, /chat\.stelioswinters\.com/i, page + ' must not retain an external inbox origin.');
   if (page === 'index.html') {
     const loader = html.match(/<script\b[^>]*id="curioid-optional-features-loader"[^>]*>([\s\S]*?)<\/script>/i)?.[1] || '';
     assert.ok(loader, 'Homepage optional features must use the delayed loader.');
@@ -103,14 +75,12 @@ for (const page of ['index.html','curioids.html','chroma-loom.html','application
     assert.equal(cssSri, sri('visitor-toolbox.css'), page + ' toolbox CSS SRI must match.');
     assert.equal(jsSri, sri('visitor-toolbox.js'), page + ' toolbox JS SRI must match.');
   } else {
-    const css = html.match(/<link\b[^>]*href="visitor-toolbox\.css[^"]*"[^>]*>/i)?.[0] || '';
-    assert.ok(css, page + ' must load toolbox styles.');
-    assert.equal(css.match(/integrity="([^"]+)"/)?.[1], sri('visitor-toolbox.css'), page + ' toolbox CSS SRI must match.');
+    const cssTag = html.match(/<link\b[^>]*href="visitor-toolbox\.css[^"]*"[^>]*>/i)?.[0] || '';
+    assert.ok(cssTag, page + ' must load toolbox styles.');
+    assert.equal(cssTag.match(/integrity="([^"]+)"/)?.[1], sri('visitor-toolbox.css'), page + ' toolbox CSS SRI must match.');
     const script = html.match(/<script\b[^>]*src="visitor-toolbox\.js[^"]*"[^>]*>/i)?.[0] || '';
     assert.ok(script, page + ' must load toolbox script.');
     assert.equal(script.match(/integrity="([^"]+)"/)?.[1], sri('visitor-toolbox.js'), page + ' toolbox JS SRI must match.');
   }
-  assert.match(html, /https:\/\/chat\.stelioswinters\.com/);
-  assert.doesNotMatch(html, /wss:\/\/chat\.stelioswinters\.com/);
 }
-console.log('Visitor toolbox, privacy, inbox hosting and release asset contracts passed.');
+console.log('Email-first Message Desk, local Toolbox, legacy ticket preservation and release asset contracts passed.');

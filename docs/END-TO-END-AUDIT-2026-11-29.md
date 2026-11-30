@@ -417,3 +417,16 @@ The browser suite now exercises the local-first Toolbox in a fresh context:
 - Reject a malformed backup and verify that the notes, tasks and bookmarks in local storage are unchanged.
 
 These new functional checks are queued in the latest PR quality workflow. They should not be described as passing until the exact latest head run completes.
+
+
+## 19. Follow-up simplification — v1.425 candidate (2026-11-30)
+
+The v1.424 main-branch audit established that the Visitor Toolbox's local apps were independent of the remote service, while Message Desk submission, recovery lookup and owner replies still depended on a Cloudflare Durable Object Worker. The v1.424 Actions run confirmed that both Worker deployment jobs failed because repository secrets were not configured; the Pages deployment itself succeeded.
+
+The accepted simplification replaces new submissions with an email handoff. The visitor reviews and sends the prefilled draft in their own email app, or copies the complete recipient/subject/body. Local drafts can be saved, loaded and deleted in browser storage. The UI does not claim delivery, does not transmit form contents to CURIOID and has no remote API dependency.
+
+Previously downloaded tickets are retained as local archive records, including replies already retrieved. They are no longer checked against a remote service. They remain included in the existing backup/restore format so a visitor can export their local archive. Removing repository Worker code does not automatically delete or deactivate any previously deployed Worker or Durable Object data; remote cleanup must be performed separately after preserving any records that matter.
+
+The candidate removes Worker deployment jobs, Worker source/configuration, the admin console, the Worker test suite and the repository `_headers` file. GitHub Pages does not apply `_headers`; document-level CSP is retained, but custom HTTP response headers must not be reported as present without observing them on the live response. The live custom-domain probe remains a manual check because the edge challenge can return HTTP 403 to automation.
+
+Acceptance still requires the PR's full Chromium/platform workflow to pass, release metadata/SRI regeneration to be idempotent, GitHub Pages deployment to succeed after merge, and a manual normal-browser review of the custom domain. This candidate does not qualify DREAMFORGER as a bootable or hardware-tested OS.
