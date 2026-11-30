@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=DREAMFORGER Shell Preview
-Comment=Native DREAMFORGER desktop experience preview
-Exec=dreamforger-shell
-Icon=applications-system
-Terminal=false
-Categories=System;
