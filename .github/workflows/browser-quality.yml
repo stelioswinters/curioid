@@ -12,6 +12,16 @@ on:
         required: false
         default: false
         type: boolean
+      build_vm_image:
+        description: "Build and upload a disposable UEFI/QEMU test disk (requires an Ed25519 public key)"
+        required: false
+        default: false
+        type: boolean
+      vm_ssh_public_key:
+        description: "OpenSSH Ed25519 public key for the VM test account; never paste a private key"
+        required: false
+        default: ""
+        type: string
       prune_completed_runs:
         description: "Keep only the newest completed run per workflow"
         required: false
@@ -147,10 +157,11 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
           MANUAL_NATIVE: ${{ inputs.run_native_prototype }}
+          MANUAL_VM_IMAGE: ${{ inputs.build_vm_image }}
         run: |
           set -euo pipefail
           native_os=false
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$MANUAL_NATIVE" = "true" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && { [ "$MANUAL_NATIVE" = "true" ] || [ "$MANUAL_VM_IMAGE" = "true" ]; }; then
             native_os=true
           else
             changed=""
@@ -194,16 +205,108 @@ jobs:
     needs: [detect-native-changes, native-contracts]
     if: needs.detect-native-changes.outputs.native_os == 'true' && needs.native-contracts.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
       - name: Build DREAMFORGER bootc prototype
         run: docker build --pull -f dreamforger-native-os/Containerfile -t dreamforger-os:ci dreamforger-native-os
+      - name: Build and verify the VM-only Containerfile target
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/dreamforger-vm-contract-key"
+          vm_public_key="$(cat "$RUNNER_TEMP/dreamforger-vm-contract-key.pub")"
+          docker build --pull --target vm \
+            --build-arg "DREAMFORGER_VM_SSH_PUBLIC_KEY=$vm_public_key" \
+            -f dreamforger-native-os/Containerfile \
+            -t dreamforger-os-vm:ci dreamforger-native-os
+          docker image inspect dreamforger-os-vm:ci --format '{{.Os}}/{{.Architecture}} {{.Size}} bytes'
       - name: Record image metadata
         run: docker image inspect dreamforger-os:ci --format '{{.Os}}/{{.Architecture}} {{.Size}} bytes'
+      - name: Build optional UEFI/QEMU evaluation disk
+        if: github.event_name == 'workflow_dispatch' && inputs.build_vm_image == true
+        shell: bash
+        env:
+          DREAMFORGER_VM_SSH_PUBLIC_KEY: ${{ inputs.vm_ssh_public_key }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DREAMFORGER_VM_SSH_PUBLIC_KEY" ]]; then
+            echo "build_vm_image requires vm_ssh_public_key. Supply an Ed25519 PUBLIC key; never paste a private key."
+            exit 1
+          fi
+          printf '%s\n' "$DREAMFORGER_VM_SSH_PUBLIC_KEY" > "$RUNNER_TEMP/dreamforger-vm-authorized-key.pub"
+          if [[ "$(wc -l < "$RUNNER_TEMP/dreamforger-vm-authorized-key.pub")" -ne 1 ]]; then
+            echo "Expected exactly one single-line OpenSSH public key."
+            exit 1
+          fi
+          grep -Eq '^ssh-ed25519[[:space:]]+[A-Za-z0-9+/=]+([[:space:]][A-Za-z0-9._@+-]+)?$' "$RUNNER_TEMP/dreamforger-vm-authorized-key.pub"
+          ssh-keygen -l -f "$RUNNER_TEMP/dreamforger-vm-authorized-key.pub" >/dev/null
 
+          sudo apt-get update
+          sudo apt-get install -y podman qemu-utils
+          sudo podman build --pull --target vm \
+            --build-arg "DREAMFORGER_VM_SSH_PUBLIC_KEY=$DREAMFORGER_VM_SSH_PUBLIC_KEY" \
+            -f dreamforger-native-os/Containerfile \
+            -t localhost/dreamforger-os:vm dreamforger-native-os
+
+          mkdir -p output
+          sudo podman run --rm --privileged --pull=newer \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            -v "$GITHUB_WORKSPACE/output:/output" \
+            ghcr.io/osbuild/image-builder-cli:latest \
+            build --bootc-ref localhost/dreamforger-os:vm --bootc-default-fs ext4 qcow2
+
+          sudo chown -R "$(id -u):$(id -g)" output
+          mapfile -t disk_images < <(find output -type f -name '*.qcow2' -not -name 'DREAMFORGER-UEFI-TEST.qcow2' -print)
+          if [[ "${#disk_images[@]}" -ne 1 ]]; then
+            echo "Expected exactly one QCOW2 disk image from Image Builder."
+            find output -maxdepth 4 -type f -print
+            exit 1
+          fi
+          cp "${disk_images[0]}" output/DREAMFORGER-UEFI-TEST.qcow2
+          qemu-img info --output=json output/DREAMFORGER-UEFI-TEST.qcow2 > output/qemu-img-info.json
+          qemu-img check output/DREAMFORGER-UEFI-TEST.qcow2
+          (cd output && sha256sum DREAMFORGER-UEFI-TEST.qcow2 > SHA256SUMS)
+          cat > output/README.txt <<'EOF'
+          DREAMFORGER disposable UEFI/QEMU evaluation disk
+          ================================================
+
+          This is a VM test image, not an installer or production release.
+          It contains a VM-only SSH setup. The only configured login key is the
+          Ed25519 public key supplied when the workflow was manually started.
+          SSH password authentication and root SSH login are disabled.
+
+          1. Boot this QCOW2 in a disposable UEFI QEMU VM. Do not write it to a
+             physical disk or use it as your only operating system.
+          2. Keep SSH forwarding bound to the local host, for example:
+             -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22
+             -device virtio-net-pci,netdev=net0
+          3. Connect with the matching private key:
+             ssh -i ~/.ssh/dreamforger_vm -p 2222 dreamforger@127.0.0.1
+          4. Set a desktop login password from that authenticated session:
+             sudo passwd dreamforger
+          5. Use the password you just set at the SDDM graphical login.
+
+          Passwordless sudo is restricted to 'passwd dreamforger' and exists
+          only in this VM target; it is not part of the normal runtime image.
+          Keep the VM network private; do not expose port 22 to the public
+          internet. Verify the SHA256SUMS file before booting.
+          EOF
+      - name: Upload optional DREAMFORGER UEFI/QEMU disk
+        if: github.event_name == 'workflow_dispatch' && inputs.build_vm_image == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: dreamforger-uefi-qemu-evaluation-${{ github.run_number }}
+          path: |
+            output/DREAMFORGER-UEFI-TEST.qcow2
+            output/SHA256SUMS
+            output/qemu-img-info.json
+            output/README.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
   release-integrity-refresh:
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
@@ -345,4 +448,3 @@ jobs:
               [ -n "$id" ] || continue
               gh api -X DELETE "repos/$REPO/actions/runs/$id" --silent
             done
-

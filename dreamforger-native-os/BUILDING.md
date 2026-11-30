@@ -15,11 +15,40 @@ The multi-stage recipe compiles the Qt Quick shell and runs CTest in a build sta
 
 ## CI artifact and limits
 
-The repository workflow builds this image only when native OS source files change (or when explicitly requested). It records the image architecture and byte size, but does not upload the runner-local container image as a downloadable artifact. A successful image build does not create an installer ISO or VM disk, prove first boot, validate hardware drivers, or qualify rollback.
+The repository workflow builds the normal runtime image and, in native-source validation, separately builds the VM-only stage using a temporary CI-generated SSH key. This checks package/configuration assembly; it does not upload that CI image. The normal runtime image remains free of the test SSH setup.
+
+A separate, opt-in manual workflow can create a disposable UEFI/QEMU QCOW2 disk. It requires one Ed25519 **public** key, creates a VM-only account, disables SSH password authentication and root SSH login, adds a narrow one-command sudo rule for setting the graphical-login password, and uploads a checksum-protected artifact for seven days. The manual Image Builder conversion and actual VM boot still need to be run and verified.
+
+## Build an opt-in QEMU evaluation disk
+
+1. Create a dedicated Ed25519 key pair on the computer that will run the VM:
+   ```bash
+   ssh-keygen -t ed25519 -f ~/.ssh/dreamforger_vm
+   ```
+   Keep `dreamforger_vm` private. Only the contents of `dreamforger_vm.pub` are supplied to GitHub.
+2. In GitHub, open **Actions → CURIOID platform quality → Run workflow** on `main`. Enable **Build a disposable UEFI/QEMU test disk** and paste the one-line contents of `dreamforger_vm.pub` into the public-key field. Never paste the private key.
+3. Download the `dreamforger-uefi-qemu-evaluation-*` artifact within seven days. From the directory containing the files, run `sha256sum -c SHA256SUMS`.
+4. Boot the QCOW2 in a disposable QEMU VM using UEFI firmware for your host:
+   ```bash
+   qemu-system-x86_64 \
+     -machine q35 -m 8192 -smp 4 \
+     -drive file=DREAMFORGER-UEFI-TEST.qcow2,if=virtio,format=qcow2 \
+     -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22 \
+     -device virtio-net-pci,netdev=net0 \
+     -bios /path/to/OVMF_CODE.fd
+   ```
+5. Connect from the host with the matching private key:
+   ```bash
+   ssh -i ~/.ssh/dreamforger_vm -p 2222 dreamforger@127.0.0.1
+   sudo passwd dreamforger
+   ```
+   Then use the password you set at the SDDM graphical login.
+
+The test-only sudo rule permits only `passwd dreamforger`. The VM SSH port should remain loopback-only; do not expose it to the public internet or install this evaluation image over a physical disk. The normal runtime target contains none of the VM-only SSH/sudo changes.
 
 ## VM-first validation
 
-Use a disposable QEMU/KVM virtual machine with a separate qcow2 disk. Build a bootc installer with the upstream bootc image-builder tooling only after the container build has passed. Keep the existing host OS and all personal disks disconnected from the test VM.
+Use the opt-in QEMU QCOW2 artifact above, or build a disk locally with the current Image Builder tooling after the container build has passed. Keep the existing host OS and all personal disks disconnected from the test VM.
 
 Test, in order:
 

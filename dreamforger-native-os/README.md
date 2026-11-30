@@ -10,6 +10,7 @@ DREAMFORGER is being developed as a native, installable creative operating syste
 - App Centre opens KDE Discover. The image now includes Discover's Flatpak backend and a preconfigured, signature-verified Flathub remote. CI checks the package and remote configuration, but interactive browsing and an actual install/update/remove workflow remain unverified until the image is booted in a disposable VM. DREAMFORGER's own catalogue, transaction journal, permission review and rollback are not implemented.
 - Native app-manifest inspector validates the schema and compatibility evidence, then reports a route. It is analysis-only and does not download, install, modify or execute applications.
 - Native C++ contract tests run during the container build and in the conditional CI job. The same build also launches the compiled Qt Quick module offscreen through `dreamforger-shell-qml-smoke`, catching QML startup/import failures before the image is assembled.
+- An optional manual QEMU evaluation-image path creates a QCOW2 disk with the current Image Builder tooling and an owner-supplied Ed25519 public key. The SSH/sudo configuration is isolated to a VM-only Containerfile target; the normal runtime target remains unchanged. The manual conversion and first VM boot still need to be run and verified.
 - The first native app resolver supports Fedora/Flatpak, RPM, Toolbox/Distrobox, Wine/Proton and QEMU/KVM detection. Darling is listed only as experimental. No imported manifest can grant itself publisher or evidence trust.
 
 ## Architecture direction
