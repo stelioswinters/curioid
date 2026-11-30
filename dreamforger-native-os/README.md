@@ -4,10 +4,10 @@ DREAMFORGER is being developed as a native, installable creative operating syste
 
 ## Current implementation
 
-- Fedora bootc 44 image recipe with KDE Plasma/KWin, SDDM, Dolphin, Konsole, System Settings, Discover, Flatpak and desktop portals.
+- Fedora bootc 44 image recipe with KDE Plasma/KWin, SDDM, Dolphin, Konsole, System Settings, KDE Discover plus its Flatpak backend, Flatpak and desktop portals. A signed Flathub system-remote descriptor is included in the image.
 - Multi-stage image build: CMake/Qt compilers and development headers remain in the build stage and are not copied into the runtime image.
 - Native Qt Quick shell preview with fixed, allowlisted launch IDs for Files, Terminal, Settings and App Centre. The UI cannot pass an arbitrary path, shell command, arguments, working directory or environment.
-- App Centre opens the installed KDE Discover application. It does not yet implement a custom DREAMFORGER catalogue, transactional installer, permission review or rollback.
+- App Centre opens KDE Discover. The image now includes Discover's Flatpak backend and a preconfigured, signature-verified Flathub remote. CI checks the package and remote configuration, but interactive browsing and an actual install/update/remove workflow remain unverified until the image is booted in a disposable VM. DREAMFORGER's own catalogue, transaction journal, permission review and rollback are not implemented.
 - Native app-manifest inspector validates the schema and compatibility evidence, then reports a route. It is analysis-only and does not download, install, modify or execute applications.
 - Native C++ contract tests run during the container build and in the conditional CI job.
 - The first native app resolver supports Fedora/Flatpak, RPM, Toolbox/Distrobox, Wine/Proton and QEMU/KVM detection. Darling is listed only as experimental. No imported manifest can grant itself publisher or evidence trust.
