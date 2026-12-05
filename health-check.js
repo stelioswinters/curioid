@@ -3,7 +3,7 @@
   'use strict';
   const EXPECTED_RELEASE = (() => {
     const release = document.querySelector('.site-footer .site-version')?.textContent?.trim() || '';
-    if (!/^v1\.\d+$/.test(release)) throw new Error('CURIOID footer release marker is missing or malformed.');
+    if (!/^v(?:1\.\d+|0\.1\.\d+)$/.test(release)) throw new Error('CURIOID footer release marker is missing or malformed.');
     return release;
   })();
   const HEALTH_PROBE_PREFIX = '__curioid_health_probe_';
@@ -163,7 +163,8 @@
     if (!match) throw new Error('The worker does not expose its release asset manifest.');
     const manifest = JSON.parse(match[1].replace(/,\s*}/g, '}'));
     const entries = Object.entries(manifest);
-    if (entries.length < 15 || entries.some(([file, hash]) => !/^[a-z0-9._-]+$/i.test(file) || !/^[a-f0-9]{64}$/i.test(hash))) {
+    const validRelativeAssetPath = file => typeof file === 'string' && file.length <= 512 && !file.startsWith('/') && !file.includes('\\') && /^[a-z0-9._\/-]+$/i.test(file) && file.split('/').every(part => part && part !== '.' && part !== '..');
+    if (entries.length < 15 || entries.some(([file, hash]) => !validRelativeAssetPath(file) || !/^[a-f0-9]{64}$/i.test(hash))) {
       throw new Error('The release manifest is incomplete or contains an invalid SHA-256 entry.');
     }
     return { url:url.href, response, source, release:marker[1], manifest, count:entries.length,
