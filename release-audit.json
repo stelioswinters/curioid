@@ -1,5 +1,5 @@
 {
-  "version": "v0.1.590",
+  "version": "v0.1.591",
   "root": ".",
   "metrics": {
     "files": 93,
@@ -24,7 +24,7 @@
     "hypnograft_nested_service_worker_digest_entries": 29,
     "accessibility_audited_pages": 9,
     "accessibility_structure_failures": 0,
-    "local_http_bytes_served": 13792645,
+    "local_http_bytes_served": 13795553,
     "dom_sink_direct_total": 33,
     "dom_sink_innerHTML": 19,
     "dom_sink_insertAdjacentHTML": 2,
@@ -59,7 +59,7 @@
     "inline_executable_scripts_syntax_checked": 9,
     "css_parse_errors": 0,
     "inline_style_attributes": 68,
-    "full_source_files": 1406,
+    "full_source_files": 1412,
     "local_references": 67,
     "local_sri_pins": 63,
     "inline_csp_script_hashes": 5,
@@ -420,9 +420,9 @@
     "python_aggregate": "All 50 registered Python/native test modules completed successfully in bounded per-module runs: 430/430 tests. A single aggregate process attempt is not included in the pass count.",
     "python_aggregate_runner": "All 50 registered Python/native test modules completed successfully in bounded per-module runs: 430/430 tests. A single aggregate process attempt is not included in the pass count.",
     "resource_lifecycle": "The v0.1.582 static lifecycle inventory carries 37 first-party browser source files and maps timers, frames, object URLs, workers, observers, audio and media. It is a triage map, not proof of leak-free runtime teardown.",
-    "duo_classics": "DUO 1.53.0 has 76 registered games, with 76-entry registry/search/profile parity. All ten Wave A classics are implemented; Cribbage, Cuttle, Schnapsen and German Whist are completed Wave B games. Twenty-two concealed-information games use recipient-specific projections or Speed’s host-authoritative race channel. Word Fortune and Lexicon Tiles use private projections; Word Hunt uses a shared grid. The three new word games reuse the shared lazy local dictionary (about 125,000 CMUdict headwords and a curated game index of about 34,000 words). These are data-minimization controls, not cryptographic privacy, authenticated matchmaking or anti-cheat. Physical two-device acceptance remains open.",
+    "duo_classics": "DUO 1.53.0 has 76 registered games, with 76-entry registry/search/profile parity. All ten Wave A classics are implemented; Cribbage, Cuttle, Schnapsen and German Whist are completed Wave B games. Twenty-two concealed-information games use recipient-specific projections or Speed\u2019s host-authoritative race channel. Word Fortune and Lexicon Tiles use private projections; Word Hunt uses a shared grid. The three new word games reuse the shared lazy local dictionary (about 125,000 CMUdict headwords and a curated game index of about 34,000 words). These are data-minimization controls, not cryptographic privacy, authenticated matchmaking or anti-cheat. Physical two-device acceptance remains open.",
     "public_copy_style": "All 119 deployable files pass the public text-asset punctuation guard, which rejects Unicode and encoded em-dash variants.",
-    "image_signature_policy": "The image-signature verifier’s installed-system default path could not run because /usr/lib/hypnograft/image-repository is absent in this container. Its isolated fixture-based Python tests passed.",
+    "image_signature_policy": "The image-signature verifier\u2019s installed-system default path could not run because /usr/lib/hypnograft/image-repository is absent in this container. Its isolated fixture-based Python tests passed.",
     "inherited_warnings": "Two inherited release warning records remain unresolved because their original diagnostic messages and generating checks were not recovered. They are not suppressed or marked fixed.",
     "next_product_priority": "Build the Colony UI and host-authoritative adapter only after human balance testing. Continue the planned DUO Editions by integrating suitable existing Curioid engines and mini-games rather than producing thin one-off tools.",
     "version_contract": "The homepage footer controls the single website release identity v0.1.590. All nine active HTML release markers, Curioids build metadata, CI/browser acceptance expectation and root/nested offline workers are synchronized. DUO 1.58.0 remains separate; browser-facing DUO branding remains versionless. PeerJS identity duo-v15- and wire protocol 11 are preserved."
@@ -444,10 +444,10 @@
     "Completed Sketch & Guess private multiplayer: drawer-only prompt snapshots, host-validated guess-result commits, bounded recipient-scoped private-live strokes and role-switch prompt delivery.",
     "Completed recipient-specific adapters for all 13 audited concealed-information DUO games; no game in the audited private set remains fail-closed for missing adapter hooks.",
     "Advanced DUO identity to 1.43.0, PeerJS prefix duo-v14- and protocol 10; added five Sketch & Guess two-player mount tests.",
-    "Recovered the interrupted 68-entry DUO 1.46.0 catalogue state and completed the missing Gin Rummy and Liar’s Dice lazy engine assets instead of shipping registrations with missing engines.",
+    "Recovered the interrupted 68-entry DUO 1.46.0 catalogue state and completed the missing Gin Rummy and Liar\u2019s Dice lazy engine assets instead of shipping registrations with missing engines.",
     "Added standard Gin Rummy two-player rules, a minimum-deadwood meld solver, scoring/layoff logic, stock-two cancellation, dealer rotation and recipient-scoped private projections.",
-    "Added two-player Perudo-style Liar’s Dice bidding, wild-one counting, ace conversion, Dudo reveal/resolution and concealed-dice recipient projections.",
-    "Added new Gin Rummy and Liar’s Dice rule/engine, integration and private-network regression coverage; expanded DUO to 68 games and 15 private adapters.",
+    "Added two-player Perudo-style Liar\u2019s Dice bidding, wild-one counting, ace conversion, Dudo reveal/resolution and concealed-dice recipient projections.",
+    "Added new Gin Rummy and Liar\u2019s Dice rule/engine, integration and private-network regression coverage; expanded DUO to 68 games and 15 private adapters.",
     "Advanced website release to v0.1.575; refreshed all active HTML version markers, CSP/SRI pins, root worker hashes and nested worker digests.",
     "v0.1.577 deep audit reconciled the release audit public file count from stale 116 to 115, matching the source-defined deployment inventory and exact local HTTP responses.",
     "Updated current release bookkeeping from stale DUO 1.46.0 / 68 games to DUO 1.49.0 / 70 games and 17 private game IDs; historical release records remain unchanged.",
@@ -496,13 +496,13 @@
   },
   "post_release_qa": {
     "release_sync": {
-      "version": "v0.1.590",
+      "version": "v0.1.591",
       "html_documents_updated": 9,
       "root_service_worker_entries_refreshed": 60,
       "hypnograft_service_worker_entries_refreshed": 29,
       "local_sri_documents_refreshed": 0,
       "deployable_website_files": 93,
-      "full_source_files": 1406
+      "full_source_files": 1412
     },
     "static_release_verifier": "532/532 assertions passed for v0.1.590.",
     "node_tests": "60/60 integrated Node security regression tests passed across five test files, including seven new privileged-message-channel and sandbox/restore boundary regressions.",
@@ -551,7 +551,7 @@
       "Human-playtest all six DUO dual-mode games and record mode-specific fun/balance outcomes",
       "Continue per-game visual QA for board/card/dice layouts at narrow viewports, keyboard focus, touch and reduced-motion settings",
       "Human-playtest all six DUO dual-mode games and tune rules using observed match outcomes",
-      "Run human Spark Palace economy/balance sessions across early/mid/late runs and low-Stability/Banker’s Vault cases",
+      "Run human Spark Palace economy/balance sessions across early/mid/late runs and low-Stability/Banker\u2019s Vault cases",
       "Run Playwright browser acceptance when the dependency is available; complete physical touch/accessibility checks",
       "Complete two-device PeerJS/TURN/reconnect/out-of-order/latency acceptance",
       "Continue DUO tactical bot quality and legal-state fuzzing; finish Colony UI, host-authoritative actions, undo/replay and human balance tests before registration",
@@ -800,7 +800,7 @@
     "implemented": [
       "Added The Department Wheel with a 20-sector 8/4/4/2/1/1 distribution. Its six outcomes apply modifiers to the next Floor Plan; the Wheel never directly changes Chits, Stability, Evidence or persistent Sparks.",
       "Added Threshold Calibration with a seeded uniform 1-9 signal, three disclosed bands and exact 6/9, 5/9 and 3/9 hit probabilities.",
-      "Added a static outcome-specific Clerk’s Margin note to the Unmarked Floor Plan.",
+      "Added a static outcome-specific Clerk\u2019s Margin note to the Unmarked Floor Plan.",
       "Corrected next-tile safety odds to conditional probabilities and reconciled active modifier, tile state, wallet history markers and Loose Ticket use during restore.",
       "Expanded parent wallet validation for Department Wheel and Threshold Calibration history; duplicate or contradictory result markers fail closed.",
       "Preserved schemaVersion 1, prior run saves, parent-owned Sparks boundary and run-only Practice resources."
@@ -864,7 +864,7 @@
       "Open English WordNet importer entry-budget correction and multi-lexicon regression coverage; upstream dataset absent",
       "Doors98 all-186-program completeness test",
       "Broker's Vault 50,000 synthetic seeded strategy encounters with confidence intervals and Stability distributions",
-      "28 deterministic Broker’s Vault hostile snapshot/action-log mutations; all forged restores rejected without target mutation"
+      "28 deterministic Broker\u2019s Vault hostile snapshot/action-log mutations; all forged restores rejected without target mutation"
     ],
     "verified": {
       "static_release": "506/506",

@@ -534,8 +534,13 @@ function readCurioidFooterRelease() {
       // A newer page in another tab announces its release. Older CURIOID tabs
       // freeze interactive mutations instead of continuing with stale storage code.
       const CURIOID_RELEASE_SCOPE = new URL('.', window.location.href).pathname;
-      const CURIOID_ACTIVE_RELEASE_KEY = `curioid:active-release:${CURIOID_RELEASE_SCOPE}:v1`;
-      const CURIOID_UPDATE_PROMPT_KEY = `curioid:update-prompt:${CURIOID_RELEASE_SCOPE}:v1`;
+      const CURIOID_ACTIVE_RELEASE_KEY = `curioid:active-release:${CURIOID_RELEASE_SCOPE}:v2`;
+      const CURIOID_UPDATE_PROMPT_KEY = `curioid:update-prompt:${CURIOID_RELEASE_SCOPE}:v2`;
+      // v0.1.NNN replaced the historical v1.NNN numbering. Keep a separate
+      // compatibility channel so old tabs receive a monotonically newer v1 tag,
+      // while current tabs never mistake that legacy tag for a newer release.
+      const CURIOID_LEGACY_ACTIVE_RELEASE_KEY = `curioid:active-release:${CURIOID_RELEASE_SCOPE}:v1`;
+      const CURIOID_LEGACY_RELEASE_CHANNEL = 'curioid:release-coordination:v1';
       const currentRelease = readCurioidFooterRelease();
       // A prompt is claimed by the *loaded* release, not its target version. This
       // makes the service-worker banner and cross-tab stale-release notice share
@@ -558,17 +563,35 @@ function readCurioidFooterRelease() {
           });
         } catch (_) { return false; }
       };
-      const CURIOID_RELEASE_CHANNEL = 'curioid:release-coordination:v1';
-      let staleRelease = '', staleOverlay = null, releaseChannel = null;
+      const CURIOID_RELEASE_CHANNEL = 'curioid:release-coordination:v2';
+      let staleRelease = '', staleOverlay = null, releaseChannel = null, legacyReleaseChannel = null;
       const compareReleaseTags = (left, right) => {
         const parse = value => {
           const match = /^v(\d+)\.(\d+)(?:\.(\d+))?$/.exec(String(value || ''));
-          return match ? match.slice(1).map(part => Number(part || 0)) : null;
+          if (!match) return null;
+          const major = Number(match[1]), minor = Number(match[2]), patch = Number(match[3] || 0);
+          if (![major, minor, patch].every(Number.isSafeInteger)) return null;
+          // The v0.1.NNN sequence is a new release epoch, later than every
+          // historical v1.NNN tag regardless of their numeric major component.
+          return major === 0 && minor === 1 && match[3] !== undefined
+            ? [2, patch, 0]
+            : [1, major, minor, patch];
         };
         const a = parse(left), b = parse(right);
-        if (!a || !b || [...a, ...b].some(value => !Number.isSafeInteger(value))) return 0;
-        for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i] ? 1 : -1;
+        if (!a || !b) return 0;
+        const width = Math.max(a.length, b.length);
+        for (let i = 0; i < width; i++) {
+          const av = a[i] || 0, bv = b[i] || 0;
+          if (av !== bv) return av > bv ? 1 : -1;
+        }
         return 0;
+      };
+      const toLegacyReleaseTag = release => {
+        const match = /^v0\.1\.(\d+)$/.exec(String(release || ''));
+        if (!match) return null;
+        const build = Number(match[1]);
+        if (!Number.isSafeInteger(build) || build < 117) return null;
+        return `v1.${build - 116}`;
       };
       const freezeForNewerRelease = announcedRelease => {
         if (staleRelease || compareReleaseTags(announcedRelease, currentRelease) <= 0) return;
@@ -659,13 +682,19 @@ function readCurioidFooterRelease() {
         }, true);
       };
       const connectReleaseChannel = () => {
-        if (releaseChannel || typeof BroadcastChannel !== 'function') return;
-        try {
-          releaseChannel = new BroadcastChannel(CURIOID_RELEASE_CHANNEL);
-          releaseChannel.addEventListener('message', event => {
-            if (event.data?.type === 'release-active' && event.data.scope === CURIOID_RELEASE_SCOPE && compareReleaseTags(event.data.release, currentRelease) > 0) freezeForNewerRelease(event.data.release);
-          });
-        } catch (_) { releaseChannel = null; }
+        if (typeof BroadcastChannel !== 'function') return;
+        if (!releaseChannel) {
+          try {
+            releaseChannel = new BroadcastChannel(CURIOID_RELEASE_CHANNEL);
+            releaseChannel.addEventListener('message', event => {
+              if (event.data?.type === 'release-active' && event.data.scope === CURIOID_RELEASE_SCOPE && compareReleaseTags(event.data.release, currentRelease) > 0) freezeForNewerRelease(event.data.release);
+            });
+          } catch (_) { releaseChannel = null; }
+        }
+        if (!legacyReleaseChannel) {
+          try { legacyReleaseChannel = new BroadcastChannel(CURIOID_LEGACY_RELEASE_CHANNEL); }
+          catch (_) { legacyReleaseChannel = null; }
+        }
       };
       const announceCurrentRelease = () => {
         connectReleaseChannel();
@@ -676,6 +705,14 @@ function readCurioidFooterRelease() {
           try { localStorage.setItem(CURIOID_ACTIVE_RELEASE_KEY, currentRelease); } catch (_) {}
         }
         try { releaseChannel?.postMessage({ type: 'release-active', scope: CURIOID_RELEASE_SCOPE, release: currentRelease }); } catch (_) {}
+        // Older v1.NNN tabs cannot understand v0.1.NNN ordering. Announce the
+        // equivalent next legacy tag on their old key/channel so they freeze
+        // and offer a reload instead of continuing to mutate shared browser data.
+        const legacyRelease = toLegacyReleaseTag(currentRelease);
+        if (legacyRelease) {
+          try { localStorage.setItem(CURIOID_LEGACY_ACTIVE_RELEASE_KEY, legacyRelease); } catch (_) {}
+          try { legacyReleaseChannel?.postMessage({ type: 'release-active', scope: CURIOID_RELEASE_SCOPE, release: legacyRelease }); } catch (_) {}
+        }
       };
       const onReleaseStorage = event => {
         if (event.key !== CURIOID_ACTIVE_RELEASE_KEY || !event.newValue) return;
@@ -686,7 +723,7 @@ function readCurioidFooterRelease() {
       window.addEventListener('focus', announceCurrentRelease);
       window.addEventListener('pageshow', announceCurrentRelease);
       connectReleaseChannel();
-      window.addEventListener('pagehide', () => { try { releaseChannel?.close(); } catch (_) {} releaseChannel = null; });
+      window.addEventListener('pagehide', () => { try { releaseChannel?.close(); } catch (_) {} try { legacyReleaseChannel?.close(); } catch (_) {} releaseChannel = null; legacyReleaseChannel = null; });
       announceCurrentRelease();
 
       const scrollBehavior = () => document.documentElement.classList.contains("motion-reduced") ? "auto" : "smooth";

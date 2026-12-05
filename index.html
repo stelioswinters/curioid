@@ -7,9 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="site-runtime-current.js?v=sha256-1bfcad3ad09f2533763cafac7977558c860e72c0c2a4706f6904c4fc6fae88cf" as="script" integrity="sha384-Pg3jYWC2BqUpXWJZUMvqtZlp31BOtMBle26LVvlGMiZVk8D2364TElk1yRNwr+1J" crossorigin="anonymous" fetchpriority="high">
+  <link rel="preload" href="site-runtime-current.js?v=sha256-7d85fcce16bc60d8489d75538b0d10b2c2770bbd4419dfd4f9fff18aba9bdcab" as="script" integrity="sha384-eh6UywRlu/RvZbE4qOWFLZlwjVBH+792kWm5d78nAKy+4WqWiVqt3P85TSI8wT9G" crossorigin="anonymous" fetchpriority="high">
   <meta name="description" content="Explore browser games, music experiments, visual art, creative tools and independent digital worlds. No downloads or account needed.">
-  <meta name="curioid-release" content="v0.1.590">
+  <meta name="curioid-release" content="v0.1.591">
   <meta name="curioid-hypnograft-tree" content="00f83ae53643379cfa9606e0ba6c7f940fb6a1cab5e783650b7f8c2bfa2886b2">
   <meta name="curioid-document" content="index.html">
   <meta name="curioid-project-count" content="62">
@@ -1703,6 +1703,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
           </div>
           <div class="site-notification-list" id="notificationActivityView" role="tabpanel" aria-labelledby="notificationActivityTab" data-notification-list><p class="site-notification-empty">You're all caught up.</p></div>
           <div class="site-notification-updates" id="notificationUpdatesView" role="tabpanel" aria-labelledby="notificationUpdatesTab" hidden>
+            <article><small>v0.1.591</small><h3>Legacy tabs can no longer freeze the current site</h3><p>Fixed a release-number migration bug where historical v1.473 browser tabs or saved cross-tab release markers could be mistaken for releases newer than v0.1.590, freezing every interactive control. Current releases now use an isolated v2 coordination channel and compare the v0.1.NNN sequence as a distinct, newer release epoch. A compatibility announcement maps v0.1.591 to v1.475 so genuinely older v1 tabs receive an update prompt and stop writing shared browser data. Added regression coverage for ordering, legacy mapping and malformed tags. This is a source-level fix; production rollout and browser/device acceptance remain separate checks.</p></article>
             <article><small>v1.473</small><h3>Release integrity and automated QA now cover the full site</h3><p>Added a fail-closed release verifier to the existing native CI workflow. It checks all nine website documents, local references and SRI pins, inline CSP hashes, both offline SHA-256 manifests, all 51 JavaScript files, JSON metadata and the complete 72-file public payload. Corrected a stale audit note: DUO's optional PeerJS 1.5.5 loader already applies a SHA-512 integrity pin with anonymous CORS. The workflow now runs for every push and pull request and requires Node and Qt checks. These are source-level and native contract gates; browser interaction, the compiled OS image, installer ISO and UEFI VM acceptance remain open.</p></article>
             <article><small>v1.472</small><h3>HYPNOGRAFT updates now follow a real release channel</h3><p>Advanced the native OS source to 0.7.2. The installer embeds the exact versioned image for offline installation, while the installed system follows a separate :stable registry channel for future bootc updates. The build now publishes both references from the same payload, rejects a channel from another repository, runs a registry fetch check during installation and records both references in build provenance. Added release-pipeline integration tests. Signed image verification, full-disk encryption with a user-held recovery key, ISO creation, UEFI installation, VM boot and physical hardware qualification remain open; HYPNOGRAFT is still engineering source, not a verified installable OS.</p></article>
             <article><small>v1.470</small><h3>Safer HYPNOGRAFT recovery and a corrected disk-encryption plan</h3><p>Advanced the native OS source to 0.7.1. Hardened personal-data restore against duplicate archive paths, file/directory collisions, path redirection through archive-created links and unsafe checksum sidecars. Fedora source CI now installs and checks the real age command. Re-researched full-disk encryption: current bootc supports TPM2-LUKS, but its TPM-only flow lacks the user-held recovery-key/passphrase path required for a safe public installer, so it remains disabled. The intended production direction is Anaconda-managed LUKS with a separately stored recovery key and a tested bootc filesystem install. No image or ISO has been built or boot-qualified; native compilation, installation, VM boot, signed images and hardware testing remain open.</p></article>
@@ -1963,7 +1964,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
           <p class="daily-spark-status" data-daily-status role="status" aria-live="polite">A new spark arrives each local day. Progress is stored only on this device.</p>
         </div>
       </details>
-<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version" hidden>v0.1.590</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
+<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version" hidden>v0.1.591</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
     </div>
   </main>
 
@@ -2090,7 +2091,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
   </nav>
 
   <script src="duo-game-search-index.js" defer integrity="sha384-cbAeL2TpEk2nXgi4S4oXn6ZlzBi81zG975PQM+eS6i2SVkVNzYmR0wi4N4s98g8n" crossorigin="anonymous"></script>
-  <script src="site-runtime-current.js?v=sha256-1bfcad3ad09f2533763cafac7977558c860e72c0c2a4706f6904c4fc6fae88cf" defer integrity="sha384-Pg3jYWC2BqUpXWJZUMvqtZlp31BOtMBle26LVvlGMiZVk8D2364TElk1yRNwr+1J" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="site-runtime-current.js?v=sha256-7d85fcce16bc60d8489d75538b0d10b2c2770bbd4419dfd4f9fff18aba9bdcab" defer integrity="sha384-eh6UywRlu/RvZbE4qOWFLZlwjVBH+792kWm5d78nAKy+4WqWiVqt3P85TSI8wT9G" crossorigin="anonymous" data-cfasync="false"></script>
   <script data-cfasync="false" id="curioid-optional-features-loader">
 (() => {
   'use strict';
