@@ -41,7 +41,7 @@ const isHypnograftSourceReference=ref=>Boolean(ref&&((ref.sourceExperienceId==='
 function readCurioidHostRelease() {
   const validRelease = value => {
     const release = String(value || '').trim();
-    return /^v1\.\d+$/.test(release) ? release : '';
+    return /^v(?:1\.\d+|0\.1\.\d+)$/.test(release) ? release : '';
   };
   const localRelease = validRelease(document.querySelector('meta[name="curioid-release"]')?.content);
   let parentRelease = '';
