@@ -1,0 +1,58 @@
+:root{scrollbar-color:rgba(143,169,192,.46) transparent;}
+body{font-synthesis:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;}
+:where(button,input,select,textarea,[role="button"],[tabindex]):focus-visible{outline:2px solid var(--curioid-focus,#9fdcbf);outline-offset:3px;}
+:where(button,[role="button"]){touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+:where(img,svg,video,canvas){max-width:100%;}
+:where(button,input,select,textarea):disabled{cursor:not-allowed;opacity:.56;}
+:where(button,input,select,textarea){transition:background-color .14s ease,border-color .14s ease,box-shadow .14s ease,color .14s ease;}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;}}
+html.curioid-performance-lite *{scroll-behavior:auto!important;animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;will-change:auto!important;}
+html.curioid-performance-lite :where([class*="glass"],[class*="blur"],[class*="glow"],[class*="ambient"]){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;}
+
+/* Shared interface finish: keep each app's own art direction, but give common
+   surfaces, controls and responsive layouts the same measured finish. */
+:root {
+  --curioid-ui-edge: rgba(159, 184, 203, .18);
+  --curioid-ui-edge-strong: rgba(159, 184, 203, .32);
+  --curioid-ui-shadow: 0 14px 38px rgba(0, 0, 0, .18);
+  --curioid-ui-radius: 12px;
+  --curioid-ui-control-height: 40px;
+}
+:where(.project-tool, .tool-panel, .tool-canvas-wrap, .specimen-drawer, .surface,
+       .application-card, .app-card, .workspace-panel, .dialog-panel) {
+  min-width: 0;
+}
+:where(.tool-panel, .tool-canvas-wrap, .surface, .specimen-drawer, .workspace-panel) {
+  border-color: var(--curioid-ui-edge-strong);
+  box-shadow: var(--curioid-ui-shadow);
+}
+:where(.tool-button, .action-button, .project-utility-button, .drawer-clear,
+       .shape-option, .tool-panel button) {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.tool-button, .action-button, .project-utility-button) {
+  min-height: var(--curioid-ui-control-height);
+}
+:where(.tool-button, .action-button, .project-utility-button):active {
+  transform: translateY(1px);
+}
+:where(.tool-control input[type="text"], .tool-control select, .tool-control textarea,
+       .tool-control input[type="color"], .face-machine select) {
+  border-color: var(--curioid-ui-edge-strong);
+}
+:where(.tool-control input[type="text"], .tool-control select, .tool-control textarea,
+       .face-machine select):focus-visible {
+  outline: 2px solid var(--curioid-focus, #9fdcbf);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(159, 220, 191, .10);
+}
+:where(.tool-canvas-wrap, .art-canvas-wrap, .game-wrap) {
+  isolation: isolate;
+}
+:where(.tool-small, .tool-help, .tool-footnote, .control-note) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 620px) {
+  :where(.tool-button, .action-button, .project-utility-button) { min-height: 42px; }
+  :where(.tool-button-row, .button-stack, .project-utility-actions) { gap: 8px; }
+}
