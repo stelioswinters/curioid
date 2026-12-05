@@ -705,7 +705,7 @@ ${url.href}\n\nProtocol: ${url.protocol}\nHostname: ${url.hostname||' - '}\nPort
       document.querySelector('meta[name="curioid-release"]')?.content,
       document.querySelector('.site-footer .site-version')?.textContent
     ];
-    for(const value of candidates){const release=String(value||'').trim();if(/^v1\.\d+$/.test(release))return release;}
+    for(const value of candidates){const release=String(value||'').trim();if(/^v(?:1\.\d+|0\.1\.\d+)$/.test(release))return release;}
     return 'unavailable';
   }
   window.CurioidGlitchyard = Object.freeze({ version:readCurioidSiteRelease(), toolCount:GLITCHYARD_TOOLS.length, markup:glitchyardMarkup, bind:bindGlitchyard, mount:mountGlitchyard, detect:smartDetectGlitchyardInput, recipes:Object.freeze({ operations:Object.freeze(GLITCHYARD_RECIPE_OPERATIONS.map(operation=>Object.freeze({id:operation.id,label:operation.label,inputType:operation.inputType,outputType:operation.outputType,guidance:operation.guidance}))), samples:Object.freeze(GLITCHYARD_RECIPE_SAMPLES.map(sample=>Object.freeze({id:sample.id,name:sample.name,steps:sample.steps}))), validate:validateGlitchyardRecipe, run:runGlitchyardRecipe }) });
