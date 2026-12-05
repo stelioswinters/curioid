@@ -1920,8 +1920,8 @@ function readCurioidFooterRelease() {
       const healthDownloadButton = $('[data-health-download]', controlCenter);
       const healthDetails = $('[data-health-details]', controlCenter);
       const healthDetailsSummary = $('[data-health-details-summary]', controlCenter);
-      const HEALTH_MODULE_HASH = 'd3835c2da1993898192782c6949522ba2accf17975662e50491a7ab45d9c5f02';
-      const HEALTH_MODULE_SRI = 'sha384-cI7pps5I6Q5FGgEfghUKAzYUMiQFTOhWrAhdypPLC63yw0retvaMsxbJPTAj09Ue';
+      const HEALTH_MODULE_HASH = 'a920343e9354c37454f5d13d748501daa671dcc6a87d7941b024324dde9f318a';
+      const HEALTH_MODULE_SRI = 'sha384-Zy70IgI8gq5/+bZzIH7+qAZBDg7JHzLZboEKnANB2eZvxe/Am52NDORCBPDrXoXW';
       let healthApi = null, healthModulePromise = null, healthFailureReportUrl = null, healthFailureReportFilename = ''; 
       window.addEventListener('pagehide',()=>{if(healthFailureReportUrl){try{URL.revokeObjectURL(healthFailureReportUrl);}catch(_){}healthFailureReportUrl=null;}},{once:true});
       const createHealthApi = () => window.CurioidHealthCheck.create({runButton:healthRunButton,repairButton:healthRepairButton,status:healthStatus,state:healthState,results:healthResults,downloadButton:healthDownloadButton,details:healthDetails,detailsSummary:healthDetailsSummary,formatStorageSize,expectedHealthHash:HEALTH_MODULE_HASH});
