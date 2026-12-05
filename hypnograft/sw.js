@@ -7,7 +7,7 @@ const SCOPE_URL = new URL(self.registration.scope);
 const SCOPE_PATH = SCOPE_URL.pathname;
 const MAX_ASSET_BYTES = 1024 * 1024;
 const EXPECTED_SHA256 = Object.freeze({ "room-0059-card.js": "64b60891ac872341560e379e2caf4894cf44962a4f7e73e186dc409ec4adbb53",
-  "app.js": "6647f358705faa6c7fcb22d80303198c345bb8ed5876711be74d162a1b1672ad",
+  "app.js": "0f8e52cc7025aab9b14815dc087860dc00ece13a8f20d5a978fac80d5b5a28f5",
   "career-data.mjs": "9ab784dcdcb301bbf8fccb9b3d2a2adcb91b627c2492e60ae8f8cf22c5c13d0b",
   "career-engine.mjs": "7c9249b9d2b6796820c32cf83a54138c7c701ef3ba265eccd35caa860a3e331b",
   "career-merge.mjs": "3b31261e5b5dcbc993b17ee43fe5ade2841bc0a62324ec31295112025e93589f",
@@ -15,7 +15,7 @@ const EXPECTED_SHA256 = Object.freeze({ "room-0059-card.js": "64b60891ac87234156
   "career-storage-reader.mjs": "0b27d9d489f44d80da2ed2741494506efebd353673763febcbd21b78eed0c125",
   "career-suite.js": "87cc59b90123aa594b00a4b61abcafc83531bc68818fb30650184a7d6d363ef4",
   "engine.mjs": "66d0fa41038a76656ecf1681bb577b66d9ca4626d127507ccae0d7169f59db4f",
-  "index.html": "95ccac44ad39076388047fdc4123ea1fb7c4a649f35c0e6870386854078b121e",
+  "index.html": "4ee622b12c5d65899bcadf3c7043fa9686ac1435ddb2c7e8b94deac27c8dcc39",
   "indexeddb-store.mjs": "e93f77dc99b94f0ecb0cacdc29cabaa02df03484fee5a94154e6d344cfdf31dc",
   "os-integration.mjs": "1d6b12b506e77e545ff87e837db68e432d66193b2019baccd9aaebe93932148c",
   "os-shell.mjs": "4e311bf3701d7ae67c19c3d686ff29210d6979d0882239d97bae2e2c62061429",
