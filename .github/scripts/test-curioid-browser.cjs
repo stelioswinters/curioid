@@ -577,6 +577,74 @@ async function main() {
         'Single-letter-per-line text stack at ' + width + 'px: ' + JSON.stringify(measurement.singleLetterStacks));
       responsiveLayout.push({ width, documentWidth: measurement.documentWidth, bodyWidth: measurement.bodyWidth, singleLetterStacks: measurement.singleLetterStacks.length });
     }
+
+    // Repeat the same matrix on the densest desktop catalogue: Digital Worlds.
+    await page.locator('#discoveryChoices [data-browse-category="operating-systems"]').click();
+    await page.waitForFunction(() => Boolean(document.getElementById('catalogTitle')?.textContent?.trim()), null, { timeout: 10000 });
+    const roomCardResponsiveLayout = [];
+    for (const width of [320, 340, 360, 375, 390, 420, 480, 560, 600, 620, 680, 720, 760, 768, 860, 900, 1024, 1120, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const measurement = await page.evaluate(() => {
+        const visible = element => {
+          if (!element || element.hidden || element.closest('[hidden]')) return false;
+          const style = getComputedStyle(element);
+          const rect = element.getBoundingClientRect();
+          return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+        };
+        const layout = [...document.querySelectorAll('.room-card-content')].filter(visible).map(element => {
+          const rect = element.getBoundingClientRect();
+          return { width: Math.round(rect.width), clientWidth: element.clientWidth, scrollWidth: element.scrollWidth };
+        });
+        const textTargets = [...document.querySelectorAll('#catalogTitle, .room-name, .room-description, .room-tag, .room-list-divider')];
+        const singleLetterStacks = [];
+        for (const element of textTargets) {
+          if (!visible(element)) continue;
+          const text = (element.innerText || element.textContent || '').trim();
+          if (text.replace(/\s/g, '').length < 5) continue;
+          const rect = element.getBoundingClientRect();
+          const lineCounts = new Map();
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          let node;
+          while ((node = walker.nextNode())) {
+            for (let index = 0; index < node.textContent.length; index++) {
+              if (!/[A-Za-z0-9]/.test(node.textContent[index])) continue;
+              range.setStart(node, index);
+              range.setEnd(node, index + 1);
+              const box = range.getBoundingClientRect();
+              if (!box || box.width <= 0 || box.height <= 0) continue;
+              const key = Math.round(box.top / 2) * 2;
+              lineCounts.set(key, (lineCounts.get(key) || 0) + 1);
+            }
+          }
+          const counts = [...lineCounts.values()];
+          const oneLetterLines = counts.filter(count => count === 1).length;
+          if (counts.length >= 4 && oneLetterLines >= 4 && oneLetterLines / counts.length >= 0.8) {
+            singleLetterStacks.push({ text: text.slice(0, 90), width: Math.round(rect.width), lineCount: counts.length, oneLetterLines });
+          }
+        }
+        return {
+          viewportWidth: document.documentElement.clientWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          roomCards: layout.length,
+          oversizedRoomCards: layout.filter(item => item.scrollWidth > item.clientWidth + 2),
+          singleLetterStacks
+        };
+      });
+      assert.ok(measurement.documentWidth <= width + 2 && measurement.bodyWidth <= width + 2,
+        'Digital Worlds horizontal overflow at ' + width + 'px: ' + JSON.stringify(measurement));
+      assert.ok(measurement.roomCards > 0, 'Digital Worlds room cards were not visible at ' + width + 'px.');
+      assert.deepEqual(measurement.singleLetterStacks, [],
+        'Digital Worlds single-letter-per-line text stack at ' + width + 'px: ' + JSON.stringify(measurement.singleLetterStacks));
+      roomCardResponsiveLayout.push({ width, documentWidth: measurement.documentWidth, bodyWidth: measurement.bodyWidth, roomCards: measurement.roomCards, singleLetterStacks: measurement.singleLetterStacks.length });
+    }
+    await page.locator('#returnToCategories').evaluate(node => node.click());
+    await page.waitForFunction(() => {
+      const node = document.querySelector('#discoveryChoices [data-browse-category="operating-systems"]');
+      return node?.getAttribute('aria-pressed') === 'false';
+    });
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
@@ -601,6 +669,7 @@ async function main() {
       mobile: mobileLayout,
       mobileMenu: 'opened and closed',
       responsiveLayout,
+      roomCardResponsiveLayout,
       firstPartyHttpFailures: firstPartyHttpFailures.length,
       uncaughtPageErrors: pageErrors.length
     }, null, 2) + '\n');
