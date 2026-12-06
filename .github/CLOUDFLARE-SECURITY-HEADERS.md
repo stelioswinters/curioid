@@ -2,13 +2,13 @@
 
 This note is for the owner-side Cloudflare configuration of the static GitHub Pages site at `https://stelioswinters.com/curioid/`.
 
-**Important:** this repository contains the v0.1.599 source and release verifier, but it does not contain a Cloudflare account connection or a site-publishing workflow. No Cloudflare settings, DNS records, browser caches or user data were changed by this repository update.
+**Important:** this repository contains the v0.1.600 source and release verifier, but it does not contain a Cloudflare account connection or a site-publishing workflow. No Cloudflare settings, DNS records, browser caches or user data were changed by this repository update.
 
 ## Verified production symptoms
 
-- The v0.1.599 source release passes the repository's 548 static release checks.
+- The v0.1.600 source release passes the repository's 549 static release checks.
 - The live GitHub Actions probe receives HTTP 403 with `cf-mitigated: challenge` from Cloudflare. Cloudflare documents this header as the reliable signal that a Challenge Page was returned; such responses use `text/html` even when the requested resource is JavaScript or another asset.
-- The supplied browser report records no active CURIOID service worker, no current v0.1.599 shell cache, intermittent first-party asset fetch failures, edge-transformed HTML, and inline-script CSP hash mismatches.
+- The supplied browser report records no active CURIOID service worker, no current v0.1.600 shell cache, intermittent first-party asset fetch failures, edge-transformed HTML, and inline-script CSP hash mismatches.
 - These symptoms mean the live delivery path is not yet verified. Do not treat a successful source-only build as proof that the published site works.
 
 ## 1. Identify the security feature issuing the challenge
@@ -97,11 +97,11 @@ References:
 
 ## 5. Verify the actual public release
 
-After the Cloudflare changes and the v0.1.599 deployment are published, verify all of the following from a normal browser session and from the release workflow:
+After the Cloudflare changes and the v0.1.600 deployment are published, verify all of the following from a normal browser session and from the release workflow:
 
-1. `/curioid/` and `/curioid/index.html` both return HTTP 200 and identify `v0.1.599`.
-2. `/curioid/service-worker-current.js?release=v0.1.599` returns JavaScript, not an HTML challenge or 404; the worker declares `RELEASE_ID = 'v0.1.599'`.
-3. `/curioid/hypnograft/sw.js?release=v0.1.599` returns the matching nested worker.
+1. `/curioid/` and `/curioid/index.html` both return HTTP 200 and identify `v0.1.600`.
+2. `/curioid/service-worker-current.js?release=v0.1.600` returns JavaScript, not an HTML challenge or 404; the worker declares `RELEASE_ID = 'v0.1.600'`.
+3. `/curioid/hypnograft/sw.js?release=v0.1.600` returns the matching nested worker.
 4. All 61 root and 29 nested worker manifest assets return successfully and match their declared SHA-256 digests.
 5. Each published HTML document's inline script hashes still match its CSP.
 6. Health Check reports an active root service worker and a complete current shell cache; then open and exercise the catalogue, standalone pages, and project controls.

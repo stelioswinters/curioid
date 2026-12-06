@@ -156,6 +156,7 @@ for(const rel of ['release-audit.json','manifest.webmanifest','vocal-lexicon-dat
 }
 const audit=JSON.parse(await readFile(files.get('release-audit.json'),'utf8'));
 ok(audit.version===version,'Release audit version does not match footer');
+ok(audit.limitations?.version_contract?.includes(version)&&audit.metrics?.version_contract?.includes(version),'Release audit narrative version contract does not match footer');
 ok(audit.metrics?.files===EXPECT.files,'Release audit public file metric is stale');
 ok(audit.metrics?.duo_registered_games===76,'Release audit DUO registry count is stale');
 ok(audit.metrics?.duo_search_index_entries===76,'Release audit DUO search index count is stale');
