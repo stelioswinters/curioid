@@ -154,6 +154,25 @@ ok(sri===EXPECT.sri,'Expected '+EXPECT.sri+' SRI pins, found '+sri);
 ok(csp===EXPECT.csp,'Expected '+EXPECT.csp+' inline CSP hashes, found '+csp);
 await verifyWorker('service-worker-current.js','',EXPECT.root,files);
 await verifyWorker('hypnograft/sw.js','hypnograft',EXPECT.hypno,files);
+
+const operatingSystemsSource=await readFile(files.get('projects-category-operating-systems.js'),'utf8');
+const projectsCoreSource=await readFile(files.get('projects-core.js'),'utf8');
+ok(projectsCoreSource.includes('createQueue: createCurioidManagedSpeechQueue'),'Projects core does not publish the managed speech queue through CurioidSpeech.createQueue');
+ok(operatingSystemsSource.includes('const createCurioidManagedSpeechQueue = (onState = () => {}) => {')&&operatingSystemsSource.includes('const createQueue = window.CurioidSpeech?.createQueue;'),'Operating Systems category does not bridge speech consumers through the public CurioidSpeech API');
+const categoryRuntimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
+const categoryDescriptor=categoryRuntimeSource.match(/"operating-systems": \{ file: "projects-category-operating-systems\.js", hash: "([a-f0-9]{64})", integrity: "(sha384-[^"]+)" \}/);
+const operatingSystemsBytes=await readFile(files.get('projects-category-operating-systems.js'));
+ok(!!categoryDescriptor&&categoryDescriptor[1]===hex(operatingSystemsBytes),'Operating Systems category URL hash is stale');
+ok(!!categoryDescriptor&&categoryDescriptor[2]==='sha384-'+b64('sha384',operatingSystemsBytes),'Operating Systems category SRI is stale');
+const binderBlock=operatingSystemsSource.match(/const OS_BINDER_ASSETS = Object\.freeze\(\{([\s\S]*?)\n  \}\);/);
+ok(!!binderBlock,'On-demand operating-system binder manifest is missing');
+const binderEntries=binderBlock?[...binderBlock[1].matchAll(/'([^']+)': Object\.freeze\(\{\s*file: '([^']+)',\s*hash: '([a-f0-9]{64})',\s*integrity: '(sha384-[^']+)'/g)]:[];
+ok(binderEntries.length===2,'Expected both registered on-demand operating-system binders');
+for(const entry of binderEntries){
+ const id=entry[1],file=entry[2],bytes=await readFile(files.get(file));
+ ok(hex(bytes)===entry[3],id+': on-demand binder SHA-256 pin is stale');
+ ok('sha384-'+b64('sha384',bytes)===entry[4],id+': on-demand binder SRI pin is stale');
+}
 const js=all.filter(x=>/\.(js|mjs|cjs)$/i.test(x[0]));
 ok(js.length===EXPECT.js,'Expected '+EXPECT.js+' JS files, found '+js.length);
 for(const [rel,abs] of js){const r=spawnSync(process.execPath,['--check',abs],{encoding:'utf8'});ok(r.status===0,rel+': syntax error '+(r.stderr||r.stdout));}
