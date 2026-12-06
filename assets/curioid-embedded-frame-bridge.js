@@ -1,4 +1,48 @@
 (() => {
+  const osFrameToken = document.querySelector('meta[name="curioid-frame-token"]')?.content || '';
+  const osFrameParentOrigin = document.querySelector('meta[name="curioid-frame-parent-origin"]')?.content || '';
+  const osFramePayload = document.querySelector('meta[name="curioid-script-source"]')?.content || '';
+  if (osFrameToken && osFrameParentOrigin && osFramePayload) {
+    let hostPort = null;
+    const sendHost = message => {
+      if (!hostPort) throw new Error('The private OS host channel is unavailable.');
+      hostPort.postMessage({ __curioidOS: 1, token: osFrameToken, ...message });
+    };
+    const report = message => { try { sendHost({ type: 'boot-error', message: String(message || 'Sandbox OS startup failed.').slice(0, 420) }); } catch (_) {} };
+    const stage = name => { try { sendHost({ type: 'boot-stage', stage: name }); } catch (_) {} };
+    const secureOrigin = (() => {
+      try { const url = new URL(osFrameParentOrigin); return /^https?:$/.test(url.protocol) && url.origin === osFrameParentOrigin; }
+      catch (_) { return false; }
+    })();
+    addEventListener('error', event => report(event.message || 'Unhandled script error'));
+    addEventListener('unhandledrejection', event => report(event.reason?.message || event.reason || 'Unhandled startup promise rejection'));
+    addEventListener('securitypolicyviolation', event => report('Sandbox CSP blocked ' + String(event.violatedDirective || 'a resource') + ' (' + String(event.blockedURI || 'unknown resource') + ').'));
+    try {
+      if (!secureOrigin || typeof MessageChannel !== 'function') throw new Error('Sandbox frame authentication data is missing or invalid.');
+      const endpoints = new MessageChannel();
+      hostPort = endpoints.port1;
+      Object.defineProperty(window, '__curioidOsHostPort', { value: hostPort, writable: false, configurable: false });
+      hostPort.start?.();
+      window.parent.postMessage({ __curioidOS: 1, token: osFrameToken, type: 'host-channel-ready' }, osFrameParentOrigin, [endpoints.port2]);
+      stage('host-channel-established');
+      stage('frame-bootstrap-running');
+      const binary = atob(osFramePayload);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const source = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      stage('payload-decoded');
+      const sourceUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+      const script = document.createElement('script');
+      script.src = sourceUrl;
+      script.onload = () => { URL.revokeObjectURL(sourceUrl); stage('payload-script-loaded'); };
+      script.onerror = () => { URL.revokeObjectURL(sourceUrl); report('Sandbox OS runtime payload could not load inside its isolated frame.'); };
+      document.head.appendChild(script);
+      stage('payload-script-appended');
+    } catch (error) {
+      report(error?.message || error);
+    }
+    return;
+  }
   const embedded = window.top !== window.self;
   let parentOrigin = '';
   if (embedded) {
