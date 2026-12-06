@@ -144,7 +144,7 @@
     "node_spark_palace_tests_passed": 50,
     "node_broader_application_tests_passed": 200,
     "node_test_groups_passed": 11,
-    "inline_html_direct_sink_total": 157,
+    "inline_html_direct_sink_total": 168,
     "inline_html_dynamic_candidates": 26,
     "inline_html_dynamic_reviewed": 26,
     "inline_html_dynamic_unreviewed": 0,
@@ -246,7 +246,7 @@
       "German Whist"
     ],
     "local_http_files_passed": 93,
-    "inline_html_direct_sinks": 157,
+    "inline_html_direct_sinks": 168,
     "resource_lifecycle_files": 36,
     "deployment_status": "local candidate only; not deployed",
     "public_files_v0_1_581": 118,
@@ -414,7 +414,7 @@
     "built_in_app_isolation": "Custom OS HTML preview uses restrictive srcdoc CSP and sandbox with HTML/CSS sanitization. Language Studio retains an opaque frame origin, blob-backed worker import permission, no network/parent DOM/storage access, bounded execution and timer controls. Browsers do not provide a dependable hard per-Worker memory ceiling.",
     "third_party_peerjs": "DUO loads pinned PeerJS 1.5.5 only after explicit user selection of Online mode. Both CDN fallbacks use the same SHA-512 SRI and crossorigin=anonymous. Local source contract is verified; CDN availability and live peer signalling were not network-tested. Online play is not an authenticated identity or payment channel.",
     "native_os": "Qt 6 development modules, Podman, Buildah, osbuild and QEMU/OVMF are unavailable in this environment. No Qt/QML build, bootc image, installer ISO, UEFI/Secure Boot boot or physical hardware test was performed. No custom Linux kernel source tree exists in this repository.",
-    "dom_review": "33 direct AST sink occurrences remain (19 innerHTML, 2 insertAdjacentHTML, 11 srcdoc, 1 outerHTML). The scoped ledger covers 27 exact groups / 30 occurrences; all 25 classified dynamic groups / 28 occurrences are reviewed, with zero classified dynamic groups open. 23 no-helper expressions remain triage signals, not vulnerability counts. The inline HTML inventory reports 157 direct sinks and 26/26 dynamic candidates reviewed. The URL/CSS property inventory reports 258 findings, 191 syntactically dynamic, and 8/8 dynamic-name/CSSOM identities reviewed. This is not complete taint analysis.",
+    "dom_review": "33 direct AST sink occurrences remain (19 innerHTML, 2 insertAdjacentHTML, 11 srcdoc, 1 outerHTML). The scoped ledger covers 27 exact groups / 30 occurrences; all 25 classified dynamic groups / 28 occurrences are reviewed, with zero classified dynamic groups open. 23 no-helper expressions remain triage signals, not vulnerability counts. The inline HTML inventory reports 168 direct sinks and 26/26 dynamic candidates reviewed, with zero unreviewed candidates, stale review entries, HTML attribute sinks or parser errors. The URL/CSS property inventory reports 259 findings, 185 syntactically dynamic, and 8/8 dynamic-name/CSSOM identities reviewed. These are scoped static inventories, not complete taint analysis.",
     "visual_performance": "The six continuously animated Canvas games now cache static arena layers and blit them during render; Orbit Rescue collision checks no longer allocate a temporary asteroid array. Adaptive quality now measures update+draw CPU work, downgrades after sustained >12 ms frame work or >9.5 ms moving average, caps rendering to 30 fps and lower backing pixel density in low mode, and recovers only after sustained headroom. The fixed 60 Hz simulation and deterministic game state remain unchanged. DOM games receive static-gradient/border material updates; broad blur and forced card compositing are removed. No actual mobile/desktop FPS, GPU, thermal or battery benchmark was possible here; browser visual and physical-device acceptance remain open.",
     "spark_palace_roguelike": "Synthetic deterministic route, snapshot, replay and vault-mutation tests are extensive, but they are not human playtesting or proof of ideal session balance. Do not tune payouts, Run Chits or Stability until human acceptance is recorded.",
     "python_aggregate": "All 50 registered Python/native test modules completed successfully in bounded per-module runs: 430/430 tests. A single aggregate process attempt is not included in the pass count.",
@@ -477,7 +477,8 @@
     "Health Check, HYPNOGRAFT host-release detection and GLITCHYARD release detection accepted only the retired v1.NNN format after the site moved to v0.1.NNN. All three now validate both release epochs.",
     "The current footer version marker was hidden by both the hidden attribute and a display:none!important rule. The current v0.1.592 marker is now visible in the footer without restoring the removed bottom-of-page changelog clutter.",
     "Health Check release-manifest validation rejected legitimate nested relative paths such as hypnograft/index.html. Its path guard now allows safe nested relative paths while rejecting absolute paths, backslashes, empty segments and dot/traversal segments.",
-    "v0.1.592 post-release audit reconciliation: updated the message-boundary census to 106 current findings, with 3 wildcard window sends (3/3 reviewed) and 0 parse errors. The expanded census includes the version-coordination BroadcastChannel send/listener and the Health Check worker self-message; neither adds a wildcard window send."
+    "v0.1.592 post-release audit reconciliation: updated the message-boundary census to 106 current findings, with 3 wildcard window sends (3/3 reviewed) and 0 parse errors. The expanded census includes the version-coordination BroadcastChannel send/listener and the Health Check worker self-message; neither adds a wildcard window send.",
+    "v0.1.592 post-release audit reconciliation: the inline HTML DOM inventory contains 168 direct sinks, with all 26/26 dynamic candidates reviewed, zero unreviewed candidates, zero stale review entries, zero HTML attribute sinks and zero parser errors. The URL/CSS property census is 259 findings / 185 syntactically dynamic with 8/8 dynamic-name/CSSOM identities reviewed."
   ],
   "residual_risks": [
     "Real-browser visual, keyboard/focus, touch/zoom, computed contrast and screen-reader acceptance is outstanding because navigation is blocked in this environment.",
@@ -1251,6 +1252,7 @@
     "browser_test_scope": "The local smoke harness uses the published deployment files with intercepted local assets. A direct HTTPS navigation to the test origin is blocked by the execution environment, so secure-context services, live service-worker control, production CDN/headers, existing production caches and all 1,795 individual control actions are not counted as passed.",
     "physical_device_acceptance": "Not performed.",
     "two_device_multiplayer": "Not performed.",
-    "audit_reconciliation": "Current post-release AST census: 106 message-boundary findings, 3 wildcard window sends (3/3 reviewed), 0 parse errors. The public metric previously lagged at 105; no new wildcard window send was found."
+    "audit_reconciliation": "Current post-release AST census: 106 message-boundary findings, 3 wildcard window sends (3/3 reviewed), 0 parse errors. The public metric previously lagged at 105; no new wildcard window send was found.",
+    "inline_html_sink_reconciliation": "Current inline HTML scan: 168 direct sinks; 26/26 dynamic candidates reviewed; 0 unreviewed, 0 stale, 0 attribute sinks, 0 parse errors. URL/CSS property scan: 259 findings, 185 syntactically dynamic; 8/8 dynamic-name/CSSOM identities reviewed. This remains a scoped static review, not complete taint analysis."
   }
 }
