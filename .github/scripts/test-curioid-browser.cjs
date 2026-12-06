@@ -98,7 +98,19 @@ async function verifyExperienceStartMenu(page, id, shellSelector, toggleSelector
   await page.evaluate(projectId => window.CurioidNavigateToProject(projectId), id);
   await waitForRoom(page, id);
   const shell = page.locator('#room-' + id + ' ' + shellSelector);
-  assert.equal(await shell.count(), 1, id + ' rendered no expected desktop shell.');
+  const shellCount = await shell.count();
+  if (shellCount !== 1) {
+    const roomDebug = await page.locator('#room-' + id).evaluate(room => {
+      const mount = room.querySelector('.room-mount');
+      return {
+        loaded: room.dataset.loaded,
+        loading: room.dataset.loading,
+        mountMarkup: mount?.innerHTML?.slice(0, 2400) || '',
+        roomMarkup: room.innerHTML.slice(0, 3200)
+      };
+    });
+    assert.equal(shellCount, 1, id + ' rendered no expected desktop shell. DOM=' + JSON.stringify(roomDebug) + ' CONSOLE=' + JSON.stringify(consoleErrors));
+  }
   const toggle = page.locator('#room-' + id + ' ' + toggleSelector);
   const menu = page.locator('#room-' + id + ' ' + menuSelector);
   assert.equal(await toggle.count(), 1, id + ' Start button is missing.');
@@ -125,6 +137,7 @@ async function main() {
   let browser = null;
   let page = null;
   const pageErrors = [];
+  const consoleErrors = [];
   const firstPartyHttpFailures = [];
 
   try {
@@ -139,6 +152,7 @@ async function main() {
     page = await context.newPage();
     page.setDefaultTimeout(45000);
     page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     page.on('response', response => {
       if (response.url().startsWith(baseUrl) && response.status() >= 400) {
         firstPartyHttpFailures.push(response.status() + ' ' + response.url());
