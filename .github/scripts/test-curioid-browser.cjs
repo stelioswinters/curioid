@@ -250,7 +250,8 @@ async function main() {
     );
     const categoryIds = Array.from(new Set(categoryControls.map(item => item.id)));
     assert.equal(categoryIds.length, 7, 'Expected seven unique discovery categories; received ' + categoryIds.length + '.');
-    assert.equal(categoryControls.length, 12, 'Expected 12 category buttons across the quicklinks and discovery cards; received ' + categoryControls.length + '.');
+    assert.equal(categoryControls.length, 7, 'Expected the seven category cards only; duplicate intent shortcut buttons must stay removed.');
+    assert.equal(await page.locator('#discoveryChoices .intent-quicklinks button').count(), 0, 'Intent lead-in must not recreate duplicate shortcut buttons.');
     for (const control of categoryControls) {
       const button = page.locator('#discoveryChoices [data-browse-category]').nth(control.index);
       await button.click();
