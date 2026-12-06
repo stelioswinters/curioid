@@ -50,6 +50,15 @@ ok(all.length===EXPECT.files,'Public file count '+all.length+', expected '+EXPEC
 const htmls=all.filter(x=>x[0].endsWith('.html'));
 ok(htmls.length===EXPECT.html,'HTML count '+htmls.length+', expected '+EXPECT.html);
 const home=await readFile(files.get('index.html'),'utf8');
+const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
+const updaterStart=runtimeSource.indexOf('async function runCurioidAllWorkerUpdate');
+const updaterEnd=runtimeSource.indexOf('window.CurioidServiceWorkerUpdater=',updaterStart);
+ok(updaterStart>=0&&updaterEnd>updaterStart,'shared offline-shell update coordinator is present');
+const updaterSource=runtimeSource.slice(updaterStart,updaterEnd);
+const unregisterPosition=updaterSource.indexOf('await Promise.all(obsoleteRegistrations.map');
+const refreshedRegistrationsPosition=updaterSource.indexOf('const registrations=await sw.getRegistrations();',unregisterPosition+1);
+ok(unregisterPosition>=0&&refreshedRegistrationsPosition>unregisterPosition,'offline updater must refresh registrations after unregistering an obsolete scope');
+ok(updaterSource.includes('Promise.allSettled(inSiteScope.map'),'offline updater must report individual registration update failures without abandoning the remaining checks');
 const footer=home.match(/<small\b([^>]*)class\s*=\s*["'][^"']*\bsite-version\b[^"']*["']([^>]*)>([^<]+)<\/small>/i);
 ok(!!footer,'Homepage footer version marker missing');
 ok(!/\bhidden\b/i.test(footer[1]+footer[2]),'Footer version marker is hidden');

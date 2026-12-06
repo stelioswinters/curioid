@@ -1934,10 +1934,13 @@ function readCurioidFooterRelease() {
         if(!isValidCurioidRelease(release))throw new Error('The requested CURIOID release identifier is invalid.');
         const rootUrl=new URL('service-worker-current.js',siteRoot);rootUrl.searchParams.set('release',release);
         const rootReg=rootRegistration||await sw.register(rootUrl.href,{scope:rootPath,updateViaCache:'none'});
-        const registrations=await sw.getRegistrations();
+        const registrationsBeforeCleanup=await sw.getRegistrations();
         const obsoleteScope=new URL('dream'+'forger/',siteRoot).pathname;
-        const obsoleteRegistrations=registrations.filter(item=>{try{return new URL(item.scope).origin===siteRoot.origin&&new URL(item.scope).pathname===obsoleteScope;}catch(_){return false;}});
+        const obsoleteRegistrations=registrationsBeforeCleanup.filter(item=>{try{return new URL(item.scope).origin===siteRoot.origin&&new URL(item.scope).pathname===obsoleteScope;}catch(_){return false;}});
         await Promise.all(obsoleteRegistrations.map(item=>Promise.resolve(item.unregister()).catch(()=>false)));
+        // Unregister() changes the registration set. Re-read it before building
+        // the update batch so a removed legacy worker cannot receive update().
+        const registrations=await sw.getRegistrations();
         const inSiteScope=registrations.filter(item=>{try{const scope=new URL(item.scope);return scope.origin===siteRoot.origin&&scope.pathname.startsWith(rootPath)&&scope.pathname!==obsoleteScope;}catch(_){return false;}});
         if(!inSiteScope.some(item=>item.scope===rootReg.scope))inSiteScope.push(rootReg);
         const hypnograftScope=new URL('hypnograft/',siteRoot).pathname;
@@ -1947,7 +1950,19 @@ function readCurioidFooterRelease() {
           const nestedRegistration=await sw.register(nestedUrl.href,{scope:hypnograftScope,updateViaCache:'none'});
           if(!inSiteScope.some(item=>item.scope===nestedRegistration.scope))inSiteScope.push(nestedRegistration);
         }
-        await Promise.all(inSiteScope.map(item=>Promise.resolve(item.update())));
+        const updateChecks=await Promise.allSettled(inSiteScope.map(registration=>Promise.resolve().then(()=>registration.update())));
+        const failedUpdateChecks=updateChecks.map((result,index)=>({result,registration:inSiteScope[index]})).filter(item=>item.result.status==='rejected');
+        if(failedUpdateChecks.length){
+          const details=failedUpdateChecks.map(({result,registration})=>{
+            const worker=registration.installing||registration.waiting||registration.active;
+            let scopePath='unknown scope';
+            try{scopePath=new URL(registration.scope).pathname;}catch(_){}
+            const scriptUrl=worker?.scriptURL||'unknown script URL';
+            const reason=String(result.reason?.message||result.reason||'Unknown update error').replace(/[\\r\\n]+/g,' ').slice(0,160);
+            return `${scopePath} [${scriptUrl}]: ${reason}`;
+          });
+          throw new Error(`Could not update every CURIOID offline shell: ${details.join('; ')}`);
+        }
         const waitForWorkerInstall=(registration)=>new Promise((resolve,reject)=>{
           // A registration may have an older waiting worker while the new script
           // is still installing. Never let the old waiting worker short-circuit

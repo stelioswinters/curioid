@@ -1,5 +1,5 @@
 {
-  "version": "v0.1.593",
+  "version": "v0.1.594",
   "root": ".",
   "metrics": {
     "files": 93,
@@ -17,8 +17,8 @@
     "inline_style_blocks": 51,
     "html_documents": 9,
     "external_css_files": 3,
-    "checks": 532,
-    "passed": 532,
+    "checks": 534,
+    "passed": 534,
     "errors": 0,
     "warnings": 2,
     "hypnograft_nested_service_worker_digest_entries": 29,

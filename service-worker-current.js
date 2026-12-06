@@ -1,6 +1,6 @@
-/* CURIOID v0.1.593 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v0.1.594 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v0.1.593';
+const RELEASE_ID = 'v0.1.594';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
@@ -60,7 +60,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "spark-palace-run-adapters.js": "c297ff5fd1d3e505eeefea8fc186f7e42150d4ded88681187bcd4749bcf65855",
   "spark-palace.html": "d2435d0de95aedd43b64a74c77acdb0024a4eec1f08341ef6e22963a499b645b",
   "spark-wallet.js": "cb73cf0b83088cbe9604f414fd8323db7709ba8e53e0cdb68d339074b25d603c",
-  "site-runtime-current.js": "869db94a0b7f7422026a5d00016f30bc3000434d7fed2120aa1cd812064e4c01",
+  "site-runtime-current.js": "ad4fcb7383ea47bfd68c4a2a0964b4da5f90a0c0d5b5da5bf83c2d68a7333981",
   "sitemap.xml": "c4d2cdfcc7e70ca1e36979498117309277c2646416911ea8be0c033361bc2422",
   "social-preview.png": "562537c5503eda0ce9958e11fad368fddc93a16475d49695e201df0d6b2f9809",
   "vanta-deck-app.js": "725a043c75332b94187a0aeea7cb6ab1c5ccc8e97e36f9733dde4bfa0c189cf2",
