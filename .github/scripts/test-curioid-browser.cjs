@@ -105,6 +105,7 @@ async function main() {
   let browser = null;
   let page = null;
   const pageErrors = [];
+  const consoleErrors = [];
   const firstPartyHttpFailures = [];
 
   try {
@@ -119,6 +120,9 @@ async function main() {
     page = await context.newPage();
     page.setDefaultTimeout(45000);
     page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 1200));
+    });
     page.on('response', response => {
       if (response.url().startsWith(baseUrl) && response.status() >= 400) {
         firstPartyHttpFailures.push(response.status() + ' ' + response.url());
@@ -255,7 +259,11 @@ async function main() {
       }
       assert.ok(matchedFrame,
         'Chambers of Echoes shell was not found in the room or its sandboxed frames. ' +
-        JSON.stringify({ frameCount, frameDetails, mountText: (await echoMount.innerText()).slice(0, 500) }));
+        JSON.stringify({
+          frameCount, frameDetails,
+          mountText: (await echoMount.innerText()).slice(0, 500),
+          relevantConsoleErrors: consoleErrors.filter(message => /echonoise-os|CURIOID project failed|project failed/i.test(message)).slice(-12)
+        }));
       echoScope = matchedFrame;
     }
     assert.equal(echoShellCount, 1, 'Chambers of Echoes did not render exactly one desktop shell.');
