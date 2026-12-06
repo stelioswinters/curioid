@@ -419,7 +419,12 @@
     "browser_first_party_http_failures_v0_1_603": 0,
     "browser_uncaught_page_errors_v0_1_603": 0,
     "browser_live_hypnograft_start_menu_confirmed_v0_1_603": true,
-    "pages_deployment_workflow_success_v0_1_603": true
+    "pages_deployment_workflow_success_v0_1_603": true,
+    "browser_live_independent_desktops_verified_v0_1_603": 7,
+    "browser_live_start_menu_desktops_confirmed_v0_1_603": 6,
+    "browser_live_cognitive_field_workspace_restore_confirmed_v0_1_603": true,
+    "browser_cognitive_field_workspace_restore_regression_checked_v0_1_603": true,
+    "browser_cognitive_field_taskbar_restore_not_a_start_menu_v0_1_603": true
   },
   "checks": [
     {
@@ -459,7 +464,7 @@
     }
   ],
   "limitations": {
-    "browser_runtime": "Current v0.1.603 Chromium 159 / Playwright 1.65.2 acceptance runs against the exact local source under the /curioid/ scope. It loads all seven category bundles (61 project modules), verifies 45/45 diagnostic offline assets, clicks all 12 discovery controls, tests both Sandbox OS builder entry points, checks six independent desktop Start menus (Doors98, Recipe Foundry, Chambers of Echoes, SOVEREIGN PHOTOGRAPHIC EDITOR, ADMINISTRATIVE CREATIVE ENVIRONMENT and HYPNOGRAFT), opens/closes Cognitive Field's Add Note dialog without saving, mounts/closes Spark Palace, launches District Dash and asserts all 20 city spaces, reloads offline and loads all seven categories, and checks a 390px viewport with no horizontal overflow plus mobile menu open/close. This is repeatable functional smoke coverage, not exhaustive coverage of every project/game action, visual route, keyboard/touch/zoom behavior, computed contrast or screen-reader runtime.",
+    "browser_runtime": "Current v0.1.603 Chromium 159 / Playwright 1.65.2 acceptance runs against the exact local source under the /curioid/ scope. It loads all seven category bundles (61 project modules), verifies 45/45 diagnostic offline assets, clicks all 12 discovery controls, tests both Sandbox OS builder entry points, checks six independent desktop Start menus (Doors98, Recipe Foundry, Chambers of Echoes, SOVEREIGN PHOTOGRAPHIC EDITOR, ADMINISTRATIVE CREATIVE ENVIRONMENT and HYPNOGRAFT), verifies Cognitive Field's taskbar primary-workspace minimize/restore behavior (it is not a Start menu), opens/closes Cognitive Field's Add Note dialog without saving, mounts/closes Spark Palace, launches District Dash and asserts all 20 city spaces, reloads offline and loads all seven categories, and checks a 390px viewport with no horizontal overflow plus mobile menu open/close. This is repeatable functional smoke coverage, not exhaustive coverage of every project/game action, visual route, keyboard/touch/zoom behavior, computed contrast or screen-reader runtime.",
     "backend_security": "Backup schemas v1/v2 remain paged and SHA-256 verified with cancellation, page progress, owner binding and an ownership-aware import journal. Restore returns detached snapshots. Durable cross-reload resumability, crash/reload recovery and browser quota/corruption/two-tab acceptance remain open.",
     "built_in_app_isolation": "Custom OS HTML preview uses restrictive srcdoc CSP and sandbox with HTML/CSS sanitization. Language Studio retains an opaque frame origin, blob-backed worker import permission, no network/parent DOM/storage access, bounded execution and timer controls. Browsers do not provide a dependable hard per-Worker memory ceiling.",
     "third_party_peerjs": "DUO loads pinned PeerJS 1.5.5 only after explicit user selection of Online mode. Both CDN fallbacks use the same SHA-512 SRI and crossorigin=anonymous. Local source contract is verified; CDN availability and live peer signalling were not network-tested. Online play is not an authenticated identity or payment channel.",
@@ -1483,10 +1488,10 @@
   },
   "fresh_verification_v0_1_603": {
     "website_release": "v0.1.603",
-    "source_commit": "a5c77457df90b004ad5bc96432d7b3bc1e27549c",
+    "source_commit": "5f57dfce8bc2d67e5ff0108614a995bcdfa6fc84",
     "static_release_verifier": "560/560 checks passed; 94 public files, 9 HTML documents, 69 JavaScript files, 63 SRI pins, 5 inline CSP hashes, and 61 root plus 29 HYPNOGRAFT worker SHA-256 entries.",
     "source_inventory": "102 tracked files; 74 JavaScript-family files including five CI helpers; no Python or shell sources in the current checkout; 14 Node tests in one current unit-test file.",
-    "browser": "Chromium 159 / Playwright 1.65.2. All seven category bundles loaded, 61 projects registered, 12 discovery controls clicked, both Sandbox OS builder entry points opened and closed, Spark Palace opened/mounted/closed, District Dash rendered all 20 city spaces, offline reload passed with 45/45 diagnostic cache assets, and the 390px mobile layout had no horizontal overflow. Zero first-party HTTP failures and zero uncaught page errors.",
+    "browser": "Chromium 159 / Playwright 1.65.2. All seven category bundles loaded, 61 projects registered, 12 discovery controls clicked, both Sandbox OS builder entry points opened and closed, six independent desktop Start menus toggled, Cognitive Field main workspace minimized and restored through its taskbar control, Cognitive Field Add Note dialog opened/closed without saving, Spark Palace opened/mounted/closed, District Dash rendered all 20 city spaces, offline reload passed with 45/45 diagnostic cache assets, and the 390px mobile layout had no horizontal overflow. Zero first-party HTTP failures and zero uncaught page errors.",
     "desktop_start_menus": [
       "Doors98 / The Uncatalogued Desktop",
       "The Recipe Foundry",
@@ -1510,7 +1515,16 @@
       "hypnograft_startup": "CURIOID READY",
       "hypnograft_start_menu": "Opened and closed with normal taskbar clicks.",
       "doors98_and_recipe_foundry": "Both Start menus were also previously confirmed with normal public-browser clicks.",
-      "user_data": "No work was created, edited, saved, imported, restored, or cleared during the public acceptance pass."
+      "user_data": "No work was created, edited, saved, imported, restored, or cleared during the public acceptance pass.",
+      "desktop_start_menu_results": {
+        "Doors98 / The Uncatalogued Desktop": "PASS — normal taskbar Start click opened and closed the Start menu.",
+        "The Recipe Foundry": "PASS — normal taskbar Start click opened and closed the launcher menu.",
+        "Chambers of Echoes": "PASS — normal taskbar Start click opened and closed the launcher menu.",
+        "SOVEREIGN PHOTOGRAPHIC EDITOR": "PASS — normal taskbar Start click opened and closed the launcher menu.",
+        "ADMINISTRATIVE CREATIVE ENVIRONMENT": "PASS — normal A// START click opened and closed #aura-start-menu.",
+        "HYPNOGRAFT": "PASS — after CURIOID READY, normal Start click opened and closed #startMenu.",
+        "Cognitive Field": "PASS — not a Start menu. The main workspace Minimize button and COGNITIVE FIELD taskbar restore button passed the minimize/restore cycle."
+      }
     },
     "pages_deployment": "GitHub Pages build/deployment completed successfully for source commit a5c77457df90b004ad5bc96432d7b3bc1e27549c.",
     "live_deployment_probe": "UNVERIFIED. Cloudflare returned HTTP 403 with cf-mitigated: challenge to the GitHub Actions HTTP request. This is not recorded as a production response-header or live asset-hash pass.",
@@ -1522,6 +1536,9 @@
       "DUO still needs physical two-device PeerJS/TURN/reconnect/latency acceptance and human balance playtesting.",
       "Spark Palace still needs human economy/progression playtesting.",
       "The two inherited audit warnings remain unresolved."
-    ]
+    ],
+    "latest_successful_verification_run": "47669221912",
+    "latest_successful_pages_deployment_run": "47669221055",
+    "cognitive_field_taskbar": "The COGNITIVE FIELD taskbar button is a primary-workspace restore control, not a Start menu. Public acceptance confirmed the main workspace Minimize button hides the .aether-main workspace and reveals the tucked-away notice; clicking the taskbar button restores the workspace and hides the notice. Chromium acceptance now checks the same minimize/restore cycle."
   }
 }
