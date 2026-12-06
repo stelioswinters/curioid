@@ -66,7 +66,11 @@ function createPreviewServer() {
         'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
         'Content-Length': body.byteLength,
         'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff'
+        'X-Content-Type-Options': 'nosniff',
+        // Static public assets on the deployment are fetched from sandboxed
+        // opaque-origin frames with Origin: null. Mirror that static-host
+        // CORS contract here, without weakening the iframe sandbox.
+        'Access-Control-Allow-Origin': '*'
       });
       if (request.method === 'HEAD') response.end();
       else response.end(body);
