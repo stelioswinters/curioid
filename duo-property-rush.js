@@ -163,6 +163,7 @@
     }
     state.pendingProperty = null;
     if (WHEEL_POSITIONS.has(position)) {
+      state.lastWheel = null;
       state.phase = 'wheel';
       addHistory(state, 'Player ' + player + ' landed on a chance wheel.');
     } else if (position === 10) {
@@ -324,7 +325,23 @@
       typeof state.over !== 'boolean' || (state.winner !== null && ![0,1,2].includes(state.winner)) ||
       (state.reason !== null && !['city-score','market-close'].includes(state.reason)) ||
       !Number.isSafeInteger(state.ply) || state.ply < 0 || state.ply > 10000) return false;
-    if (state.over) return state.phase === 'over' && state.winner !== null && state.reason !== null;
+    if (state.lastRoll && (state.lastRoll.steps !== state.lastRoll.dice[0] + state.lastRoll.dice[1] ||
+      state.lastRoll.to !== (state.lastRoll.from + state.lastRoll.steps) % TRACK_SIZE)) return false;
+    if (state.lastWheel) {
+      const expected = WHEEL[state.lastWheel.index];
+      if (state.lastWheel.name !== expected.name || state.lastWheel.detail !== expected.detail ||
+        state.lastWheel.positive !== expected.positive) return false;
+    }
+    const pending = state.pendingProperty ? PROPERTY_BY_ID.get(state.pendingProperty) : null;
+    if (['buy','upgrade'].includes(state.phase)) {
+      if (!pending || state.positions[state.turn-1] !== pending.position) return false;
+      const record = propertyState(state,pending.id);
+      if (state.phase === 'buy' && record.owner !== 0) return false;
+      if (state.phase === 'upgrade' && record.owner !== state.turn) return false;
+    } else if (state.pendingProperty !== null) return false;
+    if (state.phase === 'wheel' && !WHEEL_POSITIONS.has(state.positions[state.turn-1])) return false;
+    if (state.phase === 'market' && state.positions[state.turn-1] !== 10) return false;
+    if (state.over) return state.phase === 'over' && state.winner !== null && state.reason !== null && state.pendingProperty === null;
     return state.phase !== 'over' && state.winner === null && state.reason === null;
   }
   function botAction(state, player = state?.turn) {
