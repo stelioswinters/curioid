@@ -105,6 +105,7 @@ async function main() {
   let browser = null;
   let page = null;
   const pageErrors = [];
+  const consoleErrors = [];
   const firstPartyHttpFailures = [];
 
   try {
@@ -119,6 +120,7 @@ async function main() {
     page = await context.newPage();
     page.setDefaultTimeout(45000);
     page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
     page.on('response', response => {
       if (response.url().startsWith(baseUrl) && response.status() >= 400) {
         firstPartyHttpFailures.push(response.status() + ' ' + response.url());
@@ -213,7 +215,9 @@ async function main() {
       await page.evaluate(projectId => window.CurioidNavigateToProject(projectId), item.id);
       await waitForRoom(page, item.id);
       const room = page.locator('#room-' + item.id);
-      assert.ok(await room.locator(item.shell).count() > 0, item.id + ' shell did not render.');
+      const shellCount = await room.locator(item.shell).count();
+      const mountError = await room.locator('.project-error').textContent().catch(() => '');
+      assert.ok(shellCount > 0, item.id + ' shell did not render. Mount panel: ' + (mountError || 'none') + ' Console errors: ' + consoleErrors.slice(-8).join(' || ') + ' Page errors: ' + pageErrors.slice(-8).join(' || '));
       if (item.toggle) {
         const toggle = room.locator(item.toggle);
         const menu = item.id === 'dead-interface' ? page.locator('#retro-start-menu') : room.locator(item.menu);
