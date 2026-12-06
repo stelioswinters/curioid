@@ -1,5 +1,5 @@
 {
-  "version": "v0.1.601",
+  "version": "v0.1.602",
   "root": ".",
   "metrics": {
     "files": 94,
@@ -226,7 +226,7 @@
     "extended_whole_tree_python_files_compiled": 92,
     "all_shell_scripts_syntax_checked": 0,
     "public_files_v0_1_579": 116,
-    "website_release": "v0.1.601",
+    "website_release": "v0.1.602",
     "duo_version": "1.59.0",
     "duo_games": 76,
     "node_tests": 14,
@@ -303,7 +303,7 @@
     "lazy_duo_dynamic_sri_pins": 9,
     "browser_workspace_route_count": 1,
     "canonical_workspace_route": "hypnograft",
-    "site_version": "v0.1.601",
+    "site_version": "v0.1.602",
     "duo_alternate_modes": 6,
     "browser_workspace_routes": [
       "hypnograft"
@@ -355,7 +355,7 @@
     "release_workflow_subtests_v0_1_590": 3,
     "dom_property_dynamic_occurrences_reviewed": 8,
     "dom_property_sink_inventory_parse_errors": 0,
-    "version_contract": "The visible homepage footer controls the single website release identity v0.1.601. All nine active HTML release markers, Curioids build metadata, root/nested offline workers and the runtime/Health Check integrity pins are synchronized. DUO semantic version 1.59.0 and its PeerJS wire protocol remain independently versioned.",
+    "version_contract": "The visible homepage footer controls the single website release identity v0.1.602. All nine active HTML release markers, Curioids build metadata, root/nested offline workers and the runtime/Health Check integrity pins are synchronized. DUO semantic version 1.59.0 and its PeerJS wire protocol remain independently versioned.",
     "offline_updater_reloads_registrations_after_cleanup": true,
     "accessible_project_collection_import": true,
     "touch_target_minimums_for_site_controls": true,
@@ -399,7 +399,11 @@
     },
     "duo_unique_game_ids": 76,
     "duo_unique_game_titles": 76,
-    "duo_registry_index_parity_mismatches": 0
+    "duo_registry_index_parity_mismatches": 0,
+    "os_mount_smoke_cases": 6,
+    "os_start_menu_smoke_cases": 4,
+    "duo_mount_smoke_cases": 1,
+    "known_live_launch_failures_before_v0_1_602": 2
   },
   "checks": [
     {
@@ -455,7 +459,7 @@
     "image_signature_policy": "The image-signature verifier’s installed-system default path could not run because /usr/lib/hypnograft/image-repository is absent in this container. Its isolated fixture-based Python tests passed.",
     "inherited_warnings": "Two inherited release warning records remain unresolved because their original diagnostic messages and generating checks were not recovered. They are not suppressed or marked fixed.",
     "next_product_priority": "Build the Colony UI and host-authoritative adapter only after human balance testing. Continue the planned DUO Editions by integrating suitable existing Curioid engines and mini-games rather than producing thin one-off tools.",
-    "version_contract": "The visible homepage footer controls the single website release identity v0.1.601. All nine active HTML release markers, Curioids build metadata, root/nested offline workers and the runtime/Health Check integrity pins are synchronized. DUO semantic version 1.59.0 and its PeerJS wire protocol remain independently versioned.",
+    "version_contract": "The visible homepage footer controls the single website release identity v0.1.602. All nine active HTML release markers, Curioids build metadata, root/nested offline workers and the runtime/Health Check integrity pins are synchronized. DUO semantic version 1.59.0 and its PeerJS wire protocol remain independently versioned.",
     "duo_property_rush": "District Dash passed 14 focused deterministic rules tests, including 160 seeded complete bot matches, the balanced eight-turn-per-player market close regardless of starting player, rent transfer, full-district bonuses, upgrades, discounted market purchases, positive and negative wheel effects, invalid-action rejection and the eight-round match cap. These are logic tests, not human balance playtesting, browser visual acceptance or two-device network acceptance.",
     "historical_metrics": "Legacy counts for the prior 1,416-file source package, 529 Node tests, 430 Python tests, resource lifecycle scans, CSS parsing and older application fuzz suites are preserved under audit.historical_metrics.pre_v0_1_601_repository_baselines. They are not current v0.1.601 test results.",
     "current_accessibility": "Current v0.1.601 Playwright coverage checks a 390px viewport, horizontal overflow and mobile menu behavior. The prior 9-page / 561-control static accessibility result is historical and was not regenerated in this release. Keyboard, focus, touch, zoom, computed contrast and screen-reader acceptance remain open."

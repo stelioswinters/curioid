@@ -83,11 +83,11 @@ async function waitForRoom(page, id) {
   await page.waitForFunction(projectId => {
     const room = document.getElementById('room-' + projectId);
     return room && room.classList.contains('open') &&
-      (room.dataset.loaded === 'true' || Boolean(room.querySelector('.project-load-error,[role="alert"]')));
+      (room.dataset.loaded === 'true' || Boolean(room.querySelector('.project-load-error,.project-error,[role="alert"]')));
   }, id, { timeout: 45000 });
   const result = await page.locator('#room-' + id).evaluate(room => ({
     loaded: room.dataset.loaded === 'true',
-    error: room.querySelector('.project-load-error,[role="alert"]')?.textContent?.trim() || null,
+    error: room.querySelector('.project-load-error,.project-error,[role="alert"]')?.textContent?.trim() || null,
     mountChildren: room.querySelector('.room-mount')?.childElementCount || 0
   }));
   assert.equal(result.loaded, true, id + ' failed to mount: ' + (result.error || 'no mount result'));
@@ -129,7 +129,7 @@ async function main() {
     assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
     await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
-    assert.equal(release, 'v0.1.601', 'Homepage release marker differs from the checked-out source release.');
+    assert.equal(release, 'v0.1.602', 'Homepage release marker differs from the checked-out source release.');
 
     const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
     const failedCategories = (boot.results || []).filter(item => !item.ok);
@@ -151,8 +151,8 @@ async function main() {
       };
     });
     assert.equal(serviceWorkerState.controlled, true, 'Homepage is not controlled by the current service worker.');
-    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.601'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
-    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.601')),
+    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.602'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
+    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.602')),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
     // The local first-visit safety notes are intentionally modal. Acknowledge them
@@ -199,6 +199,41 @@ async function main() {
       }
     }
 
+    // Mount the six core OS worlds and exercise all four visible Start menus.
+    const osCases = [
+      { id:'dead-interface', shell:'[data-retro-desktop]', toggle:'[data-retro-start]', menu:'[data-retro-start-menu]' },
+      { id:'food-alchemy', shell:'[data-food-foundry]', toggle:'[data-food-start-toggle]', menu:'[data-food-start-menu]' },
+      { id:'echonoise-os', shell:'[data-echonoise]', toggle:'[data-eno-start-toggle]', menu:'[data-eno-start-menu]' },
+      { id:'umbra-os', shell:'.umbra-os', toggle:'[data-u-start-toggle]', menu:'[data-u-start]' },
+      { id:'aether-os', shell:'.aether-os' },
+      { id:'aura-synthesis', shell:'.aura-synthesis' }
+    ];
+    let startMenusOpened = 0;
+    for (const item of osCases) {
+      await page.evaluate(projectId => window.CurioidNavigateToProject(projectId), item.id);
+      await waitForRoom(page, item.id);
+      const room = page.locator('#room-' + item.id);
+      assert.ok(await room.locator(item.shell).count() > 0, item.id + ' shell did not render.');
+      if (item.toggle) {
+        const toggle = room.locator(item.toggle);
+        const menu = room.locator(item.menu);
+        assert.equal(await toggle.count(), 1, item.id + ' Start button missing or duplicated.');
+        assert.equal(await menu.count(), 1, item.id + ' Start menu missing or duplicated.');
+        await toggle.click();
+        await menu.waitFor({ state:'visible', timeout:5000 });
+        await toggle.click();
+        await menu.waitFor({ state:'hidden', timeout:5000 });
+        startMenusOpened++;
+      }
+      await page.locator('#closeAllRooms').evaluate(button => button.click());
+      await page.waitForFunction(projectId => !document.getElementById('room-' + projectId)?.classList.contains('open'), item.id);
+    }
+    // DUO mounts in local mode only: no match, online mode or invitations are started.
+    await page.evaluate(() => window.CurioidNavigateToProject('duo'));
+    await waitForRoom(page, 'duo');
+    await page.locator('#closeAllRooms').evaluate(button => button.click());
+    await page.waitForFunction(() => !document.getElementById('room-duo')?.classList.contains('open'));
+
     await page.evaluate(() => window.CurioidNavigateToProject('spark-palace'));
     await waitForRoom(page, 'spark-palace');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
@@ -220,7 +255,7 @@ async function main() {
     assert.deepEqual(offline.failed, [], 'Offline category bundle failures: ' + JSON.stringify(offline.failed));
     assert.equal(offline.loadedCount, 7, 'Not all project categories loaded offline.');
     assert.equal(offline.controlled, true, 'Offline homepage is not controlled by a service worker.');
-    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.601')),
+    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.602')),
       'Offline current-release shell cache disappeared after reload.');
 
     await context.setOffline(false);
@@ -253,6 +288,9 @@ async function main() {
       discoveryCategories: categoryIds.length,
       discoveryControlsClicked: categoryControls.length,
       buildEntryPointsClicked: 2,
+      operatingSystemsMounted: osCases.length,
+      startMenusOpened,
+      duo: 'opened, mounted and closed',
       sparkPalace: 'opened, mounted and closed',
       offlineReload: 'passed',
       offlineCategories: offline.loadedCount,
