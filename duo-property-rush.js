@@ -351,7 +351,8 @@
     if (state.phase === 'buy') {
       const property = PROPERTY_BY_ID.get(state.pendingProperty);
       const completed = groupProperties(property.group).filter(item => itemState(state, item.id)?.owner === player).length;
-      return state.cash[player-1] >= property.price + 1 || completed > 0
+      return state.cash[player-1] >= property.price &&
+        (state.cash[player-1] >= property.price + 1 || completed > 0)
         ? { type:'buy' } : { type:'pass' };
     }
     if (state.phase === 'market') {
