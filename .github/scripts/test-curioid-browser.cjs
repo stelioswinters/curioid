@@ -772,6 +772,62 @@ async function main() {
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
+    // Exercise CURIOID's full read-only Health Check against the same source
+    // tree. This includes all category bundles, project-template/control census,
+    // standalone documents, layout inspection, storage rollback probes and
+    // offline-shell checks. It does not clear or overwrite user project data.
+    await page.locator('#openControlCenter').click();
+    await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === true);
+    const healthRunButton = page.locator('[data-health-run]');
+    assert.equal(await healthRunButton.count(), 1, 'The full Health Check action is missing.');
+    await healthRunButton.click();
+    await page.waitForFunction(() => {
+      const state = document.querySelector('[data-health-state]')?.textContent?.trim() || '';
+      const button = document.querySelector('[data-health-run]');
+      const rows = document.querySelectorAll('[data-health-results] li');
+      return Boolean(state && state !== 'NOT RUN' && state !== 'CHECKING' &&
+        button && !button.hasAttribute('data-running') && rows.length > 0);
+    }, null, { timeout: 300000 });
+    const healthDiagnostics = await page.evaluate(() => {
+      const state = document.querySelector('[data-health-state]')?.textContent?.trim() || '';
+      const status = document.querySelector('[data-health-status]')?.textContent?.trim() || '';
+      const rows = [...document.querySelectorAll('[data-health-results] li')].map(node => ({
+        state: node.dataset.state || '',
+        label: node.querySelector('b')?.textContent?.trim() || '',
+        detail: node.querySelector('span')?.textContent?.trim() || ''
+      }));
+      const projectSmoke = window.__CURIOID_LAST_HEALTH_PROJECT_SMOKE || null;
+      const maintenance = window.__CURIOID_HEALTH_MAINTENANCE || null;
+      const controlAudit = window.__CURIOID_HEALTH_CONTROL_AUDIT || null;
+      const layoutAudit = window.__CURIOID_HEALTH_LAYOUT_AUDIT || null;
+      return {
+        state, status, rows,
+        passed: rows.filter(row => row.state === 'ok').length,
+        warnings: rows.filter(row => row.state === 'warning').length,
+        failures: rows.filter(row => row.state === 'error').length,
+        failedRows: rows.filter(row => row.state === 'error'),
+        warningRows: rows.filter(row => row.state === 'warning'),
+        categorySmoke: projectSmoke?.results?.map(item => ({ category:item.category, ok:Boolean(item.ok), durationMs:item.durationMs||null, error:item.error||null })) || [],
+        projectCount: projectSmoke?.projectCount || null,
+        precache: projectSmoke?.precache || null,
+        controlAuditTotals: controlAudit?.totals || null,
+        layoutAudit: layoutAudit ? {
+          viewport: layoutAudit.viewport,
+          overflowFindings: layoutAudit.overflowFindings?.length || 0,
+          truncationFindings: layoutAudit.truncationFindings?.length || 0,
+          scannedElements: layoutAudit.scannedElements || 0,
+          totalElements: layoutAudit.totalElements || 0,
+          scanLimitReached: Boolean(layoutAudit.scanLimitReached)
+        } : null,
+        destructiveActions: maintenance?.destructiveActions ?? null
+      };
+    });
+    assert.ok(healthDiagnostics.rows.length > 0, 'The Health Check returned no diagnostic rows.');
+    assert.notEqual(healthDiagnostics.state, 'INCOMPLETE', 'The full Health Check did not complete: ' + healthDiagnostics.status);
+    assert.equal(healthDiagnostics.destructiveActions, 0, 'The read-only Health Check attempted a destructive action.');
+    await page.locator('#siteControlCenter [data-control-close]').click();
+    await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === false);
+
     assert.deepEqual(firstPartyHttpFailures, [], 'First-party requests failed: ' + firstPartyHttpFailures.join('; '));
     assert.deepEqual(pageErrors, [], 'Uncaught browser runtime errors: ' + pageErrors.join('; '));
 
