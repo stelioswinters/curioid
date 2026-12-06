@@ -431,7 +431,11 @@
     "browser_responsive_horizontal_overflows_v0_1_603": 0,
     "room_card_mobile_grid_cascade_fixed_v0_1_603": true,
     "room_tag_chips_intrinsic_width_fixed_v0_1_603": true,
-    "mobile_room_cards_verified_at_320px_v0_1_603": 8
+    "mobile_room_cards_verified_at_320px_v0_1_603": 8,
+    "browser_notification_tabs_keyboard_v0_1_603": true,
+    "browser_control_panel_escape_and_close_v0_1_603": true,
+    "browser_mobile_quick_hub_keyboard_and_control_panel_v0_1_603": true,
+    "browser_new_keyboard_interaction_checks_v0_1_603": 3
   },
   "checks": [
     {
@@ -457,7 +461,7 @@
     {
       "name": "Chromium browser and offline acceptance",
       "ok": true,
-      "detail": "Playwright 1.65.2 / Chromium 159 passes seven category bundles (61 project modules), 45/45 diagnostic offline asset hashes, all 12 discovery controls, two Sandbox OS entry points, Spark Palace mount/close, offline homepage/category reload and a 390px mobile/menu check. Zero first-party HTTP failures and zero uncaught page errors."
+      "detail": "Playwright 1.65.2 / Chromium 159 passes seven category bundles (61 project modules), 45/45 diagnostic offline asset hashes, all 12 discovery controls, two Sandbox OS entry points, Spark Palace mount/close, offline homepage/category reload and a 390px mobile/menu check. Zero first-party HTTP failures and zero uncaught page errors. Additional keyboard acceptance opens Notifications, moves tabs with ArrowRight, verifies ARIA and focus restoration on Escape, opens/closes Control Panel with Escape and its close button, and opens/closes the mobile quick hub and its Control Panel route by keyboard."
     },
     {
       "name": "Live production delivery",
@@ -1554,6 +1558,13 @@
       "fix": "Reapplied the max-width 560px and 380px room-card grid-template overrides after the base rule. Added flex:0 0 auto and max-width:100% to .room-tag so each chip retains its intrinsic label width and the flex container wraps whole chips.",
       "offline": "Refreshed the root service-worker homepage SHA-256 pin after updating index.html.",
       "result": "All responsive Chromium assertions pass at all 40 page/viewport combinations: zero document/body overflow and zero single-letter stacks."
+    },
+    "keyboard_and_dialog_interactions": {
+      "source_commit": "77d725a5cbfec02ba2ab400d031bf775260c4c27",
+      "notification_tabs": "PASS — opened the panel, moved from Activity to New & Updated using ArrowRight, verified aria-selected/tabindex/tabpanel state and confirmed v0.1.603 is first; Escape closes the panel and returns focus to the bell.",
+      "control_panel": "PASS — native Control Panel dialog opens and closes through Escape and its explicit close button; no setting or visitor data is changed.",
+      "mobile_quick_hub": "PASS — Enter opens the mobile quick-action menu, Escape closes and returns focus, then the Control Panel action opens the dialog and Escape closes it.",
+      "overall": "All keyboard and dialog checks passed in Chromium 159 / Playwright 1.65.2. Existing 20-width responsive matrix, offline reload, seven category bundles, desktop Start menus and DUO District Dash board checks also passed on this commit."
     }
   }
 }
