@@ -17,8 +17,8 @@
     "inline_style_blocks": 51,
     "html_documents": 9,
     "external_css_files": 3,
-    "checks": 522,
-    "passed": 522,
+    "checks": 532,
+    "passed": 532,
     "errors": 0,
     "warnings": 2,
     "hypnograft_nested_service_worker_digest_entries": 29,
@@ -1323,8 +1323,8 @@
     "offline_updater": "The updater removes empty root/HYPNOGRAFT shell registrations with no active, installing or waiting worker, re-reads registrations, re-registers canonical release URLs, and validates worker script URLs before update().",
     "homepage_layout": "Featured has been moved directly below the hero and above Intent. The original six intent shortcuts and collection cards are visible by default. ALL label is 14px. Recommended First Stops has been removed.",
     "recipe_foundry": "Group movement in read-only layout mode now remains session-only and never calls the storage save path. Health Check source tests match the asynchronous writable-save and read-only contracts.",
-    "static_release_verifier": "Pending CI verification.",
-    "live_deployment_probe": "The public host previously returned Cloudflare HTTP 403 cf-mitigated=challenge to the GitHub Actions runner. The live page and assets are therefore not claimed as independently verified from CI.",
+    "static_release_verifier": "532/532 checks passed in GitHub Actions; 93 public files, 9 HTML documents, 68 JavaScript files, 63 SRI pins, 5 inline CSP hashes, 60 root worker hashes and 29 HYPNOGRAFT hashes.",
+    "live_deployment_probe": "The GitHub Actions live probe is separate from the static source verifier. Cloudflare previously returned HTTP 403 cf-mitigated=challenge to the automated runner, so the public HTML/assets are not claimed as independently verified from that runner.",
     "browser_acceptance": "A real browser Service Worker installation, Health Check preflight and interactive app click-through remain to be confirmed after the release is served to the user's normal browser session.",
     "storage_safety": "No browser localStorage, IndexedDB, Cache Storage, OPFS, Browser Vault or project files were cleared, migrated or rewritten by these source changes."
   }
