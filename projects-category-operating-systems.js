@@ -6233,6 +6233,10 @@ function bindEchonoise(root, api = {}){
     const blankPattern=()=>Array.from({length:5},()=>Array(16).fill(false));
     const defaultBanks={A:enoDefaultPattern.map(row=>row.slice()),B:blankPattern(),C:blankPattern(),D:blankPattern()};
     const defaults={version:2,pattern:enoDefaultPattern.map(x=>x.slice()),patternBanks:defaultBanks,selectedPattern:'A',arrangement:['A','A','A','A'],pianoNotes:[],pianoNoteLength:2,pianoVelocity:78,pan:enoVoices.map(v=>v.pan),bpm:108,key:0,scale:'minor',tone:'glass',voices:[true,true,true,true,false],levels:[.72,.62,.78,.62,.58],intervals:[-12,-5,0,7,12],fx:{echo:38,feedback:28,harmonics:52,filter:68,glitch:12,drive:14,stereo:72,decay:48},mood:'warm',detuning:22,reverb:54,lyrics:'Neon rivers carry us home\nWhere the echoes learn to glow',vocalVoice:2,vocalHarmonies:false,vocalMode:'echo',vocalPronunciationOverrides:'',vocalAliasOverrides:'',vocalRootPitch:60,vocalArticulation:72,vocalVibrato:42,vocalBreathiness:18};
+    // Explicitly own each audio-node collection for this mount. These registries
+    // are used by playback and teardown; keeping them local prevents one room
+    // cleanup from touching another instance.
+    const activeSynthNodes=[],voicebankSampleNodes=[],activeSequencerNodes=new Set();
     let state=JSON.parse(JSON.stringify(defaults)),songs=[],lexiconStudies=[],lastLexiconStudy=null,lastLexiconPalette=null,phoneticRhymeIndex=null,phoneticEntries=null,phoneticIndexOverrideSignature='',customPronunciationMap=null,customPronunciationSource=null,audio=null,playing=false,step=0,arrangementBar=0,nextTime=0,schedulerTimer=0,schedulerRelease=null,raf=0,visualizerRelease=null,clockTimer=0,clockRelease=null,windowsZ=20,windowOffset=0,drag=null,playRequestToken=0,echoDisposed=false;
     let stateStorageReadOnly=false,stateRawSnapshot=null,lastStateSnapshot=null,songBookReadOnly=false,songBookRawSnapshot=null,lexiconBookReadOnly=false,lexiconBookRawSnapshot=null;
     const ECHO_STORE_LOCK='curioid:echonoise:storage:v1';
