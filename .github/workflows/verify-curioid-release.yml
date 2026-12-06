@@ -18,6 +18,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Test DUO District Dash rules and seeded matches
+        run: node --test .github/scripts/test-duo-property-rush.cjs
       - name: Verify release contract, SRI, CSP and offline caches
         run: node .github/scripts/verify-curioid-release.mjs
       - name: Verify live Pages deployment, inline CSP and offline assets
