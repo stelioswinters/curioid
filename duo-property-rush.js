@@ -453,7 +453,9 @@
       if (state.phase==='roll') actions.append(global.btn('Roll the dice','primary',()=>send({type:'roll'})));
       if (state.phase==='buy') {
         const property = PROPERTY_BY_ID.get(state.pendingProperty);
-        actions.append(global.btn('Buy '+property.name+' · '+property.price+' coins','primary',()=>send({type:'buy'})));
+        const buyButton = global.btn('Buy '+property.name+' · '+property.price+' coins','primary',()=>send({type:'buy'}));
+        buyButton.disabled = state.cash[state.turn-1] < property.price;
+        actions.append(buyButton);
         actions.append(global.btn('Leave it','ghost-btn',()=>send({type:'pass'})));
       }
       if (state.phase==='upgrade') {
