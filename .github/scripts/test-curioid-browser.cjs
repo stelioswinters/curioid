@@ -246,21 +246,45 @@ async function main() {
     // undo/redo and replay where supported, then restores saved profile state.
     const duoPage = await context.newPage();
     duoPage.setDefaultTimeout(45000);
-    duoPage.on('pageerror', error => pageErrors.push('DUO: ' + error.message));
+    const duoBootErrors = [];
+    const duoConsoleErrors = [];
+    const duoFailedRequests = [];
+    duoPage.on('pageerror', error => { duoBootErrors.push(error.message); pageErrors.push('DUO: ' + error.message); });
+    duoPage.on('console', message => { if (message.type() === 'error') duoConsoleErrors.push(message.text()); });
+    duoPage.on('requestfailed', request => duoFailedRequests.push({
+      url: request.url(), error: request.failure()?.errorText || 'unknown'
+    }));
     duoPage.on('response', response => {
       if (response.url().startsWith(baseUrl) && response.status() >= 400) {
         firstPartyHttpFailures.push(response.status() + ' ' + response.url());
       }
     });
     const duoResponse = await duoPage.goto(baseUrl + 'duo.html?duoDebug=1', {
-      waitUntil: 'domcontentloaded',
+      waitUntil: 'load',
       timeout: 45000
     });
     assert.equal(duoResponse && duoResponse.status(), 200, 'DUO page did not return HTTP 200.');
-    await duoPage.waitForFunction(() =>
-      Boolean(window.__DUO_TEST__?.runRulesAudit && window.DUO?.games?.length === 76),
-      null, { timeout: 45000 }
-    );
+    const duoBoot = await duoPage.evaluate(() => ({
+      href: location.href,
+      hostname: location.hostname,
+      readyState: document.readyState,
+      title: document.title,
+      versionMarker: document.querySelector('meta[name="curioid-release"]')?.content || null,
+      gameCountText: document.getElementById('gameCount')?.textContent || null,
+      registeredGames: window.DUO?.games?.length ?? null,
+      debugHook: typeof window.__DUO_TEST__?.runRulesAudit === 'function',
+      bodyText: (document.body?.innerText || '').slice(0,700)
+    }));
+    assert.equal(duoBoot.registeredGames, 76,
+      'DUO did not initialize its 76-game API: ' + JSON.stringify({
+        boot: duoBoot, pageErrors: duoBootErrors, consoleErrors: duoConsoleErrors,
+        failedRequests: duoFailedRequests, httpFailures: firstPartyHttpFailures
+      }));
+    assert.equal(duoBoot.debugHook, true,
+      'DUO deep-audit hook is unavailable: ' + JSON.stringify({
+        boot: duoBoot, pageErrors: duoBootErrors, consoleErrors: duoConsoleErrors,
+        failedRequests: duoFailedRequests, httpFailures: firstPartyHttpFailures
+      }));
     const duoAudit = await duoPage.evaluate(async () => {
       const before = JSON.parse(JSON.stringify(window.DUO.state));
       const report = await window.__DUO_TEST__.runRulesAudit({
