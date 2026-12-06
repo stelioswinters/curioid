@@ -98,7 +98,14 @@ const unregisterPosition=updaterSource.indexOf('await Promise.all([...new Set([.
 const refreshedRegistrationsPosition=updaterSource.indexOf('const registrationsAfterCleanup=await sw.getRegistrations();',unregisterPosition+1);
 ok(unregisterPosition>=0&&refreshedRegistrationsPosition>unregisterPosition,'offline updater removes empty shell registrations and refreshes the registration list after cleanup');
 ok(updaterSource.includes('await sw.register(rootUrl.href')&&updaterSource.includes('waitForWorkerScript'),'offline updater re-registers the canonical root script and validates the script URL before update');
-ok(updaterSource.includes('Promise.allSettled(prepared.map'),'offline updater reports individual registration update failures without abandoning the remaining checks');
+ok(!/\.update\s*\(/.test(updaterSource),'offline updater avoids explicit update() calls on potentially stale registrations');
+ok(updaterSource.includes("actual.searchParams.get('release')===expectedUrl.searchParams.get('release')"),'offline updater validates the worker script path and exact release query');
+ok(updaterSource.includes("registration.addEventListener('updatefound',onUpdateFound)")&&updaterSource.includes('waitForWorkerScript(item.registration,item.url,item.label)'),'offline updater waits for the register-triggered exact-release worker');
+const diagnosticStart=runtimeSource.indexOf('async function sendCurrentWorkerCommand');
+const diagnosticEnd=runtimeSource.indexOf('// Explicit, on-demand deep diagnostics',diagnosticStart);
+const diagnosticSource=runtimeSource.slice(diagnosticStart,diagnosticEnd);
+ok(diagnosticStart>=0&&diagnosticEnd>diagnosticStart&&!/\.update\s*\(/.test(diagnosticSource),'diagnostic pre-cache setup avoids update() on legacy registrations');
+ok(diagnosticSource.includes('waitForCurrentWorker')&&diagnosticSource.includes('clearTimeout(timer)')&&diagnosticSource.includes('removeEventListener'),'diagnostic pre-cache waits for the current release and cleans up listeners and timers');
 
 const footer=home.match(/<small\b([^>]*)class\s*=\s*["'][^"']*\bsite-version\b[^"']*["']([^>]*)>([^<]+)<\/small>/i);
 ok(!!footer,'Homepage footer version marker missing');

@@ -1960,33 +1960,32 @@ function readCurioidFooterRelease() {
           inSiteScope.push(nestedRegistration);
           expectedWorkers.push({registration:nestedRegistration,url:nestedUrl,label:'HYPNOGRAFT'});
         }
+        const isExpectedWorkerScript=(worker,expectedUrl)=>{
+          if(typeof worker?.scriptURL!=='string'||!worker.scriptURL)return false;
+          let actual=null;try{actual=new URL(worker.scriptURL);}catch(_){}
+          return !!actual&&actual.origin===expectedUrl.origin&&actual.pathname===expectedUrl.pathname&&actual.searchParams.get('release')===expectedUrl.searchParams.get('release');
+        };
         const waitForWorkerScript=(registration,expectedUrl,label)=>new Promise((resolve,reject)=>{
           let settled=false,timer=0;
           const finish=(error,worker)=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);registration.removeEventListener('updatefound',onUpdateFound);error?reject(error):resolve(worker);};
           const inspect=()=>{
-            const worker=registration.installing||registration.waiting||registration.active;
-            if(!worker||typeof worker.scriptURL!=='string'||!worker.scriptURL)return false;
-            let actual=null;try{actual=new URL(worker.scriptURL);}catch(_){}
-            if(!actual||actual.origin!==expectedUrl.origin||actual.pathname!==expectedUrl.pathname){finish(new Error(label+' registration references an unexpected worker script: '+String(worker.scriptURL||'unknown')));return true;}
-            finish(null,worker);return true;
+            const installing=registration.installing;
+            if(installing){
+              if(!isExpectedWorkerScript(installing,expectedUrl)){finish(new Error(label+' registration is installing an unexpected worker script: '+String(installing.scriptURL||'unknown')));return true;}
+              finish(null,installing);return true;
+            }
+            const current=[registration.waiting,registration.active].find(worker=>isExpectedWorkerScript(worker,expectedUrl));
+            if(current){finish(null,current);return true;}
+            return false;
           };
           const onUpdateFound=()=>{inspect();};
           registration.addEventListener('updatefound',onUpdateFound);
           if(inspect())return;
-          timer=setTimeout(()=>finish(new Error(label+' registration has no active, waiting or installing worker after registering '+expectedUrl.pathname+'. Check that the worker script is reachable and served as JavaScript.')),Math.min(timeoutMs,8000));
+          timer=setTimeout(()=>finish(new Error(label+' did not install the requested release-pinned worker at '+expectedUrl.pathname+'?release='+encodeURIComponent(expectedUrl.searchParams.get('release')||'')+'. Check that the script is reachable and served as JavaScript.')),Math.min(timeoutMs,8000));
         });
+        // register() already runs the service-worker update algorithm. A second
+        // refresh can target a legacy registration whose stored script URL is unavailable.
         const prepared=await Promise.all(expectedWorkers.map(async item=>({...item,worker:await waitForWorkerScript(item.registration,item.url,item.label)})));
-        const updateChecks=await Promise.allSettled(prepared.map(item=>Promise.resolve().then(()=>item.registration.update())));
-        const failedUpdateChecks=updateChecks.map((result,index)=>({result,item:prepared[index]})).filter(item=>item.result.status==='rejected');
-        if(failedUpdateChecks.length){
-          const details=failedUpdateChecks.map(({result,item})=>{
-            const worker=item.registration.installing||item.registration.waiting||item.registration.active;
-            const scriptUrl=worker?.scriptURL||item.url.href;
-            const reason=String(result.reason?.message||result.reason||'Unknown update error').replace(/[\\r\\n]+/g,' ').slice(0,160);
-            return new URL(item.registration.scope).pathname+' ['+scriptUrl+']: '+reason;
-          });
-          throw new Error('Could not update every CURIOID offline shell: '+details.join('; '));
-        }
         const waitForWorkerInstall=(registration)=>new Promise((resolve,reject)=>{
           // A registration may have an older waiting worker while the new script
           // is still installing. Never let the old waiting worker short-circuit
@@ -2002,6 +2001,8 @@ function readCurioidFooterRelease() {
           worker.addEventListener('statechange',onState);onState();
         });
         await Promise.all(inSiteScope.map(waitForWorkerInstall));
+        const missingReleaseWorkers=prepared.filter(item=>![item.registration.installing,item.registration.waiting,item.registration.active].some(worker=>isExpectedWorkerScript(worker,item.url)));
+        if(missingReleaseWorkers.length)throw new Error('A CURIOID offline shell did not retain the requested release worker: '+missingReleaseWorkers.map(item=>new URL(item.registration.scope).pathname).join(', '));
         const waitingWorkers=inSiteScope.filter(item=>item.waiting).map(registration=>({registration,worker:registration.waiting}));
         if(!waitingWorkers.length){if(requireWaiting)throw new Error('No waiting CURIOID updates remain. Reload to check the current release.');return{activated:false,waiting:false,count:0,scopes:[]};}
         if(!activateWaiting)return{activated:false,waiting:true,count:waitingWorkers.length,scopes:waitingWorkers.map(item=>item.registration.scope)};
@@ -3536,13 +3537,13 @@ function readCurioidFooterRelease() {
         const serviceWorker = navigator.serviceWorker;
         if (!serviceWorker || typeof MessageChannel !== "function") return { available:false, reason:"Service Worker messaging or MessageChannel is unavailable." };
         const serviceRoot = new URL(".", location.href);
+        const expectedRelease = readCurioidFooterRelease();
+        const expectedUrl = new URL("service-worker-current.js", serviceRoot);
+        expectedUrl.searchParams.set("release", expectedRelease);
         let registration = null;
         try {
-          // Refresh the registration metadata without activating a waiting worker.
-          // This ensures the current release can receive the diagnostic pre-cache
-          // command even when the site was opened before its update finished.
-          registration = await serviceWorker.register(new URL('service-worker-current.js?release=' + readCurioidFooterRelease(), serviceRoot).href, {scope:serviceRoot.pathname, updateViaCache:"none"});
-          await Promise.race([registration.update(), new Promise((_,reject)=>setTimeout(()=>reject(new Error("Service-worker update check timed out")), Math.min(timeoutMs,15000)))]);
+          // register() starts the update check for this exact release-pinned URL.
+          registration = await serviceWorker.register(expectedUrl.href, {scope:serviceRoot.pathname, updateViaCache:"none"});
         } catch (error) {
           try { registration = await serviceWorker.getRegistration(serviceRoot.href); } catch (_) {}
           if (!registration) return { available:false, reason:String(error?.message || error).slice(0,220) };
@@ -3550,24 +3551,49 @@ function readCurioidFooterRelease() {
         const isCurrent = worker => {
           try {
             const url = new URL(worker?.scriptURL || "");
-            return url.pathname.endsWith("/service-worker-current.js") && url.searchParams.get("release") === readCurioidFooterRelease();
+            return url.origin === expectedUrl.origin && url.pathname === expectedUrl.pathname &&
+              url.searchParams.get("release") === expectedRelease;
           } catch (_) { return false; }
         };
-        if (!isCurrent(registration?.waiting) && isCurrent(registration?.installing)) {
-          const installing = registration.installing;
-          try {
-            await new Promise(resolve => {
-              if (!installing || ["installed","activated","redundant"].includes(installing.state)) return resolve();
-              const finish = () => { installing.removeEventListener("statechange", onState); resolve(); };
-              const onState = () => { if (["installed","activated","redundant"].includes(installing.state)) finish(); };
-              installing.addEventListener("statechange", onState);
-              setTimeout(finish, Math.min(timeoutMs,15000));
-            });
-          } catch (_) {}
+        const waitForCurrentWorker = (candidate, limit) => new Promise(resolve => {
+          let settled = false, timer = 0, watched = null;
+          const cleanup = () => {
+            candidate.removeEventListener("updatefound", onUpdateFound);
+            if (watched) watched.removeEventListener("statechange", onStateChange);
+          };
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            cleanup();
+            resolve();
+          };
+          const onStateChange = () => inspect();
+          const onUpdateFound = () => inspect();
+          const inspect = () => {
+            if (isCurrent(candidate.waiting) || isCurrent(candidate.active)) { finish(); return; }
+            const installing = candidate.installing;
+            if (!isCurrent(installing)) {
+              if (watched) { watched.removeEventListener("statechange", onStateChange); watched = null; }
+              return;
+            }
+            if (["installed","activated","redundant"].includes(installing.state)) { finish(); return; }
+            if (watched !== installing) {
+              if (watched) watched.removeEventListener("statechange", onStateChange);
+              watched = installing;
+              watched.addEventListener("statechange", onStateChange);
+            }
+          };
+          candidate.addEventListener("updatefound", onUpdateFound);
+          timer = setTimeout(finish, Math.min(limit,15000));
+          inspect();
+        });
+        if (registration) {
+          await waitForCurrentWorker(registration, timeoutMs);
           try { registration = await serviceWorker.getRegistration(serviceRoot.href) || registration; } catch (_) {}
         }
         const worker = isCurrent(registration?.waiting) ? registration.waiting : isCurrent(registration?.active) ? registration.active : null;
-        if (!worker) return { available:false, reason:"No current " + readCurioidFooterRelease() + " worker finished installing. The service-worker update may still be downloading.", active:registration?.active?.scriptURL || null, waiting:registration?.waiting?.scriptURL || null, installing:registration?.installing?.scriptURL || null };
+        if (!worker) return { available:false, reason:"No current " + expectedRelease + " worker finished installing. The service-worker update may still be downloading.", active:registration?.active?.scriptURL || null, waiting:registration?.waiting?.scriptURL || null, installing:registration?.installing?.scriptURL || null };
         const send = (command, limit) => new Promise((resolve, reject) => {
           const channel = new MessageChannel();
           let settled = false;
@@ -3582,7 +3608,7 @@ function readCurioidFooterRelease() {
           const timer = setTimeout(() => finish(new Error(`${command} timed out`)), limit);
           channel.port1.onmessage = event => finish(null, event.data || { ok:false, reason:"Worker returned an empty response." });
           channel.port1.onmessageerror = () => finish(new Error(`${command} response could not be decoded`));
-          try { worker.postMessage({ type:command, release:readCurioidFooterRelease() }, [channel.port2]); }
+          try { worker.postMessage({ type:command, release:expectedRelease }, [channel.port2]); }
           catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
         });
         if (worker === registration?.active && !serviceWorker.controller) {
