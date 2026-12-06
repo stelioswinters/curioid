@@ -133,7 +133,7 @@ for(const item of htmls){
   if(a.integrity){
    const bytes=await readFile(files.get(target));
    const valid=a.integrity.split(/\s+/).some(t=>{const m=t.match(/^(sha256|sha384|sha512)-(.+)$/);return m&&b64(m[1],bytes)===m[2];});
-   ok(valid,rel+': SRI mismatch '+target);sri++;
+   ok(valid,rel+': SRI mismatch '+target+' (actual sha256-'+b64('sha256',bytes)+')');sri++;
   }else if(tag==='script')ok(false,rel+': first-party script without SRI '+target);
  }
 }
