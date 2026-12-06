@@ -9387,7 +9387,26 @@ window.CurioidOS=Object.freeze({info:Object.freeze({name:'User-created CURIOID O
     }
     const shellRoot=overlay.querySelector('[data-cos-desktop-shell]'),shellStage=overlay.querySelector('[data-cos-desktop-stage]'),shellWindow=overlay.querySelector('[data-cos-desktop-window]'),shellStart=overlay.querySelector('[data-cos-start-menu]'),shellStatus=overlay.querySelector('[data-os-runtime-status]'),shellToast=overlay.querySelector('[data-cos-shell-toast]'),shellTaskbarApps=overlay.querySelector('[data-cos-shell-task-apps]');
     const sandboxAssistantCleanup=bindCurioidAssistantHub(shellRoot,{experienceId:'sandbox-os',personaId:'bella',taskbar:shellTaskbar,allowPersonaSelect:true});overlay.addEventListener('click',event=>{if(event.target.closest('[data-os-runtime-close],[data-cos-shell-recovery-close]'))sandboxAssistantCleanup();},{capture:true});
-    const shellSetStartOpen=open=>{const next=Boolean(open&&shellStart&&shellStartButton);if(shellStart)shellStart.hidden=!next;shellStartButton?.setAttribute('aria-expanded',String(next));};
+    const shellSetStartOpen=open=>{
+      const next=Boolean(open&&shellStart&&shellStartButton);
+      if(shellStart){
+        shellStart.hidden=!next;
+        shellStart.setAttribute('aria-hidden',String(!next));
+        shellStart.style.setProperty('display',next?'block':'none','important');
+        shellStart.style.setProperty('pointer-events',next?'auto':'none','important');
+      }
+      shellStartButton?.setAttribute('aria-expanded',String(next));
+      return next;
+    };
+    shellSetStartOpen(false);
+    shellStartButton?.addEventListener('click',event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      const opening=Boolean(shellStart?.hidden);
+      shellSetStartOpen(opening);
+      if(opening)shellStart?.querySelector('button:not([disabled])')?.focus({preventScroll:true});
+      else shellStartButton.focus({preventScroll:true});
+    });
     let shellWindowZ=10,shellActiveWindowId='primary',shellCreateAppWindow=null;const shellWindowRecords=new Map();const shellPrimaryRecord={id:'primary',appId:shellApps[0].id,workspaceAppId:shellApps[0].id,name:shellApps[0].name,icon:shellApps[0].icon,element:shellWindow,iframe,frame:primaryFrame,taskButton:overlay.querySelector('[data-cos-primary-task]'),primary:true};primaryFrame.windowEl=shellWindow;shellWindow.dataset.shellWindowId='primary';shellWindow.dataset.shellAppId=shellApps[0].id;shellWindowRecords.set('primary',shellPrimaryRecord);
     const shellDocName=overlay.querySelector('[data-shell-doc-name]'),shellDocBody=overlay.querySelector('[data-shell-doc-body]'),shellDocStatus=overlay.querySelector('[data-shell-doc-status]');
     let shellTryRestoreWindowSession=()=>{};const shellDesktopKey='desktop-shell-v1';const shellWallpaperThemes=['classic','midnight','paper','forest','ocean','sports','creative','gaming','productivity','study','coding','science','travel','nature','cozy','synthwave','retro','arctic','aurora','sunset','ember','rose','lavender','monochrome','high-contrast'];let shellState={version:1,revision:0,docs:[],extensions:[],positions:{},wallpaper:'classic',windowBounds:null},shellPersistedPresent=false,shellPersistedExists=false,shellPersistedTombstone=false,shellPersistedRowRevision=0,shellPersistedFingerprint='',shellCurrentDocId='',shellCurrentDocKind='note',shellToastTimer=0,shellDrag=null,shellSaveQueue=Promise.resolve(),shellDocDirty=false,shellDocViewRevision=0,shellDocDeleteInFlight=false;
@@ -9797,7 +9816,7 @@ window.CurioidOS=Object.freeze({info:Object.freeze({name:'User-created CURIOID O
       if(button.matches('[data-cos-shell-recovery-export]')){shellExportRecovery();shellToastMessage('Recovery copy exported. Keep it somewhere safe before closing.');return;}
       if(button.matches('[data-cos-shell-recovery-close]')){await closeCurioidOsRuntimeSafely();return;}
       if(button.matches('[data-cos-shell-restart]')){const savedRecord=runtime.record;if(!(await closeCurioidOsRuntimeSafely()))return;try{await openCurioidOsRuntime(savedRecord);}catch(error){shellToastMessage('Sandbox restart failed: '+String(error?.message||error).slice(0,160));}return;}
-      if(button.matches('[data-cos-shell-start]')){shellSetStartOpen(shellStart.hidden);if(!shellStart.hidden)shellStart.querySelector('button:not([disabled])')?.focus({preventScroll:true});else button.focus({preventScroll:true});return;}
+      
       if(button.matches('[data-cos-shell-open-recovery]')){try{if(typeof window.CurioidUniverseStudio?.open!=='function')throw new Error('The local OS library is not available.');window.CurioidUniverseStudio.open({tab:'worlds'}); }catch(error){shellToastMessage('Backup & Restore could not be opened: '+error.message);}return;}
       if(button.matches('[data-cos-shell-open-ops]')){shellWindow.hidden=false;shellWindow.classList.remove('is-minimized','is-closed');shellSelectView('operations');overlay.querySelector('[data-cos-shell-window-title]').textContent='Operation Recovery';overlay.querySelector('[data-cos-shell-window-icon]').textContent='◈';shellPrimaryRecord.appId='operations-recovery';shellUpdateTaskApp('Operation Recovery','◈');shellSetStartOpen(false);shellFocusWindow(shellPrimaryRecord);await shellRefreshOperations();return;}
       if(button.matches('[data-cos-ops-refresh]')){await shellRefreshOperations();return;}

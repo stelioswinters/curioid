@@ -1202,3 +1202,39 @@ html.curioid-performance-lite .cos-desktop-shell :where(.cos-desktop-app-window,
  .face-machine .face-editor-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media(prefers-reduced-motion:reduce){.face-machine .face-editor-panel,.face-machine .face-sculpt-toggle{transition:none!important;}}
+
+
+/* v0.1.593 repair: keep normal prose at word width instead of allowing
+   flex/grid shrinkage to turn sentences into one-character vertical columns. */
+.room-window.open .room-mount :where(p,h1,h2,h3,h4,h5,h6,li,label,legend,summary,figcaption,dt,dd,small,strong,b,em,a,button,output,span,[role="button"]){
+  min-width:min-content!important;
+  overflow-wrap:break-word!important;
+  word-break:normal!important;
+  hyphens:none!important;
+}
+.room-window.open .room-mount .palette-swatch span{min-width:0!important;}
+
+/* Doors98 taskbar popups must escape the narrow-screen scroll clip.
+   Horizontal scrolling stays inside the running-app strip, not the taskbar. */
+.retro-desktop .retro-taskbar{
+  position:absolute!important;
+  z-index:2147483000!important;
+  isolation:isolate!important;
+  overflow:visible!important;
+}
+.retro-desktop .retro-taskbar .retro-tray{
+  position:relative!important;
+  z-index:2147483001!important;
+  isolation:isolate!important;
+  overflow:visible!important;
+}
+.retro-desktop .retro-taskbar .retro-tray .retro-tray-overflow{
+  position:relative!important;
+  z-index:2147483002!important;
+  overflow:visible!important;
+}
+.retro-desktop .retro-taskbar .retro-tray .retro-tray-overflow-menu{
+  position:absolute!important;
+  z-index:2147483647!important;
+}
+.retro-desktop .retro-app-dock{z-index:22!important;}

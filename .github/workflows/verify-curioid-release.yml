@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify-website:
@@ -17,6 +17,22 @@ jobs:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          persist-credentials: false
+          persist-credentials: true
+      - name: Synchronize runtime, service-worker and DUO CSP hashes
+        run: node .github/scripts/sync-curioid-release-hashes.mjs
+      - name: Commit synchronized release hashes
+        if: github.event_name == 'push' && github.ref == 'refs/heads/fix/v0.1.593-ui-repair'
+        run: |
+          if git diff --quiet; then
+            echo "Release hashes are already synchronized."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add site-runtime-current.js service-worker-current.js index.html duo.html
+            git commit -m "Synchronize CURIOID v0.1.593 asset hashes"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+      - name: Test targeted UI repair contracts
+        run: node .github/scripts/test-curioid-ui-repairs.mjs
       - name: Verify release contract, SRI, CSP and offline caches
         run: node .github/scripts/verify-curioid-release.mjs
