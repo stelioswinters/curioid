@@ -8,7 +8,7 @@
 <meta name="application-name" content="DUO">
 <meta name="curioid-release" content="v0.1.605">
 <meta name="curioid-document" content="duo.html">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data: blob:; script-src 'self' blob: https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* https://cdn.jsdelivr.net https://unpkg.com 'sha256-XbGCaEfR3enhGA1IRoHMNbKycNLLv+hvQYATUNUqGQQ=' 'sha256-zfgA03sQEE9t3Ko1j1xclPwszZzj/Kiiw12Ab0w17+o=' 'sha256-hkHb4+wtYe/W6Yjg3sIOHLRC2dgMylNu/uTczzekE1o='; worker-src 'self' blob:; style-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* 'unsafe-inline'; img-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data: blob:; font-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data:; media-src 'none'; connect-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* https://0.peerjs.com wss://0.peerjs.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data: blob:; script-src 'self' blob: https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* https://cdn.jsdelivr.net https://unpkg.com 'sha256-XbGCaEfR3enhGA1IRoHMNbKycNLLv+hvQYATUNUqGQQ=' 'sha256-zfgA03sQEE9t3Ko1j1xclPwszZzj/Kiiw12Ab0w17+o=' 'sha256-nxBjp8Mb6zBlIQ75PgPyBMdy6N6NdB8P54NVdElvZOc='; worker-src 'self' blob:; style-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* 'unsafe-inline'; img-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data: blob:; font-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data:; media-src 'none'; connect-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* https://0.peerjs.com wss://0.peerjs.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=()">
 <meta name="description" content="DUO: 76 board, card, arcade, puzzle, word, co-op and party games. Play offline, against bots, on one screen or invite a friend online.">
@@ -3001,9 +3001,12 @@ function fitFullscreenBoards(){
   }
   const viewportWidth=document.documentElement.clientWidth||window.innerWidth;
   boards.forEach(board=>{
-    const inlineColumns=board.style.gridTemplateColumns.match(/repeat\\(\\s*(\\d+)/i);
-    const computedColumns=getComputedStyle(board).gridTemplateColumns.split(/\\s+/).filter(Boolean).length;
-    const columns=inlineColumns?Number(inlineColumns[1]):computedColumns;
+    const columnStyle=board.style.gridTemplateColumns||'';
+    const repeatAt=columnStyle.toLowerCase().indexOf('repeat(');
+    const commaAt=columnStyle.indexOf(',',repeatAt);
+    const inlineCount=repeatAt>=0&&commaAt>repeatAt?Number(columnStyle.slice(repeatAt+7,commaAt).trim()):NaN;
+    const computedColumns=getComputedStyle(board).gridTemplateColumns.trim().split(' ').filter(Boolean).length;
+    const columns=Number.isFinite(inlineCount)&&inlineCount>0?inlineCount:computedColumns;
     if(!Number.isFinite(columns)||columns<2||board.children.length<columns)return;
     const css=getComputedStyle(board);
     const padding=(parseFloat(css.paddingLeft)||0)+(parseFloat(css.paddingRight)||0);
