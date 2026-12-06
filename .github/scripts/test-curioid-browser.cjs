@@ -241,6 +241,62 @@ async function main() {
     await menuButton.click();
     assert.equal(await menuButton.getAttribute('aria-expanded'), 'false', 'Mobile menu did not close.');
 
+    // Run DUO's own deterministic deep audit in a fresh local browser context.
+    // It mounts every registered game, probes malformed actions, snapshots,
+    // undo/redo and replay where supported, then restores saved profile state.
+    const duoPage = await context.newPage();
+    duoPage.setDefaultTimeout(45000);
+    duoPage.on('pageerror', error => pageErrors.push('DUO: ' + error.message));
+    duoPage.on('response', response => {
+      if (response.url().startsWith(baseUrl) && response.status() >= 400) {
+        firstPartyHttpFailures.push(response.status() + ' ' + response.url());
+      }
+    });
+    const duoResponse = await duoPage.goto(baseUrl + 'duo.html?duoDebug=1', {
+      waitUntil: 'domcontentloaded',
+      timeout: 45000
+    });
+    assert.equal(duoResponse && duoResponse.status(), 200, 'DUO page did not return HTTP 200.');
+    await duoPage.waitForFunction(() =>
+      Boolean(window.__DUO_TEST__?.runRulesAudit && window.DUO?.games?.length === 76),
+      null, { timeout: 45000 }
+    );
+    const duoAudit = await duoPage.evaluate(async () => {
+      const before = JSON.parse(JSON.stringify(window.DUO.state));
+      const report = await window.__DUO_TEST__.runRulesAudit({
+        runs: 1,
+        interactions: 18,
+        seed: 0xD01320
+      });
+      const after = JSON.parse(JSON.stringify(window.DUO.state));
+      const failedGames = report.games.filter(game => game.status !== 'PASS').map(game => ({
+        id: game.id, title: game.title, errors: game.errors, notes: game.notes
+      }));
+      const failedCoreRules = report.coreRules.checks.filter(check => !check.passed);
+      return {
+        version: report.version,
+        summary: report.summary,
+        failedGames,
+        failedCoreRules,
+        registeredGames: window.DUO.games.length,
+        profileRestored: JSON.stringify(before) === JSON.stringify(after),
+        activeGameAfterAudit: window.DUO.state.activeGame
+      };
+    });
+    assert.equal(duoAudit.version, '1.59.0', 'Unexpected DUO runtime version.');
+    assert.equal(duoAudit.registeredGames, 76, 'Expected 76 DUO game registrations.');
+    assert.equal(duoAudit.summary.registered, 76, 'DUO deep audit did not enumerate all 76 games.');
+    assert.equal(duoAudit.summary.total, 76, 'DUO deep audit did not produce 76 game results.');
+    assert.equal(duoAudit.summary.passed, 76, 'DUO game mount/action audit reported failures: ' + JSON.stringify(duoAudit.failedGames));
+    assert.equal(duoAudit.summary.failed, 0, 'DUO game audit reported failing engines: ' + JSON.stringify(duoAudit.failedGames));
+    assert.deepEqual(duoAudit.failedCoreRules, [], 'DUO core rules failures: ' + JSON.stringify(duoAudit.failedCoreRules));
+    assert.equal(duoAudit.profileRestored, true, 'DUO QA mutated the saved profile or match summary.');
+    assert.equal(duoAudit.activeGameAfterAudit, null, 'DUO QA left a game active after the audit.');
+    assert.ok(duoAudit.summary.rulesActionTested > 0, 'No DUO turn-action games were exercised.');
+    assert.ok(duoAudit.summary.snapshotRoundTrips > 0, 'No DUO snapshot round-trips were exercised.');
+    assert.ok(duoAudit.summary.malformedInputsRejected > 0, 'No DUO malformed-action probes were completed.');
+    await duoPage.close();
+
     assert.deepEqual(firstPartyHttpFailures, [], 'First-party requests failed: ' + firstPartyHttpFailures.join('; '));
     assert.deepEqual(pageErrors, [], 'Uncaught browser runtime errors: ' + pageErrors.join('; '));
 
@@ -258,6 +314,17 @@ async function main() {
       offlineCategories: offline.loadedCount,
       mobile: mobileLayout,
       mobileMenu: 'opened and closed',
+      duoRuntimeAudit: {
+        registered: duoAudit.registeredGames,
+        passed: duoAudit.summary.passed,
+        failed: duoAudit.summary.failed,
+        actionTested: duoAudit.summary.rulesActionTested,
+        snapshotRoundTrips: duoAudit.summary.snapshotRoundTrips,
+        malformedInputsRejected: duoAudit.summary.malformedInputsRejected,
+        simulationOnly: duoAudit.summary.simulationOnly,
+        coreRulesPassed: duoAudit.summary.corePassed,
+        profileRestored: duoAudit.profileRestored
+      },
       firstPartyHttpFailures: firstPartyHttpFailures.length,
       uncaughtPageErrors: pageErrors.length
     }, null, 2) + '\n');
