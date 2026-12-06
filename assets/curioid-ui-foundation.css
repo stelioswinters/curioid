@@ -50,9 +50,24 @@ html.curioid-performance-lite :where([class*="glass"],[class*="blur"],[class*="g
   isolation: isolate;
 }
 :where(.tool-small, .tool-help, .tool-footnote, .control-note) {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 @media (max-width: 620px) {
   :where(.tool-button, .action-button, .project-utility-button) { min-height: 42px; }
   :where(.tool-button-row, .button-stack, .project-utility-actions) { gap: 8px; }
+}
+
+
+/* Shared text-flow guard: preserve normal word boundaries and prevent narrow
+   intrinsic grid sizing from collapsing labels into one-letter columns. */
+:where(body *){overflow-wrap:break-word!important;word-break:normal!important;}
+
+/* Touch-sized layouts avoid expensive frosted-glass backdrop passes. This
+   keeps DOM, game animation and interaction intact while reducing GPU overdraw. */
+@media(max-width:760px) and (hover:none){
+  :where([class*="overlay"],[class*="dialog"],[class*="menu"],[class*="panel"],[class*="glass"]){
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
 }

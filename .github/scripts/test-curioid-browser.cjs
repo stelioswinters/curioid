@@ -168,7 +168,7 @@ async function main() {
     assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
     await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
-    assert.equal(release, 'v0.1.604', 'Homepage release marker differs from the checked-out source release.');
+    assert.equal(release, 'v0.1.605', 'Homepage release marker differs from the checked-out source release.');
 
     const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
     const failedCategories = (boot.results || []).filter(item => !item.ok);
@@ -190,8 +190,8 @@ async function main() {
       };
     });
     assert.equal(serviceWorkerState.controlled, true, 'Homepage is not controlled by the current service worker.');
-    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.604'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
-    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.604')),
+    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.605'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
+    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.605')),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
     // The local first-visit safety notes are intentionally modal. Acknowledge them
@@ -218,7 +218,7 @@ async function main() {
       return tab?.getAttribute('aria-selected') === 'true' && tab.tabIndex === 0 && panel && !panel.hidden;
     });
     assert.equal(await updatesTab.getAttribute('aria-controls'), 'notificationUpdatesView', 'Updates tab must point to its panel.');
-    assert.equal(await page.locator('#notificationUpdatesView article').first().locator('small').innerText(), 'v0.1.604',
+    assert.equal(await page.locator('#notificationUpdatesView article').first().locator('small').innerText(), 'v0.1.605',
       'The notification panel should show the current release first.');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.getElementById('notificationPanel')?.hidden === true);
@@ -584,7 +584,7 @@ async function main() {
     assert.deepEqual(offline.failed, [], 'Offline category bundle failures: ' + JSON.stringify(offline.failed));
     assert.equal(offline.loadedCount, 7, 'Not all project categories loaded offline.');
     assert.equal(offline.controlled, true, 'Offline homepage is not controlled by a service worker.');
-    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.604')),
+    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.605')),
       'Offline current-release shell cache disappeared after reload.');
 
     await context.setOffline(false);

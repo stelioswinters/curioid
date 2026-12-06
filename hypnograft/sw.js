@@ -15,7 +15,7 @@ const EXPECTED_SHA256 = Object.freeze({ "room-0059-card.js": "64b60891ac87234156
   "career-storage-reader.mjs": "0b27d9d489f44d80da2ed2741494506efebd353673763febcbd21b78eed0c125",
   "career-suite.js": "87cc59b90123aa594b00a4b61abcafc83531bc68818fb30650184a7d6d363ef4",
   "engine.mjs": "66d0fa41038a76656ecf1681bb577b66d9ca4626d127507ccae0d7169f59db4f",
-  "index.html": "b3a2a46cabaad1b36cbd5390da79ef25858f48e49fd01334683c61eb17e7112b",
+  "index.html": "1431136785dc9bafe7f7c4716b656f28ece0e55510bc4bc8076b9d7b5fc2f97b",
   "indexeddb-store.mjs": "e93f77dc99b94f0ecb0cacdc29cabaa02df03484fee5a94154e6d344cfdf31dc",
   "os-integration.mjs": "162eeb5ae58c29f8caec9d419fa4d117bdb23c7c59d5ec8838457d119c797fbe",
   "os-shell.mjs": "4e311bf3701d7ae67c19c3d686ff29210d6979d0882239d97bae2e2c62061429",
@@ -33,7 +33,7 @@ const EXPECTED_SHA256 = Object.freeze({ "room-0059-card.js": "64b60891ac87234156
   "storage-lock.mjs": "fbd12f4587ca920e073c47dd8d958e900996a1826daecbcfbcf2f7dc4fee1f1e",
   "storage-reconcile.mjs": "22c2c4271a28939e655b70a4e91e2f1a53839e26779086a8de8f3752c4623d15",
   "studio-career-sync.mjs": "242cec60a7330c667aa6955ad3e6f7b46ce0ef17c43dd1e4dc449445f82af899",
-  "styles.css": "394fa48c0e843b400f5670cf74753d8d27295a51ba0e3a4bb617a65e36fc8133",
+  "styles.css": "43866efd88cc0c024b29704bf6b4baeb45feb9e4245c5e4822a3f27a705a9270",
   "window-manager.mjs": "1724e8b8805b404d31a3481b9cdfca6594b6c535f99433b4eeb0ee411bc4958b",});
 const ASSETS = Object.freeze(Object.keys(EXPECTED_SHA256).map(path => './' + path));
 const ASSET_SET = new Set(ASSETS.map(path => new URL(path, SCOPE_URL).pathname));

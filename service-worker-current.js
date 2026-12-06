@@ -1,12 +1,12 @@
-/* CURIOID v0.1.604 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v0.1.605 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v0.1.604';
+const RELEASE_ID = 'v0.1.605';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
 const LEGACY_CACHE_PATTERN = /^curioid-shell-v1\.\d+$/;
 const EXPECTED_SHA256 = Object.freeze({
-  "assets/curioid-ui-foundation.css": "dfb889936409f05d8442f6217fa85745f8be4d55a1f7cd39901b71ac1c34fed7",
+  "assets/curioid-ui-foundation.css": "b3f668e56043a18c1f3f9269d299ac04583a0bdc8ec0f623919bcd5b1981b656",
   "assets/curioid-page-content-fit.css": "1cbc52189b43bc1b55d1e6de997c1a7754b6409ac7c28982d0c65456060b8b9f",
   "assets/curioid-standalone-frame-guard.js": "bc14cd3aa07408ca2809911c2785fadea90d4fd4f4f8cd7673be7fc07a2a16d7",
   "assets/curioid-embedded-frame-bridge.js": "fe54b79398310eec69c4e323641667c559fa97793ff22cf4a37c6dcee9de4fbf",
@@ -39,7 +39,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "duo-property-rush.js": "04485297835176a0be46ca5de870219d975b649c45f85ade901419cda8ea671b",
   "duo-german-whist.js": "e8bef0478a8a453a0ce4cba54822bb78fecffd5542c1187e1c2a2f2acc0aeefd",
   "duo-game-rules.js": "5a9cd96aeecbb7677b2bcb42db186813c667bc3df49a568ed8e9a08287b1d84f",
-  "duo.html": "5a71f64aebd0f9794f1cc45758bfa0f157667004e838057425cdb562e2963344",
+  "duo.html": "911292821a1783ec8242239cab61d5752619bc68f79e3208c347f658f85463f4",
   "dark-looper-app.js": "68a85e7f2a6e6636e1038d10dd8d895246227d4abd30c819fba68d766dc44370",
   "glitchyard-app.js": "748e982020acac0ab336005f4af2792263f4f48a1717ac92a7ed3bf49d396f35",
   "health-check.js": "0cb0b3abd52dd1a634f1260741e42bac89b813926e5ffc08650734235cfe1273",
