@@ -71,7 +71,17 @@ ok(!!collectionImportInput&&collectionImportInput[0].includes('aria-label='),'pr
 ok(home.includes('.global-volume-control input{width:100%;min-width:0;min-height:24px;'),'master-volume sliders have a 24px minimum hit area');
 ok(home.includes('.personal-shortcuts-memory input{flex:0 0 auto;width:24px;height:24px;min-width:24px;min-height:24px;'),'session-memory checkbox has a 24px hit area');
 ok(home.includes('.curioid-notes-trigger{min-height:28px!important;}'),'Important notes trigger meets the minimum target height');
+const sharedFoundation=await readFile(files.get('assets/curioid-ui-foundation.css'),'utf8');
+ok(sharedFoundation.includes(':where(body *){overflow-wrap:break-word!important;word-break:normal!important;}'),'Shared pages enforce normal word wrapping instead of character-by-character columns');
+ok(sharedFoundation.includes('@media(max-width:760px) and (hover:none)')&&sharedFoundation.includes('backdrop-filter:none!important;'),'Touch-sized pages disable expensive backdrop blur without disabling app content');
+const hypnograftStyles=await readFile(files.get('hypnograft/styles.css'),'utf8');
+ok(hypnograftStyles.includes(':where(body *){overflow-wrap:break-word!important;word-break:normal!important;}'),'HYPNOGRAFT enforces normal word wrapping in its independent workspace');
+const projectStyles=await readFile(files.get('projects-styles.css'),'utf8');
+ok(!/\\.palette-swatch\\s+span\\{[^}]*writing-mode\\s*:\\s*vertical-/i.test(projectStyles),'Palette labels use horizontal text rather than vertical stacks');
+
 const duoSource=await readFile(files.get('duo.html'),'utf8');
+ok(!duoSource.includes('.chess-square.last-move{')&&!duoSource.includes("last&&(last.from===i||last.to===i)?' last-move':''"),'Chess does not tint the previous move after every player action');
+ok(duoSource.includes('linear-gradient(145deg,#23364b,#152235)'),'Chess board frame uses a neutral non-brown theme');
 const duoIndexSource=await readFile(files.get('duo-game-search-index.js'),'utf8');
 const propertyEngineBytes=await readFile(files.get('duo-property-rush.js'));
 const propertyEngineSri='sha256-'+b64('sha256',propertyEngineBytes);
