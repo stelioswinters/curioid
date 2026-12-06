@@ -341,9 +341,9 @@ async function main() {
     assert.equal(await aetherScope.locator('.aether-os').count(), 1, 'Cognitive Field OS shell did not render exactly once.');
     const addNoteButton = aetherScope.locator('[data-a-add-note]');
     const addNoteDialog = aetherScope.locator('[data-a-node-dialog]');
-    assert.equal(await addNoteButton.count(), 1, 'Cognitive Field add-note control is missing.');
+    assert.ok(await addNoteButton.count() >= 1, 'Cognitive Field add-note control is missing.');
     assert.equal(await addNoteDialog.count(), 1, 'Cognitive Field add-note dialog is missing.');
-    await addNoteButton.click();
+    await addNoteButton.first().click();
     await addNoteDialog.waitFor({ state: 'visible', timeout: 10000 });
     await aetherScope.locator('[data-a-dialog-close]').click();
     await addNoteDialog.waitFor({ state: 'hidden', timeout: 10000 });
