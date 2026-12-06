@@ -207,6 +207,23 @@ async function main() {
       }
     }
 
+    // Doors98 is the retro desktop experience listed in the catalogue as
+    // The Uncatalogued Desktop. Verify its actual Start menu, not just its card.
+    await page.evaluate(() => window.CurioidNavigateToProject('dead-interface'));
+    await waitForRoom(page, 'dead-interface');
+    const doorsRoom = page.locator('#room-dead-interface');
+    const doorsStart = doorsRoom.locator('[data-retro-start]');
+    const doorsMenu = doorsRoom.locator('[data-retro-start-menu]');
+    assert.equal(await doorsRoom.locator('[data-retro-desktop]').count(), 1, 'Doors98 desktop shell did not render.');
+    assert.equal(await doorsStart.count(), 1, 'Doors98 Start button is missing.');
+    assert.equal(await doorsMenu.count(), 1, 'Doors98 Start menu is missing.');
+    await doorsStart.click();
+    await doorsMenu.waitFor({ state: 'visible' });
+    await doorsStart.click();
+    await doorsMenu.waitFor({ state: 'hidden' });
+    await page.locator('#closeAllRooms').evaluate(button => button.click());
+    await page.waitForFunction(() => !document.getElementById('room-dead-interface')?.classList.contains('open'));
+
     // Exercise both previously broken Operating Systems projects and their Start menus.
     await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
     await waitForRoom(page, 'food-alchemy');
