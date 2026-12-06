@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const EXPECT={files:93,html:9,js:68,sri:63,csp:5,root:60,hypno:29};
+const EXPECT={files:94,html:9,js:69,sri:63,csp:5,root:61,hypno:29};
 let checks=0;
 function ok(v,m){checks++;if(!v)throw Error(m);}
 function b64(algo,data){return createHash(algo).update(data).digest('base64');}
@@ -69,6 +69,15 @@ ok(!!collectionImportInput&&collectionImportInput[0].includes('aria-label='),'pr
 ok(home.includes('.global-volume-control input{width:100%;min-width:0;min-height:24px;'),'master-volume sliders have a 24px minimum hit area');
 ok(home.includes('.personal-shortcuts-memory input{flex:0 0 auto;width:24px;height:24px;min-width:24px;min-height:24px;'),'session-memory checkbox has a 24px hit area');
 ok(home.includes('.curioid-notes-trigger{min-height:28px!important;}'),'Important notes trigger meets the minimum target height');
+const duoSource=await readFile(files.get('duo.html'),'utf8');
+const duoIndexSource=await readFile(files.get('duo-game-search-index.js'),'utf8');
+const propertyEngineBytes=await readFile(files.get('duo-property-rush.js'));
+const propertyEngineSri='sha256-'+b64('sha256',propertyEngineBytes);
+ok(duoSource.includes("version:'1.59.0'"),'DUO semantic version is not 1.59.0');
+ok(duoSource.includes("id:'district-dash'")&&duoSource.includes('registerLazyPropertyRushGame'),'District Dash is missing from the DUO registry');
+ok(duoSource.includes("script.integrity='"+propertyEngineSri+"'"),'District Dash lazy engine SRI is stale');
+ok(duoIndexSource.includes('"id":"district-dash"'),'District Dash is missing from the offline DUO search index');
+ok(duoSource.includes("'district-dash':Object.freeze({sessionLength:'short',complexity:'moderate',playStyle:'alternating'})"),'District Dash is missing its discovery profile');
 const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
 const updaterStart=runtimeSource.indexOf('async function runCurioidAllWorkerUpdate');
 const updaterEnd=runtimeSource.indexOf('window.CurioidServiceWorkerUpdater=',updaterStart);
@@ -141,6 +150,10 @@ for(const rel of ['release-audit.json','manifest.webmanifest','vocal-lexicon-dat
 const audit=JSON.parse(await readFile(files.get('release-audit.json'),'utf8'));
 ok(audit.version===version,'Release audit version does not match footer');
 ok(audit.metrics?.files===EXPECT.files,'Release audit public file metric is stale');
+ok(audit.metrics?.duo_registered_games===76,'Release audit DUO registry count is stale');
+ok(audit.metrics?.duo_search_index_entries===76,'Release audit DUO search index count is stale');
+ok(audit.metrics?.duo_version==='1.59.0','Release audit DUO version is stale');
+ok(audit.metrics?.root_service_worker_sha256_entries===61,'Release audit root worker hash count is stale');
 const expectedAuditMetrics={
  message_boundary_findings:106,
  message_boundary_wildcard_sends:3,
