@@ -173,6 +173,8 @@ test('the bot can finish complete matches within the eight-round cap across 160 
     }
     assert.equal(state.over, true, 'Match did not close at seed ' + seed);
     assert.ok(state.round <= rules.MAX_ROUNDS);
+    assert.ok(state.turnsCompleted <= rules.MAX_ROUNDS * 2);
+    if (state.reason === 'market-close') assert.equal(state.turnsCompleted, rules.MAX_ROUNDS * 2);
     assert.ok(state.cash.every(value => value >= 0));
     assert.ok(actions < 100);
     assert.equal(rules.validState(state), true);
