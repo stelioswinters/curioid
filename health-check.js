@@ -1938,8 +1938,8 @@
       add('Runtime-to-release asset map',{ok:false,warning:true,detail:`The runtime source could not be independently retrieved (${siteRuntimeSourceError||'response body unavailable'}), so the core and seven category descriptors could not be inspected. This is an unavailable diagnostic read, not evidence that the descriptors are stale.`});
       add('Runtime shared-core and stylesheet hash alignment',{ok:false,warning:true,detail:'The runtime source was unavailable for this comparison. The report is withholding a mismatch verdict until the runtime and asset metadata can be read in the same diagnostic pass.'});
     }else{
-      const runtimeCoreHash = siteRuntimeSource.match(/file:\s*["']projects-core\.js["'][^}]*hash:\s*["']([a-f0-9]{64})["']/i)?.[1] || '';
-      const runtimeCoreSri = siteRuntimeSource.match(/file:\s*["']projects-core\.js["'][^}]*integrity:\s*["'](sha384-[^"']+)["']/)?.[1] || '';
+      const runtimeCoreHash = siteRuntimeSource.match(/file:\s*[\"']projects-core\.js[\"'][^}]*hash:\s*[\"']([a-f0-9]{64})[\"']/i)?.[1] || '';
+      const runtimeCoreSri = siteRuntimeSource.match(/file:\s*[\"']projects-core\.js[\"'][^}]*integrity:\s*[\"'](sha384-[^\"']+)[\"']/)?.[1] || '';
       const coreMapProblems=[],coreMapUnavailable=[];
       if(!runtimeCoreHash||!runtimeCoreSri)coreMapProblems.push('runtime core descriptor missing');
       else if(releaseManifest?.manifest?.['projects-core.js']&&runtimeCoreHash!==releaseManifest.manifest['projects-core.js'])coreMapProblems.push('runtime SHA-256 differs from worker manifest');
@@ -1952,7 +1952,7 @@
       let categoryAssetMap = null, categoryMapProblems = [], categoryMapUnavailable=[];
       try {
         if(!categoryBlock)throw new Error('PROJECT_CATEGORY_ASSETS declaration not found');
-        const descriptorPattern=/["']([^"']+)["']\s*:\s*\{\s*file:\s*["']([^"']+)["']\s*,\s*hash:\s*["']([a-f0-9]{64})["']\s*,\s*integrity:\s*["'](sha384-[^"']+)["']\s*\}/gi;
+        const descriptorPattern=/[\"']([^\"']+)[\"']\s*:\s*\{\s*file:\s*[\"']([^\"']+)[\"']\s*,\s*hash:\s*[\"']([a-f0-9]{64})[\"']\s*,\s*integrity:\s*[\"'](sha384-[^\"']+)[\"']\s*\}/gi;
         categoryAssetMap={}; let descriptorMatch;
         while((descriptorMatch=descriptorPattern.exec(categoryBlock[1]))) categoryAssetMap[descriptorMatch[1]]={file:descriptorMatch[2],hash:descriptorMatch[3],integrity:descriptorMatch[4]};
         if(Object.keys(categoryAssetMap).length!==7) throw new Error(`expected seven category descriptors, found ${Object.keys(categoryAssetMap).length}`);
@@ -1975,11 +1975,11 @@
         :mapUnavailable.length
           ?{ok:false,warning:true,detail:`The runtime's shared-core declaration and ${Object.keys(categoryAssetMap||{}).length} category descriptors were parsed. No declaration/manifest mismatch was found, but byte-level confirmation was unavailable for: ${mapUnavailable.slice(0,8).join('; ')}${mapUnavailable.length>8?`; and ${mapUnavailable.length-8} more`:''}.`}
           :{ok:true,detail:`projects-core.js and all ${Object.keys(categoryAssetMap||{}).length} category descriptors match the worker manifest and independently downloaded SHA-256/SHA-384 bytes.`});
-      const styleRuntimeHash=siteRuntimeSource.match(/const PROJECT_STYLES_SHA256\s*=\s*["']([a-f0-9]{64})["']/i)?.[1]||'';
+      const styleRuntimeHash=siteRuntimeSource.match(/const PROJECT_STYLES_SHA256\s*=\s*[\"']([a-f0-9]{64})[\"']/i)?.[1]||'';
       const sharedPrefetchBlock=siteRuntimeSource.match(/const SHARED_PREFETCH_ASSETS\s*=\s*Object\.freeze\(\[([\s\S]*?)\]\);/)?.[1]||'';
-      const prefetchCoreHash=sharedPrefetchBlock.match(/file:\s*["']projects-core\.js["'][^}]*hash:\s*["']([a-f0-9]{64})["']/i)?.[1]||'';
-      const prefetchStyleHash=sharedPrefetchBlock.match(/file:\s*["']projects-styles\.css["'][^}]*hash:\s*["']([a-f0-9]{64})["']/i)?.[1]||'';
-      const styleRuntimeSri=siteRuntimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*["'](sha384-[A-Za-z0-9+/=]+)["']/i)?.[1]||'';
+      const prefetchCoreHash=sharedPrefetchBlock.match(/file:\s*[\"']projects-core\.js[\"'][^}]*hash:\s*[\"']([a-f0-9]{64})[\"']/i)?.[1]||'';
+      const prefetchStyleHash=sharedPrefetchBlock.match(/file:\s*[\"']projects-styles\.css[\"'][^}]*hash:\s*[\"']([a-f0-9]{64})[\"']/i)?.[1]||'';
+      const styleRuntimeSri=siteRuntimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*[\"'](sha384-[A-Za-z0-9+/=]+)[\"']/i)?.[1]||'';
       const styleProblems=[],styleUnavailable=[];
       const manifestStyleHash=releaseManifest?.manifest?.['projects-styles.css'];
       const manifestCoreHash=releaseManifest?.manifest?.['projects-core.js'];
