@@ -190,6 +190,13 @@ async function main() {
       await waitForRoom(page, 'sandbox-os');
       await page.locator('#closeAllRooms').evaluate(node => node.click());
       await page.waitForFunction(() => !document.getElementById('room-sandbox-os')?.classList.contains('open'));
+      if (index === 0) {
+        // Opening Sandbox OS from the quicklink correctly moves the catalogue
+        // into Digital Worlds. Return home through the real brand control before
+        // verifying the separate discovery-card entry point.
+        await page.locator('#brandHome').click();
+        await page.waitForFunction(() => document.getElementById('discoveryChoices')?.hidden === false);
+      }
     }
 
     await page.evaluate(() => window.CurioidNavigateToProject('spark-palace'));
