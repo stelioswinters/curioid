@@ -14,16 +14,52 @@ const pages = [
   'spark-palace.html',
   'hypnograft/index.html'
 ];
+function attrMap(tag) {
+  const values = {};
+  for (const match of tag.matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))?/g)) {
+    values[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? '';
+  }
+  return values;
+}
+function hash(algo, bytes, encoding) {
+  return createHash(algo).update(bytes).digest(encoding);
+}
 async function digest(file) {
   const bytes = await readFile(path.join(root, file));
   return {
-    sha256: createHash('sha256').update(bytes).digest('hex'),
-    sha384: createHash('sha384').update(bytes).digest('base64')
+    sha256: hash('sha256', bytes, 'hex'),
+    sha384: hash('sha384', bytes, 'base64')
+  };
+}
+async function inspectPage(file) {
+  const source = await readFile(path.join(root, file), 'utf8');
+  const cspMeta = [...source.matchAll(/<meta\b[^>]*>/gi)]
+    .map(match => attrMap(match[0]))
+    .find(attrs => (attrs['http-equiv'] || '').toLowerCase() === 'content-security-policy');
+  const scriptSrc = (cspMeta?.content || '').split(';')
+    .find(part => /^\s*script-src\b/i.test(part)) || '';
+  const allowed = new Set([...scriptSrc.matchAll(/'sha256-([^']+)'/g)].map(match => 'sha256-' + match[1]));
+  const scripts = [];
+  for (const match of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    const attrs = attrMap(match[1]);
+    const type = (attrs.type || '').toLowerCase();
+    if (attrs.src || type === 'application/json' || type === 'application/ld+json' || !match[2].trim()) continue;
+    const digest = 'sha256-' + hash('sha256', match[2], 'base64');
+    scripts.push({
+      digest,
+      allowed: allowed.has(digest),
+      preview: match[2].trim().slice(0, 100).replace(/\s+/g, ' ')
+    });
+  }
+  return {
+    sha256: hash('sha256', Buffer.from(source, 'utf8'), 'hex'),
+    inlineScriptCount: scripts.length,
+    missingCspHashes: scripts.filter(script => !script.allowed)
   };
 }
 async function main() {
   const html = {};
-  for (const file of pages) html[file] = (await digest(file)).sha256;
+  for (const file of pages) html[file] = await inspectPage(file);
   const css = await digest('visitor-toolbox.css');
   const js = await digest('visitor-toolbox.js');
   const report = {
