@@ -141,6 +141,7 @@ async function main() {
   const firstPartyHttpFailures = [];
   const desktopStartMenusChecked = [];
   let cognitiveFieldDialogChecked = false;
+  let cognitiveFieldRestoreChecked = false;
 
   try {
     browser = await chromium.launch({
@@ -348,6 +349,27 @@ async function main() {
     await aetherScope.locator('[data-a-dialog-close]').click();
     await addNoteDialog.waitFor({ state: 'hidden', timeout: 10000 });
     cognitiveFieldDialogChecked = true;
+    // Cognitive Field's taskbar control is intentionally a primary-workspace
+    // restore button, not a Start menu. Verify its actual minimize/restore contract.
+    const primaryMinimize = aetherScope.locator('.aether-main [data-curioid-primary-action="minimize"]');
+    const primaryTaskRestore = aetherScope.locator('.curioid-primary-task-button[data-curioid-primary-restore]');
+    const primaryNote = aetherScope.locator('.curioid-primary-desktop-note');
+    assert.equal(await primaryMinimize.count(), 1, 'Cognitive Field primary workspace minimize control is missing.');
+    assert.equal(await primaryTaskRestore.count(), 1, 'Cognitive Field taskbar restore control is missing.');
+    assert.equal(await primaryNote.count(), 1, 'Cognitive Field minimized-state note is missing.');
+    await primaryMinimize.click();
+    await aetherScope.waitForFunction(() => {
+      const workspace = document.querySelector('.aether-main');
+      const note = document.querySelector('.curioid-primary-desktop-note');
+      return workspace?.classList.contains('curioid-primary-minimized') && note && note.hidden === false;
+    }, null, { timeout: 10000 });
+    await primaryTaskRestore.click();
+    await aetherScope.waitForFunction(() => {
+      const workspace = document.querySelector('.aether-main');
+      const note = document.querySelector('.curioid-primary-desktop-note');
+      return workspace && !workspace.classList.contains('curioid-primary-minimized') && note?.hidden === true;
+    }, null, { timeout: 10000 });
+    cognitiveFieldRestoreChecked = true;
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-aether-os')?.classList.contains('open'));
 
@@ -505,6 +527,7 @@ async function main() {
       buildEntryPointsClicked: 2,
       desktopStartMenusChecked,
       cognitiveFieldDialogChecked,
+      cognitiveFieldRestoreChecked,
       sparkPalace: 'opened, mounted and closed',
       offlineReload: 'passed',
       offlineCategories: offline.loadedCount,
