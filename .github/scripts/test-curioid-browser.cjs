@@ -83,7 +83,7 @@ async function waitForRoom(page, id) {
   await page.waitForFunction(projectId => {
     const room = document.getElementById('room-' + projectId);
     return room && room.classList.contains('open') &&
-      (room.dataset.loaded === 'true' || Boolean(room.querySelector('.project-load-error,[role="alert"]')));
+      (room.dataset.loaded === 'true' || Boolean(room.querySelector('.project-load-error,.project-error,[role="alert"]')));
   }, id, { timeout: 45000 });
   const result = await page.locator('#room-' + id).evaluate(room => ({
     loaded: room.dataset.loaded === 'true',
@@ -129,7 +129,7 @@ async function main() {
     assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
     await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
-    assert.equal(release, 'v0.1.601', 'Homepage release marker differs from the checked-out source release.');
+    assert.equal(release, 'v0.1.602', 'Homepage release marker differs from the checked-out source release.');
 
     const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
     const failedCategories = (boot.results || []).filter(item => !item.ok);
@@ -151,8 +151,8 @@ async function main() {
       };
     });
     assert.equal(serviceWorkerState.controlled, true, 'Homepage is not controlled by the current service worker.');
-    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.601'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
-    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.601')),
+    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.602'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
+    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.602')),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
     // The local first-visit safety notes are intentionally modal. Acknowledge them
@@ -199,6 +199,48 @@ async function main() {
       }
     }
 
+    // Exercise both previously broken Operating Systems projects and their Start menus.
+    await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
+    await waitForRoom(page, 'food-alchemy');
+    await page.waitForFunction(() => {
+      const mount = document.querySelector('#room-food-alchemy .room-mount');
+      return mount?.dataset.curioidOsBinderReady === 'food-alchemy' ||
+        Boolean(mount?.querySelector('[role="alert"]'));
+    }, null, { timeout: 45000 });
+    const foodBinderState = await page.locator('#room-food-alchemy .room-mount').evaluate(mount => ({
+      ready: mount.dataset.curioidOsBinderReady === 'food-alchemy',
+      error: mount.querySelector('[role="alert"]')?.textContent?.trim() || null
+    }));
+    assert.equal(foodBinderState.ready, true, 'Recipe Foundry lazy binder failed: ' + (foodBinderState.error || 'binder did not become ready'));
+    assert.equal(await page.locator('#room-food-alchemy .food-os').count(), 1, 'Recipe Foundry desktop shell did not render.');
+    const foodStart = page.locator('#room-food-alchemy [data-food-start-toggle]');
+    const foodMenu = page.locator('#room-food-alchemy [data-food-start-menu]');
+    assert.equal(await foodStart.count(), 1, 'Recipe Foundry Start button is missing.');
+    assert.equal(await foodMenu.count(), 1, 'Recipe Foundry Start menu is missing.');
+    await foodStart.click();
+    await page.waitForFunction(() => document.querySelector('#room-food-alchemy [data-food-start-menu]')?.hidden === false);
+    await foodStart.click();
+    await page.waitForFunction(() => document.querySelector('#room-food-alchemy [data-food-start-menu]')?.hidden === true);
+    await page.locator('#closeAllRooms').evaluate(button => button.click());
+    await page.waitForFunction(() => !document.getElementById('room-food-alchemy')?.classList.contains('open'));
+
+    assert.equal(await page.evaluate(() => typeof window.CurioidSpeech?.createQueue), 'function',
+      'The shared CurioidSpeech.createQueue API is unavailable.');
+    await page.evaluate(() => window.CurioidNavigateToProject('echonoise-os'));
+    await waitForRoom(page, 'echonoise-os');
+    assert.equal(await page.locator('#room-echonoise-os .echonoise-os').count(), 1,
+      'Chambers of Echoes failed to render its desktop shell.');
+    const echoStart = page.locator('#room-echonoise-os [data-eno-start-toggle]');
+    const echoMenu = page.locator('#room-echonoise-os [data-eno-start-menu]');
+    assert.equal(await echoStart.count(), 1, 'Chambers of Echoes Start button is missing.');
+    assert.equal(await echoMenu.count(), 1, 'Chambers of Echoes Start menu is missing.');
+    await echoStart.click();
+    await page.waitForFunction(() => document.querySelector('#room-echonoise-os [data-eno-start-menu]')?.hidden === false);
+    await echoStart.click();
+    await page.waitForFunction(() => document.querySelector('#room-echonoise-os [data-eno-start-menu]')?.hidden === true);
+    await page.locator('#closeAllRooms').evaluate(button => button.click());
+    await page.waitForFunction(() => !document.getElementById('room-echonoise-os')?.classList.contains('open'));
+
     await page.evaluate(() => window.CurioidNavigateToProject('spark-palace'));
     await waitForRoom(page, 'spark-palace');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
@@ -220,7 +262,7 @@ async function main() {
     assert.deepEqual(offline.failed, [], 'Offline category bundle failures: ' + JSON.stringify(offline.failed));
     assert.equal(offline.loadedCount, 7, 'Not all project categories loaded offline.');
     assert.equal(offline.controlled, true, 'Offline homepage is not controlled by a service worker.');
-    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.601')),
+    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.602')),
       'Offline current-release shell cache disappeared after reload.');
 
     await context.setOffline(false);

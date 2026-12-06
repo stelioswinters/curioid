@@ -1,6 +1,6 @@
-/* CURIOID v0.1.600 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v0.1.602 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v0.1.601';
+const RELEASE_ID = 'v0.1.602';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
@@ -48,7 +48,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "music-audio-apps.html": "ea2dc0b9cf50a15055816228cf7d1b14d959d036f6c70428b4d565d8290f10ef",
   "projects-category-creative-tools.js": "e4b84d075444aeb7faa228e989584d7e5311e566305fd417c4fda233566982f6",
   "projects-category-digital-art.js": "813fb594ddd02257f6e1cf43a912a9cd486e6915a5978907462def9bd123427c",
-  "projects-category-operating-systems.js": "1b6d9b2d0e1b38b06b0e8038a5287ecfcb0b058a4929f99d7e27ef82b645e4c1",
+  "projects-category-operating-systems.js": "1ccce69b721cf65fb92b090c038195b1a30f3772c0392cdfda4d3507f62bfa9b",
   "projects-os-food-foundry.js": "30bc2c2d03fe01de41ef4a480d0d68bd3d9764049648c270cc826f107b1f2b5b",
   "projects-os-aether.js": "98cf169fc0c1bd8ee2d33b1c447efcce8048cbbb928bba4c3d4039c82b4c82e7",
   "projects-category-sound-motion.js": "fdc181f250db240be5890788bb4305cdfb4d559463f33b9384b4db1e03353dca",
@@ -61,7 +61,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "spark-palace-run-adapters.js": "c297ff5fd1d3e505eeefea8fc186f7e42150d4ded88681187bcd4749bcf65855",
   "spark-palace.html": "41382cb76168c6140c6e2062faa24b66832a6467b90696ae7d012c471d55500a",
   "spark-wallet.js": "cb73cf0b83088cbe9604f414fd8323db7709ba8e53e0cdb68d339074b25d603c",
-  "site-runtime-current.js": "78b43c2751fcdd2cb8aabb3e5fec6446218198e1318bc2cb8baefdfce3ab13bb",
+  "site-runtime-current.js": "39a949cf9e4d3e6f88a16a1b470ecd3c7f962ee864c2265bbf52b13145c4e8e5",
   "sitemap.xml": "c4d2cdfcc7e70ca1e36979498117309277c2646416911ea8be0c033361bc2422",
   "social-preview.png": "562537c5503eda0ce9958e11fad368fddc93a16475d49695e201df0d6b2f9809",
   "vanta-deck-app.js": "725a043c75332b94187a0aeea7cb6ab1c5ccc8e97e36f9733dde4bfa0c189cf2",
