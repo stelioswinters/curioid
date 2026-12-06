@@ -20,6 +20,8 @@ jobs:
           persist-credentials: false
       - name: Test DUO District Dash rules and seeded matches
         run: node --test .github/scripts/test-duo-property-rush.cjs
+      - name: Report release HTML and toolbox digests
+        run: node .github/scripts/report-curioid-release-hashes.cjs
       - name: Verify release contract, SRI, CSP and offline caches
         run: node .github/scripts/verify-curioid-release.mjs
       - name: Install Playwright and Chromium

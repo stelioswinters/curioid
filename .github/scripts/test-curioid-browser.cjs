@@ -129,7 +129,7 @@ async function main() {
     assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
     await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
-    assert.equal(release, 'v0.1.600', 'Homepage release marker differs from the checked-out source release.');
+    assert.equal(release, 'v0.1.601', 'Homepage release marker differs from the checked-out source release.');
 
     const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
     const failedCategories = (boot.results || []).filter(item => !item.ok);

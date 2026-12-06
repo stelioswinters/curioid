@@ -1,6 +1,6 @@
 /* CURIOID v0.1.600 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v0.1.600';
+const RELEASE_ID = 'v0.1.601';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
@@ -82,6 +82,8 @@ const SHELL_PATHS = [
   'spark-wallet.js',
   'curioid-local-data-backup.js',
   'curioid-anomaly-engine.js'
+  'visitor-toolbox.css?v=sha256-2adb5e144a513b6a973b489603aed34c486a0743b150535d08228518cb76dd24',
+  'visitor-toolbox.js?v=sha256-b4089a23c821a5fe42c3e1361ddb3942025f63d502b0a9b4e7132d503897fa9e',
 ];
 const ON_DEMAND_CACHEABLE = new Set([
   'assets/curioid-ui-foundation.css', 'assets/curioid-page-content-fit.css', 'assets/curioid-standalone-frame-guard.js', 'assets/curioid-embedded-frame-bridge.js',
@@ -318,6 +320,7 @@ const DIAGNOSTIC_PRECACHE_PATHS = Object.freeze([
   'curioid-anomaly-engine.js',
   'projects-category-creative-tools.js', 'vocal-lexicon.js', 'vocal-lexicon-data.json', 'chroma-loom.html', 'doors98-v86-frame.html', 'dark-looper-app.js',
   'glitchyard-app.js', 'vanta-deck-app.js', 'curioids.html', 'curioids-app.js', 'curioids-meadow.webp', 'duo.html', 'duo-game-rules.js', 'duo-wave-a-games.js', 'duo-gin-rummy.js', 'duo-liars-dice.js', 'duo-speed.js', 'duo-cribbage.js', 'duo-cuttle.js', 'duo-schnapsen.js', 'duo-german-whist.js', 'duo-word-games.js', 'duo-game-search-index.js'
+  'visitor-toolbox.css', 'visitor-toolbox.js',
 ]);
 function replyToMessage(event, data) {
   try { if (event.ports?.[0]) event.ports[0].postMessage(data); else event.source?.postMessage(data); } catch (_) {}

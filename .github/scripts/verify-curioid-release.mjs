@@ -154,6 +154,24 @@ for(const [rel,abs] of js){const r=spawnSync(process.execPath,['--check',abs],{e
 for(const rel of ['release-audit.json','manifest.webmanifest','vocal-lexicon-data.json']){
  ok(files.has(rel),'Missing '+rel);JSON.parse(await readFile(files.get(rel),'utf8'));
 }
+const optionalLoaderMatch=home.match(/<script\b(?=[^>]*\bid=["']curioid-optional-features-loader["'])[^>]*>([\s\S]*?)<\/script\s*>/i);
+ok(!!optionalLoaderMatch,'Optional visitor-toolbox loader is present');
+const optionalLoader=optionalLoaderMatch?.[1]||'';
+const toolboxCss=await readFile(files.get('visitor-toolbox.css'));
+const toolboxJs=await readFile(files.get('visitor-toolbox.js'));
+const toolboxCssHash=hex(toolboxCss),toolboxJsHash=hex(toolboxJs);
+const cssUrl=optionalLoader.match(/stylesheet\.href\s*=\s*['"]visitor-toolbox\.css\?v=sha256-([a-f0-9]{64})['"]/i);
+const cssSri=optionalLoader.match(/stylesheet\.integrity\s*=\s*['"](sha384-[^'"]+)['"]/i);
+const jsAsset=optionalLoader.match(/file:\s*['"]visitor-toolbox\.js['"],\s*src:\s*['"]visitor-toolbox\.js\?v=sha256-([a-f0-9]{64})['"],\s*integrity:\s*['"](sha384-[^'"]+)['"]/i);
+ok(!!cssUrl&&cssUrl[1]===toolboxCssHash,'Visitor Toolbox CSS URL hash matches the current file');
+ok(!!cssSri&&cssSri[1]==='sha384-'+b64('sha384',toolboxCss),'Visitor Toolbox CSS SRI matches the current file');
+ok(!!jsAsset&&jsAsset[1]===toolboxJsHash,'Visitor Toolbox JavaScript URL hash matches the current file');
+ok(!!jsAsset&&jsAsset[2]==='sha384-'+b64('sha384',toolboxJs),'Visitor Toolbox JavaScript SRI matches the current file');
+const workerSource=await readFile(files.get('service-worker-current.js'),'utf8');
+const shellAssets=workerSource.match(/const\s+SHELL_PATHS\s*=\s*\[([\s\S]*?)\];/)?.[1]||'';
+const diagnosticAssets=workerSource.match(/const\s+DIAGNOSTIC_PRECACHE_PATHS\s*=\s*Object\.freeze\(\[([\s\S]*?)\]\)/)?.[1]||'';
+ok(shellAssets.includes('visitor-toolbox.css?v=sha256-'+toolboxCssHash)&&shellAssets.includes('visitor-toolbox.js?v=sha256-'+toolboxJsHash),'Visitor Toolbox assets are in the initial offline shell');
+ok(diagnosticAssets.includes("'visitor-toolbox.css'")&&diagnosticAssets.includes("'visitor-toolbox.js'"),'Visitor Toolbox assets are in diagnostic offline precache');
 const audit=JSON.parse(await readFile(files.get('release-audit.json'),'utf8'));
 ok(audit.version===version,'Release audit version does not match footer');
 ok(audit.limitations?.version_contract?.includes(version)&&audit.metrics?.version_contract?.includes(version),'Release audit narrative version contract does not match footer');
