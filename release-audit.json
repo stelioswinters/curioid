@@ -1284,5 +1284,15 @@
     "browser_test_scope": "This CI run verifies release structure, local references, SRI, inline CSP hashes, both worker hash manifests, JSON validity and JavaScript syntax. A live production-browser activation/click-through and physical-device acceptance were not performed.",
     "physical_device_acceptance": "Not performed.",
     "two_device_multiplayer": "Not performed."
+  },
+  "fresh_verification_v0_1_595": {
+    "base_release": "v0.1.594",
+    "website_release": "v0.1.595",
+    "static_release_verifier": "520/520 checks passed; 93 public files, 9 HTML documents, 68 JavaScript files, 63 SRI pins, 5 inline CSP hashes, 60 root worker hashes and 29 HYPNOGRAFT worker hashes.",
+    "offline_updater": "The update coordinator now refreshes the registration list after unregistering an obsolete scope and collects per-registration update failures with Promise.allSettled.",
+    "accessibility": "The project-collection import picker now has an accessible name. The two master-volume sliders, session-memory checkbox and Important notes trigger have minimum target dimensions.",
+    "browser_test_scope": "This CI run verifies release structure, local references, SRI, inline CSP hashes, both worker hash manifests, JSON validity, JavaScript syntax and the new updater/accessibility regression assertions. A live production-browser activation/click-through and physical-device acceptance were not performed.",
+    "physical_device_acceptance": "Not performed.",
+    "two_device_multiplayer": "Not performed."
   }
 }
