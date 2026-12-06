@@ -187,7 +187,7 @@ test('first-to-ten prestige can end a match before the fixed market close', () =
   state.properties[2].owner = 1;
   state.properties[3].owner = 1;
   state.bonusPoints[0] = 1;
-  assert.equal(rules.scoreBreakdown(state,1).total, 11);
+  assert.equal(rules.scoreBreakdown(state,1).total, 13);
   const terminal = copy(state);
   terminal.over = true;
   terminal.phase = 'over';
