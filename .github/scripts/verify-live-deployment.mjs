@@ -204,8 +204,7 @@ for (let attempt = 1; attempt <= 12; attempt++) {
     lastPollError = String(error?.message || error);
     console.log('Deployment poll ' + attempt + '/12: ' + lastPollError);
     if (/\bHTTP 403\b/.test(lastPollError)) {
-      console.warn('CURIOID ' + release + ': LIVE DEPLOYMENT UNVERIFIED. The public host returned HTTP 403 to the GitHub Actions verifier; the host-side response is recorded above. Static release verification passed, but the live deployment and its assets could not be inspected from this runner.');
-      process.exit(0);
+      throw new Error('CURIOID ' + release + ': LIVE DEPLOYMENT UNVERIFIED. The public host returned HTTP 403 to the GitHub Actions verifier; the host-side response is recorded above. Static release verification passed, but the live deployment and its assets could not be inspected from this runner.');
     }
   }
   if (attempt < 12) await new Promise(resolve => setTimeout(resolve, 10000));
