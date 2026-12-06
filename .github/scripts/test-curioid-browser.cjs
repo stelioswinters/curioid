@@ -83,15 +83,35 @@ async function waitForRoom(page, id) {
   await page.waitForFunction(projectId => {
     const room = document.getElementById('room-' + projectId);
     return room && room.classList.contains('open') &&
-      (room.dataset.loaded === 'true' || Boolean(room.querySelector('.project-load-error,[role="alert"]')));
+      (room.dataset.loaded === 'true' || Boolean(room.querySelector('.project-load-error,.project-error,[role="alert"]')));
   }, id, { timeout: 45000 });
   const result = await page.locator('#room-' + id).evaluate(room => ({
     loaded: room.dataset.loaded === 'true',
-    error: room.querySelector('.project-load-error,[role="alert"]')?.textContent?.trim() || null,
+    error: room.querySelector('.project-load-error,.project-error,[role="alert"]')?.textContent?.trim() || null,
     mountChildren: room.querySelector('.room-mount')?.childElementCount || 0
   }));
   assert.equal(result.loaded, true, id + ' failed to mount: ' + (result.error || 'no mount result'));
   assert.ok(result.mountChildren > 0, id + ' mounted an empty workspace.');
+}
+
+async function verifyExperienceStartMenu(page, id, shellSelector, toggleSelector, menuSelector, closeSelector) {
+  await page.evaluate(projectId => window.CurioidNavigateToProject(projectId), id);
+  await waitForRoom(page, id);
+  const shell = page.locator('#room-' + id + ' ' + shellSelector);
+  assert.equal(await shell.count(), 1, id + ' rendered no expected desktop shell.');
+  const toggle = page.locator('#room-' + id + ' ' + toggleSelector);
+  const menu = page.locator('#room-' + id + ' ' + menuSelector);
+  assert.equal(await toggle.count(), 1, id + ' Start button is missing.');
+  assert.equal(await menu.count(), 1, id + ' Start menu is missing.');
+  await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true', id + ' Start menu did not open.');
+  assert.equal(await menu.evaluate(node => node.hidden), false, id + ' Start menu remained hidden.');
+  await page.locator('#room-' + id + ' ' + closeSelector).click();
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false', id + ' Start menu did not close.');
+  assert.equal(await menu.evaluate(node => node.hidden), true, id + ' Start menu remained open.');
+  await page.locator('#closeAllRooms').evaluate(node => node.click());
+  await page.waitForFunction(projectId => !document.getElementById('room-' + projectId)?.classList.contains('open'), id);
+  return { id, mounted: true, startMenu: 'opened and closed' };
 }
 
 async function main() {
@@ -129,7 +149,7 @@ async function main() {
     assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
     await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
-    assert.equal(release, 'v0.1.601', 'Homepage release marker differs from the checked-out source release.');
+    assert.equal(release, 'v0.1.602', 'Homepage release marker differs from the checked-out source release.');
 
     const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
     const failedCategories = (boot.results || []).filter(item => !item.ok);
@@ -151,8 +171,8 @@ async function main() {
       };
     });
     assert.equal(serviceWorkerState.controlled, true, 'Homepage is not controlled by the current service worker.');
-    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.601'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
-    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.601')),
+    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.602'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
+    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.602')),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
     // The local first-visit safety notes are intentionally modal. Acknowledge them
@@ -199,6 +219,11 @@ async function main() {
       }
     }
 
+    const targetedAcceptance = [];
+    targetedAcceptance.push(await verifyExperienceStartMenu(page, 'food-alchemy', '.food-os', '[data-food-start-toggle]', '[data-food-start-menu]', '[data-food-start-close]'));
+    targetedAcceptance.push(await verifyExperienceStartMenu(page, 'echonoise-os', '.echonoise-os', '[data-eno-start-toggle]', '[data-eno-start-menu]', '[data-eno-start-close]'));
+    assert.equal((await page.locator('#topStatus').textContent()).trim(), '0 experiences open', 'Targeted operating-system tests left an experience open.');
+
     await page.evaluate(() => window.CurioidNavigateToProject('spark-palace'));
     await waitForRoom(page, 'spark-palace');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
@@ -220,8 +245,13 @@ async function main() {
     assert.deepEqual(offline.failed, [], 'Offline category bundle failures: ' + JSON.stringify(offline.failed));
     assert.equal(offline.loadedCount, 7, 'Not all project categories loaded offline.');
     assert.equal(offline.controlled, true, 'Offline homepage is not controlled by a service worker.');
-    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.601')),
+    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.602')),
       'Offline current-release shell cache disappeared after reload.');
+
+    const offlineTargetedAcceptance = [];
+    offlineTargetedAcceptance.push(await verifyExperienceStartMenu(page, 'food-alchemy', '.food-os', '[data-food-start-toggle]', '[data-food-start-menu]', '[data-food-start-close]'));
+    offlineTargetedAcceptance.push(await verifyExperienceStartMenu(page, 'echonoise-os', '.echonoise-os', '[data-eno-start-toggle]', '[data-eno-start-menu]', '[data-eno-start-close]'));
+    assert.equal((await page.locator('#topStatus').textContent()).trim(), '0 experiences open', 'Offline targeted operating-system tests left an experience open.');
 
     await context.setOffline(false);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -253,6 +283,8 @@ async function main() {
       discoveryCategories: categoryIds.length,
       discoveryControlsClicked: categoryControls.length,
       buildEntryPointsClicked: 2,
+      targetedAcceptance,
+      offlineTargetedAcceptance,
       sparkPalace: 'opened, mounted and closed',
       offlineReload: 'passed',
       offlineCategories: offline.loadedCount,
