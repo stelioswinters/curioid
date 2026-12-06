@@ -18,6 +18,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Syntax-check all CI JavaScript helpers
+        run: |
+          for file in .github/scripts/*.cjs .github/scripts/*.mjs; do
+            node --check "$file"
+          done
       - name: Test DUO District Dash rules and seeded matches
         run: node --test .github/scripts/test-duo-property-rush.cjs
       - name: Report release HTML and toolbox digests

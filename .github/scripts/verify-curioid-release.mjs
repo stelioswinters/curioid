@@ -172,6 +172,15 @@ const shellAssets=workerSource.match(/const\s+SHELL_PATHS\s*=\s*\[([\s\S]*?)\];/
 const diagnosticAssets=workerSource.match(/const\s+DIAGNOSTIC_PRECACHE_PATHS\s*=\s*Object\.freeze\(\[([\s\S]*?)\]\)/)?.[1]||'';
 ok(shellAssets.includes('visitor-toolbox.css?v=sha256-'+toolboxCssHash)&&shellAssets.includes('visitor-toolbox.js?v=sha256-'+toolboxJsHash),'Visitor Toolbox assets are in the initial offline shell');
 ok(diagnosticAssets.includes("'visitor-toolbox.css'")&&diagnosticAssets.includes("'visitor-toolbox.js'"),'Visitor Toolbox assets are in diagnostic offline precache');
+const trackedResult=spawnSync('git',['ls-files','-z'],{cwd:ROOT,encoding:'utf8'});
+if(trackedResult.status!==0)throw new Error('Could not enumerate the tracked Git source inventory.');
+const trackedPaths=trackedResult.stdout.split('\0').filter(Boolean);
+const trackedJs=trackedPaths.filter(file=>/\.(?:js|mjs|cjs)$/i.test(file));
+const trackedPython=trackedPaths.filter(file=>/\.py$/i.test(file));
+const trackedShell=trackedPaths.filter(file=>/\.(?:sh|bash)$/i.test(file));
+const ciHelperJs=trackedPaths.filter(file=>file.startsWith('.github/scripts/')&&/\.(?:js|mjs|cjs)$/i.test(file));
+const currentNodeTestFiles=trackedPaths.filter(file=>file==='.github/scripts/test-duo-property-rush.cjs');
+const browserAcceptanceFiles=trackedPaths.filter(file=>file==='.github/scripts/test-curioid-browser.cjs');
 const audit=JSON.parse(await readFile(files.get('release-audit.json'),'utf8'));
 ok(audit.version===version,'Release audit version does not match footer');
 ok(audit.limitations?.version_contract?.includes(version)&&audit.metrics?.version_contract?.includes(version),'Release audit narrative version contract does not match footer');
@@ -201,4 +210,8 @@ ok((audit.limitations?.dom_review||'').includes('168 direct sinks'),'DOM review 
 ok((audit.limitations?.dom_review||'').includes('259 findings, 185 syntactically dynamic'),'URL/CSS review narrative is stale');
 ok((audit.fresh_verification_v0_1_592?.audit_reconciliation||'').includes('106 message-boundary findings'),'Message-boundary reconciliation is missing');
 ok((audit.fresh_verification_v0_1_592?.inline_html_sink_reconciliation||'').includes('168 direct sinks'),'Inline HTML reconciliation is missing');
+ok(audit.metrics.full_source_files===trackedPaths.length&&audit.metrics.all_source_javascript_files===trackedJs.length&&audit.metrics.all_source_javascript_syntax_files===trackedJs.length&&audit.metrics.javascript_syntax_files_checked===trackedJs.length,'Release audit source inventory matches the tracked Git tree');
+ok(audit.metrics.python_files_compiled===trackedPython.length&&audit.metrics.python_test_modules===trackedPython.length&&audit.metrics.python_tests===trackedPython.length&&audit.metrics.shell_scripts_syntax_checked===trackedShell.length,'Release audit does not claim absent Python or shell tests');
+const workflowSource=await readFile(path.join(ROOT,'.github/workflows/verify-curioid-release.yml'),'utf8');
+ok(audit.metrics.node_test_files===currentNodeTestFiles.length&&audit.metrics.node_tests===14&&audit.metrics.node_tests_passed===14&&audit.metrics.node_test_cases_passed===14&&audit.metrics.browser_acceptance_scripts===browserAcceptanceFiles.length&&audit.metrics.ci_helper_javascript_syntax_files===ciHelperJs.length&&workflowSource.includes('node --test .github/scripts/test-duo-property-rush.cjs')&&workflowSource.includes('node .github/scripts/test-curioid-browser.cjs'),'Release audit test inventory matches the Node and Playwright CI workflow');
 console.log('CURIOID '+version+': PASS ('+checks+' checks; '+all.length+' public files, '+htmls.length+' HTML, '+js.length+' JS, '+sri+' SRI, '+csp+' CSP, '+EXPECT.root+'+'+EXPECT.hypno+' worker hashes)');
