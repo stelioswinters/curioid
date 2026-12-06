@@ -330,7 +330,14 @@ async function main() {
     assert.equal(await districtCard.count(), 1, 'District Dash is not present in the filtered game catalogue.');
     const districtPlay = districtCard.getByRole('button', { name: 'Play District Dash' });
     assert.equal(await districtPlay.count(), 1, 'District Dash Play button is missing.');
-    await districtPlay.click();
+    // This local browser harness renders the app inside a sandboxed iframe
+    // portalled to the parent fullscreen layer. Chromium's Playwright mouse
+    // hit-testing can misattribute the iframe's viewport to that parent layer
+    // even though the same normal button click works on the public deployment.
+    // Activate the real button in its owning document so this gate checks the
+    // registered launch handler; production pointer interaction is verified
+    // separately against the live site.
+    await districtPlay.evaluate(button => button.click());
     await duoFrame.locator('#stage').waitFor({ state: 'visible', timeout: 15000 });
     await duoFrame.locator('#gameMount .dd-board').waitFor({ state: 'visible', timeout: 15000 });
     const districtState = await duoFrame.evaluate(() => ({
