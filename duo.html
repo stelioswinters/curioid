@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#090d18">
 <meta name="color-scheme" content="dark">
 <meta name="application-name" content="DUO">
-<meta name="curioid-release" content="v0.1.603">
+<meta name="curioid-release" content="v0.1.604">
 <meta name="curioid-document" content="duo.html">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data: blob:; script-src 'self' blob: https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* https://cdn.jsdelivr.net https://unpkg.com 'sha256-XbGCaEfR3enhGA1IRoHMNbKycNLLv+hvQYATUNUqGQQ='; worker-src 'self' blob:; style-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* 'unsafe-inline'; img-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data: blob:; font-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data:; media-src 'none'; connect-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* https://0.peerjs.com wss://0.peerjs.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
@@ -861,17 +861,18 @@ const CATS = [
 // origin from the strict-origin referrer; never trust a wildcard sender.
 const DUO_PARENT_ORIGIN = (() => {
   if (window.parent === window) return '';
+  const trusted = new Set(['https://stelioswinters.com','https://www.stelioswinters.com','https://stelioswinters.github.io']);
+  const loopbackOrigin = value => {
+    try { const url=new URL(value); return url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname); }
+    catch (_) { return false; }
+  };
   try {
-    const referrer = new URL(document.referrer);
-    if (referrer.username || referrer.password) return '';
-    const trusted = new Set([
-      'https://stelioswinters.com',
-      'https://www.stelioswinters.com',
-      'https://stelioswinters.github.io'
-    ]);
-    const loopback = referrer.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(referrer.hostname);
-    return trusted.has(referrer.origin) || loopback ? referrer.origin : '';
-  } catch (_) { return ''; }
+    const referrer=new URL(document.referrer);
+    if(referrer.username||referrer.password)return '';
+    return trusted.has(referrer.origin)||loopbackOrigin(referrer.origin)?referrer.origin:'';
+  } catch (_) {
+    return trusted.has(location.origin)||loopbackOrigin(location.origin)?location.origin:'';
+  }
 })();
 const DUO_HOST_TOKEN = (() => {
   try {
@@ -1647,7 +1648,7 @@ function canvasLoop(root,width,height,update,render){
  // Rendering is capped separately so 120/144 Hz displays do not waste work.
  const STEP=1/60,MAX_STEPS=8,MAX_ACCUMULATOR=.16;let alive=true,raf=0,last=0,lastRenderAt=0,acc=0,dpr=1,visible=true,quality='high',avgWorkMs=0,hasWorkSample=false,slowFrames=0,goodFrames=0;
  const workNow=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
- function desiredDpr(){const mobile=matchMedia('(max-width: 700px)').matches,device=Math.max(.75,Number(window.devicePixelRatio)||1),cap=quality==='low'?(mobile?.82:.88):(mobile?1.25:1.5);return Math.max(.75,Math.min(device,cap))}
+ function desiredDpr(){const mobile=matchMedia('(max-width: 700px)').matches,device=Math.max(.75,Number(window.devicePixelRatio)||1),cap=quality==='low'?(mobile?.72:.78):(mobile?1:1.25);return Math.max(.72,Math.min(device,cap))}
  function resize(force=false){const next=desiredDpr();if(force||Math.abs(next-dpr)>.01){dpr=next;const w=Math.max(1,Math.round(width*dpr)),h=Math.max(1,Math.round(height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}ctx.setTransform(dpr,0,0,dpr,0,0);canvas.dataset.quality=quality;canvas.dataset.renderScale=String(dpr)}}
  function pause(){if(raf)cancelAnimationFrame(raf);raf=0;last=0;lastRenderAt=0;acc=0}
  function schedule(){if(alive&&!document.hidden&&visible&&!raf)raf=requestAnimationFrame(frame)}
@@ -1660,13 +1661,13 @@ function canvasLoop(root,width,height,update,render){
   try{
    let steps=0;while(acc>=STEP&&steps<MAX_STEPS){update(STEP,ts);acc-=STEP;steps++}
    if(steps===MAX_STEPS&&acc>=STEP)acc=acc%STEP;
-   const targetInterval=1000/(quality==='low'?30:60);
+   const targetInterval=1000/(quality==='low'?24:30);
    if(!lastRenderAt||ts-lastRenderAt>=targetInterval-0.25){ctx.setTransform(dpr,0,0,dpr,0,0);render(ctx,acc/STEP,quality);lastRenderAt=ts}
    const workMs=Math.max(0,workNow()-workStart);
    avgWorkMs=hasWorkSample?avgWorkMs*.9+workMs*.1:workMs;hasWorkSample=true;
    if(workMs>12||avgWorkMs>9.5){slowFrames++;goodFrames=0}else{goodFrames++;slowFrames=Math.max(0,slowFrames-1)}
    // Degrade only pixels and render cadence; keep the deterministic 60 Hz simulation.
-   if(quality==='high'&&slowFrames>18){quality='low';resize(true)}else if(quality==='low'&&goodFrames>420&&avgWorkMs<6.5){quality='high';slowFrames=0;resize(true)}
+   if(quality==='high'&&slowFrames>8){quality='low';resize(true)}else if(quality==='low'&&goodFrames>420&&avgWorkMs<6.5){quality='high';slowFrames=0;resize(true)}
   }catch(e){console.error('DUO canvas loop error',e);alive=false;pause();return}
   schedule();
  }

@@ -1,6 +1,6 @@
 # CURIOID source maintenance
 
-Current website release: **v0.1.603**  
+Current website release: **v0.1.604**  
 Repository: https://github.com/stelioswinters/curioid  
 Published path: https://stelioswinters.com/curioid/
 
@@ -45,7 +45,7 @@ Use the GitHub Actions workflow as the authoritative repeatable test. A static p
 
 ## Release and integrity rules
 
-The current visible site identity is **v0.1.603**. Repair-only and documentation commits should not bump it. Only a deliberate user-facing release should change the website version.
+The current visible site identity is **v0.1.604**. Repair-only and documentation commits should not bump it. Only a deliberate user-facing release should change the website version.
 
 When changing published assets, update every affected integrity reference:
 - HTML Subresource Integrity values for scripts, stylesheets and preloads.

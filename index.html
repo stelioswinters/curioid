@@ -7,9 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="site-runtime-current.js?v=sha256-939570218b66c694351f6c464540b08deea51194c7e4187df8c80191b02d48c2" as="script" integrity="sha256-k5VwIYtmxpQ1H2xGRUCwje6lEZTH5Bh9+MgBkbAtSMI=" crossorigin="anonymous" fetchpriority="high">
+  <link rel="preload" href="site-runtime-current.js?v=sha256-47f31ff18f1284509e5aed7fbc276238b662a4bcaa0ec3d790d89553d21ebb4b" as="script" integrity="sha256-R/Mf8Y8ShFCeWu1/vCdiOLZipLyqDsPXkNiVU9Ieu0s=" crossorigin="anonymous" fetchpriority="high">
   <meta name="description" content="Explore browser games, music experiments, visual art, creative tools and independent digital worlds. No downloads or account needed.">
-  <meta name="curioid-release" content="v0.1.603">
+  <meta name="curioid-release" content="v0.1.604">
   <meta name="curioid-hypnograft-tree" content="00f83ae53643379cfa9606e0ba6c7f940fb6a1cab5e783650b7f8c2bfa2886b2">
   <meta name="curioid-document" content="index.html">
   <meta name="curioid-project-count" content="62">
@@ -1581,6 +1581,52 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
 .site-footer .site-version{display:inline!important;margin-left:.45em;color:#a6a4af;font:600 9px ui-monospace,monospace;letter-spacing:.04em;font-variant-numeric:tabular-nums;opacity:.82}
 .field-notes-entry{display:none!important}
 @media(prefers-reduced-motion:reduce){.intent-quicklinks button{transition:none}.intent-quicklinks button:hover{transform:none}}
+
+/* v0.1.604 interface polish */
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(165px,24%);column-gap:22px;row-gap:0;align-items:end}
+.hero h1{grid-column:1;grid-row:1;max-width:790px}
+.hero-assurance{grid-column:1;grid-row:2;align-self:start;margin:12px 0 0}
+.hero .hero-side-note{grid-column:2;grid-row:1/span 2;align-self:center;max-width:210px;margin:0 0 5px;padding:11px 0 11px 14px;border-left:2px solid rgba(214,255,105,.36);color:#aeb5c4;font-size:clamp(11px,1vw,13px);line-height:1.55;letter-spacing:-.01em}
+.intent-quicklinks{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 13px;padding:5px 0 10px}
+.intent-quicklinks-label{color:var(--acid);font:800 10px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em}
+.intent-quicklinks-note{color:#9e9cab;font:11px/1.45 system-ui,sans-serif}
+.featured-project-card .preview-description{background:rgba(7,9,14,.48)!important;color:#f5f4f8!important;font-size:clamp(11px,.85vw,13px)!important;font-weight:650!important;line-height:1.42!important;backdrop-filter:blur(4px)}
+html[data-preview-phase="artwork"] .featured-project-card .preview-description,html[data-preview-phase="artwork"] .featured-project-card:hover .preview-description,html[data-preview-phase="artwork"] .featured-project-card:focus-visible .preview-description{max-height:0!important;min-height:0!important;padding:0 9px!important;border-color:transparent!important;background:transparent!important;opacity:0!important;transform:translateY(4px)!important}
+html[data-preview-phase="description"] .featured-project-card .preview-description{max-height:80px!important;min-height:0!important;padding:8px 10px!important;border-color:color-mix(in srgb,var(--preview-accent) 32%,transparent)!important;background:rgba(7,9,14,.52)!important;opacity:1!important;transform:none!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+@media(prefers-reduced-motion:reduce){.featured-project-card .preview-description{transition:none!important}}
+.topbar-settings-wrap{position:relative;display:flex;align-items:center;flex:0 0 auto}
+.topbar .settings-toggle{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;min-width:34px;padding:0}
+.topbar .settings-toggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.topbar-settings-menu[hidden]{display:none!important}
+.topbar-settings-menu{position:absolute;z-index:95;top:calc(100% + 10px);right:0;display:grid;gap:12px;width:min(292px,calc(100vw - 20px));padding:14px;border:1px solid #444652;border-radius:12px;background:rgba(20,22,30,.98);box-shadow:0 18px 48px rgba(0,0,0,.42);color:#e9e7ef;backdrop-filter:blur(16px)}
+.topbar-settings-menu .global-volume-control{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;margin:0;padding:3px 1px;color:#b9bac6;font-size:9px!important;letter-spacing:.09em;white-space:nowrap}
+.topbar-settings-menu .global-volume-control input{width:100%!important;min-width:0!important}
+.topbar-settings-menu .global-volume-control output{font-size:10px!important}
+.topbar-settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);color:#a8a8b5;font:800 9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em}
+.topbar-settings-menu .motion-toggle{min-height:32px;padding:7px 10px;font-size:10px;white-space:nowrap}
+.topbar-settings-menu .egg-hunt-toggle{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-height:35px;padding:7px 9px;border:1px solid rgba(214,255,105,.24);border-radius:8px;background:rgba(214,255,105,.07);color:#dfff9c;font:800 9px ui-monospace,monospace;letter-spacing:.1em;cursor:pointer}
+.topbar-settings-menu .egg-hunt-toggle[hidden]{display:none!important}
+.topbar-settings-menu .egg-hunt-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.topbar .sound-toggle{min-height:32px;white-space:nowrap}
+.sidebar-search,.sidebar-sparks-wallet,.sidebar-browse-collections,.sidebar-personal-collections,.sidebar-tools,.sidebar-bottom,.portfolio-link{box-sizing:border-box;min-width:0;max-width:100%;width:100%}
+.category-nav .nav-item{gap:9px;min-height:39px;padding:6px 8px;border-radius:8px}
+.category-nav .nav-symbol{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border:1px solid rgba(173,180,205,.12);border-radius:8px;background:rgba(255,255,255,.045);font-size:13px;line-height:1}
+.category-nav .nav-label{display:block;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.category-nav .nav-indicator{flex:0 0 5px}
+.sidebar-browse-collections>summary,.sidebar-personal-collections-summary{min-width:0;gap:8px}
+.sidebar-personal-collections-summary>span:first-child{min-width:0;overflow:hidden}
+.sidebar-personal-collections-summary b,.sidebar-personal-collections-summary small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-tools{gap:7px}
+.sidebar-tool{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:9px;width:100%;min-width:0;padding:7px 9px;text-align:left}
+.sidebar-tool>span:first-child{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.055)}
+.sidebar-tool>span:last-child{display:grid;gap:3px;min-width:0}
+.sidebar-tool b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-tool small{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.35;overflow-wrap:anywhere}
+@media(max-width:720px){.hero{grid-template-columns:minmax(0,1fr);column-gap:0}.hero h1,.hero-assurance,.hero .hero-side-note{grid-column:1;grid-row:auto}.hero .hero-side-note{max-width:56ch;margin:10px 0 0;padding:0 0 0 10px;font-size:11px}}
+@media(max-width:420px){.topbar-settings-menu{right:-2px;width:min(280px,calc(100vw - 16px))}.topbar-settings-menu .global-volume-control{grid-template-columns:1fr;gap:6px}.topbar-settings-menu .global-volume-control input{width:100%!important}}
+html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation-play-state:paused!important}
+
 </style>
 </head>
 <body>
@@ -1695,19 +1741,27 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
       <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open project menu" aria-expanded="false" aria-controls="sidebar">☰</button>
       <div class="topbar-left"><span class="topbar-brand">CURIOID</span><span class="topbar-separator">/</span><span class="topbar-context" id="projectCount" aria-live="polite">62 Experiences</span></div>
       <div class="topbar-right">
-        <button class="egg-hunt-toggle" id="curioidEggHuntToggle" type="button" hidden data-enabled="false" aria-label="Turn Egg Hunt on" aria-pressed="false" title="Egg Hunt is paused · click to resume hidden eggs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8C8.7 2.8 6.1 8 6.1 13.2c0 4.7 2.4 7.3 5.9 7.3s5.9-2.6 5.9-7.3C17.9 8 15.3 2.8 12 2.8Z"/><path d="M9.5 10.5c.4-2.4 1.3-3.8 2.5-4.7M9.3 14.2c.8 1.2 1.8 1.5 2.7 1.3"/><path d="M7.4 7.3 4.8 6.1M16.6 7.3l2.6-1.2"/></svg><span class="egg-hunt-status-dot" aria-hidden="true"></span></button>
-        <label class="global-volume-control" title="Master volume">VOL <input id="globalMasterVolume" type="range" min="0" max="100" value="70" aria-label="Master volume"><output id="globalMasterVolumeValue">70%</output></label>
-        <button class="topbar-action sound-toggle" id="curioidSoundToggle" type="button" aria-pressed="false" title="Toggle subtle site and creative-tool interface sounds">SFX OFF</button>
-        <button class="topbar-action motion-toggle" id="motionToggle" type="button" aria-pressed="true" title="Pause or resume animated projects">Motion ON</button>
+        <button class="topbar-action sound-toggle" id="curioidSoundToggle" type="button" aria-pressed="false" title="Toggle subtle site and creative-tool interface sounds">SOUND OFF</button>
+        <div class="topbar-settings-wrap">
+          <button class="topbar-action settings-toggle" id="curioidSettingsToggle" type="button" aria-label="Open site settings" aria-haspopup="true" aria-expanded="false" aria-controls="curioidSettingsMenu" title="Site settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.1 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-3.2l-.2-1.5a7.8 7.8 0 0 1-1.5-.9l-1.4.5-1.6-2.8 1.1-.9a7.8 7.8 0 0 1 0-1.8l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.5-.9l.2-1.5h3.2l.2 1.5a7.8 7.8 0 0 1 1.5.9l1.4-.5 1.6 2.8-1.1.9a7.8 7.8 0 0 1 0 1.8Z"/></svg>
+          </button>
+          <div class="topbar-settings-menu" id="curioidSettingsMenu" hidden aria-label="Site settings">
+            <label class="global-volume-control" title="Master volume"><span>MASTER VOLUME</span><input id="globalMasterVolume" type="range" min="0" max="100" value="70" aria-label="Master volume"><output id="globalMasterVolumeValue">70%</output></label>
+            <div class="topbar-settings-row"><span>MOTION</span><button class="topbar-action motion-toggle" id="motionToggle" type="button" aria-pressed="true" title="Pause or resume animated projects">Motion ON</button></div>
+            <button class="egg-hunt-toggle" id="curioidEggHuntToggle" type="button" hidden data-enabled="false" aria-label="Turn Egg Hunt on" aria-pressed="false" title="Egg Hunt is paused · click to resume hidden eggs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8C8.7 2.8 6.1 8 6.1 13.2c0 4.7 2.4 7.3 5.9 7.3s5.9-2.6 5.9-7.3C17.9 8 15.3 2.8 12 2.8Z"/><path d="M9.5 10.5c.4-2.4 1.3-3.8 2.5-4.7M9.3 14.2c.8 1.2 1.8 1.5 2.7 1.3"/><path d="M7.4 7.3 4.8 6.1M16.6 7.3l2.6-1.2"/></svg><span class="egg-hunt-status-dot" aria-hidden="true"></span><span>EGG HUNT</span></button>
+          </div>
+        </div>
         <button class="topbar-action" id="closeAllRooms" type="button" hidden>Close all</button>
         <div class="topbar-notification-wrap"><button class="topbar-notification-button" id="notificationBell" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notificationPanel" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-count" id="notificationCount" hidden>0</span></button><section class="site-notification-panel" id="notificationPanel" aria-label="Notifications" hidden>
           <header><div><b>Notifications</b><small>Updates when you choose to look</small></div><div><button type="button" data-notification-read-all>Mark read</button><button type="button" data-notification-clear>Clear</button></div></header>
           <div class="notification-tabs" role="tablist" aria-label="Notification sections">
             <button type="button" id="notificationActivityTab" role="tab" data-notification-tab="activity" aria-selected="true" aria-controls="notificationActivityView">Activity</button>
-            <button type="button" id="notificationUpdatesTab" role="tab" data-notification-tab="updates" aria-selected="false" aria-controls="notificationUpdatesView" tabindex="-1">New &amp; Updated <span>17</span></button>
+            <button type="button" id="notificationUpdatesTab" role="tab" data-notification-tab="updates" aria-selected="false" aria-controls="notificationUpdatesView" tabindex="-1">New &amp; Updated <span>18</span></button>
           </div>
           <div class="site-notification-list" id="notificationActivityView" role="tabpanel" aria-labelledby="notificationActivityTab" data-notification-list><p class="site-notification-empty">You're all caught up.</p></div>
           <div class="site-notification-updates" id="notificationUpdatesView" role="tabpanel" aria-labelledby="notificationUpdatesTab" hidden>
+            <article><small>v0.1.604</small><h3>Repaired embedded game starts and polished the front page</h3><p>Added a strict trusted-origin fallback for DUO and Spark Palace when browser privacy settings omit iframe referrers, preserving each game's one-launch token and private message-port checks. Reduced DUO canvas resolution and render pressure on slower devices, set the shared canvas default to 30 FPS, and corrected the thumbnail/description cycle so reduced-motion settings no longer pin text over the artwork. Grouped motion, master volume and Egg Hunt under one settings gear, kept sound one tap away, removed duplicate intent buttons, and tightened the sidebar.</p></article>
             <article><small>v0.1.603</small><h3>Repaired desktop startup and mobile room cards</h3><p>Fixed HYPNOGRAFT’s startup map construction so it reaches CURIOID READY and its Start menu opens correctly. Corrected the Digital Worlds mobile grid so room labels and tags wrap as full chips instead of collapsing into one-letter columns. Expanded browser acceptance to 20 viewport widths from 320px to 1440px, covering the homepage and all eight room cards with no horizontal overflow or single-letter stacks. Production response headers and live asset hashes remain unverified because Cloudflare challenges the automated HTTP probe.</p></article>
             <article><small>v0.1.592</small><h3>Restored release compatibility and repaired blocked features</h3><p>Fixed the optional-feature SHA-384 pins so Daily Spark and Visitor Toolbox load from the published files. Updated Health Check, HYPNOGRAFT and GLITCHYARD to recognize the current v0.1.NNN site release as well as historical v1.NNN releases. Restored the visible footer release number and synchronized every standalone document, offline-shell digest and embedded app integrity reference to this release. Added browser regression checks for control-panel launch, diagnostics, optional features and primary navigation. Production headers, existing browser caches and multi-device multiplayer remain separate live-environment checks.</p></article><article><small>v0.1.591</small><h3>Legacy tabs can no longer freeze the current site</h3><p>Fixed a release-number migration bug where historical v1.473 browser tabs or saved cross-tab release markers could be mistaken for releases newer than v0.1.590, freezing every interactive control. Current releases now use an isolated v2 coordination channel and compare the v0.1.NNN sequence as a distinct, newer release epoch. A compatibility announcement maps v0.1.591 to v1.475 so genuinely older v1 tabs receive an update prompt and stop writing shared browser data. Added regression coverage for ordering, legacy mapping and malformed tags. This is a source-level fix; production rollout and browser/device acceptance remain separate checks.</p></article>
             <article><small>v1.473</small><h3>Release integrity and automated QA now cover the full site</h3><p>Added a fail-closed release verifier to the existing native CI workflow. It checks all nine website documents, local references and SRI pins, inline CSP hashes, both offline SHA-256 manifests, all 51 JavaScript files, JSON metadata and the complete 72-file public payload. Corrected a stale audit note: DUO's optional PeerJS 1.5.5 loader already applies a SHA-512 integrity pin with anonymous CORS. The workflow now runs for every push and pull request and requires Node and Qt checks. These are source-level and native contract gates; browser interaction, the compiled OS image, installer ISO and UEFI VM acceptance remain open.</p></article>
@@ -1788,6 +1842,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
       <section class="hero" aria-labelledby="heroTitle">
         <h1 id="heroTitle">Small experiments.<br><span class="strange-word" aria-label="Strange" data-word="Strange"><span>S</span><span>t</span><span>r</span><span>a</span><span>n</span><span>g</span><span>e</span></span> <span class="results-word">results.</span></h1>
         <p class="hero-assurance">NO DOWNLOADS <span aria-hidden="true">·</span> NO ACCOUNT <span aria-hidden="true">·</span> JUST EXPLORE</p>
+        <p class="hero-side-note">Browser games, music, art and creative tools.</p>
       </section>
       <hr class="section-rule">
 
@@ -1815,15 +1870,10 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
           </div>
           <p>Choose a direction, or browse the full collection.</p>
         </div>
-        <nav class="intent-quicklinks" aria-label="What would you like to do?">
-          <span class="intent-quicklinks-label">I WANT TO…</span>
-          <button type="button" data-browse-category="tiny-games"><span aria-hidden="true">▣</span> PLAY</button>
-          <button type="button" data-browse-category="digital-art"><span aria-hidden="true">✺</span> MAKE</button>
-          <button type="button" data-browse-category="sound-motion"><span aria-hidden="true">〰</span> LISTEN</button>
-          <button type="button" data-build-project="sandbox-os"><span aria-hidden="true">✳</span> BUILD</button>
-          <button type="button" data-browse-category="creative-tools"><span aria-hidden="true">⌘</span> FIND A TOOL</button>
-          <button type="button" data-browse-category="strange-archives"><span aria-hidden="true">⌑</span> EXPLORE A STORY</button>
-        </nav>
+        <div class="intent-quicklinks" aria-labelledby="intentQuicklinksLabel">
+          <span class="intent-quicklinks-label" id="intentQuicklinksLabel">I WANT TO…</span>
+          <span class="intent-quicklinks-note">Choose a card below</span>
+        </div>
 
         
         <div class="discovery-grid" aria-label="Seven collections and Build a world">
@@ -1947,7 +1997,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
           <p class="daily-spark-status" data-daily-status role="status" aria-live="polite">A new spark arrives each local day. Progress is stored only on this device.</p>
         </div>
       </details>
-<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.603</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
+<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.604</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
     </div>
   </main>
 
@@ -2074,7 +2124,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
   </nav>
 
   <script src="duo-game-search-index.js" defer integrity="sha256-NNy3zIRGtARJ4z2sLxepEoz5wtXdFSnT3kxhIip2K0s=" crossorigin="anonymous"></script>
-  <script src="site-runtime-current.js?v=sha256-939570218b66c694351f6c464540b08deea51194c7e4187df8c80191b02d48c2" defer integrity="sha256-k5VwIYtmxpQ1H2xGRUCwje6lEZTH5Bh9+MgBkbAtSMI=" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="site-runtime-current.js?v=sha256-47f31ff18f1284509e5aed7fbc276238b662a4bcaa0ec3d790d89553d21ebb4b" defer integrity="sha256-R/Mf8Y8ShFCeWu1/vCdiOLZipLyqDsPXkNiVU9Ieu0s=" crossorigin="anonymous" data-cfasync="false"></script>
   <script data-cfasync="false" id="curioid-optional-features-loader">
 (() => {
   'use strict';

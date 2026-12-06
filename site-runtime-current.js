@@ -1262,22 +1262,22 @@ function readCurioidFooterRelease() {
       const previewCycleMedia = window.matchMedia?.('(prefers-reduced-motion: reduce)') || null;
       function syncPreviewCycle() {
         const reduced = Boolean(previewCycleMedia?.matches);
-        const phase = reduced ? 'description' : previewCyclePhase;
+        const phase = previewCyclePhase;
         document.documentElement.dataset.previewPhase = phase;
         document.documentElement.dataset.previewCycleReduced = String(reduced);
         const button = document.getElementById('previewCycleToggle');
         if (button) {
-          button.disabled = reduced;
+          button.disabled = false;
           button.setAttribute('aria-pressed', String(previewCyclePaused));
-          button.setAttribute('aria-label', reduced ? 'Descriptions are shown because reduced motion is enabled' : previewCyclePaused ? 'Resume thumbnail previews' : 'Pause thumbnail previews');
-          button.textContent = reduced ? 'DESCRIPTIONS SHOWN' : previewCyclePaused ? 'RESUME PREVIEWS' : 'PAUSE PREVIEWS';
-          button.title = reduced ? 'Your device requests reduced motion, so descriptions are shown without cycling.' : previewCyclePaused ? 'Resume the synchronized thumbnail and description previews' : 'Pause the synchronized thumbnail and description previews';
+          button.setAttribute('aria-label', previewCyclePaused ? 'Resume thumbnail previews' : 'Pause thumbnail previews');
+          button.textContent = previewCyclePaused ? 'RESUME PREVIEWS' : 'PAUSE PREVIEWS';
+          button.title = reduced ? 'Reduced-motion mode keeps the preview changes still.' : previewCyclePaused ? 'Resume the synchronized thumbnail and description previews' : 'Pause the synchronized thumbnail and description previews';
         }
         if (previewCycleTimer) window.clearTimeout(previewCycleTimer);
         previewCycleTimer = 0;
         const featuredSection = document.getElementById('featuredQuickstart');
         const featuredIsVisible = Boolean(featuredSection && featuredSection.isConnected && featuredSection.getClientRects().length);
-        if (!reduced && !previewCyclePaused && !document.hidden && featuredIsVisible) {
+        if (!previewCyclePaused && !document.hidden && featuredIsVisible) {
           const delay = phase === 'artwork' ? PREVIEW_CYCLE_ARTWORK_MS : PREVIEW_CYCLE_DESCRIPTION_MS;
           previewCycleTimer = window.setTimeout(() => {
             previewCyclePhase = previewCyclePhase === 'artwork' ? 'description' : 'artwork';
@@ -1288,7 +1288,6 @@ function readCurioidFooterRelease() {
       function initializePreviewCycle() {
         const button = document.getElementById('previewCycleToggle');
         button?.addEventListener('click', () => {
-          if (previewCycleMedia?.matches) return;
           previewCyclePaused = !previewCyclePaused;
           syncPreviewCycle();
         });
@@ -1598,6 +1597,25 @@ function readCurioidFooterRelease() {
           }
         }) });
       }
+      const settingsToggle = $("#curioidSettingsToggle");
+      const settingsMenu = $("#curioidSettingsMenu");
+      const setSettingsMenuOpen = open => {
+        if (!settingsToggle || !settingsMenu) return;
+        const next = Boolean(open);
+        settingsMenu.hidden = !next;
+        settingsToggle.setAttribute("aria-expanded", String(next));
+        settingsToggle.setAttribute("aria-label", next ? "Close site settings" : "Open site settings");
+      };
+      settingsToggle?.addEventListener("click", () => setSettingsMenuOpen(settingsMenu?.hidden));
+      document.addEventListener("pointerdown", event => {
+        if (settingsMenu && !settingsMenu.hidden && !event.target?.closest?.(".topbar-settings-wrap")) setSettingsMenuOpen(false);
+      }, true);
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && settingsMenu && !settingsMenu.hidden) {
+          setSettingsMenuOpen(false);
+          settingsToggle?.focus({preventScroll:true});
+        }
+      });
       const motionToggle = $("#motionToggle");
       const initialMotionPreference = (() => {
         try { const saved = localStorage.getItem("curioid-motion-enabled"); if (saved === "1") return true; if (saved === "0") return false; } catch (_) {}
@@ -1798,15 +1816,18 @@ function readCurioidFooterRelease() {
       const applyMotionFrameRate = value => {
         const next = Number(value) === 30 ? '30' : '60';
         if (motionFrameRate) motionFrameRate.value = next;
-        try { localStorage.setItem('curioid-motion-fps-v1', next); } catch (_) {}
+        try {
+          localStorage.setItem('curioid-motion-fps-v1', next);
+          localStorage.setItem('curioid-motion-fps-choice-v2', next);
+        } catch (_) {}
         window.CurioidMotion?.setFrameRate?.(Number(next));
         return next;
       };
       let savedDisplayScale = '1';
       try { savedDisplayScale = localStorage.getItem('curioid-app-display-scale-v1') || '1'; } catch (_) {}
       applyAppDisplayScale(savedDisplayScale);
-      let savedMotionFps = '60';
-      try { savedMotionFps = localStorage.getItem('curioid-motion-fps-v1') || '60'; } catch (_) {}
+      let savedMotionFps = '30';
+      try { savedMotionFps = localStorage.getItem('curioid-motion-fps-choice-v2') || '30'; } catch (_) {}
       applyMotionFrameRate(savedMotionFps);
       appDisplayScale?.addEventListener('change', () => {
         const next = applyAppDisplayScale(appDisplayScale.value);
@@ -5159,7 +5180,7 @@ function readCurioidFooterRelease() {
         for (const toggle of soundToggles) {
           toggle.setAttribute("aria-pressed", String(uiSoundEnabled));
           toggle.textContent = toggle.classList.contains("sound-toggle")
-            ? (uiSoundEnabled ? "SFX ON" : "SFX OFF")
+            ? (uiSoundEnabled ? "SOUND ON" : "SOUND OFF")
             : (uiSoundEnabled ? "Sound ON" : "Sound OFF");
           toggle.title = "Subtle site and creative-tool interface sounds. Native audio projects remain independently controlled.";
         }

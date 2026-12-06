@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="curioid-release" content="v0.1.603" />
+  <meta name="curioid-release" content="v0.1.604" />
   <meta name="curioid-document" content="spark-palace.html" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1267,7 +1267,21 @@ if (window.parent !== window) { window.addEventListener('message', event => { if
       appRoot.append(box);
     }
 
-    const expectedParentOrigin = (() => { try { return document.referrer ? new URL(document.referrer).origin : ""; } catch (_) { return ""; } })();
+    const expectedParentOrigin = (() => {
+      if (window.parent === window) return "";
+      const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io"]);
+      const loopbackOrigin = value => {
+        try { const url=new URL(value); return url.protocol==="http:"&&["localhost","127.0.0.1","[::1]"].includes(url.hostname); }
+        catch (_) { return false; }
+      };
+      try {
+        const referrer=new URL(document.referrer);
+        if(referrer.username||referrer.password)return "";
+        return trusted.has(referrer.origin)||loopbackOrigin(referrer.origin)?referrer.origin:"";
+      } catch (_) {
+        return trusted.has(location.origin)||loopbackOrigin(location.origin)?location.origin:"";
+      }
+    })();
     const sparkHostToken = (() => { try { const token = new URLSearchParams(location.hash.slice(1)).get('curioid-host') || ''; return /^[a-f0-9]{64}$/i.test(token) ? token : ''; } catch (_) { return ''; } })();
     const sparkWalletChannel = (() => { try { return new MessageChannel(); } catch (_) { return null; } })();
     const acceptSparkWallet = event => {
