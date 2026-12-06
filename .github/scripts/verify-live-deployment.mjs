@@ -219,7 +219,7 @@ const errors = [
   ...compareManifests(localRootManifest, liveRootManifest, 'Root service worker'),
   ...compareManifests(localHypnograftManifest, liveHypnograftManifest, 'HYPNOGRAFT service worker')
 ];
-if (Object.keys(liveRootManifest).length !== 60) errors.push('Root service worker should contain 60 asset hashes.');
+if (Object.keys(liveRootManifest).length !== 61) errors.push('Root service worker should contain 61 asset hashes.');
 if (Object.keys(liveHypnograftManifest).length !== 29) errors.push('HYPNOGRAFT service worker should contain 29 asset hashes.');
 
 const rootHtmlDocs = {
