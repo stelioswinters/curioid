@@ -248,7 +248,7 @@
     "local_http_files_passed": 94,
     "inline_html_direct_sinks": 168,
     "resource_lifecycle_files": null,
-    "deployment_status": "GitHub Pages publish succeeded for the v0.1.603 source commit. Public browser acceptance confirmed the visible footer and HYPNOGRAFT startup/Start-menu behavior. GitHub Actions HTTP verification remains UNVERIFIED because Cloudflare returned HTTP 403 with cf-mitigated: challenge; production response headers and asset hashes were not inspected by that runner.",
+    "deployment_status": "GitHub Pages publication and local-source Chromium acceptance succeeded for v0.1.603. The responsive fix is synchronized with the root offline worker digest. GitHub Actions HTTP verification remains UNVERIFIED because Cloudflare returned HTTP 403 with cf-mitigated: challenge; production response headers and asset hashes were not inspected by that runner.",
     "public_files_v0_1_581": 118,
     "node_test_cases_passed_v0_1_581": 500,
     "node_test_files_v0_1_581": 76,
@@ -424,7 +424,14 @@
     "browser_live_start_menu_desktops_confirmed_v0_1_603": 6,
     "browser_live_cognitive_field_workspace_restore_confirmed_v0_1_603": true,
     "browser_cognitive_field_workspace_restore_regression_checked_v0_1_603": true,
-    "browser_cognitive_field_taskbar_restore_not_a_start_menu_v0_1_603": true
+    "browser_cognitive_field_taskbar_restore_not_a_start_menu_v0_1_603": true,
+    "browser_responsive_home_widths_v0_1_603": 20,
+    "browser_responsive_catalogue_widths_v0_1_603": 20,
+    "browser_responsive_one_letter_stacks_v0_1_603": 0,
+    "browser_responsive_horizontal_overflows_v0_1_603": 0,
+    "room_card_mobile_grid_cascade_fixed_v0_1_603": true,
+    "room_tag_chips_intrinsic_width_fixed_v0_1_603": true,
+    "mobile_room_cards_verified_at_320px_v0_1_603": 8
   },
   "checks": [
     {
@@ -464,7 +471,7 @@
     }
   ],
   "limitations": {
-    "browser_runtime": "Current v0.1.603 Chromium 159 / Playwright 1.65.2 acceptance runs against the exact local source under the /curioid/ scope. It loads all seven category bundles (61 project modules), verifies 45/45 diagnostic offline assets, clicks all 12 discovery controls, tests both Sandbox OS builder entry points, checks six independent desktop Start menus (Doors98, Recipe Foundry, Chambers of Echoes, SOVEREIGN PHOTOGRAPHIC EDITOR, ADMINISTRATIVE CREATIVE ENVIRONMENT and HYPNOGRAFT), verifies Cognitive Field's taskbar primary-workspace minimize/restore behavior (it is not a Start menu), opens/closes Cognitive Field's Add Note dialog without saving, mounts/closes Spark Palace, launches District Dash and asserts all 20 city spaces, reloads offline and loads all seven categories, and checks a 390px viewport with no horizontal overflow plus mobile menu open/close. This is repeatable functional smoke coverage, not exhaustive coverage of every project/game action, visual route, keyboard/touch/zoom behavior, computed contrast or screen-reader runtime.",
+    "browser_runtime": "Current v0.1.603 Chromium 159 / Playwright 1.65.2 acceptance runs against the exact local source under the /curioid/ scope. It loads all seven category bundles (61 project modules), verifies 45/45 diagnostic offline assets, clicks all 12 discovery controls, tests both Sandbox OS builder entry points, checks six independent desktop Start menus (Doors98, Recipe Foundry, Chambers of Echoes, SOVEREIGN PHOTOGRAPHIC EDITOR, ADMINISTRATIVE CREATIVE ENVIRONMENT and HYPNOGRAFT), verifies Cognitive Field's taskbar primary-workspace minimize/restore behavior (it is not a Start menu), opens/closes Cognitive Field's Add Note dialog without saving, mounts/closes Spark Palace, launches District Dash and asserts all 20 city spaces, reloads offline and loads all seven categories, and checks homepage plus all eight Digital Worlds room cards at 20 widths from 320px to 1440px. The responsive matrix found and fixed a CSS source-order defect that collapsed desktop-room tag columns to 19px on narrow phones; the corrected run has zero horizontal overflow and zero single-letter text stacks across all 40 width/page combinations. This is repeatable functional smoke coverage, not exhaustive coverage of every project/game action, visual route, keyboard/touch/zoom behavior, computed contrast or screen-reader runtime.",
     "backend_security": "Backup schemas v1/v2 remain paged and SHA-256 verified with cancellation, page progress, owner binding and an ownership-aware import journal. Restore returns detached snapshots. Durable cross-reload resumability, crash/reload recovery and browser quota/corruption/two-tab acceptance remain open.",
     "built_in_app_isolation": "Custom OS HTML preview uses restrictive srcdoc CSP and sandbox with HTML/CSS sanitization. Language Studio retains an opaque frame origin, blob-backed worker import permission, no network/parent DOM/storage access, bounded execution and timer controls. Browsers do not provide a dependable hard per-Worker memory ceiling.",
     "third_party_peerjs": "DUO loads pinned PeerJS 1.5.5 only after explicit user selection of Online mode. Both CDN fallbacks use the same SHA-512 SRI and crossorigin=anonymous. Local source contract is verified; CDN availability and live peer signalling were not network-tested. Online play is not an authenticated identity or payment channel.",
@@ -1488,7 +1495,7 @@
   },
   "fresh_verification_v0_1_603": {
     "website_release": "v0.1.603",
-    "source_commit": "5f57dfce8bc2d67e5ff0108614a995bcdfa6fc84",
+    "source_commit": "5a5a8df0bb019d5a879045b06cea272fc7c44be0",
     "static_release_verifier": "560/560 checks passed; 94 public files, 9 HTML documents, 69 JavaScript files, 63 SRI pins, 5 inline CSP hashes, and 61 root plus 29 HYPNOGRAFT worker SHA-256 entries.",
     "source_inventory": "102 tracked files; 74 JavaScript-family files including five CI helpers; no Python or shell sources in the current checkout; 14 Node tests in one current unit-test file.",
     "browser": "Chromium 159 / Playwright 1.65.2. All seven category bundles loaded, 61 projects registered, 12 discovery controls clicked, both Sandbox OS builder entry points opened and closed, six independent desktop Start menus toggled, Cognitive Field main workspace minimized and restored through its taskbar control, Cognitive Field Add Note dialog opened/closed without saving, Spark Palace opened/mounted/closed, District Dash rendered all 20 city spaces, offline reload passed with 45/45 diagnostic cache assets, and the 390px mobile layout had no horizontal overflow. Zero first-party HTTP failures and zero uncaught page errors.",
@@ -1537,8 +1544,16 @@
       "Spark Palace still needs human economy/progression playtesting.",
       "The two inherited audit warnings remain unresolved."
     ],
-    "latest_successful_verification_run": "47669221912",
-    "latest_successful_pages_deployment_run": "47669221055",
-    "cognitive_field_taskbar": "The COGNITIVE FIELD taskbar button is a primary-workspace restore control, not a Start menu. Public acceptance confirmed the main workspace Minimize button hides the .aether-main workspace and reveals the tucked-away notice; clicking the taskbar button restores the workspace and hides the notice. Chromium acceptance now checks the same minimize/restore cycle."
+    "latest_successful_verification_run": "47674071566",
+    "latest_successful_pages_deployment_run": "47674070776",
+    "cognitive_field_taskbar": "The COGNITIVE FIELD taskbar button is a primary-workspace restore control, not a Start menu. Public acceptance confirmed the main workspace Minimize button hides the .aether-main workspace and reveals the tucked-away notice; clicking the taskbar button restores the workspace and hides the notice. Chromium acceptance now checks the same minimize/restore cycle.",
+    "responsive_layout": {
+      "homepage": "Chromium tested at 20 widths: 320, 340, 360, 375, 390, 420, 480, 560, 600, 620, 680, 720, 760, 768, 860, 900, 1024, 1120, 1280 and 1440px. At each width documentWidth and bodyWidth exactly matched viewport width. Zero single-letter-per-line text stacks in hero, intent, discovery and featured content.",
+      "digital_worlds": "Chromium tested all eight room cards at the same 20 widths. Every width had zero horizontal overflow, eight room cards present and zero single-letter-per-line stacks in room names, descriptions, tags and list dividers.",
+      "root_cause": "The mobile .room-card-content grid overrides for max-width 560px and 380px appeared earlier in the stylesheet than the later base grid rule. The base minmax(190px,29%) preview column therefore overrode the mobile templates. At 320px the detail column collapsed to 19px and .room-tags to 27px, wrapping labels such as Desktop and Generative one character per line.",
+      "fix": "Reapplied the max-width 560px and 380px room-card grid-template overrides after the base rule. Added flex:0 0 auto and max-width:100% to .room-tag so each chip retains its intrinsic label width and the flex container wraps whole chips.",
+      "offline": "Refreshed the root service-worker homepage SHA-256 pin after updating index.html.",
+      "result": "All responsive Chromium assertions pass at all 40 page/viewport combinations: zero document/body overflow and zero single-letter stacks."
+    }
   }
 }
