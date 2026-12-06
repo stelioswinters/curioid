@@ -105,6 +105,8 @@ async function main() {
   let browser = null;
   let page = null;
   const pageErrors = [];
+  const consoleErrors = [];
+  const requestFailures = [];
   const firstPartyHttpFailures = [];
 
   try {
@@ -116,9 +118,17 @@ async function main() {
       viewport: { width: 1365, height: 900 },
       serviceWorkers: 'allow'
     });
+    await context.addInitScript(() => {
+      window.__curioidSecurityViolations = [];
+      window.addEventListener('securitypolicyviolation', event => {
+        try { window.__curioidSecurityViolations.push({ directive: event.violatedDirective, blockedURI: event.blockedURI, sourceFile: event.sourceFile, lineNumber: event.lineNumber, disposition: event.disposition }); } catch (_) {}
+      });
+    });
     page = await context.newPage();
     page.setDefaultTimeout(45000);
     page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+    page.on('requestfailed', request => requestFailures.push({ url: request.url(), error: request.failure()?.errorText || 'unknown' }));
     page.on('response', response => {
       if (response.url().startsWith(baseUrl) && response.status() >= 400) {
         firstPartyHttpFailures.push(response.status() + ' ' + response.url());
@@ -189,40 +199,83 @@ async function main() {
     for (let index = 0; index < await buildButtons.count(); index++) {
       await buildButtons.nth(index).click();
       await waitForRoom(page, 'sandbox-os');
+
+      // BUILD opens the catalogue card first. The card's real "Open Sandbox OS"
+      // action opens the studio; only Save & Launch creates the desktop runtime.
+      const openBuilder = page.locator('#room-sandbox-os .sandbox-os-open');
+      await openBuilder.waitFor({ state: 'visible' });
+      await openBuilder.click();
+      const studio = page.locator('.curioid-os-studio');
+      await studio.waitFor({ state: 'visible' });
+
       if (index === 0) {
-        const shellStart = page.locator('[data-cos-shell-start]');
-        const shellStartMenu = page.locator('[data-cos-start-menu]');
-        assert.equal(await shellStart.count(), 1, 'Sandbox OS Start button is missing.');
-        assert.equal(await shellStartMenu.count(), 1, 'Sandbox OS Start menu is missing.');
+        await studio.locator('[data-cos-launch]').click();
+        const runtime = page.locator('.curioid-os-runtime');
+        await runtime.waitFor({ state: 'visible' });
+        await page.waitForFunction(() => {
+          const status = document.querySelector('.curioid-os-runtime [data-os-runtime-status]')?.textContent || '';
+          return status.startsWith('Ready · 100%') || Boolean(document.querySelector('.curioid-os-runtime [data-cos-bootstrap-error]'));
+        }, null, { timeout: 43000 });
+
+        const runtimeState = await runtime.evaluate(root => ({
+          status: root.querySelector('[data-os-runtime-status]')?.textContent?.trim() || '',
+          error: root.querySelector('[data-cos-bootstrap-error]')?.textContent?.trim() || '',
+          boot: root.querySelector('[data-cos-boot-panel]')?.textContent?.trim() || ''
+        }));
+        const frameDiagnostics = await Promise.all(page.frames().filter(frame => frame !== page.mainFrame()).map(async frame => ({
+          url: frame.url(),
+          state: await frame.evaluate(() => ({
+            readyState: document.readyState,
+            origin: location.origin,
+            hasCurioidOS: typeof window.CurioidOS === 'object',
+            workerEnabled: Boolean(window.CurioidOS?.worker?.enabled),
+            bootstrapPayloadLength: document.querySelector('meta[name="curioid-script-source"]')?.content?.length || 0,
+            cspViolations: Array.isArray(window.__curioidSecurityViolations) ? window.__curioidSecurityViolations : []
+          })).catch(error => ({ error: String(error?.message || error) }))
+        })));
+        assert.ok(runtimeState.status.startsWith('Ready · 100%'),
+          'Sandbox OS runtime did not finish its ready handshake: ' + JSON.stringify({
+            runtimeState, frameDiagnostics, pageErrors, consoleErrors, requestFailures
+          }));
+
+        const shellStart = runtime.locator('[data-cos-shell-start]');
+        const shellStartMenu = runtime.locator('[data-cos-start-menu]');
+        assert.equal(await shellStart.count(), 1, 'Sandbox OS Start button is missing after launch.');
+        assert.equal(await shellStartMenu.count(), 1, 'Sandbox OS Start menu is missing after launch.');
         assert.equal(await shellStartMenu.evaluate(node => node.hidden), true,
           'Sandbox OS Start menu must initialize closed.');
         await shellStart.click();
         await page.waitForFunction(() => {
-          const button = document.querySelector('[data-cos-shell-start]');
-          const menu = document.querySelector('[data-cos-start-menu]');
+          const button = document.querySelector('.curioid-os-runtime [data-cos-shell-start]');
+          const menu = document.querySelector('.curioid-os-runtime [data-cos-start-menu]');
           return button?.getAttribute('aria-expanded') === 'true' &&
             menu && !menu.hidden && menu.getAttribute('aria-hidden') === 'false' &&
             getComputedStyle(menu).display !== 'none' && getComputedStyle(menu).pointerEvents !== 'none';
         });
         await shellStart.click();
         await page.waitForFunction(() => {
-          const button = document.querySelector('[data-cos-shell-start]');
-          const menu = document.querySelector('[data-cos-start-menu]');
+          const button = document.querySelector('.curioid-os-runtime [data-cos-shell-start]');
+          const menu = document.querySelector('.curioid-os-runtime [data-cos-start-menu]');
           return button?.getAttribute('aria-expanded') === 'false' && menu?.hidden === true;
         });
         sandboxStartTogglePassed = true;
+        await runtime.locator('[data-os-runtime-close]').first().click();
+        await page.waitForFunction(() => !document.querySelector('.curioid-os-runtime'));
+      } else {
+        // Verify the second entry point also opens the actual builder, without
+        // launching another desktop or adding extra persistent state.
+        await studio.locator('[data-cos-close]').click();
+        await studio.waitFor({ state: 'hidden' });
       }
+
       await page.locator('#closeAllRooms').evaluate(node => node.click());
       await page.waitForFunction(() => !document.getElementById('room-sandbox-os')?.classList.contains('open'));
       if (index === 0) {
-        // Opening Sandbox OS from the quicklink correctly moves the catalogue
-        // into Digital Worlds. Return home through the real brand control before
-        // verifying the separate discovery-card entry point.
         await page.locator('#brandHome').click();
         await page.waitForFunction(() => document.getElementById('discoveryChoices')?.hidden === false);
       }
     }
-    assert.equal(sandboxStartTogglePassed, true, 'Sandbox OS Start did not pass its open/close interaction test.');
+    assert.equal(sandboxStartTogglePassed, true, 'Sandbox OS was not launched and its Start menu was not verified.');
 
     await page.setViewportSize({ width: 320, height: 844 });
     await page.evaluate(() => window.CurioidNavigateToProject('dead-interface'));
