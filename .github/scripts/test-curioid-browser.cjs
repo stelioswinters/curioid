@@ -518,10 +518,77 @@ async function main() {
     assert.equal(districtState.stageVisible, true, 'District Dash stage did not become visible.');
     assert.equal(districtState.boardTiles, 20, 'District Dash did not render all 20 city spaces: ' + JSON.stringify(districtState));
     assert.equal(districtState.shell, true, 'District Dash shell did not mount.');
+    // Verify Focus belongs to the DUO app shell, not just the active game stage.
+    const appFocusButton = duoFrame.locator('#appFocusBtn');
+    assert.equal(await appFocusButton.count(), 1, 'DUO app-wide fullscreen control is missing.');
+    await duoFrame.evaluate(() => {
+      document.documentElement.requestFullscreen = function () {
+        window.__duoFullscreenTarget = this === document.documentElement ? 'documentElement' : this.id || this.tagName;
+        document.body.classList.add('duo-focus');
+        return Promise.resolve();
+      };
+    });
+    await appFocusButton.evaluate(button => button.click());
+    const focusedGameState = await duoFrame.evaluate(() => ({
+      target: window.__duoFullscreenTarget || '',
+      focused: document.body.classList.contains('duo-focus'),
+      headerVisible: getComputedStyle(document.querySelector('header')).display !== 'none',
+      stageVisible: getComputedStyle(document.getElementById('stage')).display !== 'none'
+    }));
+    assert.equal(focusedGameState.target, 'documentElement', 'DUO Focus must request fullscreen on the entire document, not #stage.');
+    assert.equal(focusedGameState.focused, true, 'DUO Focus did not enter the app-wide focus state.');
+    assert.equal(focusedGameState.headerVisible, true, 'App-wide focus must retain the DUO navigation header.');
+    assert.equal(focusedGameState.stageVisible, true, 'The active game should remain visible in app-wide focus.');
+
     // Exercise the stage menu and return-to-lobby controls in the frame that owns
     // them. Native DOM activation avoids the known cross-frame hit-test offset
     // in the parent fullscreen portal while still invoking each real handler.
     await duoFrame.locator('#stageMenu > summary').evaluate(node => node.click());
+    await duoFrame.locator('#allGamesBtn').evaluate(button => button.click());
+    await duoFrame.locator('#lobby').waitFor({ state: 'visible' });
+    const focusPersistsAcrossViews = await duoFrame.evaluate(() => ({
+      focused: document.body.classList.contains('duo-focus'),
+      headerVisible: getComputedStyle(document.querySelector('header')).display !== 'none',
+      lobbyVisible: getComputedStyle(document.getElementById('lobby')).display !== 'none'
+    }));
+    assert.equal(focusPersistsAcrossViews.focused, true, 'Fullscreen focus must persist when returning from a game to the DUO catalogue.');
+    assert.equal(focusPersistsAcrossViews.headerVisible, true, 'The DUO header must remain available while focused in the catalogue.');
+    assert.equal(focusPersistsAcrossViews.lobbyVisible, true, 'The game catalogue must remain visible in app-wide focus.');
+    await appFocusButton.evaluate(button => button.click());
+    assert.equal(await duoFrame.evaluate(() => document.body.classList.contains('duo-focus')), false, 'The app-wide fullscreen button did not exit focus from the catalogue.');
+
+    // Reversi uses the shared small-cell board renderer. Check that focus mode
+    // expands all shared board cells to the actual available app width.
+    await duoFrame.locator('#search').fill('Reversi');
+    await duoFrame.waitForFunction(() => {
+      const cards = [...document.querySelectorAll('#catalog .game-card')];
+      return cards.length === 1 && /Reversi: Corner Control/.test(cards[0].textContent || '');
+    }, null, { timeout: 15000 });
+    const reversiCard = duoFrame.locator('#catalog .game-card').filter({ hasText: 'Reversi: Corner Control' });
+    const reversiPlay = reversiCard.getByRole('button', { name: /Play Reversi/ });
+    await reversiPlay.evaluate(button => button.click());
+    const reversiCell = duoFrame.locator('#gameMount .board-cell.small').first();
+    await reversiCell.waitFor({ state: 'visible', timeout: 15000 });
+    const normalCellSize = await reversiCell.evaluate(cell => cell.getBoundingClientRect().width);
+    await appFocusButton.evaluate(button => button.click());
+    await duoFrame.waitForFunction(() => {
+      const board = document.querySelector('#gameMount .board');
+      return document.body.classList.contains('duo-focus') && board?.style.getPropertyValue('--duo-fit-cell');
+    }, null, { timeout: 5000 });
+    const fullscreenBoardMetrics = await duoFrame.evaluate(() => {
+      const board = document.querySelector('#gameMount .board');
+      const cell = board?.querySelector('.board-cell.small');
+      const host = document.getElementById('gameMount');
+      return {
+        cell: cell?.getBoundingClientRect().width || 0,
+        board: board?.getBoundingClientRect().width || 0,
+        host: host?.clientWidth || 0,
+        cellFit: board?.style.getPropertyValue('--duo-fit-cell') || ''
+      };
+    });
+    assert.ok(fullscreenBoardMetrics.cell > normalCellSize * 1.5, 'Fullscreen focus did not enlarge small board cells enough: ' + JSON.stringify({normalCellSize,fullscreenBoardMetrics}));
+    assert.ok(fullscreenBoardMetrics.board <= fullscreenBoardMetrics.host + 2, 'Fullscreen board overflows the available app width: ' + JSON.stringify(fullscreenBoardMetrics));
+    await appFocusButton.evaluate(button => button.click());
     await duoFrame.locator('#allGamesBtn').evaluate(button => button.click());
     await duoFrame.locator('#lobby').waitFor({ state: 'visible' });
     await page.locator('#closeAllRooms').evaluate(button => button.click());
