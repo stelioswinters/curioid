@@ -1301,8 +1301,8 @@
     "base_release": "v0.1.595",
     "website_release": "v0.1.596",
     "offline_worker_repair": "HYPNOGRAFT release identity now validates the release marker without a dynamic RegExp string and checks the actual nested document marker hypnograft/index.html.",
-    "live_deployment_probe": "Attempted from GitHub Actions, but the public host returned HTTP 403 to the automated runner. No live release/asset verdict is claimed; rerun the CURIOID Health Check in a normal browser session.",
-    "static_release_verifier": "Pending CI verification.",
+    "live_deployment_probe": "Attempted from GitHub Actions. Cloudflare returned HTTP 403 with cf-mitigated=challenge (server=cloudflare), so this runner could not inspect the live document or assets. No live release/asset verdict is claimed; rerun the CURIOID Health Check in a normal browser session.",
+    "static_release_verifier": "522/522 checks passed in GitHub Actions; 93 public files, 9 HTML documents, 68 JavaScript files, 63 SRI pins, 5 inline CSP hashes, 60 root worker hashes and 29 HYPNOGRAFT hashes.",
     "browser_test_scope": "The live CI probe exercises the public HTTPS deployment and assets, but it does not activate a ServiceWorker in the user's browser or verify existing user browser Cache Storage.",
     "physical_device_acceptance": "Not performed.",
     "two_device_multiplayer": "Not performed."
