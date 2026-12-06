@@ -319,7 +319,7 @@ const DIAGNOSTIC_PRECACHE_PATHS = Object.freeze([
   'projects-category-digital-art.js', 'projects-category-sound-motion.js',
   'curioid-anomaly-engine.js',
   'projects-category-creative-tools.js', 'vocal-lexicon.js', 'vocal-lexicon-data.json', 'chroma-loom.html', 'doors98-v86-frame.html', 'dark-looper-app.js',
-  'glitchyard-app.js', 'vanta-deck-app.js', 'curioids.html', 'curioids-app.js', 'curioids-meadow.webp', 'duo.html', 'duo-game-rules.js', 'duo-wave-a-games.js', 'duo-gin-rummy.js', 'duo-liars-dice.js', 'duo-speed.js', 'duo-cribbage.js', 'duo-cuttle.js', 'duo-schnapsen.js', 'duo-german-whist.js', 'duo-word-games.js', 'duo-game-search-index.js'
+  'glitchyard-app.js', 'vanta-deck-app.js', 'curioids.html', 'curioids-app.js', 'curioids-meadow.webp', 'duo.html', 'duo-game-rules.js', 'duo-wave-a-games.js', 'duo-gin-rummy.js', 'duo-liars-dice.js', 'duo-speed.js', 'duo-cribbage.js', 'duo-cuttle.js', 'duo-schnapsen.js', 'duo-german-whist.js', 'duo-word-games.js', 'duo-game-search-index.js',
   'visitor-toolbox.css', 'visitor-toolbox.js',
 ]);
 function replyToMessage(event, data) {
