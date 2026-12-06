@@ -1270,6 +1270,5 @@
     "browser_test_scope": "The local execution environment blocks Chromium navigation to both the production origin and localhost test origin. No v0.1.593 production browser click-through, service-worker activation/cache test or full seven-category runtime test is counted as passed.",
     "physical_device_acceptance": "Not performed.",
     "two_device_multiplayer": "Not performed."
-
   }
 }
