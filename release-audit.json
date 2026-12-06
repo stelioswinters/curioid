@@ -361,7 +361,7 @@
     "accessible_project_collection_import": true,
     "touch_target_minimums_for_site_controls": true,
     "hypnograft_offline_document_identity": true,
-    "live_deployment_ci_probe": true
+    "live_deployment_ci_probe": false
   },
   "checks": [
     {
@@ -1301,7 +1301,7 @@
     "base_release": "v0.1.595",
     "website_release": "v0.1.596",
     "offline_worker_repair": "HYPNOGRAFT release identity now validates the release marker without a dynamic RegExp string and checks the actual nested document marker hypnograft/index.html.",
-    "live_deployment_probe": "The live deployment verifier now compares the homepage preload and script SRI against the root worker SHA-256 runtime declaration. It checks both public homepage aliases, CSP inline-script hashes, live root/nested worker manifests and all 89 declared cached assets.",
+    "live_deployment_probe": "Attempted from GitHub Actions, but the public host returned HTTP 403 to the automated runner. No live release/asset verdict is claimed; rerun the CURIOID Health Check in a normal browser session.",
     "static_release_verifier": "Pending CI verification.",
     "browser_test_scope": "The live CI probe exercises the public HTTPS deployment and assets, but it does not activate a ServiceWorker in the user's browser or verify existing user browser Cache Storage.",
     "physical_device_acceptance": "Not performed.",

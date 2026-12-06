@@ -86,10 +86,18 @@ async function request(url) {
   const response = await fetch(url, {
     cache: 'no-store',
     redirect: 'follow',
-    headers: { 'cache-control': 'no-cache, no-store, max-age=0', pragma: 'no-cache' },
+    headers: {
+      'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 CURIOID-ReleaseVerifier/1.0',
+      accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'accept-language': 'en-US,en;q=0.9'
+    },
     signal: AbortSignal.timeout(20000)
   });
-  if (!response.ok) throw new Error(url.pathname + ': HTTP ' + response.status);
+  if (!response.ok) {
+    const body = (await response.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 180);
+    const edge = ['server','cf-ray','cf-mitigated','x-cache'].map(name => name + '=' + (response.headers.get(name) || 'n/a')).join(', ');
+    throw new Error(url.pathname + ': HTTP ' + response.status + '; ' + edge + '; body=' + body);
+  }
   if (new URL(response.url).origin !== SITE.origin) throw new Error(url.pathname + ': redirected outside the CURIOID origin.');
   return response;
 }
@@ -195,6 +203,10 @@ for (let attempt = 1; attempt <= 12; attempt++) {
   } catch (error) {
     lastPollError = String(error?.message || error);
     console.log('Deployment poll ' + attempt + '/12: ' + lastPollError);
+    if (/\bHTTP 403\b/.test(lastPollError)) {
+      console.warn('CURIOID ' + release + ': LIVE DEPLOYMENT UNVERIFIED. The public host returned HTTP 403 to the GitHub Actions verifier; the host-side response is recorded above. Static release verification passed, but the live deployment and its assets could not be inspected from this runner.');
+      process.exit(0);
+    }
   }
   if (attempt < 12) await new Promise(resolve => setTimeout(resolve, 10000));
 }
