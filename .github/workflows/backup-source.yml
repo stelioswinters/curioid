@@ -1,0 +1,43 @@
+name: Preserve CURIOID source snapshot
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  source-snapshot:
+    name: Create downloadable source backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the exact pushed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Create a source archive and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/curioid-source-backup"
+          archive="$RUNNER_TEMP/curioid-source-backup/CURIOID-source-$GITHUB_SHA.zip"
+          zip -q -X -r "$archive" . \
+            -x '.git/*' '*/.git/*' \
+               'node_modules/*' '*/node_modules/*' \
+               '.DS_Store' '*/.DS_Store'
+          cd "$RUNNER_TEMP/curioid-source-backup"
+          sha256sum "$(basename "$archive")" > SHA256SUMS.txt
+
+      - name: Upload the source archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: curioid-source-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/curioid-source-backup/CURIOID-source-${{ github.sha }}.zip
+            ${{ runner.temp }}/curioid-source-backup/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 90
