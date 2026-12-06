@@ -596,6 +596,15 @@ async function main() {
           const rect = element.getBoundingClientRect();
           return { width: Math.round(rect.width), clientWidth: element.clientWidth, scrollWidth: element.scrollWidth };
         });
+        const narrowTagMetrics = [...document.querySelectorAll('.room-tag')].filter(visible).filter(element => element.getBoundingClientRect().width < 90).slice(0, 10).map(element => {
+          const read = node => {
+            if (!node) return null;
+            const rect = node.getBoundingClientRect();
+            const style = getComputedStyle(node);
+            return { width: Math.round(rect.width), height: Math.round(rect.height), display: style.display, minWidth: style.minWidth, maxWidth: style.maxWidth, flex: style.flex, flexBasis: style.flexBasis, flexShrink: style.flexShrink, whiteSpace: style.whiteSpace, overflowWrap: style.overflowWrap };
+          };
+          return { text: element.textContent.trim(), tag: read(element), tags: read(element.parentElement), details: read(element.parentElement?.parentElement), card: read(element.closest('.room-card-content')) };
+        });
         const textTargets = [...document.querySelectorAll('#catalogTitle, .room-name, .room-description, .room-tag, .room-list-divider')];
         const singleLetterStacks = [];
         for (const element of textTargets) {
@@ -630,6 +639,7 @@ async function main() {
           bodyWidth: document.body.scrollWidth,
           roomCards: layout.length,
           oversizedRoomCards: layout.filter(item => item.scrollWidth > item.clientWidth + 2),
+          narrowTagMetrics,
           singleLetterStacks
         };
       });
