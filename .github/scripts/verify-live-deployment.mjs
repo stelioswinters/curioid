@@ -20,14 +20,14 @@ let probeCounter = 0;
 
 function attributes(tag) {
   const values = {};
-  for (const match of tag.matchAll(/([a-zA-Z:-]+)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>]+))/g)) {
+  for (const match of tag.matchAll(/([a-zA-Z:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+))/g)) {
     values[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? '';
   }
   return values;
 }
 
 function metaValue(html, name) {
-  for (const match of html.matchAll(/<meta\\b[^>]*>/gi)) {
+  for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
     const attrs = attributes(match[0]);
     if ((attrs.name || '').toLowerCase() === name.toLowerCase()) return attrs.content || '';
   }
@@ -35,10 +35,10 @@ function metaValue(html, name) {
 }
 
 function parseWorkerManifest(source, label) {
-  const block = source.match(/const\\s+EXPECTED_SHA256\\s*=\\s*Object\\.freeze\\(\\s*\\{([\\s\\S]*?)\\}\\s*\\)\\s*;/);
+  const block = source.match(/const\s+EXPECTED_SHA256\s*=\s*Object\.freeze\(\s*\{([\s\S]*?)\}\s*\)\s*;/);
   if (!block) throw new Error(label + ': EXPECTED_SHA256 manifest is missing.');
   const result = {};
-  for (const match of block[1].matchAll(/["']([^"']+)["']\\s*:\\s*["']([a-f0-9]{64})["']/gi)) {
+  for (const match of block[1].matchAll(/["']([^"']+)["']\s*:\s*["']([a-f0-9]{64})["']/gi)) {
     if (result[match[1]]) throw new Error(label + ': duplicate manifest path ' + match[1]);
     result[match[1]] = match[2].toLowerCase();
   }
@@ -47,15 +47,15 @@ function parseWorkerManifest(source, label) {
 }
 
 function inlineCspProblems(html, label) {
-  const meta = [...html.matchAll(/<meta\\b[^>]*>/gi)]
+  const meta = [...html.matchAll(/<meta\b[^>]*>/gi)]
     .map(match => attributes(match[0]))
     .find(attrs => (attrs['http-equiv'] || '').toLowerCase() === 'content-security-policy');
   if (!meta?.content) return [label + ': Content Security Policy meta element is missing.'];
   const policy = meta.content.replaceAll('&#x27;', "'").replaceAll('&#39;', "'");
-  const scriptDirective = policy.split(';').map(part => part.trim()).find(part => /^script-src\\b/i.test(part)) || '';
+  const scriptDirective = policy.split(';').map(part => part.trim()).find(part => /^script-src\b/i.test(part)) || '';
   if (!scriptDirective) return [label + ': CSP script-src directive is missing.'];
   const errors = [];
-  for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)) {
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     const attrs = attributes(match[1]);
     const type = (attrs.type || '').toLowerCase();
     const body = match[2];
@@ -95,7 +95,7 @@ async function request(url) {
 }
 
 function parseRelease(source) {
-  return (source.match(/const\\s+RELEASE_ID\\s*=\\s*['"]([^'"]+)['"]/) || [])[1] || '';
+  return (source.match(/const\s+RELEASE_ID\s*=\s*['"]([^'"]+)['"]/) || [])[1] || '';
 }
 
 function compareManifests(expected, actual, label) {
@@ -144,20 +144,21 @@ const homeSource = await readFile(path.join(ROOT, 'index.html'), 'utf8');
 const localWorker = await readFile(path.join(ROOT, 'service-worker-current.js'), 'utf8');
 const localHypnograftWorker = await readFile(path.join(ROOT, 'hypnograft/sw.js'), 'utf8');
 const release = metaValue(homeSource, 'curioid-release');
-if (!/^v0\\.1\\.\\d+$/.test(release)) throw new Error('Local homepage release marker is malformed.');
+if (!/^v0\.1\.\d+$/.test(release)) throw new Error('Local homepage release marker is malformed.');
 if (parseRelease(localWorker) !== release) throw new Error('Local homepage and root service-worker releases do not match.');
 
 const localRootManifest = parseWorkerManifest(localWorker, 'Local root service worker');
 const localHypnograftManifest = parseWorkerManifest(localHypnograftWorker, 'Local HYPNOGRAFT service worker');
 const runtimeHash = localRootManifest['site-runtime-current.js'];
 if (!runtimeHash) throw new Error('Root service-worker manifest does not pin site-runtime-current.js.');
-const runtimeUrlHash = (homeSource.match(/site-runtime-current\\.js\\?v=sha256-([a-f0-9]{64})/) || [])[1];
+const runtimeUrlHash = (homeSource.match(/site-runtime-current\.js\?v=sha256-([a-f0-9]{64})/) || [])[1];
 if (runtimeUrlHash !== runtimeHash) throw new Error('Homepage runtime URL hash and service-worker hash manifest do not match.');
-const expectedIntegrity = 'sha256-' + Buffer.from(runtimeHash, 'hex').toString('base64');
-const runtimeScriptTag = [...homeSource.matchAll(/<script\\b[^>]*>/gi)]
+const runtimeBytes = await readFile(path.join(ROOT, 'site-runtime-current.js'));
+const expectedIntegrity = 'sha384-' + createHash('sha384').update(runtimeBytes).digest('base64');
+const runtimeScriptTag = [...homeSource.matchAll(/<script\b[^>]*>/gi)]
   .map(match => attributes(match[0]))
   .find(attrs => (attrs.src || '').includes('site-runtime-current.js'));
-if (!runtimeScriptTag || !(runtimeScriptTag.integrity || '').split(/\\s+/).includes(expectedIntegrity)) {
+if (!runtimeScriptTag || !(runtimeScriptTag.integrity || '').split(/\s+/).includes(expectedIntegrity)) {
   throw new Error('Homepage runtime script SRI does not match the offline-shell manifest.');
 }
 
@@ -227,7 +228,7 @@ const hypnograftFailures = await mapConcurrent(hypnograftTasks, 8, async ([pathn
   await verifyAsset(pathname, hash, new URL('hypnograft/', SITE), documentPath);
 });
 errors.push(...rootFailures, ...hypnograftFailures);
-if (errors.length) throw new Error('Published release verification failed:\\n' + errors.slice(0, 40).join('\\n'));
+if (errors.length) throw new Error('Published release verification failed:\n' + errors.slice(0, 40).join('\n'));
 
 // Verify the published shell alias and explicit index route stayed aligned and
 // that both service-worker manifests match the local release before deployment is considered healthy.
