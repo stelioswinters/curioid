@@ -3158,7 +3158,7 @@ function readCurioidFooterRelease() {
       // core owns storage, Kernel, navigation and lifecycle APIs; modules are
       // evaluated only after a visitor opens a project in that category.
       const PROJECT_CATEGORY_ASSETS = Object.freeze({
-        "operating-systems": { file: "projects-category-operating-systems.js", hash: "ff340303c8d487670b5a476328d2cd8d210388e1122128289c95395f56eb5a28", integrity: "sha384-yLD5pbIUv+HOufsHgTjVzppge4l7WdGQoDucK9HZfA0UV9d4rHvf/PbApD4eUlcx" },
+        "operating-systems": { file: "projects-category-operating-systems.js", hash: "58ac06e07555f425ef19c243c45ff8e6a85294a8016f392b612f009825594d76", integrity: "sha384-mv7+hIiEN/J0K/CcjWV00Bv6YOsQSLd2EKpzTI6NrQHuSehMp0CqpDR8kN8DMe71" },
         "strange-archives": { file: "projects-category-strange-archives.js", hash: "c46694a55836a7464e63aa81d49c17697652a288864f1eb084391bc8d1663f6b", integrity: "sha384-c+wW/OFI4NgOkOP3S2JPvGOm+pgK1tVjtyRe1B8iJmrO567qn07k4uRo0idzr0JH" },
         "web-experiments": { file: "projects-category-web-experiments.js", hash: "238f3e03ec32e1e8f584a9361fdcff726f0dfed008805a8238505f2df5a37b1b", integrity: "sha384-6vLFaOUaWpc2a1MC9fRB0d+7BGfNvLdcun/zdY9xEFW8p0B7/otsHUcX0Cjy+HVj" },
         "tiny-games": { file: "projects-category-tiny-games.js", hash: "a1cac623e253f0fd8e342186f2883b5e89db1f7b7d7a871abdd4e7fe93542ebe", integrity: "sha384-BW0q2pXX3s+s6sddFaoixwiFvb1PviXrp11tVUdWCOzhm1ZlP0xFeBeIVkrNdwzH" },
