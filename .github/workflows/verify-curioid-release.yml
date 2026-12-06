@@ -21,5 +21,5 @@ jobs:
       - name: Verify release contract, SRI, CSP and offline caches
         run: node .github/scripts/verify-curioid-release.mjs
       - name: Verify live Pages deployment, inline CSP and offline assets
-        if: startsWith(github.ref, 'refs/heads/release/curioid-')
+        if: startsWith(github.ref, 'refs/heads/release/curioid-') || github.ref == 'refs/heads/main'
         run: node .github/scripts/verify-live-deployment.mjs
