@@ -97,6 +97,13 @@ const duoIndexIdSet=new Set(duoIndexIds),duoRegistryIdSet=new Set(duoRegistryIds
 ok(duoIndexGames.length===76&&duoIndexIdSet.size===76&&new Set(duoIndexGames.map(game=>game.title)).size===76&&duoRegistryIdSet.size===76&&[...duoIndexIdSet].every(id=>duoRegistryIdSet.has(id))&&[...duoRegistryIdSet].every(id=>duoIndexIdSet.has(id))&&duoIndexGames.every(game=>typeof game.title==='string'&&game.title.trim()),'DUO registry and offline search index have 76 unique, titled, one-to-one game records');
 ok(duoSource.includes("'district-dash':Object.freeze({sessionLength:'short',complexity:'moderate',playStyle:'alternating'})"),'District Dash is missing its discovery profile');
 const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
+const projectStylesBytes=await readFile(files.get('projects-styles.css'));
+const projectStylesHash=hex(projectStylesBytes);
+const projectStylesSri='sha256-'+b64('sha256',projectStylesBytes);
+ok(runtimeSource.includes("const PROJECT_STYLES_SHA256 = '"+projectStylesHash+"'"),'Shared project CSS loader SHA-256 matches projects-styles.css');
+ok(runtimeSource.includes("const PROJECT_STYLES_SRI = '"+projectStylesSri+"'"),'Shared project CSS loader SRI matches projects-styles.css');
+ok(runtimeSource.includes('hash: PROJECT_STYLES_SHA256, integrity: PROJECT_STYLES_SRI'),'Project stylesheet uses the verified digest in the load and fallback path');
+
 const updaterStart=runtimeSource.indexOf('async function runCurioidAllWorkerUpdate');
 const updaterEnd=runtimeSource.indexOf('window.CurioidServiceWorkerUpdater=',updaterStart);
 ok(updaterStart>=0&&updaterEnd>updaterStart,'shared offline-shell update coordinator is present');
