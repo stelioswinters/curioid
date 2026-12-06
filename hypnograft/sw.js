@@ -15,7 +15,7 @@ const EXPECTED_SHA256 = Object.freeze({ "room-0059-card.js": "64b60891ac87234156
   "career-storage-reader.mjs": "0b27d9d489f44d80da2ed2741494506efebd353673763febcbd21b78eed0c125",
   "career-suite.js": "87cc59b90123aa594b00a4b61abcafc83531bc68818fb30650184a7d6d363ef4",
   "engine.mjs": "66d0fa41038a76656ecf1681bb577b66d9ca4626d127507ccae0d7169f59db4f",
-  "index.html": "a5f440f2614be09cb30506061a802e289dfdbec0872f4b7bc7242c34fb4b3a28",
+  "index.html": "781b312a8d07e8f66a93032a5e0503b6b2d885ec744e0a4a4e7532e121b25395",
   "indexeddb-store.mjs": "e93f77dc99b94f0ecb0cacdc29cabaa02df03484fee5a94154e6d344cfdf31dc",
   "os-integration.mjs": "1d6b12b506e77e545ff87e837db68e432d66193b2019baccd9aaebe93932148c",
   "os-shell.mjs": "4e311bf3701d7ae67c19c3d686ff29210d6979d0882239d97bae2e2c62061429",
