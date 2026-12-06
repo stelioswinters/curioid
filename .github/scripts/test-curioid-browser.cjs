@@ -216,7 +216,7 @@ async function main() {
       assert.ok(await room.locator(item.shell).count() > 0, item.id + ' shell did not render.');
       if (item.toggle) {
         const toggle = room.locator(item.toggle);
-        const menu = room.locator(item.menu);
+        const menu = item.id === 'dead-interface' ? page.locator('#retro-start-menu') : room.locator(item.menu);
         assert.equal(await toggle.count(), 1, item.id + ' Start button missing or duplicated.');
         assert.equal(await menu.count(), 1, item.id + ' Start menu missing or duplicated.');
         await toggle.click();
