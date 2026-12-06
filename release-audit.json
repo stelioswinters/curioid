@@ -964,8 +964,8 @@
     "sketch_guess_online": "drawer-only prompt, host-validated guesses and validated private-live strokes",
     "python_fresh_regression_tests": "124/124 across 12 modules"
   },
-  "duo_source_version": "1.58.0",
-  "duo_game_count": 75,
+  "duo_source_version": "1.59.0",
+  "duo_game_count": 76,
   "warnings": 2,
   "errors": 0,
   "duo_private_game_count": 21,
@@ -1106,7 +1106,7 @@
     ],
     "catalogue_rule": "one card per game; mode tags and per-card mode selector; category counts are unique game entries"
   },
-  "duo_source_version_number": "1.58.0",
+  "duo_source_version_number": "1.59.0",
   "fresh_verification_v0_1_587": {
     "base_release": "v0.1.586",
     "static_release_assertions": 509,
