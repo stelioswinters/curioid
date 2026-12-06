@@ -289,11 +289,29 @@ async function main() {
     await waitForRoom(page, 'duo');
     const duoFrameLocator = page.locator('#room-duo [data-curioid-duo-frame]');
     assert.equal(await duoFrameLocator.count(), 1, 'DUO iframe is missing.');
-    await page.waitForFunction(() => {
-      const frame = document.querySelector('#room-duo [data-curioid-duo-frame]');
-      return frame?._curioidDuoReady === true && Boolean(frame._curioidDuoPort) &&
-        /76 games ready/.test(document.querySelector('#room-duo [data-duo-status]')?.textContent || '');
-    }, null, { timeout: 45000 });
+    try {
+      await page.waitForFunction(() => {
+        const frame = document.querySelector('#room-duo [data-curioid-duo-frame]');
+        return frame?._curioidDuoReady === true && Boolean(frame._curioidDuoPort);
+      }, null, { timeout: 20000 });
+    } catch (error) {
+      const bridgeState = await page.evaluate(() => {
+        const frame = document.querySelector('#room-duo [data-curioid-duo-frame]');
+        return {
+          status: document.querySelector('#room-duo [data-duo-status]')?.textContent || null,
+          ready: frame?._curioidDuoReady === true,
+          port: Boolean(frame?._curioidDuoPort),
+          src: frame?.getAttribute('src') || null,
+          loaded: frame?.dataset?.loaded || null
+        };
+      });
+      throw new Error('DUO private profile bridge did not become ready: ' +
+        JSON.stringify({ bridgeState, recentConsoleErrors: consoleErrors.slice(-12),
+          pageErrors: pageErrors.slice(-8), firstPartyHttpFailures: firstPartyHttpFailures.slice(-8) }));
+    }
+    const duoHostStatus = await page.locator('#room-duo [data-duo-status]').innerText();
+    assert.match(duoHostStatus, /76 games ready/,
+      'DUO handshake completed but reported the wrong registry size: ' + duoHostStatus);
     const duoHandle = await duoFrameLocator.elementHandle();
     const duoFrame = await duoHandle?.contentFrame();
     assert.ok(duoFrame, 'DUO iframe did not expose a live browsing context.');
@@ -321,6 +339,7 @@ async function main() {
     assert.equal(districtState.stageVisible, true, 'District Dash stage did not become visible.');
     assert.equal(districtState.boardTiles, 20, 'District Dash did not render all 20 city spaces: ' + JSON.stringify(districtState));
     assert.equal(districtState.shell, true, 'District Dash shell did not mount.');
+    await duoFrame.locator('#stageMenu > summary').click();
     await duoFrame.locator('#allGamesBtn').click();
     await duoFrame.locator('#lobby').waitFor({ state: 'visible' });
     await page.locator('#closeAllRooms').evaluate(button => button.click());
