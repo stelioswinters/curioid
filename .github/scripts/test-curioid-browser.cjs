@@ -133,7 +133,7 @@ async function main() {
     assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
     await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
-    assert.equal(release, 'v0.1.602', 'Homepage release marker differs from the checked-out source release.');
+    assert.equal(release, 'v0.1.603', 'Homepage release marker differs from the checked-out source release.');
 
     const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
     const failedCategories = (boot.results || []).filter(item => !item.ok);
@@ -155,8 +155,8 @@ async function main() {
       };
     });
     assert.equal(serviceWorkerState.controlled, true, 'Homepage is not controlled by the current service worker.');
-    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.602'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
-    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.602')),
+    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.603'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
+    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.603')),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
     // The local first-visit safety notes are intentionally modal. Acknowledge them
@@ -283,6 +283,49 @@ async function main() {
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-spark-palace')?.classList.contains('open'));
 
+    // Test the real DUO iframe boundary and a real game launch. A visible
+    // catalogue card alone is not enough: the game must mount its own board.
+    await page.evaluate(() => window.CurioidNavigateToProject('duo'));
+    await waitForRoom(page, 'duo');
+    const duoFrameLocator = page.locator('#room-duo [data-curioid-duo-frame]');
+    assert.equal(await duoFrameLocator.count(), 1, 'DUO iframe is missing.');
+    await page.waitForFunction(() => {
+      const frame = document.querySelector('#room-duo [data-curioid-duo-frame]');
+      return frame?._curioidDuoReady === true && Boolean(frame._curioidDuoPort) &&
+        /76 games ready/.test(document.querySelector('#room-duo [data-duo-status]')?.textContent || '');
+    }, null, { timeout: 45000 });
+    const duoHandle = await duoFrameLocator.elementHandle();
+    const duoFrame = await duoHandle?.contentFrame();
+    assert.ok(duoFrame, 'DUO iframe did not expose a live browsing context.');
+    await duoFrame.waitForFunction(() => document.getElementById('gameCount')?.textContent?.trim() === '76 games',
+      null, { timeout: 45000 });
+    await duoFrame.locator('#search').fill('District Dash');
+    await duoFrame.waitForFunction(() => {
+      const cards = [...document.querySelectorAll('#catalog .game-card')];
+      return cards.length === 1 && /District Dash/.test(cards[0].textContent || '');
+    }, null, { timeout: 15000 });
+    const districtCard = duoFrame.locator('#catalog .game-card').filter({ hasText: 'District Dash' });
+    assert.equal(await districtCard.count(), 1, 'District Dash is not present in the filtered game catalogue.');
+    const districtPlay = districtCard.getByRole('button', { name: 'Play District Dash' });
+    assert.equal(await districtPlay.count(), 1, 'District Dash Play button is missing.');
+    await districtPlay.click();
+    await duoFrame.locator('#stage').waitFor({ state: 'visible', timeout: 15000 });
+    await duoFrame.locator('#gameMount .dd-board').waitFor({ state: 'visible', timeout: 15000 });
+    const districtState = await duoFrame.evaluate(() => ({
+      title: document.getElementById('activeTitle')?.textContent?.trim() || '',
+      stageVisible: getComputedStyle(document.getElementById('stage')).display !== 'none',
+      boardTiles: document.querySelectorAll('#gameMount .dd-board .dd-tile').length,
+      shell: document.querySelector('#gameMount .dd-shell') !== null
+    }));
+    assert.equal(districtState.title, 'District Dash', 'District Dash did not become the active game: ' + JSON.stringify(districtState));
+    assert.equal(districtState.stageVisible, true, 'District Dash stage did not become visible.');
+    assert.equal(districtState.boardTiles, 20, 'District Dash did not render all 20 city spaces: ' + JSON.stringify(districtState));
+    assert.equal(districtState.shell, true, 'District Dash shell did not mount.');
+    await duoFrame.locator('#allGamesBtn').click();
+    await duoFrame.locator('#lobby').waitFor({ state: 'visible' });
+    await page.locator('#closeAllRooms').evaluate(button => button.click());
+    await page.waitForFunction(() => !document.getElementById('room-duo')?.classList.contains('open'));
+
     await context.setOffline(true);
     const offlineResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
     assert.equal(offlineResponse && offlineResponse.status(), 200, 'Offline reload did not return the cached homepage.');
@@ -299,7 +342,7 @@ async function main() {
     assert.deepEqual(offline.failed, [], 'Offline category bundle failures: ' + JSON.stringify(offline.failed));
     assert.equal(offline.loadedCount, 7, 'Not all project categories loaded offline.');
     assert.equal(offline.controlled, true, 'Offline homepage is not controlled by a service worker.');
-    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.602')),
+    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.603')),
       'Offline current-release shell cache disappeared after reload.');
 
     await context.setOffline(false);
