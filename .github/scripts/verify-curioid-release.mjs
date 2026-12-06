@@ -100,4 +100,25 @@ for(const rel of ['release-audit.json','manifest.webmanifest','vocal-lexicon-dat
 const audit=JSON.parse(await readFile(files.get('release-audit.json'),'utf8'));
 ok(audit.version===version,'Release audit version does not match footer');
 ok(audit.metrics?.files===EXPECT.files,'Release audit public file metric is stale');
+const expectedAuditMetrics={
+ message_boundary_findings:106,
+ message_boundary_wildcard_sends:3,
+ message_boundary_wildcard_sends_reviewed:3,
+ message_boundary_parse_errors:0,
+ dom_property_sink_findings:259,
+ dom_property_sink_dynamic_findings:185,
+ dom_property_dynamic_identities_reviewed:8,
+ dom_property_sink_inventory_parse_errors:0,
+ inline_html_direct_sink_total:168,
+ inline_html_direct_sinks:168,
+ inline_html_dynamic_candidates:26,
+ inline_html_dynamic_candidates_reviewed:26,
+ inline_html_dynamic_unreviewed:0,
+ inline_html_dynamic_stale:0
+};
+for(const [key,value] of Object.entries(expectedAuditMetrics))ok(audit.metrics?.[key]===value,'Release audit metric drift: '+key+' expected '+value+', received '+audit.metrics?.[key]);
+ok((audit.limitations?.dom_review||'').includes('168 direct sinks'),'DOM review narrative is stale');
+ok((audit.limitations?.dom_review||'').includes('259 findings, 185 syntactically dynamic'),'URL/CSS review narrative is stale');
+ok((audit.fresh_verification_v0_1_592?.audit_reconciliation||'').includes('106 message-boundary findings'),'Message-boundary reconciliation is missing');
+ok((audit.fresh_verification_v0_1_592?.inline_html_sink_reconciliation||'').includes('168 direct sinks'),'Inline HTML reconciliation is missing');
 console.log('CURIOID '+version+': PASS ('+checks+' checks; '+all.length+' public files, '+htmls.length+' HTML, '+js.length+' JS, '+sri+' SRI, '+csp+' CSP, '+EXPECT.root+'+'+EXPECT.hypno+' worker hashes)');
