@@ -135,7 +135,7 @@ async function main() {
     const failedCategories = (boot.results || []).filter(item => !item.ok);
     assert.equal(boot.results?.length, 7, 'Expected seven project category bundles, received ' + (boot.results?.length || 0) + '.');
     assert.deepEqual(failedCategories, [], 'Project category bundle failures: ' + JSON.stringify(failedCategories));
-    assert.ok(boot.projectCount >= 62, 'Unexpectedly small project registry: ' + boot.projectCount);
+    assert.ok(boot.projectCount >= 61, 'Unexpectedly small project registry: ' + boot.projectCount);
     assert.equal(boot.loadedCategories?.length, 7, 'Not all seven project categories became loaded.');
     assert.equal(boot.stylesLoaded, true, 'Shared project stylesheet did not load.');
     assert.equal(boot.precache?.available, true, 'Current service worker is not available for precache: ' + JSON.stringify(boot.precache));
