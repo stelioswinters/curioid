@@ -441,6 +441,10 @@
     .room-card-content { display:grid; grid-template-columns:minmax(0,1fr) minmax(190px,29%); align-items:center; gap:14px; min-width:0; padding:8px 10px 0; }
     .room-card-details { min-width:0; }
     .room-card-content .room-tags { padding-bottom:10px; }
+/* Keep these mobile overrides after the base grid declaration above; otherwise
+   the 190px desktop preview minimum leaves a 19px text column on narrow phones. */
+@media(max-width:560px){.room-card-content{grid-template-columns:minmax(0,1fr) minmax(104px,34%);gap:7px;padding:6px 6px 0;}}
+@media(max-width:380px){.room-card-content{grid-template-columns:minmax(0,1fr) 94px;gap:5px;}}
     .room-preview-button { display:block; min-width:0; width:100%; padding:0; border:0; border-radius:9px; background:transparent; cursor:pointer; }
     .room-preview-button:hover .project-preview { border-color:#687548; box-shadow:0 0 0 1px rgba(214,255,105,.09),0 7px 20px rgba(0,0,0,.22); }
     .room-preview-button:focus-visible { outline:2px solid var(--acid); outline-offset:4px; }
