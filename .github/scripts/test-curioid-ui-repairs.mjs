@@ -10,6 +10,10 @@ const [core, os, styles, duo, runtime] = await Promise.all([
 assert.ok(core.includes("shellSetStartOpen(false);\n    shellStartButton?.addEventListener('click'"), 'Sandbox OS Start must initialize closed and have a direct click handler.');
 assert.ok(core.includes("shellStart.style.setProperty('display',next?'block':'none','important')"), 'Sandbox OS Start display state is not explicit.');
 assert.ok(!core.includes("if(button.matches('[data-cos-shell-start]'))"), 'Duplicate delegated Sandbox OS Start toggle remains.');
+assert.ok(core.includes("new Blob([frameScript],{type:'text/javascript'})"), 'Sandbox OS frame bootstrap must load from a blob URL permitted by the inherited homepage CSP.');
+assert.ok(core.includes('<script src="${esc(bootstrapUrl)}"></script>'), 'Sandbox OS frame bootstrap must not be injected as an untrusted inline script.');
+assert.ok(core.includes('frameBootstrapUrls:new Map()'), 'Sandbox OS bootstrap blob URLs must be tracked for cleanup.');
+assert.ok(!core.includes('<script>${frameScript}</script>'), 'Sandbox OS inline bootstrap remains blocked by the inherited homepage CSP.');
 assert.ok(os.includes("setRetroStartMenuOpen(false);let win="), 'Doors98 Start menu must initialize closed.');
 assert.ok(os.includes("};closeRetroOverflow();"), 'Doors98 taskbar popup must initialize closed.');
 assert.ok(os.includes("retroOverflowMenu.setAttribute('aria-hidden',String(!retroOverflowOpen))"), 'Doors98 popup ARIA state is not synchronized.');
