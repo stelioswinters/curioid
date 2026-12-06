@@ -58,10 +58,10 @@ const HANDOFF_SCHEMA = Object.freeze({
     project:{type:'object'}
   }
 });
-const SOURCE_ID_BY_ARTIFACT_TYPE = new Map(
+const SOURCE_ID_BY_ARTIFACT_TYPE = new Map([
   [LEGACY_HYPNOGRAFT_ARTIFACT_TYPE, LEGACY_HYPNOGRAFT_EXPERIENCE_ID],
-  Object.entries(CURIOID_NATIVE_SOURCE_TYPES).flatMap(([source,types])=>types.map(type=>[type,source]))
-);
+  ...Object.entries(CURIOID_NATIVE_SOURCE_TYPES).flatMap(([source,types])=>types.map(type=>[type,source]))
+]);
 
 function versionParts(value) {
   const match = String(value || '').match(/^(\d+)\.(\d+)\.(\d+)/);
