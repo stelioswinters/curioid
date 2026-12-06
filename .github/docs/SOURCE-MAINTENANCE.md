@@ -58,7 +58,7 @@ Run the complete verifier after changing any published file. Do not bypass a fai
 
 ## Source backups and visitor data
 
-The `Preserve CURIOID source snapshot` workflow creates a ZIP of the tracked working tree for each push to `main`, excluding Git metadata and local dependency folders. GitHub retains the workflow artifact for 90 days. Keep a separate local copy as well.
+The `Preserve CURIOID source snapshot` workflow creates a ZIP of the tracked working tree for each push to `main`, excluding Git metadata and local dependency folders. The workflow requests 90-day retention, but the repository currently reports a one-day artifact expiry. Treat the local ZIP as the durable copy and do not rely on the temporary GitHub artifact.
 
 The source ZIP is a **code backup only**. It does not contain visitor browser storage, saved projects, imported files, private user data, deployment credentials or GitHub secrets. Those are not part of the public source tree.
 
