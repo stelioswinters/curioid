@@ -372,11 +372,12 @@
     "intent_all_label_font_size_px": 14,
     "recipe_foundry_read_only_group_moves_session_only": true,
     "recipe_foundry_health_check_contract_corrected": true,
-    "duo_property_rush_tests": 13,
+    "duo_property_rush_tests": 14,
     "duo_property_rush_seeded_matches": 160,
     "duo_property_rush_wheel_spaces": 3,
     "duo_property_rush_max_rounds": 8,
-    "duo_property_rush_prestige_target": 10
+    "duo_property_rush_prestige_target": 10,
+    "duo_property_rush_equal_turns_test": true
   },
   "checks": [
     {
@@ -448,7 +449,7 @@
     "inherited_warnings": "Two inherited release warning records remain unresolved because their original diagnostic messages and generating checks were not recovered. They are not suppressed or marked fixed.",
     "next_product_priority": "Build the Colony UI and host-authoritative adapter only after human balance testing. Continue the planned DUO Editions by integrating suitable existing Curioid engines and mini-games rather than producing thin one-off tools.",
     "version_contract": "The homepage footer controls the single website release identity v0.1.598. All nine active HTML release markers, Curioids build metadata, CI/browser acceptance expectation and root/nested offline workers are synchronized. DUO semantic version 1.59.0 and its PeerJS wire protocol remain independently versioned.",
-    "duo_property_rush": "District Dash passed 13 focused deterministic rules tests, including 160 seeded complete bot matches, rent transfer, full-district bonuses, upgrades, discounted market purchases, positive and negative wheel effects, invalid-action rejection and the eight-round match cap. These are logic tests, not human balance playtesting, browser visual acceptance or two-device network acceptance."
+    "duo_property_rush": "District Dash passed 14 focused deterministic rules tests, including 160 seeded complete bot matches, the balanced eight-turn-per-player market close regardless of starting player, rent transfer, full-district bonuses, upgrades, discounted market purchases, positive and negative wheel effects, invalid-action rejection and the eight-round match cap. These are logic tests, not human balance playtesting, browser visual acceptance or two-device network acceptance."
   },
   "fixed_findings": [
     "Chroma Loom opened its main workspace with a main element but closed it with a div; the closing tag is corrected and covered by a regression contract.",
