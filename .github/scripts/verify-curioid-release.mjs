@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+import { createHash } from 'node:crypto';
+import { readFile, readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const EXPECT={files:93,html:9,js:68,sri:63,csp:5,root:60,hypno:29};
+let checks=0;
+function ok(v,m){checks++;if(!v)throw Error(m);}
+function b64(algo,data){return createHash(algo).update(data).digest('base64');}
+function hex(data){return createHash('sha256').update(data).digest('hex');}
+async function walk(dir,rel=''){
+ const out=[];
+ for(const e of await readdir(dir,{withFileTypes:true})){
+  if(!rel&&e.name==='.github')continue;
+  if(['.git','node_modules','hypnograft-native-os','references','historical','__pycache__','.pytest_cache'].includes(e.name))continue;
+  const r=rel?rel+'/'+e.name:e.name,p=path.join(dir,e.name);
+  if(e.isDirectory())out.push(...await walk(p,r));
+  else if(e.isFile()&&!e.name.endsWith('.pyc')&&!e.name.endsWith('.log')&&!e.name.endsWith('.tmp')&&r!=='art/spark-palace-bankroll-vault.svg'&&!(path.dirname(r)==='.'&&(/^(CURIOID|HYPNOGRAFT)-v/.test(e.name)||/^build_curioid_release_v/.test(e.name))))out.push([r,p]);
+ }
+ return out;
+}
+function attrs(s){const o={};for(const m of s.matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))?/g))o[m[1].toLowerCase()]=m[2]??m[3]??m[4]??'';return o;}
+function localPath(raw,html){
+ if(!raw||raw.startsWith('#'))return null;
+ const u=new URL(raw,'https://curioid.invalid/curioid/'+html);
+ if(u.hostname!=='curioid.invalid'||u.protocol!=='https:')return null;
+ let p=decodeURIComponent(u.pathname).replace(/^\/curioid\//,'').replace(/^\//,'');
+ if(!p||p.endsWith('/'))p+='index.html';
+ const r=path.posix.normalize(p);
+ ok(!r.startsWith('../')&&r!=='..','Unsafe local path in '+html+': '+raw);
+ return r;
+}
+async function verifyWorker(name,base,count,files){
+ const source=await readFile(files.get(name),'utf8');
+ const block=source.match(/const\s+EXPECTED_SHA256\s*=\s*Object\.freeze\(\s*\{([\s\S]*?)\}\s*\)\s*;/);
+ ok(!!block,name+': hash manifest missing');
+ const entries=[...block[1].matchAll(/["']([^"']+)["']\s*:\s*["']([a-f0-9]{64})["']/gi)];
+ ok(entries.length===count,name+': expected '+count+' hashes, found '+entries.length);
+ ok(new Set(entries.map(x=>x[1])).size===entries.length,name+': duplicate hashes');
+ for(const entry of entries){
+  const rel=path.posix.normalize(path.posix.join(base,entry[1]));
+  ok(!rel.startsWith('../')&&files.has(rel),name+': missing/unsafe asset '+entry[1]);
+  ok(hex(await readFile(files.get(rel)))===entry[2],name+': stale hash for '+rel);
+ }
+}
+const all=await walk(ROOT),files=new Map(all);
+ok(all.length===EXPECT.files,'Public file count '+all.length+', expected '+EXPECT.files);
+const htmls=all.filter(x=>x[0].endsWith('.html'));
+ok(htmls.length===EXPECT.html,'HTML count '+htmls.length+', expected '+EXPECT.html);
+const home=await readFile(files.get('index.html'),'utf8');
+const footer=home.match(/<small\b([^>]*)class\s*=\s*["'][^"']*\bsite-version\b[^"']*["']([^>]*)>([^<]+)<\/small>/i);
+ok(!!footer,'Homepage footer version marker missing');
+ok(!/\bhidden\b/i.test(footer[1]+footer[2]),'Footer version marker is hidden');
+const version=footer[3].trim();
+ok(/^v0\.1\.\d+$/.test(version),'Footer release is malformed: '+version);
+ok(!/\.site-footer\s+\.site-version\s*\{[^}]*display\s*:\s*none/i.test(home),'Footer release is hidden by CSS');
+let sri=0,csp=0;
+for(const item of htmls){
+ const rel=item[0],source=await readFile(item[1],'utf8');
+ const metaTags=[...source.matchAll(/<meta\b[^>]*>/gi)].map(x=>attrs(x[0]));
+ const markers=metaTags.filter(x=>x.name==='curioid-release');
+ ok(markers.length===1,rel+': expected one release marker, found '+markers.length);
+ ok(markers[0].content===version,rel+': release differs from homepage footer');
+ const markup=source.replace(/<script\b[\s\S]*?<\/script\s*>/gi,'').replace(/<style\b[\s\S]*?<\/style\s*>/gi,'');
+ ok(!/<[a-z][^>]*\son[a-z]+\s*=/i.test(markup),rel+': inline event handler attribute');
+ for(const meta of metaTags.filter(x=>(x['http-equiv']||'').toLowerCase()==='content-security-policy')){
+  const directive=(meta.content||'').replace(/&#x27;/g,"'").split(';').find(x=>/^\s*script-src\b/i.test(x))||'';
+  for(const s of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){
+   const a=attrs(s[1]),type=(a.type||'').toLowerCase();
+   if(a.src||type==='application/json'||type==='application/ld+json'||!s[2].trim())continue;
+   const h='sha256-'+b64('sha256',s[2]);
+   ok(directive.includes("'"+h+"'"),rel+': missing CSP hash '+h);
+   csp++;
+  }
+ }
+ for(const s of source.matchAll(/<(script|link|img|iframe|source|audio|video|object|embed|track|input)\b[^>]*>/gi)){
+  const tag=s[1].toLowerCase(),a=attrs(s[0]);
+  const raw=tag==='link'?a.href:tag==='object'?a.data:tag==='video'&&a.poster?a.poster:a.src;
+  const target=localPath(raw,rel);if(!target)continue;
+  ok(files.has(target),rel+': missing local resource '+raw+' ('+target+')');
+  if(a.integrity){
+   const bytes=await readFile(files.get(target));
+   const valid=a.integrity.split(/\s+/).some(t=>{const m=t.match(/^(sha256|sha384|sha512)-(.+)$/);return m&&b64(m[1],bytes)===m[2];});
+   ok(valid,rel+': SRI mismatch '+target);sri++;
+  }else if(tag==='script')ok(false,rel+': first-party script without SRI '+target);
+ }
+}
+ok(sri===EXPECT.sri,'Expected '+EXPECT.sri+' SRI pins, found '+sri);
+ok(csp===EXPECT.csp,'Expected '+EXPECT.csp+' inline CSP hashes, found '+csp);
+await verifyWorker('service-worker-current.js','',EXPECT.root,files);
+await verifyWorker('hypnograft/sw.js','hypnograft',EXPECT.hypno,files);
+const js=all.filter(x=>/\.(js|mjs|cjs)$/i.test(x[0]));
+ok(js.length===EXPECT.js,'Expected '+EXPECT.js+' JS files, found '+js.length);
+for(const [rel,abs] of js){const r=spawnSync(process.execPath,['--check',abs],{encoding:'utf8'});ok(r.status===0,rel+': syntax error '+(r.stderr||r.stdout));}
+for(const rel of ['release-audit.json','manifest.webmanifest','vocal-lexicon-data.json']){
+ ok(files.has(rel),'Missing '+rel);JSON.parse(await readFile(files.get(rel),'utf8'));
+}
+const audit=JSON.parse(await readFile(files.get('release-audit.json'),'utf8'));
+ok(audit.version===version,'Release audit version does not match footer');
+ok(audit.metrics?.files===EXPECT.files,'Release audit public file metric is stale');
+console.log('CURIOID '+version+': PASS ('+checks+' checks; '+all.length+' public files, '+htmls.length+' HTML, '+js.length+' JS, '+sri+' SRI, '+csp+' CSP, '+EXPECT.root+'+'+EXPECT.hypno+' worker hashes)');
