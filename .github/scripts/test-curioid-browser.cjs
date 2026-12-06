@@ -94,7 +94,7 @@ async function waitForRoom(page, id) {
   assert.ok(result.mountChildren > 0, id + ' mounted an empty workspace.');
 }
 
-async function verifyExperienceStartMenu(page, id, shellSelector, toggleSelector, menuSelector, closeSelector) {
+async function verifyExperienceStartMenu(page, id, shellSelector, toggleSelector, menuSelector, closeSelector, diagnosticMessages = []) {
   await page.evaluate(projectId => window.CurioidNavigateToProject(projectId), id);
   await waitForRoom(page, id);
   const shell = page.locator('#room-' + id + ' ' + shellSelector);
@@ -109,7 +109,7 @@ async function verifyExperienceStartMenu(page, id, shellSelector, toggleSelector
         roomMarkup: room.innerHTML.slice(0, 3200)
       };
     });
-    assert.equal(shellCount, 1, id + ' rendered no expected desktop shell. DOM=' + JSON.stringify(roomDebug) + ' CONSOLE=' + JSON.stringify(consoleErrors));
+    assert.equal(shellCount, 1, id + ' rendered no expected desktop shell. DOM=' + JSON.stringify(roomDebug) + ' CONSOLE=' + JSON.stringify(diagnosticMessages));
   }
   const toggle = page.locator('#room-' + id + ' ' + toggleSelector);
   const menu = page.locator('#room-' + id + ' ' + menuSelector);
@@ -234,8 +234,8 @@ async function main() {
     }
 
     const targetedAcceptance = [];
-    targetedAcceptance.push(await verifyExperienceStartMenu(page, 'food-alchemy', '.food-os', '[data-food-start-toggle]', '[data-food-start-menu]', '[data-food-start-close]'));
-    targetedAcceptance.push(await verifyExperienceStartMenu(page, 'echonoise-os', '.echonoise-os', '[data-eno-start-toggle]', '[data-eno-start-menu]', '[data-eno-start-close]'));
+    targetedAcceptance.push(await verifyExperienceStartMenu(page, 'food-alchemy', '.food-os', '[data-food-start-toggle]', '[data-food-start-menu]', '[data-food-start-close]', consoleErrors));
+    targetedAcceptance.push(await verifyExperienceStartMenu(page, 'echonoise-os', '.echonoise-os', '[data-eno-start-toggle]', '[data-eno-start-menu]', '[data-eno-start-close]', consoleErrors));
     assert.equal((await page.locator('#topStatus').textContent()).trim(), '0 experiences open', 'Targeted operating-system tests left an experience open.');
 
     await page.evaluate(() => window.CurioidNavigateToProject('spark-palace'));
@@ -263,8 +263,8 @@ async function main() {
       'Offline current-release shell cache disappeared after reload.');
 
     const offlineTargetedAcceptance = [];
-    offlineTargetedAcceptance.push(await verifyExperienceStartMenu(page, 'food-alchemy', '.food-os', '[data-food-start-toggle]', '[data-food-start-menu]', '[data-food-start-close]'));
-    offlineTargetedAcceptance.push(await verifyExperienceStartMenu(page, 'echonoise-os', '.echonoise-os', '[data-eno-start-toggle]', '[data-eno-start-menu]', '[data-eno-start-close]'));
+    offlineTargetedAcceptance.push(await verifyExperienceStartMenu(page, 'food-alchemy', '.food-os', '[data-food-start-toggle]', '[data-food-start-menu]', '[data-food-start-close]', consoleErrors));
+    offlineTargetedAcceptance.push(await verifyExperienceStartMenu(page, 'echonoise-os', '.echonoise-os', '[data-eno-start-toggle]', '[data-eno-start-menu]', '[data-eno-start-close]', consoleErrors));
     assert.equal((await page.locator('#topStatus').textContent()).trim(), '0 experiences open', 'Offline targeted operating-system tests left an experience open.');
 
     await context.setOffline(false);
