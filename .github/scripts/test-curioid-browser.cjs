@@ -213,7 +213,7 @@ async function main() {
     await waitForRoom(page, 'dead-interface');
     const doorsRoom = page.locator('#room-dead-interface');
     const doorsStart = doorsRoom.locator('[data-retro-start]');
-    const doorsMenu = doorsRoom.locator('[data-retro-start-menu]');
+    const doorsMenu = page.locator('#retro-start-menu');
     assert.equal(await doorsRoom.locator('[data-retro-desktop]').count(), 1, 'Doors98 desktop shell did not render.');
     assert.equal(await doorsStart.count(), 1, 'Doors98 Start button is missing.');
     assert.equal(await doorsMenu.count(), 1, 'Doors98 Start menu is missing.');
