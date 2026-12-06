@@ -647,7 +647,7 @@ async function main() {
         'Digital Worlds horizontal overflow at ' + width + 'px: ' + JSON.stringify(measurement));
       assert.ok(measurement.roomCards > 0, 'Digital Worlds room cards were not visible at ' + width + 'px.');
       assert.deepEqual(measurement.singleLetterStacks, [],
-        'Digital Worlds single-letter-per-line text stack at ' + width + 'px: ' + JSON.stringify(measurement.singleLetterStacks));
+        'Digital Worlds single-letter-per-line text stack at ' + width + 'px: ' + JSON.stringify(measurement));
       roomCardResponsiveLayout.push({ width, documentWidth: measurement.documentWidth, bodyWidth: measurement.bodyWidth, roomCards: measurement.roomCards, singleLetterStacks: measurement.singleLetterStacks.length });
     }
     await page.locator('#returnToCategories').evaluate(node => node.click());
