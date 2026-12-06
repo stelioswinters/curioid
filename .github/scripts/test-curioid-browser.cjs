@@ -440,8 +440,23 @@ async function main() {
 
     await page.evaluate(() => window.CurioidNavigateToProject('spark-palace'));
     await waitForRoom(page, 'spark-palace');
+    const sparkRoom = page.locator('#room-spark-palace');
+    const sparkHeading = sparkRoom.locator('.room-heading');
+    assert.equal(await sparkHeading.getAttribute('aria-expanded'), 'true', 'Spark Palace heading should announce its open state.');
+    await sparkHeading.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => {
+      const room = document.getElementById('room-spark-palace');
+      return room && !room.classList.contains('open') && room.querySelector('.room-body')?.hidden === true;
+    });
+    assert.equal(await sparkHeading.getAttribute('aria-expanded'), 'false', 'Keyboard close did not update the room heading state.');
+    await sparkHeading.focus();
+    await page.keyboard.press('Enter');
+    await waitForRoom(page, 'spark-palace');
+    assert.equal(await sparkHeading.getAttribute('aria-expanded'), 'true', 'Keyboard reopen did not restore the room state.');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-spark-palace')?.classList.contains('open'));
+    const projectHeadingCloseReopenChecked = true;
 
     // Test the real DUO iframe boundary and a real game launch. A visible
     // catalogue card alone is not enough: the game must mount its own board.
@@ -737,7 +752,8 @@ async function main() {
       siteDialogsChecked,
       notificationTabsKeyboardChecked,
       mobileQuickHubChecked,
-      sparkPalace: 'opened, mounted and closed',
+      projectHeadingCloseReopenChecked,
+      sparkPalace: 'opened, mounted, keyboard-closed, reopened and closed',
       offlineReload: 'passed',
       offlineCategories: offline.loadedCount,
       mobile: mobileLayout,
