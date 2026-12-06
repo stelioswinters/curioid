@@ -841,6 +841,25 @@ async function main() {
       discoveryControlsClicked: categoryControls.length,
       buildEntryPointsClicked: 2,
       desktopStartMenusChecked,
+      healthDiagnostics: {
+        state: healthDiagnostics.state,
+        status: healthDiagnostics.status,
+        passed: healthDiagnostics.passed,
+        warnings: healthDiagnostics.warnings,
+        failures: healthDiagnostics.failures,
+        failedRows: healthDiagnostics.failedRows,
+        warningRows: healthDiagnostics.warningRows.slice(0, 30),
+        categorySmoke: healthDiagnostics.categorySmoke,
+        projectCount: healthDiagnostics.projectCount,
+        precache: healthDiagnostics.precache ? {
+          ok: healthDiagnostics.precache.ok,
+          cachedCount: healthDiagnostics.precache.cachedCount,
+          expectedCount: healthDiagnostics.precache.expectedCount
+        } : null,
+        controlAuditTotals: healthDiagnostics.controlAuditTotals,
+        layoutAudit: healthDiagnostics.layoutAudit,
+        destructiveActions: healthDiagnostics.destructiveActions
+      },
       cognitiveFieldDialogChecked,
       cognitiveFieldRestoreChecked,
       siteDialogsChecked,
