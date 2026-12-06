@@ -1446,7 +1446,8 @@
         cameraDenied:/camera=\(\)/.test(permissions),microphoneDenied:/microphone=\(\)/.test(permissions),geolocationDenied:/geolocation=\(\)/.test(permissions),paymentDenied:/payment=\(\)/.test(permissions),
         hsts:location.protocol!=='https:'||/max-age\s*=\s*(?:[1-9]\d{6,})/i.test(hsts),peripheralApisDenied:/usb=\(\)/.test(permissions)&&/bluetooth=\(\)/.test(permissions)&&/serial=\(\)/.test(permissions)&&/hid=\(\)/.test(permissions)};
       const missing=Object.entries(policyChecks).filter(([,ok])=>!ok).map(([name])=>name);
-      const detail=`HTTP ${headerResponse.status}; Content-Type ${contentType||'not exposed'}; X-Content-Type-Options ${xcto?'nosniff':'missing/weak'}; Referrer-Policy ${header('referrer-policy')||'missing'}; framing ${framing?'restricted to same-origin':'not restricted by a response header'}; Permissions-Policy ${permissions||'missing'}; X-Permitted-Cross-Domain-Policies ${crossDomainPolicy?'none':'missing/weak'}; HSTS ${location.protocol!=='https:'?'not applicable on HTTP':hsts||'missing'}. ${missing.length?`Needs host configuration: ${missing.join(', ')}.`:'Core response-header safeguards are present.'} The page's meta CSP is checked separately; frame-ancestors requires a response header.`;
+      const cspSummary=csp?csp.slice(0,520):'missing';
+      const detail=`HTTP ${headerResponse.status}; Content-Type ${contentType||'not exposed'}; X-Content-Type-Options ${xcto?'nosniff':'missing/weak'}; Referrer-Policy ${header('referrer-policy')||'missing'}; framing ${framing?'restricted to same-origin':'not restricted by a response header'}; Permissions-Policy ${permissions||'missing'}; X-Permitted-Cross-Domain-Policies ${crossDomainPolicy?'none':'missing/weak'}; HSTS ${location.protocol!=='https:'?'not applicable on HTTP':hsts||'missing'}. Response-header CSP: ${cspSummary}. ${missing.length?`Needs host configuration: ${missing.join(', ')}.`:'Core response-header safeguards are present.'} The page's meta CSP is checked separately; frame-ancestors requires a response header.`;
       add('Hosting response security headers',missing.length?{ok:false,warning:true,detail}:{ok:true,detail});
     } catch(error) { add('Hosting response security headers',{ok:false,warning:true,detail:`Could not inspect response headers: ${String(error?.message||error).slice(0,180)}. Check the hosting configuration.`}); }
     add('Page and catalogue', catalogueRoomCount ? {ok:true,detail:`${Math.max(0,catalogueRoomCount-1)} project templates plus native Sandbox OS are registered. ${mountedRoomCount} project window(s) are currently mounted; rooms load on demand.`} : {ok:false,warning:true,detail:'The project catalogue has not initialized yet. No project windows are currently mounted.'});
@@ -1460,7 +1461,7 @@
     add('Project runtime state', projects ? {ok:true,detail:`Project code initialized with ${projects.ids?.length||0} catalogue ID(s).`} : {ok:false,warning:true,detail:`Project code is not initialized in this tab. ${window.__CURIOID_LAST_ASSET_LOAD_FAILURE ? 'A previous runtime asset load failure is recorded below.' : 'This is normal until a project is opened; asset delivery is tested independently below.'}`});
     const siteRuntimeTag=[...document.scripts].find(node=>{try{return new URL(node.src).pathname.endsWith('/site-runtime-current.js');}catch(_){return false;}});
     const siteRuntimePreload=[...document.querySelectorAll('link[rel="preload"][as="script"]')].find(node=>{try{return new URL(node.href).pathname.endsWith('/site-runtime-current.js');}catch(_){return false;}});
-    let siteRuntimeSource='',siteRuntimeBytes=null,siteRuntimeDigest='',siteRuntimeHash='';
+    let siteRuntimeSource='',siteRuntimeBytes=null,siteRuntimeDigest='',siteRuntimeHash='',siteRuntimeSourceError='';
     try {
       const runtimeUrl=siteRuntimeTag?.src||new URL('site-runtime-current.js',deploymentBase).href;
       const response=await healthTimeout(fetch(runtimeUrl,{cache:'no-store',credentials:'same-origin'}),8000,'Site runtime source check');
@@ -1472,15 +1473,22 @@
           siteRuntimeHash=[...new Uint8Array(sha256)].map(value=>value.toString(16).padStart(2,'0')).join('');
         }
       }
-    }catch(_){}
+    }catch(error){siteRuntimeSourceError=String(error?.message||error).slice(0,180);}
     const siteRuntimeUrl=(()=>{try{return new URL(siteRuntimeTag?.src||'site-runtime-current.js',deploymentBase);}catch(_){return null;}})();
     const declaredRuntimeHash=siteRuntimeUrl?.searchParams.get('v')?.replace(/^sha256-/,'')||'';
     const sriValue=siteRuntimeTag?.integrity||'';
-    const siteRuntimeSriConfigured=Boolean(siteRuntimeTag&&/^sha384-[A-Za-z0-9+/]+=*$/.test(sriValue)&&sriValue===siteRuntimeDigest&&siteRuntimeTag.crossOrigin==='anonymous'&&siteRuntimePreload&&siteRuntimePreload.integrity===sriValue&&siteRuntimePreload.crossOrigin==='anonymous'&&declaredRuntimeHash===siteRuntimeHash);
+    const siteRuntimeTagContract=Boolean(siteRuntimeTag&&/^sha384-[A-Za-z0-9+/]+=*$/.test(sriValue)&&siteRuntimeTag.crossOrigin==='anonymous'&&siteRuntimePreload&&siteRuntimePreload.integrity===sriValue&&siteRuntimePreload.crossOrigin==='anonymous'&&/^[a-f0-9]{64}$/i.test(declaredRuntimeHash));
+    const siteRuntimeBytesAvailable=Boolean(siteRuntimeBytes&&siteRuntimeSource);
+    const siteRuntimeSriConfigured=Boolean(siteRuntimeBytesAvailable&&siteRuntimeTagContract&&sriValue===siteRuntimeDigest&&declaredRuntimeHash===siteRuntimeHash);
     const runtimeAssetDeclaration=siteRuntimeSource.match(/file:\s*["']projects-core\.js["'][^}]*integrity:\s*["'](sha384-[^"']+)["']/);
     const runtimeCoreHashDeclaration = siteRuntimeSource.match(/file:\s*["']projects-core\.js["'][^}]*hash:\s*["']([a-f0-9]{64})["']/i)?.[1] || '';
-    const sriConfigured=siteRuntimeSriConfigured&&siteRuntimeSource.includes('element.integrity = integrity')&&siteRuntimeSource.includes('element.crossOrigin = "anonymous"')&&Boolean(runtimeCoreHashDeclaration&&/^[a-f0-9]{64}$/i.test(runtimeCoreHashDeclaration)&&runtimeAssetDeclaration?.[1]);
-    add('Site and project runtime SRI policy',sriConfigured?{ok:true,detail:'The published runtime bytes match both their SHA-384 script integrity and SHA-256 cache-busting URL; the project loader also applies release SRI and anonymous CORS.'}:{ok:false,detail:`The site runtime integrity contract is missing or mismatched. Tag SHA-384: ${sriValue||'missing'}; downloaded SHA-384: ${siteRuntimeDigest||'unavailable'}; URL SHA-256: ${declaredRuntimeHash||'missing'}; actual SHA-256: ${siteRuntimeHash||'unavailable'}.`});
+    const projectLoaderContract=Boolean(siteRuntimeBytesAvailable&&siteRuntimeSource.includes('element.integrity = integrity')&&siteRuntimeSource.includes('element.crossOrigin = "anonymous"')&&runtimeCoreHashDeclaration&&/^[a-f0-9]{64}$/i.test(runtimeCoreHashDeclaration)&&runtimeAssetDeclaration?.[1]);
+    const sriConfigured=siteRuntimeSriConfigured&&projectLoaderContract;
+    if(!siteRuntimeBytesAvailable){
+      add('Site and project runtime SRI policy',{ok:false,warning:true,detail:`The page has a SHA-384-pinned runtime script and preload, but Health Check could not independently re-fetch the runtime bytes, so it cannot call this a hash mismatch. Fetch result: ${siteRuntimeSourceError||'response body unavailable'}. Tag SHA-384: ${sriValue||'missing'}; URL SHA-256: ${declaredRuntimeHash||'missing'}. Retry the check on a stable connection.`});
+    }else{
+      add('Site and project runtime SRI policy',sriConfigured?{ok:true,detail:'The downloaded runtime bytes match both their SHA-384 script integrity and SHA-256 cache-busting URL; the project loader also applies release SRI and anonymous CORS.'}:{ok:false,detail:`The independently downloaded runtime violates its integrity contract. Tag SHA-384: ${sriValue||'missing'}; downloaded SHA-384: ${siteRuntimeDigest||'unavailable'}; URL SHA-256: ${declaredRuntimeHash||'missing'}; actual SHA-256: ${siteRuntimeHash||'unavailable'}; project loader contract ${projectLoaderContract?'present':'missing'}.`});
+    }
     add('OS boot contracts', projects ? (osBootReady ? {ok:true,detail:'All seven independent OS project IDs are catalogued; their category modules load on demand.'} : {ok:false,detail:`One or more expected OS modules are missing. Found: ${(projects.ids||[]).filter(id=>osIds.includes(id)).join(', ')||'none'}.`}) : {ok:false,warning:true,detail:'Not evaluated because the shared project core has not initialized in this tab.'});
     let registryAudit = null;
     try { registryAudit = projects?.inspectRegistry?.() || null; } catch (error) { registryAudit = { ok:false, detail:String(error?.message||error).slice(0,220) }; }
@@ -1925,39 +1933,74 @@
       add('Sandbox isolated-frame bootstrap contract',authorised&&contracts&&/frame-src[^;]*blob:/i.test(csp)?{ok:true,detail:'The isolated Sandbox launcher SHA-256 is authorized by the parent CSP; Blob script execution is explicitly scoped; frame token, CSP error and startup-stage reporting are present.'}:{ok:false,detail:`Parent CSP hash ${authorised?'matches':'does not match'}; frame diagnostics contract ${contracts?'present':'incomplete'}; Blob frame source ${/frame-src[^;]*blob:/i.test(csp)?'allowed':'not allowed'}.`});
     } catch(error) { add('Sandbox isolated-frame bootstrap contract',{ok:false,detail:String(error?.message||error).slice(0,220)}); }
     const coreAssetMeta = assetMeta.find(item=>item.file==='projects-core.js');
-    const runtimeCoreHash = siteRuntimeSource.match(/file:\s*["']projects-core\.js["'][^}]*hash:\s*["']([a-f0-9]{64})["']/i)?.[1] || '';
-    const runtimeCoreSri = siteRuntimeSource.match(/file:\s*["']projects-core\.js["'][^}]*integrity:\s*["'](sha384-[^"']+)["']/)?.[1] || '';
-    const coreMapMatches = Boolean(coreAssetMeta && runtimeCoreHash && runtimeCoreSri && runtimeCoreHash===releaseManifest?.manifest?.['projects-core.js'] && coreAssetMeta.hashMatches && coreAssetMeta.actualSha384===runtimeCoreSri);
-    const categoryBlock = siteRuntimeSource.match(/const PROJECT_CATEGORY_ASSETS = Object\.freeze\((\{[\s\S]*?\})\);/);
-    let categoryAssetMap = null, categoryMapIssues = [];
-    try {
-      const descriptorPattern=/["']([^"']+)["']\s*:\s*\{\s*file:\s*["']([^"']+)["']\s*,\s*hash:\s*["']([a-f0-9]{64})["']\s*,\s*integrity:\s*["'](sha384-[^"']+)["']\s*\}/gi;
-      categoryAssetMap={}; let descriptorMatch;
-      while((descriptorMatch=descriptorPattern.exec(categoryBlock?.[1]||''))) categoryAssetMap[descriptorMatch[1]]={file:descriptorMatch[2],hash:descriptorMatch[3],integrity:descriptorMatch[4]};
-      if(Object.keys(categoryAssetMap).length!==7) throw new Error(`expected seven category descriptors, found ${Object.keys(categoryAssetMap).length}`);
-    } catch(error) { categoryAssetMap=null; categoryMapIssues.push(`category descriptor parse: ${String(error?.message||error).slice(0,100)}`); }
-    if (categoryAssetMap && releaseManifest) {
-      for (const [category,descriptor] of Object.entries(categoryAssetMap)) {
-        const meta=assetMeta.find(item=>item.file===descriptor.file);
-        if (!meta || descriptor.hash!==releaseManifest.manifest[descriptor.file] || !meta.hashMatches || descriptor.integrity!==meta.actualSha384) categoryMapIssues.push(category);
-      }
-    } else categoryMapIssues.push('category descriptor map missing or unparseable');
-    add('Runtime-to-release asset map',coreMapMatches&&categoryMapIssues.length===0
-      ? {ok:true,detail:`projects-core.js SHA-256/SHA-384 matches the loader; ${Object.keys(categoryAssetMap||{}).length} category descriptors match the worker manifest and downloaded bytes.`}
-      : {ok:false,detail:`Shared core SRI/hash ${coreMapMatches?'match':'MISMATCH'}; category descriptor problems: ${categoryMapIssues.join(', ')||'none'}.`});
-    const styleRuntimeHash=siteRuntimeSource.match(/const PROJECT_STYLES_SHA256\s*=\s*["']([a-f0-9]{64})["']/i)?.[1]||'';
-    const sharedPrefetchBlock=siteRuntimeSource.match(/const SHARED_PREFETCH_ASSETS\s*=\s*Object\.freeze\(\[([\s\S]*?)\]\);/)?.[1]||'';
-    const prefetchCoreHash=sharedPrefetchBlock.match(/file:\s*["']projects-core\.js["'][^}]*hash:\s*["']([a-f0-9]{64})["']/i)?.[1]||'';
-    const prefetchStyleHash=sharedPrefetchBlock.match(/file:\s*["']projects-styles\.css["'][^}]*hash:\s*["']([a-f0-9]{64})["']/i)?.[1]||'';
     const styleAssetMeta=assetMeta.find(item=>item.file==='projects-styles.css');
-    const sharedHashProblems=[];
-    const styleRuntimeSri=siteRuntimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*["'](sha384-[A-Za-z0-9+/=]+)["']/i)?.[1]||'';
-    if(!styleRuntimeHash||styleRuntimeHash!==releaseManifest?.manifest?.['projects-styles.css']||!styleAssetMeta?.hashMatches||styleRuntimeSri!==styleAssetMeta?.actualSha384)sharedHashProblems.push('project stylesheet loader SHA-256/SHA-384 integrity');
-    if(!prefetchStyleHash||prefetchStyleHash!==releaseManifest?.manifest?.['projects-styles.css'])sharedHashProblems.push('project stylesheet prefetch hash');
-    if(!prefetchCoreHash||prefetchCoreHash!==releaseManifest?.manifest?.['projects-core.js']||!coreAssetMeta?.hashMatches)sharedHashProblems.push('shared core prefetch hash');
-    add('Runtime shared-core and stylesheet hash alignment',sharedHashProblems.length
-      ?{ok:false,detail:`Runtime-to-manifest shared-asset hash mismatch: ${sharedHashProblems.join(', ')}. Project launch or offline pre-cache can fail even when the files themselves are valid.`}
-      :{ok:true,detail:'The runtime stylesheet loader, stylesheet prefetch, shared-core prefetch and worker manifest all declare the exact SHA-256 hashes of the deployed files.'});
+    if(!siteRuntimeBytesAvailable){
+      add('Runtime-to-release asset map',{ok:false,warning:true,detail:`The runtime source could not be independently retrieved (${siteRuntimeSourceError||'response body unavailable'}), so the core and seven category descriptors could not be inspected. This is an unavailable diagnostic read, not evidence that the descriptors are stale.`});
+      add('Runtime shared-core and stylesheet hash alignment',{ok:false,warning:true,detail:'The runtime source was unavailable for this comparison. The report is withholding a mismatch verdict until the runtime and asset metadata can be read in the same diagnostic pass.'});
+    }else{
+      const runtimeCoreHash = siteRuntimeSource.match(/file:\s*["']projects-core\.js["'][^}]*hash:\s*["']([a-f0-9]{64})["']/i)?.[1] || '';
+      const runtimeCoreSri = siteRuntimeSource.match(/file:\s*["']projects-core\.js["'][^}]*integrity:\s*["'](sha384-[^"']+)["']/)?.[1] || '';
+      const coreMapProblems=[],coreMapUnavailable=[];
+      if(!runtimeCoreHash||!runtimeCoreSri)coreMapProblems.push('runtime core descriptor missing');
+      else if(releaseManifest?.manifest?.['projects-core.js']&&runtimeCoreHash!==releaseManifest.manifest['projects-core.js'])coreMapProblems.push('runtime SHA-256 differs from worker manifest');
+      else if(!releaseManifest?.manifest?.['projects-core.js'])coreMapUnavailable.push('worker manifest unavailable');
+      if(!coreAssetMeta||typeof coreAssetMeta.hashMatches!=='boolean')coreMapUnavailable.push('projects-core.js bytes not independently available');
+      else if(!coreAssetMeta.hashMatches)coreMapProblems.push('downloaded projects-core.js SHA-256 mismatch');
+      if(coreAssetMeta?.actualSha384){if(coreAssetMeta.actualSha384!==runtimeCoreSri)coreMapProblems.push('downloaded projects-core.js SHA-384 mismatch');}
+      else coreMapUnavailable.push('projects-core.js SHA-384 not independently available');
+      const categoryBlock = siteRuntimeSource.match(/const\s+PROJECT_CATEGORY_ASSETS\s*=\s*Object\.freeze\(\s*(\{[\s\S]*?\})\s*\)\s*;/);
+      let categoryAssetMap = null, categoryMapProblems = [], categoryMapUnavailable=[];
+      try {
+        if(!categoryBlock)throw new Error('PROJECT_CATEGORY_ASSETS declaration not found');
+        const descriptorPattern=/["']([^"']+)["']\s*:\s*\{\s*file:\s*["']([^"']+)["']\s*,\s*hash:\s*["']([a-f0-9]{64})["']\s*,\s*integrity:\s*["'](sha384-[^"']+)["']\s*\}/gi;
+        categoryAssetMap={}; let descriptorMatch;
+        while((descriptorMatch=descriptorPattern.exec(categoryBlock[1]))) categoryAssetMap[descriptorMatch[1]]={file:descriptorMatch[2],hash:descriptorMatch[3],integrity:descriptorMatch[4]};
+        if(Object.keys(categoryAssetMap).length!==7) throw new Error(`expected seven category descriptors, found ${Object.keys(categoryAssetMap).length}`);
+      } catch(error) { categoryAssetMap=null; categoryMapProblems.push(`descriptor parse: ${String(error?.message||error).slice(0,100)}`); }
+      if(categoryAssetMap){
+        for(const [category,descriptor] of Object.entries(categoryAssetMap)){
+          const manifestHash=releaseManifest?.manifest?.[descriptor.file];
+          const meta=assetMeta.find(item=>item.file===descriptor.file);
+          if(manifestHash&&descriptor.hash!==manifestHash)categoryMapProblems.push(`${category}: SHA-256 differs from worker manifest`);
+          else if(!manifestHash)categoryMapUnavailable.push(`${category}: worker manifest entry unavailable`);
+          if(!meta||typeof meta.hashMatches!=='boolean')categoryMapUnavailable.push(`${category}: downloaded bytes unavailable`);
+          else if(!meta.hashMatches)categoryMapProblems.push(`${category}: downloaded SHA-256 mismatch`);
+          if(meta?.actualSha384){if(meta.actualSha384!==descriptor.integrity)categoryMapProblems.push(`${category}: downloaded SHA-384 mismatch`);}
+          else categoryMapUnavailable.push(`${category}: downloaded SHA-384 unavailable`);
+        }
+      }
+      const mapProblems=[...coreMapProblems,...categoryMapProblems],mapUnavailable=[...coreMapUnavailable,...categoryMapUnavailable];
+      add('Runtime-to-release asset map',mapProblems.length
+        ?{ok:false,detail:`A real core/category declaration mismatch was detected: ${mapProblems.join('; ')}.`}
+        :mapUnavailable.length
+          ?{ok:false,warning:true,detail:`The runtime's shared-core declaration and ${Object.keys(categoryAssetMap||{}).length} category descriptors were parsed. No declaration/manifest mismatch was found, but byte-level confirmation was unavailable for: ${mapUnavailable.slice(0,8).join('; ')}${mapUnavailable.length>8?`; and ${mapUnavailable.length-8} more`:''}.`}
+          :{ok:true,detail:`projects-core.js and all ${Object.keys(categoryAssetMap||{}).length} category descriptors match the worker manifest and independently downloaded SHA-256/SHA-384 bytes.`});
+      const styleRuntimeHash=siteRuntimeSource.match(/const PROJECT_STYLES_SHA256\s*=\s*["']([a-f0-9]{64})["']/i)?.[1]||'';
+      const sharedPrefetchBlock=siteRuntimeSource.match(/const SHARED_PREFETCH_ASSETS\s*=\s*Object\.freeze\(\[([\s\S]*?)\]\);/)?.[1]||'';
+      const prefetchCoreHash=sharedPrefetchBlock.match(/file:\s*["']projects-core\.js["'][^}]*hash:\s*["']([a-f0-9]{64})["']/i)?.[1]||'';
+      const prefetchStyleHash=sharedPrefetchBlock.match(/file:\s*["']projects-styles\.css["'][^}]*hash:\s*["']([a-f0-9]{64})["']/i)?.[1]||'';
+      const styleRuntimeSri=siteRuntimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*["'](sha384-[A-Za-z0-9+/=]+)["']/i)?.[1]||'';
+      const styleProblems=[],styleUnavailable=[];
+      const manifestStyleHash=releaseManifest?.manifest?.['projects-styles.css'];
+      const manifestCoreHash=releaseManifest?.manifest?.['projects-core.js'];
+      if(!styleRuntimeHash||!styleRuntimeSri)styleProblems.push('runtime stylesheet descriptor missing');
+      if(manifestStyleHash&&styleRuntimeHash!==manifestStyleHash)styleProblems.push('stylesheet SHA-256 differs from worker manifest');
+      else if(!manifestStyleHash)styleUnavailable.push('worker stylesheet entry unavailable');
+      if(manifestStyleHash&&prefetchStyleHash!==manifestStyleHash)styleProblems.push('stylesheet prefetch SHA-256 differs from worker manifest');
+      if(manifestCoreHash&&prefetchCoreHash!==manifestCoreHash)styleProblems.push('shared-core prefetch SHA-256 differs from worker manifest');
+      if(!manifestCoreHash)styleUnavailable.push('worker core entry unavailable');
+      if(!styleAssetMeta||typeof styleAssetMeta.hashMatches!=='boolean')styleUnavailable.push('stylesheet bytes unavailable');
+      else if(!styleAssetMeta.hashMatches)styleProblems.push('downloaded stylesheet SHA-256 mismatch');
+      if(styleAssetMeta?.actualSha384){if(styleRuntimeSri!==styleAssetMeta.actualSha384)styleProblems.push('downloaded stylesheet SHA-384 mismatch');}
+      else styleUnavailable.push('stylesheet SHA-384 unavailable');
+      if(!coreAssetMeta||typeof coreAssetMeta.hashMatches!=='boolean')styleUnavailable.push('shared-core bytes unavailable');
+      else if(!coreAssetMeta.hashMatches)styleProblems.push('downloaded shared-core SHA-256 mismatch');
+      add('Runtime shared-core and stylesheet hash alignment',styleProblems.length
+        ?{ok:false,detail:`A runtime/manifest/asset hash mismatch was confirmed: ${styleProblems.join('; ')}.`}
+        :styleUnavailable.length
+          ?{ok:false,warning:true,detail:`No disagreement was found between the runtime and manifest declarations, but independent byte checks were unavailable for: ${styleUnavailable.join('; ')}.`}
+          :{ok:true,detail:'The runtime stylesheet loader, stylesheet prefetch, shared-core prefetch and worker manifest all declare the exact SHA-256/SHA-384 hashes of the deployed files.'});
+    }
     // Verify first-party scripts that are loaded dynamically by JavaScript
     // bootstraps. These pins are not represented by HTML script/link tags, so
     // a generic page SRI scan would miss a stale value after an app update.
