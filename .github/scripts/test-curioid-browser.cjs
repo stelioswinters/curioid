@@ -155,6 +155,13 @@ async function main() {
     assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.600')),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
+    // The local first-visit safety notes are intentionally modal. Acknowledge them
+    // through their visible control before testing the underlying navigation.
+    const notesDialog = page.locator('#curioid-important-notes');
+    await notesDialog.waitFor({ state: 'visible', timeout: 15000 });
+    await notesDialog.locator('.curioid-notes-ack').click();
+    await notesDialog.waitFor({ state: 'hidden', timeout: 5000 });
+
     const categoryControls = await page.locator('#discoveryChoices [data-browse-category]').evaluateAll(nodes =>
       nodes.map((node, index) => ({ id: node.getAttribute('data-browse-category'), index })).filter(item => item.id)
     );
