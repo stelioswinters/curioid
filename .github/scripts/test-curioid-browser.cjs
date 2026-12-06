@@ -367,8 +367,11 @@ async function main() {
     assert.equal(districtState.stageVisible, true, 'District Dash stage did not become visible.');
     assert.equal(districtState.boardTiles, 20, 'District Dash did not render all 20 city spaces: ' + JSON.stringify(districtState));
     assert.equal(districtState.shell, true, 'District Dash shell did not mount.');
-    await duoFrame.locator('#stageMenu > summary').click();
-    await duoFrame.locator('#allGamesBtn').click();
+    // Exercise the stage menu and return-to-lobby controls in the frame that owns
+    // them. Native DOM activation avoids the known cross-frame hit-test offset
+    // in the parent fullscreen portal while still invoking each real handler.
+    await duoFrame.locator('#stageMenu > summary').evaluate(node => node.click());
+    await duoFrame.locator('#allGamesBtn').evaluate(button => button.click());
     await duoFrame.locator('#lobby').waitFor({ state: 'visible' });
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-duo')?.classList.contains('open'));
