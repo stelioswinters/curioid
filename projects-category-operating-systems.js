@@ -6210,7 +6210,8 @@ function echonoiseMarkup(){
 function bindEchonoise(root, api = {}){
     const runtime = api?.runtime || null;
     const KEY='curioid-echonoise-state-v1',BOOK='curioid-echonoise-songbook-v1',LEXICON_BOOK='curioid-echonoise-lexicon-studies-v1',OLD_ECHO='curioid-echo-cabinet-pattern-v1',OLD_CHOIR='curioid-noise-choir-voices-v2';
-    const $e=s=>$(s,root),$$e=s=>Array.from(root.querySelectorAll(s));
+    const $e=s=>$(s,root),$e=s=>Array.from(root.querySelectorAll(s));
+    const clean=(value,maximum=1800)=>String(value??'').replace(/\u0000/g,'').slice(0,Math.max(0,Math.min(280000,Math.floor(Number(maximum)||0))));
     function setEnoStartMenuOpen(open){const menu=$e('[data-eno-start-menu]'),toggle=$e('[data-eno-start-toggle]');if(!menu||!toggle)return;const next=Boolean(open);menu.hidden=!next;toggle.setAttribute('aria-expanded',String(next));toggle.setAttribute('aria-label',next?'Close Chambers of Echoes application launcher':'Open Chambers of Echoes application launcher');if(next)requestAnimationFrame(()=>$e('[data-eno-launch-search]')?.focus({preventScroll:true}));}
     const pipRemarks=[
       'I am Pip! Bella says I should behave. I have chosen to be memorable instead.',
