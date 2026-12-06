@@ -50,13 +50,17 @@ const hashStart = runtimeUrlAt + runtimeUrlMarker.length;
 const hashEnd = index.indexOf('"', hashStart);
 const oldRuntimeHash = index.slice(hashStart, hashEnd);
 index = replaceRequired(index, runtimeUrlMarker + oldRuntimeHash, runtimeUrlMarker + runtimeHash, 'homepage runtime URL');
-const sriMarker = 'integrity="sha384-';
-const sriAt = index.indexOf(sriMarker, runtimeUrlAt);
-if (sriAt < 0) throw new Error('Homepage runtime preload SRI missing.');
-const sriStart = sriAt + sriMarker.length;
-const sriEnd = index.indexOf('"', sriStart);
-const oldRuntimeSRI = index.slice(sriStart, sriEnd);
-index = replaceRequired(index, sriMarker + oldRuntimeSRI, sriMarker + runtimeSRI, 'homepage runtime SRI');
+const runtimeTags = /<(?:link|script)\\b[^>]*\\b(?:href|src)=["']site-runtime-current\\.js\\?v=sha256-[^"']+["'][^>]*>/gi;
+let runtimeTagCount = 0;
+index = index.replace(runtimeTags, tag => {
+  const match = tag.match(/\\bintegrity=(["'])(sha256|sha384)-([^"']+)\\1/i);
+  if (!match) throw new Error('Homepage runtime tag is missing its SRI pin.');
+  const algorithm = match[2].toLowerCase();
+  const nextDigest = digest(algorithm, runtimeBytes, 'base64');
+  runtimeTagCount++;
+  return tag.replace(match[0], 'integrity=' + match[1] + algorithm + '-' + nextDigest + match[1]);
+});
+if (runtimeTagCount !== 2) throw new Error('Expected two pinned homepage runtime tags, found ' + runtimeTagCount);
 
 let duo = data['duo.html'].toString('utf8');
 const inlineHashes = [];
@@ -76,7 +80,6 @@ const directive = csp.match(/script-src\s+([^;]*)/i);
 if (!directive) throw new Error('DUO script-src CSP directive missing.');
 const trusted = directive[1].split(/\s+/).filter(Boolean).filter(item => !/^'sha256-/i.test(item));
 csp = csp.replace(/script-src\s+[^;]*/i, 'script-src ' + trusted.concat(inlineHashes).join(' '));
-csp = csp.replace(/'/g, '&#x27;');
 duo = duo.replace(meta[0], meta[0].replace(content[0], 'content="' + csp + '"'));
 
 let worker = data['service-worker-current.js'].toString('utf8');
