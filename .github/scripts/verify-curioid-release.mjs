@@ -78,6 +78,11 @@ const hypnograftStyles=await readFile(files.get('hypnograft/styles.css'),'utf8')
 ok(hypnograftStyles.includes(':where(body *){overflow-wrap:break-word!important;word-break:normal!important;}'),'HYPNOGRAFT enforces normal word wrapping in its independent workspace');
 const projectStyles=await readFile(files.get('projects-styles.css'),'utf8');
 ok(!/\\.palette-swatch\\s+span\\{[^}]*writing-mode\\s*:\\s*vertical-/i.test(projectStyles),'Palette labels use horizontal text rather than vertical stacks');
+const textFlowStyles=['assets/curioid-page-content-fit.css','assets/curioid-ui-foundation.css','hypnograft/styles.css','projects-styles.css','visitor-toolbox.css'];
+for(const path of textFlowStyles){
+ const cssSource=await readFile(files.get(path),'utf8');
+ ok(!/writing-mode\\s*:\\s*vertical-/i.test(cssSource),path+': vertical text layout is not allowed');
+}
 
 const duoSource=await readFile(files.get('duo.html'),'utf8');
 ok(!duoSource.includes('.chess-square.last-move{')&&!duoSource.includes("last&&(last.from===i||last.to===i)?' last-move':''"),'Chess does not tint the previous move after every player action');
