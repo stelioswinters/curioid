@@ -42,7 +42,7 @@ async function verifyWorker(name,base,count,files){
  for(const entry of entries){
   const rel=path.posix.normalize(path.posix.join(base,entry[1]));
   ok(!rel.startsWith('../')&&files.has(rel),name+': missing/unsafe asset '+entry[1]);
-  ok(hex(await readFile(files.get(rel)))===entry[2],name+': stale hash for '+rel);
+  const actualHash=hex(await readFile(files.get(rel)));ok(actualHash===entry[2],name+': stale hash for '+rel+' expected '+entry[2]+' received '+actualHash);
  }
 }
 const all=await walk(ROOT),files=new Map(all);
