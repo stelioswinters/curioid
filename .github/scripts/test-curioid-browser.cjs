@@ -354,6 +354,7 @@ async function main() {
     await page.evaluate(() => window.CurioidNavigateToProject('hypnograft'));
     await waitForRoom(page, 'hypnograft');
     const hypnograftScope = await findScopeWithSelector(page, '#startButton', 'HYPNOGRAFT Start button');
+    await hypnograftScope.waitForFunction(() => document.getElementById('systemState')?.textContent?.trim() === 'CURIOID READY', null, { timeout: 30000 });
     await verifyStartMenuToggle(hypnograftScope, '#startButton', '#startMenu', 'HYPNOGRAFT');
     desktopStartMenusChecked.push('HYPNOGRAFT');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
