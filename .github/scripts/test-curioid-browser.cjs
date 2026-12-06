@@ -228,16 +228,45 @@ async function main() {
       'The shared CurioidSpeech.createQueue API is unavailable.');
     await page.evaluate(() => window.CurioidNavigateToProject('echonoise-os'));
     await waitForRoom(page, 'echonoise-os');
-    assert.equal(await page.locator('#room-echonoise-os .echonoise-os').count(), 1,
-      'Chambers of Echoes failed to render its desktop shell.');
-    const echoStart = page.locator('#room-echonoise-os [data-eno-start-toggle]');
-    const echoMenu = page.locator('#room-echonoise-os [data-eno-start-menu]');
+
+    // Operating-system experiences may be rendered in their own sandboxed
+    // document. Inspect the owning room first, then test the actual document
+    // rather than assuming every OS shell lives in the parent page DOM.
+    const echoRoom = page.locator('#room-echonoise-os');
+    const echoMount = echoRoom.locator('.room-mount');
+    let echoScope = page;
+    let echoShellCount = await echoRoom.locator('.echonoise-os').count();
+    if (!echoShellCount) {
+      const frames = echoMount.locator('iframe');
+      const frameCount = await frames.count();
+      let matchedFrame = null;
+      const frameDetails = [];
+      for (let index = 0; index < frameCount; index++) {
+        const handle = await frames.nth(index).elementHandle();
+        const frame = await handle?.contentFrame();
+        if (!frame) continue;
+        const shellCount = await frame.locator('.echonoise-os').count().catch(() => 0);
+        frameDetails.push({ title: await frames.nth(index).getAttribute('title'), shellCount });
+        if (shellCount) {
+          matchedFrame = frame;
+          echoShellCount = shellCount;
+          break;
+        }
+      }
+      assert.ok(matchedFrame,
+        'Chambers of Echoes shell was not found in the room or its sandboxed frames. ' +
+        JSON.stringify({ frameCount, frameDetails, mountText: (await echoMount.innerText()).slice(0, 500) }));
+      echoScope = matchedFrame;
+    }
+    assert.equal(echoShellCount, 1, 'Chambers of Echoes did not render exactly one desktop shell.');
+    const echoStart = echoScope.locator('[data-eno-start-toggle]');
+    const echoMenu = echoScope.locator('[data-eno-start-menu]');
     assert.equal(await echoStart.count(), 1, 'Chambers of Echoes Start button is missing.');
     assert.equal(await echoMenu.count(), 1, 'Chambers of Echoes Start menu is missing.');
     await echoStart.click();
-    await page.waitForFunction(() => document.querySelector('#room-echonoise-os [data-eno-start-menu]')?.hidden === false);
+    await echoMenu.waitFor({ state: 'visible' });
     await echoStart.click();
-    await page.waitForFunction(() => document.querySelector('#room-echonoise-os [data-eno-start-menu]')?.hidden === true);
+    await echoMenu.waitFor({ state: 'hidden' });
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-echonoise-os')?.classList.contains('open'));
 
