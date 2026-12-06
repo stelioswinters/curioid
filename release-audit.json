@@ -59,7 +59,7 @@
     "inline_executable_scripts_syntax_checked": 9,
     "css_parse_errors": null,
     "inline_style_attributes": 68,
-    "full_source_files": 102,
+    "full_source_files": 104,
     "local_references": 67,
     "local_sri_pins": 63,
     "inline_csp_script_hashes": 5,
@@ -385,7 +385,7 @@
     "node_esm_tests": 0,
     "browser_acceptance_scripts": 1,
     "current_ci_inventory": {
-      "tracked_files": 102,
+      "tracked_files": 104,
       "public_files": 94,
       "public_javascript_files": 69,
       "javascript_family_files": 74,
