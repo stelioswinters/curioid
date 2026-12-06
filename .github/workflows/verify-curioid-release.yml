@@ -1,0 +1,22 @@
+name: Verify CURIOID website release
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-website:
+    name: Verify published website integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify release contract, SRI, CSP and offline caches
+        run: node .github/scripts/verify-curioid-release.mjs
