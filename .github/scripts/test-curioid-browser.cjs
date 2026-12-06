@@ -98,6 +98,34 @@ async function waitForRoom(page, id) {
   assert.ok(result.mountChildren > 0, id + ' mounted an empty workspace.');
 }
 
+async function findScopeWithSelector(page, selector, label, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    for (const frame of page.frames()) {
+      const count = await frame.locator(selector).count().catch(() => 0);
+      if (count) return frame;
+    }
+    await new Promise(resolve => setTimeout(resolve, 120));
+  }
+  throw new Error(label + ' was not found in the project document or its sandboxed frames.');
+}
+
+async function verifyStartMenuToggle(scope, buttonSelector, menuSelector, label) {
+  const button = scope.locator(buttonSelector);
+  const menu = scope.locator(menuSelector);
+  assert.equal(await button.count(), 1, label + ' Start button is missing.');
+  assert.equal(await menu.count(), 1, label + ' Start menu is missing.');
+  await button.waitFor({ state: 'visible', timeout: 15000 });
+  await button.click();
+  await menu.waitFor({ state: 'visible', timeout: 10000 });
+  const opened = await button.getAttribute('aria-expanded');
+  if (opened !== null) assert.equal(opened, 'true', label + ' Start button did not announce its open state.');
+  await button.click();
+  await menu.waitFor({ state: 'hidden', timeout: 10000 });
+  const closed = await button.getAttribute('aria-expanded');
+  if (closed !== null) assert.equal(closed, 'false', label + ' Start button did not announce its closed state.');
+}
+
 async function main() {
   const server = createPreviewServer();
   await new Promise((resolve, reject) => {
@@ -111,6 +139,8 @@ async function main() {
   const pageErrors = [];
   const consoleErrors = [];
   const firstPartyHttpFailures = [];
+  const desktopStartMenusChecked = [];
+  let cognitiveFieldDialogChecked = false;
 
   try {
     browser = await chromium.launch({
@@ -196,6 +226,11 @@ async function main() {
     for (let index = 0; index < await buildButtons.count(); index++) {
       await buildButtons.nth(index).click();
       await waitForRoom(page, 'sandbox-os');
+      if (index === 0) {
+        const sandboxScope = await findScopeWithSelector(page, '[data-cos-shell-start]', 'Sandbox OS Start button');
+        await verifyStartMenuToggle(sandboxScope, '[data-cos-shell-start]', '[data-cos-start-menu]', 'Sandbox OS');
+        desktopStartMenusChecked.push('Sandbox OS');
+      }
       await page.locator('#closeAllRooms').evaluate(node => node.click());
       await page.waitForFunction(() => !document.getElementById('room-sandbox-os')?.classList.contains('open'));
       if (index === 0) {
@@ -221,6 +256,7 @@ async function main() {
     await doorsMenu.waitFor({ state: 'visible' });
     await doorsStart.click();
     await doorsMenu.waitFor({ state: 'hidden' });
+    desktopStartMenusChecked.push('Doors98');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-dead-interface')?.classList.contains('open'));
 
@@ -238,14 +274,8 @@ async function main() {
     }));
     assert.equal(foodBinderState.ready, true, 'Recipe Foundry lazy binder failed: ' + (foodBinderState.error || 'binder did not become ready'));
     assert.equal(await page.locator('#room-food-alchemy .food-os').count(), 1, 'Recipe Foundry desktop shell did not render.');
-    const foodStart = page.locator('#room-food-alchemy [data-food-start-toggle]');
-    const foodMenu = page.locator('#room-food-alchemy [data-food-start-menu]');
-    assert.equal(await foodStart.count(), 1, 'Recipe Foundry Start button is missing.');
-    assert.equal(await foodMenu.count(), 1, 'Recipe Foundry Start menu is missing.');
-    await foodStart.click();
-    await page.waitForFunction(() => document.querySelector('#room-food-alchemy [data-food-start-menu]')?.hidden === false);
-    await foodStart.click();
-    await page.waitForFunction(() => document.querySelector('#room-food-alchemy [data-food-start-menu]')?.hidden === true);
+    await verifyStartMenuToggle(page, '#room-food-alchemy [data-food-start-toggle]', '#room-food-alchemy [data-food-start-menu]', 'Recipe Foundry');
+    desktopStartMenusChecked.push('The Recipe Foundry');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-food-alchemy')?.classList.contains('open'));
 
@@ -288,16 +318,42 @@ async function main() {
       echoScope = matchedFrame;
     }
     assert.equal(echoShellCount, 1, 'Chambers of Echoes did not render exactly one desktop shell.');
-    const echoStart = echoScope.locator('[data-eno-start-toggle]');
-    const echoMenu = echoScope.locator('[data-eno-start-menu]');
-    assert.equal(await echoStart.count(), 1, 'Chambers of Echoes Start button is missing.');
-    assert.equal(await echoMenu.count(), 1, 'Chambers of Echoes Start menu is missing.');
-    await echoStart.click();
-    await echoMenu.waitFor({ state: 'visible' });
-    await echoStart.click();
-    await echoMenu.waitFor({ state: 'hidden' });
+    await verifyStartMenuToggle(echoScope, '[data-eno-start-toggle]', '[data-eno-start-menu]', 'Chambers of Echoes');
+    desktopStartMenusChecked.push('Chambers of Echoes');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-echonoise-os')?.classList.contains('open'));
+
+    await page.evaluate(() => window.CurioidNavigateToProject('umbra-os'));
+    await waitForRoom(page, 'umbra-os');
+    const umbraScope = await findScopeWithSelector(page, '[data-u-start-toggle]', 'SOVEREIGN PHOTOGRAPHIC EDITOR Start button');
+    await verifyStartMenuToggle(umbraScope, '[data-u-start-toggle]', '[data-u-start]', 'SOVEREIGN PHOTOGRAPHIC EDITOR');
+    desktopStartMenusChecked.push('SOVEREIGN PHOTOGRAPHIC EDITOR');
+    await page.locator('#closeAllRooms').evaluate(button => button.click());
+    await page.waitForFunction(() => !document.getElementById('room-umbra-os')?.classList.contains('open'));
+
+    await page.evaluate(() => window.CurioidNavigateToProject('aura-synthesis'));
+    await waitForRoom(page, 'aura-synthesis');
+    const auraScope = await findScopeWithSelector(page, '[data-aura-start]', 'ADMINISTRATIVE CREATIVE ENVIRONMENT Start button');
+    await verifyStartMenuToggle(auraScope, '[data-aura-start]', '[data-aura-start-menu]', 'ADMINISTRATIVE CREATIVE ENVIRONMENT');
+    desktopStartMenusChecked.push('ADMINISTRATIVE CREATIVE ENVIRONMENT');
+    await page.locator('#closeAllRooms').evaluate(button => button.click());
+    await page.waitForFunction(() => !document.getElementById('room-aura-synthesis')?.classList.contains('open'));
+
+    await page.evaluate(() => window.CurioidNavigateToProject('aether-os'));
+    await waitForRoom(page, 'aether-os');
+    const aetherScope = await findScopeWithSelector(page, '.aether-os', 'Cognitive Field OS desktop');
+    assert.equal(await aetherScope.locator('.aether-os').count(), 1, 'Cognitive Field OS shell did not render exactly once.');
+    const addNoteButton = aetherScope.locator('[data-a-add-note]');
+    const addNoteDialog = aetherScope.locator('[data-a-node-dialog]');
+    assert.equal(await addNoteButton.count(), 1, 'Cognitive Field add-note control is missing.');
+    assert.equal(await addNoteDialog.count(), 1, 'Cognitive Field add-note dialog is missing.');
+    await addNoteButton.click();
+    await addNoteDialog.waitFor({ state: 'visible', timeout: 10000 });
+    await aetherScope.locator('[data-a-dialog-close]').click();
+    await addNoteDialog.waitFor({ state: 'hidden', timeout: 10000 });
+    cognitiveFieldDialogChecked = true;
+    await page.locator('#closeAllRooms').evaluate(button => button.click());
+    await page.waitForFunction(() => !document.getElementById('room-aether-os')?.classList.contains('open'));
 
     await page.evaluate(() => window.CurioidNavigateToProject('spark-palace'));
     await waitForRoom(page, 'spark-palace');
@@ -425,6 +481,8 @@ async function main() {
       discoveryCategories: categoryIds.length,
       discoveryControlsClicked: categoryControls.length,
       buildEntryPointsClicked: 2,
+      desktopStartMenusChecked,
+      cognitiveFieldDialogChecked,
       sparkPalace: 'opened, mounted and closed',
       offlineReload: 'passed',
       offlineCategories: offline.loadedCount,
