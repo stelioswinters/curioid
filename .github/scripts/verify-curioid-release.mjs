@@ -83,7 +83,7 @@ const foodSaveAt=foodGroupBody.indexOf('saveFoodIconLayout()');
 ok(readonlyGuardAt>=0&&foodSaveAt>readonlyGuardAt&&foodGroupBody.slice(readonlyGuardAt,foodSaveAt).includes('for this session only'),'Recipe Foundry group moves stay session-only when saved layout storage is read-only');
 ok(foodGroupBody.includes('saveFoodIconLayout().then(saved=>')&&foodGroupBody.includes('if(!saved)'),'Recipe Foundry writable group moves retain save-failure rollback');
 const previewRuntime=runtimeSource.slice(runtimeSource.indexOf('function renderFeaturedProjects'),runtimeSource.indexOf('// Stage 5–7'));
-ok(previewRuntime.includes('renderFeaturedProjects(0)')&&!previewRuntime.includes('if (!deepDiscovery || deepDiscovery.open)'),'Featured carousel initializes independently of the collapsed catalogue disclosure');
+ok(runtimeSource.includes("if (document.getElementById('featuredPreviewGrid')) renderFeaturedProjects(0);")&&!runtimeSource.includes('if (!deepDiscovery || deepDiscovery.open) renderFeaturedProjects(0);'),'Featured carousel initializes independently of the collapsed catalogue disclosure');
 ok(previewRuntime.includes('featuredSection.getClientRects().length'),'Featured preview cycling checks the section visibility directly');
 const unregisterPosition=updaterSource.indexOf('await Promise.all([...new Set([...obsoleteRegistrations,...emptyShellRegistrations])]');
 const refreshedRegistrationsPosition=updaterSource.indexOf('const registrationsAfterCleanup=await sw.getRegistrations();',unregisterPosition+1);
