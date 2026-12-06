@@ -17,8 +17,8 @@
     "inline_style_blocks": 51,
     "html_documents": 9,
     "external_css_files": 3,
-    "checks": 555,
-    "passed": 555,
+    "checks": 556,
+    "passed": 556,
     "errors": 0,
     "warnings": 2,
     "hypnograft_nested_service_worker_digest_entries": 29,
@@ -65,7 +65,7 @@
     "inline_csp_script_hashes": 5,
     "root_service_worker_sha256_entries": 61,
     "hypnograft_nested_service_worker_sha256_entries": 29,
-    "release_static_assertions": 555,
+    "release_static_assertions": 556,
     "spark_palace_seeded_playthroughs_passed": 100,
     "spark_palace_relic_pairs_audited": 21,
     "spark_palace_relic_triples_audited": 35,
@@ -435,7 +435,7 @@
     }
   ],
   "limitations": {
-    "browser_runtime": "Real-browser route, visual and interaction acceptance remains unavailable in this runtime: Chromium navigation to the local acceptance server/data routes is blocked by administrative policy before page load. No route, screenshot or browser interaction is counted as a pass. Keyboard, touch, zoom, computed contrast and screen-reader runtime testing remain external acceptance.",
+    "browser_runtime": "Chromium 159 / Playwright 1.65.2 acceptance now runs in CI against the exact local source under the /curioid/ scope. The v0.1.601 pass loads all seven category bundles (61 project modules), verifies 45/45 diagnostic offline assets, clicks all 12 discovery controls (7 unique categories), tests both Sandbox OS build entry points, mounts/closes Spark Palace, reloads offline and loads all seven categories, and checks a 390px viewport with no horizontal overflow plus mobile menu open/close. This is repeatable functional smoke coverage, not exhaustive coverage of every project/game action, visual route, keyboard/touch/zoom behavior, computed contrast or screen-reader runtime.",
     "backend_security": "Backup schemas v1/v2 remain paged and SHA-256 verified with cancellation, page progress, owner binding and an ownership-aware import journal. Restore returns detached snapshots. Durable cross-reload resumability, crash/reload recovery and browser quota/corruption/two-tab acceptance remain open.",
     "built_in_app_isolation": "Custom OS HTML preview uses restrictive srcdoc CSP and sandbox with HTML/CSS sanitization. Language Studio retains an opaque frame origin, blob-backed worker import permission, no network/parent DOM/storage access, bounded execution and timer controls. Browsers do not provide a dependable hard per-Worker memory ceiling.",
     "third_party_peerjs": "DUO loads pinned PeerJS 1.5.5 only after explicit user selection of Online mode. Both CDN fallbacks use the same SHA-512 SRI and crossorigin=anonymous. Local source contract is verified; CDN availability and live peer signalling were not network-tested. Online play is not an authenticated identity or payment channel.",
@@ -1350,5 +1350,13 @@
   "fresh_verification_v0_1_600": {
     "browser_acceptance": "Chromium 159 / Playwright 1.65.2 verified all seven project category bundles, current service-worker control and the diagnostic precache. It exposed a stale visitor-toolbox.css URL SHA-256 (409) and both toolbox assets missing from initial/offline shell installation (503).",
     "follow_up_release": "v0.1.601 updates the stylesheet URL hash to the root worker SHA-256, adds visitor-toolbox.css and visitor-toolbox.js to initial and diagnostic offline precaches, and adds six static guardrails for asset URL hashes, SRI and cache coverage. Fresh Chromium rerun pending."
+  },
+  "fresh_verification_v0_1_601": {
+    "static_release_verifier": "556/556 checks passed. 94 public files; 9 active HTML pages; 69 JavaScript files; 63 SRI pins; 5 inline CSP hashes; root/nested worker manifests 61+29.",
+    "district_dash": "14/14 focused rules tests passed, including 160 seeded complete bot matches.",
+    "browser": "Chromium 159 / Playwright 1.65.2 passed all seven project category bundles (61 regular project modules), 45/45 hash-verified diagnostic precache assets, all 12 discovery controls (7 unique categories), both Sandbox OS build entry points, Spark Palace open/mount/close, offline homepage reload, all seven category bundles while offline, 390px responsive width and mobile menu open/close. Zero first-party HTTP failures and zero uncaught page errors.",
+    "visitor_toolbox_fix": "Repaired stale visitor-toolbox.css SHA-256 query; CSS and JavaScript URL hashes and SHA-384 SRI now match file bytes. Both assets are included in first-install shell and diagnostic offline precaches.",
+    "production": "Not accepted by this temporary audit-branch browser run. The separate main/release live probe remains blocked by Cloudflare HTTP 403 challenge; deployment still requires account-side edge configuration.",
+    "remaining_acceptance": "Human playtesting, DUO two-device networking, broad app-by-app visual/interaction acceptance, keyboard/touch/zoom/computed contrast and screen-reader testing remain open."
   }
 }
