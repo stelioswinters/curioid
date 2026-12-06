@@ -7,9 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="site-runtime-current.js?v=sha256-ad4fcb7383ea47bfd68c4a2a0964b4da5f90a0c0d5b5da5bf83c2d68a7333981" as="script" integrity="sha256-rU/Lc4PqR7/WjEoqCWS02l+QoMDVtdpb+DwtaKczOYE=" crossorigin="anonymous" fetchpriority="high">
+  <link rel="preload" href="site-runtime-current.js?v=sha256-6cf8dd62cdfb99933e048474bc2dc2ac878cc86a8e702501963ae0dd13ea786e" as="script" integrity="sha256-bPjdYs37mZM+BIR0vC3CrIeMyGqOcCUBljrg3RPqeG4=" crossorigin="anonymous" fetchpriority="high">
   <meta name="description" content="Explore browser games, music experiments, visual art, creative tools and independent digital worlds. No downloads or account needed.">
-  <meta name="curioid-release" content="v0.1.596">
+  <meta name="curioid-release" content="v0.1.597">
   <meta name="curioid-hypnograft-tree" content="00f83ae53643379cfa9606e0ba6c7f940fb6a1cab5e783650b7f8c2bfa2886b2">
   <meta name="curioid-document" content="index.html">
   <meta name="curioid-project-count" content="62">
@@ -299,7 +299,7 @@
     .discovery-kicker { margin:0 0 5px; color:var(--acid); font:9px ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.16em; }
     .discovery-heading h2 { margin:0; color:#efeee9; font-size:clamp(19px,2.4vw,25px); font-weight:780; letter-spacing:-.045em; }
     .discovery-heading>p { max-width:240px; margin:0; color:#858390; font-size:10px; line-height:1.55; text-align:right; }
-    .discovery-all-compact { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-width:44px; min-height:29px; margin-left:5px; padding:6px 10px; border:1px solid rgba(193,165,255,.42); border-radius:6px; background:rgba(193,165,255,.065); color:#c1a5ff; font:800 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.13em; cursor:pointer; transform:translate(3px,4px); transition:background .15s ease,border-color .15s ease,color .15s ease,transform .15s ease; }
+    .discovery-all-compact { display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; min-width:44px; min-height:29px; margin-left:5px; padding:6px 10px; border:1px solid rgba(193,165,255,.42); border-radius:6px; background:rgba(193,165,255,.065); color:#c1a5ff; font:900 14px/1 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.08em; cursor:pointer; transform:translate(3px,4px); transition:background .15s ease,border-color .15s ease,color .15s ease,transform .15s ease; }
     .discovery-all-compact:hover,.discovery-all-compact[aria-pressed="true"] { border-color:#c1a5ff; background:rgba(193,165,255,.14); color:#fff; transform:translate(3px,2px); }
     .discovery-all-compact:focus-visible { outline:2px solid #c1a5ff; outline-offset:3px; }
     .discovery-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-auto-rows:minmax(142px,auto); gap:10px; align-items:stretch; }
@@ -1786,51 +1786,41 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
       </section>
       <hr class="section-rule">
 
+<section class="featured-quickstart" id="featuredQuickstart" aria-labelledby="featuredQuickstartTitle">
+      <div class="featured-quickstart-heading">
+        <div><p class="featured-quickstart-kicker">A FEW PLACES TO BEGIN</p><h2 id="featuredQuickstartTitle">FEATURED</h2></div>
+        <div class="featured-quickstart-controls">
+          <span class="featured-quickstart-count" id="featuredQuickstartCount" aria-live="polite" aria-atomic="true">01 / 03</span>
+          <button class="preview-cycle-toggle" id="previewCycleToggle" type="button" aria-pressed="false" aria-label="Pause thumbnail previews" title="Pause the synchronized thumbnail and description previews">PAUSE PREVIEWS</button>
+        </div>
+      </div>
+      <div class="featured-carousel" id="featuredCarousel" role="region" aria-roledescription="carousel" aria-label="Featured projects">
+        <button class="featured-carousel-arrow" id="featuredPrevious" type="button" aria-label="Show previous six featured projects" aria-controls="featuredPreviewGrid" title="Previous six">‹</button>
+        <div class="featured-preview-grid" id="featuredPreviewGrid" role="group" aria-label="Featured projects"></div>
+        <button class="featured-carousel-arrow" id="featuredNext" type="button" aria-label="Show next six featured projects" aria-controls="featuredPreviewGrid" title="Next six">›</button>
+      </div>
+      </section>
+      <hr class="section-rule featured-divider">
+
       <section class="discovery-section" id="discoveryChoices" aria-labelledby="discoveryHeading">
         <div class="discovery-heading">
           <div class="discovery-heading-main">
             <div><p class="discovery-kicker">START WITH YOUR INTENT</p><h2 id="discoveryHeading">What would you like to do?</h2></div>
             <button class="discovery-all-compact" type="button" data-browse-all aria-pressed="false" data-tone="all" aria-label="Show all projects">ALL</button>
           </div>
-          <p>Choose a direction, or open one of six good starting points below.</p>
+          <p>Choose a direction, or browse the full collection.</p>
         </div>
         <nav class="intent-quicklinks" aria-label="What would you like to do?">
           <span class="intent-quicklinks-label">I WANT TO…</span>
           <button type="button" data-browse-category="tiny-games"><span aria-hidden="true">▣</span> PLAY</button>
-          <button type="button" data-browse-category="digital-art"><span aria-hidden="true">✺</span> CREATE</button>
-          <button type="button" data-browse-category="creative-tools"><span aria-hidden="true">◈</span> DESIGN</button>
-          <button type="button" data-browse-category="creative-tools"><span aria-hidden="true">▻</span> EDIT VIDEO</button>
+          <button type="button" data-browse-category="digital-art"><span aria-hidden="true">✺</span> MAKE</button>
           <button type="button" data-browse-category="sound-motion"><span aria-hidden="true">〰</span> LISTEN</button>
-          <button type="button" data-browse-category="web-experiments"><span aria-hidden="true">◉</span> EXPERIMENT</button>
-          <button type="button" data-browse-category="operating-systems"><span aria-hidden="true">◈</span> ENTER A WORLD</button>
-          <button type="button" data-browse-category="strange-archives"><span aria-hidden="true">⌑</span> READ &amp; DISCOVER</button>
-          <button type="button" data-browse-category="creative-tools"><span aria-hidden="true">⌘</span> THINK &amp; PLAN</button>
           <button type="button" data-build-project="sandbox-os"><span aria-hidden="true">✳</span> BUILD</button>
-          <button type="button" data-browse-all><span aria-hidden="true">⌕</span> FIND ANYTHING</button>
-          <button type="button" data-browse-category="creative-tools"><span aria-hidden="true">✎</span> WRITE</button>
-          <button type="button" data-browse-category="sound-motion"><span aria-hidden="true">♫</span> MAKE MUSIC</button>
-          <button type="button" data-starter-project="aether-os"><span aria-hidden="true">⌖</span> RESEARCH</button>
-          <button type="button" data-browse-category="creative-tools"><span aria-hidden="true">▤</span> ORGANIZE</button>
-          <button type="button" data-starter-project="duo"><span aria-hidden="true">♟</span> PLAY TOGETHER</button>
+          <button type="button" data-browse-category="creative-tools"><span aria-hidden="true">⌘</span> FIND A TOOL</button>
+          <button type="button" data-browse-category="strange-archives"><span aria-hidden="true">⌑</span> EXPLORE A STORY</button>
         </nav>
 
-        <section class="starter-picks" aria-labelledby="starterPicksTitle">
-          <div class="starter-picks-heading">
-            <div><p class="discovery-kicker">RECOMMENDED FIRST STOPS</p><h3 id="starterPicksTitle">Start with one good thing.</h3></div>
-            <p>Six hand-picked starting experiences. Open one directly, then follow whatever catches your eye.</p>
-          </div>
-          <div class="starter-picks-grid">
-            <button type="button" class="starter-pick" data-starter-category="operating-systems" data-starter-project="aether-os" aria-label="Open Cognitive Field, recommended starting experience in Digital Worlds"><small>DIGITAL WORLDS</small><strong>Cognitive Field</strong><span>Connect notes, research and ideas into a local knowledge map.</span><b>OPEN EXPERIENCE ↗</b></button>
-            <button type="button" class="starter-pick" data-starter-category="strange-archives" data-starter-project="museum-almost" aria-label="Open Museum of Almost Real Things, recommended starting experience in Stories"><small>STORIES</small><strong>Museum of Almost Real Things</strong><span>Browse fictional artifacts with histories, records and collection notes.</span><b>OPEN EXPERIENCE ↗</b></button>
-            <button type="button" class="starter-pick" data-starter-category="web-experiments" data-starter-project="kineta-hyperion" aria-label="Open KINETA // HYPERION, recommended starting experience in Web Experiments"><small>WEB EXPERIMENTS</small><strong>KINETA // HYPERION</strong><span>Experiment with evolving creatures, physics and living systems.</span><b>OPEN EXPERIENCE ↗</b></button>
-            <button type="button" class="starter-pick" data-starter-category="tiny-games" data-starter-project="duo" aria-label="Open DUO, recommended starting experience in Tiny Games"><small>TINY GAMES</small><strong>DUO</strong><span>Choose from board, card, arcade, puzzle, word and co-op games.</span><b>OPEN EXPERIENCE ↗</b></button>
-            <button type="button" class="starter-pick" data-starter-category="digital-art" data-starter-project="afterimage-studio" aria-label="Open Afterimage Studio, recommended starting experience in Digital Art"><small>DIGITAL ART</small><strong>Afterimage Studio</strong><span>Load an image and build layered echoes, offsets and color ghosts.</span><b>OPEN EXPERIENCE ↗</b></button>
-            <button type="button" class="starter-pick" data-starter-category="sound-motion" data-starter-project="dark-looper" aria-label="Open D4RK L00P3R, recommended starting experience in Music and Audio"><small>MUSIC &amp; AUDIO</small><strong>D4RK L00P3R</strong><span>Make a beat with synth pads, step sequencing and live recording.</span><b>OPEN EXPERIENCE ↗</b></button>
-          </div>
-        </section>
-
-        <details class="deeper-catalogue" id="deeperCatalogue">
-          <summary>Browse all collections and featured experiences</summary>
+        
         <div class="discovery-grid" aria-label="Seven collections and Build a world">
           <button class="discovery-card" type="button" data-browse-category="tiny-games" data-tone="play" aria-pressed="false"><span class="discovery-glyph" aria-hidden="true">▣</span><span class="discovery-title">PLAY</span><span class="discovery-description">Tiny games, odd rules and unexpected challenges.</span><span class="discovery-meta">TINY GAMES <b data-discovery-count="tiny-games">10</b></span></button>
           <button class="discovery-card" type="button" data-browse-category="digital-art" data-tone="make" aria-pressed="false"><span class="discovery-glyph" aria-hidden="true">✺</span><span class="discovery-title">MAKE</span><span class="discovery-description">Generative art, images and visual experiments.</span><span class="discovery-meta">DIGITAL ART <b data-discovery-count="digital-art">09</b></span></button>
@@ -1842,21 +1832,8 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
           <button class="discovery-card discovery-card-build" type="button" data-build-project="sandbox-os" data-tone="build"><span class="discovery-glyph" aria-hidden="true">✳</span><span class="discovery-title">BUILD</span><span class="discovery-description">Design a digital world and make it your own.</span><span class="discovery-meta">MAKE YOUR OWN WORLD <b>↗</b></span></button>
         </div>
 
-      <section class="featured-quickstart" id="featuredQuickstart" aria-labelledby="featuredQuickstartTitle">
-        <div class="featured-quickstart-heading">
-          <div><p class="featured-quickstart-kicker">A FEW PLACES TO BEGIN</p><h2 id="featuredQuickstartTitle">FEATURED</h2></div>
-          <div class="featured-quickstart-controls">
-            <span class="featured-quickstart-count" id="featuredQuickstartCount" aria-live="polite" aria-atomic="true">01 / 03</span>
-            <button class="preview-cycle-toggle" id="previewCycleToggle" type="button" aria-pressed="false" aria-label="Pause thumbnail previews" title="Pause the synchronized thumbnail and description previews">PAUSE PREVIEWS</button>
-          </div>
-        </div>
-        <div class="featured-carousel" id="featuredCarousel" role="region" aria-roledescription="carousel" aria-label="Featured projects">
-          <button class="featured-carousel-arrow" id="featuredPrevious" type="button" aria-label="Show previous six featured projects" aria-controls="featuredPreviewGrid" title="Previous six">‹</button>
-          <div class="featured-preview-grid" id="featuredPreviewGrid" role="group" aria-label="Featured projects"></div>
-          <button class="featured-carousel-arrow" id="featuredNext" type="button" aria-label="Show next six featured projects" aria-controls="featuredPreviewGrid" title="Next six">›</button>
-        </div>
-      </section>
-        </details>
+      
+        
 
 
 
@@ -1965,7 +1942,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
           <p class="daily-spark-status" data-daily-status role="status" aria-live="polite">A new spark arrives each local day. Progress is stored only on this device.</p>
         </div>
       </details>
-<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.596</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
+<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.597</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
     </div>
   </main>
 
@@ -2092,7 +2069,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-closed{animation:curioi
   </nav>
 
   <script src="duo-game-search-index.js" defer integrity="sha384-cbAeL2TpEk2nXgi4S4oXn6ZlzBi81zG975PQM+eS6i2SVkVNzYmR0wi4N4s98g8n" crossorigin="anonymous"></script>
-  <script src="site-runtime-current.js?v=sha256-ad4fcb7383ea47bfd68c4a2a0964b4da5f90a0c0d5b5da5bf83c2d68a7333981" defer integrity="sha256-rU/Lc4PqR7/WjEoqCWS02l+QoMDVtdpb+DwtaKczOYE=" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="site-runtime-current.js?v=sha256-6cf8dd62cdfb99933e048474bc2dc2ac878cc86a8e702501963ae0dd13ea786e" defer integrity="sha256-bPjdYs37mZM+BIR0vC3CrIeMyGqOcCUBljrg3RPqeG4=" crossorigin="anonymous" data-cfasync="false"></script>
   <script data-cfasync="false" id="curioid-optional-features-loader">
 (() => {
   'use strict';

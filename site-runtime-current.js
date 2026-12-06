@@ -1275,8 +1275,8 @@ function readCurioidFooterRelease() {
         }
         if (previewCycleTimer) window.clearTimeout(previewCycleTimer);
         previewCycleTimer = 0;
-        const deepDiscovery = document.getElementById('deeperCatalogue');
-        const featuredIsVisible = !deepDiscovery || deepDiscovery.open;
+        const featuredSection = document.getElementById('featuredQuickstart');
+        const featuredIsVisible = Boolean(featuredSection && featuredSection.isConnected && featuredSection.getClientRects().length);
         if (!reduced && !previewCyclePaused && !document.hidden && featuredIsVisible) {
           const delay = phase === 'artwork' ? PREVIEW_CYCLE_ARTWORK_MS : PREVIEW_CYCLE_DESCRIPTION_MS;
           previewCycleTimer = window.setTimeout(() => {
@@ -1920,8 +1920,8 @@ function readCurioidFooterRelease() {
       const healthDownloadButton = $('[data-health-download]', controlCenter);
       const healthDetails = $('[data-health-details]', controlCenter);
       const healthDetailsSummary = $('[data-health-details-summary]', controlCenter);
-      const HEALTH_MODULE_HASH = '884716174e11b321dd5bc502ac680625c6383b70be0376112eb788f1ab28f68c';
-      const HEALTH_MODULE_SRI = 'sha384-EzzaWbw9Dl5umAzsTm1T3hk+5/uod7G3NKukK2rILyPJNSiSj9Q8jIqXJV0QBifD';
+      const HEALTH_MODULE_HASH = '0cb0b3abd52dd1a634f1260741e42bac89b813926e5ffc08650734235cfe1273';
+      const HEALTH_MODULE_SRI = 'sha384-U1YU05tORgxZlEjucn/oVdPoUGiUsssXm27ZHtFu+quYu3Lb21KHO3aQ3nDrahGq';
       let healthApi = null, healthModulePromise = null, healthFailureReportUrl = null, healthFailureReportFilename = ''; 
       window.addEventListener('pagehide',()=>{if(healthFailureReportUrl){try{URL.revokeObjectURL(healthFailureReportUrl);}catch(_){}healthFailureReportUrl=null;}},{once:true});
       const createHealthApi = () => window.CurioidHealthCheck.create({runButton:healthRunButton,repairButton:healthRepairButton,status:healthStatus,state:healthState,results:healthResults,downloadButton:healthDownloadButton,details:healthDetails,detailsSummary:healthDetailsSummary,formatStorageSize,expectedHealthHash:HEALTH_MODULE_HASH});
@@ -1933,35 +1933,59 @@ function readCurioidFooterRelease() {
         const siteRoot=new URL('.',window.location.href),rootPath=siteRoot.pathname,release=String(targetRelease||readCurioidFooterRelease()).slice(0,24);
         if(!isValidCurioidRelease(release))throw new Error('The requested CURIOID release identifier is invalid.');
         const rootUrl=new URL('service-worker-current.js',siteRoot);rootUrl.searchParams.set('release',release);
-        const rootReg=rootRegistration||await sw.register(rootUrl.href,{scope:rootPath,updateViaCache:'none'});
-        const registrationsBeforeCleanup=await sw.getRegistrations();
-        const obsoleteScope=new URL('dream'+'forger/',siteRoot).pathname;
-        const obsoleteRegistrations=registrationsBeforeCleanup.filter(item=>{try{return new URL(item.scope).origin===siteRoot.origin&&new URL(item.scope).pathname===obsoleteScope;}catch(_){return false;}});
-        await Promise.all(obsoleteRegistrations.map(item=>Promise.resolve(item.unregister()).catch(()=>false)));
-        // Unregister() changes the registration set. Re-read it before building
-        // the update batch so a removed legacy worker cannot receive update().
-        const registrations=await sw.getRegistrations();
-        const inSiteScope=registrations.filter(item=>{try{const scope=new URL(item.scope);return scope.origin===siteRoot.origin&&scope.pathname.startsWith(rootPath)&&scope.pathname!==obsoleteScope;}catch(_){return false;}});
-        if(!inSiteScope.some(item=>item.scope===rootReg.scope))inSiteScope.push(rootReg);
         const hypnograftScope=new URL('hypnograft/',siteRoot).pathname;
-        const hadHypnograftWorker=inSiteScope.some(item=>{try{return new URL(item.scope).pathname===hypnograftScope;}catch(_){return false;}});
-        if(hadHypnograftWorker){
+        const registrationPath=registration=>{try{const scope=new URL(registration.scope);return scope.origin===siteRoot.origin?scope.pathname:'';}catch(_){return'';}};
+        const registrationsBeforeCleanup=await sw.getRegistrations();
+        const candidates=[...new Set([...registrationsBeforeCleanup,...(rootRegistration?[rootRegistration]:[])])];
+        const hadHypnograftWorker=candidates.some(item=>registrationPath(item)===hypnograftScope);
+        const obsoleteScope=new URL('dream'+'forger/',siteRoot).pathname;
+        const obsoleteRegistrations=candidates.filter(item=>registrationPath(item)===obsoleteScope);
+        // Remove only empty registrations in CURIOID-owned shell scopes. A browser can
+        // retain an abandoned registration with no active/installing/waiting worker;
+        // calling update() on it produces an Unknown script URL / Not found failure.
+        const emptyShellRegistrations=candidates.filter(item=>{
+          const scopePath=registrationPath(item);
+          return (scopePath===rootPath||scopePath===hypnograftScope)&&!item.installing&&!item.waiting&&!item.active;
+        });
+        await Promise.all([...new Set([...obsoleteRegistrations,...emptyShellRegistrations])].map(item=>Promise.resolve(item.unregister()).catch(()=>false)));
+        // Always refresh the registration set after cleanup, then register the known
+        // release-pinned script URLs instead of updating stale registration objects.
+        const registrationsAfterCleanup=await sw.getRegistrations();
+        const rootReg=await sw.register(rootUrl.href,{scope:rootPath,updateViaCache:'none'});
+        const inSiteScope=[rootReg];
+        const expectedWorkers=[{registration:rootReg,url:rootUrl,label:'CURIOID root'}];
+        if(hadHypnograftWorker||registrationsAfterCleanup.some(item=>registrationPath(item)===hypnograftScope)){
           const nestedUrl=new URL('hypnograft/sw.js',siteRoot);nestedUrl.searchParams.set('release',release);
           const nestedRegistration=await sw.register(nestedUrl.href,{scope:hypnograftScope,updateViaCache:'none'});
-          if(!inSiteScope.some(item=>item.scope===nestedRegistration.scope))inSiteScope.push(nestedRegistration);
+          inSiteScope.push(nestedRegistration);
+          expectedWorkers.push({registration:nestedRegistration,url:nestedUrl,label:'HYPNOGRAFT'});
         }
-        const updateChecks=await Promise.allSettled(inSiteScope.map(registration=>Promise.resolve().then(()=>registration.update())));
-        const failedUpdateChecks=updateChecks.map((result,index)=>({result,registration:inSiteScope[index]})).filter(item=>item.result.status==='rejected');
-        if(failedUpdateChecks.length){
-          const details=failedUpdateChecks.map(({result,registration})=>{
+        const waitForWorkerScript=(registration,expectedUrl,label)=>new Promise((resolve,reject)=>{
+          let settled=false,timer=0;
+          const finish=(error,worker)=>{if(settled)return;settled=true;if(timer)clearTimeout(timer);registration.removeEventListener('updatefound',onUpdateFound);error?reject(error):resolve(worker);};
+          const inspect=()=>{
             const worker=registration.installing||registration.waiting||registration.active;
-            let scopePath='unknown scope';
-            try{scopePath=new URL(registration.scope).pathname;}catch(_){}
-            const scriptUrl=worker?.scriptURL||'unknown script URL';
+            if(!worker||typeof worker.scriptURL!=='string'||!worker.scriptURL)return false;
+            let actual=null;try{actual=new URL(worker.scriptURL);}catch(_){}
+            if(!actual||actual.origin!==expectedUrl.origin||actual.pathname!==expectedUrl.pathname){finish(new Error(label+' registration references an unexpected worker script: '+String(worker.scriptURL||'unknown')));return true;}
+            finish(null,worker);return true;
+          };
+          const onUpdateFound=()=>{inspect();};
+          registration.addEventListener('updatefound',onUpdateFound);
+          if(inspect())return;
+          timer=setTimeout(()=>finish(new Error(label+' registration has no active, waiting or installing worker after registering '+expectedUrl.pathname+'. Check that the worker script is reachable and served as JavaScript.')),Math.min(timeoutMs,8000));
+        });
+        const prepared=await Promise.all(expectedWorkers.map(async item=>({...item,worker:await waitForWorkerScript(item.registration,item.url,item.label)})));
+        const updateChecks=await Promise.allSettled(prepared.map(item=>Promise.resolve().then(()=>item.registration.update())));
+        const failedUpdateChecks=updateChecks.map((result,index)=>({result,item:prepared[index]})).filter(item=>item.result.status==='rejected');
+        if(failedUpdateChecks.length){
+          const details=failedUpdateChecks.map(({result,item})=>{
+            const worker=item.registration.installing||item.registration.waiting||item.registration.active;
+            const scriptUrl=worker?.scriptURL||item.url.href;
             const reason=String(result.reason?.message||result.reason||'Unknown update error').replace(/[\\r\\n]+/g,' ').slice(0,160);
-            return `${scopePath} [${scriptUrl}]: ${reason}`;
+            return new URL(item.registration.scope).pathname+' ['+scriptUrl+']: '+reason;
           });
-          throw new Error(`Could not update every CURIOID offline shell: ${details.join('; ')}`);
+          throw new Error('Could not update every CURIOID offline shell: '+details.join('; '));
         }
         const waitForWorkerInstall=(registration)=>new Promise((resolve,reject)=>{
           // A registration may have an older waiting worker while the new script
@@ -4191,11 +4215,8 @@ function readCurioidFooterRelease() {
       }
 
       const deepDiscovery = document.getElementById('deeperCatalogue');
-      if (!deepDiscovery || deepDiscovery.open) renderFeaturedProjects(0);
-      deepDiscovery?.addEventListener('toggle', () => {
-        if (deepDiscovery.open) renderFeaturedProjects(featuredPageIndex);
-        syncPreviewCycle();
-      });
+      if (document.getElementById('featuredPreviewGrid')) renderFeaturedProjects(0);
+      deepDiscovery?.addEventListener('toggle', syncPreviewCycle);
       initializePreviewCycle();
       $("#featuredPreviewGrid")?.addEventListener('click', event => {
         const card = event.target.closest('[data-featured-project]');

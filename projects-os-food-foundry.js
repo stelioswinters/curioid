@@ -1148,8 +1148,12 @@
       for(const node of items){const pos=iconLayout.itemPositions[node.dataset.foodFreeItem];if(pos){node.style.left=`${pos.x}px`;node.style.top=`${pos.y}px`;}}
       for(const node of icons){const pos=iconLayout.positions[node.dataset.foodFreeIcon];if(pos){node.style.left=`${pos.x}%`;node.style.top=`${pos.y}%`;}}
       const itemCanvas=$f('[data-food-free-item-canvas]');if(itemCanvas&&items.length){const bottom=Math.max(itemCanvas.clientHeight,...items.map(node=>(iconLayout.itemPositions[node.dataset.foodFreeItem]?.y||0)+node.offsetHeight+20));itemCanvas.style.height=`${Math.min(50000,bottom)}px`;}
-      setFeedback(`Moved ${items.length+icons.length} desktop items together${iconLayoutReadOnly?' for this session only.':' · saving layout…'}`);
-      void saveFoodIconLayout().then(saved=>{if(!saved){iconLayout=previous;renderFoodIconLayout();renderDesktop();}else if(!iconLayoutReadOnly)setFeedback(`Moved ${items.length+icons.length} desktop items together.`);}).catch(error=>{iconLayout=previous;renderFoodIconLayout();renderDesktop();setFeedback(`Group movement was not saved: ${String(error?.message||error).slice(0,120)}`);});
+      if(iconLayoutReadOnly){
+        setFeedback(`Moved ${items.length+icons.length} desktop items together for this session only. The saved desktop layout was not modified.`);
+        return;
+      }
+      setFeedback(`Moved ${items.length+icons.length} desktop items together · saving layout…`);
+      void saveFoodIconLayout().then(saved=>{if(!saved){iconLayout=previous;renderFoodIconLayout();renderDesktop();}else setFeedback(`Moved ${items.length+icons.length} desktop items together.`);}).catch(error=>{iconLayout=previous;renderFoodIconLayout();renderDesktop();setFeedback(`Group movement was not saved: ${String(error?.message||error).slice(0,120)}`);});
     });
     root.addEventListener('contextmenu',/** @param {CurioidDOMEvent} e */ e=>{if(e.target.closest('button,input,select,textarea,[data-food-window],.food-os-desktop-toolbar,.food-os-taskbar,.food-os-start-menu,.food-os-clock-panel,.food-os-context-menu'))return;e.preventDefault();foodContextAt(e);});
     root.addEventListener('click',/** @param {CurioidDOMEvent} e */ e=>{if(!e.target.closest('[data-food-context-menu]'))$f('[data-food-context-menu]').hidden=true;if(!e.target.closest('[data-food-clock-panel],[data-food-clock-toggle]')){$f('[data-food-clock-panel]').hidden=true;$f('[data-food-clock-toggle]').setAttribute('aria-expanded','false');}});
