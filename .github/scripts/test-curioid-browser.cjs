@@ -201,6 +201,45 @@ async function main() {
     await notesDialog.locator('.curioid-notes-ack').click();
     await notesDialog.waitFor({ state: 'hidden', timeout: 5000 });
 
+    // Keyboard acceptance for the site notification tablist: the arrow-key
+    // model must keep aria-selected, tabindex and the visible tabpanel aligned.
+    const notificationBell = page.locator('#notificationBell');
+    const notificationPanel = page.locator('#notificationPanel');
+    await notificationBell.click();
+    await notificationPanel.waitFor({ state: 'visible' });
+    const activityTab = page.locator('#notificationActivityTab');
+    const updatesTab = page.locator('#notificationUpdatesTab');
+    assert.equal(await activityTab.getAttribute('aria-selected'), 'true', 'Activity notification tab should be selected initially.');
+    await activityTab.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => {
+      const tab = document.getElementById('notificationUpdatesTab');
+      const panel = document.getElementById('notificationUpdatesView');
+      return tab?.getAttribute('aria-selected') === 'true' && tab.tabIndex === 0 && panel && !panel.hidden;
+    });
+    assert.equal(await updatesTab.getAttribute('aria-controls'), 'notificationUpdatesView', 'Updates tab must point to its panel.');
+    assert.equal(await page.locator('#notificationUpdatesView article').first().locator('small').innerText(), 'v0.1.603',
+      'The notification panel should show the current release first.');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.getElementById('notificationPanel')?.hidden === true);
+    assert.equal(await notificationBell.getAttribute('aria-expanded'), 'false', 'Escape should close notifications.');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'notificationBell',
+      'Closing notifications with Escape should return focus to the bell.');
+
+    // The global Control Panel is a native dialog. Check both its Escape route
+    // and its explicit close button; no settings or visitor data are changed.
+    const controlCenter = page.locator('#siteControlCenter');
+    await page.locator('#openControlCenter').click();
+    await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === true);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === false);
+    await page.locator('#openControlCenter').click();
+    await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === true);
+    await controlCenter.locator('[data-control-close]').click();
+    await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === false);
+    const siteDialogsChecked = ['Control Panel Escape', 'Control Panel close button'];
+    const notificationTabsKeyboardChecked = true;
+
     const categoryControls = await page.locator('#discoveryChoices [data-browse-category]').evaluateAll(nodes =>
       nodes.map((node, index) => ({ id: node.getAttribute('data-browse-category'), index })).filter(item => item.id)
     );
@@ -513,6 +552,28 @@ async function main() {
     await menuButton.click();
     assert.equal(await menuButton.getAttribute('aria-expanded'), 'false', 'Mobile menu did not close.');
 
+    // Exercise the mobile quick hub with keyboard input and its integrated
+    // Control Panel action, then verify both surfaces close without side effects.
+    const quickHubToggle = page.locator('#mobileQuickHubToggle');
+    const quickHubMenu = page.locator('#mobileQuickHubMenu');
+    assert.equal(await quickHubToggle.count(), 1, 'Mobile quick-action toggle is missing.');
+    await quickHubToggle.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('mobileQuickHubMenu')?.hidden === false);
+    assert.equal(await quickHubToggle.getAttribute('aria-expanded'), 'true', 'Keyboard activation did not open the quick hub.');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.getElementById('mobileQuickHubMenu')?.hidden === true);
+    assert.equal(await quickHubToggle.getAttribute('aria-expanded'), 'false', 'Escape did not close the quick hub.');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'mobileQuickHubToggle',
+      'Escape should return focus to the quick hub toggle.');
+    await quickHubToggle.click();
+    await quickHubMenu.locator('[data-mobile-quick="control"]').click();
+    await page.waitForFunction(() => document.getElementById('mobileQuickHubMenu')?.hidden === true);
+    await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === true);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === false);
+    const mobileQuickHubChecked = true;
+
     // Responsive regression matrix: use actual Chromium viewport changes,
     // not inferred CSS rules or a single mobile width.
     const responsiveLayout = [];
@@ -673,6 +734,9 @@ async function main() {
       desktopStartMenusChecked,
       cognitiveFieldDialogChecked,
       cognitiveFieldRestoreChecked,
+      siteDialogsChecked,
+      notificationTabsKeyboardChecked,
+      mobileQuickHubChecked,
       sparkPalace: 'opened, mounted and closed',
       offlineReload: 'passed',
       offlineCategories: offline.loadedCount,
