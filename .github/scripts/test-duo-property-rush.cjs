@@ -182,6 +182,22 @@ test('the bot can finish complete matches within the eight-round cap across 160 
   }
 });
 
+test('the eight-round market close gives each player exactly eight turns, even when Player 2 starts', () => {
+  let state = rules.makeInitialState(0xBEEF, 2);
+  const completed = [0,0];
+  for (let turn = 0; turn < rules.MAX_ROUNDS * 2; turn++) {
+    state.phase = 'finish';
+    const actor = state.turn;
+    state = apply(state, { type:'finish' }, actor);
+    completed[actor-1]++;
+  }
+  assert.equal(state.over, true);
+  assert.equal(state.reason, 'market-close');
+  assert.equal(state.turnsCompleted, 16);
+  assert.deepEqual(completed, [8,8]);
+  assert.equal(state.round, rules.MAX_ROUNDS);
+});
+
 test('first-to-ten prestige can end a match before the fixed market close', () => {
   const state = rules.makeInitialState(62, 1);
   state.properties[0].owner = 1;
