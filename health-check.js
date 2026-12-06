@@ -1808,12 +1808,17 @@
       const nourishGroupStart=osSource.indexOf("root.addEventListener('curioid:desktop-group-move'");
       const nourishGroupEnd=nourishGroupStart>=0?osSource.indexOf("root.addEventListener('contextmenu'",nourishGroupStart):-1;
       const nourishGroupBody=nourishGroupStart>=0?osSource.slice(nourishGroupStart,nourishGroupEnd>nourishGroupStart?nourishGroupEnd:nourishGroupStart+5000):'';
-      const groupChecks={pointerEngine:coreSource.includes('curioidGroupDragState')&&coreSource.includes("new CustomEvent('curioid:desktop-group-move'"),doors98Persistence:osSource.includes("iconArea?.addEventListener('curioid:desktop-group-move'")&&/if\(await saveIconLayout\(\)\)\{detail\.handled=true/.test(osSource)&&/else before\.forEach\(item=>\{if\(item\.left\)/.test(osSource),nourishPersistence:nourishGroupBody.includes('if(saveFoodIconLayout())'),nourishReadOnlySessionMove:nourishGroupBody.includes('if(saveFoodIconLayout())')&&!/iconLayoutReadOnly/.test((nourishGroupBody.match(/const detail=event\.detail;([\s\S]*?)\n\s*const items=/)||[])[1]||''),freeMoveSurfaces:coreSource.includes("{surface:'.food-os-free-item-canvas',items:'.food-os-free-item'}")&&coreSource.includes("{surface:'[data-food-free-icons]',items:'.food-os-free-icon'}")};
+      const readonlyGuardAt=nourishGroupBody.indexOf('if(iconLayoutReadOnly){');
+      const layoutSaveAt=nourishGroupBody.indexOf('saveFoodIconLayout()');
+      const groupChecks={pointerEngine:coreSource.includes('curioidGroupDragState')&&coreSource.includes("new CustomEvent('curioid:desktop-group-move'"),doors98Persistence:osSource.includes("iconArea?.addEventListener('curioid:desktop-group-move'")&&/if\(await saveIconLayout\(\)\)\{detail\.handled=true/.test(osSource)&&/else before\.forEach\(item=>\{if\(item\.left\)/.test(osSource),nourishPersistence:/saveFoodIconLayout\(\)\.then\(saved=>\{\s*if\(!saved\)/.test(nourishGroupBody),nourishReadOnlySessionMove:readonlyGuardAt>=0&&layoutSaveAt>readonlyGuardAt&&nourishGroupBody.slice(readonlyGuardAt,layoutSaveAt).includes('for this session only'),freeMoveSurfaces:coreSource.includes("{surface:'.food-os-free-item-canvas',items:'.food-os-free-item'}")&&coreSource.includes("{surface:'[data-food-free-icons]',items:'.food-os-free-icon'}")};
       const groupOk=Object.values(groupChecks).every(Boolean);
       add('Desktop multi-selection group movement',groupOk
         ?{ok:true,detail:'Marquee-selected items can be moved together. Doors98 persists through its guarded save path; The Recipe Foundry persists when writable and keeps protected-storage moves in session memory; other surfaces retain offsets for the mounted session.'}
         :{ok:false,detail:`Group-move contract is incomplete: ${Object.entries(groupChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
-      const nourishSessionOnly=osSource.includes("if(!target||iconLayout.mode!=='free'||e.button!==0)return;")&&osSource.includes("if(iconLayoutReadOnly){setFeedback('Session-only layout mode:");
+      const nourishSaveStart=osSource.indexOf('async function saveFoodIconLayout()');
+      const nourishSaveEnd=osSource.indexOf('function renderFoodFreeItems',nourishSaveStart);
+      const nourishSaveBody=nourishSaveStart>=0?osSource.slice(nourishSaveStart,nourishSaveEnd>nourishSaveStart?nourishSaveEnd:nourishSaveStart+5000):'';
+      const nourishSessionOnly=osSource.includes("if(!target||iconLayout.mode!=='free'||e.button!==0)return;")&&nourishSaveBody.includes("if(iconLayoutReadOnly){")&&nourishSaveBody.includes("return true;");
       add('The Recipe Foundry protected Free Move',nourishSessionOnly
         ?{ok:true,detail:'Free Move remains interactive even when saved layout storage is read-only. Changes are session-only and the protected saved layout is not overwritten.'}
         :{ok:false,detail:'The source contract for session-only movement in read-only storage mode is missing.'});

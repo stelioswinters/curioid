@@ -46,6 +46,7 @@ async function verifyWorker(name,base,count,files){
  }
 }
 const all=await walk(ROOT),files=new Map(all);
+console.log('HEALTH_CHECK_SHA384_NEXT=sha384-'+b64('sha384',await readFile(files.get('health-check.js'))));
 ok(all.length===EXPECT.files,'Public file count '+all.length+', expected '+EXPECT.files);
 const htmls=all.filter(x=>x[0].endsWith('.html'));
 ok(htmls.length===EXPECT.html,'HTML count '+htmls.length+', expected '+EXPECT.html);
