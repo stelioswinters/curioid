@@ -152,7 +152,7 @@ test('wheel event cards are immutable and all effects stay within valid state bo
 test('market close breaks ties consistently and does not permit bankruptcy', () => {
   const state = rules.makeInitialState(51, 1);
   assert.equal(rules.compareAtMarketClose(state), 0);
-  state.cash[0] = 3;
+  state.cash = [12,3];
   assert.equal(rules.compareAtMarketClose(state), 1);
   state.cash = [3,3];
   state.properties[0].owner = 2;
