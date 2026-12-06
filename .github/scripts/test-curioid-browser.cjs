@@ -155,22 +155,34 @@ async function main() {
     assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.600')),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
-    const categoryIds = await page.locator('#discoveryChoices [data-browse-category]').evaluateAll(nodes =>
-      nodes.map(node => node.getAttribute('data-browse-category')).filter(Boolean)
+    const categoryControls = await page.locator('#discoveryChoices [data-browse-category]').evaluateAll(nodes =>
+      nodes.map((node, index) => ({ id: node.getAttribute('data-browse-category'), index })).filter(item => item.id)
     );
-    assert.equal(categoryIds.length, 7, 'Expected seven clickable discovery categories; received ' + categoryIds.length + '.');
-    for (const id of categoryIds) {
-      const selector = '#discoveryChoices [data-browse-category="' + id + '"]';
-      await page.locator(selector).click();
+    const categoryIds = Array.from(new Set(categoryControls.map(item => item.id)));
+    assert.equal(categoryIds.length, 7, 'Expected seven unique discovery categories; received ' + categoryIds.length + '.');
+    assert.equal(categoryControls.length, 12, 'Expected 12 category buttons across the quicklinks and discovery cards; received ' + categoryControls.length + '.');
+    for (const control of categoryControls) {
+      const button = page.locator('#discoveryChoices [data-browse-category]').nth(control.index);
+      await button.click();
       await page.waitForFunction(category => {
-        const button = document.querySelector('#discoveryChoices [data-browse-category="' + category + '"]');
-        return button?.getAttribute('aria-pressed') === 'true' && Boolean(document.getElementById('catalogTitle')?.textContent?.trim());
-      }, id);
-      await page.locator('#returnToCategories').evaluate(button => button.click());
-      await page.waitForFunction(category => {
-        const button = document.querySelector('#discoveryChoices [data-browse-category="' + category + '"]');
-        return button?.getAttribute('aria-pressed') === 'false';
-      }, id);
+        const matches = Array.from(document.querySelectorAll('#discoveryChoices [data-browse-category]'));
+        return matches.some(node => node.getAttribute('data-browse-category') === category && node.getAttribute('aria-pressed') === 'true') &&
+          Boolean(document.getElementById('catalogTitle')?.textContent?.trim());
+      }, control.id);
+      await page.locator('#returnToCategories').evaluate(node => node.click());
+      await page.waitForFunction(index => {
+        const node = document.querySelectorAll('#discoveryChoices [data-browse-category]')[index];
+        return node?.getAttribute('aria-pressed') === 'false';
+      }, control.index);
+    }
+
+    const buildButtons = page.locator('#discoveryChoices [data-build-project="sandbox-os"]');
+    assert.equal(await buildButtons.count(), 2, 'Expected both Sandbox OS build entry points.');
+    for (let index = 0; index < await buildButtons.count(); index++) {
+      await buildButtons.nth(index).click();
+      await waitForRoom(page, 'sandbox-os');
+      await page.locator('#closeAllRooms').evaluate(node => node.click());
+      await page.waitForFunction(() => !document.getElementById('room-sandbox-os')?.classList.contains('open'));
     }
 
     await page.evaluate(() => window.CurioidNavigateToProject('spark-palace'));
@@ -224,7 +236,9 @@ async function main() {
       categoryBundles: boot.results.map(item => ({ category: item.category, modules: item.moduleCount, ok: item.ok })),
       projects: boot.projectCount,
       precache: { cached: boot.precache.cachedCount, expected: boot.precache.expectedCount, ok: boot.precache.ok },
-      discoveryCategoriesClicked: categoryIds.length,
+      discoveryCategories: categoryIds.length,
+      discoveryControlsClicked: categoryControls.length,
+      buildEntryPointsClicked: 2,
       sparkPalace: 'opened, mounted and closed',
       offlineReload: 'passed',
       offlineCategories: offline.loadedCount,
