@@ -63,7 +63,7 @@ async function main() {
   const css = await digest('visitor-toolbox.css');
   const js = await digest('visitor-toolbox.js');
   const homeSource = await readFile(path.join(root, 'index.html'), 'utf8');
-  const releaseTag = [...homeSource.matchAll(/<meta\\b[^>]*>/gi)]
+  const releaseTag = [...homeSource.matchAll(/<meta\b[^>]*>/gi)]
     .map(match => attrMap(match[0]))
     .find(attrs => attrs.name === 'curioid-release');
   if (!releaseTag?.content) throw new Error('Homepage curioid-release meta marker is missing.');
