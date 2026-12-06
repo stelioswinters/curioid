@@ -35,6 +35,6 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Run real-browser catalogue and offline acceptance
         run: node .github/scripts/test-curioid-browser.cjs
-      - name: Verify live Pages deployment, inline CSP and offline assets
+      - name: Probe live Pages deployment (Cloudflare challenge stays explicitly unverified)
         if: startsWith(github.ref, 'refs/heads/release/curioid-') || github.ref == 'refs/heads/main'
         run: node .github/scripts/verify-live-deployment.mjs
