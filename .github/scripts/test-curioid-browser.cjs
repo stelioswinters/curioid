@@ -527,6 +527,47 @@ async function main() {
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-duo')?.classList.contains('open'));
 
+    // Regression: the exact invite-style URL that previously caused a
+    // reported crash must also load safely when opened as a top-level page.
+    // In this context there is no parent host, so the token is parsed but
+    // the page remains in its normal offline mode without opening a bridge.
+    const invitePage = await context.newPage();
+    invitePage.setDefaultTimeout(45000);
+    invitePage.on('pageerror', error => pageErrors.push(error.message));
+    invitePage.on('console', message => {
+      if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 1200));
+    });
+    invitePage.on('response', response => {
+      if (response.url().startsWith(baseUrl) && response.status() >= 400) {
+        firstPartyHttpFailures.push(response.status() + ' ' + response.url());
+      }
+    });
+    const standaloneInviteResponse = await invitePage.goto(
+      baseUrl + 'duo.html#curioid-host=f5f9819011827e938b8bf00d944bb0f2a15ac5c9ab3f1511f3d1f7df862e4150',
+      { waitUntil: 'domcontentloaded', timeout: 45000 }
+    );
+    assert.equal(standaloneInviteResponse && standaloneInviteResponse.status(), 200,
+      'Standalone DUO invite URL did not return HTTP 200.');
+    await invitePage.waitForFunction(
+      () => document.getElementById('gameCount')?.textContent?.trim() === '76 games',
+      null, { timeout: 45000 }
+    );
+    const standaloneInviteState = await invitePage.evaluate(() => ({
+      topLevel: window.parent === window,
+      hostTokenValid: /^[a-f0-9]{64}$/i.test(
+        new URLSearchParams(location.hash.slice(1)).get('curioid-host') || ''
+      ),
+      gameCount: document.getElementById('gameCount')?.textContent?.trim() || '',
+      connectionLabel: document.getElementById('connText')?.textContent?.trim() || ''
+    }));
+    assert.equal(standaloneInviteState.topLevel, true, 'Invite regression test did not open DUO as a top-level page.');
+    assert.equal(standaloneInviteState.hostTokenValid, true, 'The 64-character DUO host token was not parsed.');
+    assert.equal(standaloneInviteState.gameCount, '76 games', 'Standalone invite URL did not render all 76 games.');
+    assert.match(standaloneInviteState.connectionLabel, /offline play/i,
+      'A standalone invite URL must stay offline until hosted inside CURIOID.');
+    await invitePage.close();
+    const standaloneInviteUrlChecked = true;
+
     await context.setOffline(true);
     const offlineResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
     assert.equal(offlineResponse && offlineResponse.status(), 200, 'Offline reload did not return the cached homepage.');
@@ -750,6 +791,7 @@ async function main() {
       notificationTabsKeyboardChecked,
       mobileQuickHubChecked,
       projectHeadingCloseReopenChecked,
+      standaloneInviteUrlChecked,
       sparkPalace: 'opened, mounted, keyboard-closed, reopened and closed',
       offlineReload: 'passed',
       offlineCategories: offline.loadedCount,
