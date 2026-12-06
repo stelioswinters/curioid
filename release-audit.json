@@ -435,13 +435,15 @@
     "browser_notification_tabs_keyboard_v0_1_603": true,
     "browser_control_panel_escape_and_close_v0_1_603": true,
     "browser_mobile_quick_hub_keyboard_and_control_panel_v0_1_603": true,
-    "browser_new_keyboard_interaction_checks_v0_1_603": 3
+    "browser_new_keyboard_interaction_checks_v0_1_603": 4,
+    "browser_project_heading_close_reopen_v0_1_603": true,
+    "browser_control_panel_world_count_v0_1_603": true
   },
   "checks": [
     {
       "name": "Static release verifier",
       "ok": true,
-      "detail": "560/560 assertions pass for v0.1.601; release markers, CSP/SRI pins, root/nested offline hashes, asset manifests, current source/test inventory and DUO registry/index parity are checked."
+      "detail": "560/560 assertions pass for the current v0.1.603 source; release markers, CSP/SRI pins, root/nested offline hashes, asset manifests, current source/test inventory and DUO registry/index parity are checked."
     },
     {
       "name": "District Dash rules suite",
@@ -461,7 +463,7 @@
     {
       "name": "Chromium browser and offline acceptance",
       "ok": true,
-      "detail": "Playwright 1.65.2 / Chromium 159 passes seven category bundles (61 project modules), 45/45 diagnostic offline asset hashes, all 12 discovery controls, two Sandbox OS entry points, Spark Palace mount/close, offline homepage/category reload and a 390px mobile/menu check. Zero first-party HTTP failures and zero uncaught page errors. Additional keyboard acceptance opens Notifications, moves tabs with ArrowRight, verifies ARIA and focus restoration on Escape, opens/closes Control Panel with Escape and its close button, and opens/closes the mobile quick hub and its Control Panel route by keyboard."
+      "detail": "Chromium 159 / Playwright 1.65.2 passes seven category bundles (61 project modules), 45/45 diagnostic offline asset hashes, all 12 discovery controls, two Sandbox OS entry points, six desktop Start menus, Cognitive Field restore, Spark Palace open/keyboard-close/reopen/close, District Dash board, offline reload and a 20-width responsive matrix for the homepage and all eight Digital Worlds room cards. Keyboard checks cover notification tabs/ARIA/focus, Control Panel Escape and close button, the mobile quick hub and Control Panel launch, and project close/reopen via Enter. The Control Panel is also asserted to report seven worlds. Zero first-party HTTP failures and zero uncaught page errors."
     },
     {
       "name": "Live production delivery",
@@ -550,7 +552,8 @@
     "v0.1.592 post-release audit reconciliation: updated the message-boundary census to 106 current findings, with 3 wildcard window sends (3/3 reviewed) and 0 parse errors. The expanded census includes the version-coordination BroadcastChannel send/listener and the Health Check worker self-message; neither adds a wildcard window send.",
     "v0.1.592 post-release audit reconciliation: the inline HTML DOM inventory contains 168 direct sinks, with all 26/26 dynamic candidates reviewed, zero unreviewed candidates, zero stale review entries, zero HTML attribute sinks and zero parser errors. The URL/CSS property census is 259 findings / 185 syntactically dynamic with 8/8 dynamic-name/CSSOM identities reviewed.",
     "v0.1.593: Lazy project asset loading now retries three same-origin release-keyed URLs and, if script/style tag delivery continues to fail, fetches and independently verifies both SHA-256 and SHA-384 before applying bytes. JavaScript fallback executes only from an SRI-bearing Blob URL, preserves the original application base URL and cleans up the Blob URL; CSS fallback applies only after dual digest verification.",
-    "v0.1.593: Health Check distinguishes unavailable independent fetches from confirmed digest mismatches, parses seven category descriptors without depending on whitespace formatting, and reports the actual hosting Content-Security-Policy response header where available."
+    "v0.1.593: Health Check distinguishes unavailable independent fetches from confirmed digest mismatches, parses seven category descriptors without depending on whitespace formatting, and reports the actual hosting Content-Security-Policy response header where available.",
+    "v0.1.603 general cleanup: the Control Panel reported six independent worlds while the catalogue and release metadata reported seven. Updated the Control Panel copy to seven and added a Chromium assertion that checks the count against the current site structure."
   ],
   "residual_risks": [
     "Real-browser visual, keyboard/focus, touch/zoom, computed contrast and screen-reader acceptance is outstanding because navigation is blocked in this environment.",
@@ -1499,10 +1502,10 @@
   },
   "fresh_verification_v0_1_603": {
     "website_release": "v0.1.603",
-    "source_commit": "5a5a8df0bb019d5a879045b06cea272fc7c44be0",
+    "source_commit": "d073ff03be7a0d8b133f911efb6b98590f1bac3a",
     "static_release_verifier": "560/560 checks passed; 94 public files, 9 HTML documents, 69 JavaScript files, 63 SRI pins, 5 inline CSP hashes, and 61 root plus 29 HYPNOGRAFT worker SHA-256 entries.",
-    "source_inventory": "102 tracked files; 74 JavaScript-family files including five CI helpers; no Python or shell sources in the current checkout; 14 Node tests in one current unit-test file.",
-    "browser": "Chromium 159 / Playwright 1.65.2. All seven category bundles loaded, 61 projects registered, 12 discovery controls clicked, both Sandbox OS builder entry points opened and closed, six independent desktop Start menus toggled, Cognitive Field main workspace minimized and restored through its taskbar control, Cognitive Field Add Note dialog opened/closed without saving, Spark Palace opened/mounted/closed, District Dash rendered all 20 city spaces, offline reload passed with 45/45 diagnostic cache assets, and the 390px mobile layout had no horizontal overflow. Zero first-party HTTP failures and zero uncaught page errors.",
+    "source_inventory": "104 tracked files; 74 JavaScript-family files including five CI helpers; no Python or shell sources in the current checkout; 14 Node tests in one current unit-test file.",
+    "browser": "Chromium 159 / Playwright 1.65.2. All seven category bundles loaded, 61 projects registered, 12 discovery controls clicked, both Sandbox OS builder entry points opened and closed, six independent desktop Start menus toggled, Cognitive Field main workspace minimized and restored through its taskbar control, Cognitive Field Add Note dialog opened/closed without saving, Spark Palace opened/mounted, keyboard-closed, reopened and closed, DUO District Dash rendered all 20 city spaces, offline reload passed with 45/45 diagnostic cache assets, and the 390px mobile layout had no horizontal overflow. Notification tabs, Control Panel Escape/close, mobile quick hub and project heading keyboard lifecycle passed; the Control Panel confirms seven independent worlds. Zero first-party HTTP failures and zero uncaught page errors.",
     "desktop_start_menus": [
       "Doors98 / The Uncatalogued Desktop",
       "The Recipe Foundry",
@@ -1537,7 +1540,7 @@
         "Cognitive Field": "PASS — not a Start menu. The main workspace Minimize button and COGNITIVE FIELD taskbar restore button passed the minimize/restore cycle."
       }
     },
-    "pages_deployment": "GitHub Pages build/deployment completed successfully for source commit a5c77457df90b004ad5bc96432d7b3bc1e27549c.",
+    "pages_deployment": "GitHub Pages build/deployment completed successfully for source commit d073ff03be7a0d8b133f911efb6b98590f1bac3a (workflow run 47681882705).",
     "live_deployment_probe": "UNVERIFIED. Cloudflare returned HTTP 403 with cf-mitigated: challenge to the GitHub Actions HTTP request. This is not recorded as a production response-header or live asset-hash pass.",
     "inherited_warnings": "Two inherited warning records remain unresolved because their original diagnostic messages and generating checks were not recovered. They remain visible and are not marked fixed.",
     "remaining_acceptance": [
@@ -1548,8 +1551,8 @@
       "Spark Palace still needs human economy/progression playtesting.",
       "The two inherited audit warnings remain unresolved."
     ],
-    "latest_successful_verification_run": "47674071566",
-    "latest_successful_pages_deployment_run": "47674070776",
+    "latest_successful_verification_run": "47681883266",
+    "latest_successful_pages_deployment_run": "47681882705",
     "cognitive_field_taskbar": "The COGNITIVE FIELD taskbar button is a primary-workspace restore control, not a Start menu. Public acceptance confirmed the main workspace Minimize button hides the .aether-main workspace and reveals the tucked-away notice; clicking the taskbar button restores the workspace and hides the notice. Chromium acceptance now checks the same minimize/restore cycle.",
     "responsive_layout": {
       "homepage": "Chromium tested at 20 widths: 320, 340, 360, 375, 390, 420, 480, 560, 600, 620, 680, 720, 760, 768, 860, 900, 1024, 1120, 1280 and 1440px. At each width documentWidth and bodyWidth exactly matched viewport width. Zero single-letter-per-line text stacks in hero, intent, discovery and featured content.",
@@ -1560,11 +1563,13 @@
       "result": "All responsive Chromium assertions pass at all 40 page/viewport combinations: zero document/body overflow and zero single-letter stacks."
     },
     "keyboard_and_dialog_interactions": {
-      "source_commit": "77d725a5cbfec02ba2ab400d031bf775260c4c27",
+      "source_commit": "d073ff03be7a0d8b133f911efb6b98590f1bac3a",
       "notification_tabs": "PASS — opened the panel, moved from Activity to New & Updated using ArrowRight, verified aria-selected/tabindex/tabpanel state and confirmed v0.1.603 is first; Escape closes the panel and returns focus to the bell.",
       "control_panel": "PASS — native Control Panel dialog opens and closes through Escape and its explicit close button; no setting or visitor data is changed.",
       "mobile_quick_hub": "PASS — Enter opens the mobile quick-action menu, Escape closes and returns focus, then the Control Panel action opens the dialog and Escape closes it.",
-      "overall": "All keyboard and dialog checks passed in Chromium 159 / Playwright 1.65.2. Existing 20-width responsive matrix, offline reload, seven category bundles, desktop Start menus and DUO District Dash board checks also passed on this commit."
+      "overall": "All notification keyboard, native dialog, mobile quick hub, project close/reopen, responsive layout, offline reload, category, desktop Start menu and DUO District Dash browser checks passed in Chromium 159 / Playwright 1.65.2.",
+      "project_window_lifecycle": "PASS — Spark Palace was opened, closed with Enter on its room heading, reopened with Enter, and closed again. aria-expanded and body visibility matched the open state.",
+      "control_panel_world_count": "PASS — Control Panel correctly reports seven independent worlds, matching the catalogue and homepage description."
     }
   }
 }
