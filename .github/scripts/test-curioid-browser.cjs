@@ -226,11 +226,7 @@ async function main() {
     for (let index = 0; index < await buildButtons.count(); index++) {
       await buildButtons.nth(index).click();
       await waitForRoom(page, 'sandbox-os');
-      if (index === 0) {
-        const sandboxScope = await findScopeWithSelector(page, '[data-cos-shell-start]', 'Sandbox OS Start button');
-        await verifyStartMenuToggle(sandboxScope, '[data-cos-shell-start]', '[data-cos-start-menu]', 'Sandbox OS');
-        desktopStartMenusChecked.push('Sandbox OS');
-      }
+      // This project is the OS builder; its built desktop Start menu is tested only after a real custom OS is created.
       await page.locator('#closeAllRooms').evaluate(node => node.click());
       await page.waitForFunction(() => !document.getElementById('room-sandbox-os')?.classList.contains('open'));
       if (index === 0) {
