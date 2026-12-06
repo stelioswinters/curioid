@@ -520,4 +520,4 @@
     validState, botAction, compareAtMarketClose
   });
   if (typeof module === 'object' && module && module.exports) module.exports = global.DUO_PROPERTY_RUSH_RULES;
-})(window || globalThis);
+})(typeof window !== 'undefined' ? window : globalThis);
