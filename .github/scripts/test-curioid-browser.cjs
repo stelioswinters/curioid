@@ -354,7 +354,24 @@ async function main() {
     await page.evaluate(() => window.CurioidNavigateToProject('hypnograft'));
     await waitForRoom(page, 'hypnograft');
     const hypnograftScope = await findScopeWithSelector(page, '#startButton', 'HYPNOGRAFT Start button');
-    await hypnograftScope.waitForFunction(() => document.getElementById('systemState')?.textContent?.trim() === 'CURIOID READY', null, { timeout: 30000 });
+    try {
+      await hypnograftScope.waitForFunction(() => {
+        const state = document.getElementById('systemState')?.textContent?.trim() || '';
+        return state === 'CURIOID READY' || state === 'STARTUP ERROR · EXPORT LOCAL DATA';
+      }, null, { timeout: 30000 });
+    } catch (error) {
+      const startup = await hypnograftScope.evaluate(() => ({
+        status: document.getElementById('systemState')?.textContent?.trim() || null,
+        readyState: document.readyState,
+        taskbarMessage: document.getElementById('taskbarMessage')?.textContent?.trim() || null,
+        appScript: document.querySelector('script[src$="app.js"]')?.getAttribute('src') || null,
+        appResources: performance.getEntriesByType('resource').filter(item => /\/hypnograft\/(?:app\.js|engine\.mjs|os-shell\.mjs|project-map\.mjs)/.test(item.name)).map(item => ({name:item.name,status:item.responseStatus||null,duration:Math.round(item.duration)})),
+        buttons: {start: Boolean(document.getElementById('startButton')),startMenu: Boolean(document.getElementById('startMenu'))}
+      }));
+      throw new Error('HYPNOGRAFT did not reach its app-ready or startup-error state. ' + JSON.stringify({startup,recentPageErrors:pageErrors.slice(-12),recentConsoleErrors:consoleErrors.slice(-12),recentHttpFailures:firstPartyHttpFailures.slice(-12),waitError:String(error?.message||error)}));
+    }
+    const hypnograftStatus = await hypnograftScope.locator('#systemState').innerText();
+    assert.equal(hypnograftStatus.trim(), 'CURIOID READY', 'HYPNOGRAFT reported a startup error: ' + hypnograftStatus);
     await verifyStartMenuToggle(hypnograftScope, '#startButton', '#startMenu', 'HYPNOGRAFT');
     desktopStartMenusChecked.push('HYPNOGRAFT');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
