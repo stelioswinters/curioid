@@ -185,9 +185,33 @@ async function main() {
 
     const buildButtons = page.locator('#discoveryChoices [data-build-project="sandbox-os"]');
     assert.equal(await buildButtons.count(), 2, 'Expected both Sandbox OS build entry points.');
+    let sandboxStartTogglePassed = false;
     for (let index = 0; index < await buildButtons.count(); index++) {
       await buildButtons.nth(index).click();
       await waitForRoom(page, 'sandbox-os');
+      if (index === 0) {
+        const shellStart = page.locator('[data-cos-shell-start]');
+        const shellStartMenu = page.locator('[data-cos-start-menu]');
+        assert.equal(await shellStart.count(), 1, 'Sandbox OS Start button is missing.');
+        assert.equal(await shellStartMenu.count(), 1, 'Sandbox OS Start menu is missing.');
+        assert.equal(await shellStartMenu.evaluate(node => node.hidden), true,
+          'Sandbox OS Start menu must initialize closed.');
+        await shellStart.click();
+        await page.waitForFunction(() => {
+          const button = document.querySelector('[data-cos-shell-start]');
+          const menu = document.querySelector('[data-cos-start-menu]');
+          return button?.getAttribute('aria-expanded') === 'true' &&
+            menu && !menu.hidden && menu.getAttribute('aria-hidden') === 'false' &&
+            getComputedStyle(menu).display !== 'none' && getComputedStyle(menu).pointerEvents !== 'none';
+        });
+        await shellStart.click();
+        await page.waitForFunction(() => {
+          const button = document.querySelector('[data-cos-shell-start]');
+          const menu = document.querySelector('[data-cos-start-menu]');
+          return button?.getAttribute('aria-expanded') === 'false' && menu?.hidden === true;
+        });
+        sandboxStartTogglePassed = true;
+      }
       await page.locator('#closeAllRooms').evaluate(node => node.click());
       await page.waitForFunction(() => !document.getElementById('room-sandbox-os')?.classList.contains('open'));
       if (index === 0) {
@@ -198,6 +222,81 @@ async function main() {
         await page.waitForFunction(() => document.getElementById('discoveryChoices')?.hidden === false);
       }
     }
+    assert.equal(sandboxStartTogglePassed, true, 'Sandbox OS Start did not pass its open/close interaction test.');
+
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.evaluate(() => window.CurioidNavigateToProject('dead-interface'));
+    await waitForRoom(page, 'dead-interface');
+    const doorsStart = page.locator('#room-dead-interface [data-retro-start]');
+    const doorsStartMenu = page.locator('[data-retro-start-menu]');
+    assert.equal(await doorsStart.count(), 1, 'Doors98 Start button is missing.');
+    assert.equal(await doorsStartMenu.count(), 1, 'Doors98 Start menu is missing.');
+    assert.equal(await doorsStartMenu.evaluate(node => node.hidden), true,
+      'Doors98 Start menu must initialize closed.');
+    await doorsStart.click();
+    await page.waitForFunction(() => {
+      const button = document.querySelector('#room-dead-interface [data-retro-start]');
+      const menu = document.querySelector('[data-retro-start-menu]');
+      return button?.getAttribute('aria-expanded') === 'true' &&
+        menu && !menu.hidden && menu.getAttribute('aria-hidden') === 'false';
+    });
+    await doorsStart.click();
+    await page.waitForFunction(() => {
+      const button = document.querySelector('#room-dead-interface [data-retro-start]');
+      const menu = document.querySelector('[data-retro-start-menu]');
+      return button?.getAttribute('aria-expanded') === 'false' && menu?.hidden === true &&
+        menu.getAttribute('aria-hidden') === 'true';
+    });
+    const overflowButton = page.locator('#room-dead-interface [data-retro-tray-overflow-toggle]');
+    const overflowMenu = page.locator('#room-dead-interface [data-retro-tray-overflow-menu]');
+    assert.equal(await overflowButton.count(), 1, 'Doors98 taskbar overflow button is missing.');
+    assert.equal(await overflowMenu.count(), 1, 'Doors98 taskbar overflow menu is missing.');
+    await overflowButton.click({ force: true });
+    await page.waitForFunction(() => {
+      const button = document.querySelector('#room-dead-interface [data-retro-tray-overflow-toggle]');
+      const menu = document.querySelector('#room-dead-interface [data-retro-tray-overflow-menu]');
+      return button?.getAttribute('aria-expanded') === 'true' &&
+        menu && !menu.hidden && menu.getAttribute('aria-hidden') === 'false';
+    });
+    await overflowButton.click({ force: true });
+    await page.waitForFunction(() => {
+      const button = document.querySelector('#room-dead-interface [data-retro-tray-overflow-toggle]');
+      const menu = document.querySelector('#room-dead-interface [data-retro-tray-overflow-menu]');
+      return button?.getAttribute('aria-expanded') === 'false' && menu?.hidden === true &&
+        menu.getAttribute('aria-hidden') === 'true';
+    });
+    const doorsLayer = await page.locator('#room-dead-interface .retro-taskbar').evaluate(node => {
+      const style = getComputedStyle(node);
+      return { position: style.position, overflow: style.overflow, zIndex: Number(style.zIndex) };
+    });
+    assert.equal(doorsLayer.position, 'absolute', 'Doors98 taskbar positioning override is missing.');
+    assert.equal(doorsLayer.overflow, 'visible', 'Doors98 taskbar still clips its overflow popup.');
+    assert.ok(doorsLayer.zIndex >= 2147483000, 'Doors98 taskbar is still below the desktop window layers.');
+    const readableProbe = await page.locator('#room-dead-interface .room-mount').evaluate(mount => {
+      const box = document.createElement('div');
+      box.style.cssText = 'width:90px;max-width:90px;min-width:0;display:block;';
+      const paragraph = document.createElement('p');
+      paragraph.textContent = 'A complete sentence must wrap between words instead of collapsing into a narrow vertical column.';
+      paragraph.style.cssText = 'margin:0;width:100%;';
+      box.appendChild(paragraph);
+      mount.appendChild(box);
+      const style = getComputedStyle(paragraph);
+      const result = {
+        minWidth: style.minWidth, wordBreak: style.wordBreak, overflowWrap: style.overflowWrap,
+        width: paragraph.getBoundingClientRect().width, height: paragraph.getBoundingClientRect().height,
+        text: paragraph.textContent
+      };
+      box.remove();
+      return result;
+    });
+    assert.equal(readableProbe.minWidth, 'min-content', 'Project prose does not retain its intrinsic word width.');
+    assert.equal(readableProbe.wordBreak, 'normal', 'Project prose still breaks at arbitrary characters.');
+    assert.equal(readableProbe.overflowWrap, 'break-word', 'Project prose word wrapping guard is missing.');
+    assert.ok(readableProbe.width >= 60 && readableProbe.height > 0,
+      'Project text layout collapsed at narrow width: ' + JSON.stringify(readableProbe));
+    await page.locator('#closeAllRooms').evaluate(node => node.click());
+    await page.waitForFunction(() => !document.getElementById('room-dead-interface')?.classList.contains('open'));
+    await page.setViewportSize({ width: 1365, height: 900 });
 
     await page.evaluate(() => window.CurioidNavigateToProject('spark-palace'));
     await waitForRoom(page, 'spark-palace');
@@ -241,6 +340,101 @@ async function main() {
     await menuButton.click();
     assert.equal(await menuButton.getAttribute('aria-expanded'), 'false', 'Mobile menu did not close.');
 
+    // Run DUO's own deterministic deep audit in a fresh local browser context.
+    // It mounts every registered game, probes malformed actions, snapshots,
+    // undo/redo and replay where supported, then restores saved profile state.
+    const duoPage = await context.newPage();
+    duoPage.setDefaultTimeout(45000);
+    const duoBootErrors = [];
+    const duoConsoleErrors = [];
+    const duoFailedRequests = [];
+    duoPage.on('pageerror', error => { duoBootErrors.push(error.message); pageErrors.push('DUO: ' + error.message); });
+    duoPage.on('console', message => { if (message.type() === 'error') duoConsoleErrors.push(message.text()); });
+    duoPage.on('requestfailed', request => duoFailedRequests.push({
+      url: request.url(), error: request.failure()?.errorText || 'unknown'
+    }));
+    duoPage.on('response', response => {
+      if (response.url().startsWith(baseUrl) && response.status() >= 400) {
+        firstPartyHttpFailures.push(response.status() + ' ' + response.url());
+      }
+    });
+    const duoResponse = await duoPage.goto(baseUrl + 'duo.html?duoDebug=1', {
+      waitUntil: 'load',
+      timeout: 45000
+    });
+    assert.equal(duoResponse && duoResponse.status(), 200, 'DUO page did not return HTTP 200.');
+    const duoBoot = await duoPage.evaluate(() => ({
+      href: location.href,
+      hostname: location.hostname,
+      readyState: document.readyState,
+      title: document.title,
+      versionMarker: document.querySelector('meta[name="curioid-release"]')?.content || null,
+      gameCountText: document.getElementById('gameCount')?.textContent || null,
+      registeredGames: window.DUO?.games?.length ?? null,
+      debugHook: typeof window.__DUO_TEST__?.runRulesAudit === 'function',
+      iconCount: document.querySelectorAll('#catalog.duo-icon-library .game-icon.game-symbol').length,
+      bodyText: (document.body?.innerText || '').slice(0,700)
+    }));
+    assert.equal(duoBoot.registeredGames, 76,
+      'DUO did not initialize its 76-game API: ' + JSON.stringify({
+        boot: duoBoot, pageErrors: duoBootErrors, consoleErrors: duoConsoleErrors,
+        failedRequests: duoFailedRequests, httpFailures: firstPartyHttpFailures
+      }));
+    assert.equal(duoBoot.iconCount, 76, 'Expected one clickable DUO icon for every registered game.');
+    const districtIcon = duoPage.locator('#catalog.duo-icon-library .game-icon[title="Play District Dash"]');
+    assert.equal(await districtIcon.count(), 1, 'District Dash icon is missing or not unique.');
+    await districtIcon.click();
+    await duoPage.waitForFunction(() => window.DUO?.state?.activeGame === 'district-dash');
+    const districtMount = await duoPage.locator('#gameMount').evaluate(node => ({
+      gameId: node.dataset.gameId || null,
+      children: node.childElementCount,
+      text: (node.innerText || '').slice(0,240)
+    }));
+    assert.equal(districtMount.gameId, 'district-dash', 'District Dash icon did not mount its own game engine.');
+    assert.ok(districtMount.children > 0, 'District Dash opened an empty game surface.');
+    await duoPage.evaluate(() => window.DUO.backToHub());
+    await duoPage.waitForFunction(() => window.DUO?.state?.activeGame === null);
+    assert.equal(duoBoot.debugHook, true,
+      'DUO deep-audit hook is unavailable: ' + JSON.stringify({
+        boot: duoBoot, pageErrors: duoBootErrors, consoleErrors: duoConsoleErrors,
+        failedRequests: duoFailedRequests, httpFailures: firstPartyHttpFailures
+      }));
+    const duoAudit = await duoPage.evaluate(async () => {
+      const before = JSON.parse(JSON.stringify(window.DUO.state));
+      const report = await window.__DUO_TEST__.runRulesAudit({
+        runs: 1,
+        interactions: 18,
+        seed: 0xD01320
+      });
+      const after = JSON.parse(JSON.stringify(window.DUO.state));
+      const failedGames = report.games.filter(game => game.status !== 'PASS').map(game => ({
+        id: game.id, title: game.title, errors: game.errors, notes: game.notes
+      }));
+      const failedCoreRules = report.coreRules.checks.filter(check => !check.passed);
+      return {
+        version: report.version,
+        summary: report.summary,
+        failedGames,
+        failedCoreRules,
+        registeredGames: window.DUO.games.length,
+        profileRestored: JSON.stringify(before) === JSON.stringify(after),
+        activeGameAfterAudit: window.DUO.state.activeGame
+      };
+    });
+    assert.equal(duoAudit.version, '1.59.0', 'Unexpected DUO runtime version.');
+    assert.equal(duoAudit.registeredGames, 76, 'Expected 76 DUO game registrations.');
+    assert.equal(duoAudit.summary.registered, 76, 'DUO deep audit did not enumerate all 76 games.');
+    assert.equal(duoAudit.summary.total, 76, 'DUO deep audit did not produce 76 game results.');
+    assert.equal(duoAudit.summary.passed, 76, 'DUO game mount/action audit reported failures: ' + JSON.stringify(duoAudit.failedGames));
+    assert.equal(duoAudit.summary.failed, 0, 'DUO game audit reported failing engines: ' + JSON.stringify(duoAudit.failedGames));
+    assert.deepEqual(duoAudit.failedCoreRules, [], 'DUO core rules failures: ' + JSON.stringify(duoAudit.failedCoreRules));
+    assert.equal(duoAudit.profileRestored, true, 'DUO QA mutated the saved profile or match summary.');
+    assert.equal(duoAudit.activeGameAfterAudit, null, 'DUO QA left a game active after the audit.');
+    assert.ok(duoAudit.summary.rulesActionTested > 0, 'No DUO turn-action games were exercised.');
+    assert.ok(duoAudit.summary.snapshotRoundTrips > 0, 'No DUO snapshot round-trips were exercised.');
+    assert.ok(duoAudit.summary.malformedInputsRejected > 0, 'No DUO malformed-action probes were completed.');
+    await duoPage.close();
+
     assert.deepEqual(firstPartyHttpFailures, [], 'First-party requests failed: ' + firstPartyHttpFailures.join('; '));
     assert.deepEqual(pageErrors, [], 'Uncaught browser runtime errors: ' + pageErrors.join('; '));
 
@@ -258,6 +452,25 @@ async function main() {
       offlineCategories: offline.loadedCount,
       mobile: mobileLayout,
       mobileMenu: 'opened and closed',
+      duoRuntimeAudit: {
+        registered: duoAudit.registeredGames,
+        passed: duoAudit.summary.passed,
+        failed: duoAudit.summary.failed,
+        actionTested: duoAudit.summary.rulesActionTested,
+        snapshotRoundTrips: duoAudit.summary.snapshotRoundTrips,
+        malformedInputsRejected: duoAudit.summary.malformedInputsRejected,
+        simulationOnly: duoAudit.summary.simulationOnly,
+        coreRulesPassed: duoAudit.summary.corePassed,
+        profileRestored: duoAudit.profileRestored
+      },
+      districtDashIconLaunch: { gameId: districtMount.gameId, mountedElements: districtMount.children },
+      doors98: {
+        startMenu: 'opened and closed',
+        overflowMenu: 'opened and closed',
+        taskbar: doorsLayer
+      },
+      readableTextLayout: readableProbe,
+      sandboxOsStart: 'opened and closed',
       firstPartyHttpFailures: firstPartyHttpFailures.length,
       uncaughtPageErrors: pageErrors.length
     }, null, 2) + '\n');
