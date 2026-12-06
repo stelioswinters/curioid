@@ -19,5 +19,5 @@ assert.ok(duo.includes("let activeCat='all';"), 'DUO must open on All games.');
 assert.ok(duo.includes("mount.classList.add('duo-icon-library')"), 'DUO icon library class missing.');
 assert.ok(duo.includes("const gameSymbol=el('button','game-icon game-symbol'"), 'DUO game icons must be buttons.');
 assert.ok(duo.includes("gameSymbol.addEventListener('click',()=>openGame(g.id,true,null,false,false,modeSelect?.value||g.mode))"), 'DUO game icon launch handler missing.');
-assert.ok(duo.includes("#catalog.duo-icon-library .game-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}"), 'DUO compact icon-grid styles missing.');
+assert.ok(duo.includes("#catalog.duo-icon-library .game-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px}"), 'DUO compact icon-grid styles missing.');
 console.log('CURIOID v0.1.593 UI repair contracts: PASS');
