@@ -351,6 +351,14 @@ async function main() {
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-aether-os')?.classList.contains('open'));
 
+    await page.evaluate(() => window.CurioidNavigateToProject('hypnograft'));
+    await waitForRoom(page, 'hypnograft');
+    const hypnograftScope = await findScopeWithSelector(page, '#startButton', 'HYPNOGRAFT Start button');
+    await verifyStartMenuToggle(hypnograftScope, '#startButton', '#startMenu', 'HYPNOGRAFT');
+    desktopStartMenusChecked.push('HYPNOGRAFT');
+    await page.locator('#closeAllRooms').evaluate(button => button.click());
+    await page.waitForFunction(() => !document.getElementById('room-hypnograft')?.classList.contains('open'));
+
     await page.evaluate(() => window.CurioidNavigateToProject('spark-palace'));
     await waitForRoom(page, 'spark-palace');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
