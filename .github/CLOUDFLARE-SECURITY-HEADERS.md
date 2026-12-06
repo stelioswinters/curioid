@@ -6,7 +6,7 @@ This note is for the owner-side Cloudflare configuration of the static GitHub Pa
 
 ## Verified production symptoms
 
-- The v0.1.601 source release passes the repository's 559 static release checks.
+- The v0.1.601 source release passes the repository's 560 static release checks.
 - The live GitHub Actions probe receives HTTP 403 with `cf-mitigated: challenge` from Cloudflare. Cloudflare documents this header as the reliable signal that a Challenge Page was returned; such responses use `text/html` even when the requested resource is JavaScript or another asset.
 - The supplied browser report records no active CURIOID service worker, no current v0.1.601 shell cache, intermittent first-party asset fetch failures, edge-transformed HTML, and inline-script CSP hash mismatches.
 - These symptoms mean the live delivery path is not yet verified. Do not treat a successful source-only build as proof that the published site works.

@@ -17,8 +17,8 @@
     "inline_style_blocks": 51,
     "html_documents": 9,
     "external_css_files": 3,
-    "checks": 559,
-    "passed": 559,
+    "checks": 560,
+    "passed": 560,
     "errors": 0,
     "warnings": 2,
     "hypnograft_nested_service_worker_digest_entries": 29,
@@ -65,7 +65,7 @@
     "inline_csp_script_hashes": 5,
     "root_service_worker_sha256_entries": 61,
     "hypnograft_nested_service_worker_sha256_entries": 29,
-    "release_static_assertions": 559,
+    "release_static_assertions": 560,
     "spark_palace_seeded_playthroughs_passed": 100,
     "spark_palace_relic_pairs_audited": 21,
     "spark_palace_relic_triples_audited": 35,
@@ -396,13 +396,16 @@
       "node_unit_test_cases": 14,
       "browser_acceptance_scripts": 1,
       "district_dash_seeded_matches": 160
-    }
+    },
+    "duo_unique_game_ids": 76,
+    "duo_unique_game_titles": 76,
+    "duo_registry_index_parity_mismatches": 0
   },
   "checks": [
     {
       "name": "Static release verifier",
       "ok": true,
-      "detail": "559/559 assertions pass for v0.1.601; release markers, CSP/SRI pins, root/nested offline hashes, asset manifests and current source/test inventory are checked."
+      "detail": "560/560 assertions pass for v0.1.601; release markers, CSP/SRI pins, root/nested offline hashes, asset manifests, current source/test inventory and DUO registry/index parity are checked."
     },
     {
       "name": "District Dash rules suite",
@@ -1448,6 +1451,7 @@
     "current_tests": "14/14 Node tests in one current unit-test file; 14 cases pass. Python tests are not present in this checkout.",
     "browser": "Chromium 159 / Playwright 1.65.2; seven project category bundles, 61 projects, 45/45 diagnostic assets, 12 discovery controls, two Sandbox OS entry points, Spark Palace mount/close, offline reload and mobile navigation all pass with zero first-party request failures or uncaught page errors.",
     "live_deployment": "Not verified; Cloudflare returned HTTP 403 cf-mitigated=challenge to the main-branch probe (Ray ID a6595ea49e56514c-ORD).",
-    "historical_metric_reconciliation": "Previous large-package Node/Python/source inventory counts are preserved but explicitly marked historical, not current."
+    "historical_metric_reconciliation": "Previous large-package Node/Python/source inventory counts are preserved but explicitly marked historical, not current.",
+    "duo_catalogue": "76/76 unique game IDs and titles; 76 registry IDs match the 76 offline search-index IDs exactly, with no duplicates, omissions or extras."
   }
 }
