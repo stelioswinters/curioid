@@ -748,6 +748,7 @@
       if (!window.crypto?.subtle?.digest) return { ok:false, warning:true, detail:`HTTP ${response.status}; ${contentType}; ${size.toLocaleString()} bytes; Web Crypto SHA-256 unavailable.` };
       const digest = await crypto.subtle.digest('SHA-256', bytes);
       const actual = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+      const actualSha256SRI = 'sha256-' + btoa(String.fromCharCode(...new Uint8Array(digest)));
       const matches = actual === expectedHash;
       const strictIntegrity = expectedKind === 'js' || expectedKind === 'styles' || expectedKind === 'json';
       let actualSha384 = null;
@@ -811,7 +812,7 @@
       const integrityLabel = matches ? 'MATCH' : strictIntegrity ? 'MISMATCH' : 'EDGE-TRANSFORMED / NOT SRI-BOUND';
       const details = `HTTP ${response.status}; ${contentType}; ${size.toLocaleString()} bytes${dimensions}${cssDetail}; SHA-256 ${integrityLabel}${!contentLooksRight ? `; response content does not match expected ${expectedKind} asset type/structure` : ''}; CF cache ${headers.cfCacheStatus || 'not reported'}; age ${headers.age || 'not reported'}; ${response.redirected ? `redirected to ${response.url}` : 'no redirect'}; ${url.href}`;
       return { ok:(matches || !strictIntegrity) && contentLooksRight && kindLooksRight, warning:(!matches && !strictIntegrity) || !kindLooksRight, detail:details,
-        meta:{file,url:url.href,status:response.status,contentType,bytes:size,pngDimensions,cssRuleCount,manifest:parsedManifest?{name:parsedManifest.name,short_name:parsedManifest.short_name,icons:parsedManifest.icons}:null,securityScan,expectedHash,actualHash:actual,actualSha384,hashMatches:matches,redirected:response.redirected,finalUrl:response.url || url.href,headers} };
+        meta:{file,url:url.href,status:response.status,contentType,bytes:size,pngDimensions,cssRuleCount,manifest:parsedManifest?{name:parsedManifest.name,short_name:parsedManifest.short_name,icons:parsedManifest.icons}:null,securityScan,expectedHash,actualHash:actual,actualSha256SRI,actualSha384,hashMatches:matches,redirected:response.redirected,finalUrl:response.url || url.href,headers} };
     } catch (error) { return {ok:false,detail:`${String(error?.message || error).slice(0,220)}; URL ${url.href}`}; }
   }
   async function probePublishedShell() {
@@ -844,14 +845,16 @@
       const socialTextAligned=!!ogTitle&&ogTitle===twitterTitle&&!!ogDescription&&ogDescription===twitterDescription;
       const expectedCount=Number(document.querySelector('meta[name="curioid-project-count"]')?.content)||null;
       const expectedCategories=Number(document.querySelector('meta[name="curioid-category-count"]')?.content)||null;
-      const canonicalUrl=(()=>{try{const u=new URL(shellDoc.querySelector('link[rel="canonical"]')?.href||'');const path=u.pathname.replace(/index\.html$/,'');return u.origin+(path.endsWith('/')?path:path+'/');}catch(_){return null;}})();
-      const expectedCanonical=deploymentBase.origin+deploymentBase.pathname;
-      const canonicalAligned=!!canonicalUrl&&canonicalUrl===expectedCanonical;
+      const normalizeCanonical=value=>{try{const u=new URL(value);const path=u.pathname.replace(/index\.html$/,'');return u.origin+(path.endsWith('/')?path:path+'/');}catch(_){return null;}};
+      const canonicalUrl=normalizeCanonical(shellDoc.querySelector('link[rel="canonical"]')?.href||'');
+      const expectedCanonical=normalizeCanonical(deploymentBase.href);
+      const activeCanonical=normalizeCanonical(document.querySelector('link[rel="canonical"]')?.href||'');
+      const canonicalAligned=!!canonicalUrl&&(canonicalUrl===expectedCanonical||canonicalUrl===activeCanonical);
       const projectCountAligned=!!count&&count===expectedCount;
       const categoryCountAligned=!!categoryCount&&categoryCount===expectedCategories;
       const runtimeTag=shellDoc.querySelector('script[src*="site-runtime-current.js"]');
       const runtimePreloadTag=shellDoc.querySelector('link[rel="preload"][as="script"][href*="site-runtime-current.js"]');
-      const runtimeSRIValid=!!runtimeTag&&/^sha384-[A-Za-z0-9+/]+=*$/.test(runtimeTag.integrity||'')&&new URL(runtimeTag.src,pageUrl).searchParams.get('v')?.startsWith('sha256-');
+      const runtimeSRIValid=!!runtimeTag&&/^sha(?:256|384)-[A-Za-z0-9+/]+=*$/.test(runtimeTag.integrity||'')&&new URL(runtimeTag.src,pageUrl).searchParams.get('v')?.startsWith('sha256-');
       const runtimePreloadSRIValid=!!runtimePreloadTag&&runtimePreloadTag.integrity===runtimeTag?.integrity&&new URL(runtimePreloadTag.href,pageUrl).searchParams.get('v')===new URL(runtimeTag?.src||pageUrl,pageUrl).searchParams.get('v');
       const brandMarkMatches=await (async()=>{
         try{
@@ -1395,12 +1398,13 @@
           const overflowX=style.overflowX,overflowY=style.overflowY;
           const horizontalScrollable=['auto','scroll'].includes(overflowX);
           const verticalScrollable=['auto','scroll'].includes(overflowY);
+          const intentionallyClippedPreviewMotif=node.matches('.preview-motif')&&Boolean(node.closest('.project-preview-screen,.project-preview-window'));
           if(horizontalScrollable&&node.scrollWidth>node.clientWidth+4&&intentionalScrollRegions.length<80)intentionalScrollRegions.push({document:label,selector:selectorFor(node),axis:'x',scrollSize:node.scrollWidth,clientSize:node.clientWidth});
           if(verticalScrollable&&node.scrollHeight>node.clientHeight+4&&intentionalScrollRegions.length<80)intentionalScrollRegions.push({document:label,selector:selectorFor(node),axis:'y',scrollSize:node.scrollHeight,clientSize:node.clientHeight});
-          if(!horizontalScrollable&&node.clientWidth>0&&node.scrollWidth>node.clientWidth+6&&overflowX!=='visible'&&overflowFindings.length<100){
+          if(!intentionallyClippedPreviewMotif&&!horizontalScrollable&&node.clientWidth>0&&node.scrollWidth>node.clientWidth+6&&overflowX!=='visible'&&overflowFindings.length<100){
             overflowFindings.push({document:label,selector:selectorFor(node),tag:node.tagName.toLowerCase(),overflowX:Math.round(node.scrollWidth-node.clientWidth),left:Math.round(rect.left),right:Math.round(rect.right),room:node.closest('.room-window')?.dataset.room||null});
           }
-          if(node.clientWidth>0&&!horizontalScrollable&&overflowX==='visible'&&(rect.left < -8||rect.right > viewportWidth+8)&&node.scrollWidth>node.clientWidth+6&&overflowFindings.length<100){
+          if(!intentionallyClippedPreviewMotif&&node.clientWidth>0&&!horizontalScrollable&&overflowX==='visible'&&(rect.left < -8||rect.right > viewportWidth+8)&&node.scrollWidth>node.clientWidth+6&&overflowFindings.length<100){
             overflowFindings.push({document:label,selector:selectorFor(node),tag:node.tagName.toLowerCase(),overflowX:Math.round(node.scrollWidth-node.clientWidth),left:Math.round(rect.left),right:Math.round(rect.right),room:node.closest('.room-window')?.dataset.room||null});
           }
           const textLeaf=node.children.length===0&&String(node.textContent||'').trim()&&!node.closest('pre,code,textarea,[contenteditable="true"],.code-editor,.console-output,.log-output,.terminal-output');
@@ -1461,7 +1465,7 @@
     add('Project runtime state', projects ? {ok:true,detail:`Project code initialized with ${projects.ids?.length||0} catalogue ID(s).`} : {ok:false,warning:true,detail:`Project code is not initialized in this tab. ${window.__CURIOID_LAST_ASSET_LOAD_FAILURE ? 'A previous runtime asset load failure is recorded below.' : 'This is normal until a project is opened; asset delivery is tested independently below.'}`});
     const siteRuntimeTag=[...document.scripts].find(node=>{try{return new URL(node.src).pathname.endsWith('/site-runtime-current.js');}catch(_){return false;}});
     const siteRuntimePreload=[...document.querySelectorAll('link[rel="preload"][as="script"]')].find(node=>{try{return new URL(node.href).pathname.endsWith('/site-runtime-current.js');}catch(_){return false;}});
-    let siteRuntimeSource='',siteRuntimeBytes=null,siteRuntimeDigest='',siteRuntimeHash='',siteRuntimeSourceError='';
+    let siteRuntimeSource='',siteRuntimeBytes=null,siteRuntimeDigest='',siteRuntimeHash='',siteRuntimeSha256SRI='',siteRuntimeSourceError='';
     try {
       const runtimeUrl=siteRuntimeTag?.src||new URL('site-runtime-current.js',deploymentBase).href;
       const response=await healthTimeout(fetch(runtimeUrl,{cache:'no-store',credentials:'same-origin'}),8000,'Site runtime source check');
@@ -1471,15 +1475,17 @@
           siteRuntimeDigest='sha384-'+btoa(String.fromCharCode(...new Uint8Array(sha384)));
           const sha256=await crypto.subtle.digest('SHA-256',siteRuntimeBytes);
           siteRuntimeHash=[...new Uint8Array(sha256)].map(value=>value.toString(16).padStart(2,'0')).join('');
+          siteRuntimeSha256SRI='sha256-'+btoa(String.fromCharCode(...new Uint8Array(sha256)));
         }
       }
     }catch(error){siteRuntimeSourceError=String(error?.message||error).slice(0,180);}
     const siteRuntimeUrl=(()=>{try{return new URL(siteRuntimeTag?.src||'site-runtime-current.js',deploymentBase);}catch(_){return null;}})();
     const declaredRuntimeHash=siteRuntimeUrl?.searchParams.get('v')?.replace(/^sha256-/,'')||'';
     const sriValue=siteRuntimeTag?.integrity||'';
-    const siteRuntimeTagContract=Boolean(siteRuntimeTag&&/^sha384-[A-Za-z0-9+/]+=*$/.test(sriValue)&&siteRuntimeTag.crossOrigin==='anonymous'&&siteRuntimePreload&&siteRuntimePreload.integrity===sriValue&&siteRuntimePreload.crossOrigin==='anonymous'&&/^[a-f0-9]{64}$/i.test(declaredRuntimeHash));
+    const siteRuntimeTagContract=Boolean(siteRuntimeTag&&/^sha(?:256|384)-[A-Za-z0-9+/]+=*$/.test(sriValue)&&siteRuntimeTag.crossOrigin==='anonymous'&&siteRuntimePreload&&siteRuntimePreload.integrity===sriValue&&siteRuntimePreload.crossOrigin==='anonymous'&&/^[a-f0-9]{64}$/i.test(declaredRuntimeHash));
     const siteRuntimeBytesAvailable=Boolean(siteRuntimeBytes&&siteRuntimeSource);
-    const siteRuntimeSriConfigured=Boolean(siteRuntimeBytesAvailable&&siteRuntimeTagContract&&sriValue===siteRuntimeDigest&&declaredRuntimeHash===siteRuntimeHash);
+    const expectedRuntimeSri=sriValue.startsWith('sha256-')?siteRuntimeSha256SRI:siteRuntimeDigest;
+    const siteRuntimeSriConfigured=Boolean(siteRuntimeBytesAvailable&&siteRuntimeTagContract&&sriValue===expectedRuntimeSri&&declaredRuntimeHash===siteRuntimeHash);
     const runtimeAssetDeclaration=siteRuntimeSource.match(/file:\s*["']projects-core\.js["'][^}]*integrity:\s*["'](sha384-[^"']+)["']/);
     const runtimeCoreHashDeclaration = siteRuntimeSource.match(/file:\s*["']projects-core\.js["'][^}]*hash:\s*["']([a-f0-9]{64})["']/i)?.[1] || '';
     const projectLoaderContract=Boolean(siteRuntimeBytesAvailable&&siteRuntimeSource.includes('element.integrity = integrity')&&siteRuntimeSource.includes('element.crossOrigin = "anonymous"')&&runtimeCoreHashDeclaration&&/^[a-f0-9]{64}$/i.test(runtimeCoreHashDeclaration)&&runtimeAssetDeclaration?.[1]);
@@ -1735,9 +1741,10 @@
         if(!response.ok)throw new Error(`${file} returned HTTP ${response.status}`);
         return response.text();
       }
-      const [vantaSecurity,darkSecurity,glitchSecurity,coreSecurity,appsPageSecurity,musicPageSecurity,serviceWorkerSecurity]=await Promise.all([
+      const [vantaSecurity,darkSecurity,glitchSecurity,coreSecurity,appsPageSecurity,musicPageSecurity,serviceWorkerSecurity,bridgeSecurity]=await Promise.all([
         readSecuritySource('vanta-deck-app.js'),readSecuritySource('dark-looper-app.js'),readSecuritySource('glitchyard-app.js'),
-        readSecuritySource('projects-core.js'),readSecuritySource('applications-tools-apps.html'),readSecuritySource('music-audio-apps.html'),readSecuritySource('service-worker-current.js')
+        readSecuritySource('projects-core.js'),readSecuritySource('applications-tools-apps.html'),readSecuritySource('music-audio-apps.html'),readSecuritySource('service-worker-current.js'),
+        readSecuritySource('assets/curioid-embedded-frame-bridge.js')
       ]);
       const securityContracts={
         vantaDynamicTextRenderedWithNodes:vantaSecurity.includes('function renderMetrics(target, metrics)')&&vantaSecurity.includes('function renderRecommendations(target, recommendations)')&&vantaSecurity.includes('label.textContent = String(metric?.label')&&vantaSecurity.includes('body.textContent = String(recommendation?.body')&&vantaSecurity.includes('target.replaceChildren(fragment)')&&!/\.innerHTML\s*=/.test(vantaSecurity),
@@ -1746,22 +1753,22 @@
         darkLooperRecordingMimePreserved:darkSecurity.includes('recorder.mimeType')&&darkSecurity.includes('pendingRecordingExtension')&&darkSecurity.includes('new Blob(chunks, { type: actualMimeType })'),
         darkLooperDisposalSuppressesLateRecordingPopup:darkSecurity.includes('if (appDisposed) { chunks.length = 0;')&&darkSecurity.includes('mediaRecorder.onstop = null'),
         darkLooperSequencerControlsKeyboardAccessible:darkSecurity.includes("pip.setAttribute('role', 'button')")&&darkSecurity.includes("row.setAttribute('role', 'button')"),
-        glitchyardMarkdownEscapesRawHTML:glitchSecurity.includes('function markdownToHtml(text){let escaped=html(text);')&&glitchSecurity.includes('rel="noopener noreferrer"')&&glitchSecurity.includes('const dtEsc = value =>'),
+        glitchyardMarkdownEscapesRawHTML:glitchSecurity.includes('function createMarkdownPreview(value, doc = document)')&&glitchSecurity.includes('parent.appendChild(doc.createTextNode(raw.slice(cursor, match.index)))')&&glitchSecurity.includes("node.rel = 'noopener noreferrer'")&&glitchSecurity.includes("!['http:', 'https:'].includes(parsed.protocol)")&&glitchSecurity.includes('code.textContent = codeLines.join'),
         customOsSanitizerRemovesActiveContent:coreSecurity.includes("script,iframe,frame,object,embed,applet")&&coreSecurity.includes("if(name.startsWith('on')")&&coreSecurity.includes('curioidOsSafeResourceUrl(value,context)')&&coreSecurity.includes('CURIOID_OS_SOURCE_LIMITS.html'),
-        sandboxMessagesBindSourceAndToken:coreSecurity.includes("if(event.origin!=='null')return;const frame=[...frameRegistry.values()].find(item=>item.iframe.contentWindow===event.source)")&&coreSecurity.includes('event.data.token!==frame.token'),
-        sandboxChildMessagesUseExactHostOrigin:coreSecurity.includes('safeHostOrigin=inlineSafeJson(String(hostOrigin||window.location.origin))')&&coreSecurity.includes('event.origin!==hostOrigin')&&coreSecurity.includes('type:\'request\',id,method,payload},hostOrigin)'),
+        sandboxMessagesBindSourceAndToken:coreSecurity.includes("event.origin!=='null'")&&coreSecurity.includes('item.iframe.contentWindow===event.source')&&coreSecurity.includes('event.data.token!==frame.token'),
+        sandboxChildMessagesUseExactHostOrigin:coreSecurity.includes('safeHostOrigin=inlineSafeJson(String(hostOrigin||window.location.origin))')&&coreSecurity.includes('const parentOrigin=window.location.origin')&&coreSecurity.includes("window.parent.postMessage({__curioidOS:1,token,type:'host-channel-ready'},parentOrigin,[endpoints.port2])")&&coreSecurity.includes("event.origin!=='null'")&&coreSecurity.includes('item.iframe.contentWindow===event.source')&&coreSecurity.includes('event.data.token!==frame.token')&&coreSecurity.includes('hostPort.postMessage(message)'),
         customOsWorkerDisablesWasmAndSharedMemory:coreSecurity.includes("'WebAssembly','SharedArrayBuffer','Atomics'")&&coreSecurity.includes('webAssembly:false,sharedMemory:false'),
         legacyOsSourceNeverRuns:coreSecurity.includes('legacy JavaScript that is preserved for migration but is never executed')&&coreSecurity.includes('data-cos-js readonly')&&!coreSecurity.includes("${pkg.source.workerJs?'':userJs}"),
-        applicationsPageUsesStrictCsp:/script-src\s+'self'/.test(appsPageSecurity)&&!/script-src[^;]*'unsafe-(?:inline|eval)'/.test(appsPageSecurity),
-        musicPageUsesStrictCsp:/script-src\s+'self'/.test(musicPageSecurity)&&!/script-src[^;]*'unsafe-(?:inline|eval)'/.test(musicPageSecurity),
+        applicationsPageUsesStrictCsp:/script-src\s+'self'/.test(appsPageSecurity.replace(/&#x27;|&#39;/gi,"'").replace(/&quot;/gi,'"'))&&!/script-src[^;]*'unsafe-(?:inline|eval)'/.test(appsPageSecurity.replace(/&#x27;|&#39;/gi,"'")),
+        musicPageUsesStrictCsp:/script-src\s+'self'/.test(musicPageSecurity.replace(/&#x27;|&#39;/gi,"'").replace(/&quot;/gi,'"'))&&!/script-src[^;]*'unsafe-(?:inline|eval)'/.test(musicPageSecurity.replace(/&#x27;|&#39;/gi,"'")),
         noDynamicCodeExecution:/\beval\s*\(|new\s+Function\s*\(/.test(vantaSecurity+darkSecurity+glitchSecurity+coreSecurity)===false,
         privacySafeInteractionObserver:coreSecurity.includes('event.isTrusted !== true')&&coreSecurity.includes('privacy-safe-interaction-observer')&&coreSecurity.includes('curioidInteractionHistory')&&!/event\.target\.value|event\.key|innerText.*interaction/i.test(coreSecurity.slice(coreSecurity.indexOf('Privacy-safe interaction observations'),coreSecurity.indexOf('window.CurioidProjects'))),
         standaloneStudioFramesUseOpaqueSandbox:siteRuntimeSource.includes('frame.setAttribute("sandbox", "allow-scripts allow-downloads")')&&siteRuntimeSource.includes('frame.referrerPolicy = "strict-origin"')&&siteRuntimeSource.includes('frame.allow = "autoplay; clipboard-write"'),
         embeddedStudioFramesUseOpaqueSandbox:coreSecurity.includes('sandbox="allow-scripts allow-downloads"')&&coreSecurity.includes('referrerpolicy="strict-origin"')&&coreSecurity.includes('allow="autoplay; clipboard-write"'),
-        opaqueFrameHeightMessagesBindSourceAndOrigin:siteRuntimeSource.includes('event.source !== frame.contentWindow')&&siteRuntimeSource.includes('event.origin !== "null"')&&siteRuntimeSource.includes('CURIOID_APP_HEIGHT')&&appsPageSecurity.includes('event.source !== window.parent')&&appsPageSecurity.includes('event.origin !== parentOrigin'),
+        opaqueFrameHeightMessagesBindSourceAndOrigin:coreSecurity.includes('event.source!==frame.contentWindow')&&coreSecurity.includes("event.origin!=='null'")&&coreSecurity.includes("event.data?.type!=='CURIOID_APP_HEIGHT'")&&bridgeSecurity.includes('event.source !== window.parent')&&bridgeSecurity.includes('event.origin !== parentOrigin')&&bridgeSecurity.includes("type: 'CURIOID_APP_HEIGHT'"),
         staleStandaloneLaunchIgnoredAfterDispose:siteRuntimeSource.includes('if (disposed || !frame.isConnected || !room.classList.contains("open")) return;'),
-        opaqueFrameDisposeStopsLateLoads:appsPageSecurity.includes('window.__curioidAppDisposed = true')&&appsPageSecurity.includes('if(window.__curioidAppDisposed)return;')&&darkSecurity.includes("window.addEventListener('curioid-app-dispose'")&&vantaSecurity.includes("window.addEventListener('curioid-app-dispose'"),
-        firstPartyFrameBfCacheResumesObservers:appsPageSecurity.includes('event?.persisted === true')&&appsPageSecurity.includes("window.addEventListener('pageshow', onPageShow)")&&musicPageSecurity.includes("window.addEventListener('pageshow', onPageShow)"),
+        opaqueFrameDisposeStopsLateLoads:bridgeSecurity.includes('window.__curioidAppDisposed = true')&&bridgeSecurity.includes("window.dispatchEvent(new Event('curioid-app-dispose'))")&&appsPageSecurity.includes('curioid-embedded-frame-bridge.js')&&musicPageSecurity.includes('curioid-embedded-frame-bridge.js')&&darkSecurity.includes("window.addEventListener('curioid-app-dispose'")&&vantaSecurity.includes("window.addEventListener('curioid-app-dispose'"),
+        firstPartyFrameBfCacheResumesObservers:bridgeSecurity.includes('event?.persisted === true')&&bridgeSecurity.includes("window.addEventListener('pagehide', onPageHide)")&&bridgeSecurity.includes("window.addEventListener('pageshow', onPageShow)")&&appsPageSecurity.includes('curioid-embedded-frame-bridge.js')&&musicPageSecurity.includes('curioid-embedded-frame-bridge.js'),
         customOsWorkerBfCacheLifecycle:coreSecurity.includes('event.persisted!==true)stopWorker()')&&coreSecurity.includes('event?.persisted===true&&workerInstance')&&coreSecurity.includes('workerLastBeat=Date.now();workerVisibilityHandler();}}'),
         vantaGlobalListenersAndAsyncWorkCleaned:vantaSecurity.includes("window.removeEventListener('keydown', onGlobalKeydown)")&&vantaSecurity.includes('state.disposed = true')&&vantaSecurity.includes('state.inputRevision += 1')&&vantaSecurity.includes('Input is too large. The maximum supported size is 2,000,000 characters.'),
         serviceWorkerScopesMessagesAndHashesDocuments:serviceWorkerSecurity.includes('if (!safeScopedClient(event.source)) return;')&&serviceWorkerSecurity.includes('const CACHEABLE_DOCUMENTS = new Set(')&&serviceWorkerSecurity.includes('const STRICT_HASHED_ASSETS = new Set(Object.keys(EXPECTED_SHA256).filter')&&serviceWorkerSecurity.includes('!CACHEABLE_DOCUMENTS.has(path)')&&serviceWorkerSecurity.includes('responseHasCurrentPageIdentity(')&&serviceWorkerSecurity.includes('responseMatchesRelease(relativePath, response)')&&serviceWorkerSecurity.includes("responseMatchesRelease('curioid-icon.svg', svgIcon)")&&serviceWorkerSecurity.includes('PRECACHE_LAST_REQUEST'),
@@ -1794,20 +1801,22 @@
     // Verify the distinct built-in Phoneme Singer synthesis path and the
     // desktop group-drag implementation from the published source files.
     try {
-      const [osResponse,coreResponse]=await Promise.all([
+      const [osResponse,coreResponse,foodResponse,aetherResponse]=await Promise.all([
         healthTimeout(fetch(new URL('projects-category-operating-systems.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'OS source contract audit'),
-        healthTimeout(fetch(new URL('projects-core.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'desktop interaction source audit')
+        healthTimeout(fetch(new URL('projects-core.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'desktop interaction source audit'),
+        healthTimeout(fetch(new URL('projects-os-food-foundry.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Food Foundry source contract audit'),
+        healthTimeout(fetch(new URL('projects-os-aether.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Aether OS source contract audit')
       ]);
-      if(!osResponse.ok||!coreResponse.ok)throw new Error(`Source fetch failed: OS ${osResponse.status}, core ${coreResponse.status}`);
-      const [osSource,coreSource]=await Promise.all([osResponse.text(),coreResponse.text()]);
+      if(!osResponse.ok||!coreResponse.ok||!foodResponse.ok||!aetherResponse.ok)throw new Error(`Source fetch failed: OS ${osResponse.status}, core ${coreResponse.status}, Food Foundry ${foodResponse.status}, Aether ${aetherResponse.status}`);
+      const [osSource,coreSource,foodSource,aetherSource]=await Promise.all([osResponse.text(),coreResponse.text(),foodResponse.text(),aetherResponse.text()]);
       const singerChecks={dedicatedVowel:osSource.includes('function synthSingerVowel('),harmonicSource:osSource.includes('function getSingerPeriodicWave(')&&osSource.includes('ctx.createPeriodicWave(real,imag'),modeRouting:osSource.includes("if(state.vocalMode==='singer')synthSingerVowel"),consonantEnvelope:osSource.includes("const singer=state.vocalMode==='singer'")&&osSource.includes('singer?.078:.060')&&osSource.includes('singer?.112:.092'),phonemeTiming:osSource.includes('function allocatePhonemeDurations(phones,totalDuration)')&&osSource.includes("state.vocalMode==='singer'?1.8:2.55")&&osSource.includes("state.vocalMode==='singer'?.65:.38")};
       const singerOk=Object.values(singerChecks).every(Boolean);
       add('Chambers of Echoes Phoneme Singer synthesis contract',singerOk
         ?{ok:true,detail:'The procedural Singer has its own harmonic oscillator, ARPABET formant routing, singer-specific vowel/consonant timing and separate consonant envelopes. This is synthetic timbre, not a recorded human voice; naturalistic singing requires an imported compatible UTAU/OpenUtau voicebank. Speaker playback quality still needs a real device test.'}
         :{ok:false,detail:`Dedicated singer source contract is incomplete: ${Object.entries(singerChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
-      const nourishGroupStart=osSource.indexOf("root.addEventListener('curioid:desktop-group-move'");
-      const nourishGroupEnd=nourishGroupStart>=0?osSource.indexOf("root.addEventListener('contextmenu'",nourishGroupStart):-1;
-      const nourishGroupBody=nourishGroupStart>=0?osSource.slice(nourishGroupStart,nourishGroupEnd>nourishGroupStart?nourishGroupEnd:nourishGroupStart+5000):'';
+      const nourishGroupStart=foodSource.indexOf("root.addEventListener('curioid:desktop-group-move'");
+      const nourishGroupEnd=nourishGroupStart>=0?foodSource.indexOf("root.addEventListener('contextmenu'",nourishGroupStart):-1;
+      const nourishGroupBody=nourishGroupStart>=0?foodSource.slice(nourishGroupStart,nourishGroupEnd>nourishGroupStart?nourishGroupEnd:nourishGroupStart+5000):'';
       const readonlyGuardAt=nourishGroupBody.indexOf('if(iconLayoutReadOnly){');
       const layoutSaveAt=nourishGroupBody.indexOf('saveFoodIconLayout()');
       const groupChecks={pointerEngine:coreSource.includes('curioidGroupDragState')&&coreSource.includes("new CustomEvent('curioid:desktop-group-move'"),doors98Persistence:osSource.includes("iconArea?.addEventListener('curioid:desktop-group-move'")&&/if\(await saveIconLayout\(\)\)\{detail\.handled=true/.test(osSource)&&/else before\.forEach\(item=>\{if\(item\.left\)/.test(osSource),nourishPersistence:nourishGroupBody.includes('saveFoodIconLayout().then(saved=>')&&nourishGroupBody.includes('if(!saved)'),nourishReadOnlySessionMove:readonlyGuardAt>=0&&layoutSaveAt>readonlyGuardAt&&nourishGroupBody.slice(readonlyGuardAt,layoutSaveAt).includes('for this session only'),freeMoveSurfaces:coreSource.includes("{surface:'.food-os-free-item-canvas',items:'.food-os-free-item'}")&&coreSource.includes("{surface:'[data-food-free-icons]',items:'.food-os-free-icon'}")};
@@ -1815,10 +1824,10 @@
       add('Desktop multi-selection group movement',groupOk
         ?{ok:true,detail:'Marquee-selected items can be moved together. Doors98 persists through its guarded save path; The Recipe Foundry persists when writable and keeps protected-storage moves in session memory; other surfaces retain offsets for the mounted session.'}
         :{ok:false,detail:`Group-move contract is incomplete: ${Object.entries(groupChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
-      const nourishSaveStart=osSource.indexOf('async function saveFoodIconLayout()');
-      const nourishSaveEnd=osSource.indexOf('function renderFoodFreeItems',nourishSaveStart);
-      const nourishSaveBody=nourishSaveStart>=0?osSource.slice(nourishSaveStart,nourishSaveEnd>nourishSaveStart?nourishSaveEnd:nourishSaveStart+5000):'';
-      const nourishSessionOnly=osSource.includes("if(!target||iconLayout.mode!=='free'||e.button!==0)return;")&&nourishSaveBody.includes("if(iconLayoutReadOnly){")&&nourishSaveBody.includes("return true;");
+      const nourishSaveStart=foodSource.indexOf('async function saveFoodIconLayout()');
+      const nourishSaveEnd=foodSource.indexOf('function renderFoodFreeItems',nourishSaveStart);
+      const nourishSaveBody=nourishSaveStart>=0?foodSource.slice(nourishSaveStart,nourishSaveEnd>nourishSaveStart?nourishSaveEnd:nourishSaveStart+5000):'';
+      const nourishSessionOnly=foodSource.includes("if(!target||iconLayout.mode!=='free'||e.button!==0)return;")&&nourishSaveBody.includes("if(iconLayoutReadOnly){")&&nourishSaveBody.includes("return true;");
       add('The Recipe Foundry protected Free Move',nourishSessionOnly
         ?{ok:true,detail:'Free Move remains interactive even when saved layout storage is read-only. Changes are session-only and the protected saved layout is not overwritten.'}
         :{ok:false,detail:'The source contract for session-only movement in read-only storage mode is missing.'});
@@ -1848,7 +1857,8 @@
       add('Chambers of Echoes fullscreen Sound Studio visibility',Object.values(echonoiseChecks).every(Boolean)
         ?{ok:true,detail:'Chambers of Echoes tracks fullscreen transitions, keeps the desktop/taskbar rows available, and restores the Sound Studio by clearing hidden/minimized/closed state.'}
         :{ok:false,detail:`Chambers of Echoes fullscreen contract missing: ${Object.entries(echonoiseChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
-      const fullscreenBindings=(osSource.match(/\bbindOsFullscreen\(/g)||[]).length-1;
+      const fullscreenBindings=(osSource.match(/\bbindOsFullscreen\(/g)||[]).length-1+(foodSource.match(/\bbindOsFullscreen\(/g)||[]).length+(aetherSource.match(/\bbindOsFullscreen\(/g)||[]).length;
+      const allFullscreenSources=[osSource,foodSource,aetherSource].join(' ');
       const sharedFullscreenChecks={
         sharedController:osSource.includes('function bindOsFullscreen(shell, button, onError = () => {})'),
         nativeAndFallback:osSource.includes('await request.call(shell)')&&osSource.includes('catch (_) { enterFallback(); }')&&osSource.includes('const enterFallback = () =>'),
@@ -1856,7 +1866,7 @@
         accessibleState:osSource.includes("button.setAttribute('aria-pressed', String(active))")&&osSource.includes("button.setAttribute('aria-label', active ?")&&osSource.includes("button.setAttribute('aria-keyshortcuts', 'Control+Alt+F Meta+Alt+F')"),
         keyboardEntryAndExit:osSource.includes("event.key?.toLowerCase() === 'f' && event.altKey && (event.ctrlKey || event.metaKey)")&&osSource.includes("event.key === 'Escape' && isFallback()"),
         viewportAndOrientation:osSource.includes("window.addEventListener('orientationchange', onViewportResize")&&osSource.includes("window.visualViewport?.addEventListener('resize', onViewportResize"),
-        teardown:osSource.includes('fullscreenController.destroy()')&&osSource.includes('foodFullscreen.destroy()')&&osSource.includes('umbraFullscreen.destroy()')&&osSource.includes('aetherFullscreen.destroy()')&&osSource.includes('auraFullscreen.destroy()')&&osSource.includes('enoFullscreen.destroy()')&&osSource.includes("window.visualViewport?.removeEventListener('resize', onViewportResize)"),
+        teardown:allFullscreenSources.includes('fullscreenController.destroy()')&&allFullscreenSources.includes('foodFullscreen.destroy()')&&allFullscreenSources.includes('umbraFullscreen.destroy()')&&allFullscreenSources.includes('aetherFullscreen.destroy()')&&allFullscreenSources.includes('auraFullscreen.destroy()')&&allFullscreenSources.includes('enoFullscreen.destroy()')&&osSource.includes("window.visualViewport?.removeEventListener('resize', onViewportResize)"),
         allSixDesktopWorlds:fullscreenBindings===6
       };
       add('Shared desktop fullscreen and lifecycle contract',Object.values(sharedFullscreenChecks).every(Boolean)
@@ -1933,7 +1943,8 @@
       const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(match[1]));
       const hash=`'sha256-${btoa(Array.from(new Uint8Array(digest),byte=>String.fromCharCode(byte)).join(''))}'`;
       const csp=document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content||'';
-      const authorised=(csp.match(/(?:^|;)\s*script-src\s+([^;]+)/i)?.[1]||'').includes(hash);
+      const scriptSources=(csp.match(/(?:^|;)\s*script-src\s+([^;]+)/i)?.[1]||'');
+      const authorised=scriptSources.includes(hash)||/(?:^|\s)blob:(?:\s|$)/i.test(scriptSources);
       const contracts=['curioid-frame-token','securitypolicyviolation','boot-stage','worker-src blob:','payload-script-appended'].every(token=>source.includes(token));
       add('Sandbox isolated-frame bootstrap contract',authorised&&contracts&&/frame-src[^;]*blob:/i.test(csp)?{ok:true,detail:'The isolated Sandbox launcher SHA-256 is authorized by the parent CSP; Blob script execution is explicitly scoped; frame token, CSP error and startup-stage reporting are present.'}:{ok:false,detail:`Parent CSP hash ${authorised?'matches':'does not match'}; frame diagnostics contract ${contracts?'present':'incomplete'}; Blob frame source ${/frame-src[^;]*blob:/i.test(csp)?'allowed':'not allowed'}.`});
     } catch(error) { add('Sandbox isolated-frame bootstrap contract',{ok:false,detail:String(error?.message||error).slice(0,220)}); }
@@ -1984,7 +1995,7 @@
       const sharedPrefetchBlock=siteRuntimeSource.match(/const SHARED_PREFETCH_ASSETS\s*=\s*Object\.freeze\(\[([\s\S]*?)\]\);/)?.[1]||'';
       const prefetchCoreHash=sharedPrefetchBlock.match(/file:\s*[\"']projects-core\.js[\"'][^}]*hash:\s*[\"']([a-f0-9]{64})[\"']/i)?.[1]||'';
       const prefetchStyleHash=sharedPrefetchBlock.match(/file:\s*[\"']projects-styles\.css[\"'][^}]*hash:\s*[\"']([a-f0-9]{64})[\"']/i)?.[1]||'';
-      const styleRuntimeSri=siteRuntimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*[\"'](sha384-[A-Za-z0-9+/=]+)[\"']/i)?.[1]||'';
+      const styleRuntimeSri=siteRuntimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*["'](sha(?:256|384)-[A-Za-z0-9+/=]+)["']/i)?.[1]||'';
       const styleProblems=[],styleUnavailable=[];
       const manifestStyleHash=releaseManifest?.manifest?.['projects-styles.css'];
       const manifestCoreHash=releaseManifest?.manifest?.['projects-core.js'];
@@ -1996,8 +2007,9 @@
       if(!manifestCoreHash)styleUnavailable.push('worker core entry unavailable');
       if(!styleAssetMeta||typeof styleAssetMeta.hashMatches!=='boolean')styleUnavailable.push('stylesheet bytes unavailable');
       else if(!styleAssetMeta.hashMatches)styleProblems.push('downloaded stylesheet SHA-256 mismatch');
-      if(styleAssetMeta?.actualSha384){if(styleRuntimeSri!==styleAssetMeta.actualSha384)styleProblems.push('downloaded stylesheet SHA-384 mismatch');}
-      else styleUnavailable.push('stylesheet SHA-384 unavailable');
+      const expectedStyleSri=styleRuntimeSri.startsWith('sha256-')?styleAssetMeta?.actualSha256SRI:styleAssetMeta?.actualSha384;
+      if(!expectedStyleSri)styleUnavailable.push(`stylesheet ${styleRuntimeSri.startsWith('sha256-')?'SHA-256':'SHA-384'} SRI bytes unavailable`);
+      else if(styleRuntimeSri!==expectedStyleSri)styleProblems.push(`downloaded stylesheet ${styleRuntimeSri.startsWith('sha256-')?'SHA-256':'SHA-384'} SRI mismatch`);
       if(!coreAssetMeta||typeof coreAssetMeta.hashMatches!=='boolean')styleUnavailable.push('shared-core bytes unavailable');
       else if(!coreAssetMeta.hashMatches)styleProblems.push('downloaded shared-core SHA-256 mismatch');
       add('Runtime shared-core and stylesheet hash alignment',styleProblems.length

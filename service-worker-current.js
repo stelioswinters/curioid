@@ -42,8 +42,8 @@ const EXPECTED_SHA256 = Object.freeze({
   "duo.html": "22fc31c6a6a21b1edebadc683d577164a7edeec4e611205905743f20ae744a8b",
   "dark-looper-app.js": "68a85e7f2a6e6636e1038d10dd8d895246227d4abd30c819fba68d766dc44370",
   "glitchyard-app.js": "748e982020acac0ab336005f4af2792263f4f48a1717ac92a7ed3bf49d396f35",
-  "health-check.js": "0cb0b3abd52dd1a634f1260741e42bac89b813926e5ffc08650734235cfe1273",
-  "index.html": "b0b59e7228df4ace6db55cc51e48402a81904d3298a6a773d7fb5af18fae14cc",
+  "health-check.js": "f47758ad6a85670c07d7d40882eb05f07af175a600cb5cfed691fa06c9926c96",
+  "index.html": "17d54334813c21616e1db5757f7017b208fffbc29579d89e41beaa1cbc32e8d8",
   "manifest.webmanifest": "0d2cc826918459a57c2aa25bb1452928120767bc321c4bcacd317b98eacfde14",
   "music-audio-apps.html": "3efb6b6cfb9e30a8f5cd8df4057a2b09c21d6f356fc5f17fa853b56e3cc4f31d",
   "projects-category-creative-tools.js": "e4b84d075444aeb7faa228e989584d7e5311e566305fd417c4fda233566982f6",
@@ -61,7 +61,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "spark-palace-run-adapters.js": "c297ff5fd1d3e505eeefea8fc186f7e42150d4ded88681187bcd4749bcf65855",
   "spark-palace.html": "8a33f2cd699232177e3aaa29a13128b6af3d26517a27139805bcd1b6df13680a",
   "spark-wallet.js": "cb73cf0b83088cbe9604f414fd8323db7709ba8e53e0cdb68d339074b25d603c",
-  "site-runtime-current.js": "b9607f588dd1bf9bb2f718ef8ecb9ef9edf396aad431b5ec4ac7fdce751d81ea",
+  "site-runtime-current.js": "b8875db3306d9c6d06f6d687b46a8b60f4542aae26faeab2157b07e4ea03ec93",
   "sitemap.xml": "c4d2cdfcc7e70ca1e36979498117309277c2646416911ea8be0c033361bc2422",
   "social-preview.png": "562537c5503eda0ce9958e11fad368fddc93a16475d49695e201df0d6b2f9809",
   "vanta-deck-app.js": "725a043c75332b94187a0aeea7cb6ab1c5ccc8e97e36f9733dde4bfa0c189cf2",
@@ -313,7 +313,7 @@ self.addEventListener('install', event => {
 });
 const DIAGNOSTIC_PRECACHE_PATHS = Object.freeze([
   'assets/curioid-ui-foundation.css', 'assets/curioid-page-content-fit.css', 'assets/curioid-standalone-frame-guard.js', 'assets/curioid-embedded-frame-bridge.js',
-  'projects-core.js', 'projects-styles.css', 'health-check.js', 'daily-spark.js', 'spark-wallet.js', 'spark-palace.html', 'spark-palace-run-adapters.js',
+  'projects-core.js', 'projects-styles.css', 'health-check.js', 'daily-spark.js', 'spark-wallet.js', 'curioid-local-data-backup.js', 'spark-palace.html', 'spark-palace-run-adapters.js',
   'projects-category-operating-systems.js', 'projects-os-food-foundry.js', 'projects-os-aether.js', 'projects-category-strange-archives.js',
   'projects-category-web-experiments.js', 'projects-category-tiny-games.js',
   'projects-category-digital-art.js', 'projects-category-sound-motion.js',
