@@ -50,6 +50,11 @@ ok(all.length===EXPECT.files,'Public file count '+all.length+', expected '+EXPEC
 const htmls=all.filter(x=>x[0].endsWith('.html'));
 ok(htmls.length===EXPECT.html,'HTML count '+htmls.length+', expected '+EXPECT.html);
 const home=await readFile(files.get('index.html'),'utf8');
+const collectionImportInput=home.match(/<input\\b[^>]*\\bid=["']importProjectCollectionsFile["'][^>]*>/i);
+ok(!!collectionImportInput&&/\\baria-label\\s*=/.test(collectionImportInput[0]),'project collections import control has an accessible name');
+ok(/\\.global-volume-control input\\{[^}]*min-height:24px/.test(home),'master-volume sliders have a 24px minimum hit area');
+ok(/\\.personal-shortcuts-memory input\\{[^}]*width:24px[^}]*height:24px/.test(home),'session-memory checkbox has a 24px hit area');
+ok(/\\.curioid-notes-trigger\\{min-height:28px/.test(home),'Important notes trigger meets the minimum target height');
 const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
 const updaterStart=runtimeSource.indexOf('async function runCurioidAllWorkerUpdate');
 const updaterEnd=runtimeSource.indexOf('window.CurioidServiceWorkerUpdater=',updaterStart);
