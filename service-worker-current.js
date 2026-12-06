@@ -81,7 +81,7 @@ const SHELL_PATHS = [
   'daily-spark.js',
   'spark-wallet.js',
   'curioid-local-data-backup.js',
-  'curioid-anomaly-engine.js'
+  'curioid-anomaly-engine.js',
   'visitor-toolbox.css?v=sha256-2adb5e144a513b6a973b489603aed34c486a0743b150535d08228518cb76dd24',
   'visitor-toolbox.js?v=sha256-b4089a23c821a5fe42c3e1361ddb3942025f63d502b0a9b4e7132d503897fa9e',
 ];
