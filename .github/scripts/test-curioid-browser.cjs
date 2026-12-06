@@ -1,0 +1,247 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const http = require('node:http');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '../..');
+const MIME = Object.freeze({
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.cjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm'
+});
+
+function createPreviewServer() {
+  return http.createServer(async (request, response) => {
+    try {
+      const url = new URL(request.url || '/', 'http://127.0.0.1');
+      if (url.pathname === '/favicon.ico') {
+        response.writeHead(204, { 'Cache-Control': 'no-store' }).end();
+        return;
+      }
+      if (url.pathname === '/curioid') {
+        response.writeHead(308, { Location: '/curioid/', 'Cache-Control': 'no-store' }).end();
+        return;
+      }
+      if (!url.pathname.startsWith('/curioid/')) {
+        response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+        return;
+      }
+      let relative = decodeURIComponent(url.pathname.slice('/curioid/'.length));
+      if (!relative || relative.endsWith('/')) relative += 'index.html';
+      const file = path.resolve(ROOT, relative);
+      if (file !== ROOT && !file.startsWith(ROOT + path.sep)) {
+        response.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Forbidden');
+        return;
+      }
+      const stat = await fs.stat(file);
+      if (!stat.isFile()) {
+        response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+        return;
+      }
+      const body = await fs.readFile(file);
+      response.writeHead(200, {
+        'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
+        'Content-Length': body.byteLength,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      if (request.method === 'HEAD') response.end();
+      else response.end(body);
+    } catch (error) {
+      response.writeHead(error && error.code === 'ENOENT' ? 404 : 500, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store'
+      }).end(error && error.code === 'ENOENT' ? 'Not found' : 'Preview server error');
+    }
+  });
+}
+
+async function waitForRoom(page, id) {
+  await page.waitForFunction(projectId => {
+    const room = document.getElementById('room-' + projectId);
+    return room && room.classList.contains('open') &&
+      (room.dataset.loaded === 'true' || Boolean(room.querySelector('.project-load-error,[role="alert"]')));
+  }, id, { timeout: 45000 });
+  const result = await page.locator('#room-' + id).evaluate(room => ({
+    loaded: room.dataset.loaded === 'true',
+    error: room.querySelector('.project-load-error,[role="alert"]')?.textContent?.trim() || null,
+    mountChildren: room.querySelector('.room-mount')?.childElementCount || 0
+  }));
+  assert.equal(result.loaded, true, id + ' failed to mount: ' + (result.error || 'no mount result'));
+  assert.ok(result.mountChildren > 0, id + ' mounted an empty workspace.');
+}
+
+async function main() {
+  const server = createPreviewServer();
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address();
+  const baseUrl = 'http://127.0.0.1:' + address.port + '/curioid/';
+  let browser = null;
+  let page = null;
+  const pageErrors = [];
+  const firstPartyHttpFailures = [];
+
+  try {
+    browser = await chromium.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-dev-shm-usage']
+    });
+    const context = await browser.newContext({
+      viewport: { width: 1365, height: 900 },
+      serviceWorkers: 'allow'
+    });
+    page = await context.newPage();
+    page.setDefaultTimeout(45000);
+    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('response', response => {
+      if (response.url().startsWith(baseUrl) && response.status() >= 400) {
+        firstPartyHttpFailures.push(response.status() + ' ' + response.url());
+      }
+    });
+
+    const homeResponse = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
+    await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
+    const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
+    assert.equal(release, 'v0.1.600', 'Homepage release marker differs from the checked-out source release.');
+
+    const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
+    const failedCategories = (boot.results || []).filter(item => !item.ok);
+    assert.equal(boot.results?.length, 7, 'Expected seven project category bundles, received ' + (boot.results?.length || 0) + '.');
+    assert.deepEqual(failedCategories, [], 'Project category bundle failures: ' + JSON.stringify(failedCategories));
+    assert.ok(boot.projectCount >= 62, 'Unexpectedly small project registry: ' + boot.projectCount);
+    assert.equal(boot.loadedCategories?.length, 7, 'Not all seven project categories became loaded.');
+    assert.equal(boot.stylesLoaded, true, 'Shared project stylesheet did not load.');
+    assert.equal(boot.precache?.available, true, 'Current service worker is not available for precache: ' + JSON.stringify(boot.precache));
+    assert.equal(boot.precache?.ok, true, 'Current-release precache failed: ' + JSON.stringify(boot.precache));
+    assert.equal(boot.precache.cachedCount, boot.precache.expectedCount, 'Not every diagnostic offline asset was cached and hash-verified.');
+
+    const serviceWorkerState = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration(new URL('.', location.href).pathname);
+      return {
+        controlled: Boolean(navigator.serviceWorker.controller),
+        scriptUrl: registration?.active?.scriptURL || registration?.waiting?.scriptURL || registration?.installing?.scriptURL || null,
+        cacheKeys: await caches.keys()
+      };
+    });
+    assert.equal(serviceWorkerState.controlled, true, 'Homepage is not controlled by the current service worker.');
+    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.600'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
+    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.600')),
+      'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
+
+    const categoryIds = await page.locator('#discoveryChoices [data-browse-category]').evaluateAll(nodes =>
+      nodes.map(node => node.getAttribute('data-browse-category')).filter(Boolean)
+    );
+    assert.equal(categoryIds.length, 7, 'Expected seven clickable discovery categories; received ' + categoryIds.length + '.');
+    for (const id of categoryIds) {
+      const selector = '#discoveryChoices [data-browse-category="' + id + '"]';
+      await page.locator(selector).click();
+      await page.waitForFunction(category => {
+        const button = document.querySelector('#discoveryChoices [data-browse-category="' + category + '"]');
+        return button?.getAttribute('aria-pressed') === 'true' && Boolean(document.getElementById('catalogTitle')?.textContent?.trim());
+      }, id);
+      await page.locator('#returnToCategories').evaluate(button => button.click());
+      await page.waitForFunction(category => {
+        const button = document.querySelector('#discoveryChoices [data-browse-category="' + category + '"]');
+        return button?.getAttribute('aria-pressed') === 'false';
+      }, id);
+    }
+
+    await page.evaluate(() => window.CurioidNavigateToProject('spark-palace'));
+    await waitForRoom(page, 'spark-palace');
+    await page.locator('#closeAllRooms').evaluate(button => button.click());
+    await page.waitForFunction(() => !document.getElementById('room-spark-palace')?.classList.contains('open'));
+
+    await context.setOffline(true);
+    const offlineResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
+    assert.equal(offlineResponse && offlineResponse.status(), 200, 'Offline reload did not return the cached homepage.');
+    await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
+    const offline = await page.evaluate(async () => {
+      const result = await window.CurioidSiteDiagnostics.loadAllProjectCategories();
+      return {
+        failed: result.results.filter(item => !item.ok),
+        loadedCount: result.loadedCategories.length,
+        controlled: Boolean(navigator.serviceWorker.controller),
+        cacheKeys: await caches.keys()
+      };
+    });
+    assert.deepEqual(offline.failed, [], 'Offline category bundle failures: ' + JSON.stringify(offline.failed));
+    assert.equal(offline.loadedCount, 7, 'Not all project categories loaded offline.');
+    assert.equal(offline.controlled, true, 'Offline homepage is not controlled by a service worker.');
+    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.600')),
+      'Offline current-release shell cache disappeared after reload.');
+
+    await context.setOffline(false);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileLayout = await page.evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      menu: Boolean(document.getElementById('menuToggle'))
+    }));
+    assert.ok(mobileLayout.documentWidth <= mobileLayout.width + 2 &&
+      mobileLayout.bodyWidth <= mobileLayout.width + 2,
+      'Mobile horizontal overflow: ' + JSON.stringify(mobileLayout));
+    assert.equal(mobileLayout.menu, true, 'Mobile navigation toggle is missing.');
+    const menuButton = page.locator('#menuToggle');
+    await menuButton.click();
+    assert.equal(await menuButton.getAttribute('aria-expanded'), 'true', 'Mobile menu did not open.');
+    await menuButton.click();
+    assert.equal(await menuButton.getAttribute('aria-expanded'), 'false', 'Mobile menu did not close.');
+
+    assert.deepEqual(firstPartyHttpFailures, [], 'First-party requests failed: ' + firstPartyHttpFailures.join('; '));
+    assert.deepEqual(pageErrors, [], 'Uncaught browser runtime errors: ' + pageErrors.join('; '));
+
+    process.stdout.write(JSON.stringify({
+      release,
+      browser: 'Chromium',
+      categoryBundles: boot.results.map(item => ({ category: item.category, modules: item.moduleCount, ok: item.ok })),
+      projects: boot.projectCount,
+      precache: { cached: boot.precache.cachedCount, expected: boot.precache.expectedCount, ok: boot.precache.ok },
+      discoveryCategoriesClicked: categoryIds.length,
+      sparkPalace: 'opened, mounted and closed',
+      offlineReload: 'passed',
+      offlineCategories: offline.loadedCount,
+      mobile: mobileLayout,
+      mobileMenu: 'opened and closed',
+      firstPartyHttpFailures: firstPartyHttpFailures.length,
+      uncaughtPageErrors: pageErrors.length
+    }, null, 2) + '\n');
+    await context.close();
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
+main().catch(error => {
+  process.stderr.write((error && error.stack) || String(error));
+  process.stderr.write('\n');
+  process.exitCode = 1;
+});
