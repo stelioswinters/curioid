@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { appendFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -204,6 +204,23 @@ for (let attempt = 1; attempt <= 12; attempt++) {
     lastPollError = String(error?.message || error);
     console.log('Deployment poll ' + attempt + '/12: ' + lastPollError);
     if (/\bHTTP 403\b/.test(lastPollError)) {
+      if (/server=cloudflare/i.test(lastPollError) && /cf-mitigated=challenge/i.test(lastPollError)) {
+        const message = 'CURIOID ' + release + ': LIVE DEPLOYMENT UNVERIFIED. Cloudflare challenged the GitHub Actions HTTP probe. Static release and real-browser acceptance have separate results; this runner did not verify production response headers or asset hashes.';
+        console.warn('::warning title=Live deployment remains unverified::' + message);
+        if (process.env.GITHUB_STEP_SUMMARY) {
+          const summary = [
+            '## Live deployment verification: UNVERIFIED',
+            '',
+            'Cloudflare returned HTTP 403 with `cf-mitigated: challenge` to the GitHub Actions HTTP probe.',
+            'This is not recorded as a deployment pass. Static release checks and the independent Chromium browser suite are reported separately.',
+            'Production response headers and live asset hashes still require an owner-browser or edge-approved verification path.',
+            '',
+            'Last probe: `' + lastPollError.replace(/`/g, "'") + '`'
+          ].join('\n') + '\n';
+          await appendFile(process.env.GITHUB_STEP_SUMMARY, summary, 'utf8');
+        }
+        process.exit(0);
+      }
       throw new Error('CURIOID ' + release + ': LIVE DEPLOYMENT UNVERIFIED. The public host returned HTTP 403 to the GitHub Actions verifier; the host-side response is recorded above. Static release verification passed, but the live deployment and its assets could not be inspected from this runner.');
     }
   }
