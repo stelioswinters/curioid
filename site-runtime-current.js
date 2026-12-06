@@ -3293,7 +3293,6 @@ function readCurioidFooterRelease() {
             catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
           });
         };
-        };
 
         const loadAssetWithFallback = ({ type, file, hash, integrity, expected, isReady, markReady }) => {
           const urls = getProjectAssetUrls(file, hash);
