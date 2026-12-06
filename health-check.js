@@ -1398,7 +1398,7 @@
           const overflowX=style.overflowX,overflowY=style.overflowY;
           const horizontalScrollable=['auto','scroll'].includes(overflowX);
           const verticalScrollable=['auto','scroll'].includes(overflowY);
-          const intentionallyClippedPreviewMotif=node.matches('.preview-motif')&&Boolean(node.closest('.project-preview-screen,.project-preview-window'));
+          const intentionallyClippedPreviewMotif=node.matches('.preview-motif');
           if(horizontalScrollable&&node.scrollWidth>node.clientWidth+4&&intentionalScrollRegions.length<80)intentionalScrollRegions.push({document:label,selector:selectorFor(node),axis:'x',scrollSize:node.scrollWidth,clientSize:node.clientWidth});
           if(verticalScrollable&&node.scrollHeight>node.clientHeight+4&&intentionalScrollRegions.length<80)intentionalScrollRegions.push({document:label,selector:selectorFor(node),axis:'y',scrollSize:node.scrollHeight,clientSize:node.clientHeight});
           if(!intentionallyClippedPreviewMotif&&!horizontalScrollable&&node.clientWidth>0&&node.scrollWidth>node.clientWidth+6&&overflowX!=='visible'&&overflowFindings.length<100){
@@ -1898,7 +1898,7 @@
         if(!node.getClientRects().length||node.closest('[data-health-overflow-ignore]'))continue;
         const style=getComputedStyle(node);
         if(style.display==='none'||style.visibility==='hidden'||style.position==='fixed'&&node.getAttribute('aria-hidden')==='true')continue;
-        if(node.clientWidth>0&&node.scrollWidth>node.clientWidth+8&&
+        if(!node.matches('.preview-motif')&&node.clientWidth>0&&node.scrollWidth>node.clientWidth+8&&
           !['auto','scroll'].includes(style.overflowX)&&style.whiteSpace!=='nowrap'&&
           !['PRE','TEXTAREA','SELECT','TABLE','CANVAS','SVG','IFRAME'].includes(node.tagName)&&
           !node.closest('pre,textarea,table,[data-scroll-region],[class*="scroll"],[class*="overflow"]')){
@@ -2036,7 +2036,8 @@
       const assetMetaFor=file=>assetMeta.find(item=>item.file===file)||null;
       const verifyDynamicSRI=(file,declared,sourceLabel)=>{
         const meta=assetMetaFor(file);
-        if(!meta?.actualSha384||!meta.hashMatches||declared!==meta.actualSha384)
+        const expectedSri=declared?.startsWith('sha256-')?meta?.actualSha256SRI:meta?.actualSha384;
+        if(!expectedSri||!meta?.hashMatches||declared!==expectedSri)
           dynamicIssues.push(`${sourceLabel} → ${file}: SRI ${declared||'missing'} does not match downloaded bytes`);
       };
       const appsMapBlock=appsBootstrapSource.match(/const\s+sri\s*=\s*\{([\s\S]*?)\}\s*;/i)?.[1]||'';
@@ -2072,7 +2073,7 @@
       }
       const healthMeta=assetMetaFor('health-check.js');
       const healthHash=siteRuntimeSource.match(/const\s+HEALTH_MODULE_HASH\s*=\s*['"]([a-f0-9]{64})['"]/i)?.[1]||'';
-      const healthSri=siteRuntimeSource.match(/const\s+HEALTH_MODULE_SRI\s*=\s*['"](sha384-[^'"]+)['"]/i)?.[1]||'';
+      const healthSri=siteRuntimeSource.match(/const\s+HEALTH_MODULE_SRI\s*=\s*['"](sha(?:256|384)-[^'"]+)['"]/i)?.[1]||'';
       if(!healthMeta?.hashMatches||healthHash!==releaseManifest?.manifest?.['health-check.js']||healthHash!==healthMeta.actualHash)
         dynamicIssues.push('Health Check loader SHA-256 declaration does not match downloaded bytes/worker manifest');
       verifyDynamicSRI('health-check.js',healthSri,'Health Check loader');
@@ -2137,7 +2138,12 @@
     }
     const canonical=document.querySelector('link[rel=\"canonical\"]')?.href;
     let canonicalAligned=false;
-    try{const canonicalUrl=new URL(canonical||location.href);canonicalAligned=canonicalUrl.origin===location.origin&&canonicalUrl.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'');}catch(_){}
+    try{
+      const canonicalUrl=new URL(canonical||location.href);
+      const canonicalPathMatches=canonicalUrl.pathname.replace(/\/$/,'')===location.pathname.replace(/\/$/,'');
+      const localPreview=['localhost','127.0.0.1','::1'].includes(location.hostname);
+      canonicalAligned=canonicalPathMatches&&(canonicalUrl.origin===location.origin||localPreview);
+    }catch(_){}
     add('Canonical deployment alignment',canonicalAligned?{ok:true,detail:'Canonical URL and current page use the same origin and deployment path.'}:{ok:false,warning:true,detail:`Canonical URL may point to a different origin or path: ${canonical||'not set'}. This can affect asset fallback and indexing.`});
     const estimate = await (navigator.storage?.estimate?.().catch(()=>null) || Promise.resolve(null));
     const usage = Number.isFinite(estimate?.usage) ? formatStorageSize(estimate.usage) : 'unavailable';
