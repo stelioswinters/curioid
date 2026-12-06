@@ -2,6 +2,14 @@
 (() => {
   'use strict';
   const window = globalThis.window;
+  // Category bundles have their own scope; use the shared speech service's public API.
+  const createCurioidManagedSpeechQueue = (onState = () => {}) => {
+    const createQueue = window.CurioidSpeech?.createQueue;
+    if (typeof createQueue !== 'function') {
+      throw new Error('The shared CURIOID speech service is not ready. Reload the page and reopen this experience.');
+    }
+    return createQueue(onState);
+  };
   const CURIOID_DOORS98_V86_API_TARGET='0.5.476';
   const CURIOID_DOORS98_V86_LIMITS=Object.freeze({engine:32*1024*1024,wasm:64*1024*1024,firmware:4*1024*1024,boot:768*1024*1024,secondary:512*1024*1024,extra:768*1024*1024,total:1536*1024*1024,state:512*1024*1024,header:64*1024,workingSet:2048*1024*1024});
   const CURIOID_DOORS98_V86_STATE_MAGIC='CURIOID-V86-STATE-V1|';
@@ -9663,8 +9671,8 @@ function bindAuraSynthesis(root, api = {}) {
   const OS_BINDER_ASSETS = Object.freeze({
     'food-alchemy': Object.freeze({
       file: 'projects-os-food-foundry.js',
-      hash: '184fbda3165e1e0e95cb4eb3e0d1d7deb5ce4a31559c7356062ee52e50d8ff4c',
-      integrity: 'sha384-pqXMVWxM5nrsnJPS8KPuXQkMaRwDZbkagY8ZlLM2pCRNNsqYq2YPsIQVfqjFoyW3'
+      hash: '30bc2c2d03fe01de41ef4a480d0d68bd3d9764049648c270cc826f107b1f2b5b',
+      integrity: 'sha384-wbxW1RtS6+rjOH0vN285F9RrNojwXEklNBjcUOWop8hXfR3ZGCtP8VXiRXPVoz9W'
     }),
     'aether-os': Object.freeze({
       file: 'projects-os-aether.js',
