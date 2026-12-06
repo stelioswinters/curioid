@@ -1920,8 +1920,8 @@ function readCurioidFooterRelease() {
       const healthDownloadButton = $('[data-health-download]', controlCenter);
       const healthDetails = $('[data-health-details]', controlCenter);
       const healthDetailsSummary = $('[data-health-details-summary]', controlCenter);
-      const HEALTH_MODULE_HASH = 'a920343e9354c37454f5d13d748501daa671dcc6a87d7941b024324dde9f318a';
-      const HEALTH_MODULE_SRI = 'sha384-Zy70IgI8gq5/+bZzIH7+qAZBDg7JHzLZboEKnANB2eZvxe/Am52NDORCBPDrXoXW';
+      const HEALTH_MODULE_HASH = '884716174e11b321dd5bc502ac680625c6383b70be0376112eb788f1ab28f68c';
+      const HEALTH_MODULE_SRI = 'sha384-EzzaWbw9Dl5umAzsTm1T3hk+5/uod7G3NKukK2rILyPJNSiSj9Q8jIqXJV0QBifD';
       let healthApi = null, healthModulePromise = null, healthFailureReportUrl = null, healthFailureReportFilename = ''; 
       window.addEventListener('pagehide',()=>{if(healthFailureReportUrl){try{URL.revokeObjectURL(healthFailureReportUrl);}catch(_){}healthFailureReportUrl=null;}},{once:true});
       const createHealthApi = () => window.CurioidHealthCheck.create({runButton:healthRunButton,repairButton:healthRepairButton,status:healthStatus,state:healthState,results:healthResults,downloadButton:healthDownloadButton,details:healthDetails,detailsSummary:healthDetailsSummary,formatStorageSize,expectedHealthHash:HEALTH_MODULE_HASH});
@@ -3159,32 +3159,168 @@ function readCurioidFooterRelease() {
           const directory = directoryOf(current.href);
           const candidate = new URL(file, `${current.origin}${directory}`);
           candidate.searchParams.set("v", `sha256-${hash}`);
-          // The current page directory is the sole asset origin. A canonical URL
-          // can point at the production site or a different path during previews;
-          // falling back to it risks silently mixing two deployments.
-          return [candidate.href];
+          // Retry with distinct query identities so a transient edge/cache
+          // response cannot permanently poison the one-shot lazy loader.
+          // The worker still validates the same v=sha256- release identity.
+          const retryOne = new URL(candidate.href);
+          retryOne.searchParams.set("curioid-retry", "1");
+          const retryTwo = new URL(candidate.href);
+          retryTwo.searchParams.set("curioid-retry", "2");
+          // Never mix in a canonical-host asset from another deployment.
+          return [candidate.href, retryOne.href, retryTwo.href];
+        };
+
+        const verifiedProjectAssetBytes = async ({ url, type, hash, integrity }) => {
+          const sourceUrl = new URL(url, window.location.href);
+          if (sourceUrl.origin !== window.location.origin) throw new Error("Verified fallback refused a cross-origin asset URL.");
+          if (!/^[a-f0-9]{64}$/i.test(hash || "") || !/^sha384-[A-Za-z0-9+/]+=*$/.test(integrity || "")) {
+            throw new Error("The asset is missing a valid SHA-256 or SHA-384 release declaration.");
+          }
+          if (!window.crypto?.subtle?.digest || typeof AbortController !== "function") {
+            throw new Error("Web Crypto or AbortController is unavailable for the verified fallback.");
+          }
+          const controller = new AbortController();
+          const timeout = window.setTimeout(() => controller.abort(), 25000);
+          try {
+            const response = await fetch(sourceUrl.href, {
+              method: "GET", cache: "no-store", credentials: "same-origin",
+              redirect: "error", referrerPolicy: "strict-origin-when-cross-origin",
+              signal: controller.signal
+            });
+            if (!response.ok) throw new Error(`Verified fallback fetch returned HTTP ${response.status}.`);
+            const finalUrl = new URL(response.url || sourceUrl.href);
+            if (finalUrl.origin !== sourceUrl.origin || finalUrl.pathname !== sourceUrl.pathname || response.redirected) {
+              throw new Error("Verified fallback refused a redirected or out-of-scope response.");
+            }
+            const contentType = String(response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+            const acceptableType = type === "script"
+              ? ["application/javascript", "text/javascript", "application/ecmascript", "text/ecmascript", "application/x-javascript"].includes(contentType)
+              : contentType === "text/css";
+            if (!acceptableType) throw new Error(`Verified fallback received unexpected Content-Type ${contentType || "(missing)"}.`);
+            const declaredLength = Number(response.headers.get("content-length"));
+            const maxBytes = 4 * 1024 * 1024;
+            if (Number.isFinite(declaredLength) && declaredLength > maxBytes) throw new Error("Verified fallback asset exceeds the 4 MiB safety limit.");
+            const bytes = await response.arrayBuffer();
+            if (!bytes.byteLength || bytes.byteLength > maxBytes) throw new Error("Verified fallback response is empty or exceeds the 4 MiB safety limit.");
+            const [sha256, sha384] = await Promise.all([
+              window.crypto.subtle.digest("SHA-256", bytes),
+              window.crypto.subtle.digest("SHA-384", bytes)
+            ]);
+            const actualSha256 = Array.from(new Uint8Array(sha256), value => value.toString(16).padStart(2, "0")).join("");
+            const actualSha384 = "sha384-" + btoa(Array.from(new Uint8Array(sha384), value => String.fromCharCode(value)).join(""));
+            if (actualSha256.toLowerCase() !== hash.toLowerCase()) throw new Error("Verified fallback SHA-256 does not match the current release manifest.");
+            if (actualSha384 !== integrity) throw new Error("Verified fallback SHA-384 does not match the script/style integrity declaration.");
+            return { bytes, sourceUrl: sourceUrl.href, contentType };
+          } catch (error) {
+            if (error?.name === "AbortError") throw new Error("Verified fallback request exceeded 25 seconds.");
+            throw error instanceof Error ? error : new Error(String(error));
+          } finally {
+            window.clearTimeout(timeout);
+          }
+        };
+
+        const loadVerifiedProjectAssetFallback = async ({ type, url, hash, integrity, isReady }) => {
+          const verified = await verifiedProjectAssetBytes({ url, type, hash, integrity });
+          if (type === "link") {
+            const text = new TextDecoder("utf-8", { fatal: true }).decode(verified.bytes);
+            const style = document.createElement("style");
+            style.dataset.curioidProjectCss = "true";
+            style.dataset.curioidVerifiedFallback = "true";
+            style.dataset.curioidSourceUrl = verified.sourceUrl;
+            style.setAttribute("data-cfasync", "false");
+            style.textContent = text;
+            document.head.appendChild(style);
+            if (!style.sheet || (isReady && !isReady(style))) {
+              style.remove();
+              throw new Error("The SHA-256/SHA-384-verified stylesheet was fetched, but the page policy did not allow it to be applied.");
+            }
+            style.dataset.loaded = "true";
+            return style;
+          }
+          if (type !== "script") throw new Error("No verified fallback is available for this asset type.");
+          if (typeof URL.createObjectURL !== "function") throw new Error("Blob script fallback is unavailable in this browser.");
+          const blob = new Blob([verified.bytes], { type: "text/javascript;charset=utf-8" });
+          const blobUrl = URL.createObjectURL(blob);
+          return new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.async = true;
+            script.src = blobUrl;
+            script.integrity = integrity;
+            script.crossOrigin = "anonymous";
+            script.referrerPolicy = "strict-origin-when-cross-origin";
+            script.dataset.curioidVerifiedFallback = "true";
+            script.dataset.curioidSourceUrl = verified.sourceUrl;
+            script.setAttribute("data-cfasync", "false");
+            let settled = false;
+            const policyFailures = [];
+            const onPolicy = event => {
+              if (/script-src/i.test(String(event.violatedDirective || "")) || String(event.blockedURI || "").startsWith("blob:")) {
+                policyFailures.push(`${event.violatedDirective || "script-src"} blocked ${event.blockedURI || "the verified Blob script"}`);
+              }
+            };
+            const cleanup = () => {
+              window.clearTimeout(timer);
+              script.removeEventListener("load", onLoad);
+              script.removeEventListener("error", onError);
+              window.removeEventListener("securitypolicyviolation", onPolicy);
+              try { URL.revokeObjectURL(blobUrl); } catch (_) {}
+            };
+            const finish = error => {
+              if (settled) return;
+              settled = true;
+              cleanup();
+              if (error) {
+                script.remove();
+                reject(error);
+                return;
+              }
+              if (isReady && !isReady(script)) {
+                script.remove();
+                reject(new Error("The SHA-256/SHA-384-verified script executed but did not register its expected project modules."));
+                return;
+              }
+              resolve(script);
+            };
+            const onLoad = () => finish();
+            const onError = () => finish(new Error(policyFailures.length
+              ? `The verified Blob script was blocked by Content Security Policy: ${policyFailures.join("; ")}.`
+              : "The verified Blob script could not execute; check the response-header Content Security Policy."));
+            const timer = window.setTimeout(() => finish(new Error("The verified Blob script did not finish executing within 15 seconds.")), 15000);
+            script.addEventListener("load", onLoad, { once: true });
+            script.addEventListener("error", onError, { once: true });
+            window.addEventListener("securitypolicyviolation", onPolicy);
+            try { document.head.appendChild(script); }
+            catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
+          });
+        };
         };
 
         const loadAssetWithFallback = ({ type, file, hash, integrity, expected, isReady, markReady }) => {
           const urls = getProjectAssetUrls(file, hash);
           const failures = [];
+          const finishFailure = fallbackError => {
+            if (fallbackError) failures.push({ url: urls[urls.length - 1], reason: `cryptographically verified fetch fallback: ${String(fallbackError.message || fallbackError).slice(0, 220)}` });
+            const details = failures.map(item => `${item.url}: ${item.reason}`).join("; ");
+            const error = new Error(`${expected} could not be loaded. Attempts: ${details || urls.join(", ")}. The loader also tried a same-origin fetch verified against both SHA-256 and SHA-384 before execution. Check the browser's Content Security Policy and the current deployment response, then rerun Health Check → Update CURIOID.`);
+            error.code = "CURIOID_PROJECT_ASSET_LOAD_FAILED";
+            error.attemptedUrls = urls.slice();
+            error.failures = failures.slice();
+            window.__CURIOID_LAST_ASSET_LOAD_FAILURE = {
+              file, urls: urls.slice(), failures: failures.slice(),
+              page: window.location.href, time: new Date().toISOString()
+            };
+            console.error("CURIOID project asset loading failed", { file, urls, failures, page: window.location.href, canonical: document.querySelector('link[rel="canonical"]')?.href || null });
+            return recoverStaleWorkerAfterAssetFailure().then(recovered => {
+              if (recovered) throw scheduleWorkerRecoveryReload();
+              if (window.__CURIOID_SW_UPDATE_BLOCKED) error.message += ` A newer service worker could not activate because ${window.__CURIOID_SW_UPDATE_BLOCKED === null ? 'the tab count could not be verified' : Math.max(1,Number(window.__CURIOID_SW_UPDATE_BLOCKED)-1)+' other CURIOID tab(s) are open'}.`;
+              throw error;
+            });
+          };
           const attempt = index => {
             if (index >= urls.length) {
-              const details = failures.map(item => `${item.url}: ${item.reason}`).join("; ");
-              const error = new Error(`${expected} could not be loaded. Tried ${details || urls.join(", ")}. Check that ${file} is beside index.html with the exact lowercase filename and belongs to the same release. If an older CURIOID tab or cached service worker is active, close other CURIOID tabs and use Control Panel → Health Check → Update CURIOID.`);
-              error.code = "CURIOID_PROJECT_ASSET_LOAD_FAILED";
-              error.attemptedUrls = urls.slice();
-              error.failures = failures.slice();
-              window.__CURIOID_LAST_ASSET_LOAD_FAILURE = {
-                file, urls: urls.slice(), failures: failures.slice(),
-                page: window.location.href, time: new Date().toISOString()
-              };
-              console.error("CURIOID project asset loading failed", { file, urls, failures, page: window.location.href, canonical: document.querySelector('link[rel="canonical"]')?.href || null });
-              return recoverStaleWorkerAfterAssetFailure().then(recovered => {
-                if (recovered) throw scheduleWorkerRecoveryReload();
-                if (window.__CURIOID_SW_UPDATE_BLOCKED) error.message += ` A newer service worker could not activate because ${window.__CURIOID_SW_UPDATE_BLOCKED === null ? 'the tab count could not be verified' : Math.max(1,Number(window.__CURIOID_SW_UPDATE_BLOCKED)-1)+' other CURIOID tab(s) are open'}.`;
-                throw error;
-              });
+              return loadVerifiedProjectAssetFallback({ type, url: urls[urls.length - 1], hash, integrity, isReady })
+                .then(element => { if (markReady) markReady(element); return element; })
+                .catch(finishFailure);
             }
             return new Promise((resolve, reject) => {
               const element = document.createElement(type);
@@ -3196,33 +3332,39 @@ function readCurioidFooterRelease() {
                 element.async = true;
                 try { element.fetchPriority = "high"; } catch (_) {}
               }
-              const assetUrl = new URL(urls[index]);
-              // SRI must use a CORS-enabled request if an edge redirect changes host.
               element.crossOrigin = "anonymous";
-              // Prevent Cloudflare Rocket Loader from rewriting execution order.
               element.setAttribute("data-cfasync", "false");
               element.integrity = integrity;
               element.referrerPolicy = "strict-origin-when-cross-origin";
+              element.dataset.curioidSourceUrl = urls[index];
               if (type === "link") element.href = urls[index];
               else element.src = urls[index];
               let settled = false;
-              const timeout = setTimeout(() => finish(new Error("request timed out")), 12000);
+              const policyFailures = [];
+              const onPolicy = event => {
+                if (/script-src|style-src/i.test(String(event.violatedDirective || ""))) {
+                  policyFailures.push(`${event.violatedDirective || "CSP"} blocked ${event.blockedURI || urls[index]}`);
+                }
+              };
+              const timeout = window.setTimeout(() => finish(new Error("request timed out after 20 seconds")), 20000);
               const cleanup = () => {
-                clearTimeout(timeout);
+                window.clearTimeout(timeout);
                 element.removeEventListener("load", onLoad);
                 element.removeEventListener("error", onError);
+                window.removeEventListener("securitypolicyviolation", onPolicy);
               };
               const finish = error => {
                 if (settled) return;
                 settled = true;
                 cleanup();
                 if (error) {
-                  failures.push({ url: urls[index], reason: error.message || "network, CSP, or integrity failure" });
+                  const reason = policyFailures.length ? `${error.message || error}; ${policyFailures.join("; ")}` : error.message || "network, CSP, or integrity failure";
+                  failures.push({ url: urls[index], reason });
                   element.remove();
                   attempt(index + 1).then(resolve, reject);
                   return;
                 }
-                if (isReady && !isReady()) {
+                if (isReady && !isReady(element)) {
                   failures.push({ url: urls[index], reason: "resource loaded but did not initialize" });
                   element.remove();
                   attempt(index + 1).then(resolve, reject);
@@ -3235,6 +3377,7 @@ function readCurioidFooterRelease() {
               const onError = () => finish(new Error("HTTP, Content Security Policy, or Subresource Integrity failure"));
               element.addEventListener("load", onLoad, { once: true });
               element.addEventListener("error", onError, { once: true });
+              window.addEventListener("securitypolicyviolation", onPolicy);
               try { document.head.appendChild(element); }
               catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
             });
@@ -3254,51 +3397,13 @@ function readCurioidFooterRelease() {
           if (retry) projectCssPromise = null;
           document.querySelectorAll('[data-curioid-project-css]:not([data-loaded="true"])').forEach(node => node.remove());
           const cssTiming = startCurioidAssetTiming('project-css');
-          const urls = getProjectAssetUrls(PROJECT_STYLES_FILE, PROJECT_STYLES_SHA256);
-          const failures = [];
-          const loadFrom = index => new Promise((resolve, reject) => {
-            if (index >= urls.length) {
-              const details = failures.map(item => `${item.url}: ${item.reason}`).join('; ');
-              const error = new Error(`Project styles could not be verified. Tried ${details || urls.join(', ')}. Check ${PROJECT_STYLES_FILE} beside index.html and deploy the matching release.`);
-              error.code = 'CURIOID_PROJECT_STYLES_UNAVAILABLE';
-              error.attemptedUrls = urls.slice();
-              error.failures = failures.slice();
-              window.__CURIOID_LAST_ASSET_LOAD_FAILURE = {file:PROJECT_STYLES_FILE,urls:urls.slice(),failures:failures.slice(),page:location.href,time:new Date().toISOString()};
-              reject(error);
-              return;
-            }
-            const link = document.createElement('link');
-            link.rel = 'stylesheet';
-            link.dataset.curioidProjectCss = 'true';
-            link.href = urls[index];
-            link.integrity = PROJECT_STYLES_SRI;
-            link.crossOrigin = 'anonymous';
-            link.referrerPolicy = 'strict-origin-when-cross-origin';
-            link.setAttribute('data-cfasync', 'false');
-            let settled = false;
-            const timeout = setTimeout(() => finish(new Error('stylesheet request timed out')), 12000);
-            const cleanup = () => { clearTimeout(timeout); link.removeEventListener('load', onLoad); link.removeEventListener('error', onError); };
-            const finish = error => {
-              if (settled) return;
-              settled = true;
-              cleanup();
-              if (error || !link.sheet) {
-                failures.push({url:urls[index],reason:String(error?.message || (!link.sheet ? 'stylesheet loaded without a usable CSSStyleSheet' : 'stylesheet load failed')).slice(0,240)});
-                link.remove();
-                loadFrom(index + 1).then(resolve, reject);
-                return;
-              }
-              link.dataset.loaded = 'true';
-              resolve(link);
-            };
-            const onLoad = () => finish();
-            const onError = () => finish(new Error('HTTP, Content Security Policy, Subresource Integrity, or stylesheet parsing failure'));
-            link.addEventListener('load', onLoad, {once:true});
-            link.addEventListener('error', onError, {once:true});
-            try { document.head.appendChild(link); }
-            catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
-          });
-          projectCssPromise = loadFrom(0).then(() => {
+          projectCssPromise = loadAssetWithFallback({
+            type: 'link', file: PROJECT_STYLES_FILE,
+            hash: PROJECT_STYLES_SHA256, integrity: PROJECT_STYLES_SRI,
+            expected: 'Project styles',
+            isReady: element => Boolean(element.sheet),
+            markReady: element => { element.dataset.loaded = 'true'; }
+          }).then(() => {
             finishCurioidAssetTiming(cssTiming);
             projectCssError = null;
             projectCssPromise = Promise.resolve(true);
@@ -3329,7 +3434,7 @@ function readCurioidFooterRelease() {
               // Secondary lazy assets follow the exact deployment directory
               // that supplied this runtime; never mix in a canonical-host copy.
               try {
-                const loadedUrl = new URL(element.src, window.location.href);
+                const loadedUrl = new URL(element.dataset.curioidSourceUrl || element.src, window.location.href);
                 loadedUrl.search = "";
                 loadedUrl.hash = "";
                 window.CURIOID_PROJECT_ASSET_BASE_URL = new URL(".", loadedUrl).href;
