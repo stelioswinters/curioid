@@ -6237,6 +6237,8 @@ function bindEchonoise(root, api = {}){
     // are used by playback and teardown; keeping them local prevents one room
     // cleanup from touching another instance.
     const activeSynthNodes=[],voicebankSampleNodes=[],activeSequencerNodes=new Set();
+    const voicebank={name:'',files:new Map(),aliases:new Map(),buffers:new Map(),stats:{files:0,aliases:0,loaded:0}};
+    let voicebankImportGeneration=0;
     let state=JSON.parse(JSON.stringify(defaults)),songs=[],lexiconStudies=[],lastLexiconStudy=null,lastLexiconPalette=null,phoneticRhymeIndex=null,phoneticEntries=null,phoneticIndexOverrideSignature='',customPronunciationMap=null,customPronunciationSource=null,audio=null,playing=false,step=0,arrangementBar=0,nextTime=0,schedulerTimer=0,schedulerRelease=null,raf=0,visualizerRelease=null,clockTimer=0,clockRelease=null,windowsZ=20,windowOffset=0,drag=null,playRequestToken=0,echoDisposed=false;
     let stateStorageReadOnly=false,stateRawSnapshot=null,lastStateSnapshot=null,songBookReadOnly=false,songBookRawSnapshot=null,lexiconBookReadOnly=false,lexiconBookRawSnapshot=null;
     const ECHO_STORE_LOCK='curioid:echonoise:storage:v1';
