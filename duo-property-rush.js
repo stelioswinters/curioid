@@ -68,7 +68,7 @@
     if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffffffff || !PLAYER_IDS.includes(firstPlayer)) return null;
     const safeSeed = (seed >>> 0) || 0xD157D45;
     return {
-      version:1, seed:safeSeed, rngState:safeSeed, turn:firstPlayer, round:1, maxRounds:MAX_ROUNDS,
+      version:1, seed:safeSeed, rngState:safeSeed, turn:firstPlayer, round:1, turnsCompleted:0, maxRounds:MAX_ROUNDS,
       positions:[0,0], cash:[12,12],
       properties:PROPERTIES.map(item => ({ id:item.id, owner:0, level:0 })),
       bonusPoints:[0,0], phase:'roll', pendingProperty:null, lastRoll:null, lastWheel:null,
@@ -126,16 +126,13 @@
     const player = state.turn;
     addHistory(state, 'Player ' + player + ' ends the turn.');
     state.pendingProperty = null;
-    if (player === 2) {
-      if (state.round >= MAX_ROUNDS) {
-        finalize(state, compareAtMarketClose(state), 'market-close');
-        return;
-      }
-      state.round++;
-      state.turn = 1;
-    } else {
-      state.turn = 2;
+    state.turnsCompleted++;
+    if (state.turnsCompleted >= MAX_ROUNDS * 2) {
+      finalize(state, compareAtMarketClose(state), 'market-close');
+      return;
     }
+    state.round = Math.min(MAX_ROUNDS, Math.floor(state.turnsCompleted / 2) + 1);
+    state.turn = other(player);
     state.phase = 'roll';
   }
   function resolveLanding(state, player) {
@@ -298,11 +295,11 @@
     return next;
   }
   function validState(state) {
-    if (!exactKeys(state, ['version','seed','rngState','turn','round','maxRounds','positions','cash','properties','bonusPoints','phase','pendingProperty','lastRoll','lastWheel','history','over','winner','reason','ply'])) return false;
+    if (!exactKeys(state, ['version','seed','rngState','turn','round','turnsCompleted','maxRounds','positions','cash','properties','bonusPoints','phase','pendingProperty','lastRoll','lastWheel','history','over','winner','reason','ply'])) return false;
     if (state.version !== 1 || !Number.isSafeInteger(state.seed) || state.seed < 0 || state.seed > 0xffffffff ||
       !Number.isSafeInteger(state.rngState) || state.rngState < 0 || state.rngState > 0xffffffff ||
       !PLAYER_IDS.includes(state.turn) || !Number.isInteger(state.round) || state.round < 1 || state.round > MAX_ROUNDS ||
-      state.maxRounds !== MAX_ROUNDS || !Array.isArray(state.positions) || state.positions.length !== 2 ||
+      state.maxRounds !== MAX_ROUNDS || !Number.isInteger(state.turnsCompleted) || state.turnsCompleted < 0 || state.turnsCompleted > MAX_ROUNDS * 2 || state.round !== Math.min(MAX_ROUNDS, Math.floor(state.turnsCompleted / 2) + 1) || !Array.isArray(state.positions) || state.positions.length !== 2 ||
       !state.positions.every(value => Number.isInteger(value) && value >= 0 && value < TRACK_SIZE) ||
       !Array.isArray(state.cash) || state.cash.length !== 2 || !state.cash.every(value => Number.isSafeInteger(value) && value >= 0 && value <= 100000) ||
       !Array.isArray(state.properties) || state.properties.length !== PROPERTIES.length ||
