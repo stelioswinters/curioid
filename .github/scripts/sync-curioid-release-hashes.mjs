@@ -38,6 +38,13 @@ runtime = replaceRequired(runtime, 'sha384-' + coreOld.integrity, 'sha384-' + sr
 runtime = replaceRequired(runtime, osOld.hash, hex('projects-category-operating-systems.js'), 'OS runtime hash');
 runtime = replaceRequired(runtime, 'sha384-' + osOld.integrity, 'sha384-' + sri('projects-category-operating-systems.js'), 'OS runtime SRI');
 runtime = replaceRequired(runtime, cssOld.hash, hex('projects-styles.css'), 'stylesheet runtime hash');
+const cssSriMarker = "const PROJECT_STYLES_SRI = '";
+const cssSriAt = runtime.indexOf(cssSriMarker);
+if (cssSriAt < 0) throw new Error('Project stylesheet SRI descriptor missing.');
+const cssSriStart = cssSriAt + cssSriMarker.length;
+const cssSriEnd = runtime.indexOf("'", cssSriStart);
+const oldCssSRI = runtime.slice(cssSriStart, cssSriEnd);
+runtime = replaceRequired(runtime, cssSriMarker + oldCssSRI + "'", cssSriMarker + sri('projects-styles.css') + "'", 'stylesheet runtime SRI');
 const runtimeBytes = Buffer.from(runtime, 'utf8');
 const runtimeHash = digest('sha256', runtimeBytes, 'hex');
 const runtimeSRI = digest('sha384', runtimeBytes, 'base64');
