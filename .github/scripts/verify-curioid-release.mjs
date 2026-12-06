@@ -50,6 +50,9 @@ ok(all.length===EXPECT.files,'Public file count '+all.length+', expected '+EXPEC
 const htmls=all.filter(x=>x[0].endsWith('.html'));
 ok(htmls.length===EXPECT.html,'HTML count '+htmls.length+', expected '+EXPECT.html);
 const home=await readFile(files.get('index.html'),'utf8');
+const hypnograftWorkerSource=await readFile(files.get('hypnograft/sw.js'),'utf8');
+ok(hypnograftWorkerSource.includes('const releaseMarker = /<meta')&&hypnograftWorkerSource.includes('const releaseMatch = markup.match(releaseMarker);'),'HYPNOGRAFT release identity uses a compiled, whitespace-tolerant marker');
+ok(hypnograftWorkerSource.includes('hypnograft\\/index\\.html')&&!hypnograftWorkerSource.includes('dreamforger\\/index\\.html'),'HYPNOGRAFT document marker matches the published nested path');
 const collectionImportInput=home.match(/<input[^>]*id="importProjectCollectionsFile"[^>]*>/i);
 ok(!!collectionImportInput&&collectionImportInput[0].includes('aria-label='),'project collections import control has an accessible name');
 ok(home.includes('.global-volume-control input{width:100%;min-width:0;min-height:24px;'),'master-volume sliders have a 24px minimum hit area');

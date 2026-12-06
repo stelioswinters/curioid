@@ -153,13 +153,16 @@ const runtimeHash = localRootManifest['site-runtime-current.js'];
 if (!runtimeHash) throw new Error('Root service-worker manifest does not pin site-runtime-current.js.');
 const runtimeUrlHash = (homeSource.match(/site-runtime-current\.js\?v=sha256-([a-f0-9]{64})/) || [])[1];
 if (runtimeUrlHash !== runtimeHash) throw new Error('Homepage runtime URL hash and service-worker hash manifest do not match.');
-const runtimeBytes = await readFile(path.join(ROOT, 'site-runtime-current.js'));
-const expectedIntegrity = 'sha384-' + createHash('sha384').update(runtimeBytes).digest('base64');
+const expectedIntegrity = 'sha256-' + Buffer.from(runtimeHash, 'hex').toString('base64');
+const runtimePreloadTag = [...homeSource.matchAll(/<link\b[^>]*>/gi)]
+  .map(match => attributes(match[0]))
+  .find(attrs => (attrs.href || '').includes('site-runtime-current.js'));
 const runtimeScriptTag = [...homeSource.matchAll(/<script\b[^>]*>/gi)]
   .map(match => attributes(match[0]))
   .find(attrs => (attrs.src || '').includes('site-runtime-current.js'));
-if (!runtimeScriptTag || !(runtimeScriptTag.integrity || '').split(/\s+/).includes(expectedIntegrity)) {
-  throw new Error('Homepage runtime script SRI does not match the offline-shell manifest.');
+if (!runtimePreloadTag || !runtimeScriptTag ||
+    ![runtimePreloadTag.integrity, runtimeScriptTag.integrity].every(value => value === expectedIntegrity)) {
+  throw new Error('Homepage runtime preload/script SRI does not match the offline-shell manifest.');
 }
 
 let rootHtml = '';

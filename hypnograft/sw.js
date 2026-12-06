@@ -15,7 +15,7 @@ const EXPECTED_SHA256 = Object.freeze({ "room-0059-card.js": "64b60891ac87234156
   "career-storage-reader.mjs": "0b27d9d489f44d80da2ed2741494506efebd353673763febcbd21b78eed0c125",
   "career-suite.js": "87cc59b90123aa594b00a4b61abcafc83531bc68818fb30650184a7d6d363ef4",
   "engine.mjs": "66d0fa41038a76656ecf1681bb577b66d9ca4626d127507ccae0d7169f59db4f",
-  "index.html": "60ffc4b9c13c088a2399d0645bebd07f9f1695df2a7dfcc0845e65d4a2379d09",
+  "index.html": "bf19fb27c4633a215ac20b2cc3191a9ba28d90fd83084a6bf5c03a60ec5f4c51",
   "indexeddb-store.mjs": "e93f77dc99b94f0ecb0cacdc29cabaa02df03484fee5a94154e6d344cfdf31dc",
   "os-integration.mjs": "1d6b12b506e77e545ff87e837db68e432d66193b2019baccd9aaebe93932148c",
   "os-shell.mjs": "4e311bf3701d7ae67c19c3d686ff29210d6979d0882239d97bae2e2c62061429",
@@ -92,9 +92,10 @@ async function verifyAsset(path, response, { allowCachedDefault = false } = {}) 
   if (actual !== expected) throw new Error(`HYPNOGRAFT release integrity mismatch: ${path}`);
   if (path === 'index.html') {
     const markup = new TextDecoder().decode(bytes);
-    const releaseMarker = new RegExp(`<meta\\s+name=["']curioid-release["']\\s+content=["']${RELEASE_ID}["']`, 'i');
-    const documentMarker = /<meta\s+name=["']curioid-document["']\s+content=["']dreamforger\/index\.html["']/i;
-    if (!releaseMarker.test(markup) || !documentMarker.test(markup)) throw new Error('HYPNOGRAFT HTML release identity does not match the active CURIOID version.');
+    const releaseMarker = /<meta\s+name=["']curioid-release["']\s+content=["']([^"']+)["']/i;
+    const documentMarker = /<meta\s+name=["']curioid-document["']\s+content=["']hypnograft\/index\.html["']/i;
+    const releaseMatch = markup.match(releaseMarker);
+    if (releaseMatch?.[1] !== RELEASE_ID || !documentMarker.test(markup)) throw new Error('HYPNOGRAFT HTML release identity does not match the active CURIOID version.');
   }
   // Fetch exposes decoded body bytes, while Content-Length and
   // Content-Encoding may still describe the transferred representation.

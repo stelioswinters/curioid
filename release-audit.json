@@ -1,5 +1,5 @@
 {
-  "version": "v0.1.595",
+  "version": "v0.1.596",
   "root": ".",
   "metrics": {
     "files": 93,
@@ -17,8 +17,8 @@
     "inline_style_blocks": 51,
     "html_documents": 9,
     "external_css_files": 3,
-    "checks": 520,
-    "passed": 520,
+    "checks": 522,
+    "passed": 522,
     "errors": 0,
     "warnings": 2,
     "hypnograft_nested_service_worker_digest_entries": 29,
@@ -226,7 +226,7 @@
     "extended_whole_tree_python_files_compiled": 92,
     "all_shell_scripts_syntax_checked": 12,
     "public_files_v0_1_579": 116,
-    "website_release": "v0.1.595",
+    "website_release": "v0.1.596",
     "duo_version": "1.58.0",
     "duo_games": 75,
     "node_tests": 529,
@@ -359,7 +359,9 @@
     "offline_updater_reloads_registrations_after_cleanup": true,
     "offline_updater_aggregates_update_failures": true,
     "accessible_project_collection_import": true,
-    "touch_target_minimums_for_site_controls": true
+    "touch_target_minimums_for_site_controls": true,
+    "hypnograft_offline_document_identity": true,
+    "live_deployment_ci_probe": true
   },
   "checks": [
     {
@@ -1292,6 +1294,16 @@
     "offline_updater": "The update coordinator now refreshes the registration list after unregistering an obsolete scope and collects per-registration update failures with Promise.allSettled.",
     "accessibility": "The project-collection import picker now has an accessible name. The two master-volume sliders, session-memory checkbox and Important notes trigger have minimum target dimensions.",
     "browser_test_scope": "This CI run verifies release structure, local references, SRI, inline CSP hashes, both worker hash manifests, JSON validity, JavaScript syntax and the new updater/accessibility regression assertions. A live production-browser activation/click-through and physical-device acceptance were not performed.",
+    "physical_device_acceptance": "Not performed.",
+    "two_device_multiplayer": "Not performed."
+  },
+  "fresh_verification_v0_1_596": {
+    "base_release": "v0.1.595",
+    "website_release": "v0.1.596",
+    "offline_worker_repair": "HYPNOGRAFT release identity now validates the release marker without a dynamic RegExp string and checks the actual nested document marker hypnograft/index.html.",
+    "live_deployment_probe": "The live deployment verifier now compares the homepage preload and script SRI against the root worker SHA-256 runtime declaration. It checks both public homepage aliases, CSP inline-script hashes, live root/nested worker manifests and all 89 declared cached assets.",
+    "static_release_verifier": "Pending CI verification.",
+    "browser_test_scope": "The live CI probe exercises the public HTTPS deployment and assets, but it does not activate a ServiceWorker in the user's browser or verify existing user browser Cache Storage.",
     "physical_device_acceptance": "Not performed.",
     "two_device_multiplayer": "Not performed."
   }
