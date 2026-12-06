@@ -67,9 +67,23 @@ async function main() {
     .map(match => attrMap(match[0]))
     .find(attrs => attrs.name === 'curioid-release');
   if (!releaseTag?.content) throw new Error('Homepage curioid-release meta marker is missing.');
+  const assets = {};
+  for (const file of [
+    'projects-category-operating-systems.js',
+    'site-runtime-current.js',
+    'index.html',
+    'service-worker-current.js'
+  ]) {
+    const current = await digest(file);
+    assets[file] = {
+      sha256: current.sha256,
+      sri: 'sha384-' + current.sha384
+    };
+  }
   const report = {
     websiteRelease: releaseTag.content,
     html,
+    assets,
     visitorToolbox: {
       cssSha256: css.sha256,
       cssSri: 'sha384-' + css.sha384,
