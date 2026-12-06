@@ -513,6 +513,73 @@ async function main() {
     await menuButton.click();
     assert.equal(await menuButton.getAttribute('aria-expanded'), 'false', 'Mobile menu did not close.');
 
+    // Responsive regression matrix: use actual Chromium viewport changes,
+    // not inferred CSS rules or a single mobile width.
+    const responsiveLayout = [];
+    for (const width of [320, 340, 360, 375, 390, 420, 480, 560, 600, 620, 680, 720, 760, 768, 860, 900, 1024, 1120, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const measurement = await page.evaluate(() => {
+        const visible = element => {
+          if (!element || element.hidden || element.closest('[hidden]')) return false;
+          const style = getComputedStyle(element);
+          const rect = element.getBoundingClientRect();
+          return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+        };
+        const layoutSelectors = ['.topbar', '#heroTitle', '#featuredQuickstart', '#discoveryChoices', '.intent-quicklinks', '.discovery-grid'];
+        const layout = Object.fromEntries(layoutSelectors.map(selector => {
+          const element = document.querySelector(selector);
+          if (!visible(element)) return [selector, null];
+          const rect = element.getBoundingClientRect();
+          return [selector, { left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width), clientWidth: element.clientWidth, scrollWidth: element.scrollWidth }];
+        }));
+        const textTargets = [...document.querySelectorAll('#heroTitle, #discoveryHeading, .intent-quicklinks button, .discovery-card .discovery-title, .discovery-card .discovery-description, .featured-project-title')];
+        const singleLetterStacks = [];
+        for (const element of textTargets) {
+          if (!visible(element)) continue;
+          const text = (element.innerText || element.textContent || '').trim();
+          if (text.replace(/\s/g, '').length < 5) continue;
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          const lineCounts = new Map();
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          let node;
+          while ((node = walker.nextNode())) {
+            for (let index = 0; index < node.textContent.length; index++) {
+              const character = node.textContent[index];
+              if (!/[A-Za-z0-9]/.test(character)) continue;
+              range.setStart(node, index);
+              range.setEnd(node, index + 1);
+              const box = range.getBoundingClientRect();
+              if (!box || box.width <= 0 || box.height <= 0) continue;
+              const key = Math.round(box.top / 2) * 2;
+              lineCounts.set(key, (lineCounts.get(key) || 0) + 1);
+            }
+          }
+          const lines = [...lineCounts.values()];
+          const oneLetterLines = lines.filter(count => count === 1).length;
+          if (lines.length >= 4 && oneLetterLines >= 4 && oneLetterLines / lines.length >= 0.8) {
+            singleLetterStacks.push({ selector: element.tagName.toLowerCase() + (element.id ? '#' + element.id : '') + (element.className && typeof element.className === 'string' ? '.' + element.className.trim().replace(/\s+/g, '.') : ''), text: text.slice(0, 90), width: Math.round(rect.width), fontSize: style.fontSize, lineCount: lines.length, oneLetterLines });
+          }
+        }
+        return {
+          viewportWidth: document.documentElement.clientWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          layout,
+          singleLetterStacks
+        };
+      });
+      assert.ok(measurement.documentWidth <= width + 2 && measurement.bodyWidth <= width + 2,
+        'Responsive horizontal overflow at ' + width + 'px: ' + JSON.stringify(measurement));
+      assert.deepEqual(measurement.singleLetterStacks, [],
+        'Single-letter-per-line text stack at ' + width + 'px: ' + JSON.stringify(measurement.singleLetterStacks));
+      responsiveLayout.push({ width, documentWidth: measurement.documentWidth, bodyWidth: measurement.bodyWidth, singleLetterStacks: measurement.singleLetterStacks.length });
+    }
+    await page.setViewportSize({ width: 1365, height: 900 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
     assert.deepEqual(firstPartyHttpFailures, [], 'First-party requests failed: ' + firstPartyHttpFailures.join('; '));
     assert.deepEqual(pageErrors, [], 'Uncaught browser runtime errors: ' + pageErrors.join('; '));
 
@@ -533,6 +600,7 @@ async function main() {
       offlineCategories: offline.loadedCount,
       mobile: mobileLayout,
       mobileMenu: 'opened and closed',
+      responsiveLayout,
       firstPartyHttpFailures: firstPartyHttpFailures.length,
       uncaughtPageErrors: pageErrors.length
     }, null, 2) + '\n');
