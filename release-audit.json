@@ -174,7 +174,7 @@
     "sitemap_xml_parse_passed": true,
     "sitemap_lastmod_entries_current": 2,
     "local_fragment_links_resolved": 6,
-    "message_boundary_findings": 105,
+    "message_boundary_findings": 106,
     "message_boundary_wildcard_sends": 3,
     "message_boundary_wildcard_sends_reviewed": 3,
     "message_boundary_parse_errors": 0,
@@ -476,7 +476,8 @@
     "The homepage optional-feature loader carried three stale SHA-384 pins, so Chromium rejected Daily Spark and Visitor Toolbox JavaScript/CSS even though the current files were present. All three pins now match the exact published bytes.",
     "Health Check, HYPNOGRAFT host-release detection and GLITCHYARD release detection accepted only the retired v1.NNN format after the site moved to v0.1.NNN. All three now validate both release epochs.",
     "The current footer version marker was hidden by both the hidden attribute and a display:none!important rule. The current v0.1.592 marker is now visible in the footer without restoring the removed bottom-of-page changelog clutter.",
-    "Health Check release-manifest validation rejected legitimate nested relative paths such as hypnograft/index.html. Its path guard now allows safe nested relative paths while rejecting absolute paths, backslashes, empty segments and dot/traversal segments."
+    "Health Check release-manifest validation rejected legitimate nested relative paths such as hypnograft/index.html. Its path guard now allows safe nested relative paths while rejecting absolute paths, backslashes, empty segments and dot/traversal segments.",
+    "v0.1.592 post-release audit reconciliation: updated the message-boundary census to 106 current findings, with 3 wildcard window sends (3/3 reviewed) and 0 parse errors. The expanded census includes the version-coordination BroadcastChannel send/listener and the Health Check worker self-message; neither adds a wildcard window send."
   ],
   "residual_risks": [
     "Real-browser visual, keyboard/focus, touch/zoom, computed contrast and screen-reader acceptance is outstanding because navigation is blocked in this environment.",
@@ -532,7 +533,7 @@
     ],
     "spark_palace_tests": "No fresh Spark Palace full suite or human playtest is claimed for v0.1.590; existing prior-version results remain historical only.",
     "release_workflow_tests": "41 release-sync/integrity/verifier/accessibility tests plus 3 subtests passed.",
-    "static_boundary_censuses": "Message-boundary census: 105 findings, 3 wildcard sends and 3/3 reviewed; 0 parse errors. URL/CSS property census: 259 findings, 185 syntactically dynamic and 8/8 dynamic-name/CSSOM identities reviewed; 0 parse errors."
+    "static_boundary_censuses": "Message-boundary census: 106 findings, 3 wildcard sends and 3/3 reviewed; 0 parse errors. URL/CSS property census: 259 findings, 185 syntactically dynamic and 8/8 dynamic-name/CSSOM identities reviewed; 0 parse errors."
   },
   "roadmap_implementation": {
     "release": "v0.1.589",
@@ -1249,6 +1250,7 @@
     "local_chromium_smoke": "No homepage JavaScript exceptions. Control Panel, Visitor Toolbox (9 tabs), Daily Spark, search/clear, all 7 category-navigation actions and six primary quickstart launches were exercised with intercepted local assets.",
     "browser_test_scope": "The local smoke harness uses the published deployment files with intercepted local assets. A direct HTTPS navigation to the test origin is blocked by the execution environment, so secure-context services, live service-worker control, production CDN/headers, existing production caches and all 1,795 individual control actions are not counted as passed.",
     "physical_device_acceptance": "Not performed.",
-    "two_device_multiplayer": "Not performed."
+    "two_device_multiplayer": "Not performed.",
+    "audit_reconciliation": "Current post-release AST census: 106 message-boundary findings, 3 wildcard window sends (3/3 reviewed), 0 parse errors. The public metric previously lagged at 105; no new wildcard window send was found."
   }
 }
