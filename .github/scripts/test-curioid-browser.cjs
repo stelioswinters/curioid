@@ -268,21 +268,12 @@ async function main() {
     }
 
     const buildButtons = page.locator('#discoveryChoices [data-build-project="sandbox-os"]');
-    assert.equal(await buildButtons.count(), 2, 'Expected both Sandbox OS build entry points.');
-    for (let index = 0; index < await buildButtons.count(); index++) {
-      await buildButtons.nth(index).click();
-      await waitForRoom(page, 'sandbox-os');
-      // This project is the OS builder; its built desktop Start menu is tested only after a real custom OS is created.
-      await page.locator('#closeAllRooms').evaluate(node => node.click());
-      await page.waitForFunction(() => !document.getElementById('room-sandbox-os')?.classList.contains('open'));
-      if (index === 0) {
-        // Opening Sandbox OS from the quicklink correctly moves the catalogue
-        // into Digital Worlds. Return home through the real brand control before
-        // verifying the separate discovery-card entry point.
-        await page.locator('#brandHome').click();
-        await page.waitForFunction(() => document.getElementById('discoveryChoices')?.hidden === false);
-      }
-    }
+    assert.equal(await buildButtons.count(), 1, 'Expected one Sandbox OS build card; the duplicate intent shortcut stays removed.');
+    await buildButtons.click();
+    await waitForRoom(page, 'sandbox-os');
+    // This project is the OS builder; its built desktop Start menu is tested only after a real custom OS is created.
+    await page.locator('#closeAllRooms').evaluate(node => node.click());
+    await page.waitForFunction(() => !document.getElementById('room-sandbox-os')?.classList.contains('open'));
 
     // Doors98 is the retro desktop experience listed in the catalogue as
     // The Uncatalogued Desktop. Verify its actual Start menu, not just its card.
