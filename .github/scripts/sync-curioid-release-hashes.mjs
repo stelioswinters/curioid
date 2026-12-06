@@ -50,10 +50,10 @@ const hashStart = runtimeUrlAt + runtimeUrlMarker.length;
 const hashEnd = index.indexOf('"', hashStart);
 const oldRuntimeHash = index.slice(hashStart, hashEnd);
 index = replaceRequired(index, runtimeUrlMarker + oldRuntimeHash, runtimeUrlMarker + runtimeHash, 'homepage runtime URL');
-const runtimeTags = /<(?:link|script)\\b[^>]*\\b(?:href|src)=["']site-runtime-current\\.js\\?v=sha256-[^"']+["'][^>]*>/gi;
+const runtimeTags = /<(?:link|script)\b[^>]*\b(?:href|src)=["']site-runtime-current\.js\?v=sha256-[^"']+["'][^>]*>/gi;
 let runtimeTagCount = 0;
 index = index.replace(runtimeTags, tag => {
-  const match = tag.match(/\\bintegrity=(["'])(sha256|sha384)-([^"']+)\\1/i);
+  const match = tag.match(/\bintegrity=(["'])(sha256|sha384)-([^"']+)\1/i);
   if (!match) throw new Error('Homepage runtime tag is missing its SRI pin.');
   const algorithm = match[2].toLowerCase();
   const nextDigest = digest(algorithm, runtimeBytes, 'base64');
