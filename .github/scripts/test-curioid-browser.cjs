@@ -289,6 +289,37 @@ async function main() {
     assert.equal(await doorsRoom.locator('[data-retro-desktop]').count(), 1, 'Doors98 desktop shell did not render.');
     assert.equal(await doorsStart.count(), 1, 'Doors98 Start button is missing.');
     assert.equal(await doorsMenu.count(), 1, 'Doors98 Start menu is missing.');
+    const doorsStartupPopups = await doorsRoom.evaluate(room => {
+      const isHidden = selector => {
+        const panel = room.querySelector(selector);
+        return Boolean(panel && panel.hidden && getComputedStyle(panel).display === 'none');
+      };
+      const expanded = selector => room.querySelector(selector)?.getAttribute('aria-expanded') ?? null;
+      return {
+        startMenuHidden: isHidden('[data-retro-start-menu]'),
+        trayOverflowHidden: isHidden('[data-retro-tray-overflow-menu]'),
+        soundPopoverHidden: isHidden('[data-retro-sound-popover]'),
+        bellaPanelHidden: isHidden('[data-bella-panel]'),
+        contextMenuHidden: isHidden('[data-retro-context-menu]'),
+        windowMenuPopupsOpen: [...room.querySelectorAll('[data-retro-menu-popup]')].filter(panel => !panel.hidden).length,
+        startExpanded: expanded('[data-retro-start]'),
+        trayExpanded: expanded('[data-retro-tray-overflow-toggle]'),
+        soundExpanded: expanded('[data-retro-sound-toggle]'),
+        bellaExpanded: expanded('[data-bella-toggle]')
+      };
+    });
+    assert.deepEqual(doorsStartupPopups, {
+      startMenuHidden: true,
+      trayOverflowHidden: true,
+      soundPopoverHidden: true,
+      bellaPanelHidden: true,
+      contextMenuHidden: true,
+      windowMenuPopupsOpen: 0,
+      startExpanded: 'false',
+      trayExpanded: 'false',
+      soundExpanded: 'false',
+      bellaExpanded: 'false'
+    }, 'Doors98 must start with every transient taskbar/window popup closed above the app slider.');
     await doorsStart.click();
     await doorsMenu.waitFor({ state: 'visible' });
     await doorsStart.click();
