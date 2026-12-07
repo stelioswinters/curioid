@@ -17,8 +17,8 @@
     "inline_style_blocks": 51,
     "html_documents": 9,
     "external_css_files": 3,
-    "checks": 581,
-    "passed": 581,
+    "checks": 608,
+    "passed": 608,
     "errors": 0,
     "warnings": 2,
     "hypnograft_nested_service_worker_digest_entries": 29,
@@ -65,7 +65,7 @@
     "inline_csp_script_hashes": 5,
     "root_service_worker_sha256_entries": 61,
     "hypnograft_nested_service_worker_sha256_entries": 29,
-    "release_static_assertions": 581,
+    "release_static_assertions": 608,
     "spark_palace_seeded_playthroughs_passed": 100,
     "spark_palace_relic_pairs_audited": 21,
     "spark_palace_relic_triples_audited": 35,
@@ -440,7 +440,8 @@
     "browser_control_panel_world_count_v0_1_603": true,
     "curioids_build_version": "v0.1.615",
     "root_service_worker_release_id": "v0.1.615",
-    "live_deployment": "Production remains on v0.1.614 until the v0.1.615 candidate passes the full release workflow and is merged."
+    "live_deployment": "Production remains on v0.1.614 until the v0.1.615 candidate passes the full release workflow and is merged.",
+    "runtime_dynamic_integrity_assertions": 27
   },
   "checks": [
     {

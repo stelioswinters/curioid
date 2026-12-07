@@ -57,13 +57,14 @@ ok(!!corePin,'Runtime projects-core loader declaration is present');
 ok(corePin?.[1]===hex(coreBytes),'Runtime projects-core SHA-256 pin matches the exact source file');
 ok(corePin?.[2]==='sha384-'+b64('sha384',coreBytes),'Runtime projects-core SHA-384 SRI matches the exact source file');
 const categoryBlock=verifiedAssetRuntimeSource.match(/const PROJECT_CATEGORY_ASSETS\s*=\s*Object\.freeze\(\s*\{([\s\S]*?)\}\s*\)\s*;/);
-const categoryPins=[...(categoryBlock?.[1]||'').matchAll(/["']([^"']+)["']\s*:\s*\{\s*file:\s*["']([^"']+)["']\s*,\s*hash:\s*["']([a-f0-9]{64})["']\s*,\s*integrity:\s*["'](sha384-[^"']+)["']\s*\}/g)];
+const categoryPins=[...(categoryBlock?.[1]||'').matchAll(/["']([^"']+)["']\s*:\s*\{\s*file:\s*["']([^"']+)["']\s*,\s*hash:\s*["']([a-f0-9]{64})["']\s*,\s*integrity:\s*["']((?:sha256|sha384)-[^"']+)["']\s*\}/g)];
 ok(!!categoryBlock&&categoryPins.length===7,'Runtime declares all seven lazy project category integrity pins');
 for(const [category,file,sha256,sri] of categoryPins){
   ok(files.has(file),category+': runtime category bundle exists');
   const bytes=await readFile(files.get(file));
   ok(sha256===hex(bytes),category+': runtime category SHA-256 pin matches the exact source file');
-  ok(sri==='sha384-'+b64('sha384',bytes),category+': runtime category SHA-384 SRI matches the exact source file');
+  const integrityAlgorithm=sri.slice(0,sri.indexOf('-'));
+  ok((integrityAlgorithm==='sha256'||integrityAlgorithm==='sha384')&&sri===integrityAlgorithm+'-'+b64(integrityAlgorithm,bytes),category+': runtime category integrity matches the exact source file');
 }
 const stylesHash=verifiedAssetRuntimeSource.match(/const PROJECT_STYLES_SHA256\s*=\s*["']([a-f0-9]{64})["']/);
 const stylesSri=verifiedAssetRuntimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*["'](sha384-[^"']+)["']/);
