@@ -73,6 +73,7 @@ async function main() {
     'projects-category-operating-systems.js',
     'site-runtime-current.js',
     'index.html',
+    'hypnograft/index.html',
     'duo-property-rush.js',
     'service-worker-current.js'
   ]) {
