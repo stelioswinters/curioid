@@ -965,6 +965,38 @@ async function main() {
     assert.ok(await duoFrame.locator('#gameMount .bs-cell.bs-hit,#gameMount .bs-cell.bs-miss').count()>=2,
       'Shared Radar Challenge did not record both players firing at the same board.');
 
+    // Same-screen Classic Fleet Duel must hand fleet setup to Player 2 and alternate the private fleet/radar view.
+    await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+    await duoFrame.locator('#lobby').waitFor({state:'visible'});
+    await duoFrame.locator('#modeButtons [data-mode="local"]').evaluate(button=>button.click());
+    await launchDuoGame('Battleship');
+    assert.match(await duoFrame.locator('#activeMeta').innerText(),/Same screen/,
+      'Battleship hot-seat acceptance must launch in the two-player same-screen mode.');
+    await duoFrame.locator('#gameMount .bs-mode-card').filter({hasText:'Classic Fleet Duel'}).evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .bs-actions button').filter({hasText:'Place all randomly'}).evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .bs-handoff').waitFor({state:'visible',timeout:10000});
+    assert.match(await duoFrame.locator('#gameMount .bs-title').innerText(),/Player 2|Pass the device to Player 2/,
+      'Battleship must explicitly hand the second fleet setup to Player 2.');
+    await duoFrame.locator('#gameMount .bs-handoff button').filter({hasText:'Player 2'}).evaluate(button=>button.click());
+    await duoFrame.waitForFunction(()=>/Player 2/.test(document.querySelector('#gameMount .bs-title')?.textContent||'')&&
+      document.querySelectorAll('#gameMount .bs-grid .bs-cell').length===100,null,{timeout:10000});
+    await duoFrame.locator('#gameMount .bs-actions button').filter({hasText:'Place all randomly'}).evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .bs-panels').waitFor({state:'visible',timeout:10000});
+    assert.equal(await duoFrame.locator('#gameMount .bs-panels .bs-grid').count(),2,
+      'After both fleets are placed, hot-seat play must show the active player’s own ocean and enemy radar.');
+    const firstHotSeatView=await duoFrame.locator('#gameMount .bs-panels .bs-panel-heading strong').first().innerText();
+    const firstHotSeatPlayer=Number(firstHotSeatView.match(/Player (\\d+)/)?.[1]);
+    assert.ok([1,2].includes(firstHotSeatPlayer),'Battleship hot-seat must identify the active player’s own fleet.');
+    const hotSeatShot=duoFrame.locator('#gameMount .bs-panels .bs-panel').nth(1).locator('.bs-cell:not(:disabled)').first();
+    assert.equal(await hotSeatShot.count(),1,'The active hot-seat player must have an enabled enemy-radar target.');
+    await hotSeatShot.evaluate(button=>button.click());
+    await duoFrame.waitForFunction(previous=>document.querySelector('#gameMount .bs-panels .bs-panel-heading strong')?.textContent!==previous,
+      firstHotSeatView,{timeout:10000});
+    const secondHotSeatView=await duoFrame.locator('#gameMount .bs-panels .bs-panel-heading strong').first().innerText();
+    const secondHotSeatPlayer=Number(secondHotSeatView.match(/Player (\\d+)/)?.[1]);
+    assert.equal(secondHotSeatPlayer,3-firstHotSeatPlayer,
+      'Battleship must switch the visible private fleet/radar perspective to the other player after a shot.');
+
     // Chess, Chinese Checkers and Morris keep full contrast and correctly fitted boards on the waiting turn.
     await launchDuoGame('Chess');
     await duoFrame.waitForFunction(()=>document.querySelectorAll('#gameMount .chess-board .chess-square').length===64,null,{timeout:10000});
