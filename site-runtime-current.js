@@ -681,7 +681,7 @@ function readCurioidFooterRelease() {
         });
       }
       const CURIOID_RELEASE_CHANNEL = 'curioid:release-coordination:v2';
-      let staleRelease = '', staleOverlay = null, releaseChannel = null, legacyReleaseChannel = null;
+      let staleRelease = '', staleOverlay = null, releaseChannel = null, legacyReleaseChannel = null, staleMutationGuardInstalled = false;
       const compareReleaseTags = (left, right) => {
         const parse = value => {
           const match = /^v(\d+)\.(\d+)(?:\.(\d+))?$/.exec(String(value || ''));
@@ -713,7 +713,8 @@ function readCurioidFooterRelease() {
       const freezeForNewerRelease = announcedRelease => {
         const nextRelease = String(announcedRelease || '').slice(0, 24);
         if (!isValidCurioidRelease(nextRelease) || compareReleaseTags(nextRelease, currentRelease) <= 0) return;
-        if (staleRelease && compareReleaseTags(nextRelease, staleRelease) <= 0) return;
+        if (staleRelease && compareReleaseTags(nextRelease, staleRelease) <= 0 &&
+            (staleOverlay || document.querySelector('[data-curioid-update-prompt]'))) return;
         const alreadyFrozen = Boolean(staleRelease);
         staleRelease = nextRelease;
         if (alreadyFrozen) {
@@ -721,30 +722,34 @@ function readCurioidFooterRelease() {
           if (latestDetail) latestDetail.textContent = 'This tab loaded ' + currentRelease + ', but the newest available release is ' + staleRelease + '. Editing remains paused until this tab updates. Your browser storage has not been cleared.';
           const latestNote = staleOverlay?.querySelector('[data-curioid-stale-release-note]');
           if (latestNote) latestNote.textContent = 'This tab will update automatically when it is the only open CURIOID tab and the browser is online. Saved browser data is preserved; unsaved changes held only in memory may be lost.';
-          window.__CURIOID_STALE_RELEASE = Object.freeze({ loaded: currentRelease, current: staleRelease, disposedProjectScopes: window.__CURIOID_STALE_RELEASE?.disposedProjectScopes || 0 });
           const existingPrompt = document.querySelector('[data-curioid-update-prompt]');
           if (existingPrompt) {
             const existingHeading = existingPrompt.querySelector('b');
             const existingDetail = existingPrompt.querySelector('small');
             if (existingHeading) existingHeading.textContent = 'CURIOID update ' + staleRelease + ' ready';
             if (existingDetail) existingDetail.textContent = 'The newest release is ready. This older tab is paused and will update automatically when it is safe to do so.';
-          } else {
             void claimUpdatePrompt(staleRelease);
+            return;
           }
-          return;
+          if (staleOverlay) {
+            void claimUpdatePrompt(staleRelease);
+            return;
+          }
         }
-        // Stop resources owned by active project scopes before freezing this stale page.
-        // This cannot cancel arbitrary third-party promises, but it does abort tracked
-        // listeners, timers, workers, observers, audio contexts and project cleanups.
-        let disposedProjectScopes = 0;
-        try {
-          disposedProjectScopes = Number(window.CurioidRuntimeSupervisor?.disposeAll?.('stale-release')) || 0;
-        } catch (_) { disposedProjectScopes = 0; }
-        try {
-          window.dispatchEvent(new CustomEvent('curioid:stale-release', {
-            detail: Object.freeze({ loaded: currentRelease, current: staleRelease, disposedProjectScopes })
-          }));
-        } catch (_) {}
+        // Stop resources owned by active project scopes only once. If a previous
+        // owner lease expired or its tab closed before creating the notice, the
+        // frozen page retries the claim without disposing its project scopes twice.
+        let disposedProjectScopes = Number(window.__CURIOID_STALE_RELEASE?.disposedProjectScopes) || 0;
+        if (!alreadyFrozen) {
+          try {
+            disposedProjectScopes = Number(window.CurioidRuntimeSupervisor?.disposeAll?.('stale-release')) || 0;
+          } catch (_) { disposedProjectScopes = 0; }
+          try {
+            window.dispatchEvent(new CustomEvent('curioid:stale-release', {
+              detail: Object.freeze({ loaded: currentRelease, current: staleRelease, disposedProjectScopes })
+            }));
+          } catch (_) {}
+        }
         window.__CURIOID_STALE_RELEASE = Object.freeze({
           loaded: currentRelease, current: staleRelease, disposedProjectScopes
         });
@@ -759,7 +764,20 @@ function readCurioidFooterRelease() {
         } else {
         // One tab owns the update dialog for this release. Other stale tabs freeze quietly.
         void claimUpdatePrompt(staleRelease).then(claimed => {
-          if (!claimed || staleOverlay || !document.body) return;
+          if (!claimed) {
+            // A different live tab owns the notice. Retry so an expired/crashed
+            // owner cannot leave this frozen tab without an update prompt.
+            window.setTimeout(() => {
+              if (staleRelease && !staleOverlay && !document.querySelector('[data-curioid-update-prompt]')) {
+                freezeForNewerRelease(staleRelease);
+              }
+            }, CURIOID_UPDATE_PROMPT_RETRY_MS);
+            return;
+          }
+          if (staleOverlay || !document.body) {
+            releaseUpdatePromptClaim(staleRelease);
+            return;
+          }
           const style = document.createElement('style');
           style.textContent = '.curioid-stale-release-overlay{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:24px;background:rgba(7,9,14,.94);color:#f5f5f5;font:15px/1.6 system-ui,sans-serif}.curioid-stale-release-card{width:min(100%,520px);padding:24px;border:1px solid #6f7d8c;border-radius:12px;background:#171c25;box-shadow:0 20px 70px #0009}.curioid-stale-release-card h1{margin:0 0 12px;font-size:22px}.curioid-stale-release-card p{margin:8px 0 18px}.curioid-stale-release-card button{padding:10px 16px;border:1px solid #aeb9c6;border-radius:7px;background:#e8edf2;color:#111;font:700 14px system-ui;cursor:pointer}';
           const card = document.createElement('section');
@@ -853,23 +871,26 @@ function readCurioidFooterRelease() {
           scheduleStaleUpdateRetry(8000);
         });
         }
-        const blockStaleMutation = event => {
-          if (staleOverlay?.contains(event.target) || event.target?.closest?.('[data-curioid-update-prompt]')) return;
-          event.preventDefault();
-          event.stopImmediatePropagation();
-        };
-        document.addEventListener('click', blockStaleMutation, true);
-        document.addEventListener('pointerdown', blockStaleMutation, true);
-        document.addEventListener('pointerup', blockStaleMutation, true);
-        document.addEventListener('submit', blockStaleMutation, true);
-        document.addEventListener('beforeinput', blockStaleMutation, true);
-        document.addEventListener('input', blockStaleMutation, true);
-        document.addEventListener('change', blockStaleMutation, true);
-        document.addEventListener('drop', blockStaleMutation, true);
-        document.addEventListener('keydown', event => {
-          if (event.key === 'F5' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'r')) return;
-          blockStaleMutation(event);
-        }, true);
+        if (!staleMutationGuardInstalled) {
+          const blockStaleMutation = event => {
+            if (staleOverlay?.contains(event.target) || event.target?.closest?.('[data-curioid-update-prompt]')) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          };
+          document.addEventListener('click', blockStaleMutation, true);
+          document.addEventListener('pointerdown', blockStaleMutation, true);
+          document.addEventListener('pointerup', blockStaleMutation, true);
+          document.addEventListener('submit', blockStaleMutation, true);
+          document.addEventListener('beforeinput', blockStaleMutation, true);
+          document.addEventListener('input', blockStaleMutation, true);
+          document.addEventListener('change', blockStaleMutation, true);
+          document.addEventListener('drop', blockStaleMutation, true);
+          document.addEventListener('keydown', event => {
+            if (event.key === 'F5' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'r')) return;
+            blockStaleMutation(event);
+          }, true);
+          staleMutationGuardInstalled = true;
+        }
       };
       const connectReleaseChannel = () => {
         if (typeof BroadcastChannel !== 'function') return;
@@ -5613,7 +5634,11 @@ function readCurioidFooterRelease() {
                 let claimed = false;
                 try { claimed = await claimUpdatePrompt(targetRelease); }
                 finally { updatePromptPending = false; }
-                if (!claimed || updateBanner || staleOverlay || document.querySelector('[data-curioid-update-prompt], .curioid-stale-release-overlay')) return false;
+                if (!claimed) return false;
+                if (updateBanner || staleOverlay || document.querySelector('[data-curioid-update-prompt], .curioid-stale-release-overlay')) {
+                  releaseUpdatePromptClaim(targetRelease);
+                  return false;
+                }
                 updateTargetRelease = targetRelease;
                 updateBannerRelease = targetRelease;
                 const banner = document.createElement('aside');
