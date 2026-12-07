@@ -376,3 +376,55 @@ The 13 warnings remain visible and should be prioritized separately rather than 
 - Verified full exact-head push workflow #1046 and the Health Check's zero-failure result.
 - Recorded the remaining warning evidence and refreshed this handover.
 - **No release PR was merged, no production deployment or cache purge was triggered, and no browser-local user data was changed.**
+
+
+---
+
+## Latest continuation — 2026-12-07 (PR #45 update-lease batch)
+
+### Current repository and release state
+
+- `main` remains **v0.1.615**, commit `0c0babc7e8e2cde4281f6d8a4bd54060e20afca1`. No release changes from this continuation have been merged.
+- PR #45 remains open, unmerged and undeployed at exact head **`275d143d2f22b0f53c8a008fa75fad8638c7ec9d`**.
+- PR #47 remains open, documentation-only. Its current docs branch head before this update was `747bbfc1927f095c947b368dfe5cdcebcf4bf125`.
+- Tracked/public inventory remains 105/94, with this handover under `.github/`.
+- PR #46 remains open on head `f30711dd19140ac1ab7adfb893a6d93ca08e05cb`, based on the older PR #45 commit `ba5b7b1927f308685576dfc680dd04aeb1082c71`. It must be synchronized to the accepted `main` head and fully retested after PR #45 is accepted.
+
+### Verified PR #45 work
+
+1. **Health Check defect fixes:** sidebar Browse Collections sizing, SHA-256/SHA-384 category descriptor parsing, Vocal Lexicon URL/SRI pins, and a browser-test assertion requiring zero Health Check failures.
+2. **Offline pre-cache warning:** offline category smoke now skips a network pre-cache request when offline, and online Health Check must verify all expected precache assets. Exact head `aa173dec4aa0eb7d1da05dd91c219bfa1cd95898` passed #1055/#1056; Health Check 160 passes, 14 warnings, 0 failures, online pre-cache 46/46.
+3. **Deterministic Go Fish browser scenario:** exact head `c6adb9301f22fce72cfc5d5686e4eabaef2275a4` replaces a random-deal assumption with a valid 52-card host state and role-2 private guest projection. No game rules or game source changed. Push/PR workflows #1057/#1058 passed.
+4. **Update prompt lease:** commits `08c87ebe`, `0eeb57ab`, `11c748a0`, `f422b3fe`, and `d5dcffaa` add a recoverable per-tab lease (45-second expiry, 15-second renewal), owner verification, Web Locks plus jittered storage fallback, dismissal/pagehide release, expiry takeover and claim-loss notification. The browser test covers competing tabs, dismissal, expiry, concurrent claims (one winner), and closing the owner tab.
+5. **BFCache lifecycle:** commits `697a49e1` and `d4bb8823` stop lease renewal while a page is frozen, revalidate on `pageshow`, and resume stale-release update retries.
+
+### Latest exact-head CI
+
+- Exact PR #45 head **`275d143d2f22b0f53c8a008fa75fad8638c7ec9d`** passed push workflow [#1085](https://github.com/stelioswinters/curioid/actions/runs/47911165530). Static release/SRI/CSP/offline checks and full Chromium browser acceptance passed. The live Pages probe was intentionally skipped on the PR branch.
+- Health Check on #1085: **161 passes, 13 warnings, 0 failures**; `failedRows=[]`. Browser acceptance reported seven category bundles, 61 projects, pre-cache 46/46 `ok:true`, offline reload passed, seven offline categories, zero first-party request failures, zero uncaught page errors, and zero single-letter text stacks at the tested viewport sizes. The newly added lease assertions ran as part of this browser test; an assertion failure would fail the job.
+- Matching PR-event workflow [#1086](https://github.com/stelioswinters/curioid/actions/runs/47911186134) had passed static checks but remained in Chromium setup at the last status refresh. Its browser acceptance is **pending**; do not describe both triggers as green until #1086 completes.
+- Production delivery remains unverified because automated probes hit the Cloudflare challenge. No v0.1.616 or v0.1.617 deployment is established.
+
+### Failed intermediate operations accounted for
+
+- #1045: Go Fish browser test failed on a random-deal assumption; fixed with the deterministic fixture on `c6adb930`, then #1057/#1058 passed.
+- #1073/#1074: first prompt-lease digest update failed the runtime SRI check because the manual digest did not match actual bytes.
+- #1075/#1076: the follow-up worker homepage digest was stale after a homepage change.
+- #1079/#1080 and #1081/#1082: BFCache runtime change invalidated prior homepage SRI; corrected from CI's actual SHA-256/SRI report.
+- #1083/#1084: runtime SRI change also changed homepage bytes, requiring a new service-worker homepage cache digest.
+- #1085 on exact head `275d143d` passed after those dependent hashes were synchronized. No intermediate failed workflow was treated as a successful verification.
+
+### Remaining warnings and next steps
+
+- 13 Health Check warnings remain, primarily missing owner-side response headers (Referrer-Policy, frame restrictions/frame-ancestors, Permissions-Policy and X-Permitted-Cross-Domain-Policies), plus local performance/target-size/diagnostic observations. These are warnings, not Health Check failures. A meta CSP does not replace response-header-only controls.
+- Wait for exact-head PR workflow #1086. If it passes, PR #45 has both push and PR full-workflow evidence at the same head, but remains unmerged until review and production-verification path are clear.
+- After PR #45 is accepted, retarget PR #46 to the resulting main head and rerun full peer-auth tests. Physical two-device, TURN/relay, adverse-network and reconnect tests remain necessary.
+- Do not merge or deploy either candidate solely on CI. Production asset and header verification remains blocked by the automated Cloudflare challenge.
+
+### Actions taken in this continuation
+
+- Re-inspected the current main, PRs, branch heads and exact-head workflow state.
+- Completed the lease ownership/BFCache implementation and tests on PR #45.
+- Synchronized the homepage runtime SRI and offline worker digests using the actual CI hash report.
+- Verified full push workflow #1085 and refreshed this handover.
+- **No release PR was merged, no deployment/cache purge was triggered, no branch was deleted, and no browser-local user data was changed.**
