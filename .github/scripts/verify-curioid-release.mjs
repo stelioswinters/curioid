@@ -175,6 +175,13 @@ ok(runtimeSource.includes("worker.postMessage({type:'CURIOID_GET_RELEASE'}")&&ru
 ok(runtimeSource.includes('targetRelease: updateTargetRelease')&&runtimeSource.includes('scheduleUpdateRetry'),'automatic updates target the newest release and retry without a user click');
 ok(runtimeSource.includes('claimUpdatePrompt = async targetRelease')&&runtimeSource.includes('compareReleaseTags(previous, target) >= 0'),'the shared update notice is claimed once for the highest pending release');
 ok(runtimeSource.includes('alreadyFrozen')&&runtimeSource.includes('data-curioid-stale-release-detail'),'an existing stale-release notice updates in place when a newer release arrives');
+ok(runtimeSource.includes("const existingUpdatePrompt = document.querySelector('[data-curioid-update-prompt]')"),'stale-release and service-worker notices do not stack');
+ok(runtimeSource.includes('await showUpdateBanner(updateTargetRelease);'),'every detected newer release receives one visible update notice');
+const updateRegistrationStart=runtimeSource.indexOf('const registerCurioidOfflineShell');
+const activityStart=runtimeSource.indexOf('let lastUpdateActivityAt = Date.now();',updateRegistrationStart);
+const registrationCallStart=runtimeSource.indexOf('navigator.serviceWorker.register(new URL',updateRegistrationStart);
+ok(activityStart>updateRegistrationStart&&registrationCallStart>activityStart,'update safety begins tracking user activity before worker registration');
+ok(runtimeSource.includes('let updateProbeRunning = false;')&&runtimeSource.includes('if (updateProbeRunning || updateAttemptRunning'),'concurrent update discovery cannot start overlapping activations');
 const diagnosticStart=runtimeSource.indexOf('async function sendCurrentWorkerCommand');
 const diagnosticEnd=runtimeSource.indexOf('// Explicit, on-demand deep diagnostics',diagnosticStart);
 const diagnosticSource=runtimeSource.slice(diagnosticStart,diagnosticEnd);

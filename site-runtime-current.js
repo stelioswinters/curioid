@@ -609,7 +609,15 @@ function readCurioidFooterRelease() {
           const latestNote = staleOverlay?.querySelector('[data-curioid-stale-release-note]');
           if (latestNote) latestNote.textContent = 'This tab will update automatically when it is the only open CURIOID tab and the browser is online. Saved browser data is preserved; unsaved changes held only in memory may be lost.';
           window.__CURIOID_STALE_RELEASE = Object.freeze({ loaded: currentRelease, current: staleRelease, disposedProjectScopes: window.__CURIOID_STALE_RELEASE?.disposedProjectScopes || 0 });
-          void claimUpdatePrompt(staleRelease);
+          const existingPrompt = document.querySelector('[data-curioid-update-prompt]');
+          if (existingPrompt) {
+            const existingHeading = existingPrompt.querySelector('b');
+            const existingDetail = existingPrompt.querySelector('small');
+            if (existingHeading) existingHeading.textContent = 'CURIOID update ' + staleRelease + ' ready';
+            if (existingDetail) existingDetail.textContent = 'The newest release is ready. This older tab is paused and will update automatically when it is safe to do so.';
+          } else {
+            void claimUpdatePrompt(staleRelease);
+          }
           return;
         }
         // Stop resources owned by active project scopes before freezing this stale page.
@@ -628,6 +636,14 @@ function readCurioidFooterRelease() {
           loaded: currentRelease, current: staleRelease, disposedProjectScopes
         });
         document.documentElement.classList.add('curioid-stale-release');
+        // Both discovery paths reuse one notice if a service-worker banner is already visible.
+        const existingUpdatePrompt = document.querySelector('[data-curioid-update-prompt]');
+        if (existingUpdatePrompt) {
+          const existingHeading = existingUpdatePrompt.querySelector('b');
+          const existingDetail = existingUpdatePrompt.querySelector('small');
+          if (existingHeading) existingHeading.textContent = 'CURIOID update ' + staleRelease + ' ready';
+          if (existingDetail) existingDetail.textContent = 'The newest release is ready. This older tab is paused and will update automatically when it is safe to do so.';
+        } else {
         // One tab owns the update dialog for this release. Other stale tabs freeze quietly.
         void claimUpdatePrompt(staleRelease).then(claimed => {
           if (!claimed || staleOverlay || !document.body) return;
@@ -723,6 +739,7 @@ function readCurioidFooterRelease() {
           button.focus();
           scheduleStaleUpdateRetry(8000);
         });
+        }
         const blockStaleMutation = event => {
           if (staleOverlay?.contains(event.target) || event.target?.closest?.('[data-curioid-update-prompt]')) return;
           event.preventDefault();
@@ -5353,6 +5370,11 @@ function readCurioidFooterRelease() {
         if (isSecureSite) {
           const registerCurioidOfflineShell = () => {
             const siteRoot = new URL("./", document.baseURI);
+            let lastUpdateActivityAt = Date.now();
+            const noteUpdateActivity = () => { lastUpdateActivityAt = Date.now(); };
+            for (const eventName of ['pointerdown','keydown','input','touchstart','scroll']) {
+              document.addEventListener(eventName,noteUpdateActivity,{capture:true,passive:true});
+            }
             const obsoletePath=new URL('dream'+'forger/',siteRoot).pathname;
             navigator.serviceWorker.getRegistrations().then(registrations=>Promise.all(registrations.filter(item=>{try{return new URL(item.scope).origin===siteRoot.origin&&new URL(item.scope).pathname===obsoletePath;}catch(_){return false;}}).map(item=>item.unregister()))).catch(()=>{});
             navigator.serviceWorker.register(new URL('service-worker-current.js?release=' + readCurioidFooterRelease(), siteRoot).href, {
@@ -5368,8 +5390,8 @@ function readCurioidFooterRelease() {
               let updateDismissedRelease = '';
               let updatePromptPending = false;
               let updateAttemptRunning = false;
+              let updateProbeRunning = false;
               let updateRetryTimer = 0;
-              let lastUpdateActivityAt = Date.now();
               const updateIdleDelayMs = 12000;
               const updateRetryDelayMs = 5000;
               const messageHandler = event => {
@@ -5411,8 +5433,8 @@ function readCurioidFooterRelease() {
                   const response = await fetch(probe.href, {cache:'no-store',credentials:'same-origin'});
                   if (!response.ok) return '';
                   const markup = await response.text();
-                  const meta = markup.match(/<meta\\b(?=[^>]*\\bname\\s*=\\s*["']curioid-release["'])[^>]*>/i);
-                  const release = meta?.[0]?.match(/\\bcontent\\s*=\\s*["']([^"']+)["']/i)?.[1] || '';
+                  const meta = markup.match(/<meta\b(?=[^>]*\bname\s*=\s*["']curioid-release["'])[^>]*>/i);
+                  const release = meta?.[0]?.match(/\bcontent\s*=\s*["']([^"']+)["']/i)?.[1] || '';
                   return isValidCurioidRelease(release) ? release : '';
                 } catch (_) { return ''; }
               };
@@ -5428,9 +5450,9 @@ function readCurioidFooterRelease() {
               const canAutomaticallyApplyCurioidUpdate = () => {
                 if (document.visibilityState !== 'visible' || navigator.onLine === false) return false;
                 if (Date.now() - lastUpdateActivityAt < updateIdleDelayMs) return false;
-                if (document.querySelector('.room-window.open[data-room], #curioid-app-layer:not([hidden]), dialog[open]')) return false;
+                if (!staleRelease && document.querySelector('.room-window.open[data-room], #curioid-app-layer:not([hidden]), dialog[open]')) return false;
                 const active = document.activeElement;
-                if (active?.matches?.('input,textarea,select,[contenteditable="true"],[role="textbox"]') || active?.isContentEditable) return false;
+                if (!staleRelease && (active?.matches?.('input,textarea,select,[contenteditable="true"],[role="textbox"]') || active?.isContentEditable)) return false;
                 return true;
               };
               const setUpdateBannerDetail = message => {
@@ -5526,15 +5548,22 @@ function readCurioidFooterRelease() {
                 window.setTimeout(() => window.location.reload(),180);
               };
               const attemptCurioidAutomaticUpdate = async manual => {
-                if (updateAttemptRunning || updateAccepted || updateReloadScheduled) return;
-                const latestRelease = await readLatestWaitingRelease();
-                if (!latestRelease) return;
-                if (!updateTargetRelease || compareReleaseTags(latestRelease,updateTargetRelease) > 0) updateTargetRelease = latestRelease;
-                if (!canAutomaticallyApplyCurioidUpdate()) {
+                if (updateProbeRunning || updateAttemptRunning || updateAccepted || updateReloadScheduled) return;
+                updateProbeRunning = true;
+                try {
+                  let latestRelease = '';
+                  try { latestRelease = await readLatestWaitingRelease(); }
+                  catch (_) { scheduleUpdateRetry(); return; }
+                  if (!latestRelease) return;
+                  if (!updateTargetRelease || compareReleaseTags(latestRelease,updateTargetRelease) > 0) updateTargetRelease = latestRelease;
                   await showUpdateBanner(updateTargetRelease);
-                  setUpdateBannerDetail('CURIOID ' + updateTargetRelease + ' is ready. It will install automatically when no projects or dialogs are open and this page has been idle. You can leave this tab open.');
-                  scheduleUpdateRetry();
-                  return;
+                  if (!canAutomaticallyApplyCurioidUpdate()) {
+                    setUpdateBannerDetail('CURIOID ' + updateTargetRelease + ' is ready. It will install automatically when no projects or dialogs are open and this page has been idle. You can leave this tab open.');
+                    scheduleUpdateRetry();
+                    return;
+                  }
+                } finally {
+                  updateProbeRunning = false;
                 }
                 updateAttemptRunning = true;
                 const applyButton = updateBanner?.querySelector('[data-curioid-update-apply]');
@@ -5569,10 +5598,6 @@ function readCurioidFooterRelease() {
                   updateAttemptRunning = false;
                 }
               };
-              const noteUpdateActivity = () => { lastUpdateActivityAt = Date.now(); };
-              for (const eventName of ['pointerdown','keydown','input','touchstart','scroll']) {
-                document.addEventListener(eventName,noteUpdateActivity,{capture:true,passive:true});
-              }
               const retryUpdateWhenReady = () => {
                 if (updateRetryTimer) { window.clearTimeout(updateRetryTimer); updateRetryTimer = 0; }
                 scheduleUpdateRetry(900);
