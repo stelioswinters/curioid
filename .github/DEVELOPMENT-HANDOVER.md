@@ -109,3 +109,54 @@ No reviews or inline review threads were recorded on PR #45 at the time of this 
 - Created this handover record on separate branch `docs/recovery-handover-2026-12-07`. It is stored at `.github/DEVELOPMENT-HANDOVER.md`, outside the public file inventory, and is not merged into `main`.
 - Confirmed the main v0.1.615 CI run 932's live probe result from the actual job log: Cloudflare HTTP 403 challenge; production remains unverified.
 - Detected and corrected a recovery-document placement issue: the root-level Markdown file was counted as a 95th public file by the strict 94-file release verifier. Moved the document under `.github/` and removed the root-level file; no site assets or release metadata were changed.
+
+## Continuation checkpoint — 2026-12-07 (v0.1.616 / v0.1.617)
+
+This continuation supersedes the earlier "current release" statements above where newer candidate work is described. The historical v0.1.615 findings remain preserved for context.
+
+### Current source and publication state
+
+- GitHub `main` remains **v0.1.615**, commit `0c0babc7e8e2cde4281f6d8a4bd54060e20afca1`.
+- The last independently observed public homepage version remains **v0.1.614**. No v0.1.616 or v0.1.617 candidate described below is deployed.
+- The Pages/custom-domain probe is not considered verified: automated requests have met a Cloudflare challenge. No production deployment was triggered in this continuation.
+- No user data, IndexedDB, localStorage, saved projects, OS packages, Browser Vault artifacts or backups were cleared or migrated.
+
+### v0.1.616 repair candidate — PR #45
+
+- PR: [#45 Repair CURIOID Health Check and release integrity](https://github.com/stelioswinters/curioid/pull/45).
+- Branch: `fix/healthcheck-hardening-v0616`; base is `main`; it remains open, unmerged and undeployed.
+- Fixes: stale Vocal Lexicon URL/SRI pins; Health Check support for valid SHA-256 and SHA-384 category descriptors; the Browse Collections width rule that caused a non-scrollable sidebar spill; browser acceptance now fails on Health Check failures; release hash reporter includes `health-check.js` and `vocal-lexicon.js`; root and HYPNOGRAFT manifests and nine HTML release markers synchronized.
+- Full local-source Playwright acceptance passed in [run 47893823839](https://github.com/stelioswinters/curioid/actions/runs/47893823839): 161 Health Check passes, 0 failures, 13 warnings; all seven category bundles and 61 projects loaded; 46/46 offline assets cached; offline reload and seven offline categories passed; zero first-party request failures and zero uncaught page errors; zero layout spill and clipping candidates.
+- Production delivery and response headers remain unverified. Do not equate local browser acceptance with deployment.
+
+### v0.1.617 DUO identity candidate — PR #46
+
+- PR: [#46 Harden DUO peer identity with session invite proof](https://github.com/stelioswinters/curioid/pull/46).
+- Branch: `fix/duo-peer-identity-v0617`; based on PR #45's `fix/healthcheck-hardening-v0616` branch. It remains open and unmerged.
+- The handover/update head is `073fcad5c73c2ca574efde4a406a34c8c5384264`. The most recent full code/browser acceptance run before the audit-only handover update is [run 47899429258](https://github.com/stelioswinters/curioid/actions/runs/47899429258), successful. A fresh workflow was queued for the final audit update as [run 47899749064](https://github.com/stelioswinters/curioid/actions/runs/47899749064); recheck its result before treating the exact final head as fully verified.
+- Adds `duo-peer-auth.js`: 256-bit random per-username session invite secrets, mutual HMAC-SHA-256 proof, fresh 128-bit challenge nonces, and wire protocol 13. Peer IDs use the `duo-v17-` namespace. The shared secret is not placed in the URL or transmitted over PeerJS.
+- The initiating player enters the invite code the receiver shares privately. Both sides authenticate possession of the invite before game/session control packets are processed. Outgoing game packets are also blocked pre-authentication.
+- The handshake queues asynchronous WebCrypto operations per connection, handles exact duplicate proofs idempotently and drops its secret reference after mutual authentication. The pasted invite code is cleared from the UI on successful authentication.
+- A pre-authentication packet-gate review found that `matchFinish` was processed before the old gate. The gate now executes before that handler; regression coverage explicitly checks that it precedes `matchFinish` and `launch`.
+- CI includes 12 DUO peer-auth tests (randomness, session scope, memory fallback, mutual proof, no secret transmission, wrong-code/squatter rejection, replay rejection, malformed/outdated messages, pre-auth state, invalid acknowledgements, retry idempotency and pre-auth packet-gate ordering). Total Node regression coverage in the v0.1.617 audit is 34 across two test files.
+- Full automated Playwright acceptance in run 47899429258 passed with the shared invite code supplied between two independent browser contexts. Existing PeerJS online role, match synchronization and private-deal mode mount checks completed. Health Check reported 162 passes, 0 failures and 13 warnings; first-party HTTP failures 0; uncaught page errors 0. Responsive checks from 320px to 1440px reported no horizontal overflow or single-letter text stacks.
+- This is proof of possession of an invitation only. It is not account/real-world identity, anti-cheat or protection if the invite code is disclosed. Predictable PeerJS username squatting/denial-of-service is reduced only when the invite code is kept private; there is still no central username-reservation service.
+- Physical two-device, TURN/relay, adverse-network and reconnect acceptance have **not** been performed. The live custom-domain delivery/edge probe is not verified. Do not deploy this candidate.
+
+### Failed/incomplete operations accounted for
+
+- Earlier v0.1.616 workflow attempts failed while discovering the exact stale root/nested offline digests and release-audit version fields; these were corrected before successful run 47893823839.
+- Earlier v0.1.617 static runs failed on expected intermediate SRI/CSP, HTML/worker digest, release-audit count and pre-auth packet-order mismatches. Each was corrected in the candidate branch; the latest full code/browser run 47899429258 passed.
+- A separate docs branch run originally failed because the root `DEVELOPMENT-HANDOVER.md` was counted in the public file inventory. The file was moved under `.github/`, outside the public site payload. The updated docs branch was queued for a fresh verifier run as 47899723751.
+- No failed workflow has been silently treated as success. Historical failed runs remain in GitHub Actions; the latest relevant successful run is cited above, and the final post-audit run must still be checked.
+
+### Next safe sequence
+
+1. Confirm the final-head CI result for v0.1.617 run 47899749064 and the documentation branch run 47899723751.
+2. Keep PR #45 and #46 unmerged until the Pages publication source, custom-domain mismatch and safe production verification path are understood.
+3. Once PR #45 is accepted and merged, retarget PR #46 to `main` and rerun the complete workflow on the resulting merge base.
+4. Before any production promotion, perform owner-authorized live verification of homepage release marker, root worker, nine HTML release markers, CSP/SRI and manifest-pinned asset bytes. Do not bypass Cloudflare or label a challenged probe as passed.
+5. Before claiming DUO identity hardening is production-ready, perform physical two-device tests for initial invite, reconnect after reload, stale invite, invalid/replayed code, TURN relay/adverse networks, peer disconnect and match recovery.
+
+This file is the canonical recovery/development handover. Keep it under `.github/` so it does not enter the public Pages payload. PR descriptions and branch audit metadata should link back to this file rather than creating duplicate handover documents.
+
