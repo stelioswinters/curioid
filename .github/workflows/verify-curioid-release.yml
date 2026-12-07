@@ -1,0 +1,40 @@
+name: Verify CURIOID website release
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-website:
+    name: Verify published website integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Syntax-check all CI JavaScript helpers
+        run: |
+          for file in .github/scripts/*.cjs .github/scripts/*.mjs; do
+            node --check "$file"
+          done
+      - name: Test DUO District Dash rules and seeded matches
+        run: node --test .github/scripts/test-duo-property-rush.cjs
+      - name: Report release HTML and toolbox digests
+        run: node .github/scripts/report-curioid-release-hashes.cjs
+      - name: Verify release contract, SRI, CSP and offline caches
+        run: node .github/scripts/verify-curioid-release.mjs
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.65.2
+          npx playwright install --with-deps chromium
+      - name: Run real-browser catalogue and offline acceptance
+        run: node .github/scripts/test-curioid-browser.cjs
+      - name: Probe live Pages deployment (Cloudflare challenge stays explicitly unverified)
+        if: startsWith(github.ref, 'refs/heads/release/curioid-') || github.ref == 'refs/heads/main'
+        run: node .github/scripts/verify-live-deployment.mjs
