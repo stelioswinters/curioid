@@ -526,6 +526,17 @@ async function main() {
     const vocalWindow = echoScope.locator('[data-eno-window="vocal"]');
     await vocalWindow.waitFor({ state: 'visible', timeout: 10000 });
     assert.equal(await vocalWindow.count(), 1, 'Chambers of Echoes Vocal Synth did not open from Start.');
+    const generateVocalButton = vocalWindow.locator('[data-eno-action="generate-vocal"]');
+    assert.equal(await generateVocalButton.count(), 1, 'Vocal Synth Generate melody action is missing.');
+    await generateVocalButton.click();
+    await vocalWindow.locator('[data-eno-note-sequence] .eno-note-chip').first().waitFor({state:'visible',timeout:30000});
+    const vocalPreviewMetrics = await vocalWindow.evaluate(node => ({
+      title:node.querySelector('[data-eno-vocal-title]')?.textContent||'',
+      count:node.querySelectorAll('[data-eno-note-sequence] .eno-note-chip').length,
+      feedback:node.querySelector('[data-eno-feedback]')?.textContent||''
+    }));
+    assert.ok(vocalPreviewMetrics.count > 0 && /syllables/i.test(vocalPreviewMetrics.title),
+      'Vocal Synth did not generate a visible syllable/melody preview: '+JSON.stringify(vocalPreviewMetrics));
     await echoStartButton.click();
     await echoStartMenu.locator('[data-eno-launch="piano"]').click();
     const pianoWindow = echoScope.locator('[data-eno-window="piano"]');
