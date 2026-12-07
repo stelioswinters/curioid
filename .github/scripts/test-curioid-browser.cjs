@@ -1622,10 +1622,13 @@ async function main() {
         onlineHostPage.locator('#inviteRoleGuidance').innerText(),
         onlineGuestPage.locator('#inviteRoleGuidance').innerText()
       ]);
-      assert.match(inviteDirections[0], /later alphabetically shares.*earlier username pastes/i,
-        'The earlier username was not told to paste the later username\'s code.');
-      assert.match(inviteDirections[1], /later username shares.*earlier username pastes/i,
-        'The later username was not told to share its code.');
+      const inviteGuidancePattern = /later alphabetically shares.*earlier username pastes.*starts the connection/i;
+      assert.match(inviteDirections[0], inviteGuidancePattern,
+        'The initiating client was not told that the later username shares and the earlier username pastes the code.');
+      assert.match(inviteDirections[1], inviteGuidancePattern,
+        'The receiving client was not given the same invite-direction guidance.');
+      assert.equal(inviteDirections[1], inviteDirections[0],
+        'Both clients must display the same consistent invite-direction guidance.');
       await onlineHostPage.locator('#copyInvite').click();
       await onlineHostPage.waitForFunction(friend =>
         document.getElementById('toast')?.textContent?.includes('Ask @' + friend + ' to share their invite'),
