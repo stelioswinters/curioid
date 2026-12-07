@@ -72,12 +72,22 @@ test('falls back to tab-memory storage without weakening randomness', async () =
   assert.equal(api.ensureInviteSecret('player-one', null), secret);
 });
 
-test('completes mutual HMAC proof with the same invite secret', async () => {
+test('completes mutual HMAC proof and safely handles exact retries after secret release', async () => {
   const result = await completeMutualHandshake();
   assert.equal(result.aReady, true);
   assert.equal(result.bReady, true);
   assert.equal(result.a.isAuthenticated(), true);
   assert.equal(result.b.isAuthenticated(), true);
+  assert.deepEqual(await result.a.receiveHello(helloPacket(result.helloB)), result.ackA);
+  assert.equal(await result.a.receiveHelloAck(ackPacket(result.ackB)), true);
+  await assert.rejects(
+    () => result.a.receiveHello(helloPacket({ ...result.helloB, proof: '0'.repeat(64) })),
+    /different identity challenge/i
+  );
+  await assert.rejects(
+    () => result.a.receiveHelloAck(ackPacket({ ...result.ackB, proof: '0'.repeat(64) })),
+    /different acknowledgement/i
+  );
 });
 
 test('transmits only nonces and HMAC proofs, never the invite secret', async () => {
