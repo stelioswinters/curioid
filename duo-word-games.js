@@ -3,7 +3,7 @@
 (function (global) {
   'use strict';
 
-  const LEXICON_SRI = 'sha384-C7D+ze0noxemj+0SlhxAQGOZhxWPhx4o882VPh4d9TVCnEKMqgVmaaV7mJOFH8RI';
+  const LEXICON_SRI = 'sha384-sLDAYac8KDWAI2ih+04o8+ODNppSKxcjeMjvtn1eW1TDAHo2Z5ewGXxQLK8fTSXE';
   const clone = value => JSON.parse(JSON.stringify(value));
   const exactKeys = (value, keys) => !!value && typeof value === 'object' && !Array.isArray(value) &&
     Object.keys(value).sort().join(',') === keys.slice().sort().join(',');

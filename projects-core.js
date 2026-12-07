@@ -12992,7 +12992,7 @@ try {
         const worlds = [
           { id:'dead-interface', name:'Doors98 OS' },
           { id:'food-alchemy', name:'NOURISH OS' },
-          { id:'echonoise-os', name:'EchoNoise' },
+          { id:'echonoise-os', name:'Echonoise OS' },
           { id:'umbra-os', name:'UMBRA' },
           { id:'aether-os', name:'Aether' },
           { id:'aura-synthesis', name:'AURA' }

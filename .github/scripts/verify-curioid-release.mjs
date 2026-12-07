@@ -49,6 +49,30 @@ const all=await walk(ROOT),files=new Map(all);
 ok(all.length===EXPECT.files,'Public file count '+all.length+', expected '+EXPECT.files);
 const htmls=all.filter(x=>x[0].endsWith('.html'));
 ok(htmls.length===EXPECT.html,'HTML count '+htmls.length+', expected '+EXPECT.html);
+
+const verifiedAssetRuntimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
+const corePin=verifiedAssetRuntimeSource.match(/file:\s*["']projects-core\.js["']\s*,\s*hash:\s*["']([a-f0-9]{64})["']\s*,\s*integrity:\s*["'](sha384-[^"']+)["']/);
+const coreBytes=await readFile(files.get('projects-core.js'));
+ok(!!corePin,'Runtime projects-core loader declaration is present');
+ok(corePin?.[1]===hex(coreBytes),'Runtime projects-core SHA-256 pin matches the exact source file');
+ok(corePin?.[2]==='sha384-'+b64('sha384',coreBytes),'Runtime projects-core SHA-384 SRI matches the exact source file');
+const categoryBlock=verifiedAssetRuntimeSource.match(/const PROJECT_CATEGORY_ASSETS\s*=\s*Object\.freeze\(\s*\{([\s\S]*?)\}\s*\)\s*;/);
+const categoryPins=[...(categoryBlock?.[1]||'').matchAll(/["']([^"']+)["']\s*:\s*\{\s*file:\s*["']([^"']+)["']\s*,\s*hash:\s*["']([a-f0-9]{64})["']\s*,\s*integrity:\s*["']((?:sha256|sha384)-[^"']+)["']\s*\}/g)];
+ok(!!categoryBlock&&categoryPins.length===7,'Runtime declares all seven lazy project category integrity pins');
+for(const [,category,file,sha256,sri] of categoryPins){
+  ok(files.has(file),category+': runtime category bundle exists');
+  const bytes=await readFile(files.get(file));
+  ok(sha256===hex(bytes),category+': runtime category SHA-256 pin matches the exact source file');
+  const integrityAlgorithm=sri.slice(0,sri.indexOf('-'));
+  ok((integrityAlgorithm==='sha256'||integrityAlgorithm==='sha384')&&sri===integrityAlgorithm+'-'+b64(integrityAlgorithm,bytes),category+': runtime category integrity matches the exact source file');
+}
+const stylesHash=verifiedAssetRuntimeSource.match(/const PROJECT_STYLES_SHA256\s*=\s*["']([a-f0-9]{64})["']/);
+const stylesSri=verifiedAssetRuntimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*["']((?:sha256|sha384)-[^"']+)["']/);
+const stylesBytes=await readFile(files.get('projects-styles.css'));
+ok(!!stylesHash&&stylesHash[1]===hex(stylesBytes),'Runtime project stylesheet SHA-256 pin matches the exact source file');
+const stylesAlgorithm=stylesSri?.[1].slice(0,stylesSri[1].indexOf('-'));
+ok(!!stylesSri&&(stylesAlgorithm==='sha256'||stylesAlgorithm==='sha384')&&stylesSri[1]===stylesAlgorithm+'-'+b64(stylesAlgorithm,stylesBytes),'Runtime project stylesheet integrity matches the exact source file');
+
 const home=await readFile(files.get('index.html'),'utf8');
 const featuredStart=home.indexOf('<section class="featured-quickstart"');
 const intentStart=home.indexOf('<section class="discovery-section"');

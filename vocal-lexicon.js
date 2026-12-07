@@ -305,10 +305,13 @@ curioidWordGlobal.CURIOID_WORD_INTELLIGENCE=Object.freeze({version:'1.4.0',sourc
     const base = window.CURIOID_PROJECT_ASSET_BASE_URL || new URL('.', document.baseURI || window.location.href).href;
     const url = new URL(DATA_FILE, base);
     url.searchParams.set('v', `sha256-${DATA_SHA256}`);
-    const response = await fetch(url.href, { method:'GET', mode:'same-origin', credentials:'same-origin', cache:'default', redirect:'follow', integrity:DATA_SRI, signal:controller.signal });
+    // DUO runs in a sandboxed iframe with an opaque origin. The public data
+    // file must use anonymous CORS, not same-origin credentials.
+    const requestedOrigin = url.origin;
+    const response = await fetch(url.href, { method:'GET', mode:'cors', credentials:'omit', cache:'default', redirect:'error', integrity:DATA_SRI, signal:controller.signal });
     if (!response.ok) throw new Error(`Pronunciation data returned HTTP ${response.status}.`);
     const responseUrl = new URL(response.url || url.href, url.href);
-    if (responseUrl.origin !== window.location.origin) throw new Error('Pronunciation data redirected away from the current site origin.');
+    if (responseUrl.origin !== requestedOrigin) throw new Error('Pronunciation data redirected away from its pinned asset origin.');
     const declaredBytes = Number(response.headers?.get?.('content-length') || 0);
     if (declaredBytes > MAX_DECLARED_DATA_BYTES) throw new Error('Pronunciation data exceeds the 4 MB response safety limit.');
     // Fetch's native SRI verification checks the response bytes before exposing
