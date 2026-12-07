@@ -169,6 +169,12 @@ ok(updaterSource.includes('await sw.register(rootUrl.href')&&updaterSource.inclu
 ok(!/\.update\s*\(/.test(updaterSource),'offline updater avoids explicit update() calls on potentially stale registrations');
 ok(updaterSource.includes("actual.searchParams.get('release')===expectedUrl.searchParams.get('release')"),'offline updater validates the worker script path and exact release query');
 ok(updaterSource.includes("registration.addEventListener('updatefound',onUpdateFound)")&&updaterSource.includes('waitForWorkerScript(item.registration,item.url,item.label)'),'offline updater waits for the register-triggered exact-release worker');
+ok(runtimeSource.includes('const canAutomaticallyApplyCurioidUpdate')&&runtimeSource.includes('updateIdleDelayMs = 12000'),'automatic updates require a short idle period');
+ok(runtimeSource.includes("document.querySelector('.room-window.open[data-room], #curioid-app-layer:not([hidden]), dialog[open]')"),'automatic updates pause while an experience or dialog is open');
+ok(runtimeSource.includes("worker.postMessage({type:'CURIOID_GET_RELEASE'}")&&runtimeSource.includes('readLatestWaitingRelease'),'automatic updates resolve the exact newest waiting worker release');
+ok(runtimeSource.includes('targetRelease: updateTargetRelease')&&runtimeSource.includes('scheduleUpdateRetry'),'automatic updates target the newest release and retry without a user click');
+ok(runtimeSource.includes('claimUpdatePrompt = async targetRelease')&&runtimeSource.includes('compareReleaseTags(previous, target) >= 0'),'the shared update notice is claimed once for the highest pending release');
+ok(runtimeSource.includes('alreadyFrozen')&&runtimeSource.includes('data-curioid-stale-release-detail'),'an existing stale-release notice updates in place when a newer release arrives');
 const diagnosticStart=runtimeSource.indexOf('async function sendCurrentWorkerCommand');
 const diagnosticEnd=runtimeSource.indexOf('// Explicit, on-demand deep diagnostics',diagnosticStart);
 const diagnosticSource=runtimeSource.slice(diagnosticStart,diagnosticEnd);
@@ -247,6 +253,7 @@ const shellAssets=workerSource.match(/const\s+SHELL_PATHS\s*=\s*\[([\s\S]*?)\];/
 const diagnosticAssets=workerSource.match(/const\s+DIAGNOSTIC_PRECACHE_PATHS\s*=\s*Object\.freeze\(\[([\s\S]*?)\]\)/)?.[1]||'';
 ok(shellAssets.includes('visitor-toolbox.css?v=sha256-'+toolboxCssHash)&&shellAssets.includes('visitor-toolbox.js?v=sha256-'+toolboxJsHash),'Visitor Toolbox assets are in the initial offline shell');
 ok(diagnosticAssets.includes("'visitor-toolbox.css'")&&diagnosticAssets.includes("'visitor-toolbox.js'"),'Visitor Toolbox assets are in diagnostic offline precache');
+ok(workerSource.includes("type === 'CURIOID_GET_RELEASE'")&&workerSource.includes("type:'CURIOID_RELEASE_INFO',release:RELEASE_ID"),'waiting service workers expose their exact release to the update coordinator');
 const trackedResult=spawnSync('git',['ls-files','-z'],{cwd:ROOT,encoding:'utf8'});
 if(trackedResult.status!==0)throw new Error('Could not enumerate the tracked Git source inventory.');
 const trackedPaths=trackedResult.stdout.split('\0').filter(Boolean);

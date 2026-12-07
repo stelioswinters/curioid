@@ -365,6 +365,10 @@ async function precacheCurrentReleaseAssets() {
 self.addEventListener('message', event => {
   if (!safeScopedClient(event.source)) return;
   const type = event.data?.type;
+  if (type === 'CURIOID_GET_RELEASE') {
+    replyToMessage(event,{type:'CURIOID_RELEASE_INFO',release:RELEASE_ID});
+    return;
+  }
   if (type === 'CURIOID_CLAIM_CONTROL') {
     event.waitUntil((async () => {
       try { await self.clients.claim(); replyToMessage(event,{type:'CURIOID_CONTROL_RESULT',release:RELEASE_ID,ok:true}); }

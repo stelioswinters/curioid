@@ -545,23 +545,27 @@ function readCurioidFooterRelease() {
       // A prompt is claimed by the *loaded* release, not its target version. This
       // makes the service-worker banner and cross-tab stale-release notice share
       // one owner even when they discover the same update through different paths.
-      const claimUpdatePrompt = async _targetRelease => {
-        const ownerRelease = currentRelease;
-        // localStorage read/write/read is not a cross-tab transaction: two tabs
-        // can both observe an empty key and both render a prompt. Serialize the
-        // persistent claim with the origin-wide Web Locks manager. Fail closed
-        // when locking is unavailable; keyboard/browser reload remains available
-        // without creating competing automatic prompts.
-        if (!navigator.locks || typeof navigator.locks.request !== 'function') return false;
-        try {
-          return await navigator.locks.request(`${CURIOID_UPDATE_PROMPT_KEY}:claim`, { mode: 'exclusive' }, () => {
-            try {
-              if (localStorage.getItem(CURIOID_UPDATE_PROMPT_KEY) === ownerRelease) return false;
-              localStorage.setItem(CURIOID_UPDATE_PROMPT_KEY, ownerRelease);
-              return localStorage.getItem(CURIOID_UPDATE_PROMPT_KEY) === ownerRelease;
-            } catch (_) { return false; }
-          });
-        } catch (_) { return false; }
+      const claimUpdatePrompt = async targetRelease => {
+        const target = String(targetRelease || '').slice(0, 24);
+        if (!isValidCurioidRelease(target) || compareReleaseTags(target, currentRelease) <= 0) return false;
+        const claim = () => {
+          try {
+            const previous = localStorage.getItem(CURIOID_UPDATE_PROMPT_KEY) || '';
+            // A higher pending release replaces an older claim. Several deployments
+            // discovered in quick succession therefore share one latest target.
+            if (previous && compareReleaseTags(previous, target) >= 0) return false;
+            localStorage.setItem(CURIOID_UPDATE_PROMPT_KEY, target);
+            return localStorage.getItem(CURIOID_UPDATE_PROMPT_KEY) === target;
+          } catch (_) { return false; }
+        };
+        // Web Locks serialize claims between tabs. The synchronous storage fallback
+        // keeps the notice usable in browsers without the Web Locks API.
+        if (navigator.locks && typeof navigator.locks.request === 'function') {
+          try {
+            return await navigator.locks.request(CURIOID_UPDATE_PROMPT_KEY + ':claim', { mode: 'exclusive' }, claim);
+          } catch (_) { return claim(); }
+        }
+        return claim();
       };
       const CURIOID_RELEASE_CHANNEL = 'curioid:release-coordination:v2';
       let staleRelease = '', staleOverlay = null, releaseChannel = null, legacyReleaseChannel = null;
@@ -594,8 +598,20 @@ function readCurioidFooterRelease() {
         return `v1.${build - 116}`;
       };
       const freezeForNewerRelease = announcedRelease => {
-        if (staleRelease || compareReleaseTags(announcedRelease, currentRelease) <= 0) return;
-        staleRelease = String(announcedRelease).slice(0, 24);
+        const nextRelease = String(announcedRelease || '').slice(0, 24);
+        if (!isValidCurioidRelease(nextRelease) || compareReleaseTags(nextRelease, currentRelease) <= 0) return;
+        if (staleRelease && compareReleaseTags(nextRelease, staleRelease) <= 0) return;
+        const alreadyFrozen = Boolean(staleRelease);
+        staleRelease = nextRelease;
+        if (alreadyFrozen) {
+          const latestDetail = staleOverlay?.querySelector('[data-curioid-stale-release-detail]');
+          if (latestDetail) latestDetail.textContent = 'This tab loaded ' + currentRelease + ', but the newest available release is ' + staleRelease + '. Editing remains paused until this tab updates. Your browser storage has not been cleared.';
+          const latestNote = staleOverlay?.querySelector('[data-curioid-stale-release-note]');
+          if (latestNote) latestNote.textContent = 'This tab will update automatically when it is the only open CURIOID tab and the browser is online. Saved browser data is preserved; unsaved changes held only in memory may be lost.';
+          window.__CURIOID_STALE_RELEASE = Object.freeze({ loaded: currentRelease, current: staleRelease, disposedProjectScopes: window.__CURIOID_STALE_RELEASE?.disposedProjectScopes || 0 });
+          void claimUpdatePrompt(staleRelease);
+          return;
+        }
         // Stop resources owned by active project scopes before freezing this stale page.
         // This cannot cancel arbitrary third-party promises, but it does abort tracked
         // listeners, timers, workers, observers, audio contexts and project cleanups.
@@ -626,35 +642,78 @@ function readCurioidFooterRelease() {
           heading.id = 'curioid-stale-release-title';
           heading.textContent = 'This CURIOID tab is out of date';
           const detail = document.createElement('p');
-          detail.textContent = `This tab loaded ${currentRelease}, but another tab has ${staleRelease}. Editing is paused to prevent older code from overwriting data handled by the newer release. Your browser storage has not been cleared.`;
+          detail.dataset.curioidStaleReleaseDetail = 'true';
+          detail.textContent = 'This tab loaded ' + currentRelease + ', but the newest available release is ' + staleRelease + '. Editing is paused to prevent older code from overwriting data handled by the newer release. Your browser storage has not been cleared.';
           const note = document.createElement('p');
           note.id = 'curioid-stale-release-note';
-          note.textContent = `Tracked project resources have been stopped (${disposedProjectScopes} active project scope${disposedProjectScopes === 1 ? '' : 's'}). Unsaved changes held only in memory may be lost. One action will update CURIOID and every registered embedded offline shell.`;
+          note.dataset.curioidStaleReleaseNote = 'true';
+          note.textContent = 'Tracked project resources have been stopped (' + disposedProjectScopes + ' active project scope' + (disposedProjectScopes === 1 ? '' : 's') + '). This tab will update automatically when it is the only open CURIOID tab and the browser is online. Saved browser data is preserved; unsaved changes held only in memory may be lost.';
           const button = document.createElement('button');
           button.type = 'button';
-          button.textContent = 'Update CURIOID';
+          button.textContent = 'Check now';
           button.setAttribute('aria-describedby', note.id);
-          let updateRunning = false;
-          button.addEventListener('click', async () => {
-            if (updateRunning) return;
-            updateRunning = true;
+          let staleUpdateRunning = false;
+          let staleUpdateReloading = false;
+          let staleUpdateRetryTimer = 0;
+          const scheduleStaleUpdateRetry = (delay = 5000) => {
+            if (staleUpdateRetryTimer || staleUpdateReloading) return;
+            staleUpdateRetryTimer = window.setTimeout(() => {
+              staleUpdateRetryTimer = 0;
+              void attemptStaleReleaseUpdate();
+            }, delay);
+          };
+          const attemptStaleReleaseUpdate = async () => {
+            if (staleUpdateRunning || staleUpdateReloading) return;
+            if (navigator.onLine === false || document.visibilityState === 'hidden') {
+              note.textContent = 'The update will resume automatically when this tab is visible and the browser is online. Close other CURIOID tabs so the newest release can activate safely.';
+              button.disabled = false;
+              button.textContent = 'Check now';
+              scheduleStaleUpdateRetry(5000);
+              return;
+            }
+            staleUpdateRunning = true;
             button.disabled = true;
-            button.textContent = 'Updating CURIOID…';
-            note.textContent = 'Checking and updating every registered CURIOID offline shell. Saved browser data is not cleared.';
+            button.textContent = 'Updating automatically…';
+            note.textContent = 'Checking the newest release and every registered CURIOID offline shell. This tab will reload when the update is safe.';
             try {
               const updater = window.CurioidServiceWorkerUpdater;
-              if (!updater || typeof updater.refreshAll !== 'function') throw new Error('The update coordinator is not ready. Reload this tab and try again.');
+              if (!updater || typeof updater.refreshAll !== 'function') throw new Error('The update coordinator is not ready yet.');
               const result = await updater.refreshAll({ targetRelease: staleRelease, timeoutMs: 18000, requireWaiting: false, activateWaiting: true });
-              note.textContent = result?.activated ? 'All waiting CURIOID offline shells are updated. Reloading this tab now.' : 'No waiting shell remains. Reloading to pick up the current published release.';
-              button.textContent = 'Reloading…';
-              window.setTimeout(() => window.location.reload(), 180);
-            } catch (error) {
-              note.textContent = String(error?.message || error).slice(0, 360);
+              if (result?.activated || result?.waiting === false) {
+                staleUpdateReloading = true;
+                button.textContent = 'Reloading…';
+                note.textContent = 'The newest CURIOID release is active. Reloading this tab now.';
+                window.setTimeout(() => window.location.reload(), 180);
+                return;
+              }
+              note.textContent = 'The update is waiting for other CURIOID tabs to close. This tab will retry automatically.';
               button.disabled = false;
-              button.textContent = 'Retry update';
-              updateRunning = false;
+              button.textContent = 'Check now';
+              scheduleStaleUpdateRetry(5000);
+            } catch (error) {
+              note.textContent = String(error?.message || error).slice(0, 360) + ' The tab will retry automatically.';
+              button.disabled = false;
+              button.textContent = 'Check now';
+              scheduleStaleUpdateRetry(5000);
+            } finally {
+              staleUpdateRunning = false;
             }
+          };
+          button.addEventListener('click', () => {
+            if (staleUpdateRetryTimer) { window.clearTimeout(staleUpdateRetryTimer); staleUpdateRetryTimer = 0; }
+            void attemptStaleReleaseUpdate();
           });
+          window.addEventListener('pagehide', () => {
+            if (staleUpdateRetryTimer) window.clearTimeout(staleUpdateRetryTimer);
+          }, { once: true });
+          const retryStaleUpdateWhenReady = () => {
+            if (!staleRelease || staleUpdateReloading) return;
+            if (staleUpdateRetryTimer) { window.clearTimeout(staleUpdateRetryTimer); staleUpdateRetryTimer = 0; }
+            scheduleStaleUpdateRetry(900);
+          };
+          window.addEventListener('focus', retryStaleUpdateWhenReady);
+          window.addEventListener('online', retryStaleUpdateWhenReady);
+          document.addEventListener('visibilitychange', retryStaleUpdateWhenReady);
           card.append(heading, detail, note, button);
           staleOverlay = document.createElement('div');
           staleOverlay.className = 'curioid-stale-release-overlay';
@@ -662,6 +721,7 @@ function readCurioidFooterRelease() {
           document.head.appendChild(style);
           document.body.appendChild(staleOverlay);
           button.focus();
+          scheduleStaleUpdateRetry(8000);
         });
         const blockStaleMutation = event => {
           if (staleOverlay?.contains(event.target) || event.target?.closest?.('[data-curioid-update-prompt]')) return;
@@ -5300,71 +5360,243 @@ function readCurioidFooterRelease() {
               updateViaCache: "none"
             }).then(registration => {
               let updateAccepted = false;
+              let updateReloadScheduled = false;
               let updateBanner = null;
+              let updateBannerStyle = null;
+              let updateBannerRelease = '';
+              let updateTargetRelease = '';
+              let updateDismissedRelease = '';
+              let updatePromptPending = false;
+              let updateAttemptRunning = false;
+              let updateRetryTimer = 0;
+              let lastUpdateActivityAt = Date.now();
+              const updateIdleDelayMs = 12000;
+              const updateRetryDelayMs = 5000;
               const messageHandler = event => {
-                if (event.data?.type !== "CURIOID_UPDATE_BLOCKED" || !updateBanner) return;
-                updateAccepted = false;
-                const button = updateBanner.querySelector("[data-curioid-update-apply]");
-                const detail = updateBanner.querySelector("small");
-                if (button) { button.disabled = false; button.textContent = "Try again"; }
+                if (event.data?.type !== "CURIOID_UPDATE_BLOCKED") return;
+                const detail = updateBanner?.querySelector("small");
+                const button = updateBanner?.querySelector("[data-curioid-update-apply]");
+                if (button) { button.disabled = false; button.textContent = "Check now"; }
                 let scopeLabel = "The CURIOID update";
-                try { if (event.data.scope && new URL(event.data.scope).pathname !== new URL("./", document.baseURI).pathname) scopeLabel = "The embedded HYPNOGRAFT update"; } catch (_) {}
-                if (detail) detail.textContent = event.data.openTabs === null ? `${scopeLabel} could not be activated safely. Close other CURIOID tabs and retry.` : `Close your other ${Math.max(1,event.data.openTabs-1)} CURIOID tab(s), then try again.`;
+                try { if (event.data.scope && new URL(event.data.scope).pathname !== siteRoot.pathname) scopeLabel = "The embedded HYPNOGRAFT update"; } catch (_) {}
+                if (detail) detail.textContent = event.data.openTabs === null
+                  ? scopeLabel + " could not activate safely. It will retry automatically when the browser is ready."
+                  : "Close your other " + Math.max(1,event.data.openTabs-1) + " CURIOID tab(s). The newest release will activate automatically afterward.";
               };
-              const activateAllCurioidWorkers = requestId => window.CurioidServiceWorkerUpdater.refreshAll({
-                rootRegistration: registration, timeoutMs: 18000, requireWaiting: true, requestId
+              const requestWorkerRelease = worker => new Promise(resolve => {
+                if (!worker || typeof MessageChannel !== 'function') { resolve(''); return; }
+                let settled = false;
+                const channel = new MessageChannel();
+                let timer = 0;
+                const finish = release => {
+                  if (settled) return;
+                  settled = true;
+                  if (timer) window.clearTimeout(timer);
+                  try { channel.port1.close(); } catch (_) {}
+                  try { channel.port2.close(); } catch (_) {}
+                  resolve(isValidCurioidRelease(release) ? release : '');
+                };
+                channel.port1.onmessage = event => {
+                  const data = event.data || {};
+                  finish(data.type === 'CURIOID_RELEASE_INFO' ? data.release : '');
+                };
+                timer = window.setTimeout(() => finish(''), 1400);
+                try { worker.postMessage({type:'CURIOID_GET_RELEASE'}, [channel.port2]); }
+                catch (_) { finish(''); }
               });
-              let updatePromptPending = false, updatePromptShown = false;
-              const showUpdate = async () => {
-                if (!registration.waiting || !navigator.serviceWorker.controller || updateBanner || updatePromptPending || updatePromptShown) return;
-                if (document.querySelector('[data-curioid-update-prompt], .curioid-stale-release-overlay')) { updatePromptShown = true; return; }
+              const readPublishedRelease = async () => {
+                try {
+                  const probe = new URL('index.html', siteRoot);
+                  probe.searchParams.set('__curioid_update_release', String(Date.now()));
+                  const response = await fetch(probe.href, {cache:'no-store',credentials:'same-origin'});
+                  if (!response.ok) return '';
+                  const markup = await response.text();
+                  const meta = markup.match(/<meta\\b(?=[^>]*\\bname\\s*=\\s*["']curioid-release["'])[^>]*>/i);
+                  const release = meta?.[0]?.match(/\\bcontent\\s*=\\s*["']([^"']+)["']/i)?.[1] || '';
+                  return isValidCurioidRelease(release) ? release : '';
+                } catch (_) { return ''; }
+              };
+              const readLatestWaitingRelease = async () => {
+                const waiting = registration.waiting;
+                if (!waiting) return '';
+                const reported = await requestWorkerRelease(waiting);
+                if (isValidCurioidRelease(reported) && compareReleaseTags(reported,currentRelease) > 0) return reported;
+                const published = await readPublishedRelease();
+                if (isValidCurioidRelease(published) && compareReleaseTags(published,currentRelease) > 0) return published;
+                return '';
+              };
+              const canAutomaticallyApplyCurioidUpdate = () => {
+                if (document.visibilityState !== 'visible' || navigator.onLine === false) return false;
+                if (Date.now() - lastUpdateActivityAt < updateIdleDelayMs) return false;
+                if (document.querySelector('.room-window.open[data-room], #curioid-app-layer:not([hidden]), dialog[open]')) return false;
+                const active = document.activeElement;
+                if (active?.matches?.('input,textarea,select,[contenteditable="true"],[role="textbox"]') || active?.isContentEditable) return false;
+                return true;
+              };
+              const setUpdateBannerDetail = message => {
+                const detail = updateBanner?.querySelector('small');
+                if (detail) detail.textContent = message;
+              };
+              const updateBannerCopy = () => {
+                if (!updateBanner) return;
+                const heading = updateBanner.querySelector('b');
+                if (heading) heading.textContent = 'CURIOID update ' + updateBannerRelease + ' ready';
+                setUpdateBannerDetail('This tab will update automatically after open projects are closed and the page has been idle for a few seconds. Saved browser data is preserved; save any unsaved in-memory work.');
+              };
+              const showUpdateBanner = async targetRelease => {
+                if (!isValidCurioidRelease(targetRelease) || compareReleaseTags(targetRelease,currentRelease) <= 0) return false;
+                if (staleOverlay || document.querySelector('.curioid-stale-release-overlay')) return false;
+                if (updateBanner) {
+                  if (compareReleaseTags(targetRelease,updateBannerRelease) > 0) {
+                    const claimedLatest = await claimUpdatePrompt(targetRelease);
+                    if (!claimedLatest) {
+                      updateBanner.remove();
+                      updateBannerStyle?.remove();
+                      updateBanner = null;
+                      updateBannerStyle = null;
+                      updateBannerRelease = '';
+                      return false;
+                    }
+                    updateBannerRelease = targetRelease;
+                  }
+                  updateTargetRelease = targetRelease;
+                  updateBannerCopy();
+                  return true;
+                }
+                if (updateDismissedRelease && compareReleaseTags(targetRelease,updateDismissedRelease) <= 0) return false;
+                if (document.querySelector('[data-curioid-update-prompt]')) return false;
+                if (updatePromptPending) return false;
                 updatePromptPending = true;
                 let claimed = false;
-                try { claimed = await claimUpdatePrompt(readCurioidFooterRelease()); }
+                try { claimed = await claimUpdatePrompt(targetRelease); }
                 finally { updatePromptPending = false; }
-                if (!claimed) return;
-                if (updateBanner || updatePromptShown || document.querySelector('[data-curioid-update-prompt], .curioid-stale-release-overlay')) return;
-                updatePromptShown = true;
-                const banner = document.createElement("aside");
-                banner.dataset.curioidUpdatePrompt = "true";
-                banner.setAttribute("role", "status");
-                const copy = document.createElement("span");
-                const heading = document.createElement("b"); heading.textContent = "CURIOID update ready";
-                const detail = document.createElement("small"); detail.textContent = "One click applies the complete release across CURIOID and every installed app shell, including HYPNOGRAFT. Save your work and close other CURIOID tabs first.";
-                copy.append(heading, detail);
-                const applyButton = document.createElement("button"); applyButton.type = "button"; applyButton.dataset.curioidUpdateApply = "true"; applyButton.textContent = "Update CURIOID";
-                const dismissButton = document.createElement("button"); dismissButton.type = "button"; dismissButton.dataset.curioidUpdateDismiss = "true"; dismissButton.setAttribute("aria-label", "Dismiss update notice"); dismissButton.textContent = "×";
-                banner.append(copy, applyButton, dismissButton);
-                const style = document.createElement("style");
+                if (!claimed || updateBanner || staleOverlay || document.querySelector('[data-curioid-update-prompt], .curioid-stale-release-overlay')) return false;
+                updateTargetRelease = targetRelease;
+                updateBannerRelease = targetRelease;
+                const banner = document.createElement('aside');
+                banner.dataset.curioidUpdatePrompt = 'true';
+                banner.setAttribute('role','status');
+                const copy = document.createElement('span');
+                const heading = document.createElement('b');
+                heading.textContent = 'CURIOID update ' + targetRelease + ' ready';
+                const detail = document.createElement('small');
+                detail.textContent = 'This tab will update automatically after open projects are closed and the page has been idle for a few seconds. Saved browser data is preserved; save any unsaved in-memory work.';
+                copy.append(heading,detail);
+                const applyButton = document.createElement('button');
+                applyButton.type = 'button';
+                applyButton.dataset.curioidUpdateApply = 'true';
+                applyButton.textContent = 'Check now';
+                const dismissButton = document.createElement('button');
+                dismissButton.type = 'button';
+                dismissButton.dataset.curioidUpdateDismiss = 'true';
+                dismissButton.setAttribute('aria-label','Dismiss update notice');
+                dismissButton.textContent = '×';
+                banner.append(copy,applyButton,dismissButton);
+                const style = document.createElement('style');
                 style.textContent = '[data-curioid-update-prompt]{position:fixed;z-index:2147483000;right:16px;bottom:16px;display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;align-items:center;gap:10px;width:min(470px,calc(100vw - 32px));max-width:calc(100vw - 32px);padding:12px 14px;border:1px solid #596b6d;border-radius:12px;background:#121a20;color:#eef4f4;box-shadow:0 12px 40px #0008;font:13px/1.4 system-ui,sans-serif}[data-curioid-update-prompt]>span{display:grid;gap:3px;min-width:0;overflow-wrap:break-word}[data-curioid-update-prompt] small{color:#aebcbd;overflow-wrap:break-word}[data-curioid-update-prompt] button{box-sizing:border-box;justify-self:end;width:max-content;min-width:max-content;max-width:none;white-space:nowrap;overflow-wrap:normal;word-break:normal;border:1px solid #78918d;border-radius:7px;background:#243a37;color:#fff;padding:7px 10px;cursor:pointer}[data-curioid-update-prompt] [data-curioid-update-dismiss]{min-width:28px;width:28px;padding:4px 8px;background:transparent}';
-                document.head.append(style); document.body.append(banner); updateBanner = banner;
-                navigator.serviceWorker.addEventListener("message", messageHandler);
-                banner.querySelector("[data-curioid-update-dismiss]").addEventListener("click", () => { navigator.serviceWorker.removeEventListener("message", messageHandler); banner.remove(); style.remove(); updateBanner = null; });
-                banner.querySelector("[data-curioid-update-apply]").addEventListener("click", async () => {
-                  const button = banner.querySelector("[data-curioid-update-apply]");
-                  const detail = banner.querySelector("small");
-                  if (!button || button.disabled) return;
-                  button.disabled = true; button.textContent = "Updating CURIOID…"; updateAccepted = false;
-                  if (detail) detail.textContent = "Checking every CURIOID offline shell, including HYPNOGRAFT, then activating all ready updates together…";
-                  const requestId = `curioid-update-${readCurioidFooterRelease()}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-                  try {
-                    const result = await activateAllCurioidWorkers(requestId);
-                    updateAccepted = true;
-                    if (detail) detail.textContent = `${result.count} CURIOID offline shell(s) updated. Reloading the complete release…`;
-                    window.location.reload();
-                  } catch (error) {
-                    updateAccepted = false;
-                    button.disabled = false; button.textContent = "Try again";
-                    if (detail) detail.textContent = String(error?.message || error).slice(0, 240);
-                  }
+                document.head.append(style);
+                document.body.append(banner);
+                updateBanner = banner;
+                updateBannerStyle = style;
+                navigator.serviceWorker.addEventListener('message',messageHandler);
+                dismissButton.addEventListener('click',() => {
+                  updateDismissedRelease = updateBannerRelease;
+                  navigator.serviceWorker.removeEventListener('message',messageHandler);
+                  banner.remove();
+                  style.remove();
+                  updateBanner = null;
+                  updateBannerStyle = null;
+                  updateBannerRelease = '';
                 });
+                applyButton.addEventListener('click',() => { void attemptCurioidAutomaticUpdate(true); });
+                updateBannerCopy();
+                return true;
               };
-              navigator.serviceWorker.addEventListener("controllerchange", () => { if (updateAccepted) window.location.reload(); });
-              void showUpdate().catch(error => console.info("CURIOID update prompt could not be prepared.", error));
-              registration.addEventListener("updatefound", () => {
+              const scheduleUpdateRetry = (delay = updateRetryDelayMs) => {
+                if (updateRetryTimer || updateAccepted || updateReloadScheduled) return;
+                updateRetryTimer = window.setTimeout(() => {
+                  updateRetryTimer = 0;
+                  void attemptCurioidAutomaticUpdate(false);
+                },delay);
+              };
+              const reloadAfterUpdate = () => {
+                if (updateReloadScheduled) return;
+                updateReloadScheduled = true;
+                if (updateRetryTimer) { window.clearTimeout(updateRetryTimer); updateRetryTimer = 0; }
+                window.setTimeout(() => window.location.reload(),180);
+              };
+              const attemptCurioidAutomaticUpdate = async manual => {
+                if (updateAttemptRunning || updateAccepted || updateReloadScheduled) return;
+                const latestRelease = await readLatestWaitingRelease();
+                if (!latestRelease) return;
+                if (!updateTargetRelease || compareReleaseTags(latestRelease,updateTargetRelease) > 0) updateTargetRelease = latestRelease;
+                if (!canAutomaticallyApplyCurioidUpdate()) {
+                  await showUpdateBanner(updateTargetRelease);
+                  setUpdateBannerDetail('CURIOID ' + updateTargetRelease + ' is ready. It will install automatically when no projects or dialogs are open and this page has been idle. You can leave this tab open.');
+                  scheduleUpdateRetry();
+                  return;
+                }
+                updateAttemptRunning = true;
+                const applyButton = updateBanner?.querySelector('[data-curioid-update-apply]');
+                if (applyButton) { applyButton.disabled = true; applyButton.textContent = 'Updating automatically…'; }
+                setUpdateBannerDetail('Applying the newest release across the CURIOID and HYPNOGRAFT offline shells…');
+                try {
+                  const updater = window.CurioidServiceWorkerUpdater;
+                  if (!updater || typeof updater.refreshAll !== 'function') throw new Error('The update coordinator is not ready yet.');
+                  const requestId = 'curioid-auto-update-' + updateTargetRelease + '-' + Date.now();
+                  const result = await updater.refreshAll({
+                    rootRegistration: registration,
+                    targetRelease: updateTargetRelease,
+                    timeoutMs: 18000,
+                    requireWaiting: false,
+                    activateWaiting: true,
+                    requestId
+                  });
+                  if (result?.activated || result?.waiting === false) {
+                    updateAccepted = true;
+                    setUpdateBannerDetail('The newest release is active. Reloading CURIOID now…');
+                    reloadAfterUpdate();
+                  } else {
+                    throw new Error('The newest offline shell is not ready to activate yet.');
+                  }
+                } catch (error) {
+                  updateAccepted = false;
+                  const message = String(error?.message || error).slice(0,240);
+                  setUpdateBannerDetail(message + ' CURIOID will retry automatically.');
+                  if (applyButton) { applyButton.disabled = false; applyButton.textContent = 'Check now'; }
+                  scheduleUpdateRetry();
+                } finally {
+                  updateAttemptRunning = false;
+                }
+              };
+              const noteUpdateActivity = () => { lastUpdateActivityAt = Date.now(); };
+              for (const eventName of ['pointerdown','keydown','input','touchstart','scroll']) {
+                document.addEventListener(eventName,noteUpdateActivity,{capture:true,passive:true});
+              }
+              const retryUpdateWhenReady = () => {
+                if (updateRetryTimer) { window.clearTimeout(updateRetryTimer); updateRetryTimer = 0; }
+                scheduleUpdateRetry(900);
+              };
+              window.addEventListener('focus',retryUpdateWhenReady);
+              window.addEventListener('online',retryUpdateWhenReady);
+              window.addEventListener('pageshow',retryUpdateWhenReady);
+              document.addEventListener('visibilitychange',retryUpdateWhenReady);
+              window.addEventListener('pagehide',() => {
+                if (updateRetryTimer) window.clearTimeout(updateRetryTimer);
+                navigator.serviceWorker.removeEventListener('message',messageHandler);
+              },{once:true});
+              navigator.serviceWorker.addEventListener('message',messageHandler);
+              navigator.serviceWorker.addEventListener('controllerchange',() => {
+                if (updateAccepted) reloadAfterUpdate();
+              });
+              const monitorWaitingWorker = () => {
+                void attemptCurioidAutomaticUpdate(false);
+              };
+              void monitorWaitingWorker();
+              registration.addEventListener('updatefound',() => {
                 const installing = registration.installing;
-                installing?.addEventListener("statechange", () => {
-                  if (installing.state === "installed") void showUpdate().catch(error => console.info("CURIOID update prompt could not be prepared.", error));
+                installing?.addEventListener('statechange',() => {
+                  if (installing.state === 'installed') void monitorWaitingWorker();
                 });
               });
             }).catch(error => console.info("CURIOID offline shell is unavailable in this browser context.", error));
