@@ -3757,8 +3757,16 @@ function readCurioidFooterRelease() {
             }
           }
           let precache = null;
-          try { precache = await sendCurrentWorkerCommand("CURIOID_PRECACHE_CURRENT_RELEASE", 60000); }
-          catch (error) { precache = { available:false, ok:false, reason:String(error?.message || error).slice(0,240) }; }
+          if (navigator.onLine === false) {
+            // Category modules already available offline can be smoke-tested without
+            // starting network fetches that are guaranteed to fail. The existing
+            // verified shell cache is left untouched; the next online Health Check
+            // can perform a real current-release precache.
+            precache = { available:false, skipped:true, reason:"Skipped while offline; the existing release cache was not modified." };
+          } else {
+            try { precache = await sendCurrentWorkerCommand("CURIOID_PRECACHE_CURRENT_RELEASE", 60000); }
+            catch (error) { precache = { available:false, ok:false, reason:String(error?.message || error).slice(0,240) }; }
+          }
           return { results, registry:projects.inspectRegistry?.() || null,
             projectCount:projects.ids?.length || 0, loadedCategories:projects.getLoadedCategories?.() || [],
             stylesLoaded:Boolean(document.querySelector('[data-curioid-project-css][data-loaded="true"]')), precache };
