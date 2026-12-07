@@ -267,6 +267,11 @@ test('Block Crew rotates pieces and rejects placements beyond the board',()=>{
   assert.deepEqual(duoRules.blockCrewCells(1,1,0,0),[0,8]);
   assert.deepEqual(duoRules.blockCrewCells(3,0,7,5),[]);
   assert.equal(duoRules.blockCrewCanPlace(Array(64).fill(0),3,0,7,5),false);
+  const state=blockState();
+  const before=copy(state);
+  assert.equal(duoRules.blockCrewApply(state,1,{type:'place',slot:0,shape:1,rotation:0,row:0,col:0}),null,
+    'Block Crew must reject a payload whose shape does not match the selected tray piece.');
+  assert.deepEqual(state,before,'A mismatched shape payload must not mutate the source state.');
 });
 
 test('Block Crew clears a completed row and column together with combo scoring',()=>{
