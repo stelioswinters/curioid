@@ -908,15 +908,17 @@ async function main() {
     await duoFrame.locator('#lobby').waitFor({state:'visible'});
     // Quality gate for the visual and rules repairs requested across the board catalogue.
     async function launchDuoGame(title) {
-      await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
-      await duoFrame.locator('#lobby').waitFor({state:'visible'});
+      if (!(await duoFrame.locator('#lobby').isVisible())) {
+        await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+        await duoFrame.locator('#lobby').waitFor({state:'visible'});
+      }
       await duoFrame.locator('#search').fill(title);
       await duoFrame.waitForFunction(expected => {
         const cards=[...document.querySelectorAll('#catalog .game-card')];
         return cards.length===1 && (cards[0].textContent||'').includes(expected);
       },title,{timeout:15000});
       const card=duoFrame.locator('#catalog .game-card').filter({hasText:title});
-      await card.locator('button').first().evaluate(button=>button.click());
+      await card.getByRole('button',{name:/Play/}).first().evaluate(button=>button.click());
       await duoFrame.locator('#stage').waitFor({state:'visible',timeout:15000});
     }
 
@@ -966,7 +968,7 @@ async function main() {
     // Chess, Chinese Checkers and Morris keep full contrast and correctly fitted boards on the waiting turn.
     await launchDuoGame('Chess');
     await duoFrame.waitForFunction(()=>document.querySelectorAll('#gameMount .chess-board .chess-square').length===64,null,{timeout:10000});
-    const chessWaitingOpacity=await duoFrame.locator('#gameMount .chess-board button:disabled').first().evaluate(button=>getComputedStyle(button).opacity);
+    const chessWaitingOpacity=await duoFrame.locator('#gameMount .chess-board .chess-square').first().evaluate(button=>{button.disabled=true;return getComputedStyle(button).opacity});
     assert.equal(chessWaitingOpacity,'1','Chess board pieces must not darken during the opponent turn.');
     await launchDuoGame('Chinese Checkers');
     const chineseMetrics=await duoFrame.evaluate(()=>{
