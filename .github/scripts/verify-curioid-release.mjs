@@ -50,13 +50,13 @@ ok(all.length===EXPECT.files,'Public file count '+all.length+', expected '+EXPEC
 const htmls=all.filter(x=>x[0].endsWith('.html'));
 ok(htmls.length===EXPECT.html,'HTML count '+htmls.length+', expected '+EXPECT.html);
 
-const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
-const corePin=runtimeSource.match(/file:\s*["']projects-core\.js["']\s*,\s*hash:\s*["']([a-f0-9]{64})["']\s*,\s*integrity:\s*["'](sha384-[^"']+)["']/);
+const verifiedAssetRuntimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
+const corePin=verifiedAssetRuntimeSource.match(/file:\s*["']projects-core\.js["']\s*,\s*hash:\s*["']([a-f0-9]{64})["']\s*,\s*integrity:\s*["'](sha384-[^"']+)["']/);
 const coreBytes=await readFile(files.get('projects-core.js'));
 ok(!!corePin,'Runtime projects-core loader declaration is present');
 ok(corePin?.[1]===hex(coreBytes),'Runtime projects-core SHA-256 pin matches the exact source file');
 ok(corePin?.[2]==='sha384-'+b64('sha384',coreBytes),'Runtime projects-core SHA-384 SRI matches the exact source file');
-const categoryBlock=runtimeSource.match(/const PROJECT_CATEGORY_ASSETS\s*=\s*Object\.freeze\(\s*\{([\s\S]*?)\}\s*\)\s*;/);
+const categoryBlock=verifiedAssetRuntimeSource.match(/const PROJECT_CATEGORY_ASSETS\s*=\s*Object\.freeze\(\s*\{([\s\S]*?)\}\s*\)\s*;/);
 const categoryPins=[...(categoryBlock?.[1]||'').matchAll(/["']([^"']+)["']\s*:\s*\{\s*file:\s*["']([^"']+)["']\s*,\s*hash:\s*["']([a-f0-9]{64})["']\s*,\s*integrity:\s*["'](sha384-[^"']+)["']\s*\}/g)];
 ok(!!categoryBlock&&categoryPins.length===7,'Runtime declares all seven lazy project category integrity pins');
 for(const [category,file,sha256,sri] of categoryPins){
@@ -65,8 +65,8 @@ for(const [category,file,sha256,sri] of categoryPins){
   ok(sha256===hex(bytes),category+': runtime category SHA-256 pin matches the exact source file');
   ok(sri==='sha384-'+b64('sha384',bytes),category+': runtime category SHA-384 SRI matches the exact source file');
 }
-const stylesHash=runtimeSource.match(/const PROJECT_STYLES_SHA256\s*=\s*["']([a-f0-9]{64})["']/);
-const stylesSri=runtimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*["'](sha384-[^"']+)["']/);
+const stylesHash=verifiedAssetRuntimeSource.match(/const PROJECT_STYLES_SHA256\s*=\s*["']([a-f0-9]{64})["']/);
+const stylesSri=verifiedAssetRuntimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*["'](sha384-[^"']+)["']/);
 const stylesBytes=await readFile(files.get('projects-styles.css'));
 ok(!!stylesHash&&stylesHash[1]===hex(stylesBytes),'Runtime project stylesheet SHA-256 pin matches the exact source file');
 ok(!!stylesSri&&stylesSri[1]==='sha384-'+b64('sha384',stylesBytes),'Runtime project stylesheet SHA-384 SRI matches the exact source file');
