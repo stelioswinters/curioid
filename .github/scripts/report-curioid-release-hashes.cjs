@@ -72,6 +72,8 @@ async function main() {
   const assets = {};
   for (const file of [
     'projects-category-operating-systems.js',
+    'projects-category-tiny-games.js',
+    'vocal-lexicon.js',
     'site-runtime-current.js',
     'index.html',
     'duo-property-rush.js',
