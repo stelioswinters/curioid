@@ -1896,12 +1896,15 @@ async function main() {
         failed: result.results.filter(item => !item.ok),
         loadedCount: result.loadedCategories.length,
         controlled: Boolean(navigator.serviceWorker.controller),
+        precache: result.precache,
         cacheKeys: await caches.keys()
       };
     });
     assert.deepEqual(offline.failed, [], 'Offline category bundle failures: ' + JSON.stringify(offline.failed));
     assert.equal(offline.loadedCount, 7, 'Not all project categories loaded offline.');
     assert.equal(offline.controlled, true, 'Offline homepage is not controlled by a service worker.');
+    assert.equal(offline.precache?.skipped, true, 'Offline smoke test should skip network precaching: ' + JSON.stringify(offline.precache));
+    assert.equal(offline.precache?.available, false, 'Offline smoke test must not report a network pre-cache as available.');
     assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':' + sourceRelease)),
       'Offline current-release shell cache disappeared after reload.');
 
@@ -2187,6 +2190,9 @@ async function main() {
     assert.notEqual(healthDiagnostics.state, 'INCOMPLETE', 'The full Health Check did not complete: ' + healthDiagnostics.status);
     assert.equal(healthDiagnostics.destructiveActions, 0, 'The read-only Health Check attempted a destructive action.');
     assert.equal(healthDiagnostics.failures, 0, 'The completed Health Check reported failures: ' + JSON.stringify({ failedRows:healthDiagnostics.failedRows, layoutAudit:healthDiagnostics.layoutAudit }));
+    assert.equal(healthDiagnostics.precache?.available, true, 'Online Health Check could not reach the current worker for pre-cache: ' + JSON.stringify(healthDiagnostics.precache));
+    assert.equal(healthDiagnostics.precache?.ok, true, 'Online Health Check pre-cache did not verify every diagnostic asset: ' + JSON.stringify(healthDiagnostics.precache));
+    assert.equal(healthDiagnostics.precache?.cachedCount, healthDiagnostics.precache?.expectedCount, 'Online Health Check pre-cache count is incomplete: ' + JSON.stringify(healthDiagnostics.precache));
     assert.ok(
       !(healthDiagnostics.contrastAudit?.findings || []).some(item => item.label === '7'),
       'The sidebar collection count still falls below WCAG AA text contrast: ' + JSON.stringify(healthDiagnostics.contrastAudit?.findings || [])
