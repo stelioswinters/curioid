@@ -79,6 +79,7 @@ async function main() {
     const current = await digest(file);
     assets[file] = {
       sha256: current.sha256,
+      sha256Sri: current.sha256Sri,
       sri: 'sha384-' + current.sha384
     };
   }
