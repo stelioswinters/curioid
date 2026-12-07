@@ -159,7 +159,7 @@ async function main() {
     });
     page = await context.newPage();
     page.setDefaultTimeout(45000);
-    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('pageerror', error => pageErrors.push({message:error.message,stack:error.stack||'',name:error.name||'Error'}));
     page.on('console', message => {
       if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 1200));
     });
@@ -2183,7 +2183,7 @@ async function main() {
     await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === false);
 
     assert.deepEqual(firstPartyHttpFailures, [], 'First-party requests failed: ' + firstPartyHttpFailures.join('; '));
-    assert.deepEqual(pageErrors, [], 'Uncaught browser runtime errors: ' + pageErrors.join('; '));
+    assert.deepEqual(pageErrors, [], 'Uncaught browser runtime errors: ' + JSON.stringify(pageErrors));
 
     process.stdout.write(JSON.stringify({
       release,
