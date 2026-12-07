@@ -701,7 +701,7 @@ async function main() {
     const ticPlay=ticCard.getByRole('button',{name:/Play .*Tic-Tac-Toe/}).first();
     assert.equal(await ticPlay.count(),1,'Tic-Tac-Toe Play button is missing.');
     await ticPlay.evaluate(button=>button.click());
-    await duoFrame.locator('#gameMount .board-cell').waitFor({state:'visible',timeout:15000});
+    await duoFrame.locator('#gameMount .board-cell').first().waitFor({state:'visible',timeout:15000});
     await duoFrame.waitForFunction(()=>/Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||''),null,{timeout:20000});
     const ticBefore=await duoFrame.evaluate(()=>{
       const board=document.querySelector('#gameMount .board');
