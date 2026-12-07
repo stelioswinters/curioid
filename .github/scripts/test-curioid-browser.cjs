@@ -489,6 +489,21 @@ async function main() {
     assert.ok(duoFrame, 'DUO iframe did not expose a live browsing context.');
     await duoFrame.waitForFunction(() => document.getElementById('gameCount')?.textContent?.trim() === '76 games',
       null, { timeout: 45000 });
+    const duoRoomFit = await page.locator('#room-duo').evaluate(room => {
+      const mount = room.querySelector('.room-mount');
+      const root = mount?.querySelector(':scope > .project-tool') ||
+        [...(mount?.children || [])].find(node => node.nodeType === 1 && !node.classList.contains('project-style-warning') && node.tagName !== 'IFRAME');
+      return {
+        embedded: Boolean(root?.matches?.('.curioid-embedded-app') || root?.querySelector?.('.curioid-embedded-app')),
+        inlineZoom: root?.style.zoom || '',
+        autoFit: room.hasAttribute('data-curioid-auto-fit'),
+        fitLabel: room.dataset.curioidFit || ''
+      };
+    });
+    assert.equal(duoRoomFit.embedded, true, 'DUO host must mount its dedicated embedded-app shell.');
+    assert.equal(duoRoomFit.inlineZoom, '', 'DUO must not receive forced inline room-fit zoom.');
+    assert.equal(duoRoomFit.autoFit, false, 'DUO must scroll inside its own viewport instead of shrinking the whole app.');
+
     await duoFrame.locator('#search').fill('District Dash');
     await duoFrame.waitForFunction(() => {
       const cards = [...document.querySelectorAll('#catalog .game-card')];
@@ -518,6 +533,64 @@ async function main() {
     assert.equal(districtState.stageVisible, true, 'District Dash stage did not become visible.');
     assert.equal(districtState.boardTiles, 20, 'District Dash did not render all 20 city spaces: ' + JSON.stringify(districtState));
     assert.equal(districtState.shell, true, 'District Dash shell did not mount.');
+    const districtDesktopMetrics = await duoFrame.evaluate(() => {
+      const board = document.querySelector('#gameMount .dd-board');
+      const shell = document.querySelector('#gameMount .dd-shell');
+      const name = document.querySelector('#gameMount .dd-tile-name');
+      const sub = document.querySelector('#gameMount .dd-tile-sub');
+      return {
+        viewport: innerWidth,
+        boardWidth: board?.getBoundingClientRect().width || 0,
+        shellWidth: shell?.clientWidth || 0,
+        boardScrollWidth: board?.scrollWidth || 0,
+        nameFont: name ? parseFloat(getComputedStyle(name).fontSize) : 0,
+        subFont: sub ? parseFloat(getComputedStyle(sub).fontSize) : 0,
+        nameWrap: name ? getComputedStyle(name).overflowWrap : '',
+        buttonHeight: Math.min(...[...(document.querySelectorAll('#gameMount .dd-actions button'))]
+          .map(button => button.getBoundingClientRect().height).filter(height => height > 0))
+      };
+    });
+    assert.ok(districtDesktopMetrics.nameFont >= 10 && districtDesktopMetrics.subFont >= 9,
+      'District Dash labels are too small at desktop size: ' + JSON.stringify(districtDesktopMetrics));
+    assert.ok(districtDesktopMetrics.boardWidth <= districtDesktopMetrics.shellWidth + 2,
+      'District Dash desktop board exceeds its own shell: ' + JSON.stringify(districtDesktopMetrics));
+
+    const districtOriginalViewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await duoFrame.waitForFunction(expected => innerWidth <= expected && document.documentElement.clientWidth === innerWidth,
+        width, { timeout: 10000 });
+      const mobileMetrics = await duoFrame.evaluate(() => {
+        const board = document.querySelector('#gameMount .dd-board');
+        const shell = document.querySelector('#gameMount .dd-shell');
+        const name = document.querySelector('#gameMount .dd-tile-name');
+        const sub = document.querySelector('#gameMount .dd-tile-sub');
+        const actions = [...document.querySelectorAll('#gameMount .dd-actions button')];
+        return {
+          viewport: innerWidth,
+          pageWidth: document.documentElement.scrollWidth,
+          boardWidth: board?.getBoundingClientRect().width || 0,
+          boardScrollWidth: board?.scrollWidth || 0,
+          shellWidth: shell?.clientWidth || 0,
+          nameFont: name ? parseFloat(getComputedStyle(name).fontSize) : 0,
+          subFont: sub ? parseFloat(getComputedStyle(sub).fontSize) : 0,
+          nameWrap: name ? getComputedStyle(name).overflowWrap : '',
+          minActionHeight: actions.length ? Math.min(...actions.map(button => button.getBoundingClientRect().height)) : 0
+        };
+      });
+      assert.ok(mobileMetrics.boardWidth <= mobileMetrics.shellWidth + 2 &&
+        mobileMetrics.boardScrollWidth <= mobileMetrics.boardWidth + 4,
+      'District Dash board horizontally overflows at mobile width: ' + JSON.stringify(mobileMetrics));
+      assert.ok(mobileMetrics.nameFont >= 10 && mobileMetrics.subFont >= 9,
+        'District Dash mobile tile text is too small: ' + JSON.stringify(mobileMetrics));
+      assert.ok(mobileMetrics.minActionHeight >= 44,
+        'District Dash mobile action controls are below a 44px touch target: ' + JSON.stringify(mobileMetrics));
+      assert.ok(mobileMetrics.pageWidth <= mobileMetrics.viewport + 2,
+        'DUO document overflows the narrow viewport: ' + JSON.stringify(mobileMetrics));
+    }
+    await page.setViewportSize(districtOriginalViewport);
+    await duoFrame.waitForFunction(() => document.documentElement.clientWidth === innerWidth, null, { timeout: 10000 });
+
     // Verify Focus belongs to the DUO app shell, not just the active game stage.
     const appFocusButton = duoFrame.locator('#appFocusBtn');
     assert.equal(await appFocusButton.count(), 1, 'DUO app-wide fullscreen control is missing.');
