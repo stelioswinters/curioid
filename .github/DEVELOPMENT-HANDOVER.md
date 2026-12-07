@@ -62,16 +62,31 @@ The checked-in `release-audit.json` on `main` reports 608 audit checks, 608 pass
 [PR #45](https://github.com/stelioswinters/curioid/pull/45), “Repair CURIOID Health Check and release integrity (v0.1.616)”:
 - **State:** open; not merged; not deployed.
 - **Branch:** `fix/healthcheck-hardening-v0616`.
-- **Recorded head:** `ba5b7b1927f308685576dfc680dd04aeb1082c71`.
-- **Comparison with main:** 26 commits ahead, 0 behind.
-- **CI:** [run 47893823839](https://github.com/stelioswinters/curioid/actions/runs/47893823839) completed successfully.
+- **Initial verified head:** `ba5b7b1927f308685576dfc680dd04aeb1082c71`.
+- **Latest development head:** `12dfd5a885a3814f21e5c6c6a4d7c71ad8bb3a38), 28 commits ahead and 0 behind `main`.
+- **Earlier CI:** [run 47893823839](https://github.com/stelioswinters/curioid/actions/runs/47893823839) completed successfully for the initial PR head, before the later auto-update changes.
 - Reported local-browser acceptance: Health Check 161 passed, 0 failures, 13 warnings; seven category bundles loaded; 61 projects registered; 46/46 offline assets cached; seven discovery controls clicked; six desktop Start menus checked; Doors98 layering and Chambers of Echoes workflows exercised; offline reload and seven offline category loads passed; zero first-party HTTP failures and zero uncaught page errors.
 - The 13 warnings are deliberately retained and documented in the PR; they are not reported as failures.
 - The candidate fixes Vocal Lexicon SRI pins, SHA-256/SHA-384 category descriptor parsing, the collection-sidebar width regression, Health Check browser acceptance and release hash reporting, then synchronizes the release markers and both offline manifests to v0.1.616.
 - Run 978's live Pages probe was skipped because it ran on the PR branch, not `main`.
 - **Production remains unverified:** delivered asset hashes and live edge headers are unverified, and the PR states that no production deployment was triggered.
 
-**Do not merge PR #45 until the actual Pages publication path and a safe live verification method are established.** Its successful local CI is not evidence that production is ready.
+### Automatic update follow-up (unverified candidate work)
+
+Two additional commits are now on the same PR branch:
+- [`b19746624d56`](https://github.com/stelioswinters/curioid/commit/b19746624d5644d9b5da5cee907ab28669221103): adds automatic idle-only updates and release-target-aware prompt claims.
+- [`12dfd5a885a3`](https://github.com/stelioswinters/curioid/commit/12dfd5a885a3814f21e5c6c6a4d7c71ad8bb3a38): fixes the published-release HTML parser, advances an existing stale notice to the newest release, deduplicates the stale-release and service-worker notices, records activity before service-worker registration, and guards concurrent update discovery.
+
+Intended behavior in the candidate:
+- One visible notice for the newest release, even if several releases are discovered before activation.
+- No click required for a normal update: attempt automatic activation after 12 seconds without user activity, only while online, visible, and with no open project windows/dialogs or active editing.
+- If the page is busy, offline, hidden or another CURIOID tab prevents activation, keep the same notice and retry; a “Check now” fallback remains.
+- Query the exact release from the waiting service worker. Update all registered CURIOID/HYPNOGRAFT shells through the existing coordinator.
+- Preserve the service-worker guard that refuses activation while more than one scoped CURIOID tab is open. Do not remove this safety guard.
+
+**Verification status:** the new changes are committed but not yet CI-verified. Runs [1028](https://github.com/stelioswinters/curioid/actions/runs/47900688084) and [1029](https://github.com/stelioswinters/curioid/actions/runs/47901063577) were still queued with no job records at the last inspection. The earlier green PR run applies only to the initial PR head, not these two commits. The runtime script has changed, so its homepage SRI and the service-worker manifest entry for `site-runtime-current.js` still need to be synchronized from the release hash report; do not merge or deploy until that release-integrity work and a full browser run pass.
+
+**Do not merge PR #45 until the actual Pages publication path and a safe live verification method are established.** Neither the initial successful local CI nor the pending follow-up runs prove production readiness.
 
 ## Other open pull requests — preserve, do not merge wholesale
 
