@@ -353,9 +353,11 @@ async function main() {
       const trayOverflowToggle = doorsRoom.locator('[data-retro-tray-overflow-toggle]');
       const trayOverflowMenu = doorsRoom.locator('[data-retro-tray-overflow-menu]');
       // On a narrow browser viewport the responsive taskbar deliberately moves
-      // lower-priority controls into the tray overflow. Open that tray first
-      // when the sound control is not currently visible.
-      if (!(await soundToggle.isVisible())) {
+      // lower-priority controls into the tray overflow. Detect the actual DOM
+      // relocation (rather than isVisible(), which can race the ResizeObserver)
+      // and open the menu before clicking the relocated control.
+      const soundInOverflow = await soundToggle.evaluate(el => Boolean(el.closest('.retro-tray-overflow-items')));
+      if (soundInOverflow) {
         await trayOverflowToggle.click();
         await trayOverflowMenu.waitFor({ state: 'visible' });
       }
@@ -371,11 +373,10 @@ async function main() {
 
       const bellaToggle = doorsRoom.locator('[data-bella-toggle]').first();
       const bellaPanel = doorsRoom.locator('[data-bella-panel]');
-      if (!(await bellaToggle.isVisible())) {
-        if (!(await trayOverflowMenu.isVisible())) {
-          await trayOverflowToggle.click();
-          await trayOverflowMenu.waitFor({ state: 'visible' });
-        }
+      const bellaInOverflow = await bellaToggle.evaluate(el => Boolean(el.closest('.retro-tray-overflow-items')));
+      if (bellaInOverflow && !(await trayOverflowMenu.isVisible())) {
+        await trayOverflowToggle.click();
+        await trayOverflowMenu.waitFor({ state: 'visible' });
       }
       await bellaToggle.click();
       await bellaPanel.waitFor({ state: 'visible', timeout: 10000 });
