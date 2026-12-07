@@ -8,7 +8,9 @@ const { test } = require('node:test');
 const path = require('node:path');
 
 const sourcePath = path.resolve(__dirname, '../../duo-peer-auth.js');
+const duoPath = path.resolve(__dirname, '../../duo.html');
 const sourcePromise = readFile(sourcePath, 'utf8');
+const duoSourcePromise = readFile(duoPath, 'utf8');
 
 function createAuthContext() {
   const values = new Map();
@@ -191,4 +193,22 @@ test('rejects an incorrect acknowledgement proof', async () => {
     proof: '0'.repeat(64)
   }), /could not prove|does not match/i);
   assert.equal(local.isAuthenticated(), false);
+});
+
+test('rejects system state-control packets until peer identity has authenticated', async () => {
+  const duoSource = await duoSourcePromise;
+  const handlerStart = duoSource.indexOf('function handlePacket(p)');
+  assert.ok(handlerStart >= 0, 'DUO packet handler is present.');
+  const handlerEnd = duoSource.indexOf('\nfunction ', handlerStart + 20);
+  const handler = duoSource.slice(handlerStart, handlerEnd > handlerStart ? handlerEnd : undefined);
+  const authGate = handler.indexOf("if(!net.hello&&!['hello','helloAck','incompatible'].includes(p.type))return;");
+  const matchFinish = handler.indexOf("if(p.type==='matchFinish')");
+  const launch = handler.indexOf("if(p.type==='launch')");
+  assert.ok(authGate >= 0 && matchFinish > authGate && launch > authGate,
+    'The peer authentication gate must precede matchFinish and launch handling.');
+  const sendStart = duoSource.indexOf('function sendPacket(packet)');
+  const sendEnd = duoSource.indexOf('\nfunction ', sendStart + 20);
+  const sendHandler = duoSource.slice(sendStart, sendEnd > sendStart ? sendEnd : undefined);
+  assert.ok(sendHandler.includes("if(!isHandshake&&!net.hello)"),
+    'Outgoing game/system packets must be blocked before mutual authentication.');
 });
