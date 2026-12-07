@@ -11,11 +11,12 @@
 
 ### Release and production state
 
-- `main` remains **v0.1.615**, exact HEAD `0c0babc7e8e2cde4281f6d8a4bd54060e20afca1` (“Release v0.1.615 — repair runtime and DUO”). The homepage footer/release metadata, root service-worker release ID and `release-audit.json` all report v0.1.615.
-- A live homepage crawl on 2026-12-08 also displays **v0.1.615**: https://stelioswinters.com/curioid/. This confirms the public page's visible version only. The live service-worker URL was not readable by the automated probe; delivered worker bytes, asset hashes and production response headers remain unverified.
-- Main-source verification run [#1091](https://github.com/stelioswinters/curioid/actions/runs/47912331956) passed the static release/integrity checks and Chromium acceptance on the exact `main` SHA. Its live Pages probe was skipped; the run is not proof of production asset/header integrity.
-- The verification workflow is read-only (`contents: read`); it is not the production publishing workflow. PR Cloudflare checks described below are branch previews, not live production.
-- No production commit, merge, deployment, cache purge, Cloudflare zone-rule change or browser-local data operation was made in this recovery.
+- `main` now points to documentation-only merge `8b31c3fb43d20f41e771fa1288003d0e97d31a90` (“docs: add verified CURIOID development handover”), whose parent is the application release commit `0c0babc7e8e2cde4281f6d8a4bd54060e20afca1` (“Release v0.1.615 — repair runtime and DUO”). The application release remains **v0.1.615**; the homepage footer/release metadata, root service-worker release ID and `release-audit.json` all report v0.1.615.
+- A post-publish homepage crawl on 2026-12-08 displays **v0.1.615** at https://stelioswinters.com/curioid/. The HTML page is reachable, but the live service-worker and app-module URLs were not readable by the automated probe; delivered worker bytes, asset hashes and production response headers remain unverified.
+- Main-source verification run [#1091](https://github.com/stelioswinters/curioid/actions/runs/47912331956) passed static release/integrity checks and Chromium acceptance on the v0.1.615 source commit. Its live Pages probe was skipped; it is not proof of production asset/header integrity.
+- Following the handover merge, main-commit verification run [#1109](https://github.com/stelioswinters/curioid/actions/runs/47932269556) is running on exact SHA `8b31c3f`. Static release, SRI, CSP and offline-cache checks passed; the Chromium and live probes are not yet terminal at this checkpoint.
+- The verification workflow is read-only (`contents: read`); it is not the publishing workflow. The GitHub Pages publish is a separate automatic workflow. The Cloudflare Pages check on the main merge below produced a preview URL, not a confirmed custom-domain Cloudflare production deployment.
+- No application-source change or version bump to v0.1.616/v0.1.617 was made. Merging documentation-only PR #47 did automatically trigger GitHub Pages workflow [#447](https://github.com/stelioswinters/curioid/actions/runs/47932266961): the Jekyll build and deploy both succeeded, and the deployment log reports environment URL `http://stelioswinters.com/curioid/`. A separate Cloudflare Pages check succeeded for preview `https://c5452f08.curioid.pages.dev`; this is not evidence that Cloudflare production was changed. No manual cache purge, Cloudflare zone-rule change or browser-local data operation was made.
 
 ### Open release candidates
 
@@ -43,7 +44,7 @@
 
 ### Documentation PRs and next safe actions
 
-- PR #47 (this handover branch) remains open. Its previous push/PR checks [#1094](https://github.com/stelioswinters/curioid/actions/runs/47912960668) and [#1095](https://github.com/stelioswinters/curioid/actions/runs/47912978935) passed before this refresh; this new documentation commit requires its own CI result.
+- PR #47 (this handover) was merged on 2026-12-07 22:16:27 UTC as commit [`8b31c3f`](https://github.com/stelioswinters/curioid/commit/8b31c3fb43d20f41e771fa1288003d0e97d31a90). Its exact pre-merge head `25ba02c` passed both full push and PR acceptance workflows [#1107](https://github.com/stelioswinters/curioid/actions/runs/47931653042) and [#1108](https://github.com/stelioswinters/curioid/actions/runs/47931667765). The squash merge added `.github/DEVELOPMENT-HANDOVER.md` and updated the tracked-source inventory in `release-audit.json` from 104 to 105; it did not change application code or the website version. The merge triggered the GitHub Pages publish recorded above.
 - PR #48 Cloudflare delivery runbook remains open. Its push/PR checks [#1092](https://github.com/stelioswinters/curioid/actions/runs/47912395841) and [#1093](https://github.com/stelioswinters/curioid/actions/runs/47912472815) both passed.
 - Next: verify any PR-event workflow for PR #46 at exact head `49ce69f`; keep PR #46 open until PR #45's final outcome, then synchronize all 25 missing base-branch commits and rerun full checks. Separately verify production worker bytes, deployed asset hashes and response headers through an authorized live-browser/Cloudflare path before any production release. Do not deploy the PR preview or infer production health from green source CI.
 
