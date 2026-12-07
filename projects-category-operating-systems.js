@@ -5865,8 +5865,9 @@ $('[data-ide-refresh-drive]',appContent).addEventListener('click',refreshDriveFi
         const currentToggle=event.target?.closest?.('[data-bella-toggle]');
         if(!currentToggle||!root.contains(currentToggle))return;
         event.preventDefault();
+        event.stopPropagation();
         bellaOpenPanel();
-      });
+      },{capture:true});
       $('[data-bella-close]',bellaPanel)?.addEventListener('click',()=>bellaOpenPanel(false));
       bellaPersonaSelect?.addEventListener('change',()=>{bellaPersona=bellaPersonas[bellaPersonaSelect.value]?bellaPersonaSelect.value:'concierge';safeSet(bellaPersonaKey,bellaPersona);bellaReply(`Personality set to ${bellaPersonas[bellaPersona].name}.`);});
       bellaModeToggle?.addEventListener('click',()=>{bellaSetMode(bellaMode==='avatar'?'classic':'avatar');playSystemSound('click');});
