@@ -1503,7 +1503,7 @@ async function main() {
     assert.equal(duoCatalogueAudit.fatal, null, 'DUO full catalogue QA aborted: ' + JSON.stringify(duoCatalogueAudit));
     assert.equal(duoCatalogueAudit.summary.registered, 78, 'DUO QA did not enumerate all 78 registered games.');
     assert.equal(duoCatalogueAudit.summary.total, 78, 'DUO QA did not finish all 78 game runs.');
-    assert.equal(duoCatalogueAudit.summary.failed, 0, 'DUO games failed runtime checks: ' + JSON.stringify(duoCatalogueAudit.failedGames));
+    assert.equal(duoCatalogueAudit.summary.failed, 0, 'DUO games failed runtime checks: ' + JSON.stringify({failedGames:duoCatalogueAudit.failedGames,recentConsoleErrors:consoleErrors.slice(-18),recentPageErrors:pageErrors.slice(-12),firstPartyHttpFailures:firstPartyHttpFailures.slice(-12)}));
     assert.equal(duoCatalogueAudit.summary.privateGames, 21, 'DUO private-information game inventory changed unexpectedly.');
     assert.equal(duoCatalogueAudit.summary.privateNetworkAdaptersReady, 21,
       'At least one hidden-information game lacks a complete recipient-safe P2P adapter.');
