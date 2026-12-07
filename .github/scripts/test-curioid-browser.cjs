@@ -388,6 +388,17 @@ async function main() {
         await trayOverflowToggle.click();
         await trayOverflowMenu.waitFor({ state: 'visible' });
       }
+      const bellaInitiallyOpen = await bellaToggle.getAttribute('aria-expanded') === 'true';
+      if (bellaInitiallyOpen) {
+        const bellaStartupOnTop = await bellaPanel.evaluate(panel => {
+          const rect = panel.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + Math.min(24, rect.width - 4), rect.top + Math.min(16, rect.height - 4));
+          return Boolean(hit && (hit === panel || panel.contains(hit)));
+        });
+        assert.equal(bellaStartupOnTop, true, 'A saved-open Bella panel must start above Doors98 application windows.');
+        await bellaToggle.click();
+        await bellaPanel.waitFor({ state: 'hidden', timeout: 10000 });
+      }
       await bellaToggle.click();
       const bellaOpenState = await bellaPanel.evaluate(panel => ({ hidden: panel.hidden, ariaHidden: panel.getAttribute('aria-hidden'), parent: panel.parentElement?.className || panel.parentElement?.tagName }));
       assert.equal(await bellaToggle.getAttribute('aria-expanded'), 'true', 'Doors98 Bella taskbar toggle did not enter the open state: ' + JSON.stringify(bellaOpenState));

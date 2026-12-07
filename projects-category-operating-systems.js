@@ -5896,7 +5896,7 @@ $('[data-ide-refresh-drive]',appContent).addEventListener('click',refreshDriveFi
       $$('[data-bella-suggestion]',bellaPanel).forEach(button=>button.addEventListener('click',()=>{bellaInput.value=button.dataset.bellaSuggestion||button.textContent;bellaForm?.requestSubmit();}));
       $('[data-bella-clear]',bellaPanel)?.addEventListener('click',()=>{bellaHistory=[];bellaDialogueState.pending='';bellaDialogueState.topic='';bellaDialogueState.lastReply='';bellaPersist();bellaRenderHistory();bellaReply('A clean little page. We can start wherever you like. What is on your mind?');});
       $('[data-bella-clear-memory]',bellaPanel)?.addEventListener('click',()=>{if(!window.confirm('Clear every fact you explicitly asked Bella to remember in this browser? The conversation transcript is not affected.'))return;bellaMemory=[];safeSet(bellaMemoryKey,'[]');bellaReply('My local notebook is empty now. Your conversation transcript is still here unless you clear it separately.');});
-      document.addEventListener('visibilitychange',bellaVisibilityHandler);if(bellaMode==='avatar'&&bellaCompanionOn){bellaPanel.hidden=false;bellaSyncToggle(true);bellaEnsureWelcome();bellaStartVisuals();bellaScheduleIdle();}else{bellaPanel.hidden=true;bellaSyncToggle(false);bellaStopVisuals();}
+      document.addEventListener('visibilitychange',bellaVisibilityHandler);if(bellaMode==='avatar'&&bellaCompanionOn){bellaPanel.hidden=false;bellaPortalPanel();bellaSyncToggle(true);bellaEnsureWelcome();bellaStartVisuals();bellaScheduleIdle();}else{bellaPanel.hidden=true;bellaSyncToggle(false);bellaStopVisuals();}
       applyIconLayout();
             const pinnedPositions=readSavedIconPositions();
       userRooms.forEach(room=>addDesktopRoomShortcut(room,null,false));
