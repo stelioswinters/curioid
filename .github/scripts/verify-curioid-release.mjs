@@ -67,10 +67,11 @@ for(const [,category,file,sha256,sri] of categoryPins){
   ok((integrityAlgorithm==='sha256'||integrityAlgorithm==='sha384')&&sri===integrityAlgorithm+'-'+b64(integrityAlgorithm,bytes),category+': runtime category integrity matches the exact source file');
 }
 const stylesHash=verifiedAssetRuntimeSource.match(/const PROJECT_STYLES_SHA256\s*=\s*["']([a-f0-9]{64})["']/);
-const stylesSri=verifiedAssetRuntimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*["'](sha384-[^"']+)["']/);
+const stylesSri=verifiedAssetRuntimeSource.match(/const PROJECT_STYLES_SRI\s*=\s*["']((?:sha256|sha384)-[^"']+)["']/);
 const stylesBytes=await readFile(files.get('projects-styles.css'));
 ok(!!stylesHash&&stylesHash[1]===hex(stylesBytes),'Runtime project stylesheet SHA-256 pin matches the exact source file');
-ok(!!stylesSri&&stylesSri[1]==='sha384-'+b64('sha384',stylesBytes),'Runtime project stylesheet SHA-384 SRI matches the exact source file');
+const stylesAlgorithm=stylesSri?.[1].slice(0,stylesSri[1].indexOf('-'));
+ok(!!stylesSri&&(stylesAlgorithm==='sha256'||stylesAlgorithm==='sha384')&&stylesSri[1]===stylesAlgorithm+'-'+b64(stylesAlgorithm,stylesBytes),'Runtime project stylesheet integrity matches the exact source file');
 
 const home=await readFile(files.get('index.html'),'utf8');
 const featuredStart=home.indexOf('<section class="featured-quickstart"');
