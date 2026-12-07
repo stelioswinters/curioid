@@ -743,6 +743,19 @@ async function main() {
     await duoFrame.waitForFunction(() =>
       Boolean(document.querySelector('#gameMount .board-cell.p1, #gameMount .board-cell.p2')),
     null, { timeout: 15000 });
+    const waitForGomokuRestingGeometry = async () => {
+      await duoFrame.waitForFunction(() => {
+        const cell=document.querySelector('#gameMount .board-cell.p1, #gameMount .board-cell.p2');
+        if(!cell)return false;
+        const chain=[cell,cell.parentElement,document.getElementById('gameMount'),document.getElementById('stage')].filter(Boolean);
+        if(chain.some(node=>node.getAnimations().some(animation=>animation.playState==='running')))return false;
+        const rect=cell.getBoundingClientRect(),css=getComputedStyle(cell);
+        const width=parseFloat(css.width),height=parseFloat(css.height);
+        return Number.isFinite(width)&&Number.isFinite(height)&&
+          Math.abs(rect.width-width)<.75&&Math.abs(rect.height-height)<.75;
+      },null,{timeout:5000});
+    };
+    await waitForGomokuRestingGeometry();
     const desktopGomokuMetrics = await duoFrame.evaluate(() => {
       const board = document.querySelector('#gameMount .board');
       const host = document.getElementById('gameMount');
@@ -770,6 +783,7 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => window.innerWidth === 390 && document.documentElement.clientWidth === 390,
       null, { timeout: 5000 });
+    await waitForGomokuRestingGeometry();
     const fitAfterMobileResize = await page.locator('#room-duo').evaluate(room => {
       const mount=room.querySelector('.room-mount');
       const root=mount?.querySelector(':scope > .project-tool') ||
