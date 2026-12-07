@@ -248,7 +248,7 @@
     "local_http_files_passed": 94,
     "inline_html_direct_sinks": 168,
     "resource_lifecycle_files": null,
-    "deployment_status": "The v0.1.614 public custom-domain version was the last directly confirmed live release; GitHub main is v0.1.615. v0.1.616 passed local Chromium acceptance on a separate repair branch and remains in PR #45, unmerged. v0.1.617 is a dependent DUO identity-hardening candidate on branch fix/duo-peer-identity-v0617. Current CI run 47899429258 passed the static release verifier, 34 Node tests, Playwright Chromium catalogue/offline acceptance and automated two-browser invite authentication. The Cloudflare-protected custom-domain probe remains unverified. No production deployment has been triggered.",
+    "deployment_status": "The latest public homepage crawl (2026-12-07) displays v0.1.615, matching GitHub main's visible release marker. Earlier in the recovery the public snapshot displayed v0.1.614; that observation is superseded. Cloudflare challenges automated custom-domain probing, so the delivered service-worker release, pinned asset hashes and response headers are not independently verified. v0.1.616 remains an open repair PR and v0.1.617 remains a dependent DUO identity PR; neither is deployed. No production deployment has been triggered by this development session.",
     "public_files_v0_1_581": 118,
     "node_test_cases_passed_v0_1_581": 500,
     "node_test_files_v0_1_581": 76,
