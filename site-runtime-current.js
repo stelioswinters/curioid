@@ -636,11 +636,28 @@ function readCurioidFooterRelease() {
         if (!next || next.owner !== CURIOID_UPDATE_PROMPT_OWNER ||
             next.target !== updatePromptLeaseTarget) loseUpdatePromptLease();
       });
-      window.addEventListener('pagehide', () => {
+      window.addEventListener('pagehide', event => {
         if (stalePromptRetryTimer) window.clearTimeout(stalePromptRetryTimer);
         stalePromptRetryTimer = 0;
+        if (event.persisted) {
+          // A BFCache page may resume with its prompt still visible. Let the lease
+          // expire while frozen; pageshow will verify ownership before renewing it.
+          stopUpdatePromptLeaseTimer();
+          return;
+        }
         releaseUpdatePromptClaim();
-      }, { once: true });
+      });
+      window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
+        if (updatePromptLeaseOwned && updatePromptLeaseTarget) {
+          const target = updatePromptLeaseTarget;
+          renewUpdatePromptLease();
+          if (updatePromptLeaseOwned) startUpdatePromptLease(target);
+        }
+        if (staleRelease && !staleOverlay && !document.querySelector('[data-curioid-update-prompt]')) {
+          freezeForNewerRelease(staleRelease);
+        }
+      });
       const claimUpdatePrompt = async targetRelease => {
         const target = String(targetRelease || '').slice(0, 24);
         if (!isValidCurioidRelease(target) || compareReleaseTags(target, currentRelease) <= 0) return false;
@@ -868,6 +885,7 @@ function readCurioidFooterRelease() {
           };
           window.addEventListener('focus', retryStaleUpdateWhenReady);
           window.addEventListener('online', retryStaleUpdateWhenReady);
+          window.addEventListener('pageshow', retryStaleUpdateWhenReady);
           document.addEventListener('visibilitychange', retryStaleUpdateWhenReady);
           card.append(heading, detail, note, button);
           staleOverlay = document.createElement('div');
