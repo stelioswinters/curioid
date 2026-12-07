@@ -621,7 +621,7 @@ async function main() {
     await duoFrame.locator('#search').fill('Breakthrough');
     await duoFrame.waitForFunction(()=>{const cards=[...document.querySelectorAll('#catalog .game-card')];return cards.length===1&&/Breakthrough/.test(cards[0].textContent||'')},null,{timeout:15000});
     const breakthroughCard=duoFrame.locator('#catalog .game-card').filter({hasText:'Breakthrough'});
-    const breakthroughPlay=breakthroughCard.getByRole('button',{name:/Play selected mode/}).first();
+    const breakthroughPlay=breakthroughCard.getByRole('button',{name:/Play .*Breakthrough/}).first();
     assert.equal(await breakthroughPlay.count(),1,'Breakthrough Play button is missing.');
     await breakthroughPlay.evaluate(button=>button.click());
     await duoFrame.locator('#gameMount .breakthrough-grid').waitFor({state:'visible',timeout:15000});
@@ -654,7 +654,7 @@ async function main() {
     await duoFrame.locator('#search').fill('Nim: Last One Standing');
     await duoFrame.waitForFunction(()=>{const cards=[...document.querySelectorAll('#catalog .game-card')];return cards.length===1&&/Nim: Last One Standing/.test(cards[0].textContent||'')},null,{timeout:15000});
     const nimCard=duoFrame.locator('#catalog .game-card').filter({hasText:'Nim: Last One Standing'});
-    const nimPlay=nimCard.getByRole('button',{name:/Play selected mode/}).first();
+    const nimPlay=nimCard.getByRole('button',{name:/Play .*Nim/}).first();
     assert.equal(await nimPlay.count(),1,'Nim Play button is missing.');
     await nimPlay.evaluate(button=>button.click());
     await duoFrame.locator('#gameMount .nim-board').waitFor({state:'visible',timeout:15000});
@@ -691,7 +691,7 @@ async function main() {
     await duoFrame.locator('#search').fill('Tic-Tac-Toe');
     await duoFrame.waitForFunction(()=>{const cards=[...document.querySelectorAll('#catalog .game-card')];return cards.length===1&&/Tic-Tac-Toe/.test(cards[0].textContent||'')},null,{timeout:15000});
     const ticCard=duoFrame.locator('#catalog .game-card').filter({hasText:'Tic-Tac-Toe'});
-    const ticPlay=ticCard.getByRole('button',{name:/Play selected mode/}).first();
+    const ticPlay=ticCard.getByRole('button',{name:/Play .*Tic-Tac-Toe/}).first();
     assert.equal(await ticPlay.count(),1,'Tic-Tac-Toe Play button is missing.');
     await ticPlay.evaluate(button=>button.click());
     await duoFrame.locator('#gameMount .board-cell').waitFor({state:'visible',timeout:15000});
