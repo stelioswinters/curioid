@@ -1568,8 +1568,8 @@ async function main() {
       onlineGuestPage.setDefaultTimeout(45000);
       onlineHostPage.on('pageerror', error => onlinePeerErrors.push('host pageerror: ' + error.message));
       onlineGuestPage.on('pageerror', error => onlinePeerErrors.push('guest pageerror: ' + error.message));
-      onlineHostPage.on('console', message => { if (message.type() === 'error') onlinePeerErrors.push('host console: ' + message.text().slice(0, 900)); });
-      onlineGuestPage.on('console', message => { if (message.type() === 'error') onlinePeerErrors.push('guest console: ' + message.text().slice(0, 900)); });
+      onlineHostPage.on('console', message => { if (message.type() === 'error' && !message.text().includes('injected mount failure')) onlinePeerErrors.push('host console: ' + message.text().slice(0, 900)); });
+      onlineGuestPage.on('console', message => { if (message.type() === 'error' && !message.text().includes('injected mount failure')) onlinePeerErrors.push('guest console: ' + message.text().slice(0, 900)); });
       const hostName = 'curiopb' + Date.now().toString(36);
       const guestName = 'curioqa' + Date.now().toString(36);
       await onlineHostPage.goto(baseUrl + 'duo.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
