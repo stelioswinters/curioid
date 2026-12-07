@@ -175,6 +175,8 @@ ok(runtimeSource.includes("worker.postMessage({type:'CURIOID_GET_RELEASE'}")&&ru
 ok(runtimeSource.includes('targetRelease: updateTargetRelease')&&runtimeSource.includes('scheduleUpdateRetry'),'automatic updates target the newest release and retry without a user click');
 ok(runtimeSource.includes('claimUpdatePrompt = async targetRelease')&&runtimeSource.includes('const CURIOID_UPDATE_PROMPT_LEASE_MS = 45000')&&runtimeSource.includes('expiresAt: now + CURIOID_UPDATE_PROMPT_LEASE_MS'),'the shared update notice uses an expiring per-tab lease');
 ok(runtimeSource.includes('renewUpdatePromptLease')&&runtimeSource.includes('CURIOID_UPDATE_PROMPT_RENEW_MS')&&runtimeSource.includes('expiresAt > now'),'active update prompt owners renew their lease and expired owners can be replaced');
+ok(runtimeSource.includes("window.addEventListener('pageshow', event =>")&&runtimeSource.includes('event.persisted')&&runtimeSource.includes('renewUpdatePromptLease();'),'BFCache-restored tabs revalidate and renew prompt ownership before showing it again');
+ok(runtimeSource.includes("window.addEventListener('pageshow', retryStaleUpdateWhenReady)"),'stale-release automatic updates resume after BFCache restoration');
 ok(runtimeSource.includes('releaseUpdatePromptClaim(updateBannerRelease)')&&runtimeSource.includes('releaseUpdatePromptClaim();'),'update prompt leases release on dismissal and pagehide');
 ok(runtimeSource.includes("window.addEventListener('storage', event => {")&&runtimeSource.includes('loseUpdatePromptLease()')&&runtimeSource.includes('curioid:update-prompt-claim-lost'),'tabs retire a prompt when another tab takes over its lease');
 const browserAcceptanceSource=await readFile(path.join(ROOT,'.github/scripts/test-curioid-browser.cjs'),'utf8');
