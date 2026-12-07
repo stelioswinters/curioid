@@ -355,7 +355,7 @@
     "release_workflow_subtests_v0_1_590": 3,
     "dom_property_dynamic_occurrences_reviewed": 8,
     "dom_property_sink_inventory_parse_errors": 0,
-    "version_contract": "The visible homepage footer controls the single website release identity v0.1.606. All nine active HTML release markers, Curioids build metadata, root/nested offline workers and the runtime/Health Check integrity pins are synchronized. DUO semantic version 1.59.0 and its PeerJS wire protocol remain independently versioned.",
+    "version_contract": "The visible homepage footer controls the single website release identity v0.1.607. All nine active HTML release markers, Curioids build metadata, root/nested offline workers and the runtime/Health Check integrity pins are synchronized. DUO semantic version 1.59.0 and its PeerJS wire protocol remain independently versioned.",
     "offline_updater_reloads_registrations_after_cleanup": true,
     "accessible_project_collection_import": true,
     "touch_target_minimums_for_site_controls": true,
