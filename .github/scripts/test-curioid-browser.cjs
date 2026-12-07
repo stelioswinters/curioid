@@ -159,7 +159,7 @@ async function main() {
     });
     page = await context.newPage();
     page.setDefaultTimeout(45000);
-    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('pageerror', error => pageErrors.push(error.stack || error.message));
     page.on('console', message => {
       if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 1200));
     });
@@ -1521,7 +1521,7 @@ async function main() {
     // the page remains in its normal offline mode without opening a bridge.
     const invitePage = await context.newPage();
     invitePage.setDefaultTimeout(45000);
-    invitePage.on('pageerror', error => pageErrors.push(error.message));
+    invitePage.on('pageerror', error => pageErrors.push(error.stack || error.message));
     invitePage.on('console', message => {
       if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 1200));
     });
