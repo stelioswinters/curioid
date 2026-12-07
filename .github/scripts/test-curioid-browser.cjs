@@ -929,6 +929,13 @@ async function main() {
     await duoFrame.locator('#gameMount .bs-grid .bs-cell').first().evaluate(button=>button.click());
     assert.equal(await duoFrame.locator('#gameMount .bs-grid .bs-cell.bs-ship').count(),5,
       'Battleship did not place the selected five-space Carrier. The user must be able to place ships manually.');
+    const rotateBattleship=duoFrame.locator('#gameMount .bs-actions button[aria-label="Rotate ship orientation"]');
+    await rotateBattleship.evaluate(button=>button.click());
+    assert.match(await rotateBattleship.innerText(),/Vertical/,
+      'Battleship must visibly confirm vertical ship orientation after rotation.');
+    await duoFrame.locator('#gameMount .bs-grid .bs-cell').nth(9).evaluate(button=>button.click());
+    assert.equal(await duoFrame.locator('#gameMount .bs-grid .bs-cell.bs-ship-2').count(),4,
+      'Battleship must place the four-space Battleship vertically from the selected board edge.');
     await duoFrame.locator('#gameMount .bs-actions button').filter({hasText:'Place all randomly'}).evaluate(button=>button.click());
     await duoFrame.locator('#gameMount .bs-panels').waitFor({state:'visible',timeout:10000});
     assert.equal(await duoFrame.locator('#gameMount .bs-panels .bs-grid').count(),2,
@@ -996,6 +1003,8 @@ async function main() {
     const secondHotSeatPlayer=Number(secondHotSeatView.match(/Player (\d+)/)?.[1]);
     assert.equal(secondHotSeatPlayer,3-firstHotSeatPlayer,
       'Battleship must switch the visible private fleet/radar perspective to the other player after a shot.');
+    // Restore the bot mode expected by the rest of the board catalogue acceptance checks.
+    await duoFrame.locator('#modeButtons [data-mode="bot"]').evaluate(button=>button.click());
 
     // Chess, Chinese Checkers and Morris keep full contrast and correctly fitted boards on the waiting turn.
     await launchDuoGame('Chess');
