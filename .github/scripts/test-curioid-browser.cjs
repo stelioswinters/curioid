@@ -906,6 +906,147 @@ async function main() {
     null,{timeout:15000});
     await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
     await duoFrame.locator('#lobby').waitFor({state:'visible'});
+    // Quality gate for the visual and rules repairs requested across the board catalogue.
+    async function launchDuoGame(title) {
+      if (!(await duoFrame.locator('#lobby').isVisible())) {
+        await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+        await duoFrame.locator('#lobby').waitFor({state:'visible'});
+      }
+      await duoFrame.locator('#search').fill(title);
+      await duoFrame.waitForFunction(expected => {
+        const cards=[...document.querySelectorAll('#catalog .game-card')];
+        return cards.length===1 && (cards[0].textContent||'').includes(expected);
+      },title,{timeout:15000});
+      const card=duoFrame.locator('#catalog .game-card').filter({hasText:title});
+      await card.getByRole('button',{name:/Play/}).first().evaluate(button=>button.click());
+      await duoFrame.locator('#stage').waitFor({state:'visible',timeout:15000});
+    }
+
+    // Battleship: manually place a ship, complete fleet setup, fire, and switch to shared radar.
+    await duoFrame.locator('#modeButtons [data-mode="bot"]').evaluate(button=>button.click());
+    await launchDuoGame('Battleship');
+    await duoFrame.locator('#gameMount .bs-mode-card').filter({hasText:'Classic Fleet Duel'}).evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .bs-grid .bs-cell').first().evaluate(button=>button.click());
+    assert.equal(await duoFrame.locator('#gameMount .bs-grid .bs-cell.bs-ship').count(),5,
+      'Battleship did not place the selected five-space Carrier. The user must be able to place ships manually.');
+    const rotateBattleship=duoFrame.locator('#gameMount .bs-actions button[aria-label="Rotate ship orientation"]');
+    await rotateBattleship.evaluate(button=>button.click());
+    assert.match(await rotateBattleship.innerText(),/Vertical/,
+      'Battleship must visibly confirm vertical ship orientation after rotation.');
+    await duoFrame.locator('#gameMount .bs-grid .bs-cell').nth(9).evaluate(button=>button.click());
+    assert.equal(await duoFrame.locator('#gameMount .bs-grid .bs-cell.bs-ship-2').count(),4,
+      'Battleship must place the four-space Battleship vertically from the selected board edge.');
+    await duoFrame.locator('#gameMount .bs-actions button').filter({hasText:'Place all randomly'}).evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .bs-panels').waitFor({state:'visible',timeout:10000});
+    assert.equal(await duoFrame.locator('#gameMount .bs-panels .bs-grid').count(),2,
+      "Battleship Classic Fleet Duel must show both players’ fleet and enemy radar.");
+    assert.equal(await duoFrame.locator('#gameMount .bs-panels .bs-grid').first().locator('.bs-cell').count(),100,
+      'Battleship own fleet must be a full 10x10 ocean.');
+    assert.equal(await duoFrame.locator('#gameMount .bs-panels .bs-grid').nth(1).locator('.bs-cell').count(),100,
+      'Battleship enemy radar must be a full 10x10 ocean.');
+    await duoFrame.waitForFunction(() =>
+      [...document.querySelectorAll('#gameMount .bs-panels .bs-grid:nth-child(2) .bs-cell')].some(button=>!button.disabled),
+    null,{timeout:20000}).catch(async()=>{
+      await duoFrame.waitForFunction(()=>[...document.querySelectorAll('#gameMount .bs-panels .bs-grid')].some(grid=>[...grid.querySelectorAll('.bs-cell')].some(button=>!button.disabled)),
+        null,{timeout:10000});
+    });
+    const targetCell=duoFrame.locator('#gameMount .bs-panels .bs-panel').nth(1).locator('.bs-cell:not(:disabled)').first();
+    await targetCell.evaluate(button=>button.click());
+    await duoFrame.waitForFunction(() => {
+      const marks=[...document.querySelectorAll('#gameMount .bs-panels .bs-panel:nth-child(2) .bs-cell')];
+      return marks.some(button=>button.textContent==='X'||button.textContent==='O');
+    },null,{timeout:10000});
+    const battleshipMarks=await duoFrame.locator('#gameMount .bs-panels .bs-panel').nth(1).locator('.bs-cell').evaluateAll(nodes=>nodes.filter(n=>n.textContent==='X'||n.textContent==='O').map(n=>({mark:n.textContent,animation:getComputedStyle(n).animationName,opacity:getComputedStyle(n).opacity})));
+    assert.ok(battleshipMarks.length>=1&&battleshipMarks.every(mark=>mark.animation==='none'&&mark.opacity==='1'),
+      'Battleship marks must persist without flicker or whole-square dimming: '+JSON.stringify(battleshipMarks));
+    await duoFrame.locator('#gameMount .bs-actions button').filter({hasText:'Switch mode / start new match'}).evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .bs-mode-card').filter({hasText:'Shared Radar Challenge'}).evaluate(button=>button.click());
+    assert.equal(await duoFrame.locator('#gameMount .bs-grid .bs-cell').count(),100,
+      'Battleship Shared Radar Challenge must also use the full 10x10 board.');
+    await duoFrame.waitForFunction(() =>
+      [...document.querySelectorAll('#gameMount .bs-grid .bs-cell')].some(button=>!button.disabled),
+    null,{timeout:20000});
+    await duoFrame.locator('#gameMount .bs-grid .bs-cell:not(:disabled)').first().evaluate(button=>button.click());
+    await duoFrame.waitForFunction(()=>document.querySelectorAll('#gameMount .bs-cell.bs-hit,#gameMount .bs-cell.bs-miss').length>=2,
+      null,{timeout:20000});
+    assert.ok(await duoFrame.locator('#gameMount .bs-cell.bs-hit,#gameMount .bs-cell.bs-miss').count()>=2,
+      'Shared Radar Challenge did not record both players firing at the same board.');
+
+    // Same-screen Classic Fleet Duel must hand fleet setup to Player 2 and alternate the private fleet/radar view.
+    await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+    await duoFrame.locator('#lobby').waitFor({state:'visible'});
+    await duoFrame.locator('#modeButtons [data-mode="local"]').evaluate(button=>button.click());
+    await launchDuoGame('Battleship');
+    assert.match(await duoFrame.locator('#activeMeta').innerText(),/Same screen/,
+      'Battleship hot-seat acceptance must launch in the two-player same-screen mode.');
+    await duoFrame.locator('#gameMount .bs-mode-card').filter({hasText:'Classic Fleet Duel'}).evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .bs-actions button').filter({hasText:'Place all randomly'}).evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .bs-handoff').waitFor({state:'visible',timeout:10000});
+    assert.match(await duoFrame.locator('#gameMount .bs-title').innerText(),/Player 2|Pass the device to Player 2/,
+      'Battleship must explicitly hand the second fleet setup to Player 2.');
+    await duoFrame.locator('#gameMount .bs-handoff button').filter({hasText:'Player 2'}).evaluate(button=>button.click());
+    await duoFrame.waitForFunction(()=>/Player 2/.test(document.querySelector('#gameMount .bs-title')?.textContent||'')&&
+      document.querySelectorAll('#gameMount .bs-grid .bs-cell').length===100,null,{timeout:10000});
+    await duoFrame.locator('#gameMount .bs-actions button').filter({hasText:'Place all randomly'}).evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .bs-panels').waitFor({state:'visible',timeout:10000});
+    assert.equal(await duoFrame.locator('#gameMount .bs-panels .bs-grid').count(),2,
+      'After both fleets are placed, hot-seat play must show the active player’s own ocean and enemy radar.');
+    const firstHotSeatView=await duoFrame.locator('#gameMount .bs-panels .bs-panel-heading strong').first().innerText();
+    const firstHotSeatPlayer=Number(firstHotSeatView.match(/Player (\d+)/)?.[1]);
+    assert.ok([1,2].includes(firstHotSeatPlayer),'Battleship hot-seat must identify the active player’s own fleet.');
+    const hotSeatShot=duoFrame.locator('#gameMount .bs-panels .bs-panel').nth(1).locator('.bs-cell:not(:disabled)').first();
+    assert.equal(await hotSeatShot.count(),1,'The active hot-seat player must have an enabled enemy-radar target.');
+    await hotSeatShot.evaluate(button=>button.click());
+    await duoFrame.waitForFunction(previous=>document.querySelector('#gameMount .bs-panels .bs-panel-heading strong')?.textContent!==previous,
+      firstHotSeatView,{timeout:10000});
+    const secondHotSeatView=await duoFrame.locator('#gameMount .bs-panels .bs-panel-heading strong').first().innerText();
+    const secondHotSeatPlayer=Number(secondHotSeatView.match(/Player (\d+)/)?.[1]);
+    assert.equal(secondHotSeatPlayer,3-firstHotSeatPlayer,
+      'Battleship must switch the visible private fleet/radar perspective to the other player after a shot.');
+    // Restore the bot mode expected by the rest of the board catalogue acceptance checks.
+    await duoFrame.locator('#modeButtons [data-mode="bot"]').evaluate(button=>button.click());
+
+    // Chess, Chinese Checkers and Morris keep full contrast and correctly fitted boards on the waiting turn.
+    await launchDuoGame('Chess');
+    await duoFrame.waitForFunction(()=>document.querySelectorAll('#gameMount .chess-board .chess-square').length===64,null,{timeout:10000});
+    const chessWaitingOpacity=await duoFrame.locator('#gameMount .chess-board .chess-square').first().evaluate(button=>{button.disabled=true;return getComputedStyle(button).opacity});
+    assert.equal(chessWaitingOpacity,'1','Chess board pieces must not darken during the opponent turn.');
+    await launchDuoGame('Chinese Checkers');
+    const chineseMetrics=await duoFrame.evaluate(()=>{
+      const board=document.querySelector('#gameMount .cc-board'),holes=[...(board?.querySelectorAll('.cc-hole')||[])];
+      return{holes:holes.length,boardWidth:board?.getBoundingClientRect().width||0,hostWidth:document.getElementById('gameMount')?.clientWidth||0,
+        emptyOpacity:holes[0]?getComputedStyle(holes[0]).opacity:'',emptyBackground:holes[0]?getComputedStyle(holes[0]).backgroundColor:''};
+    });
+    assert.equal(chineseMetrics.holes,121,'Chinese Checkers should retain the 121-hole six-point star board.');
+    assert.ok(chineseMetrics.boardWidth<=chineseMetrics.hostWidth+2&&chineseMetrics.emptyOpacity==='1',
+      'Chinese Checkers board must fit and keep its empty holes legible: '+JSON.stringify(chineseMetrics));
+    await launchDuoGame("Nine Men's Morris");
+    const morrisMetrics=await duoFrame.evaluate(()=>{
+      const board=document.querySelector('#gameMount .morris-board'),svg=board?.querySelector('.morris-lines'),nodes=[...(board?.querySelectorAll('.morris-node')||[])];
+      const first=nodes[0]?.getBoundingClientRect(),box=board?.getBoundingClientRect();
+      return{nodes:nodes.length,width:box?.width||0,height:box?.height||0,hostWidth:document.getElementById('gameMount')?.clientWidth||0,
+        firstLeft:parseFloat(nodes[0]?.style.left||'0'),firstTop:parseFloat(nodes[0]?.style.top||'0'),viewBox:svg?.getAttribute('viewBox')||''};
+    });
+    assert.equal(morrisMetrics.nodes,24,'Nine Men’s Morris must render all 24 points.');
+    assert.ok(morrisMetrics.width<=morrisMetrics.hostWidth+2&&morrisMetrics.height<=morrisMetrics.hostWidth+2&&
+      Math.abs(morrisMetrics.firstLeft-7.142857)<.2&&morrisMetrics.viewBox==='0 0 700 700',
+      'Nine Men’s Morris lines and node geometry must align inside the viewport: '+JSON.stringify(morrisMetrics));
+
+    // Backgammon is loaded from a lazy engine pack; wait for its board, not only the outer stage.
+    await launchDuoGame('Backgammon');
+    await duoFrame.locator('#gameMount .backgammon-board').waitFor({state:'visible',timeout:15000});
+    const backgammonMetrics=await duoFrame.evaluate(()=>{
+      const board=document.querySelector('#gameMount .backgammon-board'),points=[...(board?.querySelectorAll('.backgammon-point')||[])],bar=board?.querySelector('.backgammon-bar');
+      return{points:points.length,bar:!!bar,width:board?.getBoundingClientRect().width||0,hostWidth:document.getElementById('gameMount')?.clientWidth||0,
+        columns:getComputedStyle(board).gridTemplateColumns.split(' ').length,checkerCount:board?.querySelectorAll('.bg-checker').length||0};
+    });
+    assert.equal(backgammonMetrics.points,24,'Backgammon must render all 24 triangular points.');
+    assert.equal(backgammonMetrics.bar,true,'Backgammon must show a central bar.');
+    assert.ok(backgammonMetrics.width<=backgammonMetrics.hostWidth+2&&backgammonMetrics.checkerCount===30,
+      'Backgammon board must fit and display all thirty starting checkers: '+JSON.stringify(backgammonMetrics));
+    await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+    await duoFrame.locator('#lobby').waitFor({state:'visible'});
+
     const focusPersistsAcrossViews = await duoFrame.evaluate(() => ({
       focused: document.body.classList.contains('duo-focus'),
       headerVisible: getComputedStyle(document.querySelector('header')).display !== 'none',

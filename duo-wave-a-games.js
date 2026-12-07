@@ -185,13 +185,32 @@ function pyramidBotRecall(layers,side,rules){
 const waveBots=Object.freeze({backgammonChoice:backgammonBotChoice,passingChoice:passingBotChoice,shapeLockChoice:shapeLockBotChoice,pyramidChoice:pyramidBotChoice,pyramidRecall:pyramidBotRecall});
 
 register({id:'backgammon',title:'Backgammon',cat:'board',mode:'versus',icon:'🎲',genre:'Dice racing and blocking',featured:true,desc:'Race all fifteen checkers home, make points, hit blots and bear off before your opponent.',rules:'Standard two-player backgammon without the doubling cube. Each player has fifteen checkers. Player 1 moves toward point 1 and bears off from points 1-6; Player 2 moves toward point 24 and bears off from points 19-24. Roll two dice and use both when possible. Doubles give four moves. A point with two or more opposing checkers is blocked. A lone opposing checker is a blot: landing there hits it to the bar. Checkers on the bar must re-enter in the opponent’s home board before any other checker can move. You may bear off only after all your checkers are in your home board and none are on the bar. If only one die can be used, use the higher die when possible. First to bear off all fifteen checkers wins. There is no doubling cube in this edition.',mount(root,api){
- const base=WGR.backgammonInitial();let state={...base,turn:api.firstPlayer,dice:[],over:false,winner:null,moves:0};const stats=el('div','scoreline'),board=el('div','backgammon-board'),note=el('div','game-note'),actions=gameWrap(root);root.append(stats,note,board,actions);
+ const base=WGR.backgammonInitial();let state={...base,turn:api.firstPlayer,dice:[],over:false,winner:null,moves:0};const stats=el('div','scoreline'),board=el('div','backgammon-board'),note=el('div','game-note'),actions=gameWrap(root);actions.classList.add('bg-actions');root.append(stats,note,board,actions);
  const canAct=()=>!state.over&&!(api.isBot&&state.turn===2)&&!(api.isOnline&&api.role!==state.turn);
  const legal=()=>WGR.backgammonLegalMoves(state,state.turn,state.dice);
  const pointName=i=>i===-1?'Bar':i===-2?'Off':String(state.turn===1?24-i:i+1);
  function render(){stats.replaceChildren();stats.append(scoreCard('P1 bar/off',`${state.bar[0]} / ${state.off[0]}`),scoreCard('P2 bar/off',`${state.bar[1]} / ${state.off[1]}`),scoreCard('Dice',state.dice.length?state.dice.join(' · '):'Roll'),scoreCard('Turn',state.turn));board.replaceChildren();
   const indices=[...Array.from({length:12},(_,i)=>23-i),...Array.from({length:12},(_,i)=>i)];
-  indices.forEach((point,index)=>{const v=state.points[point],b=btn('', 'backgammon-point',()=>{});b.disabled=true;const label=el('span','tiny muted',String(point+1));const checkers=el('span','checkers');const n=Math.abs(v);for(let i=0;i<Math.min(n,5);i++)checkers.append(el('i','bg-checker '+(v>0?'p1':'p2')));if(n>5)checkers.append(el('small','',`+${n-5}`));b.append(checkers,label);b.setAttribute('aria-label',`Point ${point+1}: ${v>0?'Player 1':v<0?'Player 2':'empty'}, ${n} checkers`);board.append(b)});
+  indices.forEach((point,index)=>{
+   const v=state.points[point],top=index<12,row=top?1:2,slot=index%12,col=slot<6?slot+1:slot+2;
+   const b=btn('','backgammon-point '+(top?'bg-top':'bg-bottom')+((point%2===0)?' bg-cream':' bg-teal'),()=>{});
+   b.disabled=true;b.style.gridRow=String(row);b.style.gridColumn=String(col);
+   const label=el('span','bg-point-label',String(point+1)),checkers=el('span','checkers'),n=Math.abs(v);
+   for(let i=0;i<Math.min(n,5);i++)checkers.append(el('i','bg-checker '+(v>0?'p1':'p2')));
+   if(n>5)checkers.append(el('small','bg-stack-count','+'+(n-5)));
+   b.append(checkers,label);
+   b.setAttribute('aria-label','Point '+(point+1)+': '+(v>0?'Player 1':v<0?'Player 2':'empty')+', '+n+' checkers');
+   board.append(b);
+  });
+  const bar=el('div','backgammon-bar');
+  const barTop=el('div','bg-bar-stack'),barBottom=el('div','bg-bar-stack');
+  for(let i=0;i<Math.min(5,state.bar[0]);i++)barTop.append(el('i','bg-checker p1'));
+  for(let i=0;i<Math.min(5,state.bar[1]);i++)barBottom.append(el('i','bg-checker p2'));
+  if(state.bar[0]>5)barTop.append(el('small','bg-stack-count','+'+(state.bar[0]-5)));
+  if(state.bar[1]>5)barBottom.append(el('small','bg-stack-count','+'+(state.bar[1]-5)));
+  bar.append(el('span','bg-bar-title','BAR'),barTop,barBottom);
+  bar.style.gridColumn='7';bar.style.gridRow='1 / 3';
+  board.append(bar);
   note.textContent=state.over?`Player ${state.winner} bore off all fifteen checkers.`:state.dice.length?`Player ${state.turn}: use the dice shown. ${state.bar[state.turn-1]} checkers are on the bar.`:`Player ${state.turn}: roll the dice. ${state.bar[state.turn-1]} checkers are on the bar.`;
   actions.replaceChildren();if(!state.dice.length){const roll=btn('Roll dice','primary',()=>api.dispatch({type:'roll'},actorFor(api,state.turn)));roll.disabled=!canAct();actions.append(roll)}else{const moves=legal();if(!moves.length){const pass=btn('No legal move · End turn','primary',()=>api.dispatch({type:'pass'},actorFor(api,state.turn)));pass.disabled=!canAct();actions.append(pass)}else for(const move of moves){const from=move.from===-1?'Bar':`Point ${move.from+1}`,to=move.to===-1?'Off':`Point ${move.to+1}`,b=btn(`${from} → ${to} · ${move.die}`,'ghost-btn bg-move',()=>api.dispatch({type:'move',from:move.from,to:move.to,die:move.die},actorFor(api,state.turn)));b.disabled=!canAct();b.setAttribute('aria-label',`Move from ${from} to ${to} using die ${move.die}`);actions.append(b)}}
   setStatus(state.over?'Backgammon complete.':state.dice.length?`Player ${state.turn} to move.`:`Player ${state.turn} to roll.`)
