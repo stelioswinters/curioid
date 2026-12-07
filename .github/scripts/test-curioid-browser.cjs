@@ -985,7 +985,7 @@ async function main() {
     assert.equal(await duoFrame.locator('#gameMount .bs-panels .bs-grid').count(),2,
       'After both fleets are placed, hot-seat play must show the active player’s own ocean and enemy radar.');
     const firstHotSeatView=await duoFrame.locator('#gameMount .bs-panels .bs-panel-heading strong').first().innerText();
-    const firstHotSeatPlayer=Number(firstHotSeatView.match(/Player (\\d+)/)?.[1]);
+    const firstHotSeatPlayer=Number(firstHotSeatView.match(/Player (\d+)/)?.[1]);
     assert.ok([1,2].includes(firstHotSeatPlayer),'Battleship hot-seat must identify the active player’s own fleet.');
     const hotSeatShot=duoFrame.locator('#gameMount .bs-panels .bs-panel').nth(1).locator('.bs-cell:not(:disabled)').first();
     assert.equal(await hotSeatShot.count(),1,'The active hot-seat player must have an enabled enemy-radar target.');
@@ -993,7 +993,7 @@ async function main() {
     await duoFrame.waitForFunction(previous=>document.querySelector('#gameMount .bs-panels .bs-panel-heading strong')?.textContent!==previous,
       firstHotSeatView,{timeout:10000});
     const secondHotSeatView=await duoFrame.locator('#gameMount .bs-panels .bs-panel-heading strong').first().innerText();
-    const secondHotSeatPlayer=Number(secondHotSeatView.match(/Player (\\d+)/)?.[1]);
+    const secondHotSeatPlayer=Number(secondHotSeatView.match(/Player (\d+)/)?.[1]);
     assert.equal(secondHotSeatPlayer,3-firstHotSeatPlayer,
       'Battleship must switch the visible private fleet/radar perspective to the other player after a shot.');
 
