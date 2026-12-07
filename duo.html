@@ -2473,7 +2473,7 @@ register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'bo
   if(!Array.isArray(board)||board.length!==CELLS||board.some(v=>!Number.isInteger(v)||v<0||v>SHIP_DEFS.length))return false;
   for(let id=1;id<=SHIP_DEFS.length;id++){
    const cells=[];for(let i=0;i<CELLS;i++)if(board[i]===id)cells.push(i);
-   const length=SHIP_DEFS[id-1].len;if(cells.length!==length)return false;
+   const length=SHIP_DEFS[id-1].len;if(cells.length===0)continue;if(cells.length!==length)return false;
    const rows=cells.map(i=>Math.floor(i/N)),cols=cells.map(i=>i%N);
    const sameRow=rows.every(v=>v===rows[0]),sameCol=cols.every(v=>v===cols[0]);
    if(!sameRow&&!sameCol)return false;
@@ -2489,7 +2489,7 @@ register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'bo
    const len=SHIP_DEFS[id-1].len;let placed=false;
    for(let tries=0;tries<1600&&!placed;tries++){
     const horizontal=random()<.5,r=Math.floor(random()*N),c=Math.floor(random()*N);
-    const cells=Array.from({length:len},(_,k)=>(r+(horizontal?0:k))*N+c+(horizontal?k:0));
+    if(horizontal&&c+len>N||!horizontal&&r+len>N)continue;const cells=Array.from({length:len},(_,k)=>(r+(horizontal?0:k))*N+c+(horizontal?k:0));
     if(cells.every(i=>i<CELLS&&board[i]===0)){cells.forEach(i=>board[i]=id);placed=true}
    }
    if(!placed)throw new Error('Could not generate a legal hidden fleet.');
@@ -2569,6 +2569,7 @@ register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'bo
  }
  function placementCells(start,shipId,dir){
   const r=Math.floor(start/N),c=start%N,len=SHIP_DEFS[shipId-1].len;
+  if(dir==='h'&&c+len>N||dir==='v'&&r+len>N)return [];
   return Array.from({length:len},(_,k)=>(r+(dir==='v'?k:0))*N+c+(dir==='h'?k:0));
  }
  function placeShipAt(start){
@@ -2576,7 +2577,7 @@ register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'bo
   const shipIndex=selectedShip,shipId=shipIndex+1,board=ships[setupSide-1];
   if(board.includes(shipId)){setStatus(SHIP_DEFS[shipIndex].name+' is already placed. Select another ship.');return false}
   const cells=placementCells(start,shipId,orientation);
-  if(cells.some(i=>i<0||i>=CELLS||board[i]!==0)){setStatus('That ship would run off the edge or overlap another ship. Choose another starting square.');return false}
+  if(cells.length!==SHIP_DEFS[shipIndex].len||cells.some(i=>i<0||i>=CELLS||board[i]!==0)){setStatus('That ship would run off the edge or overlap another ship. Choose another starting square.');return false}
   cells.forEach(i=>board[i]=shipId);
   selectedShip=currentShip(setupSide);
   if(selectedShip<0){
@@ -2648,7 +2649,7 @@ register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'bo
    const incoming=shots[2-viewer];
    for(let i=0;i<CELLS;i++)markCell(own.grid,i,'home',ships[viewer-1][i],incoming[i],false,null);
    const target=makePanel('Player '+viewer+' · Enemy radar','Fire at unknown coordinates. Miss = white X · Hit = red O.');
-   const history=shots[viewer-1],enemyFleet=ships[2-viewer-1];
+   const history=shots[viewer-1],enemyFleet=ships[2-viewer];
    for(let i=0;i<CELLS;i++)markCell(target.grid,i,'target',enemyFleet[i],history[i],!over&&turn===viewer&&!(api.isBot&&turn===2)&&history[i]===0,()=>api.dispatch({at:i},actorFor(api,turn)));
    const panels=el('div','bs-panels');panels.append(own.panel,target.panel);content.append(panels);
    if(api.isOnline){const privacy=el('div','bs-hint','Your own fleet is private. Online matches assign ships automatically; your opponent never receives your layout.');content.append(privacy)}
@@ -2701,9 +2702,8 @@ register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'bo
   if(stage==='handoff'){renderHandoff();return}
   renderBattle();
  }
- function validPublicState(s){
-  return !!(s&&Array.isArray(s.shots)&&s.shots.length===2&&s.shots.every(row=>Array.isArray(row)&&row.length===CELLS&&row.every(v=>v===0||v===1||v===2))&&Array.isArray(s.hits)&&s.hits.length===2&&s.hits.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=TOTAL&&s.shots[i].filter(x=>x===2).length===v)&&[1,2].includes(s.turn)&&typeof s.over==='boolean'&&s.over===s.hits.some(v=>v===TOTAL)&&!(s.hits[0]===TOTAL&&s.hits[1]===TOTAL));
- }
+ function validSnapshotFields(s){return !!(s&&Array.isArray(s.shots)&&s.shots.length===2&&s.shots.every(row=>Array.isArray(row)&&row.length===CELLS&&row.every(v=>v===0||v===1||v===2))&&Array.isArray(s.hits)&&s.hits.length===2&&s.hits.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=TOTAL&&s.shots[i].filter(x=>x===2).length===v)&&[1,2].includes(s.turn)&&typeof s.over==='boolean')}
+ function validPublicState(s){return validSnapshotFields(s)&&s.over===s.hits.some(v=>v===TOTAL)&&!(s.hits[0]===TOTAL&&s.hits[1]===TOTAL)}
  function publicState(){return{shots:shots.map(row=>row.slice()),hits:hits.slice(),turn,over}}
  function applyPublicState(s){
   if(!validPublicState(s))return false;
@@ -2729,8 +2729,7 @@ register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'bo
  function applyNetworkAction(packet,actor,recipientRole){
   if(recipientRole!==2||mode!=='classic'||stage!=='battle'||!packet||packet.type!=='battleship-state'||![1,2].includes(actor)||actor!==turn||over||!Number.isInteger(packet.at)||packet.at<0||packet.at>=CELLS||shots[actor-1][packet.at]!==0||typeof packet.hit!=='boolean'||!Array.isArray(packet.shots)||!Array.isArray(packet.hits))return false;
   const expectedShots=shots.map(row=>row.slice()),expectedHits=hits.slice();
-  const hit=ships[2-actor][packet.at]!==0;
-  if(hit!==packet.hit)return false;
+  const hit=packet.hit;
   expectedShots[actor-1][packet.at]=hit?2:1;if(hit)expectedHits[actor-1]++;
   const won=expectedHits[actor-1]>=TOTAL;
   if(JSON.stringify(packet.shots)!==JSON.stringify(expectedShots)||JSON.stringify(packet.hits)!==JSON.stringify(expectedHits)||packet.over!==won||packet.winner!==(won?actor:null)||packet.turn!==(won?actor:3-actor))return false;
@@ -2744,7 +2743,7 @@ register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'bo
   if(s&&Array.isArray(s.shots)&&s.shots.length===2&&s.shots.every(row=>Array.isArray(row)&&row.length===64)){
    mode='classic';stage='menu';ships=[emptyFleet(),emptyFleet()];shots=[Array(CELLS).fill(0),Array(CELLS).fill(0)];hits=[0,0];turn=[1,2].includes(s.turn)?s.turn:api.firstPlayer;over=false;winner=null;draw();return true;
   }
-  if(!s||s.version!==2||!['classic','shared'].includes(s.mode)||!['menu','setup','handoff','battle','over'].includes(s.stage)||!Array.isArray(s.ships)||s.ships.length!==2||!s.ships.every(validFleet)||!validPublicState({shots:s.shots,hits:s.hits,turn:s.turn,over:s.over})||!Array.isArray(s.sharedShots)||s.sharedShots.length!==CELLS||s.sharedShots.some(v=>![0,1,2].includes(v))||!Array.isArray(s.sharedShotBy)||s.sharedShotBy.length!==CELLS||s.sharedShotBy.some(v=>![0,1,2].includes(v))||!Array.isArray(s.shotsTaken)||s.shotsTaken.length!==2||s.shotsTaken.some(v=>!Number.isInteger(v)||v<0||v>SHARED_SHOTS)||!['h','v'].includes(s.orientation)||![1,2].includes(s.setupSide)||!(Number.isInteger(s.selectedShip)&&s.selectedShip>=-1&&s.selectedShip<SHIP_DEFS.length)||!(s.sharedFleet===null||validFleet(s.sharedFleet))||!(s.winner===null||[0,1,2].includes(s.winner)))return false;
+  if(!s||s.version!==2||!['classic','shared'].includes(s.mode)||!['menu','setup','handoff','battle','over'].includes(s.stage)||!Array.isArray(s.ships)||s.ships.length!==2||!s.ships.every(x=>validFleet(x))||!validSnapshotFields({shots:s.shots,hits:s.hits,turn:s.turn,over:s.over})||!Array.isArray(s.sharedShots)||s.sharedShots.length!==CELLS||s.sharedShots.some(v=>![0,1,2].includes(v))||!Array.isArray(s.sharedShotBy)||s.sharedShotBy.length!==CELLS||s.sharedShotBy.some(v=>![0,1,2].includes(v))||!Array.isArray(s.shotsTaken)||s.shotsTaken.length!==2||s.shotsTaken.some(v=>!Number.isInteger(v)||v<0||v>SHARED_SHOTS)||!['h','v'].includes(s.orientation)||![1,2].includes(s.setupSide)||!(Number.isInteger(s.selectedShip)&&s.selectedShip>=-1&&s.selectedShip<SHIP_DEFS.length)||!(s.sharedFleet===null||validFleet(s.sharedFleet))||!(s.winner===null||[0,1,2].includes(s.winner)))return false;
   mode=s.mode;stage=s.stage;ships=s.ships.map(x=>x.slice());shots=s.shots.map(x=>x.slice());hits=s.hits.slice();sharedFleet=s.sharedFleet?s.sharedFleet.slice():null;sharedShots=s.sharedShots.slice();sharedShotBy=s.sharedShotBy.slice();shotsTaken=s.shotsTaken.slice();turn=s.turn;setupSide=s.setupSide;selectedShip=s.selectedShip;orientation=s.orientation;over=s.over;winner=s.winner;draw();scheduleBot();return true;
  }
  api.onAction((action,side)=>fire(action&&action.at,side));
