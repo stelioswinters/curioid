@@ -1612,6 +1612,43 @@ async function main() {
         { role: 2, name: guestName, mode: 'online' }
       ], 'Username matchmaking did not establish the expected host/guest peer roles.');
 
+      // Exercise every private-deal game while the API is genuinely in online mode.
+      const privateDealMounts = await onlineHostPage.evaluate(async () => {
+        const qa = window.__DUO_TEST__;
+        const cases = [
+          ['go-fish', 'versus'], ['memory-duel', 'versus'], ['memory-duel', 'coop'],
+          ['blackjack-duel', 'versus'], ['domino-chain', 'versus'], ['battleship', 'versus'],
+          ['crazy-eights', 'versus'], ['scopa', 'versus'], ['briscola', 'versus']
+        ];
+        const results = [];
+        for (const [id, variant] of cases) {
+          const base = qa.registry.get(id);
+          const game = variant === base?.mode ? base : { ...base, mode: variant, mount: base?.modeMounts?.[variant], variant };
+          const api = qa.apiFor(271828, game);
+          const root = document.createElement('div');
+          root.className = 'duo-game-instance';
+          document.body.append(root);
+          let cleanup = null;
+          try {
+            if (!api.isOnline || typeof game?.mount !== 'function') throw new Error('Online game adapter is unavailable.');
+            cleanup = await game.mount(root, api);
+            if (!root.children.length) throw new Error('Mount produced no game controls.');
+            results.push({ id, variant, ok: true });
+          } catch (error) {
+            results.push({ id, variant, ok: false, error: error.message });
+          } finally {
+            api.destroyed = true;
+            if (typeof cleanup === 'function') { try { cleanup(); } catch (_) {} }
+            for (const timer of api.timers.splice(0)) { clearTimeout(timer); clearInterval(timer); }
+            for (const fn of api.cleanups.splice(0)) { try { fn(); } catch (_) {} }
+            root.remove();
+          }
+        }
+        return results;
+      });
+      assert.equal(privateDealMounts.every(item => item.ok), true,
+        'A private-deal game failed to mount in online mode: ' + JSON.stringify(privateDealMounts));
+
       // Failed asynchronous mounts must never create a peer match on the guest.
       const failedHostLaunch = await onlineHostPage.evaluate(async () => {
         const qa = window.__DUO_TEST__;
