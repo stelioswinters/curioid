@@ -1083,6 +1083,18 @@ html:fullscreen #gameMount .memory-card,body.duo-focus #gameMount .memory-card{m
 @media(prefers-reduced-motion:reduce){#gameMount[data-game-id] .control-row button,#gameMount[data-game-id] .shape-controls button,#gameMount[data-game-id] .passing-hand button{transition:none!important}}
 </style>
 
+<style id="duo-tic-tac-toe-static-grid-final">
+/* The shared board-token theme must not redraw Tic-Tac-Toe's stationary grid on animated cells. */
+#gameMount[data-game-id="tic-tac-toe"] .board-cell,
+#gameMount[data-game-id="tic-tac-toe"] .board-cell:nth-child(3n+1),
+#gameMount[data-game-id="tic-tac-toe"] .board-cell:nth-child(3n+2),
+#gameMount[data-game-id="tic-tac-toe"] .board-cell:nth-child(-n+6){
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#lobby">Skip to games</a><header><div class="wrap topbar"><button id="brandHomeBtn" class="brand brand-home" type="button" title="Show all games" aria-label="DUO home. Show all games"><span class="brand-mark" aria-hidden="true">D</span><span class="brand-name">DUO</span></button><div class="top-right"><span class="pill connection" title="Bot and same-device games are offline. Online connects directly to a friend."><i id="connDot" class="dot ready"></i><span id="connText">Offline play</span></span><button id="appFocusBtn" class="ghost-btn app-focus-button" type="button" aria-label="Enter fullscreen for the entire DUO app" aria-pressed="false" title="Use fullscreen for the entire DUO app">⛶ <span>Fullscreen</span></button><details id="headerTools" class="header-menu"><summary aria-label="Open app menu">Menu <span aria-hidden="true">⌄</span></summary><div class="header-menu-popover"><div class="menu-stats"><span class="pill" title="Games in the collection"><span id="gameCount">78 games</span></span><span class="pill" title="Games played"><span id="playedCount">0 played</span></span><span class="pill" title="Matches won"><span id="winsCount">0 won</span></span><span class="pill" id="dailyStreak" title="Daily challenge streak">🔥 0 days streak</span></div><div class="menu-actions"><button id="resumeBtn" class="ghost-btn" hidden>Resume saved game</button><button id="historyBtn" class="ghost-btn" aria-label="Open match history">Match history & saves</button><button id="gameLabBtn" class="ghost-btn" aria-label="Open local Game Lab">Game Lab / QA</button></div><div class="menu-toggles"><div><span>Sound effects</span><button id="soundBtn" class="ghost-btn" role="switch" aria-checked="false" aria-pressed="false" aria-label="Turn sound on">OFF</button></div><div><span>Animations</span><button id="motionBtn" class="ghost-btn" aria-label="Toggle animations">MOTION ON</button></div></div><p class="menu-footnote">Bot and same-device play stay offline. Online is optional and connects you to a friend.</p></div></details></div></div></header>
