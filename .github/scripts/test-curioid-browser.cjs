@@ -382,7 +382,7 @@ async function main() {
       }
 
       const bellaToggle = doorsRoom.locator('[data-bella-toggle]').first();
-      const bellaPanel = doorsRoom.locator('[data-bella-panel]');
+      const bellaPanel = page.locator('[data-bella-panel]');
       const bellaInOverflow = await bellaToggle.evaluate(el => Boolean(el.closest('.retro-tray-overflow-items')));
       if (bellaInOverflow && !(await trayOverflowMenu.isVisible())) {
         await trayOverflowToggle.click();
@@ -406,7 +406,7 @@ async function main() {
         };
       });
       assert.equal(bellaPanelHitTest.onTop, true, 'Doors98 bottom-right Bella popup is behind another desktop layer: ' + JSON.stringify(bellaPanelHitTest));
-      await doorsRoom.locator('[data-bella-close]').click();
+      await page.locator('[data-bella-close]').click();
     } finally {
       await doorsDesktop.evaluate(desktop => desktop.querySelector('[data-test-doors-window-overlay]')?.remove());
     }
