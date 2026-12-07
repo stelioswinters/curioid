@@ -1613,7 +1613,7 @@
   },
   "v0_1_612_release": {
     "version": "v0.1.612",
-    "status": "candidate branch only; not yet published to the production CURIOID site",
+    "status": "Candidate v0.1.612: all required GitHub Actions and Chromium acceptance checks passed on the candidate branch; Cloudflare Pages preview deployment passed. Awaiting merge to main and production footer verification.",
     "focus": "DUO board-game quality and Battleship redesign",
     "changes": [
       "Battleship adds Classic Fleet Duel with manual five-ship placement, bot play and a local two-player hot-seat handoff, plus Shared Radar Challenge with 12 shots per player.",
@@ -1622,12 +1622,15 @@
       "Board-game waiting-turn controls retain full legibility instead of dimming the entire board."
     ],
     "verification": {
-      "syntax_checks": "passed after fixing an unescaped apostrophe in the browser acceptance helper",
+      "github_actions_run": "47780509359",
+      "source_commit": "609ee12ee98fbab013a6c9f08471511f30b66c32",
+      "syntax_checks": "passed",
       "district_dash_rules": "passed",
       "release_hash_report": "passed",
-      "static_release_verifier": "pending; this audit synchronization is the current fix",
-      "chromium_browser_acceptance": "not yet run",
-      "production_deployment": "not yet published"
+      "static_release_verifier": "passed; release identity, all active page markers, SRI, CSP and root/nested offline-worker manifests are synchronized",
+      "chromium_browser_acceptance": "passed; full catalogue and offline acceptance plus Battleship manual placement, vertical ship rotation, bot play, stable red O/white X marks, shared-radar shots by both players, Player 2 hot-seat handoff, and player-perspective switching; Wall Race, Chinese Checkers, Morris, Backgammon, Ataxx, fullscreen and responsive board checks",
+      "cloudflare_pages_preview": "passed for the candidate commit; branch preview deployment succeeded",
+      "production_deployment": "pending merge to main; live production remains v0.1.611 until that deployment is verified"
     },
     "release_guard": "Do not merge to main or call this a production release until the static verifier and Chromium browser acceptance both pass."
   }
