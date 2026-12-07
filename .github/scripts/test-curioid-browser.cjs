@@ -1814,6 +1814,48 @@ async function main() {
           };
         })
       ]);
+      // Replace the random deal with one valid deterministic full-state fixture.
+      // Host asks for rank 0; guest asks for rank 7. The top two draws are rank 12,
+      // so each request must draw and hand off the turn instead of retaining it.
+      const privateGoFishFixture = await onlineHostPage.evaluate(() => {
+        const api = window.__DUO_TEST__?.activeInstance;
+        if (!api?.applySnapshot || !api?.getSnapshot) return null;
+        const hostHand = [0, 4, 8, 12, 16, 20, 24];
+        const guestHand = [28, 32, 36, 40, 44, 48, 25];
+        const used = new Set([...hostHand, ...guestHand]);
+        const deck = Array.from({length:52}, (_, id) => id).filter(id => !used.has(id));
+        const state = {
+          deck, hands:[hostHand, guestHand], books:[[],[]], turn:1, over:false,
+          last:'Deterministic private-network test fixture.', lastRank:-1, askCount:0
+        };
+        const applied = api.applySnapshot(state);
+        const observed = api.getSnapshot();
+        return {
+          applied:applied === true,
+          snapshotMatches:JSON.stringify(observed) === JSON.stringify(state),
+          hostAskRank:hostHand[0] >> 2,
+          guestAskRank:guestHand[0] >> 2,
+          hostDrawRank:deck[deck.length-1] >> 2,
+          guestDrawRank:deck[deck.length-2] >> 2,
+          guestProjection:{
+            hand:guestHand.slice(), opponentCount:hostHand.length, opponentHand:null,
+            books:[[],[]], deckCount:deck.length, turn:1, over:false,
+            last:state.last, lastRank:-1, askCount:0
+          }
+        };
+      });
+      assert.ok(privateGoFishFixture?.applied && privateGoFishFixture.snapshotMatches,
+        'Could not install a valid deterministic host Go Fish snapshot: ' + JSON.stringify(privateGoFishFixture));
+      assert.notEqual(privateGoFishFixture.hostDrawRank, privateGoFishFixture.hostAskRank,
+        'Host fixture draw must force a turn handoff.');
+      assert.notEqual(privateGoFishFixture.guestDrawRank, privateGoFishFixture.guestAskRank,
+        'Guest fixture draw must force a turn handoff.');
+      assert.equal(await onlineGuestPage.evaluate(projection => {
+        const api = window.__DUO_TEST__?.activeInstance;
+        return api?.applyNetworkSnapshot?.(projection, 2) === true &&
+          JSON.stringify(api.getNetworkSnapshot?.(2)) === JSON.stringify(projection);
+      }, privateGoFishFixture.guestProjection), true,
+      'Could not install the matching private role-2 Go Fish projection.');
       const handsBefore = await Promise.all([
         onlineHostPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))),
         onlineGuestPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))
