@@ -932,7 +932,7 @@ async function main() {
     await duoFrame.locator('#gameMount .bs-actions button').filter({hasText:'Place all randomly'}).evaluate(button=>button.click());
     await duoFrame.locator('#gameMount .bs-panels').waitFor({state:'visible',timeout:10000});
     assert.equal(await duoFrame.locator('#gameMount .bs-panels .bs-grid').count(),2,
-      'Battleship Classic Fleet Duel must show both the player's fleet and enemy radar.');
+      "Battleship Classic Fleet Duel must show both players’ fleet and enemy radar.");
     assert.equal(await duoFrame.locator('#gameMount .bs-panels .bs-grid').first().locator('.bs-cell').count(),100,
       'Battleship own fleet must be a full 10x10 ocean.');
     assert.equal(await duoFrame.locator('#gameMount .bs-panels .bs-grid').nth(1).locator('.bs-cell').count(),100,
