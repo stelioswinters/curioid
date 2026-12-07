@@ -81,6 +81,7 @@ async function main() {
     'duo-game-search-index.js',
     'duo-wave-a-games.js',
     'duo-word-games.js',
+    'duo-peer-auth.js',
     'vocal-lexicon.js',
     'service-worker-current.js'
   ]) {
