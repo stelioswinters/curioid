@@ -637,6 +637,8 @@
       action.type!=='place'||!Number.isInteger(action.slot)||action.slot<0||action.slot>2||
       !Number.isInteger(action.rotation)||action.rotation<0||action.rotation>3||
       !Number.isInteger(action.row)||!Number.isInteger(action.col)||state.used[action.slot]||
+      (action.shape!==undefined&&action.shape!==state.tray[action.slot])||
+      Object.keys(action).some(key=>!['type','slot','shape','rotation','row','col'].includes(key))||
       !blockCrewCanPlace(state.board,state.tray[action.slot],action.rotation,action.row,action.col))return null;
     const next={...state,board:state.board.slice(),deck:state.deck.slice(),tray:state.tray.slice(),used:state.used.slice()};
     const cells=blockCrewCells(action.shape===undefined?state.tray[action.slot]:action.shape,action.rotation,action.row,action.col);
