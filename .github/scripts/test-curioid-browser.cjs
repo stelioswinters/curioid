@@ -135,7 +135,7 @@ async function main() {
   const address = server.address();
   const baseUrl = 'http://127.0.0.1:' + address.port + '/curioid/';
   const homepageSource = await fs.readFile(path.join(ROOT, 'index.html'), 'utf8');
-  const releaseMatch = homepageSource.match(/curioid-release[\\s\\S]{0,40}(v0\\.1\\.\\d+)/);
+  const releaseMatch = homepageSource.match(/curioid-release[\s\S]{0,40}(v0\.1\.\d+)/);
   const sourceRelease = releaseMatch && releaseMatch[1];
   assert.ok(sourceRelease, 'The checked-out homepage has no CURIOID release marker.');
   let browser = null;
