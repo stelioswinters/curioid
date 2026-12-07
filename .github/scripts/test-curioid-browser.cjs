@@ -350,6 +350,15 @@ async function main() {
 
       const soundToggle = doorsRoom.locator('[data-retro-sound-toggle]').first();
       const soundPopover = doorsRoom.locator('[data-retro-sound-popover]');
+      const trayOverflowToggle = doorsRoom.locator('[data-retro-tray-overflow-toggle]');
+      const trayOverflowMenu = doorsRoom.locator('[data-retro-tray-overflow-menu]');
+      // On a narrow browser viewport the responsive taskbar deliberately moves
+      // lower-priority controls into the tray overflow. Open that tray first
+      // when the sound control is not currently visible.
+      if (!(await soundToggle.isVisible())) {
+        await trayOverflowToggle.click();
+        await trayOverflowMenu.waitFor({ state: 'visible' });
+      }
       await soundToggle.click();
       await soundPopover.waitFor({ state: 'visible' });
       const soundPopoverOnTop = await soundPopover.evaluate(panel => {
@@ -362,6 +371,12 @@ async function main() {
 
       const bellaToggle = doorsRoom.locator('[data-bella-toggle]').first();
       const bellaPanel = doorsRoom.locator('[data-bella-panel]');
+      if (!(await bellaToggle.isVisible())) {
+        if (!(await trayOverflowMenu.isVisible())) {
+          await trayOverflowToggle.click();
+          await trayOverflowMenu.waitFor({ state: 'visible' });
+        }
+      }
       await bellaToggle.click();
       await bellaPanel.waitFor({ state: 'visible', timeout: 10000 });
       const bellaPanelOnTop = await bellaPanel.evaluate(panel => {
