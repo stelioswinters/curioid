@@ -693,7 +693,13 @@ async function main() {
     assert.ok(parseFloat(dotsMetrics.horizontalLineLeft)<0&&parseFloat(dotsMetrics.horizontalLineRight)<0&&
       parseFloat(dotsMetrics.verticalLineTop)<0&&parseFloat(dotsMetrics.verticalLineBottom)<0,
       'Dots & Boxes edge strokes must extend under the endpoint dots: '+JSON.stringify(dotsMetrics));
-    const firstDotsEdge=duoFrame.locator('#gameMount .dots-edge.horizontal-edge.open').first();
+    // The bot may randomly be assigned the opening turn; wait for the human's
+    // first turn before selecting an enabled edge, then wait for the bot reply.
+    await duoFrame.waitForFunction(() =>
+      /Player 1: draw an edge/.test(document.getElementById('gameStatus')?.textContent||''),
+    null,{timeout:15000});
+    const firstDotsEdge=duoFrame.locator('#gameMount .dots-edge.horizontal-edge.open:not(:disabled)').first();
+    assert.equal(await firstDotsEdge.count(),1,'Dots & Boxes has no enabled horizontal edge on the human turn.');
     await firstDotsEdge.evaluate(button=>button.click());
     await duoFrame.waitForFunction(() =>
       document.querySelectorAll('#gameMount .dots-edge.claimed').length>=2 &&
