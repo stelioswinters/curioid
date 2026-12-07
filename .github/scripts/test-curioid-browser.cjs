@@ -761,7 +761,7 @@ async function main() {
     assert.ok(await duoFrame.locator('#gameMount .wall-race-cell.wall-v').count()>=1,
       'Wall Race vertical wall was not placed after its bot reply.');
     const p1WallStats=await duoFrame.locator('#gameMount .score-card').allInnerTexts();
-    assert.ok(p1WallStats.some(value=>/Player 1 walls\s*9/.test(value.replace(/\s+/g,' '))),
+    assert.ok(p1WallStats.some(value=>/PLAYER 1 WALLS/i.test(value)&&/^\s*9\s/.test(value)),
       'Wall Race did not decrement Player 1 wall count after placement: '+JSON.stringify(p1WallStats));
     await duoFrame.getByRole('button',{name:'Place wall mode'}).evaluate(button=>button.click());
     await duoFrame.getByRole('button',{name:'Horizontal wall orientation'}).evaluate(button=>button.click());
