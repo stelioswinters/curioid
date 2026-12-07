@@ -438,7 +438,7 @@
     "browser_new_keyboard_interaction_checks_v0_1_603": 4,
     "browser_project_heading_close_reopen_v0_1_603": true,
     "browser_control_panel_world_count_v0_1_603": true,
-    "curioids_build_version": "v0.1.615",
+    "curioids_build_version": "v0.1.616",
     "root_service_worker_release_id": "v0.1.615",
     "live_deployment": "Production remains on v0.1.614 until the v0.1.615 candidate passes the full release workflow and is merged.",
     "runtime_dynamic_integrity_assertions": 27
