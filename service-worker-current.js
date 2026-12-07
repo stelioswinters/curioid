@@ -1,6 +1,6 @@
-/* CURIOID v0.1.616 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v0.1.617 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v0.1.616';
+const RELEASE_ID = 'v0.1.617';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
@@ -36,7 +36,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "duo-cuttle.js": "6017863a7af211cf91beb0170bb6447a37cc13c9ec758d6f3ff1643bda50d626",
   "duo-schnapsen.js": "a6f6c9924a861b959caacdc98562df41071c24d9839335a19e6cb8b155ad8763",
   "duo-word-games.js": "aa92580069d58329e8e7d7002a684c8d15874b6822571fcef052248a462ae6eb",
-  "duo-peer-auth.js": "0000000000000000000000000000000000000000000000000000000000000000",
+  "duo-peer-auth.js": "7edcf9af5c49785b2c52fff9bf272be16a47097d26d9c7bbbfb58bbd53dd67b0",
   "duo-property-rush.js": "4a59bb2ea2b65857c2fda0d51bdd3d812a1724142495ce281024c91d56d97e2f",
   "duo-german-whist.js": "e8bef0478a8a453a0ce4cba54822bb78fecffd5542c1187e1c2a2f2acc0aeefd",
   "duo-game-rules.js": "d4897fc7228d8ee2b9d9522c415fe74a76e99fcd99bea22621bdda3abf3e0c3c",
