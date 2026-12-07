@@ -286,7 +286,15 @@ async function main() {
     const doorsRoom = page.locator('#room-dead-interface');
     const doorsStart = doorsRoom.locator('[data-retro-start]');
     const doorsMenu = page.locator('#retro-start-menu');
-    assert.equal(await doorsRoom.locator('[data-retro-desktop]').count(), 1, 'Doors98 desktop shell did not render.');
+    const doorsMountDiagnostic = await doorsRoom.evaluate(room => ({
+      loaded: room.dataset.loaded,
+      roomMarkup: room.querySelector('.room-mount')?.innerHTML.slice(0, 2400) || '',
+      alert: room.querySelector('.project-load-error,.project-error,[role="alert"]')?.textContent?.trim() || null,
+      desktopCount: room.querySelectorAll('[data-retro-desktop]').length,
+      startCount: room.querySelectorAll('[data-retro-start]').length
+    }));
+    assert.equal(doorsMountDiagnostic.desktopCount, 1, 'Doors98 desktop shell did not render: ' +
+      JSON.stringify({ ...doorsMountDiagnostic, pageErrors: pageErrors.slice(-8), consoleErrors: consoleErrors.slice(-8) }));
     assert.equal(await doorsStart.count(), 1, 'Doors98 Start button is missing.');
     assert.equal(await doorsMenu.count(), 1, 'Doors98 Start menu is missing.');
     const doorsStartupPopups = await doorsRoom.evaluate(room => {
