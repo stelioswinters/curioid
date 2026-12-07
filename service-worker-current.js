@@ -40,7 +40,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "duo-property-rush.js": "4a59bb2ea2b65857c2fda0d51bdd3d812a1724142495ce281024c91d56d97e2f",
   "duo-german-whist.js": "e8bef0478a8a453a0ce4cba54822bb78fecffd5542c1187e1c2a2f2acc0aeefd",
   "duo-game-rules.js": "d4897fc7228d8ee2b9d9522c415fe74a76e99fcd99bea22621bdda3abf3e0c3c",
-  "duo.html": "e147c265986527879fed985a62e1923fdd32300d7de81e538f860f61f58cc580",
+  "duo.html": "3db4f61a25c392d49be2f927d86fbb7de2657db025a445f952a142c977c9f28c",
   "dark-looper-app.js": "68a85e7f2a6e6636e1038d10dd8d895246227d4abd30c819fba68d766dc44370",
   "glitchyard-app.js": "748e982020acac0ab336005f4af2792263f4f48a1717ac92a7ed3bf49d396f35",
   "health-check.js": "65f317f4690532c143bdae82d34ccfb34ecdf00388f67c3d8057c8a049fcc8a1",
