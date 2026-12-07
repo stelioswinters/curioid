@@ -591,6 +591,75 @@ async function main() {
     await appFocusButton.evaluate(button => button.click());
     await duoFrame.locator('#allGamesBtn').evaluate(button => button.click());
     await duoFrame.locator('#lobby').waitFor({ state: 'visible' });
+
+    // Gomoku has a dedicated large-stone layout. Measure an actual placed
+    // stone, not an empty square, and verify the 11x11 grid remains fitted.
+    const originalViewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await duoFrame.locator('#search').fill('Gomoku');
+    await duoFrame.waitForFunction(() => {
+      const cards = [...document.querySelectorAll('#catalog .game-card')];
+      return cards.length === 1 && /Gomoku: Five Stones/.test(cards[0].textContent || '');
+    }, null, { timeout: 15000 });
+    const gomokuCard = duoFrame.locator('#catalog .game-card').filter({ hasText: 'Gomoku: Five Stones' });
+    const gomokuPlay = gomokuCard.getByRole('button', { name: /Play Gomoku/ });
+    assert.equal(await gomokuPlay.count(), 1, 'Gomoku Play button is missing.');
+    await gomokuPlay.evaluate(button => button.click());
+    await duoFrame.locator('#gameMount .board-cell').first().waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(await duoFrame.locator('#gameMount .board-cell').count(), 121,
+      'Gomoku must render all 121 cells of its 11x11 board.');
+    const firstGomokuMove = duoFrame.locator('#gameMount .board-cell:not(:disabled)').first();
+    if (await firstGomokuMove.count()) await firstGomokuMove.evaluate(button => button.click());
+    await duoFrame.waitForFunction(() =>
+      Boolean(document.querySelector('#gameMount .board-cell.p1, #gameMount .board-cell.p2')),
+    null, { timeout: 15000 });
+    const desktopGomokuMetrics = await duoFrame.evaluate(() => {
+      const board = document.querySelector('#gameMount .board');
+      const host = document.getElementById('gameMount');
+      const cells = [...(board?.querySelectorAll('.board-cell') || [])];
+      const stone = cells.find(cell => cell.classList.contains('p1') || cell.classList.contains('p2'));
+      const style = stone ? getComputedStyle(stone) : null;
+      return {
+        cells: cells.length,
+        cellWidth: stone?.getBoundingClientRect().width || 0,
+        cellHeight: stone?.getBoundingClientRect().height || 0,
+        stoneFontSize: style ? parseFloat(style.fontSize) : 0,
+        stoneText: stone?.textContent?.trim() || '',
+        boardWidth: board?.getBoundingClientRect().width || 0,
+        hostWidth: host?.clientWidth || 0
+      };
+    });
+    assert.equal(desktopGomokuMetrics.cells, 121, 'Gomoku board cell count changed: ' + JSON.stringify(desktopGomokuMetrics));
+    assert.ok(desktopGomokuMetrics.cellWidth >= 48 && desktopGomokuMetrics.cellHeight >= 48,
+      'Gomoku desktop cells did not reach the enlarged size: ' + JSON.stringify(desktopGomokuMetrics));
+    assert.ok(desktopGomokuMetrics.stoneFontSize >= 32 && desktopGomokuMetrics.stoneText === '●',
+      'A placed Gomoku stone is not visibly enlarged: ' + JSON.stringify(desktopGomokuMetrics));
+    assert.ok(desktopGomokuMetrics.boardWidth <= desktopGomokuMetrics.hostWidth + 2,
+      'Gomoku desktop board overflows its game mount: ' + JSON.stringify(desktopGomokuMetrics));
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileGomokuMetrics = await duoFrame.evaluate(() => {
+      const board = document.querySelector('#gameMount .board');
+      const host = document.getElementById('gameMount');
+      const cell = board?.querySelector('.board-cell.p1, .board-cell.p2');
+      const style = cell ? getComputedStyle(cell) : null;
+      return {
+        viewport: innerWidth,
+        cellWidth: cell?.getBoundingClientRect().width || 0,
+        cellHeight: cell?.getBoundingClientRect().height || 0,
+        stoneFontSize: style ? parseFloat(style.fontSize) : 0,
+        boardWidth: board?.getBoundingClientRect().width || 0,
+        hostWidth: host?.clientWidth || 0,
+        hostScrollWidth: host?.scrollWidth || 0
+      };
+    });
+    assert.equal(mobileGomokuMetrics.viewport, 390, 'Gomoku mobile test did not use a 390px viewport.');
+    assert.ok(mobileGomokuMetrics.cellWidth >= 22 && mobileGomokuMetrics.stoneFontSize >= mobileGomokuMetrics.cellWidth * .75,
+      'Gomoku stones are too small at mobile width: ' + JSON.stringify(mobileGomokuMetrics));
+    assert.ok(mobileGomokuMetrics.boardWidth <= mobileGomokuMetrics.hostWidth + 2 &&
+      mobileGomokuMetrics.hostScrollWidth <= mobileGomokuMetrics.hostWidth + 2,
+      'Gomoku mobile board horizontally overflows: ' + JSON.stringify(mobileGomokuMetrics));
+    await page.setViewportSize(originalViewport);
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-duo')?.classList.contains('open'));
 
