@@ -199,6 +199,47 @@ async function main() {
     assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':' + sourceRelease)),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
+    // Update notices use a recoverable, expiring per-tab lease. Exercise two real
+    // same-origin tabs so abandoned claims and duplicate prompt ownership are caught.
+    const updateLeasePeerPage = await context.newPage();
+    await updateLeasePeerPage.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await updateLeasePeerPage.waitForFunction(() => Boolean(window.__CURIOID_UPDATE_PROMPT_TEST__), null, { timeout: 45000 });
+    const leaseTarget = 'v0.1.617';
+    const initialLeaseClaim = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
+    assert.equal(initialLeaseClaim, true, 'First tab could not claim the update prompt lease.');
+    const competingLeaseClaim = await updateLeasePeerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
+    assert.equal(competingLeaseClaim, false, 'A second tab claimed an unexpired prompt lease.');
+    const releasedLease = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.release(target), leaseTarget);
+    assert.equal(releasedLease, true, 'Dismissing a prompt did not release its lease.');
+    const takeoverAfterDismissal = await updateLeasePeerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
+    assert.equal(takeoverAfterDismissal, true, 'A second tab could not take over after dismissal released the lease.');
+    const expiredLease = await updateLeasePeerPage.evaluate(() => window.__CURIOID_UPDATE_PROMPT_TEST__.expire());
+    assert.equal(expiredLease, true, 'Could not simulate an abandoned/expired update lease.');
+    const takeoverAfterExpiry = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
+    assert.equal(takeoverAfterExpiry, true, 'A new tab could not take over an expired prompt lease.');
+    await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.release(target), leaseTarget);
+    const simultaneousLeaseClaims = await Promise.all([
+      page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget),
+      updateLeasePeerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget)
+    ]);
+    assert.equal(simultaneousLeaseClaims.filter(Boolean).length, 1,
+      'Concurrent same-origin tabs did not elect exactly one prompt owner: ' + JSON.stringify(simultaneousLeaseClaims));
+    await Promise.all([
+      page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.release(target), leaseTarget),
+      updateLeasePeerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.release(target), leaseTarget)
+    ]);
+    const closingLeaseOwnerPage = await context.newPage();
+    await closingLeaseOwnerPage.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await closingLeaseOwnerPage.waitForFunction(() => Boolean(window.__CURIOID_UPDATE_PROMPT_TEST__), null, { timeout: 45000 });
+    assert.equal(await closingLeaseOwnerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget), true,
+      'A new tab could not claim the update notice before the pagehide test.');
+    await closingLeaseOwnerPage.close();
+    assert.equal(await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget), true,
+      'Closing the owner tab did not release its update prompt lease.');
+    assert.equal(await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.release(target), leaseTarget), true,
+      'Final update prompt lease cleanup failed.');
+    await updateLeasePeerPage.close();
+
     // The local first-visit safety notes are intentionally modal. Acknowledge them
     // through their visible control before testing the underlying navigation.
     const notesDialog = page.locator('#curioid-important-notes');
