@@ -1771,6 +1771,38 @@ async function main() {
         onlineGuestPage.evaluate(() => window.__DUO_TEST__.privateNetworkReady(window.__DUO_TEST__.activeGame, window.__DUO_TEST__.activeInstance))
       ]);
       assert.deepEqual(privateReady, [true, true], 'Go Fish did not mount its full private-information network adapter.');
+      // Capture host serialization and guest projection decisions for private Go Fish actions.
+      await Promise.all([
+        onlineHostPage.evaluate(() => {
+          const api = window.__DUO_TEST__.activeInstance;
+          const original = api.serializeNetworkAction;
+          window.__DUO_GO_FISH_HOST_TRACE = [];
+          api.serializeNetworkAction = function(action, actor, recipientRole) {
+            const result = original.call(this, action, actor, recipientRole);
+            window.__DUO_GO_FISH_HOST_TRACE.push({
+              action, actor, recipientRole, result,
+              current: this.getNetworkSnapshot?.(2) || null
+            });
+            return result;
+          };
+        }),
+        onlineGuestPage.evaluate(() => {
+          const api = window.__DUO_TEST__.activeInstance;
+          const original = api.applyNetworkAction;
+          window.__DUO_GO_FISH_GUEST_TRACE = [];
+          api.applyNetworkAction = function(packet, actor, recipientRole) {
+            const before = this.getNetworkSnapshot?.(2) || null;
+            let result = false, error = null;
+            try { result = original.call(this, packet, actor, recipientRole); }
+            catch (e) { error = e?.message || String(e); }
+            const after = this.getNetworkSnapshot?.(2) || null;
+            window.__DUO_GO_FISH_GUEST_TRACE.push({
+              packet, actor, recipientRole, result, error, before, after
+            });
+            return result;
+          };
+        })
+      ]);
       const handsBefore = await Promise.all([
         onlineHostPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))),
         onlineGuestPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))
@@ -1808,10 +1840,17 @@ async function main() {
       await onlineGuestPage.locator('#gameMount .go-fish-card[aria-label="' + guestAsk + '"]').first().click();
       await onlineHostPage.waitForFunction(() => /Your turn\./.test(document.getElementById('gameStatus')?.textContent || ''),
         null, { timeout: 20000 });
-      assert.equal(await onlineHostPage.locator('#gameMount .go-fish-card').count(), 8,
-        'Host did not receive the private draw after the guest action.');
-      assert.equal(await onlineGuestPage.locator('#gameMount .go-fish-card').count(), 8,
-        'Guest private hand projection did not apply the incoming draw.');
+      const [hostHandAfter, guestHandAfter, hostTrace, guestTrace, hostState, guestState] = await Promise.all([
+        onlineHostPage.locator('#gameMount .go-fish-card').count(),
+        onlineGuestPage.locator('#gameMount .go-fish-card').count(),
+        onlineHostPage.evaluate(() => window.__DUO_GO_FISH_HOST_TRACE || []),
+        onlineGuestPage.evaluate(() => window.__DUO_GO_FISH_GUEST_TRACE || []),
+        onlineHostPage.evaluate(() => window.__DUO_TEST__?.activeInstance?.getSnapshot?.() || null),
+        onlineGuestPage.evaluate(() => window.__DUO_TEST__?.activeInstance?.getNetworkSnapshot?.(2) || null)
+      ]);
+      assert.equal(hostHandAfter, 8, 'Host did not receive the private draw after the guest action.');
+      assert.equal(guestHandAfter, 8, 'Guest private hand projection did not apply the incoming draw: ' +
+        JSON.stringify({ hostHandAfter, guestHandAfter, hostTrace, guestTrace, hostState, guestState, onlinePeerErrors }));
       assert.deepEqual(onlinePeerErrors, [], 'Browser errors during real P2P matchmaking: ' + JSON.stringify(onlinePeerErrors));
     } finally {
       await onlineGuestContext.close().catch(() => {});
