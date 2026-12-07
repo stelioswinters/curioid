@@ -392,12 +392,20 @@ async function main() {
       await bellaToggle.click();
       assert.equal(await bellaToggle.getAttribute('aria-expanded'), 'true', 'Doors98 Bella taskbar toggle did not enter the open state.');
       await bellaPanel.waitFor({ state: 'visible', timeout: 10000 });
-      const bellaPanelOnTop = await bellaPanel.evaluate(panel => {
+      const bellaPanelHitTest = await bellaPanel.evaluate(panel => {
         const rect = panel.getBoundingClientRect();
-        const hit = document.elementFromPoint(rect.left + Math.min(24, rect.width - 4), rect.top + Math.min(16, rect.height - 4));
-        return Boolean(hit && (hit === panel || panel.contains(hit)));
+        const x = rect.left + Math.min(24, rect.width - 4);
+        const y = rect.top + Math.min(16, rect.height - 4);
+        const hit = document.elementFromPoint(x, y);
+        return {
+          onTop: Boolean(hit && (hit === panel || panel.contains(hit))),
+          point: { x, y },
+          panel: { left: rect.left, top: rect.top, width: rect.width, height: rect.height, zIndex: getComputedStyle(panel).zIndex, position: getComputedStyle(panel).position, parent: panel.parentElement?.className || panel.parentElement?.tagName },
+          hit: hit ? { tag: hit.tagName, id: hit.id, className: String(hit.className || ''), zIndex: getComputedStyle(hit).zIndex, position: getComputedStyle(hit).position } : null,
+          desktop: (() => { const d = panel.closest('.retro-desktop'); const r = d?.getBoundingClientRect(); return r ? { left:r.left, top:r.top, width:r.width, height:r.height, overflow:getComputedStyle(d).overflow } : null; })()
+        };
       });
-      assert.equal(bellaPanelOnTop, true, 'Doors98 bottom-right Bella popup is behind an application window.');
+      assert.equal(bellaPanelHitTest.onTop, true, 'Doors98 bottom-right Bella popup is behind another desktop layer: ' + JSON.stringify(bellaPanelHitTest));
       await doorsRoom.locator('[data-bella-close]').click();
     } finally {
       await doorsDesktop.evaluate(desktop => desktop.querySelector('[data-test-doors-window-overlay]')?.remove());
