@@ -436,3 +436,16 @@ The 13 warnings remain visible and should be prioritized separately rather than 
 - Both push and PR workflows passed the full sequence: CI helper syntax, deterministic DUO rules, release/SRI/CSP/offline verifier, Playwright/Chromium setup and real-browser catalogue/offline acceptance. Both skipped the live Pages probe because the commit is on the PR branch.
 - PR #45 therefore has two successful full-workflow results on the exact current head. It remains open and unmerged; the production release is still v0.1.615 and no deployment is claimed.
 - The previous “PR workflow pending” status in this handover entry is superseded by this completion. There is no outstanding #1086 operation.
+
+
+---
+
+## Cloudflare runbook refresh — 2026-12-07
+
+- Opened documentation-only [PR #48](https://github.com/stelioswinters/curioid/pull/48), branch docs/cloudflare-delivery-runbook-refresh-2026-12-07, exact head baf4b2d3d9f1effcde259c337304b27fd53d0319.
+- Updated .github/CLOUDFLARE-SECURITY-HEADERS.md: removed stale v0.1.601 assertions, recorded v0.1.615 as the current main/live homepage baseline and v0.1.616 as an open, CI-verified but undeployed candidate, distinguished current Cloudflare 403 challenge evidence from historical edge-transformation reports, and made the production verification checklist version-neutral.
+- The runbook reiterates that response-header rules are owner-side Cloudflare configuration; no root _headers, wrangler.toml, CNAME or _redirects file provides that configuration in this repository. No Cloudflare account connection was available; no zone rules, DNS, cache rules or site settings were changed.
+- Run [#1092](https://github.com/stelioswinters/curioid/actions/runs/47912395841) passed the full push workflow, including static release and Chromium browser acceptance. Matching PR run [#1093](https://github.com/stelioswinters/curioid/actions/runs/47912472815) had passed static checks but remained in Chromium installation at the last inspection. PR #48 remains open; do not describe both triggers as complete until #1093 finishes.
+- The latest handover version was also tested: PR #47's PR-event run [#1090](https://github.com/stelioswinters/curioid/actions/runs/47912196107) passed the full workflow on handover head cd52aaf4a4eecc9d10a9ed4f413e3c0309618a16. Its push-triggered run #1089 was still in Chromium setup at last inspection.
+- Cloudflare's current documentation confirms Response Header Transform Rules can add, set or remove response headers, but such rules must be scoped to avoid breaking Challenge Pages; custom Skip rules can skip specific WAF/Super Bot Fight Mode phases but cannot bypass Bot Fight Mode itself. The runbook retains the rule to inspect Security Events and identify the specific challenge source before creating a narrow exception. No blanket allow or broad security bypass is recommended.
+- **No release PR was merged, no deployment/cache purge was triggered, and no browser-local user data was changed.**
