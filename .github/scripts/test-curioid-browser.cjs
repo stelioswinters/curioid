@@ -389,7 +389,8 @@ async function main() {
         await trayOverflowMenu.waitFor({ state: 'visible' });
       }
       await bellaToggle.click();
-      assert.equal(await bellaToggle.getAttribute('aria-expanded'), 'true', 'Doors98 Bella taskbar toggle did not enter the open state.');
+      const bellaOpenState = await bellaPanel.evaluate(panel => ({ hidden: panel.hidden, ariaHidden: panel.getAttribute('aria-hidden'), parent: panel.parentElement?.className || panel.parentElement?.tagName }));
+      assert.equal(await bellaToggle.getAttribute('aria-expanded'), 'true', 'Doors98 Bella taskbar toggle did not enter the open state: ' + JSON.stringify(bellaOpenState));
       await bellaPanel.waitFor({ state: 'visible', timeout: 10000 });
       const bellaPanelHitTest = await bellaPanel.evaluate(panel => {
         const rect = panel.getBoundingClientRect();
