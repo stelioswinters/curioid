@@ -1592,10 +1592,11 @@ async function main() {
       await onlineGuestPage.waitForFunction(name =>
         document.getElementById('onlineIdentity')?.textContent?.includes('Ready as @' + name),
       guestName, { timeout: 45000 });
-      await onlineHostPage.locator('#modeButtons [data-mode="online"]').click();
+      await onlineHostPage.locator('#friendName').fill(guestName);
       await onlineGuestPage.locator('#modeButtons [data-mode="online"]').click();
       await onlineGuestPage.locator('#friendName').fill(hostName);
-      await onlineGuestPage.locator('#connectFriend').click();
+      await onlineGuestPage.locator('#modeButtons [data-mode="online"]').click();
+      await onlineHostPage.locator('#connectFriend').click();
       await onlineHostPage.waitForFunction(() => window.DUO?.state?.connected === true, null, { timeout: 45000 });
       await onlineGuestPage.waitForFunction(() => window.DUO?.state?.connected === true, null, { timeout: 45000 });
       const onlineRoles = await Promise.all([

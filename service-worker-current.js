@@ -35,11 +35,11 @@ const EXPECTED_SHA256 = Object.freeze({
   "duo-cribbage.js": "d7b55e8fe997d349c1fbfd3c363186ca13dcd3671344c4048180c0d82e76a9c4",
   "duo-cuttle.js": "6017863a7af211cf91beb0170bb6447a37cc13c9ec758d6f3ff1643bda50d626",
   "duo-schnapsen.js": "a6f6c9924a861b959caacdc98562df41071c24d9839335a19e6cb8b155ad8763",
-  "duo-word-games.js": "fba5635da1c4d494e58fc2c815ed9507ae2d52cef7cea030ea386caa85acbd4d",
+  "duo-word-games.js": "aa92580069d58329e8e7d7002a684c8d15874b6822571fcef052248a462ae6eb",
   "duo-property-rush.js": "4a59bb2ea2b65857c2fda0d51bdd3d812a1724142495ce281024c91d56d97e2f",
   "duo-german-whist.js": "e8bef0478a8a453a0ce4cba54822bb78fecffd5542c1187e1c2a2f2acc0aeefd",
   "duo-game-rules.js": "d4897fc7228d8ee2b9d9522c415fe74a76e99fcd99bea22621bdda3abf3e0c3c",
-  "duo.html": "7f63a227fb6ea755fb43f40daa7451f0f1c9fdb5addd96deb00b22f20a6f89e2",
+  "duo.html": "f91799c4159b8330ce1a1a107922cf8b4f84200c4a29cba697869ce3d016e526",
   "dark-looper-app.js": "68a85e7f2a6e6636e1038d10dd8d895246227d4abd30c819fba68d766dc44370",
   "glitchyard-app.js": "748e982020acac0ab336005f4af2792263f4f48a1717ac92a7ed3bf49d396f35",
   "health-check.js": "fc6818523e7f771d9e2c35286ffa8c80a5ac180f0e76ac60e06b8cbf102325fc",
@@ -66,7 +66,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "social-preview.png": "562537c5503eda0ce9958e11fad368fddc93a16475d49695e201df0d6b2f9809",
   "vanta-deck-app.js": "725a043c75332b94187a0aeea7cb6ab1c5ccc8e97e36f9733dde4bfa0c189cf2",
   "vocal-lexicon-data.json": "0a9c758a0ca06a83ca318d8bb38e8703518a5a4b705a449be45be0914bfeb5ee",
-  "vocal-lexicon.js": "f7bd0ac840205271cd6f0d966193fd9f19d9153022e0abebd887b356e61f7b9f",
+  "vocal-lexicon.js": "6097f9e868f353fc744737fc0fa3a845f8a48eb9c1e631579aff931e67922a34",
 });
 const RUNTIME_PATH = 'site-runtime-current.js';
 const RUNTIME_HASH = EXPECTED_SHA256[RUNTIME_PATH];
