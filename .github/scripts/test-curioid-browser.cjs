@@ -1622,9 +1622,30 @@ async function main() {
       await onlineHostPage.waitForFunction(() => /Player 1 to move/.test(document.getElementById('gameStatus')?.textContent || ''), null, { timeout: 20000 });
       await onlineHostPage.locator('#gameMount .board-cell:enabled').first().click();
       const hostAfterFirstMove = await onlineHostPage.evaluate(() => JSON.stringify(window.__DUO_TEST__.activeInstance.getSnapshot()));
-      await onlineGuestPage.waitForFunction(expected =>
-        JSON.stringify(window.__DUO_TEST__?.activeInstance?.getSnapshot?.()) === expected,
-      hostAfterFirstMove, { timeout: 20000 });
+      try {
+        await onlineGuestPage.waitForFunction(expected =>
+          JSON.stringify(window.__DUO_TEST__?.activeInstance?.getSnapshot?.()) === expected,
+        hostAfterFirstMove, { timeout: 20000 });
+      } catch (error) {
+        const [hostDiagnostic, guestDiagnostic] = await Promise.all([
+          onlineHostPage.evaluate(() => ({
+            peer: window.DUO?.state,
+            game: window.__DUO_TEST__?.activeGame?.id,
+            status: window.__DUO_TEST__?.status,
+            snapshot: window.__DUO_TEST__?.activeInstance?.getSnapshot?.()
+          })),
+          onlineGuestPage.evaluate(() => ({
+            peer: window.DUO?.state,
+            game: window.__DUO_TEST__?.activeGame?.id,
+            status: window.__DUO_TEST__?.status,
+            snapshot: window.__DUO_TEST__?.activeInstance?.getSnapshot?.()
+          }))
+        ]);
+        throw new Error('Tic-Tac-Toe first move did not synchronize: ' + JSON.stringify({
+          cause: error.message, hostAfterFirstMove, hostDiagnostic, guestDiagnostic,
+          peerErrors: onlinePeerErrors
+        }));
+      }
       await onlineGuestPage.locator('#gameMount .board-cell:enabled').first().click();
       const hostAfterSecondMove = await onlineHostPage.evaluate(() => JSON.stringify(window.__DUO_TEST__.activeInstance.getSnapshot()));
       await onlineHostPage.waitForFunction(expected =>
