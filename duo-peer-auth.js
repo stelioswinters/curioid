@@ -43,7 +43,8 @@
     return toHex(bytes);
   }
 
-  function ensureInviteSecret(username, storage = root.sessionStorage) {
+  function ensureInviteSecret(username, storage) {
+    if (arguments.length < 2) { try { storage = root.sessionStorage; } catch (_) { storage = null; } }
     const name = normalizeName(username);
     if (!name) throw new TypeError('A valid DUO username is required.');
     const key = SECRET_PREFIX + name;
