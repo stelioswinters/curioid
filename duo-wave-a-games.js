@@ -260,6 +260,126 @@ register({id:'pyramid',title:'Pyramid',cat:'board',mode:'versus',icon:'🔺',gen
  api.onAction(act);api.setSnapshot(()=>({layers:state.layers.map(a=>a.slice()),reserve:state.reserve.slice(),turn:state.turn,over:state.over,winner:state.winner,recallsUsed:state.recallsUsed,recallAvailable:state.recallAvailable,placedThisTurn:state.placedThisTurn,passes:state.passes}),snap=>{if(!validSnapshot(snap))return false;state={layers:snap.layers.map(a=>a.slice()),reserve:snap.reserve.slice(),turn:snap.turn,over:snap.over,winner:snap.winner,recallsUsed:snap.recallsUsed,recallAvailable:snap.recallAvailable,placedThisTurn:snap.placedThisTurn,passes:snap.passes};mode='place';render();return true});render();scheduleBot();return()=>{}}});
 
 
+register({
+ id:'sumo-ring',title:'Dohyo Duel',cat:'arcade',mode:'versus',icon:'🥋',
+ genre:'Ring-out sumo tactics',featured:true,
+ desc:'A tiny ring, two wrestlers and one goal: use clever shoves to push your rival out.',
+ rules:'A quick two-player sumo duel on a 5×5 ring. On your turn, move your wrestler one orthogonal square into an empty space, or step into an adjacent opponent to push them one square farther in the same direction. A push is legal only when the square beyond the opponent is empty, unless that push sends them out of the ring. Push the rival over the edge to win. You cannot move diagonally or push through another wrestler.',
+ mount(root,api){
+  let state=WGR.sumoInitial(api.firstPlayer),selected=-1;
+  const stats=el('div','scoreline'),note=el('div','game-note'),grid=el('div','sumo-board');
+  grid.style.gridTemplateColumns='repeat(5,minmax(0,1fr))';
+  root.append(stats,note,grid);
+  const canAct=()=>!state.over&&!(api.isBot&&state.turn===2)&&!(api.isOnline&&api.role!==state.turn);
+  function render(){
+   const moves=WGR.sumoMoves(state,state.turn),legal=new Map();
+   if(selected>=0)for(const move of moves)if(move.from===selected)legal.set(move.to,move);
+   stats.replaceChildren();
+   stats.append(scoreCard('Player 1',state.board.includes(1)?'In the ring':'Out'),scoreCard('Player 2',state.board.includes(2)?'In the ring':'Out'),scoreCard('Moves',state.moves));
+   note.textContent=state.over?'The wrestler pushed out of the dohyo loses.':'Player '+state.turn+': select your wrestler, then tap a highlighted square'+(selected>=0?' · Tap the rival to shove them':' or an adjacent rival to push')+'.';
+   grid.replaceChildren();
+   for(let i=0;i<25;i++){
+    const value=state.board[i],edge=Math.floor(i/5)===0||Math.floor(i/5)===4||i%5===0||i%5===4;
+    const b=btn(value?'●':'','sumo-cell'+(value===1?' p1':value===2?' p2':'')+(edge?' edge':'')+(selected===i?' selected':'')+(legal.has(i)?' legal':''),
+     ()=>{if(!canAct())return;if(legal.has(i)){api.dispatch(legal.get(i),actorFor(api,state.turn));return}if(value===state.turn){selected=i;render()}else{selected=-1;render()}});
+    b.disabled=!canAct()||(!legal.has(i)&&value!==state.turn);
+    b.setAttribute('aria-label','Ring row '+(Math.floor(i/5)+1)+', column '+(i%5+1)+(value?', Player '+value+' wrestler':edge?', outer ring':', empty')+(legal.has(i)?', legal move or push':''));
+    grid.append(b);
+   }
+   setStatus(state.over?'Player '+state.winner+' wins the sumo duel.':'Player '+state.turn+' to move.');
+  }
+  function scheduleBot(){
+   if(!api.isBot||state.turn!==2||state.over)return;
+   botDelay(api,()=>{const move=WGR.sumoBotChoice(state,2);if(move)api.botMove(move)},90);
+  }
+  function act(action,side){
+   const next=WGR.sumoApply(state,side,action);if(!next)return false;
+   state=next;selected=-1;api.sfx.move();
+   if(state.over){setStatus('Player '+side+' wins by ring-out.');api.sfx.hit();api.finish(side)}
+   render();scheduleBot();return true;
+  }
+  api.onAction(act);
+  api.setSnapshot(()=>({...state,board:state.board.slice()}),snap=>{
+   if(!WGR.sumoValidState(snap))return false;
+   state={...snap,board:snap.board.slice()};selected=-1;render();scheduleBot();return true;
+  });
+  render();scheduleBot();return()=>{selected=-1};
+ }
+});
+
+register({
+ id:'block-crew',title:'Block Crew',cat:'coop',mode:'coop',icon:'🧱',
+ genre:'Co-operative block puzzle',featured:true,botPartnerModes:['coop'],
+ desc:'Take turns placing chunky shapes, clear full rows and columns, and keep the shared board alive.',
+ rules:'A shared 8×8 block puzzle for two teammates. Players alternate turns, choosing one of the three shared shapes and placing it on empty squares. Rotate a shape before placing it. Complete any full row or column to clear it and earn points; simultaneous row and column clears all count. The shared tray refreshes after all three shapes have been used. Work together to keep making legal placements and build the highest team score before the board jams. The bot partner uses the same public board and tray.',
+ mount(root,api){
+  const shapeNames=['Dot','Domino','Tri-bar','Long bar','Square','Corner','L-piece','T-piece','S-piece','Z-piece','Big corner','U-piece'];
+  const deck=Array.from({length:6},()=>Array.from({length:WGR.BLOCK_CREW_SHAPES.length},(_,i)=>i)).flat();
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(api.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+  let state={board:Array(64).fill(0),deck,deckIndex:0,tray:deck.slice(0,3),used:[false,false,false],turn:api.firstPlayer,score:0,lines:0,placements:0,lastClearCount:0,over:false,winner:null};
+  let selectedSlot=0,rotation=0;
+  const stats=el('div','scoreline'),note=el('div','game-note'),tray=el('div','block-crew-tray'),controls=el('div','control-row'),grid=el('div','block-crew-board');
+  grid.style.gridTemplateColumns='repeat(8,minmax(0,1fr))';
+  root.append(stats,note,tray,controls,grid);
+  const canAct=()=>!state.over&&!(api.isBot&&state.turn===2)&&!(api.isOnline&&api.role!==state.turn);
+  function previewFor(shape,rot){
+   const coords=WGR.blockCrewShapeCoords(shape,rot),rows=Math.max(...coords.map(p=>p[0]))+1,cols=Math.max(...coords.map(p=>p[1]))+1;
+   const box=el('span','block-crew-preview');box.style.gridTemplateColumns='repeat('+cols+',8px)';
+   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)box.append(el('i',coords.some(p=>p[0]===r&&p[1]===c)?'filled':''));
+   return box;
+  }
+  function render(){
+   stats.replaceChildren();
+   stats.append(scoreCard('Team score',state.score),scoreCard('Lines cleared',state.lines),scoreCard('Turns',state.placements),scoreCard('Next player',state.turn));
+   note.textContent=state.over?'Shared run finished · '+state.score+' points · '+state.lines+' lines cleared.':'Player '+state.turn+': choose a remaining shape, rotate it if needed, then place it on the shared board.';
+   tray.replaceChildren();
+   state.tray.forEach((shape,slot)=>{
+    const b=btn('', 'block-crew-piece'+(selectedSlot===slot?' selected':'')+(state.used[slot]?' used':''),()=>{if(!canAct()||state.used[slot])return;selectedSlot=slot;rotation=0;render()});
+    b.disabled=!canAct()||state.used[slot];
+    b.append(el('span','block-crew-piece-name',shapeNames[shape]),previewFor(shape,selectedSlot===slot?rotation:0),el('small','',state.used[slot]?'Used':'Available'));
+    tray.append(b);
+   });
+   controls.replaceChildren();
+   const rotate=btn('↻ Rotate shape','ghost-btn',()=>{rotation=(rotation+1)%4;render()});
+   rotate.disabled=!canAct()||state.used[selectedSlot];controls.append(rotate);
+   const clear=btn('Clear selection','ghost-btn',()=>{selectedSlot=state.used.findIndex(v=>!v);if(selectedSlot<0)selectedSlot=0;rotation=0;render()});
+   clear.disabled=!canAct();controls.append(clear);
+   grid.replaceChildren();
+   const shape=state.tray[selectedSlot];
+   for(let i=0;i<64;i++){
+    const value=state.board[i],row=Math.floor(i/8),col=i%8;
+    const cells=WGR.blockCrewCells(shape,rotation,row,col);
+    const valid=!state.used[selectedSlot]&&cells.length>0&&cells.every(id=>state.board[id]===0);
+    const b=btn(value?'■':'','block-crew-cell'+(value===1?' p1':value===2?' p2':'')+(valid?' anchor':''),
+     ()=>{if(!canAct()||!valid)return;api.dispatch({type:'place',slot:selectedSlot,rotation,row,col},actorFor(api,state.turn))});
+    b.disabled=!canAct()||!!value||!valid;
+    b.setAttribute('aria-label','Row '+(row+1)+', column '+(col+1)+(value?', occupied':valid?', legal placement anchor':', empty'));
+    grid.append(b);
+   }
+   setStatus(state.over?'Block Crew run complete.':'Player '+state.turn+' to place a shape · '+state.score+' shared points.');
+  }
+  function scheduleBot(){
+   if(!api.isBot||state.turn!==2||state.over)return;
+   botDelay(api,()=>{const move=WGR.blockCrewBotChoice(state,2);if(move)api.botMove(move)},100);
+  }
+  function act(action,side){
+   const next=WGR.blockCrewApply(state,side,action);if(!next)return false;
+   state=next;selectedSlot=state.used.findIndex(v=>!v);if(selectedSlot<0)selectedSlot=0;rotation=0;
+   if(state.lastClearCount){api.sfx.score()}else api.sfx.move();
+   if(state.over){setStatus('Shared puzzle complete · '+state.score+' points.');api.finish(0)}
+   render();scheduleBot();return true;
+  }
+  api.onAction(act);
+  api.setSnapshot(()=>({...state,board:state.board.slice(),deck:state.deck.slice(),tray:state.tray.slice(),used:state.used.slice()}),snap=>{
+   if(!WGR.blockCrewValidState(snap))return false;
+   state={...snap,board:snap.board.slice(),deck:snap.deck.slice(),tray:snap.tray.slice(),used:snap.used.slice()};
+   selectedSlot=state.used.findIndex(v=>!v);if(selectedSlot<0)selectedSlot=0;rotation=0;render();scheduleBot();return true;
+  });
+  render();scheduleBot();return()=>{};
+ }
+});
+
+
 window.DUO_WAVE_A_GAMES=waveGames;
 window.DUO_WAVE_A_BOTS=waveBots;
 })();

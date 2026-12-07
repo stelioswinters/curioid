@@ -104,7 +104,7 @@ ok(duoSource.includes("grid-template-columns:repeat(6,minmax(0,1fr)) minmax(30px
 ok(waveEngineBytes.toString().includes("indices.forEach((point,index)=>")&&waveEngineBytes.toString().includes("classList.add('bg-actions')"),'Backgammon engine renders a dedicated point board and action strip');
 ok(propertyEngineBytes.toString().includes("previousTokenRects")&&propertyEngineBytes.toString().includes("token.animate(")&&propertyEngineBytes.toString().includes("prefers-reduced-motion"),'District Dash animates actual pawn travel while respecting reduced-motion preferences');
 const propertyEngineSri='sha256-'+b64('sha256',propertyEngineBytes);
-ok(duoSource.includes("version:'1.59.0'"),'DUO semantic version is not 1.59.0');
+ok(duoSource.includes("version:'1.60.0'"),'DUO semantic version is not 1.60.0');
 ok(duoSource.includes("id:'district-dash'")&&duoSource.includes('registerLazyPropertyRushGame'),'District Dash is missing from the DUO registry');
 ok(duoSource.includes("script.integrity='"+propertyEngineSri+"'"),'District Dash lazy engine SRI is stale');
 ok(duoIndexSource.includes('"id":"district-dash"'),'District Dash is missing from the offline DUO search index');
@@ -113,7 +113,7 @@ const duoIndexGames=duoIndexMatch?JSON.parse(duoIndexMatch[1]):[];
 const duoIndexIds=duoIndexGames.map(game=>game.id);
 const duoRegistryIds=[...duoSource.matchAll(/register(?:Lazy\w+)?\s*\(\s*\{\s*id:\s*'([^']+)'/g)].map(match=>match[1]);
 const duoIndexIdSet=new Set(duoIndexIds),duoRegistryIdSet=new Set(duoRegistryIds);
-ok(duoIndexGames.length===76&&duoIndexIdSet.size===76&&new Set(duoIndexGames.map(game=>game.title)).size===76&&duoRegistryIdSet.size===76&&[...duoIndexIdSet].every(id=>duoRegistryIdSet.has(id))&&[...duoRegistryIdSet].every(id=>duoIndexIdSet.has(id))&&duoIndexGames.every(game=>typeof game.title==='string'&&game.title.trim()),'DUO registry and offline search index have 76 unique, titled, one-to-one game records');
+ok(duoIndexGames.length===78&&duoIndexIdSet.size===78&&new Set(duoIndexGames.map(game=>game.title)).size===78&&duoRegistryIdSet.size===78&&[...duoIndexIdSet].every(id=>duoRegistryIdSet.has(id))&&[...duoRegistryIdSet].every(id=>duoIndexIdSet.has(id))&&duoIndexGames.every(game=>typeof game.title==='string'&&game.title.trim()),'DUO registry and offline search index have 78 unique, titled, one-to-one game records');
 ok(duoSource.includes("'district-dash':Object.freeze({sessionLength:'short',complexity:'moderate',playStyle:'alternating'})"),'District Dash is missing its discovery profile');
 const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
 const projectStylesBytes=await readFile(files.get('projects-styles.css'));
@@ -240,9 +240,9 @@ ok(audit.metrics?.root_service_worker_release_id===version,'Release audit root w
 
 ok(audit.limitations?.version_contract?.includes(version)&&audit.metrics?.version_contract?.includes(version),'Release audit narrative version contract does not match footer');
 ok(audit.metrics?.files===EXPECT.files,'Release audit public file metric is stale');
-ok(audit.metrics?.duo_registered_games===76,'Release audit DUO registry count is stale');
-ok(audit.metrics?.duo_search_index_entries===76,'Release audit DUO search index count is stale');
-ok(audit.metrics?.duo_version==='1.59.0','Release audit DUO version is stale');
+ok(audit.metrics?.duo_registered_games===78,'Release audit DUO registry count is stale');
+ok(audit.metrics?.duo_search_index_entries===78,'Release audit DUO search index count is stale');
+ok(audit.metrics?.duo_version==='1.60.0','Release audit DUO version is stale');
 ok(audit.metrics?.root_service_worker_sha256_entries===61,'Release audit root worker hash count is stale');
 const expectedAuditMetrics={
  message_boundary_findings:106,
@@ -268,5 +268,5 @@ ok((audit.fresh_verification_v0_1_592?.inline_html_sink_reconciliation||'').incl
 ok(audit.metrics.full_source_files===trackedPaths.length&&audit.metrics.all_source_javascript_files===trackedJs.length&&audit.metrics.all_source_javascript_syntax_files===trackedJs.length&&audit.metrics.javascript_syntax_files_checked===trackedJs.length,'Release audit source inventory matches the tracked Git tree');
 ok(audit.metrics.python_files_compiled===trackedPython.length&&audit.metrics.python_test_modules===trackedPython.length&&audit.metrics.python_tests===trackedPython.length&&audit.metrics.shell_scripts_syntax_checked===trackedShell.length,'Release audit does not claim absent Python or shell tests');
 const workflowSource=await readFile(path.join(ROOT,'.github/workflows/verify-curioid-release.yml'),'utf8');
-ok(audit.metrics.node_test_files===currentNodeTestFiles.length&&audit.metrics.node_tests===14&&audit.metrics.node_tests_passed===14&&audit.metrics.node_test_cases_passed===14&&audit.metrics.browser_acceptance_scripts===browserAcceptanceFiles.length&&audit.metrics.ci_helper_javascript_syntax_files===ciHelperJs.length&&workflowSource.includes('node --test .github/scripts/test-duo-property-rush.cjs')&&workflowSource.includes('node .github/scripts/test-curioid-browser.cjs'),'Release audit test inventory matches the Node and Playwright CI workflow');
+ok(audit.metrics.node_test_files===currentNodeTestFiles.length&&audit.metrics.node_tests===22&&audit.metrics.node_tests_passed===22&&audit.metrics.node_test_cases_passed===22&&audit.metrics.browser_acceptance_scripts===browserAcceptanceFiles.length&&audit.metrics.ci_helper_javascript_syntax_files===ciHelperJs.length&&workflowSource.includes('node --test .github/scripts/test-duo-property-rush.cjs')&&workflowSource.includes('node .github/scripts/test-curioid-browser.cjs'),'Release audit test inventory matches the Node and Playwright CI workflow');
 console.log('CURIOID '+version+': PASS ('+checks+' checks; '+all.length+' public files, '+htmls.length+' HTML, '+js.length+' JS, '+sri+' SRI, '+csp+' CSP, '+EXPECT.root+'+'+EXPECT.hypno+' worker hashes)');

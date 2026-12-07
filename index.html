@@ -7,9 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="site-runtime-current.js?v=sha256-33cc65c9730737ed5336657992467e92a682fbe84bcdbdd6e829e2c5554b6099" as="script" integrity="sha256-M8xlyXMHN+1TNmV5kkZ+kqaC++hLzb3W6CnixVVLYJk=" crossorigin="anonymous" fetchpriority="high">
+  <link rel="preload" href="site-runtime-current.js?v=sha256-7d846674058e0b259f2dc76a5f5cc99da77b7af9ea4122b294a2f71e1d124030" as="script" integrity="sha256-fYRmdAWOCyWfLcdqX1zJnad7evnqQSKylKL3Hh0SQDA=" crossorigin="anonymous" fetchpriority="high">
   <meta name="description" content="Explore browser games, music experiments, visual art, creative tools and independent digital worlds. No downloads or account needed.">
-  <meta name="curioid-release" content="v0.1.613">
+  <meta name="curioid-release" content="v0.1.614">
   <meta name="curioid-hypnograft-tree" content="691ed23f10f799da9a1db461dba76585467c7eda">
   <meta name="curioid-document" content="index.html">
   <meta name="curioid-project-count" content="62">
@@ -246,7 +246,9 @@
       backdrop-filter: blur(14px);
     }
     .topbar-left { display: flex; align-items: center; gap: 11px; min-width: 0; color: var(--muted); font-size:11px; }
-    .topbar-brand { color: var(--text); font-size:11px; font-weight: 850; letter-spacing: .12em; }
+    .topbar-brand { color: var(--text); font-size:11px; font-weight:850; letter-spacing:.12em; text-decoration:none; display:inline-flex; align-items:center; border-radius:3px; }
+    .topbar-brand:hover { color:var(--acid); text-decoration:underline; text-underline-offset:3px; }
+    .topbar-brand:focus-visible { outline:1px solid var(--acid); outline-offset:3px; }
     .topbar-separator { color: #55535f; }
     .topbar-context { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .topbar-right { display: flex; align-items: center; gap: 13px; color: var(--dim); font:9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .1em; text-transform: uppercase; }
@@ -913,6 +915,38 @@
       .command-palette-result-type { display:none; }
     }
   .curioid-notes-trigger{min-height:28px!important;}
+
+    /* Thumbnail typography scales with each preview card, not the browser viewport. */
+    .project-preview { container-type:inline-size; container-name:project-preview; }
+    .project-preview :is(.preview-console-bar,.preview-editor-title,.preview-poster-kicker,.preview-poster-subtitle,.preview-poster-title,.preview-description) {
+      min-width:0; max-width:100%; overflow-wrap:break-word; word-break:normal;
+    }
+    .project-preview .preview-poster-title {
+      font-size:clamp(7px,5.2cqw,25px)!important; line-height:1.04!important; letter-spacing:-.055em!important;
+      overflow-wrap:break-word!important; word-break:normal!important; text-wrap:balance;
+    }
+    .project-preview :is(.preview-poster-kicker,.preview-poster-subtitle) {
+      font-size:clamp(4px,1.55cqw,7px)!important; line-height:1.2!important;
+      letter-spacing:clamp(.015em,.08cqw,.18em)!important; white-space:normal!important;
+    }
+    .project-preview .preview-editor-title {
+      font-size:clamp(5px,1.6cqw,8px)!important; line-height:1.15!important;
+      letter-spacing:clamp(.02em,.08cqw,.1em)!important; white-space:normal!important;
+      text-overflow:clip!important; overflow-wrap:break-word!important;
+    }
+    .project-preview .preview-console-bar {
+      font-size:clamp(5px,1.5cqw,8px)!important; line-height:1.2!important;
+      letter-spacing:clamp(.02em,.08cqw,.15em)!important; white-space:nowrap!important;
+      overflow:hidden!important; text-overflow:ellipsis!important;
+    }
+    .project-preview .preview-description {
+      font-size:clamp(7px,1.8cqw,12px)!important; line-height:1.34!important;
+      overflow-wrap:break-word!important; word-break:normal!important;
+    }
+    @container project-preview (max-width:150px) {
+      .preview-poster-title { font-size:clamp(7px,5cqw,11px)!important; letter-spacing:-.035em!important; }
+      :is(.preview-poster-kicker,.preview-poster-subtitle) { font-size:clamp(4px,1.5cqw,5px)!important; letter-spacing:.02em!important; }
+    }
 </style>
 
 <style id="curioid-control-panel-layout">
@@ -1739,7 +1773,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
   <main class="main" id="top">
     <header class="topbar">
       <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open project menu" aria-expanded="false" aria-controls="sidebar">☰</button>
-      <div class="topbar-left"><span class="topbar-brand">CURIOID</span><span class="topbar-separator">/</span><span class="topbar-context" id="projectCount" aria-live="polite">62 Experiences</span></div>
+      <div class="topbar-left"><a class="topbar-brand" href="./" aria-label="CURIOID home">CURIOID</a><span class="topbar-separator">/</span><span class="topbar-context" id="projectCount" aria-live="polite">62 Experiences</span></div>
       <div class="topbar-right">
         <button class="topbar-action sound-toggle" id="curioidSoundToggle" type="button" aria-pressed="false" title="Toggle subtle site and creative-tool interface sounds">SOUND OFF</button>
         <div class="topbar-settings-wrap">
@@ -1761,7 +1795,8 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
           </div>
           <div class="site-notification-list" id="notificationActivityView" role="tabpanel" aria-labelledby="notificationActivityTab" data-notification-list><p class="site-notification-empty">You're all caught up.</p></div>
           <div class="site-notification-updates" id="notificationUpdatesView" role="tabpanel" aria-labelledby="notificationUpdatesTab" hidden>
- <article><small>v0.1.613</small><h3>Doors98 taskbar popups now start closed</h3><p>Doors98 now explicitly closes its Start menu, taskbar overflow, sound, context and window-menu flyouts whenever the desktop opens or remounts. The All Installed Apps slider remains independent, and Bella retains the saved companion preference. Added Chromium coverage for the initial hidden states and ARIA controls.</p></article>
+ <article><small>v0.1.614</small><h3>DUO grows to 78 games; Doors98 OS and Echonoise OS get functional repairs</h3><p>Added Dohyo Duel and Block Crew, repaired Block Crew state validation and bot performance, and expanded DUO Game Lab and Chromium coverage for the full catalogue, private-information adapters and username-based peer-to-peer matchmaking. Doors98 OS taskbar, Start and bottom-right sound/Bella popups now stay above app windows; Echonoise OS gains functional checks for EchoWeave, Vocal Synth, Piano Roll note editing and Pip.</p></article>
+            <article><small>v0.1.613</small><h3>Doors98 taskbar popups now start closed</h3><p>Doors98 now explicitly closes its Start menu, taskbar overflow, sound, context and window-menu flyouts whenever the desktop opens or remounts. The All Installed Apps slider remains independent, and Bella retains the saved companion preference. Added Chromium coverage for the initial hidden states and ARIA controls.</p></article>
             <article><small>v0.1.612</small><h3>DUO board games get a full visual and rules overhaul</h3><p>Rebuilt Battleship with classic fleet placement and a shared-board challenge; corrected Wall Race wall geometry, Morris alignment and waiting-turn contrast; and gave Backgammon and District Dash a visual upgrade with pawn movement animation.</p></article>
             <article><small>v0.1.610</small><h3>One release number across the website</h3><p>Aligned Curioids build metadata with the visible CURIOID footer. The release verifier now checks the footer, all nine active page markers, the root offline worker and the release audit as one version contract.</p></article>
             <article><small>v0.1.609</small><h3>Wall Race walls are easier to place and read</h3><p>Improved pawn tokens, added a visible two-edge wall preview on each legal anchor, strengthened placed-wall contrast, and made wall mode and orientation controls announce their selected state. Movement and path-validation rules are unchanged.</p></article>
@@ -1936,7 +1971,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
             <details class="creative-workshop">
               <summary><span class="creative-workshop-title">Sound Workshop</span><span class="creative-workshop-note">Synthesis, rhythm and moving sound</span></summary>
               <div class="creative-workshop-body"><p>Make a sound, shape its rhythm and explore how several voices or signals can form a larger world.</p><div class="creative-workshop-links">
-                <button type="button" data-workshop-project="dark-looper">D4RK L00P3R</button><button type="button" data-workshop-project="echonoise-os">Chambers of Echoes</button><button type="button" data-workshop-project="orbit-choir">Orbit Choir</button><button type="button" data-workshop-project="tide-signal">Tide Signal</button><button type="button" data-workshop-project="frequency-garden">Frequency Garden</button>
+                <button type="button" data-workshop-project="dark-looper">D4RK L00P3R</button><button type="button" data-workshop-project="echonoise-os">Echonoise OS</button><button type="button" data-workshop-project="orbit-choir">Orbit Choir</button><button type="button" data-workshop-project="tide-signal">Tide Signal</button><button type="button" data-workshop-project="frequency-garden">Frequency Garden</button>
               </div></div>
             </details>
             <details class="creative-workshop">
@@ -2004,7 +2039,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
           <p class="daily-spark-status" data-daily-status role="status" aria-live="polite">A new spark arrives each local day. Progress is stored only on this device.</p>
         </div>
       </details>
-<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.613</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
+<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.614</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
     </div>
   </main>
 
@@ -2130,8 +2165,8 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
     <button class="mobile-quick-hub-toggle" id="mobileQuickHubToggle" type="button" aria-label="Open CURIOID quick actions" aria-expanded="false" aria-controls="mobileQuickHubMenu"><span aria-hidden="true">✦</span><small>QUICK</small></button>
   </nav>
 
-  <script src="duo-game-search-index.js" defer integrity="sha256-NNy3zIRGtARJ4z2sLxepEoz5wtXdFSnT3kxhIip2K0s=" crossorigin="anonymous"></script>
-  <script src="site-runtime-current.js?v=sha256-33cc65c9730737ed5336657992467e92a682fbe84bcdbdd6e829e2c5554b6099" defer integrity="sha256-M8xlyXMHN+1TNmV5kkZ+kqaC++hLzb3W6CnixVVLYJk=" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="duo-game-search-index.js" defer integrity="sha256-ibDipivZt7z1YvWCZuEzuTrRrWwhbEphCoHEWjIIHPI=" crossorigin="anonymous"></script>
+  <script src="site-runtime-current.js?v=sha256-7d846674058e0b259f2dc76a5f5cc99da77b7af9ea4122b294a2f71e1d124030" defer integrity="sha256-fYRmdAWOCyWfLcdqX1zJnad7evnqQSKylKL3Hh0SQDA=" crossorigin="anonymous" data-cfasync="false"></script>
   <script data-cfasync="false" id="curioid-optional-features-loader">
 (() => {
   'use strict';

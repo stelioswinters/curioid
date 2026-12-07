@@ -186,9 +186,9 @@
       { id: "q13", clue: "??? - \"Open the 20-Pool Builder tab.\"", bias: 2 },
       { id: "q14", clue: "??? - \"Roll the shop or inspect the Mystery List.\"", bias: 2 },
       { id: "q15", clue: "??? - Explore the Operating Systems district.", bias: 1, site: { kind: "category", id: "operating-systems" } },
-      { id: "q16", clue: "??? - Enter ADMINISTRATIVE CREATIVE ENVIRONMENT and inspect its Directorate.", bias: 2, site: { kind: "project", id: "aura-synthesis" } },
-      { id: "q17", clue: "??? - Descend into Sovereign Photographic Editor.", bias: 2, site: { kind: "project", id: "umbra-os" } },
-      { id: "q18", clue: "??? - Open Cognitive Field's Cognitive Field.", bias: 3, site: { kind: "project", id: "aether-os" } },
+      { id: "q16", clue: "??? - Enter Aura and inspect its Directorate.", bias: 2, site: { kind: "project", id: "aura-synthesis" } },
+      { id: "q17", clue: "??? - Explore Umbra.", bias: 2, site: { kind: "project", id: "umbra-os" } },
+      { id: "q18", clue: "??? - Open Aether and explore its knowledge map.", bias: 3, site: { kind: "project", id: "aether-os" } },
       { id: "q19", clue: "??? - Visit the Sandbox OS workshop.", bias: 2, site: { kind: "project", id: "sandbox-os" } },
       { id: "q20", clue: "??? - Enter the Digital Art district.", bias: 1, site: { kind: "category", id: "digital-art" } },
       { id: "q21", clue: "??? - Explore the Sound & Motion district.", bias: 2, site: { kind: "category", id: "sound-motion" } },
@@ -206,9 +206,9 @@
       { id: "q33", clue: "??? - Perform ten different project actions.", bias: 2, site: { kind: "stat", id: "actions", min: 10 } },
       { id: "q34", clue: "??? - Visit ten different project rooms.", bias: 4, site: { kind: "projects", min: 10 } },
       { id: "q35", clue: "??? - Explore the Tiny Games district itself.", bias: 1, site: { kind: "category", id: "tiny-games" } },
-      { id: "q36", clue: "??? - Boot the Uncatalogued Desktop in Doors98.", bias: 2, site: { kind: "project", id: "dead-interface" } },
-      { id: "q37", clue: "??? - Visit THE RECIPE FOUNDRY and inspect its food laboratory.", bias: 2, site: { kind: "project", id: "food-alchemy" } },
-      { id: "q38", clue: "??? - Enter the Chambers of Echoes sound world.", bias: 3, site: { kind: "project", id: "echonoise-os" } }
+      { id: "q36", clue: "??? - Boot Doors98 OS.", bias: 2, site: { kind: "project", id: "dead-interface" } },
+      { id: "q37", clue: "??? - Visit Nourish OS and inspect its food laboratory.", bias: 2, site: { kind: "project", id: "food-alchemy" } },
+      { id: "q38", clue: "??? - Enter Echonoise OS and explore its sound studio.", bias: 3, site: { kind: "project", id: "echonoise-os" } }
     ];
 
     const STORAGE_KEY = "curioids_save_v4";

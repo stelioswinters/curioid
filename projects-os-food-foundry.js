@@ -1,4 +1,4 @@
-/* CURIOID on-demand OS binder: THE RECIPE FOUNDRY / Food Foundry. */
+/* CURIOID on-demand OS binder: NOURISH OS / Food Foundry. */
 (() => {
   'use strict';
   const window = globalThis.window;
@@ -66,16 +66,16 @@
       persistPendingCount++;
       setNourishBusy();
       const operation=persistQueue.then(async()=>{
-        if(stateStorageReadOnly){restoreLastPersistedState();setFeedback('THE RECIPE FOUNDRY storage is read-only because the original pantry data could not be verified. No changes were saved. Preserve browser storage and recover from a known-good backup.');return false;}
+        if(stateStorageReadOnly){restoreLastPersistedState();setFeedback('NOURISH OS storage is read-only because the original pantry data could not be verified. No changes were saved. Preserve browser storage and recover from a known-good backup.');return false;}
         const locks=window.navigator?.locks;
         if(!locks||typeof locks.request!=='function'){
-          markPantryReadOnly('This browser cannot safely coordinate THE RECIPE FOUNDRY pantry saves across tabs. No changes were saved. Use a browser with Web Locks support, or close and reopen the OS in a supported browser.');return false;
+          markPantryReadOnly('This browser cannot safely coordinate NOURISH OS pantry saves across tabs. No changes were saved. Use a browser with Web Locks support, or close and reopen the OS in a supported browser.');return false;
         }
         let controller=null,timeout=0,serialized=null;
         try{
           serialized=JSON.stringify({...state,version:2});
           if(typeof serialized!=='string'||serialized.length>8_000_000)throw new Error('The pantry backup exceeds the safe storage limit.');
-        }catch(error){markPantryReadOnly(`THE RECIPE FOUNDRY could not prepare the save (${error.message||'serialization failed'}). The previous saved state was preserved and editing is paused until the data issue is resolved.`);return false;}
+        }catch(error){markPantryReadOnly(`NOURISH OS could not prepare the save (${error.message||'serialization failed'}). The previous saved state was preserved and editing is paused until the data issue is resolved.`);return false;}
         try{
           controller=new window.AbortController();
           timeout=window.setTimeout(()=>controller.abort(),5000);
@@ -83,7 +83,7 @@
             if(!lock)throw new Error('The pantry save lock was unavailable.');
             if(stateStorageReadOnly)throw new Error('The pantry changed in another tab.');
             const previousRaw=localStorage.getItem(KEY);
-            if(previousRaw!==stateRawSnapshot)throw new Error('The pantry changed in another tab. Reload THE RECIPE FOUNDRY before editing again.');
+            if(previousRaw!==stateRawSnapshot)throw new Error('The pantry changed in another tab. Reload NOURISH OS before editing again.');
             // Commit the current state only after this tab owns the origin-wide lock.
             serialized=JSON.stringify({...state,version:2});
             if(typeof serialized!=='string'||serialized.length>8_000_000)throw new Error('The pantry backup exceeds the safe storage limit.');
@@ -99,7 +99,7 @@
           if(readVerified&&typeof serialized==='string'&&currentRaw===serialized){
             try{if(localStorage.getItem(KEY)===serialized){stateRawSnapshot=serialized;lastPersistedState=serialized;return true;}}catch(_){ }
           }
-          markPantryReadOnly(`THE RECIPE FOUNDRY could not safely commit its pantry (${String(error?.message||error).slice(0,160)}). No competing copy was overwritten. Editing is paused; preserve the latest pantry data before reloading.`);
+          markPantryReadOnly(`NOURISH OS could not safely commit its pantry (${String(error?.message||error).slice(0,160)}). No competing copy was overwritten. Editing is paused; preserve the latest pantry data before reloading.`);
           return false;
         }finally{if(timeout)window.clearTimeout(timeout);}
       });
@@ -109,10 +109,10 @@
     function handlePantryStorageChange(event){
       const cleared=event.key===null;
       if((cleared||event.key===KEY&&event.newValue!==stateRawSnapshot)&&!stateStorageReadOnly)
-        markPantryReadOnly(cleared?'Browser storage was cleared in another tab. THE RECIPE FOUNDRY is now read-only so this older in-memory copy cannot recreate deleted data.':'The THE RECIPE FOUNDRY pantry changed in another browser tab. This copy is now read-only to prevent overwriting it. Preserve the newer copy, then reload THE RECIPE FOUNDRY.');
+        markPantryReadOnly(cleared?'Browser storage was cleared in another tab. NOURISH OS is now read-only so this older in-memory copy cannot recreate deleted data.':'The NOURISH OS pantry changed in another browser tab. This copy is now read-only to prevent overwriting it. Preserve the newer copy, then reload NOURISH OS.');
       if((cleared||event.key===ICON_LAYOUT_KEY&&event.newValue!==iconLayoutRawSnapshot)&&!iconLayoutReadOnly){
         iconLayoutReadOnly=true;iconLayout=JSON.parse(JSON.stringify(iconLayoutPersistedState));
-        setFeedback('THE RECIPE FOUNDRY desktop icon preferences changed in another browser tab. This tab can only make session-only layout changes until reloaded.');
+        setFeedback('NOURISH OS desktop icon preferences changed in another browser tab. This tab can only make session-only layout changes until reloaded.');
         const control=$f('[data-food-icon-mode]');if(control)control.disabled=true;
       }
     }
@@ -183,12 +183,12 @@
     function restore(){
       let primaryRaw=null;
       try{primaryRaw=localStorage.getItem(KEY);stateRawSnapshot=primaryRaw;}
-      catch(error){stateStorageReadOnly=true;setFeedback(`THE RECIPE FOUNDRY could not read its saved pantry (${error.message||'storage unavailable'}). The existing data was not replaced. Editing is disabled until recovery.`);return;}
+      catch(error){stateStorageReadOnly=true;setFeedback(`NOURISH OS could not read its saved pantry (${error.message||'storage unavailable'}). The existing data was not replaced. Editing is disabled until recovery.`);return;}
       let saved=null;
       if(primaryRaw!==null){
-        try{saved=JSON.parse(primaryRaw);}catch(error){stateStorageReadOnly=true;setFeedback(`The saved THE RECIPE FOUNDRY pantry is damaged (${error.message||'invalid JSON'}). Its original bytes were left untouched. Recover or export browser storage before resetting anything.`);return;}
+        try{saved=JSON.parse(primaryRaw);}catch(error){stateStorageReadOnly=true;setFeedback(`The saved NOURISH OS pantry is damaged (${error.message||'invalid JSON'}). Its original bytes were left untouched. Recover or export browser storage before resetting anything.`);return;}
         if(!isPlainRecord(saved)||saved.version!==2||!Array.isArray(saved.known)||!isPlainRecord(saved.items)||!isPlainRecord(saved.pairs)){
-          stateStorageReadOnly=true;setFeedback('The saved THE RECIPE FOUNDRY pantry uses an unsupported or incomplete format. Its original data was preserved and editing is disabled.');return;
+          stateStorageReadOnly=true;setFeedback('The saved NOURISH OS pantry uses an unsupported or incomplete format. Its original data was preserved and editing is disabled.');return;
         }
         const boundedArray=(value,max,label,validator)=>{
           if(value===undefined)return[];
@@ -212,7 +212,7 @@
           if(saved.xp!==undefined&&(!Number.isFinite(Number(saved.xp))||Number(saved.xp)<0))throw new Error('The saved progress value is invalid.');
           if(saved.dailyQuest!==undefined&&(!isPlainRecord(saved.dailyQuest)||Object.keys(saved.dailyQuest).some(k=>!['date','progress','rewarded'].includes(k))||typeof saved.dailyQuest.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(saved.dailyQuest.date)||!Number.isInteger(saved.dailyQuest.progress)||saved.dailyQuest.progress<0||saved.dailyQuest.progress>2||typeof saved.dailyQuest.rewarded!=='boolean'||(saved.dailyQuest.rewarded!==(saved.dailyQuest.progress===2))))throw new Error('The saved daily experiment progress is invalid.');
           if(saved.game!==undefined&&(!isPlainRecord(saved.game)||(saved.game.schemaVersion!==1)||!Number.isFinite(Number(saved.game.flavor))||!Number.isFinite(Number(saved.game.lifetimeFlavor))||!Number.isFinite(Number(saved.game.passiveBase))||!Array.isArray(saved.game.paidPairs)||saved.game.paidPairs.length>MAX_FOOD_PAIRS||!Array.isArray(saved.game.ownedRules)||saved.game.ownedRules.length>FOOD_KITCHEN_RULES.length||!Array.isArray(saved.game.equippedRules)||saved.game.equippedRules.length>5))throw new Error('The saved Kitchen Market progress is malformed.');
-        }catch(error){stateStorageReadOnly=true;setFeedback(`The saved THE RECIPE FOUNDRY pantry failed validation (${error.message}). The original bytes were preserved and editing is disabled.`);return;}
+        }catch(error){stateStorageReadOnly=true;setFeedback(`The saved NOURISH OS pantry failed validation (${error.message}). The original bytes were preserved and editing is disabled.`);return;}
         state.items=Object.fromEntries(Object.entries(saved.items).map(([id,item])=>[id,{...item,name:cleanText(item.name,100),summary:cleanText(item.summary||'',1000),method:cleanText(item.method||'',4000),recipeInputs:Array.isArray(item.recipeInputs)?item.recipeInputs.slice(0,8):[],sourceIngredients:Array.isArray(item.sourceIngredients)?item.sourceIngredients.slice(0,30):[],flavorProfile:item.flavorProfile&&typeof item.flavorProfile==='object'?normalizeFlavorProfile(item.flavorProfile):undefined}]));
         state.known=[...new Set(saved.known)];
         for(const [id,item] of Object.entries(state.items))state.items[id]=normalizeSavedItem(id,item);
@@ -227,10 +227,10 @@
         state.dailyQuest=saved.dailyQuest?{date:saved.dailyQuest.date,progress:saved.dailyQuest.progress,rewarded:saved.dailyQuest.rewarded}:{date:foodLocalDayKey(),progress:0,rewarded:false};
       }else{
         let legacyRaw=null,legacy=null;
-        try{legacyRaw=localStorage.getItem(OLD_KEY);}catch(error){stateStorageReadOnly=true;setFeedback(`THE RECIPE FOUNDRY could not inspect its older cookbook (${error.message||'storage unavailable'}). No new pantry was created.`);return;}
+        try{legacyRaw=localStorage.getItem(OLD_KEY);}catch(error){stateStorageReadOnly=true;setFeedback(`NOURISH OS could not inspect its older cookbook (${error.message||'storage unavailable'}). No new pantry was created.`);return;}
         if(legacyRaw!==null){
-          try{legacy=JSON.parse(legacyRaw);}catch(error){stateStorageReadOnly=true;setFeedback(`The older THE RECIPE FOUNDRY cookbook is damaged (${error.message||'invalid JSON'}). Its original bytes were left untouched.`);return;}
-          if(!isPlainRecord(legacy)||!Array.isArray(legacy.recipes)||legacy.recipes.length>200||!legacy.recipes.every(r=>isPlainRecord(r)&&typeof r.name==='string'&&Array.isArray(r.ingredients)&&r.ingredients.length<=8&&String(r.id||'').startsWith('found-'))){stateStorageReadOnly=true;setFeedback('The older THE RECIPE FOUNDRY cookbook has an unsupported or damaged format. It was preserved without replacement.');return;}
+          try{legacy=JSON.parse(legacyRaw);}catch(error){stateStorageReadOnly=true;setFeedback(`The older NOURISH OS cookbook is damaged (${error.message||'invalid JSON'}). Its original bytes were left untouched.`);return;}
+          if(!isPlainRecord(legacy)||!Array.isArray(legacy.recipes)||legacy.recipes.length>200||!legacy.recipes.every(r=>isPlainRecord(r)&&typeof r.name==='string'&&Array.isArray(r.ingredients)&&r.ingredients.length<=8&&String(r.id||'').startsWith('found-'))){stateStorageReadOnly=true;setFeedback('The older NOURISH OS cookbook has an unsupported or damaged format. It was preserved without replacement.');return;}
           legacy.recipes.slice(0,200).forEach((r,i)=>{
             const id=`legacy-${i}-${slug(r.name)}`;
             state.items[id]={id,name:cleanText(r.name,70),family:'dish',kind:'dish',summary:cleanText(r.summary||'A recipe carried forward from your earlier cookbook.'),method:cleanText(r.method||'Prepare the ingredients using the method in your earlier discovery.',500),recipeInputs:r.ingredients.slice(0,8),depth:1,rarity:'uncommon',origin:'legacy',createdAt:Date.now()-i};
@@ -251,7 +251,7 @@
       if(upgradeKnownExperiments()>0)initialPersistenceNeeded=true;
       state.pinned=state.pinned.filter(id=>Boolean(getItem(id)));
       state.workspace=[...new Set((state.workspace||[]).filter(id=>Boolean(getItem(id))))];
-      if(!stateStorageReadOnly&&primaryRaw!==null){try{if(JSON.stringify({...state,version:2})!==primaryRaw)initialPersistenceNeeded=true;}catch(_){stateStorageReadOnly=true;setFeedback('The normalized THE RECIPE FOUNDRY pantry could not be safely compared with its saved copy. Editing is disabled until recovery.');}}
+      if(!stateStorageReadOnly&&primaryRaw!==null){try{if(JSON.stringify({...state,version:2})!==primaryRaw)initialPersistenceNeeded=true;}catch(_){stateStorageReadOnly=true;setFeedback('The normalized NOURISH OS pantry could not be safely compared with its saved copy. Editing is disabled until recovery.');}}
     }
     function foodEmoji(item){
       const id=item?.id||'';
@@ -600,7 +600,7 @@
         const locks=window.navigator?.locks;
         if(!locks||typeof locks.request!=='function'){
           iconLayoutReadOnly=true;iconLayout=previousState;
-          setFeedback('This browser cannot safely coordinate THE RECIPE FOUNDRY desktop layout saves across tabs. Your changes are session-only; the saved layout was not modified.');
+          setFeedback('This browser cannot safely coordinate NOURISH OS desktop layout saves across tabs. Your changes are session-only; the saved layout was not modified.');
           return false;
         }
         let controller=null,timeout=0,serialized=null;
@@ -610,7 +610,7 @@
           const saved=await locks.request('curioid:nourish:desktop-layout:v1',{mode:'exclusive',signal:controller.signal},async lock=>{
             if(!lock)throw new Error('The desktop layout save lock was unavailable.');
             const previousRaw=localStorage.getItem(ICON_LAYOUT_KEY);
-            if(previousRaw!==iconLayoutRawSnapshot)throw new Error('Desktop icon preferences changed in another tab. Reload THE RECIPE FOUNDRY before saving again.');
+            if(previousRaw!==iconLayoutRawSnapshot)throw new Error('Desktop icon preferences changed in another tab. Reload NOURISH OS before saving again.');
             serialized=JSON.stringify({mode:iconLayout.mode,positions:iconLayout.positions,itemPositions:iconLayout.itemPositions||{}});
             localStorage.setItem(ICON_LAYOUT_KEY,serialized);
             if(localStorage.getItem(ICON_LAYOUT_KEY)!==serialized)throw new Error('Read-back verification failed.');
@@ -624,7 +624,7 @@
             try{if(localStorage.getItem(ICON_LAYOUT_KEY)===serialized){iconLayoutRawSnapshot=serialized;iconLayoutPersistedState=JSON.parse(serialized);return true;}}catch(_){ }
           }
           iconLayoutReadOnly=true;iconLayout=previousState;
-          setFeedback(`THE RECIPE FOUNDRY could not safely save desktop icon preferences (${String(error?.message||error).slice(0,140)}). The newer stored layout was not overwritten; this tab is now session-only.`);
+          setFeedback(`NOURISH OS could not safely save desktop icon preferences (${String(error?.message||error).slice(0,140)}). The newer stored layout was not overwritten; this tab is now session-only.`);
           const control=$f('[data-food-icon-mode]');if(control)control.disabled=true;
           return false;
         }finally{if(timeout)window.clearTimeout(timeout);}
@@ -743,7 +743,7 @@
         const list=foodNode('ul','food-os-home-amounts');for(const row of trialRows){const li=foodNode('li','');li.append(foodNode('span','',row.name),foodNode('b','',`${row.amount} ${row.unit}`));list.append(li);}details.append(list);
         details.append(foodNode('small','','For meat, fish and eggs, use reliable food-safety guidance and cook to safe doneness. The virtual experiment itself requires no real ingredients.'));panel.append(details);
       }
-      panel.append(foodNode('p','food-os-concept-note','THE RECIPE FOUNDRY is a virtual recipe lab. Concepts are generated from ingredient relationships and have not been physically tested.'));
+      panel.append(foodNode('p','food-os-concept-note','NOURISH OS is a virtual recipe lab. Concepts are generated from ingredient relationships and have not been physically tested.'));
       target.replaceChildren(panel);
     }
     function drawRecent(){
@@ -815,13 +815,13 @@
     }
     function exportBackup(){const payload={format:'curioid-recipe-foundry',version:2,exportedAt:new Date().toISOString(),state:{...state,version:2}};downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'nourish-os-cookbook-backup.json');updateStatus('Cookbook backup exported. Keep the JSON file somewhere safe.');}
     async function importBackup(file){
-      if(!file)return;if(!window.confirm('Importing this cookbook replaces the current THE RECIPE FOUNDRY collection in this browser. Export a backup first if you want to keep both. Continue?'))return;try{
+      if(!file)return;if(!window.confirm('Importing this cookbook replaces the current NOURISH OS collection in this browser. Export a backup first if you want to keep both. Continue?'))return;try{
         if(file.size>5*1024*1024)throw new Error('That backup is larger than 5 MB.');
         const data=JSON.parse(await file.text());if(!isPlainRecord(data)||data.format!=='curioid-recipe-foundry'||data.version!==2||!isPlainRecord(data.state)||!Array.isArray(data.state.known)||data.state.known.length>MAX_FOOD_RECORDS||!isPlainRecord(data.state.items))throw new Error('That file is not a valid Recipe Foundry version 2 backup.');
         const incoming=data.state,entries=Object.entries(incoming.items);if(entries.length>MAX_FOOD_RECORDS)throw new Error(`The backup contains more than ${MAX_FOOD_RECORDS} saved item records.`);
         const validItems={};for(const [id,item] of entries){if(typeof id!=='string'||!id||id.length>128||!isPlainRecord(item)||item.id!==id||typeof item.name!=='string')throw new Error('The backup contains an invalid saved item.');if(item.recipeInputs!==undefined&&(!Array.isArray(item.recipeInputs)||item.recipeInputs.length>8||item.recipeInputs.some(x=>typeof x!=='string'||x.length>128)))throw new Error('A saved item has invalid or excessive recipe links.');if(item.sourceIngredients!==undefined&&(!Array.isArray(item.sourceIngredients)||item.sourceIngredients.length>30||item.sourceIngredients.some(x=>typeof x!=='string'||x.length>128)))throw new Error('A saved item has invalid or excessive source links.');validItems[id]=normalizeSavedItem(id,{...item,name:cleanText(item.name,100),summary:cleanText(item.summary||'',1000),method:cleanText(item.method||'',4000),recipeInputs:Array.isArray(item.recipeInputs)?item.recipeInputs.slice():[],sourceIngredients:Array.isArray(item.sourceIngredients)?item.sourceIngredients.slice():[],flavorProfile:isPlainRecord(item.flavorProfile)?normalizeFlavorProfile(item.flavorProfile):undefined});}
         if(!incoming.known.every(id=>typeof id==='string'&&id.length<=128&&(baseItems[id]||validItems[id])))throw new Error('The backup index contains unknown or malformed item references.');
-        const validKnown=incoming.known;const mergedKnown=[...new Set([...foodIngredients.map(x=>x[0]),...validKnown])];if(mergedKnown.length>MAX_FOOD_RECORDS)throw new Error('The backup contains more known items than this THE RECIPE FOUNDRY version can safely restore.');
+        const validKnown=incoming.known;const mergedKnown=[...new Set([...foodIngredients.map(x=>x[0]),...validKnown])];if(mergedKnown.length>MAX_FOOD_RECORDS)throw new Error('The backup contains more known items than this NOURISH OS version can safely restore.');
         if(incoming.pairs!==undefined&&(!isPlainRecord(incoming.pairs)||Object.keys(incoming.pairs).length>MAX_FOOD_PAIRS))throw new Error('The backup discovery graph is malformed or exceeds its safe size limit.');
         if(incoming.custom!==undefined&&(!Array.isArray(incoming.custom)||incoming.custom.length>MAX_FOOD_RECORDS))throw new Error('The backup custom-item index is malformed or too large.');
         if(incoming.pinned!==undefined&&(!Array.isArray(incoming.pinned)||incoming.pinned.length>500))throw new Error('The backup desktop pin list is malformed or too large.');
@@ -839,7 +839,7 @@
     }
     function appWindowMarkup(id){
       const info=appDefs.find(x=>x[0]===id)||appDefs[0];let body='';
-      if(id==='market')body=`<div class="food-os-market-head"><div><small>YOUR KITCHEN BALANCE</small><b><span data-food-market-flavor>0</span> Flavor</b><p data-food-market-rate>+0 Flavor / sec</p></div><span class="food-os-market-no-reset">LOCAL PROGRESS · NO DEADLINES · NO RESET</span></div><div class="food-os-market-grid"><section class="food-os-market-panel food-os-market-rules"><div class="food-os-market-section-head"><div><small>01 / BUILD YOUR STYLE</small><h3>Kitchen Rules</h3><p>Choose from the full predictable catalogue. Equipped rules evaluate left to right.</p></div></div><div class="food-os-equipped-rules" data-food-equipped-rules></div><div class="food-os-rule-catalogue" data-food-market-rules></div></section><section class="food-os-market-panel"><div class="food-os-market-section-head"><div><small>02 / KITCHEN SYSTEMS</small><h3>Quiet upgrades</h3><p>Small permanent improvements. Nothing buys itself.</p></div></div><div class="food-os-upgrade-card"><div><b>Line Cook</b><p>Increase the passive Flavor your cookbook earns while The Recipe Foundry is open and visible.</p><small data-food-line-cook-level>LEVEL 0 / 5</small></div><button type="button" data-food-buy-line-cook>Upgrade · 125 Flavor</button></div><div class="food-os-upgrade-card"><div><b>Kitchen Rule slots</b><p>Start with two equipped slots. Expand to five whenever you are ready.</p><small data-food-rule-slots>2 / 5 SLOTS</small></div><button type="button" data-food-buy-rule-slot>Unlock slot · 280 Flavor</button></div></section><section class="food-os-market-panel food-os-kitchen-note-panel"><div class="food-os-market-section-head"><div><small>03 / A LITTLE INSPIRATION</small><h3>Kitchen Note</h3><p>A gentle pairing request with no deadline. Finish it when the ingredients naturally come together.</p></div></div><div data-food-market-note></div><button type="button" class="food-os-market-secondary" data-food-note-next>Choose another note</button></section><section class="food-os-market-panel"><div class="food-os-market-section-head"><div><small>04 / COOKBOOK MILESTONES</small><h3>Long-term discoveries</h3><p>Permanent milestones celebrate your collection. Nothing is wiped or reborn.</p></div></div><div class="food-os-milestones" data-food-market-milestones></div><p class="food-os-app-note">Flavor is local to this The Recipe Foundry installation and is included in your cookbook backup. Existing discoveries are carried forward and marked as already rewarded, so they cannot be replayed for duplicate payouts.</p></section></div>`;
+      if(id==='market')body=`<div class="food-os-market-head"><div><small>YOUR KITCHEN BALANCE</small><b><span data-food-market-flavor>0</span> Flavor</b><p data-food-market-rate>+0 Flavor / sec</p></div><span class="food-os-market-no-reset">LOCAL PROGRESS · NO DEADLINES · NO RESET</span></div><div class="food-os-market-grid"><section class="food-os-market-panel food-os-market-rules"><div class="food-os-market-section-head"><div><small>01 / BUILD YOUR STYLE</small><h3>Kitchen Rules</h3><p>Choose from the full predictable catalogue. Equipped rules evaluate left to right.</p></div></div><div class="food-os-equipped-rules" data-food-equipped-rules></div><div class="food-os-rule-catalogue" data-food-market-rules></div></section><section class="food-os-market-panel"><div class="food-os-market-section-head"><div><small>02 / KITCHEN SYSTEMS</small><h3>Quiet upgrades</h3><p>Small permanent improvements. Nothing buys itself.</p></div></div><div class="food-os-upgrade-card"><div><b>Line Cook</b><p>Increase the passive Flavor your cookbook earns while Nourish OS is open and visible.</p><small data-food-line-cook-level>LEVEL 0 / 5</small></div><button type="button" data-food-buy-line-cook>Upgrade · 125 Flavor</button></div><div class="food-os-upgrade-card"><div><b>Kitchen Rule slots</b><p>Start with two equipped slots. Expand to five whenever you are ready.</p><small data-food-rule-slots>2 / 5 SLOTS</small></div><button type="button" data-food-buy-rule-slot>Unlock slot · 280 Flavor</button></div></section><section class="food-os-market-panel food-os-kitchen-note-panel"><div class="food-os-market-section-head"><div><small>03 / A LITTLE INSPIRATION</small><h3>Kitchen Note</h3><p>A gentle pairing request with no deadline. Finish it when the ingredients naturally come together.</p></div></div><div data-food-market-note></div><button type="button" class="food-os-market-secondary" data-food-note-next>Choose another note</button></section><section class="food-os-market-panel"><div class="food-os-market-section-head"><div><small>04 / COOKBOOK MILESTONES</small><h3>Long-term discoveries</h3><p>Permanent milestones celebrate your collection. Nothing is wiped or reborn.</p></div></div><div class="food-os-milestones" data-food-market-milestones></div><p class="food-os-app-note">Flavor is local to this Nourish OS installation and is included in your cookbook backup. Existing discoveries are carried forward and marked as already rewarded, so they cannot be replayed for duplicate payouts.</p></section></div>`;
       if(id==='discovery')body=`<div class="food-os-lab-hero"><span>✧</span><div><small>INFINITE RECIPE LAB / DISCOVERY ENGINE</small><h3>There are more combinations than you can count.</h3><p>Combine known ingredients, then use discoveries as new ingredients. First-time pairings earn Flavor, and the lab can find an untried pair whenever you want a surprise.</p></div></div><div class="food-os-lab-stats"><div><b data-food-lab-items>0</b><small>KNOWN ITEMS</small></div><div><b data-food-lab-found>0</b><small>PAIRS DISCOVERED</small></div><div><b data-food-lab-remaining>0</b><small>UNTRIED PAIRS</small></div></div><div class="food-os-lab-progress"><i data-food-lab-progress></i></div><section class="food-os-lab-flavor-card"><div><small>YOUR KITCHEN ECONOMY</small><b><span data-food-lab-flavor>0</span> Flavor</b><p><span data-food-lab-rate>+0/s</span> · Earned from first-time pair discoveries and a gentle local passive bonus.</p></div><button type="button" data-food-open-market>Open Kitchen Market ↗</button></section><div class="food-os-lab-actions"><button type="button" class="food-os-primary-action" data-food-lab-surprise>✧ Discover a new combination</button><button type="button" data-food-open-pantry>Open Pantry</button><button type="button" data-food-open-library>Open Recipe Library</button></div><h4 class="food-os-lab-section-title">RECENT DISCOVERIES</h4><div class="food-os-lab-recent" data-food-lab-recent></div><p class="food-os-app-note">The lab is virtual. Flavor profiles are estimated from ingredient tendencies, not measured in a laboratory. Try ideas at home only when you choose, using safe preparation and allergen checks.</p>`;
       if(id==='fusion')body=`<div class="food-os-empty-detail"><span>✣</span><b>The ingredient work surface is your desktop.</b><p>Close this window and place ingredients on the desktop to combine them.</p></div>`;
       if(id==='pantry')body=`<div class="food-os-app-toolbar"><input type="search" data-food-pantry-search placeholder="Search pantry ingredients…"><span data-food-pantry-count>${allItems().filter(x=>x.kind==='ingredient').length} ITEMS</span></div><div class="food-os-pantry-grid" data-food-pantry-grid></div><form class="food-os-add-form" data-food-custom-form><input type="text" data-food-custom-input maxlength="40" placeholder="Add your own ingredient…" aria-label="New ingredient name"><button type="submit">+ Add item</button></form><p class="food-os-app-note">Start with Bacon and Apple. Earn Flavor by discovering authored dishes, then unlock ingredients from the Pantry. Each new unlock costs more than the last. Drag unlocked ingredients onto the desktop or use Add to Desktop for touchscreens.</p>`;
@@ -1021,7 +1021,7 @@
     function refreshOpenApps(){['discovery','pantry','recipes','trash','market','shopping','journal'].forEach(id=>{const win=$f(`[data-food-window="${id}"]`);if(win)renderApp(id,win);});}
     function updateClock(){const now=new Date();const time=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});const date=now.toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'});$f('[data-food-os-clock]').textContent=time;$f('[data-food-os-date]').textContent=now.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}).toUpperCase();const d=$f('[data-food-clock-date]'),t=$f('[data-food-clock-time]');if(d)d.textContent=date;if(t)t.textContent=time;}
     const foodShell=$f('.food-os');
-    function setFoodStartMenuOpen(open){const menu=$f('[data-food-start-menu]'),toggle=$f('[data-food-start-toggle]');if(!menu||!toggle)return;const next=Boolean(open);menu.hidden=!next;toggle.setAttribute('aria-expanded',String(next));toggle.setAttribute('aria-label',next?'Close The Recipe Foundry application launcher':'Open The Recipe Foundry application launcher');if(next)requestAnimationFrame(()=>$f('[data-food-launch-search]')?.focus({preventScroll:true}));}
+    function setFoodStartMenuOpen(open){const menu=$f('[data-food-start-menu]'),toggle=$f('[data-food-start-toggle]');if(!menu||!toggle)return;const next=Boolean(open);menu.hidden=!next;toggle.setAttribute('aria-expanded',String(next));toggle.setAttribute('aria-label',next?'Close Nourish OS application launcher':'Open Nourish OS application launcher');if(next)requestAnimationFrame(()=>$f('[data-food-launch-search]')?.focus({preventScroll:true}));}
     const foodFullscreen=bindOsFullscreen(foodShell,$f('[data-food-fullscreen]'),message=>updateStatus(message));
     const toggleFoodFullscreen=foodFullscreen.toggle;
     function foodContextAt(e){const menu=$f('[data-food-context-menu]'),box=foodShell.getBoundingClientRect();menu.hidden=false;menu.style.left=`${Math.max(6,Math.min(e.clientX-box.left,box.width-194))}px`;menu.style.top=`${Math.max(6,Math.min(e.clientY-box.top,box.height-250))}px`; }
@@ -1031,8 +1031,8 @@
     window.addEventListener('resize',fitFoodWindows,{passive:true});
     window.addEventListener('storage',handlePantryStorageChange);
     const safeAsyncEvent=handler=>event=>{
-      try{const result=handler(event);if(result&&typeof result.then==='function')result.catch(error=>setFeedback(`THE RECIPE FOUNDRY action failed safely: ${String(error?.message||error).slice(0,160)}`));}
-      catch(error){setFeedback(`THE RECIPE FOUNDRY action failed safely: ${String(error?.message||error).slice(0,160)}`);}
+      try{const result=handler(event);if(result&&typeof result.then==='function')result.catch(error=>setFeedback(`NOURISH OS action failed safely: ${String(error?.message||error).slice(0,160)}`));}
+      catch(error){setFeedback(`NOURISH OS action failed safely: ${String(error?.message||error).slice(0,160)}`);}
     };
     root.addEventListener('click',safeAsyncEvent(/** @param {CurioidDOMEvent} e */ async e=>{
       if(!nourishmentReady||persistPendingCount>0)return;
@@ -1160,23 +1160,23 @@
     root.addEventListener('keydown',/** @param {CurioidDOMEvent} e */ e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='d'){e.preventDefault();minimizeAllFoodWindows();return;}if(e.altKey&&e.key==='F4'){e.preventDefault();const open=$$f('[data-food-window]').filter(w=>w.isConnected&&w.style.display!=='none').sort((a,b)=>(Number(b.style.zIndex)||0)-(Number(a.style.zIndex)||0))[0];if(open)closeWindow(open);return;}if(e.key!=='Escape')return;const clockPanel=$f('[data-food-clock-panel]');if(clockPanel&&!clockPanel.hidden){clockPanel.hidden=true;$f('[data-food-clock-toggle]')?.setAttribute('aria-expanded','false');return;}const menu=$f('[data-food-start-menu]');if(!$f('[data-food-context-menu]').hidden){$f('[data-food-context-menu]').hidden=true;return;}if(menu&&!menu.hidden){setFoodStartMenuOpen(false);$f('[data-food-start-toggle]')?.focus();return;}const windows=$$f('[data-food-window]').filter(w=>w.isConnected);if(windows.length){windows.sort((a,b)=>(Number(b.style.zIndex)||0)-(Number(a.style.zIndex)||0));closeWindow(windows[0]);}});
     // Native drag/drop and tap selection are both supported. The timer continues if its window is closed.
     const unregisterNourishAdapter=CurioidKernel.registerAdapter({
-      ownerExperienceId:'food-alchemy',name:'THE RECIPE FOUNDRY Pantry & Cookbook Adapter',version:'1.0.1',
+      ownerExperienceId:'food-alchemy',name:'NOURISH OS Pantry & Cookbook Adapter',version:'1.0.1',
       description:'Shares additive copies of pantry and cookbook item records, preserving links between imported discoveries. It does not restore progress, shopping lists or desktop layout. External creative artifacts are filed as Kitchen Journal references, never as ingredients or instructions.',
       artifactTypeVersion:'1.0.0',
       exportArtifactTypes:['nourish/collection'],
       artifactTypes:['nourish/collection','echonoise/lyric-study','echonoise/sound-palette','echonoise/songbook','echonoise/session','umbra/palette','aether/knowledge-collection','doors98/keys','aura/creative-output','aura/release-dossier'],
       exportData(){
         const entries=Object.entries(state.items||{}).filter(([,item])=>item?.family!=='shared-reference'&&item?.origin!=='curioid shared universe');
-        if(entries.length>MAX_SHARED_FOOD_RECORDS)throw new Error(`This collection contains more than ${MAX_SHARED_FOOD_RECORDS} saved item records. Export a THE RECIPE FOUNDRY cookbook backup instead of creating a partial Connect export.`);
+        if(entries.length>MAX_SHARED_FOOD_RECORDS)throw new Error(`This collection contains more than ${MAX_SHARED_FOOD_RECORDS} saved item records. Export a NOURISH OS cookbook backup instead of creating a partial Connect export.`);
         if(entries.some(([id,item])=>!isPlainRecord(item)||item.id!==id||typeof item.name!=='string'))throw new Error('The local cookbook contains a malformed saved item. Repair or export a backup before sharing it.');
-        if(!Array.isArray(state.known)||state.known.length>MAX_FOOD_RECORDS)throw new Error('The local cookbook index exceeds its safe sharing limit. Export a THE RECIPE FOUNDRY cookbook backup instead.');
-        const pairs=Object.entries(state.pairs||{});if(pairs.length>MAX_FOOD_PAIRS)throw new Error('The discovery graph exceeds the safe Connect transfer limit. Export a THE RECIPE FOUNDRY cookbook backup instead.');
-        return[{type:'nourish/collection',title:`THE RECIPE FOUNDRY shared cookbook items (${entries.length} saved records)`,data:{format:'curioid-nourish-collection',version:1,transferMode:'additive-items-only',state:{known:state.known.slice(),items:Object.fromEntries(entries),pairs:Object.fromEntries(pairs)}},metadata:{knownItems:state.known.length,exportedItems:entries.length,transferMode:'additive-items-only'}}];
+        if(!Array.isArray(state.known)||state.known.length>MAX_FOOD_RECORDS)throw new Error('The local cookbook index exceeds its safe sharing limit. Export a NOURISH OS cookbook backup instead.');
+        const pairs=Object.entries(state.pairs||{});if(pairs.length>MAX_FOOD_PAIRS)throw new Error('The discovery graph exceeds the safe Connect transfer limit. Export a NOURISH OS cookbook backup instead.');
+        return[{type:'nourish/collection',title:`NOURISH OS shared cookbook items (${entries.length} saved records)`,data:{format:'curioid-nourish-collection',version:1,transferMode:'additive-items-only',state:{known:state.known.slice(),items:Object.fromEntries(entries),pairs:Object.fromEntries(pairs)}},metadata:{knownItems:state.known.length,exportedItems:entries.length,transferMode:'additive-items-only'}}];
       },
       async importArtifact(payload,meta){
         if(meta.type==='nourish/collection'){
-          if(!isPlainRecord(payload)||payload.format!=='curioid-nourish-collection'||payload.version!==1||!isPlainRecord(payload.state)||!Array.isArray(payload.state.known)||payload.state.known.length>MAX_FOOD_RECORDS||!payload.state.known.every(id=>typeof id==='string'&&id.length<=128)||!isPlainRecord(payload.state.items))throw new Error('Unsupported or malformed THE RECIPE FOUNDRY collection.');
-          const entries=Object.entries(payload.state.items).filter(([,item])=>!(isPlainRecord(item)&&(item.family==='shared-reference'||item.origin==='curioid shared universe')));if(entries.length>MAX_SHARED_FOOD_RECORDS)throw new Error(`This collection exceeds the ${MAX_SHARED_FOOD_RECORDS}-item sharing limit. Nothing was imported.`);if(entries.length===0)throw new Error('This THE RECIPE FOUNDRY collection contains no saved cookbook items.');
+          if(!isPlainRecord(payload)||payload.format!=='curioid-nourish-collection'||payload.version!==1||!isPlainRecord(payload.state)||!Array.isArray(payload.state.known)||payload.state.known.length>MAX_FOOD_RECORDS||!payload.state.known.every(id=>typeof id==='string'&&id.length<=128)||!isPlainRecord(payload.state.items))throw new Error('Unsupported or malformed NOURISH OS collection.');
+          const entries=Object.entries(payload.state.items).filter(([,item])=>!(isPlainRecord(item)&&(item.family==='shared-reference'||item.origin==='curioid shared universe')));if(entries.length>MAX_SHARED_FOOD_RECORDS)throw new Error(`This collection exceeds the ${MAX_SHARED_FOOD_RECORDS}-item sharing limit. Nothing was imported.`);if(entries.length===0)throw new Error('This NOURISH OS collection contains no saved cookbook items.');
           const currentItems=Object.keys(state.items||{});if(currentItems.length+entries.length>MAX_FOOD_RECORDS)throw new Error('Your local cookbook is at its safe item limit. Export a backup and remove older records before importing this collection.');
           if(payload.state.pairs!==undefined&&(!isPlainRecord(payload.state.pairs)||Object.keys(payload.state.pairs).length>MAX_FOOD_PAIRS))throw new Error('The shared discovery graph is malformed or exceeds its safe limit.');
           const idMap=new Map();for(const [rawId,raw] of entries){if(typeof rawId!=='string'||!rawId||rawId.length>128||!isPlainRecord(raw)||raw.id!==rawId||typeof raw.name!=='string'||raw.name.length>300)throw new Error('The shared collection contains an invalid cookbook item. Nothing was imported.');if(raw.recipeInputs!==undefined&&(!Array.isArray(raw.recipeInputs)||raw.recipeInputs.length>8||raw.recipeInputs.some(id=>typeof id!=='string'||id.length>128)))throw new Error('A shared cookbook item has invalid recipe links. Nothing was imported.');if(raw.sourceIngredients!==undefined&&(!Array.isArray(raw.sourceIngredients)||raw.sourceIngredients.length>30||raw.sourceIngredients.some(id=>typeof id!=='string'||id.length>128)))throw new Error('A shared cookbook item has invalid source links. Nothing was imported.');idMap.set(rawId,`shared-${slug(rawId)}-${uid()}`);}
@@ -1184,27 +1184,27 @@
           for(const [rawId,raw] of entries){const id=idMap.get(rawId),recipeInputs=(Array.isArray(raw.recipeInputs)?raw.recipeInputs:[]).map(mapReference).filter(Boolean).slice(0,8),sourceIngredients=(Array.isArray(raw.sourceIngredients)?raw.sourceIngredients:[]).map(mapReference).filter(Boolean).slice(0,30);const item={id,name:cleanText(raw.name,100),family:cleanText(raw.family||'shared',60),kind:['ingredient','component','dish','experiment','tool'].includes(raw.kind)?raw.kind:'ingredient',summary:cleanText(raw.summary||'',1000),method:cleanText(raw.method||'',4000),recipeInputs,sourceIngredients,depth:Number.isFinite(Number(raw.depth))?Math.max(0,Math.min(20,Number(raw.depth))):0,rarity:['common','uncommon','rare','legendary'].includes(raw.rarity)?raw.rarity:'common',origin:cleanText(raw.origin||'shared cookbook',100),createdAt:Number.isFinite(Number(raw.createdAt))?Number(raw.createdAt):Date.now()};if(isPlainRecord(raw.flavorProfile))item.flavorProfile=normalizeFlavorProfile(raw.flavorProfile);importedItems[id]=normalizeSavedItem(id,item);}
           const nextItems={...state.items,...importedItems},nextPairs={...state.pairs};for(const [rawPair,rawOutput] of Object.entries(payload.state.pairs||{})){const pairParts=rawPair.split('::');if(pairParts.length!==2||typeof rawOutput!=='string')continue;const a=mapReference(pairParts[0]),b=mapReference(pairParts[1]),output=mapReference(rawOutput);if(a&&b&&output){const key=keyFor(a,b);if(!nextPairs[key])nextPairs[key]=output;}}
           const addedIds=Array.from(idMap.values()),nextState={...state,version:2,items:nextItems,known:[...new Set([...state.known,...addedIds])],custom:[...new Set([...(state.custom||[]),...addedIds])].slice(-MAX_FOOD_RECORDS),pairs:nextPairs,game:{...state.game,paidPairs:[...new Set([...(state.game?.paidPairs||[]),...Object.keys(nextPairs)])].slice(-MAX_FOOD_PAIRS)}};
-          if(nextState.known.length>MAX_FOOD_RECORDS||Object.keys(nextState.items).length>MAX_FOOD_RECORDS)throw new Error('The imported collection would exceed THE RECIPE FOUNDRY storage limits. Nothing was imported.');
-          const previousState=state;state=nextState;if(!await persist()){state=previousState;throw new Error('THE RECIPE FOUNDRY could not save the imported collection. Your existing pantry was kept unchanged. Free browser storage and try again.');}
+          if(nextState.known.length>MAX_FOOD_RECORDS||Object.keys(nextState.items).length>MAX_FOOD_RECORDS)throw new Error('The imported collection would exceed NOURISH OS storage limits. Nothing was imported.');
+          const previousState=state;state=nextState;if(!await persist()){state=previousState;throw new Error('NOURISH OS could not save the imported collection. Your existing pantry was kept unchanged. Free browser storage and try again.');}
           drawProgress();renderDesktop();refreshOpenApps();updateStatus(`Imported ${entries.length} shared cookbook item${entries.length===1?'':'s'}. Existing progress, shopping items and desktop layout were left unchanged.`);return{message:`Added ${entries.length} cookbook items to your local pantry. Recipe links between shared items were preserved. Your existing progress and workspace were not replaced.`,count:entries.length};
         }
         if(meta.type==='aura/release-dossier'){
-          if(!isPlainRecord(payload)||payload.format!=='curioid-release-dossier'||payload.schemaVersion!==1||!isPlainRecord(payload.project))throw new Error('The Administrative Creative Environment release dossier is incomplete or unsupported.');
+          if(!isPlainRecord(payload)||payload.format!=='curioid-release-dossier'||payload.schemaVersion!==1||!isPlainRecord(payload.project))throw new Error('The Aura release dossier is incomplete or unsupported.');
         }
         let summary='';
         if(meta.type==='aura/release-dossier'){const title=cleanText(payload.project.title||meta.title||'Untitled',120),version=cleanText(payload.project.version||'1.0.0',40),completed=Number(payload.readiness?.completed);summary=`Creator release dossier · ${title} · version ${version} · ${Number.isFinite(completed)?Math.max(0,Math.min(4,Math.floor(completed))):0}/4 creator preparation declarations completed. This is metadata only; the project was not published.`;}
         else if(meta.type==='echonoise/lyric-study')summary=`${payload?.title||meta.title||'Lyric study'}\n${payload?.phrase||''}\nPhonetic analysis: ${(Array.isArray(payload?.words)?payload.words:[]).length} word entries; ${(Array.isArray(payload?.lines)?payload.lines:[]).length} scanned lines.`;
-        else if(meta.type==='echonoise/sound-palette')summary=`Sound-derived color palette from Chambers of Echoes.\nPhrase: ${payload?.phrase||''}\n${(Array.isArray(payload?.swatches)?payload.swatches:[]).slice(0,20).map(item=>`${item?.role||'Color'}: ${item?.hex||''} · ${item?.sound||''}`).join('\n')}`;
-        else if(meta.type==='echonoise/songbook'||meta.type==='echonoise/session')summary=`Music reference from Chambers of Echoes. ${JSON.stringify(payload).slice(0,3500)}`;
+        else if(meta.type==='echonoise/sound-palette')summary=`Sound-derived color palette from Echonoise OS.\nPhrase: ${payload?.phrase||''}\n${(Array.isArray(payload?.swatches)?payload.swatches:[]).slice(0,20).map(item=>`${item?.role||'Color'}: ${item?.hex||''} · ${item?.sound||''}`).join('\n')}`;
+        else if(meta.type==='echonoise/songbook'||meta.type==='echonoise/session')summary=`Music reference from Echonoise OS. ${JSON.stringify(payload).slice(0,3500)}`;
         else if(meta.type==='umbra/palette')summary=`Color palette reference: ${(Array.isArray(payload?.colors)?payload.colors:[]).filter(x=>typeof x==='string').slice(0,16).join(', ')}`;
         else if(meta.type==='aether/knowledge-collection')summary=(Array.isArray(payload?.workspace?.nodes)?payload.workspace.nodes:[]).slice(0,20).map(node=>`${node?.title||''}: ${node?.content||''}`).join('\n');
         else if(meta.type==='doors98/keys')summary=(Array.isArray(payload?.files)?payload.files:[]).slice(0,20).map(file=>`${file?.name||'Key'}: ${String(file?.content||'').slice(0,300)}`).join('\n');
         else if(meta.type==='aura/creative-output')summary=`AURA creative report: ${JSON.stringify(payload?.report||payload).slice(0,2500)}`;
         summary=cleanText(summary,4200);if(!summary)throw new Error('The shared artifact contains no readable reference text.');
-        if(state.known.length>=MAX_FOOD_RECORDS||Object.keys(state.items).length>=MAX_FOOD_RECORDS)throw new Error('The local THE RECIPE FOUNDRY collection is at its safe record limit. Export a backup and remove older records before importing another reference.');
+        if(state.known.length>=MAX_FOOD_RECORDS||Object.keys(state.items).length>=MAX_FOOD_RECORDS)throw new Error('The local NOURISH OS collection is at its safe record limit. Export a backup and remove older records before importing another reference.');
         const id=`shared-note-${slug(meta.title||meta.type)}-${uid()}`,name=cleanText(`Shared: ${meta.title||meta.type}`,100),now=Date.now();
         const nextState={...state,version:2,items:{...state.items,[id]:{id,name,family:'shared-reference',kind:'experiment',origin:'curioid shared universe',summary,method:'External reference only. This is not a verified recipe or food-safety instruction. Do not treat the text as cooking guidance.',depth:0,rarity:'common',createdAt:now}},known:[...state.known,id],custom:[...new Set([...(state.custom||[]),id])].slice(-MAX_FOOD_RECORDS),log:[...(state.log||[]),{a:'CURIOID UNIVERSE',b:cleanText(meta.sourceExperienceId||'Independent world',100),result:id,at:now,xp:0,rarity:'common'}].slice(-250)};
-        const previousState=state;state=nextState;if(!await persist()){state=previousState;throw new Error('THE RECIPE FOUNDRY could not save this shared reference. Your existing pantry was kept unchanged. Free browser storage and try again.');}
+        const previousState=state;state=nextState;if(!await persist()){state=previousState;throw new Error('NOURISH OS could not save this shared reference. Your existing pantry was kept unchanged. Free browser storage and try again.');}
         drawProgress();refreshOpenApps();const journal=$f('[data-food-window="journal"]');if(journal)renderJournal(journal);updateStatus('Shared material was filed in the Kitchen Journal as a reference, not a recipe.');
         return{message:'Added a reference entry to the Kitchen Journal. It is not treated as food or cooking instructions.',count:1};
       }
@@ -1212,12 +1212,12 @@
     let destroyed=false;
     const initializeNourish=async()=>{
       try{if(initialPersistenceNeeded&&!stateStorageReadOnly)await persist();}
-      catch(error){markPantryReadOnly(`THE RECIPE FOUNDRY startup migration could not be safely saved: ${String(error?.message||error).slice(0,140)}. Existing pantry bytes were preserved.`);}
+      catch(error){markPantryReadOnly(`NOURISH OS startup migration could not be safely saved: ${String(error?.message||error).slice(0,140)}. Existing pantry bytes were preserved.`);}
       if(destroyed)return;
       nourishmentReady=true;setNourishBusy();
       if(stateStorageReadOnly)return;
       clockTimer=setInterval(updateClock,30000);
-      economyTimer=setInterval(()=>{void tickKitchenEconomy().catch(error=>setFeedback(`THE RECIPE FOUNDRY economy save failed: ${String(error?.message||error).slice(0,120)}`));},1000);
+      economyTimer=setInterval(()=>{void tickKitchenEconomy().catch(error=>setFeedback(`NOURISH OS economy save failed: ${String(error?.message||error).slice(0,120)}`));},1000);
       document.addEventListener('visibilitychange',handleKitchenVisibility);
       window.addEventListener('pagehide',handleKitchenPageHide);
     };
@@ -1225,7 +1225,7 @@
     return()=>{destroyed=true;nourishmentReady=false;void flushKitchenEconomy();unregisterNourishAdapter();clearInterval(clockTimer);clearInterval(timerInterval);clearInterval(economyTimer);timerInterval=0;economyTimer=0;dragId=null;foodIconDrag=null;document.removeEventListener('visibilitychange',handleKitchenVisibility);window.removeEventListener('pagehide',handleKitchenPageHide);window.removeEventListener('storage',handlePantryStorageChange);window.removeEventListener('resize',fitFoodWindows);foodFullscreen.destroy();};
   }
   const registry = window.CurioidOperatingSystemBinders || (window.CurioidOperatingSystemBinders = Object.create(null));
-  if (registry['food-alchemy']) throw new Error('The THE RECIPE FOUNDRY binder was already registered by another script.');
+  if (registry['food-alchemy']) throw new Error('The NOURISH OS binder was already registered by another script.');
   registry['food-alchemy'] = bindFoodFoundry;
   window.dispatchEvent(new CustomEvent('curioid:os-binder-module-ready', { detail: { id: 'food-alchemy' } }));
 })();

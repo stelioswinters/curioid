@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const rules = require('../../duo-property-rush.js');
+const duoRules = require('../../duo-game-rules.js');
 
 function findSeedForTwo() {
   for (let seed = 1; seed < 10000; seed++) {
@@ -212,4 +213,103 @@ test('first-to-ten prestige can end a match before the fixed market close', () =
   terminal.winner = 1;
   terminal.reason = 'city-score';
   assert.equal(rules.validState(terminal), true);
+});
+
+
+function sumoState(p1,p2,turn=1){
+  const board=Array(25).fill(0);board[p1]=1;board[p2]=2;
+  return {board,turn,over:false,winner:null,moves:0};
+}
+function blockState(deck=[0,0,0,1,1,1]){
+  return {board:Array(64).fill(0),deck:deck.slice(),deckIndex:0,tray:deck.slice(0,3),used:[false,false,false],
+    turn:1,score:0,lines:0,placements:0,lastClearCount:0,over:false,winner:null};
+}
+
+test('Dohyo Duel starts with two legal wrestlers and orthogonal movement',()=>{
+  const state=duoRules.sumoInitial(1);
+  assert.equal(duoRules.sumoValidState(state),true);
+  assert.equal(duoRules.sumoMoves(state,1).length,4);
+  assert.equal(duoRules.sumoMoves(state,2).length,0);
+  assert.equal(duoRules.sumoInitial(3),null);
+});
+
+test('Dohyo Duel pushes an adjacent rival one square and alternates turns',()=>{
+  const state=sumoState(12,13,1);
+  const move=duoRules.sumoMoves(state,1).find(item=>item.from===12&&item.to===13&&item.pushTo===14);
+  assert.ok(move);
+  const next=duoRules.sumoApply(state,1,move);
+  assert.deepEqual([next.board[13],next.board[14],next.turn,next.moves],[1,2,2,1]);
+  assert.equal(duoRules.sumoValidState(next),true);
+  assert.equal(duoRules.sumoApply(state,1,{from:12,to:13,pushTo:12}),null);
+});
+
+test('Dohyo Duel ends immediately when a legal push sends a wrestler out',()=>{
+  const state=sumoState(21,20,1);
+  const move=duoRules.sumoMoves(state,1).find(item=>item.to===20&&item.pushTo===-1);
+  assert.ok(move);
+  const next=duoRules.sumoApply(state,1,move);
+  assert.equal(next.over,true);
+  assert.equal(next.winner,1);
+  assert.equal(next.board.includes(2),false);
+  assert.equal(duoRules.sumoValidState(next),true);
+});
+
+test('Dohyo Duel bot always selects a deterministic legal move',()=>{
+  const state=duoRules.sumoInitial(2);
+  const move=duoRules.sumoBotChoice(state,2);
+  assert.ok(move);
+  assert.deepEqual(move,duoRules.sumoBotChoice(state,2));
+  assert.ok(duoRules.sumoMoves(state,2).some(item=>JSON.stringify(item)===JSON.stringify(move)));
+});
+
+test('Block Crew rotates pieces and rejects placements beyond the board',()=>{
+  assert.deepEqual(duoRules.blockCrewCells(1,0,0,0),[0,1]);
+  assert.deepEqual(duoRules.blockCrewCells(1,1,0,0),[0,8]);
+  assert.deepEqual(duoRules.blockCrewCells(3,0,7,5),[]);
+  assert.equal(duoRules.blockCrewCanPlace(Array(64).fill(0),3,0,7,5),false);
+  const state=blockState();
+  const before=copy(state);
+  assert.equal(duoRules.blockCrewApply(state,1,{type:'place',slot:0,shape:1,rotation:0,row:0,col:0}),null,
+    'Block Crew must reject a payload whose shape does not match the selected tray piece.');
+  assert.deepEqual(state,before,'A mismatched shape payload must not mutate the source state.');
+});
+
+test('Block Crew clears a completed row and column together with combo scoring',()=>{
+  const state=blockState([0,0,0,0,0,0]);
+  for(let col=1;col<8;col++)state.board[col]=1;
+  for(let row=1;row<8;row++)state.board[row*8]=2;
+  assert.equal(duoRules.blockCrewValidState(state),true);
+  const next=duoRules.blockCrewApply(state,1,{type:'place',slot:0,rotation:0,row:0,col:0});
+  assert.ok(next);
+  assert.equal(next.lastClearCount,2);
+  assert.equal(next.lines,2);
+  assert.equal(next.score,26);
+  assert.ok(Array.from({length:8},(_,i)=>next.board[i]).every(v=>v===0));
+  assert.ok(Array.from({length:8},(_,i)=>next.board[i*8]).every(v=>v===0));
+  assert.equal(duoRules.blockCrewValidState(next),true);
+});
+
+test('Block Crew alternates teammates and deterministically refills its shared tray',()=>{
+  let state=blockState([0,0,0,1,1,1]);
+  state=duoRules.blockCrewApply(state,1,{type:'place',slot:0,rotation:0,row:0,col:0});
+  assert.equal(state.turn,2);
+  state=duoRules.blockCrewApply(state,2,{type:'place',slot:1,rotation:0,row:0,col:1});
+  assert.equal(state.turn,1);
+  state=duoRules.blockCrewApply(state,1,{type:'place',slot:2,rotation:0,row:0,col:2});
+  assert.equal(state.turn,2);
+  assert.equal(state.deckIndex,3);
+  assert.deepEqual(state.tray,[1,1,1]);
+  assert.deepEqual(state.used,[false,false,false]);
+  assert.equal(duoRules.blockCrewValidState(state),true);
+});
+
+test('Block Crew bot chooses a legal shared-board placement',()=>{
+  const state=blockState([0,0,0,1,1,1]);
+  assert.equal(duoRules.blockCrewValidState(state),true);
+  const move=duoRules.blockCrewBotChoice(state,1);
+  assert.ok(move);
+  assert.equal(duoRules.blockCrewCanPlace(state.board,state.tray[move.slot],move.rotation,move.row,move.col),true);
+  const next=duoRules.blockCrewApply(state,1,move);
+  assert.ok(next);
+  assert.equal(duoRules.blockCrewValidState(next),true);
 });

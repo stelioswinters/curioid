@@ -350,9 +350,9 @@ function bindMothCensus(root){const canvas=$('.moth-census-canvas',root);let mot
 
   function duoMarkup(){
     return `<section class="curioid-embedded-app curioid-duo-shell" data-curioid-embedded-shell aria-label="DUO games">
-      <div class="curioid-duo-status" data-duo-status role="status" aria-live="polite">Loading DUO · 76 games</div>
+      <div class="curioid-duo-status" data-duo-status role="status" aria-live="polite">Loading DUO · 78 games</div>
       <aside class="curioid-duo-registry-board" data-duo-registry-board hidden aria-label="Optional DUO bulletin board"></aside>
-      <iframe title="DUO · 76 games for solo, local and optional online play" loading="eager" sandbox="allow-scripts allow-downloads" referrerpolicy="strict-origin" allow="autoplay; clipboard-write; fullscreen" allowfullscreen data-curioid-duo-frame></iframe>
+      <iframe title="DUO · 78 games for solo, local and optional online play" loading="eager" sandbox="allow-scripts allow-downloads" referrerpolicy="strict-origin" allow="autoplay; clipboard-write; fullscreen" allowfullscreen data-curioid-duo-frame></iframe>
     </section>`;
   }
   function bindDuo(host,api={}){

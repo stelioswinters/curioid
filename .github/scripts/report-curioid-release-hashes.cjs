@@ -62,6 +62,7 @@ async function main() {
   const html = {};
   for (const file of pages) html[file] = await inspectPage(file);
   const css = await digest('visitor-toolbox.css');
+  const projectStyles = await digest('projects-styles.css');
   const js = await digest('visitor-toolbox.js');
   const homeSource = await readFile(path.join(root, 'index.html'), 'utf8');
   const releaseTag = [...homeSource.matchAll(/<meta\b[^>]*>/gi)]
@@ -74,6 +75,10 @@ async function main() {
     'site-runtime-current.js',
     'index.html',
     'duo-property-rush.js',
+    'duo-game-rules.js',
+    'duo-game-search-index.js',
+    'duo-wave-a-games.js',
+    'duo-word-games.js',
     'service-worker-current.js'
   ]) {
     const current = await digest(file);
@@ -87,6 +92,11 @@ async function main() {
     websiteRelease: releaseTag.content,
     html,
     assets,
+    projectsStyles: {
+      sha256: projectStyles.sha256,
+      sha256Sri: projectStyles.sha256Sri,
+      sri: 'sha384-' + projectStyles.sha384
+    },
     visitorToolbox: {
       cssSha256: css.sha256,
       cssSri: 'sha384-' + css.sha384,

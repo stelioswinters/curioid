@@ -495,7 +495,198 @@
     return best ? Object.freeze(best) : null;
   }
 
-  const api=Object.freeze({RANK_LABELS,SUIT_LABELS,SUIT_GLYPHS,makeItalianDeck,validCard,cardLabel,briscolaPoints,briscolaStrength,briscolaFirstWins,briscolaTrickPoints,scopaCardValue,scopaCaptureOptions,scopaHasCapture,scopaCaptureValid,scopaPrimieraValue,scopaScore,scopaAwardPoints,scopaBotChoice,briscolaBotChoice,WALL_N,wallRaceBlocked,wallRaceNeighbours,wallRaceLegalMoves,wallRaceValidWall,wallRaceValidLayout,wallRacePathDistance,wallRaceCanPlace,wallRaceBotChoice,BACKGAMMON_START,backgammonInitial,backgammonCanBearOff,backgammonSingleMoves,backgammonApplyMove,backgammonLegalMoves,backgammonValidState,PASSING_CARDS,passingMoves,passingValidState,shapeLockCells,shapeLockScore,shapeLockValidState,PYRAMID_SIZES,pyramidIndex,pyramidSupported,pyramidCanPlace,pyramidCanRemove,pyramidHasSquare,pyramidValidState,coop2048Slide,coop2048ChooseMove});
+
+  // Toybox expansion: a compact, public-state ring-out duel and a shared
+  // block-placement co-op. These rules are pure so local, bot and online play
+  // all resolve the same legal actions and snapshots.
+  const SUMO_SIZE = 5;
+  const SUMO_DIRECTIONS = Object.freeze([[-1,0],[1,0],[0,-1],[0,1]].map(pair=>Object.freeze(pair)));
+  function sumoInitial(firstPlayer=1) {
+    if (![1,2].includes(firstPlayer)) return null;
+    const board=Array(SUMO_SIZE*SUMO_SIZE).fill(0);
+    board[11]=1; board[13]=2;
+    return {board,turn:firstPlayer,over:false,winner:null,moves:0};
+  }
+  function sumoValidState(state) {
+    if(!state||Object.keys(state).sort().join(',')!=='board,moves,over,turn,winner'||
+      !Array.isArray(state.board)||state.board.length!==25||state.board.some(v=>![0,1,2].includes(v))||
+      ![1,2].includes(state.turn)||typeof state.over!=='boolean'||
+      !(state.winner===null||[1,2].includes(state.winner))||
+      !Number.isSafeInteger(state.moves)||state.moves<0||state.moves>500)return false;
+    const p1=state.board.filter(v=>v===1).length,p2=state.board.filter(v=>v===2).length;
+    return state.over ? state.winner===1&&p1===1&&p2===0 || state.winner===2&&p2===1&&p1===0
+      : state.winner===null&&p1===1&&p2===1;
+  }
+  function sumoMoves(state,side=state?.turn) {
+    if(!sumoValidState(state)||state.over||side!==state.turn)return [];
+    const from=state.board.indexOf(side),row=Math.floor(from/5),col=from%5,out=[];
+    for(const [dr,dc] of SUMO_DIRECTIONS) {
+      const r=row+dr,c=col+dc;
+      if(r<0||r>=5||c<0||c>=5)continue;
+      const to=r*5+c,target=state.board[to];
+      if(target===0){out.push({from,to,pushTo:null});continue}
+      if(target!==3-side)continue;
+      const pr=r+dr,pc=c+dc;
+      if(pr<0||pr>=5||pc<0||pc>=5){out.push({from,to,pushTo:-1});continue}
+      const pushTo=pr*5+pc;
+      if(state.board[pushTo]===0)out.push({from,to,pushTo});
+    }
+    return out;
+  }
+  function sumoApply(state,side,action) {
+    if(!sumoValidState(state)||state.over||side!==state.turn||!action||
+      !Number.isInteger(action.from)||!Number.isInteger(action.to))return null;
+    const move=sumoMoves(state,side).find(m=>m.from===action.from&&m.to===action.to&&
+      (m.pushTo===null?action.pushTo===null:m.pushTo===action.pushTo));
+    if(!move)return null;
+    const next={...state,board:state.board.slice(),moves:state.moves+1};
+    next.board[move.from]=0;
+    next.board[move.to]=side;
+    if(move.pushTo===-1){next.over=true;next.winner=side}
+    else {
+      if(Number.isInteger(move.pushTo))next.board[move.pushTo]=3-side;
+      next.turn=3-side;
+    }
+    return next;
+  }
+  function sumoBotChoice(state,side=state?.turn) {
+    const moves=sumoMoves(state,side);
+    if(!moves.length)return null;
+    const edgeDistance=pos=>{const r=Math.floor(pos/5),c=pos%5;return Math.min(r,4-r,c,4-c)};
+    const manhattan=(a,b)=>Math.abs(Math.floor(a/5)-Math.floor(b/5))+Math.abs(a%5-b%5);
+    let best=null,bestScore=-Infinity;
+    for(const move of moves){
+      const next=sumoApply(state,side,move);
+      if(!next)continue;
+      if(next.over)return move;
+      const me=next.board.indexOf(side),rival=next.board.indexOf(3-side);
+      const score=(2-edgeDistance(rival))*20+edgeDistance(me)*4-manhattan(me,rival)*1.25+
+        (move.pushTo!==null?12:0);
+      if(score>bestScore){bestScore=score;best=move}
+    }
+    return best;
+  }
+
+  const BLOCK_CREW_SIZE=8;
+  const BLOCK_CREW_SHAPES=Object.freeze([
+    [[0,0]],
+    [[0,0],[0,1]],
+    [[0,0],[0,1],[0,2]],
+    [[0,0],[0,1],[0,2],[0,3]],
+    [[0,0],[0,1],[1,0],[1,1]],
+    [[0,0],[1,0],[1,1]],
+    [[0,0],[1,0],[2,0],[2,1]],
+    [[0,0],[0,1],[0,2],[1,1]],
+    [[0,1],[0,2],[1,0],[1,1]],
+    [[0,0],[0,1],[1,1],[1,2]],
+    [[0,0],[1,0],[2,0],[2,1],[2,2]],
+    [[0,0],[0,1],[0,2],[1,0],[1,2]]
+  ].map(shape=>Object.freeze(shape.map(point=>Object.freeze(point)))));
+  function blockCrewShapeCoords(shape,rotation=0) {
+    if(!Number.isInteger(shape)||shape<0||shape>=BLOCK_CREW_SHAPES.length||
+      !Number.isInteger(rotation)||rotation<0||rotation>3)return [];
+    let points=BLOCK_CREW_SHAPES[shape].map(([r,c])=>[r,c]);
+    for(let i=0;i<rotation;i++)points=points.map(([r,c])=>[c,-r]);
+    const minR=Math.min(...points.map(p=>p[0])),minC=Math.min(...points.map(p=>p[1]));
+    return points.map(([r,c])=>[r-minR,c-minC]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  }
+  function blockCrewCells(shape,rotation,row,col) {
+    if(!Number.isInteger(row)||!Number.isInteger(col))return [];
+    const coords=blockCrewShapeCoords(shape,rotation);
+    if(!coords.length)return [];
+    const points=coords.map(([r,c])=>[row+r,col+c]);
+    if(points.some(([r,c])=>r<0||r>=8||c<0||c>=8))return [];
+    return points.map(([r,c])=>r*8+c);
+  }
+  function blockCrewCanPlace(board,shape,rotation,row,col) {
+    if(!Array.isArray(board)||board.length!==64||board.some(v=>![0,1,2].includes(v)))return false;
+    const cells=blockCrewCells(shape,rotation,row,col);
+    return cells.length>0&&cells.every(i=>board[i]===0);
+  }
+  function blockCrewLegalPlacements(board,tray,used=[false,false,false]) {
+    if(!Array.isArray(tray)||tray.length!==3||!Array.isArray(used)||used.length!==3)return [];
+    const out=[];
+    for(let slot=0;slot<3;slot++){
+      if(used[slot])continue;
+      for(let rotation=0;rotation<4;rotation++)for(let row=0;row<8;row++)for(let col=0;col<8;col++)
+        if(blockCrewCanPlace(board,tray[slot],rotation,row,col))out.push({slot,shape:tray[slot],rotation,row,col});
+    }
+    return out;
+  }
+  function blockCrewStateShapeValid(state) {
+    if(!state||Object.keys(state).sort().join(',')!=='board,deck,deckIndex,lastClearCount,lines,over,placements,score,tray,turn,used,winner'||
+      !Array.isArray(state.board)||state.board.length!==64||state.board.some(v=>![0,1,2].includes(v))||
+      !Array.isArray(state.deck)||state.deck.length<3||state.deck.length>240||state.deck.length%3!==0||
+      state.deck.some(v=>!Number.isInteger(v)||v<0||v>=BLOCK_CREW_SHAPES.length)||
+      !Number.isInteger(state.deckIndex)||state.deckIndex<0||state.deckIndex>state.deck.length-3||state.deckIndex%3!==0||
+      !Array.isArray(state.tray)||state.tray.length!==3||state.tray.some((v,i)=>v!==state.deck[state.deckIndex+i])||
+      !Array.isArray(state.used)||state.used.length!==3||state.used.some(v=>typeof v!=='boolean')||
+      ![1,2].includes(state.turn)||typeof state.over!=='boolean'||!(state.winner===null||state.winner===0)||
+      !Number.isSafeInteger(state.score)||state.score<0||state.score>1000000||
+      !Number.isSafeInteger(state.lines)||state.lines<0||state.lines>10000||
+      !Number.isSafeInteger(state.placements)||state.placements<0||state.placements>10000||
+      !Number.isSafeInteger(state.lastClearCount)||state.lastClearCount<0||state.lastClearCount>16)return false;
+    return state.over ? state.winner===0 : state.winner===null;
+  }
+  function blockCrewValidState(state) {
+    return blockCrewStateShapeValid(state) &&
+      (state.over || blockCrewLegalPlacements(state.board,state.tray,state.used).length>0);
+  }
+  function blockCrewApply(state,side,action) {
+    if(!blockCrewStateShapeValid(state)||state.over||side!==state.turn||!action||
+      action.type!=='place'||!Number.isInteger(action.slot)||action.slot<0||action.slot>2||
+      !Number.isInteger(action.rotation)||action.rotation<0||action.rotation>3||
+      !Number.isInteger(action.row)||!Number.isInteger(action.col)||state.used[action.slot]||
+      (action.shape!==undefined&&action.shape!==state.tray[action.slot])||
+      Object.keys(action).some(key=>!['type','slot','shape','rotation','row','col'].includes(key))||
+      !blockCrewCanPlace(state.board,state.tray[action.slot],action.rotation,action.row,action.col))return null;
+    const next={...state,board:state.board.slice(),deck:state.deck.slice(),tray:state.tray.slice(),used:state.used.slice()};
+    const cells=blockCrewCells(action.shape===undefined?state.tray[action.slot]:action.shape,action.rotation,action.row,action.col);
+    for(const index of cells)next.board[index]=side;
+    const rows=[],cols=[];
+    for(let r=0;r<8;r++)if(next.board.slice(r*8,r*8+8).every(Boolean))rows.push(r);
+    for(let c=0;c<8;c++)if(Array.from({length:8},(_,r)=>next.board[r*8+c]).every(Boolean))cols.push(c);
+    if(rows.length||cols.length){
+      for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(rows.includes(r)||cols.includes(c))next.board[r*8+c]=0;
+    }
+    const cleared=rows.length+cols.length;
+    next.lastClearCount=cleared;
+    next.lines+=cleared;
+    next.score+=cells.length+cleared*10+Math.max(0,cleared-1)*5;
+    next.placements++;
+    next.used[action.slot]=true;
+    next.turn=3-side;
+    if(next.used.every(Boolean)){
+      if(next.deckIndex+6<=next.deck.length){
+        next.deckIndex+=3;
+        next.tray=next.deck.slice(next.deckIndex,next.deckIndex+3);
+        next.used=[false,false,false];
+      }else{next.over=true;next.winner=0}
+    }
+    if(!next.over&&blockCrewLegalPlacements(next.board,next.tray,next.used).length===0){
+      next.over=true;next.winner=0;
+    }
+    return next;
+  }
+  function blockCrewBotChoice(state,side=state?.turn) {
+    if(!blockCrewValidState(state)||state.over||side!==state.turn)return null;
+    const candidates=blockCrewLegalPlacements(state.board,state.tray,state.used);
+    let best=null,bestScore=-Infinity;
+    for(const action of candidates){
+      const next=blockCrewApply(state,side,{...action,type:'place'});
+      if(!next)continue;
+      const options=next.over?0:blockCrewLegalPlacements(next.board,next.tray,next.used).length;
+      let nearlyComplete=0,occupied=0;
+      for(const value of next.board)if(value)occupied++;
+      for(let r=0;r<8;r++){const n=next.board.slice(r*8,r*8+8).filter(Boolean).length;if(n>=6)nearlyComplete+=(n-5)*1.8}
+      for(let c=0;c<8;c++){let n=0;for(let r=0;r<8;r++)if(next.board[r*8+c])n++;if(n>=6)nearlyComplete+=(n-5)*1.8}
+      const score=(next.score-state.score)*2.5+next.lastClearCount*24+options*.55+nearlyComplete-occupied*.08-(next.over?18:0);
+      if(score>bestScore){bestScore=score;best={...action,type:'place'}}
+    }
+    return best;
+  }
+
+  const api=Object.freeze({RANK_LABELS,SUIT_LABELS,SUIT_GLYPHS,makeItalianDeck,validCard,cardLabel,briscolaPoints,briscolaStrength,briscolaFirstWins,briscolaTrickPoints,scopaCardValue,scopaCaptureOptions,scopaHasCapture,scopaCaptureValid,scopaPrimieraValue,scopaScore,scopaAwardPoints,scopaBotChoice,briscolaBotChoice,WALL_N,wallRaceBlocked,wallRaceNeighbours,wallRaceLegalMoves,wallRaceValidWall,wallRaceValidLayout,wallRacePathDistance,wallRaceCanPlace,wallRaceBotChoice,BACKGAMMON_START,backgammonInitial,backgammonCanBearOff,backgammonSingleMoves,backgammonApplyMove,backgammonLegalMoves,backgammonValidState,PASSING_CARDS,passingMoves,passingValidState,shapeLockCells,shapeLockScore,shapeLockValidState,PYRAMID_SIZES,pyramidIndex,pyramidSupported,pyramidCanPlace,pyramidCanRemove,pyramidHasSquare,pyramidValidState,coop2048Slide,coop2048ChooseMove,SUMO_SIZE,sumoInitial,sumoValidState,sumoMoves,sumoApply,sumoBotChoice,BLOCK_CREW_SIZE,BLOCK_CREW_SHAPES,blockCrewShapeCoords,blockCrewCells,blockCrewCanPlace,blockCrewLegalPlacements,blockCrewValidState,blockCrewApply,blockCrewBotChoice});
   root.DUO_GAME_RULES=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

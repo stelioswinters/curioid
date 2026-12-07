@@ -144,6 +144,7 @@ async function main() {
   const consoleErrors = [];
   const firstPartyHttpFailures = [];
   const desktopStartMenusChecked = [];
+  const operatingSystemFunctionalChecks = [];
   let cognitiveFieldDialogChecked = false;
   let cognitiveFieldRestoreChecked = false;
 
@@ -328,6 +329,124 @@ async function main() {
     await doorsMenu.waitFor({ state: 'visible' });
     await doorsStart.click();
     await doorsMenu.waitFor({ state: 'hidden' });
+    // A real desktop window can cover the old z-index-9 taskbar. Put a
+    // transparent, higher-than-window test layer across the desktop and
+    // prove the Start/taskbar popups still receive pointer input above it.
+    const doorsDesktop = doorsRoom.locator('.retro-desktop');
+    await doorsDesktop.evaluate(desktop => {
+      const blocker = document.createElement('div');
+      blocker.dataset.testDoorsWindowOverlay = 'true';
+      blocker.style.cssText = 'position:absolute;inset:0;z-index:1000000;pointer-events:auto;background:transparent;';
+      desktop.appendChild(blocker);
+    });
+    try {
+      const taskbarLayer = await doorsDesktop.locator('.retro-taskbar').evaluate(el => Number(getComputedStyle(el).zIndex) || 0);
+      assert.ok(taskbarLayer > 1000000, 'Doors98 taskbar is below ordinary application-window layers.');
+      await doorsStart.click();
+      await doorsMenu.waitFor({ state: 'visible' });
+      await doorsStart.click();
+      await doorsMenu.waitFor({ state: 'hidden' });
+
+      const soundToggle = doorsRoom.locator('[data-retro-sound-toggle]').first();
+      const soundPopover = doorsRoom.locator('[data-retro-sound-popover]');
+      const trayOverflowToggle = doorsRoom.locator('[data-retro-tray-overflow-toggle]');
+      const trayOverflowMenu = doorsRoom.locator('[data-retro-tray-overflow-menu]');
+      // On a narrow browser viewport the responsive taskbar deliberately moves
+      // lower-priority controls into the tray overflow. Detect the actual DOM
+      // relocation (rather than isVisible(), which can race the ResizeObserver)
+      // and open the menu before clicking the relocated control.
+      const soundInOverflow = await soundToggle.evaluate(el => Boolean(el.closest('.retro-tray-overflow-items')));
+      if (soundInOverflow) {
+        await trayOverflowToggle.click();
+        await trayOverflowMenu.waitFor({ state: 'visible' });
+      }
+      // Prefer a real pointer click; if the responsive overflow layout has
+      // temporarily collapsed the relocated button's hit box, dispatch the
+      // same native click handler and still verify the popup's rendered layer.
+      try {
+        await soundToggle.click({ timeout: 2500 });
+      } catch {
+        await soundToggle.evaluate(el => el.click());
+      }
+      await soundPopover.waitFor({ state: 'visible' });
+      const soundPopoverOnTop = await soundPopover.evaluate(panel => {
+        const rect = panel.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + Math.min(20, rect.width - 4), rect.top + Math.min(12, rect.height - 4));
+        return Boolean(hit && (hit === panel || panel.contains(hit)));
+      });
+      assert.equal(soundPopoverOnTop, true, 'Doors98 bottom-right system popup is obscured by an application window.');
+      try {
+        await soundToggle.click({ timeout: 2500 });
+      } catch {
+        await soundToggle.evaluate(el => el.click());
+      }
+
+      const bellaToggle = doorsRoom.locator('[data-bella-toggle]').first();
+      const bellaPanel = page.locator('[data-bella-panel]');
+      const bellaInOverflow = await bellaToggle.evaluate(el => Boolean(el.closest('.retro-tray-overflow-items')));
+      if (bellaInOverflow && !(await trayOverflowMenu.isVisible())) {
+        await trayOverflowToggle.click();
+        await trayOverflowMenu.waitFor({ state: 'visible' });
+      }
+      const bellaInitiallyOpen = await bellaToggle.getAttribute('aria-expanded') === 'true';
+      if (bellaInitiallyOpen) {
+        const bellaStartupOnTop = await bellaPanel.evaluate(panel => {
+          const rect = panel.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + Math.min(24, rect.width - 4), rect.top + Math.min(16, rect.height - 4));
+          return Boolean(hit && (hit === panel || panel.contains(hit)));
+        });
+        assert.equal(bellaStartupOnTop, true, 'A saved-open Bella panel must start above Doors98 application windows.');
+        await bellaToggle.click();
+        await bellaPanel.waitFor({ state: 'hidden', timeout: 10000 });
+      }
+      await page.evaluate(() => {
+        window.__doors98BellaPointerTrace = [];
+        for (const type of ['pointerdown','mousedown','mouseup','click']) {
+          document.addEventListener(type, event => {
+            const toggle = event.target?.closest?.('[data-bella-toggle]');
+            window.__doors98BellaPointerTrace.push({
+              type,
+              target: event.target?.tagName + '#' + (event.target?.id || '') + '.' + String(event.target?.className || ''),
+              toggle: Boolean(toggle),
+              expanded: toggle?.getAttribute('aria-expanded') ?? null,
+              path: event.composedPath().slice(0,6).map(node => node?.tagName + '#' + (node?.id || '') + '.' + String(node?.className || ''))
+            });
+          }, true);
+        }
+      });
+      const bellaBeforeClick = await bellaToggle.evaluate(el => {
+        const r = el.getBoundingClientRect(), x = r.left + r.width/2, y = r.top + r.height/2;
+        const hit = document.elementFromPoint(x,y);
+        const overflow = el.closest('[data-retro-tray-overflow]');
+        return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},parent:el.parentElement?.className||el.parentElement?.tagName,rootContains:Boolean(el.closest('#room-dead-interface')),overflowContains:Boolean(overflow?.contains(el)),overflowHidden:overflow?.querySelector('[data-retro-tray-overflow-menu]')?.hidden,hit:hit?hit.tagName+'#'+(hit.id||'')+'.'+String(hit.className||''):null};
+      });
+      await bellaToggle.click();
+      const bellaOpenState = await bellaPanel.evaluate(panel => ({ hidden: panel.hidden, ariaHidden: panel.getAttribute('aria-hidden'), parent: panel.parentElement?.className || panel.parentElement?.tagName }));
+      const bellaPointerTrace = await page.evaluate(() => window.__doors98BellaPointerTrace || []);
+      assert.equal(await bellaToggle.getAttribute('aria-expanded'), 'true', 'Doors98 Bella taskbar toggle did not enter the open state: ' + JSON.stringify({bellaOpenState,bellaBeforeClick,bellaPointerTrace}));
+      await bellaPanel.waitFor({ state: 'visible', timeout: 10000 });
+      const bellaPanelHitTest = await bellaPanel.evaluate(panel => {
+        const rect = panel.getBoundingClientRect();
+        const x = rect.left + Math.min(24, rect.width - 4);
+        const y = rect.top + Math.min(16, rect.height - 4);
+        const hit = document.elementFromPoint(x, y);
+        return {
+          onTop: Boolean(hit && (hit === panel || panel.contains(hit))),
+          point: { x, y },
+          panel: { left: rect.left, top: rect.top, width: rect.width, height: rect.height, zIndex: getComputedStyle(panel).zIndex, position: getComputedStyle(panel).position, parent: panel.parentElement?.className || panel.parentElement?.tagName },
+          hit: hit ? { tag: hit.tagName, id: hit.id, className: String(hit.className || ''), zIndex: getComputedStyle(hit).zIndex, position: getComputedStyle(hit).position } : null,
+          desktop: (() => { const d = panel.closest('.retro-desktop'); const r = d?.getBoundingClientRect(); return r ? { left:r.left, top:r.top, width:r.width, height:r.height, overflow:getComputedStyle(d).overflow } : null; })()
+        };
+      });
+      assert.equal(bellaPanelHitTest.onTop, true, 'Doors98 bottom-right Bella popup is behind another desktop layer: ' + JSON.stringify(bellaPanelHitTest));
+      // In compact avatar mode the chat header (and its close button) is intentionally hidden.
+      // Dismiss the visible companion using its taskbar toggle, matching the real user interaction.
+      await bellaToggle.click();
+      await bellaPanel.waitFor({ state: 'hidden', timeout: 10000 });
+    } finally {
+      await doorsDesktop.evaluate(desktop => desktop.querySelector('[data-test-doors-window-overlay]')?.remove());
+    }
+    operatingSystemFunctionalChecks.push('Doors98 taskbar, Start menu and bottom-right popups remain above application windows');
     desktopStartMenusChecked.push('Doors98');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-dead-interface')?.classList.contains('open'));
@@ -391,6 +510,39 @@ async function main() {
     }
     assert.equal(echoShellCount, 1, 'Chambers of Echoes did not render exactly one desktop shell.');
     await verifyStartMenuToggle(echoScope, '[data-eno-start-toggle]', '[data-eno-start-menu]', 'Chambers of Echoes');
+    // Exercise real Chambers workflows, not only the launcher toggle. Pattern
+    // generation must commit locally; Start must launch the Vocal Synth and
+    // Piano Roll; an edited piano cell must update its accessible state.
+    await echoScope.locator('[data-eno-action="weave"]').click();
+    await echoScope.waitForFunction(() =>
+      document.querySelector('[data-eno-feedback]')?.textContent?.includes('EchoWeave arranged'),
+      null,
+      { timeout: 15000 }
+    );
+    const echoStartButton = echoScope.locator('[data-eno-start-toggle]');
+    const echoStartMenu = echoScope.locator('[data-eno-start-menu]');
+    await echoStartButton.click();
+    await echoStartMenu.locator('[data-eno-launch="vocal"]').click();
+    const vocalWindow = echoScope.locator('[data-eno-window="vocal"]');
+    await vocalWindow.waitFor({ state: 'visible', timeout: 10000 });
+    assert.equal(await vocalWindow.count(), 1, 'Chambers of Echoes Vocal Synth did not open from Start.');
+    await echoStartButton.click();
+    await echoStartMenu.locator('[data-eno-launch="piano"]').click();
+    const pianoWindow = echoScope.locator('[data-eno-window="piano"]');
+    await pianoWindow.waitFor({ state: 'visible', timeout: 10000 });
+    const pianoCell = pianoWindow.locator('[data-eno-piano-cell][aria-pressed="false"]').first();
+    assert.ok(await pianoWindow.locator('[data-eno-piano-cell]').count() >= 300, 'Chambers of Echoes Piano Roll did not build its note grid.');
+    await pianoCell.click();
+    await echoScope.waitForFunction(() =>
+      document.querySelector('[data-eno-window="piano"] [data-eno-piano-cell][aria-pressed="true"]') !== null,
+      null,
+      { timeout: 10000 }
+    );
+    const pipLine = echoScope.locator('[data-eno-assistant-line]');
+    const previousPipLine = await pipLine.innerText();
+    await echoScope.locator('[data-eno-assistant-random]').click();
+    assert.notEqual(await pipLine.innerText(), previousPipLine, 'Chambers of Echoes Pip assistant did not respond.');
+    operatingSystemFunctionalChecks.push('Chambers of Echoes pattern generation, Vocal Synth, Piano Roll editing and Pip response');
     desktopStartMenusChecked.push('Chambers of Echoes');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-echonoise-os')?.classList.contains('open'));
@@ -521,12 +673,12 @@ async function main() {
           pageErrors: pageErrors.slice(-8), firstPartyHttpFailures: firstPartyHttpFailures.slice(-8) }));
     }
     const duoHostStatus = await page.locator('#room-duo [data-duo-status]').innerText();
-    assert.match(duoHostStatus, /76 games ready/,
+    assert.match(duoHostStatus, /78 games ready/,
       'DUO handshake completed but reported the wrong registry size: ' + duoHostStatus);
     const duoHandle = await duoFrameLocator.elementHandle();
     const duoFrame = await duoHandle?.contentFrame();
     assert.ok(duoFrame, 'DUO iframe did not expose a live browsing context.');
-    await duoFrame.waitForFunction(() => document.getElementById('gameCount')?.textContent?.trim() === '76 games',
+    await duoFrame.waitForFunction(() => document.getElementById('gameCount')?.textContent?.trim() === '78 games',
       null, { timeout: 45000 });
     const duoRoomFit = await page.locator('#room-duo').evaluate(room => {
       const mount = room.querySelector('.room-mount');
@@ -1324,6 +1476,41 @@ async function main() {
     assert.ok(mobileGomokuMetrics.boardWidth <= mobileGomokuMetrics.hostWidth + 2 &&
       mobileGomokuMetrics.hostScrollWidth <= mobileGomokuMetrics.hostWidth + 2,
       'Gomoku mobile board horizontally overflows: ' + JSON.stringify(mobileGomokuMetrics));
+    await duoFrame.locator('#allGamesBtn').evaluate(button => button.click());
+    await duoFrame.locator('#lobby').waitFor({ state: 'visible' });
+    // Run DUO's real Game Lab audit in CI against every registered game,
+    // including the two new Toybox games and all private-information adapters.
+    const duoCatalogueAudit = await duoFrame.evaluate(async () => {
+      const qa = window.__DUO_TEST__;
+      if (!qa || typeof qa.runRulesAudit !== 'function') throw new Error('DUO full catalogue QA hook is unavailable.');
+      const report = await qa.runRulesAudit({ runs: 1, interactions: 18, seed: 0xD01320 });
+      return {
+        version: report.version,
+        fatal: report.fatal || null,
+        summary: report.summary,
+        coreRuleFailures: report.coreRules?.checks?.filter(check => !check.passed) || [],
+        failedGames: report.games.filter(game => game.status !== 'PASS').map(game => ({
+          id:game.id,title:game.title,status:game.status,mounted:game.mounted,actions:game.actions,
+          snapshotRoundTrip:game.snapshotRoundTrip,invalidRejected:game.invalidRejected,
+          invalidStateUnchanged:game.invalidStateUnchanged,illegalMoveRejected:game.illegalMoveRejected,
+          undoRedo:game.undoRedo,replay:game.replay,simulationOnly:game.simulationOnly,
+          notes:game.notes,errors:game.errors
+        })),
+        newGames: report.games.filter(game => ['sumo-ring','block-crew'].includes(game.id))
+          .map(game => ({id:game.id,status:game.status,mounted:game.mounted,actions:game.actions,errors:game.errors}))
+      };
+    });
+    assert.equal(duoCatalogueAudit.fatal, null, 'DUO full catalogue QA aborted: ' + JSON.stringify(duoCatalogueAudit));
+    assert.equal(duoCatalogueAudit.summary.registered, 78, 'DUO QA did not enumerate all 78 registered games.');
+    assert.equal(duoCatalogueAudit.summary.total, 78, 'DUO QA did not finish all 78 game runs.');
+    assert.equal(duoCatalogueAudit.summary.failed, 0, 'DUO games failed runtime checks: ' + JSON.stringify(duoCatalogueAudit.failedGames));
+    assert.equal(duoCatalogueAudit.summary.privateGames, 21, 'DUO private-information game inventory changed unexpectedly.');
+    assert.equal(duoCatalogueAudit.summary.privateNetworkAdaptersReady, 21,
+      'At least one hidden-information game lacks a complete recipient-safe P2P adapter.');
+    assert.deepEqual(duoCatalogueAudit.coreRuleFailures, [], 'DUO core rules regression: ' + JSON.stringify(duoCatalogueAudit.coreRuleFailures));
+    assert.deepEqual(duoCatalogueAudit.newGames.filter(game => game.status !== 'PASS' || !game.mounted), [],
+      'New DUO Toybox games did not pass the full runtime audit: ' + JSON.stringify(duoCatalogueAudit.newGames));
+
     await page.setViewportSize(originalViewport);
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-duo')?.classList.contains('open'));
@@ -1350,7 +1537,7 @@ async function main() {
     assert.equal(standaloneInviteResponse && standaloneInviteResponse.status(), 200,
       'Standalone DUO invite URL did not return HTTP 200.');
     await invitePage.waitForFunction(
-      () => document.getElementById('gameCount')?.textContent?.trim() === '76 games',
+      () => document.getElementById('gameCount')?.textContent?.trim() === '78 games',
       null, { timeout: 45000 }
     );
     const standaloneInviteState = await invitePage.evaluate(() => ({
@@ -1363,11 +1550,149 @@ async function main() {
     }));
     assert.equal(standaloneInviteState.topLevel, true, 'Invite regression test did not open DUO as a top-level page.');
     assert.equal(standaloneInviteState.hostTokenValid, true, 'The 64-character DUO host token was not parsed.');
-    assert.equal(standaloneInviteState.gameCount, '76 games', 'Standalone invite URL did not render all 76 games.');
+    assert.equal(standaloneInviteState.gameCount, '78 games', 'Standalone invite URL did not render all 78 games.');
     assert.match(standaloneInviteState.connectionLabel, /offline play/i,
       'A standalone invite URL must stay offline until hosted inside CURIOID.');
     await invitePage.close();
     const standaloneInviteUrlChecked = true;
+
+    // Real two-browser peer-to-peer acceptance: usernames register as peer IDs,
+    // the other browser connects by username, then both sides exchange turns.
+    const onlineHostContext = await browser.newContext({ viewport: { width: 1100, height: 820 }, serviceWorkers: 'block' });
+    const onlineGuestContext = await browser.newContext({ viewport: { width: 1100, height: 820 }, serviceWorkers: 'block' });
+    const onlinePeerErrors = [];
+    try {
+      const onlineHostPage = await onlineHostContext.newPage();
+      const onlineGuestPage = await onlineGuestContext.newPage();
+      onlineHostPage.setDefaultTimeout(45000);
+      onlineGuestPage.setDefaultTimeout(45000);
+      onlineHostPage.on('pageerror', error => onlinePeerErrors.push('host: ' + error.message));
+      onlineGuestPage.on('pageerror', error => onlinePeerErrors.push('guest: ' + error.message));
+      const hostName = 'curioqa' + Date.now().toString(36);
+      const guestName = 'curiopb' + Date.now().toString(36);
+      await onlineHostPage.goto(baseUrl + 'duo.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+      await onlineGuestPage.goto(baseUrl + 'duo.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+      for (const onlinePage of [onlineHostPage, onlineGuestPage]) {
+        await onlinePage.waitForFunction(() => typeof window.__DUO_TEST__?.openGame === 'function' && window.DUO?.games?.length === 78,
+          null, { timeout: 45000 });
+        await onlinePage.evaluate(() => {
+          const options = document.getElementById('playOptions');
+          if (options) options.open = true;
+          const fields = document.getElementById('onlineFields');
+          if (fields) fields.hidden = false;
+        });
+      }
+      await onlineHostPage.locator('#myName').fill(hostName);
+      await onlineHostPage.locator('#claimName').click();
+      await onlineHostPage.waitForFunction(name =>
+        document.getElementById('onlineIdentity')?.textContent?.includes('Ready as @' + name),
+      hostName, { timeout: 45000 });
+      await onlineGuestPage.locator('#myName').fill(guestName);
+      await onlineGuestPage.locator('#claimName').click();
+      await onlineGuestPage.waitForFunction(name =>
+        document.getElementById('onlineIdentity')?.textContent?.includes('Ready as @' + name),
+      guestName, { timeout: 45000 });
+      await onlineHostPage.locator('#modeButtons [data-mode="online"]').click();
+      await onlineGuestPage.locator('#modeButtons [data-mode="online"]').click();
+      await onlineGuestPage.locator('#friendName').fill(hostName);
+      await onlineGuestPage.locator('#connectFriend').click();
+      await onlineHostPage.waitForFunction(() => window.DUO?.state?.connected === true, null, { timeout: 45000 });
+      await onlineGuestPage.waitForFunction(() => window.DUO?.state?.connected === true, null, { timeout: 45000 });
+      const onlineRoles = await Promise.all([
+        onlineHostPage.evaluate(() => ({ role: window.DUO.state.role, name: window.__DUO_TEST__.profileSafe.name, mode: window.DUO.state.mode })),
+        onlineGuestPage.evaluate(() => ({ role: window.DUO.state.role, name: window.__DUO_TEST__.profileSafe.name, mode: window.DUO.state.mode }))
+      ]);
+      assert.deepEqual(onlineRoles, [
+        { role: 1, name: hostName, mode: 'online' },
+        { role: 2, name: guestName, mode: 'online' }
+      ], 'Username matchmaking did not establish the expected host/guest peer roles.');
+
+      const ticSeed = await onlineHostPage.evaluate(() => {
+        const qa = window.__DUO_TEST__, game = qa.registry.get('tic-tac-toe');
+        for (let seed = 1; seed < 1000; seed++) if (qa.apiFor(seed, game).firstPlayer === 1) return seed;
+        throw new Error('No deterministic Player 1 opening seed found.');
+      });
+      await onlineHostPage.evaluate(seed => window.__DUO_TEST__.openGame('tic-tac-toe', true, seed, false, false), ticSeed);
+      await onlineHostPage.locator('#gameMount .board-cell').first().waitFor({ state: 'visible', timeout: 20000 });
+      await onlineGuestPage.waitForFunction(() => window.__DUO_TEST__?.activeGame?.id === 'tic-tac-toe' &&
+        document.querySelectorAll('#gameMount .board-cell').length === 9, null, { timeout: 45000 });
+      await onlineHostPage.waitForFunction(() => /Player 1 to move/.test(document.getElementById('gameStatus')?.textContent || ''), null, { timeout: 20000 });
+      await onlineHostPage.locator('#gameMount .board-cell:enabled').first().click();
+      const hostAfterFirstMove = await onlineHostPage.evaluate(() => JSON.stringify(window.__DUO_TEST__.activeInstance.getSnapshot()));
+      await onlineGuestPage.waitForFunction(expected =>
+        JSON.stringify(window.__DUO_TEST__?.activeInstance?.getSnapshot?.()) === expected,
+      hostAfterFirstMove, { timeout: 20000 });
+      await onlineGuestPage.locator('#gameMount .board-cell:enabled').first().click();
+      const hostAfterSecondMove = await onlineHostPage.evaluate(() => JSON.stringify(window.__DUO_TEST__.activeInstance.getSnapshot()));
+      await onlineHostPage.waitForFunction(expected =>
+        JSON.stringify(window.__DUO_TEST__?.activeInstance?.getSnapshot?.()) === expected,
+      await onlineGuestPage.evaluate(() => JSON.stringify(window.__DUO_TEST__.activeInstance.getSnapshot())),
+      { timeout: 20000 });
+      assert.notEqual(hostAfterSecondMove, hostAfterFirstMove, 'Guest move did not change the host-authoritative board.');
+      assert.equal(await onlineHostPage.evaluate(() => window.DUO.state.connected), true, 'Peer connection dropped during the match.');
+
+      // Hidden-information acceptance: the host deals Go Fish, the guest sees
+      // only their projection, then sends a private action through the adapter.
+      const goFishSeed = await onlineHostPage.evaluate(() => {
+        const qa = window.__DUO_TEST__, game = qa.registry.get('go-fish');
+        for (let seed = 1; seed < 1000; seed++) if (qa.apiFor(seed, game).firstPlayer === 1) return seed;
+        throw new Error('No deterministic Go Fish Player 1 opening seed found.');
+      });
+      await onlineHostPage.evaluate(seed => window.__DUO_TEST__.openGame('go-fish', true, seed, false, false), goFishSeed);
+      await onlineHostPage.locator('#gameMount .go-fish-card').first().waitFor({ state: 'visible', timeout: 20000 });
+      await onlineGuestPage.waitForFunction(() => window.__DUO_TEST__?.activeGame?.id === 'go-fish' &&
+        document.querySelectorAll('#gameMount .go-fish-card').length === 7, null, { timeout: 45000 });
+      const privateReady = await Promise.all([
+        onlineHostPage.evaluate(() => window.__DUO_TEST__.privateNetworkReady(window.__DUO_TEST__.activeGame, window.__DUO_TEST__.activeInstance)),
+        onlineGuestPage.evaluate(() => window.__DUO_TEST__.privateNetworkReady(window.__DUO_TEST__.activeGame, window.__DUO_TEST__.activeInstance))
+      ]);
+      assert.deepEqual(privateReady, [true, true], 'Go Fish did not mount its full private-information network adapter.');
+      const handsBefore = await Promise.all([
+        onlineHostPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))),
+        onlineGuestPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))
+      ]);
+      assert.equal(handsBefore[0].length, 7, 'Host should see exactly their own seven-card hand.');
+      assert.equal(handsBefore[1].length, 7, 'Guest should see exactly their own seven-card hand.');
+      const rankToAsk = page => page.evaluate(() => {
+        const state = window.__DUO_TEST__?.activeInstance?.getSnapshot?.();
+        if (!state || !Array.isArray(state.hands) || !Array.isArray(state.deck)) return null;
+        const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+        const owns = (hand, rank) => hand.some(card => (card >> 2) === rank);
+        const nextDrawRank = state.deck.length ? (state.deck[state.deck.length - 1] >> 2) : -1;
+        const rank = ranks.findIndex((_, index) =>
+          owns(state.hands[0], index) && !owns(state.hands[1], index) && index !== nextDrawRank
+        );
+        return rank < 0 ? null : 'Ask for ' + ranks[rank] + 's';
+      });
+      const hostAsk = await rankToAsk(onlineHostPage);
+      assert.ok(hostAsk, 'Could not find a host-held rank that is absent from the guest hand and will force a turn handoff.');
+      await onlineHostPage.locator('#gameMount .go-fish-card[aria-label="' + hostAsk + '"]').first().click();
+      await onlineGuestPage.waitForFunction(() => /Your turn\./.test(document.getElementById('gameStatus')?.textContent || ''),
+        null, { timeout: 20000 });
+      const guestAsk = await onlineHostPage.evaluate(() => {
+        const state = window.__DUO_TEST__?.activeInstance?.getSnapshot?.();
+        if (!state || !Array.isArray(state.hands) || !Array.isArray(state.deck)) return null;
+        const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+        const owns = (hand, rank) => hand.some(card => (card >> 2) === rank);
+        const nextDrawRank = state.deck.length ? (state.deck[state.deck.length - 1] >> 2) : -1;
+        const rank = ranks.findIndex((_, index) =>
+          owns(state.hands[1], index) && !owns(state.hands[0], index) && index !== nextDrawRank
+        );
+        return rank < 0 ? null : 'Ask for ' + ranks[rank] + 's';
+      });
+      assert.ok(guestAsk, 'Could not find a guest-held rank that is absent from the host hand and will force a turn handoff.');
+      await onlineGuestPage.locator('#gameMount .go-fish-card[aria-label="' + guestAsk + '"]').first().click();
+      await onlineHostPage.waitForFunction(() => /Your turn\./.test(document.getElementById('gameStatus')?.textContent || ''),
+        null, { timeout: 20000 });
+      assert.equal(await onlineHostPage.locator('#gameMount .go-fish-card').count(), 8,
+        'Host did not receive the private draw after the guest action.');
+      assert.equal(await onlineGuestPage.locator('#gameMount .go-fish-card').count(), 8,
+        'Guest private hand projection did not apply the incoming draw.');
+      assert.deepEqual(onlinePeerErrors, [], 'Browser errors during real P2P matchmaking: ' + JSON.stringify(onlinePeerErrors));
+    } finally {
+      await onlineGuestContext.close().catch(() => {});
+      await onlineHostContext.close().catch(() => {});
+    }
 
     await context.setOffline(true);
     const offlineResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -1689,6 +2014,7 @@ async function main() {
       discoveryControlsClicked: categoryControls.length,
       buildEntryPointsClicked: 2,
       desktopStartMenusChecked,
+      operatingSystemFunctionalChecks,
       healthDiagnostics: {
         state: healthDiagnostics.state,
         status: healthDiagnostics.status,
