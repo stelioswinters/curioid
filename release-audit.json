@@ -1613,7 +1613,7 @@
   },
   "v0_1_612_release": {
     "version": "v0.1.612",
-    "status": "Candidate v0.1.612: all required GitHub Actions and Chromium acceptance checks passed on the candidate branch; Cloudflare Pages preview deployment passed. Awaiting merge to main and production footer verification.",
+    "status": "Merged into main as v0.1.612; Cloudflare Pages reports the main deployment successful. The public custom-domain response remains independently unverified because Cloudflare challenged the live HTTP probe (403 cf-mitigated=challenge).",
     "focus": "DUO board-game quality and Battleship redesign",
     "changes": [
       "Battleship adds Classic Fleet Duel with manual five-ship placement, bot play and a local two-player hot-seat handoff, plus Shared Radar Challenge with 12 shots per player.",
@@ -1630,8 +1630,12 @@
       "static_release_verifier": "passed; release identity, all active page markers, SRI, CSP and root/nested offline-worker manifests are synchronized",
       "chromium_browser_acceptance": "passed; full catalogue and offline acceptance plus Battleship manual placement, vertical ship rotation, bot play, stable red O/white X marks, shared-radar shots by both players, Player 2 hot-seat handoff, and player-perspective switching; Wall Race, Chinese Checkers, Morris, Backgammon, Ataxx, fullscreen and responsive board checks",
       "cloudflare_pages_preview": "passed for the candidate commit; branch preview deployment succeeded",
-      "production_deployment": "pending merge to main; live production remains v0.1.611 until that deployment is verified"
+      "production_deployment": "Cloudflare Pages main-branch deployment completed successfully. The public /curioid/index.html probe returned HTTP 403 with cf-mitigated=challenge; response headers and production asset digests therefore remain unverified. The main-branch index.html source contains the v0.1.612 footer.",
+      "main_commit": "899d30d6942e4e9cf5ec03c798d396756498169b",
+      "main_github_actions_run": "47780945984",
+      "main_static_release_verifier": "passed",
+      "main_chromium_browser_acceptance": "passed"
     },
-    "release_guard": "Do not merge to main or call this a production release until the static verifier and Chromium browser acceptance both pass."
+    "release_guard": "Candidate release checks passed and v0.1.612 is merged to main. Do not mark the public endpoint's headers or asset digests as verified until Cloudflare permits an independent production response check."
   }
 }
