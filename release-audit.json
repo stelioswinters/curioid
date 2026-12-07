@@ -385,7 +385,7 @@
     "node_esm_tests": 0,
     "browser_acceptance_scripts": 1,
     "current_ci_inventory": {
-      "tracked_files": 104,
+      "tracked_files": 105,
       "public_files": 94,
       "public_javascript_files": 69,
       "javascript_family_files": 74,
