@@ -5490,7 +5490,7 @@ $('[data-ide-refresh-drive]',appContent).addEventListener('click',refreshDriveFi
         return output;
       }
       function bellaReply(text){const reply=bellaTone(text);bellaAdd('bella',reply);if(bellaVoiceEnabled&&bellaCompanionOn&&!bellaPanel?.hidden){const voice=bellaPersonas[bellaPersona]||bellaPersonas.concierge;bellaSpeech.speak(reply,{lang:'en-US',rate:voice.rate,pitch:voice.pitch,volume:.78});}}
-      function bellaSyncToggle(opening){bellaToggle?.setAttribute('aria-expanded',String(opening));bellaToggle?.setAttribute('aria-pressed',String(opening));bellaToggle?.setAttribute('aria-label',opening?'Dismiss Bella assistant':'Call Bella assistant');bellaToggle?.classList.toggle('bella-active',opening);bellaToggle?.classList.toggle('bella-ringing',opening);}
+      function bellaSyncToggle(opening){$('[data-bella-toggle]',root).forEach(button=>{button.setAttribute('aria-expanded',String(opening));button.setAttribute('aria-pressed',String(opening));button.setAttribute('aria-label',opening?'Dismiss Bella assistant':'Call Bella assistant');button.classList.toggle('bella-active',opening);button.classList.toggle('bella-ringing',opening);});}
       let bellaVisualAnimations=[],bellaGestureAnimation=null,bellaVisualTimers=[];
       function bellaStopVisuals(){
         bellaVisualTimers.forEach(timer=>clearTimeout(timer));bellaVisualTimers=[];clearTimeout(bellaActionTimer);
@@ -5861,7 +5861,12 @@ $('[data-ide-refresh-drive]',appContent).addEventListener('click',refreshDriveFi
       bellaRenderHistory();
       bellaSetMode(bellaMode);
       if(bellaVoiceToggle){bellaVoiceToggle.textContent=bellaVoiceEnabled?'VOICE ON':'VOICE OFF';bellaVoiceToggle.setAttribute('aria-pressed',String(bellaVoiceEnabled));}
-      bellaToggle?.addEventListener('click',()=>bellaOpenPanel());
+      root.addEventListener('click',event=>{
+        const currentToggle=event.target?.closest?.('[data-bella-toggle]');
+        if(!currentToggle||!root.contains(currentToggle))return;
+        event.preventDefault();
+        bellaOpenPanel();
+      });
       $('[data-bella-close]',bellaPanel)?.addEventListener('click',()=>bellaOpenPanel(false));
       bellaPersonaSelect?.addEventListener('change',()=>{bellaPersona=bellaPersonas[bellaPersonaSelect.value]?bellaPersonaSelect.value:'concierge';safeSet(bellaPersonaKey,bellaPersona);bellaReply(`Personality set to ${bellaPersonas[bellaPersona].name}.`);});
       bellaModeToggle?.addEventListener('click',()=>{bellaSetMode(bellaMode==='avatar'?'classic':'avatar');playSystemSound('click');});
