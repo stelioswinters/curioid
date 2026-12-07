@@ -267,7 +267,7 @@ button{border-radius:12px}.primary{background:linear-gradient(135deg,#677ff5,#a0
 #gameMount[data-game-id="reversi"] .board-cell.p2{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 #gameMount[data-game-id="reversi"] .board-cell.legal{background:rgba(123,231,176,.3)!important;box-shadow:inset 0 0 0 2px rgba(168,255,204,.8),0 0 12px rgba(122,255,183,.22)}
 #gameMount[data-game-id="gomoku"] .board{padding:8px;gap:0;border-radius:7px;background:linear-gradient(145deg,#d9b979,#bd9450);border:5px solid #956d35;box-shadow:0 12px 24px rgba(0,0,0,.3)}
-#gameMount[data-game-id="gomoku"] .board-cell{width:clamp(25px,4.15vw,42px);height:clamp(25px,4.15vw,42px);border:0;border-radius:0;background:linear-gradient(90deg,transparent calc(50% - .6px),rgba(93,62,27,.56) calc(50% - .6px),rgba(93,62,27,.56) calc(50% + .6px),transparent calc(50% + .6px)),linear-gradient(transparent calc(50% - .6px),rgba(93,62,27,.56) calc(50% - .6px),rgba(93,62,27,.56) calc(50% + .6px),transparent calc(50% + .6px))!important;box-shadow:none!important;font-size:clamp(1.05rem,3vw,1.75rem);color:#14202d}
+#gameMount[data-game-id="gomoku"] .board-cell{width:clamp(48px,6vw,72px);height:clamp(48px,6vw,72px);border:0;border-radius:0;background:linear-gradient(90deg,transparent calc(50% - .6px),rgba(93,62,27,.56) calc(50% - .6px),rgba(93,62,27,.56) calc(50% + .6px),transparent calc(50% + .6px)),linear-gradient(transparent calc(50% - .6px),rgba(93,62,27,.56) calc(50% - .6px),rgba(93,62,27,.56) calc(50% + .6px),transparent calc(50% + .6px))!important;box-shadow:none!important;font-size:clamp(2rem,6vw,3.5rem);line-height:1;color:#14202d}
 #gameMount[data-game-id="gomoku"] .board-cell.p1{color:#101820!important;text-shadow:0 1px 2px rgba(255,255,255,.2)}
 #gameMount[data-game-id="gomoku"] .board-cell.p2{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 #gameMount[data-game-id="checkers"] .board{padding:7px;gap:0;border-radius:9px;background:#b67a4c;border:5px solid #71452d;box-shadow:0 12px 26px rgba(0,0,0,.3)}
@@ -330,7 +330,7 @@ button{border-radius:12px}.primary{background:linear-gradient(135deg,#677ff5,#a0
 .stage-layout:not(.with-chat){grid-template-columns:minmax(0,1fr)}
 .stage-layout:not(.with-chat) .sidepanel{display:none!important}
 /* A compact board-first lobby on narrow devices without hiding the game identity. */
-@media(max-width:620px){.hero p{font-size:.84rem;line-height:1.45}.game-card:after{opacity:.08}.arena-head{gap:9px}.arena-title:before{display:grid}.stage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.stage-actions button{width:100%}.game-mount[data-game-id="reversi"] .board-cell{width:clamp(28px,9vw,42px);height:clamp(28px,9vw,42px)}.game-mount[data-game-id="gomoku"] .board-cell{width:clamp(23px,7vw,32px);height:clamp(23px,7vw,32px)}}
+@media(max-width:620px){.hero p{font-size:.84rem;line-height:1.45}.game-card:after{opacity:.08}.arena-head{gap:9px}.arena-title:before{display:grid}.stage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.stage-actions button{width:100%}.game-mount[data-game-id="reversi"] .board-cell{width:clamp(28px,9vw,42px);height:clamp(28px,9vw,42px)}.game-mount[data-game-id="gomoku"] .board{padding:4px!important;border-width:3px!important}.game-mount[data-game-id="gomoku"] .board-cell{width:clamp(22px,calc((100vw - 72px)/11),48px);height:clamp(22px,calc((100vw - 72px)/11),48px);font-size:clamp(1.25rem,calc((100vw - 72px)/11),3rem);line-height:1}}
 @media(max-width:390px){.hero h1{font-size:1.85rem}.hero-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.game-card .game-desc{line-height:1.35}.connect4-shell{width:100%}}
 </style>
 
@@ -825,6 +825,7 @@ html:fullscreen .game-mount,body.duo-focus .game-mount{width:100%;max-width:none
 html:fullscreen .sidepanel,body.duo-focus .sidepanel{width:100%;min-width:0;min-height:0}
 html:fullscreen #gameMount .board,body.duo-focus #gameMount .board{width:var(--duo-fit-width,max-content)!important;max-width:100%!important;margin-inline:auto;box-sizing:border-box}
 html:fullscreen #gameMount .board-cell,body.duo-focus #gameMount .board-cell{width:var(--duo-fit-cell,clamp(34px,7vw,148px))!important;height:var(--duo-fit-cell,clamp(34px,7vw,148px))!important;max-width:none!important;font-size:clamp(.78rem,calc(var(--duo-fit-cell,48px)*.34),2.25rem)!important}
+html:fullscreen #gameMount[data-game-id="gomoku"] .board-cell,body.duo-focus #gameMount[data-game-id="gomoku"] .board-cell{font-size:clamp(1.4rem,calc(var(--duo-fit-cell,48px)*.68),3.5rem)!important}
 html:fullscreen #gameMount .ataxx-grid,html:fullscreen #gameMount .breakthrough-grid,html:fullscreen #gameMount .domineering-grid,body.duo-focus #gameMount .ataxx-grid,body.duo-focus #gameMount .breakthrough-grid,body.duo-focus #gameMount .domineering-grid{width:min(100%,1400px)!important;max-width:100%!important;margin-inline:auto}
 html:fullscreen #gameMount .hex-board,body.duo-focus #gameMount .hex-board{width:min(100%,1400px);max-width:100%;margin-inline:auto}
 html:fullscreen #gameMount .hex-cell,body.duo-focus #gameMount .hex-cell{width:clamp(34px,5vw,76px);height:clamp(32px,4.8vw,70px);font-size:clamp(.85rem,2vw,1.5rem)}
