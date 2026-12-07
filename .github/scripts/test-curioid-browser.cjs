@@ -1568,8 +1568,8 @@ async function main() {
       onlineGuestPage.setDefaultTimeout(45000);
       onlineHostPage.on('pageerror', error => onlinePeerErrors.push('host: ' + error.message));
       onlineGuestPage.on('pageerror', error => onlinePeerErrors.push('guest: ' + error.message));
-      const hostName = 'curioqa' + Date.now().toString(36);
-      const guestName = 'curiopb' + Date.now().toString(36);
+      const hostName = 'curiopb' + Date.now().toString(36);
+      const guestName = 'curioqa' + Date.now().toString(36);
       await onlineHostPage.goto(baseUrl + 'duo.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
       await onlineGuestPage.goto(baseUrl + 'duo.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
       for (const onlinePage of [onlineHostPage, onlineGuestPage]) {
@@ -1592,9 +1592,11 @@ async function main() {
       await onlineGuestPage.waitForFunction(name =>
         document.getElementById('onlineIdentity')?.textContent?.includes('Ready as @' + name),
       guestName, { timeout: 45000 });
+      // Both players register first. The lexicographically smaller host name
+      // is the only side allowed to initiate; the guest accepts that exact name.
       await onlineHostPage.locator('#friendName').fill(guestName);
-      await onlineGuestPage.locator('#modeButtons [data-mode="online"]').click();
       await onlineGuestPage.locator('#friendName').fill(hostName);
+      await onlineHostPage.locator('#modeButtons [data-mode="online"]').click();
       await onlineGuestPage.locator('#modeButtons [data-mode="online"]').click();
       await onlineHostPage.locator('#connectFriend').click();
       await onlineHostPage.waitForFunction(() => window.DUO?.state?.connected === true, null, { timeout: 45000 });
