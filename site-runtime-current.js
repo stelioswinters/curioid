@@ -3179,7 +3179,7 @@ function readCurioidFooterRelease() {
       // core owns storage, Kernel, navigation and lifecycle APIs; modules are
       // evaluated only after a visitor opens a project in that category.
       const PROJECT_CATEGORY_ASSETS = Object.freeze({
-        "operating-systems": { file: "projects-category-operating-systems.js", hash: "09a786ed35864b88849e3f7fc88209f1733316b433839b5d939c316e1c7205db", integrity: "sha384-bILONve0ZWL+kdhbFxvR01FieHLnW5jm7YZyiFq+OaxZp+1AD+Rn3y3+MAJ5S9Hw" },
+        "operating-systems": { file: "projects-category-operating-systems.js", hash: "f886b090dbee232188bf8f863ff41c7bd92aea88e7b55f10aa263a2440c3d488", integrity: "sha384-+jX/inl3WJTXipaMHprXugSobZzU9r9SysXzqX4sHst4pOClPHQELELfADdBdle9" },
         "strange-archives": { file: "projects-category-strange-archives.js", hash: "c46694a55836a7464e63aa81d49c17697652a288864f1eb084391bc8d1663f6b", integrity: "sha384-c+wW/OFI4NgOkOP3S2JPvGOm+pgK1tVjtyRe1B8iJmrO567qn07k4uRo0idzr0JH" },
         "web-experiments": { file: "projects-category-web-experiments.js", hash: "238f3e03ec32e1e8f584a9361fdcff726f0dfed008805a8238505f2df5a37b1b", integrity: "sha384-6vLFaOUaWpc2a1MC9fRB0d+7BGfNvLdcun/zdY9xEFW8p0B7/otsHUcX0Cjy+HVj" },
         "tiny-games": { file: "projects-category-tiny-games.js", hash: "fbc213a209bec2f11cfea85044e778c48b2350b5c1675d03908bf1e436d8fe95", integrity: "sha256-+8ITogm+wvEc/qhQROd4xIsjULXBZ10DkIvx5DbY/pU=" },
@@ -3446,8 +3446,8 @@ function readCurioidFooterRelease() {
         };
 
         const PROJECT_STYLES_FILE = "projects-styles.css";
-        const PROJECT_STYLES_SHA256 = 'b22f23b6c2292411a18c904dc5a11bee2c4cad74959ef0493d118bb20ef53000';
-        const PROJECT_STYLES_SRI = 'sha256-si8jtsIpJBGhjJBNxaEb7ixMrXSVnvBJPRGLsg71MAA=';
+        const PROJECT_STYLES_SHA256 = 'a97e018f3f30e9e8660954832ab0b4cf22fd878040f3d4130892513af98ca6d9';
+        const PROJECT_STYLES_SRI = 'sha256-qX4Bjz8w6ehmCVSDKrC0zyL9h4BA89QTCJJROvmMptk=';
         const loadProjectCss = ({ retry = false } = {}) => {
           if (document.querySelector('[data-curioid-project-css][data-loaded="true"]')) {
             projectCssError = null;
