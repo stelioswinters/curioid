@@ -1337,6 +1337,13 @@ async function main() {
         fatal: report.fatal || null,
         summary: report.summary,
         coreRuleFailures: report.coreRules?.checks?.filter(check => !check.passed) || [],
+        failedGames: report.games.filter(game => game.status !== 'PASS').map(game => ({
+          id:game.id,title:game.title,status:game.status,mounted:game.mounted,actions:game.actions,
+          snapshotRoundTrip:game.snapshotRoundTrip,invalidRejected:game.invalidRejected,
+          invalidStateUnchanged:game.invalidStateUnchanged,illegalMoveRejected:game.illegalMoveRejected,
+          undoRedo:game.undoRedo,replay:game.replay,simulationOnly:game.simulationOnly,
+          notes:game.notes,errors:game.errors
+        })),
         newGames: report.games.filter(game => ['sumo-ring','block-crew'].includes(game.id))
           .map(game => ({id:game.id,status:game.status,mounted:game.mounted,actions:game.actions,errors:game.errors}))
       };
@@ -1344,7 +1351,7 @@ async function main() {
     assert.equal(duoCatalogueAudit.fatal, null, 'DUO full catalogue QA aborted: ' + JSON.stringify(duoCatalogueAudit));
     assert.equal(duoCatalogueAudit.summary.registered, 78, 'DUO QA did not enumerate all 78 registered games.');
     assert.equal(duoCatalogueAudit.summary.total, 78, 'DUO QA did not finish all 78 game runs.');
-    assert.equal(duoCatalogueAudit.summary.failed, 0, 'DUO games failed runtime checks: ' + JSON.stringify(duoCatalogueAudit.newGames));
+    assert.equal(duoCatalogueAudit.summary.failed, 0, 'DUO games failed runtime checks: ' + JSON.stringify(duoCatalogueAudit.failedGames));
     assert.equal(duoCatalogueAudit.summary.privateGames, 21, 'DUO private-information game inventory changed unexpectedly.');
     assert.equal(duoCatalogueAudit.summary.privateNetworkAdaptersReady, 21,
       'At least one hidden-information game lacks a complete recipient-safe P2P adapter.');
