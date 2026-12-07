@@ -385,7 +385,26 @@ function bindMothCensus(root){const canvas=$('.moth-census-canvas',root);let mot
     const unsubscribeAnomaly=window.CurioidAnomalies?.subscribe?.(()=>renderRegistryBoard)||(()=>{});
     renderRegistryBoard();
     const setStatus=(message,warning=false)=>{if(!status)return;status.textContent=message;status.dataset.state=warning?'warning':'ready';};
-    const post=(type,extra={})=>{try{hostPort?.postMessage({type,...extra});return !!hostPort;}catch(_){return false;}};
+    const post=(type,extra={},transfer=[])=>{try{hostPort?.postMessage({type,...extra},transfer);return !!hostPort;}catch(_){return false;}};
+    let wordDataBufferPromise=null;
+    const loadDuoWordDataBytes=()=>{
+      if(!wordDataBufferPromise)wordDataBufferPromise=(async()=>{
+        const base=window.CURIOID_PROJECT_ASSET_BASE_URL||new URL('.',location.href).href;
+        const url=new URL('vocal-lexicon-data.json',base);
+        if(url.origin!==window.location.origin)throw new Error('The local word dictionary must be fetched from this site.');
+        url.searchParams.set('v','sha256-0a9c758a0ca06a83ca318d8bb38e8703518a5a4b705a449be45be0914bfeb5ee');
+        const response=await fetch(url.href,{method:'GET',mode:'same-origin',credentials:'same-origin',cache:'default',redirect:'follow',integrity:'sha256-Cpx1igygaoPKMY2Ls46HA1GKWktwWkSb5FvgkUv+te4='});
+        if(!response.ok)throw new Error('The shared English dictionary returned HTTP '+response.status+'.');
+        const responseUrl=new URL(response.url||url.href,url.href);
+        if(responseUrl.origin!==window.location.origin)throw new Error('The shared English dictionary redirected away from this site.');
+        const declaredBytes=Number(response.headers?.get?.('content-length')||0);
+        if(declaredBytes>4*1024*1024)throw new Error('The shared English dictionary exceeds the 4 MB safety limit.');
+        const bytes=await response.arrayBuffer();
+        if(bytes.byteLength>4*1024*1024)throw new Error('The shared English dictionary exceeds the 4 MB safety limit.');
+        return bytes;
+      })().catch(error=>{wordDataBufferPromise=null;throw error;});
+      return wordDataBufferPromise;
+    };
     try{if(typeof MessageChannel!=='function'||!globalThis.crypto?.getRandomValues)throw new Error('Secure browser messaging is unavailable.');const bytes=crypto.getRandomValues(new Uint8Array(32));hostToken=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');}catch(_){setStatus('DUO could not establish a secure private browser channel. Reload in a modern browser.',true);return()=>{};}
     const isRecord=value=>!!value&&typeof value==='object'&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype;
     const validateProfileRaw=raw=>{
@@ -413,6 +432,18 @@ function bindMothCensus(root){const canvas=$('.moth-census-canvas',root);let mot
       const data=event.data;
       if(!data||typeof data!=='object'||Array.isArray(data)||!nonce||data.nonce!==nonce)return;
       if(data.type==='CURIOID_DUO_STORAGE_GET')return;
+      if(data.type==='CURIOID_WORD_DATA_GET'){
+        const requestId=data.requestId;
+        if(!Number.isSafeInteger(requestId)||requestId<1)return;
+        void loadDuoWordDataBytes().then(bytes=>{
+          if(disposed||disposing||flushFinished||!hostPort||!frame.isConnected)return;
+          const transferable=bytes.slice(0);
+          post('CURIOID_WORD_DATA_READY',{nonce,requestId,ok:true,bytes:transferable},[transferable]);
+        }).catch(error=>{
+          if(!disposed&&!flushFinished)post('CURIOID_WORD_DATA_READY',{nonce,requestId,ok:false,error:String(error?.message||error).slice(0,240)});
+        });
+        return;
+      }
       if(data.type==='CURIOID_DUO_STORAGE_SET'){
         const requestId=data.requestId;
         if(disposed||flushFinished||!Number.isSafeInteger(requestId)||requestId<1||requestId<=lastStorageRequestId||!storageAvailable||!validateProfileRaw(data.raw))return;
