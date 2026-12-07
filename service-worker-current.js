@@ -1,6 +1,6 @@
-/* CURIOID v0.1.612 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v0.1.613 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v0.1.612';
+const RELEASE_ID = 'v0.1.613';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
@@ -48,7 +48,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "music-audio-apps.html": "d2cd2efab7c520b1bc91f0ca42595ba3b56470dfc6aad36648d1987754270e62",
   "projects-category-creative-tools.js": "e4b84d075444aeb7faa228e989584d7e5311e566305fd417c4fda233566982f6",
   "projects-category-digital-art.js": "813fb594ddd02257f6e1cf43a912a9cd486e6915a5978907462def9bd123427c",
-  "projects-category-operating-systems.js": "eb0934632b34424ded7c20e5601d732132d010f1e117f0342ecc75db0ecb77d1",
+  "projects-category-operating-systems.js": "8d2d77b1f52ed28ff75b317bcc6cff63d1ac24a83d4bb2e3d667e9a1989fea7a",
   "projects-os-food-foundry.js": "30bc2c2d03fe01de41ef4a480d0d68bd3d9764049648c270cc826f107b1f2b5b",
   "projects-os-aether.js": "98cf169fc0c1bd8ee2d33b1c447efcce8048cbbb928bba4c3d4039c82b4c82e7",
   "projects-category-sound-motion.js": "fdc181f250db240be5890788bb4305cdfb4d559463f33b9384b4db1e03353dca",
