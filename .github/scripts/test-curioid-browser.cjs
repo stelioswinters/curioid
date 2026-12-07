@@ -1030,10 +1030,18 @@ async function main() {
         layoutAudit: layoutAudit ? {
           viewport: layoutAudit.viewport,
           overflowFindings: layoutAudit.overflowFindings?.length || 0,
+          overflowDetails: (layoutAudit.overflowFindings || []).slice(0, 20),
           truncationFindings: layoutAudit.truncationFindings?.length || 0,
+          truncationDetails: (layoutAudit.truncationFindings || []).slice(0, 20),
+          intentionalScrollRegions: (layoutAudit.intentionalScrollRegions || []).slice(0, 20),
           scannedElements: layoutAudit.scannedElements || 0,
           totalElements: layoutAudit.totalElements || 0,
           scanLimitReached: Boolean(layoutAudit.scanLimitReached)
+        } : null,
+        contrastAudit: window.__CURIOID_HEALTH_CONTRAST_AUDIT ? {
+          checked: window.__CURIOID_HEALTH_CONTRAST_AUDIT.checked,
+          findings: window.__CURIOID_HEALTH_CONTRAST_AUDIT.findings,
+          indeterminate: window.__CURIOID_HEALTH_CONTRAST_AUDIT.indeterminate?.slice(0, 20)
         } : null,
         destructiveActions: maintenance?.destructiveActions ?? null
       };
