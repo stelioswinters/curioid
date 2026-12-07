@@ -2461,17 +2461,301 @@ register({id:'simon-together',title:'Simon Says Together',cat:'coop',mode:'coop'
 register({id:'number-bluff',networkVisibility:'private',title:'Higher or Lower',cat:'party',mode:'versus',icon:'🔼',genre:'Deduction duel',desc:'Use range clues to locate the hidden number before your rival.',rules:'A number from 1 to 100 is chosen. Players alternate guesses. After each guess, the game tells you higher or lower. Exact guess wins. The bot narrows the range instead of choosing randomly.',mount(root,api){const target=1+Math.floor((api.isOnline?api.privateRandom():api.random())*100);let lo=1,hi=100,turn=api.firstPlayer,over=false,guess=50,tries=0,winner=null,revealed=null;const range=el('div','pill');const input=el('input');input.type='number';input.min='1';input.max='100';input.value='50';input.style.maxWidth='140px';const pad=gameWrap(root);pad.append(input,btn('Guess','primary',()=>api.dispatch({guess:Number(input.value)},actorFor(api,turn))));root.append(range);function draw(){range.textContent=`Possible range: ${lo} to ${hi}`;input.value=String(guess);input.disabled=over;pad.querySelector('button').disabled=over;setStatus(over?`Player ${winner} found ${revealed??'the number'} in ${tries} guesses.`:`Player ${turn}: guess from ${lo} to ${hi}.`)}function play(g,p){if(over||p!==turn||!Number.isInteger(g)||g<1||g>100||g<lo||g>hi)return false;tries++;guess=g;if(g===target){over=true;winner=p;revealed=target;api.finish(p);setStatus(`🏆 Player ${p} found ${target} in ${tries} guesses!`)}else{if(g<target)lo=g+1;else hi=g-1;turn=3-p;setStatus(g<target?'Higher!':'Lower!')}draw();if(api.isBot&&turn===2&&!over)botDelay(api,()=>api.botMove({guess:Math.floor((lo+hi)/2)}));return true}api.onAction((a,p)=>play(a.guess,p));api.setNetworkState(()=>({lo,hi,turn,over,guess,tries,winner,revealed}),snapshot=>{if(!snapshot||!Number.isInteger(snapshot.lo)||!Number.isInteger(snapshot.hi)||snapshot.lo<1||snapshot.hi>100||snapshot.lo>snapshot.hi||![1,2].includes(snapshot.turn)||!Number.isInteger(snapshot.guess)||snapshot.guess<1||snapshot.guess>100||!Number.isSafeInteger(snapshot.tries)||snapshot.tries<0||typeof snapshot.over!=='boolean'||(snapshot.winner!==null&&![1,2].includes(snapshot.winner))||(snapshot.revealed!==null&&(!Number.isInteger(snapshot.revealed)||snapshot.revealed<1||snapshot.revealed>100))||(snapshot.over!==!!snapshot.winner)||(snapshot.over!==!!snapshot.revealed))return false;lo=snapshot.lo;hi=snapshot.hi;turn=snapshot.turn;over=snapshot.over;guess=snapshot.guess;tries=snapshot.tries;winner=snapshot.winner;revealed=snapshot.revealed;draw();return true});api.setNetworkActions((action,actor,recipientRole)=>{const g=Number(action?.guess);if(!Number.isInteger(g)||g<lo||g>hi||g<1||g>100||actor!==turn||over)return null;if(recipientRole===1)return{guess:g};if(recipientRole!==2)return null;const correct=g===target,nextLo=correct?lo:g<target?g+1:lo,nextHi=correct?hi:g<target?hi:g-1;return{type:'number-result',guess:g,lo:nextLo,hi:nextHi,turn:correct?turn:3-actor,tries:tries+1,over:correct,winner:correct?actor:null,revealed:correct?target:null}},(packet,actor,recipientRole)=>{if(recipientRole!==2||!packet||packet.type!=='number-result'||![1,2].includes(actor)||!Number.isInteger(packet.guess)||packet.guess<1||packet.guess>100||!Number.isInteger(packet.lo)||!Number.isInteger(packet.hi)||packet.lo<1||packet.hi>100||packet.lo>packet.hi||![1,2].includes(packet.turn)||!Number.isSafeInteger(packet.tries)||packet.tries!==tries+1||typeof packet.over!=='boolean'||(packet.winner!==null&&packet.winner!==actor)||(packet.over!==!!packet.winner)||(packet.over!==!!packet.revealed)||(packet.revealed!==null&&packet.revealed!==packet.guess)||actor!==turn||packet.guess<lo||packet.guess>hi)return false;if(packet.over){if(packet.lo!==lo||packet.hi!==hi||packet.turn!==turn||packet.winner!==actor)return false}else{const higher=packet.lo===packet.guess+1&&packet.hi===hi&&packet.lo>lo,lower=packet.hi===packet.guess-1&&packet.lo===lo&&packet.hi<hi;if(packet.winner!==null||packet.turn!==3-actor||(!higher&&!lower))return false}lo=packet.lo;hi=packet.hi;turn=packet.turn;guess=packet.guess;tries=packet.tries;over=packet.over;winner=packet.winner;revealed=packet.revealed;draw();if(over)api.finish(winner);return true});input.addEventListener('keydown',e=>{if(e.key==='Enter')pad.querySelector('button').click()});draw();if(api.isBot&&turn===2&&!over)botDelay(api,()=>api.botMove({guess:Math.floor((lo+hi)/2)}));return()=>{}}});
 
 // --- Additional full games --------------------------------------------------------
-register({id:'battleship',networkVisibility:'private',title:'Battleship: Radar Hunt',cat:'board',mode:'versus',icon:'🚢',genre:'Hidden-fleet tactics',featured:true,desc:'Find a hidden fleet with smart target-following bot play and real hit/miss tracking.',rules:'Each captain commands a hidden fleet of one ship of length three and two ships of length two on an 8×8 sea. Take turns firing at one coordinate. Hits are marked red, misses blue. First captain to land all seven ship hits wins. The bot remembers hits and probes adjacent cells.' ,mount(root,api){const random=api.isOnline?api.privateRandom:api.random;
- const N=8,LENGTHS=[3,2,2],TOTAL=7;
- function fleet(){const b=Array(N*N).fill(0);LENGTHS.forEach((len,ship)=>{let placed=false,tries=0;while(!placed&&tries++<300){const horizontal=random()<.5,r=Math.floor(random()*N),c=Math.floor(random()*N),cells=Array.from({length:len},(_,k)=>[r+(horizontal?0:k),c+(horizontal?k:0)]);if(cells.every(([y,x])=>y<N&&x<N&&!b[y*N+x])){cells.forEach(([y,x])=>b[y*N+x]=ship+1);placed=true}}});return b}
- const ships=[fleet(),fleet()],shots=[Array(N*N).fill(0),Array(N*N).fill(0)],hits=[0,0];let turn=api.firstPlayer,over=false;
- const stats=el('div','scoreline'),grid=el('div','board');grid.style.gridTemplateColumns=`repeat(${N},1fr)`;grid.style.maxWidth='min(100%,520px)';const legend=el('div','game-note');root.append(stats,legend,grid);
- function viewer(){return api.isLocal?turn:api.isBot?1:api.role}
- function draw(){stats.innerHTML='';stats.append(scoreCard('P1 hits',hits[0]+'/7'),scoreCard('P2 hits',hits[1]+'/7'),scoreCard('Turn',`P${turn}`));const v=viewer(),history=shots[v-1];grid.innerHTML='';for(let i=0;i<N*N;i++){const value=history[i],b=btn(value===2?'✦':value===1?'·':'',`board-cell small ${value===2?'p1':value===1?'p2':''}`,()=>api.dispatch({at:i},actorFor(api,turn)));b.style.width='clamp(29px,6.1vw,48px)';b.style.height='clamp(29px,6.1vw,48px)';b.disabled=over||turn!==v||(api.isBot&&turn===2)||value!==0;b.setAttribute('aria-label',`Row ${Math.floor(i/N)+1}, column ${i%N+1}: ${value===2?'hit':value===1?'miss':'unknown'}`);grid.append(b)}legend.textContent='✦ Hit   · Miss   ▢ Unknown · Your fleet stays hidden. Each ship hit is permanent.';setStatus(over?`Fleet destroyed. P1 ${hits[0]} · P2 ${hits[1]}`:`Player ${turn}: choose a coordinate on the radar.`)}
- function botTarget(){const h=shots[1],hits=[];for(let i=0;i<h.length;i++)if(h[i]===2)hits.push(i);const candidates=new Set();for(const i of hits){const r=(i/N)|0,c=i%N;for(const[dr,dc]of [[-1,0],[1,0],[0,-1],[0,1]]){const rr=r+dr,cc=c+dc,j=rr*N+cc;if(rr>=0&&rr<N&&cc>=0&&cc<N&&h[j]===0)candidates.add(j)}}const target=[...candidates];if(target.length){const aligned=target.filter(i=>{const r=(i/N)|0,c=i%N;return hits.some(k=>Math.abs((k/N|0)-r)+Math.abs(k%N-c)===1)});const pool=aligned.length?aligned:target;return pool.sort((a,b)=>{const ar=(a/N)|0,ac=a%N,br=(b/N)|0,bc=b%N;return Math.abs(ar-3.5)+Math.abs(ac-3.5)-(Math.abs(br-3.5)+Math.abs(bc-3.5))})[0]}let free=h.map((v,i)=>v===0?i:-1).filter(i=>i>=0),hunt=free.filter(i=>(((i/N)|0)+i%N)%2===0);if(!hunt.length)hunt=free;hunt.sort((a,b)=>{const ar=(a/N)|0,ac=a%N,br=(b/N)|0,bc=b%N;return Math.abs(ar-3.5)+Math.abs(ac-3.5)-(Math.abs(br-3.5)+Math.abs(bc-3.5))});const band=hunt.slice(0,Math.min(8,hunt.length));return band[Math.floor(random()*band.length)]}
- function fire(at,p){if(over||p!==turn||!Number.isInteger(at)||at<0||at>=N*N||shots[p-1][at]!==0)return false;const hit=ships[2-p][at]!==0;shots[p-1][at]=hit?2:1;if(hit){hits[p-1]++;api.sfx.score()}else api.sfx.click();if(hits[p-1]>=TOTAL){over=true;api.finish(p)}else turn=3-p;draw();if(api.isBot&&turn===2&&!over)botDelay(api,()=>api.botMove({at:botTarget()}),150);return true}
- api.onAction((a,p)=>fire(a?.at,p));const validPublicState=s=>!!(s&&Array.isArray(s.shots)&&s.shots.length===2&&s.shots.every(row=>Array.isArray(row)&&row.length===N*N&&row.every(v=>[0,1,2].includes(v)))&&Array.isArray(s.hits)&&s.hits.length===2&&s.hits.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=TOTAL&&s.shots[i].filter(x=>x===2).length===v)&&[1,2].includes(s.turn)&&typeof s.over==='boolean'&&(s.over===s.hits.some(v=>v===TOTAL))&&!(s.hits[0]===TOTAL&&s.hits[1]===TOTAL));const publicState=()=>({shots:shots.map(x=>x.slice()),hits:hits.slice(),turn,over});function applyPublicState(s){if(!validPublicState(s))return false;s.shots.forEach((x,i)=>shots[i]=x.slice());hits.splice(0,2,...s.hits);turn=s.turn;over=s.over;draw();return true}api.setSnapshot(()=>publicState(),s=>{applyPublicState(s)});api.setNetworkState(()=>publicState(),applyPublicState);api.setNetworkActions((action,actor,recipientRole)=>{const at=Number(action?.at);if(!Number.isInteger(at)||at<0||at>=N*N||over||![1,2].includes(actor)||actor!==turn||shots[actor-1][at]!==0)return null;if(recipientRole===1)return{at};if(recipientRole!==2)return null;const hit=ships[2-actor][at]!==0,next=publicState(),nextShots=next.shots.map(row=>row.slice()),nextHits=next.hits.slice();nextShots[actor-1][at]=hit?2:1;if(hit)nextHits[actor-1]++;const won=nextHits[actor-1]>=TOTAL;return{type:'battleship-state',at,hit,shots:nextShots,hits:nextHits,turn:won?actor:3-actor,over:won,winner:won?actor:null}} ,(packet,actor,recipientRole)=>{if(recipientRole!==2||!packet||packet.type!=='battleship-state'||![1,2].includes(actor)||actor!==turn||over||!Number.isInteger(packet.at)||packet.at<0||packet.at>=N*N||shots[actor-1][packet.at]!==0||typeof packet.hit!=='boolean'||!Array.isArray(packet.shots)||packet.shots.length!==2||!Array.isArray(packet.hits)||packet.hits.length!==2)return false;const expectedShots=shots.map(row=>row.slice()),expectedHits=hits.slice();expectedShots[actor-1][packet.at]=packet.hit?2:1;if(packet.hit)expectedHits[actor-1]++;const won=expectedHits[actor-1]>=TOTAL;if(JSON.stringify(packet.shots)!==JSON.stringify(expectedShots)||JSON.stringify(packet.hits)!==JSON.stringify(expectedHits)||packet.over!==won||packet.winner!==(won?actor:null)||packet.turn!==(won?actor:3-actor))return false;const applied=applyPublicState({shots:packet.shots,hits:packet.hits,turn:packet.turn,over:packet.over});if(applied&&won)api.finish(actor);return applied});draw();if(api.isBot&&turn===2&&!over)botDelay(api,()=>api.botMove({at:botTarget()}),150);return()=>{}
+register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'board',mode:'versus',icon:'🚢',genre:'Fleet placement and naval tactics',featured:true,desc:'Choose classic hidden-fleet combat or a shared-board accuracy challenge. Place ships yourself in local matches.',rules:'Two ways to play. Classic Fleet Duel: each captain places five ships on a 10×10 ocean, then takes turns firing at the opposing fleet. Ships may be placed horizontally or vertically, never diagonally or overlapping. First to hit all 17 ship spaces wins. Shared Radar Challenge: both players fire at the same randomized hidden fleet for 12 shots each; the higher hit count wins.',mount(root,api){
+ const N=10,CELLS=N*N,SHIP_DEFS=[{name:'Carrier',len:5},{name:'Battleship',len:4},{name:'Cruiser',len:3},{name:'Submarine',len:3},{name:'Destroyer',len:2}],TOTAL=SHIP_DEFS.reduce((n,x)=>n+x.len,0),SHARED_SHOTS=12;
+ const random=api.isOnline?api.privateRandom:api.random,emptyFleet=()=>Array(CELLS).fill(0);
+ let mode='classic',stage=api.isOnline?'battle':'menu',ships=[emptyFleet(),emptyFleet()],shots=[Array(CELLS).fill(0),Array(CELLS).fill(0)],hits=[0,0];
+ let sharedFleet=null,sharedShots=Array(CELLS).fill(0),sharedShotBy=Array(CELLS).fill(0),shotsTaken=[0,0];
+ let turn=api.firstPlayer,setupSide=1,selectedShip=0,orientation='h',over=false,winner=null;
+ const head=el('div','bs-head'),stats=el('div','scoreline'),content=el('div','bs-content'),note=el('div','game-note bs-note');
+ root.append(head,stats,note,content);
+ function validFleet(board){
+  if(!Array.isArray(board)||board.length!==CELLS||board.some(v=>!Number.isInteger(v)||v<0||v>SHIP_DEFS.length))return false;
+  for(let id=1;id<=SHIP_DEFS.length;id++){
+   const cells=[];for(let i=0;i<CELLS;i++)if(board[i]===id)cells.push(i);
+   const length=SHIP_DEFS[id-1].len;if(cells.length!==length)return false;
+   const rows=cells.map(i=>Math.floor(i/N)),cols=cells.map(i=>i%N);
+   const sameRow=rows.every(v=>v===rows[0]),sameCol=cols.every(v=>v===cols[0]);
+   if(!sameRow&&!sameCol)return false;
+   const line=(sameRow?cols:rows).slice().sort((a,b)=>a-b);
+   if(line.some((v,i)=>i>0&&v!==line[i-1]+1))return false;
+  }
+  return true;
+ }
+ function randomFleet(existing){
+  const board=existing?existing.slice():emptyFleet();
+  for(let id=1;id<=SHIP_DEFS.length;id++){
+   if(board.includes(id))continue;
+   const len=SHIP_DEFS[id-1].len;let placed=false;
+   for(let tries=0;tries<1600&&!placed;tries++){
+    const horizontal=random()<.5,r=Math.floor(random()*N),c=Math.floor(random()*N);
+    const cells=Array.from({length:len},(_,k)=>(r+(horizontal?0:k))*N+c+(horizontal?k:0));
+    if(cells.every(i=>i<CELLS&&board[i]===0)){cells.forEach(i=>board[i]=id);placed=true}
+   }
+   if(!placed)throw new Error('Could not generate a legal hidden fleet.');
+  }
+  return board;
+ }
+ function playerForView(){return api.isLocal?turn:api.isBot?1:api.isOnline?api.role:1}
+ function currentShip(side){const board=ships[side-1];return SHIP_DEFS.findIndex((ship,i)=>!board.includes(i+1))}
+ function updateStats(){
+  stats.replaceChildren();
+  if(mode==='shared')stats.append(scoreCard('P1 hits',hits[0]+'/'+TOTAL),scoreCard('P2 hits',hits[1]+'/'+TOTAL),scoreCard('Shots left',Math.max(0,SHARED_SHOTS-shotsTaken[0])+Math.max(0,SHARED_SHOTS-shotsTaken[1])),scoreCard('Turn','P'+turn));
+  else stats.append(scoreCard('P1 hits',hits[0]+'/'+TOTAL),scoreCard('P2 hits',hits[1]+'/'+TOTAL),scoreCard('Turn','P'+turn),scoreCard('Fleet','5 ships'));
+ }
+ function buttonRow(className='bs-actions'){const row=el('div',className);content.append(row);return row}
+ function makePanel(title,description){
+  const panel=el('section','bs-panel'),label=el('div','bs-panel-heading');
+  label.append(el('strong','',title),el('small','',description));
+  const grid=el('div','board bs-grid');grid.style.gridTemplateColumns='repeat(10,minmax(0,1fr))';grid.style.maxWidth='min(100%,520px)';
+  panel.append(label,grid);return{panel,grid};
+ }
+ function markCell(grid,index,kind,ship,shot,clickable,action,owner){
+  let marker='',classes='board-cell small bs-cell';
+  if(kind==='setup'){
+   if(ship){classes+=' bs-ship';marker='';}
+   else classes+=' bs-water';
+  }else if(kind==='home'){
+   if(shot===2){classes+=' bs-hit';marker='O'}
+   else if(shot===1){classes+=' bs-miss';marker='X'}
+   else if(ship){classes+=' bs-ship';marker=''}
+   else classes+=' bs-water';
+  }else if(kind==='target'){
+   if(shot===2){classes+=' bs-hit';marker='O'}
+   else if(shot===1){classes+=' bs-miss';marker='X'}
+   else if(over&&ship){classes+=' bs-reveal';marker='▰'}
+   else classes+=' bs-water';
+  }else if(kind==='shared'){
+   if(shot===2){classes+=' bs-hit';marker='O'}
+   else if(shot===1){classes+=' bs-miss';marker='X'}
+   else classes+=' bs-water';
+   if(owner)classes+=' bs-player-'+owner;
+  }
+  const b=btn(marker,classes,action||(()=>{}));b.disabled=!clickable;
+  const row=Math.floor(index/N)+1,col=index%N+1;
+  let description='Row '+row+', column '+col;
+  if(kind==='setup')description+=ship?' · placed '+SHIP_DEFS[ship-1].name:' · empty water';
+  else if(kind==='home')description+=shot===2?' · hit':shot===1?' · miss':ship?' · your '+SHIP_DEFS[ship-1].name:' · water';
+  else if(kind==='target')description+=shot===2?' · hit':shot===1?' · miss':over&&ship?' · revealed enemy ship':' · unknown';
+  else description+=shot===2?' · hit by Player '+owner:shot===1?' · miss by Player '+owner:' · not fired on';
+  b.setAttribute('aria-label',description);b.title=description;
+  if(kind==='setup'&&ship){b.classList.add('bs-ship-'+ship)}
+  grid.append(b);
+ }
+ function showMenu(){
+  head.replaceChildren(el('div','bs-eyebrow','TWO-PLAYER NAVAL STRATEGY'),el('h3','bs-title','Choose your battle'));
+  updateStats();note.textContent='Pick a rule set. Both options use a full 10×10 ocean and the complete five-ship fleet.';
+  content.replaceChildren();const options=el('div','bs-mode-options');
+  const classic=btn('Classic Fleet Duel','bs-mode-card',()=>begin('classic'));
+  classic.append(el('small','',api.isBot?'Place your fleet, then hunt the bot’s hidden ships.':'Both players place five ships, then fire at the enemy fleet.'));
+  const shared=btn('Shared Radar Challenge','bs-mode-card',()=>begin('shared'));
+  shared.disabled=api.isOnline;shared.append(el('small','',api.isOnline?'Available in local and bot matches.':'Share one randomized sea. Take 12 shots each; most hits wins.'));
+  options.append(classic,shared);content.append(options);
+  if(api.isOnline)note.textContent='Online mode uses Classic Fleet Duel with automatically assigned hidden fleets so private ship layouts stay protected.';
+ }
+ function begin(nextMode){
+  mode=nextMode;over=false;winner=null;hits=[0,0];turn=api.firstPlayer;
+  if(mode==='shared'){
+   sharedFleet=randomFleet();sharedShots=Array(CELLS).fill(0);sharedShotBy=Array(CELLS).fill(0);shotsTaken=[0,0];stage='battle';
+  }else{
+   shots=[Array(CELLS).fill(0),Array(CELLS).fill(0)];
+   if(api.isBot){ships=[emptyFleet(),randomFleet()];stage='setup';setupSide=1;}
+   else if(api.isLocal){ships=[emptyFleet(),emptyFleet()];stage='setup';setupSide=1;}
+   else{ships=[randomFleet(),randomFleet()];stage='battle';}
+   selectedShip=0;orientation='h';
+  }
+  draw();
+  scheduleBot();
+ }
+ function placementCells(start,shipId,dir){
+  const r=Math.floor(start/N),c=start%N,len=SHIP_DEFS[shipId-1].len;
+  return Array.from({length:len},(_,k)=>(r+(dir==='v'?k:0))*N+c+(dir==='h'?k:0));
+ }
+ function placeShipAt(start){
+  if(stage!=='setup'||!Number.isInteger(start)||start<0||start>=CELLS)return false;
+  const shipIndex=selectedShip,shipId=shipIndex+1,board=ships[setupSide-1];
+  if(board.includes(shipId)){setStatus(SHIP_DEFS[shipIndex].name+' is already placed. Select another ship.');return false}
+  const cells=placementCells(start,shipId,orientation);
+  if(cells.some(i=>i<0||i>=CELLS||board[i]!==0)){setStatus('That ship would run off the edge or overlap another ship. Choose another starting square.');return false}
+  cells.forEach(i=>board[i]=shipId);
+  selectedShip=currentShip(setupSide);
+  if(selectedShip<0){
+   if(api.isBot){stage='battle';turn=api.firstPlayer;note.textContent='Your fleet is ready. Find all 17 enemy ship spaces.'}
+   else if(setupSide===1){stage='handoff'}
+   else{stage='battle';turn=api.firstPlayer}
+  }
+  draw();scheduleBot();return true;
+ }
+ function randomizeSetup(){
+  if(stage!=='setup')return;
+  ships[setupSide-1]=randomFleet();selectedShip=-1;
+  if(api.isBot){stage='battle';turn=api.firstPlayer}
+  else if(setupSide===1)stage='handoff';
+  else{stage='battle';turn=api.firstPlayer}
+  draw();scheduleBot();
+ }
+ function clearSetup(){
+  if(stage!=='setup')return;
+  ships[setupSide-1]=emptyFleet();selectedShip=0;draw();
+ }
+ function openPlayerTwoSetup(){
+  if(stage!=='handoff'||!api.isLocal)return;
+  setupSide=2;selectedShip=0;stage='setup';draw();
+ }
+ function finishGame(side){
+  over=true;winner=side;stage='over';api.finish(side);draw();
+ }
+ function renderSetup(){
+  const side=setupSide,board=ships[side-1],remaining=SHIP_DEFS.filter((x,i)=>!board.includes(i+1));
+  head.replaceChildren(el('div','bs-eyebrow','FLEET DEPLOYMENT'),el('h3','bs-title','Player '+side+' · Place your ships'));
+  note.textContent='Choose a ship, select horizontal or vertical, then tap a starting square. Ships cannot overlap or extend beyond the ocean.';
+  content.replaceChildren();
+  const panel=makePanel('Your ocean','Place each ship on a legal line of squares.');
+  for(let i=0;i<CELLS;i++)markCell(panel.grid,i,'setup',board[i],0,true,()=>placeShipAt(i));
+  content.append(panel.panel);
+  const controls=buttonRow();
+  SHIP_DEFS.forEach((ship,i)=>{
+   const placed=board.includes(i+1),b=btn(ship.name+' · '+ship.len+(placed?' ✓':''),'bs-ship-pick'+(selectedShip===i?' active':''),()=>{if(!placed){selectedShip=i;draw()}});
+   b.disabled=placed;b.setAttribute('aria-pressed',String(selectedShip===i));controls.append(b);
+  });
+  const tools=buttonRow();
+  const rotate=btn(orientation==='h'?'Horizontal · rotate':'Vertical · rotate','ghost-btn',()=>{orientation=orientation==='h'?'v':'h';draw()});
+  rotate.setAttribute('aria-label','Rotate ship orientation');
+  tools.append(rotate,btn('Place all randomly','ghost-btn',randomizeSetup),btn('Clear fleet','ghost-btn',clearSetup));
+  const hint=el('div','bs-hint');
+  if(selectedShip>=0)hint.textContent='Now placing: '+SHIP_DEFS[selectedShip].name+' ('+SHIP_DEFS[selectedShip].len+' spaces), '+(orientation==='h'?'horizontal':'vertical')+'.';
+  else hint.textContent='All five ships are placed.';
+  content.append(hint);
+ }
+ function renderHandoff(){
+  head.replaceChildren(el('div','bs-eyebrow','FLEET SEALED'),el('h3','bs-title','Pass the device to Player 2'));
+  stats.replaceChildren();note.textContent='Player 1’s ship layout is hidden. Player 2 can now place their own fleet.';
+  content.replaceChildren();
+  const card=el('div','bs-handoff');card.append(el('div','bs-handoff-icon','⚓'),el('h3','', 'Player 1 fleet secured'),el('p','', 'Hand the device to Player 2. Their board will be private until the battle begins.'));
+  card.append(btn('Player 2 · ready to place ships','primary',openPlayerTwoSetup));content.append(card);
+ }
+ function renderBattle(){
+  const viewer=mode==='shared'?0:playerForView();
+  head.replaceChildren(el('div','bs-eyebrow','BATTLE STATIONS'),el('h3','bs-title',mode==='shared'?'Shared Radar Challenge':'Classic Fleet Duel'));
+  updateStats();content.replaceChildren();
+  if(mode==='shared'){
+   note.textContent='Both players fire at the same hidden fleet. Each gets 12 shots; hit a ship space to score. No coordinate can be fired on twice.';
+   const panel=makePanel('Shared ocean','Same randomized board for both players · 12 shots each.');
+   for(let i=0;i<CELLS;i++)markCell(panel.grid,i,'shared',0,sharedShots[i],!over&&turn===viewer&&!(api.isBot&&turn===2)&&sharedShots[i]===0,()=>api.dispatch({at:i},actorFor(api,turn)),sharedShotBy[i]);
+   content.append(panel.panel);
+  }else{
+   const own=makePanel('Player '+viewer+' · Your fleet','Your ships are shown here. Incoming fire is recorded with X and O.');
+   const incoming=shots[2-viewer];
+   for(let i=0;i<CELLS;i++)markCell(own.grid,i,'home',ships[viewer-1][i],incoming[i],false,null);
+   const target=makePanel('Player '+viewer+' · Enemy radar','Fire at unknown coordinates. Miss = white X · Hit = red O.');
+   const history=shots[viewer-1],enemyFleet=ships[2-viewer-1];
+   for(let i=0;i<CELLS;i++)markCell(target.grid,i,'target',enemyFleet[i],history[i],!over&&turn===viewer&&!(api.isBot&&turn===2)&&history[i]===0,()=>api.dispatch({at:i},actorFor(api,turn)));
+   const panels=el('div','bs-panels');panels.append(own.panel,target.panel);content.append(panels);
+   if(api.isOnline){const privacy=el('div','bs-hint','Your own fleet is private. Online matches assign ships automatically; your opponent never receives your layout.');content.append(privacy)}
+  }
+  if(over){
+   const result=el('div','bs-result');
+   result.textContent=winner===0?'The match is tied.': 'Player '+winner+' wins with '+hits[winner-1]+' hits.';
+   content.append(result);
+  }else if(turn!==viewer&&mode==='classic'&&!api.isBot&&!api.isOnline){
+   note.textContent='Waiting for Player '+turn+'. Your fleet view will appear when it is your turn.';
+  }
+ }
+ function renderSharedBotTarget(){
+  const free=sharedShots.map((v,i)=>v===0?i:-1).filter(i=>i>=0);
+  return free.length?free[Math.floor(random()*free.length)]:null;
+ }
+ function botTarget(){
+  const history=shots[1],hitSquares=history.map((v,i)=>v===2?i:-1).filter(i=>i>=0),candidates=new Set();
+  for(const i of hitSquares){const r=Math.floor(i/N),c=i%N;for(const[dr,dc]of [[-1,0],[1,0],[0,-1],[0,1]]){const rr=r+dr,cc=c+dc,j=rr*N+cc;if(rr>=0&&rr<N&&cc>=0&&cc<N&&history[j]===0)candidates.add(j)}}
+  const list=[...candidates];if(list.length)return list[Math.floor(random()*list.length)];
+  const free=history.map((v,i)=>v===0?i:-1).filter(i=>i>=0),hunt=free.filter(i=>((Math.floor(i/N)+i%N)%2===0));
+  const pool=hunt.length?hunt:free;return pool.length?pool[Math.floor(random()*pool.length)]:null;
+ }
+ function fire(at,side){
+  if(stage!=='battle'||over||![1,2].includes(side)||side!==turn||!Number.isInteger(at)||at<0||at>=CELLS)return false;
+  if(mode==='shared'){
+   if(sharedShots[at]!==0)return false;
+   const hit=sharedFleet[at]!==0;sharedShots[at]=hit?2:1;sharedShotBy[at]=side;
+   if(hit){hits[side-1]++;api.sfx.score()}else api.sfx.click();
+   shotsTaken[side-1]++;
+   if((shotsTaken[0]>=SHARED_SHOTS&&shotsTaken[1]>=SHARED_SHOTS)||sharedShots.every(v=>v!==0)){
+    finishGame(hits[0]===hits[1]?0:hits[0]>hits[1]?1:2);return true;
+   }
+   turn=3-side;draw();scheduleBot();return true;
+  }
+  if(shots[side-1][at]!==0)return false;
+  const hit=ships[2-side][at]!==0;shots[side-1][at]=hit?2:1;
+  if(hit){hits[side-1]++;api.sfx.score()}else api.sfx.click();
+  if(hits[side-1]>=TOTAL){finishGame(side);return true}
+  turn=3-side;draw();scheduleBot();return true;
+ }
+ function scheduleBot(){
+  if(!api.isBot||turn!==2||stage!=='battle'||over)return;
+  botDelay(api,()=>{if(over||stage!=='battle'||turn!==2)return;const at=mode==='shared'?renderSharedBotTarget():botTarget();if(at!==null)api.botMove({at})},160);
+ }
+ function draw(){
+  root.dataset.battleshipMode=mode;root.dataset.battleshipStage=stage;
+  if(stage==='menu'){showMenu();return}
+  if(stage==='setup'){renderSetup();return}
+  if(stage==='handoff'){renderHandoff();return}
+  renderBattle();
+ }
+ function validPublicState(s){
+  return !!(s&&Array.isArray(s.shots)&&s.shots.length===2&&s.shots.every(row=>Array.isArray(row)&&row.length===CELLS&&row.every(v=>v===0||v===1||v===2))&&Array.isArray(s.hits)&&s.hits.length===2&&s.hits.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=TOTAL&&s.shots[i].filter(x=>x===2).length===v)&&[1,2].includes(s.turn)&&typeof s.over==='boolean'&&s.over===s.hits.some(v=>v===TOTAL)&&!(s.hits[0]===TOTAL&&s.hits[1]===TOTAL));
+ }
+ function publicState(){return{shots:shots.map(row=>row.slice()),hits:hits.slice(),turn,over}}
+ function applyPublicState(s){
+  if(!validPublicState(s))return false;
+  s.shots.forEach((row,i)=>shots[i]=row.slice());hits.splice(0,2,...s.hits);turn=s.turn;over=s.over;winner=over?(hits[0]===TOTAL?1:2):null;stage=over?'over':'battle';mode='classic';draw();return true;
+ }
+ function networkState(){
+  return{shots:shots.map(row=>row.slice()),hits:hits.slice(),turn,over,fleet:ships[1].slice()};
+ }
+ function applyNetworkState(s){
+  if(!validPublicState(s)||!validFleet(s.fleet))return false;
+  ships[1]=s.fleet.slice();return applyPublicState(s);
+ }
+ function serializeNetworkAction(action,actor,recipientRole){
+  const at=Number(action&&action.at);
+  if(mode!=='classic'||stage!=='battle'||over||actor!==turn||!Number.isInteger(at)||at<0||at>=CELLS||shots[actor-1][at]!==0)return null;
+  if(recipientRole===1)return{at};
+  if(recipientRole!==2)return null;
+  const hit=ships[2-actor][at]!==0,nextShots=shots.map(row=>row.slice()),nextHits=hits.slice();
+  nextShots[actor-1][at]=hit?2:1;if(hit)nextHits[actor-1]++;
+  const won=nextHits[actor-1]>=TOTAL;
+  return{type:'battleship-state',at,hit,shots:nextShots,hits:nextHits,turn:won?actor:3-actor,over:won,winner:won?actor:null};
+ }
+ function applyNetworkAction(packet,actor,recipientRole){
+  if(recipientRole!==2||mode!=='classic'||stage!=='battle'||!packet||packet.type!=='battleship-state'||![1,2].includes(actor)||actor!==turn||over||!Number.isInteger(packet.at)||packet.at<0||packet.at>=CELLS||shots[actor-1][packet.at]!==0||typeof packet.hit!=='boolean'||!Array.isArray(packet.shots)||!Array.isArray(packet.hits))return false;
+  const expectedShots=shots.map(row=>row.slice()),expectedHits=hits.slice();
+  const hit=ships[2-actor][packet.at]!==0;
+  if(hit!==packet.hit)return false;
+  expectedShots[actor-1][packet.at]=hit?2:1;if(hit)expectedHits[actor-1]++;
+  const won=expectedHits[actor-1]>=TOTAL;
+  if(JSON.stringify(packet.shots)!==JSON.stringify(expectedShots)||JSON.stringify(packet.hits)!==JSON.stringify(expectedHits)||packet.over!==won||packet.winner!==(won?actor:null)||packet.turn!==(won?actor:3-actor))return false;
+  const applied=applyPublicState({shots:packet.shots,hits:packet.hits,turn:packet.turn,over:packet.over});
+  if(applied&&won)api.finish(actor);return applied;
+ }
+ function snapshot(){
+  return{version:2,mode,stage,ships:ships.map(x=>x.slice()),shots:shots.map(x=>x.slice()),hits:hits.slice(),sharedFleet:sharedFleet?sharedFleet.slice():null,sharedShots:sharedShots.slice(),sharedShotBy:sharedShotBy.slice(),shotsTaken:shotsTaken.slice(),turn,setupSide,selectedShip,orientation,over,winner};
+ }
+ function applySnapshot(s){
+  if(s&&Array.isArray(s.shots)&&s.shots.length===2&&s.shots.every(row=>Array.isArray(row)&&row.length===64)){
+   mode='classic';stage='menu';ships=[emptyFleet(),emptyFleet()];shots=[Array(CELLS).fill(0),Array(CELLS).fill(0)];hits=[0,0];turn=[1,2].includes(s.turn)?s.turn:api.firstPlayer;over=false;winner=null;draw();return true;
+  }
+  if(!s||s.version!==2||!['classic','shared'].includes(s.mode)||!['menu','setup','handoff','battle','over'].includes(s.stage)||!Array.isArray(s.ships)||s.ships.length!==2||!s.ships.every(validFleet)||!validPublicState({shots:s.shots,hits:s.hits,turn:s.turn,over:s.over})||!Array.isArray(s.sharedShots)||s.sharedShots.length!==CELLS||s.sharedShots.some(v=>![0,1,2].includes(v))||!Array.isArray(s.sharedShotBy)||s.sharedShotBy.length!==CELLS||s.sharedShotBy.some(v=>![0,1,2].includes(v))||!Array.isArray(s.shotsTaken)||s.shotsTaken.length!==2||s.shotsTaken.some(v=>!Number.isInteger(v)||v<0||v>SHARED_SHOTS)||!['h','v'].includes(s.orientation)||![1,2].includes(s.setupSide)||!(Number.isInteger(s.selectedShip)&&s.selectedShip>=-1&&s.selectedShip<SHIP_DEFS.length)||!(s.sharedFleet===null||validFleet(s.sharedFleet))||!(s.winner===null||[0,1,2].includes(s.winner)))return false;
+  mode=s.mode;stage=s.stage;ships=s.ships.map(x=>x.slice());shots=s.shots.map(x=>x.slice());hits=s.hits.slice();sharedFleet=s.sharedFleet?s.sharedFleet.slice():null;sharedShots=s.sharedShots.slice();sharedShotBy=s.sharedShotBy.slice();shotsTaken=s.shotsTaken.slice();turn=s.turn;setupSide=s.setupSide;selectedShip=s.selectedShip;orientation=s.orientation;over=s.over;winner=s.winner;draw();scheduleBot();return true;
+ }
+ api.onAction((action,side)=>fire(action&&action.at,side));
+ api.setSnapshot(snapshot,applySnapshot);
+ api.setNetworkState(networkState,applyNetworkState);
+ api.setNetworkActions(serializeNetworkAction,applyNetworkAction);
+ if(api.isOnline){ships=[randomFleet(),randomFleet()];stage='battle';mode='classic';}
+ draw();scheduleBot();
+ return()=>{};
 }});
+
 // --- HEX: CONNECTION STRATEGY --------------------------------------------------
 function hexWin(board,player,n){
  const seen=new Uint8Array(n*n),q=[];let head=0;
