@@ -111,6 +111,8 @@
     let ackVerified = false;
     let cachedHello = null;
     let cachedAck = null;
+    let remoteHelloProof = '';
+    let verifiedAck = null;
 
     async function createHello() {
       if (cachedHello) return { ...cachedHello };
@@ -128,9 +130,14 @@
       }
       const nonce = packet.nonce.toLowerCase();
       if (remoteNonce && remoteNonce !== nonce) throw new Error('The peer changed its challenge nonce.');
+      if (helloVerified) {
+        if (packet.proof !== remoteHelloProof || !cachedAck) throw new Error('The peer repeated a different identity challenge.');
+        return { ...cachedAck };
+      }
       const valid = await verifyMac(secret, canonicalMessage('HELLO', remote, local, nonce), packet.proof);
       if (!valid) throw new Error('The invite code does not verify this peer identity.');
       remoteNonce = nonce;
+      remoteHelloProof = packet.proof;
       helloVerified = true;
       if (cachedAck) return { ...cachedAck };
       const proof = await createMac(secret, canonicalMessage('ACK', local, remote, remoteNonce, localNonce));
@@ -149,9 +156,15 @@
           String(packet.nonce || '').toLowerCase() !== remoteNonce) {
         throw new Error('The peer acknowledgement does not match this connection.');
       }
+      if (ackVerified) {
+        if (packet.proof !== verifiedAck) throw new Error('The peer repeated a different acknowledgement.');
+        return true;
+      }
       const valid = await verifyMac(secret, canonicalMessage('ACK', remote, local, localNonce, remoteNonce), packet.proof);
       if (!valid) throw new Error('The peer could not prove possession of the invite code.');
       ackVerified = true;
+      verifiedAck = packet.proof;
+      secret = '';
       return true;
     }
 
