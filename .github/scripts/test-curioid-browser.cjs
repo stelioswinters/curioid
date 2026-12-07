@@ -1032,8 +1032,9 @@ async function main() {
       Math.abs(morrisMetrics.firstLeft-7.142857)<.2&&morrisMetrics.viewBox==='0 0 700 700',
       'Nine Men’s Morris lines and node geometry must align inside the viewport: '+JSON.stringify(morrisMetrics));
 
-    // Backgammon must show a classic twelve-points-per-player table with a raised central bar.
+    // Backgammon is loaded from a lazy engine pack; wait for its board, not only the outer stage.
     await launchDuoGame('Backgammon');
+    await duoFrame.locator('#gameMount .backgammon-board').waitFor({state:'visible',timeout:15000});
     const backgammonMetrics=await duoFrame.evaluate(()=>{
       const board=document.querySelector('#gameMount .backgammon-board'),points=[...(board?.querySelectorAll('.backgammon-point')||[])],bar=board?.querySelector('.backgammon-bar');
       return{points:points.length,bar:!!bar,width:board?.getBoundingClientRect().width||0,hostWidth:document.getElementById('gameMount')?.clientWidth||0,
