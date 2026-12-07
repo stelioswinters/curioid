@@ -446,7 +446,7 @@
   
   const uid = () => Math.random().toString(36).slice(2, 9);
 
-  // One lazy, integrity-checked word-data loader shared by Chambers of Echoes, Cognitive Field,
+  // One lazy, integrity-checked word-data loader shared by Echonoise OS, Aether,
   // AURA and any future environment that needs pronunciation or headword data.
   
   
@@ -847,13 +847,13 @@
   function curioidBellaRecommendWorld(value) {
     const task = curioidBellaDialogueNormalize(value).replace(/^(?:for|to)\s+/, '');
     const routes = [
-      {id:'umbra',name:'SOVEREIGN PHOTOGRAPHIC EDITOR',pattern:/\b(?:image|images|photo|photos|picture|pictures|drawing|drawings|illustrat\w*|graphic|graphics|visual design|layers|poster|logo|pixel art|painting|paint|thumbnail|thumbnails|banner|background removal|remove background|retouch|collage|typography|brushes|vector art|concept art|cover art|social media artwork)\b/,reason:'It is the visual-design and image-editing world.',note:' It is designed to stay lighter than a full professional desktop graphics suite.'},
-      {id:'echonoise',name:'Chambers of Echoes',pattern:/\b(?:music|song|songs|audio|sound design|recording|recordings|synth|synthesizer|chord|chords|lyrics|beat|beats|mixing|melody|soundtrack|podcast|voiceover|voice over|singing|vocals?|instrumental|sound effects?|mastering|arranging|composition|compose|composing)\b/,reason:'It is the music and audio environment.',note:' It focuses on creative audio workflows rather than replacing a heavyweight commercial DAW.'},
-      {id:'nourish',name:'THE RECIPE FOUNDRY',pattern:/\b(?:food|foods|nutrition|ingredients|cooking|recipe|recipes|meal|meals|food game|food puzzles|ingredient game)\b/,reason:'It is the food-themed game, with learning and progression built around food.',note:' It is intentionally a game, not a medical nutrition or general meal-planning service.'},
-      {id:'aether',name:'Cognitive Field',pattern:/\b(?:research|knowledge|linked notes|backlinks|notes|note-taking|reference|references|ideas|mind map|mindmaps|knowledge graph|writing|drafts|essay|article|citations?|sources|bibliography|literature review|study notes|research log|knowledge base|wiki|fact checking|fact checking)\b/,reason:'It is the research and connected-knowledge environment.',note:' Use it to organise source material and connections, not as a substitute for checking source accuracy.'},
-      {id:'aura',name:'ADMINISTRATIVE CREATIVE ENVIRONMENT',pattern:/\b(?:project planning|project management|roadmap|milestones|production planning|creative brief|governance|deliverables|production tracking|production schedule|project schedule|creative production|release planning|campaign planning|production board)\b/,reason:'It is the creative-governance and production-management environment.',note:' Its intentionally authoritarian style is part of the experience.'},
+      {id:'umbra',name:'UMBRA',pattern:/\b(?:image|images|photo|photos|picture|pictures|drawing|drawings|illustrat\w*|graphic|graphics|visual design|layers|poster|logo|pixel art|painting|paint|thumbnail|thumbnails|banner|background removal|remove background|retouch|collage|typography|brushes|vector art|concept art|cover art|social media artwork)\b/,reason:'It is the visual-design and image-editing world.',note:' It is designed to stay lighter than a full professional desktop graphics suite.'},
+      {id:'echonoise',name:'Echonoise OS',pattern:/\b(?:music|song|songs|audio|sound design|recording|recordings|synth|synthesizer|chord|chords|lyrics|beat|beats|mixing|melody|soundtrack|podcast|voiceover|voice over|singing|vocals?|instrumental|sound effects?|mastering|arranging|composition|compose|composing)\b/,reason:'It is the music and audio environment.',note:' It focuses on creative audio workflows rather than replacing a heavyweight commercial DAW.'},
+      {id:'nourish',name:'NOURISH OS',pattern:/\b(?:food|foods|nutrition|ingredients|cooking|recipe|recipes|meal|meals|food game|food puzzles|ingredient game)\b/,reason:'It is the food-themed game, with learning and progression built around food.',note:' It is intentionally a game, not a medical nutrition or general meal-planning service.'},
+      {id:'aether',name:'Aether',pattern:/\b(?:research|knowledge|linked notes|backlinks|notes|note-taking|reference|references|ideas|mind map|mindmaps|knowledge graph|writing|drafts|essay|article|citations?|sources|bibliography|literature review|study notes|research log|knowledge base|wiki|fact checking|fact checking)\b/,reason:'It is the research and connected-knowledge environment.',note:' Use it to organise source material and connections, not as a substitute for checking source accuracy.'},
+      {id:'aura',name:'AURA',pattern:/\b(?:project planning|project management|roadmap|milestones|production planning|creative brief|governance|deliverables|production tracking|production schedule|project schedule|creative production|release planning|campaign planning|production board)\b/,reason:'It is the creative-governance and production-management environment.',note:' Its intentionally authoritarian style is part of the experience.'},
       {id:'sandbox',name:'Sandbox OS',pattern:/\b(?:personal desktop|custom desktop|my own desktop|build my own desktop|desktop themes|desktop theme|widgets|extensions|plugins|plugin|extension|own operating system|my own os|desktop environment|desktop layout|wallpaper theme|taskbar customisation|taskbar customization)\b/,reason:'It is where you build and customise your own local desktop.',note:' Its extensions are personal and local to that Sandbox OS.'},
-      {id:'doors98',name:'Doors98',pattern:/\b(?:retro desktop|virtual files|virtual drive|file utilities|old computer|classic desktop|local utilities|c drive|c: memory|virtual folder|virtual room|classic computer|retro computing|legacy utility|language studio|text workshop|file management)\b/,reason:'It is the retro desktop with its own programs, Rooms and virtual C: memory.',note:''}
+      {id:'doors98',name:'Doors98 OS',pattern:/\b(?:retro desktop|virtual files|virtual drive|file utilities|old computer|classic desktop|local utilities|c drive|c: memory|virtual folder|virtual room|classic computer|retro computing|legacy utility|language studio|text workshop|file management)\b/,reason:'It is the retro desktop with its own programs, Rooms and virtual C: memory.',note:''}
     ];
     const match = routes.find(route => route.pattern.test(task));
     return match ? Object.freeze({id:match.id,name:match.name,reason:match.reason,note:match.note,task:task.slice(0,180)}) : null;
@@ -1002,19 +1002,19 @@
         return { label, expected, actual, status: actual === expected ? 'pass' : 'fail' };
       });
       const worldTests = [
-        ['image design routes to SOVEREIGN PHOTOGRAPHIC EDITOR', 'image editing', 'umbra'],
-        ['music routes to Chambers of Echoes', 'making music', 'echonoise'],
-        ['food gameplay routes to THE RECIPE FOUNDRY', 'recipes and ingredients', 'nourish'],
-        ['research routes to Cognitive Field', 'research and linked notes', 'aether'],
-        ['production planning routes to Administrative Creative Environment', 'roadmap and production planning', 'aura'],
+        ['image design routes to UMBRA', 'image editing', 'umbra'],
+        ['music routes to Echonoise OS', 'making music', 'echonoise'],
+        ['food gameplay routes to NOURISH OS', 'recipes and ingredients', 'nourish'],
+        ['research routes to Aether', 'research and linked notes', 'aether'],
+        ['production planning routes to Aura', 'roadmap and production planning', 'aura'],
         ['personal desktop routes to Sandbox OS', 'custom desktop extensions', 'sandbox'],
-        ['retro utilities route to Doors98', 'classic desktop utilities', 'doors98'],
-        ['thumbnail and background work route to SOVEREIGN PHOTOGRAPHIC EDITOR', 'YouTube thumbnail and remove background', 'umbra'],
-        ['podcast and voiceover route to Chambers of Echoes', 'podcast voiceover and mastering', 'echonoise'],
-        ['study source work routes to Cognitive Field', 'citations and bibliography for a literature review', 'aether'],
-        ['release planning routes to Administrative Creative Environment', 'release planning and production schedule', 'aura'],
+        ['retro utilities route to Doors98 OS', 'classic desktop utilities', 'doors98'],
+        ['thumbnail and background work route to UMBRA', 'YouTube thumbnail and remove background', 'umbra'],
+        ['podcast and voiceover route to Echonoise OS', 'podcast voiceover and mastering', 'echonoise'],
+        ['study source work routes to Aether', 'citations and bibliography for a literature review', 'aether'],
+        ['release planning routes to Aura', 'release planning and production schedule', 'aura'],
         ['local customisation routes to Sandbox', 'wallpaper theme and custom desktop layout', 'sandbox'],
-        ['virtual C drive work routes to Doors98', 'virtual C drive and file management', 'doors98'],
+        ['virtual C drive work routes to Doors98 OS', 'virtual C drive and file management', 'doors98'],
         ['unknown tasks do not get a false recommendation', 'quantum aquarium calibration', null]
       ];
       worldTests.forEach(([label,input,expected])=>{
@@ -1032,7 +1032,7 @@
   const CURIOID_ASSISTANT_PERSONAS = Object.freeze({
     bella:{id:'bella',name:'Bella',short:'BELLA',tagline:'A thoughtful little 90s desktop companion.',tone:'warm',greeting:'Hello again! I have kept the little desk lamp on for you.',voice:{lang:'en-US',rate:.96,pitch:1.08,volume:.68},accent:'#d6a65b'},
     pip:{id:'pip',name:'Pip',short:'PIP',tagline:'Bella’s neon little brother. Quiet is not installed.',tone:'chaotic',greeting:'BEEP BEEP! YOU PRESSED THE PIP BUTTON! I WAS ALREADY HERE!',voice:{lang:'en-US',rate:1.12,pitch:1.62,volume:.62},accent:'#b5f06b'},
-    nourish:{id:'nourish',name:'Miso',short:'MISO',tagline:'A friendly kitchen-side helper for THE RECIPE FOUNDRY.',tone:'gentle',greeting:'Hi there. Ready to stir something up?',voice:{lang:'en-US',rate:.98,pitch:1.12,volume:.64},accent:'#e5bd75'},
+    nourish:{id:'nourish',name:'Miso',short:'MISO',tagline:'A friendly kitchen-side helper for NOURISH OS.',tone:'gentle',greeting:'Hi there. Ready to stir something up?',voice:{lang:'en-US',rate:.98,pitch:1.12,volume:.64},accent:'#e5bd75'},
     umbra:{id:'umbra',name:'Shade',short:'SHADE',tagline:'A quiet creative studio companion.',tone:'quiet',greeting:'Hello. The canvas is yours. I will keep the noise down.',voice:{lang:'en-US',rate:.9,pitch:.88,volume:.58},accent:'#a99acb'},
     aeon:{id:'aeon',name:'Aeon',short:'AEON',tagline:'A curious guide to connected ideas.',tone:'curious',greeting:'Hello. What are we connecting today?',voice:{lang:'en-US',rate:.96,pitch:1.02,volume:.62},accent:'#8de9e4'},
     aura:{id:'aura',name:'Compliance Clerk',short:'CLERK',tagline:'Your request has been received and filed.',tone:'bureaucratic',greeting:'Your presence has been recorded. Please state the purpose of this interruption.',voice:{lang:'en-US',rate:.82,pitch:.78,volume:.58},accent:'#a8a9ad'}
@@ -1044,7 +1044,7 @@
   const CURIOID_ASSISTANT_REPLIES = Object.freeze({
     bella:{thanks:'You are very welcome. I am right here at the desk.',bored:'A little wander might help. Try a world you have not visited in a while.',unknown:'Hmm. I do not have a good answer for that yet, but I can help you find the right CURIOID world.'},
     pip:{thanks:'YOU ARE WELCOME! I ACCEPT PAYMENT IN BUTTON PRESSES AND ATTENTION!',bored:'BORED? Open the sequencer! Make a noise! Make seventeen noises! I HAVE IDEAS!',unknown:'HUH? My ears are made of bells, not databases. Try asking me about music, sound or the other worlds.'},
-    nourish:{thanks:'You are welcome. Keep experimenting; the best discoveries are often unexpected.',bored:'Try a new ingredient combination in THE RECIPE FOUNDRY. There is always another recipe to uncover.',unknown:'I am not sure yet. Tell me what you are trying to make or discover.'},
+    nourish:{thanks:'You are welcome. Keep experimenting; the best discoveries are often unexpected.',bored:'Try a new ingredient combination in NOURISH OS. There is always another recipe to uncover.',unknown:'I am not sure yet. Tell me what you are trying to make or discover.'},
     umbra:{thanks:'You are welcome. Enjoy making something.',bored:'A small sketch, a colour study or a strange shape could be a good starting point.',unknown:'I do not have a reliable answer for that. Tell me what you are making and I will point you to the right tool.'},
     aeon:{thanks:'Glad to help. Keep the useful connections and discard the rest.',bored:'Start with one question and connect three related notes. See where the structure leads.',unknown:'I cannot verify that from the local context yet. Add a source or a note and I can help organise it.'},
     aura:{thanks:'Acknowledgement received. The matter is now considered concluded.',bored:'A period of recreational activity may be requested. Please select an approved application.',unknown:'The request cannot be actioned because the required information was not supplied in the prescribed format.'}
@@ -1056,7 +1056,7 @@
     try{classified=engine?.classify?.(message,{})||classified;}catch(_){}
     const world=(()=>{try{return engine?.recommendWorld?.(message)||null;}catch(_){return null;}})();
     const n=String(message||'').trim().slice(0,500);
-    const names={umbra:'SOVEREIGN PHOTOGRAPHIC EDITOR',echonoise:'Chambers of Echoes',nourish:'THE RECIPE FOUNDRY',aether:'Cognitive Field OS',aura:'ADMINISTRATIVE CREATIVE ENVIRONMENT',sandbox:'Sandbox OS',doors98:'Doors98'};
+    const names={umbra:'UMBRA',echonoise:'Echonoise OS',nourish:'NOURISH OS',aether:'Aether',aura:'AURA',sandbox:'Sandbox OS',doors98:'Doors98 OS'};
     let text='';
     switch(classified.intent){
       case 'empty': text='Type a message and I will do my best to help.';break;
@@ -1070,7 +1070,7 @@
       case 'mood-share': text=persona.tone==='bureaucratic'?'Your status has been entered into the personal record. No corrective action will be taken without a completed request.':persona.tone==='chaotic'?'OH NO! I AM DEPLOYING A COMPLIMENT AND A VERY SMALL CONFETTI CANNON. Want to make something?':'Thanks for telling me. No need to solve everything at once. A small, manageable next step is enough.';break;
       case 'local-time-question': text=`Your browser's local time is ${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}.`;break;
       case 'local-system-question': text='CURIOID is a collection of independent browser-based operating systems, creative tools and games. Their shared services help them exchange selected local data without erasing their individual identities.';break;
-      case 'world-overview': text='Doors98 is the retro desktop; THE RECIPE FOUNDRY is a playful ingredient-discovery world; Chambers of Echoes is for music and voice creation; SOVEREIGN PHOTOGRAPHIC EDITOR is for image editing; Cognitive Field organises connected knowledge; Administrative Creative Environment is an experimental administrative simulator for creative production, with fictional office procedures and in-world narrative meters; Sandbox OS lets you build a personal desktop.';break;
+      case 'world-overview': text='Doors98 OS is the retro desktop; NOURISH OS is a playful ingredient-discovery world; Echonoise OS is for music and voice creation; UMBRA is for image editing; Aether organises connected knowledge; Aura is an experimental administrative simulator for creative production, with fictional office procedures and in-world narrative meters; Sandbox OS lets you build a personal desktop.';break;
       case 'world-recommendation': {
         const target=world||engine?.recommendWorld?.(n);
         text=target?`Try ${names[target.id]||target.name}. ${target.reason||''}${target.note||''}`:'I could not confidently match that to a world. Try naming the kind of work you want to do.';
@@ -1375,7 +1375,7 @@
     const assistantCleanup=bindCurioidAssistantHub(shell,{experienceId,personaId:map.persona,taskbar});
     const managementDock=shell.querySelector('.curioid-os-management-dock');
     if(managementDock)taskbar.append(managementDock);
-    // SOVEREIGN PHOTOGRAPHIC EDITOR's primary editor and the Cognitive Field/Administrative Creative Environment central workspaces now expose
+    // UMBRA's primary editor and the Aether/Aura central workspaces now expose
     // the same taskbar restore + min/max/close semantics as floating app windows.
     let primaryTarget=null,primaryTask=null,primaryNote=null;
     if(experienceId==='umbra-os'){
@@ -1383,7 +1383,7 @@
       if(buttons&&!buttons.querySelector('[data-u-action="close-editor"]')){const close=document.createElement('button');close.type='button';close.dataset.uAction='close-editor';close.title='Close editor to desktop';close.textContent='×';buttons.append(close);}
     }
     if(experienceId==='aether-os'){
-      primaryTarget=shell.querySelector('.aether-main');const titlebar=document.createElement('header');titlebar.className='curioid-primary-window-titlebar';const title=document.createElement('b');title.textContent='COGNITIVE FIELD / MAIN WORKSPACE';const group=document.createElement('div');for(const [action,label,caption] of [['minimize','_','Minimize Cognitive Field workspace'],['maximize','□','Maximize Cognitive Field workspace'],['close','×','Close Cognitive Field workspace']]){const button=document.createElement('button');button.type='button';button.dataset.curioidPrimaryAction=action;button.setAttribute('aria-label',caption);button.title=caption;button.textContent=label;group.append(button);}titlebar.append(title,group);primaryTarget?.prepend(titlebar);primaryTask=document.createElement('button');primaryTask.type='button';primaryTask.className='curioid-primary-task-button';primaryTask.textContent='COGNITIVE FIELD';primaryTask.dataset.curioidPrimaryRestore='';taskbar.prepend(primaryTask);primaryNote=document.createElement('div');primaryNote.className='curioid-primary-desktop-note';primaryNote.textContent='Cognitive Field workspace is tucked away. Select COGNITIVE FIELD on the taskbar to restore it.';primaryNote.hidden=true;shell.append(primaryNote);
+      primaryTarget=shell.querySelector('.aether-main');const titlebar=document.createElement('header');titlebar.className='curioid-primary-window-titlebar';const title=document.createElement('b');title.textContent='AETHER / MAIN WORKSPACE';const group=document.createElement('div');for(const [action,label,caption] of [['minimize','_','Minimize Aether workspace'],['maximize','□','Maximize Aether workspace'],['close','×','Close Aether workspace']]){const button=document.createElement('button');button.type='button';button.dataset.curioidPrimaryAction=action;button.setAttribute('aria-label',caption);button.title=caption;button.textContent=label;group.append(button);}titlebar.append(title,group);primaryTarget?.prepend(titlebar);primaryTask=document.createElement('button');primaryTask.type='button';primaryTask.className='curioid-primary-task-button';primaryTask.textContent='AETHER';primaryTask.dataset.curioidPrimaryRestore='';taskbar.prepend(primaryTask);primaryNote=document.createElement('div');primaryNote.className='curioid-primary-desktop-note';primaryNote.textContent='Aether workspace is tucked away. Select AETHER on the taskbar to restore it.';primaryNote.hidden=true;shell.append(primaryNote);
     }
     const setPrimary=(action)=>{if(!primaryTarget)return;if(action==='restore'){primaryTarget.classList.remove('curioid-primary-minimized');primaryTarget.classList.remove('curioid-primary-maximized');primaryNote&&(primaryNote.hidden=true);primaryTask?.setAttribute('aria-pressed','true');return;}if(action==='maximize'){primaryTarget.classList.toggle('curioid-primary-maximized');return;}primaryTarget.classList.add('curioid-primary-minimized');primaryTarget.classList.remove('curioid-primary-maximized');if(primaryNote)primaryNote.hidden=false;primaryTask?.setAttribute('aria-pressed','false');};
     const onPrimaryClick=event=>{const action=event.target.closest('[data-curioid-primary-action]')?.dataset.curioidPrimaryAction;if(action){setPrimary(action);return;}if(event.target.closest('[data-curioid-primary-restore]'))setPrimary('restore');};
@@ -1412,25 +1412,25 @@
         { id:'echonoise.lexicon.palette', version:'1.0.0', access:'public', description:'Create a local color palette from a phrase.' }
       ] },
       consumes: { capabilities: [
-        { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Chambers of Echoes artifacts to Exchange.' }
+        { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Echonoise OS artifacts to Exchange.' }
       ] }
     },
     'aether-os': { consumes: { capabilities: [
       { id:'echonoise.lexicon.analyze', version:'3.0.0', ownerExperienceId:'echonoise-os' },
-      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Cognitive Field workspaces to Exchange.' }
+      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Aether workspaces to Exchange.' }
     ] } },
     'umbra-os': { consumes: { capabilities: [
       { id:'echonoise.lexicon.palette', version:'1.0.0', ownerExperienceId:'echonoise-os' },
-      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of SOVEREIGN PHOTOGRAPHIC EDITOR documents to Exchange.' }
+      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of UMBRA documents to Exchange.' }
     ] } },
     'dead-interface': { consumes: { capabilities: [
-      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Doors98 artifacts to Exchange.' }
+      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Doors98 OS artifacts to Exchange.' }
     ] } },
     'food-alchemy': { consumes: { capabilities: [
-      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of THE RECIPE FOUNDRY artifacts to Exchange.' }
+      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of NOURISH OS artifacts to Exchange.' }
     ] } },
     'aura-synthesis': { consumes: { capabilities: [
-      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Administrative Creative Environment projects to Exchange.' }
+      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Aura projects to Exchange.' }
     ] } }
   });
   const kernelArtifactTypes = new Map();
@@ -6624,12 +6624,12 @@ connect.registerMessageType('create-summary', {
   const CURIOID_WORKFLOW_MAX_STEPS = 30;
   const CURIOID_WORKFLOW_MAX_FLOWS = 50;
   const CURIOID_WORKFLOW_WORLDS = Object.freeze([
-    { id: 'dead-interface', name: 'Doors98' },
-    { id: 'food-alchemy', name: 'THE RECIPE FOUNDRY' },
-    { id: 'echonoise-os', name: 'Chambers of Echoes' },
-    { id: 'umbra-os', name: 'SOVEREIGN PHOTOGRAPHIC EDITOR' },
-    { id: 'aether-os', name: 'Cognitive Field' },
-    { id: 'aura-synthesis', name: 'ADMINISTRATIVE CREATIVE ENVIRONMENT' }
+    { id: 'dead-interface', name: 'Doors98 OS' },
+    { id: 'food-alchemy', name: 'NOURISH OS' },
+    { id: 'echonoise-os', name: 'Echonoise OS' },
+    { id: 'umbra-os', name: 'UMBRA' },
+    { id: 'aether-os', name: 'Aether' },
+    { id: 'aura-synthesis', name: 'AURA' }
   ]);
   const CURIOID_WORKFLOW_ACTIONS = Object.freeze({
     'capability.call': { name: 'Run a shared capability', description: 'Invoke a registered public or already-granted Kernel capability with JSON input.' },
@@ -7501,12 +7501,12 @@ connect.registerMessageType('create-summary', {
         ]
       },
       {
-        format: 'curioidflow', schemaVersion: 1, id: 'example-echonoise-to-aether', name: 'Send an Chambers of Echoes export to Cognitive Field',
-        description: 'Cross-world handoff example. Open Chambers of Echoes and Cognitive Field first; then approve the export, copy and import separately.', createdAt: now, updatedAt: now,
+        format: 'curioidflow', schemaVersion: 1, id: 'example-echonoise-to-aether', name: 'Send an Echonoise OS export to Aether',
+        description: 'Cross-world handoff example. Open Echonoise OS and Aether first; then approve the export, copy and import separately.', createdAt: now, updatedAt: now,
         steps: [
-          { id: 'export_sound', action: 'adapter.export', title: 'Export Chambers of Echoes data', config: { experienceId: 'echonoise-os' } },
-          { id: 'copy_to_aether', action: 'artifact.transfer', title: 'Copy the first exported artifact to Cognitive Field', config: { artifactId: '{{export_sound.firstArtifactId}}', fromExperienceId: 'echonoise-os', toExperienceId: 'aether-os' } },
-          { id: 'import_into_aether', action: 'adapter.import', title: 'Import into Cognitive Field', config: { experienceId: 'aether-os', artifactId: '{{copy_to_aether.artifactId}}' } }
+          { id: 'export_sound', action: 'adapter.export', title: 'Export Echonoise OS data', config: { experienceId: 'echonoise-os' } },
+          { id: 'copy_to_aether', action: 'artifact.transfer', title: 'Copy the first exported artifact to Aether', config: { artifactId: '{{export_sound.firstArtifactId}}', fromExperienceId: 'echonoise-os', toExperienceId: 'aether-os' } },
+          { id: 'import_into_aether', action: 'adapter.import', title: 'Import into Aether', config: { experienceId: 'aether-os', artifactId: '{{copy_to_aether.artifactId}}' } }
         ]
       }
     ];
@@ -9751,7 +9751,7 @@ window.CurioidOS=Object.freeze({info:Object.freeze({name:'User-created CURIOID O
       let finished=false;const cleanup=()=>{if(finished)return;finished=true;window.removeEventListener('curioid:room-mounted',onMounted);clearTimeout(timeout);};
       const tryAsk=()=>{if(window.CurioidBellaAssist?.ask?.(message)){cleanup();return true;}return false;};
       const onMounted=event=>{if(event.detail?.id==='dead-interface'&&!tryAsk())setTimeout(tryAsk,0);};
-      const timeout=setTimeout(()=>{cleanup();shellToastMessage('Bella did not become available. Open Doors98 and try again.');},12000);
+      const timeout=setTimeout(()=>{cleanup();shellToastMessage('Bella did not become available. Open Doors98 OS and try again.');},12000);
       window.addEventListener('curioid:room-mounted',onMounted);window.CurioidNavigateToProject('dead-interface');setTimeout(tryAsk,0);
     };
     const shellSearchOnInput=()=>{clearTimeout(shellSearchTimer);shellSearchTimer=setTimeout(shellSearchRender,80);};
@@ -10746,7 +10746,7 @@ try {
   // Its saved permission is deliberately excluded; the user reconnects it on the new profile.
   const OS_BACKUP_EXCLUDED_DATABASES = new Set(['curioid-downloads-connection-v1']);
   // These older, deliberately world-owned keys do not use the curioid- prefix.
-  // Keep them explicit so full backup/restore includes Administrative Creative Environment and Sandbox desktop state.
+  // Keep them explicit so full backup/restore includes Aura and Sandbox desktop state.
   const OS_BACKUP_EXTRA_LOCALSTORAGE_KEYS = new Set([
     'aura-synthesis-standing-v2',
     'aura-synthesis-palettes-v1',
@@ -11002,7 +11002,7 @@ try {
         await osVerifyBackupChunkSet(value.chunks,value.byteLength,`${type} value`,options);checked+=value.byteLength;return;
       }
       if(value.chunked===true&&Array.isArray(value.chunks)&&typeof value.name==='string'&&Number.isSafeInteger(value.size)){
-        await osVerifyBackupChunkSet(value.chunks,value.size,`Cognitive Field attachment ${value.name}`,options);checked+=value.size;return;
+        await osVerifyBackupChunkSet(value.chunks,value.size,`Aether attachment ${value.name}`,options);checked+=value.size;return;
       }
       if(Array.isArray(value)){for(const item of value)await visit(item);return;}
       for(const item of Object.values(value))await visit(item);
@@ -11174,8 +11174,8 @@ try {
     for (const record of assets?.records || []) {
       const value = osUnpackBackupValue(record.value);
       if (value?.storage === 'OPFS') {
-        if (typeof value.id !== 'string' || !/^a_[a-z0-9]{1,20}_[a-z0-9]{4,12}$/i.test(value.id)) throw new Error('Cognitive Field contains an attachment reference with an invalid identifier. Use Cognitive Field recovery tools before exporting or restoring this backup.');
-        if (!Number.isSafeInteger(Number(value.size)) || Number(value.size) < 0 || Number(value.size) > OS_AETHER_OPFS_MAX_FILE) throw new Error(`Cognitive Field attachment ${value.id} has invalid saved size metadata.`);
+        if (typeof value.id !== 'string' || !/^a_[a-z0-9]{1,20}_[a-z0-9]{4,12}$/i.test(value.id)) throw new Error('Aether contains an attachment reference with an invalid identifier. Use Aether recovery tools before exporting or restoring this backup.');
+        if (!Number.isSafeInteger(Number(value.size)) || Number(value.size) < 0 || Number(value.size) > OS_AETHER_OPFS_MAX_FILE) throw new Error(`Aether attachment ${value.id} has invalid saved size metadata.`);
         expected.set(value.id, { size: Number(value.size), mime: String(value.mime || '') });
       }
     }
@@ -11199,11 +11199,11 @@ try {
       for await (const [name, handle] of directory.entries()) {
         osBackupThrowIfAborted(options.signal);
         if (handle.kind !== 'file' || !OS_AETHER_OPFS_FILE_NAME.test(name)) continue;
-        if (files.length >= OS_AETHER_OPFS_MAX_FILES) throw new Error(`Cognitive Field has more than ${OS_AETHER_OPFS_MAX_FILES} OPFS attachments. Export its workspaces separately before making a complete system backup.`);
+        if (files.length >= OS_AETHER_OPFS_MAX_FILES) throw new Error(`Aether has more than ${OS_AETHER_OPFS_MAX_FILES} OPFS attachments. Export its workspaces separately before making a complete system backup.`);
         const file = await handle.getFile();
-        if (file.size > OS_AETHER_OPFS_MAX_FILE) throw new Error(`Cognitive Field attachment ${name} exceeds the 64 MB per-file backup limit. Use Cognitive Field's native .aether exporter for this project.`);
+        if (file.size > OS_AETHER_OPFS_MAX_FILE) throw new Error(`Aether attachment ${name} exceeds the 64 MB per-file backup limit. Use Aether's native .aether exporter for this project.`);
         totalBytes += file.size;
-        if (totalBytes > OS_AETHER_OPFS_MAX_TOTAL) throw new Error('Cognitive Field OPFS attachments exceed the 120 MB system-backup allowance. Use Cognitive Field native project exports for large workspaces.');
+        if (totalBytes > OS_AETHER_OPFS_MAX_TOTAL) throw new Error('Aether OPFS attachments exceed the 120 MB system-backup allowance. Use Aether native project exports for large workspaces.');
         const packed=await osPackBinarySource(file,options);
         files.push({ name, size: file.size, mime: String(file.type || '').slice(0, 120), ...packed });
       }
@@ -11218,45 +11218,45 @@ try {
   function osValidateAetherOpfsSnapshot(snapshot, databaseSnapshots) {
     if (snapshot === undefined || snapshot === null) {
       const expectedAssets = osAetherOpfsExpectedAssets(databaseSnapshots);
-      if (expectedAssets.size) throw new Error('This older backup contains Cognitive Field attachment records but no portable OPFS attachment bytes. Restore the Cognitive Field .aether project export instead, so attachments are not lost.');
+      if (expectedAssets.size) throw new Error('This older backup contains Aether attachment records but no portable OPFS attachment bytes. Restore the Aether .aether project export instead, so attachments are not lost.');
       return null;
     }
-    if (!snapshot || !['complete', 'unsupported', 'unavailable'].includes(snapshot.status) || snapshot.directory !== OS_AETHER_OPFS_DIRECTORY || !Array.isArray(snapshot.files)) throw new Error('The backup contains an invalid Cognitive Field attachment section.');
-    if (snapshot.status !== 'complete' && snapshot.files.length) throw new Error('The backup claims Cognitive Field attachments are unavailable but also contains attachment data.');
-    if (snapshot.status === 'unavailable' && typeof snapshot.reason !== 'string') throw new Error('The backup contains an invalid Cognitive Field attachment status.');
-    if (snapshot.files.length > OS_AETHER_OPFS_MAX_FILES) throw new Error('The backup contains too many Cognitive Field attachments.');
+    if (!snapshot || !['complete', 'unsupported', 'unavailable'].includes(snapshot.status) || snapshot.directory !== OS_AETHER_OPFS_DIRECTORY || !Array.isArray(snapshot.files)) throw new Error('The backup contains an invalid Aether attachment section.');
+    if (snapshot.status !== 'complete' && snapshot.files.length) throw new Error('The backup claims Aether attachments are unavailable but also contains attachment data.');
+    if (snapshot.status === 'unavailable' && typeof snapshot.reason !== 'string') throw new Error('The backup contains an invalid Aether attachment status.');
+    if (snapshot.files.length > OS_AETHER_OPFS_MAX_FILES) throw new Error('The backup contains too many Aether attachments.');
     const names = new Set();
     let total = 0;
     for (const file of snapshot.files) {
-      if (!file || typeof file.name !== 'string' || !OS_AETHER_OPFS_FILE_NAME.test(file.name) || names.has(file.name) || typeof file.mime !== 'string' || file.mime.length > 120 || !Number.isSafeInteger(file.size) || file.size < 0 || file.size > OS_AETHER_OPFS_MAX_FILE) throw new Error('The backup contains an invalid or oversized Cognitive Field attachment.');
+      if (!file || typeof file.name !== 'string' || !OS_AETHER_OPFS_FILE_NAME.test(file.name) || names.has(file.name) || typeof file.mime !== 'string' || file.mime.length > 120 || !Number.isSafeInteger(file.size) || file.size < 0 || file.size > OS_AETHER_OPFS_MAX_FILE) throw new Error('The backup contains an invalid or oversized Aether attachment.');
       names.add(file.name);
       total += file.size;
-      if (total > OS_AETHER_OPFS_MAX_TOTAL) throw new Error('The backup exceeds the Cognitive Field attachment size limit.');
+      if (total > OS_AETHER_OPFS_MAX_TOTAL) throw new Error('The backup exceeds the Aether attachment size limit.');
       if(file.chunked===true){
-        if(Object.keys(file).length!==6||file.byteLength!==file.size)throw new Error(`Cognitive Field attachment ${file.name} has an invalid chunk manifest.`);
+        if(Object.keys(file).length!==6||file.byteLength!==file.size)throw new Error(`Aether attachment ${file.name} has an invalid chunk manifest.`);
         osValidateBackupChunkSet(file.chunks,file.byteLength,{encodedChars:0});
       }else{
-        if(typeof file.data!=='string'||file.data.length>Math.ceil(OS_AETHER_OPFS_MAX_FILE/3)*4+8)throw new Error('The backup contains an invalid or oversized Cognitive Field attachment.');
-        let bytes;try{bytes=osBufferFromBase64(file.data);}catch(_){throw new Error(`Cognitive Field attachment ${file.name} contains invalid encoded data.`);}
-        if(bytes.byteLength!==file.size)throw new Error(`Cognitive Field attachment ${file.name} failed its size check.`);
+        if(typeof file.data!=='string'||file.data.length>Math.ceil(OS_AETHER_OPFS_MAX_FILE/3)*4+8)throw new Error('The backup contains an invalid or oversized Aether attachment.');
+        let bytes;try{bytes=osBufferFromBase64(file.data);}catch(_){throw new Error(`Aether attachment ${file.name} contains invalid encoded data.`);}
+        if(bytes.byteLength!==file.size)throw new Error(`Aether attachment ${file.name} failed its size check.`);
       }
     }
     const expectedAssets = osAetherOpfsExpectedAssets(databaseSnapshots);
     if (snapshot.status === 'complete') {
       for (const [id, meta] of expectedAssets) {
         const file = snapshot.files.find(item => item.name === `${id}.bin`);
-        if (!file) throw new Error(`The backup is missing the Cognitive Field attachment ${id}. Use Cognitive Field's native project exporter before restoring this backup.`);
-        if (Number.isFinite(meta.size) && meta.size >= 0 && file.size !== meta.size) throw new Error(`Cognitive Field attachment ${id} does not match its saved metadata. The backup was not restored.`);
+        if (!file) throw new Error(`The backup is missing the Aether attachment ${id}. Use Aether's native project exporter before restoring this backup.`);
+        if (Number.isFinite(meta.size) && meta.size >= 0 && file.size !== meta.size) throw new Error(`Aether attachment ${id} does not match its saved metadata. The backup was not restored.`);
       }
     } else if (expectedAssets.size) {
-      throw new Error('This backup contains Cognitive Field OPFS attachment records but could not include their file bytes. Use Cognitive Field native project exports to protect those attachments.');
+      throw new Error('This backup contains Aether OPFS attachment records but could not include their file bytes. Use Aether native project exports to protect those attachments.');
     }
     return snapshot;
   }
 
   async function osStageAetherOpfsAssets(snapshot,options={}){
     if(!snapshot||snapshot.status!=='complete')return null;
-    if(!navigator.storage?.getDirectory){if(snapshot.files.length)throw new Error('This browser cannot restore Cognitive Field OPFS attachments. Open CURIOID on a browser with Origin Private File System support.');return null;}
+    if(!navigator.storage?.getDirectory){if(snapshot.files.length)throw new Error('This browser cannot restore Aether OPFS attachments. Open CURIOID on a browser with Origin Private File System support.');return null;}
     const root=await navigator.storage.getDirectory();
     const stageName=`curioid-aether-restore-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`;
     const stage=await root.getDirectoryHandle(stageName,{create:true});
@@ -11270,14 +11270,14 @@ try {
           for(const chunk of chunks){
             osBackupThrowIfAborted(options.signal);
             const bytes=osBufferFromBase64(chunk.data);
-            if(bytes.byteLength!==chunk.bytes)throw new Error(`Staging Cognitive Field attachment ${item.name} found an invalid chunk size.`);
+            if(bytes.byteLength!==chunk.bytes)throw new Error(`Staging Aether attachment ${item.name} found an invalid chunk size.`);
             await writer.write(new Uint8Array(bytes));offset+=bytes.byteLength;
             options.onProgress?.({phase:'stage-opfs',completed:offset,total:item.size,label:item.name});
           }
           await writer.close();
         }catch(error){try{await writer.abort();}catch(_){}throw error;}
         const staged=await handle.getFile();
-        if(staged.size!==item.size)throw new Error(`Staging Cognitive Field attachment ${item.name} failed its size verification.`);
+        if(staged.size!==item.size)throw new Error(`Staging Aether attachment ${item.name} failed its size verification.`);
         if(item.chunked===true)await osVerifyBlobAgainstBackupChunks(staged,item.chunks,options);
       }
       return{root,stage,stageName,snapshot};
@@ -11303,7 +11303,7 @@ try {
         await writer.close();
       }catch(error){try{await writer.abort();}catch(_){}throw error;}
       const restored=await destination.getFile();
-      if(restored.size!==item.size)throw new Error(`Restored Cognitive Field attachment ${item.name} failed its size verification.`);
+      if(restored.size!==item.size)throw new Error(`Restored Aether attachment ${item.name} failed its size verification.`);
       if(item.chunked===true)await osVerifyBlobAgainstBackupChunks(restored,item.chunks,options);
     }
   }
@@ -11389,7 +11389,7 @@ try {
     const localStorageCapturedAt = new Date().toISOString();
     const localStorageData = osReadBackupLocalStorageSnapshot();
     let indexedDbStatus = 'unavailable', indexedDbDiscoveredCount = 0, indexedDbFailedNames = [];
-    const backup = { format: OS_BACKUP_FORMAT, version: OS_BACKUP_VERSION, exportedAt: captureStartedAt, snapshotConsistency: 'consistent-per-indexeddb-database; not-atomic-across-browser-profile', source: 'CURIOID', localStorage: localStorageData, databases: [], aetherOpfs: null, notes: ['Data stays in this browser. When supported, the backup includes CURIOID Exchange files and messages, Kernel artifacts and explicit capability grants, saved personal Sandbox OS packages, durable Sandbox Studio drafts, Browser Vault artifacts, Cognitive Field OPFS attachments, and supported Doors98, THE RECIPE FOUNDRY, Chambers of Echoes, SOVEREIGN PHOTOGRAPHIC EDITOR and Administrative Creative Environment data. It also includes Administrative Creative Environment preferences and Sandbox desktop appearance/window-session settings. The PC Downloads folder and its files stay on the computer and are never copied into this backup. The separately saved Downloads directory handle and permission are non-portable and excluded; reconnect Downloads in another browser profile. User-added virtual desktop files are included as local data.', 'Each IndexedDB database is captured in one consistent read-only transaction, but localStorage, different databases and OPFS do not share one browser-wide atomic snapshot. For best consistency, close active CURIOID editors and other CURIOID tabs before exporting.'] };
+    const backup = { format: OS_BACKUP_FORMAT, version: OS_BACKUP_VERSION, exportedAt: captureStartedAt, snapshotConsistency: 'consistent-per-indexeddb-database; not-atomic-across-browser-profile', source: 'CURIOID', localStorage: localStorageData, databases: [], aetherOpfs: null, notes: ['Data stays in this browser. When supported, the backup includes CURIOID Exchange files and messages, Kernel artifacts and explicit capability grants, saved personal Sandbox OS packages, durable Sandbox Studio drafts, Browser Vault artifacts, Aether OPFS attachments, and supported Doors98 OS, NOURISH OS, Echonoise OS, UMBRA and Aura data. It also includes Aura preferences and Sandbox desktop appearance/window-session settings. The PC Downloads folder and its files stay on the computer and are never copied into this backup. The separately saved Downloads directory handle and permission are non-portable and excluded; reconnect Downloads in another browser profile. User-added virtual desktop files are included as local data.', 'Each IndexedDB database is captured in one consistent read-only transaction, but localStorage, different databases and OPFS do not share one browser-wide atomic snapshot. For best consistency, close active CURIOID editors and other CURIOID tabs before exporting.'] };
     if (window.indexedDB && typeof indexedDB.databases === 'function') {
       try {
         const existing = await indexedDB.databases();
@@ -11416,7 +11416,7 @@ try {
         backup.aetherOpfs = { status: 'unavailable', directory: OS_AETHER_OPFS_DIRECTORY, files: [], reason: String(error?.message || error).slice(0, 240) };
       }
     }
-    if (backup.aetherOpfs.status !== 'complete') backup.notes.push(`Cognitive Field OPFS attachments could not be fully included (${backup.aetherOpfs.reason || 'OPFS is unavailable in this browser'}). Use Cognitive Field's native .aether project exporter before relying on this backup.`);
+    if (backup.aetherOpfs.status !== 'complete') backup.notes.push(`Aether OPFS attachments could not be fully included (${backup.aetherOpfs.reason || 'OPFS is unavailable in this browser'}). Use Aether's native .aether project exporter before relying on this backup.`);
     const localStorageStable = osBackupLocalStorageEquals(localStorageData, osReadBackupLocalStorageSnapshot());
     if (!localStorageStable) backup.notes.push('CURIOID localStorage changed while the system backup was being collected. This backup represents the initial localStorage snapshot; close active CURIOID tabs and export again for a stable safety copy.');
     backup.snapshotManifest = {
@@ -11436,7 +11436,7 @@ try {
     const criticalNotes=(Array.isArray(snapshot.notes)?snapshot.notes:[]).filter(note=>/could not be added to this browser backup|denied access to IndexedDB|cannot enumerate IndexedDB databases|localStorage changed while the system backup/i.test(String(note)));
     if(criticalNotes.length)throw new Error(`The current system backup is incomplete (${criticalNotes.slice(0,3).join(' ')}) Restore was stopped before changing any data.`);
     const expectedAetherAssets=osAetherOpfsExpectedAssets(snapshot.databases);
-    if(expectedAetherAssets.size&&snapshot.aetherOpfs?.status!=='complete')throw new Error('The current Cognitive Field attachments could not all be included in the automatic restore backup. Restore was stopped; use Cognitive Field’s native project exporter and check attachment storage first.');
+    if(expectedAetherAssets.size&&snapshot.aetherOpfs?.status!=='complete')throw new Error('The current Aether attachments could not all be included in the automatic restore backup. Restore was stopped; use Aether’s native project exporter and check attachment storage first.');
     const blob=await osBackupJsonToBlob(snapshot,options),byteLength=blob.size;
     if(byteLength>64*1024*1024)throw new Error('The current full-system backup exceeds the 64 MB automatic restore-safety limit. Restore was stopped before changing data. Export a separate CURIOID backup and reduce large artifacts first.');
     const stamp=new Date().toISOString().replace(/[:.]/g,'-');
@@ -11991,7 +11991,7 @@ try {
           if(item.source==='CURIOID automatic local-data safety backup'&&String(item.name||'').toLowerCase().endsWith('.curioidlocalbackup')&&item.size<=CURIOID_LOCAL_DATA_MAX_BYTES){try{const candidate=JSON.parse(await item.blob.text());const isLegacy=candidate?.schemaVersion===1&&Array.isArray(candidate.records)&&candidate.records.length<=500;const isPaged=candidate?.schemaVersion===2&&Number.isSafeInteger(candidate.recordCount)&&candidate.recordCount>=0&&candidate.recordCount<=CURIOID_LOCAL_DATA_MAX_RECORDS&&Array.isArray(candidate.pages);if(candidate?.format==='curioid-local-data'&&(isLegacy||isPaged)&&typeof candidate.ownerExperienceId==='string'){safetyBundle=candidate;safetyRecordCount=isLegacy?candidate.records.length:candidate.recordCount;safetyFormatLabel=isLegacy?'Legacy backup · full record validation on restore':'Paged backup · SHA-256 integrity checked before restore';}}catch(_){}}
           if(safetyBundle){const ownerReady=Boolean(window.CurioidKernel?.getExperience?.(safetyBundle.ownerExperienceId)),recovery=element('div','curioid-vault-recovery');recovery.append(element('b','', 'Recognized backup format'),element('p','',`${safetyRecordCount} record(s) · Original world: ${safetyBundle.ownerExperienceId}${ownerReady?' · ready to restore':' · open this world once before restoring'}`),element('small','',safetyFormatLabel));const recoveryActions=element('div','curioid-vault-preview-actions');for(const [mode,label] of [['merge','Restore with Merge'],['replace','Restore & Replace']]){const button=element('button','',label);button.type='button';button.dataset.vaultRestore=String(item.id);button.dataset.vaultMode=mode;button.disabled=!ownerReady;recoveryActions.append(button);}recovery.append(recoveryActions,element('small','', 'Restore validates every record before changing storage. Replace backs up the current dataset first; if that backup cannot be saved and read back exactly, the restore is stopped.'));preview.append(recovery);}
           if(item.source==='CURIOID automatic full-system safety backup'&&String(item.name||'').toLowerCase().endsWith('.curioidbackup')){const recovery=element('div','curioid-vault-recovery');recovery.append(element('b','','Full-system safety backup'),element('p','','Created automatically before restoring another CURIOID system backup. Download this artifact and open System Center → Restore to use it. The copy is stored locally in Browser Vault.'));preview.append(recovery);}
-          if(item.source==='CURIOID automatic adapter safety backup'&&String(item.name||'').toLowerCase().endsWith('.umbra')){const recovery=element('div','curioid-vault-recovery');recovery.append(element('b','','Pre-replacement SOVEREIGN PHOTOGRAPHIC EDITOR project backup'),element('p','','Saved and verified before a native layered-project replacement. Download this .umbra file, open SOVEREIGN PHOTOGRAPHIC EDITOR, then use Open Project to restore it. The original project copy remains in Browser Vault until you remove it or apply backup retention.'));preview.append(recovery);}
+          if(item.source==='CURIOID automatic adapter safety backup'&&String(item.name||'').toLowerCase().endsWith('.umbra')){const recovery=element('div','curioid-vault-recovery');recovery.append(element('b','','Pre-replacement UMBRA project backup'),element('p','','Saved and verified before a native layered-project replacement. Download this .umbra file, open UMBRA, then use Open Project to restore it. The original project copy remains in Browser Vault until you remove it or apply backup retention.'));preview.append(recovery);}
           const actions=element('div','curioid-vault-preview-actions'),download=element('button','','Download a copy'),remove=element('button','curioid-vault-danger','Remove artifact');download.type=remove.type='button';download.dataset.vaultDownload=String(item.id);remove.dataset.vaultRemove=String(item.id);actions.append(download,remove);preview.append(actions);status.textContent = `Viewing ${item.name}`;
         }
       });
@@ -12274,7 +12274,7 @@ try {
     const taskbar = shell && taskbarSelector ? $(taskbarSelector, shell) : null;
     if (!shell || !taskbar) return () => {};
 
-    // Doors98 retains its horizontal all-app dock. Other worlds use their Start menus.
+    // Doors98 OS retains its horizontal all-app dock. Other worlds use their Start menus.
     // The obsolete vertical app rails have been removed from every other OS.
     const nativeDockToggle = id === 'dead-interface' ? $('[data-retro-dock-toggle]', shell) : null;
     const tray = id === 'dead-interface' ? $('.retro-tray', taskbar) : null;
@@ -12386,7 +12386,7 @@ try {
       bar.append(dockToggleButton);
       syncDockToggle();
     }
-    const worldName = ({'dead-interface':'Doors98','food-alchemy':'THE RECIPE FOUNDRY OS','echonoise-os':'Chambers of Echoes OS','umbra-os':'Sovereign Photographic Editor','aether-os':'Cognitive Field OS','aura-synthesis':'ADMINISTRATIVE CREATIVE ENVIRONMENT'})[id] || 'Operating System';
+    const worldName = ({'dead-interface':'Doors98 OS','food-alchemy':'NOURISH OS','echonoise-os':'Echonoise OS','umbra-os':'Umbra','aether-os':'Aether','aura-synthesis':'AURA'})[id] || 'Operating System';
     const trigger = document.createElement('button');
     trigger.type = 'button'; trigger.className = 'os-system-center-trigger curioid-os-management-action';
     const triggerGlyph = document.createElement('span');
@@ -12413,14 +12413,14 @@ try {
     // Move system audio and host-folder controls into the same Management
     // drawer, preserving their original DOM nodes and event handlers.
     const doorsSoundWrap = id === 'dead-interface' ? $('[data-retro-sound-wrap]', taskbar) : null;
-    if (doorsSoundWrap) managementAdd(doorsSoundWrap, 'Doors98 sound settings', 'System sounds and Bella voice volume');
+    if (doorsSoundWrap) managementAdd(doorsSoundWrap, 'Doors98 OS sound settings', 'System sounds and Bella voice volume');
     const enoAudioToggle = id === 'echonoise-os' ? $('[data-eno-audio-toggle]', taskbar) : null;
     const enoVolumePanel = id === 'echonoise-os' ? $('[data-eno-volume-panel]', shell) : null;
     if (enoAudioToggle && enoVolumePanel) {
       const enoAudioGroup = document.createElement('div');
       enoAudioGroup.className = 'curioid-os-management-audio';
       enoAudioGroup.append(enoAudioToggle, enoVolumePanel);
-      managementAdd(enoAudioGroup, 'Chambers of Echoes audio output settings', 'Master volume and mute');
+      managementAdd(enoAudioGroup, 'Echonoise OS audio output settings', 'Master volume and mute');
     }
     const enoNetworkStatus = id === 'echonoise-os' ? $('.eno-tray-network', shell) : null;
     if (enoNetworkStatus) {
@@ -12428,7 +12428,7 @@ try {
       networkInfo.className = 'curioid-os-management-status';
       networkInfo.append(enoNetworkStatus);
       const networkLabel = document.createElement('span'); networkLabel.textContent = 'Internal service status'; networkInfo.append(networkLabel);
-      managementAdd(networkInfo, 'Chambers of Echoes internal service status', 'Read-only local connection status');
+      managementAdd(networkInfo, 'Echonoise OS internal service status', 'Read-only local connection status');
     }
     const auraAmbientButton = id === 'aura-synthesis' ? $('[data-aura-action="ambient"]', taskbar) : null;
     const auraHumControl = id === 'aura-synthesis' ? $('[data-aura-hum-control-wrap]', taskbar) : null;
@@ -12436,7 +12436,7 @@ try {
       const auraAudioGroup = document.createElement('div'); auraAudioGroup.className = 'curioid-os-management-audio aura-management-hum';
       if (auraAmbientButton) auraAudioGroup.append(auraAmbientButton);
       if (auraHumControl) auraAudioGroup.append(auraHumControl);
-      managementAdd(auraAudioGroup, 'Administrative Creative Environment studio ambience', 'Toggle and adjust the low studio hum');
+      managementAdd(auraAudioGroup, 'Aura studio ambience', 'Toggle and adjust the low studio hum');
     }
     const downloadsTaskButton = id === 'dead-interface' ? $('[data-retro-downloads-button]', taskbar) : null;
     if (downloadsTaskButton) managementAdd(downloadsTaskButton, 'Open Downloads connection', 'Connect or manage the host Downloads folder');
@@ -12444,14 +12444,14 @@ try {
     const foodClockSettingsDuplicate = id === 'food-alchemy' ? $('.food-os-clock-panel [data-food-open-settings]', shell) : null;
     if (foodSettingsButton) {
       foodSettingsButton.textContent = 'System settings';
-      managementAdd(foodSettingsButton, 'Open THE RECIPE FOUNDRY system settings', 'Configure the THE RECIPE FOUNDRY OS');
+      managementAdd(foodSettingsButton, 'Open NOURISH OS system settings', 'Configure the NOURISH OS');
     }
     foodClockSettingsDuplicate?.remove();
     const enoSettingsButton = id === 'echonoise-os' ? $('.eno-tray [data-eno-launch="settings"]', shell) : null;
     const enoClockSettingsDuplicate = id === 'echonoise-os' ? $('.eno-clock-panel [data-eno-launch="settings"]', shell) : null;
     if (enoSettingsButton) {
       enoSettingsButton.textContent = 'System settings';
-      managementAdd(enoSettingsButton, 'Open Chambers of Echoes system settings', 'Configure the Chambers of Echoes OS');
+      managementAdd(enoSettingsButton, 'Open Echonoise OS system settings', 'Configure the Echonoise OS');
     }
     enoClockSettingsDuplicate?.remove();
 
@@ -12549,7 +12549,7 @@ try {
       const cleanup=()=>{if(finished)return;finished=true;window.removeEventListener('curioid:room-mounted',onMounted);clearTimeout(timeout);};
       const tryAsk=()=>{if(window.CurioidBellaAssist?.ask?.(message)){cleanup();return true;}return false;};
       const onMounted=event=>{if(event.detail?.id==='dead-interface'){if(!tryAsk())setTimeout(tryAsk,0);}};
-      const timeout=setTimeout(()=>{cleanup();api.toast?.('Bella did not become available. Open Doors98 and try again.');},12000);
+      const timeout=setTimeout(()=>{cleanup();api.toast?.('Bella did not become available. Open Doors98 OS and try again.');},12000);
       window.addEventListener('curioid:room-mounted',onMounted);
       window.CurioidNavigateToProject('dead-interface');
       setTimeout(tryAsk,0);
@@ -12620,7 +12620,7 @@ try {
       <section class="os-native-adapter" data-os-native-adapter hidden aria-label="Native operating system adapter">
         <header><div><small>INDIVIDUAL OS CONNECTION / STAGE 6</small><h3 data-os-adapter-name>Native adapter</h3><p data-os-adapter-description>Share native project data with other independent worlds.</p></div><span class="os-workshop-local">OPTIONAL · LOCAL</span></header>
         <div class="os-native-adapter-grid">
-          <section><label class="os-workshop-field">PUBLISH DESTINATION<select data-os-adapter-target><option value="">Kernel Library · keep local</option><option value="dead-interface">Doors98</option><option value="food-alchemy">THE RECIPE FOUNDRY OS</option><option value="echonoise-os">Chambers of Echoes OS</option><option value="umbra-os">Sovereign Photographic Editor</option><option value="aether-os">Cognitive Field OS</option><option value="aura-synthesis">ADMINISTRATIVE CREATIVE ENVIRONMENT</option><option value="exchange">CURIOID Exchange · Universal Space</option></select></label><div class="os-system-center-actions"><button type="button" class="is-primary" data-os-adapter-publish>Publish native data</button><button type="button" data-os-adapter-refresh>Refresh</button></div><p class="os-workshop-status" data-os-adapter-publish-status role="status" aria-live="polite">Export only the native data you choose to share. A local Library copy stays unassigned until you send it somewhere.</p></section>
+          <section><label class="os-workshop-field">PUBLISH DESTINATION<select data-os-adapter-target><option value="">Kernel Library · keep local</option><option value="dead-interface">Doors98 OS</option><option value="food-alchemy">NOURISH OS</option><option value="echonoise-os">Echonoise OS</option><option value="umbra-os">Umbra</option><option value="aether-os">Aether</option><option value="aura-synthesis">AURA</option><option value="exchange">CURIOID Exchange · Universal Space</option></select></label><div class="os-system-center-actions"><button type="button" class="is-primary" data-os-adapter-publish>Publish native data</button><button type="button" data-os-adapter-refresh>Refresh</button></div><p class="os-workshop-status" data-os-adapter-publish-status role="status" aria-live="polite">Export only the native data you choose to share. A local Library copy stays unassigned until you send it somewhere.</p></section>
           <section><label class="os-workshop-field">INCOMING / LIBRARY ARTIFACTS<select data-os-adapter-artifacts size="5" aria-label="Incoming native artifacts"><option value="">No compatible artifacts loaded</option></select></label><div class="os-system-center-actions"><button type="button" class="is-primary" data-os-adapter-import disabled>Import into this OS</button></div><p class="os-workshop-status" data-os-adapter-import-status role="status" aria-live="polite">Imports are explicit and format-validated. Imported code is never executed.</p></section>
         </div>
       </section>
@@ -12633,7 +12633,7 @@ try {
         <section><h3>Keyboard shortcuts</h3><dl><div><dt>F1 or Ctrl / ⌘ + /</dt><dd>Open this guide</dd></div><div><dt>Ctrl / ⌘ + Alt + Shift + B</dt><dd>Export a full CURIOID backup</dd></div><div><dt>Ctrl / ⌘ + Alt + Shift + I</dt><dd>Restore from a backup</dd></div><div><dt>Escape</dt><dd>Close this panel or the active menu</dd></div></dl></section>
         <section><h3>Storage & privacy</h3><p>Projects, virtual OS storage, CURIOID Exchange and Kernel data are stored inside this CURIOID installation. There are no accounts or cloud uploads. The only host-folder access is the Downloads folder you explicitly select and approve. CURIOID cannot browse other folders. Clearing this site’s data can erase saved work, so keep Browser Vault backups.</p><p class="os-system-storage" data-os-storage-report role="status">Checking browser storage…</p><div class="os-system-center-actions"><button type="button" data-os-check-storage>Check storage</button><span class="os-system-storage">CURIOID manages its own virtual spaces. No host storage protection is requested.</span></div><h3 class="os-system-subheading">Browser Vault</h3><p>Generated outputs, backups and exports stay inside this browser profile by default. You can explicitly copy selected files to the connected Downloads folder from Downloads Room; no other device folders are available.</p><div class="os-system-center-actions"><button type="button" data-os-open-vault>Open Browser Vault</button><span class="os-system-storage">BROWSER STORAGE · DOWNLOADS ONLY BY APPROVAL</span></div></section>
       </div>
-      <section class="os-system-backup"><div><h3>Backup & recovery</h3><div class="os-restore-recovery" data-os-restore-recovery role="alert" aria-live="assertive" hidden><b data-os-recovery-title>Interrupted restore detected</b><p data-os-recovery-detail>A protected pre-restore safety copy may be available in Browser Vault.</p><div class="os-system-center-actions"><button type="button" data-os-recovery-open>Verify and open recovery copy</button><button type="button" data-os-recovery-dismiss disabled>Dismiss after verification</button></div></div><p>Export includes CURIOID browser preferences, Exchange files and messages, Kernel artifacts and capability permissions, local data/settings for Doors98, THE RECIPE FOUNDRY, Chambers of Echoes, SOVEREIGN PHOTOGRAPHIC EDITOR, Cognitive Field and ADMINISTRATIVE CREATIVE ENVIRONMENT, Sandbox desktop appearance and open-window layout, saved personal Sandbox OS packages, private vaults, builder drafts and Browser Vault artifacts when supported. Cognitive Field OPFS attachment bytes are included when the browser supports them. The PC Downloads folder itself is not copied or changed. Its saved CURIOID folder handle and permission must be reconnected in another browser profile. Keep important .aether and .umbra project exports too. A full-system backup is downloaded only when localStorage is stable, all supported IndexedDB databases were captured, and every referenced Cognitive Field attachment is present. Compatible tabs coordinate backup operations with an exclusive browser lock. If another tab is using backup or restore, close it and retry. Browsers without Web Locks cannot safely perform full-system backup or restore; use each OS’s native project exporter instead.</p></div><div class="os-system-center-actions"><button type="button" class="is-primary" data-os-export-backup>↓ Save complete backup to Browser Vault</button><label class="os-system-import">Restore backup<input id="${importId}" type="file" accept=".curioidbackup,.json,application/json" data-os-import-backup></label><button type="button" data-os-cancel-backup hidden>Cancel</button></div><progress class="os-system-backup-progress" data-os-backup-progress max="1" value="0" hidden aria-label="Backup or restore progress"></progress></section>
+      <section class="os-system-backup"><div><h3>Backup & recovery</h3><div class="os-restore-recovery" data-os-restore-recovery role="alert" aria-live="assertive" hidden><b data-os-recovery-title>Interrupted restore detected</b><p data-os-recovery-detail>A protected pre-restore safety copy may be available in Browser Vault.</p><div class="os-system-center-actions"><button type="button" data-os-recovery-open>Verify and open recovery copy</button><button type="button" data-os-recovery-dismiss disabled>Dismiss after verification</button></div></div><p>Export includes CURIOID browser preferences, Exchange files and messages, Kernel artifacts and capability permissions, local data/settings for Doors98 OS, NOURISH OS, Echonoise OS, UMBRA, Aether and AURA, Sandbox desktop appearance and open-window layout, saved personal Sandbox OS packages, private vaults, builder drafts and Browser Vault artifacts when supported. Aether OPFS attachment bytes are included when the browser supports them. The PC Downloads folder itself is not copied or changed. Its saved CURIOID folder handle and permission must be reconnected in another browser profile. Keep important .aether and .umbra project exports too. A full-system backup is downloaded only when localStorage is stable, all supported IndexedDB databases were captured, and every referenced Aether attachment is present. Compatible tabs coordinate backup operations with an exclusive browser lock. If another tab is using backup or restore, close it and retry. Browsers without Web Locks cannot safely perform full-system backup or restore; use each OS’s native project exporter instead.</p></div><div class="os-system-center-actions"><button type="button" class="is-primary" data-os-export-backup>↓ Save complete backup to Browser Vault</button><label class="os-system-import">Restore backup<input id="${importId}" type="file" accept=".curioidbackup,.json,application/json" data-os-import-backup></label><button type="button" data-os-cancel-backup hidden>Cancel</button></div><progress class="os-system-backup-progress" data-os-backup-progress max="1" value="0" hidden aria-label="Backup or restore progress"></progress></section>
       <p class="os-system-center-status" data-os-backup-status role="status" aria-live="polite">Backups are local JSON files. Restoring replaces saved CURIOID keys and included database records. Version 2 backups verify binary chunks before restore; version 1 backups remain supported.</p>`;
     shell.append(dialog);
     let destroyed = false;
@@ -12990,12 +12990,12 @@ try {
       const connectionCount = $('[data-os-connection-count]', dialog);
       if (connectionHost && window.CurioidKernel?.getAdapters) {
         const worlds = [
-          { id:'dead-interface', name:'Doors98' },
-          { id:'food-alchemy', name:'THE RECIPE FOUNDRY' },
+          { id:'dead-interface', name:'Doors98 OS' },
+          { id:'food-alchemy', name:'NOURISH OS' },
           { id:'echonoise-os', name:'EchoNoise' },
-          { id:'umbra-os', name:'SOVEREIGN PHOTOGRAPHIC EDITOR' },
-          { id:'aether-os', name:'Cognitive Field' },
-          { id:'aura-synthesis', name:'ADMINISTRATIVE CREATIVE ENVIRONMENT' }
+          { id:'umbra-os', name:'UMBRA' },
+          { id:'aether-os', name:'Aether' },
+          { id:'aura-synthesis', name:'AURA' }
         ];
         const adapters = new Map(CurioidKernel.getAdapters().map(adapter => [adapter.ownerExperienceId, adapter]));
         const activeCount = worlds.filter(world => adapters.has(world.id)).length;
@@ -13078,7 +13078,7 @@ try {
         if(blob.size>180*1024*1024)throw new Error('This backup is larger than 180 MB. Use the native project exporters to make smaller individual backups.');
         osBackupThrowIfAborted(controller.signal);
         await downloadBlob(blob,`curioid-backup-${new Date().toISOString().slice(0,10)}.curioidbackup`);
-        status.textContent=`Verified full-system backup created · ${(blob.size/1048576).toFixed(2)} MB · ${summary.settings} saved settings · ${summary.databases} browser databases · ${summary.attachments} Cognitive Field attachments. Binary data uses SHA-256-verified chunks.${backup.notes.length?` ${backup.notes.join(' ')}`:''}`;
+        status.textContent=`Verified full-system backup created · ${(blob.size/1048576).toFixed(2)} MB · ${summary.settings} saved settings · ${summary.databases} browser databases · ${summary.attachments} Aether attachments. Binary data uses SHA-256-verified chunks.${backup.notes.length?` ${backup.notes.join(' ')}`:''}`;
         if(api.toast)api.toast('Verified complete CURIOID backup exported.');
       }catch(error){
         status.textContent=error?.name==='AbortError'?'Backup cancelled. No live data was changed.':`${error.message||'The backup could not be created.'} No full-system backup was downloaded. Close other CURIOID tabs and editors, then retry. Full-system backup and restore require Web Locks; if this browser does not support them, use each OS’s native project exporter.`;
@@ -13099,7 +13099,7 @@ try {
       catch(error){status.textContent=error.message;return;}
       const options={signal:controller.signal,onProgress:progress=>{
         const phase=progress?.phase;
-        const labels={read:'Reading backup file',verify:'Verifying SHA-256 chunks','verify-database':'Reading back restored database', 'stage-opfs':'Staging Cognitive Field attachment',binary:'Encoding current recovery copy',database:'Capturing current database',serialize:'Preparing recovery copy'};
+        const labels={read:'Reading backup file',verify:'Verifying SHA-256 chunks','verify-database':'Reading back restored database', 'stage-opfs':'Staging Aether attachment',binary:'Encoding current recovery copy',database:'Capturing current database',serialize:'Preparing recovery copy'};
         backupProgressMessage(progress,labels[phase]||'Validating backup');
       }};
       let stagedAetherRestore=null;
@@ -13110,18 +13110,18 @@ try {
         if(destroyed)return;
         const backupSummary=await osValidateCompleteSystemBackup(backup,options);
         const incomingAetherOpfs=backupSummary.opfs;
-        if(incomingAetherOpfs?.status==='complete'&&incomingAetherOpfs.files.length&&!navigator.storage?.getDirectory)throw new Error('This browser cannot restore the Cognitive Field attachments in this backup. Open CURIOID on a browser with Origin Private File System support.');
+        if(incomingAetherOpfs?.status==='complete'&&incomingAetherOpfs.files.length&&!navigator.storage?.getDirectory)throw new Error('This browser cannot restore the Aether attachments in this backup. Open CURIOID on a browser with Origin Private File System support.');
         await osValidateBackupDatabases(backup.databases,{capturePrevious:false,signal:controller.signal});
         const preflightRollbackAetherOpfs=incomingAetherOpfs?.status==='complete'?await osSnapshotAetherOpfsAssets(options):null;
         const willTouchAetherOpfs=incomingAetherOpfs?.status==='complete'&&Boolean(navigator.storage?.getDirectory);
         const attachmentCount=Array.isArray(incomingAetherOpfs?.files)?incomingAetherOpfs.files.length:0;
-        const attachmentSummary=attachmentCount?`${attachmentCount} Cognitive Field attachment${attachmentCount===1?'':'s'}`:'Cognitive Field attachment data, when present in the backup';
-        if(willTouchAetherOpfs&&preflightRollbackAetherOpfs?.status!=='complete')throw new Error(`The current Cognitive Field attachment folder could not be backed up safely (${preflightRollbackAetherOpfs?.reason||'storage unavailable'}). Restore was stopped before changing any data.`);
-        const accepted=window.confirm(`Restore this CURIOID backup? Existing CURIOID settings, Exchange items, Kernel artifacts and permissions, Administrative Creative Environment preferences, Sandbox desktop/window settings, personal Sandbox OS packages and drafts, Browser Vault artifacts, matching OS database records, and ${attachmentSummary} will be replaced. Other websites and non-CURIOID browser data will not be touched. The PC Downloads folder and its files will not be copied or changed. Its CURIOID connection must be re-established in another browser profile. Continue?`);
+        const attachmentSummary=attachmentCount?`${attachmentCount} Aether attachment${attachmentCount===1?'':'s'}`:'Aether attachment data, when present in the backup';
+        if(willTouchAetherOpfs&&preflightRollbackAetherOpfs?.status!=='complete')throw new Error(`The current Aether attachment folder could not be backed up safely (${preflightRollbackAetherOpfs?.reason||'storage unavailable'}). Restore was stopped before changing any data.`);
+        const accepted=window.confirm(`Restore this CURIOID backup? Existing CURIOID settings, Exchange items, Kernel artifacts and permissions, Aura preferences, Sandbox desktop/window settings, personal Sandbox OS packages and drafts, Browser Vault artifacts, matching OS database records, and ${attachmentSummary} will be replaced. Other websites and non-CURIOID browser data will not be touched. The PC Downloads folder and its files will not be copied or changed. Its CURIOID connection must be re-established in another browser profile. Continue?`);
         if(!accepted){status.textContent='Restore cancelled. Nothing was changed.';return;}
         osBackupThrowIfAborted(controller.signal);
         if(willTouchAetherOpfs){
-          setBackupProgress('Staging and verifying all incoming Cognitive Field attachments before touching saved data…',null);
+          setBackupProgress('Staging and verifying all incoming Aether attachments before touching saved data…',null);
           stagedAetherRestore=await osStageAetherOpfsAssets(incomingAetherOpfs,options);
         }
         setBackupProgress('Creating and verifying a durable backup of the current CURIOID system before restore…',null);
@@ -13131,7 +13131,7 @@ try {
         const rollbackPlan=osBuildRestoreRollbackPlan(preRestoreSnapshot,backup.databases);
         const previous=rollbackPlan.previous,currentKeys=rollbackPlan.currentKeys,rollbackDatabases=rollbackPlan.databases;
         const rollbackAetherOpfs=willTouchAetherOpfs?rollbackPlan.aetherOpfs:null;
-        if(willTouchAetherOpfs&&rollbackAetherOpfs?.status!=='complete')throw new Error(`The pre-restore safety snapshot does not contain a complete Cognitive Field rollback copy (${rollbackAetherOpfs?.reason||'attachment snapshot unavailable'}). Restore was stopped before changing any data.`);
+        if(willTouchAetherOpfs&&rollbackAetherOpfs?.status!=='complete')throw new Error(`The pre-restore safety snapshot does not contain a complete Aether rollback copy (${rollbackAetherOpfs?.reason||'attachment snapshot unavailable'}). Restore was stopped before changing any data.`);
         const preservedSafety=await osPreserveSystemSafetyBackupInRestoreSnapshot(backup,preRestoreSafety);
         const rollbackVault=rollbackDatabases.find(item=>item.name===CURIOID_VAULT_DB);
         if(rollbackVault)rollbackVault.snapshot=await osSnapshotDatabase(CURIOID_VAULT_DB,options);
@@ -13163,7 +13163,7 @@ try {
           }
         }catch(error){
           const rollbackErrors=[];
-          if(aetherOpfsTouched&&rollbackAetherOpfs?.status==='complete')try{await osRestoreAetherOpfsAssets(rollbackAetherOpfs);}catch(rollbackError){rollbackErrors.push(`Cognitive Field OPFS attachments: ${rollbackError.message||'rollback failed'}`);}
+          if(aetherOpfsTouched&&rollbackAetherOpfs?.status==='complete')try{await osRestoreAetherOpfsAssets(rollbackAetherOpfs);}catch(rollbackError){rollbackErrors.push(`Aether OPFS attachments: ${rollbackError.message||'rollback failed'}`);}
           const touchedKeys=new Set([...currentKeys,...Object.keys(backup.localStorage)]);
           for(const key of touchedKeys)try{localStorage.removeItem(key);}catch(rollbackError){rollbackErrors.push(`remove ${key}: ${rollbackError.message||'failed'}`);}
           for(const [key,value] of Object.entries(previous))try{localStorage.setItem(key,value);if(localStorage.getItem(key)!==value)throw new Error('verification mismatch');}catch(rollbackError){rollbackErrors.push(`restore ${key}: ${rollbackError.message||'failed'}`);}
@@ -13313,12 +13313,12 @@ try {
   // CURIOID Exchange: one local-first communication and handoff space shared by all OS modules.
   // IndexedDB is the common mailbox; BroadcastChannel refreshes other open tabs instantly.
   const EXCHANGE_OS = {
-    'dead-interface': 'Doors98',
-    'food-alchemy': 'THE RECIPE FOUNDRY OS',
-    'echonoise-os': 'Chambers of Echoes OS',
-    'umbra-os': 'Sovereign Photographic Editor',
-    'aether-os': 'Cognitive Field OS',
-    'aura-synthesis': 'ADMINISTRATIVE CREATIVE ENVIRONMENT'
+    'dead-interface': 'Doors98 OS',
+    'food-alchemy': 'NOURISH OS',
+    'echonoise-os': 'Echonoise OS',
+    'umbra-os': 'Umbra',
+    'aether-os': 'Aether',
+    'aura-synthesis': 'AURA'
   };
   const EXCHANGE_DB_NAME = 'curioid-exchange-v1';
   const EXCHANGE_DB_VERSION = 3;
@@ -14119,8 +14119,8 @@ try {
     function nativeImportTarget(item) {
       if (item.type !== 'file') return null;
       const extension = String(item.name || '').toLowerCase().match(/\.[a-z0-9]+$/)?.[0] || '';
-      if (id === 'umbra-os' && (extension === '.umbra' || String(item.mime || '').startsWith('image/'))) return { selector: '[data-u-open-file]', label: 'Open in SOVEREIGN PHOTOGRAPHIC EDITOR' };
-      if (id === 'aether-os' && extension === '.aether') return { selector: '[data-a-import]', label: 'Open in Cognitive Field' };
+      if (id === 'umbra-os' && (extension === '.umbra' || String(item.mime || '').startsWith('image/'))) return { selector: '[data-u-open-file]', label: 'Open in UMBRA' };
+      if (id === 'aether-os' && extension === '.aether') return { selector: '[data-a-import]', label: 'Open in Aether' };
       return null;
     }
     function makeItemCard(item) {
@@ -14794,7 +14794,7 @@ try {
   };
 
 
-  // Shared perceptual colour pipeline. Creative tools and Doors98 use the same
+  // Shared perceptual colour pipeline. Creative tools and Doors98 OS use the same
   // bounded OKLab clustering and colour math so palette behavior cannot drift.
   function curioidRgbToOklab(r, g, b) {
     const linear = value => {
@@ -15885,7 +15885,7 @@ try {
   
   
 
-  // 18 - The Uncatalogued Desktop: a complete miniature personal computer.
+  // 18 - Doors98 OS: a complete miniature personal computer.
   
   
   
@@ -15907,7 +15907,7 @@ try {
   },true);
 
   // Desktop marquee selection and group movement share one safe pointer layer.
-  // Group movement is session-only by default; Doors98 and The Recipe Foundry may persist
+  // Group movement is session-only by default; Doors98 OS and Nourish OS may persist
   // through their own guarded storage handlers after the custom event fires.
   const curioidMarqueeSurfaces=[
     {surface:'[data-retro-icon-area]',items:'.retro-icon'},
@@ -16141,7 +16141,7 @@ try {
 
 
 
-  // 51 - The Recipe Foundry: pairwise food discovery, draggable inventory and a persistent cookbook.
+  // 51 - Nourish OS: pairwise food discovery, draggable inventory and a persistent cookbook.
   
   const foodFusionRules = Object.create(null);
   const foodPairKey = (a,b) => [String(a),String(b)].sort().join('::');
@@ -16427,7 +16427,7 @@ try {
   
 
   
-  // Chambers of Echoes OS - a local cyberpunk workstation that merges Echo Cabinet's tone sequencer
+  // Echonoise OS - a local cyberpunk workstation that merges Echo Cabinet's tone sequencer
   // with Noise Choir's five voices and a lyric-driven formant vocal synthesizer.
   
   
@@ -16439,14 +16439,14 @@ try {
 
   
 
-  // Sovereign Photographic Editor: a lightweight, local-first layered image workstation.
+  // Umbra: a lightweight, local-first layered image workstation.
   // Canvas 2D is used deliberately: no remote editor runtime, no account, no upload,
   // and no heavyweight dependency. Layers, masks and global adjustments are kept separate.
   
 
   
 
-  // Cognitive Field OS - a project-bound contextual workspace. All analysis and storage stay local.
+  // Aether - a project-bound contextual workspace. All analysis and storage stay local.
   
 
   
@@ -16454,7 +16454,7 @@ try {
   
 
 
-  // ADMINISTRATIVE CREATIVE ENVIRONMENT OS - administrative creative environment with local narrative standing and creator records.
+  // AURA - administrative creative environment with local narrative standing and creator records.
   
   
   
@@ -16909,7 +16909,7 @@ try {
     'curioid-user-worlds-v1':'Sandbox OS registry',
     'curioid-user-desktops-v1':'Desktop shortcuts',
     'curioid-os-studio-drafts-v1':'OS Builder drafts',
-    'aether-os-local-v1':'Cognitive Field workspaces and attachment metadata'
+    'aether-os-local-v1':'Aether workspaces and attachment metadata'
   });
   function curioidApproximateStoredValueBytes(value, depth=0, seen=new WeakSet()) {
     if (value === null || value === undefined) return 4;
@@ -16994,10 +16994,10 @@ try {
           const file=await handle.getFile();files++;bytes+=file.size;
           if(files>=5000||performance.now()-started>=budgetMs){truncated=true;break;}
         }
-        opfs={label:'Cognitive Field OPFS attachments',files,bytes,partial:truncated};
-      } catch (error) { if(error?.name!=='NotFoundError') opfs={label:'Cognitive Field OPFS attachments',error:String(error?.message||error).slice(0,160)}; }
+        opfs={label:'Aether OPFS attachments',files,bytes,partial:truncated};
+      } catch (error) { if(error?.name!=='NotFoundError') opfs={label:'Aether OPFS attachments',error:String(error?.message||error).slice(0,160)}; }
     }
-    return {available:true,databases:output,scannedRecords:scanned,approxBytes:estimatedBytes,opfs,truncated,coverageComplete:!truncated&&output.every(entry=>!entry.error&&entry.coverageComplete!==false),elapsedMs:Math.round(performance.now()-started),note:'Database values are sampled read-only. Backup coverage compares every discovered store in known CURIOID databases against the current restore allowlist; Doors98 folder handles and the non-portable Downloads directory handle database are intentionally excluded. Byte counts are estimates, capped by depth/record size; Blob/OPFS sizes use browser-reported metadata.'};
+    return {available:true,databases:output,scannedRecords:scanned,approxBytes:estimatedBytes,opfs,truncated,coverageComplete:!truncated&&output.every(entry=>!entry.error&&entry.coverageComplete!==false),elapsedMs:Math.round(performance.now()-started),note:'Database values are sampled read-only. Backup coverage compares every discovered store in known CURIOID databases against the current restore allowlist; Doors98 OS folder handles and the non-portable Downloads directory handle database are intentionally excluded. Byte counts are estimates, capped by depth/record size; Blob/OPFS sizes use browser-reported metadata.'};
   }
   async function curioidInspectBackupArtifacts(options={}){
     const items=await curioidVault.list();
@@ -17032,7 +17032,7 @@ try {
       return{available:true,count:candidates.length,verified:0,warning:true,verifiedBackupAt:null,verifiedBackupName:null,detail:`No verified full-system recovery backup was found in Browser Vault. ${notes.join('; ')||'Export a complete backup in System Center → Backup & Restore.'}.`};
     }
     const {item,record,summary}=fullSystem;
-    return{available:true,count:candidates.length,verified:1,warning:false,verifiedBackupAt:item.createdAt||null,verifiedBackupName:item.name||null,verifiedBackupSize:record.blob.size,detail:`Full-system backup verified (${(record.blob.size/1048576).toFixed(1)} MB; ${summary.databases} database(s); ${summary.attachments} Cognitive Field attachment(s)). ${individualCount} individual OS backup(s) were correctly classified separately.`};
+    return{available:true,count:candidates.length,verified:1,warning:false,verifiedBackupAt:item.createdAt||null,verifiedBackupName:item.name||null,verifiedBackupSize:record.blob.size,detail:`Full-system backup verified (${(record.blob.size/1048576).toFixed(1)} MB; ${summary.databases} database(s); ${summary.attachments} Aether attachment(s)). ${individualCount} individual OS backup(s) were correctly classified separately.`};
   }
 
   // Stable public facade for the shared colour-science helpers. Category
@@ -18718,9 +18718,9 @@ try {
       ['Your work lives in this browser','Most projects save locally in this browser profile, not to a CURIOID cloud account. Clearing site data, using private browsing, losing the device or browser storage failure can remove work. Export backups before clearing data, changing devices or relying on important projects.'],
       ['Browser Vault is not encrypted by default','Local storage is not a password-protected vault. Do not store passwords, private keys, financial credentials or other secrets in it.'],
       ['Imports and custom code deserve care','Only open files and packages from sources you trust. Preview sanitizers and sandbox frames reduce risk, but no browser-based filter can guarantee every untrusted document is harmless. Custom OS scripts are executable code. Legacy same-page scripts are not isolated; runtime cleanup is lifecycle management, not a security sandbox.'],
-      ['Some experiences are simulations','Doors98 and the other OS worlds are interactive browser experiences, not replacements for your computer’s real operating system. Simulated system events do not read real hardware telemetry. Bella uses a local, deterministic rule system; she is not a remote AI service and may misunderstand requests. Review important actions yourself.'],
-      ['THE RECIPE FOUNDRY is an idea generator','Ingredient combinations, flavour percentages, recipe concepts and nutrition-style descriptions are estimates, not lab measurements or tested food-safety advice. Check allergies, cross-contact, cooking temperatures, storage and reliable food-safety guidance before preparing food.'],
-      ['Chambers of Echoes audio stays in your session','Sound synthesis and ordinary editing run locally in the browser. Use recordings and voice samples that you own or are authorized to use. Some browsers require a click or tap before audio can play; start playback from an on-screen control.'],
+      ['Some experiences are simulations','Doors98 OS and the other OS worlds are interactive browser experiences, not replacements for your computer’s real operating system. Simulated system events do not read real hardware telemetry. Bella uses a local, deterministic rule system; she is not a remote AI service and may misunderstand requests. Review important actions yourself.'],
+      ['NOURISH OS is an idea generator','Ingredient combinations, flavour percentages, recipe concepts and nutrition-style descriptions are estimates, not lab measurements or tested food-safety advice. Check allergies, cross-contact, cooking temperatures, storage and reliable food-safety guidance before preparing food.'],
+      ['Echonoise OS audio stays in your session','Sound synthesis and ordinary editing run locally in the browser. Use recordings and voice samples that you own or are authorized to use. Some browsers require a click or tap before audio can play; start playback from an on-screen control.'],
       ['Back up before major changes','Export the backups offered by each environment and keep a copy somewhere separate from this browser profile. Test that important exports can be opened before deleting the original data.']
     ];
     notes.forEach(([heading,body],index)=>{const article=document.createElement('article'),number=document.createElement('span'),text=document.createElement('div'),h=document.createElement('h3'),p=document.createElement('p');number.textContent=String(index+1).padStart(2,'0');h.textContent=heading;p.textContent=body;text.append(h,p);article.append(number,text);list.append(article);});

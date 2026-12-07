@@ -1,17 +1,17 @@
-/* CURIOID on-demand OS binder: Cognitive Field. */
+/* CURIOID on-demand OS binder: Aether. */
 (() => {
   'use strict';
   const window = globalThis.window;
   const shared = window.CurioidOperatingSystemShared;
   if (!shared || typeof shared.bindOsFullscreen !== 'function' || typeof shared.ensureCurioidWordData !== 'function') {
-    throw new Error('Cognitive Field requires the current shared operating-system helper contract.');
+    throw new Error('Aether requires the current shared operating-system helper contract.');
   }
   const { bindOsFullscreen, ensureCurioidWordData } = shared;
   const { CurioidKernel, curioidClipboard, curioidNextStorageRevision, curioidReadStorageRevision, downloadBlob } = window;
   if (typeof CurioidKernel?.registerAdapter !== 'function' || typeof curioidNextStorageRevision !== 'function' ||
       typeof curioidReadStorageRevision !== 'function' || typeof downloadBlob !== 'function' ||
       typeof curioidClipboard?.writeText !== 'function') {
-    throw new Error('Cognitive Field is missing one or more CURIOID core storage or adapter helpers.');
+    throw new Error('Aether is missing one or more CURIOID core storage or adapter helpers.');
   }
 
 function createAetherHistoryJournal(options={}){
@@ -73,10 +73,10 @@ function bindAether(root, api = {}){
       }
       const edges=sanitizeImportedEdges(raw.edges,idMap);
       const view=raw.view&&typeof raw.view==='object'?raw.view:{};
-      const revision=curioidReadStorageRevision(raw,'Cognitive Field workspace');
+      const revision=curioidReadStorageRevision(raw,'Aether workspace');
       return{id:workspaceId,revision,name:cleanText(raw.name||'Untitled project').slice(0,64)||'Untitled project',nodes,edges,view:{x:clampA(Number.isFinite(Number(view.x))?Number(view.x):0,-WORLD_W,WORLD_W),y:clampA(Number.isFinite(Number(view.y))?Number(view.y):0,-WORLD_H,WORLD_H),scale:clampA(Number.isFinite(Number(view.scale))?Number(view.scale):1,.25,2.5)},updated:clampA(Number(raw.updated)||Date.now(),0,Date.now()+86400000)};
     }
-    function validateStoredWorkspaceRecords(records,source='Cognitive Field storage'){
+    function validateStoredWorkspaceRecords(records,source='Aether storage'){
       if(!Array.isArray(records))throw new Error(`${source} does not contain a workspace list. The stored data was left untouched.`);
       if(records.length>80)throw new Error(`${source} contains more than 80 workspaces. The stored data was left untouched for recovery.`);
       const workspaceIds=new Set();
@@ -113,47 +113,47 @@ function bindAether(root, api = {}){
     let fallbackRawSnapshot=null;
     function readWorkspaceFallback(){
       let serialized;
-      try{serialized=localStorage.getItem(WORKSPACE_KEY);}catch(error){throw new Error(`Cognitive Field could not read its recovery index: ${error?.message||'browser storage is unavailable'}. No workspace was replaced.`);}
+      try{serialized=localStorage.getItem(WORKSPACE_KEY);}catch(error){throw new Error(`Aether could not read its recovery index: ${error?.message||'browser storage is unavailable'}. No workspace was replaced.`);}
       fallbackRawSnapshot=serialized;
       if(serialized===null)return null;
-      if(typeof serialized!=='string'||serialized.length>64*1024*1024)throw new Error('Cognitive Field recovery data exceeds its safe read limit. The stored value was left untouched.');
-      let parsed;try{parsed=JSON.parse(serialized);}catch(_){throw new Error('Cognitive Field recovery data contains malformed JSON. It was left untouched. Export browser storage before attempting a reset.');}
+      if(typeof serialized!=='string'||serialized.length>64*1024*1024)throw new Error('Aether recovery data exceeds its safe read limit. The stored value was left untouched.');
+      let parsed;try{parsed=JSON.parse(serialized);}catch(_){throw new Error('Aether recovery data contains malformed JSON. It was left untouched. Export browser storage before attempting a reset.');}
       if(Array.isArray(parsed))return null;
-      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||parsed.schema!==1||parsed.mode!=='LOCAL_FALLBACK'||!Array.isArray(parsed.workspaces))throw new Error('Cognitive Field recovery data uses an unsupported format. It was left untouched.');
-      return validateStoredWorkspaceRecords(parsed.workspaces,'Cognitive Field recovery data');
+      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||parsed.schema!==1||parsed.mode!=='LOCAL_FALLBACK'||!Array.isArray(parsed.workspaces))throw new Error('Aether recovery data uses an unsupported format. It was left untouched.');
+      return validateStoredWorkspaceRecords(parsed.workspaces,'Aether recovery data');
     }
     function readLegacyWorkspaceFallback(){
       let serialized;
-      try{serialized=localStorage.getItem(WORKSPACE_KEY);}catch(error){throw new Error(`Cognitive Field could not read its legacy recovery index: ${error?.message||'browser storage is unavailable'}. No workspace was replaced.`);}
+      try{serialized=localStorage.getItem(WORKSPACE_KEY);}catch(error){throw new Error(`Aether could not read its legacy recovery index: ${error?.message||'browser storage is unavailable'}. No workspace was replaced.`);}
       fallbackRawSnapshot=serialized;
       if(serialized===null)return null;
-      if(typeof serialized!=='string'||serialized.length>64*1024*1024)throw new Error('Cognitive Field legacy recovery data exceeds its safe read limit. The stored value was left untouched.');
-      let parsed;try{parsed=JSON.parse(serialized);}catch(_){throw new Error('Cognitive Field legacy recovery data contains malformed JSON. It was left untouched. Export browser storage before attempting a reset.');}
-      if(!Array.isArray(parsed))throw new Error('Cognitive Field legacy recovery data uses an unsupported format. It was left untouched.');
-      return validateStoredWorkspaceRecords(parsed,'Cognitive Field legacy recovery data');
+      if(typeof serialized!=='string'||serialized.length>64*1024*1024)throw new Error('Aether legacy recovery data exceeds its safe read limit. The stored value was left untouched.');
+      let parsed;try{parsed=JSON.parse(serialized);}catch(_){throw new Error('Aether legacy recovery data contains malformed JSON. It was left untouched. Export browser storage before attempting a reset.');}
+      if(!Array.isArray(parsed))throw new Error('Aether legacy recovery data uses an unsupported format. It was left untouched.');
+      return validateStoredWorkspaceRecords(parsed,'Aether legacy recovery data');
     }
     function writeWorkspaceFallback(records){
-      validateStoredWorkspaceRecords(records,'Cognitive Field fallback write');
+      validateStoredWorkspaceRecords(records,'Aether fallback write');
       let previousRaw;
-      try{previousRaw=localStorage.getItem(WORKSPACE_KEY);}catch(error){throw new Error(`Cognitive Field could not verify the previous recovery index: ${error?.message||'storage read failed'}.`);}
-      if(previousRaw!==fallbackRawSnapshot)throw new Error('Cognitive Field recovery data changed in another tab. This save was stopped to protect the newer workspace list. Reload after exporting a backup.');
+      try{previousRaw=localStorage.getItem(WORKSPACE_KEY);}catch(error){throw new Error(`Aether could not verify the previous recovery index: ${error?.message||'storage read failed'}.`);}
+      if(previousRaw!==fallbackRawSnapshot)throw new Error('Aether recovery data changed in another tab. This save was stopped to protect the newer workspace list. Reload after exporting a backup.');
       const serialized=JSON.stringify({schema:1,mode:'LOCAL_FALLBACK',workspaces:records});
       try{
         localStorage.setItem(WORKSPACE_KEY,serialized);
-        if(localStorage.getItem(WORKSPACE_KEY)!==serialized)throw new Error('Cognitive Field recovery data failed its read-back verification.');
+        if(localStorage.getItem(WORKSPACE_KEY)!==serialized)throw new Error('Aether recovery data failed its read-back verification.');
         fallbackRawSnapshot=serialized;
       }catch(error){
-        let current;try{current=localStorage.getItem(WORKSPACE_KEY);}catch(readError){throw new Error(`Cognitive Field could not save the recovery index (${String(error?.message||error).slice(0,120)}), and the current value could not be inspected (${String(readError?.message||readError).slice(0,120)}). No rollback was attempted; preserve browser storage.`);}
+        let current;try{current=localStorage.getItem(WORKSPACE_KEY);}catch(readError){throw new Error(`Aether could not save the recovery index (${String(error?.message||error).slice(0,120)}), and the current value could not be inspected (${String(readError?.message||readError).slice(0,120)}). No rollback was attempted; preserve browser storage.`);}
         if(current===serialized){fallbackRawSnapshot=serialized;return;}
-        if(current===previousRaw)throw new Error(`Cognitive Field could not save the recovery index. The previous value remains intact: ${String(error?.message||error).slice(0,180)}`);
-        throw new Error('Cognitive Field recovery data changed while saving. The newer stored value was left untouched. Reload after exporting a backup.');
+        if(current===previousRaw)throw new Error(`Aether could not save the recovery index. The previous value remains intact: ${String(error?.message||error).slice(0,180)}`);
+        throw new Error('Aether recovery data changed while saving. The newer stored value was left untouched. Reload after exporting a backup.');
       }
     }
     async function writeWorkspaceFallbackLocked(records){
       const locks=window.navigator?.locks;
-      if(!locks||typeof locks.request!=='function')throw new Error('Cognitive Field local recovery writes require cross-tab locking. The recovery index was left unchanged in this browser. Export a backup and use a browser with Web Locks support.');
+      if(!locks||typeof locks.request!=='function')throw new Error('Aether local recovery writes require cross-tab locking. The recovery index was left unchanged in this browser. Export a backup and use a browser with Web Locks support.');
       return locks.request('curioid:aether-workspace-fallback:v1',{mode:'exclusive'},()=>{
-        if(destroyed)throw new Error('Cognitive Field closed before its recovery write began. No stored workspace was changed.');
+        if(destroyed)throw new Error('Aether closed before its recovery write began. No stored workspace was changed.');
         writeWorkspaceFallback(records);
       });
     }
@@ -172,7 +172,7 @@ function bindAether(root, api = {}){
           settled=true;resolve(db);
         };
         req.onerror=()=>fail(req.error||new Error('IndexedDB open failed.'));
-        req.onblocked=()=>fail(new Error('Cognitive Field storage upgrade is blocked by another open CURIOID tab. Close older tabs and retry.'));
+        req.onblocked=()=>fail(new Error('Aether storage upgrade is blocked by another open CURIOID tab. Close older tabs and retry.'));
       });
       return dbPromise;
     }
@@ -203,8 +203,8 @@ function bindAether(root, api = {}){
         catch(error){fail(error);return;}
         getRequest.onerror=()=>{try{tx.abort();}catch(_){fail(getRequest.error||new Error('Workspace revision check failed.'));}};
         getRequest.onsuccess=()=>{
-          const current=getRequest.result;let currentRevision;try{currentRevision=curioidReadStorageRevision(current,'Cognitive Field IndexedDB workspace');}catch(error){conflict=error;conflict.name='AetherStorageIntegrityError';try{tx.abort();}catch(_){fail(conflict);}return;}
-          if((current?currentRevision:0)!==expectedRevision){conflict=new Error('This Cognitive Field workspace was changed in another tab. Your current edits remain open but were not saved. Export a backup, then reload or switch to the latest workspace before continuing.');conflict.name='AetherRevisionConflict';try{tx.abort();}catch(_){fail(conflict);}return;}
+          const current=getRequest.result;let currentRevision;try{currentRevision=curioidReadStorageRevision(current,'Aether IndexedDB workspace');}catch(error){conflict=error;conflict.name='AetherStorageIntegrityError';try{tx.abort();}catch(_){fail(conflict);}return;}
+          if((current?currentRevision:0)!==expectedRevision){conflict=new Error('This Aether workspace was changed in another tab. Your current edits remain open but were not saved. Export a backup, then reload or switch to the latest workspace before continuing.');conflict.name='AetherRevisionConflict';try{tx.abort();}catch(_){fail(conflict);}return;}
           try{tx.objectStore('workspaces').put(value);}catch(error){try{tx.abort();}catch(_){fail(error);}}
         };
         tx.oncomplete=()=>{if(!settled){settled=true;resolve(true);}};
@@ -221,7 +221,7 @@ function bindAether(root, api = {}){
         catch(error){fail(error);return;}
         getRequest.onerror=()=>{try{tx.abort();}catch(_){fail(getRequest.error||new Error('Workspace deletion check failed.'));}};
         getRequest.onsuccess=()=>{
-          const current=getRequest.result;let currentRevision;try{currentRevision=curioidReadStorageRevision(current,'Cognitive Field IndexedDB workspace');}catch(error){conflict=error;conflict.name='AetherStorageIntegrityError';try{tx.abort();}catch(_){fail(conflict);}return;}
+          const current=getRequest.result;let currentRevision;try{currentRevision=curioidReadStorageRevision(current,'Aether IndexedDB workspace');}catch(error){conflict=error;conflict.name='AetherStorageIntegrityError';try{tx.abort();}catch(_){fail(conflict);}return;}
           if(!current||(currentRevision!==expectedRevision)){conflict=new Error('This workspace changed or disappeared in another tab. Deletion was cancelled to protect the newer data.');conflict.name='AetherRevisionConflict';try{tx.abort();}catch(_){fail(conflict);}return;}
           try{tx.objectStore('workspaces').delete(id);}catch(error){try{tx.abort();}catch(_){fail(error);}}
         };
@@ -242,16 +242,16 @@ function bindAether(root, api = {}){
           fallback=readLegacyWorkspaceFallback();
           if(fallback===null){
             workspaceStorageReadOnly=true;dbMode='RECOVERY REQUIRED';
-            const recoveryError=new Error(`Cognitive Field could not read IndexedDB (${String(error?.message||'storage unavailable').slice(0,160)}) and has no verified local recovery snapshot. It did not create a replacement workspace. Restore browser storage access or import a known-good backup before editing.`);
+            const recoveryError=new Error(`Aether could not read IndexedDB (${String(error?.message||'storage unavailable').slice(0,160)}) and has no verified local recovery snapshot. It did not create a replacement workspace. Restore browser storage access or import a known-good backup before editing.`);
             recoveryError.name='AetherStorageRecoveryRequired';
             throw recoveryError;
           }
           raw=fallback;dbMode='LOCAL FALLBACK';
         }
       }
-      validateStoredWorkspaceRecords(raw,dbMode==='INDEXEDDB'?'Cognitive Field IndexedDB':'Cognitive Field fallback storage');
+      validateStoredWorkspaceRecords(raw,dbMode==='INDEXEDDB'?'Aether IndexedDB':'Aether fallback storage');
       workspaces=raw.map(sanitizeWorkspaceRecord);
-      if(workspaces.some(item=>!item))throw new Error('Cognitive Field found a workspace record it could not safely normalize. The original records were not changed.');
+      if(workspaces.some(item=>!item))throw new Error('Aether found a workspace record it could not safely normalize. The original records were not changed.');
       workspaces.sort((a,b)=>(b.updated||0)-(a.updated||0));
       if(destroyed)return;
       if(!workspaces.length){workspaces=[makeWorkspace('First project')];workspace=workspaces[0];currentId=workspace.id;await persistWorkspace();}
@@ -259,7 +259,7 @@ function bindAether(root, api = {}){
       if(!destroyed)refreshWorkspaceSelect();
     }
     async function persistWorkspaceNow(){
-      if(workspaceStorageReadOnly)throw new Error('Cognitive Field workspace storage is read-only because the original storage could not be verified. No replacement workspace will be saved. Restore browser storage access or import a known-good backup first.');
+      if(workspaceStorageReadOnly)throw new Error('Aether workspace storage is read-only because the original storage could not be verified. No replacement workspace will be saved. Restore browser storage access or import a known-good backup first.');
       if(workspaceConflict)throw new Error('This workspace has an unsaved cross-tab conflict. Export a backup before reloading; do not continue editing until the latest version is restored.');
       workspace.updated=Date.now();
       const copy=safeJsonClone(workspace);
@@ -267,8 +267,8 @@ function bindAether(root, api = {}){
       const priorRecord=priorIndex>=0?workspaces[priorIndex]:null;
       if(priorIndex<0)workspaces.push(copy);else workspaces[priorIndex]=copy;
       let indexedDbError=null;
-      const expectedRevision=curioidReadStorageRevision(workspace,'Cognitive Field active workspace');
-      copy.revision=curioidNextStorageRevision(workspace,'Cognitive Field workspace');
+      const expectedRevision=curioidReadStorageRevision(workspace,'Aether active workspace');
+      copy.revision=curioidNextStorageRevision(workspace,'Aether workspace');
       if(dbMode!=='LOCAL FALLBACK'){
         try{await idbPutWorkspaceIfRevision(copy,expectedRevision);dbMode='INDEXEDDB';workspace.revision=copy.revision;}
         catch(error){
@@ -287,7 +287,7 @@ function bindAether(root, api = {}){
         catch(fallbackError){
           if(priorIndex<0){const added=workspaces.findIndex(w=>w.id===copy.id);if(added>=0)workspaces.splice(added,1);}
           else workspaces[priorIndex]=priorRecord;
-          const error=new Error('Cognitive Field could not confirm that this workspace was saved. Export a backup before closing this world.');
+          const error=new Error('Aether could not confirm that this workspace was saved. Export a backup before closing this world.');
           error.cause=fallbackError||indexedDbError;
           say(error.message);
           if(!destroyed)updateStorageLabels();
@@ -302,7 +302,7 @@ function bindAether(root, api = {}){
       workspacePersistChain=operation.then(()=>undefined,()=>undefined);
       return operation;
     }
-    function queueSave(){clearTimeout(saveTimer);if(workspaceStorageReadOnly){say('Cognitive Field is in read-only recovery mode. Existing workspace storage could not be verified, so autosave is disabled.');return;}if(workspaceConflict){say('Another tab has a newer version. Export this workspace before reloading; autosave is paused to prevent overwriting it.');return;}saveTimer=setTimeout(()=>persistWorkspace().catch(error=>say(error?.message||'Could not save workspace. Export a backup.')),260);}
+    function queueSave(){clearTimeout(saveTimer);if(workspaceStorageReadOnly){say('Aether is in read-only recovery mode. Existing workspace storage could not be verified, so autosave is disabled.');return;}if(workspaceConflict){say('Another tab has a newer version. Export this workspace before reloading; autosave is paused to prevent overwriting it.');return;}saveTimer=setTimeout(()=>persistWorkspace().catch(error=>say(error?.message||'Could not save workspace. Export a backup.')),260);}
     async function restoreAetherHistory(direction){
       if(aetherHistoryBusy)return;
       if(workspaceStorageReadOnly||workspaceConflict){say('Undo and redo are paused until the current workspace storage conflict is resolved. Export a backup before reloading.');return;}
@@ -322,9 +322,9 @@ function bindAether(root, api = {}){
         target=aetherHistory.take(direction,current);
         if(!target)throw new Error(undoing?'Nothing more to undo.':'Nothing to redo.');
         previousWorkspace=workspace;previousSelected=selectedId;previousConnect=connectSource;previousEdges=autoEdges;
-        const previousRevision=curioidReadStorageRevision(workspace,'Cognitive Field history current workspace');
+        const previousRevision=curioidReadStorageRevision(workspace,'Aether history current workspace');
         const candidate=JSON.parse(target.data);
-        validateStoredWorkspaceRecords([candidate],'Cognitive Field edit history');
+        validateStoredWorkspaceRecords([candidate],'Aether edit history');
         if(candidate.id!==currentId)throw new Error('The history entry belongs to a different workspace. No data was changed.');
         workspace={...candidate,revision:previousRevision,updated:Date.now()};
         selectedId=target.selectedId&&workspace.nodes.some(node=>node.id===target.selectedId)?target.selectedId:null;
@@ -359,14 +359,14 @@ function bindAether(root, api = {}){
       }
       let entry;
       try{entry=await idbGet('assets',meta.id);}
-      catch(error){throw new Error(`Cognitive Field could not inspect attachment storage for ${String(meta.name||meta.id||'this file').slice(0,100)}: ${String(error?.message||error).slice(0,180)}. The attachment was not treated as missing.`);}
+      catch(error){throw new Error(`Aether could not inspect attachment storage for ${String(meta.name||meta.id||'this file').slice(0,100)}: ${String(error?.message||error).slice(0,180)}. The attachment was not treated as missing.`);}
       if(entry?.blob instanceof Blob)return entry.blob;
       if(entry?.storage==='OPFS'||meta.storage==='OPFS'){
         try{return await readOpfsAsset(meta.id);}
-        catch(error){throw new Error(`Cognitive Field has an attachment record for ${String(meta.name||meta.id||'this file').slice(0,100)}, but its OPFS bytes could not be read (${String(error?.message||error).slice(0,160)}). The original record was preserved.`);}
+        catch(error){throw new Error(`Aether has an attachment record for ${String(meta.name||meta.id||'this file').slice(0,100)}, but its OPFS bytes could not be read (${String(error?.message||error).slice(0,160)}). The original record was preserved.`);}
       }
       if(entry)return null;
-      throw new Error(`Cognitive Field attachment ${String(meta.name||meta.id||'file').slice(0,100)} has metadata but no corresponding file bytes. The workspace was not changed.`);
+      throw new Error(`Aether attachment ${String(meta.name||meta.id||'file').slice(0,100)} has metadata but no corresponding file bytes. The workspace was not changed.`);
     }
     async function removeAsset(meta){if(!meta)return;let failure=null;if(meta.storage==='OPFS'){try{await deleteOpfsAsset(meta.id);}catch(error){failure=error;}}await idbDelete('assets',meta.id).catch(error=>{failure=failure||error;});if(failure)throw failure;}
     async function requestPersistentStorage(){if(!navigator.storage?.persist){say('This browser does not expose a persistent-storage request. Export regular backups to protect important work.');return;}try{const granted=await navigator.storage.persist(),persisted=await navigator.storage.persisted?.();await updateStorageEstimate();say(granted||persisted?'The browser granted persistent storage for this origin. Backups are still recommended.':'The browser did not grant persistent storage. Your work is still stored locally, subject to browser storage policy.');}catch(error){say(`Storage request unavailable: ${error.message||'browser declined the request'}`);}}
@@ -404,7 +404,7 @@ function bindAether(root, api = {}){
     }
     async function ingestFiles(files,center){
       const {list,skipped}=selectAetherBatch(files);
-      if(!list.length){say(skipped?'No files fit the Cognitive Field import limits (64 MB per file, 256 MB per batch, 100 files).':'Choose files to add.');return;}
+      if(!list.length){say(skipped?'No files fit the Aether import limits (64 MB per file, 256 MB per batch, 100 files).':'Choose files to add.');return;}
       let done=0,failed=0,cleanupFailed=0;
       for(const file of list){
         if(workspace.nodes.length>=MAX_NODES){say(`Workspace limit: ${MAX_NODES} nodes.`);break;}
@@ -426,11 +426,11 @@ function bindAether(root, api = {}){
     async function importSharedHash(){
       const match=String(location.hash||'').match(/(?:^#|&)aether=([A-Za-z0-9_-]+)/);
       if(!match)return false;
-      if(match[1].length>12*1024*1024){say('Shared Cognitive Field link is too large. Import the .aether file instead.');return false;}
+      if(match[1].length>12*1024*1024){say('Shared Aether link is too large. Import the .aether file instead.');return false;}
       try{const pack=JSON.parse(decodeBase64Url(match[1]));await restoreRealityPack(pack,'shared.aether');const remainingHash=String(location.hash||'').slice(1).split('&').filter(part=>part&&!part.startsWith('aether=')).join('&');history.replaceState(history.state,'',`${location.pathname}${location.search}${remainingHash?`#${remainingHash}`:''}`);return true;}
-      catch(error){say(`Shared Cognitive Field link could not be restored: ${String(error?.message||'invalid package').slice(0,180)}`);return false;}
+      catch(error){say(`Shared Aether link could not be restored: ${String(error?.message||'invalid package').slice(0,180)}`);return false;}
     }
-    function portableState(){return{format:'Cognitive Field OS Reality',version:1,exported:new Date().toISOString(),workspace:{id:workspace.id,name:workspace.name,nodes:workspace.nodes.map(n=>({...n,asset:n.asset?{...n.asset,embedded:false}:null})),edges:workspace.edges||[],view:workspace.view}};}
+    function portableState(){return{format:'Aether Reality',version:1,exported:new Date().toISOString(),workspace:{id:workspace.id,name:workspace.name,nodes:workspace.nodes.map(n=>({...n,asset:n.asset?{...n.asset,embedded:false}:null})),edges:workspace.edges||[],view:workspace.view}};}
     async function exportReality(){
       const pack=portableState();let total=0,tooLarge=[],unavailable=[];
       for(const n of pack.workspace.nodes){
@@ -440,7 +440,7 @@ function bindAether(root, api = {}){
         catch(error){unavailable.push(`${n.fileName||n.title}: ${String(error?.message||error).slice(0,140)}`);continue;}
         if(!file){unavailable.push(`${n.fileName||n.title}: attachment bytes are unavailable.`);continue;}
         if(total+file.size>8*1024*1024){tooLarge.push(n.fileName||n.title);continue;}
-        const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]||'');r.onerror=()=>reject(r.error||new Error('Cognitive Field could not encode an attachment for export.'));r.readAsDataURL(file);});
+        const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]||'');r.onerror=()=>reject(r.error||new Error('Aether could not encode an attachment for export.'));r.readAsDataURL(file);});
         n.asset={...n.asset,embedded:true,data};total+=file.size;
       }
       const blob=new Blob([JSON.stringify(pack)],{type:'application/json'});
@@ -457,7 +457,7 @@ function bindAether(root, api = {}){
     }
     function sanitizeImportedEdges(rawEdges,idMap){const output=[],seen=new Set(),input=Array.isArray(rawEdges)?rawEdges.slice(0,10000):[];for(const edge of input){if(!edge||typeof edge!=='object')continue;const a=idMap.get(String(edge.a||'')),b=idMap.get(String(edge.b||''));if(!a||!b||a===b)continue;const key=[a,b].sort().join('|');if(seen.has(key))continue;seen.add(key);output.push({a,b,created:Number(edge.created)||Date.now()});if(output.length>=2000)break;}return output;}
     async function restoreRealityPack(pack,filename='shared.aether'){
-      if(pack?.format!=='Cognitive Field OS Reality'||pack.version!==1||!Array.isArray(pack.workspace?.nodes))throw new Error('Unsupported Cognitive Field workspace package.');
+      if(pack?.format!=='Aether Reality'||pack.version!==1||!Array.isArray(pack.workspace?.nodes))throw new Error('Unsupported Aether workspace package.');
       if(pack.workspace.nodes.length>MAX_NODES)throw new Error(`This workspace contains more than ${MAX_NODES} nodes.`);
       if(workspaces.length>=80)throw new Error('This installation has reached its 80-workspace limit. Delete or export an older workspace first.');
       await persistWorkspace();
@@ -543,7 +543,7 @@ function bindAether(root, api = {}){
       const remaining=workspaces.filter(item=>item.id!==target.id);
       try{
         if(dbMode==='LOCAL FALLBACK')await writeWorkspaceFallbackLocked(remaining);
-        else await idbDeleteWorkspaceIfRevision(target.id,curioidReadStorageRevision(target,'Cognitive Field workspace selected for deletion'));
+        else await idbDeleteWorkspaceIfRevision(target.id,curioidReadStorageRevision(target,'Aether workspace selected for deletion'));
       }catch(error){if(error?.name==='AetherRevisionConflict')workspaceConflict=true;if(error?.name==='AetherStorageIntegrityError'){workspaceConflict=true;workspaceStorageReadOnly=true;updateStorageLabels();}say(error.message||'Workspace deletion could not be committed.');return;}
       workspaces=remaining;
       workspace=safeJsonClone(workspaces.slice().sort((a,b)=>(b.updated||0)-(a.updated||0))[0]);
@@ -582,8 +582,8 @@ function bindAether(root, api = {}){
       const tokenCounts=new Map();for(const node of sources){const unique=new Set(tokenList(node).filter(t=>t.length>=4));unique.forEach(t=>tokenCounts.set(t,(tokenCounts.get(t)||0)+1));}
       const recurring=[...tokenCounts].filter(([,count])=>count>=2).sort((a,b)=>b[1]-a[1]).slice(0,14).map(([term,count])=>`${term} (${count} sources)`);
       const excerpts=sources.slice(0,7).map((node,index)=>`${index+1}. ${node.title}\n   Source ID: ${node.id}${node.url?`\n   URL: ${node.url}`:''}\n   Extract: ${String(node.content||node.fileName||node.url||'No excerpt stored on this card.').slice(0,500).replace(/\s+/g,' ')}`).join('\n\n');
-      const content=['COGNITIVE FIELD / LOCAL EVIDENCE SYNTHESIS','',`Generated: ${new Date().toISOString()}`,`Method: Extractive excerpts + repeated-term overlap. No generative AI or remote service was used.`,`Source cards: ${sources.length}`,'', 'RECURRING CONCEPTS',...(recurring.length?recurring:['No repeated terms found across the selected sources.']),'','SOURCE EXCERPTS',excerpts,'','QUESTIONS TO INVESTIGATE','- Which source directly supports the central claim?','- Where do the sources disagree or use a term differently?','- What evidence is missing before drawing a conclusion?','','CAUTION: This is a navigation and synthesis aid, not a factual verdict. Check each original source before relying on it.'].join('\n');
-      addNode({type:'note',title:`Cognitive Field synthesis · ${(current?.title||'workspace').slice(0,52)}`,content:content.slice(0,MAX_TEXT),tags:['aether','synthesis','source-traceable']});say(`Created a source-linked extract from ${sources.length} cards. Check the original material before drawing conclusions.`);
+      const content=['AETHER / LOCAL EVIDENCE SYNTHESIS','',`Generated: ${new Date().toISOString()}`,`Method: Extractive excerpts + repeated-term overlap. No generative AI or remote service was used.`,`Source cards: ${sources.length}`,'', 'RECURRING CONCEPTS',...(recurring.length?recurring:['No repeated terms found across the selected sources.']),'','SOURCE EXCERPTS',excerpts,'','QUESTIONS TO INVESTIGATE','- Which source directly supports the central claim?','- Where do the sources disagree or use a term differently?','- What evidence is missing before drawing a conclusion?','','CAUTION: This is a navigation and synthesis aid, not a factual verdict. Check each original source before relying on it.'].join('\n');
+      addNode({type:'note',title:`Aether synthesis · ${(current?.title||'workspace').slice(0,52)}`,content:content.slice(0,MAX_TEXT),tags:['aether','synthesis','source-traceable']});say(`Created a source-linked extract from ${sources.length} cards. Check the original material before drawing conclusions.`);
     }
     function aetherChronoscope(){
       if(workspace.nodes.length<2){say('Add at least two cards with dates before opening the Chronoscope.');return;}
@@ -601,7 +601,7 @@ function bindAether(root, api = {}){
       if(t.matches('[data-a-sound-lens]')){const dialog=q('[data-a-sound-dialog]');dialog.showModal();return;}
       if(t.matches('[data-a-sound-close]')){q('[data-a-sound-dialog]').close();return;}
       if(t.matches('[data-a-sound-analyze]')){const phrase=q('[data-a-sound-text]').value.trim(),result=q('[data-a-sound-result]');if(!phrase){result.textContent='Enter some text first.';return;}try{t.disabled=true;result.textContent='Loading the shared local word register…';const tools=await ensureCurioidWordData(),report=tools.analyzeText(phrase);lastSoundLensResult={phrase,fingerprint:{wordCount:report.tokenCount,availableTokenCount:report.availableTokenCount,syllableCount:report.syllableCount},inputCharacterCount:report.inputCharacterCount,analyzedCharacterCount:report.analyzedCharacterCount,truncated:report.truncated,truncationReasons:report.truncationReasons,limits:report.limits,words:report.wordEntries.map(item=>({...item})),sounds:{alliteration:report.alliteration.map(group=>[group.sound,group.words]),assonance:report.assonance.map(group=>[group.sound,group.words]),consonance:[]},lineProfiles:report.lineProfiles,unknownWords:report.unknownWords};q('[data-a-sound-insert]').disabled=false;result.textContent=`${report.tokenCount} analyzed words${report.availableTokenCount!==report.tokenCount?` of ${report.availableTokenCount} tokens in analyzed text`:''} · ${report.knownCount} pronunciation matches · ${report.syllableCount} syllables · ${report.alliteration.length} alliteration groups · ${report.assonance.length} assonance groups · ${report.endRhymes.length} end-rhyme groups${report.truncated?` · PARTIAL: ${report.truncationReasons.join(', ')} limit reached`:''}. No unmatched token is automatically treated as misspelled.`;}catch(error){result.textContent=error.message||'The local pronunciation register is unavailable.';}finally{t.disabled=false;}return;}
-      if(t.matches('[data-a-sound-insert]')){if(!lastSoundLensResult)return;const analysis=lastSoundLensResult,phrase=String(analysis.phrase||'').slice(0,120);const summary=[`Source: CURIOID Shared Pronunciation Register`,`Words: ${analysis.fingerprint?.wordCount||0} · syllables: ${analysis.fingerprint?.syllableCount||0}`,``,`PHONETIC WORDS`,...(analysis.words||[]).slice(0,60).map(word=>`${word.word}: ${word.ipa||''} / ${Array.isArray(word.phones)?word.phones.join(' '):''} · ${word.stress||''}`),``,`LINE RHYTHM`,...(analysis.lineProfiles||[]).map((line,index)=>`${index+1}. ${line.syllables} syllables · ${line.stress||'no known stress pattern'}`),``,`END RHYMES`,...(analysis.endRhymes||[]).map(group=>group.words.join(' ↔ ')),``,`UNMATCHED TOKENS`,...(analysis.unknownWords||[]),``,`SOUND GROUPS`,...['alliteration','assonance','consonance'].flatMap(kind=>[(kind.toUpperCase()),...(analysis.sounds?.[kind]||[]).map(group=>`${group[0]}: ${group[1].join(', ')}`)])].join('\n');addNode({type:'note',title:`Sound study · ${phrase.slice(0,56)||'Untitled'}`,content:summary.slice(0,MAX_TEXT),tags:['echonoise','phonetics','sound-study']});persistWorkspace().then(()=>say('Phonetic analysis added as an Cognitive Field note.')).catch(error=>say(error.message));q('[data-a-sound-dialog]').close();return;}
+      if(t.matches('[data-a-sound-insert]')){if(!lastSoundLensResult)return;const analysis=lastSoundLensResult,phrase=String(analysis.phrase||'').slice(0,120);const summary=[`Source: CURIOID Shared Pronunciation Register`,`Words: ${analysis.fingerprint?.wordCount||0} · syllables: ${analysis.fingerprint?.syllableCount||0}`,``,`PHONETIC WORDS`,...(analysis.words||[]).slice(0,60).map(word=>`${word.word}: ${word.ipa||''} / ${Array.isArray(word.phones)?word.phones.join(' '):''} · ${word.stress||''}`),``,`LINE RHYTHM`,...(analysis.lineProfiles||[]).map((line,index)=>`${index+1}. ${line.syllables} syllables · ${line.stress||'no known stress pattern'}`),``,`END RHYMES`,...(analysis.endRhymes||[]).map(group=>group.words.join(' ↔ ')),``,`UNMATCHED TOKENS`,...(analysis.unknownWords||[]),``,`SOUND GROUPS`,...['alliteration','assonance','consonance'].flatMap(kind=>[(kind.toUpperCase()),...(analysis.sounds?.[kind]||[]).map(group=>`${group[0]}: ${group[1].join(', ')}`)])].join('\n');addNode({type:'note',title:`Sound study · ${phrase.slice(0,56)||'Untitled'}`,content:summary.slice(0,MAX_TEXT),tags:['echonoise','phonetics','sound-study']});persistWorkspace().then(()=>say('Phonetic analysis added as an Aether note.')).catch(error=>say(error.message));q('[data-a-sound-dialog]').close();return;}
 
       if(t.matches('[data-a-add-note]'))openNodeDialog('note');else if(t.matches('[data-a-add-link]'))openNodeDialog('link');else if(t.matches('[data-a-add-code]'))openNodeDialog('code');else if(t.matches('[data-a-add-file]'))q('[data-a-files]').click();else if(t.matches('[data-a-fit]'))fitSelection();else if(t.matches('[data-a-zoom-in]'))zoomAt(stage.clientWidth/2+stage.getBoundingClientRect().left,stage.clientHeight/2+stage.getBoundingClientRect().top,1.18);else if(t.matches('[data-a-zoom-out]'))zoomAt(stage.clientWidth/2+stage.getBoundingClientRect().left,stage.clientHeight/2+stage.getBoundingClientRect().top,.84);else if(t.matches('[data-a-connect-mode]')){panMode=false;const on=t.getAttribute('aria-pressed')!=='true';t.setAttribute('aria-pressed',String(on));if(on){connectSource=selectedId;if(!connectSource){t.setAttribute('aria-pressed','false');say('Select a node first, then choose Connect.');}else{root.classList.add('aether-connecting');q('[data-a-connect-hint]').hidden=false;}}else{connectSource=null;root.classList.remove('aether-connecting');q('[data-a-connect-hint]').hidden=true;}}else if(t.matches('[data-a-gravity]')){gravity=!gravity;t.setAttribute('aria-pressed',String(gravity));t.textContent=gravity?'✧ Gravity ON':'✧ Gravity OFF';queueGravity();}else if(t.matches('[data-a-inspector-toggle]'))setInspector(!inspector.classList.contains('is-open'));else if(t.matches('[data-a-close-inspector]'))setInspector(false);else if(t.matches('[data-a-cancel-connect]')){connectSource=null;root.classList.remove('aether-connecting');q('[data-a-connect-hint]').hidden=true;q('[data-a-connect-mode]').setAttribute('aria-pressed','false');}else if(t.matches('[data-a-node-connect]')){if(selectedId){startConnect(selectedId);q('[data-a-connect-mode]').setAttribute('aria-pressed','true');}}else if(t.matches('[data-a-node-open]')){if(selectedId)openNode(selectedId);}else if(t.matches('[data-a-node-delete]')){if(selectedId)deleteNode(selectedId);}else if(t.matches('[data-a-delete-workspace]'))deleteWorkspace().catch(error=>say(error.message||'Could not delete this workspace.'));else if(t.matches('[data-a-export]'))exportReality().catch(e=>say(e.message));else if(t.matches('[data-a-share]'))openShare();else if(t.matches('[data-a-share-close]'))setDialogOpen(q('[data-a-share-dialog]'),false);else if(t.matches('[data-a-import-trigger]')){q('[data-a-share-dialog]').close();q('[data-a-import]').click();}else if(t.matches('[data-a-export-with-attachments]'))exportReality().catch(e=>say(e.message));
     }));
@@ -636,18 +636,18 @@ function bindAether(root, api = {}){
     cleanup.push(addEvent(root,'dragleave',e=>{if(!root.contains(e.relatedTarget))root.classList.remove('aether-drop-active');}));
     cleanup.push(addEvent(root,'drop',e=>{root.classList.remove('aether-drop-active');const files=e.dataTransfer?.files;if(files?.length){e.preventDefault();const r=stage.getBoundingClientRect(),pos={x:(e.clientX-r.left-tx)/zoom,y:(e.clientY-r.top-ty)/zoom};ingestFiles(files,pos);}}));
     async function init(){aetherInitStage='load workspace index';await loadIndex();if(destroyed)return;aetherInitStage='restore shared workspace data';const shared=await importSharedHash();if(!shared){const loaded=workspaces.find(w=>w.id===currentId);if(loaded)workspace=safeJsonClone(loaded);}aetherInitStage='render workspace list';renderWorkspaceList();aetherInitStage='render workspace nodes';renderNodes();aetherInitStage='restore saved viewport';updateViewFromSaved();aetherInitStage='initialize local gravity index';initGravity();queueGravity();aetherInitStage='update storage estimate';await updateStorageEstimate();if(destroyed)return;if(shared){aetherInitStage='persist imported workspace';clearAetherHistory();await persistWorkspace();}aetherInitStage='update history controls';updateAetherHistoryButtons();aetherReady=true;aetherReadyResolve(true);if(!destroyed&&!workspace.nodes.length)say('Empty canvas ready. Add a thought, link or file.');}
-    init().then(()=>{aetherReady=true;root.dataset.curioidAetherInitState='ready';delete root.dataset.curioidAetherInitError;aetherReadyResolve(true);}).catch(error=>{aetherReady=true;root.dataset.curioidAetherInitState='error';root.dataset.curioidAetherInitError=`${aetherInitStage}: ${String(error?.message||'Cognitive Field initialization failed')}`.slice(0,300);aetherReadyResolve(false);if(destroyed)return;workspaceStorageReadOnly=true;dbMode='RECOVERY REQUIRED';say(`Local vault unavailable: ${error.message}`);updateStorageLabels();renderNodes();fitMesh();});
+    init().then(()=>{aetherReady=true;root.dataset.curioidAetherInitState='ready';delete root.dataset.curioidAetherInitError;aetherReadyResolve(true);}).catch(error=>{aetherReady=true;root.dataset.curioidAetherInitState='error';root.dataset.curioidAetherInitError=`${aetherInitStage}: ${String(error?.message||'Aether initialization failed')}`.slice(0,300);aetherReadyResolve(false);if(destroyed)return;workspaceStorageReadOnly=true;dbMode='RECOVERY REQUIRED';say(`Local vault unavailable: ${error.message}`);updateStorageLabels();renderNodes();fitMesh();});
     const unregisterAetherAdapter=CurioidKernel.registerAdapter({
-      ownerExperienceId:'aether-os',name:'Cognitive Field Knowledge Mesh Adapter',version:'1.0.0',
+      ownerExperienceId:'aether-os',name:'Aether Knowledge Mesh Adapter',version:'1.0.0',
       description:'Shares local knowledge workspaces as portable node-and-edge collections. Imports other worlds as contextual notes or restores a collection into a separate workspace without executing imported code.',
       artifactTypeVersion:'1.0.0',
       exportArtifactTypes:['aether/knowledge-collection'],
       artifactTypes:['aether/knowledge-collection','echonoise/lyric-study','echonoise/songbook','echonoise/session','nourish/collection','umbra/project','umbra/palette','echonoise/sound-palette','doors98/keys','aura/creative-output'],
-      exportData(){if(!aetherReady||workspaceStorageReadOnly)throw new Error('Cognitive Field cannot export a workspace until its original local storage has been verified. Use the Browser Vault or raw browser-storage recovery copy instead.');const pack=portableState();return[{type:'aether/knowledge-collection',title:`Cognitive Field knowledge · ${workspace.name}`,data:pack,metadata:{nodes:workspace.nodes.length,edges:(workspace.edges||[]).length,workspace:workspace.name,attachmentsEmbedded:false}}];},
+      exportData(){if(!aetherReady||workspaceStorageReadOnly)throw new Error('Aether cannot export a workspace until its original local storage has been verified. Use the Browser Vault or raw browser-storage recovery copy instead.');const pack=portableState();return[{type:'aether/knowledge-collection',title:`Aether knowledge · ${workspace.name}`,data:pack,metadata:{nodes:workspace.nodes.length,edges:(workspace.edges||[]).length,workspace:workspace.name,attachmentsEmbedded:false}}];},
       async importArtifact(payload,meta){
-        await aetherReadyPromise;if(!aetherReady||destroyed)throw new Error('Cognitive Field local vault is not ready yet. Reopen System Center and retry.');
+        await aetherReadyPromise;if(!aetherReady||destroyed)throw new Error('Aether local vault is not ready yet. Reopen System Center and retry.');
         if(meta.type==='aether/knowledge-collection'){
-          if(payload?.format!=='Cognitive Field OS Reality'||payload.version!==1||!Array.isArray(payload.workspace?.nodes))throw new Error('Unsupported Cognitive Field knowledge collection.');
+          if(payload?.format!=='Aether Reality'||payload.version!==1||!Array.isArray(payload.workspace?.nodes))throw new Error('Unsupported Aether knowledge collection.');
           if(payload.workspace.nodes.length>MAX_NODES)throw new Error(`This collection exceeds the ${MAX_NODES}-node workspace limit.`);
           if(workspaces.length>=80)throw new Error('This installation has reached its 80-workspace limit. Delete or export an older workspace first.');
           const base=makeWorkspace(payload.workspace.name||meta.title||'Shared knowledge'),idMap=new Map(),ambiguousSourceIds=new Set();
@@ -657,17 +657,17 @@ function bindAether(root, api = {}){
           workspaces=[...workspaces,base];workspace=base;currentId=base.id;
           try{clearTimeout(saveTimer);await persistWorkspace();}
           catch(error){clearTimeout(saveTimer);workspaces=previousWorkspaces;workspace=previousWorkspace;currentId=previousCurrentId;zoom=previousZoom;tx=previousTx;ty=previousTy;refreshWorkspaceSelect();renderNodes();updateViewFromSaved();throw error;}
-          refreshWorkspaceSelect();zoom=1;tx=0;ty=0;renderNodes();fitMesh();queueGravity();return{message:`Imported ${base.nodes.length} nodes into a new Cognitive Field workspace. Local attachments were not transferred.`,count:base.nodes.length};
+          refreshWorkspaceSelect();zoom=1;tx=0;ty=0;renderNodes();fitMesh();queueGravity();return{message:`Imported ${base.nodes.length} nodes into a new Aether workspace. Local attachments were not transferred.`,count:base.nodes.length};
         }
         let notes=[];
         if(meta.type==='echonoise/lyric-study')notes=[{title:payload.title||meta.title||'Phonetic lyric study',content:`${payload.phrase||''}\n\n${JSON.stringify({metrics:payload.metrics||{},rhymeGroups:payload.rhymeGroups||[],fingerprint:payload.fingerprint||null,lines:payload.lines||[],sounds:payload.sounds||{}},null,2).slice(0,9000)}`,tags:['echonoise','phonetics','lyrics']}];
-        else if(meta.type==='echonoise/sound-palette')notes=[{title:`Sound palette · ${payload.phrase||meta.title||'Untitled'}`.slice(0,100),content:`Derived from Chambers of Echoes phonetics.\nSeed: ${payload.seed||' - '}\n\n${(payload.swatches||[]).map(item=>`${item.role}: ${item.hex} (${item.sound})`).join('\n')}`,tags:['echonoise','phonetics','color-palette']}];
-        else if(meta.type==='echonoise/songbook'||meta.type==='echonoise/session')notes=(payload.songs||[payload.session].filter(Boolean)).slice(0,30).map(song=>({title:song.name||'Chambers of Echoes session',content:`${song.lyrics||''}\n\nSession structure: ${JSON.stringify({bpm:song.bpm,key:song.key,scale:song.scale,pattern:song.pattern}).slice(0,5000)}`,tags:['echonoise','music']}));
-        else if(meta.type==='nourish/collection')notes=Object.values(payload.state?.items||{}).slice(0,30).map(item=>({title:item.name||'THE RECIPE FOUNDRY item',content:`${item.summary||''}\n\n${item.method||''}`,tags:['nourish','food']}));
-        else if(meta.type==='umbra/palette')notes=[{title:meta.title||'SOVEREIGN PHOTOGRAPHIC EDITOR palette',content:`Colors: ${(payload.colors||[]).join(', ')}`,tags:['umbra','color','palette']}];
-        else if(meta.type==='doors98/keys')notes=(payload.files||[]).slice(0,30).map(file=>({title:file.name||'Doors98 Key',content:String(file.content||'').slice(0,5000),tags:['doors98','key']}));
-        else if(meta.type==='aura/creative-output')notes=[{title:meta.title||'Administrative Creative Environment creative output',content:JSON.stringify({report:payload.report,palettes:payload.palettes,personas:payload.personas},null,2).slice(0,8000),tags:['aura','creative-output']}];
-        else if(meta.type==='umbra/project')notes=[{title:meta.title||'SOVEREIGN PHOTOGRAPHIC EDITOR project reference',content:`SOVEREIGN PHOTOGRAPHIC EDITOR project metadata only: ${JSON.stringify({doc:payload.doc,adjustments:payload.adjustments,layers:(payload.layers||[]).map(layer=>({name:layer.name,visible:layer.visible,opacity:layer.opacity}))}).slice(0,5000)}`,tags:['umbra','image-project']}];
+        else if(meta.type==='echonoise/sound-palette')notes=[{title:`Sound palette · ${payload.phrase||meta.title||'Untitled'}`.slice(0,100),content:`Derived from Echonoise OS phonetics.\nSeed: ${payload.seed||' - '}\n\n${(payload.swatches||[]).map(item=>`${item.role}: ${item.hex} (${item.sound})`).join('\n')}`,tags:['echonoise','phonetics','color-palette']}];
+        else if(meta.type==='echonoise/songbook'||meta.type==='echonoise/session')notes=(payload.songs||[payload.session].filter(Boolean)).slice(0,30).map(song=>({title:song.name||'Echonoise OS session',content:`${song.lyrics||''}\n\nSession structure: ${JSON.stringify({bpm:song.bpm,key:song.key,scale:song.scale,pattern:song.pattern}).slice(0,5000)}`,tags:['echonoise','music']}));
+        else if(meta.type==='nourish/collection')notes=Object.values(payload.state?.items||{}).slice(0,30).map(item=>({title:item.name||'NOURISH OS item',content:`${item.summary||''}\n\n${item.method||''}`,tags:['nourish','food']}));
+        else if(meta.type==='umbra/palette')notes=[{title:meta.title||'UMBRA palette',content:`Colors: ${(payload.colors||[]).join(', ')}`,tags:['umbra','color','palette']}];
+        else if(meta.type==='doors98/keys')notes=(payload.files||[]).slice(0,30).map(file=>({title:file.name||'Doors98 OS Key',content:String(file.content||'').slice(0,5000),tags:['doors98','key']}));
+        else if(meta.type==='aura/creative-output')notes=[{title:meta.title||'Aura creative output',content:JSON.stringify({report:payload.report,palettes:payload.palettes,personas:payload.personas},null,2).slice(0,8000),tags:['aura','creative-output']}];
+        else if(meta.type==='umbra/project')notes=[{title:meta.title||'UMBRA project reference',content:`UMBRA project metadata only: ${JSON.stringify({doc:payload.doc,adjustments:payload.adjustments,layers:(payload.layers||[]).map(layer=>({name:layer.name,visible:layer.visible,opacity:layer.opacity}))}).slice(0,5000)}`,tags:['umbra','image-project']}];
         notes=notes.filter(note=>String(note.content||'').trim()).slice(0,30);if(!notes.length)throw new Error('This artifact contains no readable knowledge content.');
         if(workspace.nodes.length+notes.length>MAX_NODES)throw new Error(`This import needs ${notes.length} notes, but the current workspace has room for only ${Math.max(0,MAX_NODES-workspace.nodes.length)} more.`);
         const previousWorkspace=safeJsonClone(workspace),previousWorkspaces=safeJsonClone(workspaces),created=[];
@@ -682,7 +682,7 @@ function bindAether(root, api = {}){
   }
 
   const registry = window.CurioidOperatingSystemBinders || (window.CurioidOperatingSystemBinders = Object.create(null));
-  if (registry['aether-os']) throw new Error('The Cognitive Field binder was already registered by another script.');
+  if (registry['aether-os']) throw new Error('The Aether binder was already registered by another script.');
   registry['aether-os'] = bindAether;
   window.dispatchEvent(new CustomEvent('curioid:os-binder-module-ready', { detail: { id: 'aether-os' } }));
 })();
