@@ -7,9 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="site-runtime-current.js?v=sha256-a600a8b3836e800f2aa3c0130b997348146ebab10e786c1941ded7ae0aad2844" as="script" integrity="sha256-pgCos4NugA8qo8ATC5lzSBRuurEOeGwZQd7XrgqtKEQ=" crossorigin="anonymous" fetchpriority="high">
+  <link rel="preload" href="site-runtime-current.js?v=sha256-13b1f9669b84df8122897a323659e406cc6c6137fd304a5b5a0244a576e6b52e" as="script" integrity="sha256-E7H5ZpuE34EiiXoyNlnkBsxsYTf9MEpbWgJEpXbmtS4=" crossorigin="anonymous" fetchpriority="high">
   <meta name="description" content="Explore browser games, music experiments, visual art, creative tools and independent digital worlds. No downloads or account needed.">
-  <meta name="curioid-release" content="v0.1.605">
+  <meta name="curioid-release" content="v0.1.606">
   <meta name="curioid-hypnograft-tree" content="00f83ae53643379cfa9606e0ba6c7f940fb6a1cab5e783650b7f8c2bfa2886b2">
   <meta name="curioid-document" content="index.html">
   <meta name="curioid-project-count" content="62">
@@ -330,7 +330,7 @@
     .sidebar-browse-collections>summary::-webkit-details-marker { display:none; }
     .sidebar-browse-collections>summary::after { content:"＋"; color:#898795; font-size:13px; }
     .sidebar-browse-collections[open]>summary::after { content:"−"; }
-    .sidebar-browse-count { margin-left:auto; color:#777684; font:9px ui-monospace,monospace; }
+    .sidebar-browse-count { margin-left:auto; color:#a2a0ad; font:9px ui-monospace,monospace; }
     .sidebar-browse-collections .category-nav { padding:4px 6px 7px; }
     .sidebar-browse-collections .category-nav .nav-item { min-height:37px; }
     .sidebar-browse-collections .nav-item-all { margin-bottom:5px; border-bottom:1px solid #30313a; border-radius:5px 5px 0 0; }
@@ -1761,7 +1761,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
           </div>
           <div class="site-notification-list" id="notificationActivityView" role="tabpanel" aria-labelledby="notificationActivityTab" data-notification-list><p class="site-notification-empty">You're all caught up.</p></div>
           <div class="site-notification-updates" id="notificationUpdatesView" role="tabpanel" aria-labelledby="notificationUpdatesTab" hidden>
-            <article><small>v0.1.605</small><h3>Cleaner text flow, calmer chess and lighter mobile effects</h3><p>Fixed normal words collapsing into one-letter columns across shared app layouts and the HYPNOGRAFT workspace. DUO chess no longer tints the previous move or uses a brown board frame; selected squares and legal destinations remain clear. Touch-sized layouts now skip expensive backdrop blur while preserving motion and interaction.</p></article>
+            <article><small>v0.1.606</small><h3>Cleaner text flow, calmer chess and lighter mobile effects</h3><p>Fixed normal words collapsing into one-letter columns across shared app layouts and the HYPNOGRAFT workspace. DUO chess no longer tints the previous move or uses a brown board frame; selected squares and legal destinations remain clear. Touch-sized layouts now skip expensive backdrop blur while preserving motion and interaction.</p></article>
             <article><small>v0.1.604</small><h3>Repaired embedded game starts and polished the front page</h3><p>Added a strict trusted-origin fallback for DUO and Spark Palace when browser privacy settings omit iframe referrers, preserving each game's one-launch token and private message-port checks. Reduced DUO canvas resolution and render pressure on slower devices, set the shared canvas default to 30 FPS, and corrected the thumbnail/description cycle so reduced-motion settings no longer pin text over the artwork. Grouped motion, master volume and Egg Hunt under one settings gear, kept sound one tap away, removed duplicate intent buttons, and tightened the sidebar.</p></article>
             <article><small>v0.1.603</small><h3>Repaired desktop startup and mobile room cards</h3><p>Fixed HYPNOGRAFT’s startup map construction so it reaches CURIOID READY and its Start menu opens correctly. Corrected the Digital Worlds mobile grid so room labels and tags wrap as full chips instead of collapsing into one-letter columns. Expanded browser acceptance to 20 viewport widths from 320px to 1440px, covering the homepage and all eight room cards with no horizontal overflow or single-letter stacks. Production response headers and live asset hashes remain unverified because Cloudflare challenges the automated HTTP probe.</p></article>
             <article><small>v0.1.592</small><h3>Restored release compatibility and repaired blocked features</h3><p>Fixed the optional-feature SHA-384 pins so Daily Spark and Visitor Toolbox load from the published files. Updated Health Check, HYPNOGRAFT and GLITCHYARD to recognize the current v0.1.NNN site release as well as historical v1.NNN releases. Restored the visible footer release number and synchronized every standalone document, offline-shell digest and embedded app integrity reference to this release. Added browser regression checks for control-panel launch, diagnostics, optional features and primary navigation. Production headers, existing browser caches and multi-device multiplayer remain separate live-environment checks.</p></article><article><small>v0.1.591</small><h3>Legacy tabs can no longer freeze the current site</h3><p>Fixed a release-number migration bug where historical v1.473 browser tabs or saved cross-tab release markers could be mistaken for releases newer than v0.1.590, freezing every interactive control. Current releases now use an isolated v2 coordination channel and compare the v0.1.NNN sequence as a distinct, newer release epoch. A compatibility announcement maps v0.1.591 to v1.475 so genuinely older v1 tabs receive an update prompt and stop writing shared browser data. Added regression coverage for ordering, legacy mapping and malformed tags. This is a source-level fix; production rollout and browser/device acceptance remain separate checks.</p></article>
@@ -1998,7 +1998,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
           <p class="daily-spark-status" data-daily-status role="status" aria-live="polite">A new spark arrives each local day. Progress is stored only on this device.</p>
         </div>
       </details>
-<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.605</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
+<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.606</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
     </div>
   </main>
 
@@ -2125,7 +2125,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
   </nav>
 
   <script src="duo-game-search-index.js" defer integrity="sha256-NNy3zIRGtARJ4z2sLxepEoz5wtXdFSnT3kxhIip2K0s=" crossorigin="anonymous"></script>
-  <script src="site-runtime-current.js?v=sha256-a600a8b3836e800f2aa3c0130b997348146ebab10e786c1941ded7ae0aad2844" defer integrity="sha256-pgCos4NugA8qo8ATC5lzSBRuurEOeGwZQd7XrgqtKEQ=" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="site-runtime-current.js?v=sha256-13b1f9669b84df8122897a323659e406cc6c6137fd304a5b5a0244a576e6b52e" defer integrity="sha256-E7H5ZpuE34EiiXoyNlnkBsxsYTf9MEpbWgJEpXbmtS4=" crossorigin="anonymous" data-cfasync="false"></script>
   <script data-cfasync="false" id="curioid-optional-features-loader">
 (() => {
   'use strict';

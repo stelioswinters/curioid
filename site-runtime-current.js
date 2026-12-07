@@ -3797,6 +3797,15 @@ function readCurioidFooterRelease() {
         const mount=room.querySelector('.room-mount');
         const root=mount?.querySelector(':scope > .project-tool') || [...(mount?.children||[])].find(node=>node.nodeType===1&&!node.classList.contains('project-style-warning')&&node.tagName!=='IFRAME');
         if(!body||!mount||!root)return;
+        // Embedded apps own their internal viewport and may be much taller than
+        // the surrounding room. Scaling them to fit the room turns otherwise
+        // usable controls into tiny targets; let the room scroll instead.
+        const embeddedApp=root.matches?.('.curioid-embedded-app')||root.querySelector?.('.curioid-embedded-app');
+        if(embeddedApp){
+          delete room.dataset.curioidFit;
+          room.removeAttribute('data-curioid-auto-fit');
+          return;
+        }
         const disclosure=root.querySelector?.('.tool-controls-disclosure');
         if(disclosure&&!disclosure.dataset.curioidAutoPrepared){
           const groups=disclosure.querySelectorAll('.tool-panel').length;

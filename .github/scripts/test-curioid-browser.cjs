@@ -168,7 +168,7 @@ async function main() {
     assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
     await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
-    assert.equal(release, 'v0.1.605', 'Homepage release marker differs from the checked-out source release.');
+    assert.equal(release, 'v0.1.606', 'Homepage release marker differs from the checked-out source release.');
 
     const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
     const failedCategories = (boot.results || []).filter(item => !item.ok);
@@ -190,8 +190,8 @@ async function main() {
       };
     });
     assert.equal(serviceWorkerState.controlled, true, 'Homepage is not controlled by the current service worker.');
-    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.605'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
-    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.605')),
+    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.606'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
+    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.606')),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
     // The local first-visit safety notes are intentionally modal. Acknowledge them
@@ -218,7 +218,7 @@ async function main() {
       return tab?.getAttribute('aria-selected') === 'true' && tab.tabIndex === 0 && panel && !panel.hidden;
     });
     assert.equal(await updatesTab.getAttribute('aria-controls'), 'notificationUpdatesView', 'Updates tab must point to its panel.');
-    assert.equal(await page.locator('#notificationUpdatesView article').first().locator('small').innerText(), 'v0.1.605',
+    assert.equal(await page.locator('#notificationUpdatesView article').first().locator('small').innerText(), 'v0.1.606',
       'The notification panel should show the current release first.');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.getElementById('notificationPanel')?.hidden === true);
@@ -489,6 +489,21 @@ async function main() {
     assert.ok(duoFrame, 'DUO iframe did not expose a live browsing context.');
     await duoFrame.waitForFunction(() => document.getElementById('gameCount')?.textContent?.trim() === '76 games',
       null, { timeout: 45000 });
+    const duoRoomFit = await page.locator('#room-duo').evaluate(room => {
+      const mount = room.querySelector('.room-mount');
+      const root = mount?.querySelector(':scope > .project-tool') ||
+        [...(mount?.children || [])].find(node => node.nodeType === 1 && !node.classList.contains('project-style-warning') && node.tagName !== 'IFRAME');
+      return {
+        embedded: Boolean(root?.matches?.('.curioid-embedded-app') || root?.querySelector?.('.curioid-embedded-app')),
+        inlineZoom: root?.style.zoom || '',
+        autoFit: room.hasAttribute('data-curioid-auto-fit'),
+        fitLabel: room.dataset.curioidFit || ''
+      };
+    });
+    assert.equal(duoRoomFit.embedded, true, 'DUO host must mount its dedicated embedded-app shell.');
+    assert.equal(duoRoomFit.inlineZoom, '', 'DUO must not receive forced inline room-fit zoom.');
+    assert.equal(duoRoomFit.autoFit, false, 'DUO must scroll inside its own viewport instead of shrinking the whole app.');
+
     await duoFrame.locator('#search').fill('District Dash');
     await duoFrame.waitForFunction(() => {
       const cards = [...document.querySelectorAll('#catalog .game-card')];
@@ -518,6 +533,81 @@ async function main() {
     assert.equal(districtState.stageVisible, true, 'District Dash stage did not become visible.');
     assert.equal(districtState.boardTiles, 20, 'District Dash did not render all 20 city spaces: ' + JSON.stringify(districtState));
     assert.equal(districtState.shell, true, 'District Dash shell did not mount.');
+    const districtDesktopMetrics = await duoFrame.evaluate(() => {
+      const board = document.querySelector('#gameMount .dd-board');
+      const shell = document.querySelector('#gameMount .dd-shell');
+      const name = document.querySelector('#gameMount .dd-tile-name');
+      const sub = document.querySelector('#gameMount .dd-tile-sub');
+      return {
+        viewport: innerWidth,
+        boardWidth: board?.getBoundingClientRect().width || 0,
+        shellWidth: shell?.clientWidth || 0,
+        boardScrollWidth: board?.scrollWidth || 0,
+        nameFont: name ? parseFloat(getComputedStyle(name).fontSize) : 0,
+        subFont: sub ? parseFloat(getComputedStyle(sub).fontSize) : 0,
+        nameWrap: name ? getComputedStyle(name).overflowWrap : '',
+        buttonHeight: Math.min(...[...(document.querySelectorAll('#gameMount .dd-actions button'))]
+          .map(button => button.getBoundingClientRect().height).filter(height => height > 0))
+      };
+    });
+    assert.ok(districtDesktopMetrics.nameFont >= 10 && districtDesktopMetrics.subFont >= 9,
+      'District Dash labels are too small at desktop size: ' + JSON.stringify(districtDesktopMetrics));
+    assert.ok(districtDesktopMetrics.boardWidth <= districtDesktopMetrics.shellWidth + 2,
+      'District Dash desktop board exceeds its own shell: ' + JSON.stringify(districtDesktopMetrics));
+
+    const districtOriginalViewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await duoFrame.waitForFunction(expected => innerWidth <= expected && document.documentElement.clientWidth === innerWidth,
+        width, { timeout: 10000 });
+      const mobileMetrics = await duoFrame.evaluate(() => {
+        const board = document.querySelector('#gameMount .dd-board');
+        const shell = document.querySelector('#gameMount .dd-shell');
+        const name = document.querySelector('#gameMount .dd-tile-name');
+        const sub = document.querySelector('#gameMount .dd-tile-sub');
+        const actions = [...document.querySelectorAll('#gameMount .dd-actions button')];
+        return {
+          viewport: innerWidth,
+          pageWidth: document.documentElement.scrollWidth,
+          boardWidth: board?.getBoundingClientRect().width || 0,
+          boardScrollWidth: board?.scrollWidth || 0,
+          shellWidth: shell?.clientWidth || 0,
+          nameFont: name ? parseFloat(getComputedStyle(name).fontSize) : 0,
+          subFont: sub ? parseFloat(getComputedStyle(sub).fontSize) : 0,
+          nameWrap: name ? getComputedStyle(name).overflowWrap : '',
+          minActionHeight: actions.length ? Math.min(...actions.map(button => button.getBoundingClientRect().height)) : 0,
+          overflowingChildren: [...(board?.children || [])].map(node => {
+            const rect=node.getBoundingClientRect(), style=getComputedStyle(node);
+            return {
+              className:typeof node.className==='string'?node.className:'',
+              text:(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,100),
+              width:Math.round(rect.width*100)/100,
+              left:Math.round(rect.left*100)/100,
+              scrollWidth:node.scrollWidth,
+              clientWidth:node.clientWidth,
+              overflowX:style.overflowX,
+              display:style.display
+            };
+          }).filter(item=>item.scrollWidth>item.clientWidth+4||item.width> (board?.clientWidth||0)/6+8).slice(0,12),
+          center: (()=>{const node=document.querySelector('#gameMount .dd-center');if(!node)return null;const rect=node.getBoundingClientRect();return{width:Math.round(rect.width*100)/100,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,overflowX:getComputedStyle(node).overflowX}})(),
+          clippedTileText: [...(board?.querySelectorAll('.dd-tile-name,.dd-tile-sub')||[])].filter(node=>node.scrollWidth>node.clientWidth+2).map(node=>(node.textContent||'').trim().slice(0,80))
+        };
+      });
+      assert.ok(mobileMetrics.boardWidth <= mobileMetrics.shellWidth + 2 &&
+        mobileMetrics.boardScrollWidth <= mobileMetrics.shellWidth + 2,
+      'District Dash board extends beyond its own shell at mobile width: ' + JSON.stringify(mobileMetrics));
+      assert.equal(mobileMetrics.clippedTileText.length, 0,
+        'District Dash tile labels are clipped at mobile width: ' + JSON.stringify(mobileMetrics));
+      assert.ok(mobileMetrics.nameFont >= 10 && mobileMetrics.subFont >= 9,
+        'District Dash mobile tile text is too small: ' + JSON.stringify(mobileMetrics));
+      assert.ok(mobileMetrics.minActionHeight >= 44,
+        'District Dash mobile action controls are below a 44px touch target: ' + JSON.stringify(mobileMetrics));
+      assert.ok(mobileMetrics.pageWidth <= mobileMetrics.viewport + 2,
+        'DUO document overflows the narrow viewport: ' + JSON.stringify(mobileMetrics));
+    }
+    await page.setViewportSize(districtOriginalViewport);
+    await duoFrame.waitForFunction(() => document.documentElement.clientWidth === innerWidth, null, { timeout: 10000 });
+
     // Verify Focus belongs to the DUO app shell, not just the active game stage.
     const appFocusButton = duoFrame.locator('#appFocusBtn');
     assert.equal(await appFocusButton.count(), 1, 'DUO app-wide fullscreen control is missing.');
@@ -800,7 +890,7 @@ async function main() {
     assert.deepEqual(offline.failed, [], 'Offline category bundle failures: ' + JSON.stringify(offline.failed));
     assert.equal(offline.loadedCount, 7, 'Not all project categories loaded offline.');
     assert.equal(offline.controlled, true, 'Offline homepage is not controlled by a service worker.');
-    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.605')),
+    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.606')),
       'Offline current-release shell cache disappeared after reload.');
 
     await context.setOffline(false);
@@ -1030,17 +1120,52 @@ async function main() {
         layoutAudit: layoutAudit ? {
           viewport: layoutAudit.viewport,
           overflowFindings: layoutAudit.overflowFindings?.length || 0,
+          overflowDetails: (layoutAudit.overflowFindings || []).slice(0, 20),
           truncationFindings: layoutAudit.truncationFindings?.length || 0,
+          truncationDetails: (layoutAudit.truncationFindings || []).slice(0, 20),
+          intentionalScrollRegions: (layoutAudit.intentionalScrollRegions || []).slice(0, 20),
           scannedElements: layoutAudit.scannedElements || 0,
           totalElements: layoutAudit.totalElements || 0,
           scanLimitReached: Boolean(layoutAudit.scanLimitReached)
         } : null,
+        contrastAudit: window.__CURIOID_HEALTH_CONTRAST_AUDIT ? {
+          checked: window.__CURIOID_HEALTH_CONTRAST_AUDIT.checked,
+          findings: window.__CURIOID_HEALTH_CONTRAST_AUDIT.findings,
+          indeterminate: window.__CURIOID_HEALTH_CONTRAST_AUDIT.indeterminate?.slice(0, 20)
+        } : null,
+        sidebarSpills: (() => {
+          const sidebar = document.getElementById('sidebar');
+          if (!sidebar) return [];
+          return [...sidebar.querySelectorAll('*')].map(node => {
+            const rect = node.getBoundingClientRect();
+            const style = getComputedStyle(node);
+            return {
+              tag: node.tagName.toLowerCase(),
+              id: node.id || '',
+              className: typeof node.className === 'string' ? node.className.slice(0, 100) : '',
+              text: (node.innerText || node.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 90),
+              width: Math.round(rect.width * 100) / 100,
+              left: Math.round(rect.left * 100) / 100,
+              right: Math.round(rect.right * 100) / 100,
+              clientWidth: node.clientWidth,
+              scrollWidth: node.scrollWidth,
+              minWidth: style.minWidth,
+              overflowX: style.overflowX,
+              whiteSpace: style.whiteSpace
+            };
+          }).filter(item => item.scrollWidth > item.clientWidth + 2 || item.right > sidebar.clientWidth + 2 || item.left < -2)
+            .slice(0, 30);
+        })(),
         destructiveActions: maintenance?.destructiveActions ?? null
       };
     });
     assert.ok(healthDiagnostics.rows.length > 0, 'The Health Check returned no diagnostic rows.');
     assert.notEqual(healthDiagnostics.state, 'INCOMPLETE', 'The full Health Check did not complete: ' + healthDiagnostics.status);
     assert.equal(healthDiagnostics.destructiveActions, 0, 'The read-only Health Check attempted a destructive action.');
+    assert.ok(
+      !(healthDiagnostics.contrastAudit?.findings || []).some(item => item.label === '7'),
+      'The sidebar collection count still falls below WCAG AA text contrast: ' + JSON.stringify(healthDiagnostics.contrastAudit?.findings || [])
+    );
     await page.locator('#siteControlCenter [data-control-close]').click();
     await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === false);
 
@@ -1074,6 +1199,8 @@ async function main() {
         } : null,
         controlAuditTotals: healthDiagnostics.controlAuditTotals,
         layoutAudit: healthDiagnostics.layoutAudit,
+        contrastAudit: healthDiagnostics.contrastAudit,
+        sidebarSpills: healthDiagnostics.sidebarSpills,
         destructiveActions: healthDiagnostics.destructiveActions
       },
       cognitiveFieldDialogChecked,
