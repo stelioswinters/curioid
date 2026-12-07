@@ -638,6 +638,39 @@ async function main() {
       'Gomoku desktop board overflows its game mount: ' + JSON.stringify(desktopGomokuMetrics));
 
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => window.innerWidth === 390 && document.documentElement.clientWidth === 390,
+      null, { timeout: 5000 });
+    const gomokuEmbeddingMetrics = await page.evaluate(() => {
+      const frame = document.querySelector('#room-duo [data-curioid-duo-frame]');
+      const room = document.querySelector('#room-duo');
+      const body = room?.querySelector('.room-body');
+      const mount = room?.querySelector('.room-mount');
+      const shell = room?.querySelector('.curioid-duo-shell');
+      const metrics = element => {
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return {
+          width: Math.round(rect.width * 100) / 100,
+          clientWidth: element.clientWidth,
+          scrollWidth: element.scrollWidth,
+          cssWidth: style.width,
+          minWidth: style.minWidth,
+          maxWidth: style.maxWidth,
+          display: style.display
+        };
+      };
+      return {
+        parentViewport: innerWidth,
+        documentClientWidth: document.documentElement.clientWidth,
+        documentScrollWidth: document.documentElement.scrollWidth,
+        room: metrics(room),
+        body: metrics(body),
+        mount: metrics(mount),
+        shell: metrics(shell),
+        frame: metrics(frame)
+      };
+    });
     const mobileGomokuMetrics = await duoFrame.evaluate(() => {
       const board = document.querySelector('#gameMount .board');
       const host = document.getElementById('gameMount');
@@ -653,7 +686,7 @@ async function main() {
         hostScrollWidth: host?.scrollWidth || 0
       };
     });
-    assert.equal(mobileGomokuMetrics.viewport, 390, 'Gomoku mobile test did not use a 390px viewport.');
+    assert.equal(mobileGomokuMetrics.viewport, 390, 'Gomoku mobile iframe viewport mismatch: ' + JSON.stringify({ mobileGomokuMetrics, gomokuEmbeddingMetrics }));
     assert.ok(mobileGomokuMetrics.cellWidth >= 22 && mobileGomokuMetrics.stoneFontSize >= mobileGomokuMetrics.cellWidth * .75,
       'Gomoku stones are too small at mobile width: ' + JSON.stringify(mobileGomokuMetrics));
     assert.ok(mobileGomokuMetrics.boardWidth <= mobileGomokuMetrics.hostWidth + 2 &&
