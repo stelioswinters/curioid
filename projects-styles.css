@@ -1202,3 +1202,12 @@ html.curioid-performance-lite .cos-desktop-shell :where(.cos-desktop-app-window,
  .face-machine .face-editor-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media(prefers-reduced-motion:reduce){.face-machine .face-editor-panel,.face-machine .face-sculpt-toggle{transition:none!important;}}
+
+/* Doors98 desktop chrome is a top-level interaction layer.
+   The windows intentionally raise themselves as they become active; the
+   taskbar and its flyouts must remain clickable above those windows. */
+.retro-desktop > .retro-taskbar{z-index:2147482000!important;}
+.retro-desktop > .retro-context-menu,
+.retro-desktop > .retro-bella-panel{z-index:2147482001!important;}
+.retro-taskbar .retro-tray-overflow-menu,
+.retro-taskbar .retro-sound-popover{z-index:2147482002!important;}
