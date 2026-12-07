@@ -1605,8 +1605,17 @@ async function main() {
       await onlineGuestPage.waitForFunction(name =>
         document.getElementById('onlineIdentity')?.textContent?.includes('Ready as @' + name),
       guestName, { timeout: 45000 });
+      // The receiver's session invite code is delivered through the app UI,
+      // never through the URL or PeerJS signaling metadata.
+      const guestInviteCode = await onlineGuestPage.evaluate(name =>
+        window.CurioidDuoPeerAuth?.ensureInviteSecret(name) || '',
+      guestName);
+      assert.match(guestInviteCode, /^[a-f0-9]{64}$/, 'The guest did not create a valid session invite code.');
+      await onlineHostPage.locator('#friendCode').fill(guestInviteCode);
+      assert.equal(await onlineGuestPage.locator('#friendCode').inputValue(), '',
+        'The receiver must not need to paste its own invite code.');
       // Both players register first. The lexicographically smaller host name
-      // is the only side allowed to initiate; the guest accepts that exact name.
+      // is the only side allowed to initiate; it enters the guest's shared code.
       await onlineHostPage.locator('#friendName').fill(guestName);
       await onlineGuestPage.locator('#friendName').fill(hostName);
       await onlineHostPage.locator('#modeButtons [data-mode="online"]').click();
@@ -2236,6 +2245,7 @@ async function main() {
       mobileQuickHubChecked,
       projectHeadingCloseReopenChecked,
       standaloneInviteUrlChecked,
+      duoPeerInviteAuthentication: true,
       sparkPalace: 'opened, mounted, keyboard-closed, reopened and closed',
       offlineReload: 'passed',
       offlineCategories: offline.loadedCount,
