@@ -1,15 +1,22 @@
 # CURIOID production delivery: Cloudflare configuration
 
-This note is for the owner-side Cloudflare configuration of the static GitHub Pages site at `https://stelioswinters.com/curioid/`.
+This note is an owner-side operations runbook for Cloudflare delivery and response-header configuration for `https://stelioswinters.com/curioid/`.
 
-**Important:** this repository contains the v0.1.601 source and release verifier, but it does not contain a Cloudflare account connection or a site-publishing workflow. No Cloudflare settings, DNS records, browser caches or user data were changed by this repository update.
+**Current verified release state (2026-12-07):**
+- GitHub `main` is **v0.1.615** at commit `0c0babc7e8e2cde4281f6d8a4bd54060e20afca1`; the public homepage currently reports v0.1.615.
+- PR #45 contains the v0.1.616 Health Check, offline-shell and update-lease repairs. Its exact head `275d143d2f22b0f53c8a008fa75fad8638c7ec9d` passed both the push and pull-request full workflows (#1085 and #1086), including static release integrity and Chromium browser acceptance. It is still an open PR, not merged or deployed.
+- The candidate browser Health Check reports 161 passes, 13 warnings and 0 failures. The 13 warnings include a response-security-header diagnostic, but the automated live Pages probe is challenged and cannot establish the exact headers delivered to normal visitors.
+- No Cloudflare account connection or owner-side settings tool is available in this repository session. No Cloudflare settings, DNS records, cache rules, browser caches or user data were changed.
 
-## Verified production symptoms
+## Verified production symptoms and evidence limits
 
-- The v0.1.601 source release passes the repository's 560 static release checks.
-- The live GitHub Actions probe receives HTTP 403 with `cf-mitigated: challenge` from Cloudflare. Cloudflare documents this header as the reliable signal that a Challenge Page was returned; such responses use `text/html` even when the requested resource is JavaScript or another asset.
-- The supplied browser report records no active CURIOID service worker, no current v0.1.601 shell cache, intermittent first-party asset fetch failures, edge-transformed HTML, and inline-script CSP hash mismatches.
-- These symptoms mean the live delivery path is not yet verified. Do not treat a successful source-only build as proof that the published site works.
+- The public homepage version is verified as v0.1.615, matching current GitHub `main`.
+- The GitHub Actions live probe has received HTTP 403 with `cf-mitigated: challenge`. Cloudflare documents this header as a reliable signal that a Challenge Page was returned; such a response can be HTML even when the requested resource is JavaScript or another asset.
+- Because the live probe is challenged, the current delivered service-worker bytes, manifest-pinned asset bytes and production response headers are **not independently verified**. A green source/browser workflow is not proof of production delivery.
+- Older v0.1.601-era reports described an inactive service worker, edge-transformed HTML, intermittent asset failures and CSP hash mismatches. Treat those as historical reports, not as confirmed current symptoms until reproduced against the current published release.
+- The repository root currently has no `_headers`, `wrangler.toml`, `CNAME` or `_redirects` file. Do not add a root `_headers` file and assume it will configure this deployment; GitHub Pages does not process that file. Identify the actual publishing/origin path before making repository-side hosting changes.
+
+The runbook below is a checklist for an authorized Cloudflare zone owner. It does not imply that any listed rule is currently present or that a suggested expression is safe to apply without inspecting the triggering Security Event first.
 
 ## 1. Identify the security feature issuing the challenge
 
@@ -97,13 +104,17 @@ References:
 
 ## 5. Verify the actual public release
 
-After the Cloudflare changes and the v0.1.601 deployment are published, verify all of the following from a normal browser session and from the release workflow:
+Only after an owner-authorized Cloudflare change and a separately verified publication, validate the **actual current release identifier**. Do not hard-code an old release number into a permanent rule or check.
 
-1. `/curioid/` and `/curioid/index.html` both return HTTP 200 and identify `v0.1.601`.
-2. `/curioid/service-worker-current.js?release=v0.1.601` returns JavaScript, not an HTML challenge or 404; the worker declares `RELEASE_ID = 'v0.1.601'`.
-3. `/curioid/hypnograft/sw.js?release=v0.1.601` returns the matching nested worker.
-4. All 61 root and 29 nested worker manifest assets return successfully and match their declared SHA-256 digests.
-5. Each published HTML document's inline script hashes still match its CSP.
-6. Health Check reports an active root service worker and a complete current shell cache; then open and exercise the catalogue, standalone pages, and project controls.
+1. `/curioid/` and `/curioid/index.html` return HTTP 200 to a normal browser and identify the same release as the approved source commit.
+2. `/curioid/service-worker-current.js?release=<release>` returns JavaScript, not a Challenge Page or 404; the worker declares the matching `RELEASE_ID`.
+3. `/curioid/hypnograft/sw.js?release=<release>` returns the matching nested worker.
+4. All current root and nested worker manifest assets return successfully and match their declared SHA-256 digests.
+5. Every published HTML document's inline script hashes still match its document CSP.
+6. Response headers are inspected on successful, non-challenge responses. Confirm Referrer-Policy, Permissions-Policy, framing restriction and cross-domain policy headers; verify HSTS only when the hostname is permanently served over HTTPS.
+7. Health Check reports an active root service worker and a complete current shell cache. Then open the catalogue, standalone pages, project controls, DUO flows and representative operating-system apps.
+8. Test a new normal browser session and an existing browser session with saved local data. Confirm the release transition does not clear or overwrite local user data.
+
+A release candidate's GitHub Actions success is source/browser evidence only. Keep the production delivery status marked **unverified** until the custom-domain response, worker and manifest-pinned assets have been checked from a non-challenged owner-authorized browser/session.
 
 Do not clear Browser Vault, IndexedDB, localStorage, OS packages or backup records as a troubleshooting shortcut. A deployment repair should preserve existing user data.
