@@ -168,7 +168,7 @@ async function main() {
     assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
     await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
-    assert.equal(release, 'v0.1.606', 'Homepage release marker differs from the checked-out source release.');
+    assert.equal(release, 'v0.1.607', 'Homepage release marker differs from the checked-out source release.');
 
     const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
     const failedCategories = (boot.results || []).filter(item => !item.ok);
@@ -190,8 +190,8 @@ async function main() {
       };
     });
     assert.equal(serviceWorkerState.controlled, true, 'Homepage is not controlled by the current service worker.');
-    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.606'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
-    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.606')),
+    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.607'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
+    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.607')),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
     // The local first-visit safety notes are intentionally modal. Acknowledge them
@@ -218,7 +218,7 @@ async function main() {
       return tab?.getAttribute('aria-selected') === 'true' && tab.tabIndex === 0 && panel && !panel.hidden;
     });
     assert.equal(await updatesTab.getAttribute('aria-controls'), 'notificationUpdatesView', 'Updates tab must point to its panel.');
-    assert.equal(await page.locator('#notificationUpdatesView article').first().locator('small').innerText(), 'v0.1.606',
+    assert.equal(await page.locator('#notificationUpdatesView article').first().locator('small').innerText(), 'v0.1.607',
       'The notification panel should show the current release first.');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.getElementById('notificationPanel')?.hidden === true);
@@ -743,6 +743,19 @@ async function main() {
     await duoFrame.waitForFunction(() =>
       Boolean(document.querySelector('#gameMount .board-cell.p1, #gameMount .board-cell.p2')),
     null, { timeout: 15000 });
+    const waitForGomokuRestingGeometry = async () => {
+      await duoFrame.waitForFunction(() => {
+        const cell=document.querySelector('#gameMount .board-cell.p1, #gameMount .board-cell.p2');
+        if(!cell)return false;
+        const chain=[cell,cell.parentElement,document.getElementById('gameMount'),document.getElementById('stage')].filter(Boolean);
+        if(chain.some(node=>node.getAnimations().some(animation=>animation.playState==='running')))return false;
+        const rect=cell.getBoundingClientRect(),css=getComputedStyle(cell);
+        const width=parseFloat(css.width),height=parseFloat(css.height);
+        return Number.isFinite(width)&&Number.isFinite(height)&&
+          Math.abs(rect.width-width)<.75&&Math.abs(rect.height-height)<.75;
+      },null,{timeout:5000});
+    };
+    await waitForGomokuRestingGeometry();
     const desktopGomokuMetrics = await duoFrame.evaluate(() => {
       const board = document.querySelector('#gameMount .board');
       const host = document.getElementById('gameMount');
@@ -770,6 +783,22 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => window.innerWidth === 390 && document.documentElement.clientWidth === 390,
       null, { timeout: 5000 });
+    await waitForGomokuRestingGeometry();
+    const fitAfterMobileResize = await page.locator('#room-duo').evaluate(room => {
+      const mount=room.querySelector('.room-mount');
+      const root=mount?.querySelector(':scope > .project-tool') ||
+        [...(mount?.children || [])].find(node=>node.nodeType===1&&!node.classList.contains('project-style-warning')&&node.tagName!=='IFRAME');
+      return {
+        zoom:root?.style.zoom||'',
+        fitLabel:room.dataset.curioidFit||'',
+        autoFit:room.hasAttribute('data-curioid-auto-fit'),
+        cleanupActive:typeof room._curioidFitCleanup==='function'
+      };
+    });
+    assert.equal(fitAfterMobileResize.zoom,'','DUO retained stale adaptive-fit zoom after viewport resize: '+JSON.stringify(fitAfterMobileResize));
+    assert.equal(fitAfterMobileResize.fitLabel,'','DUO retained a stale fit label after viewport resize: '+JSON.stringify(fitAfterMobileResize));
+    assert.equal(fitAfterMobileResize.autoFit,false,'DUO retained adaptive fit after viewport resize: '+JSON.stringify(fitAfterMobileResize));
+    assert.equal(fitAfterMobileResize.cleanupActive,false,'DUO retained a stale adaptive-fit observer after viewport resize: '+JSON.stringify(fitAfterMobileResize));
     const gomokuEmbeddingMetrics = await page.evaluate(() => {
       const frame = document.querySelector('#room-duo [data-curioid-duo-frame]');
       const room = document.querySelector('#room-duo');
@@ -807,14 +836,34 @@ async function main() {
       const host = document.getElementById('gameMount');
       const cell = board?.querySelector('.board-cell.p1, .board-cell.p2');
       const style = cell ? getComputedStyle(cell) : null;
+      const ancestors=[];
+      for(let node=cell;node&&ancestors.length<6;node=node.parentElement){
+        const css=getComputedStyle(node),rect=node.getBoundingClientRect();
+        ancestors.push({
+          tag:node.tagName.toLowerCase(),id:node.id||'',
+          className:typeof node.className==='string'?node.className.slice(0,80):'',
+          zoom:css.zoom,transform:css.transform,width:Math.round(rect.width*100)/100,
+          clientWidth:node.clientWidth,scrollWidth:node.scrollWidth
+        });
+      }
       return {
         viewport: innerWidth,
+        documentClientWidth:document.documentElement.clientWidth,
+        visualViewportWidth:visualViewport?.width||0,
+        visualViewportScale:visualViewport?.scale||1,
+        devicePixelRatio,
+        htmlZoom:getComputedStyle(document.documentElement).zoom,
+        bodyZoom:getComputedStyle(document.body).zoom,
         cellWidth: cell?.getBoundingClientRect().width || 0,
         cellHeight: cell?.getBoundingClientRect().height || 0,
+        computedCellWidth:style?.width||'',
+        computedCellMinWidth:style?.minWidth||'',
+        computedCellZoom:style?.zoom||'',
         stoneFontSize: style ? parseFloat(style.fontSize) : 0,
         boardWidth: board?.getBoundingClientRect().width || 0,
         hostWidth: host?.clientWidth || 0,
-        hostScrollWidth: host?.scrollWidth || 0
+        hostScrollWidth: host?.scrollWidth || 0,
+        ancestors
       };
     });
     assert.equal(gomokuEmbeddingMetrics.parentViewport, 390,
@@ -825,7 +874,7 @@ async function main() {
     assert.ok(Math.abs(mobileGomokuMetrics.viewport - gomokuEmbeddingMetrics.frame.clientWidth) <= 2,
       'DUO inner viewport does not match its embedded frame layout width: ' + JSON.stringify({ mobileGomokuMetrics, gomokuEmbeddingMetrics }));
     assert.ok(mobileGomokuMetrics.cellWidth >= 22 && mobileGomokuMetrics.stoneFontSize >= mobileGomokuMetrics.cellWidth * .75,
-      'Gomoku stones are too small at mobile width: ' + JSON.stringify(mobileGomokuMetrics));
+      'Gomoku stones are too small at mobile width: ' + JSON.stringify({mobileGomokuMetrics,gomokuEmbeddingMetrics}));
     assert.ok(mobileGomokuMetrics.boardWidth <= mobileGomokuMetrics.hostWidth + 2 &&
       mobileGomokuMetrics.hostScrollWidth <= mobileGomokuMetrics.hostWidth + 2,
       'Gomoku mobile board horizontally overflows: ' + JSON.stringify(mobileGomokuMetrics));
@@ -890,7 +939,7 @@ async function main() {
     assert.deepEqual(offline.failed, [], 'Offline category bundle failures: ' + JSON.stringify(offline.failed));
     assert.equal(offline.loadedCount, 7, 'Not all project categories loaded offline.');
     assert.equal(offline.controlled, true, 'Offline homepage is not controlled by a service worker.');
-    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.606')),
+    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.607')),
       'Offline current-release shell cache disappeared after reload.');
 
     await context.setOffline(false);

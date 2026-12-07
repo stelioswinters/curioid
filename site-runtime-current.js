@@ -3802,6 +3802,14 @@ function readCurioidFooterRelease() {
         // usable controls into tiny targets; let the room scroll instead.
         const embeddedApp=root.matches?.('.curioid-embedded-app')||root.querySelector?.('.curioid-embedded-app');
         if(embeddedApp){
+          // A first measurement can happen before a lazy embedded frame is
+          // inserted. If the generic fit observer already applied zoom, dispose
+          // it now and restore the original scale before handing sizing to the app.
+          const priorFitCleanup=room._curioidFitCleanup;
+          if(typeof priorFitCleanup==='function'){
+            priorFitCleanup();
+            room._curioidFitCleanup=null;
+          }
           delete room.dataset.curioidFit;
           room.removeAttribute('data-curioid-auto-fit');
           return;
