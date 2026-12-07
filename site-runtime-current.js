@@ -1523,7 +1523,7 @@ function readCurioidFooterRelease() {
         curioidWordLibraryPromise = new Promise((resolve, reject) => {
           const script = document.createElement('script');
           const base = window.CURIOID_PROJECT_ASSET_BASE_URL || new URL('.', document.baseURI || window.location.href).href;
-          const url = new URL('vocal-lexicon.js?v=sha256-f7bd0ac840205271cd6f0d966193fd9f19d9153022e0abebd887b356e61f7b9f', base);
+          const url = new URL('vocal-lexicon.js?v=sha256-6097f9e868f353fc744737fc0fa3a845f8a48eb9c1e631579aff931e67922a34', base);
           let settled = false;
           const cleanup = () => { window.clearTimeout(timeout); script.removeEventListener('load', onLoad); script.removeEventListener('error', onError); };
           const finish = error => {
@@ -1542,7 +1542,7 @@ function readCurioidFooterRelease() {
           const onError = () => finish(new Error('Could not load the verified local CURIOID word dataset.'));
           const timeout = window.setTimeout(() => finish(new Error('The local word dataset request timed out after 25 seconds. Try again.')), 25000);
           script.crossOrigin = 'anonymous';
-          script.integrity = 'sha384-C7D+ze0noxemj+0SlhxAQGOZhxWPhx4o882VPh4d9TVCnEKMqgVmaaV7mJOFH8RI';
+          script.integrity = 'sha384-sLDAYac8KDWAI2ih+04o8+ODNppSKxcjeMjvtn1eW1TDAHo2Z5ewGXxQLK8fTSXE';
           script.referrerPolicy = 'strict-origin-when-cross-origin';
           script.setAttribute('data-cfasync', 'false');
           script.src = url.href; script.async = true;
@@ -1941,8 +1941,8 @@ function readCurioidFooterRelease() {
       const healthDownloadButton = $('[data-health-download]', controlCenter);
       const healthDetails = $('[data-health-details]', controlCenter);
       const healthDetailsSummary = $('[data-health-details-summary]', controlCenter);
-      const HEALTH_MODULE_HASH = 'fc6818523e7f771d9e2c35286ffa8c80a5ac180f0e76ac60e06b8cbf102325fc';
-      const HEALTH_MODULE_SRI = 'sha256-/GgYUj5/dx2eLDUob/qMgKWsGA8Odqxg4GuMvxAjJfw=';
+      const HEALTH_MODULE_HASH = '65f317f4690532c143bdae82d34ccfb34ecdf00388f67c3d8057c8a049fcc8a1';
+      const HEALTH_MODULE_SRI = 'sha256-ZfMX9GkFMsFDva6C00zPs07N8AOI9nw9gFfIoEn8yKE=';
       let healthApi = null, healthModulePromise = null, healthFailureReportUrl = null, healthFailureReportFilename = ''; 
       window.addEventListener('pagehide',()=>{if(healthFailureReportUrl){try{URL.revokeObjectURL(healthFailureReportUrl);}catch(_){}healthFailureReportUrl=null;}},{once:true});
       const createHealthApi = () => window.CurioidHealthCheck.create({runButton:healthRunButton,repairButton:healthRepairButton,status:healthStatus,state:healthState,results:healthResults,downloadButton:healthDownloadButton,details:healthDetails,detailsSummary:healthDetailsSummary,formatStorageSize,expectedHealthHash:HEALTH_MODULE_HASH});
