@@ -143,6 +143,13 @@ ok(!/\bhidden\b/i.test(footer[1]+footer[2]),'Footer version marker is hidden');
 const version=footer[3].trim();
 ok(/^v0\.1\.\d+$/.test(version),'Footer release is malformed: '+version);
 ok(!/\.site-footer\s+\.site-version\s*\{[^}]*display\s*:\s*none/i.test(home),'Footer release is hidden by CSS');
+const rootWorkerVersionSource=await readFile(files.get('service-worker-current.js'),'utf8');
+const rootWorkerVersionMatch=rootWorkerVersionSource.match(/const\s+RELEASE_ID\s*=\s*['"]([^'"]+)['"]/);
+ok(rootWorkerVersionMatch?.[1]===version,'Root offline worker release ID matches the visible footer');
+const curioidsVersionSource=await readFile(files.get('curioids.html'),'utf8');
+const curioidsBuildMarkers=[...curioidsVersionSource.matchAll(/<meta\b[^>]*>/gi)].map(match=>attrs(match[0])).filter(meta=>meta.name==='curioids-build');
+ok(curioidsBuildMarkers.length===1&&curioidsBuildMarkers[0].content===version,'Curioids build metadata matches the visible footer');
+
 let sri=0,csp=0;
 for(const item of htmls){
  const rel=item[0],source=await readFile(item[1],'utf8');
@@ -213,6 +220,10 @@ const currentNodeTestFiles=trackedPaths.filter(file=>file==='.github/scripts/tes
 const browserAcceptanceFiles=trackedPaths.filter(file=>file==='.github/scripts/test-curioid-browser.cjs');
 const audit=JSON.parse(await readFile(files.get('release-audit.json'),'utf8'));
 ok(audit.version===version,'Release audit version does not match footer');
+ok(audit.metrics?.website_release===version&&audit.metrics?.site_version===version,'Release audit website and site version metrics match the footer');
+ok(audit.metrics?.curioids_build_version===version,'Release audit Curioids build metric matches the footer');
+ok(audit.metrics?.root_service_worker_release_id===version,'Release audit root worker release metric matches the footer');
+
 ok(audit.limitations?.version_contract?.includes(version)&&audit.metrics?.version_contract?.includes(version),'Release audit narrative version contract does not match footer');
 ok(audit.metrics?.files===EXPECT.files,'Release audit public file metric is stale');
 ok(audit.metrics?.duo_registered_games===76,'Release audit DUO registry count is stale');
