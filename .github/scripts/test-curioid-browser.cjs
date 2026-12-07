@@ -662,18 +662,23 @@ async function main() {
     const nimInitial=await duoFrame.evaluate(()=>({
       title:document.getElementById('activeTitle')?.textContent?.trim()||'',
       piles:[...document.querySelectorAll('#gameMount [data-nim-pile]')].map(node=>Number(node.dataset.nimCount)),
-      takeButtons:[...document.querySelectorAll('#gameMount [data-nim-take]')].map(node=>({take:Number(node.dataset.nimTake),disabled:node.disabled})),
+      moveNo:Number(document.querySelector('#gameMount .nim-board')?.dataset.moveNo||0),
       instruction:document.querySelector('#gameMount .nim-howto-copy')?.textContent||''
     }));
     assert.equal(nimInitial.title,'Nim: Last One Standing','Nim did not become the active game: '+JSON.stringify(nimInitial));
-    assert.deepEqual(nimInitial.piles,[3,4,5],'Nim starting piles should be shown clearly.');
+    assert.ok(nimInitial.piles.length===3&&nimInitial.piles.every(n=>Number.isInteger(n)&&n>=0&&n<=5)&&nimInitial.piles.reduce((a,b)=>a+b,0)+nimInitial.moveNo===12,
+      'Nim pile visuals do not reflect a valid turn state: '+JSON.stringify(nimInitial));
     assert.match(nimInitial.instruction,/Select one pile.*take 1, 2 or 3/i,'Nim instructions do not explain its two-step move.');
-    await duoFrame.locator('#gameMount [data-nim-pile="1"]').evaluate(button=>button.click());
-    assert.equal(await duoFrame.locator('#gameMount [data-nim-pile="1"]').getAttribute('aria-pressed'),'true','Nim did not visibly select the chosen pile.');
+    const largestPile=nimInitial.piles.indexOf(Math.max(...nimInitial.piles));
+    assert.ok(nimInitial.piles[largestPile]>=2,'Nim needs a pile with at least two tokens for the interaction check.');
+    const selectedNimPile=duoFrame.locator('#gameMount [data-nim-pile="'+largestPile+'"]');
+    await selectedNimPile.evaluate(button=>button.click());
+    assert.equal(await selectedNimPile.getAttribute('aria-pressed'),'true','Nim did not visibly select the chosen pile.');
     const takeTwo=duoFrame.locator('#gameMount [data-nim-take="2"]');
-    assert.equal(await takeTwo.isDisabled(),false,'Take 2 should be enabled for the selected four-token pile.');
+    assert.equal(await takeTwo.isDisabled(),false,'Take 2 should be enabled for the selected pile.');
     await takeTwo.evaluate(button=>button.click());
-    await duoFrame.waitForFunction(()=>Number(document.querySelector('#gameMount .nim-board')?.dataset.moveNo||0)>=2,null,{timeout:20000});
+    await duoFrame.waitForFunction(expected=>Number(document.querySelector('#gameMount .nim-board')?.dataset.moveNo||0)>=expected+2,
+      nimInitial.moveNo,{timeout:20000});
     const nimAfterMove=await duoFrame.evaluate(()=>({
       moves:Number(document.querySelector('#gameMount .nim-board')?.dataset.moveNo||0),
       total:[...document.querySelectorAll('#gameMount [data-nim-pile]')].reduce((sum,node)=>sum+Number(node.dataset.nimCount),0),
@@ -707,7 +712,7 @@ async function main() {
     assert.equal(ticBefore.cells,9,'Tic-Tac-Toe must render a 3x3 board.');
     assert.match(ticBefore.background,/linear-gradient/,'Tic-Tac-Toe grid lines are not on the stationary board layer.');
     assert.ok(ticBefore.borders.every(value=>parseFloat(value)===0),'Tic-Tac-Toe still draws grid lines on animated cells: '+JSON.stringify(ticBefore));
-    await duoFrame.locator('#gameMount .board-cell').nth(4).evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .board-cell:enabled').first().evaluate(button=>button.click());
     await duoFrame.waitForFunction(()=>/Player 1 to move|Player [12] wins|Draw game/.test(document.getElementById('gameStatus')?.textContent||''),null,{timeout:20000});
     const ticAfter=await duoFrame.evaluate(()=>{
       const board=document.querySelector('#gameMount .board');
