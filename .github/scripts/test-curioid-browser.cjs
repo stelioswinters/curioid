@@ -1494,17 +1494,34 @@ async function main() {
       ]);
       assert.equal(handsBefore[0].length, 7, 'Host should see exactly their own seven-card hand.');
       assert.equal(handsBefore[1].length, 7, 'Guest should see exactly their own seven-card hand.');
-      const hostAsk = handsBefore[0].find(label => !handsBefore[1].includes(label));
-      assert.ok(hostAsk, 'Could not find a host-held rank absent from the guest hand.');
+      const rankToAsk = page => page.evaluate(() => {
+        const state = window.__DUO_TEST__?.activeInstance?.getSnapshot?.();
+        if (!state || !Array.isArray(state.hands) || !Array.isArray(state.deck)) return null;
+        const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+        const owns = (hand, rank) => hand.some(card => (card >> 2) === rank);
+        const nextDrawRank = state.deck.length ? (state.deck[state.deck.length - 1] >> 2) : -1;
+        const rank = ranks.findIndex((_, index) =>
+          owns(state.hands[0], index) && !owns(state.hands[1], index) && index !== nextDrawRank
+        );
+        return rank < 0 ? null : 'Ask for ' + ranks[rank] + 's';
+      });
+      const hostAsk = await rankToAsk(onlineHostPage);
+      assert.ok(hostAsk, 'Could not find a host-held rank that is absent from the guest hand and will force a turn handoff.');
       await onlineHostPage.locator('#gameMount .go-fish-card[aria-label="' + hostAsk + '"]').first().click();
       await onlineGuestPage.waitForFunction(() => /Your turn\./.test(document.getElementById('gameStatus')?.textContent || ''),
         null, { timeout: 20000 });
-      const handsForGuestMove = await Promise.all([
-        onlineHostPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))),
-        onlineGuestPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))
-      ]);
-      const guestAsk = handsForGuestMove[1].find(label => !handsForGuestMove[0].includes(label));
-      assert.ok(guestAsk, 'Could not find a guest-held rank absent from the host hand.');
+      const guestAsk = await onlineHostPage.evaluate(() => {
+        const state = window.__DUO_TEST__?.activeInstance?.getSnapshot?.();
+        if (!state || !Array.isArray(state.hands) || !Array.isArray(state.deck)) return null;
+        const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+        const owns = (hand, rank) => hand.some(card => (card >> 2) === rank);
+        const nextDrawRank = state.deck.length ? (state.deck[state.deck.length - 1] >> 2) : -1;
+        const rank = ranks.findIndex((_, index) =>
+          owns(state.hands[1], index) && !owns(state.hands[0], index) && index !== nextDrawRank
+        );
+        return rank < 0 ? null : 'Ask for ' + ranks[rank] + 's';
+      });
+      assert.ok(guestAsk, 'Could not find a guest-held rank that is absent from the host hand and will force a turn handoff.');
       await onlineGuestPage.locator('#gameMount .go-fish-card[aria-label="' + guestAsk + '"]').first().click();
       await onlineHostPage.waitForFunction(() => /Your turn\./.test(document.getElementById('gameStatus')?.textContent || ''),
         null, { timeout: 20000 });
