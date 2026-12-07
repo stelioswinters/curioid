@@ -36,7 +36,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "duo-cuttle.js": "6017863a7af211cf91beb0170bb6447a37cc13c9ec758d6f3ff1643bda50d626",
   "duo-schnapsen.js": "a6f6c9924a861b959caacdc98562df41071c24d9839335a19e6cb8b155ad8763",
   "duo-word-games.js": "fba5635da1c4d494e58fc2c815ed9507ae2d52cef7cea030ea386caa85acbd4d",
-  "duo-property-rush.js": "64d40e86b35bb356d64fa2913288ab619ae644e57a98e79cc3a1d0b3fda4c6fe",
+  "duo-property-rush.js": "f793335c5009a526d32b18290f1c0b776ae50f0862746c013b60663327958102",
   "duo-german-whist.js": "e8bef0478a8a453a0ce4cba54822bb78fecffd5542c1187e1c2a2f2acc0aeefd",
   "duo-game-rules.js": "5a9cd96aeecbb7677b2bcb42db186813c667bc3df49a568ed8e9a08287b1d84f",
   "duo.html": "7320e68097ff354beeaed3e564113acc162dc93b87da0604f6b3c1a3fa64fe81",
