@@ -921,6 +921,91 @@ html:fullscreen #gameMount .memory-card,body.duo-focus #gameMount .memory-card{m
 @media(max-width:480px){#gameMount[data-game-id="tic-tac-toe"] .board{width:min(100%,342px)}}
 </style>
 
+<style id="duo-board-quality-repair">
+/* Only actionable controls dim. Board pieces and positions remain fully legible while waiting. */
+#gameMount :is(.chess-board,.cc-board,.morris-board,.wall-race-board,.backgammon-board,.board) button:disabled{
+  opacity:1!important;filter:none!important;cursor:default
+}
+/* Board marks are persistent state, not entrance animations: redraws must not replay them. */
+#gameMount .board-cell.p1,#gameMount .board-cell.p2{animation:none!important}
+/* Nine Men's Morris: the node centers share the SVG's 50..650 coordinates in its 700 viewBox. */
+#gameMount .morris-board{width:min(100%,560px);max-width:100%;overflow:hidden}
+#gameMount .morris-lines{inset:0;overflow:hidden}
+#gameMount .morris-node{width:clamp(23px,5.6vw,42px);height:clamp(23px,5.6vw,42px);font-size:clamp(.85rem,2.4vw,1.3rem)}
+/* Chinese Checkers: retain the standard six-arm star while making each playable hole readable. */
+#gameMount .cc-board{width:min(100%,690px);max-width:100%;padding:clamp(6px,1.6vw,12px);border:1px solid rgba(155,187,224,.22);border-radius:22px;background:radial-gradient(ellipse at 50% 46%,rgba(104,143,190,.18),rgba(16,29,48,.22) 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 24px rgba(0,0,0,.2)}
+#gameMount .cc-hole{background:rgba(162,190,224,.2);border-color:rgba(176,203,235,.29);box-shadow:inset 0 1px 2px rgba(255,255,255,.1),0 1px 2px rgba(0,0,0,.2)}
+#gameMount .cc-hole.goal-one{background:rgba(255,140,175,.14)}
+#gameMount .cc-hole.goal-two{background:rgba(103,206,230,.15)}
+#gameMount .cc-hole:disabled{opacity:1!important}
+/* Wall Race: walls live in the inter-square groove and span exactly two edges. */
+#gameMount .wall-race-board{--wall-gap:7px;gap:var(--wall-gap);padding:12px}
+#gameMount .wall-race-cell.wall-h:after,#gameMount .wall-race-cell.wall-preview-h:after{
+  content:"";position:absolute;left:0;right:auto;bottom:calc(var(--wall-gap)*-1);
+  width:calc(200% + var(--wall-gap));height:var(--wall-gap);border:1px solid rgba(255,235,195,.9);
+  border-radius:4px;background:linear-gradient(180deg,#fff0c8,#e6a94b 65%,#985b25);
+  z-index:5;box-shadow:0 1px 5px rgba(255,174,70,.28);pointer-events:none
+}
+#gameMount .wall-race-cell.wall-v:after,#gameMount .wall-race-cell.wall-preview-v:after{
+  content:"";position:absolute;top:0;bottom:auto;right:calc(var(--wall-gap)*-1);
+  height:calc(200% + var(--wall-gap));width:var(--wall-gap);border:1px solid rgba(255,235,195,.9);
+  border-radius:4px;background:linear-gradient(90deg,#fff0c8,#e6a94b 65%,#985b25);
+  z-index:5;box-shadow:1px 0 5px rgba(255,174,70,.28);pointer-events:none
+}
+#gameMount .wall-race-cell.wall-preview-h:after,#gameMount .wall-race-cell.wall-preview-v:after{
+  border-style:dashed;background:rgba(255,211,137,.55);box-shadow:0 0 8px rgba(255,174,70,.2)
+}
+@media(max-width:520px){#gameMount .wall-race-board{--wall-gap:4px;gap:var(--wall-gap);padding:8px}#gameMount .cc-board{padding:4px}}
+/* A traditional backgammon table: six alternating points per side and a central bar. */
+#gameMount .backgammon-board{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(30px,42px) repeat(6,minmax(0,1fr));
+  grid-template-rows:minmax(135px,1fr) minmax(135px,1fr);gap:4px;
+  width:min(100%,840px);max-width:100%;aspect-ratio:1.55;margin:14px auto;padding:12px;
+  border:5px solid #9a7148;border-radius:20px;
+  background:linear-gradient(145deg,#795536,#4a3428 52%,#2d211b);
+  box-shadow:inset 0 2px 3px rgba(255,236,201,.24),inset 0 -7px 14px rgba(0,0,0,.28),0 15px 32px rgba(0,0,0,.32)
+}
+#gameMount .backgammon-point{
+  position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:center;
+  min-width:0;min-height:0;padding:5px 2px;border:0;border-radius:5px;overflow:hidden;
+  background:transparent!important;box-shadow:none!important;color:#fff4db;font-size:.7rem
+}
+#gameMount .backgammon-point:before{
+  content:"";position:absolute;inset:0 0 auto;height:84%;clip-path:polygon(0 0,100% 0,50% 100%);
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(0,0,0,.16));z-index:0
+}
+#gameMount .backgammon-point.bg-bottom:before{inset:auto 0 0;height:84%;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#gameMount .backgammon-point.bg-cream:before{background:linear-gradient(180deg,#ead5aa,#b58a54)}
+#gameMount .backgammon-point.bg-teal:before{background:linear-gradient(180deg,#5b9a9a,#24575c)}
+#gameMount .backgammon-point .checkers{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;max-height:76%;overflow:hidden}
+#gameMount .backgammon-point.bg-bottom .checkers{flex-direction:column-reverse}
+#gameMount .bg-point-label{position:relative;z-index:2;color:#fff5df;text-shadow:0 1px 2px #302016;font-size:clamp(.58rem,1.1vw,.72rem);font-weight:850}
+#gameMount .bg-checker{display:block;width:clamp(15px,2.35vw,23px);height:clamp(15px,2.35vw,23px);flex:0 0 auto;border-radius:50%;border:1px solid rgba(255,255,255,.72);box-shadow:inset 0 2px 3px rgba(255,255,255,.75),inset 0 -3px 4px rgba(0,0,0,.24),0 2px 3px rgba(0,0,0,.45)}
+#gameMount .bg-checker.p1{background:radial-gradient(circle at 30% 23%,#fff8df,#edcf91 55%,#a77a3c)}
+#gameMount .bg-checker.p2{background:radial-gradient(circle at 30% 23%,#fff1f5,#df91aa 55%,#833650)}
+#gameMount .bg-stack-count{position:relative;z-index:3;color:#fff;font-size:.65rem;font-weight:950;text-shadow:0 1px 3px #000}
+#gameMount .backgammon-bar{grid-column:7;grid-row:1/3;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px;border-left:2px solid rgba(30,18,12,.55);border-right:2px solid rgba(30,18,12,.55);border-radius:7px;background:linear-gradient(90deg,#241a17,#63432c 48%,#261a14);box-shadow:inset 0 0 0 1px rgba(255,232,189,.13)}
+#gameMount .bg-bar-title{color:#e7c89c;font-size:.6rem;letter-spacing:.12em;font-weight:950}
+#gameMount .bg-bar-stack{display:flex;flex-direction:column;align-items:center;gap:3px;max-height:45%;overflow:hidden}
+#gameMount .bg-bar-stack .bg-checker{width:clamp(15px,2.2vw,21px);height:clamp(15px,2.2vw,21px)}
+#gameMount .bg-actions{width:min(100%,840px);gap:7px;justify-content:center}
+#gameMount .bg-move{min-height:42px;padding:8px 11px;border-radius:11px;font-size:.73rem;font-weight:850}
+@media(max-width:620px){
+  #gameMount .backgammon-board{grid-template-columns:repeat(6,minmax(0,1fr)) minmax(23px,28px) repeat(6,minmax(0,1fr));grid-template-rows:minmax(100px,1fr) minmax(100px,1fr);gap:2px;padding:6px;border-width:3px;border-radius:13px;aspect-ratio:1.25}
+  #gameMount .backgammon-point{padding:3px 1px}
+  #gameMount .bg-point-label{font-size:.54rem}
+  #gameMount .bg-checker{width:clamp(11px,3vw,16px);height:clamp(11px,3vw,16px)}
+  #gameMount .bg-bar-stack .bg-checker{width:12px;height:12px}
+  #gameMount .bg-actions{gap:5px}
+  #gameMount .bg-move{min-height:40px;padding:7px;font-size:.63rem}
+}
+/* Battleship uses a clean radar language: white X = miss, red ring = hit. */
+#gameMount[data-game-id="battleship"] .board{gap:4px;padding:10px;border:4px solid #276b83;border-radius:18px;background:radial-gradient(ellipse at 50% 38%,#174b67,#0b2b42 78%);box-shadow:inset 0 0 24px rgba(66,196,226,.1),0 14px 28px rgba(0,0,0,.27)}
+#gameMount[data-game-id="battleship"] .board-cell{width:auto!important;height:auto!important;aspect-ratio:1;border-radius:7px;background:linear-gradient(145deg,rgba(66,157,184,.22),rgba(21,83,111,.3));border:1px solid rgba(176,226,240,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.07);font-size:clamp(.9rem,2vw,1.45rem);font-weight:900}
+#gameMount[data-game-id="battleship"] .board-cell.p1,#gameMount[data-game-id="battleship"] .board-cell.p2{background:linear-gradient(145deg,rgba(66,157,184,.15),rgba(21,83,111,.22));box-shadow:none;animation:none!important}
+#gameMount[data-game-id="battleship"] .board-cell.p2{color:#f8fbff!important;text-shadow:0 1px 2px #173247}
+#gameMount[data-game-id="battleship"] .board-cell.p1{color:#ff616e!important;text-shadow:0 0 10px rgba(255,75,93,.35)}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#lobby">Skip to games</a><header><div class="wrap topbar"><button id="brandHomeBtn" class="brand brand-home" type="button" title="Show all games" aria-label="DUO home. Show all games"><span class="brand-mark" aria-hidden="true">D</span><span class="brand-name">DUO</span></button><div class="top-right"><span class="pill connection" title="Bot and same-device games are offline. Online connects directly to a friend."><i id="connDot" class="dot ready"></i><span id="connText">Offline play</span></span><button id="appFocusBtn" class="ghost-btn app-focus-button" type="button" aria-label="Enter fullscreen for the entire DUO app" aria-pressed="false" title="Use fullscreen for the entire DUO app">⛶ <span>Fullscreen</span></button><details id="headerTools" class="header-menu"><summary aria-label="Open app menu">Menu <span aria-hidden="true">⌄</span></summary><div class="header-menu-popover"><div class="menu-stats"><span class="pill" title="Games in the collection"><span id="gameCount">76 games</span></span><span class="pill" title="Games played"><span id="playedCount">0 played</span></span><span class="pill" title="Matches won"><span id="winsCount">0 won</span></span><span class="pill" id="dailyStreak" title="Daily challenge streak">🔥 0 days streak</span></div><div class="menu-actions"><button id="resumeBtn" class="ghost-btn" hidden>Resume saved game</button><button id="historyBtn" class="ghost-btn" aria-label="Open match history">Match history & saves</button><button id="gameLabBtn" class="ghost-btn" aria-label="Open local Game Lab">Game Lab / QA</button></div><div class="menu-toggles"><div><span>Sound effects</span><button id="soundBtn" class="ghost-btn" role="switch" aria-checked="false" aria-pressed="false" aria-label="Turn sound on">OFF</button></div><div><span>Animations</span><button id="motionBtn" class="ghost-btn" aria-label="Toggle animations">MOTION ON</button></div></div><p class="menu-footnote">Bot and same-device play stay offline. Online is optional and connects you to a friend.</p></div></details></div></div></header>
@@ -2957,7 +3042,7 @@ register({id:'nine-mens-morris',title:"Nine Men's Morris",cat:'board',mode:'vers
  boardEl.setAttribute('role','group');boardEl.setAttribute('aria-label',"Nine Men's Morris board");lines.setAttribute('viewBox','0 0 700 700');lines.setAttribute('aria-hidden','true');lines.classList.add('morris-lines');
  const px=i=>MORRIS_POINTS[i].x*100+50,py=i=>MORRIS_POINTS[i].y*100+50;
  for(const [a,b] of MORRIS_EDGES){const line=document.createElementNS('http://www.w3.org/2000/svg','line');line.setAttribute('x1',px(a));line.setAttribute('y1',py(a));line.setAttribute('x2',px(b));line.setAttribute('y2',py(b));lines.append(line)}
- boardEl.append(lines);const nodes=[];for(let i=0;i<24;i++){const node=btn('','morris-node',()=>tap(i));node.style.left=`${MORRIS_POINTS[i].x/6*100}%`;node.style.top=`${MORRIS_POINTS[i].y/6*100}%`;node.dataset.point=String(i);node.setAttribute('aria-label',`Point ${i+1}`);nodes.push(node);boardEl.append(node)}
+ boardEl.append(lines);const nodes=[];for(let i=0;i<24;i++){const node=btn('','morris-node',()=>tap(i));node.style.left=`${(MORRIS_POINTS[i].x*100+50)/7}%`;node.style.top=`${(MORRIS_POINTS[i].y*100+50)/7}%`;node.dataset.point=String(i);node.setAttribute('aria-label',`Point ${i+1}`);nodes.push(node);boardEl.append(node)}
  root.append(stats,note,boardEl);const controls=gameWrap(root);controls.style.justifyContent='center';
  function count(p){return board.filter(v=>v===p).length}
  function inMillAt(i,p,b=board){return MORRIS_MILLS.some(m=>m.includes(i)&&m.every(n=>b[n]===p))}
