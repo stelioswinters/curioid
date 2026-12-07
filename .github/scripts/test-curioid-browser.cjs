@@ -389,6 +389,23 @@ async function main() {
         await trayOverflowMenu.waitFor({ state: 'visible' });
       }
       await bellaToggle.click();
+      const bellaAfterClick = await bellaToggle.evaluate(toggle => {
+        const panel = toggle.closest('.retro-desktop')?.querySelector('[data-bella-panel]');
+        const style = panel ? getComputedStyle(panel) : null;
+        return {
+          expanded: toggle.getAttribute('aria-expanded'),
+          pressed: toggle.getAttribute('aria-pressed'),
+          panelHidden: panel?.hidden ?? null,
+          panelDisplay: style?.display ?? null,
+          panelVisibility: style?.visibility ?? null,
+          panelPosition: style?.position ?? null,
+          panelParent: panel?.parentElement?.className ?? null,
+          toggleParent: toggle.parentElement?.className ?? null,
+          overflowHidden: toggle.closest('[data-retro-tray-overflow-menu]')?.hidden ?? null,
+          toggleRect: (() => { const r = toggle.getBoundingClientRect(); return {x:r.x,y:r.y,w:r.width,h:r.height}; })()
+        };
+      });
+      console.log('DOORS98_BELLA_AFTER_CLICK=' + JSON.stringify(bellaAfterClick));
       await bellaPanel.waitFor({ state: 'visible', timeout: 10000 });
       const bellaPanelOnTop = await bellaPanel.evaluate(panel => {
         const rect = panel.getBoundingClientRect();
