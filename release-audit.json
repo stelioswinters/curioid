@@ -1640,7 +1640,7 @@
   },
   "v0_1_613_release": {
     "version": "v0.1.613",
-    "status": "Candidate v0.1.613: final full CI verification passed on the exact candidate source; awaiting pull-request merge and production deployment.",
+    "status": "Merged to main and deployed successfully by Cloudflare Pages. Main-branch build and source backup passed; main-branch release integrity and Chromium catalogue/offline acceptance passed. The external custom-domain HTTP probe remains UNVERIFIED because Cloudflare returned 403 cf-mitigated=challenge.",
     "focus": "Doors98 transient taskbar/window popup startup state",
     "changes": [
       "On every Doors98 desktop bind/remount, explicitly close the Start menu, taskbar overflow flyout, sound popover, context menu and any per-window menu popup.",
@@ -1658,8 +1658,15 @@
       "static_release_verifier": "passed (593 checks; 94 public files, 9 HTML, 69 JS, 63 SRI, 5 CSP, 61 root and 29 HYPNOGRAFT offline-worker hashes)",
       "chromium_browser_acceptance": "passed; full catalogue and offline acceptance; Doors98 desktop shell renders, Start menu/tray overflow/sound/context/per-window menus initially hidden with aria-expanded=false where applicable; All Installed Apps dock remains independent; Bella's saved companion preference is preserved; Start menu opens and closes normally",
       "cloudflare_pages_preview": "not needed for branch CI; production deployment remains pending merge",
-      "production_deployment": "pending merge to main and successful Cloudflare Pages deployment; latest v0.1.612 custom-domain probe remains unverified because Cloudflare returned HTTP 403 cf-mitigated=challenge"
+      "production_deployment": "Cloudflare Pages reports Deploy successful for main commit 7f6fe927e7cf6cf1781566e36060a95587843f09. The live custom-domain HTTP probe returned 403 from Cloudflare with cf-mitigated=challenge, so production response headers and asset hashes are independently UNVERIFIED. The workflow reports this as UNVERIFIED rather than claiming success.",
+      "main_commit": "7f6fe927e7cf6cf1781566e36060a95587843f09",
+      "main_github_actions_run": "47785451708",
+      "main_build_run": "47785449370",
+      "main_source_backup_run": "47785451812",
+      "main_cloudflare_pages": "completed successfully for commit 7f6fe927e7cf6cf1781566e36060a95587843f09 (Cloudflare Pages deployment daee57ba-4473-4f5d-ab7e-9df421fffd8a)",
+      "main_static_release_verifier": "passed (593 checks; 94 public files, 9 HTML, 69 JS, 63 SRI, 5 CSP, 61 root and 29 HYPNOGRAFT offline-worker hashes)",
+      "main_chromium_browser_acceptance": "passed; full catalogue and offline acceptance"
     },
-    "release_guard": "All source/static and Chromium checks passed for the candidate. Do not mark the public custom-domain response headers or asset hashes verified until Cloudflare permits an independent production response check."
+    "release_guard": "v0.1.613 is merged and Cloudflare Pages deployment succeeded. Static integrity and Chromium checks passed. Do not mark the custom-domain response headers or asset digests verified until Cloudflare permits an independent production HTTP response check."
   }
 }
