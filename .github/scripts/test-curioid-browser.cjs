@@ -1566,8 +1566,10 @@ async function main() {
       const onlineGuestPage = await onlineGuestContext.newPage();
       onlineHostPage.setDefaultTimeout(45000);
       onlineGuestPage.setDefaultTimeout(45000);
-      onlineHostPage.on('pageerror', error => onlinePeerErrors.push('host: ' + error.message));
-      onlineGuestPage.on('pageerror', error => onlinePeerErrors.push('guest: ' + error.message));
+      onlineHostPage.on('pageerror', error => onlinePeerErrors.push('host pageerror: ' + error.message));
+      onlineGuestPage.on('pageerror', error => onlinePeerErrors.push('guest pageerror: ' + error.message));
+      onlineHostPage.on('console', message => { if (message.type() === 'error') onlinePeerErrors.push('host console: ' + message.text().slice(0, 900)); });
+      onlineGuestPage.on('console', message => { if (message.type() === 'error') onlinePeerErrors.push('guest console: ' + message.text().slice(0, 900)); });
       const hostName = 'curiopb' + Date.now().toString(36);
       const guestName = 'curioqa' + Date.now().toString(36);
       await onlineHostPage.goto(baseUrl + 'duo.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -1694,8 +1696,37 @@ async function main() {
         for (let seed = 1; seed < 1000; seed++) if (qa.apiFor(seed, game).firstPlayer === 1) return seed;
         throw new Error('No deterministic Go Fish Player 1 opening seed found.');
       });
-      await onlineHostPage.evaluate(seed => window.__DUO_TEST__.openGame('go-fish', true, seed, false, false), goFishSeed);
-      await onlineHostPage.locator('#gameMount .go-fish-card').first().waitFor({ state: 'visible', timeout: 20000 });
+      const goFishLaunch = await onlineHostPage.evaluate(async seed => {
+        const qa = window.__DUO_TEST__;
+        const result = await qa.openGame('go-fish', true, seed, false, false);
+        return { result, activeGame: qa.activeGame?.id || null, status: qa.status,
+          mountText: document.getElementById('gameMount')?.textContent?.slice(0, 500) || '' };
+      }, goFishSeed);
+      try {
+        await onlineHostPage.locator('#gameMount .go-fish-card').first().waitFor({ state: 'visible', timeout: 20000 });
+      } catch (error) {
+        const [hostDiagnostic, guestDiagnostic] = await Promise.all([
+          onlineHostPage.evaluate(() => ({
+            peer: window.DUO?.state,
+            game: window.__DUO_TEST__?.activeGame?.id || null,
+            hasInstance: !!window.__DUO_TEST__?.activeInstance,
+            status: window.__DUO_TEST__?.status,
+            mountText: document.getElementById('gameMount')?.textContent?.slice(0, 700) || '',
+            mountHtml: document.getElementById('gameMount')?.innerHTML?.slice(0, 1200) || ''
+          })),
+          onlineGuestPage.evaluate(() => ({
+            peer: window.DUO?.state,
+            game: window.__DUO_TEST__?.activeGame?.id || null,
+            hasInstance: !!window.__DUO_TEST__?.activeInstance,
+            status: window.__DUO_TEST__?.status,
+            mountText: document.getElementById('gameMount')?.textContent?.slice(0, 700) || '',
+            mountHtml: document.getElementById('gameMount')?.innerHTML?.slice(0, 1200) || ''
+          }))
+        ]);
+        throw new Error('Go Fish host mount diagnostic: ' + JSON.stringify({
+          cause: error.message, goFishSeed, goFishLaunch, hostDiagnostic, guestDiagnostic, onlinePeerErrors
+        }));
+      }
       await onlineGuestPage.waitForFunction(() => window.__DUO_TEST__?.activeGame?.id === 'go-fish' &&
         document.querySelectorAll('#gameMount .go-fish-card').length === 7, null, { timeout: 45000 });
       const privateReady = await Promise.all([
