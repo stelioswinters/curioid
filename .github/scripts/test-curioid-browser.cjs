@@ -1840,17 +1840,19 @@ async function main() {
       await onlineGuestPage.locator('#gameMount .go-fish-card[aria-label="' + guestAsk + '"]').first().click();
       await onlineHostPage.waitForFunction(() => /Your turn\./.test(document.getElementById('gameStatus')?.textContent || ''),
         null, { timeout: 20000 });
-      const [hostHandAfter, guestHandAfter, hostTrace, guestTrace, hostState, guestState] = await Promise.all([
+      const [hostHandAfter, guestHandAfter, hostTrace, guestTrace, hostState, guestState, hostNetwork, guestNetwork] = await Promise.all([
         onlineHostPage.locator('#gameMount .go-fish-card').count(),
         onlineGuestPage.locator('#gameMount .go-fish-card').count(),
         onlineHostPage.evaluate(() => window.__DUO_GO_FISH_HOST_TRACE || []),
         onlineGuestPage.evaluate(() => window.__DUO_GO_FISH_GUEST_TRACE || []),
         onlineHostPage.evaluate(() => window.__DUO_TEST__?.activeInstance?.getSnapshot?.() || null),
-        onlineGuestPage.evaluate(() => window.__DUO_TEST__?.activeInstance?.getNetworkSnapshot?.(2) || null)
+        onlineGuestPage.evaluate(() => window.__DUO_TEST__?.activeInstance?.getNetworkSnapshot?.(2) || null),
+        onlineHostPage.evaluate(() => ({state:window.__DUO_TEST__?.networkDebug,packets:window.__DUO_TEST__?.packetTrace||[]})),
+        onlineGuestPage.evaluate(() => ({state:window.__DUO_TEST__?.networkDebug,packets:window.__DUO_TEST__?.packetTrace||[]}))
       ]);
       assert.equal(hostHandAfter, 8, 'Host did not receive the private draw after the guest action.');
       assert.equal(guestHandAfter, 8, 'Guest private hand projection did not apply the incoming draw: ' +
-        JSON.stringify({ hostHandAfter, guestHandAfter, hostTrace, guestTrace, hostState, guestState, onlinePeerErrors }));
+        JSON.stringify({ hostHandAfter, guestHandAfter, hostTrace, guestTrace, hostState, guestState, hostNetwork, guestNetwork, onlinePeerErrors }));
       assert.deepEqual(onlinePeerErrors, [], 'Browser errors during real P2P matchmaking: ' + JSON.stringify(onlinePeerErrors));
     } finally {
       await onlineGuestContext.close().catch(() => {});
