@@ -36,6 +36,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "duo-cuttle.js": "6017863a7af211cf91beb0170bb6447a37cc13c9ec758d6f3ff1643bda50d626",
   "duo-schnapsen.js": "a6f6c9924a861b959caacdc98562df41071c24d9839335a19e6cb8b155ad8763",
   "duo-word-games.js": "aa92580069d58329e8e7d7002a684c8d15874b6822571fcef052248a462ae6eb",
+  "duo-peer-auth.js": "0000000000000000000000000000000000000000000000000000000000000000",
   "duo-property-rush.js": "4a59bb2ea2b65857c2fda0d51bdd3d812a1724142495ce281024c91d56d97e2f",
   "duo-german-whist.js": "e8bef0478a8a453a0ce4cba54822bb78fecffd5542c1187e1c2a2f2acc0aeefd",
   "duo-game-rules.js": "d4897fc7228d8ee2b9d9522c415fe74a76e99fcd99bea22621bdda3abf3e0c3c",
@@ -91,7 +92,7 @@ const ON_DEMAND_CACHEABLE = new Set([
   'projects-category-web-experiments.js', 'projects-category-tiny-games.js', 'projects-category-digital-art.js',
   'projects-category-sound-motion.js', 'projects-category-creative-tools.js', 'projects-styles.css',
   'health-check.js', 'duo-game-search-index.js', 'music-audio-apps.html', 'applications-tools-apps.html', 'vocal-lexicon.js', 'vocal-lexicon-data.json',
-  'curioids.html', 'duo.html', 'duo-game-rules.js', 'duo-wave-a-games.js', 'duo-gin-rummy.js', 'duo-liars-dice.js', 'duo-speed.js', 'duo-cribbage.js', 'duo-cuttle.js', 'duo-schnapsen.js', 'duo-german-whist.js', 'duo-word-games.js', 'duo-property-rush.js', 'duo-game-search-index.js', 'spark-palace.html', 'spark-palace-run-adapters.js', 'daily-spark.js', 'doors98-v86-frame.html', 'robots.txt', 'sitemap.xml', 'social-preview.png', 'chroma-loom.html', 'dark-looper-app.js', 'glitchyard-app.js', 'vanta-deck-app.js', 'curioids-app.js', 'curioids-meadow.webp', 'chroma-loom-app.js', 'music-audio-bootstrap.js', 'applications-tools-bootstrap.js'
+  'curioids.html', 'duo.html', 'duo-game-rules.js', 'duo-wave-a-games.js', 'duo-gin-rummy.js', 'duo-liars-dice.js', 'duo-speed.js', 'duo-cribbage.js', 'duo-cuttle.js', 'duo-schnapsen.js', 'duo-german-whist.js', 'duo-word-games.js', 'duo-peer-auth.js', 'duo-property-rush.js', 'duo-game-search-index.js', 'spark-palace.html', 'spark-palace-run-adapters.js', 'daily-spark.js', 'doors98-v86-frame.html', 'robots.txt', 'sitemap.xml', 'social-preview.png', 'chroma-loom.html', 'dark-looper-app.js', 'glitchyard-app.js', 'vanta-deck-app.js', 'curioids-app.js', 'curioids-meadow.webp', 'chroma-loom-app.js', 'music-audio-bootstrap.js', 'applications-tools-bootstrap.js'
 ]);
 const CACHEABLE_DOCUMENTS = new Set(['index.html', 'spark-palace.html', 'curioids.html', 'music-audio-apps.html', 'applications-tools-apps.html', 'chroma-loom.html', 'doors98-v86-frame.html', 'duo.html']);
 // HTML is checked by its release/document/CSP identity, not its raw bytes.
