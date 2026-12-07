@@ -581,6 +581,9 @@ async function main() {
     await duoFrame.waitForFunction(() => /Player 1 to move\./.test(document.getElementById('gameStatus')?.textContent || ''),
       null, { timeout: 15000 });
     const ataxxBefore = await duoFrame.locator('#gameMount .ataxx-cell.p1').count();
+    const ataxxInitialBoard = await duoFrame.locator('#gameMount .ataxx-cell').evaluateAll(cells =>
+      cells.map(cell => cell.classList.contains('p1') ? '1' : cell.classList.contains('p2') ? '2' : '0').join('')
+    );
     await duoFrame.locator('#gameMount .ataxx-cell.p1').first().evaluate(button => button.click());
     await duoFrame.waitForFunction(() =>
       document.querySelectorAll('#gameMount .ataxx-cell.clone-target').length > 0 &&
@@ -605,9 +608,6 @@ async function main() {
     // Bot-mode undo/redo treats the player's move and the bot's reply as one turn.
     // Wait for that reply and compare full board signatures rather than assuming
     // the bot has not moved by the time the redo assertion runs.
-    const ataxxInitialBoard = await duoFrame.locator('#gameMount .ataxx-cell').evaluateAll(cells =>
-      cells.map(cell => cell.classList.contains('p1') ? '1' : cell.classList.contains('p2') ? '2' : '0').join('')
-    );
     await duoFrame.waitForFunction(() => /Player 1 to move\./.test(document.getElementById('gameStatus')?.textContent || ''),
       null, { timeout: 15000 });
     const ataxxAfterFullTurn = await duoFrame.locator('#gameMount .ataxx-cell').evaluateAll(cells =>
