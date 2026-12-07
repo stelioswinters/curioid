@@ -1397,6 +1397,127 @@ async function main() {
     await invitePage.close();
     const standaloneInviteUrlChecked = true;
 
+    // Real two-browser peer-to-peer acceptance: usernames register as peer IDs,
+    // the other browser connects by username, then both sides exchange turns.
+    const onlineHostContext = await browser.newContext({ viewport: { width: 1100, height: 820 }, serviceWorkers: 'block' });
+    const onlineGuestContext = await browser.newContext({ viewport: { width: 1100, height: 820 }, serviceWorkers: 'block' });
+    const onlinePeerErrors = [];
+    try {
+      const onlineHostPage = await onlineHostContext.newPage();
+      const onlineGuestPage = await onlineGuestContext.newPage();
+      onlineHostPage.setDefaultTimeout(45000);
+      onlineGuestPage.setDefaultTimeout(45000);
+      onlineHostPage.on('pageerror', error => onlinePeerErrors.push('host: ' + error.message));
+      onlineGuestPage.on('pageerror', error => onlinePeerErrors.push('guest: ' + error.message));
+      const hostName = 'curioqa' + Date.now().toString(36);
+      const guestName = 'curiopb' + Date.now().toString(36);
+      await onlineHostPage.goto(baseUrl + 'duo.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+      await onlineGuestPage.goto(baseUrl + 'duo.html', { waitUntil: 'domcontentloaded', timeout: 45000 });
+      for (const onlinePage of [onlineHostPage, onlineGuestPage]) {
+        await onlinePage.waitForFunction(() => typeof window.__DUO_TEST__?.openGame === 'function' && window.DUO?.games?.length === 78,
+          null, { timeout: 45000 });
+        await onlinePage.evaluate(() => {
+          const options = document.getElementById('playOptions');
+          if (options) options.open = true;
+          const fields = document.getElementById('onlineFields');
+          if (fields) fields.hidden = false;
+        });
+      }
+      await onlineHostPage.locator('#myName').fill(hostName);
+      await onlineHostPage.locator('#claimName').click();
+      await onlineHostPage.waitForFunction(name =>
+        document.getElementById('onlineIdentity')?.textContent?.includes('Ready as @' + name),
+      hostName, { timeout: 45000 });
+      await onlineGuestPage.locator('#myName').fill(guestName);
+      await onlineGuestPage.locator('#claimName').click();
+      await onlineGuestPage.waitForFunction(name =>
+        document.getElementById('onlineIdentity')?.textContent?.includes('Ready as @' + name),
+      guestName, { timeout: 45000 });
+      await onlineHostPage.locator('#modeButtons [data-mode="online"]').click();
+      await onlineGuestPage.locator('#modeButtons [data-mode="online"]').click();
+      await onlineGuestPage.locator('#friendName').fill(hostName);
+      await onlineGuestPage.locator('#connectFriend').click();
+      await onlineHostPage.waitForFunction(() => window.DUO?.state?.connected === true, null, { timeout: 45000 });
+      await onlineGuestPage.waitForFunction(() => window.DUO?.state?.connected === true, null, { timeout: 45000 });
+      const onlineRoles = await Promise.all([
+        onlineHostPage.evaluate(() => ({ role: window.DUO.state.role, name: window.__DUO_TEST__.profileSafe.name, mode: window.DUO.state.mode })),
+        onlineGuestPage.evaluate(() => ({ role: window.DUO.state.role, name: window.__DUO_TEST__.profileSafe.name, mode: window.DUO.state.mode }))
+      ]);
+      assert.deepEqual(onlineRoles, [
+        { role: 1, name: hostName, mode: 'online' },
+        { role: 2, name: guestName, mode: 'online' }
+      ], 'Username matchmaking did not establish the expected host/guest peer roles.');
+
+      const ticSeed = await onlineHostPage.evaluate(() => {
+        const qa = window.__DUO_TEST__, game = qa.registry.get('tic-tac-toe');
+        for (let seed = 1; seed < 1000; seed++) if (qa.apiFor(seed, game).firstPlayer === 1) return seed;
+        throw new Error('No deterministic Player 1 opening seed found.');
+      });
+      await onlineHostPage.evaluate(seed => window.__DUO_TEST__.openGame('tic-tac-toe', true, seed, false, false), ticSeed);
+      await onlineHostPage.locator('#gameMount .board-cell').first().waitFor({ state: 'visible', timeout: 20000 });
+      await onlineGuestPage.waitForFunction(() => window.__DUO_TEST__?.activeGame?.id === 'tic-tac-toe' &&
+        document.querySelectorAll('#gameMount .board-cell').length === 9, null, { timeout: 45000 });
+      await onlineHostPage.waitForFunction(() => /Player 1 to move/.test(document.getElementById('gameStatus')?.textContent || ''), null, { timeout: 20000 });
+      await onlineHostPage.locator('#gameMount .board-cell:enabled').first().click();
+      const hostAfterFirstMove = await onlineHostPage.evaluate(() => JSON.stringify(window.__DUO_TEST__.activeInstance.getSnapshot()));
+      await onlineGuestPage.waitForFunction(expected =>
+        JSON.stringify(window.__DUO_TEST__?.activeInstance?.getSnapshot?.()) === expected,
+      hostAfterFirstMove, { timeout: 20000 });
+      await onlineGuestPage.locator('#gameMount .board-cell:enabled').first().click();
+      const hostAfterSecondMove = await onlineHostPage.evaluate(() => JSON.stringify(window.__DUO_TEST__.activeInstance.getSnapshot()));
+      await onlineHostPage.waitForFunction(expected =>
+        JSON.stringify(window.__DUO_TEST__?.activeInstance?.getSnapshot?.()) === expected,
+      await onlineGuestPage.evaluate(() => JSON.stringify(window.__DUO_TEST__.activeInstance.getSnapshot())),
+      { timeout: 20000 });
+      assert.notEqual(hostAfterSecondMove, hostAfterFirstMove, 'Guest move did not change the host-authoritative board.');
+      assert.equal(await onlineHostPage.evaluate(() => window.DUO.state.connected), true, 'Peer connection dropped during the match.');
+
+      // Hidden-information acceptance: the host deals Go Fish, the guest sees
+      // only their projection, then sends a private action through the adapter.
+      const goFishSeed = await onlineHostPage.evaluate(() => {
+        const qa = window.__DUO_TEST__, game = qa.registry.get('go-fish');
+        for (let seed = 1; seed < 1000; seed++) if (qa.apiFor(seed, game).firstPlayer === 1) return seed;
+        throw new Error('No deterministic Go Fish Player 1 opening seed found.');
+      });
+      await onlineHostPage.evaluate(seed => window.__DUO_TEST__.openGame('go-fish', true, seed, false, false), goFishSeed);
+      await onlineHostPage.locator('#gameMount .go-fish-card').first().waitFor({ state: 'visible', timeout: 20000 });
+      await onlineGuestPage.waitForFunction(() => window.__DUO_TEST__?.activeGame?.id === 'go-fish' &&
+        document.querySelectorAll('#gameMount .go-fish-card').length === 7, null, { timeout: 45000 });
+      const privateReady = await Promise.all([
+        onlineHostPage.evaluate(() => window.__DUO_TEST__.privateNetworkReady(window.__DUO_TEST__.activeGame, window.__DUO_TEST__.activeInstance)),
+        onlineGuestPage.evaluate(() => window.__DUO_TEST__.privateNetworkReady(window.__DUO_TEST__.activeGame, window.__DUO_TEST__.activeInstance))
+      ]);
+      assert.deepEqual(privateReady, [true, true], 'Go Fish did not mount its full private-information network adapter.');
+      const handsBefore = await Promise.all([
+        onlineHostPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))),
+        onlineGuestPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))
+      ]);
+      assert.equal(handsBefore[0].length, 7, 'Host should see exactly their own seven-card hand.');
+      assert.equal(handsBefore[1].length, 7, 'Guest should see exactly their own seven-card hand.');
+      const hostAsk = handsBefore[0].find(label => !handsBefore[1].includes(label));
+      assert.ok(hostAsk, 'Could not find a host-held rank absent from the guest hand.');
+      await onlineHostPage.locator('#gameMount .go-fish-card[aria-label="' + hostAsk + '"]').first().click();
+      await onlineGuestPage.waitForFunction(() => /Your turn\./.test(document.getElementById('gameStatus')?.textContent || ''),
+        null, { timeout: 20000 });
+      const handsForGuestMove = await Promise.all([
+        onlineHostPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))),
+        onlineGuestPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))
+      ]);
+      const guestAsk = handsForGuestMove[1].find(label => !handsForGuestMove[0].includes(label));
+      assert.ok(guestAsk, 'Could not find a guest-held rank absent from the host hand.');
+      await onlineGuestPage.locator('#gameMount .go-fish-card[aria-label="' + guestAsk + '"]').first().click();
+      await onlineHostPage.waitForFunction(() => /Your turn\./.test(document.getElementById('gameStatus')?.textContent || ''),
+        null, { timeout: 20000 });
+      assert.equal(await onlineHostPage.locator('#gameMount .go-fish-card').count(), 8,
+        'Host did not receive the private draw after the guest action.');
+      assert.equal(await onlineGuestPage.locator('#gameMount .go-fish-card').count(), 8,
+        'Guest private hand projection did not apply the incoming draw.');
+      assert.deepEqual(onlinePeerErrors, [], 'Browser errors during real P2P matchmaking: ' + JSON.stringify(onlinePeerErrors));
+    } finally {
+      await onlineGuestContext.close().catch(() => {});
+      await onlineHostContext.close().catch(() => {});
+    }
+
     await context.setOffline(true);
     const offlineResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
     assert.equal(offlineResponse && offlineResponse.status(), 200, 'Offline reload did not return the cached homepage.');
