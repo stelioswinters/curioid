@@ -1,0 +1,172 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { readFile } = require('node:fs/promises');
+const { webcrypto } = require('node:crypto');
+const vm = require('node:vm');
+const { test } = require('node:test');
+const path = require('node:path');
+
+const sourcePath = path.resolve(__dirname, '../../duo-peer-auth.js');
+const sourcePromise = readFile(sourcePath, 'utf8');
+
+function createAuthContext() {
+  const values = new Map();
+  const storage = {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); }
+  };
+  const context = { crypto: webcrypto, TextEncoder, sessionStorage: storage };
+  context.globalThis = context;
+  vm.createContext(context);
+  return sourcePromise.then(source => {
+    vm.runInContext(source, context, { filename: 'duo-peer-auth.js' });
+    return { api: context.CurioidDuoPeerAuth, storage, values };
+  });
+}
+
+function helloPacket(message) { return { type: 'hello', ...message }; }
+function ackPacket(message) { return { type: 'helloAck', ...message }; }
+
+async function completeMutualHandshake(secret = 'a'.repeat(64)) {
+  const aContext = await createAuthContext();
+  const bContext = await createAuthContext();
+  const a = aContext.api.createHandshake({ secret, localName: 'alpha', remoteName: 'bravo' });
+  const b = bContext.api.createHandshake({ secret, localName: 'bravo', remoteName: 'alpha' });
+  const [helloA, helloB] = await Promise.all([a.createHello(), b.createHello()]);
+  const [ackA, ackB] = await Promise.all([
+    a.receiveHello(helloPacket(helloB)),
+    b.receiveHello(helloPacket(helloA))
+  ]);
+  const [aReady, bReady] = await Promise.all([
+    a.receiveHelloAck(ackPacket(ackB)),
+    b.receiveHelloAck(ackPacket(ackA))
+  ]);
+  return { a, b, helloA, helloB, ackA, ackB, aReady, bReady };
+}
+
+test('creates a cryptographically random 256-bit invite secret', async () => {
+  const { api } = await createAuthContext();
+  const first = api.createInviteSecret();
+  const second = api.createInviteSecret();
+  assert.match(first, /^[a-f0-9]{64}$/);
+  assert.match(second, /^[a-f0-9]{64}$/);
+  assert.notEqual(first, second);
+});
+
+test('scopes an invite secret to the username and browser-tab session', async () => {
+  const { api, storage } = await createAuthContext();
+  const first = api.ensureInviteSecret('Player-One', storage);
+  assert.equal(first, api.ensureInviteSecret('player-one', storage));
+  const otherName = api.ensureInviteSecret('player-two', storage);
+  assert.notEqual(first, otherName);
+  assert.equal(storage.getItem('curioid-duo-invite-v1:player-one'), first);
+  assert.equal(storage.getItem('curioid-duo-invite-v1:player-two'), otherName);
+});
+
+test('falls back to tab-memory storage without weakening randomness', async () => {
+  const { api } = await createAuthContext();
+  const secret = api.ensureInviteSecret('player-one', null);
+  assert.match(secret, /^[a-f0-9]{64}$/);
+  assert.equal(api.ensureInviteSecret('player-one', null), secret);
+});
+
+test('completes mutual HMAC proof with the same invite secret', async () => {
+  const result = await completeMutualHandshake();
+  assert.equal(result.aReady, true);
+  assert.equal(result.bReady, true);
+  assert.equal(result.a.isAuthenticated(), true);
+  assert.equal(result.b.isAuthenticated(), true);
+});
+
+test('transmits only nonces and HMAC proofs, never the invite secret', async () => {
+  const secret = 'b'.repeat(64);
+  const result = await completeMutualHandshake(secret);
+  for (const packet of [result.helloA, result.helloB, result.ackA, result.ackB]) {
+    assert.equal(JSON.stringify(packet).includes(secret), false);
+    assert.match(packet.proof, /^[a-f0-9]{64}$/);
+    assert.equal(packet.protocol, 13);
+  }
+  assert.ok(result.helloA.nonce);
+  assert.ok(result.ackA.echo);
+});
+
+test('rejects a username squatter that does not know the invite secret', async () => {
+  const honestSecret = 'c'.repeat(64);
+  const attackerSecret = 'd'.repeat(64);
+  const honest = await createAuthContext();
+  const attacker = await createAuthContext();
+  const caller = honest.api.createHandshake({ secret: honestSecret, localName: 'alice', remoteName: 'bob' });
+  const squatter = attacker.api.createHandshake({ secret: attackerSecret, localName: 'bob', remoteName: 'alice' });
+  const hello = await squatter.createHello();
+  await assert.rejects(() => caller.receiveHello(helloPacket(hello)), /invite code/i);
+  assert.equal(caller.isAuthenticated(), false);
+  assert.equal(squatter.isAuthenticated(), false);
+});
+
+test('rejects a replayed hello when the new connection has a different nonce', async () => {
+  const secret = 'e'.repeat(64);
+  const oldContext = await createAuthContext();
+  const newContext = await createAuthContext();
+  const oldPeer = oldContext.api.createHandshake({ secret, localName: 'bravo', remoteName: 'alpha' });
+  const newPeer = newContext.api.createHandshake({ secret, localName: 'bravo', remoteName: 'alpha' });
+  const callerContext = await createAuthContext();
+  const caller = callerContext.api.createHandshake({ secret, localName: 'alpha', remoteName: 'bravo' });
+  const replay = await oldPeer.createHello();
+  const currentHello = await newPeer.createHello();
+  assert.notEqual(replay.nonce, currentHello.nonce);
+  const ack = await caller.receiveHello(helloPacket(replay));
+  const currentAck = await caller.receiveHello(helloPacket(currentHello)).catch(error => error);
+  assert.ok(currentAck instanceof Error);
+  await assert.rejects(() => newPeer.receiveHelloAck(ackPacket(ack)), /does not match/i);
+});
+
+test('rejects messages from a different username or target', async () => {
+  const { api } = await createAuthContext();
+  const handshake = api.createHandshake({ secret: 'f'.repeat(64), localName: 'alpha', remoteName: 'bravo' });
+  await handshake.createHello();
+  await assert.rejects(() => handshake.receiveHello({
+    type: 'hello', protocol: 13, name: 'mallory', nonce: '1'.repeat(32), proof: '0'.repeat(64)
+  }), /malformed|incompatible/i);
+});
+
+test('rejects malformed or outdated protocol messages', async () => {
+  const { api } = await createAuthContext();
+  const handshake = api.createHandshake({ secret: '1'.repeat(64), localName: 'alpha', remoteName: 'bravo' });
+  await handshake.createHello();
+  await assert.rejects(() => handshake.receiveHello({
+    type: 'hello', protocol: 12, name: 'bravo', nonce: '1'.repeat(32), proof: '0'.repeat(64)
+  }), /malformed|incompatible/i);
+  await assert.rejects(() => handshake.receiveHello({
+    type: 'hello', protocol: 13, name: 'bravo', nonce: 'bad', proof: '0'.repeat(64)
+  }), /malformed|incompatible/i);
+});
+
+test('does not authenticate until both the peer challenge and acknowledgement verify', async () => {
+  const { api } = await createAuthContext();
+  const handshake = api.createHandshake({ secret: '2'.repeat(64), localName: 'alpha', remoteName: 'bravo' });
+  await handshake.createHello();
+  assert.equal(handshake.isAuthenticated(), false);
+  await assert.rejects(() => handshake.receiveHelloAck({
+    type: 'helloAck', protocol: 13, name: 'bravo', echo: '0'.repeat(32), nonce: '1'.repeat(32), proof: '0'.repeat(64)
+  }), /before its identity challenge/i);
+  assert.equal(handshake.isAuthenticated(), false);
+});
+
+test('rejects an incorrect acknowledgement proof', async () => {
+  const { api } = await createAuthContext();
+  const secret = '3'.repeat(64);
+  const local = api.createHandshake({ secret, localName: 'alpha', remoteName: 'bravo' });
+  const remote = api.createHandshake({ secret, localName: 'bravo', remoteName: 'alpha' });
+  const [helloLocal, helloRemote] = await Promise.all([local.createHello(), remote.createHello()]);
+  const [ackLocal] = await Promise.all([
+    local.receiveHello(helloPacket(helloRemote)),
+    remote.receiveHello(helloPacket(helloLocal))
+  ]);
+  await assert.rejects(() => local.receiveHelloAck({
+    ...ackPacket(ackLocal),
+    proof: '0'.repeat(64)
+  }), /could not prove|does not match/i);
+  assert.equal(local.isAuthenticated(), false);
+});
