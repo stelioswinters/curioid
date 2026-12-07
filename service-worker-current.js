@@ -1,6 +1,6 @@
-/* CURIOID v0.1.613 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v0.1.614 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v0.1.613';
+const RELEASE_ID = 'v0.1.614';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
@@ -56,7 +56,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "projects-category-tiny-games.js": "2978abd83e451aaf500a7893d2d65a1c58afe3830ee87f374b7122d8cfc0aa18",
   "projects-category-web-experiments.js": "238f3e03ec32e1e8f584a9361fdcff726f0dfed008805a8238505f2df5a37b1b",
   "projects-core.js": "f140dfc06d384ad6d304dd830b3888ac4cbd1aca3682999cd29888b886103c38",
-  "projects-styles.css": "b22f23b6c2292411a18c904dc5a11bee2c4cad74959ef0493d118bb20ef53000",
+  "projects-styles.css": "f5c15da397de8dedcba54c934da75fc8cadac8d9eaa74c39b5a96e5309b0017e",
   "robots.txt": "23877fe9514ab6e1c28495d254d75a56a96b79b0cf1e313102e0a74536c922d4",
   "spark-palace-run-adapters.js": "c297ff5fd1d3e505eeefea8fc186f7e42150d4ded88681187bcd4749bcf65855",
   "spark-palace.html": "d3589af9845d129e09c091f61699562432a00c1ffb3e8f9da1a12963568bbfca",
