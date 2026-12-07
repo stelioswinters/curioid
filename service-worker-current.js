@@ -55,7 +55,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "projects-category-strange-archives.js": "c46694a55836a7464e63aa81d49c17697652a288864f1eb084391bc8d1663f6b",
   "projects-category-tiny-games.js": "fbc213a209bec2f11cfea85044e778c48b2350b5c1675d03908bf1e436d8fe95",
   "projects-category-web-experiments.js": "238f3e03ec32e1e8f584a9361fdcff726f0dfed008805a8238505f2df5a37b1b",
-  "projects-core.js": "eec4e5d6e32539855cfd6080665604de8ddbe6d77bc2bb4f4d381680891c75f4",
+  "projects-core.js": "827bc1446ccfd4818edf050598a0b0ffa05b2628439aa8e305f71f2ffd9cf62b",
   "projects-styles.css": "7334115f12d70ee3ce1c0f389dee0b29efbff0d7118e86f61e510edbdedec42c",
   "robots.txt": "23877fe9514ab6e1c28495d254d75a56a96b79b0cf1e313102e0a74536c922d4",
   "spark-palace-run-adapters.js": "c297ff5fd1d3e505eeefea8fc186f7e42150d4ded88681187bcd4749bcf65855",
