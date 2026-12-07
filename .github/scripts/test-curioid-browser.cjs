@@ -2186,6 +2186,7 @@ async function main() {
     assert.ok(healthDiagnostics.rows.length > 0, 'The Health Check returned no diagnostic rows.');
     assert.notEqual(healthDiagnostics.state, 'INCOMPLETE', 'The full Health Check did not complete: ' + healthDiagnostics.status);
     assert.equal(healthDiagnostics.destructiveActions, 0, 'The read-only Health Check attempted a destructive action.');
+    assert.equal(healthDiagnostics.failures, 0, 'The completed Health Check reported failures: ' + JSON.stringify(healthDiagnostics.failedRows));
     assert.ok(
       !(healthDiagnostics.contrastAudit?.findings || []).some(item => item.label === '7'),
       'The sidebar collection count still falls below WCAG AA text contrast: ' + JSON.stringify(healthDiagnostics.contrastAudit?.findings || [])
