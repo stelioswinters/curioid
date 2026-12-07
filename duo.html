@@ -1215,6 +1215,24 @@ function duoParentMessage(type, extra = {}) {
     return true;
   } catch (_) { return false; }
 }
+let duoWordDataRequestSeq=0;
+const duoWordDataRequests=new Map();
+function requestDuoWordData(){
+  if(window.parent===window)return Promise.reject(new Error('The word dictionary bridge is only for embedded DUO sessions.'));
+  if(!DUO_HOST_STORAGE?.port||!DUO_HOST_STORAGE?.nonce)return Promise.reject(new Error('The site could not establish the private dictionary channel. Reload CURIOID and try again.'));
+  duoWordDataRequestSeq=duoWordDataRequestSeq>=Number.MAX_SAFE_INTEGER?1:duoWordDataRequestSeq+1;
+  const requestId=duoWordDataRequestSeq;
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{duoWordDataRequests.delete(requestId);reject(new Error('The site did not return the shared English dictionary.'))},20000);
+    duoWordDataRequests.set(requestId,{resolve,reject,timer});
+    if(!duoParentMessage('CURIOID_WORD_DATA_GET',{requestId})){
+      clearTimeout(timer);duoWordDataRequests.delete(requestId);
+      reject(new Error('The private dictionary request could not be sent to the site.'));
+    }
+  });
+}
+Object.defineProperty(window,'CURIOID_DUO_WORD_DATA_BRIDGE',{value:Object.freeze({request:requestDuoWordData}),configurable:false,enumerable:false,writable:false});
+
 const STORE='curioid-duo-profile-v1';
 const STORE_LOCK='curioid:duo-profile-storage:v1';
 let duoStandaloneLastStoredRaw=null;
@@ -1288,7 +1306,14 @@ function saveStore(){
 DUO_HOST_STORAGE?.port?.addEventListener('message',event=>{
   if(!DUO_HOST_STORAGE?.nonce)return;
   const data=event.data;if(!data||typeof data!=='object'||Array.isArray(data)||data.nonce!==DUO_HOST_STORAGE.nonce)return;
-  if(data.type==='CURIOID_DUO_STORAGE_FLUSH'){
+  if(data.type==='CURIOID_WORD_DATA_READY'){
+    const pending=duoWordDataRequests.get(data.requestId);
+    if(!pending)return;
+    duoWordDataRequests.delete(data.requestId);clearTimeout(pending.timer);
+    if(data.ok===true&&data.bytes instanceof ArrayBuffer&&data.bytes.byteLength>0&&data.bytes.byteLength<=4*1024*1024)pending.resolve(data.bytes);
+    else pending.reject(new Error(String(data.error||'The shared English dictionary response was invalid.').slice(0,260)));
+  }
+  else if(data.type==='CURIOID_DUO_STORAGE_FLUSH'){
     if(duoFlushRequested)return;
     duoFlushRequested=true;
     Promise.resolve(saveStore()).then(ok=>duoParentMessage('CURIOID_DUO_STORAGE_FLUSHED',{ok:ok===true}));
@@ -3789,6 +3814,8 @@ if(window.parent!==window){
       Promise.resolve(saveStore()).then(ok=>duoParentMessage('CURIOID_DUO_STORAGE_FLUSHED',{ok:ok===true}));
     }
     closeConnection();
+    for(const pending of duoWordDataRequests.values()){clearTimeout(pending.timer);pending.reject(new Error('DUO closed before the dictionary request completed.'));}
+    duoWordDataRequests.clear();
   },{once:true});
   reportHostHeight();
 }
