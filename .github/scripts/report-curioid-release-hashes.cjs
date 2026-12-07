@@ -74,6 +74,10 @@ async function main() {
     'site-runtime-current.js',
     'index.html',
     'duo-property-rush.js',
+    'duo-game-rules.js',
+    'duo-game-search-index.js',
+    'duo-wave-a-games.js',
+    'duo-word-games.js',
     'service-worker-current.js'
   ]) {
     const current = await digest(file);
