@@ -1332,28 +1332,40 @@ async function main() {
           findings: window.__CURIOID_HEALTH_CONTRAST_AUDIT.findings,
           indeterminate: window.__CURIOID_HEALTH_CONTRAST_AUDIT.indeterminate?.slice(0, 20)
         } : null,
-        sidebarSpills: (() => {
+        sidebarAudit: (() => {
           const sidebar = document.getElementById('sidebar');
-          if (!sidebar) return [];
-          return [...sidebar.querySelectorAll('*')].map(node => {
-            const rect = node.getBoundingClientRect();
-            const style = getComputedStyle(node);
-            return {
-              tag: node.tagName.toLowerCase(),
-              id: node.id || '',
-              className: typeof node.className === 'string' ? node.className.slice(0, 100) : '',
-              text: (node.innerText || node.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 90),
-              width: Math.round(rect.width * 100) / 100,
-              left: Math.round(rect.left * 100) / 100,
-              right: Math.round(rect.right * 100) / 100,
-              clientWidth: node.clientWidth,
-              scrollWidth: node.scrollWidth,
-              minWidth: style.minWidth,
-              overflowX: style.overflowX,
-              whiteSpace: style.whiteSpace
+          if (!sidebar) return null;
+          const rectOf = node => {
+            const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
+            return{
+              tag:node.tagName.toLowerCase(),id:node.id||'',
+              className:typeof node.className==='string'?node.className.slice(0,100):'',
+              text:(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,90),
+              left:Math.round(rect.left*100)/100,right:Math.round(rect.right*100)/100,
+              width:Math.round(rect.width*100)/100,
+              offsetLeft:node.offsetLeft,offsetWidth:node.offsetWidth,
+              clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,
+              minWidth:style.minWidth,maxWidth:style.maxWidth,
+              marginLeft:style.marginLeft,marginRight:style.marginRight,
+              paddingLeft:style.paddingLeft,paddingRight:style.paddingRight,
+              position:style.position,display:style.display,flex:style.flex,
+              flexBasis:style.flexBasis,gridTemplateColumns:style.gridTemplateColumns,
+              boxSizing:style.boxSizing,overflowX:style.overflowX,
+              whiteSpace:style.whiteSpace,transform:style.transform
             };
-          }).filter(item => item.scrollWidth > item.clientWidth + 2 || item.right > sidebar.clientWidth + 2 || item.left < -2)
-            .slice(0, 30);
+          };
+          const before=getComputedStyle(sidebar,'::before'),after=getComputedStyle(sidebar,'::after');
+          return{
+            root:rectOf(sidebar),
+            pseudoElements:{
+              before:{content:before.content,width:before.width,left:before.left,right:before.right,transform:before.transform},
+              after:{content:after.content,width:after.width,left:after.left,right:after.right,transform:after.transform}
+            },
+            directChildren:[...sidebar.children].map(rectOf),
+            overflowDescendants:[...sidebar.querySelectorAll('*')].map(rectOf)
+              .filter(item=>item.scrollWidth>item.clientWidth+2||item.right>sidebar.clientWidth+2||item.left< -2).slice(0,30),
+            svgBounds:[...sidebar.querySelectorAll('svg')].map(rectOf).slice(0,30)
+          };
         })(),
         destructiveActions: maintenance?.destructiveActions ?? null
       };
