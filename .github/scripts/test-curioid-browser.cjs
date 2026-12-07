@@ -612,6 +612,119 @@ async function main() {
     await page.setViewportSize(districtOriginalViewport);
     await duoFrame.waitForFunction(() => document.documentElement.clientWidth === innerWidth, null, { timeout: 10000 });
 
+    // BREAKTHROUGH: its renderer must mount, and a complete human move must
+    // survive the bot reply. Keep the bot mode explicit for a deterministic turn flow.
+    await duoFrame.locator('#stageMenu > summary').evaluate(node=>node.click());
+    await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+    await duoFrame.locator('#lobby').waitFor({state:'visible'});
+    await duoFrame.locator('#modeButtons [data-mode="bot"]').evaluate(button=>button.click());
+    await duoFrame.locator('#search').fill('Breakthrough');
+    await duoFrame.waitForFunction(()=>{const cards=[...document.querySelectorAll('#catalog .game-card')];return cards.length===1&&/Breakthrough/.test(cards[0].textContent||'')},null,{timeout:15000});
+    const breakthroughCard=duoFrame.locator('#catalog .game-card').filter({hasText:'Breakthrough'});
+    const breakthroughPlay=breakthroughCard.getByRole('button',{name:/Play selected mode/}).first();
+    assert.equal(await breakthroughPlay.count(),1,'Breakthrough Play button is missing.');
+    await breakthroughPlay.evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .breakthrough-grid').waitFor({state:'visible',timeout:15000});
+    const breakthroughBoard=await duoFrame.evaluate(()=>({
+      title:document.getElementById('activeTitle')?.textContent?.trim()||'',
+      cells:document.querySelectorAll('#gameMount .breakthrough-cell').length,
+      grid:document.querySelector('#gameMount .breakthrough-grid')?.getBoundingClientRect().width||0,
+      status:document.getElementById('gameStatus')?.textContent||''
+    }));
+    assert.equal(breakthroughBoard.title,'Breakthrough','Breakthrough did not become the active game: '+JSON.stringify(breakthroughBoard));
+    assert.equal(breakthroughBoard.cells,64,'Breakthrough did not render all 64 board squares: '+JSON.stringify(breakthroughBoard));
+    assert.ok(breakthroughBoard.grid>200,'Breakthrough board is too small to play: '+JSON.stringify(breakthroughBoard));
+    await duoFrame.waitForFunction(()=>/Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||''),null,{timeout:20000});
+    await duoFrame.locator('#gameMount .breakthrough-cell').nth(52).evaluate(button=>button.click());
+    await duoFrame.waitForFunction(()=>document.querySelectorAll('#gameMount .breakthrough-cell.legal').length>0,null,{timeout:5000});
+    await duoFrame.locator('#gameMount .breakthrough-cell').nth(44).evaluate(button=>button.click());
+    await duoFrame.waitForFunction(()=>{
+      const board=document.querySelectorAll('#gameMount .breakthrough-cell');
+      return board.length===64&&board[52]?.getAttribute('aria-label')?.includes('Empty')&&board[44]?.getAttribute('aria-label')?.includes('Player 1 pawn');
+    },null,{timeout:5000});
+    await duoFrame.waitForFunction(()=>/Player 1 to move|wins Breakthrough/.test(document.getElementById('gameStatus')?.textContent||''),null,{timeout:20000});
+    const breakthroughBoardChecked=true;
+
+    // NIM: the pile selection must be visually distinct and the take buttons
+    // must describe the second step of the move. One move plus the bot reply
+    // verifies that selected-pile actions reach the actual game engine.
+    await duoFrame.locator('#stageMenu > summary').evaluate(node=>node.click());
+    await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+    await duoFrame.locator('#lobby').waitFor({state:'visible'});
+    await duoFrame.locator('#search').fill('Nim: Last One Standing');
+    await duoFrame.waitForFunction(()=>{const cards=[...document.querySelectorAll('#catalog .game-card')];return cards.length===1&&/Nim: Last One Standing/.test(cards[0].textContent||'')},null,{timeout:15000});
+    const nimCard=duoFrame.locator('#catalog .game-card').filter({hasText:'Nim: Last One Standing'});
+    const nimPlay=nimCard.getByRole('button',{name:/Play selected mode/}).first();
+    assert.equal(await nimPlay.count(),1,'Nim Play button is missing.');
+    await nimPlay.evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .nim-board').waitFor({state:'visible',timeout:15000});
+    await duoFrame.waitForFunction(()=>/Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||''),null,{timeout:20000});
+    const nimInitial=await duoFrame.evaluate(()=>({
+      title:document.getElementById('activeTitle')?.textContent?.trim()||'',
+      piles:[...document.querySelectorAll('#gameMount [data-nim-pile]')].map(node=>Number(node.dataset.nimCount)),
+      takeButtons:[...document.querySelectorAll('#gameMount [data-nim-take]')].map(node=>({take:Number(node.dataset.nimTake),disabled:node.disabled})),
+      instruction:document.querySelector('#gameMount .nim-howto-copy')?.textContent||''
+    }));
+    assert.equal(nimInitial.title,'Nim: Last One Standing','Nim did not become the active game: '+JSON.stringify(nimInitial));
+    assert.deepEqual(nimInitial.piles,[3,4,5],'Nim starting piles should be shown clearly.');
+    assert.match(nimInitial.instruction,/Select one pile.*take 1, 2 or 3/i,'Nim instructions do not explain its two-step move.');
+    await duoFrame.locator('#gameMount [data-nim-pile="1"]').evaluate(button=>button.click());
+    assert.equal(await duoFrame.locator('#gameMount [data-nim-pile="1"]').getAttribute('aria-pressed'),'true','Nim did not visibly select the chosen pile.');
+    const takeTwo=duoFrame.locator('#gameMount [data-nim-take="2"]');
+    assert.equal(await takeTwo.isDisabled(),false,'Take 2 should be enabled for the selected four-token pile.');
+    await takeTwo.evaluate(button=>button.click());
+    await duoFrame.waitForFunction(()=>Number(document.querySelector('#gameMount .nim-board')?.dataset.moveNo||0)>=2,null,{timeout:20000});
+    const nimAfterMove=await duoFrame.evaluate(()=>({
+      moves:Number(document.querySelector('#gameMount .nim-board')?.dataset.moveNo||0),
+      total:[...document.querySelectorAll('#gameMount [data-nim-pile]')].reduce((sum,node)=>sum+Number(node.dataset.nimCount),0),
+      allTakeControlsVisible:document.querySelectorAll('#gameMount [data-nim-take]').length===3
+    }));
+    assert.ok(nimAfterMove.moves>=2&&nimAfterMove.total<12&&nimAfterMove.allTakeControlsVisible,
+      'Nim pile action did not complete and return from the bot reply: '+JSON.stringify(nimAfterMove));
+    const nimBoardChecked=true;
+
+    // Tic-Tac-Toe: its grid lines live on the stationary board, never on the
+    // pop-animated cells. Check before and after a complete human/bot exchange.
+    await duoFrame.locator('#stageMenu > summary').evaluate(node=>node.click());
+    await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+    await duoFrame.locator('#lobby').waitFor({state:'visible'});
+    await duoFrame.locator('#search').fill('Tic-Tac-Toe');
+    await duoFrame.waitForFunction(()=>{const cards=[...document.querySelectorAll('#catalog .game-card')];return cards.length===1&&/Tic-Tac-Toe/.test(cards[0].textContent||'')},null,{timeout:15000});
+    const ticCard=duoFrame.locator('#catalog .game-card').filter({hasText:'Tic-Tac-Toe'});
+    const ticPlay=ticCard.getByRole('button',{name:/Play selected mode/}).first();
+    assert.equal(await ticPlay.count(),1,'Tic-Tac-Toe Play button is missing.');
+    await ticPlay.evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .board-cell').waitFor({state:'visible',timeout:15000});
+    await duoFrame.waitForFunction(()=>/Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||''),null,{timeout:20000});
+    const ticBefore=await duoFrame.evaluate(()=>{
+      const board=document.querySelector('#gameMount .board');
+      const cells=[...document.querySelectorAll('#gameMount .board-cell')];
+      return {title:document.getElementById('activeTitle')?.textContent?.trim()||'',cells:cells.length,
+        background:getComputedStyle(board).backgroundImage,
+        borders:cells.map(cell=>getComputedStyle(cell).borderRightWidth)};
+    });
+    assert.equal(ticBefore.title,'Tic-Tac-Toe: Perfect Draw','Tic-Tac-Toe did not become active.');
+    assert.equal(ticBefore.cells,9,'Tic-Tac-Toe must render a 3x3 board.');
+    assert.match(ticBefore.background,/linear-gradient/,'Tic-Tac-Toe grid lines are not on the stationary board layer.');
+    assert.ok(ticBefore.borders.every(value=>parseFloat(value)===0),'Tic-Tac-Toe still draws grid lines on animated cells: '+JSON.stringify(ticBefore));
+    await duoFrame.locator('#gameMount .board-cell').nth(4).evaluate(button=>button.click());
+    await duoFrame.waitForFunction(()=>/Player 1 to move|Player [12] wins|Draw game/.test(document.getElementById('gameStatus')?.textContent||''),null,{timeout:20000});
+    const ticAfter=await duoFrame.evaluate(()=>{
+      const board=document.querySelector('#gameMount .board');
+      const cells=[...document.querySelectorAll('#gameMount .board-cell')];
+      return {background:getComputedStyle(board).backgroundImage,borders:cells.map(cell=>getComputedStyle(cell).borderRightWidth),
+        moveCount:cells.filter(cell=>(cell.textContent||'').trim()).length};
+    });
+    assert.equal(ticAfter.background,ticBefore.background,'Tic-Tac-Toe grid lines changed after the move animation.');
+    assert.ok(ticAfter.borders.every(value=>parseFloat(value)===0),'Tic-Tac-Toe reintroduced animated cell borders after a move: '+JSON.stringify(ticAfter));
+    assert.ok(ticAfter.moveCount>=2,'Tic-Tac-Toe did not complete the first bot reply: '+JSON.stringify(ticAfter));
+    const ticTacToeGridChecked=true;
+
+    // Return to the lobby before the shared app-focus checks below.
+    await duoFrame.locator('#stageMenu > summary').evaluate(node=>node.click());
+    await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+    await duoFrame.locator('#lobby').waitFor({state:'visible'});
+
     // Verify Focus belongs to the DUO app shell, not just the active game stage.
     const appFocusButton = duoFrame.locator('#appFocusBtn');
     assert.equal(await appFocusButton.count(), 1, 'DUO app-wide fullscreen control is missing.');
