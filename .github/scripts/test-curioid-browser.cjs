@@ -822,14 +822,34 @@ async function main() {
       const host = document.getElementById('gameMount');
       const cell = board?.querySelector('.board-cell.p1, .board-cell.p2');
       const style = cell ? getComputedStyle(cell) : null;
+      const ancestors=[];
+      for(let node=cell;node&&ancestors.length<6;node=node.parentElement){
+        const css=getComputedStyle(node),rect=node.getBoundingClientRect();
+        ancestors.push({
+          tag:node.tagName.toLowerCase(),id:node.id||'',
+          className:typeof node.className==='string'?node.className.slice(0,80):'',
+          zoom:css.zoom,transform:css.transform,width:Math.round(rect.width*100)/100,
+          clientWidth:node.clientWidth,scrollWidth:node.scrollWidth
+        });
+      }
       return {
         viewport: innerWidth,
+        documentClientWidth:document.documentElement.clientWidth,
+        visualViewportWidth:visualViewport?.width||0,
+        visualViewportScale:visualViewport?.scale||1,
+        devicePixelRatio,
+        htmlZoom:getComputedStyle(document.documentElement).zoom,
+        bodyZoom:getComputedStyle(document.body).zoom,
         cellWidth: cell?.getBoundingClientRect().width || 0,
         cellHeight: cell?.getBoundingClientRect().height || 0,
+        computedCellWidth:style?.width||'',
+        computedCellMinWidth:style?.minWidth||'',
+        computedCellZoom:style?.zoom||'',
         stoneFontSize: style ? parseFloat(style.fontSize) : 0,
         boardWidth: board?.getBoundingClientRect().width || 0,
         hostWidth: host?.clientWidth || 0,
-        hostScrollWidth: host?.scrollWidth || 0
+        hostScrollWidth: host?.scrollWidth || 0,
+        ancestors
       };
     });
     assert.equal(gomokuEmbeddingMetrics.parentViewport, 390,
@@ -840,7 +860,7 @@ async function main() {
     assert.ok(Math.abs(mobileGomokuMetrics.viewport - gomokuEmbeddingMetrics.frame.clientWidth) <= 2,
       'DUO inner viewport does not match its embedded frame layout width: ' + JSON.stringify({ mobileGomokuMetrics, gomokuEmbeddingMetrics }));
     assert.ok(mobileGomokuMetrics.cellWidth >= 22 && mobileGomokuMetrics.stoneFontSize >= mobileGomokuMetrics.cellWidth * .75,
-      'Gomoku stones are too small at mobile width: ' + JSON.stringify(mobileGomokuMetrics));
+      'Gomoku stones are too small at mobile width: ' + JSON.stringify({mobileGomokuMetrics,gomokuEmbeddingMetrics}));
     assert.ok(mobileGomokuMetrics.boardWidth <= mobileGomokuMetrics.hostWidth + 2 &&
       mobileGomokuMetrics.hostScrollWidth <= mobileGomokuMetrics.hostWidth + 2,
       'Gomoku mobile board horizontally overflows: ' + JSON.stringify(mobileGomokuMetrics));
