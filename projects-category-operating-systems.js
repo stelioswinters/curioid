@@ -5916,6 +5916,31 @@ $('[data-ide-refresh-drive]',appContent).addEventListener('click',refreshDriveFi
       function paintSoundToggle(){syncSoundControls();}
       function setSystemSoundEnabled(enabled){sessionSoundEnabled=!!enabled;safeSet('curioid-doors98-sound-preference-set-v1','on');safeSet('curioid-doors98-sound-enabled-v1',sessionSoundEnabled?'on':'off');if(sessionSoundEnabled)ensureSystemAudio();else{}if(systemAudioMaster&&systemAudio)systemAudioMaster.gain.setTargetAtTime(sessionSoundEnabled?systemSoundLevel()*.48:0,systemAudio.currentTime,.045);syncSoundControls();if(sessionSoundEnabled)playSystemSound('menu');}
       function setSystemSoundVolume(value){const percent=clamp(Number(value)||0,0,100);sessionSoundVolume=percent/100;safeSet('curioid-doors98-sound-volume-v1',String(Math.round(percent)));if(systemAudioMaster&&systemAudio)systemAudioMaster.gain.setTargetAtTime(systemSoundEnabled()?systemSoundLevel()*.48:0,systemAudio.currentTime,.035);bellaRefreshSpeechVolume();syncSoundControls();}
+      function restoreSoundPopover(popover){
+        const wrap=$('[data-retro-sound-wrap]',root);
+        if(wrap&&popover.parentElement!==wrap)wrap.appendChild(popover);
+        ['position','left','top','right','bottom','z-index'].forEach(property=>popover.style.removeProperty(property));
+      }
+      function placeSoundPopover(popover,toggle){
+        const desktop=$('.retro-desktop',root);
+        if(!desktop)return;
+        desktop.appendChild(popover);
+        popover.style.setProperty('position','absolute','important');
+        popover.style.setProperty('z-index','2147483647','important');
+        popover.style.setProperty('left','8px');
+        popover.style.setProperty('right','auto');
+        popover.style.setProperty('top','8px');
+        popover.style.setProperty('bottom','auto');
+        const desktopRect=desktop.getBoundingClientRect();
+        const toggleRect=toggle.getBoundingClientRect();
+        const panelRect=popover.getBoundingClientRect();
+        const maxLeft=Math.max(8,desktopRect.width-panelRect.width-8);
+        const maxTop=Math.max(8,desktopRect.height-panelRect.height-8);
+        const left=Math.max(8,Math.min(toggleRect.right-desktopRect.left-panelRect.width,maxLeft));
+        const top=Math.max(8,Math.min(toggleRect.top-desktopRect.top-panelRect.height-8,maxTop));
+        popover.style.setProperty('left',left+'px');
+        popover.style.setProperty('top',top+'px');
+      }
       root.addEventListener('click',event=>{
         const currentToggle=event.target?.closest?.('[data-retro-sound-toggle]');
         if(!currentToggle||!root.contains(currentToggle))return;
@@ -5926,7 +5951,10 @@ $('[data-ide-refresh-drive]',appContent).addEventListener('click',refreshDriveFi
         currentPopover.hidden=!opening;
         currentPopover.setAttribute('aria-hidden',String(!opening));
         currentToggle.setAttribute('aria-expanded',String(opening));
-        if(opening)$('[data-retro-sound-power]',root)?.focus();
+        if(opening){
+          placeSoundPopover(currentPopover,currentToggle);
+          $('[data-retro-sound-power]',root)?.focus();
+        }else restoreSoundPopover(currentPopover);
       },{capture:true});
       soundPower?.addEventListener('click',()=>setSystemSoundEnabled(!systemSoundEnabled()));
       soundSlider?.addEventListener('input',()=>setSystemSoundVolume(soundSlider.value));
@@ -5935,9 +5963,10 @@ $('[data-ide-refresh-drive]',appContent).addEventListener('click',refreshDriveFi
         if(!currentPopover||currentPopover.hidden!==false)return;
         if(event.type==='keydown'&&event.key!=='Escape')return;
         const currentWrap=$('[data-retro-sound-wrap]',root);
-        if(event.type==='pointerdown'&&currentWrap?.contains(event.target))return;
+        if(event.type==='pointerdown'&&(currentWrap?.contains(event.target)||currentPopover.contains(event.target)))return;
         currentPopover.hidden=true;
         currentPopover.setAttribute('aria-hidden','true');
+        restoreSoundPopover(currentPopover);
         $('[data-retro-sound-toggle]',root)?.setAttribute('aria-expanded','false');
       };
       document.addEventListener('pointerdown',closeSoundPopover);document.addEventListener('keydown',closeSoundPopover);
