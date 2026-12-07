@@ -350,9 +350,9 @@ function bindMothCensus(root){const canvas=$('.moth-census-canvas',root);let mot
 
   function duoMarkup(){
     return `<section class="curioid-embedded-app curioid-duo-shell" data-curioid-embedded-shell aria-label="DUO games">
-      <div class="curioid-duo-status" data-duo-status role="status" aria-live="polite">Loading DUO · 75 games</div>
+      <div class="curioid-duo-status" data-duo-status role="status" aria-live="polite">Loading DUO · 76 games</div>
       <aside class="curioid-duo-registry-board" data-duo-registry-board hidden aria-label="Optional DUO bulletin board"></aside>
-      <iframe title="DUO · 75 games for solo, local and optional online play" loading="eager" sandbox="allow-scripts allow-downloads" referrerpolicy="strict-origin" allow="autoplay; clipboard-write; fullscreen" allowfullscreen data-curioid-duo-frame></iframe>
+      <iframe title="DUO · 76 games for solo, local and optional online play" loading="eager" sandbox="allow-scripts allow-downloads" referrerpolicy="strict-origin" allow="autoplay; clipboard-write; fullscreen" allowfullscreen data-curioid-duo-frame></iframe>
     </section>`;
   }
   function bindDuo(host,api={}){
@@ -482,7 +482,7 @@ function bindMothCensus(root){const canvas=$('.moth-census-canvas',root);let mot
         if(raw!==null&&!validateProfileRaw(raw)){storageAvailable=false;raw=null;setStatus('DUO found an unreadable saved profile. Your existing data was left untouched.',true)}
       }catch(_){storageAvailable=false;raw=null;setStatus('Browser storage is blocked. Export a DUO backup before closing the app.',true)}
       lastStored=raw;post('CURIOID_DUO_STORAGE_INIT',{nonce,raw,storageAvailable});
-      if(storageAvailable)setStatus('75 games ready · Your DUO profile is saved in this browser.');
+      if(storageAvailable)setStatus('Your DUO profile is saved in this browser.');
     };
     window.addEventListener('message',onWindowMessage);
     frame.style.height='900px';

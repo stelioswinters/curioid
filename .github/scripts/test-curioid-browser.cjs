@@ -557,6 +557,88 @@ async function main() {
     await appFocusButton.evaluate(button => button.click());
     assert.equal(await duoFrame.evaluate(() => document.body.classList.contains('duo-focus')), false, 'The app-wide fullscreen button did not exit focus from the catalogue.');
 
+    // Ataxx QOL: live bot difficulty, larger pawn surfaces and clear clone/jump destinations.
+    await duoFrame.locator('#search').fill('Ataxx');
+    await duoFrame.waitForFunction(() => {
+      const cards = [...document.querySelectorAll('#catalog .game-card')];
+      return cards.length === 1 && /Ataxx/.test(cards[0].textContent || '');
+    }, null, { timeout: 15000 });
+    const ataxxCard = duoFrame.locator('#catalog .game-card').filter({ hasText: 'Ataxx' });
+    const ataxxPlay = ataxxCard.getByRole('button', { name: /Play Ataxx/ });
+    assert.equal(await ataxxPlay.count(), 1, 'Ataxx Play button is missing.');
+    await ataxxPlay.evaluate(button => button.click());
+    await duoFrame.locator('#gameMount .ataxx-cell').first().waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(await duoFrame.locator('#gameMount .ataxx-cell').count(), 49, 'Ataxx board must contain 49 cells.');
+    await duoFrame.locator('#stageMenu > summary').evaluate(node => node.click());
+    const stageBotLevel = duoFrame.locator('#stageBotLevel');
+    assert.equal(await stageBotLevel.count(), 1, 'In-game bot difficulty selector is missing.');
+    assert.equal(await stageBotLevel.evaluate(select => !select.closest('label')?.hidden), true,
+      'Bot difficulty should be available during a bot match.');
+    const previousDifficulty = await stageBotLevel.inputValue();
+    await stageBotLevel.selectOption('easy');
+    assert.equal(await duoFrame.locator('#playOptionsValue').innerText(), 'Bot · Easy',
+      'The live bot difficulty change did not update the shared setting.');
+    if (previousDifficulty !== 'easy') await stageBotLevel.selectOption(previousDifficulty);
+    await duoFrame.locator('#stageMenu > summary').evaluate(node => node.click());
+    await duoFrame.waitForFunction(() => /Player 1 to move\./.test(document.getElementById('gameStatus')?.textContent || ''),
+      null, { timeout: 15000 });
+    const ataxxBefore = await duoFrame.locator('#gameMount .ataxx-cell.p1').count();
+    await duoFrame.locator('#gameMount .ataxx-cell.p1').first().evaluate(button => button.click());
+    await duoFrame.waitForFunction(() =>
+      document.querySelectorAll('#gameMount .ataxx-cell.clone-target').length > 0 &&
+      document.querySelectorAll('#gameMount .ataxx-cell.jump-target').length > 0,
+    null, { timeout: 5000 });
+    const ataxxVisuals = await duoFrame.evaluate(() => {
+      const cell = document.querySelector('#gameMount .ataxx-cell.p1');
+      const piece = cell ? getComputedStyle(cell, '::after') : null;
+      const clone = document.querySelector('#gameMount .ataxx-cell.clone-target');
+      const jump = document.querySelector('#gameMount .ataxx-cell.jump-target');
+      return {width:piece?parseFloat(piece.width):0,height:piece?parseFloat(piece.height):0,paint:piece?.backgroundImage||'',clone:clone?.getAttribute('aria-label')||'',jump:jump?.getAttribute('aria-label')||''};
+    });
+    assert.ok(ataxxVisuals.width >= 28 && ataxxVisuals.height >= 28 && /radial-gradient/.test(ataxxVisuals.paint),
+      'Ataxx pieces are still too small or lack the raised finish: ' + JSON.stringify(ataxxVisuals));
+    assert.match(ataxxVisuals.clone, /Clone destination/, 'Clone squares need an explicit label.');
+    assert.match(ataxxVisuals.jump, /Jump destination/, 'Jump squares need an explicit label.');
+    await duoFrame.locator('#gameMount .ataxx-cell.clone-target').first().evaluate(button => button.click());
+    await duoFrame.waitForFunction(() => /Player 2 to move\./.test(document.getElementById('gameStatus')?.textContent || ''),
+      null, { timeout: 5000 });
+    assert.equal(await duoFrame.locator('#gameMount .ataxx-cell.p1').count(), ataxxBefore + 1,
+      'A one-square Ataxx move must clone one additional friendly pawn.');
+    await duoFrame.locator('#undoBtn').waitFor({state:'visible',timeout:5000});
+    await duoFrame.locator('#undoBtn').evaluate(button=>button.click());
+    assert.equal(await duoFrame.locator('#gameMount .ataxx-cell.p1').count(),ataxxBefore,
+      'Ataxx Undo failed to restore the previous board.');
+    await duoFrame.locator('#redoBtn').waitFor({state:'visible',timeout:5000});
+    await duoFrame.locator('#redoBtn').evaluate(button=>button.click());
+    assert.equal(await duoFrame.locator('#gameMount .ataxx-cell.p1').count(),ataxxBefore+1,
+      'Ataxx Redo failed to restore the cloned pawn.');
+    await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+    await duoFrame.locator('#lobby').waitFor({state:'visible'});
+
+    // Checkers and Fox & Hounds receive a second visual pass on their real boards.
+    for (const [needle,selector,boardSelector,count,playName] of [
+      ['Checkers','#gameMount .board-cell.p1','#gameMount .board-cell',64,/Play Checkers/],
+      ['Fox & Hounds','#gameMount .fox-cell.hound','#gameMount .fox-cell',64,/Play Fox & Hounds/]
+    ]) {
+      await duoFrame.locator('#search').fill(needle);
+      await duoFrame.waitForFunction(value => {
+        const cards=[...document.querySelectorAll('#catalog .game-card')];
+        return cards.length===1 && cards[0].textContent?.includes(value);
+      },needle,{timeout:15000});
+      const card=duoFrame.locator('#catalog .game-card').filter({hasText:needle});
+      const play=card.getByRole('button',{name:playName});
+      assert.equal(await play.count(),1,needle+' Play button is missing.');
+      await play.evaluate(button=>button.click());
+      await duoFrame.locator(selector).first().waitFor({state:'visible',timeout:15000});
+      assert.equal(await duoFrame.locator(boardSelector).count(),count,needle+' board cell count changed.');
+      if(needle==='Checkers'){
+        const piecePaint=await duoFrame.locator(selector).first().evaluate(cell=>getComputedStyle(cell,'::after').backgroundImage);
+        assert.match(piecePaint,/radial-gradient/,'Checkers pieces did not receive their coin styling.');
+      }
+      await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+      await duoFrame.locator('#lobby').waitFor({state:'visible'});
+    }
+
     // Reversi uses the shared small-cell board renderer. Check that focus mode
     // expands all shared board cells to the actual available app width.
     await duoFrame.locator('#search').fill('Reversi');
