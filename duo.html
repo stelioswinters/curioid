@@ -1006,6 +1006,44 @@ html:fullscreen #gameMount .memory-card,body.duo-focus #gameMount .memory-card{m
 #gameMount[data-game-id="battleship"] .board-cell.p2{color:#f8fbff!important;text-shadow:0 1px 2px #173247}
 #gameMount[data-game-id="battleship"] .board-cell.p1{color:#ff616e!important;text-shadow:0 0 10px rgba(255,75,93,.35)}
 </style>
+<style id="duo-battleship-ui">
+#gameMount[data-game-id="battleship"] .bs-head{text-align:center;margin:4px auto 8px}
+#gameMount[data-game-id="battleship"] .bs-eyebrow{font-size:.66rem;font-weight:950;letter-spacing:.16em;color:#8ee6f2;text-transform:uppercase}
+#gameMount[data-game-id="battleship"] .bs-title{margin:4px 0 0;font-size:clamp(1.15rem,2.4vw,1.65rem);letter-spacing:-.035em;color:#f2fbff}
+#gameMount[data-game-id="battleship"] .bs-note{max-width:900px;margin:9px auto 12px;color:#b9d1dd;line-height:1.45}
+#gameMount[data-game-id="battleship"] .bs-content{display:grid;gap:12px;min-width:0}
+#gameMount[data-game-id="battleship"] .bs-mode-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(100%,900px);margin:8px auto}
+#gameMount[data-game-id="battleship"] .bs-mode-card{min-height:130px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:18px;border:1px solid rgba(126,211,228,.32);border-radius:16px;background:linear-gradient(145deg,rgba(24,66,87,.9),rgba(10,31,49,.97));color:#f2fbff;font-size:1.04rem;font-weight:950;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 9px 22px rgba(0,0,0,.2);text-align:center}
+#gameMount[data-game-id="battleship"] .bs-mode-card small{max-width:340px;color:#b9d2dd;font-size:.8rem;font-weight:650;line-height:1.45}
+#gameMount[data-game-id="battleship"] .bs-mode-card:disabled{opacity:.5}
+#gameMount[data-game-id="battleship"] .bs-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+#gameMount[data-game-id="battleship"] .bs-panel{min-width:0;padding:10px;border:1px solid rgba(116,187,209,.23);border-radius:15px;background:linear-gradient(145deg,rgba(13,40,59,.82),rgba(8,25,40,.92));box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 9px 20px rgba(0,0,0,.17)}
+#gameMount[data-game-id="battleship"] .bs-panel-heading{display:grid;gap:3px;text-align:center;margin:0 auto 9px}
+#gameMount[data-game-id="battleship"] .bs-panel-heading strong{font-size:.88rem;color:#effaff;letter-spacing:.01em}
+#gameMount[data-game-id="battleship"] .bs-panel-heading small{font-size:.68rem;color:#9ebdce;line-height:1.35}
+#gameMount[data-game-id="battleship"] .bs-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;width:100%;max-width:520px;margin:0 auto;padding:7px;border:1px solid rgba(139,209,225,.19);border-radius:11px;background:radial-gradient(ellipse at 50% 30%,rgba(36,123,150,.22),rgba(7,29,46,.6))}
+#gameMount[data-game-id="battleship"] .bs-cell{width:100%!important;height:auto!important;min-width:0;min-height:0;aspect-ratio:1;padding:0;border-radius:5px;font-size:clamp(.65rem,1.65vw,1.15rem);font-weight:950;line-height:1;letter-spacing:0;border:1px solid rgba(149,212,226,.25);background:linear-gradient(145deg,rgba(55,134,158,.28),rgba(19,70,95,.35));box-shadow:inset 0 1px 0 rgba(255,255,255,.055);color:#eafaff}
+#gameMount[data-game-id="battleship"] .bs-cell:disabled{opacity:1!important;filter:none!important}
+#gameMount[data-game-id="battleship"] .bs-cell.bs-ship{background:linear-gradient(145deg,rgba(158,194,174,.22),rgba(65,118,102,.28));border-color:rgba(170,221,191,.5);box-shadow:inset 0 0 0 1px rgba(181,239,201,.09)}
+#gameMount[data-game-id="battleship"] .bs-cell.bs-hit{background:linear-gradient(145deg,rgba(55,134,158,.17),rgba(19,70,95,.24));border-color:rgba(149,212,226,.24);color:#ff5965;text-shadow:0 0 11px rgba(255,77,93,.38);font-size:clamp(.9rem,2.1vw,1.4rem)}
+#gameMount[data-game-id="battleship"] .bs-cell.bs-miss{background:linear-gradient(145deg,rgba(55,134,158,.13),rgba(19,70,95,.2));border-color:rgba(149,212,226,.18);color:#fff;text-shadow:0 1px 3px #29465a;font-size:clamp(.9rem,2.1vw,1.35rem)}
+#gameMount[data-game-id="battleship"] .bs-cell.bs-reveal{color:#ffcf80;background:rgba(255,202,122,.16)}
+#gameMount[data-game-id="battleship"] .bs-cell:not(:disabled):hover{filter:brightness(1.18);border-color:#9ae6f0;transform:translateY(-1px)}
+#gameMount[data-game-id="battleship"] .bs-actions{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;width:min(100%,900px);margin:2px auto}
+#gameMount[data-game-id="battleship"] .bs-actions button{min-height:42px}
+#gameMount[data-game-id="battleship"] .bs-ship-pick{padding:9px 12px;border:1px solid rgba(137,193,211,.25);border-radius:10px;background:rgba(30,69,87,.58);color:#dcedf4;font-size:.75rem;font-weight:850}
+#gameMount[data-game-id="battleship"] .bs-ship-pick.active{border-color:#8ce4e9;background:rgba(56,158,168,.24);box-shadow:0 0 0 2px rgba(91,218,220,.13)}
+#gameMount[data-game-id="battleship"] .bs-ship-pick:disabled{opacity:.55}
+#gameMount[data-game-id="battleship"] .bs-hint{text-align:center;color:#a8c9d5;font-size:.78rem;line-height:1.4}
+#gameMount[data-game-id="battleship"] .bs-handoff,#gameMount[data-game-id="battleship"] .bs-result{width:min(100%,600px);margin:8px auto;padding:24px;border:1px solid rgba(139,209,225,.25);border-radius:16px;background:linear-gradient(145deg,#14394f,#0a1e31);text-align:center}
+#gameMount[data-game-id="battleship"] .bs-handoff-icon{font-size:2rem;color:#91e7ef}
+#gameMount[data-game-id="battleship"] .bs-handoff h3{margin:6px 0}
+#gameMount[data-game-id="battleship"] .bs-handoff p{color:#b4cad7;line-height:1.45}
+#gameMount[data-game-id="battleship"] .bs-handoff button{margin-top:8px}
+#gameMount[data-game-id="battleship"] .bs-result{color:#eafaff;font-size:1rem;font-weight:900}
+@media(max-width:760px){#gameMount[data-game-id="battleship"] .bs-panels{grid-template-columns:1fr}#gameMount[data-game-id="battleship"] .bs-grid{max-width:520px}}
+@media(max-width:520px){#gameMount[data-game-id="battleship"] .bs-mode-options{grid-template-columns:1fr}#gameMount[data-game-id="battleship"] .bs-mode-card{min-height:105px;padding:13px}#gameMount[data-game-id="battleship"] .bs-panel{padding:7px}#gameMount[data-game-id="battleship"] .bs-grid{gap:2px;padding:5px}}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#lobby">Skip to games</a><header><div class="wrap topbar"><button id="brandHomeBtn" class="brand brand-home" type="button" title="Show all games" aria-label="DUO home. Show all games"><span class="brand-mark" aria-hidden="true">D</span><span class="brand-name">DUO</span></button><div class="top-right"><span class="pill connection" title="Bot and same-device games are offline. Online connects directly to a friend."><i id="connDot" class="dot ready"></i><span id="connText">Offline play</span></span><button id="appFocusBtn" class="ghost-btn app-focus-button" type="button" aria-label="Enter fullscreen for the entire DUO app" aria-pressed="false" title="Use fullscreen for the entire DUO app">⛶ <span>Fullscreen</span></button><details id="headerTools" class="header-menu"><summary aria-label="Open app menu">Menu <span aria-hidden="true">⌄</span></summary><div class="header-menu-popover"><div class="menu-stats"><span class="pill" title="Games in the collection"><span id="gameCount">76 games</span></span><span class="pill" title="Games played"><span id="playedCount">0 played</span></span><span class="pill" title="Matches won"><span id="winsCount">0 won</span></span><span class="pill" id="dailyStreak" title="Daily challenge streak">🔥 0 days streak</span></div><div class="menu-actions"><button id="resumeBtn" class="ghost-btn" hidden>Resume saved game</button><button id="historyBtn" class="ghost-btn" aria-label="Open match history">Match history & saves</button><button id="gameLabBtn" class="ghost-btn" aria-label="Open local Game Lab">Game Lab / QA</button></div><div class="menu-toggles"><div><span>Sound effects</span><button id="soundBtn" class="ghost-btn" role="switch" aria-checked="false" aria-pressed="false" aria-label="Turn sound on">OFF</button></div><div><span>Animations</span><button id="motionBtn" class="ghost-btn" aria-label="Toggle animations">MOTION ON</button></div></div><p class="menu-footnote">Bot and same-device play stay offline. Online is optional and connects you to a friend.</p></div></details></div></div></header>
