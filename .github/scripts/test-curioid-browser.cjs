@@ -1105,6 +1105,8 @@ async function main() {
         } : null,
         controlAuditTotals: healthDiagnostics.controlAuditTotals,
         layoutAudit: healthDiagnostics.layoutAudit,
+        contrastAudit: healthDiagnostics.contrastAudit,
+        sidebarSpills: healthDiagnostics.sidebarSpills,
         destructiveActions: healthDiagnostics.destructiveActions
       },
       cognitiveFieldDialogChecked,
