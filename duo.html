@@ -2665,6 +2665,7 @@ register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'bo
   if(selectedShip>=0)hint.textContent='Now placing: '+SHIP_DEFS[selectedShip].name+' ('+SHIP_DEFS[selectedShip].len+' spaces), '+(orientation==='h'?'horizontal':'vertical')+'.';
   else hint.textContent='All five ships are placed.';
   content.append(hint);
+  setStatus('Battleship · Player '+side+' · '+(selectedShip>=0?'Place the '+SHIP_DEFS[selectedShip].name+'.':'Your fleet is ready.'));
  }
  function renderHandoff(){
   head.replaceChildren(el('div','bs-eyebrow','FLEET SEALED'),el('h3','bs-title','Pass the device to Player 2'));
@@ -2699,6 +2700,7 @@ register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'bo
   }else if(turn!==viewer&&mode==='classic'&&!api.isBot&&!api.isOnline){
    note.textContent='Waiting for Player '+turn+'. Your fleet view will appear when it is your turn.';
   }
+  setStatus(over?'Battleship complete.':(turn===viewer?'Player '+turn+' · Choose a coordinate on the radar.':'Waiting for Player '+turn+' to fire.'));
   if(!api.isOnline){const tools=buttonRow();tools.append(btn(over?'Start another match':'Switch mode / start new match','ghost-btn',resetMatch));}
  }
  function resetMatch(){
