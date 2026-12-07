@@ -43,7 +43,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "dark-looper-app.js": "68a85e7f2a6e6636e1038d10dd8d895246227d4abd30c819fba68d766dc44370",
   "glitchyard-app.js": "748e982020acac0ab336005f4af2792263f4f48a1717ac92a7ed3bf49d396f35",
   "health-check.js": "fc6818523e7f771d9e2c35286ffa8c80a5ac180f0e76ac60e06b8cbf102325fc",
-  "index.html": "35ee92a6a5659eaa96064b55ce159cd7ae76c2eb96dedd0b94fa2a204cea05a8",
+  "index.html": "f253ca577d6a48854da490274d2df7f015dce254c804d675f0b8b3c1f3e4ad34",
   "manifest.webmanifest": "0d2cc826918459a57c2aa25bb1452928120767bc321c4bcacd317b98eacfde14",
   "music-audio-apps.html": "567887a57d55754db4b125dd8435076a9a4c44028d965f87637afd57fd74212d",
   "projects-category-creative-tools.js": "e4b84d075444aeb7faa228e989584d7e5311e566305fd417c4fda233566982f6",
