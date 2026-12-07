@@ -709,6 +709,83 @@ async function main() {
       'Dots & Boxes moves did not persist as claimed edges after the bot reply.');
     await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
     await duoFrame.locator('#lobby').waitFor({state:'visible'});
+    // Wall Race: pawn tokens, orientation previews, two-edge wall placement and bot replies.
+    await duoFrame.locator('#search').fill('Wall Race');
+    await duoFrame.waitForFunction(() => {
+      const cards=[...document.querySelectorAll('#catalog .game-card')];
+      return cards.length===1 && /Wall Race/.test(cards[0].textContent||'');
+    },null,{timeout:15000});
+    const wallCard=duoFrame.locator('#catalog .game-card').filter({hasText:'Wall Race'});
+    const wallPlay=wallCard.getByRole('button',{name:/Play Wall Race/});
+    assert.equal(await wallPlay.count(),1,'Wall Race Play button is missing.');
+    await wallPlay.evaluate(button=>button.click());
+    await duoFrame.locator('#gameMount .wall-race-board').waitFor({state:'visible',timeout:15000});
+    const wallStartMetrics=await duoFrame.evaluate(()=>{
+      const board=document.querySelector('#gameMount .wall-race-board'),host=document.getElementById('gameMount');
+      const p1=board?.querySelector('.pawn-one'),p2=board?.querySelector('.pawn-two');
+      return {
+        cells:board?.querySelectorAll('.wall-race-cell').length||0,
+        boardWidth:board?.getBoundingClientRect().width||0,
+        hostWidth:host?.clientWidth||0,hostScrollWidth:host?.scrollWidth||0,
+        p1TokenWidth:p1?getComputedStyle(p1,'::before').width:'',
+        p2TokenWidth:p2?getComputedStyle(p2,'::before').width:'',
+        p1TokenContent:p1?getComputedStyle(p1,'::before').content:'',
+        p2TokenContent:p2?getComputedStyle(p2,'::before').content:''
+      };
+    });
+    assert.equal(wallStartMetrics.cells,81,'Wall Race must render its full 9x9 board.');
+    assert.ok(wallStartMetrics.boardWidth>=480&&wallStartMetrics.boardWidth<=wallStartMetrics.hostWidth+2&&wallStartMetrics.hostScrollWidth<=wallStartMetrics.hostWidth+2,
+      'Wall Race board sizing/containment is incorrect: '+JSON.stringify(wallStartMetrics));
+    assert.ok(parseFloat(wallStartMetrics.p1TokenWidth)>=20&&parseFloat(wallStartMetrics.p2TokenWidth)>=20&&
+      wallStartMetrics.p1TokenContent!=='none'&&wallStartMetrics.p2TokenContent!=='none',
+      'Wall Race pawns are not rendered as distinct raised pieces: '+JSON.stringify(wallStartMetrics));
+    // Random first-player assignment is supported; wait until the human controls the board.
+    await duoFrame.waitForFunction(() =>
+      /Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||''),
+    null,{timeout:15000});
+    await duoFrame.getByRole('button',{name:'Place wall mode'}).evaluate(button=>button.click());
+    assert.equal(await duoFrame.getByRole('button',{name:'Place wall mode'}).getAttribute('aria-pressed'),'true',
+      'Wall Race Place wall control does not expose its selected state.');
+    await duoFrame.getByRole('button',{name:'Vertical wall orientation'}).evaluate(button=>button.click());
+    assert.equal(await duoFrame.getByRole('button',{name:'Vertical wall orientation'}).getAttribute('aria-pressed'),'true',
+      'Wall Race vertical orientation does not expose its selected state.');
+    const verticalPreview=duoFrame.locator('#gameMount .wall-race-cell.anchor-legal.wall-preview-v:not(:disabled)').first();
+    assert.equal(await verticalPreview.count(),1,'Wall Race has no visible vertical wall preview anchor.');
+    assert.notEqual(await verticalPreview.evaluate(button=>getComputedStyle(button,'::after').content),'none',
+      'Wall Race vertical ghost wall is not visually drawn.');
+    await verticalPreview.evaluate(button=>button.click());
+    await duoFrame.waitForFunction(() =>
+      document.querySelectorAll('#gameMount .wall-race-cell.wall-v').length>=1 &&
+      /Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||''),
+    null,{timeout:15000});
+    assert.ok(await duoFrame.locator('#gameMount .wall-race-cell.wall-v').count()>=1,
+      'Wall Race vertical wall was not placed after its bot reply.');
+    const p1WallStats=await duoFrame.locator('#gameMount .score-card').allInnerTexts();
+    assert.ok(p1WallStats.some(value=>/Player 1 walls\s*9/.test(value.replace(/\s+/g,' '))),
+      'Wall Race did not decrement Player 1 wall count after placement: '+JSON.stringify(p1WallStats));
+    await duoFrame.getByRole('button',{name:'Place wall mode'}).evaluate(button=>button.click());
+    await duoFrame.getByRole('button',{name:'Horizontal wall orientation'}).evaluate(button=>button.click());
+    assert.equal(await duoFrame.getByRole('button',{name:'Horizontal wall orientation'}).getAttribute('aria-pressed'),'true',
+      'Wall Race horizontal orientation does not expose its selected state.');
+    const horizontalPreview=duoFrame.locator('#gameMount .wall-race-cell.anchor-legal.wall-preview-h:not(:disabled)').first();
+    assert.equal(await horizontalPreview.count(),1,'Wall Race has no visible horizontal wall preview anchor.');
+    await horizontalPreview.evaluate(button=>button.click());
+    await duoFrame.waitForFunction(() =>
+      document.querySelectorAll('#gameMount .wall-race-cell.wall-h').length>=1 &&
+      /Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||''),
+    null,{timeout:15000});
+    assert.ok(await duoFrame.locator('#gameMount .wall-race-cell.wall-h').count()>=1,
+      'Wall Race horizontal wall was not placed after its bot reply.');
+    await duoFrame.getByRole('button',{name:'Move pawn mode'}).evaluate(button=>button.click());
+    const legalWallRaceMove=duoFrame.locator('#gameMount .wall-race-cell.legal:not(:disabled)').first();
+    assert.equal(await legalWallRaceMove.count(),1,'Wall Race should expose at least one legal pawn move.');
+    await legalWallRaceMove.evaluate(button=>button.click());
+    await duoFrame.waitForFunction(() =>
+      /Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||'') &&
+      Number(document.querySelectorAll('#gameMount .wall-race-cell.wall-h,#gameMount .wall-race-cell.wall-v').length)>=2,
+    null,{timeout:15000});
+    await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+    await duoFrame.locator('#lobby').waitFor({state:'visible'});
     const focusPersistsAcrossViews = await duoFrame.evaluate(() => ({
       focused: document.body.classList.contains('duo-focus'),
       headerVisible: getComputedStyle(document.querySelector('header')).display !== 'none',
