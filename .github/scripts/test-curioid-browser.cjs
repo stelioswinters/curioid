@@ -439,7 +439,10 @@ async function main() {
         };
       });
       assert.equal(bellaPanelHitTest.onTop, true, 'Doors98 bottom-right Bella popup is behind another desktop layer: ' + JSON.stringify(bellaPanelHitTest));
-      await page.locator('[data-bella-close]').click();
+      const bellaClose = bellaPanel.locator('[data-bella-close]');
+      await bellaClose.waitFor({ state: 'visible', timeout: 5000 });
+      await bellaClose.click();
+      await bellaPanel.waitFor({ state: 'hidden', timeout: 5000 });
     } finally {
       await doorsDesktop.evaluate(desktop => desktop.querySelector('[data-test-doors-window-overlay]')?.remove());
     }
