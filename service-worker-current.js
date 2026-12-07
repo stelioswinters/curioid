@@ -48,7 +48,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "music-audio-apps.html": "79280e89e9917720c0f3d3993ad894dd211ef2723c2d88cee07f9fd363486e4a",
   "projects-category-creative-tools.js": "e4b84d075444aeb7faa228e989584d7e5311e566305fd417c4fda233566982f6",
   "projects-category-digital-art.js": "813fb594ddd02257f6e1cf43a912a9cd486e6915a5978907462def9bd123427c",
-  "projects-category-operating-systems.js": "7332d4c616beb7fbc9f9d2120fcd3e1080953ddcfc177e18ef9c2c7c0b7a663d",
+  "projects-category-operating-systems.js": "92c151a60368221991b4e1d1bfddfd04365c972d610d56dc47a1de023d8f96f7",
   "projects-os-food-foundry.js": "30bc2c2d03fe01de41ef4a480d0d68bd3d9764049648c270cc826f107b1f2b5b",
   "projects-os-aether.js": "98cf169fc0c1bd8ee2d33b1c447efcce8048cbbb928bba4c3d4039c82b4c82e7",
   "projects-category-sound-motion.js": "fdc181f250db240be5890788bb4305cdfb4d559463f33b9384b4db1e03353dca",
