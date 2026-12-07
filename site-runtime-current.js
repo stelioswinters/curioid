@@ -636,7 +636,11 @@ function readCurioidFooterRelease() {
         if (!next || next.owner !== CURIOID_UPDATE_PROMPT_OWNER ||
             next.target !== updatePromptLeaseTarget) loseUpdatePromptLease();
       });
-      window.addEventListener('pagehide', () => releaseUpdatePromptClaim(), { once: true });
+      window.addEventListener('pagehide', () => {
+        if (stalePromptRetryTimer) window.clearTimeout(stalePromptRetryTimer);
+        stalePromptRetryTimer = 0;
+        releaseUpdatePromptClaim();
+      }, { once: true });
       const claimUpdatePrompt = async targetRelease => {
         const target = String(targetRelease || '').slice(0, 24);
         if (!isValidCurioidRelease(target) || compareReleaseTags(target, currentRelease) <= 0) return false;
@@ -681,7 +685,7 @@ function readCurioidFooterRelease() {
         });
       }
       const CURIOID_RELEASE_CHANNEL = 'curioid:release-coordination:v2';
-      let staleRelease = '', staleOverlay = null, releaseChannel = null, legacyReleaseChannel = null, staleMutationGuardInstalled = false;
+      let staleRelease = '', staleOverlay = null, releaseChannel = null, legacyReleaseChannel = null, staleMutationGuardInstalled = false, stalePromptRetryTimer = 0;
       const compareReleaseTags = (left, right) => {
         const parse = value => {
           const match = /^v(\d+)\.(\d+)(?:\.(\d+))?$/.exec(String(value || ''));
@@ -767,13 +771,17 @@ function readCurioidFooterRelease() {
           if (!claimed) {
             // A different live tab owns the notice. Retry so an expired/crashed
             // owner cannot leave this frozen tab without an update prompt.
-            window.setTimeout(() => {
-              if (staleRelease && !staleOverlay && !document.querySelector('[data-curioid-update-prompt]')) {
-                freezeForNewerRelease(staleRelease);
-              }
-            }, CURIOID_UPDATE_PROMPT_RETRY_MS);
+            if (!stalePromptRetryTimer) {
+              stalePromptRetryTimer = window.setTimeout(() => {
+                stalePromptRetryTimer = 0;
+                if (staleRelease && !staleOverlay && !document.querySelector('[data-curioid-update-prompt]')) {
+                  freezeForNewerRelease(staleRelease);
+                }
+              }, CURIOID_UPDATE_PROMPT_RETRY_MS);
+            }
             return;
           }
+          if (stalePromptRetryTimer) { window.clearTimeout(stalePromptRetryTimer); stalePromptRetryTimer = 0; }
           if (staleOverlay || !document.body) {
             releaseUpdatePromptClaim(staleRelease);
             return;
