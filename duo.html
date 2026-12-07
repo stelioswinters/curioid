@@ -941,13 +941,13 @@ html:fullscreen #gameMount .memory-card,body.duo-focus #gameMount .memory-card{m
 /* Wall Race: walls live in the inter-square groove and span exactly two edges. */
 #gameMount .wall-race-board{--wall-gap:7px;gap:var(--wall-gap);padding:12px}
 #gameMount .wall-race-cell.wall-h:after,#gameMount .wall-race-cell.wall-preview-h:after{
-  content:"";position:absolute;left:0;right:auto;bottom:calc(var(--wall-gap)*-1);
+  content:"";position:absolute;left:0;right:auto;bottom:calc(0px - var(--wall-gap));
   width:calc(200% + var(--wall-gap));height:var(--wall-gap);border:1px solid rgba(255,235,195,.9);
   border-radius:4px;background:linear-gradient(180deg,#fff0c8,#e6a94b 65%,#985b25);
   z-index:5;box-shadow:0 1px 5px rgba(255,174,70,.28);pointer-events:none
 }
 #gameMount .wall-race-cell.wall-v:after,#gameMount .wall-race-cell.wall-preview-v:after{
-  content:"";position:absolute;top:0;bottom:auto;right:calc(var(--wall-gap)*-1);
+  content:"";position:absolute;top:0;bottom:auto;right:calc(0px - var(--wall-gap));
   height:calc(200% + var(--wall-gap));width:var(--wall-gap);border:1px solid rgba(255,235,195,.9);
   border-radius:4px;background:linear-gradient(90deg,#fff0c8,#e6a94b 65%,#985b25);
   z-index:5;box-shadow:1px 0 5px rgba(255,174,70,.28);pointer-events:none
