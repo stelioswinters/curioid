@@ -1840,6 +1840,22 @@ async function main() {
       await onlineGuestPage.locator('#gameMount .go-fish-card[aria-label="' + guestAsk + '"]').first().click();
       await onlineHostPage.waitForFunction(() => /Your turn\./.test(document.getElementById('gameStatus')?.textContent || ''),
         null, { timeout: 20000 });
+      try {
+        await onlineGuestPage.waitForFunction(
+          () => document.querySelectorAll('#gameMount .go-fish-card').length === 8,
+          null, { timeout: 20000 }
+        );
+      } catch (error) {
+        const [hostNetwork, guestNetwork, hostTrace, guestTrace] = await Promise.all([
+          onlineHostPage.evaluate(() => ({state:window.__DUO_TEST__?.networkDebug,packets:window.__DUO_TEST__?.packetTrace||[]})),
+          onlineGuestPage.evaluate(() => ({state:window.__DUO_TEST__?.networkDebug,packets:window.__DUO_TEST__?.packetTrace||[]})),
+          onlineHostPage.evaluate(() => window.__DUO_GO_FISH_HOST_TRACE || []),
+          onlineGuestPage.evaluate(() => window.__DUO_GO_FISH_GUEST_TRACE || [])
+        ]);
+        throw new Error('Go Fish guest projection timed out after host commit: ' + JSON.stringify({
+          cause:error.message,hostNetwork,guestNetwork,hostTrace,guestTrace
+        }));
+      }
       const [hostHandAfter, guestHandAfter, hostTrace, guestTrace, hostState, guestState, hostNetwork, guestNetwork] = await Promise.all([
         onlineHostPage.locator('#gameMount .go-fish-card').count(),
         onlineGuestPage.locator('#gameMount .go-fish-card').count(),
