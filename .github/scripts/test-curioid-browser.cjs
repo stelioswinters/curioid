@@ -657,7 +657,8 @@ async function main() {
           cssWidth: style.width,
           minWidth: style.minWidth,
           maxWidth: style.maxWidth,
-          display: style.display
+          display: style.display,
+          zoom: style.zoom
         };
       };
       return {
@@ -686,7 +687,13 @@ async function main() {
         hostScrollWidth: host?.scrollWidth || 0
       };
     });
-    assert.equal(mobileGomokuMetrics.viewport, 390, 'Gomoku mobile iframe viewport mismatch: ' + JSON.stringify({ mobileGomokuMetrics, gomokuEmbeddingMetrics }));
+    assert.equal(gomokuEmbeddingMetrics.parentViewport, 390,
+      'Gomoku parent page did not reach the 390px mobile viewport: ' + JSON.stringify(gomokuEmbeddingMetrics));
+    assert.ok(gomokuEmbeddingMetrics.frame?.width <= gomokuEmbeddingMetrics.parentViewport + 2 &&
+      gomokuEmbeddingMetrics.frame?.width <= gomokuEmbeddingMetrics.mount?.width + 2,
+      'Embedded DUO frame exceeds the mobile room or page: ' + JSON.stringify(gomokuEmbeddingMetrics));
+    assert.ok(Math.abs(mobileGomokuMetrics.viewport - gomokuEmbeddingMetrics.frame.clientWidth) <= 2,
+      'DUO inner viewport does not match its embedded frame layout width: ' + JSON.stringify({ mobileGomokuMetrics, gomokuEmbeddingMetrics }));
     assert.ok(mobileGomokuMetrics.cellWidth >= 22 && mobileGomokuMetrics.stoneFontSize >= mobileGomokuMetrics.cellWidth * .75,
       'Gomoku stones are too small at mobile width: ' + JSON.stringify(mobileGomokuMetrics));
     assert.ok(mobileGomokuMetrics.boardWidth <= mobileGomokuMetrics.hostWidth + 2 &&
