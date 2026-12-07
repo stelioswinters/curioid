@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="site-runtime-current.js?v=sha256-fe61063b04f56775aa79b954580fa351340a1559346f22ad8ed10c35c9603533" as="script" integrity="sha256-/mEGOwT1Z3WqeblUWA+jUTQKFVk0byKtjtEMNclgNTM=" crossorigin="anonymous" fetchpriority="high">
   <meta name="description" content="Explore browser games, music experiments, visual art, creative tools and independent digital worlds. No downloads or account needed.">
-  <meta name="curioid-release" content="v0.1.615">
+  <meta name="curioid-release" content="v0.1.616">
   <meta name="curioid-hypnograft-tree" content="5f6dabf0beff4b3447e2742c2dbea3666bca1ba5">
   <meta name="curioid-document" content="index.html">
   <meta name="curioid-project-count" content="62">
@@ -327,7 +327,7 @@
     .rooms-label[hidden],.category-stack[hidden] { display:none; }
     .rooms-label { margin-top:2px; }
     .rooms-label span:last-child { text-transform:uppercase; }
-    .sidebar-browse-collections { margin:14px 12px 0; border:1px solid #343540; border-radius:9px; background:#171820; }
+    .sidebar-browse-collections { width:calc(100% - 24px); box-sizing:border-box; margin:14px 12px 0; border:1px solid #343540; border-radius:9px; background:#171820; }
     .sidebar-browse-collections>summary { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:40px; padding:0 11px; color:#c8c6d0; font-size:11px; font-weight:700; cursor:pointer; list-style:none; }
     .sidebar-browse-collections>summary::-webkit-details-marker { display:none; }
     .sidebar-browse-collections>summary::after { content:"＋"; color:#898795; font-size:13px; }
@@ -1795,7 +1795,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
           </div>
           <div class="site-notification-list" id="notificationActivityView" role="tabpanel" aria-labelledby="notificationActivityTab" data-notification-list><p class="site-notification-empty">You're all caught up.</p></div>
           <div class="site-notification-updates" id="notificationUpdatesView" role="tabpanel" aria-labelledby="notificationUpdatesTab" hidden>
-            <article><small>v0.1.615</small><h3>DUO word games now load safely inside sandboxed sessions</h3><p>Fixed the shared dictionary request used by Word Fortune and Lexicon Tiles when DUO runs in its isolated iframe. The dictionary now loads through anonymous CORS without sending credentials or following cross-origin redirects, while private game projections and recipient-safe action adapters stay in place. Added regression coverage to the complete DUO catalogue and online match checks.</p></article>
+            <article><small>v0.1.616</small><h3>DUO word games now load safely inside sandboxed sessions</h3><p>Fixed the shared dictionary request used by Word Fortune and Lexicon Tiles when DUO runs in its isolated iframe. The dictionary now loads through anonymous CORS without sending credentials or following cross-origin redirects, while private game projections and recipient-safe action adapters stay in place. Added regression coverage to the complete DUO catalogue and online match checks.</p></article>
  <article><small>v0.1.614</small><h3>DUO grows to 78 games; Doors98 OS and Echonoise OS get functional repairs</h3><p>Added Dohyo Duel and Block Crew, repaired Block Crew state validation and bot performance, and expanded DUO Game Lab and Chromium coverage for the full catalogue, private-information adapters and username-based peer-to-peer matchmaking. Doors98 OS taskbar, Start and bottom-right sound/Bella popups now stay above app windows; Echonoise OS gains functional checks for EchoWeave, Vocal Synth, Piano Roll note editing and Pip.</p></article>
             <article><small>v0.1.613</small><h3>Doors98 taskbar popups now start closed</h3><p>Doors98 now explicitly closes its Start menu, taskbar overflow, sound, context and window-menu flyouts whenever the desktop opens or remounts. The All Installed Apps slider remains independent, and Bella retains the saved companion preference. Added Chromium coverage for the initial hidden states and ARIA controls.</p></article>
             <article><small>v0.1.612</small><h3>DUO board games get a full visual and rules overhaul</h3><p>Rebuilt Battleship with classic fleet placement and a shared-board challenge; corrected Wall Race wall geometry, Morris alignment and waiting-turn contrast; and gave Backgammon and District Dash a visual upgrade with pawn movement animation.</p></article>
@@ -2040,7 +2040,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
           <p class="daily-spark-status" data-daily-status role="status" aria-live="polite">A new spark arrives each local day. Progress is stored only on this device.</p>
         </div>
       </details>
-<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.615</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
+<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.616</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
     </div>
   </main>
 
