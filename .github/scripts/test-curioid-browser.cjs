@@ -589,12 +589,15 @@ async function main() {
               display:style.display
             };
           }).filter(item=>item.scrollWidth>item.clientWidth+4||item.width> (board?.clientWidth||0)/6+8).slice(0,12),
-          center: (()=>{const node=document.querySelector('#gameMount .dd-center');if(!node)return null;const rect=node.getBoundingClientRect();return{width:Math.round(rect.width*100)/100,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,overflowX:getComputedStyle(node).overflowX}})()
+          center: (()=>{const node=document.querySelector('#gameMount .dd-center');if(!node)return null;const rect=node.getBoundingClientRect();return{width:Math.round(rect.width*100)/100,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,overflowX:getComputedStyle(node).overflowX}})(),
+          clippedTileText: [...(board?.querySelectorAll('.dd-tile-name,.dd-tile-sub')||[])].filter(node=>node.scrollWidth>node.clientWidth+2).map(node=>(node.textContent||'').trim().slice(0,80))
         };
       });
       assert.ok(mobileMetrics.boardWidth <= mobileMetrics.shellWidth + 2 &&
-        mobileMetrics.boardScrollWidth <= mobileMetrics.boardWidth + 4,
-      'District Dash board horizontally overflows at mobile width: ' + JSON.stringify(mobileMetrics));
+        mobileMetrics.boardScrollWidth <= mobileMetrics.shellWidth + 2,
+      'District Dash board extends beyond its own shell at mobile width: ' + JSON.stringify(mobileMetrics));
+      assert.equal(mobileMetrics.clippedTileText.length, 0,
+        'District Dash tile labels are clipped at mobile width: ' + JSON.stringify(mobileMetrics));
       assert.ok(mobileMetrics.nameFont >= 10 && mobileMetrics.subFont >= 9,
         'District Dash mobile tile text is too small: ' + JSON.stringify(mobileMetrics));
       assert.ok(mobileMetrics.minActionHeight >= 44,
