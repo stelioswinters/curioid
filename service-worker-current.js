@@ -1,6 +1,6 @@
-/* CURIOID v0.1.615 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v0.1.616 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v0.1.615';
+const RELEASE_ID = 'v0.1.616';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
