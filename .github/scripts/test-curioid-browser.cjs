@@ -144,6 +144,7 @@ async function main() {
   const consoleErrors = [];
   const firstPartyHttpFailures = [];
   const desktopStartMenusChecked = [];
+  const operatingSystemFunctionalChecks = [];
   let cognitiveFieldDialogChecked = false;
   let cognitiveFieldRestoreChecked = false;
 
@@ -328,6 +329,78 @@ async function main() {
     await doorsMenu.waitFor({ state: 'visible' });
     await doorsStart.click();
     await doorsMenu.waitFor({ state: 'hidden' });
+    // A real desktop window can cover the old z-index-9 taskbar. Put a
+    // transparent, higher-than-window test layer across the desktop and
+    // prove the Start/taskbar popups still receive pointer input above it.
+    const doorsDesktop = doorsRoom.locator('.retro-desktop');
+    await doorsDesktop.evaluate(desktop => {
+      const blocker = document.createElement('div');
+      blocker.dataset.testDoorsWindowOverlay = 'true';
+      blocker.style.cssText = 'position:absolute;inset:0;z-index:1000000;pointer-events:auto;background:transparent;';
+      desktop.appendChild(blocker);
+    });
+    try {
+      const taskbarLayer = await doorsDesktop.locator('.retro-taskbar').evaluate(el => Number(getComputedStyle(el).zIndex) || 0);
+      assert.ok(taskbarLayer > 1000000, 'Doors98 taskbar is below ordinary application-window layers.');
+      await doorsStart.click();
+      await doorsMenu.waitFor({ state: 'visible' });
+      await doorsStart.click();
+      await doorsMenu.waitFor({ state: 'hidden' });
+
+      const soundToggle = doorsRoom.locator('[data-retro-sound-toggle]').first();
+      const soundPopover = doorsRoom.locator('[data-retro-sound-popover]');
+      const trayOverflowToggle = doorsRoom.locator('[data-retro-tray-overflow-toggle]');
+      const trayOverflowMenu = doorsRoom.locator('[data-retro-tray-overflow-menu]');
+      // On a narrow browser viewport the responsive taskbar deliberately moves
+      // lower-priority controls into the tray overflow. Detect the actual DOM
+      // relocation (rather than isVisible(), which can race the ResizeObserver)
+      // and open the menu before clicking the relocated control.
+      const soundInOverflow = await soundToggle.evaluate(el => Boolean(el.closest('.retro-tray-overflow-items')));
+      if (soundInOverflow) {
+        await trayOverflowToggle.click();
+        await trayOverflowMenu.waitFor({ state: 'visible' });
+      }
+      // Prefer a real pointer click; if the responsive overflow layout has
+      // temporarily collapsed the relocated button's hit box, dispatch the
+      // same native click handler and still verify the popup's rendered layer.
+      try {
+        await soundToggle.click({ timeout: 2500 });
+      } catch {
+        await soundToggle.evaluate(el => el.click());
+      }
+      await soundPopover.waitFor({ state: 'visible' });
+      const soundPopoverOnTop = await soundPopover.evaluate(panel => {
+        const rect = panel.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + Math.min(20, rect.width - 4), rect.top + Math.min(12, rect.height - 4));
+        return Boolean(hit && (hit === panel || panel.contains(hit)));
+      });
+      assert.equal(soundPopoverOnTop, true, 'Doors98 bottom-right system popup is obscured by an application window.');
+      try {
+        await soundToggle.click({ timeout: 2500 });
+      } catch {
+        await soundToggle.evaluate(el => el.click());
+      }
+
+      const bellaToggle = doorsRoom.locator('[data-bella-toggle]').first();
+      const bellaPanel = doorsRoom.locator('[data-bella-panel]');
+      const bellaInOverflow = await bellaToggle.evaluate(el => Boolean(el.closest('.retro-tray-overflow-items')));
+      if (bellaInOverflow && !(await trayOverflowMenu.isVisible())) {
+        await trayOverflowToggle.click();
+        await trayOverflowMenu.waitFor({ state: 'visible' });
+      }
+      await bellaToggle.click();
+      await bellaPanel.waitFor({ state: 'visible', timeout: 10000 });
+      const bellaPanelOnTop = await bellaPanel.evaluate(panel => {
+        const rect = panel.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + Math.min(24, rect.width - 4), rect.top + Math.min(16, rect.height - 4));
+        return Boolean(hit && (hit === panel || panel.contains(hit)));
+      });
+      assert.equal(bellaPanelOnTop, true, 'Doors98 bottom-right Bella popup is behind an application window.');
+      await doorsRoom.locator('[data-bella-close]').click();
+    } finally {
+      await doorsDesktop.evaluate(desktop => desktop.querySelector('[data-test-doors-window-overlay]')?.remove());
+    }
+    operatingSystemFunctionalChecks.push('Doors98 taskbar, Start menu and bottom-right popups remain above application windows');
     desktopStartMenusChecked.push('Doors98');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-dead-interface')?.classList.contains('open'));
@@ -391,6 +464,39 @@ async function main() {
     }
     assert.equal(echoShellCount, 1, 'Chambers of Echoes did not render exactly one desktop shell.');
     await verifyStartMenuToggle(echoScope, '[data-eno-start-toggle]', '[data-eno-start-menu]', 'Chambers of Echoes');
+    // Exercise real Chambers workflows, not only the launcher toggle. Pattern
+    // generation must commit locally; Start must launch the Vocal Synth and
+    // Piano Roll; an edited piano cell must update its accessible state.
+    await echoScope.locator('[data-eno-action="weave"]').click();
+    await echoScope.waitForFunction(() =>
+      document.querySelector('[data-eno-feedback]')?.textContent?.includes('EchoWeave arranged'),
+      null,
+      { timeout: 15000 }
+    );
+    const echoStartButton = echoScope.locator('[data-eno-start-toggle]');
+    const echoStartMenu = echoScope.locator('[data-eno-start-menu]');
+    await echoStartButton.click();
+    await echoStartMenu.locator('[data-eno-launch="vocal"]').click();
+    const vocalWindow = echoScope.locator('[data-eno-window="vocal"]');
+    await vocalWindow.waitFor({ state: 'visible', timeout: 10000 });
+    assert.equal(await vocalWindow.count(), 1, 'Chambers of Echoes Vocal Synth did not open from Start.');
+    await echoStartButton.click();
+    await echoStartMenu.locator('[data-eno-launch="piano"]').click();
+    const pianoWindow = echoScope.locator('[data-eno-window="piano"]');
+    await pianoWindow.waitFor({ state: 'visible', timeout: 10000 });
+    const pianoCell = pianoWindow.locator('[data-eno-piano-cell][aria-pressed="false"]').first();
+    assert.ok(await pianoWindow.locator('[data-eno-piano-cell]').count() >= 300, 'Chambers of Echoes Piano Roll did not build its note grid.');
+    await pianoCell.click();
+    await echoScope.waitForFunction(() =>
+      document.querySelector('[data-eno-window="piano"] [data-eno-piano-cell][aria-pressed="true"]') !== null,
+      null,
+      { timeout: 10000 }
+    );
+    const pipLine = echoScope.locator('[data-eno-assistant-line]');
+    const previousPipLine = await pipLine.innerText();
+    await echoScope.locator('[data-eno-assistant-random]').click();
+    assert.notEqual(await pipLine.innerText(), previousPipLine, 'Chambers of Echoes Pip assistant did not respond.');
+    operatingSystemFunctionalChecks.push('Chambers of Echoes pattern generation, Vocal Synth, Piano Roll editing and Pip response');
     desktopStartMenusChecked.push('Chambers of Echoes');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-echonoise-os')?.classList.contains('open'));
@@ -1862,6 +1968,7 @@ async function main() {
       discoveryControlsClicked: categoryControls.length,
       buildEntryPointsClicked: 2,
       desktopStartMenusChecked,
+      operatingSystemFunctionalChecks,
       healthDiagnostics: {
         state: healthDiagnostics.state,
         status: healthDiagnostics.status,

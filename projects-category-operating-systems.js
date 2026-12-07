@@ -5911,15 +5911,35 @@ $('[data-ide-refresh-drive]',appContent).addEventListener('click',refreshDriveFi
       const announceDesktop=(message)=>{const live=$('[data-retro-desktop-message]',root);if(live)live.textContent=String(message||'');};
       const updateFullscreenLabel=()=>{const active=document.fullscreenElement===desk;if(fullscreenButton){fullscreenButton.textContent='⛶';fullscreenButton.title=active?'Exit fullscreen':'Enter fullscreen';fullscreenButton.setAttribute('aria-label',active?'Exit fullscreen':'Enter fullscreen');fullscreenButton.setAttribute('aria-pressed',String(active));}};const onDesktopFullscreenChange=()=>{updateFullscreenLabel();requestAnimationFrame(()=>{anchorStartMenu();updateMaximizedWindows();});};document.addEventListener('fullscreenchange',onDesktopFullscreenChange);
       const searchInput=$('[data-retro-launch-search]',startMenu);if(searchInput)searchInput.addEventListener('input',()=>{const term=searchInput.value.trim().toLowerCase();$$('.retro-start-group',startMenu).forEach(group=>{let shown=0;$$('[data-retro-start-app]',group).forEach(b=>{const yes=!term||b.textContent.toLowerCase().includes(term);b.hidden=!yes;if(yes)shown++;});group.hidden=shown===0;});});
-      const soundToggle=$('[data-retro-sound-toggle]',root),soundPopover=$('[data-retro-sound-popover]',root),soundPower=$('[data-retro-sound-power]',root),soundSlider=$('[data-retro-sound-slider]',root),soundOutput=$('[data-retro-sound-output]',root),soundWrap=$('[data-retro-sound-wrap]',root);
+      const soundToggle=$('[data-retro-sound-toggle]',root),soundPopover=$('[data-retro-sound-popover]',root),soundPower=$('[data-retro-sound-power]',root),soundSlider=$('[data-retro-sound-slider]',root),soundOutput=$('[data-retro-sound-output]',root);
       function syncSoundControls(){const enabled=systemSoundEnabled(),percent=Math.round(systemSoundLevel()*100);if(soundToggle){soundToggle.textContent=enabled?'♪':'♫̸';soundToggle.title=`System sound controls · ${enabled?'On':'Off'} · ${percent}%`;soundToggle.setAttribute('aria-label',`System sound controls, ${enabled?'on':'off'}, ${percent} percent`);}if(soundPower){soundPower.textContent=enabled?'●':'○';soundPower.setAttribute('aria-pressed',String(enabled));soundPower.setAttribute('aria-label',enabled?'Turn system sounds off':'Turn system sounds on');soundPower.title=enabled?'Sound on · click to mute':'Sound off · click to enable';}if(soundSlider&&document.activeElement!==soundSlider)soundSlider.value=String(percent);if(soundOutput)soundOutput.textContent=`${percent}%`;const settingsEntry=windowRegistry.get('settings'),settingsEnabled=$('[data-retro-sounds]',settingsEntry?.content),settingsVolume=$('[data-retro-sound-volume]',settingsEntry?.content),settingsOutput=$('[data-retro-sound-volume-value]',settingsEntry?.content);if(settingsEnabled)settingsEnabled.checked=enabled;if(settingsVolume&&document.activeElement!==settingsVolume)settingsVolume.value=String(percent);if(settingsOutput)settingsOutput.textContent=`${percent}%`; }
       function paintSoundToggle(){syncSoundControls();}
       function setSystemSoundEnabled(enabled){sessionSoundEnabled=!!enabled;safeSet('curioid-doors98-sound-preference-set-v1','on');safeSet('curioid-doors98-sound-enabled-v1',sessionSoundEnabled?'on':'off');if(sessionSoundEnabled)ensureSystemAudio();else{}if(systemAudioMaster&&systemAudio)systemAudioMaster.gain.setTargetAtTime(sessionSoundEnabled?systemSoundLevel()*.48:0,systemAudio.currentTime,.045);syncSoundControls();if(sessionSoundEnabled)playSystemSound('menu');}
       function setSystemSoundVolume(value){const percent=clamp(Number(value)||0,0,100);sessionSoundVolume=percent/100;safeSet('curioid-doors98-sound-volume-v1',String(Math.round(percent)));if(systemAudioMaster&&systemAudio)systemAudioMaster.gain.setTargetAtTime(systemSoundEnabled()?systemSoundLevel()*.48:0,systemAudio.currentTime,.035);bellaRefreshSpeechVolume();syncSoundControls();}
-      soundToggle?.addEventListener('click',event=>{event.stopPropagation();const opening=soundPopover?.hidden!==false;if(soundPopover)soundPopover.hidden=!opening;soundToggle.setAttribute('aria-expanded',String(opening));if(opening)soundPower?.focus();});
+      root.addEventListener('click',event=>{
+        const currentToggle=event.target?.closest?.('[data-retro-sound-toggle]');
+        if(!currentToggle||!root.contains(currentToggle))return;
+        event.preventDefault();event.stopPropagation();
+        const currentPopover=$('[data-retro-sound-popover]',root);
+        if(!currentPopover)return;
+        const opening=currentPopover.hidden!==false;
+        currentPopover.hidden=!opening;
+        currentPopover.setAttribute('aria-hidden',String(!opening));
+        currentToggle.setAttribute('aria-expanded',String(opening));
+        if(opening)$('[data-retro-sound-power]',root)?.focus();
+      },{capture:true});
       soundPower?.addEventListener('click',()=>setSystemSoundEnabled(!systemSoundEnabled()));
       soundSlider?.addEventListener('input',()=>setSystemSoundVolume(soundSlider.value));
-      const closeSoundPopover=event=>{if(!soundWrap||soundPopover?.hidden!==false)return;if(event.type==='keydown'&&event.key!=='Escape')return;if(event.type==='pointerdown'&&soundWrap.contains(event.target))return;soundPopover.hidden=true;soundToggle?.setAttribute('aria-expanded','false');};
+      const closeSoundPopover=event=>{
+        const currentPopover=$('[data-retro-sound-popover]',root);
+        if(!currentPopover||currentPopover.hidden!==false)return;
+        if(event.type==='keydown'&&event.key!=='Escape')return;
+        const currentWrap=$('[data-retro-sound-wrap]',root);
+        if(event.type==='pointerdown'&&currentWrap?.contains(event.target))return;
+        currentPopover.hidden=true;
+        currentPopover.setAttribute('aria-hidden','true');
+        $('[data-retro-sound-toggle]',root)?.setAttribute('aria-expanded','false');
+      };
       document.addEventListener('pointerdown',closeSoundPopover);document.addEventListener('keydown',closeSoundPopover);
       syncSoundControls();
       const dockPanel=$('.retro-app-dock',desk),taskbar=$('.retro-taskbar',desk);
