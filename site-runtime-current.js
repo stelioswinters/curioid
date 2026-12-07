@@ -3800,7 +3800,8 @@ function readCurioidFooterRelease() {
         // Embedded apps own their internal viewport and may be much taller than
         // the surrounding room. Scaling them to fit the room turns otherwise
         // usable controls into tiny targets; let the room scroll instead.
-        if(root.matches?.('.curioid-embedded-app')){
+        const embeddedApp=root.matches?.('.curioid-embedded-app')||root.querySelector?.('.curioid-embedded-app');
+        if(embeddedApp){
           delete room.dataset.curioidFit;
           room.removeAttribute('data-curioid-auto-fit');
           return;
