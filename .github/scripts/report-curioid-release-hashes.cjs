@@ -28,6 +28,7 @@ async function digest(file) {
   const bytes = await readFile(path.join(root, file));
   return {
     sha256: hash('sha256', bytes, 'hex'),
+    sha256Sri: 'sha256-' + hash('sha256', bytes, 'base64'),
     sha384: hash('sha384', bytes, 'base64')
   };
 }
@@ -72,6 +73,7 @@ async function main() {
     'projects-category-operating-systems.js',
     'site-runtime-current.js',
     'index.html',
+    'duo-property-rush.js',
     'service-worker-current.js'
   ]) {
     const current = await digest(file);
