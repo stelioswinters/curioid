@@ -647,7 +647,7 @@ async function main() {
       return cards.length === 1 && /Dots & Boxes/.test(cards[0].textContent || '');
     }, null, { timeout: 15000 });
     const dotsCard = duoFrame.locator('#catalog .game-card').filter({ hasText: 'Dots & Boxes' });
-    const dotsPlay = dotsCard.getByRole('button', { name: /Play Dots & Boxes/ });
+    const dotsPlay = dotsCard.getByRole('button', { name: /Play selected mode Dots & Boxes/ });
     assert.equal(await dotsPlay.count(), 1, 'Dots & Boxes Play button is missing.');
     await dotsPlay.evaluate(button => button.click());
     await duoFrame.locator('#gameMount .dots-board').waitFor({ state: 'visible', timeout: 15000 });
