@@ -119,7 +119,7 @@ test('rejects a replayed hello when the new connection has a different nonce', a
   const ack = await caller.receiveHello(helloPacket(replay));
   const currentAck = await caller.receiveHello(helloPacket(currentHello)).catch(error => error);
   assert.ok(currentAck instanceof Error);
-  await assert.rejects(() => newPeer.receiveHelloAck(ackPacket(ack)), /does not match/i);
+  await assert.rejects(() => newPeer.receiveHelloAck(ackPacket(ack)), /before its identity challenge/i);
 });
 
 test('rejects messages from a different username or target', async () => {
@@ -160,12 +160,12 @@ test('rejects an incorrect acknowledgement proof', async () => {
   const local = api.createHandshake({ secret, localName: 'alpha', remoteName: 'bravo' });
   const remote = api.createHandshake({ secret, localName: 'bravo', remoteName: 'alpha' });
   const [helloLocal, helloRemote] = await Promise.all([local.createHello(), remote.createHello()]);
-  const [ackLocal] = await Promise.all([
+  const [, ackRemote] = await Promise.all([
     local.receiveHello(helloPacket(helloRemote)),
     remote.receiveHello(helloPacket(helloLocal))
   ]);
   await assert.rejects(() => local.receiveHelloAck({
-    ...ackPacket(ackLocal),
+    ...ackPacket(ackRemote),
     proof: '0'.repeat(64)
   }), /could not prove|does not match/i);
   assert.equal(local.isAuthenticated(), false);
