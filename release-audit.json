@@ -248,7 +248,7 @@
     "local_http_files_passed": 94,
     "inline_html_direct_sinks": 168,
     "resource_lifecycle_files": null,
-    "deployment_status": "GitHub Actions run 47768250599 on commit fa40bfd65c26acb180dcbbb76e9d9a83a98ac658 verified the v0.1.610 source: 581 static release assertions, the focused District Dash rules suite and the Chromium/Playwright browser-acceptance step completed successfully. The public-host probe was UNVERIFIED because Cloudflare returned HTTP 403 with cf-mitigated: challenge. A separate read-only live fetch on 2026-12-07 confirmed that all nine active HTML documents, the Curioids build marker and the root service worker report v0.1.610. Production response headers and a full live-asset hash audit remain unverified.",
+    "deployment_status": "GitHub Actions run 47773598787 on candidate commit b4c102d2d3ef91eb8844fbd88badaa85fd5039f8 verified the v0.1.611 candidate: 581 static release assertions, the focused District Dash rules suite and the full Chromium/Playwright browser acceptance suite completed successfully. The new Breakthrough, Nim and Tic-Tac-Toe interaction checks passed. Browser acceptance reported zero first-party HTTP failures and zero uncaught page errors, with no horizontal overflow or single-letter text stacks in its tested responsive matrix. This candidate branch has not yet been published to main; the production live-deployment probe is intentionally deferred to the main-branch deployment workflow.",
     "public_files_v0_1_581": 118,
     "node_test_cases_passed_v0_1_581": 500,
     "node_test_files_v0_1_581": 76,
@@ -490,7 +490,7 @@
     "python_aggregate": "Historical result only: an earlier full-source package reported 430 tests across 50 Python/native modules. The current 102-file Git tree contains no Python sources or test modules; v0.1.601 does not claim a current Python test pass.",
     "python_aggregate_runner": "The earlier aggregate-runner note is retained only as historical context. No Python aggregate runner exists in the current Git checkout.",
     "resource_lifecycle": "The v0.1.582 lifecycle inventory is historical. The current checkout does not contain its full inventory/test harness, so no current leak-free teardown claim is made.",
-    "duo_classics": "DUO 1.59.0 has 76 registered games and a 76-entry search index. 21 private-information games use recipient-specific projections or private network adapters. The three dictionary word games reuse a lazy local dictionary (about 125,000 CMUdict headwords and a curated game index of about 34,000 words). District Dash is a public-information two-player property race with five paired districts, three chance wheels, no bankruptcy, a 10-prestige finish line and an eight-round market close. These controls are not cryptographic privacy, authenticated matchmaking or anti-cheat. Physical two-device acceptance remains open. v0.1.611 repairs the Breakthrough renderer and bot opening turn, gives Nim an explicit pile-then-take interface with correct XOR strategy, and places Tic-Tac-Toe grid lines on a stationary board layer. Dedicated Chromium interaction checks are pending the release workflow.",
+    "duo_classics": "DUO 1.59.0 has 76 registered games and a 76-entry search index. 21 private-information games use recipient-specific projections or private network adapters. The three dictionary word games reuse a lazy local dictionary (about 125,000 CMUdict headwords and a curated game index of about 34,000 words). District Dash is a public-information two-player property race with five paired districts, three chance wheels, no bankruptcy, a 10-prestige finish line and an eight-round market close. These controls are not cryptographic privacy, authenticated matchmaking or anti-cheat. Physical two-device acceptance remains open. v0.1.611 repairs the Breakthrough renderer and bot opening turn, gives Nim an explicit pile-then-take interface with correct XOR strategy, and places Tic-Tac-Toe grid lines on a stationary board layer. Dedicated Chromium interaction checks are pending the release workflow. The v0.1.611 browser acceptance also exercised Breakthrough's 64-square board and bot reply, Nim pile selection/take controls plus token-conserving snapshot state, and Tic-Tac-Toe's stationary grid after an animated move.",
     "public_copy_style": "All 119 deployable files pass the public text-asset punctuation guard, which rejects Unicode and encoded em-dash variants.",
     "image_signature_policy": "The image-signature verifier’s installed-system default path could not run because /usr/lib/hypnograft/image-repository is absent in this container. Its isolated fixture-based Python tests passed.",
     "inherited_warnings": "Two inherited release warning records remain unresolved because their original diagnostic messages and generating checks were not recovered. They are not suppressed or marked fixed.",
@@ -499,7 +499,7 @@
     "duo_property_rush": "District Dash passed 14 focused deterministic rules tests, including 160 seeded complete bot matches, the balanced eight-turn-per-player market close regardless of starting player, rent transfer, full-district bonuses, upgrades, discounted market purchases, positive and negative wheel effects, invalid-action rejection and the eight-round match cap. These are logic tests, not human balance playtesting, browser visual acceptance or two-device network acceptance.",
     "historical_metrics": "Legacy counts for the prior 1,416-file source package, 529 Node tests, 430 Python tests, resource lifecycle scans, CSS parsing and older application fuzz suites are preserved under audit.historical_metrics.pre_v0_1_601_repository_baselines. They are not current v0.1.601 test results.",
     "current_accessibility": "Historical v0.1.601 Playwright coverage checked a 390px viewport, horizontal overflow and mobile menu behavior; it is not current v0.1.610 certification. The v0.1.610 release workflow's browser-acceptance step completed successfully, but a dedicated nine-page / 561-control static accessibility audit was not regenerated for this release. Keyboard, focus, touch, zoom, computed contrast and screen-reader acceptance remain open.",
-    "live_deployment": "The v0.1.610 GitHub Actions live-deployment probe remains UNVERIFIED: Cloudflare returned HTTP 403 with cf-mitigated: challenge, so that runner could not inspect production response headers or confirm the complete live asset-hash set. A separate read-only live fetch on 2026-12-07 confirmed all nine active HTML documents expose the v0.1.610 release marker, curioids.html exposes curioids-build v0.1.610, and service-worker-current.js declares RELEASE_ID v0.1.610. This confirms live release identity, not all production headers or every published asset digest."
+    "live_deployment": "The v0.1.611 candidate branch passed static and Chromium/Playwright acceptance in GitHub Actions run 47773598787, but that branch's workflow did not run the main-only public-host probe. The last confirmed public release before this candidate was v0.1.610. Earlier main-branch probes received HTTP 403 with cf-mitigated: challenge, so production response headers and a complete live asset-hash audit remain unverified until the next main-branch deployment check and independent live inspection."
   },
   "fixed_findings": [
     "Chroma Loom opened its main workspace with a main element but closed it with a div; the closing tag is corrected and covered by a regression contract.",
@@ -1597,6 +1597,16 @@
       "NIM: select a pile, then choose 1 to 3 tokens with clear token visuals, turn guidance and true XOR-based bot strategy",
       "Tic-Tac-Toe: render grid lines on the static board background instead of animated cells"
     ],
-    "browser_acceptance": "Pending v0.1.611 release workflow."
+    "browser_acceptance": {
+      "status": "passed",
+      "github_actions_run": 47773598787,
+      "commit": "b4c102d2d3ef91eb8844fbd88badaa85fd5039f8",
+      "details": [
+        "Breakthrough rendered all 64 board squares, accepted a legal human pawn move and completed the bot reply.",
+        "Nim displayed all piles, accepted a selected-pile take action, completed the bot reply, and preserved the invariant remainingTokens + tokensTaken = 12 across saved-match state.",
+        "Tic-Tac-Toe rendered a 3×3 board with grid lines on its stationary background layer; the background and borderless cells remained unchanged through a human/bot exchange.",
+        "The full browser suite reported zero first-party HTTP failures and zero uncaught page errors."
+      ]
+    }
   }
 }
