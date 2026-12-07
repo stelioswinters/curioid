@@ -5555,6 +5555,18 @@ function readCurioidFooterRelease() {
                   ? scopeLabel + " could not activate safely. It will retry automatically when the browser is ready."
                   : "Close your other " + Math.max(1,event.data.openTabs-1) + " CURIOID tab(s). The newest release will activate automatically afterward.";
               };
+              window.addEventListener('curioid:update-prompt-claim-lost', () => {
+                if (updateBanner) {
+                  navigator.serviceWorker.removeEventListener('message',messageHandler);
+                  updateBanner.remove();
+                  updateBannerStyle?.remove();
+                  updateBanner = null;
+                  updateBannerStyle = null;
+                  updateBannerRelease = '';
+                }
+                const note = staleOverlay?.querySelector('[data-curioid-stale-release-note]');
+                if (note) note.textContent = 'Another CURIOID tab is handling the update notice. This tab remains paused and will keep retrying the safe update process. Saved browser data is preserved.';
+              });
               const requestWorkerRelease = worker => new Promise(resolve => {
                 if (!worker || typeof MessageChannel !== 'function') { resolve(''); return; }
                 let settled = false;
