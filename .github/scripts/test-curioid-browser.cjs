@@ -1610,6 +1610,33 @@ async function main() {
         { role: 2, name: guestName, mode: 'online' }
       ], 'Username matchmaking did not establish the expected host/guest peer roles.');
 
+      // Failed asynchronous mounts must never create a peer match on the guest.
+      const failedHostLaunch = await onlineHostPage.evaluate(async () => {
+        const qa = window.__DUO_TEST__;
+        const game = qa.registry.get('tic-tac-toe');
+        const originalMount = game.mount;
+        try {
+          Object.defineProperty(game, 'mount', {
+            configurable: true, writable: true,
+            value: async () => { throw new Error('injected mount failure'); }
+          });
+          const launched = await qa.openGame('tic-tac-toe', true, 1, false, false);
+          return { launched, status: qa.status };
+        } finally {
+          Object.defineProperty(game, 'mount', {
+            configurable: true, writable: true, value: originalMount
+          });
+        }
+      });
+      assert.equal(failedHostLaunch.launched, false, 'Injected host mount failure was not propagated.');
+      await onlineGuestPage.waitForTimeout(900);
+      assert.equal(
+        await onlineGuestPage.evaluate(() => window.__DUO_TEST__?.activeGame?.id || null),
+        null,
+        'Guest was launched before the host successfully mounted the game.'
+      );
+      await onlineHostPage.evaluate(() => window.__DUO_TEST__.backToHub());
+
       const ticSeed = await onlineHostPage.evaluate(() => {
         const qa = window.__DUO_TEST__, game = qa.registry.get('tic-tac-toe');
         for (let seed = 1; seed < 1000; seed++) if (qa.apiFor(seed, game).firstPlayer === 1) return seed;
