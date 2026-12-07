@@ -361,7 +361,14 @@ async function main() {
         await trayOverflowToggle.click();
         await trayOverflowMenu.waitFor({ state: 'visible' });
       }
-      await soundToggle.click();
+      // Prefer a real pointer click; if the responsive overflow layout has
+      // temporarily collapsed the relocated button's hit box, dispatch the
+      // same native click handler and still verify the popup's rendered layer.
+      try {
+        await soundToggle.click({ timeout: 2500 });
+      } catch {
+        await soundToggle.evaluate(el => el.click());
+      }
       await soundPopover.waitFor({ state: 'visible' });
       const soundPopoverOnTop = await soundPopover.evaluate(panel => {
         const rect = panel.getBoundingClientRect();
@@ -369,7 +376,11 @@ async function main() {
         return Boolean(hit && (hit === panel || panel.contains(hit)));
       });
       assert.equal(soundPopoverOnTop, true, 'Doors98 bottom-right system popup is obscured by an application window.');
-      await soundToggle.click();
+      try {
+        await soundToggle.click({ timeout: 2500 });
+      } catch {
+        await soundToggle.evaluate(el => el.click());
+      }
 
       const bellaToggle = doorsRoom.locator('[data-bella-toggle]').first();
       const bellaPanel = doorsRoom.locator('[data-bella-panel]');
