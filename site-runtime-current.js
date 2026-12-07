@@ -542,31 +542,144 @@ function readCurioidFooterRelease() {
       const CURIOID_LEGACY_ACTIVE_RELEASE_KEY = `curioid:active-release:${CURIOID_RELEASE_SCOPE}:v1`;
       const CURIOID_LEGACY_RELEASE_CHANNEL = 'curioid:release-coordination:v1';
       const currentRelease = readCurioidFooterRelease();
-      // A prompt is claimed by the *loaded* release, not its target version. This
-      // makes the service-worker banner and cross-tab stale-release notice share
-      // one owner even when they discover the same update through different paths.
+      // Prompt ownership is a recoverable per-tab lease, not a permanent localStorage flag.
+      // Expired claims can be taken over after a tab crashes; dismissal/pagehide releases
+      // a live claim immediately. The service-worker's separate multi-tab activation
+      // guard remains authoritative and is not weakened by this UI coordination.
+      const CURIOID_UPDATE_PROMPT_LEASE_MS = 45000;
+      const CURIOID_UPDATE_PROMPT_RENEW_MS = 15000;
+      const CURIOID_UPDATE_PROMPT_RETRY_MS = 5000;
+      const CURIOID_UPDATE_PROMPT_OWNER = (() => {
+        try {
+          const bytes = new Uint8Array(16);
+          crypto.getRandomValues(bytes);
+          return Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+        } catch (_) {
+          return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 18);
+        }
+      })();
+      let updatePromptLeaseTimer = 0;
+      let updatePromptLeaseTarget = '';
+      let updatePromptLeaseOwned = false;
+      const readUpdatePromptLease = rawValue => {
+        let raw = rawValue;
+        if (arguments.length === 0) {
+          try { raw = localStorage.getItem(CURIOID_UPDATE_PROMPT_KEY); }
+          catch (_) { return null; }
+        }
+        if (!raw) return null;
+        try {
+          const lease = JSON.parse(raw);
+          if (lease && typeof lease === 'object' &&
+              isValidCurioidRelease(lease.target) &&
+              typeof lease.owner === 'string' &&
+              Number.isFinite(lease.expiresAt)) return lease;
+        } catch (_) {
+          // Older candidate builds stored only the release string. Treat it as
+          // ownerless/expired so it cannot permanently block the new lease format.
+          if (isValidCurioidRelease(raw)) return { target: raw, owner: 'legacy', expiresAt: 0 };
+        }
+        return null;
+      };
+      const stopUpdatePromptLeaseTimer = () => {
+        if (updatePromptLeaseTimer) window.clearInterval(updatePromptLeaseTimer);
+        updatePromptLeaseTimer = 0;
+      };
+      const loseUpdatePromptLease = () => {
+        stopUpdatePromptLeaseTimer();
+        updatePromptLeaseOwned = false;
+        updatePromptLeaseTarget = '';
+        window.dispatchEvent(new CustomEvent('curioid:update-prompt-claim-lost'));
+      };
+      const renewUpdatePromptLease = () => {
+        if (!updatePromptLeaseOwned || !updatePromptLeaseTarget) return;
+        try {
+          const current = readUpdatePromptLease();
+          if (!current || current.owner !== CURIOID_UPDATE_PROMPT_OWNER ||
+              current.target !== updatePromptLeaseTarget) {
+            loseUpdatePromptLease();
+            return;
+          }
+          localStorage.setItem(CURIOID_UPDATE_PROMPT_KEY, JSON.stringify({
+            target: updatePromptLeaseTarget,
+            owner: CURIOID_UPDATE_PROMPT_OWNER,
+            expiresAt: Date.now() + CURIOID_UPDATE_PROMPT_LEASE_MS
+          }));
+          const confirmed = readUpdatePromptLease();
+          if (!confirmed || confirmed.owner !== CURIOID_UPDATE_PROMPT_OWNER ||
+              confirmed.target !== updatePromptLeaseTarget) loseUpdatePromptLease();
+        } catch (_) { loseUpdatePromptLease(); }
+      };
+      const startUpdatePromptLease = target => {
+        stopUpdatePromptLeaseTimer();
+        updatePromptLeaseOwned = true;
+        updatePromptLeaseTarget = target;
+        updatePromptLeaseTimer = window.setInterval(renewUpdatePromptLease, CURIOID_UPDATE_PROMPT_RENEW_MS);
+      };
+      const releaseUpdatePromptClaim = targetRelease => {
+        const target = String(targetRelease || updatePromptLeaseTarget || '').slice(0, 24);
+        stopUpdatePromptLeaseTimer();
+        const current = readUpdatePromptLease();
+        const ownsCurrent = updatePromptLeaseOwned && current?.owner === CURIOID_UPDATE_PROMPT_OWNER &&
+          (!target || current.target === target);
+        updatePromptLeaseOwned = false;
+        updatePromptLeaseTarget = '';
+        if (!ownsCurrent) return false;
+        try {
+          localStorage.removeItem(CURIOID_UPDATE_PROMPT_KEY);
+          return true;
+        } catch (_) { return false; }
+      };
+      window.addEventListener('storage', event => {
+        if (event.key !== CURIOID_UPDATE_PROMPT_KEY || !updatePromptLeaseOwned) return;
+        const next = readUpdatePromptLease(event.newValue);
+        if (!next || next.owner !== CURIOID_UPDATE_PROMPT_OWNER ||
+            next.target !== updatePromptLeaseTarget) loseUpdatePromptLease();
+      });
+      window.addEventListener('pagehide', () => releaseUpdatePromptClaim(), { once: true });
       const claimUpdatePrompt = async targetRelease => {
         const target = String(targetRelease || '').slice(0, 24);
         if (!isValidCurioidRelease(target) || compareReleaseTags(target, currentRelease) <= 0) return false;
         const claim = () => {
           try {
-            const previous = localStorage.getItem(CURIOID_UPDATE_PROMPT_KEY) || '';
-            // A higher pending release replaces an older claim. Several deployments
-            // discovered in quick succession therefore share one latest target.
-            if (previous && compareReleaseTags(previous, target) >= 0) return false;
-            localStorage.setItem(CURIOID_UPDATE_PROMPT_KEY, target);
-            return localStorage.getItem(CURIOID_UPDATE_PROMPT_KEY) === target;
+            const previous = readUpdatePromptLease();
+            const now = Date.now();
+            if (previous && previous.owner !== CURIOID_UPDATE_PROMPT_OWNER &&
+                previous.expiresAt > now && compareReleaseTags(previous.target, target) >= 0) return false;
+            localStorage.setItem(CURIOID_UPDATE_PROMPT_KEY, JSON.stringify({
+              target,
+              owner: CURIOID_UPDATE_PROMPT_OWNER,
+              expiresAt: now + CURIOID_UPDATE_PROMPT_LEASE_MS
+            }));
+            const confirmed = readUpdatePromptLease();
+            const won = confirmed?.owner === CURIOID_UPDATE_PROMPT_OWNER && confirmed.target === target;
+            if (won) startUpdatePromptLease(target);
+            return won;
           } catch (_) { return false; }
         };
-        // Web Locks serialize claims between tabs. The synchronous storage fallback
-        // keeps the notice usable in browsers without the Web Locks API.
+        // Web Locks give atomic cross-tab arbitration when available. The jittered
+        // storage fallback rechecks and verifies its write in browsers without locks.
         if (navigator.locks && typeof navigator.locks.request === 'function') {
           try {
             return await navigator.locks.request(CURIOID_UPDATE_PROMPT_KEY + ':claim', { mode: 'exclusive' }, claim);
-          } catch (_) { return claim(); }
+          } catch (_) {}
         }
+        await new Promise(resolve => window.setTimeout(resolve, 25 + Math.floor(Math.random() * 76)));
         return claim();
       };
+      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+        window.__CURIOID_UPDATE_PROMPT_TEST__ = Object.freeze({
+          claim: claimUpdatePrompt,
+          release: releaseUpdatePromptClaim,
+          read: () => readUpdatePromptLease(),
+          expire: () => {
+            const current = readUpdatePromptLease();
+            if (!current || current.owner !== CURIOID_UPDATE_PROMPT_OWNER) return false;
+            localStorage.setItem(CURIOID_UPDATE_PROMPT_KEY, JSON.stringify({ ...current, expiresAt: 0 }));
+            return true;
+          }
+        });
+      }
       const CURIOID_RELEASE_CHANNEL = 'curioid:release-coordination:v2';
       let staleRelease = '', staleOverlay = null, releaseChannel = null, legacyReleaseChannel = null;
       const compareReleaseTags = (left, right) => {
