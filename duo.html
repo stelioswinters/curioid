@@ -2699,6 +2699,13 @@ register({id:'battleship',networkVisibility:'private',title:'Battleship',cat:'bo
   }else if(turn!==viewer&&mode==='classic'&&!api.isBot&&!api.isOnline){
    note.textContent='Waiting for Player '+turn+'. Your fleet view will appear when it is your turn.';
   }
+  if(!api.isOnline){const tools=buttonRow();tools.append(btn(over?'Start another match':'Switch mode / start new match','ghost-btn',resetMatch));}
+ }
+ function resetMatch(){
+  if(api.isOnline)return;
+  mode='classic';stage='menu';ships=[emptyFleet(),emptyFleet()];shots=[Array(CELLS).fill(0),Array(CELLS).fill(0)];hits=[0,0];
+  sharedFleet=null;sharedShots=Array(CELLS).fill(0);sharedShotBy=Array(CELLS).fill(0);shotsTaken=[0,0];
+  turn=api.firstPlayer;setupSide=1;selectedShip=0;orientation='h';over=false;winner=null;draw();
  }
  function renderSharedBotTarget(){
   const free=sharedShots.map((v,i)=>v===0?i:-1).filter(i=>i>=0);
