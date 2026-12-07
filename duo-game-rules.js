@@ -613,7 +613,7 @@
     }
     return out;
   }
-  function blockCrewValidState(state) {
+  function blockCrewStateShapeValid(state) {
     if(!state||Object.keys(state).sort().join(',')!=='board,deck,deckIndex,lastClearCount,lines,over,placements,score,tray,turn,used,winner'||
       !Array.isArray(state.board)||state.board.length!==64||state.board.some(v=>![0,1,2].includes(v))||
       !Array.isArray(state.deck)||state.deck.length<3||state.deck.length>240||state.deck.length%3!==0||
@@ -626,10 +626,14 @@
       !Number.isSafeInteger(state.lines)||state.lines<0||state.lines>10000||
       !Number.isSafeInteger(state.placements)||state.placements<0||state.placements>10000||
       !Number.isSafeInteger(state.lastClearCount)||state.lastClearCount<0||state.lastClearCount>16)return false;
-    return state.over ? state.winner===0 : state.winner===null&&blockCrewLegalPlacements(state.board,state.tray,state.used).length>0;
+    return state.over ? state.winner===0 : state.winner===null;
+  }
+  function blockCrewValidState(state) {
+    return blockCrewStateShapeValid(state) &&
+      (state.over || blockCrewLegalPlacements(state.board,state.tray,state.used).length>0);
   }
   function blockCrewApply(state,side,action) {
-    if(!blockCrewValidState(state)||state.over||side!==state.turn||!action||
+    if(!blockCrewStateShapeValid(state)||state.over||side!==state.turn||!action||
       action.type!=='place'||!Number.isInteger(action.slot)||action.slot<0||action.slot>2||
       !Number.isInteger(action.rotation)||action.rotation<0||action.rotation>3||
       !Number.isInteger(action.row)||!Number.isInteger(action.col)||state.used[action.slot]||
