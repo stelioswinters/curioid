@@ -428,3 +428,11 @@ The 13 warnings remain visible and should be prioritized separately rather than 
 - Synchronized the homepage runtime SRI and offline worker digests using the actual CI hash report.
 - Verified full push workflow #1085 and refreshed this handover.
 - **No release PR was merged, no deployment/cache purge was triggered, no branch was deleted, and no browser-local user data was changed.**
+
+
+### Final PR-event verification update — 2026-12-07
+
+- The matching PR-triggered workflow [#1086](https://github.com/stelioswinters/curioid/actions/runs/47911186134) has now completed successfully on the same exact head `275d143d2f22b0f53c8a008fa75fad8638c7ec9d` as push workflow #1085.
+- Both push and PR workflows passed the full sequence: CI helper syntax, deterministic DUO rules, release/SRI/CSP/offline verifier, Playwright/Chromium setup and real-browser catalogue/offline acceptance. Both skipped the live Pages probe because the commit is on the PR branch.
+- PR #45 therefore has two successful full-workflow results on the exact current head. It remains open and unmerged; the production release is still v0.1.615 and no deployment is claimed.
+- The previous “PR workflow pending” status in this handover entry is superseded by this completion. There is no outstanding #1086 operation.
