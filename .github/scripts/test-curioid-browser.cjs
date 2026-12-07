@@ -575,7 +575,21 @@ async function main() {
           nameFont: name ? parseFloat(getComputedStyle(name).fontSize) : 0,
           subFont: sub ? parseFloat(getComputedStyle(sub).fontSize) : 0,
           nameWrap: name ? getComputedStyle(name).overflowWrap : '',
-          minActionHeight: actions.length ? Math.min(...actions.map(button => button.getBoundingClientRect().height)) : 0
+          minActionHeight: actions.length ? Math.min(...actions.map(button => button.getBoundingClientRect().height)) : 0,
+          overflowingChildren: [...(board?.children || [])].map(node => {
+            const rect=node.getBoundingClientRect(), style=getComputedStyle(node);
+            return {
+              className:typeof node.className==='string'?node.className:'',
+              text:(node.innerText||node.textContent||'').trim().replace(/\\s+/g,' ').slice(0,100),
+              width:Math.round(rect.width*100)/100,
+              left:Math.round(rect.left*100)/100,
+              scrollWidth:node.scrollWidth,
+              clientWidth:node.clientWidth,
+              overflowX:style.overflowX,
+              display:style.display
+            };
+          }).filter(item=>item.scrollWidth>item.clientWidth+4||item.width> (board?.clientWidth||0)/6+8).slice(0,12),
+          center: (()=>{const node=document.querySelector('#gameMount .dd-center');if(!node)return null;const rect=node.getBoundingClientRect();return{width:Math.round(rect.width*100)/100,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,overflowX:getComputedStyle(node).overflowX}})()
         };
       });
       assert.ok(mobileMetrics.boardWidth <= mobileMetrics.shellWidth + 2 &&
