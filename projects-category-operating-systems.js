@@ -5864,9 +5864,7 @@ $('[data-ide-refresh-drive]',appContent).addEventListener('click',refreshDriveFi
       bellaRenderHistory();
       bellaSetMode(bellaMode);
       if(bellaVoiceToggle){bellaVoiceToggle.textContent=bellaVoiceEnabled?'VOICE ON':'VOICE OFF';bellaVoiceToggle.setAttribute('aria-pressed',String(bellaVoiceEnabled));}
-      root.addEventListener('click',event=>{
-        const currentToggle=event.target?.closest?.('[data-bella-toggle]');
-        if(!currentToggle||!root.contains(currentToggle))return;
+      bellaToggle?.addEventListener('click',event=>{
         event.preventDefault();
         event.stopPropagation();
         bellaOpenPanel();
