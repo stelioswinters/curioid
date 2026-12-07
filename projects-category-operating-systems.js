@@ -1051,7 +1051,7 @@ function bindDead(root){
         $('[data-retro-context-menu]',root)
       ];
       for(const panel of panels){if(!panel)continue;panel.hidden=true;panel.setAttribute('aria-hidden','true');panel.classList.remove('is-open');}
-      $('[data-retro-menu-popup]',root).forEach(panel=>{panel.hidden=true;panel.setAttribute('aria-hidden','true');});
+      root.querySelectorAll('[data-retro-menu-popup]').forEach(panel=>{panel.hidden=true;panel.setAttribute('aria-hidden','true');});
       $('[data-retro-tray-overflow-toggle]',root)?.setAttribute('aria-expanded','false');
       $('[data-retro-sound-toggle]',root)?.setAttribute('aria-expanded','false');
       const bellaButton=$('[data-bella-toggle]',root);
