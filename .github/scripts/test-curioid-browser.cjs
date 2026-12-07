@@ -1324,6 +1324,34 @@ async function main() {
     assert.ok(mobileGomokuMetrics.boardWidth <= mobileGomokuMetrics.hostWidth + 2 &&
       mobileGomokuMetrics.hostScrollWidth <= mobileGomokuMetrics.hostWidth + 2,
       'Gomoku mobile board horizontally overflows: ' + JSON.stringify(mobileGomokuMetrics));
+    await duoFrame.locator('#allGamesBtn').evaluate(button => button.click());
+    await duoFrame.locator('#lobby').waitFor({ state: 'visible' });
+    // Run DUO's real Game Lab audit in CI against every registered game,
+    // including the two new Toybox games and all private-information adapters.
+    const duoCatalogueAudit = await duoFrame.evaluate(async () => {
+      const qa = window.__DUO_TEST__;
+      if (!qa || typeof qa.runRulesAudit !== 'function') throw new Error('DUO full catalogue QA hook is unavailable.');
+      const report = await qa.runRulesAudit({ runs: 1, interactions: 18, seed: 0xD01320 });
+      return {
+        version: report.version,
+        fatal: report.fatal || null,
+        summary: report.summary,
+        coreRuleFailures: report.coreRules?.checks?.filter(check => !check.passed) || [],
+        newGames: report.games.filter(game => ['sumo-ring','block-crew'].includes(game.id))
+          .map(game => ({id:game.id,status:game.status,mounted:game.mounted,actions:game.actions,errors:game.errors}))
+      };
+    });
+    assert.equal(duoCatalogueAudit.fatal, null, 'DUO full catalogue QA aborted: ' + JSON.stringify(duoCatalogueAudit));
+    assert.equal(duoCatalogueAudit.summary.registered, 78, 'DUO QA did not enumerate all 78 registered games.');
+    assert.equal(duoCatalogueAudit.summary.total, 78, 'DUO QA did not finish all 78 game runs.');
+    assert.equal(duoCatalogueAudit.summary.failed, 0, 'DUO games failed runtime checks: ' + JSON.stringify(duoCatalogueAudit.newGames));
+    assert.equal(duoCatalogueAudit.summary.privateGames, 21, 'DUO private-information game inventory changed unexpectedly.');
+    assert.equal(duoCatalogueAudit.summary.privateNetworkAdaptersReady, 21,
+      'At least one hidden-information game lacks a complete recipient-safe P2P adapter.');
+    assert.deepEqual(duoCatalogueAudit.coreRuleFailures, [], 'DUO core rules regression: ' + JSON.stringify(duoCatalogueAudit.coreRuleFailures));
+    assert.deepEqual(duoCatalogueAudit.newGames.filter(game => game.status !== 'PASS' || !game.mounted), [],
+      'New DUO Toybox games did not pass the full runtime audit: ' + JSON.stringify(duoCatalogueAudit.newGames));
+
     await page.setViewportSize(originalViewport);
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-duo')?.classList.contains('open'));
