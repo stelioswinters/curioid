@@ -770,6 +770,21 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(() => window.innerWidth === 390 && document.documentElement.clientWidth === 390,
       null, { timeout: 5000 });
+    const fitAfterMobileResize = await page.locator('#room-duo').evaluate(room => {
+      const mount=room.querySelector('.room-mount');
+      const root=mount?.querySelector(':scope > .project-tool') ||
+        [...(mount?.children || [])].find(node=>node.nodeType===1&&!node.classList.contains('project-style-warning')&&node.tagName!=='IFRAME');
+      return {
+        zoom:root?.style.zoom||'',
+        fitLabel:room.dataset.curioidFit||'',
+        autoFit:room.hasAttribute('data-curioid-auto-fit'),
+        cleanupActive:typeof room._curioidFitCleanup==='function'
+      };
+    });
+    assert.equal(fitAfterMobileResize.zoom,'','DUO retained stale adaptive-fit zoom after viewport resize: '+JSON.stringify(fitAfterMobileResize));
+    assert.equal(fitAfterMobileResize.fitLabel,'','DUO retained a stale fit label after viewport resize: '+JSON.stringify(fitAfterMobileResize));
+    assert.equal(fitAfterMobileResize.autoFit,false,'DUO retained adaptive fit after viewport resize: '+JSON.stringify(fitAfterMobileResize));
+    assert.equal(fitAfterMobileResize.cleanupActive,false,'DUO retained a stale adaptive-fit observer after viewport resize: '+JSON.stringify(fitAfterMobileResize));
     const gomokuEmbeddingMetrics = await page.evaluate(() => {
       const frame = document.querySelector('#room-duo [data-curioid-duo-frame]');
       const room = document.querySelector('#room-duo');
