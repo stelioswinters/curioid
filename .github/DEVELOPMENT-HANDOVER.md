@@ -242,3 +242,61 @@ The measured main-thread sample was 44 local events with p75 presentation durati
 - Checked the PR #45 source changes and confirmed its current runtime preload/SRI and service-worker runtime digest agree at source level.
 - Updated this handover addendum on the docs branch only.
 - **No production source files changed; no PR was merged; no deployment, cache purge or branch deletion was triggered.**
+
+
+---
+
+## Development continuation — 2026-12-07 (after exact-head CI recovery)
+
+This entry supersedes the earlier PR #45 and PR #47 test-status statements above where newer commits or runs are described.
+
+### PR #45 — v0.1.616 SRI failure recovered in source, verification still pending
+
+- The final pre-repair PR #45 head was `12dfd5a885a3814f21e5c6c6a4d7c71ad8bb3a38`.
+- Its push run [#1029](https://github.com/stelioswinters/curioid/actions/runs/47901063577) and pull-request run [#1030](https://github.com/stelioswinters/curioid/actions/runs/47902914355) both failed at the static release verifier. The actual error was: `index.html: SRI mismatch site-runtime-current.js`; the verifier reported actual SHA-256 SRI `sha256-hfsO3zNLNjSzgBooySciI8pxfQK6YvHoNogxWm014Ls=`.
+- The discrepancy was a stale release pin, not a Playwright failure. The runtime bytes had changed while the homepage and root worker still referred to the previous runtime hash.
+- Corrective commit [`9f06cafe7b6a`](https://github.com/stelioswinters/curioid/commit/9f06cafe7b6a2b6db660b78a88b11151fa743866) atomically synchronized the two runtime references in `index.html` and the `site-runtime-current.js` entry in `service-worker-current.js` to SHA-256 `85fb0edf334b3634b3801a28c9272223ca717d02ba62f1e83688315a6d35e0bb`; the homepage SRI is `sha256-hfsO3zNLNjSzgBooySciI8pxfQK6YvHoNogxWm014Ls=`.
+- Follow-up commit [`0c96d0a3361e`](https://github.com/stelioswinters/curioid/commit/0c96d0a3361e1694533156f366ddd46d498e3dc1) documents the three-way invariant next to the homepage runtime references.
+- The current PR #45 branch head is **`0c96d0a3361e1694533156f366ddd46d498e3dc1`**. Source inspection confirms both homepage URL pins, both homepage SRI pins and the root worker SHA-256 entry agree. The Cloudflare Pages preview check for this commit passed.
+- **The exact-head release-verifier workflow has not been observed for `0c96d0a`.** There are no Actions runs returned for this exact SHA; the Cloudflare Pages check is not a substitute for the release verifier. Playwright, the new zero-Health-Check-failures assertion and offline acceptance therefore remain unverified on this commit. PR #45 stays open and undeployed.
+
+### PR #47 — documentation inventory check reconciled
+
+- The handover is tracked under `.github/`, so it is excluded from the public 94-file Pages inventory but included in Git's tracked source inventory.
+- Runs [#1031](https://github.com/stelioswinters/curioid/actions/runs/47903378016) and [#1032](https://github.com/stelioswinters/curioid/actions/runs/47903918244) failed the release verifier because `release-audit.json` still declared 104 tracked source files after the handover file made the total 105.
+- Docs-branch commits [`0ecc30399d49`](https://github.com/stelioswinters/curioid/commit/0ecc30399d49ca118d821b5415bce3f90b9ca952) and [`2fbde502e646`](https://github.com/stelioswinters/curioid/commit/2fbde502e646d59fc4e0e5e41f8f336c018252c5) corrected `metrics.full_source_files` and `metrics.current_ci_inventory.tracked_files` to 105. The public file count remains 94 and the JavaScript inventory is unchanged.
+- The current docs branch head is **`2fbde502e646d59fc4e0e5e41f8f336c018252c5`**. GitHub compare reports only the handover file and the two inventory-count changes against `main`; no site runtime assets are changed by this PR.
+- The latest exact-head Actions result for `2fbde502` is not present. The older failure runs predate the inventory correction; do not call the corrected docs branch verifier-passed until a new result is recorded.
+
+### Additional static review finding — update prompt ownership
+
+A read-only review of the automatic update coordinator introduced in PR #45 found a further risk that must be tested before treating automatic updates as complete:
+
+- `claimUpdatePrompt` stores only the target release string in `CURIOID_UPDATE_PROMPT_KEY`. It does not record an owner, expiry or claim timestamp, and the dismissal path removes the visual banner without clearing the stored claim.
+- If the tab that claimed the banner closes or crashes while an experience is still open, the stored claim can outlive that tab. A later tab may be denied the update notice even though the claimant no longer exists. The automatic updater may still proceed once its idle gates clear, but the notice/claim coordination can become inconsistent.
+- When Web Locks are unavailable, the code falls back to a synchronous localStorage read/modify/read sequence without a cross-tab lock. This needs concurrency coverage rather than an assumption that all browsers serialize the whole claim transaction.
+- This is a **static risk, not a reproduced browser failure**. Do not silently describe it as fixed. Before PR #45 is accepted, add an owner/expiry or equivalent recoverable claim protocol, release the claim on dismissal/pagehide, and test closed-owner recovery plus simultaneous-tab claims. Preserve the existing no-update-while-active-projects/dialogs gate and the service-worker multi-tab activation guard.
+
+### Outstanding runs and exact verification gates
+
+- Run [#1028](https://github.com/stelioswinters/curioid/actions/runs/47900688084) is still queued on the older PR #45 commit `b19746624d56`; it cannot validate the current PR head.
+- Run [#1024](https://github.com/stelioswinters/curioid/actions/runs/47899723751) is still queued on an older docs commit; it cannot validate the current docs head.
+- Runs #1025–#1027 were runner startup failures. The #1029/#1030 and #1031/#1032 failures above are actual verifier failures, not startup failures.
+- A local clone/test attempt from the current execution environment failed because it could not resolve GitHub. No local Node/Playwright test pass is claimed by this continuation.
+
+### Safest next actions
+
+1. Obtain a fresh full release-verifier run for exact PR #45 head `0c96d0a`. If Actions does not trigger on the latest push, use an owner-authorized workflow retry/dispatch path that checks out this exact commit; do not treat the Cloudflare Pages check as equivalent.
+2. After the SRI gate passes, require Playwright/Chromium acceptance with zero Health Check failures, all category bundles and offline caches loaded, zero first-party request failures and zero uncaught errors.
+3. Address the update-prompt ownership/expiry issue with focused concurrent-tab and stale-owner regression tests before merging PR #45.
+4. Obtain a new exact-head verifier result for PR #47 head `2fbde502`. It should validate the private documentation file count without changing the public Pages inventory.
+5. Keep PR #46 unmerged until #45 is accepted; then synchronize it to the resulting main commit and rerun all peer-auth tests plus physical two-device/relay/reconnect acceptance.
+6. Do not merge or deploy either candidate until these gates pass. Preserve all browser-local user data.
+
+### Actions taken in this continuation
+
+- Verified the actual PR #45 final-head SRI failure from its CI job logs.
+- Committed the runtime digest/SRI/offline-manifest correction on the PR #45 branch; re-fetched all three references and confirmed source-level agreement.
+- Reconciled the handover's tracked-source count in the docs-branch release audit (105 tracked files, 94 public files).
+- Added this continuation entry to the handover.
+- **No release PR was merged, no production deployment was triggered, no cache was purged, and no browser-local data was changed.**
