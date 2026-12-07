@@ -1523,7 +1523,7 @@ function readCurioidFooterRelease() {
         curioidWordLibraryPromise = new Promise((resolve, reject) => {
           const script = document.createElement('script');
           const base = window.CURIOID_PROJECT_ASSET_BASE_URL || new URL('.', document.baseURI || window.location.href).href;
-          const url = new URL('vocal-lexicon.js?v=sha256-f7bd0ac840205271cd6f0d966193fd9f19d9153022e0abebd887b356e61f7b9f', base);
+          const url = new URL('vocal-lexicon.js?v=sha256-014c2313ac7c94658696599b5885d65ba03ac70b506d19a932a2cdbedfaf64fc', base);
           let settled = false;
           const cleanup = () => { window.clearTimeout(timeout); script.removeEventListener('load', onLoad); script.removeEventListener('error', onError); };
           const finish = error => {
@@ -1542,7 +1542,7 @@ function readCurioidFooterRelease() {
           const onError = () => finish(new Error('Could not load the verified local CURIOID word dataset.'));
           const timeout = window.setTimeout(() => finish(new Error('The local word dataset request timed out after 25 seconds. Try again.')), 25000);
           script.crossOrigin = 'anonymous';
-          script.integrity = 'sha384-C7D+ze0noxemj+0SlhxAQGOZhxWPhx4o882VPh4d9TVCnEKMqgVmaaV7mJOFH8RI';
+          script.integrity = 'sha384-w06VNXI/NVVcJSzKSqkmaMCaWUxtM+pf1slEline7YogjmNCz3DJk/uvaJo3Wkdv';
           script.referrerPolicy = 'strict-origin-when-cross-origin';
           script.setAttribute('data-cfasync', 'false');
           script.src = url.href; script.async = true;
@@ -3182,7 +3182,7 @@ function readCurioidFooterRelease() {
         "operating-systems": { file: "projects-category-operating-systems.js", hash: "618daebb8ab21b9bacfb0f445f462053f22fcf637bdcec8e186697aa2d31672c", integrity: "sha384-7wfVfzyizmbAhjRjtYv68VH0x8T7jrkpOaGPpF1EW8LPo3jG5ShVsOy7iRCOi4cq" },
         "strange-archives": { file: "projects-category-strange-archives.js", hash: "c46694a55836a7464e63aa81d49c17697652a288864f1eb084391bc8d1663f6b", integrity: "sha384-c+wW/OFI4NgOkOP3S2JPvGOm+pgK1tVjtyRe1B8iJmrO567qn07k4uRo0idzr0JH" },
         "web-experiments": { file: "projects-category-web-experiments.js", hash: "238f3e03ec32e1e8f584a9361fdcff726f0dfed008805a8238505f2df5a37b1b", integrity: "sha384-6vLFaOUaWpc2a1MC9fRB0d+7BGfNvLdcun/zdY9xEFW8p0B7/otsHUcX0Cjy+HVj" },
-        "tiny-games": { file: "projects-category-tiny-games.js", hash: "fbc213a209bec2f11cfea85044e778c48b2350b5c1675d03908bf1e436d8fe95", integrity: "sha256-+8ITogm+wvEc/qhQROd4xIsjULXBZ10DkIvx5DbY/pU=" },
+        "tiny-games": { file: "projects-category-tiny-games.js", hash: "9071cabae754559eafc37233a80e803848e7cef03cece668668f10804e3c1aa3", integrity: "sha256-kHHKuudUVZ6vw3IzqA6AOEjnzvA87OZoZo8QgE48GqM=" },
         "digital-art": { file: "projects-category-digital-art.js", hash: "813fb594ddd02257f6e1cf43a912a9cd486e6915a5978907462def9bd123427c", integrity: "sha384-RMtx1l1UKYtF/UTezZZo441nO+SxPPhSYkbT5UbeVVR5xxO+nrRpjsPMg1pJqoK1" },
         "sound-motion": { file: "projects-category-sound-motion.js", hash: "fdc181f250db240be5890788bb4305cdfb4d559463f33b9384b4db1e03353dca", integrity: "sha384-1agDKRQc8tJRcQCowYE/dhx6uaC99UDwfFOKFkQPlrPXcT5aN/Ac/+WgSSJuBdNZ" },
         "creative-tools": { file: "projects-category-creative-tools.js", hash: "e4b84d075444aeb7faa228e989584d7e5311e566305fd417c4fda233566982f6", integrity: "sha384-KVlWpsNHbuxKQpGfmcNVhWT94kqLiWlBEkxTF8yiR8dtCch+GedMZYYmFnPWZ0NH" }
