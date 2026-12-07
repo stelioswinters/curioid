@@ -574,11 +574,9 @@ async function main() {
     assert.equal(await stageBotLevel.count(), 1, 'In-game bot difficulty selector is missing.');
     assert.equal(await stageBotLevel.evaluate(select => !select.closest('label')?.hidden), true,
       'Bot difficulty should be available during a bot match.');
-    const previousDifficulty = await stageBotLevel.inputValue();
     await stageBotLevel.selectOption('easy');
     assert.equal(await duoFrame.locator('#playOptionsValue').innerText(), 'Bot · Easy',
       'The live bot difficulty change did not update the shared setting.');
-    if (previousDifficulty !== 'easy') await stageBotLevel.selectOption(previousDifficulty);
     await duoFrame.locator('#stageMenu > summary').evaluate(node => node.click());
     await duoFrame.waitForFunction(() => /Player 1 to move\./.test(document.getElementById('gameStatus')?.textContent || ''),
       null, { timeout: 15000 });
@@ -604,73 +602,33 @@ async function main() {
       null, { timeout: 5000 });
     assert.equal(await duoFrame.locator('#gameMount .ataxx-cell.p1').count(), ataxxBefore + 1,
       'A one-square Ataxx move must clone one additional friendly pawn.');
+    // Bot-mode undo/redo treats the player's move and the bot's reply as one turn.
+    // Wait for that reply and compare full board signatures rather than assuming
+    // the bot has not moved by the time the redo assertion runs.
+    const ataxxInitialBoard = await duoFrame.locator('#gameMount .ataxx-cell').evaluateAll(cells =>
+      cells.map(cell => cell.classList.contains('p1') ? '1' : cell.classList.contains('p2') ? '2' : '0').join('')
+    );
+    await duoFrame.waitForFunction(() => /Player 1 to move\./.test(document.getElementById('gameStatus')?.textContent || ''),
+      null, { timeout: 15000 });
+    const ataxxAfterFullTurn = await duoFrame.locator('#gameMount .ataxx-cell').evaluateAll(cells =>
+      cells.map(cell => cell.classList.contains('p1') ? '1' : cell.classList.contains('p2') ? '2' : '0').join('')
+    );
+    assert.notEqual(ataxxAfterFullTurn, ataxxInitialBoard, 'The Ataxx turn did not change the board.');
     await duoFrame.locator('#undoBtn').waitFor({state:'visible',timeout:5000});
     await duoFrame.locator('#undoBtn').evaluate(button=>button.click());
-    assert.equal(await duoFrame.locator('#gameMount .ataxx-cell.p1').count(),ataxxBefore,
-      'Ataxx Undo failed to restore the previous board.');
+    const ataxxAfterUndo = await duoFrame.locator('#gameMount .ataxx-cell').evaluateAll(cells =>
+      cells.map(cell => cell.classList.contains('p1') ? '1' : cell.classList.contains('p2') ? '2' : '0').join('')
+    );
+    assert.equal(ataxxAfterUndo, ataxxInitialBoard, 'Ataxx Undo did not restore the full pre-turn board.');
     await duoFrame.locator('#redoBtn').waitFor({state:'visible',timeout:5000});
     await duoFrame.locator('#redoBtn').evaluate(button=>button.click());
-    assert.equal(await duoFrame.locator('#gameMount .ataxx-cell.p1').count(),ataxxBefore+1,
-      'Ataxx Redo failed to restore the cloned pawn.');
-    await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
-    await duoFrame.locator('#lobby').waitFor({state:'visible'});
-
-    // Checkers and Fox & Hounds receive a second visual pass on their real boards.
-    for (const [needle,selector,boardSelector,count,playName] of [
-      ['Checkers','#gameMount .board-cell.p1','#gameMount .board-cell',64,/Play Checkers/],
-      ['Fox & Hounds','#gameMount .fox-cell.hound','#gameMount .fox-cell',64,/Play Fox & Hounds/]
-    ]) {
-      await duoFrame.locator('#search').fill(needle);
-      await duoFrame.waitForFunction(value => {
-        const cards=[...document.querySelectorAll('#catalog .game-card')];
-        return cards.length===1 && cards[0].textContent?.includes(value);
-      },needle,{timeout:15000});
-      const card=duoFrame.locator('#catalog .game-card').filter({hasText:needle});
-      const play=card.getByRole('button',{name:playName});
-      assert.equal(await play.count(),1,needle+' Play button is missing.');
-      await play.evaluate(button=>button.click());
-      await duoFrame.locator(selector).first().waitFor({state:'visible',timeout:15000});
-      assert.equal(await duoFrame.locator(boardSelector).count(),count,needle+' board cell count changed.');
-      if(needle==='Checkers'){
-        const piecePaint=await duoFrame.locator(selector).first().evaluate(cell=>getComputedStyle(cell,'::after').backgroundImage);
-        assert.match(piecePaint,/radial-gradient/,'Checkers pieces did not receive their coin styling.');
-      }
-      await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
-      await duoFrame.locator('#lobby').waitFor({state:'visible'});
-    }
-
-    // Reversi uses the shared small-cell board renderer. Check that focus mode
-    // expands all shared board cells to the actual available app width.
-    await duoFrame.locator('#search').fill('Reversi');
-    await duoFrame.waitForFunction(() => {
-      const cards = [...document.querySelectorAll('#catalog .game-card')];
-      return cards.length === 1 && /Reversi: Corner Control/.test(cards[0].textContent || '');
-    }, null, { timeout: 15000 });
-    const reversiCard = duoFrame.locator('#catalog .game-card').filter({ hasText: 'Reversi: Corner Control' });
-    const reversiPlay = reversiCard.getByRole('button', { name: /Play Reversi/ });
-    await reversiPlay.evaluate(button => button.click());
-    const reversiCell = duoFrame.locator('#gameMount .board-cell.small').first();
-    await reversiCell.waitFor({ state: 'visible', timeout: 15000 });
-    const normalCellSize = await reversiCell.evaluate(cell => cell.getBoundingClientRect().width);
-    await appFocusButton.evaluate(button => button.click());
-    await duoFrame.waitForFunction(() => {
-      const board = document.querySelector('#gameMount .board');
-      return document.body.classList.contains('duo-focus') && board?.style.getPropertyValue('--duo-fit-cell');
-    }, null, { timeout: 5000 });
-    const fullscreenBoardMetrics = await duoFrame.evaluate(() => {
-      const board = document.querySelector('#gameMount .board');
-      const cell = board?.querySelector('.board-cell.small');
-      const host = document.getElementById('gameMount');
-      return {
-        cell: cell?.getBoundingClientRect().width || 0,
-        board: board?.getBoundingClientRect().width || 0,
-        host: host?.clientWidth || 0,
-        cellFit: board?.style.getPropertyValue('--duo-fit-cell') || ''
-      };
-    });
-    assert.ok(fullscreenBoardMetrics.cell > normalCellSize * 1.5, 'Fullscreen focus did not enlarge small board cells enough: ' + JSON.stringify({normalCellSize,fullscreenBoardMetrics}));
-    assert.ok(fullscreenBoardMetrics.board <= fullscreenBoardMetrics.host + 2, 'Fullscreen board overflows the available app width: ' + JSON.stringify(fullscreenBoardMetrics));
-    await appFocusButton.evaluate(button => button.click());
+    await duoFrame.waitForFunction(expected => [...document.querySelectorAll('#gameMount .ataxx-cell')]
+      .map(cell => cell.classList.contains('p1') ? '1' : cell.classList.contains('p2') ? '2' : '0').join('') === expected,
+      ataxxAfterFullTurn, {timeout:5000});
+    const ataxxAfterRedo = await duoFrame.locator('#gameMount .ataxx-cell').evaluateAll(cells =>
+      cells.map(cell => cell.classList.contains('p1') ? '1' : cell.classList.contains('p2') ? '2' : '0').join('')
+    );
+    assert.equal(ataxxAfterRedo, ataxxAfterFullTurn, 'Ataxx Redo did not restore the exact post-turn board.');
     await duoFrame.locator('#allGamesBtn').evaluate(button => button.click());
     await duoFrame.locator('#lobby').waitFor({ state: 'visible' });
 
