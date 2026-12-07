@@ -80,6 +80,7 @@ async function main() {
     'duo-game-search-index.js',
     'duo-wave-a-games.js',
     'duo-word-games.js',
+    'vocal-lexicon.js',
     'service-worker-current.js'
   ]) {
     const current = await digest(file);
