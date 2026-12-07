@@ -1968,7 +1968,7 @@
       let categoryAssetMap = null, categoryMapProblems = [], categoryMapUnavailable=[];
       try {
         if(!categoryBlock)throw new Error('PROJECT_CATEGORY_ASSETS declaration not found');
-        const descriptorPattern=/[\"']([^\"']+)[\"']\s*:\s*\{\s*file:\s*[\"']([^\"']+)[\"']\s*,\s*hash:\s*[\"']([a-f0-9]{64})[\"']\s*,\s*integrity:\s*[\"'](sha384-[^\"']+)[\"']\s*\}/gi;
+        const descriptorPattern=/[\"']([^\"']+)[\"']\s*:\s*\{\s*file:\s*[\"']([^\"']+)[\"']\s*,\s*hash:\s*[\"']([a-f0-9]{64})[\"']\s*,\s*integrity:\s*[\"'](sha(?:256|384)-[^\"']+)[\"']\s*\}/gi;
         categoryAssetMap={}; let descriptorMatch;
         while((descriptorMatch=descriptorPattern.exec(categoryBlock[1]))) categoryAssetMap[descriptorMatch[1]]={file:descriptorMatch[2],hash:descriptorMatch[3],integrity:descriptorMatch[4]};
         if(Object.keys(categoryAssetMap).length!==7) throw new Error(`expected seven category descriptors, found ${Object.keys(categoryAssetMap).length}`);
@@ -1981,8 +1981,9 @@
           else if(!manifestHash)categoryMapUnavailable.push(`${category}: worker manifest entry unavailable`);
           if(!meta||typeof meta.hashMatches!=='boolean')categoryMapUnavailable.push(`${category}: downloaded bytes unavailable`);
           else if(!meta.hashMatches)categoryMapProblems.push(`${category}: downloaded SHA-256 mismatch`);
-          if(meta?.actualSha384){if(meta.actualSha384!==descriptor.integrity)categoryMapProblems.push(`${category}: downloaded SHA-384 mismatch`);}
-          else categoryMapUnavailable.push(`${category}: downloaded SHA-384 unavailable`);
+          const actualIntegrity=descriptor.integrity.startsWith('sha256-')?meta?.actualSha256SRI:meta?.actualSha384;
+          if(actualIntegrity){if(actualIntegrity!==descriptor.integrity)categoryMapProblems.push(`${category}: downloaded ${descriptor.integrity.startsWith('sha256-')?'SHA-256':'SHA-384'} mismatch`);}
+          else categoryMapUnavailable.push(`${category}: downloaded ${descriptor.integrity.startsWith('sha256-')?'SHA-256':'SHA-384'} unavailable`);
         }
       }
       const mapProblems=[...coreMapProblems,...categoryMapProblems],mapUnavailable=[...coreMapUnavailable,...categoryMapUnavailable];
