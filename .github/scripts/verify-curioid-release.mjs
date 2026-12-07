@@ -173,7 +173,13 @@ ok(runtimeSource.includes('const canAutomaticallyApplyCurioidUpdate')&&runtimeSo
 ok(runtimeSource.includes("document.querySelector('.room-window.open[data-room], #curioid-app-layer:not([hidden]), dialog[open]')"),'automatic updates pause while an experience or dialog is open');
 ok(runtimeSource.includes("worker.postMessage({type:'CURIOID_GET_RELEASE'}")&&runtimeSource.includes('readLatestWaitingRelease'),'automatic updates resolve the exact newest waiting worker release');
 ok(runtimeSource.includes('targetRelease: updateTargetRelease')&&runtimeSource.includes('scheduleUpdateRetry'),'automatic updates target the newest release and retry without a user click');
-ok(runtimeSource.includes('claimUpdatePrompt = async targetRelease')&&runtimeSource.includes('compareReleaseTags(previous, target) >= 0'),'the shared update notice is claimed once for the highest pending release');
+ok(runtimeSource.includes('claimUpdatePrompt = async targetRelease')&&runtimeSource.includes('const CURIOID_UPDATE_PROMPT_LEASE_MS = 45000')&&runtimeSource.includes('expiresAt: now + CURIOID_UPDATE_PROMPT_LEASE_MS'),'the shared update notice uses an expiring per-tab lease');
+ok(runtimeSource.includes('renewUpdatePromptLease')&&runtimeSource.includes('CURIOID_UPDATE_PROMPT_RENEW_MS')&&runtimeSource.includes('expiresAt > now'),'active update prompt owners renew their lease and expired owners can be replaced');
+ok(runtimeSource.includes('releaseUpdatePromptClaim(updateBannerRelease)')&&runtimeSource.includes('releaseUpdatePromptClaim();'),'update prompt leases release on dismissal and pagehide');
+ok(runtimeSource.includes("window.addEventListener('storage', event => {")&&runtimeSource.includes('loseUpdatePromptLease()')&&runtimeSource.includes('curioid:update-prompt-claim-lost'),'tabs retire a prompt when another tab takes over its lease');
+const browserAcceptanceSource=await readFile(path.join(ROOT,'.github/scripts/test-curioid-browser.cjs'),'utf8');
+ok(browserAcceptanceSource.includes('window.__CURIOID_UPDATE_PROMPT_TEST__')&&browserAcceptanceSource.includes('simultaneousLeaseClaims.filter(Boolean).length, 1'),'browser acceptance tests concurrent update-prompt claims');
+ok(browserAcceptanceSource.includes('takeoverAfterExpiry')&&browserAcceptanceSource.includes('closingLeaseOwnerPage.close()'),'browser acceptance tests expired-owner and closed-owner recovery');
 ok(runtimeSource.includes('alreadyFrozen')&&runtimeSource.includes('data-curioid-stale-release-detail'),'an existing stale-release notice updates in place when a newer release arrives');
 ok(runtimeSource.includes("const existingUpdatePrompt = document.querySelector('[data-curioid-update-prompt]')"),'stale-release and service-worker notices do not stack');
 ok(runtimeSource.includes('await showUpdateBanner(updateTargetRelease);'),'every detected newer release receives one visible update notice');
