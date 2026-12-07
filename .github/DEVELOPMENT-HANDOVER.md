@@ -328,3 +328,51 @@ A read-only review of the automatic update coordinator introduced in PR #45 foun
 4. Production live asset/header verification remains blocked by the Cloudflare challenge. No Pages preview result proves the delivered custom-domain worker or asset bytes.
 
 No release was merged or deployed during this continuation.
+
+
+---
+
+## Latest verified development batch — 2026-12-07 (v0.1.616 candidate)
+
+### PR #45 current head and full acceptance
+
+- Current PR #45 branch head: **`09630c488650c12efe609384769f6959d17bd1bc`**.
+- The previous head `245f64935646d0b551a1a9ed8345bbb5b73fd498` failed runs [#1040](https://github.com/stelioswinters/curioid/actions/runs/47905174255) and [#1043](https://github.com/stelioswinters/curioid/actions/runs/47905502922) because the worker's `index.html` digest still reflected the pre-comment homepage. The verifier reported the current homepage digest as `182978f9e17167f9b88d269c743f8758eab289dfe2cb38c39da9cdf7df17c960`.
+- Commit [`09630c488650`](https://github.com/stelioswinters/curioid/commit/09630c488650c12efe609384769f6959d17bd1bc) synchronized the root worker's `index.html` digest to the verifier-reported current bytes. The two runtime URL pins and two homepage runtime SRI attributes still match runtime SHA-256 `85fb0edf334b3634b3801a28c9272223ca717d02ba62f1e83688315a6d35e0bb`; the worker runtime pin matches the same value.
+- Exact-head push workflow [#1046](https://github.com/stelioswinters/curioid/actions/runs/47905779201) completed **successfully**. All steps passed: CI helper syntax, District Dash deterministic tests, release/SRI/CSP/offline verifier, Playwright/Chromium installation, and real-browser catalogue/offline acceptance. The live Pages probe was intentionally skipped because this was a PR branch.
+- The workflow's Health Check reported **161 passes, 13 warnings, 0 failures**; `failedRows=[]`. This directly verifies the three v0.1.615 Health Check errors were corrected in the v0.1.616 candidate.
+- Browser acceptance: all seven category bundles loaded; 61 projects registered; 46/46 expected assets cached; seven discovery categories and seven discovery controls exercised; Doors98 Start/taskbar/popups and Chambers of Echoes workflows checked; offline reload and seven offline categories passed; viewport checks included 320px and 390px with zero single-letter stacks; first-party HTTP failures 0; uncaught page errors 0.
+- The pull-request event run [#1045](https://github.com/stelioswinters/curioid/actions/runs/47905726425) was still in progress at the last inspection for this same head. The successful push-triggered run #1046 is a full exact-commit result, but continue to monitor the PR event result rather than assuming it completed.
+- PR #45 remains open, unmerged and undeployed. The static update-prompt ownership/expiry issue recorded earlier is still an unresolved review item.
+
+### Remaining Health Check warnings (not failures)
+
+The 13 warnings remain visible and should be prioritized separately rather than hidden:
+
+- **Hosting response security headers:** the diagnostic environment did not return Referrer-Policy, frame restrictions, Permissions-Policy, or X-Permitted-Cross-Domain-Policies. The repository's Cloudflare note describes these as owner-side Cloudflare configuration; this requires a verified zone/rule inspection and is not proven fixed by the local Playwright run.
+- **Worker pre-cache diagnostic inconsistency:** Health Check reports `Critical project asset pre-cache` warning because the current worker diagnostic did not return a successful pre-cache response. The same browser run's independent offline test verified 46/46 expected assets cached, offline reload passed, and all seven offline categories loaded. Diagnose the command/response timing or ownership path; do not label the site's offline shell as broken or the warning as resolved yet.
+- **Performance:** 7 long tasks (longest 227ms; 1,372ms sampled total), 16 long animation frames (1,029ms total blocking; longest 242ms). These are local test measurements, not field performance data.
+- **Touch target candidate:** the CURIOID home target measured 61×17 CSS px. Verify touch spacing/usability before treating it as a WCAG failure.
+- **Backup recoverability:** no `.curioidbackup` artifact was registered in Browser Vault during the test; this is a reminder/warning, not evidence that user backups were deleted.
+- Other warnings include static HTML/JS sink inventory (not a vulnerability verdict), browser refusal of persistent-storage protection, and no usable WebGPU adapter in the test browser.
+
+### PR #47 documentation verification
+
+- Current documentation branch head: **`718fadd79bc4aff4b9ee504f842f85546476bd07`**.
+- Pull-request run [#1042](https://github.com/stelioswinters/curioid/actions/runs/47905496836) completed successfully on that exact head, including release static verification and browser acceptance. Run #1044 (push event on the same head) was still running at the last inspection.
+- Audit inventory remains consistent: 105 tracked files, 94 public files; the handover remains under `.github/` and is not a public website asset.
+
+### Safe next roadmap batch
+
+1. Investigate the Health Check worker-precache warning against the successful 46/46 browser pre-cache evidence. Verify which current worker is selected, why the command receives no response, and whether the warning is a real race/availability issue or a diagnostic false positive. Add a focused regression check before changing it.
+2. Resolve the update-prompt claim-owner/expiry risk already recorded above; retain the idle-only update rule, service-worker multi-tab guard and local-data preservation.
+3. Reconcile PR #46's stale base with the accepted v0.1.616 code, then rerun the latest peer-auth/browser suite. Physical two-device, TURN/relay, adverse-network and reconnect tests are still required.
+4. Address Cloudflare response-header warnings only through the verified owner-side Cloudflare configuration path. The current automated probe does not establish production delivery.
+5. Keep all release candidates unmerged and undeployed until the remaining review gates and exact PR checks are complete.
+
+### Actions taken in this batch
+
+- Synchronized the exact runtime/SRI/offline worker hashes after two CI-discovered dependent-digest failures.
+- Verified full exact-head push workflow #1046 and the Health Check's zero-failure result.
+- Recorded the remaining warning evidence and refreshed this handover.
+- **No release PR was merged, no production deployment or cache purge was triggered, and no browser-local user data was changed.**
