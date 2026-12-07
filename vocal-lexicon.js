@@ -302,19 +302,29 @@ curioidWordGlobal.CURIOID_WORD_INTELLIGENCE=Object.freeze({version:'1.4.0',sourc
   };
   window.CURIOID_WORD_DATA_READY = (async () => {
     controller = new AbortController();
-    const base = window.CURIOID_PROJECT_ASSET_BASE_URL || new URL('.', document.baseURI || window.location.href).href;
-    const url = new URL(DATA_FILE, base);
-    url.searchParams.set('v', `sha256-${DATA_SHA256}`);
-    const response = await fetch(url.href, { method:'GET', mode:'same-origin', credentials:'same-origin', cache:'default', redirect:'follow', integrity:DATA_SRI, signal:controller.signal });
-    if (!response.ok) throw new Error(`Pronunciation data returned HTTP ${response.status}.`);
-    const responseUrl = new URL(response.url || url.href, url.href);
-    if (responseUrl.origin !== window.location.origin) throw new Error('Pronunciation data redirected away from the current site origin.');
-    const declaredBytes = Number(response.headers?.get?.('content-length') || 0);
-    if (declaredBytes > MAX_DECLARED_DATA_BYTES) throw new Error('Pronunciation data exceeds the 4 MB response safety limit.');
-    // Fetch's native SRI verification checks the response bytes before exposing
-    // them. This avoids an extra ArrayBuffer + TextDecoder copy and duplicate
-    // JavaScript-side SHA-256 work for this 3 MB static dictionary.
-    const data = await response.json();
+    let data;
+    if (window.parent !== window) {
+      // DUO is deliberately hosted in an opaque-origin sandbox. Its child
+      // cannot same-origin fetch site assets, so the trusted site parent fetches
+      // this fixed, integrity-pinned data file and transfers the verified bytes
+      // through DUO's already-authenticated private MessagePort.
+      const bridge = window.CURIOID_DUO_WORD_DATA_BRIDGE;
+      if (typeof bridge?.request !== 'function') throw new Error('The site dictionary bridge is unavailable in this embedded session.');
+      const bytes = await bridge.request();
+      if (!(bytes instanceof ArrayBuffer) || bytes.byteLength < 1 || bytes.byteLength > MAX_DECLARED_DATA_BYTES) throw new Error('Pronunciation data exceeds the 4 MB response safety limit.');
+      data = JSON.parse(new TextDecoder().decode(bytes));
+    } else {
+      const base = window.CURIOID_PROJECT_ASSET_BASE_URL || new URL('.', document.baseURI || window.location.href).href;
+      const url = new URL(DATA_FILE, base);
+      url.searchParams.set('v', `sha256-${DATA_SHA256}`);
+      const response = await fetch(url.href, { method:'GET', mode:'same-origin', credentials:'same-origin', cache:'default', redirect:'follow', integrity:DATA_SRI, signal:controller.signal });
+      if (!response.ok) throw new Error(`Pronunciation data returned HTTP ${response.status}.`);
+      const responseUrl = new URL(response.url || url.href, url.href);
+      if (responseUrl.origin !== window.location.origin) throw new Error('Pronunciation data redirected away from the current site origin.');
+      const declaredBytes = Number(response.headers?.get?.('content-length') || 0);
+      if (declaredBytes > MAX_DECLARED_DATA_BYTES) throw new Error('Pronunciation data exceeds the 4 MB response safety limit.');
+      data = await response.json();
+    }
     if (data?.schemaVersion !== 1 || !Array.isArray(data.phoneTable) || typeof data.words !== 'string' || typeof data.primary !== 'string' || typeof data.alternates !== 'string' || typeof data.gameHeadwordData !== 'string') throw new Error('Pronunciation data has an invalid schema.');
     initializeCurioidLexicon(data);
     return true;
