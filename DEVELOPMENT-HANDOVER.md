@@ -40,15 +40,22 @@ The PR explicitly notes that username-only matchmaking is not cryptographic peer
 ### v0.1.615
 
 The associated GitHub Actions runs inspected were:
-- [Verify CURIOID website release, run 933](https://github.com/stelioswinters/curioid/actions/runs/47888546688): completed successfully.
-- [Verify CURIOID website release, run 932](https://github.com/stelioswinters/curioid/actions/runs/47886253870): completed successfully.
-- [Preserve CURIOID source snapshot, run 62](https://github.com/stelioswinters/curioid/actions/runs/47886253922): completed successfully; source archive creation and upload steps passed.
+- [Verify CURIOID website release, run 932](https://github.com/stelioswinters/curioid/actions/runs/47886253870): completed successfully on **`main`**, push event, exact head SHA `0c0babc7e8e2cde4281f6d8a4bd54060e20afca1`.
+- [Preserve CURIOID source snapshot, run 62](https://github.com/stelioswinters/curioid/actions/runs/47886253922): completed successfully on **`main`**; source archive creation and upload steps passed. This is a source backup, not a website deployment.
+- [Verify CURIOID website release, run 933](https://github.com/stelioswinters/curioid/actions/runs/47888546688): completed successfully on `fix/healthcheck-hardening-v0616`, not on `main`; it checked the v0.1.615 base SHA associated with PR #45.
 
-Run 933's verification job reports success for CI-helper syntax checks, DUO District Dash deterministic tests, release-hash reporting, release/SRI/CSP/offline-cache verification, Playwright/Chromium installation and real-browser catalogue/offline acceptance.
+Run 932's main-branch verification reports:
+- CI-helper syntax checks passed.
+- DUO District Dash deterministic rules tests passed (22 tests, 0 failures).
+- Release-hash reporting completed.
+- The release contract/SRI/CSP/offline-cache verifier reported **620 checks passed**.
+- Playwright/Chromium real-browser catalogue and offline acceptance passed.
 
-**The live Pages probe did not pass.** Its step was marked skipped in the inspected job summary. The workflow at `.github/workflows/verify-curioid-release.yml` is read-only (`contents: read`) and verifies the site; it is not a Pages deployment workflow. The separate source-snapshot workflow only creates and uploads a source archive.
+**Correction to the initial recovery interpretation:** the main-branch run's live Pages probe was not skipped. Step 9 ran, but its log records an HTTP 403 response with `server=cloudflare` and `cf-mitigated=challenge`. The script then emitted: `CURIOID v0.1.615: LIVE DEPLOYMENT UNVERIFIED. Cloudflare challenged the GitHub Actions HTTP probe...`. It treats this known challenge as an explicit unverifiable state and exits without failing the overall CI job. Thus run 932 is green for source/browser verification, but it does **not** prove that v0.1.615 was delivered to production. Run 933's live probe was skipped because it ran on the PR branch.
 
-The current `release-audit.json` on `main` reports 608 checks, 608 passed, 0 errors and 2 warnings. Do not confuse these source/release checks with proof of production delivery.
+The workflow at `.github/workflows/verify-curioid-release.yml` is read-only (`contents: read`) and verifies the site; it is not a Pages deployment workflow. The separate source-snapshot workflow only creates and uploads a source archive.
+
+The checked-in `release-audit.json` on `main` reports 608 audit checks, 608 passed, 0 errors and 2 warnings. The CI release verifier's separate output reports 620 checks. These are different counters; neither is proof of production delivery.
 
 ### v0.1.616 candidate
 
@@ -61,7 +68,8 @@ The current `release-audit.json` on `main` reports 608 checks, 608 passed, 0 err
 - Reported local-browser acceptance: Health Check 161 passed, 0 failures, 13 warnings; seven category bundles loaded; 61 projects registered; 46/46 offline assets cached; seven discovery controls clicked; six desktop Start menus checked; Doors98 layering and Chambers of Echoes workflows exercised; offline reload and seven offline category loads passed; zero first-party HTTP failures and zero uncaught page errors.
 - The 13 warnings are deliberately retained and documented in the PR; they are not reported as failures.
 - The candidate fixes Vocal Lexicon SRI pins, SHA-256/SHA-384 category descriptor parsing, the collection-sidebar width regression, Health Check browser acceptance and release hash reporting, then synchronizes the release markers and both offline manifests to v0.1.616.
-- **Production remains unverified:** the custom-domain probe is skipped on this PR branch, delivered asset hashes and live edge headers are unverified, and the PR states that no production deployment was triggered.
+- Run 978's live Pages probe was skipped because it ran on the PR branch, not `main`.
+- **Production remains unverified:** delivered asset hashes and live edge headers are unverified, and the PR states that no production deployment was triggered.
 
 **Do not merge PR #45 until the actual Pages publication path and a safe live verification method are established.** Its successful local CI is not evidence that production is ready.
 
@@ -79,7 +87,7 @@ No reviews or inline review threads were recorded on PR #45 at the time of this 
 
 - The available live homepage snapshot shows footer version **v0.1.614**, while checked `main` files show **v0.1.615**.
 - This proves a version mismatch in the evidence available; it does **not** establish whether the cause is Pages deployment configuration, publication delay, CDN/edge caching or another hosting issue.
-- The live verification script uses cache-busting requests and checks the homepage release marker, service-worker release identity, all nine active HTML documents, CSP, SRI and the root/HYPNOGRAFT SHA-256 asset manifests. Its Cloudflare-challenge path explicitly records production as unverified rather than treating a challenge as a pass.
+- The live verification script uses cache-busting requests and checks the homepage release marker, service-worker release identity, all nine active HTML documents, CSP, SRI and the root/HYPNOGRAFT SHA-256 asset manifests. The **main-branch v0.1.615 run actually exercised this probe** and received a Cloudflare 403 challenge; the script explicitly recorded production as unverified rather than treating the challenge as a pass.
 - A direct `curl` attempt from the recovery runtime could not resolve the domain (DNS resolution failure in that runtime). The web page snapshot was accessible, but response headers and delivered asset bytes were not independently inspected in this session.
 - The GitHub tools available for this inspection exposed repository branches, commits, PRs, files and workflow jobs, but not the Pages settings/deployment history needed to determine which source/ref currently publishes the custom domain.
 
@@ -98,4 +106,5 @@ No reviews or inline review threads were recorded on PR #45 at the time of this 
 - Inspected repository, default branch, recent commits, branches, open PRs, comparisons, release files and relevant GitHub Actions job steps.
 - Confirmed the repository/live version mismatch and the missing production-verification evidence.
 - Did not alter production code, merge a PR, trigger a deployment, rewrite a branch or delete any branch.
-- Created this handover record on a separate documentation branch so the recovery notes do not trigger a main-branch publication.
+- Created this handover record on separate branch `docs/recovery-handover-2026-12-07`, commit `89fff8022ea7fffef1f54399abe2d1852b895646`. It is not merged into `main` and does not change production code.
+- Confirmed the main v0.1.615 CI run 932's live probe result from the actual job log: Cloudflare HTTP 403 challenge; production remains unverified.
