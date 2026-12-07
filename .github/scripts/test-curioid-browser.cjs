@@ -668,7 +668,7 @@ async function main() {
     assert.equal(nimInitial.title,'Nim: Last One Standing','Nim did not become the active game: '+JSON.stringify(nimInitial));
     assert.ok(nimInitial.piles.length===3&&nimInitial.piles.every(n=>Number.isInteger(n)&&n>=0&&n<=5)&&nimInitial.piles.reduce((a,b)=>a+b,0)+nimInitial.moveNo===12,
       'Nim pile visuals do not reflect a valid turn state: '+JSON.stringify(nimInitial));
-    assert.match(nimInitial.instruction,/Select one pile.*take 1, 2 or 3/i,'Nim instructions do not explain its two-step move.');
+    assert.match(nimInitial.instruction,/Step 1: choose one of the three piles.*choose how many tokens to take/i,'Nim instructions do not explain its two-step move.');
     const largestPile=nimInitial.piles.indexOf(Math.max(...nimInitial.piles));
     assert.ok(nimInitial.piles[largestPile]>=2,'Nim needs a pile with at least two tokens for the interaction check.');
     const selectedNimPile=duoFrame.locator('#gameMount [data-nim-pile="'+largestPile+'"]');
