@@ -1618,6 +1618,18 @@ async function main() {
       // is the only side allowed to initiate; it enters the guest's shared code.
       await onlineHostPage.locator('#friendName').fill(guestName);
       await onlineGuestPage.locator('#friendName').fill(hostName);
+      const inviteDirections = await Promise.all([
+        onlineHostPage.locator('#inviteRoleGuidance').innerText(),
+        onlineGuestPage.locator('#inviteRoleGuidance').innerText()
+      ]);
+      assert.match(inviteDirections[0], /later alphabetically shares.*earlier username pastes/i,
+        'The earlier username was not told to paste the later username\'s code.');
+      assert.match(inviteDirections[1], /later username shares.*earlier username pastes/i,
+        'The later username was not told to share its code.');
+      await onlineHostPage.locator('#copyInvite').click();
+      await onlineHostPage.waitForFunction(friend =>
+        document.getElementById('toast')?.textContent?.includes('Ask @' + friend + ' to share their invite'),
+      guestName, { timeout: 5000 });
       await onlineHostPage.locator('#modeButtons [data-mode="online"]').click();
       await onlineGuestPage.locator('#modeButtons [data-mode="online"]').click();
       await onlineHostPage.locator('#connectFriend').click();
