@@ -139,6 +139,12 @@ const duoRegistryIds=[...duoSource.matchAll(/register(?:Lazy\w+)?\s*\(\s*\{\s*id
 const duoIndexIdSet=new Set(duoIndexIds),duoRegistryIdSet=new Set(duoRegistryIds);
 ok(duoIndexGames.length===78&&duoIndexIdSet.size===78&&new Set(duoIndexGames.map(game=>game.title)).size===78&&duoRegistryIdSet.size===78&&[...duoIndexIdSet].every(id=>duoRegistryIdSet.has(id))&&[...duoRegistryIdSet].every(id=>duoIndexIdSet.has(id))&&duoIndexGames.every(game=>typeof game.title==='string'&&game.title.trim()),'DUO registry and offline search index have 78 unique, titled, one-to-one game records');
 ok(duoSource.includes("'district-dash':Object.freeze({sessionLength:'short',complexity:'moderate',playStyle:'alternating'})"),'District Dash is missing its discovery profile');
+ok(duoSource.includes('id="inviteRoleGuidance"')&&duoSource.includes('later alphabetically shares their session code'),'DUO invite UI states which username owns the invitation code');
+ok(duoSource.includes("if(friend&&name<target)")===false,'DUO invite direction guard uses the normalized known friend');
+ok(duoSource.includes("if(friend&&name<friend){toast('Your username @'+name+' comes first. Ask @'+friend+' to share their invite; paste their code to connect.');return}"),'DUO blocks the lower username from copying the wrong-side invitation');
+ok(duoSource.includes('Invite direction: the username that sorts later alphabetically shares this session code.'),'copied DUO invitations explain the role ordering');
+const duoBrowserAcceptance=await readFile(path.join(ROOT,'.github/scripts/test-curioid-browser.cjs'),'utf8');
+ok(duoBrowserAcceptance.includes('inviteDirections[0]')&&duoBrowserAcceptance.includes('Ask @' + friend + ' to share their invite'),'two-browser acceptance checks the correct invite direction and wrong-side copy guard');
 const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
 const projectStylesBytes=await readFile(files.get('projects-styles.css'));
 const projectStylesHash=hex(projectStylesBytes);
