@@ -8,8 +8,8 @@
 ## Executive status
 
 - Repository `main` is at **v0.1.615**: commit [`0c0babc7e8e2`](https://github.com/stelioswinters/curioid/commit/0c0babc7e8e2cde4281f6d8a4bd54060e20afca1).
-- The public homepage currently reports **v0.1.614** in the available live-page snapshot: [stelioswinters.com/curioid](https://stelioswinters.com/curioid/).
-- Therefore, repository source and the observed published homepage are **not aligned**. Do not describe v0.1.615 or v0.1.616 as deployed until the live homepage, service worker and asset hashes are verified.
+- The latest public homepage crawl on 2026-12-07 displays **v0.1.615**, matching the visible release marker on GitHub `main`: [stelioswinters.com/curioid](https://stelioswinters.com/curioid/). An earlier recovery snapshot showed v0.1.614; that observation is now historical. The live worker, asset hashes and response headers remain unverified because Cloudflare challenges automated probes.
+- The visible homepage release marker and `main` are now aligned at **v0.1.615**. However, the custom-domain probe still cannot verify the delivered service worker, asset hashes or response headers. Do not describe v0.1.616 or v0.1.617 as deployed.
 - No production source changes or deployment actions were made during this recovery.
 - No existing handover file was found at the checked standard root and `docs/` paths. This file establishes a canonical record on a separate documentation branch.
 
@@ -85,7 +85,7 @@ No reviews or inline review threads were recorded on PR #45 at the time of this 
 
 ## Publication gap and limits of this inspection
 
-- The available live homepage snapshot shows footer version **v0.1.614**, while checked `main` files show **v0.1.615**.
+- The latest public homepage crawl shows footer version **v0.1.615**, matching `main`. The earlier v0.1.614 observation is superseded; delivered worker/asset integrity remains unverified.
 - This proves a version mismatch in the evidence available; it does **not** establish whether the cause is Pages deployment configuration, publication delay, CDN/edge caching or another hosting issue.
 - The live verification script uses cache-busting requests and checks the homepage release marker, service-worker release identity, all nine active HTML documents, CSP, SRI and the root/HYPNOGRAFT SHA-256 asset manifests. The **main-branch v0.1.615 run actually exercised this probe** and received a Cloudflare 403 challenge; the script explicitly recorded production as unverified rather than treating the challenge as a pass.
 - A direct `curl` attempt from the recovery runtime could not resolve the domain (DNS resolution failure in that runtime). The web page snapshot was accessible, but response headers and delivered asset bytes were not independently inspected in this session.
@@ -117,7 +117,7 @@ This continuation supersedes the earlier "current release" statements above wher
 ### Current source and publication state
 
 - GitHub `main` remains **v0.1.615**, commit `0c0babc7e8e2cde4281f6d8a4bd54060e20afca1`.
-- The last independently observed public homepage version remains **v0.1.614**. No v0.1.616 or v0.1.617 candidate described below is deployed.
+- The latest public homepage crawl displays **v0.1.615**, matching `main`; an earlier v0.1.614 snapshot is historical. No v0.1.616 or v0.1.617 candidate described below is deployed, and live worker/asset integrity remains unverified.
 - The Pages/custom-domain probe is not considered verified: automated requests have met a Cloudflare challenge. No production deployment was triggered in this continuation.
 - No user data, IndexedDB, localStorage, saved projects, OS packages, Browser Vault artifacts or backups were cleared or migrated.
 
