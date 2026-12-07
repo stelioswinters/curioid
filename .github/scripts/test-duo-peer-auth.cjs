@@ -99,29 +99,41 @@ test('rejects a username squatter that does not know the invite secret', async (
   const attacker = await createAuthContext();
   const caller = honest.api.createHandshake({ secret: honestSecret, localName: 'alice', remoteName: 'bob' });
   const squatter = attacker.api.createHandshake({ secret: attackerSecret, localName: 'bob', remoteName: 'alice' });
+  await caller.createHello();
   const hello = await squatter.createHello();
   await assert.rejects(() => caller.receiveHello(helloPacket(hello)), /invite code/i);
   assert.equal(caller.isAuthenticated(), false);
   assert.equal(squatter.isAuthenticated(), false);
 });
 
-test('rejects a replayed hello when the new connection has a different nonce', async () => {
+test('rejects replayed acknowledgements from a previous connection', async () => {
   const secret = 'e'.repeat(64);
-  const oldContext = await createAuthContext();
-  const newContext = await createAuthContext();
-  const oldPeer = oldContext.api.createHandshake({ secret, localName: 'bravo', remoteName: 'alpha' });
-  const newPeer = newContext.api.createHandshake({ secret, localName: 'bravo', remoteName: 'alpha' });
-  const callerContext = await createAuthContext();
-  const caller = callerContext.api.createHandshake({ secret, localName: 'alpha', remoteName: 'bravo' });
-  const replay = await oldPeer.createHello();
-  const currentHello = await newPeer.createHello();
-  assert.notEqual(replay.nonce, currentHello.nonce);
-  const ack = await caller.receiveHello(helloPacket(replay));
-  const currentAck = await caller.receiveHello(helloPacket(currentHello)).catch(error => error);
-  assert.ok(currentAck instanceof Error);
-  await assert.rejects(() => newPeer.receiveHelloAck(ackPacket(ack)), /before its identity challenge/i);
-});
+  const oldLocalContext = await createAuthContext();
+  const oldPeerContext = await createAuthContext();
+  const oldLocal = oldLocalContext.api.createHandshake({ secret, localName: 'alpha', remoteName: 'bravo' });
+  const oldPeer = oldPeerContext.api.createHandshake({ secret, localName: 'bravo', remoteName: 'alpha' });
+  const [oldLocalHello, oldPeerHello] = await Promise.all([oldLocal.createHello(), oldPeer.createHello()]);
+  const [, replayableOldAck] = await Promise.all([
+    oldLocal.receiveHello(helloPacket(oldPeerHello)),
+    oldPeer.receiveHello(helloPacket(oldLocalHello))
+  ]);
 
+  const newLocalContext = await createAuthContext();
+  const newPeerContext = await createAuthContext();
+  const newLocal = newLocalContext.api.createHandshake({ secret, localName: 'alpha', remoteName: 'bravo' });
+  const newPeer = newPeerContext.api.createHandshake({ secret, localName: 'bravo', remoteName: 'alpha' });
+  const [newLocalHello, newPeerHello] = await Promise.all([newLocal.createHello(), newPeer.createHello()]);
+  await Promise.all([
+    newLocal.receiveHello(helloPacket(newPeerHello)),
+    newPeer.receiveHello(helloPacket(newLocalHello))
+  ]);
+
+  await assert.rejects(
+    () => newLocal.receiveHelloAck(ackPacket(replayableOldAck)),
+    /does not match this connection/i
+  );
+  assert.equal(newLocal.isAuthenticated(), false);
+});
 test('rejects messages from a different username or target', async () => {
   const { api } = await createAuthContext();
   const handshake = api.createHandshake({ secret: 'f'.repeat(64), localName: 'alpha', remoteName: 'bravo' });
