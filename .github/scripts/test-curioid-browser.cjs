@@ -134,6 +134,10 @@ async function main() {
   });
   const address = server.address();
   const baseUrl = 'http://127.0.0.1:' + address.port + '/curioid/';
+  const homepageSource = await fs.readFile(path.join(ROOT, 'index.html'), 'utf8');
+  const releaseMatch = homepageSource.match(/curioid-release[\s\S]{0,40}(v0\.1\.\d+)/);
+  const sourceRelease = releaseMatch && releaseMatch[1];
+  assert.ok(sourceRelease, 'The checked-out homepage has no CURIOID release marker.');
   let browser = null;
   let page = null;
   const pageErrors = [];
@@ -168,7 +172,7 @@ async function main() {
     assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
     await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
-    assert.equal(release, 'v0.1.607', 'Homepage release marker differs from the checked-out source release.');
+    assert.equal(release, sourceRelease, 'Homepage release marker differs from the checked-out source release.');
 
     const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
     const failedCategories = (boot.results || []).filter(item => !item.ok);
@@ -190,8 +194,8 @@ async function main() {
       };
     });
     assert.equal(serviceWorkerState.controlled, true, 'Homepage is not controlled by the current service worker.');
-    assert.ok(serviceWorkerState.scriptUrl?.includes('release=v0.1.607'), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
-    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.607')),
+    assert.ok(serviceWorkerState.scriptUrl?.includes('release=' + sourceRelease), 'Wrong active worker: ' + serviceWorkerState.scriptUrl);
+    assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':' + sourceRelease)),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
     // The local first-visit safety notes are intentionally modal. Acknowledge them
@@ -218,7 +222,7 @@ async function main() {
       return tab?.getAttribute('aria-selected') === 'true' && tab.tabIndex === 0 && panel && !panel.hidden;
     });
     assert.equal(await updatesTab.getAttribute('aria-controls'), 'notificationUpdatesView', 'Updates tab must point to its panel.');
-    assert.equal(await page.locator('#notificationUpdatesView article').first().locator('small').innerText(), 'v0.1.607',
+    assert.equal(await page.locator('#notificationUpdatesView article').first().locator('small').innerText(), sourceRelease,
       'The notification panel should show the current release first.');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.getElementById('notificationPanel')?.hidden === true);
@@ -636,6 +640,69 @@ async function main() {
     await duoFrame.locator('#stageMenu > summary').evaluate(node => node.click());
     await duoFrame.locator('#allGamesBtn').evaluate(button => button.click());
     await duoFrame.locator('#lobby').waitFor({ state: 'visible' });
+    // Dots & Boxes: all 25 joints, 40 full-size edges and 16 boxes must form one connected responsive grid.
+    await duoFrame.locator('#search').fill('Dots & Boxes');
+    await duoFrame.waitForFunction(() => {
+      const cards = [...document.querySelectorAll('#catalog .game-card')];
+      return cards.length === 1 && /Dots & Boxes/.test(cards[0].textContent || '');
+    }, null, { timeout: 15000 });
+    const dotsCard = duoFrame.locator('#catalog .game-card').filter({ hasText: 'Dots & Boxes' });
+    const dotsPlay = dotsCard.getByRole('button', { name: /Play selected mode Dots & Boxes/ });
+    assert.equal(await dotsPlay.count(), 1, 'Dots & Boxes Play button is missing.');
+    await dotsPlay.evaluate(button => button.click());
+    await duoFrame.locator('#gameMount .dots-board').waitFor({ state: 'visible', timeout: 15000 });
+    const dotsMetrics = await duoFrame.evaluate(() => {
+      const board=document.querySelector('#gameMount .dots-board');
+      const host=document.getElementById('gameMount');
+      const firstRow=[...(board?.children||[])].slice(0,9);
+      const h=firstRow[1],v=[...(board?.children||[])].slice(9,18)[0];
+      const hs=h?getComputedStyle(h,'::before'):null,vs=v?getComputedStyle(v,'::before'):null;
+      const rect=board?.getBoundingClientRect();
+      return {
+        cells:board?.children.length||0,
+        joints:board?.querySelectorAll('.dots-joint').length||0,
+        edges:board?.querySelectorAll('.dots-edge').length||0,
+        horizontalEdges:board?.querySelectorAll('.horizontal-edge').length||0,
+        verticalEdges:board?.querySelectorAll('.vertical-edge').length||0,
+        boxes:board?.querySelectorAll('.dots-square').length||0,
+        boardWidth:rect?.width||0,
+        boardHeight:rect?.height||0,
+        hostWidth:host?.clientWidth||0,
+        hostScrollWidth:host?.scrollWidth||0,
+        horizontalHitWidth:h?.getBoundingClientRect().width||0,
+        horizontalHitHeight:h?.getBoundingClientRect().height||0,
+        verticalHitWidth:v?.getBoundingClientRect().width||0,
+        verticalHitHeight:v?.getBoundingClientRect().height||0,
+        horizontalLineLeft:hs?.left||'',
+        horizontalLineRight:hs?.right||'',
+        verticalLineTop:vs?.top||'',
+        verticalLineBottom:vs?.bottom||''
+      };
+    });
+    assert.equal(dotsMetrics.cells,81,'Dots & Boxes must use a complete 9x9 dot/edge/box grid.');
+    assert.equal(dotsMetrics.joints,25,'Dots & Boxes must render all 25 joints.');
+    assert.equal(dotsMetrics.horizontalEdges,20,'Dots & Boxes must render 20 horizontal edges.');
+    assert.equal(dotsMetrics.verticalEdges,20,'Dots & Boxes must render 20 vertical edges.');
+    assert.equal(dotsMetrics.boxes,16,'Dots & Boxes must render all 16 claimable squares.');
+    assert.ok(dotsMetrics.boardWidth>=500,'Dots & Boxes board is still too small on desktop: '+JSON.stringify(dotsMetrics));
+    assert.ok(dotsMetrics.boardWidth<=dotsMetrics.hostWidth+2&&dotsMetrics.hostScrollWidth<=dotsMetrics.hostWidth+2,
+      'Dots & Boxes board escapes its host: '+JSON.stringify(dotsMetrics));
+    assert.ok(Math.min(dotsMetrics.horizontalHitWidth,dotsMetrics.horizontalHitHeight,
+      dotsMetrics.verticalHitWidth,dotsMetrics.verticalHitHeight)>=44,
+      'Dots & Boxes edge hit areas are smaller than 44px on desktop: '+JSON.stringify(dotsMetrics));
+    assert.ok(parseFloat(dotsMetrics.horizontalLineLeft)<0&&parseFloat(dotsMetrics.horizontalLineRight)<0&&
+      parseFloat(dotsMetrics.verticalLineTop)<0&&parseFloat(dotsMetrics.verticalLineBottom)<0,
+      'Dots & Boxes edge strokes must extend under the endpoint dots: '+JSON.stringify(dotsMetrics));
+    const firstDotsEdge=duoFrame.locator('#gameMount .dots-edge.horizontal-edge.open').first();
+    await firstDotsEdge.evaluate(button=>button.click());
+    await duoFrame.waitForFunction(() =>
+      document.querySelectorAll('#gameMount .dots-edge.claimed').length>=2 &&
+      /Player 1: draw an edge/.test(document.getElementById('gameStatus')?.textContent||''),
+    null,{timeout:15000});
+    assert.ok(await duoFrame.locator('#gameMount .dots-edge[aria-pressed="true"]').count()>=2,
+      'Dots & Boxes moves did not persist as claimed edges after the bot reply.');
+    await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
+    await duoFrame.locator('#lobby').waitFor({state:'visible'});
     const focusPersistsAcrossViews = await duoFrame.evaluate(() => ({
       focused: document.body.classList.contains('duo-focus'),
       headerVisible: getComputedStyle(document.querySelector('header')).display !== 'none',
@@ -939,7 +1006,7 @@ async function main() {
     assert.deepEqual(offline.failed, [], 'Offline category bundle failures: ' + JSON.stringify(offline.failed));
     assert.equal(offline.loadedCount, 7, 'Not all project categories loaded offline.');
     assert.equal(offline.controlled, true, 'Offline homepage is not controlled by a service worker.');
-    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':v0.1.607')),
+    assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':' + sourceRelease)),
       'Offline current-release shell cache disappeared after reload.');
 
     await context.setOffline(false);
