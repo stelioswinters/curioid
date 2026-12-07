@@ -439,10 +439,10 @@ async function main() {
         };
       });
       assert.equal(bellaPanelHitTest.onTop, true, 'Doors98 bottom-right Bella popup is behind another desktop layer: ' + JSON.stringify(bellaPanelHitTest));
-      const bellaClose = bellaPanel.locator('[data-bella-close]');
-      await bellaClose.waitFor({ state: 'visible', timeout: 5000 });
-      await bellaClose.click();
-      await bellaPanel.waitFor({ state: 'hidden', timeout: 5000 });
+      // In compact avatar mode the chat header (and its close button) is intentionally hidden.
+      // Dismiss the visible companion using its taskbar toggle, matching the real user interaction.
+      await bellaToggle.click();
+      await bellaPanel.waitFor({ state: 'hidden', timeout: 10000 });
     } finally {
       await doorsDesktop.evaluate(desktop => desktop.querySelector('[data-test-doors-window-overlay]')?.remove());
     }
