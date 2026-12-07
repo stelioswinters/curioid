@@ -399,9 +399,31 @@ async function main() {
         await bellaToggle.click();
         await bellaPanel.waitFor({ state: 'hidden', timeout: 10000 });
       }
+      await page.evaluate(() => {
+        window.__doors98BellaPointerTrace = [];
+        for (const type of ['pointerdown','mousedown','mouseup','click']) {
+          document.addEventListener(type, event => {
+            const toggle = event.target?.closest?.('[data-bella-toggle]');
+            window.__doors98BellaPointerTrace.push({
+              type,
+              target: event.target?.tagName + '#' + (event.target?.id || '') + '.' + String(event.target?.className || ''),
+              toggle: Boolean(toggle),
+              expanded: toggle?.getAttribute('aria-expanded') ?? null,
+              path: event.composedPath().slice(0,6).map(node => node?.tagName + '#' + (node?.id || '') + '.' + String(node?.className || ''))
+            });
+          }, true);
+        }
+      });
+      const bellaBeforeClick = await bellaToggle.evaluate(el => {
+        const r = el.getBoundingClientRect(), x = r.left + r.width/2, y = r.top + r.height/2;
+        const hit = document.elementFromPoint(x,y);
+        const overflow = el.closest('[data-retro-tray-overflow]');
+        return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},parent:el.parentElement?.className||el.parentElement?.tagName,rootContains:Boolean(el.closest('#room-dead-interface')),overflowContains:Boolean(overflow?.contains(el)),overflowHidden:overflow?.querySelector('[data-retro-tray-overflow-menu]')?.hidden,hit:hit?hit.tagName+'#'+(hit.id||'')+'.'+String(hit.className||''):null};
+      });
       await bellaToggle.click();
       const bellaOpenState = await bellaPanel.evaluate(panel => ({ hidden: panel.hidden, ariaHidden: panel.getAttribute('aria-hidden'), parent: panel.parentElement?.className || panel.parentElement?.tagName }));
-      assert.equal(await bellaToggle.getAttribute('aria-expanded'), 'true', 'Doors98 Bella taskbar toggle did not enter the open state: ' + JSON.stringify(bellaOpenState));
+      const bellaPointerTrace = await page.evaluate(() => window.__doors98BellaPointerTrace || []);
+      assert.equal(await bellaToggle.getAttribute('aria-expanded'), 'true', 'Doors98 Bella taskbar toggle did not enter the open state: ' + JSON.stringify({bellaOpenState,bellaBeforeClick,bellaPointerTrace}));
       await bellaPanel.waitFor({ state: 'visible', timeout: 10000 });
       const bellaPanelHitTest = await bellaPanel.evaluate(panel => {
         const rect = panel.getBoundingClientRect();
