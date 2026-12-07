@@ -563,7 +563,7 @@ function readCurioidFooterRelease() {
       let updatePromptLeaseOwned = false;
       const readUpdatePromptLease = rawValue => {
         let raw = rawValue;
-        if (arguments.length === 0) {
+        if (rawValue === undefined) {
           try { raw = localStorage.getItem(CURIOID_UPDATE_PROMPT_KEY); }
           catch (_) { return null; }
         }
@@ -5644,6 +5644,7 @@ function readCurioidFooterRelease() {
                 navigator.serviceWorker.addEventListener('message',messageHandler);
                 dismissButton.addEventListener('click',() => {
                   updateDismissedRelease = updateBannerRelease;
+                  releaseUpdatePromptClaim(updateBannerRelease);
                   navigator.serviceWorker.removeEventListener('message',messageHandler);
                   banner.remove();
                   style.remove();
