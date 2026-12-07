@@ -300,3 +300,31 @@ A read-only review of the automatic update coordinator introduced in PR #45 foun
 - Reconciled the handover's tracked-source count in the docs-branch release audit (105 tracked files, 94 public files).
 - Added this continuation entry to the handover.
 - **No release PR was merged, no production deployment was triggered, no cache was purged, and no browser-local data was changed.**
+
+
+---
+
+## Latest Actions evidence — 2026-12-07
+
+### PR #45: second dependent digest correction
+
+- The verifier run [#1035](https://github.com/stelioswinters/curioid/actions/runs/47904550934) tested commit `9f06cafe7b6a2b6db660b78a88b11151fa743866` and failed at the offline worker manifest check. The homepage's new comment changed the raw `index.html` digest, while the worker still expected the old `7f9ca584...` digest. The runner reported the actual homepage SHA-256 as `62fb18c3122eab6e0fa003337d5f2d1eb88231e0cc8e0c6e5ba1e2fa87aa2ebc`.
+- Commit [`245f64935646`](https://github.com/stelioswinters/curioid/commit/245f64935646d0b551a1a9ed8345bbb5b73fd498) corrected only the `index.html` entry in `service-worker-current.js` to that reported digest.
+- The current PR #45 branch head is now **`245f64935646d0b551a1a9ed8345bbb5b73fd498`**. Source inspection confirms the homepage's two runtime URL pins and two runtime SRI attributes match the runtime SHA-256, the worker runtime entry matches the same runtime SHA-256, and the worker homepage entry matches the runner-reported document digest.
+- The Cloudflare Pages preview check for `245f649` is separate from the release verifier. **There is still no Actions release-verifier result for exact head `245f649`.** PR #45 remains open, unmerged and undeployed.
+
+### PR #47: corrected documentation-inventory run completed
+
+- Exact docs branch commit `2fbde502e646d59fc4e0e5e41f8f336c018252c5` passed [workflow run #1036](https://github.com/stelioswinters/curioid/actions/runs/47904817446), including release static verification and Chromium browser acceptance.
+- That run checked the 105-file tracked-source inventory and completed the real-browser catalogue/offline tests. It reported seven category bundles loaded, 61 projects registered, 46/46 expected offline assets cached, seven offline categories, offline reload passed, zero first-party HTTP failures, zero uncaught page errors, and no single-letter stacks at the tested responsive widths.
+- Important qualification: the run's source baseline was **main v0.1.615**, not the v0.1.616 candidate. Its Health Check reported **158 passes, 13 warnings and 3 failures**: the sidebar overflow, the six-of-seven category descriptor parser, and the Vocal Lexicon URL/SRI mismatch described above. The workflow still passed because the v0.1.615 browser test did not yet assert zero Health Check failures. PR #45 adds that assertion; its candidate must prove those three rows are fixed on its own exact head.
+- The handover was subsequently updated in commit [`8b238a130d00`](https://github.com/stelioswinters/curioid/commit/8b238a130d006af8db3dd03a1141a88acd23ea99), so run #1036 is evidence for the inventory correction and its browser suite, **not** a test of that later documentation-only commit. The tracked/public inventory remains 105/94; no public asset is introduced.
+
+### Remaining release blockers
+
+1. PR #45 exact head `245f649` still needs the full static verifier and Chromium browser workflow. Require its new Health Check assertion to report zero failures, not just a successful overall job.
+2. The static update-prompt ownership/expiry issue recorded above is still unmodified and needs focused recovery/concurrency tests before PR #45 is accepted.
+3. PR #47's latest documentation-only head `8b238a130d00` has not received an exact-head workflow result. The preceding `2fbde502` commit did pass run #1036.
+4. Production live asset/header verification remains blocked by the Cloudflare challenge. No Pages preview result proves the delivered custom-domain worker or asset bytes.
+
+No release was merged or deployed during this continuation.
