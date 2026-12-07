@@ -1647,11 +1647,16 @@ async function main() {
         }));
       }
       await onlineGuestPage.locator('#gameMount .board-cell:enabled').first().click();
+      // The guest sends a request; the host applies it asynchronously and
+      // replies with a commit. Wait for the authoritative host board to move
+      // before capturing the expected snapshot for the guest comparison.
+      await onlineHostPage.waitForFunction(previous =>
+        JSON.stringify(window.__DUO_TEST__?.activeInstance?.getSnapshot?.()) !== previous,
+      hostAfterFirstMove, { timeout: 20000 });
       const hostAfterSecondMove = await onlineHostPage.evaluate(() => JSON.stringify(window.__DUO_TEST__.activeInstance.getSnapshot()));
-      await onlineHostPage.waitForFunction(expected =>
+      await onlineGuestPage.waitForFunction(expected =>
         JSON.stringify(window.__DUO_TEST__?.activeInstance?.getSnapshot?.()) === expected,
-      await onlineGuestPage.evaluate(() => JSON.stringify(window.__DUO_TEST__.activeInstance.getSnapshot())),
-      { timeout: 20000 });
+      hostAfterSecondMove, { timeout: 20000 });
       assert.notEqual(hostAfterSecondMove, hostAfterFirstMove, 'Guest move did not change the host-authoritative board.');
       assert.equal(await onlineHostPage.evaluate(() => window.DUO.state.connected), true, 'Peer connection dropped during the match.');
 
