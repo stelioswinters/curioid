@@ -73,6 +73,7 @@ async function main() {
   for (const file of [
     'projects-category-operating-systems.js',
     'projects-core.js',
+    'health-check.js',
     'site-runtime-current.js',
     'index.html',
     'duo-property-rush.js',
