@@ -1640,23 +1640,26 @@
   },
   "v0_1_613_release": {
     "version": "v0.1.613",
-    "status": "candidate branch only; not yet merged or deployed to production",
+    "status": "Candidate v0.1.613: full CI verification passed on the candidate branch; awaiting pull-request review/merge and production deployment.",
     "focus": "Doors98 transient taskbar/window popup startup state",
     "changes": [
-      "On every Doors98 desktop bind/remount, explicitly close the Start menu, taskbar overflow flyout, sound popover, Bella panel, context menu and any per-window menu popup.",
-      "Reset each related aria-expanded/aria-pressed state to match the closed UI.",
-      "Keep the All Installed Apps slider independent; the slider visibility preference is unchanged."
+      "On every Doors98 desktop bind/remount, explicitly close the Start menu, taskbar overflow flyout, sound popover, context menu and any per-window menu popup.",
+      "Reset the corresponding ARIA expanded state to false so the hidden menu and toggle state agree.",
+      "Leave the All Installed Apps dock visibility unchanged.",
+      "Preserve Bella's saved companion preference instead of forcing the assistant panel closed."
     ],
     "verification": {
       "source_branch": "fix/doors98-popup-startup-v0.1.613",
-      "source_commit": "cabfedead06153db4fced8e66cd449364426bf70",
-      "syntax_checks": "pending final release workflow",
-      "release_hash_report": "pending final release workflow",
-      "static_release_verifier": "pending",
-      "chromium_browser_acceptance": "pending; includes first-render hidden/display assertions and aria-expanded=false for every transient popup before testing normal Start open/close interaction",
-      "cloudflare_pages_preview": "pending",
-      "production_deployment": "not published"
+      "source_commit": "b5bb84f423131aac77671da3e452a172cf025680",
+      "github_actions_run": "47784488424",
+      "syntax_checks": "passed",
+      "duo_district_dash_rules": "passed",
+      "release_hash_report": "passed; all nine active HTML pages and dependent toolbox assets reported",
+      "static_release_verifier": "passed (593 checks; 94 public files, 9 HTML, 69 JS, 63 SRI, 5 CSP, 61 root and 29 HYPNOGRAFT offline-worker hashes)",
+      "chromium_browser_acceptance": "passed; full catalogue and offline acceptance; Doors98 desktop shell renders, Start menu/tray overflow/sound/context/per-window menus initially hidden with aria-expanded=false where applicable, the independent All Installed Apps dock remains intact, Bella's saved companion preference is preserved, and Start menu opens/closes normally",
+      "cloudflare_pages_preview": "not asserted from this CI run",
+      "production_deployment": "pending merge to main and successful Cloudflare Pages deployment; the latest public custom-domain probe (v0.1.612 main) remained unverified because Cloudflare returned HTTP 403 cf-mitigated=challenge"
     },
-    "release_guard": "Do not merge to main or call this a production release until all release integrity checks and Chromium browser acceptance pass."
+    "release_guard": "Candidate v0.1.613 passed full CI including Chromium. Do not mark the public custom-domain headers or asset hashes verified until Cloudflare permits an independent production response check."
   }
 }
