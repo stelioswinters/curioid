@@ -614,7 +614,7 @@
     return out;
   }
   function blockCrewValidState(state) {
-    if(!state||Object.keys(state).sort().join(',')!=='board,deck,deckIndex,lines,lastClearCount,over,placements,score,tray,turn,used,winner'||
+    if(!state||Object.keys(state).sort().join(',')!=='board,deck,deckIndex,lastClearCount,lines,over,placements,score,tray,turn,used,winner'||
       !Array.isArray(state.board)||state.board.length!==64||state.board.some(v=>![0,1,2].includes(v))||
       !Array.isArray(state.deck)||state.deck.length<3||state.deck.length>240||state.deck.length%3!==0||
       state.deck.some(v=>!Number.isInteger(v)||v<0||v>=BLOCK_CREW_SHAPES.length)||
