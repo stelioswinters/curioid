@@ -663,10 +663,11 @@ async function main() {
       title:document.getElementById('activeTitle')?.textContent?.trim()||'',
       piles:[...document.querySelectorAll('#gameMount [data-nim-pile]')].map(node=>Number(node.dataset.nimCount)),
       moveNo:Number(document.querySelector('#gameMount .nim-board')?.dataset.moveNo||0),
+      tokensTaken:Number(document.querySelector('#gameMount .nim-board')?.dataset.tokensTaken||0),
       instruction:document.querySelector('#gameMount .nim-howto-copy')?.textContent||''
     }));
     assert.equal(nimInitial.title,'Nim: Last One Standing','Nim did not become the active game: '+JSON.stringify(nimInitial));
-    assert.ok(nimInitial.piles.length===3&&nimInitial.piles.every(n=>Number.isInteger(n)&&n>=0&&n<=5)&&nimInitial.piles.reduce((a,b)=>a+b,0)+nimInitial.moveNo===12,
+    assert.ok(nimInitial.piles.length===3&&nimInitial.piles.every(n=>Number.isInteger(n)&&n>=0&&n<=5)&&nimInitial.piles.reduce((a,b)=>a+b,0)+nimInitial.tokensTaken===12&&nimInitial.tokensTaken>=nimInitial.moveNo&&nimInitial.tokensTaken<=nimInitial.moveNo*3,
       'Nim pile visuals do not reflect a valid turn state: '+JSON.stringify(nimInitial));
     assert.match(nimInitial.instruction,/Step 1: choose one of the three piles.*choose how many tokens to take/i,'Nim instructions do not explain its two-step move.');
     const largestPile=nimInitial.piles.indexOf(Math.max(...nimInitial.piles));
@@ -681,10 +682,11 @@ async function main() {
       nimInitial.moveNo,{timeout:20000});
     const nimAfterMove=await duoFrame.evaluate(()=>({
       moves:Number(document.querySelector('#gameMount .nim-board')?.dataset.moveNo||0),
+      tokensTaken:Number(document.querySelector('#gameMount .nim-board')?.dataset.tokensTaken||0),
       total:[...document.querySelectorAll('#gameMount [data-nim-pile]')].reduce((sum,node)=>sum+Number(node.dataset.nimCount),0),
       allTakeControlsVisible:document.querySelectorAll('#gameMount [data-nim-take]').length===3
     }));
-    assert.ok(nimAfterMove.moves>=2&&nimAfterMove.total<12&&nimAfterMove.allTakeControlsVisible,
+    assert.ok(nimAfterMove.moves>=2&&nimAfterMove.total<12&&nimAfterMove.total+nimAfterMove.tokensTaken===12&&nimAfterMove.tokensTaken>=nimAfterMove.moves&&nimAfterMove.tokensTaken<=nimAfterMove.moves*3&&nimAfterMove.allTakeControlsVisible,
       'Nim pile action did not complete and return from the bot reply: '+JSON.stringify(nimAfterMove));
     const nimBoardChecked=true;
 
