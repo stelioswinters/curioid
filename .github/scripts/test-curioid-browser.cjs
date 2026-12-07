@@ -521,12 +521,12 @@ async function main() {
           pageErrors: pageErrors.slice(-8), firstPartyHttpFailures: firstPartyHttpFailures.slice(-8) }));
     }
     const duoHostStatus = await page.locator('#room-duo [data-duo-status]').innerText();
-    assert.match(duoHostStatus, /76 games ready/,
+    assert.match(duoHostStatus, /78 games ready/,
       'DUO handshake completed but reported the wrong registry size: ' + duoHostStatus);
     const duoHandle = await duoFrameLocator.elementHandle();
     const duoFrame = await duoHandle?.contentFrame();
     assert.ok(duoFrame, 'DUO iframe did not expose a live browsing context.');
-    await duoFrame.waitForFunction(() => document.getElementById('gameCount')?.textContent?.trim() === '76 games',
+    await duoFrame.waitForFunction(() => document.getElementById('gameCount')?.textContent?.trim() === '78 games',
       null, { timeout: 45000 });
     const duoRoomFit = await page.locator('#room-duo').evaluate(room => {
       const mount = room.querySelector('.room-mount');
@@ -1350,7 +1350,7 @@ async function main() {
     assert.equal(standaloneInviteResponse && standaloneInviteResponse.status(), 200,
       'Standalone DUO invite URL did not return HTTP 200.');
     await invitePage.waitForFunction(
-      () => document.getElementById('gameCount')?.textContent?.trim() === '76 games',
+      () => document.getElementById('gameCount')?.textContent?.trim() === '78 games',
       null, { timeout: 45000 }
     );
     const standaloneInviteState = await invitePage.evaluate(() => ({
@@ -1363,7 +1363,7 @@ async function main() {
     }));
     assert.equal(standaloneInviteState.topLevel, true, 'Invite regression test did not open DUO as a top-level page.');
     assert.equal(standaloneInviteState.hostTokenValid, true, 'The 64-character DUO host token was not parsed.');
-    assert.equal(standaloneInviteState.gameCount, '76 games', 'Standalone invite URL did not render all 76 games.');
+    assert.equal(standaloneInviteState.gameCount, '78 games', 'Standalone invite URL did not render all 78 games.');
     assert.match(standaloneInviteState.connectionLabel, /offline play/i,
       'A standalone invite URL must stay offline until hosted inside CURIOID.');
     await invitePage.close();
