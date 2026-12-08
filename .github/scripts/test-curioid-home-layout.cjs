@@ -105,7 +105,7 @@ test('shared runtime prefetch pins match the root service-worker integrity manif
   const prefetchBlock = runtime.match(/const SHARED_PREFETCH_ASSETS = Object\.freeze\(\[([\s\S]*?)\]\);/);
   assert.ok(prefetchBlock, 'The shared runtime prefetch manifest must exist.');
   const prefetchPins = new Map([...prefetchBlock[1].matchAll(/file:\s*["']([^"']+)["'][^}]*hash:\s*["']([a-f0-9]{64})["']/g)]
-    .map(match => [match[1], match[2]));
+    .map(match => [match[1], match[2]]));
 
   const workerBlock = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\s*\{([\s\S]*?)\}\s*\);/);
   assert.ok(workerBlock, 'The root service-worker SHA-256 manifest must exist.');
