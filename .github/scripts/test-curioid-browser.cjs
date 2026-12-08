@@ -387,7 +387,7 @@ async function main() {
         assert.ok(standaloneDocument, `${projectId} standalone iframe document did not load.`);
         await standaloneDocument.waitForFunction(() => document.readyState === 'complete' && document.body.childElementCount > 0, null, {timeout:45000});
       }
-      const mountState = await page.locator(\`#room-\${targetId} .room-mount\`).evaluate(mount => {
+      const mountState = await page.locator(`#room-${targetId} .room-mount`).evaluate(mount => {
         const visibleError = root => {
           for (const candidate of root.querySelectorAll('.project-load-error,.project-error,[role="alert"]:not([data-retro-bsod])')) {
             let visible = true;
