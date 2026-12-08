@@ -2182,6 +2182,12 @@ async function main() {
     // offline-shell checks. It does not clear or overwrite user project data.
     await page.locator('#openControlCenter').click();
     await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === true);
+    const healthCheckSource = await fs.readFile(path.join(ROOT, 'health-check.js'), 'utf8');
+    assert.match(
+      healthCheckSource,
+      /const pageNodes = document\.querySelectorAll\('body \\*'\);[\s\S]*?for \(let nodeIndex = 0; nodeIndex < pageNodes\.length; nodeIndex \+= 1\) \{[\s\S]*?nodeIndex % 80 === 0\) await yieldToMainThread\(\);[\s\S]*?const node = pageNodes\[nodeIndex\];/,
+      'The whole-page overflow scan must cooperatively yield every 80 nodes.'
+    );
     const healthRunButton = page.locator('[data-health-run]');
     assert.equal(await healthRunButton.count(), 1, 'The full Health Check action is missing.');
     await healthRunButton.click();
