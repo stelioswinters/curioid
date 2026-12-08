@@ -199,6 +199,7 @@ async function main() {
   const pageErrors = [];
   const consoleErrors = [];
   const firstPartyHttpFailures = [];
+  const failedRequests = [];
   const desktopStartMenusChecked = [];
   const operatingSystemFunctionalChecks = [];
   let cognitiveFieldDialogChecked = false;
@@ -224,10 +225,43 @@ async function main() {
         firstPartyHttpFailures.push(response.status() + ' ' + response.url());
       }
     });
+    page.on('requestfailed', request => {
+      if (request.url().startsWith(baseUrl)) {
+        failedRequests.push({ url:request.url(), failure:request.failure()?.errorText || 'unknown failure' });
+      }
+    });
 
     const homeResponse = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
     assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
-    await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
+    try {
+      await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
+    } catch (error) {
+      const runtimeBootState = await page.evaluate(() => ({
+        readyState: document.readyState,
+        runtimeGlobal: typeof window.CurioidSiteDiagnostics,
+        projectsGlobal: typeof window.CurioidProjects,
+        runtimeSupervisor: typeof window.CurioidRuntimeSupervisor,
+        scriptElements: [...document.scripts].map(script => ({
+          src: script.src || null,
+          type: script.type || 'classic',
+          defer: script.defer,
+          async: script.async,
+          integrity: script.integrity || null,
+          loaded: script.dataset.loaded || null
+        })).filter(script => /site-runtime|projects-core|curioid-anomaly|spark-wallet|local-data-backup/.test(script.src || '')),
+        runtimeResources: performance.getEntriesByType('resource')
+          .filter(entry => /site-runtime-current|projects-core\.js/.test(entry.name))
+          .map(entry => ({ name:entry.name, duration:Math.round(entry.duration), transferSize:entry.transferSize || 0 }))
+      }));
+      throw new Error('CURIOID runtime boot did not publish its diagnostics API: ' + JSON.stringify({
+        cause:error.message,
+        runtimeBootState,
+        pageErrors,
+        consoleErrors,
+        firstPartyHttpFailures,
+        failedRequests
+      }));
+    }
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
     assert.equal(release, sourceRelease, 'Homepage release marker differs from the checked-out source release.');
 
