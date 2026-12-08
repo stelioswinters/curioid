@@ -41,9 +41,9 @@ test('full-system backup includes AURA and both HYPNOGRAFT storage generations',
   for (const name of ['hypnograft.workspace', 'dreamforger.workspace']) {
     assert.ok(core.includes(`'${name}'`), `The full-system backup must allowlist ${name}.`);
   }
-  assert.match(core, /'hypnograft\\.workspace': new Set\\(\\['records','meta'\\]\\)/,
+  assert.ok(core.includes("'hypnograft.workspace': new Set(['records','meta'])"),
     'The current HYPNOGRAFT workspace must preserve both record and metadata stores.');
-  assert.match(core, /'dreamforger\\.workspace': new Set\\(\\['records','meta'\\]\\)/,
+  assert.ok(core.includes("'dreamforger.workspace': new Set(['records','meta'])"),
     'The legacy HYPNOGRAFT workspace must remain available for recovery.');
   for (const key of [
     'aura-recreation-record-v1',
@@ -59,11 +59,11 @@ test('full-system backup includes AURA and both HYPNOGRAFT storage generations',
   ]) {
     assert.ok(core.includes(`'${key}'`), `Full-system backup must explicitly include ${key}.`);
   }
-  assert.match(core, /const OS_BACKUP_EXCLUDED_DATABASES = new Set\\(\\['curioid-downloads-connection-v1'\\]\\)/,
+  assert.ok(core.includes("const OS_BACKUP_EXCLUDED_DATABASES = new Set(['curioid-downloads-connection-v1'])"),
     'Browser-bound Downloads directory handles must remain deliberately excluded.');
-  assert.match(core, /const existing = await indexedDB\\.databases\\(\\)/,
+  assert.ok(core.includes('const existing = await indexedDB.databases()'),
     'Backup capture must enumerate existing databases and never create missing databases.');
-  assert.match(core, /if \\(!database\\.name \\|\\| !OS_BACKUP_DATABASES\\.has\\(database\\.name\\)\\) continue/ ,
+  assert.ok(core.includes('if (!database.name || !OS_BACKUP_DATABASES.has(database.name)) continue'),
     'Only allowlisted existing databases may enter a full-system backup.');
 });
 
