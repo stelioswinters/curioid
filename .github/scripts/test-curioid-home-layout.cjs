@@ -71,7 +71,8 @@ test('full-system backup preserves every current Kernel store', () => {
   const backupEnd = core.indexOf('])', backupStart);
   assert.ok(backupEnd > backupStart, 'The Kernel backup store allowlist must close correctly.');
   const backupBlock = core.slice(backupStart, backupEnd);
-  const backupStores = backupBlock.split("'").filter((value, index) => index % 2 === 1).sort();
+  const backupArray = backupBlock.slice(backupBlock.indexOf('[') + 1);
+  const backupStores = backupArray.split("'").filter((value, index) => index % 2 === 1).sort();
   assert.deepEqual(backupStores, requiredStores,
     'The backup schema must preserve artifacts, permissions, operation idempotency records and import-recovery journals.');
   assert.ok(core.includes("kernelTransaction('local-data-transfers'"),
