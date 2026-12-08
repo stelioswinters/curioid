@@ -37,6 +37,37 @@ test('public New & Updated history starts fresh with one current entry', () => {
   assert.ok(home.includes('New &amp; Updated <span>1</span>'), 'The notification badge must match the one-entry history.');
 });
 
+test('full-system backup includes AURA and both HYPNOGRAFT storage generations', () => {
+  for (const name of ['hypnograft.workspace', 'dreamforger.workspace']) {
+    assert.match(core, new RegExp(`['"]${name.replace(/[.*+?^${}()|[\\]\\]/g, '\\test('Doors98 Bella panel and saved drag positions stay above the taskbar', () => {')}['"]`),
+      `The full-system backup must allowlist ${name}.`);
+  }
+  assert.match(core, /'hypnograft\\.workspace': new Set\\(\\['records','meta'\\]\\)/,
+    'The current HYPNOGRAFT workspace must preserve both record and metadata stores.');
+  assert.match(core, /'dreamforger\\.workspace': new Set\\(\\['records','meta'\\]\\)/,
+    'The legacy HYPNOGRAFT workspace must remain available for recovery.');
+  for (const key of [
+    'aura-recreation-record-v1',
+    'aura-stratoladder-permanent-graveyard-v1',
+    'hypnograft.archive.v1',
+    'hypnograft.studio.v1',
+    'hypnograft.career-suite.v1',
+    'hypnograft.shell-preferences.v1',
+    'dreamforge.archive.v1',
+    'dreamforge.studio.v1',
+    'dreamforger.career-suite.v1',
+    'dreamforge.shell-preferences.v1'
+  ]) {
+    assert.ok(core.includes(`'${key}'`), `Full-system backup must explicitly include ${key}.`);
+  }
+  assert.match(core, /const OS_BACKUP_EXCLUDED_DATABASES = new Set\\(\\['curioid-downloads-connection-v1'\\]\\)/,
+    'Browser-bound Downloads directory handles must remain deliberately excluded.');
+  assert.match(core, /const existing = await indexedDB\\.databases\\(\\)/,
+    'Backup capture must enumerate existing databases and never create missing databases.');
+  assert.match(core, /if \\(!database\\.name \\|\\| !OS_BACKUP_DATABASES\\.has\\(database\\.name\\)\\) continue/ ,
+    'Only allowlisted existing databases may enter a full-system backup.');
+});
+
 test('Doors98 Bella panel and saved drag positions stay above the taskbar', () => {
   assert.match(operatingSystems, /bellaToggle\?\.closest\('\.retro-taskbar'\)\?\.getBoundingClientRect\(\)/,
     'Bella portal placement must locate the actual taskbar outside the desktop element.');
@@ -44,9 +75,9 @@ test('Doors98 Bella panel and saved drag positions stay above the taskbar', () =
     'The open Bella companion must anchor above its own real taskbar toggle.');
   assert.match(operatingSystems, /safeBottom-height-gap/,
     'The default Bella panel must sit above the taskbar with a measured clearance.');
-  assert.match(operatingSystems, /taskbar\.top-box\.top-height-10/,
+  assert.match(operatingSystems, /bottomEdge-box\.top-height-10/,
     'A saved Bella position must be clamped above the taskbar after restoring its desktop parent.');
-  assert.match(operatingSystems, /taskbar\.top-bounds\.top-h-10/,
+  assert.match(operatingSystems, /bottomEdge-bounds\.top-h-10/,
     'Dragging Bella must not allow the panel to cover the taskbar hit targets.');
   assert.match(operatingSystems, /bottomEdge=taskbar&&taskbar\.height>0\?Math\.min\(box\.bottom,taskbar\.top\):box\.bottom-43/,
     'Saved positions must account for the taskbar being a sibling of the desktop.');

@@ -10741,7 +10741,7 @@ try {
   // Backups stay local and include CURIOID localStorage, OS databases and
   // shared Exchange and Kernel databases. External folder permissions are excluded.
   const OS_PROJECT_IDS = new Set(['dead-interface','food-alchemy','echonoise-os','umbra-os','aether-os','aura-synthesis','hypnograft']);
-  const OS_BACKUP_DATABASES = new Set(['Doors98_C_Memory','curioid-umbra-studio-v1','aether-os-local-v1','curioid-exchange-v1','curioid-kernel-v1','curioid-user-worlds-v1','curioid-os-studio-drafts-v1','curioid-browser-vault-v1','curioid-user-desktops-v1']);
+  const OS_BACKUP_DATABASES = new Set(['Doors98_C_Memory','curioid-umbra-studio-v1','aether-os-local-v1','curioid-exchange-v1','curioid-kernel-v1','curioid-user-worlds-v1','curioid-os-studio-drafts-v1','curioid-browser-vault-v1','curioid-user-desktops-v1','hypnograft.workspace','dreamforger.workspace']);
   // Downloads stores a browser-bound FileSystemDirectoryHandle, not portable file data.
   // Its saved permission is deliberately excluded; the user reconnects it on the new profile.
   const OS_BACKUP_EXCLUDED_DATABASES = new Set(['curioid-downloads-connection-v1']);
@@ -10752,6 +10752,16 @@ try {
     'aura-synthesis-palettes-v1',
     'aura-synthesis-personas-v1',
     'aura-synthesis-curioid-inbox-v1',
+    'aura-recreation-record-v1',
+    'aura-stratoladder-permanent-graveyard-v1',
+    'hypnograft.archive.v1',
+    'hypnograft.studio.v1',
+    'hypnograft.career-suite.v1',
+    'hypnograft.shell-preferences.v1',
+    'dreamforge.archive.v1',
+    'dreamforge.studio.v1',
+    'dreamforger.career-suite.v1',
+    'dreamforge.shell-preferences.v1',
     'desktop-shell-v1',
     'desktop-window-session-v1'
   ]);
@@ -10810,7 +10820,9 @@ try {
     'curioid-user-worlds-v1': new Set(['packages','kv']),
     'curioid-os-studio-drafts-v1': new Set(['drafts']),
     'curioid-browser-vault-v1': new Set(['artifacts','quotas']),
-    'curioid-user-desktops-v1': new Set(['files'])
+    'curioid-user-desktops-v1': new Set(['files']),
+    'hypnograft.workspace': new Set(['records','meta']),
+    'dreamforger.workspace': new Set(['records','meta'])
   };
   const OS_BACKUP_FORMAT = 'curioid-local-system-backup';
   // v2 stores binary values in bounded SHA-256-verified chunks. Version-1
@@ -11389,7 +11401,7 @@ try {
     const localStorageCapturedAt = new Date().toISOString();
     const localStorageData = osReadBackupLocalStorageSnapshot();
     let indexedDbStatus = 'unavailable', indexedDbDiscoveredCount = 0, indexedDbFailedNames = [];
-    const backup = { format: OS_BACKUP_FORMAT, version: OS_BACKUP_VERSION, exportedAt: captureStartedAt, snapshotConsistency: 'consistent-per-indexeddb-database; not-atomic-across-browser-profile', source: 'CURIOID', localStorage: localStorageData, databases: [], aetherOpfs: null, notes: ['Data stays in this browser. When supported, the backup includes CURIOID Exchange files and messages, Kernel artifacts and explicit capability grants, saved personal Sandbox OS packages, durable Sandbox Studio drafts, Browser Vault artifacts, Aether OPFS attachments, and supported Doors98 OS, NOURISH OS, Echonoise OS, UMBRA and Aura data. It also includes Aura preferences and Sandbox desktop appearance/window-session settings. The PC Downloads folder and its files stay on the computer and are never copied into this backup. The separately saved Downloads directory handle and permission are non-portable and excluded; reconnect Downloads in another browser profile. User-added virtual desktop files are included as local data.', 'Each IndexedDB database is captured in one consistent read-only transaction, but localStorage, different databases and OPFS do not share one browser-wide atomic snapshot. For best consistency, close active CURIOID editors and other CURIOID tabs before exporting.'] };
+    const backup = { format: OS_BACKUP_FORMAT, version: OS_BACKUP_VERSION, exportedAt: captureStartedAt, snapshotConsistency: 'consistent-per-indexeddb-database; not-atomic-across-browser-profile', source: 'CURIOID', localStorage: localStorageData, databases: [], aetherOpfs: null, notes: ['Data stays in this browser. When supported, the backup includes CURIOID Exchange files and messages, Kernel artifacts and explicit capability grants, saved personal Sandbox OS packages, durable Sandbox Studio drafts, Browser Vault artifacts, Aether OPFS attachments, HYPNOGRAFT archive/projects/career drafts and retained legacy workspace data, plus supported Doors98 OS, NOURISH OS, Echonoise OS, UMBRA and Aura data. It also includes Aura recreation/Stratoladder history, Aura preferences and Sandbox desktop appearance/window-session settings. The PC Downloads folder and its files stay on the computer and are never copied into this backup. The separately saved Downloads directory handle and permission are non-portable and excluded; reconnect Downloads in another browser profile. User-added virtual desktop files are included as local data.', 'Each IndexedDB database is captured in one consistent read-only transaction, but localStorage, different databases and OPFS do not share one browser-wide atomic snapshot. For best consistency, close active CURIOID editors and other CURIOID tabs before exporting.'] };
     if (window.indexedDB && typeof indexedDB.databases === 'function') {
       try {
         const existing = await indexedDB.databases();
