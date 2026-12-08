@@ -87,11 +87,11 @@ async function waitForRoom(page, id) {
   await page.waitForFunction(projectId => {
     const room = document.getElementById('room-' + projectId);
     return room && room.classList.contains('open') &&
-      (room.dataset.loaded === 'true' || Boolean(room.querySelector('.project-load-error,.project-error,[role="alert"]')));
+      (room.dataset.loaded === 'true' || Boolean(room.querySelector('.project-load-error,.project-error,[role="alert"]:not([hidden])')));
   }, id, { timeout: 45000 });
   const result = await page.locator('#room-' + id).evaluate(room => ({
     loaded: room.dataset.loaded === 'true',
-    error: room.querySelector('.project-load-error,[role="alert"]')?.textContent?.trim() || null,
+    error: room.querySelector('.project-load-error,.project-error,[role="alert"]:not([hidden])')?.textContent?.trim() || null,
     mountChildren: room.querySelector('.room-mount')?.childElementCount || 0
   }));
   assert.equal(result.loaded, true, id + ' failed to mount: ' + (result.error || 'no mount result'));
@@ -365,7 +365,7 @@ async function main() {
       }
       const mountState = await page.locator(`#room-${targetId} .room-mount`).evaluate(mount => ({
         children:mount.childElementCount,
-        alert:mount.querySelector('.project-load-error,.project-error,[role="alert"]')?.textContent?.trim()||null,
+        alert:mount.querySelector('.project-load-error,.project-error,[role="alert"]:not([hidden])')?.textContent?.trim()||null,
         workspaceError:mount.querySelector('.curioid-workspace-error')?.textContent?.trim()||null
       }));
       assert.ok(mountState.children > 0, `${projectId} route mounted an empty root.`);
@@ -481,7 +481,7 @@ async function main() {
     const doorsMountDiagnostic = await doorsRoom.evaluate(room => ({
       loaded: room.dataset.loaded,
       roomMarkup: room.querySelector('.room-mount')?.innerHTML.slice(0, 2400) || '',
-      alert: room.querySelector('.project-load-error,.project-error,[role="alert"]')?.textContent?.trim() || null,
+      alert: room.querySelector('.project-load-error,.project-error,[role="alert"]:not([hidden])')?.textContent?.trim() || null,
       desktopCount: room.querySelectorAll('[data-retro-desktop]').length,
       startCount: room.querySelectorAll('[data-retro-start]').length
     }));
