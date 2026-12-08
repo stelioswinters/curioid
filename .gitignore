@@ -1,0 +1,22 @@
+# Operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local tooling and generated test output
+node_modules/
+.playwright/
+playwright-report/
+test-results/
+coverage/
+.cache/
+
+# Temporary output
+*.log
+*.tmp
+*.bak
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example

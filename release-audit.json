@@ -166,7 +166,7 @@
     "spark_palace_human_playtest_protocol_prepared": true,
     "python_current_release_targeted_tests_passed": 0,
     "python_current_release_targeted_modules": 0,
-    "node_tests_passed": 58,
+    "node_tests_passed": 59,
     "strict_html_parse_pages": 9,
     "strict_html_parse_errors": 0,
     "css_stylesheets_parsed": 5,
@@ -229,7 +229,7 @@
     "website_release": "v0.1.620",
     "duo_version": "1.60.0",
     "duo_games": 78,
-    "node_tests": 58,
+    "node_tests": 59,
     "node_test_files": 5,
     "python_tests": 0,
     "duo_focused_tests": 222,
@@ -248,7 +248,7 @@
     "local_http_files_passed": 95,
     "inline_html_direct_sinks": 168,
     "resource_lifecycle_files": null,
-    "deployment_status": "The v0.1.620 source candidate is based on the verified v0.1.619 GitHub-ready package. It has not been pushed or deployed. The prior GitHub main baseline recorded in the handover is v0.1.617 at commit fce9dae910ee656f2df84638cda0a9c924c2f172. Automated custom-domain verification remains challenged by Cloudflare; live delivered worker bytes, asset hashes and response headers are unverified.",
+    "deployment_status": "GitHub main contains the public v0.1.620 source at commit d3bdbf2eee3b5086c6a1f8919d343aa8d91832d2. GitHub Pages Actions run 48065827558 completed build and deployment successfully. The downloaded Pages artifact contains all 96 deployable source files byte-for-byte, plus one generated Jekyll stylesheet. The independent custom-domain page extraction still returned v0.1.617, so stale edge/browser cache versus alternate delivery path remains unresolved. Live custom-domain worker bytes, response headers and cache behavior are not certified. The original web upload omitted hidden .github maintenance files and .gitignore; the current audit branch restores them. A backup branch preserves the uploaded main head.",
     "public_files_v0_1_581": 118,
     "node_test_cases_passed_v0_1_581": 500,
     "node_test_files_v0_1_581": 76,
@@ -261,7 +261,7 @@
     "colony_seeded_replays_identical": 16,
     "colony_double_vent_wins": 186,
     "colony_round_limit_tiebreaks": 14,
-    "node_test_cases_passed": 58,
+    "node_test_cases_passed": 59,
     "duo_focused_test_files_count": 18,
     "duo_word_games_tests_passed": 9,
     "duo_word_game_assets": 1,
@@ -294,7 +294,7 @@
     "inline_html_dynamic_candidates_reviewed": 26,
     "wildcard_window_sends": 8,
     "inline_csp_hashes": 5,
-    "static_release_verifier_assertions": 581,
+    "static_release_verifier_assertions": 654,
     "duo_source_version": "1.60.0",
     "duo_private_information_games": 21,
     "fresh_node_targeted_tests_passed": 14,
@@ -355,7 +355,7 @@
     "release_workflow_subtests_v0_1_590": 3,
     "dom_property_dynamic_occurrences_reviewed": 8,
     "dom_property_sink_inventory_parse_errors": 0,
-    "version_contract": "The v0.1.620 source candidate is based on the verified v0.1.619 GitHub-ready source tree. It preserves the v0.1.619 visual/mobile improvements and fixes a confirmed DUO distributed-state defect: outbound PeerJS DataConnection sends were silently discarded above the bufferedAmount threshold after the host had already committed the move and advanced its sequence. The new bounded FIFO transport queues and retries transient backpressure/send failures for the same connection generation, caps packet size, queue count, queue bytes and queue age, discards pending messages on connection replacement, and visibly fails/tears down a stalled link so a subsequent authenticated reconnect can request a host snapshot. DUO now counts JSON payload limits in UTF-8 bytes (not JavaScript UTF-16 code units) and rate-limits aggregate inbound wire bytes over a five-second window. The peer transport module is same-origin, SHA-384 SRI-pinned and included in the root service-worker integrity manifest. Ten dedicated transport tests cover Unicode byte sizing, FIFO backpressure recovery, transient send errors, stale connection replacement, queue limits, queue timeout and safe unbinding. PeerJS remains an optional CDN-loaded library pinned by SRI with no-referrer; online mode still depends on the external PeerJS signaling service and user-configured/STUN/TURN network paths. This repository is a static browser-side application: it has no server-side account/session authority, tenant database, webhook receiver or application request proxy, so server-side authentication/authorization, IDOR/BOLA, webhook and SSRF controls are not claimed. Physical two-device, TURN/relay, packet-loss/partition and live production header/domain checks still require external owner-controlled testing. This candidate has not yet been pushed or deployed. The GitHub Actions cleanup workflow was also hardened: it now requires an explicit full-sentence confirmation, deletes only completed runs older than 30 days, validates run IDs and reports deletion failures rather than silently ignoring them.",
+    "version_contract": "The published site is v0.1.620. This release fixes a confirmed DUO distributed-state defect: outbound PeerJS DataConnection sends could be dropped under bufferedAmount backpressure after the host had committed the move and advanced its sequence. The bounded FIFO transport queues and retries transient delivery failures for the same connection generation, caps packet size, queue count, queue bytes and queue age, discards pending messages on connection replacement, and visibly fails/tears down a stalled link so an authenticated reconnect can request a host snapshot. DUO measures JSON payload limits in UTF-8 bytes and rate-limits aggregate inbound wire bytes over a five-second window. The peer transport module is same-origin, SHA-384 SRI-pinned and included in the root service-worker integrity manifest. Ten transport tests cover Unicode byte sizing, FIFO backpressure recovery, transient send errors, stale connection replacement, queue limits, queue timeout and safe unbinding. PeerJS remains an optional CDN-loaded library pinned by SRI with no-referrer; online mode still depends on external PeerJS signaling and user-configured/STUN/TURN network paths. This static browser application has no server-side account/session authority, tenant database, webhook receiver or application request proxy, so server-side authentication/authorization, IDOR/BOLA, webhook and SSRF controls are not claimed. Physical two-device, TURN/relay, packet-loss/partition and custom-domain response-header/asset acceptance remain open. GitHub Pages deployment succeeded for v0.1.620; all 96 published files match the downloaded build artifact. The current custom-domain extractor still returns v0.1.617, so edge/cache/origin delivery remains unresolved. The web upload omitted hidden GitHub maintenance files; these are being restored on the audit branch.",
     "offline_updater_reloads_registrations_after_cleanup": true,
     "accessible_project_collection_import": true,
     "touch_target_minimums_for_site_controls": true,
@@ -393,7 +393,7 @@
       "python_source_files": 0,
       "shell_script_files": 0,
       "node_unit_test_files": 5,
-      "node_unit_test_cases": 58,
+      "node_unit_test_cases": 59,
       "browser_acceptance_scripts": 1,
       "district_dash_seeded_matches": 160
     },
@@ -479,32 +479,32 @@
     {
       "name": "Static release verifier",
       "ok": true,
-      "detail": "560/560 assertions pass for the current v0.1.603 source; release markers, CSP/SRI pins, root/nested offline hashes, asset manifests, current source/test inventory and DUO registry/index parity are checked."
+      "detail": "654/654 static release assertions pass for the exact v0.1.620 source snapshot, including release markers, CSP/SRI pins, root/nested offline hashes, asset manifests, current 114-file source/test inventory and DUO registry/index parity."
     },
     {
       "name": "District Dash rules suite",
       "ok": true,
-      "detail": "14/14 Node tests pass, including 160 seeded complete bot matches and the equal-turn fixed match clock."
+      "detail": "22/22 focused District Dash deterministic rules/property tests pass, including seeded full-match coverage. These are logic tests, not human balance acceptance."
     },
     {
       "name": "Release digest report",
       "ok": true,
-      "detail": "All nine active HTML pages report inline CSP hashes; Visitor Toolbox CSS and JavaScript URL hashes/SHA-384 SRI are computed from the actual file bytes."
+      "detail": "All nine active HTML pages report inline CSP hashes; Visitor Toolbox CSS and JavaScript URL hashes/SHA-384 SRI are computed from the current file bytes."
     },
     {
       "name": "Repository CI syntax",
       "ok": true,
-      "detail": "74/74 tracked JavaScript-family files are syntax checked (69 public files plus five CI helpers); the tracked Git tree has zero Python and zero shell source files."
+      "detail": "80/80 tracked JavaScript-family files pass syntax checks (71 public JavaScript files plus nine CI helpers); complete source snapshot contains 114 tracked files."
     },
     {
       "name": "Chromium browser and offline acceptance",
-      "ok": true,
-      "detail": "Chromium 159 / Playwright 1.65.2 passes seven category bundles (61 project modules), 45/45 diagnostic offline asset hashes, all 12 discovery controls, two Sandbox OS entry points, six desktop Start menus, Cognitive Field restore, Spark Palace open/keyboard-close/reopen/close, District Dash board, offline reload and a 20-width responsive matrix for the homepage and all eight Digital Worlds room cards. Keyboard checks cover notification tabs/ARIA/focus, Control Panel Escape and close button, the mobile quick hub and Control Panel launch, and project close/reopen via Enter. The Control Panel is also asserted to report seven worlds. Zero first-party HTTP failures and zero uncaught page errors."
+      "ok": false,
+      "detail": "The full Playwright/Chromium acceptance workflow is restored on audit/live-v0.1.620-reconciliation but has not yet completed against the exact v0.1.620 commit. Earlier v0.1.603/v0.1.610 results are historical and are not represented as current v0.1.620 acceptance."
     },
     {
       "name": "Live production delivery",
       "ok": false,
-      "detail": "Not verified: the main-branch probe received Cloudflare HTTP 403 with cf-mitigated=challenge (Ray ID a6595ea49e56514c-ORD). The live HTML, worker scripts and 90 asset hashes could not be inspected."
+      "detail": "GitHub Pages build/deploy succeeded for v0.1.620 and its downloaded build artifact matches all 96 deployable source files byte-for-byte (plus one Jekyll-generated stylesheet). However, the custom-domain page extraction still returned v0.1.617. Stale Cloudflare/browser caching versus another delivery path is unresolved; custom-domain headers, worker bytes and asset cache behavior are not certified."
     },
     {
       "name": "Human and physical-device acceptance",
@@ -513,7 +513,7 @@
     }
   ],
   "limitations": {
-    "browser_runtime": "Historical detailed browser-acceptance results from v0.1.603 (not the current website version): Chromium 159 / Playwright 1.65.2 acceptance ran against the exact local source under the /curioid/ scope. It loads all seven category bundles (61 project modules), verifies 45/45 diagnostic offline assets, clicks all 12 discovery controls, tests both Sandbox OS builder entry points, checks six independent desktop Start menus (Doors98, Recipe Foundry, Chambers of Echoes, SOVEREIGN PHOTOGRAPHIC EDITOR, ADMINISTRATIVE CREATIVE ENVIRONMENT and HYPNOGRAFT), verifies Cognitive Field's taskbar primary-workspace minimize/restore behavior (it is not a Start menu), opens/closes Cognitive Field's Add Note dialog without saving, mounts/closes Spark Palace, launches District Dash and asserts all 20 city spaces, reloads offline and loads all seven categories, and checks homepage plus all eight Digital Worlds room cards at 20 widths from 320px to 1440px. The responsive matrix found and fixed a CSS source-order defect that collapsed desktop-room tag columns to 19px on narrow phones; the corrected run has zero horizontal overflow and zero single-letter text stacks across all 40 width/page combinations. The v0.1.610 browser-acceptance step also completed successfully in GitHub Actions run 47768250599 on commit fa40bfd65c26acb180dcbbb76e9d9a83a98ac658 against the exact local source. These are repeatable functional smoke checks, not exhaustive coverage of every project/game action, visual route, keyboard/touch/zoom behavior, computed contrast or screen-reader runtime.",
+    "browser_runtime": "The exact v0.1.620 Playwright/Chromium suite is configured in the restored .github/workflows/verify-curioid-release.yml and must complete successfully on the audit branch before current browser acceptance can be claimed. Historical v0.1.603/v0.1.610 results are regression context only. Physical devices and every interactive action still require human acceptance.",
     "backend_security": "Backup schemas v1/v2 remain paged and SHA-256 verified with cancellation, page progress, owner binding and an ownership-aware import journal. Restore returns detached snapshots. Durable cross-reload resumability, crash/reload recovery and browser quota/corruption/two-tab acceptance remain open.",
     "built_in_app_isolation": "Custom OS HTML preview uses restrictive srcdoc CSP and sandbox with HTML/CSS sanitization. Language Studio retains an opaque frame origin, blob-backed worker import permission, no network/parent DOM/storage access, bounded execution and timer controls. Browsers do not provide a dependable hard per-Worker memory ceiling.",
     "third_party_peerjs": "DUO loads pinned PeerJS 1.5.5 only after explicit user selection of Online mode. Both CDN fallbacks use the same SHA-512 SRI and crossorigin=anonymous with no-referrer. The local PeerJS send path is now bounded and FIFO under DataChannel backpressure, and it fails the connection visibly after a capped 15-second queue age. CDN availability and live peer signalling were not network-tested. Peer identity proof verifies shared invite-secret possession, not legal identity, account ownership, trusted matchmaking or anti-cheat.",
@@ -529,11 +529,11 @@
     "image_signature_policy": "The image-signature verifier’s installed-system default path could not run because /usr/lib/hypnograft/image-repository is absent in this container. Its isolated fixture-based Python tests passed.",
     "inherited_warnings": "Two inherited release warning records remain unresolved because their original diagnostic messages and generating checks were not recovered. They are not suppressed or marked fixed.",
     "next_product_priority": "Build the Colony UI and host-authoritative adapter only after human balance testing. Continue the planned DUO Editions by integrating suitable existing Curioid engines and mini-games rather than producing thin one-off tools.",
-    "version_contract": "The v0.1.620 source candidate is based on the verified v0.1.619 GitHub-ready source tree. It preserves the v0.1.619 visual/mobile improvements and fixes a confirmed DUO distributed-state defect: outbound PeerJS DataConnection sends were silently discarded above the bufferedAmount threshold after the host had already committed the move and advanced its sequence. The new bounded FIFO transport queues and retries transient backpressure/send failures for the same connection generation, caps packet size, queue count, queue bytes and queue age, discards pending messages on connection replacement, and visibly fails/tears down a stalled link so a subsequent authenticated reconnect can request a host snapshot. DUO now counts JSON payload limits in UTF-8 bytes (not JavaScript UTF-16 code units) and rate-limits aggregate inbound wire bytes over a five-second window. The peer transport module is same-origin, SHA-384 SRI-pinned and included in the root service-worker integrity manifest. Ten dedicated transport tests cover Unicode byte sizing, FIFO backpressure recovery, transient send errors, stale connection replacement, queue limits, queue timeout and safe unbinding, caller-mutation isolation and immutable retry snapshots. PeerJS remains an optional CDN-loaded library pinned by SRI with no-referrer; online mode still depends on the external PeerJS signaling service and user-configured/STUN/TURN network paths. The queue stores the exact serialized JSON string after enforcing the UTF-8 byte limit and parses a fresh object for each attempt, so caller or adapter mutation cannot enlarge an already accepted message. This repository is a static browser-side application: it has no server-side account/session authority, tenant database, webhook receiver or application request proxy, so server-side authentication/authorization, IDOR/BOLA, webhook and SSRF controls are not claimed. Physical two-device, TURN/relay, packet-loss/partition and live production header/domain checks still require external owner-controlled testing. This candidate has not yet been pushed or deployed.",
+    "version_contract": "The published site is v0.1.620. This release fixes a confirmed DUO distributed-state defect: outbound PeerJS DataConnection sends could be dropped under bufferedAmount backpressure after the host had committed the move and advanced its sequence. The bounded FIFO transport queues and retries transient delivery failures for the same connection generation, caps packet size, queue count, queue bytes and queue age, discards pending messages on connection replacement, and visibly fails/tears down a stalled link so an authenticated reconnect can request a host snapshot. DUO measures JSON payload limits in UTF-8 bytes and rate-limits aggregate inbound wire bytes over a five-second window. The peer transport module is same-origin, SHA-384 SRI-pinned and included in the root service-worker integrity manifest. Ten transport tests cover Unicode byte sizing, FIFO backpressure recovery, transient send errors, stale connection replacement, queue limits, queue timeout and safe unbinding. PeerJS remains an optional CDN-loaded library pinned by SRI with no-referrer; online mode still depends on external PeerJS signaling and user-configured/STUN/TURN network paths. This static browser application has no server-side account/session authority, tenant database, webhook receiver or application request proxy, so server-side authentication/authorization, IDOR/BOLA, webhook and SSRF controls are not claimed. Physical two-device, TURN/relay, packet-loss/partition and custom-domain response-header/asset acceptance remain open. GitHub Pages deployment succeeded for v0.1.620; all 96 published files match the downloaded build artifact. The current custom-domain extractor still returns v0.1.617, so edge/cache/origin delivery remains unresolved. The web upload omitted hidden GitHub maintenance files; these are being restored on the audit branch.",
     "duo_property_rush": "District Dash passed 14 focused deterministic rules tests, including 160 seeded complete bot matches, the balanced eight-turn-per-player market close regardless of starting player, rent transfer, full-district bonuses, upgrades, discounted market purchases, positive and negative wheel effects, invalid-action rejection and the eight-round match cap. These are logic tests, not human balance playtesting, browser visual acceptance or two-device network acceptance.",
     "historical_metrics": "Legacy counts for the prior 1,416-file source package, 529 Node tests, 430 Python tests, resource lifecycle scans, CSS parsing and older application fuzz suites are preserved under audit.historical_metrics.pre_v0_1_601_repository_baselines. They are not current v0.1.601 test results.",
     "current_accessibility": "The source has existing ARIA roles, labels, live regions, keyboard shortcuts, reduced-motion handling and tested responsive layouts. The current audit has not regenerated a full nine-page/561-control accessibility assessment or tested NVDA/VoiceOver, computed contrast, every modal focus cycle, every game control, every 200%/400% zoom scenario, or physical touch hardware. Do not claim WCAG conformance from the available checks.",
-    "live_deployment": "The v0.1.620 package is a local release candidate only. No GitHub push, Pages deployment or Cloudflare setting change was performed. Earlier production probes returned a Cloudflare 403 challenge, so public asset delivery and HTTP response security headers have not been independently verified.",
+    "live_deployment": "GitHub main contains the public v0.1.620 source at commit d3bdbf2eee3b5086c6a1f8919d343aa8d91832d2. GitHub Pages Actions run 48065827558 completed build and deployment successfully. The downloaded Pages artifact contains all 96 deployable source files byte-for-byte, plus one generated Jekyll stylesheet. The independent custom-domain page extraction still returned v0.1.617, so stale edge/browser cache versus alternate delivery path remains unresolved. Live custom-domain worker bytes, response headers and cache behavior are not certified. The original web upload omitted hidden .github maintenance files and .gitignore; the current audit branch restores them. A backup branch preserves the uploaded main head.",
     "doors98_chambers": "The combined Chromium suite now tests Doors98 Start, sound and Bella layering against an intercepting desktop overlay, plus Chambers of Echoes pattern generation, Vocal Synth, Piano Roll editing and Pip response. These checks are pending the combined run; do not describe them as passed until Actions reports success."
   },
   "fixed_findings": [
@@ -632,7 +632,7 @@
     "duplicate_scan": "The v0.1.588 scan covered 359 first-party code files: zero high-similarity active pairs and 17 historical exact-duplicate report groups. No fresh duplicate scan is claimed in v0.1.589.",
     "resource_lifecycle": "Static lifecycle inventory remains a triage map, not proof of leak-free runtime teardown.",
     "duo": "DUO 1.58.0; 75 game cards; 21 private-information entries; 6 dual-mode cards; peer duo-v15-/protocol 11. Visual refresh covers shared DOM board/card/dice materials and cached static layers in six animated Canvas games.",
-    "deployment_status": "local pre-launch candidate only; not deployed, pushed or published.",
+    "deployment_status": "GitHub main contains the public v0.1.620 source at commit d3bdbf2eee3b5086c6a1f8919d343aa8d91832d2. GitHub Pages Actions run 48065827558 completed build and deployment successfully. The downloaded Pages artifact contains all 96 deployable source files byte-for-byte, plus one generated Jekyll stylesheet. The independent custom-domain page extraction still returned v0.1.617, so stale edge/browser cache versus alternate delivery path remains unresolved. Live custom-domain worker bytes, response headers and cache behavior are not certified. The original web upload omitted hidden .github maintenance files and .gitignore; the current audit branch restores them. A backup branch preserves the uploaded main head.",
     "open_acceptance": [
       "Playwright browser acceptance harness was not run; browser runtime/visual, keyboard/focus, touch/zoom/contrast and screen-reader acceptance remain open",
       "Language Studio Worker has no browser-enforced hard memory quota; a memory-heavy user program can cause memory pressure before watchdog termination",
@@ -646,7 +646,7 @@
     "spark_palace_tests": "No fresh Spark Palace full suite or human playtest is claimed for v0.1.590; existing prior-version results remain historical only.",
     "release_workflow_tests": "41 release-sync/integrity/verifier/accessibility tests plus 3 subtests passed.",
     "static_boundary_censuses": "Message-boundary census: 106 findings, 3 wildcard sends and 3/3 reviewed; 0 parse errors. URL/CSS property census: 259 findings, 185 syntactically dynamic and 8/8 dynamic-name/CSSOM identities reviewed; 0 parse errors.",
-    "v0_1_620_upload_readiness": "The current v0.1.620 candidate includes five deterministic Node test files with 58 passing test cases, including six homepage/workshop/layout/performance contract tests and eight GitHub workflow safety tests. Tracked source inventory is 114 files, with 80 JavaScript-family files syntax checked and nine CI helper JavaScript files syntax checked. The full Playwright/Chromium workflow remains a GitHub Actions gate; it has not been locally certified. GitHub main was observed at commit 59c46933ea3c8c58ffdc25ec0c4ed7da566e946c after a preceding source-deletion commit; this ZIP restores the complete source tree and replaces the scheduled run-history deletion workflow with manual-only, 30-day-limited cleanup. This source package is not yet pushed or deployed."
+    "v0_1_620_upload_readiness": "The v0.1.620 public files were uploaded to GitHub main and GitHub Pages built/deployed commit d3bdbf2eee3b5086c6a1f8919d343aa8d91832d2 successfully. Downloaded Pages build artifact comparison: all 96 source files match byte-for-byte; one Jekyll stylesheet is generated. The custom-domain extractor still returned v0.1.617 and is not certified. The GitHub web upload omitted hidden .github files and .gitignore; restore on audit/live-v0.1.620-reconciliation and merge only after the restored release workflow passes."
   },
   "roadmap_implementation": {
     "release": "v0.1.589",

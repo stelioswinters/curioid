@@ -32,22 +32,15 @@ node .github/scripts/verify-curioid-release.mjs
 
 The GitHub Actions release workflow additionally installs Playwright and Chromium, runs the real-browser catalogue/offline acceptance suite, and packages the source archive. A passing static or Node test suite is not a substitute for physical two-device multiplayer, assistive-technology testing, or production hosting/header verification.
 
-## GitHub restoration and upload
+## GitHub publication and source recovery
 
-This ZIP is a source snapshot, not a Git repository; it intentionally excludes `.git/`, local dependencies, caches, and visitor browser data. Extract it into a clean working directory. To restore an existing repository, copy **all** extracted files and folders into the repository root, allow same-path files to be replaced, and commit the complete result. Do not upload the ZIP file itself as a website asset.
+The complete v0.1.620 public source has been uploaded to the repository's `main` branch. GitHub Pages built and deployed commit `d3bdbf2eee3b5086c6a1f8919d343aa8d91832d2` successfully (Actions run `48065827558`). The downloaded Pages build artifact contains the v0.1.620 release marker, the current tagline, and byte-identical copies of all 96 deployable files in this source package; GitHub Pages/Jekyll adds one generated stylesheet.
 
-The current GitHub `main` branch needs source restoration before it can be treated as a release branch: its latest history removed the prior source tree. This package restores the website and verification workflow. It also replaces the old scheduled workflow-run deletion file with a manual-only, 30-day-limited cleanup workflow. Review the Actions results for the exact restoration commit before deploying.
+The original web upload omitted hidden repository files. A separate backup branch preserves the uploaded `main` commit, while the `audit/live-v0.1.620-reconciliation` branch restores `.github/`, the current release verifier, security and layout regression tests, workflows, handover documentation, and `.gitignore`. It also replaces the old all-completed-runs cleanup workflow with a manual-only workflow that requires an exact confirmation phrase and limits deletion to completed runs older than 30 days. Merge this branch only after its `Verify CURIOID website release` workflow completes successfully.
 
-Recommended recovery method: clone the repository, extract this ZIP over the cloned repository root, and create a restoration branch before committing the full tree:
+**Custom-domain delivery is not yet certified.** The current GitHub Pages artifact is v0.1.620, but an independent extraction of `https://stelioswinters.com/curioid/` still returned a v0.1.617 page. This may be a stale Cloudflare/browser cache or a different delivery path; it has not been conclusively diagnosed. Do not claim that every visitor receives v0.1.620 until the custom-domain HTML, worker bytes, asset hashes, cache behavior and response headers are verified from a normal browser or an approved origin path. No DNS or Cloudflare setting changes are included in this repository repair.
 
-```sh
-git switch -c restore/curioid-v0.1.620
-git add -A
-git commit -m "Restore CURIOID v0.1.620 source tree"
-git push -u origin restore/curioid-v0.1.620
-```
-
-Then open a pull request from `restore/curioid-v0.1.620` into `main`. The complete verification workflow should run against that branch before the pull request is merged.
+The ZIP is a source snapshot, not a Git repository; it intentionally excludes `.git/`, local dependencies, caches, and visitor browser data. To make a future local source update, clone the repository, extract the ZIP over the cloned repository root, and commit all files (including hidden `.github/` files). Do not upload the ZIP itself as a website asset.
 
 ## Important source areas
 
