@@ -2,7 +2,7 @@
 
 ## Current merged release — 2026-12-08
 
-- **Current source:** v0.1.617 on `main`, commit `e551de39522e61f5706bdf8ea9e16382a61c5fc6`.
+- **Current source release:** v0.1.617 on `main`. PR #51's release merge commit is `e551de39522e61f5706bdf8ea9e16382a61c5fc6`; subsequent documentation-only commits update this runbook and the development handover.
 - **Integration:** PR [#51](https://github.com/stelioswinters/curioid/pull/51) is merged. It brings together the latest Health Check/release-integrity fixes, DUO session invite authentication, and updated delivery/handover documentation.
 - **Pages deployment:** deployment workflow [#450](https://github.com/stelioswinters/curioid/actions/runs/48003777613) completed successfully.
 - **Main verification:** workflow [#1158](https://github.com/stelioswinters/curioid/actions/runs/48003786318) passed static checks, rules/peer-auth tests, release integrity, full Chromium catalogue/offline acceptance and source ZIP packaging.

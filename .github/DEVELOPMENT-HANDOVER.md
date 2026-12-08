@@ -3,7 +3,7 @@
 ## Canonical post-merge state — 2026-12-08 (Europe/Athens)
 
 - **Release:** v0.1.617, merged to `main`.
-- **Current main commit:** `e551de39522e61f5706bdf8ea9e16382a61c5fc6`.
+- **PR #51 release merge commit:** `e551de39522e61f5706bdf8ea9e16382a61c5fc6` (the v0.1.617 source release boundary). The current `main` head also includes subsequent documentation-only commits recording the deployment and handover.
 - **Integration PR:** [#51](https://github.com/stelioswinters/curioid/pull/51), merged. It unifies the current Health Check/release-integrity fixes, DUO peer session-invite proof, and the latest Cloudflare runbook/handover documentation.
 - **Pages deployment:** GitHub Pages deployment workflow [#450](https://github.com/stelioswinters/curioid/actions/runs/48003777613) completed successfully for the merge commit.
 - **Post-merge verification:** exact-main workflow [#1158](https://github.com/stelioswinters/curioid/actions/runs/48003786318) completed successfully. CI syntax, District Dash rules, DUO peer authentication/replay resistance, release hashes, release contract, SRI/CSP/offline manifests, full Playwright/Chromium acceptance, source ZIP packaging and ZIP integrity all passed.
