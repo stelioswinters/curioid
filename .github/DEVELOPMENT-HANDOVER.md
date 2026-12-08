@@ -1,5 +1,15 @@
 # CURIOID Development Handover
 
+## v0.1.621 release candidate — 2026-12-08 (Europe/Athens)
+
+- **Branch:** `audit/live-v0.1.620-reconciliation` (PR #52), based on `d7543fb7dc28e77c6f13c71f83b79d52d80c8365`.
+- **Candidate:** v0.1.621. This is a release candidate, not a live deployment.
+- **Confirmed CI issue:** the prior browser test counted a deliberately mounted Doors98 blue-screen panel as a launch error because it ignored the hidden ancestor. The browser test now walks ancestor visibility and excludes the intentional shutdown panel from launch-error checks. Genuine visible load/runtime errors still fail the test.
+- **New lifecycle coverage:** the browser suite activates Doors98 shutdown, verifies the intended SYSTEM HALTED/recovery screen, activates reboot and waits for the desktop to return to READY.
+- **Catalogue coverage:** Playwright opens/closes all 61 registered project routes and verifies all 15 direct-link workspace aliases, then exercises the suite's standalone apps, desktop features, offline reload and responsive checks. This is route/targeted interaction coverage, not a claim that every possible interaction has been exhaustively played by a human.
+- **Release integrity:** all nine active HTML release markers, Curioids build marker, root worker release ID, nested HYPNOGRAFT document marker, audit identity and package workflow filenames are aligned to v0.1.621. Root and nested worker digests are recalculated from the updated page bytes.
+- **Release gate:** do not merge or deploy until the exact v0.1.621 commit passes static verification, regression tests and full Playwright/Chromium acceptance. Custom-domain delivery remains unverified due the Cloudflare challenge; no DNS or Cloudflare zone settings were changed.
+
 ## Recovery and verification checkpoint — 2026-12-08 (Europe/Athens)
 
 - **Repository:** `stelioswinters/curioid`; default branch `main`.

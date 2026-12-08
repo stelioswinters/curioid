@@ -33,6 +33,33 @@ const MIME = Object.freeze({
   '.webm': 'video/webm'
 });
 
+// A child with no [hidden] attribute can still be invisible because one of
+// its ancestors is hidden. In particular, Doors98 keeps its intentional
+// shutdown/recovery screen mounted inside a hidden system-screen container.
+// Only visible load/runtime errors should fail an application launch.
+function visibleProjectErrorText(root) {
+  const candidates = root.querySelectorAll('.project-load-error,.project-error,[role="alert"]:not([data-retro-bsod])');
+  for (const candidate of candidates) {
+    let visible = true;
+    for (let node = candidate; node; node = node.parentElement) {
+      if (node.hidden || node.getAttribute('aria-hidden') === 'true') {
+        visible = false;
+        break;
+      }
+      const style = window.getComputedStyle(node);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') {
+        visible = false;
+        break;
+      }
+    }
+    if (visible && candidate.getClientRects().length > 0) {
+      const message = candidate.textContent?.trim();
+      if (message) return message;
+    }
+  }
+  return null;
+}
+
 function createPreviewServer() {
   return http.createServer(async (request, response) => {
     try {
@@ -86,15 +113,39 @@ function createPreviewServer() {
 async function waitForRoom(page, id) {
   await page.waitForFunction(projectId => {
     const room = document.getElementById('room-' + projectId);
+    const visibleError = root => {
+      for (const candidate of root.querySelectorAll('.project-load-error,.project-error,[role="alert"]:not([data-retro-bsod])')) {
+        let visible = true;
+        for (let node = candidate; node; node = node.parentElement) {
+          if (node.hidden || node.getAttribute('aria-hidden') === 'true') { visible = false; break; }
+          const style = getComputedStyle(node);
+          if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') { visible = false; break; }
+        }
+        if (visible && candidate.getClientRects().length > 0 && candidate.textContent?.trim()) return true;
+      }
+      return false;
+    };
     return room && room.classList.contains('open') &&
-      (room.dataset.loaded === 'true' || Boolean(room.querySelector('.project-load-error,.project-error,[role="alert"]:not([hidden])')));
+      (room.dataset.loaded === 'true' || visibleError(room));
   }, id, { timeout: 45000 });
   const result = await page.locator('#room-' + id).evaluate(room => ({
     loaded: room.dataset.loaded === 'true',
-    error: room.querySelector('.project-load-error,.project-error,[role="alert"]:not([hidden])')?.textContent?.trim() || null,
+    error: (() => {
+      for (const candidate of room.querySelectorAll('.project-load-error,.project-error,[role="alert"]:not([data-retro-bsod])')) {
+        let visible = true;
+        for (let node = candidate; node; node = node.parentElement) {
+          if (node.hidden || node.getAttribute('aria-hidden') === 'true') { visible = false; break; }
+          const style = getComputedStyle(node);
+          if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') { visible = false; break; }
+        }
+        if (visible && candidate.getClientRects().length > 0) return candidate.textContent?.trim() || null;
+      }
+      return null;
+    })(),
     mountChildren: room.querySelector('.room-mount')?.childElementCount || 0
   }));
   assert.equal(result.loaded, true, id + ' failed to mount: ' + (result.error || 'no mount result'));
+  assert.equal(result.error, null, id + ' displayed a visible project error after mount: ' + result.error);
   assert.ok(result.mountChildren > 0, id + ' mounted an empty workspace.');
 }
 
@@ -236,7 +287,7 @@ async function main() {
     const updateLeasePeerPage = await context.newPage();
     await updateLeasePeerPage.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await updateLeasePeerPage.waitForFunction(() => Boolean(window.__CURIOID_UPDATE_PROMPT_TEST__), null, { timeout: 45000 });
-    const leaseTarget = 'v0.1.621'; // Simulate an available update newer than the integrated v0.1.620 page.
+    const leaseTarget = 'v0.1.622'; // Simulate an update newer than the integrated v0.1.621 page.
     const initialLeaseClaim = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
     const initialLeaseDiagnostic = initialLeaseClaim ? null : await page.evaluate(async target => {
       const currentRelease = document.querySelector('meta[name="curioid-release"]')?.content || '';
@@ -365,7 +416,7 @@ async function main() {
       }
       const mountState = await page.locator(`#room-${targetId} .room-mount`).evaluate(mount => ({
         children:mount.childElementCount,
-        alert:mount.querySelector('.project-load-error,.project-error,[role="alert"]:not([hidden])')?.textContent?.trim()||null,
+        alert:visibleProjectErrorText(mount),
         workspaceError:mount.querySelector('.curioid-workspace-error')?.textContent?.trim()||null
       }));
       assert.ok(mountState.children > 0, `${projectId} route mounted an empty root.`);
@@ -481,7 +532,7 @@ async function main() {
     const doorsMountDiagnostic = await doorsRoom.evaluate(room => ({
       loaded: room.dataset.loaded,
       roomMarkup: room.querySelector('.room-mount')?.innerHTML.slice(0, 2400) || '',
-      alert: room.querySelector('.project-load-error,.project-error,[role="alert"]:not([hidden])')?.textContent?.trim() || null,
+      alert: visibleProjectErrorText(room),
       desktopCount: room.querySelectorAll('[data-retro-desktop]').length,
       startCount: room.querySelectorAll('[data-retro-start]').length
     }));
@@ -637,6 +688,32 @@ async function main() {
     } finally {
       await doorsDesktop.evaluate(desktop => desktop.querySelector('[data-test-doors-window-overlay]')?.remove());
     }
+    // Exercise the intentionally hidden recovery screen through the actual
+    // user-facing shutdown and reboot controls. This guards against both a
+    // false-positive launch alert and a genuine unrecoverable desktop state.
+    await doorsStart.click();
+    await doorsMenu.waitFor({ state: 'visible', timeout: 10000 });
+    const shutdownControl = doorsRoom.locator('[data-retro-shutdown]');
+    await shutdownControl.waitFor({ state: 'visible', timeout: 10000 });
+    await shutdownControl.click();
+    const systemScreen = doorsRoom.locator('[data-retro-system]');
+    const blueScreen = doorsRoom.locator('[data-retro-bsod]');
+    await systemScreen.waitFor({ state: 'visible', timeout: 10000 });
+    await blueScreen.waitFor({ state: 'visible', timeout: 10000 });
+    assert.equal(await doorsRoom.locator('[data-retro-state]').innerText(), 'SYSTEM HALTED',
+      'Doors98 shutdown did not report the expected halted state.');
+    assert.equal(await doorsRoom.locator('[data-retro-reboot]').count(), 1,
+      'Doors98 recovery screen must expose exactly one reboot control.');
+    await doorsRoom.locator('[data-retro-reboot]').click();
+    await page.waitForFunction(() => {
+      const room = document.getElementById('room-dead-interface');
+      const screen = room?.querySelector('[data-retro-system]');
+      const state = room?.querySelector('[data-retro-state]')?.textContent?.trim();
+      return Boolean(room?.dataset.loaded === 'true' && screen?.hidden === true && state === 'READY' &&
+        !room.querySelector('.retro-desktop')?.classList.contains('retro-shutdown') &&
+        !room.querySelector('.retro-desktop')?.classList.contains('retro-restarting'));
+    }, null, { timeout: 15000 });
+    operatingSystemFunctionalChecks.push('Doors98 intentional shutdown screen and timed reboot recovery return to READY');
     operatingSystemFunctionalChecks.push('Doors98 taskbar, Start menu and bottom-right popups remain above application windows');
     desktopStartMenusChecked.push('Doors98');
     await page.locator('#closeAllRooms').evaluate(button => button.click());

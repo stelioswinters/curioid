@@ -28,8 +28,8 @@ test('public New & Updated history starts fresh with one current entry', () => {
   const updatesMarkup = home.slice(updatesStart, updatesEnd);
   const entries = updatesMarkup.match(/<article>/g) || [];
   assert.equal(entries.length, 1, 'Only the new starting entry should be visible in the update history.');
-  assert.ok(updatesMarkup.includes('<small>v0.1.620</small>'), 'The single current release entry must be present.');
-  assert.ok(updatesMarkup.includes('A fresh start for CURIOID'), 'The new starting entry must be present.');
+  assert.ok(updatesMarkup.includes('<small>v0.1.621</small>'), 'The single current release entry must be present.');
+  assert.ok(updatesMarkup.includes('Stronger app launch and recovery checks'), 'The current release entry must describe the launch and recovery test improvements.');
   for (const oldRelease of ['v0.1.617','v0.1.614','v0.1.613']) assert.ok(!updatesMarkup.includes(oldRelease), 'Prior release history should be cleared: ' + oldRelease);
   assert.ok(home.includes('New &amp; Updated <span>1</span>'), 'The notification badge must match the one-entry history.');
 });
@@ -150,4 +150,27 @@ test('shared runtime prefetch pins match the root service-worker integrity manif
     assert.equal(prefetchPins.get(file), workerPins.get(file),
       `Shared prefetch SHA-256 for ${file} must match the root service-worker manifest.`);
   }
+});
+
+
+test('browser launch-error detection ignores alerts hidden by any ancestor', () => {
+  assert.match(browserSuite, /function visibleProjectErrorText\(root\)/,
+    'A shared visibility-aware project error detector must be used.');
+  assert.match(browserSuite, /node\.hidden\s*\|\|\s*node\.getAttribute\('aria-hidden'\)\s*===\s*'true'/,
+    'A hidden ancestor must suppress its descendant from launch-error detection.');
+  assert.match(browserSuite, /getComputedStyle\(node\)/,
+    'Computed display and visibility must be checked along the ancestor chain.');
+  assert.match(browserSuite, /\[role="alert"\]:not\(\[data-retro-bsod\]\)/,
+    'The intentional Doors98 shutdown screen must not be classified as an app launch failure.');
+});
+
+test('Doors98 browser acceptance exercises shutdown and full reboot recovery', () => {
+  assert.match(browserSuite, /Doors98 intentional shutdown screen and timed reboot recovery return to READY/,
+    'The browser suite must report a real shutdown/reboot lifecycle check.');
+  assert.match(browserSuite, /\[data-retro-shutdown\]/,
+    'The test must activate the actual Doors98 shutdown control.');
+  assert.match(browserSuite, /\[data-retro-reboot\]/,
+    'The test must activate the actual Doors98 reboot control.');
+  assert.match(browserSuite, /state === 'READY'/,
+    'Reboot acceptance must wait for the desktop to return to READY.');
 });

@@ -1,3 +1,9 @@
+## Current release candidate: v0.1.621
+
+The active candidate is on PR #52, branch `audit/live-v0.1.620-reconciliation`. It corrects the Chromium launch-error detector so intentionally hidden descendants cannot be mistaken for visible failures, and adds an end-to-end Doors98 shutdown/reboot-to-READY check. The release workflow tests all 61 registered app routes and 15 direct-link workspace aliases, plus the targeted app, offline and responsive acceptance checks.
+
+**Not yet released:** do not upload/deploy this candidate until the exact-head GitHub Actions workflow passes. Physical-device testing, exhaustive human interaction coverage, and custom-domain/Cloudflare delivery verification remain outside the automated checks.
+
 # CURIOID
 
 **Experimental browser games, music, art, and creative tools.**
