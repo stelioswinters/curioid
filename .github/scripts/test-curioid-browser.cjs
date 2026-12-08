@@ -769,6 +769,50 @@ async function main() {
     await doorsMenu.waitFor({ state: 'visible', timeout: 10000 });
     const shutdownControl = doorsRoom.locator('[data-retro-shutdown]');
     await shutdownControl.waitFor({ state: 'visible', timeout: 10000 });
+    const shutdownHitTest = await shutdownControl.evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const describe = node => {
+        if (!node || node.nodeType !== 1) return null;
+        const style = getComputedStyle(node);
+        const box = node.getBoundingClientRect();
+        return {
+          tag: node.tagName,
+          id: node.id || '',
+          className: String(node.className || ''),
+          rect: { left: Math.round(box.left), top: Math.round(box.top), right: Math.round(box.right), bottom: Math.round(box.bottom), width: Math.round(box.width), height: Math.round(box.height) },
+          position: style.position,
+          zIndex: style.zIndex,
+          pointerEvents: style.pointerEvents,
+          transform: style.transform,
+          filter: style.filter,
+          opacity: style.opacity,
+          display: style.display,
+          containsButton: node === button || node.contains(button)
+        };
+      };
+      const overlaps = [...document.querySelectorAll('.project-tool[data-project-tool]')]
+        .filter(node => {
+          const box = node.getBoundingClientRect();
+          return box.left < rect.right && box.right > rect.left && box.top < rect.bottom && box.bottom > rect.top;
+        })
+        .slice(0, 12)
+        .map(describe);
+      const ancestors = [];
+      for (let node = button; node && ancestors.length < 10; node = node.parentElement) ancestors.push(describe(node));
+      return {
+        point: { x: Math.round(x), y: Math.round(y) },
+        button: describe(button),
+        hit: describe(document.elementFromPoint(x, y)),
+        stack: document.elementsFromPoint(x, y).slice(0, 10).map(describe),
+        ancestors,
+        overlaps,
+        osLayer: describe(document.querySelector('#curioid-os-layer')),
+        room: describe(document.querySelector('#room-dead-interface'))
+      };
+    });
+    console.log('DOORS98_SHUTDOWN_HIT_TEST ' + JSON.stringify(shutdownHitTest));
     await shutdownControl.click();
     const systemScreen = doorsRoom.locator('[data-retro-system]');
     const blueScreen = doorsRoom.locator('[data-retro-bsod]');
