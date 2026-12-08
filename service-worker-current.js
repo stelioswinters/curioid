@@ -63,7 +63,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "spark-palace-run-adapters.js": "c297ff5fd1d3e505eeefea8fc186f7e42150d4ded88681187bcd4749bcf65855",
   "spark-palace.html": "778c8fd1b53c37c2277bc1adff0214a331f308bcdc203a10ba6695998aa32f56",
   "spark-wallet.js": "cb73cf0b83088cbe9604f414fd8323db7709ba8e53e0cdb68d339074b25d603c",
-  "site-runtime-current.js": "c9977bddfbe6088d545900824bad9f6ac5fa9fad7bdab103bf796a3a59b7cea7",
+  "site-runtime-current.js": "21d337cedbd84d12f284bb0fb778a82392812e015279cce58ea3a0b1de59ed4e",
   "sitemap.xml": "d543559525cf5a3f0ade6dc7d050dce56c15c07427d4c6bb8b62b09f9da4bf79",
   "social-preview.png": "562537c5503eda0ce9958e11fad368fddc93a16475d49695e201df0d6b2f9809",
   "vanta-deck-app.js": "725a043c75332b94187a0aeea7cb6ab1c5ccc8e97e36f9733dde4bfa0c189cf2",
