@@ -10,6 +10,7 @@ const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const home = read('index.html');
 const core = read('projects-core.js');
 const tools = read('projects-category-creative-tools.js');
+const operatingSystems = read('projects-category-operating-systems.js');
 const runtime = read('site-runtime-current.js');
 const worker = read('service-worker-current.js');
 const projectStyles = read('projects-styles.css');
@@ -34,6 +35,19 @@ test('public New & Updated history starts fresh with one current entry', () => {
   assert.ok(updatesMarkup.includes('Stronger app launch and recovery checks'), 'The current release entry must describe the launch and recovery test improvements.');
   for (const oldRelease of ['v0.1.617','v0.1.614','v0.1.613']) assert.ok(!updatesMarkup.includes(oldRelease), 'Prior release history should be cleared: ' + oldRelease);
   assert.ok(home.includes('New &amp; Updated <span>1</span>'), 'The notification badge must match the one-entry history.');
+});
+
+test('Doors98 Bella panel and saved drag positions stay above the taskbar', () => {
+  assert.match(operatingSystems, /const taskbarRect=bellaDesktop\.querySelector\('\.retro-taskbar'\)\?\.getBoundingClientRect\(\)/,
+    'Bella portal placement must measure the real taskbar bounds.');
+  assert.match(operatingSystems, /const safeBottom=taskbarRect&&taskbarRect\.height>0\?Math\.min\(desktopRect\.bottom,taskbarRect\.top\):desktopRect\.bottom-43/,
+    'The open Bella panel must use the taskbar top, not a guessed bottom offset.');
+  assert.match(operatingSystems, /safeBottom-height-gap/,
+    'The default Bella panel must sit above the taskbar with a measured clearance.');
+  assert.match(operatingSystems, /taskbar\.top-box\.top-height-10/,
+    'A saved Bella position must be clamped above the taskbar after restoring its desktop parent.');
+  assert.match(operatingSystems, /taskbar\.top-bounds\.top-h-10/,
+    'Dragging Bella must not allow the panel to cover the taskbar hit targets.');
 });
 
 test('native OS windows expose a compact default and accessible expand/restore control', () => {
