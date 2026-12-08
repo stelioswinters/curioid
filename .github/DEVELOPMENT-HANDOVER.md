@@ -3,8 +3,8 @@
 ### Candidate source, main ancestry and PR status
 
 - The current tested source batch is commit `8f9e177957d29f4d93c81c2c055fed2acd78089d` (Health Check cooperative-yield intervals and regression guards).
-- Candidate branch `fix/healthcheck-hardening-v0616` currently points to documentation commit `4573faf25dda611a300b905521aab44c1ca4d8a2`, whose parent is two-parent merge commit `9d01b32b6e3fddd4502e33bab40c93333a642046`. That merge's first parent is the candidate source commit `8f9e177`; its second parent is current main `64bf29cb746e3d893d42205c102e13b929d926eb`. The merge retained the candidate tree and brought main's handover/audit commits into ancestry.
-- Comparison against current main at the current documentation HEAD is **66 commits ahead, 0 behind**, merge base `64bf29c`. PR [#45](https://github.com/stelioswinters/curioid/pull/45) is open and unmerged, `mergeable=true`, `mergeable_state=clean`, with **0 unresolved review threads**.
+- Candidate branch `fix/healthcheck-hardening-v0616` contains two-parent source/main merge commit `9d01b32b6e3fddd4502e33bab40c93333a642046`, whose first parent is candidate source commit `8f9e177` and second parent is main `64bf29cb746e3d893d42205c102e13b929d926eb`. Subsequent branch commits are handover-only updates; the v0.1.616 application tree and its integrity pins remain unchanged.
+- The candidate branch is synchronized with current main and has **0 commits behind** it. PR [#45](https://github.com/stelioswinters/curioid/pull/45) remains open and unmerged, with **0 unresolved review threads**. Its source/main merge was confirmed clean; allow the latest documentation-only commit's CI checks to complete before considering any merge.
 - Candidate `release-audit.json` remains **v0.1.616**, with `metrics.full_source_files = 105` and `metrics.current_ci_inventory.tracked_files = 105`. Main's app release remains **v0.1.615**.
 
 ### Health Check responsiveness batch
