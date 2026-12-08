@@ -248,7 +248,7 @@
     "local_http_files_passed": 95,
     "inline_html_direct_sinks": 168,
     "resource_lifecycle_files": null,
-    "deployment_status": "v0.1.621 is canonical on main. The last confirmed GitHub Pages deployment predates the latest Doors98 body-level restore portal correction. The current source portals the expanded restore button directly under document.body, outside the blurred/backdrop-filter app overlay, and returns it to the room header when restored or closed; runtime/HTML/root-worker digests are synchronized. Exact-head Playwright/Chromium acceptance and fresh Pages artifact parity are pending. Custom-domain delivery remains unverified.",
+    "deployment_status": "v0.1.621 is canonical on main at commit 35e0e5000649a20a9426454d021ccc1f5d586182. The last confirmed GitHub Pages deployment predates the latest Doors98 body-level restore portal correction. The current source portals the expanded restore button directly under document.body, outside the blurred/backdrop-filter app overlay, and returns it to the room header when restored or closed; runtime/HTML/root-worker digests are synchronized. Exact-head Playwright/Chromium acceptance and fresh Pages artifact parity are pending. Custom-domain delivery remains unverified.",
     "public_files_v0_1_581": 118,
     "node_test_cases_passed_v0_1_581": 500,
     "node_test_files_v0_1_581": 76,
@@ -1801,7 +1801,7 @@
   "current_release_v0_1_621": {
     "release": "v0.1.621",
     "canonical_branch": "main",
-    "canonical_commit": "38f2b80bfcaa8e0beba73e088896821d21e27e9c",
+    "canonical_commit": "35e0e5000649a20a9426454d021ccc1f5d586182",
     "pages_build_and_deploy_run": 48121110199,
     "pages_deployment": "success",
     "public_files_matching_pages_artifact": 96,
@@ -1820,7 +1820,7 @@
     "doors98_compact_window_fix": "Implemented in the latest working source; exact-head Playwright and Pages redeployment pending",
     "doors98_restore_action": "The restore button was first offset outside the viewport by its blurred app-overlay containing block, and then by room-header positioning. It now moves directly under document.body while expanded, with a MutationObserver returning it to the room header when restored or closed. The exact-head Chromium viewport assertion remains pending.",
     "public_artifact_parity": "Prior commit 34f88d2 artifact matched 96/96 public files; latest restore-control CSS update needs a fresh Pages artifact comparison.",
-    "latest_source_commit": "38f2b80bfcaa8e0beba73e088896821d21e27e9c",
+    "latest_source_commit": "35e0e5000649a20a9426454d021ccc1f5d586182",
     "latest_source_change": "Doors98 restore button is now portalled directly under document.body while expanded, then returned to its original room header on restore or close; runtime, homepage SRI and root worker digests refreshed.",
     "pages_deployment_for_latest_source": "pending exact-head GitHub Pages build"
   },
