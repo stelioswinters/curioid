@@ -143,9 +143,13 @@ jobs:
           ROOT="$(cd "$(dirname "$0")/.." && pwd)"
           BUNDLE="$ROOT/git/CURIOID-all-refs.bundle"
           DEST="$ROOT/CURIOID-GIT"
-          test -f "$BUNDLE"
-          git bundle verify "$BUNDLE"
-          if [ -e "$DEST" ]; then echo "Refusing to overwrite $DEST"; exit 2; fi
+          CHECK="$ROOT/.bundle-verify.git"
+          [ -f "$BUNDLE" ] || { echo "Git bundle not found: $BUNDLE" >&2; exit 2; }
+          [ ! -e "$DEST" ] || { echo "Refusing to overwrite $DEST" >&2; exit 2; }
+          [ ! -e "$CHECK" ] || { echo "Refusing to overwrite $CHECK" >&2; exit 2; }
+          git init --bare -q "$CHECK"
+          git --git-dir="$CHECK" bundle verify "$BUNDLE"
+          rm -rf "$CHECK"
           git clone --bare "$BUNDLE" "$DEST"
           git --git-dir="$DEST" fetch "$BUNDLE" \
             'refs/archive/heads/*:refs/heads/*' \
@@ -161,10 +165,15 @@ jobs:
           $Root = Split-Path -Parent $PSScriptRoot
           $Bundle = Join-Path $Root 'git\CURIOID-all-refs.bundle'
           $Dest = Join-Path $Root 'CURIOID-GIT'
+          $Check = Join-Path $Root '.bundle-verify.git'
           if (-not (Test-Path $Bundle)) { throw "Git bundle not found: $Bundle" }
           if (Test-Path $Dest) { throw "Refusing to overwrite $Dest" }
-          git bundle verify $Bundle
+          if (Test-Path $Check) { throw "Refusing to overwrite $Check" }
+          git init --bare $Check
+          if ($LASTEXITCODE -ne 0) { throw 'Could not create temporary verification repository.' }
+          git --git-dir=$Check bundle verify $Bundle
           if ($LASTEXITCODE -ne 0) { throw 'Git bundle verification failed.' }
+          Remove-Item -Recurse -Force $Check
           git clone --bare $Bundle $Dest
           if ($LASTEXITCODE -ne 0) { throw 'Git bundle clone failed.' }
           git --git-dir=$Dest fetch $Bundle 'refs/archive/heads/*:refs/heads/*' 'refs/archive/pull/*:refs/pull/*' '+refs/tags/*:refs/tags/*'
