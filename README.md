@@ -1,6 +1,6 @@
 # CURIOID
 
-**Version: v0.1.621**  
+**Version: v0.1.621**
 **Experimental browser games, music, art, and creative tools.**
 
 CURIOID is a static browser-based creative playground. This repository's `main` branch is the canonical source of truth for the current public release. The website is published from the repository root under `/curioid/`.
@@ -9,9 +9,9 @@ CURIOID is a static browser-based creative playground. This repository's `main` 
 
 - **Canonical release:** `v0.1.621`.
 - **Canonical branch:** `main`.
-- **Current main commit at the latest verified Pages deployment:** `c3864e0c1908d07d8138660143df4dd179ad2013`.
-- **GitHub Pages:** the `pages build and deployment` workflow run [48121110199](https://github.com/stelioswinters/curioid/actions/runs/48121110199) completed build and deployment successfully on 2026-12-08.
-- **Published artifact parity:** the downloaded Pages artifact was compared against the v0.1.621 source archive. All 96 public source files matched byte-for-byte; no public file was missing or different. Jekyll added one generated stylesheet at `assets/css/style.css`.
+- **Canonical branch:** `main`; the v0.1.621 source and maintenance tree is kept together here.
+- **Last previously verified Pages build:** run [48121110199](https://github.com/stelioswinters/curioid/actions/runs/48121110199), commit `c3864e0c1908d07d8138660143df4dd179ad2013`. That build succeeded and its 96 public files matched the then-current source byte-for-byte, with one Jekyll-generated stylesheet.
+- **Newer v0.1.621 correction:** the latest source also fixes Doors98 compact-window sizing. The shared stylesheet's late-loaded `height:auto` rule was overriding the intended compact window; the new CSS restores a 78vw × 76vh default, retains a deliberate expand-to-viewport state, updates SRI/service-worker digests and removes a duplicate inline style block. A new exact-head Actions and Pages build is required before claiming that this correction is deployed.
 - **Repository maintenance:** the complete source/release tree includes 114 tracked files, including `.github/` workflows, verification scripts, security/runbook documentation and `.gitignore`. These maintenance files are required for safe ongoing development even though they are not public website assets.
 
 ### Custom-domain verification remains open
@@ -57,7 +57,7 @@ The current source preflight has passed:
 - 657/657 static release-integrity assertions.
 - ZIP integrity and the public-file parity comparison described above.
 
-The latest uploaded source includes a browser-test harness correction: after the 61-route sweep, the test returns to `#brandHome` and waits for visible discovery category cards before interacting with them. It also checks Doors98 shutdown and reboot-to-READY. The previous Actions run failed before this correction at the hidden category-card click. A fresh exact-head release workflow must pass before treating browser/offline/responsive acceptance as complete. A local Chromium attempt in this session was blocked by the environment's loopback navigation policy (`ERR_BLOCKED_BY_ADMINISTRATOR`).
+The browser suite now returns to `#brandHome` after the 61-route sweep and waits for visible category cards before clicking them. A subsequent real-browser run then exposed a genuine Doors98 sizing defect: a late-loaded shared stylesheet forced the native OS window to content height (about 1,327 px in a 900 px viewport). The shared CSS now enforces a compact default, preserves the explicit expand-to-viewport mode, and the static regression suite checks that the shared stylesheet cannot silently reintroduce the bug. The new exact-head Playwright/Chromium run must pass before browser/offline/responsive acceptance is complete. Local Chromium navigation is blocked in this session by `ERR_BLOCKED_BY_ADMINISTRATOR`, so no local browser pass is claimed.
 
 ## Repository and release safety
 

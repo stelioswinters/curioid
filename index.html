@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
   <!-- Keep the runtime URL SHA-256, SRI value and service-worker manifest digest synchronized. -->
-  <link rel="preload" href="site-runtime-current.js?v=sha256-24331c2566f316446c6060fcb3dbeff5bbf61f7533e816a02a4328e311d88ae8" as="script" integrity="sha256-JDMcJWbzFkRsYGD8s9vv9bv2H3Uz6BagKkMo4xHYiug=" crossorigin="anonymous" fetchpriority="high">
+  <link rel="preload" href="site-runtime-current.js?v=sha256-57b38f16235cd5bf21fe77de995d775eabba374c86493f910eacd15b81032cb9" as="script" integrity="sha256-V7OPFiNc1b8h/nfemV13Xqu6N0yGST+RDqzRW4EDLLk=" crossorigin="anonymous" fetchpriority="high">
   <meta name="description" content="Experimental browser games, music, art, and creative tools.">
   <meta name="curioid-release" content="v0.1.621">
   <meta name="curioid-hypnograft-tree" content="5f6dabf0beff4b3447e2742c2dbea3666bca1ba5">
@@ -1072,21 +1072,6 @@
   @media(max-width:900px){#curioid-app-layer:not([hidden]){gap:5px;padding:max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))}.curioid-app-switcher{justify-content:flex-start}.room-window.curioid-fullscreen-window .room-card-head{min-height:52px;grid-template-columns:minmax(0,1fr) 34px 34px 34px;gap:4px;padding:4px}.room-window.curioid-fullscreen-window .room-heading{min-height:44px;padding:5px 7px}.room-window.curioid-fullscreen-window .room-name{font-size:12px}.room-window.curioid-fullscreen-window .room-description{font-size:9px}.room-window.curioid-fullscreen-window .room-body{padding:8px}.room-window.curioid-fullscreen-window .room-mount{align-items:flex-start}}
   @media(max-height:620px){.room-window.curioid-fullscreen-window .room-card-head{min-height:44px}.room-window.curioid-fullscreen-window .room-heading{min-height:38px}.room-window.curioid-fullscreen-window .room-description{display:none}}
   @media(prefers-reduced-motion:reduce){#curioid-app-layer *,#curioid-app-layer *:before,#curioid-app-layer *:after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:.001ms!important}}
-</style>
-
-<style id="curioid-native-os-window-presentation">
-/* Native operating systems use the same large, dismissible workspace window as other CURIOID apps. */
-.room-window.open[data-room="dead-interface"],.room-window.open[data-room="aura-synthesis"],.room-window.open[data-room="aether-os"]{position:fixed!important;inset:3vh 3vw!important;z-index:99980!important;display:flex!important;flex-direction:column!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;overflow:hidden!important;border:1px solid #525a67!important;border-radius:16px!important;background:#11151d!important;box-shadow:0 28px 100px rgba(0,0,0,.68),0 0 0 1px rgba(255,255,255,.035)!important}
-.room-window.open[data-room="dead-interface"] .room-card-head,.room-window.open[data-room="aura-synthesis"] .room-card-head,.room-window.open[data-room="aether-os"] .room-card-head{flex:0 0 auto!important;grid-template-columns:minmax(0,1fr) 38px 38px 38px!important;gap:6px!important;min-height:56px!important;padding:5px 8px!important;background:linear-gradient(180deg,#1b202b,#121720)!important}
-.room-window.open[data-room="dead-interface"] .room-heading,.room-window.open[data-room="aura-synthesis"] .room-heading,.room-window.open[data-room="aether-os"] .room-heading{min-height:46px!important;padding:6px 10px!important}
-.room-window.open[data-room="dead-interface"] .room-name,.room-window.open[data-room="aura-synthesis"] .room-name,.room-window.open[data-room="aether-os"] .room-name{font-size:14px!important}
-.room-window.open[data-room="dead-interface"] .room-description,.room-window.open[data-room="aura-synthesis"] .room-description,.room-window.open[data-room="aether-os"] .room-description{display:block!important;max-width:100%!important;white-space:normal!important;font-size:10px!important;line-height:1.35!important}
-.room-window.open[data-room="dead-interface"] .room-chevron,.room-window.open[data-room="aura-synthesis"] .room-chevron,.room-window.open[data-room="aether-os"] .room-chevron{display:none!important}
-.room-window.open:is([data-room="dead-interface"],[data-room="aura-synthesis"],[data-room="aether-os"]) .room-fullscreen-close{display:grid!important}
-.room-window.open:is([data-room="dead-interface"],[data-room="aura-synthesis"],[data-room="aether-os"]) .room-body{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;min-height:0!important;overflow:auto!important;padding:clamp(8px,1.4vw,20px)!important}
-.room-window.open:is([data-room="dead-interface"],[data-room="aura-synthesis"],[data-room="aether-os"]) .room-mount{display:flex!important;flex:1 0 auto!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:100%!important;max-width:none!important;min-width:0!important;min-height:100%!important;margin:0 auto!important}
-.room-window.open:is([data-room="dead-interface"],[data-room="aura-synthesis"],[data-room="aether-os"]) .room-mount>:not(.project-style-warning){flex:0 0 auto!important;width:min(100%,1760px)!important;max-width:100%!important;margin:auto!important}
-@media(max-width:760px){.room-window.open:is([data-room="dead-interface"],[data-room="aura-synthesis"],[data-room="aether-os"]){inset:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))!important;border-radius:10px!important}.room-window.open:is([data-room="dead-interface"],[data-room="aura-synthesis"],[data-room="aether-os"]) .room-card-head{grid-template-columns:minmax(0,1fr) 32px 32px 32px!important;gap:3px!important;min-height:48px!important;padding:3px!important}.room-window.open:is([data-room="dead-interface"],[data-room="aura-synthesis"],[data-room="aether-os"]) .room-description{display:none!important}.room-window.open:is([data-room="dead-interface"],[data-room="aura-synthesis"],[data-room="aether-os"]) .room-body{padding:6px!important}}
 </style>
 
 <style id="curioid-native-os-window-presentation">
@@ -2175,7 +2160,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
   </nav>
 
   <script src="duo-game-search-index.js" defer integrity="sha256-ibDipivZt7z1YvWCZuEzuTrRrWwhbEphCoHEWjIIHPI=" crossorigin="anonymous"></script>
-  <script src="site-runtime-current.js?v=sha256-24331c2566f316446c6060fcb3dbeff5bbf61f7533e816a02a4328e311d88ae8" defer integrity="sha256-JDMcJWbzFkRsYGD8s9vv9bv2H3Uz6BagKkMo4xHYiug=" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="site-runtime-current.js?v=sha256-57b38f16235cd5bf21fe77de995d775eabba374c86493f910eacd15b81032cb9" defer integrity="sha256-V7OPFiNc1b8h/nfemV13Xqu6N0yGST+RDqzRW4EDLLk=" crossorigin="anonymous" data-cfasync="false"></script>
   <script data-cfasync="false" id="curioid-optional-features-loader">
 (() => {
   'use strict';

@@ -12,6 +12,7 @@ const core = read('projects-core.js');
 const tools = read('projects-category-creative-tools.js');
 const runtime = read('site-runtime-current.js');
 const worker = read('service-worker-current.js');
+const projectStyles = read('projects-styles.css');
 const browserSuite = read('.github/scripts/test-curioid-browser.cjs');
 
 function catalogueIds() {
@@ -39,7 +40,13 @@ test('native OS windows expose a compact default and accessible expand/restore c
   assert.match(runtime, /curioid-os-window-expanded/, 'The native OS window toggle must switch a dedicated expanded state.');
   assert.match(runtime, /aria-expanded/, 'The native OS window toggle must expose its state to assistive technology.');
   assert.ok(home.includes('width:min(78vw,1080px)'), 'The native OS default view must be narrower than the full viewport.');
-  assert.match(home, /curioid-os-window-expanded/, 'The native OS stylesheet must provide the expanded viewport state.');
+  assert.match(home, /curioid-os-window-expanded/, 'The homepage must retain the expanded viewport state.');
+  assert.match(projectStyles, /\.room-window\.open:is\(\[data-room="dead-interface"\],\[data-room="aura-synthesis"\],\[data-room="aether-os"\]\)\{[^}]*width:min\(78vw,1080px\)!important;[^}]*height:min\(76vh,680px\)!important;/,
+    'The later-loaded shared stylesheet must not override compact native OS popup dimensions.');
+  assert.match(projectStyles, /\.room-window\.open\.curioid-os-window-expanded:is\(\[data-room="dead-interface"\],\[data-room="aura-synthesis"\],\[data-room="aether-os"\]\)\{[^}]*width:96vw!important;[^}]*height:94vh!important;/,
+    'The shared stylesheet must preserve a deliberate viewport-sized expanded state.');
+  assert.doesNotMatch(projectStyles, /\.room-window\.open:is\(\[data-room="dead-interface"\],\[data-room="aura-synthesis"\],\[data-room="aether-os"\]\)\{[^}]*inset:2\.4vh 2vw!important;[^}]*height:auto!important;/,
+    'The shared stylesheet must not force native OS launch windows to grow to content height.');
   assert.match(home, /room-os-expand-toggle/, 'The native OS toggle must have a visible, keyboard-focusable control style.');
   assert.ok(browserSuite.indexOf('compactOsRect') >= 0 && browserSuite.indexOf('expandedOsRect') > browserSuite.indexOf('compactOsRect'), 'The real-browser suite must measure both compact and expanded rendering.');
 });
