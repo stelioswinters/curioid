@@ -118,7 +118,7 @@ test('real-browser responsive suite measures rendered layout at desktop and mobi
 test('Health Check verifies standalone documents with GET and inventories app launch routes', () => {
   const health = read('health-check.js');
   assert.match(health, /Chroma Loom document GET/, 'Chroma Loom must be checked using GET, not a HEAD-only probe.');
-  assert.match(health, /canvas[\\s\\S]*id=["']canvas/, 'Chroma Loom document validation must include its real canvas root.');
+  assert.ok(health.includes("<canvas\\\\b[^>]*id=[\\\"']canvas"), 'Chroma Loom document validation must include its real canvas root.');
   assert.match(health, /DUO document GET/, 'The DUO standalone page needs its own route check.');
   assert.match(health, /Doors98 frame document GET/, 'The Doors98 frame needs its own route check.');
   assert.match(health, /Registered application launch routes/, 'Health Check must inventory the app launcher and workspace aliases.');
