@@ -504,3 +504,29 @@ The 13 warnings remain visible and should be prioritized separately rather than 
 - The latest handover version was also tested: PR #47's PR-event run [#1090](https://github.com/stelioswinters/curioid/actions/runs/47912196107) passed the full workflow on handover head cd52aaf4a4eecc9d10a9ed4f413e3c0309618a16. Its push-triggered run #1089 was still in Chromium setup at last inspection.
 - Cloudflare's current documentation confirms Response Header Transform Rules can add, set or remove response headers, but such rules must be scoped to avoid breaking Challenge Pages; custom Skip rules can skip specific WAF/Super Bot Fight Mode phases but cannot bypass Bot Fight Mode itself. The runbook retains the rule to inspect Security Events and identify the specific challenge source before creating a narrow exception. No blanket allow or broad security bypass is recommended.
 - **No release PR was merged, no deployment/cache purge was triggered, and no browser-local user data was changed.**
+
+## Latest continuation — 2026-12-08 (post-recovery verification)
+
+### Completed operations and exact-head checks
+
+- Documentation branch HEAD before this update: `9392b3a82af4f5b8cf0dd782a07849358e98f728`.
+- Push workflow [#1118](https://github.com/stelioswinters/curioid/actions/runs/47981971756) and pull-request workflow [#1119](https://github.com/stelioswinters/curioid/actions/runs/47982013857) both completed with **success** on that exact HEAD.
+- Both runs passed CI-helper syntax checks, deterministic DUO District Dash tests, release hash reporting, static release/SRI/CSP/offline verification, and real Chromium catalogue/offline acceptance.
+- The live Pages probe was **skipped** on this documentation branch because the custom-domain probe is Cloudflare-challenged. It is not a production verification result.
+- No operation from these two workflows remains running or failed. The skipped live probe remains an external verification blocker, not an unfinished CI job.
+
+### Current source and candidate gates
+
+- `main` remains documentation-only commit `64bf29cb746e3d893d42205c102e13b929d926eb`; application release markers and the root worker remain **v0.1.615**.
+- Main verification [#1116](https://github.com/stelioswinters/curioid/actions/runs/47981222881) completed successfully overall, but its captured Health Check was **157 passes, 3 failures and 14 warnings**. The failures were the layout spill candidate, six-of-seven category-descriptor parse, and Vocal Lexicon URL/SRI mismatch; the critical pre-cache diagnostic also warned. These findings remain real on main.
+- PR #45 remains open at exact HEAD `68a2a4f517f1f18c9f97b3cbf788d91f24acdf18`. Push [#1111](https://github.com/stelioswinters/curioid/actions/runs/47980422980) and PR [#1112](https://github.com/stelioswinters/curioid/actions/runs/47980430988) both passed. Its Health Check recorded **161 passes, 0 failures and 13 warnings**, with 46/46 expected offline assets cached.
+- PR #45 is 52 commits ahead and 3 behind main, with merge base `0c0babc7e8e2cde4281f6d8a4bd54060e20afca1`. The three main-only commits add/update only this handover and `release-audit.json`. The candidate audit is correctly v0.1.616 but still reports 104 tracked/full-source files, while main reports 105; reconcile the inventory without overwriting the candidate release identity before merging.
+- PR #46 remains stacked on PR #45. Keep it separate until the v0.1.616 candidate is integrated and its updated base has fresh full checks. Two-device, relay/TURN, reconnect and adverse-network acceptance remain unverified.
+
+### Next safe work
+
+1. Reconcile PR #45 with the three main-only documentation/audit commits, preserving v0.1.616 identity and correcting the tracked-file inventory, then require fresh push and PR workflows on the exact new head.
+2. Keep all release PRs unmerged and undeployed while the public `/curioid/` versus `/curioid/index.html` version discrepancy and production worker/asset delivery remain unverified through the Cloudflare challenge.
+3. Continue DUO authentication review and deterministic browser/network-failure tests; defer branch retargeting until PR #45 is accepted.
+
+**No application release, production deployment, cache purge, or browser-local user-data operation was performed in this continuation.**
