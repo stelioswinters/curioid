@@ -1894,7 +1894,10 @@
       const viewportWidth=Math.max(1,document.documentElement.clientWidth||window.innerWidth||1);
       const documentWidth=Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth||0);
       const overflowCandidates=[];
-      for(const node of [...document.querySelectorAll('body *')]){
+      const pageNodes=document.querySelectorAll('body *');
+      for(let nodeIndex=0;nodeIndex<pageNodes.length;nodeIndex+=1){
+        if(nodeIndex&&nodeIndex%80===0)await yieldToMainThread();
+        const node=pageNodes[nodeIndex];
         if(!node.getClientRects().length||node.closest('[data-health-overflow-ignore]'))continue;
         const style=getComputedStyle(node);
         if(style.display==='none'||style.visibility==='hidden'||style.position==='fixed'&&node.getAttribute('aria-hidden')==='true')continue;
