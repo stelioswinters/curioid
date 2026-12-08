@@ -1,0 +1,208 @@
+name: Build complete CURIOID repository archive
+
+on:
+  push:
+    branches:
+      - archive/curioid-complete-2026-12-08
+    paths:
+      - .github/workflows/archive-repository-complete.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  actions: read
+
+jobs:
+  archive-everything:
+    name: Bundle Git refs, history, PRs and verification records
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out archive branch with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Fetch all branch and pull-request refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --force origin             '+refs/heads/*:refs/archive/heads/*'             '+refs/pull/*/head:refs/archive/pull/*/head'             '+refs/pull/*/merge:refs/archive/pull/*/merge'
+          mkdir -p "$RUNNER_TEMP/curioid-complete"/{git,source,metadata/pulls,metadata/issues,metadata/workflow-runs,logs,restore}
+          git bundle create "$RUNNER_TEMP/curioid-complete/git/CURIOID-all-refs.bundle" --all
+          git bundle verify "$RUNNER_TEMP/curioid-complete/git/CURIOID-all-refs.bundle"
+          git for-each-ref --format='%(refname) %(objectname) %(subject)' > "$RUNNER_TEMP/curioid-complete/git/all-refs.txt"
+          git log --all --date=iso-strict --format='%H%x09%P%x09%an%x09%ae%x09%aI%x09%cn%x09%ce%x09%cI%x09%s' > "$RUNNER_TEMP/curioid-complete/git/all-reachable-commits.tsv"
+          git count-objects -v > "$RUNNER_TEMP/curioid-complete/git/object-database-stats.txt"
+          git archive --format=zip --prefix=CURIOID-v0.1.617-main/ refs/archive/heads/main > "$RUNNER_TEMP/curioid-complete/source/CURIOID-v0.1.617-main-source.zip"
+          git archive --format=tar.gz --prefix=CURIOID-v0.1.617-main/ refs/archive/heads/main > "$RUNNER_TEMP/curioid-complete/source/CURIOID-v0.1.617-main-source.tar.gz"
+
+      - name: Export branches, PRs, discussions, issues, releases and Actions history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/curioid-complete"
+          REPO="$GITHUB_REPOSITORY"
+          gh api --paginate --slurp "repos/$REPO/branches?per_page=100" | jq 'add' > "$OUT/metadata/branches.json"
+          gh api --paginate --slurp "repos/$REPO/pulls?state=all&per_page=100" | jq 'add' > "$OUT/metadata/pull-requests.json"
+          gh api --paginate --slurp "repos/$REPO/issues?state=all&per_page=100" | jq 'add | map(select(.pull_request == null))' > "$OUT/metadata/issues.json"
+          gh api --paginate --slurp "repos/$REPO/tags?per_page=100" | jq 'add' > "$OUT/metadata/tags.json"
+          gh api --paginate --slurp "repos/$REPO/releases?per_page=100" | jq 'add' > "$OUT/metadata/releases.json"
+          gh api --paginate --slurp "repos/$REPO/actions/workflows?per_page=100" | jq '[.[] | .workflows[]?]' > "$OUT/metadata/workflows.json"
+          gh api --paginate --slurp "repos/$REPO/actions/runs?per_page=100" | jq '[.[] | .workflow_runs[]?]' > "$OUT/metadata/workflow-runs.json"
+          gh api --paginate --slurp "repos/$REPO/actions/artifacts?per_page=100" | jq '[.[] | .artifacts[]?]' > "$OUT/metadata/workflow-artifacts.json"
+          gh api "repos/$REPO" > "$OUT/metadata/repository.json"
+          gh api "repos/$REPO/commits/$(git rev-parse refs/archive/heads/main)" > "$OUT/metadata/main-release-commit.json"
+
+          while IFS= read -r number; do
+            [ -n "$number" ] || continue
+            mkdir -p "$OUT/metadata/pulls/$number"
+            gh api "repos/$REPO/pulls/$number" > "$OUT/metadata/pulls/$number/pull-request.json"
+            gh api --paginate --slurp "repos/$REPO/issues/$number/comments?per_page=100" | jq 'add' > "$OUT/metadata/pulls/$number/issue-comments.json"
+            gh api --paginate --slurp "repos/$REPO/pulls/$number/reviews?per_page=100" | jq 'add' > "$OUT/metadata/pulls/$number/reviews.json"
+            gh api --paginate --slurp "repos/$REPO/pulls/$number/comments?per_page=100" | jq 'add' > "$OUT/metadata/pulls/$number/review-comments.json"
+            gh api -H "Accept: application/vnd.github.v3.diff" "repos/$REPO/pulls/$number" > "$OUT/metadata/pulls/$number/changes.diff" || printf 'Diff unavailable through API. See PR metadata and Git refs.\n' > "$OUT/metadata/pulls/$number/changes.diff"
+          done < <(jq -r '.[].number' "$OUT/metadata/pull-requests.json")
+
+          while IFS= read -r number; do
+            [ -n "$number" ] || continue
+            mkdir -p "$OUT/metadata/issues/$number"
+            gh api "repos/$REPO/issues/$number" > "$OUT/metadata/issues/$number/issue.json"
+            gh api --paginate --slurp "repos/$REPO/issues/$number/comments?per_page=100" | jq 'add' > "$OUT/metadata/issues/$number/comments.json"
+          done < <(jq -r '.[].number' "$OUT/metadata/issues.json")
+
+      - name: Save exact final verification and Pages deployment evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/curioid-complete"
+          REPO="$GITHUB_REPOSITORY"
+          for RUN_ID in 48004815491 48004813811; do
+            gh api "repos/$REPO/actions/runs/$RUN_ID" > "$OUT/metadata/workflow-runs/$RUN_ID.json"
+            gh run view "$RUN_ID" --log > "$OUT/logs/workflow-$RUN_ID.log"
+          done
+          cat > "$OUT/metadata/FINAL-VERIFICATION.txt" <<'EOF'
+          CURIOID v0.1.617
+          Release merge commit: e551de39522e61f5706bdf8ea9e16382a61c5fc6
+          Final main commit: fce9dae910ee656f2df84638cda0a9c924c2f172
+          Unified PR: #51 (merged)
+          Exact final-main verification: workflow #1161, run 48004815491, success
+          Exact final-main Pages deployment: workflow #453, run 48004813811, success
+          Browser evidence: 61 projects; 7 categories; 46/46 precached assets; offline reload and 7 offline categories passed.
+          Health Check: 162 passed, 13 warnings, 0 failures.
+          Doors98 Start/taskbar popup layering and Chambers of Echoes workflows were exercised.
+          First-party HTTP failures: 0. Uncaught page errors: 0.
+          Live custom-domain verification remains unverified: Cloudflare returned HTTP 403 cf-mitigated=challenge.
+          Manual DUO checks still outstanding: two physical devices, TURN/relay, adverse network and reconnect.
+          See the exact workflow logs and current handover/runbook in the source snapshot.
+          EOF
+
+      - name: Write restoration instructions
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/curioid-complete"
+          cat > "$OUT/README-FIRST.txt" <<'EOF'
+          CURIOID COMPLETE PROJECT ARCHIVE
+          Release: v0.1.617
+          Main source commit: fce9dae910ee656f2df84638cda0a9c924c2f172
+          Release integration merge: e551de39522e61f5706bdf8ea9e16382a61c5fc6
+
+          WHAT IS INCLUDED
+          - git/CURIOID-all-refs.bundle: complete Git object history reachable from fetched GitHub branches, tags, and pull-request refs.
+          - git/all-refs.txt and all-reachable-commits.tsv: reference and commit inventories.
+          - source/: a clean current-main source snapshot in ZIP and TAR.GZ formats.
+          - metadata/: repository, all visible branches, all PRs (open and closed), PR discussions/reviews/diffs, issues, tags, releases, Actions workflows/runs/artifacts.
+          - logs/: exact final verification and Pages deployment logs.
+          - restore/: commands/scripts for reconstructing the local Git repository.
+          - ARCHIVE-MANIFEST.txt and SHA256SUMS.txt: archive inventory and integrity checks.
+
+          RESTORE ON WINDOWS
+          1. Install Git for Windows.
+          2. Extract this archive to a folder.
+          3. Open PowerShell in that folder.
+          4. Run: .\restore\RESTORE-WINDOWS.ps1
+          5. The script creates .\CURIOID-GIT (the recovered repo) and checks out main.
+          6. Run: git -C .\CURIOID-GIT branch -a
+          The clean main source-only ZIP is also in source/.
+
+          RESTORE ON MAC / LINUX
+          Run: bash ./restore/restore-repository.sh
+
+          IMPORTANT SCOPE
+          Git bundles preserve every fetched ref and every commit reachable from those refs. Unreachable/dangling objects no longer named by any GitHub ref, GitHub-hosted private secrets/settings, external Cloudflare configuration, local browser data, and expiring Actions artifacts are not Git repository content and cannot be recreated from a Git bundle. PR and Actions metadata/logs are exported separately here.
+          EOF
+          cat > "$OUT/restore/restore-repository.sh" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+          BUNDLE="$ROOT/git/CURIOID-all-refs.bundle"
+          DEST="$ROOT/CURIOID-GIT"
+          test -f "$BUNDLE"
+          git bundle verify "$BUNDLE"
+          if [ -e "$DEST" ]; then echo "Refusing to overwrite $DEST"; exit 2; fi
+          git clone --bare "$BUNDLE" "$DEST"
+          git --git-dir="$DEST" fetch "$BUNDLE" \
+            'refs/archive/heads/*:refs/heads/*' \
+            'refs/archive/pull/*:refs/pull/*' \
+            '+refs/tags/*:refs/tags/*'
+          git --git-dir="$DEST" symbolic-ref HEAD refs/heads/main
+          echo "Recovered Git repository at: $DEST"
+          echo "To create a working copy: git clone '$DEST' CURIOID-WORKING-COPY"
+          EOF
+          chmod +x "$OUT/restore/restore-repository.sh"
+          cat > "$OUT/restore/RESTORE-WINDOWS.ps1" <<'EOF'
+          $ErrorActionPreference = 'Stop'
+          $Root = Split-Path -Parent $PSScriptRoot
+          $Bundle = Join-Path $Root 'git\CURIOID-all-refs.bundle'
+          $Dest = Join-Path $Root 'CURIOID-GIT'
+          if (-not (Test-Path $Bundle)) { throw "Git bundle not found: $Bundle" }
+          if (Test-Path $Dest) { throw "Refusing to overwrite $Dest" }
+          git bundle verify $Bundle
+          if ($LASTEXITCODE -ne 0) { throw 'Git bundle verification failed.' }
+          git clone --bare $Bundle $Dest
+          if ($LASTEXITCODE -ne 0) { throw 'Git bundle clone failed.' }
+          git --git-dir=$Dest fetch $Bundle 'refs/archive/heads/*:refs/heads/*' 'refs/archive/pull/*:refs/pull/*' '+refs/tags/*:refs/tags/*'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not restore all archived refs.' }
+          git --git-dir=$Dest symbolic-ref HEAD refs/heads/main
+          if ($LASTEXITCODE -ne 0) { throw 'Could not set main as HEAD.' }
+          Write-Host "Recovered Git repository at $Dest"
+          Write-Host "Create a working copy with: git clone $Dest CURIOID-WORKING-COPY"
+          EOF
+
+      - name: Build and verify complete archive
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/curioid-complete"
+          {
+            echo "CURIOID COMPLETE ARCHIVE"
+            echo "main=$(git rev-parse refs/archive/heads/main)"
+            echo "branch_count=$(jq length "$OUT/metadata/branches.json")"
+            echo "pull_request_count=$(jq length "$OUT/metadata/pull-requests.json")"
+            echo "issue_count=$(jq length "$OUT/metadata/issues.json")"
+            echo "workflow_run_count=$(jq length "$OUT/metadata/workflow-runs.json")"
+            echo "ref_count=$(wc -l < "$OUT/git/all-refs.txt")"
+            echo "reachable_commit_count=$(wc -l < "$OUT/git/all-reachable-commits.tsv")"
+            echo "bundle_verified=yes"
+          } > "$OUT/ARCHIVE-MANIFEST.txt"
+          (cd "$OUT" && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+          mkdir -p "$RUNNER_TEMP/curioid-output"
+          cd "$RUNNER_TEMP"
+          zip -q -9 -X -r "$RUNNER_TEMP/curioid-output/CURIOID-v0.1.617-COMPLETE-REPOSITORY-ARCHIVE.zip" curioid-complete
+          unzip -t "$RUNNER_TEMP/curioid-output/CURIOID-v0.1.617-COMPLETE-REPOSITORY-ARCHIVE.zip"
+          sha256sum "$RUNNER_TEMP/curioid-output/CURIOID-v0.1.617-COMPLETE-REPOSITORY-ARCHIVE.zip" > "$RUNNER_TEMP/curioid-output/CURIOID-v0.1.617-COMPLETE-REPOSITORY-ARCHIVE.zip.sha256"
+
+      - name: Upload complete repository archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: curioid-complete-repository-archive-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/curioid-output/CURIOID-v0.1.617-COMPLETE-REPOSITORY-ARCHIVE.zip
+            ${{ runner.temp }}/curioid-output/CURIOID-v0.1.617-COMPLETE-REPOSITORY-ARCHIVE.zip.sha256
+          if-no-files-found: error
+          retention-days: 1
