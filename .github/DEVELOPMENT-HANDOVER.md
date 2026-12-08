@@ -29,7 +29,17 @@
 - PR #46 exact head `49ce69fca17fe2aaa4b2d4233eeff87d7f84d196`: full push workflow [#1102](https://github.com/stelioswinters/curioid/actions/runs/47931022401) passed peer-auth tests, static release verification and Chromium two-browser online acceptance. Its independent PR-event workflow had no matching run at that checkpoint.
 - PR #48 push/PR workflows [#1092](https://github.com/stelioswinters/curioid/actions/runs/47912395841) and [#1093](https://github.com/stelioswinters/curioid/actions/runs/47912472815) both completed successfully.
 - PR #50 push/PR workflows [#1118](https://github.com/stelioswinters/curioid/actions/runs/47981971756) and [#1119](https://github.com/stelioswinters/curioid/actions/runs/47982013857) both completed successfully.
-- **The combined integration head still requires its own full push and pull-request verification.** The above are constituent-branch results, not a claim that the combined tree has already passed.
+- **Combined integration verification completed — 2026-12-08:**
+
+- Exact integrated source head: `93738fec8214592650c9ddf7c5ce787a2952528f`, branch `integration/curioid-final-2026-12-08`. Comparison with `main`: **121 commits ahead, 0 behind**.
+- Draft PR [#51](https://github.com/stelioswinters/curioid/pull/51) is open and mergeable. It remains deliberately unmerged and undeployed.
+- Exact-head push workflow [#1152](https://github.com/stelioswinters/curioid/actions/runs/47999635504) and PR workflow [#1153](https://github.com/stelioswinters/curioid/actions/runs/47999643904) both completed successfully.
+- Both workflows passed CI helper syntax checks, 22 District Dash seeded/rules tests, 12 DUO peer-auth tests (34 Node cases total), release hash reporting, release-contract/SRI/CSP/offline-worker verification, and the full Playwright/Chromium catalogue and online/offline acceptance suite.
+- Browser acceptance recorded 61 projects, all seven category bundles, 46/46 expected assets pre-cached, offline reload passed, all seven offline categories loaded, DUO two-browser invite authentication passed, zero first-party HTTP failures, zero uncaught page errors, and zero single-letter text stacks in the tested responsive matrix (320–1440px).
+- The update-prompt lease regression initially reproduced because the fixture tried to claim `v0.1.617` from a page already at `v0.1.617`. The test now simulates the next release `v0.1.618`; the actual product release remains `v0.1.617`. The full browser suite passed after this correction.
+- The successful push workflow created and uploaded the optimized source archive. GitHub artifact ID: `16139464095`; artifact digest: `53ec93b0bab35d9be9f9f42a5bfa6d398db6475477c80f3bf05f2b0c42b67c05`. The inner source ZIP SHA-256 is `00f5f58132af4f0944b698e0d90b4891ec66cf04026cfb6ca3212261775bdc3d`. The workflow ran `unzip -t` successfully. The repository's maximum artifact retention is one day; a verified local copy has been materialized.
+- Recovered integration-run failures are explicitly accounted for: verifier syntax quoting, HYPNOGRAFT nested homepage digest, release-audit narrative version contract, release-audit Node test-case count, and the stale lease-test target. Each was fixed on the integration branch; the exact-head push and PR workflows above are green.
+- The live custom-domain probe remains skipped/unverified because of the Cloudflare challenge. This is not a production verification result.
 - The verification workflow now runs the DUO peer-auth test file and packages a maximum-compression source ZIP with a SHA-256 checksum only after the static verifier and Chromium browser acceptance succeed. No artifact should be treated as valid until that exact-head workflow completes successfully.
 
 ### Deliberately not merged
