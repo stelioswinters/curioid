@@ -3797,7 +3797,7 @@ function readCurioidFooterRelease() {
           const jsTiming = startCurioidAssetTiming('project-js');
           return loadAssetWithFallback({
             type: "script",
-            file: "projects-core.js", hash: "cb17cc5aa7c6bec1f7c8acf389fde495e61423777ccb8498ae311d0ab1cd8a39", integrity: "sha384-pDhzl66ye9VM0f0fdw1LinnrFBHmQH1UZcutxoVMQH2AnzauyfeSc51ElBnDe/yU",
+            file: "projects-core.js", hash: "cb17cc5aa7c6bec1f7c8acf389fde495e61423777ccb8498ae311d0ab1cd8a39", integrity: "sha384-rtcIrAa0/0kgdMl6o3EM61hsyEM62K5e+WS1TTO8mnXuzb7bVjRVJIt0/vwUTGm7",
             expected: "Project code",
             isReady: () => Boolean(window.CurioidProjects),
             markReady: element => {
