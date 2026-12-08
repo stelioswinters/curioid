@@ -3110,12 +3110,34 @@ function readCurioidFooterRelease() {
         const cardHead = document.createElement('div'); cardHead.className = 'room-card-head';
         const favorite = document.createElement('button'); favorite.type = 'button'; favorite.className = 'room-favorite'; favorite.dataset.roomFavorite = roomId; favorite.textContent = '☆'; favorite.setAttribute('aria-pressed', 'false'); favorite.title = 'Add to favorites'; favorite.setAttribute('aria-label', `Add ${info.title} to favorites`);
         const share = document.createElement('button'); share.type = 'button'; share.className = 'room-share'; share.dataset.roomShare = roomId; share.textContent = '↗'; share.title = `Copy a direct link to ${info.title}`; share.setAttribute('aria-label', `Copy a direct link to ${info.title}`);
+        const nativeOsWindow = ['dead-interface', 'aura-synthesis', 'aether-os'].includes(roomId);
+        let expand = null;
+        if (nativeOsWindow) {
+          expand = document.createElement('button');
+          expand.type = 'button';
+          expand.className = 'room-os-expand-toggle';
+          expand.dataset.curioidOsWindowExpand = roomId;
+          expand.textContent = '⛶';
+          expand.title = `Expand ${info.title} workspace`;
+          expand.setAttribute('aria-label', `Expand ${info.title} workspace`);
+          expand.setAttribute('aria-expanded', 'false');
+        }
         const close = document.createElement('button'); close.type = 'button'; close.className = 'room-fullscreen-close'; close.textContent = '×'; close.title = `Close ${info.title}`; close.setAttribute('aria-label', `Close ${info.title}`);
         heading.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleRoom(article);});
         favorite.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleSiteFavorite(roomId);});
         share.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();copyProjectLink(roomId);});
+        if (expand) expand.addEventListener('click', event => {
+          event.preventDefault(); event.stopPropagation();
+          const expanded = article.classList.toggle('curioid-os-window-expanded');
+          expand.setAttribute('aria-expanded', String(expanded));
+          expand.textContent = expanded ? '↙' : '⛶';
+          expand.title = `${expanded ? 'Restore' : 'Expand'} ${info.title} workspace`;
+          expand.setAttribute('aria-label', `${expanded ? 'Restore' : 'Expand'} ${info.title} workspace`);
+        });
         close.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();setRoomOpen(article,false);});
-        cardHead.append(heading, favorite, share, close);
+        cardHead.append(heading, favorite, share);
+        if (expand) cardHead.append(expand);
+        cardHead.append(close);
         const roomTags = document.createElement("div");
         roomTags.className = "room-tags";
         roomTags.setAttribute("aria-label", "Project tags. Select a tag to search the catalogue.");
@@ -4332,6 +4354,15 @@ function readCurioidFooterRelease() {
             delete room._curioidNextWorkspaceMode;
           }
         } else {
+          room.classList.remove('curioid-os-window-expanded');
+          const osExpand = room.querySelector('[data-curioid-os-window-expand]');
+          if (osExpand) {
+            osExpand.setAttribute('aria-expanded', 'false');
+            osExpand.textContent = '⛶';
+            const osTitle = ROOM_INFO[roomId]?.title || roomId;
+            osExpand.title = `Expand ${osTitle} workspace`;
+            osExpand.setAttribute('aria-label', `Expand ${osTitle} workspace`);
+          }
           unloadRoom(room);
           curioidRestoreRoom(room);
           const remainingApps=curioidOpenRooms();

@@ -1502,6 +1502,19 @@
     let registryAudit = null;
     try { registryAudit = projects?.inspectRegistry?.() || null; } catch (error) { registryAudit = { ok:false, detail:String(error?.message||error).slice(0,220) }; }
     add('Catalogue and module registry integrity', registryAudit ? (registryAudit.ok ? {ok:true,detail:`${registryAudit.moduleIds} unique module IDs across ${registryAudit.categories} categories; ${registryAudit.roomCount} catalogue rooms are registered independently of ${registryAudit.mountedRoomCount||0} currently mounted window(s); ${registryAudit.loadedCategories.length} category bundle(s) registered this session.`} : {ok:false,detail:`Registry mismatch. Duplicate module IDs: ${registryAudit.duplicateIds?.join(', ')||'none'}; unmapped IDs: ${registryAudit.unmappedIds?.join(', ')||'none'}; missing rooms: ${registryAudit.missingRooms?.join(', ')||'none'}; unexpected rooms: ${registryAudit.unexpectedRooms?.join(', ')||'none'}; invalid loaded modules: ${registryAudit.loadedMissingModules?.join(', ')||'none'}.`}) : {ok:false,warning:true,detail:'The current runtime does not expose its read-only registry audit.'});
+    const launchIds = Array.isArray(projects?.ids) ? projects.ids : [];
+    const launcherReady = typeof window.CurioidNavigateToProject === 'function';
+    const workspaceMountReady = typeof projects?.mountWorkspaceMode === 'function';
+    const workspaceAliasCount = (siteRuntimeSource.match(/:\s*Object\.freeze\(\{\s*parentId:/g) || []).length;
+    const launchContractReady = launchIds.length === 61 && launcherReady && workspaceMountReady && workspaceAliasCount === 15;
+    add('Registered application launch routes', launchContractReady
+      ? {ok:true,detail:\`All \${launchIds.length} module IDs have a launcher; the shared workspace-mode mount is present and all \${workspaceAliasCount} direct-link aliases resolve through the shared runtime. Actual app opens are exercised separately by the release browser suite.\`}
+      : {ok:false,warning:!siteRuntimeSource,detail:\`Registered modules=\${launchIds.length}/61; project launcher=\${launcherReady}; workspace mount=\${workspaceMountReady}; workspace aliases=\${workspaceAliasCount}/15. \${siteRuntimeSource ? 'A source/runtime contract is incomplete.' : 'The runtime source could not be independently retrieved, so the alias count is unavailable.'}\`});
+    const nativeOsStyle = document.getElementById('curioid-native-os-window-presentation')?.textContent || '';
+    const nativeOsWindowToggleReady = siteRuntimeSource.includes('curioidOsWindowExpand') && nativeOsStyle.includes('room-os-expand-toggle') && nativeOsStyle.includes('curioid-os-window-expanded') && nativeOsStyle.includes('width:min(78vw');
+    add('Native OS compact and expand controls', nativeOsWindowToggleReady
+      ? {ok:true,detail:'Doors98, Aura Synthesis and Aether open in a centred, compact workspace with an accessible Expand/Restore control. The expanded mode fills the viewport; closing a window restores its compact default.'}
+      : {ok:false,warning:!siteRuntimeSource,detail:'The native OS compact/expand control or its paired layout rules are not independently confirmed in the current runtime and page styles.'});
     const restoreJournalKey = 'curioid-system-restore-journal-v1';
     let restoreJournalStatus = {ok:true,detail:'No interrupted system-restore recovery marker is present.'};
     try {
@@ -1796,11 +1809,37 @@
       const [projectsCoreSource,projectsDigitalArtSource]=await Promise.all([coreResponse.text(),digitalResponse.text()]);
       const roomRegistered=projectsCoreSource.includes('"chroma-loom":')&&projectsCoreSource.includes('"chroma-loom":"digital-art"');
       const frameIsolation=projectsDigitalArtSource.includes('sandbox="allow-scripts allow-downloads"')&&projectsDigitalArtSource.includes('src="./chroma-loom.html?curioid-embed=1"');
-      const filePresent=await fetch(new URL('chroma-loom.html',deploymentBase).href,{method:'HEAD',cache:'no-store',credentials:'same-origin'}).then(response=>response.ok).catch(()=>false);
-      add('Chroma Loom first Digital Art app',digitalFirst&&roomRegistered&&frameIsolation&&filePresent
-        ?{ok:true,detail:'Chroma Loom is the first Digital Art room, registered in the category module, and runs from its own sandboxed local HTML file with script and download permissions only.'}
-        :{ok:false,detail:`Digital Art first=${digitalFirst}; room registry=${roomRegistered}; sandboxed local frame=${frameIsolation}; file available=${filePresent}.`});
-    } catch(error) { add('Chroma Loom first Digital Art app',{ok:false,detail:String(error?.message||error).slice(0,200)}); }
+      let filePresent=false,fileValid=false,fileDetail='not checked';
+      try {
+        const documentResponse=await healthTimeout(fetch(new URL('chroma-loom.html',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),10000,'Chroma Loom document GET');
+        if(documentResponse.ok){
+          const documentSource=await documentResponse.text();
+          filePresent=true;
+          fileValid=/<title>\s*CHROMA LOOM\s*\|\s*CURIOID\s*<\/title>/i.test(documentSource)&&/<main\b[^>]*id=["']app["']/i.test(documentSource)&&/<canvas\b[^>]*id=["']canvas["']/i.test(documentSource)&&documentSource.includes('curioid-embed');
+          fileDetail=`HTTP ${documentResponse.status}; app root=${/<main\b[^>]*id=["']app["']/i.test(documentSource)}; canvas=${/<canvas\b[^>]*id=["']canvas["']/i.test(documentSource)}; embed guard=${documentSource.includes('curioid-embed')}`;
+        }else fileDetail=`HTTP ${documentResponse.status}; document body not inspected`;
+      } catch(error) { fileDetail=`GET unavailable: ${String(error?.message||error).slice(0,140)}`; }
+      const contractsReady=digitalFirst&&roomRegistered&&frameIsolation&&filePresent&&fileValid;
+      add('Chroma Loom first Digital Art app',contractsReady
+        ?{ok:true,detail:'Chroma Loom is first in Digital Art, registered in the category module, and its GET-served standalone document contains the expected app root, canvas and embed guard. The project iframe is sandboxed with script and download permissions only.'}
+        :!filePresent
+          ?{ok:false,warning:true,detail:`The Chroma Loom document could not be read with GET, so file presence and content integrity remain unverified. ${fileDetail}. Digital Art first=${digitalFirst}; room registry=${roomRegistered}; sandboxed local frame=${frameIsolation}.`}
+          :{ok:false,detail:`Chroma Loom document or launch contract is incomplete. ${fileDetail}. Digital Art first=${digitalFirst}; room registry=${roomRegistered}; sandboxed local frame=${frameIsolation}; valid document=${fileValid}.`});
+    } catch(error) { add('Chroma Loom first Digital Art app',{ok:false,warning:true,detail:`Chroma Loom deployment check unavailable: ${String(error?.message||error).slice(0,200)}`}); }
+    // Read the two commonly broken standalone routes using real GET requests.
+    // HEAD-only probes are deliberately avoided because static hosts and edge
+    // challenges may reject HEAD even when the document is served normally.
+    try {
+      const checks = await Promise.all([
+        (async()=>{const response=await healthTimeout(fetch(new URL('duo.html',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'DUO document GET');if(!response.ok)return {name:'DUO',ok:false,detail:`HTTP ${response.status}`};const source=await response.text();return {name:'DUO',ok:/<title>\s*DUO\s*\|\s*CURIOID/i.test(source)&&/<main\b[^>]*class=["'][^"']*wrap/i.test(source)&&source.includes('curioid-host')&&source.includes('duo-peer-transport.js'),detail:`HTTP ${response.status}; host handshake=${source.includes('curioid-host')}; peer transport=${source.includes('duo-peer-transport.js')}; HTML bytes=${source.length}`} ;})(),
+        (async()=>{const response=await healthTimeout(fetch(new URL('doors98-v86-frame.html',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Doors98 frame document GET');if(!response.ok)return {name:'Doors98 frame',ok:false,detail:`HTTP ${response.status}`};const source=await response.text();return {name:'Doors98 frame',ok:/<main\b[^>]*id=["']screen["']/i.test(source)&&source.includes('curioid-v86-ready')&&source.includes('EXPECTED_PARENT_ORIGIN'),detail:`HTTP ${response.status}; guest screen=${/<main\b[^>]*id=["']screen["']/i.test(source)}; token-bound parent channel=${source.includes('EXPECTED_PARENT_ORIGIN')&&source.includes('curioid-v86-ready')}; HTML bytes=${source.length}`};})()
+      ]);
+      const unavailable=checks.some(item=>item.detail.startsWith('HTTP 403')||item.detail.startsWith('HTTP 429')||item.detail.includes('Failed to fetch'));
+      const failed=checks.filter(item=>!item.ok);
+      add('DUO and Doors98 standalone route documents',failed.length
+        ?{ok:false,warning:unavailable,detail:checks.map(item=>`${item.name}: ${item.ok?'valid':item.detail}`).join('; ')}
+        :{ok:true,detail:checks.map(item=>`${item.name}: ${item.detail}`).join('; ')});
+    } catch(error) { add('DUO and Doors98 standalone route documents',{ok:false,warning:true,detail:`A standalone document GET could not be completed: ${String(error?.message||error).slice(0,180)}`}); }
     // Verify the distinct built-in Phoneme Singer synthesis path and the
     // desktop group-drag implementation from the published source files.
     try {

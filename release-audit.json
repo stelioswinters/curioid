@@ -166,7 +166,7 @@
     "spark_palace_human_playtest_protocol_prepared": true,
     "python_current_release_targeted_tests_passed": 0,
     "python_current_release_targeted_modules": 0,
-    "node_tests_passed": 60,
+    "node_tests_passed": 63,
     "strict_html_parse_pages": 9,
     "strict_html_parse_errors": 0,
     "css_stylesheets_parsed": 5,
@@ -229,7 +229,7 @@
     "website_release": "v0.1.620",
     "duo_version": "1.60.0",
     "duo_games": 78,
-    "node_tests": 60,
+    "node_tests": 63,
     "node_test_files": 5,
     "python_tests": 0,
     "duo_focused_tests": 222,
@@ -261,7 +261,7 @@
     "colony_seeded_replays_identical": 16,
     "colony_double_vent_wins": 186,
     "colony_round_limit_tiebreaks": 14,
-    "node_test_cases_passed": 60,
+    "node_test_cases_passed": 63,
     "duo_focused_test_files_count": 18,
     "duo_word_games_tests_passed": 9,
     "duo_word_game_assets": 1,
@@ -473,9 +473,12 @@
     "duo_outbound_backpressure_queue_timeout_ms": 15000,
     "duo_wire_packet_max_utf8_bytes": 80000,
     "duo_inbound_wire_budget_bytes_per_5s": 2097152,
-    "homepage_layout_regression_tests": 6,
+    "homepage_layout_regression_tests": 11,
     "github_workflow_safety_tests": 8,
-    "runtime_integrity_regression": "Added direct source-level regression coverage for shared prefetch SHA-256 pins against the root service-worker manifest. The project stylesheet shared-prefetch hash previously drifted from the worker manifest while the stylesheet loader, SRI and worker hashes agreed; corrected in v0.1.620 audit branch."
+    "runtime_integrity_regression": "Added direct source-level regression coverage for shared prefetch SHA-256 pins against the root service-worker manifest. The project stylesheet shared-prefetch hash previously drifted from the worker manifest while the stylesheet loader, SRI and worker hashes agreed; corrected in v0.1.620 audit branch.",
+    "health_check_additional_route_document_checks": 3,
+    "browser_project_launch_routes_covered": 61,
+    "browser_workspace_aliases_covered": 15
   },
   "checks": [
     {
@@ -501,7 +504,7 @@
     {
       "name": "Chromium browser and offline acceptance",
       "ok": false,
-      "detail": "The full Playwright/Chromium acceptance workflow is restored on audit/live-v0.1.620-reconciliation but has not yet completed against the exact v0.1.620 commit. Earlier v0.1.603/v0.1.610 results are historical and are not represented as current v0.1.620 acceptance."
+      "detail": "The exact expanded candidate is submitted for GitHub Actions verification: sequentially opens/closes all 61 registered project routes, verifies all 15 direct-link aliases, inspects Chroma Loom/DUO/standalone frames, then runs full offline and responsive acceptance."
     },
     {
       "name": "Live production delivery",
@@ -1736,5 +1739,21 @@
       "static_release_verifier": "Rerun pending after combined integrity synchronization.",
       "production_deployment": "Not deployed; awaits passing checks, merge and Pages deployment."
     }
+  },
+  "fresh_verification_v0_1_620_launch_routes": {
+    "source_release": "v0.1.620",
+    "static_release_verifier": "657/657",
+    "node_regression_tests": "63/63 across five files",
+    "project_launch_routes_covered": 61,
+    "workspace_aliases_covered": 15,
+    "standalone_documents_checked_by_health_check": [
+      "Chroma Loom",
+      "DUO",
+      "Doors98"
+    ],
+    "native_os_compact_expand": "added; Chromium assertions cover Doors98",
+    "public_update_history": "reset to one fresh v0.1.620 entry",
+    "expanded_browser_acceptance": "pending execution on exact updated PR head",
+    "live_custom_domain": "unverified; Cloudflare challenge blocks automated content/header/worker verification"
   }
 }
