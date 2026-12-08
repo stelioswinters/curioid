@@ -206,15 +206,50 @@ async function main() {
     await updateLeasePeerPage.waitForFunction(() => Boolean(window.__CURIOID_UPDATE_PROMPT_TEST__), null, { timeout: 45000 });
     const leaseTarget = 'v0.1.618'; // Simulate an available update newer than the integrated v0.1.617 page.
     const initialLeaseClaim = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
-    const initialLeaseDiagnostic = initialLeaseClaim ? null : await page.evaluate(() => ({
-      release: document.querySelector('meta[name="curioid-release"]')?.content || null,
-      footer: document.querySelector('.site-footer .site-version')?.textContent?.trim() || null,
-      lease: window.__CURIOID_UPDATE_PROMPT_TEST__?.read?.() || null,
-      leaseKeys: Object.keys(localStorage).filter(key => key.includes('update-prompt')),
-      locksAvailable: Boolean(navigator.locks && navigator.locks.request),
-      origin: location.origin,
-      path: location.pathname
-    }));
+    const initialLeaseDiagnostic = initialLeaseClaim ? null : await page.evaluate(async target => {
+      const currentRelease = document.querySelector('meta[name="curioid-release"]')?.content || '';
+      const parse = value => {
+        const match = /^v(\\d+)\\.(\\d+)(?:\\.(\\d+))?$/.exec(String(value || ''));
+        if (!match) return null;
+        const major = Number(match[1]), minor = Number(match[2]), patch = Number(match[3] || 0);
+        return major === 0 && minor === 1 && match[3] !== undefined
+          ? [2, patch, 0] : [1, major, minor, patch];
+      };
+      const a = parse(target), b = parse(currentRelease);
+      let comparison = 0;
+      if (a && b) for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        const av = a[i] || 0, bv = b[i] || 0;
+        if (av !== bv) { comparison = av > bv ? 1 : -1; break; }
+      }
+      let storageWritable = false, storageError = '';
+      const probeKey = '__curioid_update_lease_probe__';
+      try {
+        localStorage.setItem(probeKey, 'ok');
+        storageWritable = localStorage.getItem(probeKey) === 'ok';
+        localStorage.removeItem(probeKey);
+      } catch (error) { storageError = String(error?.name || error); }
+      let locksProbe = 'unavailable';
+      if (navigator.locks && typeof navigator.locks.request === 'function') {
+        try {
+          locksProbe = await navigator.locks.request('curioid:diagnostic-lock', { mode: 'exclusive' }, () => 'acquired');
+        } catch (error) { locksProbe = String(error?.name || error); }
+      }
+      return {
+        target,
+        targetValid: /^v(?:1\\.\\d+(?:\\.\\d+)?|0\\.1\\.\\d+)$/.test(target),
+        comparison,
+        release: currentRelease,
+        footer: document.querySelector('.site-footer .site-version')?.textContent?.trim() || null,
+        lease: window.__CURIOID_UPDATE_PROMPT_TEST__?.read?.() || null,
+        leaseKeys: Object.keys(localStorage).filter(key => key.includes('update-prompt')),
+        storageWritable,
+        storageError,
+        locksAvailable: Boolean(navigator.locks && navigator.locks.request),
+        locksProbe,
+        origin: location.origin,
+        path: location.pathname
+      };
+    }, leaseTarget);
     assert.equal(initialLeaseClaim, true, 'First tab could not claim the update prompt lease: ' + JSON.stringify(initialLeaseDiagnostic));
     const competingLeaseClaim = await updateLeasePeerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
     assert.equal(competingLeaseClaim, false, 'A second tab claimed an unexpired prompt lease.');
