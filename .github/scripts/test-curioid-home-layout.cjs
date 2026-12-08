@@ -131,6 +131,15 @@ test('Doors98 Bella panel and saved drag positions stay above the taskbar', () =
     'Dragging Bella must not allow the panel to cover the taskbar hit targets.');
   assert.match(operatingSystems, /bottomEdge=taskbar&&taskbar\.height>0\?Math\.min\(box\.bottom,taskbar\.top\):box\.bottom-43/,
     'Saved positions must account for the taskbar being a sibling of the desktop.');
+  assert.match(operatingSystems, /function bellaPortalPanel\(\)\{if\(!bellaPanel\|\|!bellaDesktop\|\|bellaPanel\.hidden\)return;/,
+    'An open Bella portal must be eligible for position recalculation after its first portal.');
+  assert.match(operatingSystems, /new ResizeObserver\(\(\)=>requestAnimationFrame\(\(\)=>\{if\(!deadDesktopDisposed\)\{bellaPortalPanel\(\);/,
+    'Desktop and OS-window resize observations must reposition Bella against the current taskbar.');
+  assert.ok(operatingSystems.includes('maxBoundsObserver.observe(root)'),
+    'The OS room container must be observed because expand/restore changes its geometry.');
+  assert.match(operatingSystems, /requestAnimationFrame\(\(\)=>\{bellaPortalPanel\(\);anchorStartMenu\(\);updateMaximizedWindows\(\);\}\)/,
+    'Viewport resize handling must also recalculate the body-level Bella panel position.');
+
 });
 
 test('native OS windows expose a compact default and accessible expand/restore control', () => {
