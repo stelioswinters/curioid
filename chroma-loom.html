@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="curioid-release" content="v0.1.620">
+<meta name="curioid-document" content="chroma-loom.html">
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Chroma Loom is a browser-based colour-flood strategy puzzle: expand through a tile grid, manage limited moves and navigate special prism, anchor and void tiles.">
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* 'sha256-P/38yGAfRlPMxJs3DQUfV7R6jVihNOKZI8YbqELEvHg='; style-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* 'unsafe-inline'; img-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data: blob:; media-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data: blob:; font-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:* data:; connect-src 'self' https://stelioswinters.com https://www.stelioswinters.com http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+  <script data-cfasync="false" id="curioid-frame-guard">
+(() => {
+  let blocked = false;
+  const requestsCurioidEmbed = new URLSearchParams(window.location.search).get('curioid-embed') === '1';
+  let approvedCurioidParent = false;
+  let curioidParentOrigin = '';
+  if (requestsCurioidEmbed && document.referrer) {
+    try {
+      const parentUrl = new URL(document.referrer);
+      const ownDirectory = new URL('.', window.location.href);
+      approvedCurioidParent = parentUrl.origin === window.location.origin &&
+        parentUrl.pathname.startsWith(ownDirectory.pathname);
+      if (approvedCurioidParent) curioidParentOrigin = parentUrl.origin;
+    } catch (_) {}
+  }
+  if (window.top !== window.self && !approvedCurioidParent) {
+    try { blocked = window.top.location.origin !== window.location.origin; }
+    catch (_) { blocked = true; }
+  }
+  if (!blocked) return;
+
+  const cancelInteraction = event => {
+    if (event.cancelable) event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  const blockedEvents = [
+    'click', 'auxclick', 'dblclick', 'contextmenu', 'submit', 'reset',
+    'beforeinput', 'input', 'change', 'focus', 'focusin', 'keydown', 'keypress', 'keyup',
+    'pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup',
+    'touchstart', 'touchend', 'dragstart', 'drop'
+  ];
+  for (const type of blockedEvents) {
+    window.addEventListener(type, cancelInteraction, { capture: true, passive: false });
+  }
+
+  const showFrameWarning = () => {
+    if (document.body) document.body.inert = true;
+    if (document.getElementById('curioid-frame-warning')) return;
+    const panel = document.createElement('section');
+    panel.id = 'curioid-frame-warning';
+    panel.setAttribute('role', 'alert');
+    panel.setAttribute('aria-live', 'assertive');
+    panel.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;justify-items:center;gap:12px;box-sizing:border-box;padding:32px;background:#101014;color:#f8f7ff;font:16px/1.55 system-ui,sans-serif;text-align:center;pointer-events:auto;isolation:isolate;';
+    const heading = document.createElement('h1');
+    heading.textContent = 'Open CURIOID directly';
+    heading.style.cssText = 'max-width:24ch;margin:0;font-size:clamp(24px,5vw,38px);line-height:1.15;';
+    const message = document.createElement('p');
+    message.textContent = 'For your safety, this page is disabled inside another website. Open it in its own tab to use CURIOID.';
+    message.style.cssText = 'max-width:48ch;margin:0;color:#d2d0dc;';
+    panel.append(heading, message);
+    document.documentElement.append(panel);
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', showFrameWarning, { once: true });
+  } else {
+    showFrameWarning();
+  }
+})();
+  </script>
+  <title>CHROMA LOOM | CURIOID</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #131722;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f5f7fb;
+      --muted: #98a2b3;
+      --danger: #ff4d6d;
+      --good: #2dd4bf;
+      --gold: #fbbf24;
+      --accent: #7c5cff;
+      --accent2: #06b6d4;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font);
+    }
+    #app {
+      width: 100vw; height: 100vh; min-width: 0; min-height: 0;
+      display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    header, footer {
+      background: #0d1018; padding: 8px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    header { border-bottom: 1px solid var(--border); }
+    footer { border-top: 1px solid var(--border); flex-direction: column; padding: 10px 14px 12px; }
+    h1 { margin: 0; font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; }
+    .hud { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+      padding: 4px 10px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+    }
+    .pill span { color: var(--muted); font-size: 10px; text-transform: uppercase; margin-right: 5px; }
+    .good { color: var(--good); }
+    .danger { color: var(--danger); }
+    .gold { color: var(--gold); }
+    .bar { width: 100%; height: 3px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; margin-top: 3px; }
+    .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    select, button {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    button:hover:not(:disabled) { border-color: rgba(255,255,255,0.28); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.on { border-color: var(--accent2); color: #cffafe; }
+    button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; color: #fff; }
+    #viewport { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; cursor: grab; touch-action: none; }
+    #viewport:active { cursor: grabbing; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #toast {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(16, 20, 31, 0.95); border: 1px solid var(--border); border-radius: 99px;
+      padding: 6px 14px; font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: opacity 0.16s ease; white-space: nowrap;
+    }
+    #toast.show { opacity: 1; }
+    .zoom-box { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 5px; }
+    .swatches { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .swatch {
+      position: relative; width: 46px; height: 46px; border-radius: 12px;
+      border: 2px solid rgba(255,255,255,0.25); padding: 0; transition: transform 0.1s ease;
+    }
+    .swatch:hover:not(:disabled) { transform: translateY(-3px); border-color: #fff; }
+    .swatch.current { opacity: 0.35; transform: scale(0.9); cursor: default; }
+    .swatch.hint { border-color: var(--gold); }
+    .swatch .k { position: absolute; bottom: 2px; right: 5px; font-size: 10px; font-weight: 800; text-shadow: 0 1px 3px #000; }
+    .swatch .g { position: absolute; top: -7px; left: -5px; background: #0b0d12; color: var(--gold); border: 1px solid var(--gold); border-radius: 99px; padding: 0 5px; font-size: 10px; font-weight: 800; }
+    .note { font-size: 11px; color: var(--muted); text-align: center; }
+    #modal {
+      position: fixed; inset: 0; background: rgba(6,8,13,0.84); display: none;
+      align-items: center; justify-content: center; z-index: 30; padding: 16px;
+    }
+    #modal.open { display: flex; }
+    .card {
+      background: #141824; border: 1px solid var(--border); border-radius: 18px;
+      max-width: 400px; width: 100%; padding: 22px; text-align: center;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+    .summary div { background: rgba(255,255,255,0.04); border-radius: 10px; padding: 8px; }
+    .summary strong { display: block; font-size: 16px; }
+    .summary small { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  </style>
+<meta name="referrer" content="strict-origin"/>
+
+<link rel="stylesheet" href="assets/curioid-page-content-fit.css" integrity="sha384-rMg43+CorM4ecniVxztOmn5VrZQ9DM0nuU/jfcMOeh+K2+1DyzKa5lYYR5atrH6V" crossorigin="anonymous">
+  <link rel="stylesheet" href="visitor-toolbox.css?v=sha256-2adb5e144a513b6a973b489603aed34c486a0743b150535d08228518cb76dd24" integrity="sha384-MfnW+hM3gcD0HAraCbWHeV74CyrgbK19fEyVBT+YGFbT3OVowOmycHdDQIULrVhD" crossorigin="anonymous" data-cfasync="false">
+<style id="chroma-loom-v1-467-craft-pass">
+
+  /* Keep the procedural canvas immersive; sharpen controls and supporting surfaces. */
+  header,footer{background:rgba(13,16,24,.96);backdrop-filter:blur(16px) saturate(130%)}
+  header{min-height:56px;padding:10px 16px;border-bottom-color:rgba(183,191,217,.16)}
+  footer{gap:12px;padding:12px 16px 14px;border-top-color:rgba(183,191,217,.16)}
+  h1{font-size:14px;letter-spacing:.16em}
+  .pill{padding:6px 11px;border-radius:999px;background:linear-gradient(145deg,#1b2230,#131923);font-size:12px}
+  select,button{min-height:36px;padding:8px 11px;border-color:rgba(183,191,217,.19);border-radius:9px;font-size:12px;transition:background .15s ease,border-color .15s ease,filter .15s ease}
+  button:hover:not(:disabled){border-color:color-mix(in srgb,var(--accent2) 55%,white 20%);background:color-mix(in srgb,var(--panel) 76%,var(--accent) 24%)}
+  button.primary{box-shadow:0 6px 18px rgba(90,91,255,.2)}
+  .swatch{width:48px;height:48px;border-radius:13px;border-width:2px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+  #toast{padding:8px 15px;border-color:rgba(160,178,225,.28);box-shadow:0 10px 34px rgba(0,0,0,.34);backdrop-filter:blur(14px)}
+  #modal .card{border-color:rgba(160,178,225,.23);box-shadow:0 24px 70px rgba(0,0,0,.45)}
+  :where(button,select,input,[tabindex]):focus-visible{outline:2px solid #a99aff;outline-offset:3px}
+  @media(max-width:620px){header{align-items:flex-start}footer{gap:10px}.swatch{width:43px;height:43px}}
+  @media(prefers-reduced-motion:reduce){select,button,.swatch{transition:none!important}.swatch:hover:not(:disabled){transform:none}}
+
+</style>
+<link rel="stylesheet" href="assets/curioid-ui-foundation.css" integrity="sha256-s/Zo5WBDoYwfP5Jp0pmsBFg6C9yOwPYjkZvNWxmBtlY=" crossorigin="anonymous">
+</head>
+<body>
+<main id="app">
+  <header>
+    <h1>Chroma Loom</h1>
+    <div class="hud">
+      <div class="pill"><span>Moves</span><b id="uiMoves" class="good">13</b></div>
+      <div class="pill" style="min-width:110px">
+        <span>Ring</span><b id="uiRing">1</b>
+        <div class="bar"><i id="uiBar"></i></div>
+      </div>
+      <div class="pill"><span>Painted</span><b id="uiArea">4</b></div>
+      <div class="pill"><span>Score</span><b id="uiScore" class="gold">0</b></div>
+      <div class="pill"><span>Threat</span><b id="uiThreat">0%</b></div>
+    </div>
+    <div class="actions">
+      <select id="uiPalette" aria-label="Color palette">
+        <option value="kyoto">Kyoto Crimson</option>
+        <option value="bauhaus">Bauhaus</option>
+        <option value="aurora">Midnight Aurora</option>
+        <option value="terracotta">Terracotta</option>
+      </select>
+      <select id="uiWeave" aria-label="Weave pattern">
+        <option value="geo">Weave: Geometric</option>
+        <option value="rings">Weave: Op-Art</option>
+        <option value="wave">Weave: Flow</option>
+      </select>
+      <button id="uiUndo" disabled>Undo</button>
+      <button id="uiHints">Hints</button>
+      <button id="uiGlyphs">Glyphs</button>
+      <button id="uiSound" type="button" aria-pressed="false" aria-label="Turn sound effects on">Sound OFF</button>
+      <button id="uiSave" class="primary">Save PNG</button>
+      <button id="uiReset">New</button>
+    </div>
+  </header>
+
+  <div id="viewport">
+    <canvas id="canvas"></canvas>
+    <div id="toast"></div>
+    <div class="zoom-box">
+      <button id="uiZoomIn">+</button>
+      <button id="uiZoomOut">-</button>
+      <button id="uiCenter">Center</button>
+    </div>
+  </div>
+
+  <footer>
+    <div class="swatches" id="uiSwatches"></div>
+    <div class="note">1–8 flood from 4 center tiles • Striped black walls block flood • ✦ Prism (+1 move, 2x) • ◈ Anchor (wave) • ⦻ Void (spreads)</div>
+  </footer>
+</main>
+
+<div id="modal">
+  <div class="card">
+    <h2 id="mTitle">Out of Moves</h2>
+    <p id="mDesc">Ran out of moves before expanding.</p>
+    <div class="summary">
+      <div><strong id="mRing">1</strong><small>Ring</small></div>
+      <div><strong id="mTiles">0</strong><small>Tiles</small></div>
+      <div><strong id="mScore">0</strong><small>Score</small></div>
+    </div>
+    <div class="row">
+      <button id="mSave" class="primary">Save PNG</button>
+      <button id="mRetry">New Game</button>
+    </div>
+  </div>
+</div>
+
+<script id="curioid-chroma-loom-app" src="chroma-loom-app.js" integrity="sha384-L8pDQike4tTf1N6nDn45nq4gjma1JRSnqvqr7TV/N+3mSiDZ0zc9iAOJAHOazyIo" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="visitor-toolbox.js?v=sha256-b4089a23c821a5fe42c3e1361ddb3942025f63d502b0a9b4e7132d503897fa9e" defer integrity="sha384-fMjD8Ki126eZajU/3zPr4sy00cMxAwFhYQBJYZllic3pwKUD4biV52aFDQp48voX" crossorigin="anonymous" data-cfasync="false"></script>
+</body>
+</html>
