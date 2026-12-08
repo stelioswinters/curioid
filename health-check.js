@@ -1508,8 +1508,8 @@
     const workspaceAliasCount = (siteRuntimeSource.match(/:\s*Object\.freeze\(\{\s*parentId:/g) || []).length;
     const launchContractReady = launchIds.length === 61 && launcherReady && workspaceMountReady && workspaceAliasCount === 15;
     add('Registered application launch routes', launchContractReady
-      ? {ok:true,detail:\`All \${launchIds.length} module IDs have a launcher; the shared workspace-mode mount is present and all \${workspaceAliasCount} direct-link aliases resolve through the shared runtime. Actual app opens are exercised separately by the release browser suite.\`}
-      : {ok:false,warning:!siteRuntimeSource,detail:\`Registered modules=\${launchIds.length}/61; project launcher=\${launcherReady}; workspace mount=\${workspaceMountReady}; workspace aliases=\${workspaceAliasCount}/15. \${siteRuntimeSource ? 'A source/runtime contract is incomplete.' : 'The runtime source could not be independently retrieved, so the alias count is unavailable.'}\`});
+      ? {ok:true,detail:String(launchIds.length)+' module IDs have a launcher; the shared workspace-mode mount is present and all '+String(workspaceAliasCount)+' direct-link aliases resolve through the shared runtime. Actual app opens are exercised separately by the release browser suite.'}
+      : {ok:false,warning:!siteRuntimeSource,detail:'Registered modules='+String(launchIds.length)+'/61; project launcher='+String(launcherReady)+'; workspace mount='+String(workspaceMountReady)+'; workspace aliases='+String(workspaceAliasCount)+'/15. '+(siteRuntimeSource ? 'A source/runtime contract is incomplete.' : 'The runtime source could not be independently retrieved, so the alias count is unavailable.')});
     const nativeOsStyle = document.getElementById('curioid-native-os-window-presentation')?.textContent || '';
     const nativeOsWindowToggleReady = siteRuntimeSource.includes('curioidOsWindowExpand') && nativeOsStyle.includes('room-os-expand-toggle') && nativeOsStyle.includes('curioid-os-window-expanded') && nativeOsStyle.includes('width:min(78vw');
     add('Native OS compact and expand controls', nativeOsWindowToggleReady
