@@ -1,11 +1,27 @@
 # CURIOID Development Handover
 
+## Canonical post-merge state — 2026-12-08 (Europe/Athens)
+
+- **Release:** v0.1.617, merged to `main`.
+- **Current main commit:** `e551de39522e61f5706bdf8ea9e16382a61c5fc6`.
+- **Integration PR:** [#51](https://github.com/stelioswinters/curioid/pull/51), merged. It unifies the current Health Check/release-integrity fixes, DUO peer session-invite proof, and the latest Cloudflare runbook/handover documentation.
+- **Pages deployment:** GitHub Pages deployment workflow [#450](https://github.com/stelioswinters/curioid/actions/runs/48003777613) completed successfully for the merge commit.
+- **Post-merge verification:** exact-main workflow [#1158](https://github.com/stelioswinters/curioid/actions/runs/48003786318) completed successfully. CI syntax, District Dash rules, DUO peer authentication/replay resistance, release hashes, release contract, SRI/CSP/offline manifests, full Playwright/Chromium acceptance, source ZIP packaging and ZIP integrity all passed.
+- **Browser/Health Check results:** 61 projects discovered; all 7 category bundles loaded; 46/46 expected assets precached; offline reload and all 7 offline categories passed; six desktop Start menus exercised; Doors98 taskbar/Start/bottom-right popups tested above application windows; Chambers of Echoes pattern generation, Vocal Synth, Piano Roll and Pip response tested; Health Check: 163 passed, 0 failures, 12 warnings. Responsive widths 320–1440px had zero single-letter stacks; first-party HTTP failures 0; uncaught page errors 0.
+- **Live production limitation:** the post-merge live Pages probe received HTTP 403 with `cf-mitigated: challenge` (Ray ID `a669c5bd2f4f1e27-MSP`). The workflow therefore reports the live deployment as **unverified**. The successful Pages deployment workflow does not independently verify the custom-domain response, current production service-worker bytes, asset hashes or response headers.
+- **DUO limits:** the browser suite covers invite authentication, but physical two-device testing, TURN/relay behavior, adverse-network conditions and reconnect behavior remain outstanding.
+- **Final main source artifact:** GitHub Actions artifact [16142871518](https://github.com/stelioswinters/curioid/actions/runs/48003786318/artifacts/16142871518), exact merge commit above. Inner source ZIP SHA-256: `960c3a8925ded5d2c1512569bff733de74d874b10af797b4d58381e5f8248994`. Artifact retention is one day; a verified local copy was materialized.
+- **Pull-request cleanup:** #45, #48 and #50 were recognized as merged through #51's retained ancestry; #46 and historical #43 were closed as superseded; stale branches #31 and #32 were compared against current main and closed as superseded. Branch refs were retained for recovery. No old branch was merged wholesale.
+- No Cloudflare zone settings, DNS, cache rules, user data or browser-local data were changed.
+
+The sections below retain the pre-merge recovery history. Treat their snapshots of an open PR, old `main` version or pending release as historical, not current.
+
 **Recovery checkpoint:** 2026-12-08 (Europe/Athens)  
 **Repository:** [stelioswinters/curioid](https://github.com/stelioswinters/curioid)  
 **Default branch:** `main`  
 **Purpose:** Record the verified state after the interrupted development session. This is a handover record, not a release.
 
-## Unified integration workspace — 2026-12-08 (Europe/Athens)
+## Historical pre-merge integration workspace — 2026-12-08 (Europe/Athens)
 
 ### Single working branch
 
@@ -42,12 +58,12 @@
 - The live custom-domain probe remains skipped/unverified because of the Cloudflare challenge. This is not a production verification result.
 - The verification workflow now runs the DUO peer-auth test file and packages a maximum-compression source ZIP with a SHA-256 checksum only after the static verifier and Chromium browser acceptance succeed. No artifact should be treated as valid until that exact-head workflow completes successfully.
 
-### Deliberately not merged
+### Historical decisions not to merge old branches wholesale
 
 - Historical and stale branches are not being blindly folded into the release tree. In particular, diagnostic PR #43 is based on the v0.1.614-era source and its old release-verifier runs failed; later merged PR #44 and the current PR #45 work supersede its main fixes. Older legacy branches and old release snapshots remain untouched for history/recovery.
 - Original PRs and branches remain intact. This integration branch is the single working copy; no branch deletion, force-push, production merge, deployment, cache purge or browser-local user-data operation is performed.
 
-### Production status and next action
+### Pre-merge production status and next action (historical snapshot)
 
 - GitHub `main` remains v0.1.615. The consolidated v0.1.617 candidate is not merged or deployed.
 - Live custom-domain version consistency, worker bytes, asset hashes and response headers remain unverified because the automated probe receives a Cloudflare challenge.
