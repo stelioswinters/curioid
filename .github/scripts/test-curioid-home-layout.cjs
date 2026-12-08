@@ -154,8 +154,8 @@ test('shared runtime prefetch pins match the root service-worker integrity manif
 
 
 test('browser launch-error detection ignores alerts hidden by any ancestor', () => {
-  assert.match(browserSuite, /function visibleProjectErrorText\(root\)/,
-    'A shared visibility-aware project error detector must be used.');
+  assert.match(browserSuite, /const visibleError = root =>/ ,
+    'The browser-evaluated launch-error detector must be defined inside its page callback.');
   assert.match(browserSuite, /node\.hidden\s*\|\|\s*node\.getAttribute\('aria-hidden'\)\s*===\s*'true'/,
     'A hidden ancestor must suppress its descendant from launch-error detection.');
   assert.match(browserSuite, /getComputedStyle\(node\)/,

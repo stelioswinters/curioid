@@ -33,33 +33,6 @@ const MIME = Object.freeze({
   '.webm': 'video/webm'
 });
 
-// A child with no [hidden] attribute can still be invisible because one of
-// its ancestors is hidden. In particular, Doors98 keeps its intentional
-// shutdown/recovery screen mounted inside a hidden system-screen container.
-// Only visible load/runtime errors should fail an application launch.
-function visibleProjectErrorText(root) {
-  const candidates = root.querySelectorAll('.project-load-error,.project-error,[role="alert"]:not([data-retro-bsod])');
-  for (const candidate of candidates) {
-    let visible = true;
-    for (let node = candidate; node; node = node.parentElement) {
-      if (node.hidden || node.getAttribute('aria-hidden') === 'true') {
-        visible = false;
-        break;
-      }
-      const style = window.getComputedStyle(node);
-      if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') {
-        visible = false;
-        break;
-      }
-    }
-    if (visible && candidate.getClientRects().length > 0) {
-      const message = candidate.textContent?.trim();
-      if (message) return message;
-    }
-  }
-  return null;
-}
-
 function createPreviewServer() {
   return http.createServer(async (request, response) => {
     try {
@@ -414,11 +387,25 @@ async function main() {
         assert.ok(standaloneDocument, `${projectId} standalone iframe document did not load.`);
         await standaloneDocument.waitForFunction(() => document.readyState === 'complete' && document.body.childElementCount > 0, null, {timeout:45000});
       }
-      const mountState = await page.locator(`#room-${targetId} .room-mount`).evaluate(mount => ({
-        children:mount.childElementCount,
-        alert:visibleProjectErrorText(mount),
-        workspaceError:mount.querySelector('.curioid-workspace-error')?.textContent?.trim()||null
-      }));
+      const mountState = await page.locator(\`#room-\${targetId} .room-mount\`).evaluate(mount => {
+        const visibleError = root => {
+          for (const candidate of root.querySelectorAll('.project-load-error,.project-error,[role="alert"]:not([data-retro-bsod])')) {
+            let visible = true;
+            for (let node = candidate; node; node = node.parentElement) {
+              if (node.hidden || node.getAttribute('aria-hidden') === 'true') { visible = false; break; }
+              const style = getComputedStyle(node);
+              if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') { visible = false; break; }
+            }
+            if (visible && candidate.getClientRects().length > 0) return candidate.textContent?.trim() || null;
+          }
+          return null;
+        };
+        return {
+          children: mount.childElementCount,
+          alert: visibleError(mount),
+          workspaceError: mount.querySelector('.curioid-workspace-error')?.textContent?.trim() || null
+        };
+      });
       assert.ok(mountState.children > 0, `${projectId} route mounted an empty root.`);
       assert.equal(mountState.alert, null, `${projectId} launch reported an error: ${mountState.alert}`);
       assert.equal(mountState.workspaceError, null, `${projectId} workspace launch reported an error: ${mountState.workspaceError}`);
@@ -529,13 +516,27 @@ async function main() {
     assert.equal(await osExpandToggle.getAttribute('aria-expanded'), 'false', 'Doors98 restore action did not return to compact mode.');
     const doorsStart = doorsRoom.locator('[data-retro-start]');
     const doorsMenu = page.locator('#retro-start-menu');
-    const doorsMountDiagnostic = await doorsRoom.evaluate(room => ({
-      loaded: room.dataset.loaded,
-      roomMarkup: room.querySelector('.room-mount')?.innerHTML.slice(0, 2400) || '',
-      alert: visibleProjectErrorText(room),
-      desktopCount: room.querySelectorAll('[data-retro-desktop]').length,
-      startCount: room.querySelectorAll('[data-retro-start]').length
-    }));
+    const doorsMountDiagnostic = await doorsRoom.evaluate(room => {
+      const visibleError = root => {
+        for (const candidate of root.querySelectorAll('.project-load-error,.project-error,[role="alert"]:not([data-retro-bsod])')) {
+          let visible = true;
+          for (let node = candidate; node; node = node.parentElement) {
+            if (node.hidden || node.getAttribute('aria-hidden') === 'true') { visible = false; break; }
+            const style = getComputedStyle(node);
+            if (style.display === 'none' || style.visibility === 'hidden' || style.visibility === 'collapse') { visible = false; break; }
+          }
+          if (visible && candidate.getClientRects().length > 0) return candidate.textContent?.trim() || null;
+        }
+        return null;
+      };
+      return {
+        loaded: room.dataset.loaded,
+        roomMarkup: room.querySelector('.room-mount')?.innerHTML.slice(0, 2400) || '',
+        alert: visibleError(room),
+        desktopCount: room.querySelectorAll('[data-retro-desktop]').length,
+        startCount: room.querySelectorAll('[data-retro-start]').length
+      };
+    });
     assert.equal(doorsMountDiagnostic.desktopCount, 1, 'Doors98 desktop shell did not render: ' +
       JSON.stringify({ ...doorsMountDiagnostic, pageErrors: pageErrors.slice(-8), consoleErrors: consoleErrors.slice(-8) }));
     assert.equal(await doorsStart.count(), 1, 'Doors98 Start button is missing.');
