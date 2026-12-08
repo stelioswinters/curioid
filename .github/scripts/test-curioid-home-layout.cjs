@@ -102,14 +102,14 @@ test('real-browser responsive suite measures rendered layout at desktop and mobi
 
 
 test('shared runtime prefetch pins match the root service-worker integrity manifest', () => {
-  const prefetchBlock = runtime.match(/const SHARED_PREFETCH_ASSETS = Object\\.freeze\\(\\[([\\s\\S]*?)\\]\\);/);
+  const prefetchBlock = runtime.match(/const SHARED_PREFETCH_ASSETS = Object\.freeze\(\[([\s\S]*?)\]\);/);
   assert.ok(prefetchBlock, 'The shared runtime prefetch manifest must exist.');
-  const prefetchPins = new Map([...prefetchBlock[1].matchAll(/file:\\s*["']([^"']+)["'][^}]*hash:\\s*["']([a-f0-9]{64})["']/g)]
+  const prefetchPins = new Map([...prefetchBlock[1].matchAll(/file:\s*["']([^"']+)["'][^}]*hash:\s*["']([a-f0-9]{64})["']/g)]
     .map(match => [match[1], match[2]));
 
-  const workerBlock = worker.match(/const EXPECTED_SHA256 = Object\\.freeze\\(\\s*\\{([\\s\\S]*?)\\}\\s*\\);/);
+  const workerBlock = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\s*\{([\s\S]*?)\}\s*\);/);
   assert.ok(workerBlock, 'The root service-worker SHA-256 manifest must exist.');
-  const workerPins = new Map([...workerBlock[1].matchAll(/["']([^"']+)["']\\s*:\\s*["']([a-f0-9]{64})["']/g)]
+  const workerPins = new Map([...workerBlock[1].matchAll(/["']([^"']+)["']\s*:\s*["']([a-f0-9]{64})["']/g)]
     .map(match => [match[1], match[2]]));
 
   for (const file of ['projects-core.js', 'projects-styles.css']) {
