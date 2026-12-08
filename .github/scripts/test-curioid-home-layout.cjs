@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -264,16 +265,36 @@ test('real-browser suite covers every registered project ID and all workspace al
   assert.match(browserSuite, /#gameCount/, 'DUO must be checked inside its real isolated frame.');
 });
 
-test('shared runtime prefetch pins match the root service-worker integrity manifest', () => {
-  const prefetchBlock = runtime.match(/const SHARED_PREFETCH_ASSETS = Object\.freeze\(\[([\s\S]*?)\]\);/);
+test('shared asset loaders, homepage SRI and offline hashes match their exact source bytes', () => {
+  const digest = (algorithm, value, encoding = 'hex') => createHash(algorithm).update(value).digest(encoding);
+  const sha256Sri = value => `sha256-${digest('sha256', value, 'base64')}`;
+  const sha384Sri = value => `sha384-${digest('sha384', value, 'base64')}`;
+
+  const prefetchBlock = runtime.match(/const SHARED_PREFETCH_ASSETS = Object\\.freeze\\(\\[([\\s\\S]*?)\\]\\);/);
   assert.ok(prefetchBlock, 'The shared runtime prefetch manifest must exist.');
-  const prefetchPins = new Map([...prefetchBlock[1].matchAll(/file:\s*["']([^"']+)["'][^}]*hash:\s*["']([a-f0-9]{64})["']/g)]
+  const prefetchPins = new Map([...prefetchBlock[1].matchAll(/file:\\s*["']([^"']+)["'][^}]*hash:\\s*["']([a-f0-9]{64})["']/g)]
     .map(match => [match[1], match[2]]));
 
-  const workerBlock = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\s*\{([\s\S]*?)\}\s*\);/);
+  const workerBlock = worker.match(/const EXPECTED_SHA256 = Object\\.freeze\\(\\s*\\{([\\s\\S]*?)\\}\\s*\\);/);
   assert.ok(workerBlock, 'The root service-worker SHA-256 manifest must exist.');
-  const workerPins = new Map([...workerBlock[1].matchAll(/["']([^"']+)["']\s*:\s*["']([a-f0-9]{64})["']/g)]
+  const workerPins = new Map([...workerBlock[1].matchAll(/["']([^"']+)["']\\s*:\\s*["']([a-f0-9]{64})["']/g)]
     .map(match => [match[1], match[2]]));
+
+  const coreHash = digest('sha256', core);
+  const coreLoader = runtime.match(/file:\\s*["']projects-core\\.js["']\\s*,\\s*hash:\\s*["']([a-f0-9]{64})["']\\s*,\\s*integrity:\\s*["'](sha384-[^"']+)["']/);
+  assert.ok(coreLoader, 'The lazy shared-core loader must declare its SHA-256 and SHA-384 pins.');
+  assert.equal(coreLoader[1], coreHash, 'The lazy core loader must match the actual projects-core.js bytes.');
+  assert.equal(coreLoader[2], sha384Sri(core), 'The lazy core loader SHA-384 must match the actual projects-core.js bytes.');
+  assert.equal(prefetchPins.get('projects-core.js'), coreHash, 'The shared-core prefetch must match actual core bytes.');
+  assert.equal(workerPins.get('projects-core.js'), coreHash, 'The offline core manifest must match actual core bytes.');
+
+  const osHash = digest('sha256', operatingSystems);
+  const osLoader = runtime.match(/"operating-systems":\\s*\\{\\s*file:\\s*"projects-category-operating-systems\\.js",\\s*hash:\\s*"([a-f0-9]{64})",\\s*integrity:\\s*"(sha384-[^"]+)"\\s*\\}/);
+  assert.ok(osLoader, 'The Operating Systems category loader must declare its integrity metadata.');
+  assert.equal(osLoader[1], osHash, 'The category loader must match the actual Operating Systems source bytes.');
+  assert.equal(osLoader[2], sha384Sri(operatingSystems), 'The category loader SHA-384 must match the actual Operating Systems source bytes.');
+  assert.equal(workerPins.get('projects-category-operating-systems.js'), osHash,
+    'The offline OS-category manifest must match actual source bytes.');
 
   for (const file of ['projects-core.js', 'projects-styles.css']) {
     assert.ok(prefetchPins.has(file), `Shared prefetch is missing ${file}.`);
@@ -281,6 +302,19 @@ test('shared runtime prefetch pins match the root service-worker integrity manif
     assert.equal(prefetchPins.get(file), workerPins.get(file),
       `Shared prefetch SHA-256 for ${file} must match the root service-worker manifest.`);
   }
+
+  const runtimeHash = digest('sha256', runtime);
+  const runtimePins = [...home.matchAll(/site-runtime-current\\.js\\?v=sha256-([a-f0-9]{64})/g)].map(match => match[1]);
+  assert.equal(runtimePins.length, 2, 'The homepage must pin the runtime in its preload and script tags.');
+  assert.deepEqual(runtimePins, [runtimeHash, runtimeHash], 'Both homepage runtime URLs must match actual runtime bytes.');
+  const runtimeTags = [...home.matchAll(/<(?:link|script)\\b[^>]*(?:href|src)="site-runtime-current\\.js\\?v=sha256-[^"]+"[^>]*>/g)].map(match => match[0]);
+  assert.equal(runtimeTags.length, 2, 'Both runtime references must retain their preload/script tags.');
+  for (const tag of runtimeTags) {
+    assert.equal(tag.match(/integrity="([^"]+)"/)?.[1], sha256Sri(runtime),
+      'Each homepage runtime SRI value must match the actual runtime bytes.');
+  }
+  assert.equal(workerPins.get('site-runtime-current.js'), runtimeHash, 'The offline runtime manifest must match actual runtime bytes.');
+  assert.equal(workerPins.get('index.html'), digest('sha256', home), 'The offline homepage manifest must match actual homepage bytes.');
 });
 
 

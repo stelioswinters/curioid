@@ -3797,7 +3797,7 @@ function readCurioidFooterRelease() {
           const jsTiming = startCurioidAssetTiming('project-js');
           return loadAssetWithFallback({
             type: "script",
-            file: "projects-core.js", hash: "cb17cc5aa7c6bec1f7c8acf389fde495e61423777ccb8498ae311d0ab1cd8a39", integrity: "sha384-rtcIrAa0/0kgdMl6o3EM61hsyEM62K5e+WS1TTO8mnXuzb7bVjRVJIt0/vwUTGm7",
+            file: "projects-core.js", hash: "5922662972ed23d397c945ce10c77f03a8f52a4f5a7c76b4cd6b13850a215e82", integrity: "sha384-dJunvjaAHtheCaim6pKmFRww0X8OoJMHnqCxY2e4bkIainQvEO3bFI4g4rBrGlV7",
             expected: "Project code",
             isReady: () => Boolean(window.CurioidProjects),
             markReady: element => {
@@ -4022,7 +4022,7 @@ function readCurioidFooterRelease() {
       // executes the 1.29 MB bundle while the visitor is only browsing cards.
       // The real app-open path still performs SHA-256/SRI verification before use.
       const SHARED_PREFETCH_ASSETS = Object.freeze([
-        { file: "projects-core.js", hash: "cb17cc5aa7c6bec1f7c8acf389fde495e61423777ccb8498ae311d0ab1cd8a39", as: "script" },
+        { file: "projects-core.js", hash: "5922662972ed23d397c945ce10c77f03a8f52a4f5a7c76b4cd6b13850a215e82", as: "script" },
         { file: "projects-styles.css", hash: "5f3e133227249113a8ed550bf0b21b3eaaf743df7c3d9de629823cbabe5269c6", as: "style" }
       ]);
       let projectPrefetchScheduled = false;
