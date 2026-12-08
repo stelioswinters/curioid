@@ -522,12 +522,12 @@ async function main() {
     assert.ok(compactOsRect.width < compactOsRect.viewportWidth * 0.9 && compactOsRect.height < compactOsRect.viewportHeight * 0.9,
       'Doors98 did not open in a compact workspace: ' + JSON.stringify(compactOsRect));
     await osExpandToggle.click();
-    assert.equal(await osExpandToggle.getAttribute('aria-expanded'), 'true', 'Doors98 expand action did not update its accessible state.');
+    const restoreToggle = page.locator('body > .room-os-expand-toggle.curioid-os-restore-portal[data-curioid-os-window-expand="dead-interface"]');
+    assert.equal(await restoreToggle.count(), 1, 'Doors98 must portal its restore control outside the blurred app overlay while expanded.');
+    assert.equal(await restoreToggle.getAttribute('aria-expanded'), 'true', 'Doors98 expand action did not update its accessible state.');
     const expandedOsRect = await doorsRoom.evaluate(room => { const r=room.getBoundingClientRect(); return {width:r.width,height:r.height,viewportWidth:innerWidth,viewportHeight:innerHeight}; });
     assert.ok(expandedOsRect.width > compactOsRect.width && expandedOsRect.height > compactOsRect.height,
       'Doors98 expand action did not enlarge the workspace: ' + JSON.stringify({compactOsRect,expandedOsRect}));
-    const restoreToggle = page.locator('body > .room-os-expand-toggle.curioid-os-restore-portal[data-curioid-os-window-expand="dead-interface"]');
-    assert.equal(await restoreToggle.count(), 1, 'Doors98 must portal its restore control outside the blurred app overlay while expanded.');
     const restoreButtonRect = await restoreToggle.evaluate(node => { const r=node.getBoundingClientRect(); return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight,parent:node.parentElement?.tagName}; });
     assert.equal(restoreButtonRect.parent, 'BODY', 'Doors98 restore control should live directly under body while expanded.');
     assert.ok(restoreButtonRect.left >= 0 && restoreButtonRect.top >= 0 && restoreButtonRect.right <= restoreButtonRect.viewportWidth && restoreButtonRect.bottom <= restoreButtonRect.viewportHeight,
