@@ -55,13 +55,23 @@ test('Doors98 restore journal is excluded only after recovery is complete', () =
 });
 
 test('full-system backup preserves every current Kernel store', () => {
-  const requiredBlock = core.match(/const CURIOID_KERNEL_REQUIRED_STORES = Object\\.freeze\\(\\{([\\s\\S]*?)\\}\\);/);
-  assert.ok(requiredBlock, 'The Kernel required-store schema must be defined.');
-  const requiredStores = [...requiredBlock[1].matchAll(/^\\s*(?:'([^']+)'|([a-z-]+))\\s*:/gm)]
-    .map(match => match[1] || match[2]).sort();
-  const backupBlock = core.match(/'curioid-kernel-v1': new Set\\(\\[([^\\]]*)\\]\\)/);
-  assert.ok(backupBlock, 'The full-system backup must declare its Kernel store allowlist.');
-  const backupStores = [...backupBlock[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
+  const requiredStart = core.indexOf('const CURIOID_KERNEL_REQUIRED_STORES = Object.freeze({');
+  assert.notEqual(requiredStart, -1, 'The Kernel required-store schema must be defined.');
+  const requiredEnd = core.indexOf('\n  });', requiredStart);
+  assert.ok(requiredEnd > requiredStart, 'The Kernel required-store schema must close correctly.');
+  const requiredBlock = core.slice(requiredStart, requiredEnd);
+  const requiredStores = requiredBlock.split('\n').map(line => {
+    const colon = line.indexOf(':');
+    if (colon < 0) return null;
+    const name = line.slice(0, colon).trim().replace(/^'|'$/g, '');
+    return /^[a-z-]+$/.test(name) ? name : null;
+  }).filter(Boolean).sort();
+  const backupStart = core.indexOf("'curioid-kernel-v1': new Set([");
+  assert.notEqual(backupStart, -1, 'The full-system backup must declare its Kernel store allowlist.');
+  const backupEnd = core.indexOf('])', backupStart);
+  assert.ok(backupEnd > backupStart, 'The Kernel backup store allowlist must close correctly.');
+  const backupBlock = core.slice(backupStart, backupEnd);
+  const backupStores = backupBlock.split("'").filter((value, index) => index % 2 === 1).sort();
   assert.deepEqual(backupStores, requiredStores,
     'The backup schema must preserve artifacts, permissions, operation idempotency records and import-recovery journals.');
   assert.ok(core.includes("kernelTransaction('local-data-transfers'"),
