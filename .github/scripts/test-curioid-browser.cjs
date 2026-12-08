@@ -162,10 +162,10 @@ async function main() {
   assert.ok(sourceRelease, 'The checked-out homepage has no CURIOID release marker.');
   const coreSource = await fs.readFile(path.join(ROOT, 'projects-core.js'), 'utf8');
   const runtimeSource = await fs.readFile(path.join(ROOT, 'site-runtime-current.js'), 'utf8');
-  const moduleListMatch = coreSource.match(/const CURIOID_ALL_MODULE_IDS = Object\\.freeze\\((\\[[\\s\\S]*?\\])\\);/);
+  const moduleListMatch = coreSource.match(/const CURIOID_ALL_MODULE_IDS = Object\.freeze\((\[[\s\S]*?\])\);/);
   assert.ok(moduleListMatch, 'The canonical project module ID list is missing from the release.');
   const projectModuleIds = JSON.parse(moduleListMatch[1]);
-  const aliasMatches = [...runtimeSource.matchAll(/"([a-z0-9-]+)": Object\\.freeze\\(\\{ parentId: "([a-z0-9-]+)", modeId: "([a-z0-9-]+)" \\}\\)/g)];
+  const aliasMatches = [...runtimeSource.matchAll(/"([a-z0-9-]+)": Object\.freeze\(\{ parentId: "([a-z0-9-]+)", modeId: "([a-z0-9-]+)" \}\)/g)];
   const workspaceAliases = new Map(aliasMatches.map(match => [match[1], {parentId:match[2],modeId:match[3]}]));
   assert.equal(projectModuleIds.length, 61, 'Expected exactly 61 registered project module IDs.');
   assert.equal(workspaceAliases.size, 15, 'Expected all 15 direct-link workspace aliases.');
