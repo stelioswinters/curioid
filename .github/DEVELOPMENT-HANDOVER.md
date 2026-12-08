@@ -1,18 +1,18 @@
 # CURIOID Development Handover
 
-## Canonical post-merge state — 2026-12-08 (Europe/Athens)
+## Recovery and verification checkpoint — 2026-12-08 (Europe/Athens)
 
-- **Release:** v0.1.617, merged to `main`.
-- **PR #51 release merge commit:** `e551de39522e61f5706bdf8ea9e16382a61c5fc6` (the v0.1.617 source release boundary). The current `main` head also includes subsequent documentation-only commits recording the deployment and handover.
-- **Integration PR:** [#51](https://github.com/stelioswinters/curioid/pull/51), merged. It unifies the current Health Check/release-integrity fixes, DUO peer session-invite proof, and the latest Cloudflare runbook/handover documentation.
-- **Pages deployment:** GitHub Pages deployment workflow [#450](https://github.com/stelioswinters/curioid/actions/runs/48003777613) completed successfully for the merge commit.
-- **Post-merge verification:** exact-main workflow [#1158](https://github.com/stelioswinters/curioid/actions/runs/48003786318) completed successfully. CI syntax, District Dash rules, DUO peer authentication/replay resistance, release hashes, release contract, SRI/CSP/offline manifests, full Playwright/Chromium acceptance, source ZIP packaging and ZIP integrity all passed.
-- **Browser/Health Check results:** 61 projects discovered; all 7 category bundles loaded; 46/46 expected assets precached; offline reload and all 7 offline categories passed; six desktop Start menus exercised; Doors98 taskbar/Start/bottom-right popups tested above application windows; Chambers of Echoes pattern generation, Vocal Synth, Piano Roll and Pip response tested; Health Check: 163 passed, 0 failures, 12 warnings. Responsive widths 320–1440px had zero single-letter stacks; first-party HTTP failures 0; uncaught page errors 0.
-- **Live production limitation:** the post-merge live Pages probe received HTTP 403 with `cf-mitigated: challenge` (Ray ID `a669c5bd2f4f1e27-MSP`). The workflow therefore reports the live deployment as **unverified**. The successful Pages deployment workflow does not independently verify the custom-domain response, current production service-worker bytes, asset hashes or response headers.
-- **DUO limits:** the browser suite covers invite authentication, but physical two-device testing, TURN/relay behavior, adverse-network conditions and reconnect behavior remain outstanding.
-- **Final main source artifact:** GitHub Actions artifact [16142871518](https://github.com/stelioswinters/curioid/actions/runs/48003786318/artifacts/16142871518), exact merge commit above. Inner source ZIP SHA-256: `960c3a8925ded5d2c1512569bff733de74d874b10af797b4d58381e5f8248994`. Artifact retention is one day; a verified local copy was materialized.
-- **Pull-request cleanup:** #45, #48 and #50 were recognized as merged through #51's retained ancestry; #46 and historical #43 were closed as superseded; stale branches #31 and #32 were compared against current main and closed as superseded. Branch refs were retained for recovery. No old branch was merged wholesale.
-- No Cloudflare zone settings, DNS, cache rules, user data or browser-local data were changed.
+- **Repository:** `stelioswinters/curioid`; default branch `main`.
+- **Recovery PR:** [#52](https://github.com/stelioswinters/curioid/pull/52), branch `audit/live-v0.1.620-reconciliation`.
+- **Source release:** v0.1.620; the candidate restores the maintenance tree omitted from the original web upload.
+- **Latest candidate changes:** clean one-entry public update history; compact/expand presentation for the three native OS roots; Health Check GET/content validation for Chroma Loom, DUO and Doors98; 61 sequential project launch routes and 15 workspace aliases in Playwright acceptance; synchronized runtime/SRI and root service-worker digests.
+- **Static release verification:** 657 assertions pass. All 63 Node regression cases pass across five suites. All helper scripts pass `node --check`.
+- **Expanded Chromium acceptance:** submitted to GitHub Actions on this checkpoint; the result must be read from the exact head commit and must pass before merge.
+- **Local Chromium limitation:** this runner blocks localhost navigation with `ERR_BLOCKED_BY_ADMINISTRATOR`; the GitHub-hosted Playwright runner is the authoritative browser test environment.
+- **Production delivery:** previous Pages build succeeded, but automated custom-domain probes receive a Cloudflare challenge and an earlier extraction showed v0.1.617. Current custom-domain HTML, worker, caches, headers and asset hashes remain unverified until a challenge-free owner/edge path is used.
+- **Not claimed as complete:** physical iOS/Android/private-browser checks, screen-reader/zoom acceptance and physical two-device DUO/TURN/reconnect testing.
+- No DNS, Cloudflare zone rules, visitor data or user browser storage were changed.
+
 
 The sections below retain the pre-merge recovery history. Treat their snapshots of an open PR, old `main` version or pending release as historical, not current.
 

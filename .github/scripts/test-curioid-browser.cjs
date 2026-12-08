@@ -98,6 +98,28 @@ async function waitForRoom(page, id) {
   assert.ok(result.mountChildren > 0, id + ' mounted an empty workspace.');
 }
 
+async function waitForWorkspaceMode(page, parentId, modeId) {
+  await page.waitForFunction(({parentId, modeId}) => {
+    const room = document.getElementById('room-' + parentId);
+    const workspace = room?.querySelector('[data-curioid-workspace]');
+    const tab = workspace?.querySelector(`[data-workspace-mode="${modeId}"]`);
+    const stage = workspace?.querySelector('[data-workspace-stage]');
+    return Boolean(tab?.getAttribute('aria-selected') === 'true' &&
+      stage?.dataset.curioidSubexperience === modeId &&
+      (stage.childElementCount > 0 || workspace.querySelector('.curioid-workspace-error')));
+  }, {parentId, modeId}, {timeout:45000});
+  const state = await page.locator(`#room-${parentId} [data-curioid-workspace]`).evaluate(workspace => ({
+    selected: workspace.querySelector('[data-workspace-mode][aria-selected="true"]')?.dataset.workspaceMode || null,
+    mounted: workspace.querySelector('[data-workspace-stage]')?.dataset.curioidSubexperience || null,
+    children: workspace.querySelector('[data-workspace-stage]')?.childElementCount || 0,
+    error: workspace.querySelector('.curioid-workspace-error')?.textContent?.trim() || null
+  }));
+  assert.equal(state.selected, modeId, `${modeId} workspace tab was not selected: ${JSON.stringify(state)}`);
+  assert.equal(state.mounted, modeId, `${modeId} workspace mode did not mount: ${JSON.stringify(state)}`);
+  assert.ok(state.children > 0, `${modeId} workspace rendered an empty stage.`);
+  assert.equal(state.error, null, `${modeId} workspace reported an error: ${state.error}`);
+}
+
 async function findScopeWithSelector(page, selector, label, timeoutMs = 15000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -138,6 +160,16 @@ async function main() {
   const releaseMatch = homepageSource.match(/curioid-release[\s\S]{0,40}(v0\.1\.\d+)/);
   const sourceRelease = releaseMatch && releaseMatch[1];
   assert.ok(sourceRelease, 'The checked-out homepage has no CURIOID release marker.');
+  const coreSource = await fs.readFile(path.join(ROOT, 'projects-core.js'), 'utf8');
+  const runtimeSource = await fs.readFile(path.join(ROOT, 'site-runtime-current.js'), 'utf8');
+  const moduleListMatch = coreSource.match(/const CURIOID_ALL_MODULE_IDS = Object\\.freeze\\((\\[[\\s\\S]*?\\])\\);/);
+  assert.ok(moduleListMatch, 'The canonical project module ID list is missing from the release.');
+  const projectModuleIds = JSON.parse(moduleListMatch[1]);
+  const aliasMatches = [...runtimeSource.matchAll(/"([a-z0-9-]+)": Object\\.freeze\\(\\{ parentId: "([a-z0-9-]+)", modeId: "([a-z0-9-]+)" \\}\\)/g)];
+  const workspaceAliases = new Map(aliasMatches.map(match => [match[1], {parentId:match[2],modeId:match[3]}]));
+  assert.equal(projectModuleIds.length, 61, 'Expected exactly 61 registered project module IDs.');
+  assert.equal(workspaceAliases.size, 15, 'Expected all 15 direct-link workspace aliases.');
+  assert.ok([...workspaceAliases.keys()].every(id=>projectModuleIds.includes(id)), 'A workspace alias is not registered as a project module.');
   let browser = null;
   let page = null;
   const pageErrors = [];
@@ -291,6 +323,60 @@ async function main() {
     await notesDialog.locator('.curioid-notes-ack').click();
     await notesDialog.waitFor({ state: 'hidden', timeout: 5000 });
 
+    // Open each canonical project route in a clean, sequential cycle. Workspace
+    // aliases must mount their actual mode, while standalone pages must load their
+    // intended document. Closing each room prevents one app's listeners or timers
+    // from masking the next app's launch path.
+    let projectLaunchesChecked = 0;
+    for (const projectId of projectModuleIds) {
+      const alias = workspaceAliases.get(projectId);
+      const targetId = alias?.parentId || projectId;
+      await page.evaluate(id => window.CurioidNavigateToProject(id), projectId);
+      await waitForRoom(page, targetId);
+      if (alias) {
+        await waitForWorkspaceMode(page, alias.parentId, alias.modeId);
+      } else if (projectId === 'chroma-loom') {
+        const chromaFrame = page.frameLocator('#room-chroma-loom [data-chroma-loom-frame]');
+        await chromaFrame.locator('main#app').waitFor({state:'visible', timeout:45000});
+        await chromaFrame.locator('canvas#canvas').waitFor({state:'visible', timeout:15000});
+        assert.equal(await chromaFrame.locator('title').textContent(), 'CHROMA LOOM | CURIOID', 'Chroma Loom iframe did not render its own standalone app document.');
+      } else if (projectId === 'duo') {
+        const duoFrame = page.frameLocator('#room-duo [data-curioid-duo-frame]');
+        await duoFrame.locator('#lobby').waitFor({state:'visible', timeout:45000});
+        await duoFrame.locator('#tabs button').first().waitFor({state:'attached', timeout:15000});
+        assert.match(await duoFrame.locator('#gameCount').textContent(), /78 games/i, 'DUO standalone page did not initialize the full game catalogue.');
+      } else if (['dark-looper','vanta-deck','devtoys'].includes(projectId)) {
+        const standaloneFrame = page.locator(`#room-${projectId} iframe.standalone-project-frame`);
+        await standaloneFrame.waitFor({state:'attached', timeout:15000});
+        await page.waitForFunction(id => {
+          const frame=document.querySelector(`#room-${id} iframe.standalone-project-frame`);
+          if(!frame) return false;
+          try { return new URL(frame.src).hash.slice(1)===id; } catch (_) { return false; }
+        }, projectId, {timeout:15000});
+        const standaloneUrl = await standaloneFrame.getAttribute('src');
+        assert.equal(new URL(standaloneUrl, baseUrl).hash.slice(1), projectId,
+          `${projectId} standalone frame was assigned the wrong app identity.`);
+        const standaloneDocument = page.frames().find(frame => {
+          try { const url=new URL(frame.url()); return url.hash.slice(1)===projectId && ['music-audio-apps.html','applications-tools-apps.html'].some(file=>url.pathname.endsWith('/'+file)); }
+          catch (_) { return false; }
+        });
+        assert.ok(standaloneDocument, `${projectId} standalone iframe document did not load.`);
+        await standaloneDocument.waitForFunction(() => document.readyState === 'complete' && document.body.childElementCount > 0, null, {timeout:45000});
+      }
+      const mountState = await page.locator(`#room-${targetId} .room-mount`).evaluate(mount => ({
+        children:mount.childElementCount,
+        alert:mount.querySelector('.project-load-error,.project-error,[role="alert"]')?.textContent?.trim()||null,
+        workspaceError:mount.querySelector('.curioid-workspace-error')?.textContent?.trim()||null
+      }));
+      assert.ok(mountState.children > 0, `${projectId} route mounted an empty root.`);
+      assert.equal(mountState.alert, null, `${projectId} launch reported an error: ${mountState.alert}`);
+      assert.equal(mountState.workspaceError, null, `${projectId} workspace launch reported an error: ${mountState.workspaceError}`);
+      projectLaunchesChecked++;
+      await page.locator('#closeAllRooms').evaluate(button => button.click());
+      await page.waitForFunction(() => document.querySelectorAll('.room-window.open').length === 0, null, {timeout:15000});
+    }
+    assert.equal(projectLaunchesChecked, 61, 'The browser suite must exercise all 61 project module routes.');
+
     // Keyboard acceptance for the site notification tablist: the arrow-key
     // model must keep aria-selected, tabindex and the visible tabpanel aligned.
     const notificationBell = page.locator('#notificationBell');
@@ -357,6 +443,13 @@ async function main() {
       }, control.index);
     }
 
+    const updateHistory = page.locator('#notificationUpdatesView article');
+    assert.equal(await updateHistory.count(), 1, 'The public New & Updated history must start fresh with one current entry.');
+    assert.equal(await page.locator('#notificationUpdatesTab span').innerText(), '1', 'The New & Updated badge must match the one-entry history.');
+    assert.match(await updateHistory.first().innerText(), /A fresh start for CURIOID/);
+    assert.doesNotMatch(await page.locator('#notificationUpdatesView').innerText(), /v0\\.1\\.(?:617|614|613)/,
+      'Older public release history must not remain after the reset.');
+
     const buildButtons = page.locator('#discoveryChoices [data-build-project="sandbox-os"]');
     assert.equal(await buildButtons.count(), 1, 'Expected one Sandbox OS build card; the duplicate intent shortcut stays removed.');
     await buildButtons.click();
@@ -370,6 +463,19 @@ async function main() {
     await page.evaluate(() => window.CurioidNavigateToProject('dead-interface'));
     await waitForRoom(page, 'dead-interface');
     const doorsRoom = page.locator('#room-dead-interface');
+    const osExpandToggle = doorsRoom.locator('[data-curioid-os-window-expand="dead-interface"]');
+    assert.equal(await osExpandToggle.count(), 1, 'Doors98 needs a visible compact-to-expanded workspace control.');
+    assert.equal(await osExpandToggle.getAttribute('aria-expanded'), 'false', 'Doors98 should open in its compact workspace state.');
+    const compactOsRect = await doorsRoom.evaluate(room => { const r=room.getBoundingClientRect(); return {width:r.width,height:r.height,viewportWidth:innerWidth,viewportHeight:innerHeight}; });
+    assert.ok(compactOsRect.width < compactOsRect.viewportWidth * 0.9 && compactOsRect.height < compactOsRect.viewportHeight * 0.9,
+      'Doors98 did not open in a compact workspace: ' + JSON.stringify(compactOsRect));
+    await osExpandToggle.click();
+    assert.equal(await osExpandToggle.getAttribute('aria-expanded'), 'true', 'Doors98 expand action did not update its accessible state.');
+    const expandedOsRect = await doorsRoom.evaluate(room => { const r=room.getBoundingClientRect(); return {width:r.width,height:r.height,viewportWidth:innerWidth,viewportHeight:innerHeight}; });
+    assert.ok(expandedOsRect.width > compactOsRect.width && expandedOsRect.height > compactOsRect.height,
+      'Doors98 expand action did not enlarge the workspace: ' + JSON.stringify({compactOsRect,expandedOsRect}));
+    await osExpandToggle.click();
+    assert.equal(await osExpandToggle.getAttribute('aria-expanded'), 'false', 'Doors98 restore action did not return to compact mode.');
     const doorsStart = doorsRoom.locator('[data-retro-start]');
     const doorsMenu = page.locator('#retro-start-menu');
     const doorsMountDiagnostic = await doorsRoom.evaluate(room => ({
@@ -2481,6 +2587,8 @@ async function main() {
       notificationTabsKeyboardChecked,
       mobileQuickHubChecked,
       projectHeadingCloseReopenChecked,
+      projectLaunchesChecked,
+      workspaceAliasCount: workspaceAliases.size,
       standaloneInviteUrlChecked,
       duoPeerInviteAuthentication: true,
       sparkPalace: 'opened, mounted, keyboard-closed, reopened and closed',
