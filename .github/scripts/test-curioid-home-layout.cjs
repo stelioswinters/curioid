@@ -55,12 +55,18 @@ test('full-system backup includes AURA and both HYPNOGRAFT storage generations',
     'dreamforge.archive.v1',
     'dreamforge.studio.v1',
     'dreamforger.career-suite.v1',
-    'dreamforge.shell-preferences.v1'
+    'dreamforge.shell-preferences.v1',
+    'curioids_save_v4',
+    'clipboard-board-v1'
   ]) {
     assert.ok(core.includes(`'${key}'`), `Full-system backup must explicitly include ${key}.`);
   }
   assert.ok(core.includes("const OS_BACKUP_EXCLUDED_DATABASES = new Set(['curioid-downloads-connection-v1'])"),
     'Browser-bound Downloads directory handles must remain deliberately excluded.');
+  assert.ok(core.includes("const OS_BACKUP_EXCLUDED_LOCALSTORAGE_KEYS = new Set(['curioid.doors98.curioapp-trusted-publishers.v1'])"),
+    'Portable restore must never grant trusted-publisher decisions to imported backup data.');
+  assert.ok(core.includes('!OS_BACKUP_EXCLUDED_LOCALSTORAGE_KEYS.has(key)'),
+    'Explicit security-sensitive localStorage exclusions must be enforced before backup capture.');
   assert.ok(core.includes('const existing = await indexedDB.databases()'),
     'Backup capture must enumerate existing databases and never create missing databases.');
   assert.ok(core.includes('if (!database.name || !OS_BACKUP_DATABASES.has(database.name)) continue'),

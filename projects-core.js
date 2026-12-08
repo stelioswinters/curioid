@@ -10762,6 +10762,8 @@ try {
     'dreamforge.studio.v1',
     'dreamforger.career-suite.v1',
     'dreamforge.shell-preferences.v1',
+    'curioids_save_v4',
+    'clipboard-board-v1',
     'desktop-shell-v1',
     'desktop-window-session-v1'
   ]);
@@ -10784,7 +10786,13 @@ try {
   const OS_BACKUP_RESTORE_JOURNAL_KEY = 'curioid-system-restore-journal-v1';
   const OS_BACKUP_RESTORE_JOURNAL_FORMAT = 'curioid-system-restore-journal';
   const OS_BACKUP_RESTORE_JOURNAL_PHASES = new Set(['commit-in-progress','rollback-failed','commit-verified','rollback-verified']);
-  const osIsBackupLocalStorageKey = key => typeof key === 'string' && key !== OS_BACKUP_RESTORE_JOURNAL_KEY && (key.startsWith('curioid-') || key === 'aether-os-workspace-index-v1' || OS_BACKUP_EXTRA_LOCALSTORAGE_KEYS.has(key));
+  // Importing trusted publisher keys could silently transfer code-execution trust
+  // to another browser profile. Publisher trust must be reviewed and granted again.
+  const OS_BACKUP_EXCLUDED_LOCALSTORAGE_KEYS = new Set(['curioid.doors98.curioapp-trusted-publishers.v1']);
+  const osIsBackupLocalStorageKey = key => typeof key === 'string' &&
+    key !== OS_BACKUP_RESTORE_JOURNAL_KEY &&
+    !OS_BACKUP_EXCLUDED_LOCALSTORAGE_KEYS.has(key) &&
+    (key.startsWith('curioid-') || key === 'aether-os-workspace-index-v1' || OS_BACKUP_EXTRA_LOCALSTORAGE_KEYS.has(key));
   function osReadSystemRestoreJournal() {
     let raw;
     try { raw = localStorage.getItem(OS_BACKUP_RESTORE_JOURNAL_KEY); } catch (_) { return { unavailable: true }; }
@@ -11401,7 +11409,7 @@ try {
     const localStorageCapturedAt = new Date().toISOString();
     const localStorageData = osReadBackupLocalStorageSnapshot();
     let indexedDbStatus = 'unavailable', indexedDbDiscoveredCount = 0, indexedDbFailedNames = [];
-    const backup = { format: OS_BACKUP_FORMAT, version: OS_BACKUP_VERSION, exportedAt: captureStartedAt, snapshotConsistency: 'consistent-per-indexeddb-database; not-atomic-across-browser-profile', source: 'CURIOID', localStorage: localStorageData, databases: [], aetherOpfs: null, notes: ['Data stays in this browser. When supported, the backup includes CURIOID Exchange files and messages, Kernel artifacts and explicit capability grants, saved personal Sandbox OS packages, durable Sandbox Studio drafts, Browser Vault artifacts, Aether OPFS attachments, HYPNOGRAFT archive/projects/career drafts and retained legacy workspace data, plus supported Doors98 OS, NOURISH OS, Echonoise OS, UMBRA and Aura data. It also includes Aura recreation/Stratoladder history, Aura preferences and Sandbox desktop appearance/window-session settings. The PC Downloads folder and its files stay on the computer and are never copied into this backup. The separately saved Downloads directory handle and permission are non-portable and excluded; reconnect Downloads in another browser profile. User-added virtual desktop files are included as local data.', 'Each IndexedDB database is captured in one consistent read-only transaction, but localStorage, different databases and OPFS do not share one browser-wide atomic snapshot. For best consistency, close active CURIOID editors and other CURIOID tabs before exporting.'] };
+    const backup = { format: OS_BACKUP_FORMAT, version: OS_BACKUP_VERSION, exportedAt: captureStartedAt, snapshotConsistency: 'consistent-per-indexeddb-database; not-atomic-across-browser-profile', source: 'CURIOID', localStorage: localStorageData, databases: [], aetherOpfs: null, notes: ['Data stays in this browser. When supported, the backup includes CURIOID Exchange files and messages, Kernel artifacts and explicit capability grants, saved personal Sandbox OS packages, durable Sandbox Studio drafts, Browser Vault artifacts, Aether OPFS attachments, HYPNOGRAFT archive/projects/career drafts and retained legacy workspace data, plus supported Doors98 OS, NOURISH OS, Echonoise OS, UMBRA and Aura data. It also includes Aura recreation/Stratoladder history, Aura preferences, Curioids collection progress, local Clipboard Board snippets and Sandbox desktop appearance/window-session settings. Trusted CURIOAPP publisher keys are deliberately excluded; review and re-trust publishers after restoring a profile. The PC Downloads folder and its files stay on the computer and are never copied into this backup. The separately saved Downloads directory handle and permission are non-portable and excluded; reconnect Downloads in another browser profile. User-added virtual desktop files are included as local data.', 'Each IndexedDB database is captured in one consistent read-only transaction, but localStorage, different databases and OPFS do not share one browser-wide atomic snapshot. For best consistency, close active CURIOID editors and other CURIOID tabs before exporting.'] };
     if (window.indexedDB && typeof indexedDB.databases === 'function') {
       try {
         const existing = await indexedDB.databases();
