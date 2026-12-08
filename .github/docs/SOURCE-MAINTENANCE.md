@@ -1,0 +1,81 @@
+# CURIOID source maintenance
+
+Current website release: **v0.1.611**  
+Repository: https://github.com/stelioswinters/curioid  
+Published path: https://stelioswinters.com/curioid/
+
+## How the project is published
+
+CURIOID is a static browser project. The repository root is the published site root; the website is served under the `/curioid/` path. There is no root package manifest or required build step in the current checkout. GitHub Actions validates the source and GitHub Pages publishes it.
+
+Keep maintenance changes small and isolated. Do not remove a file merely because it looks old: project modules, desktop experiences, game engines and offline workers are loaded lazily and may not be referenced by the homepage as a simple static string.
+
+## Important source areas
+
+- `index.html` — homepage, navigation, discovery catalogue, shared shell and root release identity.
+- `site-runtime-current.js` — shared runtime and lazy loading of catalogue features.
+- `projects-core.js`, `projects-category-*.js`, `projects-os-*.js`, `projects-styles.css` — project catalogue, categories, desktop worlds and their styling.
+- `duo.html`, `duo-*.js` — DUO game catalogue, local game engines, rules and search index.
+- `spark-palace.html`, `spark-palace-run-adapters.js`, `spark-wallet.js` — Spark Palace and its run/save adapters.
+- `hypnograft/` — HYPNOGRAFT desktop, its nested service worker and desktop-specific modules.
+- `visitor-toolbox.*`, `curioid-local-data-backup.js`, `vocal-lexicon.*` — shared visitor tools, local-data backup and language data.
+- `.github/scripts/` — release verifier, browser acceptance and focused regression tests.
+- `release-audit.json` — release checks, known limitations, unresolved warnings and follow-up work.
+
+## Safe validation
+
+The current release workflow runs:
+
+```sh
+for file in .github/scripts/*.cjs .github/scripts/*.mjs; do
+  node --check "$file"
+done
+node --test .github/scripts/test-duo-property-rush.cjs
+node .github/scripts/report-curioid-release-hashes.cjs
+node .github/scripts/verify-curioid-release.mjs
+```
+
+The browser acceptance additionally installs Playwright 1.65.2 and Chromium, then runs:
+
+```sh
+node .github/scripts/test-curioid-browser.cjs
+```
+
+Use the GitHub Actions workflow as the authoritative repeatable test. A static pass is not the same as exhaustive testing of every game action, physical two-device multiplayer, human balance, keyboard/screen-reader accessibility or production edge headers.
+
+## Release and integrity rules
+
+The current visible site identity is **v0.1.621**. Repair-only and documentation commits should not bump it. Only a deliberate user-facing release should change the website version.
+
+When changing published assets, update every affected integrity reference:
+- HTML Subresource Integrity values for scripts, stylesheets and preloads.
+- The root `service-worker-current.js` SHA-256 manifest for cached assets.
+- The nested `hypnograft/sw.js` manifest for HYPNOGRAFT assets.
+- HYPNOGRAFT document/module preload digests when its HTML or imported modules change.
+- Release markers and metadata only when a real new website release is being made.
+
+Run the complete verifier after changing any published file. Do not bypass a failing integrity assertion by lowering its expected count or removing a pin.
+
+## Source backups and visitor data
+
+The `Preserve CURIOID source snapshot` workflow creates a ZIP of the tracked working tree for each push to `main`, excluding Git metadata and local dependency folders. The workflow requests 90-day retention, but the repository currently reports a one-day artifact expiry. Treat the local ZIP as the durable copy and do not rely on the temporary GitHub artifact.
+
+The source ZIP is a **code backup only**. It does not contain visitor browser storage, saved projects, imported files, private user data, deployment credentials or GitHub secrets. Those are not part of the public source tree.
+
+To inspect a backup without affecting the live site:
+
+```sh
+unzip CURIOID-source-backup.zip -d curioid-source-backup
+```
+
+Restore from a backup only into a separate working folder first. Compare it with the current `main` branch, run the release verifier and browser checks, and deploy only after those checks pass.
+
+
+## Live publication check — 2026-12-08
+
+GitHub Pages successfully built and deployed v0.1.621 (main commit `c3864e0c1908d07d8138660143df4dd179ad2013`, Actions run `48121110199`). The downloaded Pages artifact matches all 96 public source files byte-for-byte. The canonical repository tree contains 114 tracked source and maintenance files, including the hidden `.github/` workflows/tests/docs and `.gitignore`. The daily delete-all-completed-runs workflow has been replaced with a manual-only, age-limited cleanup. Custom-domain delivery remains unverified: indexed captures surfaced older markers but are not proof of the current HTTP response; Cloudflare challenge/network restrictions blocked a direct check. Require the exact-head release workflow and owner-side custom-domain/header/cache verification before claiming full release acceptance.
+
+
+## Canonical v0.1.621 source state — 2026-12-08
+
+`main` is the canonical source. The public application tree matches the successful GitHub Pages build artifact exactly (96/96 files). The hidden repository maintenance tree is restored and counted within the 114-file source inventory. PR #52 is closed unmerged; do not merge its stale state. The remaining release gates are exact-head Playwright acceptance, physical device/accessibility/network testing and custom-domain delivery verification.
