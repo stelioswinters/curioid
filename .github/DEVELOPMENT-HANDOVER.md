@@ -1,85 +1,3 @@
-## Latest continuation — 2026-12-08 (v0.1.616 main sync and Health Check batching)
-
-### Candidate source, main ancestry and PR status
-
-- The current tested source batch is commit `8f9e177957d29f4d93c81c2c055fed2acd78089d` (Health Check cooperative-yield intervals and regression guards).
-- Candidate branch `fix/healthcheck-hardening-v0616` contains two-parent source/main merge commit `9d01b32b6e3fddd4502e33bab40c93333a642046`, whose first parent is candidate source commit `8f9e177` and second parent is main `64bf29cb746e3d893d42205c102e13b929d926eb`. Subsequent branch commits are handover-only updates; the v0.1.616 application tree and its integrity pins remain unchanged.
-- The candidate branch is synchronized with current main and has **0 commits behind** it. PR [#45](https://github.com/stelioswinters/curioid/pull/45) remains open and unmerged, with **0 unresolved review threads**. Its source/main merge was confirmed clean; allow the latest documentation-only commit's CI checks to complete before considering any merge.
-- Candidate `release-audit.json` remains **v0.1.616**, with `metrics.full_source_files = 105` and `metrics.current_ci_inventory.tracked_files = 105`. Main's app release remains **v0.1.615**.
-
-### Health Check responsiveness batch
-
-- The first batch made the formerly unyielded full-page overflow scan cooperative, yielding every 80 elements.
-- The second batch tightened all six relevant Health Check scan intervals to **40 elements/candidates**: the two control inventory passes, the document-attribute pass, rendered-layout scan, overflow scan and contrast scan. The browser test now asserts each yield guard. No game rules or normal game runtime behaviour were changed.
-- The browser harness downloads the real Health Check TXT report and emits bounded, privacy-safe timing attribution. It does not collect page text, storage values, project save data or passwords.
-- The exact integrity chain was updated in the same atomic source commit:
-  - `health-check.js` SHA-256: `941ea2f15f2ddf2429ec4b8d5d74a05f3eb991bd25d2321f0b6782ff7a009df3`.
-  - Runtime loader health-module SHA-256 SRI: `sha256-lB6i8V8t3yQp7EuNXXSgXz65kb0l0jIfC2eC/3oAnfM=`.
-  - `site-runtime-current.js` SHA-256: `a5620cef4c37fe2fe6c464c65db15c441c1adf73e61c311e8d64cbcb3e112b4b`.
-  - Homepage runtime preload/script cache key and SRI are synchronized to that runtime digest.
-  - `index.html` SHA-256: `8557e0eb2593d7d5360bf48e520899f02428ecbbe223fb7c737730fdad6ca3b5`.
-  - `service-worker-current.js` pins the exact new Health Check, runtime and homepage digests.
-
-### Exact-head test evidence
-
-- Push workflow [#1133](https://github.com/stelioswinters/curioid/actions/runs/47986224791) passed on `8f9e177`: syntax checks, deterministic DUO District Dash tests, release hashes, SRI/CSP/offline verifier and full Chromium catalogue/offline acceptance. Health Check: **162 passed, 0 failures, 12 warnings**; 61 projects; 46/46 assets pre-cached; seven offline categories; offline reload passed; 0 first-party HTTP failures; 0 uncaught page errors. The live custom-domain probe was skipped.
-- After main ancestry was reconciled, push workflow [#1134](https://github.com/stelioswinters/curioid/actions/runs/47986778021) and PR workflow [#1135](https://github.com/stelioswinters/curioid/actions/runs/47986786883) both passed on exact merge commit `9d01b32`. Static checks, deterministic DUO tests, integrity checks, Chromium and offline acceptance all passed in both. The production probe was explicitly **skipped** in both runs because the custom domain is Cloudflare-challenged.
-- #1134 Health Check: **161 passed, 0 failures, 13 warnings**. #1135: **162 passed, 0 failures, 12 warnings**. Both had 61 projects, 46/46 offline assets, seven offline categories, passed offline reload, 0 first-party HTTP failures and 0 uncaught page errors.
-- Performance is improved at the individual long-task level, but not fully resolved and measurements vary by browser run. Before tighter batching, #1131 showed a 299 ms longest long task and a 327 ms longest animation frame. #1133 showed 94 ms and 136 ms respectively. The post-merge runs showed longest long tasks of 92–96 ms; longest animation frames were 162–186 ms, while local interaction p75 varied from 168 to 312 ms. The longest frame script samples still identify `/curioid/health-check.js`. Treat this as a verified reduction in individual main-thread task size, not proof that all Health Check jank is fixed or that game performance changed.
-- Cloudflare built the exact merge commit as preview [`bf29f93a`](https://bf29f93a.curioid.pages.dev). This is a branch/PR preview, **not production**.
-
-### Failures and remaining production gate
-
-- Earlier staged hash-verifier failures and the first strict-regex browser failure (#1126–#1130) are recorded in the previous continuation section and superseded by successful #1131 onward. No action from those failed runs remains pending.
-- Both exact-merge workflows #1134 and #1135 finished successfully. There is no current CI job left running or failed for this candidate head.
-- The automated production probe remains skipped: the custom domain returns a Cloudflare challenge to the test probe. The public `/curioid/` vs `/curioid/index.html` version discrepancy is not authoritatively resolved, and live service-worker bytes, production asset hashes and host response headers are unverified.
-- **Do not merge PR #45 or deploy v0.1.616** until those public delivery checks can be completed in an owner-authorized Cloudflare/browser session. The successful preview and GitHub Pages history are not substitutes for production verification.
-- After PR #45 is accepted, rebuild/retarget DUO peer-auth PR #46 onto the accepted base and rerun push/PR checks; real two-device, reconnect and adverse-network acceptance remain outstanding.
-
-**No production merge, application deployment, cache purge or browser-local user-data operation occurred in this continuation.**
-
-## Earlier continuation — 2026-12-08 (Health Check responsiveness batch, initial 80-node yield)
-
-### Verified source change
-
-- Candidate source/test head: `296566e9f11f7e601c8aab5ab84c1ea8206dd33c`.
-- The whole-page overflow inspection in `health-check.js` previously iterated every `body *` element without yielding. It now snapshots a static NodeList, iterates by index, and yields to the main thread every 80 elements via the existing `yieldToMainThread()` helper. Its measured conditions and reported findings are unchanged.
-- `.github/scripts/test-curioid-browser.cjs` now guards that cooperative-yield contract. Its Health Check step also downloads the TXT report through the real UI, parses only the technical JSON section and prints bounded, privacy-safe performance attribution (script path/function/timing, event timing and aggregate counts). It does not expose page text, storage values, saved project data or passwords.
-- The complete integrity chain was updated and verified:
-  - `health-check.js` SHA-256 `cf91cfb5789b51e9943bc24c3600f28ee6c001d629f6076db752139746d800cd`; runtime health-module SHA-256 SRI `sha256-z5HPtXibUemUO8JMNgDyjubAAdYp9gdtt1ITl0bYAM0=`.
-  - `site-runtime-current.js` SHA-256 `67ad99bb0628fee1639a1de52d5f1b2c362044f2eba8e12599e8602925632224`; homepage preload/script query and SRI were updated to this digest.
-  - `index.html` SHA-256 `0b19229ee5f925acda36d5c8ef4bf05cc1552458cfbdcd1c129c6346ce4a6cc7`.
-  - `service-worker-current.js` now pins the exact updated digests for all three files. Release identity remains **v0.1.616**.
-
-### Exact-head test result
-
-- Push workflow [#1131](https://github.com/stelioswinters/curioid/actions/runs/47985101725) completed **successfully** on `296566e`. Syntax checks, deterministic DUO District Dash tests, release hash reporting, release/SRI/CSP/offline verifier, Playwright/Chromium installation, and full browser catalogue/offline acceptance all passed.
-- Health Check: **162 passed, 0 failures, 12 warnings**. Registered projects: **61**. Offline pre-cache: **46/46**. Seven offline categories and offline reload passed. First-party HTTP failures: **0**. Uncaught page errors: **0**.
-- The report-download/performance attribution check passed. It measured 8 long tasks (longest 299 ms), 28 long animation frames (longest 327 ms, 249 ms blocking), and local event timing p75 336 ms (1 ms input delay, 0 ms processing, 336 ms presentation). The longest animation-frame script samples still point to `/curioid/health-check.js`.
-- **Interpretation:** the formerly non-yielding overflow scan is now cooperatively scheduled and covered by a browser regression assertion. However, the overall Health Check still has other expensive synchronous sections. These timings do not prove all long frames were caused by that one scan, nor demonstrate that total Health Check jank is resolved. Continue profiling before changing more code or declaring the performance issue fixed.
-- The 12 remaining warnings include host response-header configuration (missing Referrer-Policy, frame-ancestors/X-Frame-Options, Permissions-Policy and related headers), browser-denied persistent storage protection, unavailable WebGPU adapter, absent Browser Vault backup artifact, advisory static DOM-sink inventory, and the Health Check's own long-task/long-frame/interaction diagnostics. Robots/sitemap and an image were served with HTTP 200 and matching hashes but generic MIME labels/cache metadata were not reported. Do not equate these warnings with verified vulnerabilities or failed app functionality.
-- Cloudflare built this exact commit as preview [`8f75b402`](https://8f75b402.curioid.pages.dev). This is a branch preview, not production.
-- The live custom-domain probe was **skipped** due the known Cloudflare challenge. There was no PR-event workflow run returned for this exact head; #1131 is the verified push run only.
-
-### Intermediate failures, all accounted for
-
-- Run [#1126](https://github.com/stelioswinters/curioid/actions/runs/47984492732) failed the release verifier because the worker still pinned the old `health-check.js` SHA-256 after the first source edit.
-- Run [#1127](https://github.com/stelioswinters/curioid/actions/runs/47984498575) had the same staged stale health-script digest.
-- Run [#1128](https://github.com/stelioswinters/curioid/actions/runs/47984825627) failed because the homepage still carried the old runtime SRI after the runtime loader pin changed.
-- Run [#1129](https://github.com/stelioswinters/curioid/actions/runs/47984833743) failed because the service worker still carried the old health-script digest before the worker-pin update landed.
-- Run [#1130](https://github.com/stelioswinters/curioid/actions/runs/47984840185) passed static release verification but failed Chromium on an overly strict source-regex assertion that expected whitespace formatting not used by the source. The assertion was corrected to tolerate formatting whitespace and was directly checked against the exact committed source before #1131.
-- These are intermediate commits in the multi-file integrity sequence and the first test-regex attempt. They are superseded by the successful exact-head run #1131. No operation from these runs remains in progress.
-
-### Current branch and production gates
-
-- Candidate branch `fix/healthcheck-hardening-v0616` is **62 commits ahead, 3 behind** current main `64bf29cb746e3d893d42205c102e13b929d926eb`, with merge base `0c0babc7e8e2cde4281f6d8a4bd54060e20afca1`. The three main-only commits are the already reconciled documentation/audit updates; this branch is not fully rebased onto main.
-- PR [#45](https://github.com/stelioswinters/curioid/pull/45) remains open and unmerged. Do not merge while the public root/index version discrepancy, production worker and asset bytes, and host response headers remain unverified through a Cloudflare-authorized session.
-- Main's application release remains **v0.1.615**. No v0.1.616 application source has reached main and no production deployment/cache purge occurred.
-- PR #46 remains stacked/divergent on the older candidate base. Reconcile only after PR #45 is accepted; physical two-device, reconnect and adverse-network DUO acceptance remain outstanding.
-- Next: profile remaining `health-check.js` long frames in smaller measured sections; avoid broad optimizations based only on aggregate LoAF totals. Separately obtain owner-side Cloudflare verification, then reconsider PR #45. Keep production gated.
-
-**No production deployment, cache purge, or browser-local user-data operation occurred in this batch.**
-
 # CURIOID Development Handover
 
 **Recovery checkpoint:** 2026-12-08 (Europe/Athens)  
@@ -87,27 +5,45 @@
 **Default branch:** `main`  
 **Purpose:** Record the verified state after the interrupted development session. This is a handover record, not a release.
 
-## Earlier continuation — 2026-12-08 (v0.1.616 candidate reconciliation)
+## Unified integration workspace — 2026-12-08 (Europe/Athens)
 
-### Candidate synchronization and verification
+### Single working branch
 
-- The v0.1.616 release candidate has been reconciled with the current handover and inventory metadata. The latest handover document from the documentation refresh branch was copied into this candidate, and `release-audit.json` was updated to `metrics.full_source_files = 105` and `metrics.current_ci_inventory.tracked_files = 105`. The candidate audit identity remains **v0.1.616**.
-- Candidate HEAD: `34a7c0250df14d99f6a4230ec7bfdc26442c6cde`.
-- Comparison against current main `64bf29cb746e3d893d42205c102e13b929d926eb`: 54 commits ahead, 3 behind, merge base `0c0babc7e8e2cde4281f6d8a4bd54060e20afca1`. The three main-only commits are still not part of this branch's ancestry; their required handover/inventory content is now represented on the candidate. Do not describe the branch as fully rebased or merged with main.
-- Push workflow [#1123](https://github.com/stelioswinters/curioid/actions/runs/47983170555) completed successfully on the exact candidate HEAD. Syntax checks, deterministic DUO District Dash tests, release hash reporting, release/SRI/CSP/offline verification, Playwright/Chromium installation, and real-browser catalogue/offline acceptance all passed.
-- Health Check on this exact run: **162 passed, 0 failures, 12 warnings**; **61 projects**; offline pre-cache **46/46**; offline reload passed.
-- Cloudflare built the exact candidate as a branch preview: [commit preview](https://d188c65a.curioid.pages.dev) and [branch preview](https://fix-healthcheck-hardening-v0.curioid.pages.dev). This is not a production deployment.
-- The live Pages probe was explicitly **skipped** because the custom domain is Cloudflare-challenged. No production service-worker, response-header or edge-asset verification was performed. No PR-event workflow run was returned for this exact head; #1123 is the verified push run.
-- PR #45 remains open and unmerged. Review-thread inspection found no unresolved review threads. PR #46 remains stacked and divergent; do not retarget it until PR #45 is accepted and a fresh base is established.
+- **Branch:** `integration/curioid-final-2026-12-08`.
+- **Final candidate identity:** **v0.1.617**. This uses the highest release identity already present in the active release workstreams; it does not invent a further version number.
+- The integration commit preserves the history of the v0.1.616 repair PR, the v0.1.617 DUO peer-auth PR, the Cloudflare delivery-runbook PR and the latest handover PR as merge parents. Its first-parent source tree is the latest PR #45 candidate.
+- The tree selectively carries forward the peer-auth code and matching browser/static tests from PR #46 on top of the latest PR #45 source. It does not replace newer PR #45 fixes with the older base snapshot from PR #46.
+- The latest runbook and handover content from PRs #48 and #50 is carried into this same tree.
 
-### Remaining release gates
+### Included changes
 
-1. Verify the public `/curioid/` and `/curioid/index.html` delivery paths, active service-worker bytes and asset digests through an owner-accessible browser/session that can pass Cloudflare.
-2. Resolve/confirm the response-header configuration and production offline precache; branch-preview success is not sufficient.
-3. Only then consider merging PR #45. Keep production deployment and cache purge blocked until the above checks pass.
-4. After the v0.1.616 base is accepted, rebuild/retarget DUO peer-auth work against that exact base and run both push and PR workflows plus real two-device/reconnect/network-failure acceptance.
+- All PR #45 Health Check fixes, cooperative scan yielding, release integrity/SRI/offline worker corrections, update-prompt lease/BFCache work and CURIOID home accessibility target repair.
+- PR #46 DUO mutual invite proof: random 256-bit session invite secret, fresh nonce challenges, mutual HMAC-SHA-256 verification, protocol-13 message guard and the `duo-v17-` peer namespace. Secret does not travel in PeerJS packets or the URL. The proof authenticates possession of a shared session code only, not a real-world identity or account.
+- PR #46's 12 dedicated peer-auth unit/structural tests and its two-browser invite-direction/online match acceptance.
+- A single `v0.1.617` release identity across all nine active HTML documents, Curioids build metadata, root service worker and release audit. The worker's exact root-level HTML and peer-auth asset SHA-256 entries are synchronized to the integrated files. HYPNOGRAFT retains its separate nested worker boundary.
+- Updated release inventory: 107 tracked files, 95 public files, 70 public JavaScript files, 76 JavaScript syntax files, 64 local SRI pins and 62 root service-worker hash entries. These are source inventory targets for the combined branch's verifier.
 
-**No application release, production deployment, cache purge or browser-local user-data operation was performed during this candidate synchronization.**
+### Verification evidence and remaining gate
+
+- PR #45 exact head `82f03b0a27d341c58be98e95b26567c811a7c8cd`: push workflow [#1111](https://github.com/stelioswinters/curioid/actions/runs/47980422980) and pull-request workflow [#1112](https://github.com/stelioswinters/curioid/actions/runs/47980430988) both passed. Health Check: 161 passed, 0 failures, 13 warnings.
+- PR #46 exact head `49ce69fca17fe2aaa4b2d4233eeff87d7f84d196`: full push workflow [#1102](https://github.com/stelioswinters/curioid/actions/runs/47931022401) passed peer-auth tests, static release verification and Chromium two-browser online acceptance. Its independent PR-event workflow had no matching run at that checkpoint.
+- PR #48 push/PR workflows [#1092](https://github.com/stelioswinters/curioid/actions/runs/47912395841) and [#1093](https://github.com/stelioswinters/curioid/actions/runs/47912472815) both completed successfully.
+- PR #50 push/PR workflows [#1118](https://github.com/stelioswinters/curioid/actions/runs/47981971756) and [#1119](https://github.com/stelioswinters/curioid/actions/runs/47982013857) both completed successfully.
+- **The combined integration head still requires its own full push and pull-request verification.** The above are constituent-branch results, not a claim that the combined tree has already passed.
+- The verification workflow now runs the DUO peer-auth test file and packages a maximum-compression source ZIP with a SHA-256 checksum only after the static verifier and Chromium browser acceptance succeed. No artifact should be treated as valid until that exact-head workflow completes successfully.
+
+### Deliberately not merged
+
+- Historical and stale branches are not being blindly folded into the release tree. In particular, diagnostic PR #43 is based on the v0.1.614-era source and its old release-verifier runs failed; later merged PR #44 and the current PR #45 work supersede its main fixes. Older legacy branches and old release snapshots remain untouched for history/recovery.
+- Original PRs and branches remain intact. This integration branch is the single working copy; no branch deletion, force-push, production merge, deployment, cache purge or browser-local user-data operation is performed.
+
+### Production status and next action
+
+- GitHub `main` remains v0.1.615. The consolidated v0.1.617 candidate is not merged or deployed.
+- Live custom-domain version consistency, worker bytes, asset hashes and response headers remain unverified because the automated probe receives a Cloudflare challenge.
+- Physical two-device, TURN/relay, adverse-network and reconnect acceptance remain outstanding for DUO.
+- Next gate: wait for full CI on this exact integration branch, resolve every failure, and use only the generated artifact from the successful exact-head run.
+
 
 ## Current recovery refresh — 2026-12-08 (Europe/Athens)
 

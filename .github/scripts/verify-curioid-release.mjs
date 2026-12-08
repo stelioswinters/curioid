@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const EXPECT={files:94,html:9,js:69,sri:63,csp:5,root:61,hypno:29};
+const EXPECT={files:95,html:9,js:70,sri:64,csp:5,root:62,hypno:29};
 let checks=0;
 function ok(v,m){checks++;if(!v)throw Error(m);}
 function b64(algo,data){return createHash(algo).update(data).digest('base64');}
@@ -139,6 +139,11 @@ const duoRegistryIds=[...duoSource.matchAll(/register(?:Lazy\w+)?\s*\(\s*\{\s*id
 const duoIndexIdSet=new Set(duoIndexIds),duoRegistryIdSet=new Set(duoRegistryIds);
 ok(duoIndexGames.length===78&&duoIndexIdSet.size===78&&new Set(duoIndexGames.map(game=>game.title)).size===78&&duoRegistryIdSet.size===78&&[...duoIndexIdSet].every(id=>duoRegistryIdSet.has(id))&&[...duoRegistryIdSet].every(id=>duoIndexIdSet.has(id))&&duoIndexGames.every(game=>typeof game.title==='string'&&game.title.trim()),'DUO registry and offline search index have 78 unique, titled, one-to-one game records');
 ok(duoSource.includes("'district-dash':Object.freeze({sessionLength:'short',complexity:'moderate',playStyle:'alternating'})"),'District Dash is missing its discovery profile');
+ok(duoSource.includes('id="inviteRoleGuidance"')&&duoSource.includes('later alphabetically shares their session code'),'DUO invite UI states which username owns the invitation code');
+ok(duoSource.includes("if(friend&&name<friend){toast('Your username @'+name+' comes first. Ask @'+friend+' to share their invite; paste their code to connect.');return}'),'DUO blocks the lower username from copying the wrong-side invitation');
+ok(duoSource.includes('Invite direction: the username that sorts later alphabetically shares this session code.'),'copied DUO invitations explain the role ordering');
+const duoBrowserAcceptance=await readFile(path.join(ROOT,'.github/scripts/test-curioid-browser.cjs'),'utf8');
+ok(duoBrowserAcceptance.includes('inviteDirections[0]')&&duoBrowserAcceptance.includes("document.getElementById('toast')?.textContent?.includes('Ask @' + friend + ' to share their invite')"),'two-browser acceptance checks the correct invite direction and wrong-side copy guard');
 const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
 const projectStylesBytes=await readFile(files.get('projects-styles.css'));
 const projectStylesHash=hex(projectStylesBytes);
@@ -276,7 +281,7 @@ const trackedJs=trackedPaths.filter(file=>/\.(?:js|mjs|cjs)$/i.test(file));
 const trackedPython=trackedPaths.filter(file=>/\.py$/i.test(file));
 const trackedShell=trackedPaths.filter(file=>/\.(?:sh|bash)$/i.test(file));
 const ciHelperJs=trackedPaths.filter(file=>file.startsWith('.github/scripts/')&&/\.(?:js|mjs|cjs)$/i.test(file));
-const currentNodeTestFiles=trackedPaths.filter(file=>file==='.github/scripts/test-duo-property-rush.cjs');
+const currentNodeTestFiles=trackedPaths.filter(file=>['.github/scripts/test-duo-property-rush.cjs','.github/scripts/test-duo-peer-auth.cjs'].includes(file));
 const browserAcceptanceFiles=trackedPaths.filter(file=>file==='.github/scripts/test-curioid-browser.cjs');
 const audit=JSON.parse(await readFile(files.get('release-audit.json'),'utf8'));
 ok(audit.version===version,'Release audit version does not match footer');
@@ -289,7 +294,7 @@ ok(audit.metrics?.files===EXPECT.files,'Release audit public file metric is stal
 ok(audit.metrics?.duo_registered_games===78,'Release audit DUO registry count is stale');
 ok(audit.metrics?.duo_search_index_entries===78,'Release audit DUO search index count is stale');
 ok(audit.metrics?.duo_version==='1.60.0','Release audit DUO version is stale');
-ok(audit.metrics?.root_service_worker_sha256_entries===61,'Release audit root worker hash count is stale');
+ok(audit.metrics?.root_service_worker_sha256_entries===62,'Release audit root worker hash count is stale');
 const expectedAuditMetrics={
  message_boundary_findings:106,
  message_boundary_wildcard_sends:3,
@@ -314,5 +319,5 @@ ok((audit.fresh_verification_v0_1_592?.inline_html_sink_reconciliation||'').incl
 ok(audit.metrics.full_source_files===trackedPaths.length&&audit.metrics.all_source_javascript_files===trackedJs.length&&audit.metrics.all_source_javascript_syntax_files===trackedJs.length&&audit.metrics.javascript_syntax_files_checked===trackedJs.length,'Release audit source inventory matches the tracked Git tree');
 ok(audit.metrics.python_files_compiled===trackedPython.length&&audit.metrics.python_test_modules===trackedPython.length&&audit.metrics.python_tests===trackedPython.length&&audit.metrics.shell_scripts_syntax_checked===trackedShell.length,'Release audit does not claim absent Python or shell tests');
 const workflowSource=await readFile(path.join(ROOT,'.github/workflows/verify-curioid-release.yml'),'utf8');
-ok(audit.metrics.node_test_files===currentNodeTestFiles.length&&audit.metrics.node_tests===22&&audit.metrics.node_tests_passed===22&&audit.metrics.node_test_cases_passed===22&&audit.metrics.browser_acceptance_scripts===browserAcceptanceFiles.length&&audit.metrics.ci_helper_javascript_syntax_files===ciHelperJs.length&&workflowSource.includes('node --test .github/scripts/test-duo-property-rush.cjs')&&workflowSource.includes('node .github/scripts/test-curioid-browser.cjs'),'Release audit test inventory matches the Node and Playwright CI workflow');
+ok(audit.metrics.node_test_files===currentNodeTestFiles.length&&audit.metrics.node_tests===34&&audit.metrics.node_tests_passed===34&&audit.metrics.node_test_cases_passed===34&&audit.metrics.browser_acceptance_scripts===browserAcceptanceFiles.length&&audit.metrics.ci_helper_javascript_syntax_files===ciHelperJs.length&&workflowSource.includes('node --test .github/scripts/test-duo-property-rush.cjs')&&workflowSource.includes('node --test .github/scripts/test-duo-peer-auth.cjs')&&workflowSource.includes('node .github/scripts/test-curioid-browser.cjs'),'Release audit test inventory matches the Node and Playwright CI workflow');
 console.log('CURIOID '+version+': PASS ('+checks+' checks; '+all.length+' public files, '+htmls.length+' HTML, '+js.length+' JS, '+sri+' SRI, '+csp+' CSP, '+EXPECT.root+'+'+EXPECT.hypno+' worker hashes)');

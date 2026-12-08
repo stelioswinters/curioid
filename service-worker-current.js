@@ -1,6 +1,6 @@
-/* CURIOID v0.1.616 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v0.1.617 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v0.1.616';
+const RELEASE_ID = 'v0.1.617';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
@@ -16,17 +16,17 @@ const EXPECTED_SHA256 = Object.freeze({
   "curioids-app.js": "e9ef255d041e9247a09707d026ca2bc8dacc9c55ef3bf454808ee5bca27ea2fc",
   "curioids-meadow.webp": "7b0faeecdbe02488d07cc6d8876e555bb68385d5b58cf886ee962b130db93090",
   "music-audio-bootstrap.js": "1e4ae18621fb9d44d5d02e185eca11cd625e3b203fce56ee90b459b095c935b4",
-  "applications-tools-apps.html": "9c87692ab056a561789f37a8037227d12a5432558b34adb172b7cbf8128dc0a7",
-  "chroma-loom.html": "829df74e840f129b787460b4afb66498f417b21bc6dbb0c45b17d93570f41e37",
+  "applications-tools-apps.html": "6c5a9812638b9f960b5e60baf9058ea468a5cb786679ea5d407eb9a5ea7a214d",
+  "chroma-loom.html": "d2f48704bae7a9f66d1ab3b9fd61f84442a571adb6d8563f3a0de1fbd9525a90",
   "curioid-icon-192.png": "32799afd1249c7fdeac1ce46bc12f09a2dcbf9ed4fb104cd80664be64a99c887",
   "curioid-icon-512.png": "f5d307fcb59d1460bde3255c54ed57c281fd8e39cbbd82450250c6771a109086",
   "visitor-toolbox.css": "2adb5e144a513b6a973b489603aed34c486a0743b150535d08228518cb76dd24",
   "visitor-toolbox.js": "b4089a23c821a5fe42c3e1361ddb3942025f63d502b0a9b4e7132d503897fa9e",
   "curioid-icon.svg": "d2a0e03abcf6fa43325036af29ff2762c8af2ed039082687e76ef9059f1cfd78",
   "curioid-local-data-backup.js": "c662153a3b11bc5b42654c4075274cb1e90128d55bf5a940f878115935dbab95",
-  "curioids.html": "7b9cd25c55d00b834a2b67e2198e741530a17453d8acc6991e4ea3dadd22aa1a",
+  "curioids.html": "6c0881f49db4e3c5358516e8136efd6cc2c04bee3173ec6fc6d27719307c8e90",
   "daily-spark.js": "eb54d92ec8a6f077bc656f6a9254ac844adad1574cf011865ddf2c387358e60d",
-  "doors98-v86-frame.html": "4bd14b7bc94308e5ce50f7304d5b72387c138a9ba24c41661516c29aaffe5c62",
+  "doors98-v86-frame.html": "1aa8e8bd7068a4c210aaaaac0344e88e0f19f20f54d668af0e06362b98d7aa02",
   "duo-game-search-index.js": "89b0e2a62bd9b7bcf562f58266e133b93ad1ad6c216c4a610a81c45a32081cf2",
   "duo-wave-a-games.js": "827ca1a37427f0f9dacfa76beb2c482d0181e88748a88438f23b69ff0318101c",
   "duo-gin-rummy.js": "771d4717a309f12c29e1caaa6239fcc6f009a271eb0625d4d47a9e5b3db61ed9",
@@ -36,16 +36,17 @@ const EXPECTED_SHA256 = Object.freeze({
   "duo-cuttle.js": "6017863a7af211cf91beb0170bb6447a37cc13c9ec758d6f3ff1643bda50d626",
   "duo-schnapsen.js": "a6f6c9924a861b959caacdc98562df41071c24d9839335a19e6cb8b155ad8763",
   "duo-word-games.js": "aa92580069d58329e8e7d7002a684c8d15874b6822571fcef052248a462ae6eb",
+  "duo-peer-auth.js": "38fb9682e2fa039ceabfaf3d7b0ebb0459442cd0ad24c4edd4b78f97d1189949",
   "duo-property-rush.js": "4a59bb2ea2b65857c2fda0d51bdd3d812a1724142495ce281024c91d56d97e2f",
   "duo-german-whist.js": "e8bef0478a8a453a0ce4cba54822bb78fecffd5542c1187e1c2a2f2acc0aeefd",
   "duo-game-rules.js": "d4897fc7228d8ee2b9d9522c415fe74a76e99fcd99bea22621bdda3abf3e0c3c",
-  "duo.html": "44fe783f9939e63499310bd3e7058a920a3a47b07f5e9146bd8645ce6fc852b7",
+  "duo.html": "ecfec8eabdcbce76c1af38dd23c1adfd3d328332d450e4025888dabd4afb174a",
   "dark-looper-app.js": "68a85e7f2a6e6636e1038d10dd8d895246227d4abd30c819fba68d766dc44370",
   "glitchyard-app.js": "748e982020acac0ab336005f4af2792263f4f48a1717ac92a7ed3bf49d396f35",
   "health-check.js": "941ea2f15f2ddf2429ec4b8d5d74a05f3eb991bd25d2321f0b6782ff7a009df3",
-  "index.html": "8557e0eb2593d7d5360bf48e520899f02428ecbbe223fb7c737730fdad6ca3b5",
+  "index.html": "3accd9d3bf75d6fae0b02915bb3837882c374d336b2fb73adff7d0dc95432835",
   "manifest.webmanifest": "0d2cc826918459a57c2aa25bb1452928120767bc321c4bcacd317b98eacfde14",
-  "music-audio-apps.html": "a1fbe166a69eb835dbf5053fa95f61d90c32e867d5d48373200179ef0e9d13b7",
+  "music-audio-apps.html": "18b67014d8643ca0966ab33a373f11e50d7497384ffe01cbbb0a3e57b17cca6a",
   "projects-category-creative-tools.js": "e4b84d075444aeb7faa228e989584d7e5311e566305fd417c4fda233566982f6",
   "projects-category-digital-art.js": "813fb594ddd02257f6e1cf43a912a9cd486e6915a5978907462def9bd123427c",
   "projects-category-operating-systems.js": "2c26b19534c0ada1bd3c73cffec07fcdf5acf974c3275ecde81c9ab2cfc82f03",
@@ -59,7 +60,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "projects-styles.css": "7334115f12d70ee3ce1c0f389dee0b29efbff0d7118e86f61e510edbdedec42c",
   "robots.txt": "23877fe9514ab6e1c28495d254d75a56a96b79b0cf1e313102e0a74536c922d4",
   "spark-palace-run-adapters.js": "c297ff5fd1d3e505eeefea8fc186f7e42150d4ded88681187bcd4749bcf65855",
-  "spark-palace.html": "9dcc860169af89483b09918f858a5541bd0f3a2415d2403732d4cc274f9fb914",
+  "spark-palace.html": "0496f53679b2816135838340605f6356e3b39c7f1a5e4e82c64024c01dce3b33",
   "spark-wallet.js": "cb73cf0b83088cbe9604f414fd8323db7709ba8e53e0cdb68d339074b25d603c",
   "site-runtime-current.js": "a5620cef4c37fe2fe6c464c65db15c441c1adf73e61c311e8d64cbcb3e112b4b",
   "sitemap.xml": "c4d2cdfcc7e70ca1e36979498117309277c2646416911ea8be0c033361bc2422",
@@ -91,7 +92,7 @@ const ON_DEMAND_CACHEABLE = new Set([
   'projects-category-web-experiments.js', 'projects-category-tiny-games.js', 'projects-category-digital-art.js',
   'projects-category-sound-motion.js', 'projects-category-creative-tools.js', 'projects-styles.css',
   'health-check.js', 'duo-game-search-index.js', 'music-audio-apps.html', 'applications-tools-apps.html', 'vocal-lexicon.js', 'vocal-lexicon-data.json',
-  'curioids.html', 'duo.html', 'duo-game-rules.js', 'duo-wave-a-games.js', 'duo-gin-rummy.js', 'duo-liars-dice.js', 'duo-speed.js', 'duo-cribbage.js', 'duo-cuttle.js', 'duo-schnapsen.js', 'duo-german-whist.js', 'duo-word-games.js', 'duo-property-rush.js', 'duo-game-search-index.js', 'spark-palace.html', 'spark-palace-run-adapters.js', 'daily-spark.js', 'doors98-v86-frame.html', 'robots.txt', 'sitemap.xml', 'social-preview.png', 'chroma-loom.html', 'dark-looper-app.js', 'glitchyard-app.js', 'vanta-deck-app.js', 'curioids-app.js', 'curioids-meadow.webp', 'chroma-loom-app.js', 'music-audio-bootstrap.js', 'applications-tools-bootstrap.js'
+  'curioids.html', 'duo.html', 'duo-game-rules.js', 'duo-wave-a-games.js', 'duo-gin-rummy.js', 'duo-liars-dice.js', 'duo-speed.js', 'duo-cribbage.js', 'duo-cuttle.js', 'duo-schnapsen.js', 'duo-german-whist.js', 'duo-word-games.js', 'duo-peer-auth.js', 'duo-property-rush.js', 'duo-game-search-index.js', 'spark-palace.html', 'spark-palace-run-adapters.js', 'daily-spark.js', 'doors98-v86-frame.html', 'robots.txt', 'sitemap.xml', 'social-preview.png', 'chroma-loom.html', 'dark-looper-app.js', 'glitchyard-app.js', 'vanta-deck-app.js', 'curioids-app.js', 'curioids-meadow.webp', 'chroma-loom-app.js', 'music-audio-bootstrap.js', 'applications-tools-bootstrap.js'
 ]);
 const CACHEABLE_DOCUMENTS = new Set(['index.html', 'spark-palace.html', 'curioids.html', 'music-audio-apps.html', 'applications-tools-apps.html', 'chroma-loom.html', 'doors98-v86-frame.html', 'duo.html']);
 // HTML is checked by its release/document/CSP identity, not its raw bytes.

@@ -1646,10 +1646,34 @@ async function main() {
       await onlineGuestPage.waitForFunction(name =>
         document.getElementById('onlineIdentity')?.textContent?.includes('Ready as @' + name),
       guestName, { timeout: 45000 });
+      // The receiver's session invite code is delivered through the app UI,
+      // never through the URL or PeerJS signaling metadata.
+      const guestInviteCode = await onlineGuestPage.evaluate(name =>
+        window.CurioidDuoPeerAuth?.ensureInviteSecret(name) || '',
+      guestName);
+      assert.match(guestInviteCode, /^[a-f0-9]{64}$/, 'The guest did not create a valid session invite code.');
+      await onlineHostPage.locator('#friendCode').fill(guestInviteCode);
+      assert.equal(await onlineGuestPage.locator('#friendCode').inputValue(), '',
+        'The receiver must not need to paste its own invite code.');
       // Both players register first. The lexicographically smaller host name
-      // is the only side allowed to initiate; the guest accepts that exact name.
+      // is the only side allowed to initiate; it enters the guest's shared code.
       await onlineHostPage.locator('#friendName').fill(guestName);
       await onlineGuestPage.locator('#friendName').fill(hostName);
+      const inviteDirections = await Promise.all([
+        onlineHostPage.locator('#inviteRoleGuidance').innerText(),
+        onlineGuestPage.locator('#inviteRoleGuidance').innerText()
+      ]);
+      const inviteGuidancePattern = /later alphabetically shares.*earlier username pastes.*starts the connection/i;
+      assert.match(inviteDirections[0], inviteGuidancePattern,
+        'The initiating client was not told that the later username shares and the earlier username pastes the code.');
+      assert.match(inviteDirections[1], inviteGuidancePattern,
+        'The receiving client was not given the same invite-direction guidance.');
+      assert.equal(inviteDirections[1], inviteDirections[0],
+        'Both clients must display the same consistent invite-direction guidance.');
+      await onlineHostPage.locator('#copyInvite').click();
+      await onlineHostPage.waitForFunction(friend =>
+        document.getElementById('toast')?.textContent?.includes('Ask @' + friend + ' to share their invite'),
+      guestName, { timeout: 5000 });
       await onlineHostPage.locator('#modeButtons [data-mode="online"]').click();
       await onlineGuestPage.locator('#modeButtons [data-mode="online"]').click();
       await onlineHostPage.locator('#connectFriend').click();
@@ -2414,6 +2438,7 @@ async function main() {
       mobileQuickHubChecked,
       projectHeadingCloseReopenChecked,
       standaloneInviteUrlChecked,
+      duoPeerInviteAuthentication: true,
       sparkPalace: 'opened, mounted, keyboard-closed, reopened and closed',
       offlineReload: 'passed',
       offlineCategories: offline.loadedCount,
