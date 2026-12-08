@@ -54,6 +54,22 @@ test('Doors98 restore journal is excluded only after recovery is complete', () =
     'Health diagnostics must disclose both Doors98 transient stores as excluded.');
 });
 
+test('full-system backup preserves every current Kernel store', () => {
+  const requiredBlock = core.match(/const CURIOID_KERNEL_REQUIRED_STORES = Object\\.freeze\\(\\{([\\s\\S]*?)\\}\\);/);
+  assert.ok(requiredBlock, 'The Kernel required-store schema must be defined.');
+  const requiredStores = [...requiredBlock[1].matchAll(/^\\s*(?:'([^']+)'|([a-z-]+))\\s*:/gm)]
+    .map(match => match[1] || match[2]).sort();
+  const backupBlock = core.match(/'curioid-kernel-v1': new Set\\(\\[([^\\]]*)\\]\\)/);
+  assert.ok(backupBlock, 'The full-system backup must declare its Kernel store allowlist.');
+  const backupStores = [...backupBlock[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
+  assert.deepEqual(backupStores, requiredStores,
+    'The backup schema must preserve artifacts, permissions, operation idempotency records and import-recovery journals.');
+  assert.ok(core.includes("kernelTransaction('local-data-transfers'"),
+    'Local-data transfer journals must remain available for post-restore recovery.');
+  assert.ok(core.includes("kernelTransaction('host-operations'"),
+    'Host-operation idempotency records must remain available for safe retry and reconciliation.');
+});
+
 test('full-system backup includes AURA and both HYPNOGRAFT storage generations', () => {
   for (const name of ['hypnograft.workspace', 'dreamforger.workspace']) {
     assert.ok(core.includes(`'${name}'`), `The full-system backup must allowlist ${name}.`);
