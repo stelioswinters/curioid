@@ -10820,7 +10820,7 @@ try {
     catch (_) { return false; }
   }
   const OS_BACKUP_STORE_NAMES = {
-    'Doors98_C_Memory': new Set(['items','handles']),
+    'Doors98_C_Memory': new Set(['items','handles','restoreJournal']),
     'curioid-umbra-studio-v1': new Set(['documents']),
     'aether-os-local-v1': new Set(['workspaces','assets']),
     'curioid-exchange-v1': new Set(['items']),
@@ -11139,11 +11139,15 @@ try {
             });
             const snapshot = {
               name: storeName, keyPath: store.keyPath, autoIncrement: store.autoIncrement,
-              indexes, excluded: name === 'Doors98_C_Memory' && storeName === 'handles',
+              indexes, excluded: name === 'Doors98_C_Memory' && ['handles','restoreJournal'].includes(storeName),
               keys: [], values: []
             };
             snapshots.push(snapshot);
-            if (snapshot.excluded) continue;
+            // Browser folder handles are not portable. The Doors98 write-ahead
+            // restore journal is profile-local and must never be replayed on
+            // another browser. Inspect it in this same readonly transaction so
+            // an interrupted restore blocks export instead of being omitted.
+            if (snapshot.excluded && storeName !== 'restoreJournal') continue;
             const keysRequest = store.getAllKeys();
             const valuesRequest = store.getAll();
             keysRequest.onsuccess = () => { snapshot.keys = keysRequest.result || []; };
@@ -11164,6 +11168,9 @@ try {
       const stores = [];
       const packState = { nodes: 0, signal: options.signal, onProgress: options.onProgress };
       for (const snapshot of rawStores) {
+        if (name === 'Doors98_C_Memory' && snapshot.name === 'restoreJournal' && snapshot.values.length) {
+          throw new Error('Doors98 has a pending restore-recovery journal. Reopen Doors98 so it can finish recovery, then export the full-system backup again. The journal was not copied into a portable backup.');
+        }
         const schema = {
           name: snapshot.name, keyPath: snapshot.keyPath, autoIncrement: snapshot.autoIncrement,
           indexes: snapshot.indexes, excluded: snapshot.excluded, records: []
@@ -11518,8 +11525,10 @@ try {
       if (!store || typeof store.name !== 'string' || !allowedStores.has(store.name) || seenStores.has(store.name) || !Array.isArray(store.records)) throw new Error(`The ${snapshot.name} backup contains an invalid store.`);
       seenStores.add(store.name);
       if (store.excluded !== undefined && typeof store.excluded !== 'boolean') throw new Error(`The ${snapshot.name}/${store.name} exclusion flag is invalid.`);
-      if (store.excluded && !(snapshot.name === 'Doors98_C_Memory' && store.name === 'handles')) throw new Error('The backup tries to exclude an unsupported data store.');
+      const excludedDoors98Store = snapshot.name === 'Doors98_C_Memory' && ['handles','restoreJournal'].includes(store.name);
+      if (store.excluded && !excludedDoors98Store) throw new Error('The backup tries to exclude an unsupported data store.');
       if (snapshot.name === 'Doors98_C_Memory' && store.name === 'handles' && store.records.length) throw new Error('External folder permissions cannot be restored from a backup.');
+      if (snapshot.name === 'Doors98_C_Memory' && store.name === 'restoreJournal' && (!store.excluded || store.records.length)) throw new Error('A transient Doors98 restore journal cannot be imported from a portable backup. Reopen Doors98 to resolve recovery before exporting.');
       if (store.keyPath !== null && store.keyPath !== undefined && typeof store.keyPath !== 'string' && !(Array.isArray(store.keyPath) && store.keyPath.every(key => typeof key === 'string'))) throw new Error(`The ${snapshot.name}/${store.name} key layout is invalid.`);
       if (store.autoIncrement !== undefined && typeof store.autoIncrement !== 'boolean') throw new Error(`The ${snapshot.name}/${store.name} auto-increment flag is invalid.`);
       if (store.indexes !== undefined && (!Array.isArray(store.indexes) || store.indexes.some(index => !index || typeof index.name !== 'string' || !index.name || index.name.length > 256 || (typeof index.keyPath !== 'string' && !(Array.isArray(index.keyPath) && index.keyPath.every(key => typeof key === 'string'))) || (index.unique !== undefined && typeof index.unique !== 'boolean') || (index.multiEntry !== undefined && typeof index.multiEntry !== 'boolean')))) throw new Error(`The ${snapshot.name}/${store.name} index layout is invalid.`);
@@ -11600,6 +11609,7 @@ try {
     // by the finally block so a failure at any stage cannot leak a connection.
     try {
       const needsUpgrade = snapshot.stores.some(store => {
+        if (store.excluded) return false;
         if (!db.objectStoreNames.contains(store.name)) return true;
         const actual = db.transaction(store.name, 'readonly').objectStore(store.name);
         return (store.indexes || []).some(index => !actual.indexNames.contains(index.name));
@@ -17017,7 +17027,7 @@ try {
         opfs={label:'Aether OPFS attachments',files,bytes,partial:truncated};
       } catch (error) { if(error?.name!=='NotFoundError') opfs={label:'Aether OPFS attachments',error:String(error?.message||error).slice(0,160)}; }
     }
-    return {available:true,databases:output,scannedRecords:scanned,approxBytes:estimatedBytes,opfs,truncated,coverageComplete:!truncated&&output.every(entry=>!entry.error&&entry.coverageComplete!==false),elapsedMs:Math.round(performance.now()-started),note:'Database values are sampled read-only. Backup coverage compares every discovered store in known CURIOID databases against the current restore allowlist; Doors98 OS folder handles and the non-portable Downloads directory handle database are intentionally excluded. Byte counts are estimates, capped by depth/record size; Blob/OPFS sizes use browser-reported metadata.'};
+    return {available:true,databases:output,scannedRecords:scanned,approxBytes:estimatedBytes,opfs,truncated,coverageComplete:!truncated&&output.every(entry=>!entry.error&&entry.coverageComplete!==false),elapsedMs:Math.round(performance.now()-started),note:'Database values are sampled read-only. Backup coverage compares every discovered store in known CURIOID databases against the current restore allowlist; Doors98 OS folder handles, the transient restore journal and the non-portable Downloads directory handle database are intentionally excluded. An active Doors98 restore journal blocks export until the OS completes recovery. Byte counts are estimates, capped by depth/record size; Blob/OPFS sizes use browser-reported metadata.'};
   }
   async function curioidInspectBackupArtifacts(options={}){
     const items=await curioidVault.list();

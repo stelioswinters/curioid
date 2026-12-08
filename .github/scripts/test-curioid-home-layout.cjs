@@ -37,6 +37,23 @@ test('public New & Updated history starts fresh with one current entry', () => {
   assert.ok(home.includes('New &amp; Updated <span>1</span>'), 'The notification badge must match the one-entry history.');
 });
 
+test('Doors98 restore journal is excluded only after recovery is complete', () => {
+  assert.ok(core.includes("'Doors98_C_Memory': new Set(['items','handles','restoreJournal'])"),
+    'The Doors98 restore journal must be recognized in the database schema.');
+  assert.ok(core.includes("excluded: name === 'Doors98_C_Memory' && ['handles','restoreJournal'].includes(storeName)"),
+    'Folder handles and the profile-local restore journal must both be marked as non-portable.');
+  assert.ok(core.includes("storeName !== 'restoreJournal'"),
+    'The restore journal must still be inspected during the consistent readonly snapshot.');
+  assert.ok(core.includes("snapshot.name === 'restoreJournal' && snapshot.values.length"),
+    'A pending Doors98 recovery journal must block portable backup creation.');
+  assert.ok(core.includes("store.name === 'restoreJournal' && (!store.excluded || store.records.length)"),
+    'Imported backups must never replay a Doors98 write-ahead journal.');
+  assert.ok(core.includes('if (store.excluded) return false;'),
+    'Excluded stores must not force unnecessary database schema upgrades during restore.');
+  assert.ok(core.includes("['handles','restoreJournal'].includes(storeName)"),
+    'Health diagnostics must disclose both Doors98 transient stores as excluded.');
+});
+
 test('full-system backup includes AURA and both HYPNOGRAFT storage generations', () => {
   for (const name of ['hypnograft.workspace', 'dreamforger.workspace']) {
     assert.ok(core.includes(`'${name}'`), `The full-system backup must allowlist ${name}.`);
