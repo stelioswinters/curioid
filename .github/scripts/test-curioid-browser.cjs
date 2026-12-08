@@ -2273,6 +2273,8 @@ async function main() {
     assert.notEqual(healthDiagnostics.state, 'INCOMPLETE', 'The full Health Check did not complete: ' + healthDiagnostics.status);
     assert.equal(healthDiagnostics.destructiveActions, 0, 'The read-only Health Check attempted a destructive action.');
     assert.equal(healthDiagnostics.failures, 0, 'The completed Health Check reported failures: ' + JSON.stringify({ failedRows:healthDiagnostics.failedRows, layoutAudit:healthDiagnostics.layoutAudit }));
+    assert.ok(!healthDiagnostics.warningRows.some(row => row.label === 'Interactive target size candidates (24×24 CSS px)' && /CURIOID home/.test(row.detail)),
+      'CURIOID home remains below the 24×24 CSS-pixel minimum target: ' + JSON.stringify(healthDiagnostics.warningRows));
     assert.equal(healthDiagnostics.precache?.available, true, 'Online Health Check could not reach the current worker for pre-cache: ' + JSON.stringify(healthDiagnostics.precache));
     assert.equal(healthDiagnostics.precache?.ok, true, 'Online Health Check pre-cache did not verify every diagnostic asset: ' + JSON.stringify(healthDiagnostics.precache));
     assert.equal(healthDiagnostics.precache?.cachedCount, healthDiagnostics.precache?.expectedCount, 'Online Health Check pre-cache count is incomplete: ' + JSON.stringify(healthDiagnostics.precache));
