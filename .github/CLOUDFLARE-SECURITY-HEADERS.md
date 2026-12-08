@@ -1,14 +1,22 @@
 # CURIOID production delivery: Cloudflare configuration
 
-## Latest consolidated candidate — 2026-12-08
+## Current merged release — 2026-12-08
+
+- **Current source:** v0.1.617 on `main`, commit `e551de39522e61f5706bdf8ea9e16382a61c5fc6`.
+- **Integration:** PR [#51](https://github.com/stelioswinters/curioid/pull/51) is merged. It brings together the latest Health Check/release-integrity fixes, DUO session invite authentication, and updated delivery/handover documentation.
+- **Pages deployment:** deployment workflow [#450](https://github.com/stelioswinters/curioid/actions/runs/48003777613) completed successfully.
+- **Main verification:** workflow [#1158](https://github.com/stelioswinters/curioid/actions/runs/48003786318) passed static checks, rules/peer-auth tests, release integrity, full Chromium catalogue/offline acceptance and source ZIP packaging.
+- **Browser evidence:** 61 projects; seven category bundles loaded; 46/46 offline assets precached; offline reload and seven offline categories passed; six desktop Start menus exercised; Doors98 layering and Chambers of Echoes workflows checked; Health Check 163 passed, 0 failures, 12 warnings; zero first-party HTTP failures; zero uncaught page errors; zero single-letter text stacks at responsive widths 320–1440px.
+- **Production verification limitation:** the live custom-domain probe received HTTP 403 with `cf-mitigated: challenge` (Ray ID `a669c5bd2f4f1e27-MSP`). The workflow explicitly records production as **unverified**. Do not claim that the live service-worker bytes, published asset hashes or delivered response headers have been confirmed.
+- **DUO remaining manual checks:** physical two-device, TURN/relay, adverse-network and reconnect testing remain outstanding.
+- **Verified source ZIP:** workflow artifact [16142871518](https://github.com/stelioswinters/curioid/actions/runs/48003786318/artifacts/16142871518), inner source ZIP SHA-256 `960c3a8925ded5d2c1512569bff733de74d874b10af797b4d58381e5f8248994`. Artifact expires after one day; a local copy was materialized.
+- No Cloudflare zone rules, DNS, security settings, cache behavior or user data were modified in this work.
+
+## Historical pre-merge candidate snapshot — 2026-12-08
 
 - Unified source branch: `integration/curioid-final-2026-12-08`.
-- Candidate release identity: **v0.1.617**, combining the latest verified v0.1.616 Health Check/release-integrity work with the v0.1.617 DUO session-invite authentication work.
-- Included documentation: the latest handover and this delivery runbook refresh.
-- This is an integration candidate only. It has not been merged to `main` or deployed. `main` remains v0.1.615.
-- The integration branch's full static and Chromium acceptance workflow is the release gate. Its source ZIP is packaged and uploaded only after the verification job succeeds.
-- The public custom-domain probe has previously received Cloudflare HTTP 403 challenge responses. Live service-worker bytes, production asset hashes and delivered response headers remain unverified. A green local-source workflow or preview URL is not proof of production delivery.
-- No Cloudflare zone rules, DNS, publishing workflow, cache settings or user data are changed by this source consolidation.
+- Candidate release identity: **v0.1.617**, combining the latest verified Health Check/release-integrity work with the DUO session-invite authentication work.
+- The old candidate text below is retained for audit history only. It is superseded by the merged-release status above.
 
 ## Previous verified baseline — 2026-12-07 (historical snapshot)
 
