@@ -61,7 +61,7 @@ jobs:
             ${{ runner.temp }}/curioid-package/CURIOID-v0.1.617-source.zip
             ${{ runner.temp }}/curioid-package/SHA256SUMS.txt
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 1
       - name: Probe live Pages deployment (Cloudflare challenge stays explicitly unverified)
         if: startsWith(github.ref, 'refs/heads/release/curioid-') || github.ref == 'refs/heads/main'
         run: node .github/scripts/verify-live-deployment.mjs
