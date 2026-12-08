@@ -248,7 +248,7 @@
     "local_http_files_passed": 95,
     "inline_html_direct_sinks": 168,
     "resource_lifecycle_files": null,
-    "deployment_status": "v0.1.621 is canonical on main. The last verified GitHub Pages deployment was run 48121110199 for commit c3864e0c1908d07d8138660143df4dd179ad2013; its 96 public files matched the source at that time. A later real-browser run exposed a Doors98 compact-window sizing defect caused by a late-loaded height:auto rule. The latest source corrects that CSS and all dependent SRI/runtime/root-worker pins; a fresh exact-head Playwright run and Pages artifact comparison are required before the correction is called deployed. The custom domain remains unverified.",
+    "deployment_status": "The v0.1.621 public source is canonical on main. The last confirmed GitHub Pages deployment from commit 34f88d2 succeeded and its 96 public files matched the corresponding source. A later real-browser test exposed that the Doors98 expanded restore action was outside the viewport because position:fixed was constrained by the blurred app overlay. The source now anchors it absolutely to the room header and keeps the close button in its reserved grid column. The exact-head Playwright run and new Pages parity check must pass before this final adjustment is claimed deployed. Custom-domain delivery remains unverified.",
     "public_files_v0_1_581": 118,
     "node_test_cases_passed_v0_1_581": 500,
     "node_test_files_v0_1_581": 76,
@@ -441,7 +441,7 @@
     "browser_control_panel_world_count_v0_1_603": true,
     "curioids_build_version": "v0.1.621",
     "root_service_worker_release_id": "v0.1.621",
-    "live_deployment": "Last successful Pages deployment: v0.1.621 commit c3864e0c1908d07d8138660143df4dd179ad2013 (run 48121110199). That artifact matched the then-current 96 public files. A subsequent Doors98 compact-window correction changed public CSS, homepage style deduplication, runtime hashes and root service-worker hashes; the new commit must pass CI and Pages redeployment before its live parity is claimed. Custom-domain HTTP delivery, cache behavior and response headers remain unverified.",
+    "live_deployment": "Last confirmed Pages deployment of v0.1.621 was from commit 34f88d2. The latest source changes only the Doors98 expanded-header restore-control anchoring plus runtime/worker integrity digests and associated tests. Exact-head browser acceptance and a new Pages artifact parity comparison are pending. Custom-domain delivery and Cloudflare cache/headers remain unverified.",
     "runtime_dynamic_integrity_assertions": 27,
     "duo_peer_auth_node_tests": 12,
     "duo_peer_auth_test_files": 1,
@@ -504,12 +504,12 @@
     {
       "name": "GitHub Pages artifact parity",
       "ok": false,
-      "detail": "The previous published snapshot (commit c3864e0c1908d07d8138660143df4dd179ad2013, run 48121110199) matched 96/96 public files byte-for-byte. A later CSS correction changed the public source; fresh Pages build/deploy and artifact parity comparison for the updated source are pending."
+      "detail": "The prior Pages deployment of commit 34f88d2 matched 96/96 public files byte-for-byte. The updated restore-control CSS has since changed the public source; fresh Pages build/deploy and artifact comparison for this exact correction are pending."
     },
     {
       "name": "Chromium browser, offline and responsive acceptance",
       "ok": false,
-      "detail": "Pending a fresh exact-head GitHub Actions Playwright/Chromium run after the Doors98 CSS repair. The prior 672c run failed with a real sizing defect: a late-loaded shared stylesheet forced height:auto, producing a 1,327 px popup in a 900 px viewport. The shared CSS now uses a compact 78vw/76vh window by default, preserves a distinct expanded mode, supports a smaller mobile size and is guarded by a static regression assertion. The browser suite also verifies all 61 project routes, 15 direct-link workspace aliases, category navigation after the route sweep, Doors98 shutdown/reboot, offline reload and responsive acceptance."
+      "detail": "Pending a fresh exact-head GitHub Actions Playwright/Chromium run after the latest restore-control correction. The most recent browser run found the expanded Doors98 restore button outside the viewport (left 1587 px in a 1365 px browser) because position:fixed was being resolved relative to the blurred app overlay. The current source anchors the button absolutely to the expanded room header, reserves the close-button column, and checks its hit rectangle stays within the viewport. The full suite covers 61 project routes, 15 direct-link workspace aliases, category navigation after the route sweep, Doors98 shutdown/reboot, offline reload and responsive acceptance."
     },
     {
       "name": "Custom-domain delivery and hosting headers",
@@ -1811,28 +1811,30 @@
     "javascript_family_syntax_passed": 80,
     "node_regression_tests_passed": 65,
     "static_release_assertions_passed": 657,
-    "browser_acceptance": "pending fresh exact-head GitHub Actions result after Doors98 sizing repair",
+    "browser_acceptance": "pending exact-head GitHub Actions Playwright/Chromium result after the expanded restore-control anchoring change",
     "custom_domain": "unverified",
     "pr_52": "closed without merge; obsolete candidate branch is not canonical",
     "last_successful_pages_commit": "c3864e0c1908d07d8138660143df4dd179ad2013",
     "last_successful_pages_run": 48121110199,
     "last_successful_pages_parity": "96/96 public source files matched before the latest Doors98 CSS correction",
-    "doors98_compact_window_fix": "Implemented in the latest working source; exact-head Playwright and Pages redeployment pending"
+    "doors98_compact_window_fix": "Implemented in the latest working source; exact-head Playwright and Pages redeployment pending",
+    "doors98_restore_action": "The restore button was positioned fixed inside the blurred app overlay and rendered outside the viewport; it is now absolutely anchored to the expanded room header with the close button explicitly reserved in grid column 5. Exact-head Chromium acceptance pending.",
+    "public_artifact_parity": "Prior commit 34f88d2 artifact matched 96/96 public files; latest restore-control CSS update needs a fresh Pages artifact comparison."
   },
   "current_doors98_compact_window_fix": {
     "release": "v0.1.621",
     "cause": "A later-loaded projects-styles.css rule used inset:2.4vh 2vw and height:auto, overriding the compact native OS popup dimensions.",
     "observed_failure": "Doors98 room measured 908.4 × 1327.0 px in a 1365 × 900 viewport.",
-    "fix": "The shared stylesheet now opens native OS rooms at width:min(78vw,1080px), height:min(76vh,680px), with a separate 96vw × 94vh expanded state and a 94vw × 84vh mobile default.",
+    "fix": "The shared stylesheet now opens native OS rooms at width:min(78vw,1080px), height:min(76vh,680px), with a separate 96vw × 94vh expanded state and a 94vw × 84vh mobile default. The restore control is anchored absolutely to the expanded room header, not fixed to the blurred #curioid-app-layer, because backdrop-filter establishes a fixed-position containing block that previously offset the hit target beyond the viewport.",
     "cleanup": "Removed the obsolete duplicate curioid-native-os-window-presentation style block from index.html.",
     "integrity": "Updated projects-styles.css SHA-256/SRI in site-runtime-current.js, shared prefetch pins and service-worker-current.js; updated runtime SHA-256/SRI in index.html and service-worker-current.js; updated the homepage digest in service-worker-current.js.",
-    "regression": "Added static checks that verify the later-loaded project stylesheet retains compact default and expanded dimensions.",
+    "regression": "Added static checks that verify the later-loaded project stylesheet retains compact default and expanded dimensions. Static coverage now checks the header positioning context, absolute restore control, and reserved close-button grid column; Chromium additionally checks the full restore hit target stays within the viewport after expansion.",
     "local_verification": {
       "javascript_syntax": "80/80 passed",
       "node_regressions": "65/65 passed",
       "static_release_assertions": "657/657 passed",
       "git_diff_check": "passed"
     },
-    "release_gate": "Fresh exact-head Playwright/Chromium suite and updated GitHub Pages artifact parity are still required."
+    "release_gate": "Fresh exact-head Playwright/Chromium suite and updated Pages artifact parity are still required."
   }
 }
