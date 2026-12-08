@@ -48,7 +48,7 @@ test('native OS windows expose a compact default and accessible expand/restore c
     'The later-loaded shared stylesheet must not override compact native OS popup dimensions.');
   assert.match(projectStyles, /\.room-window\.open\.curioid-os-window-expanded:is\(\[data-room="dead-interface"\],\[data-room="aura-synthesis"\],\[data-room="aether-os"\]\)\{[^}]*width:96vw!important;[^}]*height:94vh!important;/,
     'The shared stylesheet must preserve a deliberate viewport-sized expanded state.');
-  assert.match(projectStyles, /\.room-window\.open\.curioid-os-window-expanded:is\(\[data-room="dead-interface"\],\[data-room="aura-synthesis"\],\[data-room="aether-os"\]\)\\s+\\.room-os-expand-toggle\\{position:fixed!important;[^}]*z-index:2147482006!important;/,
+  assert.match(projectStyles, /\.room-window\.open\.curioid-os-window-expanded:is\(\[data-room="dead-interface"\],\[data-room="aura-synthesis"\],\[data-room="aether-os"\]\) \\.room-os-expand-toggle\\{position:fixed!important;[^}]*z-index:2147482006!important;/,
     'The expanded native OS restore control must remain in the visible top bar above overflowing desktop content.');
   assert.doesNotMatch(projectStyles, /\.room-window\.open:is\(\[data-room="dead-interface"\],\[data-room="aura-synthesis"\],\[data-room="aether-os"\]\)\{[^}]*inset:2\.4vh 2vw!important;[^}]*height:auto!important;/,
     'The shared stylesheet must not force native OS launch windows to grow to content height.');
