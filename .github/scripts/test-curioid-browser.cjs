@@ -2269,6 +2269,67 @@ async function main() {
         destructiveActions: maintenance?.destructiveActions ?? null
       };
     });
+
+    // Exercise the real user download, then surface only privacy-safe performance attribution.
+    const healthReportDownloadPromise = page.waitForEvent('download', { timeout: 30000 });
+    await page.locator('[data-health-download][aria-disabled="false"]').click();
+    const healthReportDownload = await healthReportDownloadPromise;
+    const healthReportFailure = await healthReportDownload.failure();
+    assert.equal(healthReportFailure, null, 'The Health Check TXT report download failed: ' + healthReportFailure);
+    const healthReportPath = await healthReportDownload.path();
+    assert.ok(healthReportPath, 'The Health Check TXT report did not produce a readable download.');
+    const healthReportText = await fs.readFile(healthReportPath, 'utf8');
+    const technicalDetailsMarker = 'FULL TECHNICAL DETAILS\n----------------------\n';
+    const technicalDetailsOffset = healthReportText.indexOf(technicalDetailsMarker);
+    const technicalDetailsStart = technicalDetailsOffset < 0 ? -1 : technicalDetailsOffset + technicalDetailsMarker.length;
+    const privacyMarkerOffset = technicalDetailsStart < 0 ? -1 : healthReportText.indexOf('\n\nPRIVACY\n', technicalDetailsStart);
+    assert.ok(technicalDetailsStart >= 0 && privacyMarkerOffset > technicalDetailsStart,
+      'The downloadable Health Check report is missing its full technical JSON section.');
+    const healthReport = JSON.parse(healthReportText.slice(technicalDetailsStart, privacyMarkerOffset));
+    assert.equal(healthReport.release, release, 'The downloaded Health Check report belongs to a different release.');
+    const performanceSnapshot = healthReport.performance || {};
+    const longTaskSamples = (Array.isArray(performanceSnapshot.longTasks?.samples) ? performanceSnapshot.longTasks.samples : [])
+      .slice().sort((a, b) => (Number(b.durationMs) || 0) - (Number(a.durationMs) || 0));
+    const animationFrames = Array.isArray(performanceSnapshot.longAnimationFrames?.longest)
+      ? performanceSnapshot.longAnimationFrames.longest : [];
+    const slowestEvents = Array.isArray(performanceSnapshot.observedEventTiming?.slowest)
+      ? performanceSnapshot.observedEventTiming.slowest : [];
+    healthDiagnostics.performanceDetails = {
+      reportDownloaded: true,
+      longTaskCount: performanceSnapshot.longTasks?.count ?? 0,
+      longestLongTasks: longTaskSamples.slice(0, 5).map(item => ({
+        durationMs: item.durationMs ?? null,
+        attribution: (Array.isArray(item.attribution) ? item.attribution : []).slice(0, 3).map(attribution => ({
+          name: String(attribution.name || '').slice(0, 40),
+          containerType: String(attribution.containerType || '').slice(0, 24),
+          containerPath: typeof attribution.containerPath === 'string' ? attribution.containerPath.slice(0, 200) : null
+        }))
+      })),
+      longAnimationFrameCount: performanceSnapshot.longAnimationFrames?.count ?? 0,
+      longestAnimationFrames: animationFrames.slice(0, 6).map(frame => ({
+        durationMs: frame.durationMs ?? null,
+        blockingDurationMs: frame.blockingDurationMs ?? null,
+        scripts: (Array.isArray(frame.scripts) ? frame.scripts : []).slice(0, 4).map(script => ({
+          durationMs: script.durationMs ?? null,
+          sourcePath: typeof script.sourcePath === 'string' ? script.sourcePath.slice(0, 200) : null,
+          functionName: typeof script.functionName === 'string' ? script.functionName.slice(0, 64) : null
+        }))
+      })),
+      interactionSampleCount: performanceSnapshot.observedEventTiming?.sampleCount ?? 0,
+      interactionP75DurationMs: performanceSnapshot.observedEventTiming?.p75DurationMs ?? null,
+      slowestEvents: slowestEvents.slice(0, 5).map(event => ({
+        name: String(event.name || '').slice(0, 24),
+        durationMs: event.durationMs ?? null,
+        inputDelayMs: event.inputDelayMs ?? null,
+        processingMs: event.processingMs ?? null,
+        presentationDelayMs: event.presentationDelayMs ?? null,
+        targetTag: String(event.targetTag || '').slice(0, 24),
+        targetRole: String(event.targetRole || '').slice(0, 32)
+      }))
+    };
+    assert.ok(healthDiagnostics.performanceDetails.reportDownloaded,
+      'The Health Check performance attribution could not be collected from its TXT report.');
+
     assert.ok(healthDiagnostics.rows.length > 0, 'The Health Check returned no diagnostic rows.');
     assert.notEqual(healthDiagnostics.state, 'INCOMPLETE', 'The full Health Check did not complete: ' + healthDiagnostics.status);
     assert.equal(healthDiagnostics.destructiveActions, 0, 'The read-only Health Check attempted a destructive action.');
@@ -2318,7 +2379,8 @@ async function main() {
         layoutAudit: healthDiagnostics.layoutAudit,
         contrastAudit: healthDiagnostics.contrastAudit,
         sidebarAudit: healthDiagnostics.sidebarAudit,
-        destructiveActions: healthDiagnostics.destructiveActions
+        destructiveActions: healthDiagnostics.destructiveActions,
+        performanceDetails: healthDiagnostics.performanceDetails
       },
       cognitiveFieldDialogChecked,
       cognitiveFieldRestoreChecked,
