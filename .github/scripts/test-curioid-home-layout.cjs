@@ -38,16 +38,18 @@ test('public New & Updated history starts fresh with one current entry', () => {
 });
 
 test('Doors98 Bella panel and saved drag positions stay above the taskbar', () => {
-  assert.match(operatingSystems, /const taskbarRect=bellaDesktop\.querySelector\('\.retro-taskbar'\)\?\.getBoundingClientRect\(\)/,
-    'Bella portal placement must measure the real taskbar bounds.');
-  assert.match(operatingSystems, /const safeBottom=taskbarRect&&taskbarRect\.height>0\?Math\.min\(desktopRect\.bottom,taskbarRect\.top\):desktopRect\.bottom-43/,
-    'The open Bella panel must use the taskbar top, not a guessed bottom offset.');
+  assert.match(operatingSystems, /bellaToggle\?\.closest\('\.retro-taskbar'\)\?\.getBoundingClientRect\(\)/,
+    'Bella portal placement must locate the actual taskbar outside the desktop element.');
+  assert.match(operatingSystems, /const safeBottom=toggleRect&&toggleRect\.height>0\?Math\.min\(desktopRect\.bottom,toggleRect\.top\)/,
+    'The open Bella companion must anchor above its own real taskbar toggle.');
   assert.match(operatingSystems, /safeBottom-height-gap/,
     'The default Bella panel must sit above the taskbar with a measured clearance.');
   assert.match(operatingSystems, /taskbar\.top-box\.top-height-10/,
     'A saved Bella position must be clamped above the taskbar after restoring its desktop parent.');
   assert.match(operatingSystems, /taskbar\.top-bounds\.top-h-10/,
     'Dragging Bella must not allow the panel to cover the taskbar hit targets.');
+  assert.match(operatingSystems, /bottomEdge=taskbar&&taskbar\.height>0\?Math\.min\(box\.bottom,taskbar\.top\):box\.bottom-43/,
+    'Saved positions must account for the taskbar being a sibling of the desktop.');
 });
 
 test('native OS windows expose a compact default and accessible expand/restore control', () => {

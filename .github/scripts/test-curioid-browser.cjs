@@ -661,6 +661,23 @@ async function main() {
           return Boolean(hit && (hit === panel || panel.contains(hit)));
         });
         assert.equal(bellaStartupOnTop, true, 'A saved-open Bella panel must start above Doors98 application windows.');
+        const bellaToggleClearance = await page.evaluate(() => {
+          const panel = document.querySelector('[data-bella-panel]');
+          const toggle = document.querySelector('[data-bella-toggle]');
+          if (!panel || !toggle) return { available: false };
+          const p = panel.getBoundingClientRect(), t = toggle.getBoundingClientRect();
+          const overlaps = p.left < t.right && p.right > t.left && p.top < t.bottom && p.bottom > t.top;
+          const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
+          return {
+            available: true, overlaps,
+            panel: { left: p.left, top: p.top, right: p.right, bottom: p.bottom },
+            toggle: { left: t.left, top: t.top, right: t.right, bottom: t.bottom },
+            hit: hit?.tagName + '#' + (hit?.id || '') + '.' + String(hit?.className || '')
+          };
+        });
+        assert.equal(bellaToggleClearance.available, true, 'Bella panel and taskbar toggle must both be present.');
+        assert.equal(bellaToggleClearance.overlaps, false,
+          'The floating Bella companion must not overlap or intercept its own taskbar toggle: ' + JSON.stringify(bellaToggleClearance));
         await bellaToggle.click();
         await bellaPanel.waitFor({ state: 'hidden', timeout: 10000 });
       }
