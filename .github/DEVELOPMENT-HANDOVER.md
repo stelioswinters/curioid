@@ -21,7 +21,7 @@
 ---
 
 
-- **Latest Doors98 restore action correction:** a real browser run showed the expanded restore button at x=1587 in a 1365 px viewport. `position:fixed` was resolving against the blurred `#curioid-app-layer` containing block, not the viewport. The current source moves the button to an absolute position inside the expanded room header and explicitly reserves the close-button grid column. Static regression checks pass; exact-head Chromium acceptance is still required.
+- **Latest Doors98 restore action correction:** a real browser run showed the expanded restore button at x=1587 in a 1365 px viewport. `position:fixed` was resolving against the blurred `#curioid-app-layer` containing block, not the viewport. The current source portals the same button directly under `document.body` while expanded, then returns it to the original room header when restored or closed. Static regression checks pass; exact-head Chromium acceptance is still required.
 
 ## Historical candidate and recovery notes
 

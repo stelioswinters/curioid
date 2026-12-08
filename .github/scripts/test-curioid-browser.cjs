@@ -526,10 +526,13 @@ async function main() {
     const expandedOsRect = await doorsRoom.evaluate(room => { const r=room.getBoundingClientRect(); return {width:r.width,height:r.height,viewportWidth:innerWidth,viewportHeight:innerHeight}; });
     assert.ok(expandedOsRect.width > compactOsRect.width && expandedOsRect.height > compactOsRect.height,
       'Doors98 expand action did not enlarge the workspace: ' + JSON.stringify({compactOsRect,expandedOsRect}));
-    const restoreButtonRect = await osExpandToggle.evaluate(node => { const r=node.getBoundingClientRect(); return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight}; });
+    const restoreToggle = page.locator('body > .room-os-expand-toggle.curioid-os-restore-portal[data-curioid-os-window-expand="dead-interface"]');
+    assert.equal(await restoreToggle.count(), 1, 'Doors98 must portal its restore control outside the blurred app overlay while expanded.');
+    const restoreButtonRect = await restoreToggle.evaluate(node => { const r=node.getBoundingClientRect(); return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight,parent:node.parentElement?.tagName}; });
+    assert.equal(restoreButtonRect.parent, 'BODY', 'Doors98 restore control should live directly under body while expanded.');
     assert.ok(restoreButtonRect.left >= 0 && restoreButtonRect.top >= 0 && restoreButtonRect.right <= restoreButtonRect.viewportWidth && restoreButtonRect.bottom <= restoreButtonRect.viewportHeight,
       'Doors98 restore control must remain fully inside the viewport after expansion: ' + JSON.stringify(restoreButtonRect));
-    await osExpandToggle.click();
+    await restoreToggle.click();
     assert.equal(await osExpandToggle.getAttribute('aria-expanded'), 'false', 'Doors98 restore action did not return to compact mode.');
     const doorsStart = doorsRoom.locator('[data-retro-start]');
     const doorsMenu = page.locator('#retro-start-menu');

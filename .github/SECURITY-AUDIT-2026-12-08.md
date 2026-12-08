@@ -47,4 +47,4 @@ PR #52 (`audit/live-v0.1.620-reconciliation`) is closed without merging. Its use
 
 ## Latest Doors98 restore-control finding — 2026-12-08
 
-The expanded restore control was outside the viewport in Chromium (left 1587 px in a 1365 px viewport). Its `position:fixed` declaration was constrained by the blurred app overlay's containing block. The current source anchors it absolutely to the expanded room header and reserves the close button's grid column. The deterministic and static suites pass; a fresh exact-head browser run remains required.
+The expanded restore control was outside the viewport in Chromium (left 1587 px in a 1365 px viewport). Its `position:fixed` declaration was constrained by the blurred app overlay's containing block. The current source portals the existing button to `document.body` while expanded and returns it to the header when restored or closed. The deterministic and static suites pass; a fresh exact-head browser run remains required.

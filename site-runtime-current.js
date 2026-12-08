@@ -3126,6 +3126,16 @@ function readCurioidFooterRelease() {
         heading.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleRoom(article);});
         favorite.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleSiteFavorite(roomId);});
         share.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();copyProjectLink(roomId);});
+        let expandPortalObserver = null;
+        const restoreExpandControlToHeader = () => {
+          if (!expand) return;
+          expand.classList.remove('curioid-os-restore-portal');
+          if (expand.parentElement !== cardHead) cardHead.append(expand);
+          if (expandPortalObserver) {
+            expandPortalObserver.disconnect();
+            expandPortalObserver = null;
+          }
+        };
         if (expand) expand.addEventListener('click', event => {
           event.preventDefault(); event.stopPropagation();
           const expanded = article.classList.toggle('curioid-os-window-expanded');
@@ -3133,6 +3143,23 @@ function readCurioidFooterRelease() {
           expand.textContent = expanded ? '↙' : '⛶';
           expand.title = `${expanded ? 'Restore' : 'Expand'} ${info.title} workspace`;
           expand.setAttribute('aria-label', `${expanded ? 'Restore' : 'Expand'} ${info.title} workspace`);
+          if (expanded) {
+            // #curioid-app-layer uses backdrop-filter, which creates a fixed
+            // containing block for descendants. Portal the actual control to
+            // body so its fixed hit target is measured against the viewport.
+            expand.classList.add('curioid-os-restore-portal');
+            document.body.append(expand);
+            if (!expandPortalObserver && typeof MutationObserver === 'function') {
+              expandPortalObserver = new MutationObserver(() => {
+                if (!article.classList.contains('open') || !article.classList.contains('curioid-os-window-expanded')) {
+                  restoreExpandControlToHeader();
+                }
+              });
+              expandPortalObserver.observe(article, { attributes: true, attributeFilter: ['class'] });
+            }
+          } else {
+            restoreExpandControlToHeader();
+          }
         });
         close.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();setRoomOpen(article,false);});
         cardHead.append(heading, favorite, share);
@@ -3705,8 +3732,8 @@ function readCurioidFooterRelease() {
         };
 
         const PROJECT_STYLES_FILE = "projects-styles.css";
-        const PROJECT_STYLES_SHA256 = '60e4e38428a85b7d2ad4bb105310e4d14d35c7d68ba52417a4bcc03cc8fc6f44';
-        const PROJECT_STYLES_SRI = 'sha384-rgpgnMFewI0BIcNkCORQ8wW0gCOuPzkWDdCS5Hd5JZ0EDopY40ptNSP77R47PIjP';
+        const PROJECT_STYLES_SHA256 = '5f3e133227249113a8ed550bf0b21b3eaaf743df7c3d9de629823cbabe5269c6';
+        const PROJECT_STYLES_SRI = 'sha384-UquIUZmxxDSUDwtHOf5hOd0sXhtCg5u/tlZ4vtceXN/+Jqo3taqxhSoHIJ7MUgyR';
         const loadProjectCss = ({ retry = false } = {}) => {
           if (document.querySelector('[data-curioid-project-css][data-loaded="true"]')) {
             projectCssError = null;
@@ -3972,7 +3999,7 @@ function readCurioidFooterRelease() {
       // The real app-open path still performs SHA-256/SRI verification before use.
       const SHARED_PREFETCH_ASSETS = Object.freeze([
         { file: "projects-core.js", hash: "827bc1446ccfd4818edf050598a0b0ffa05b2628439aa8e305f71f2ffd9cf62b", as: "script" },
-        { file: "projects-styles.css", hash: "60e4e38428a85b7d2ad4bb105310e4d14d35c7d68ba52417a4bcc03cc8fc6f44", as: "style" }
+        { file: "projects-styles.css", hash: "5f3e133227249113a8ed550bf0b21b3eaaf743df7c3d9de629823cbabe5269c6", as: "style" }
       ]);
       let projectPrefetchScheduled = false;
       const projectPrefetchHints = new Set();

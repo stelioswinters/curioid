@@ -48,12 +48,10 @@ test('native OS windows expose a compact default and accessible expand/restore c
     'The later-loaded shared stylesheet must not override compact native OS popup dimensions.');
   assert.match(projectStyles, /\.room-window\.open\.curioid-os-window-expanded:is\(\[data-room="dead-interface"\],\[data-room="aura-synthesis"\],\[data-room="aether-os"\]\)\{[^}]*width:96vw!important;[^}]*height:94vh!important;/,
     'The shared stylesheet must preserve a deliberate viewport-sized expanded state.');
-  assert.ok(projectStyles.includes('.room-window.open.curioid-os-window-expanded:is([data-room="dead-interface"],[data-room="aura-synthesis"],[data-room="aether-os"]) .room-card-head{position:relative!important}'),
-    'The expanded native OS header must provide the restore control positioning context.');
-  assert.ok(projectStyles.includes('.room-window.open.curioid-os-window-expanded:is([data-room="dead-interface"],[data-room="aura-synthesis"],[data-room="aether-os"]) .room-os-expand-toggle{position:absolute!important;top:11px!important;right:48px!important;z-index:2147482006!important;align-self:auto!important}'),
-    'The expanded native OS restore control must be anchored inside the visible top bar rather than the blurred app-overlay containing block.');
-  assert.ok(projectStyles.includes('.room-window.open.curioid-os-window-expanded:is([data-room="dead-interface"],[data-room="aura-synthesis"],[data-room="aether-os"]) .room-fullscreen-close{grid-column:5!important}'),
-    'The expanded native OS close control must retain its own reserved header column.');
+  assert.ok(runtime.includes("document.body.append(expand)"), 'The expanded native OS restore control must be portalled outside the blurred app overlay.');
+  assert.ok(runtime.includes('curioid-os-restore-portal'), 'The shared runtime must add and remove the restore portal state.');
+  assert.ok(projectStyles.includes('.room-os-expand-toggle.curioid-os-restore-portal{position:fixed!important;top:calc(3vh + 8px)!important;right:calc(2vw + 52px)!important;z-index:2147483647!important;align-self:auto!important}'),
+    'The body-level restore portal must retain a viewport-fixed, top-layer hit target.');
   assert.doesNotMatch(projectStyles, /\.room-window\.open:is\(\[data-room="dead-interface"\],\[data-room="aura-synthesis"\],\[data-room="aether-os"\]\)\{[^}]*inset:2\.4vh 2vw!important;[^}]*height:auto!important;/,
     'The shared stylesheet must not force native OS launch windows to grow to content height.');
   assert.match(home, /room-os-expand-toggle/, 'The native OS toggle must have a visible, keyboard-focusable control style.');

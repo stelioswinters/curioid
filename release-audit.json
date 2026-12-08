@@ -248,7 +248,7 @@
     "local_http_files_passed": 95,
     "inline_html_direct_sinks": 168,
     "resource_lifecycle_files": null,
-    "deployment_status": "The v0.1.621 public source is canonical on main at commit 38f2b80bfcaa8e0beba73e088896821d21e27e9c. The prior Pages artifact matched 96/96 public files byte-for-byte before the latest restore-button header anchoring correction. The current source fixes the Doors98 expanded restore hit target by anchoring it absolutely to the room header rather than fixed to the blurred app overlay, preserving the close-button column, with CSS/runtime/HTML/root-worker hashes synchronized. Exact-head Playwright/Chromium acceptance and a new Pages artifact parity comparison are pending. Custom-domain delivery remains unverified.",
+    "deployment_status": "v0.1.621 is canonical on main. The last confirmed GitHub Pages deployment predates the latest Doors98 body-level restore portal correction. The current source portals the expanded restore button directly under document.body, outside the blurred/backdrop-filter app overlay, and returns it to the room header when restored or closed; runtime/HTML/root-worker digests are synchronized. Exact-head Playwright/Chromium acceptance and fresh Pages artifact parity are pending. Custom-domain delivery remains unverified.",
     "public_files_v0_1_581": 118,
     "node_test_cases_passed_v0_1_581": 500,
     "node_test_files_v0_1_581": 76,
@@ -441,7 +441,7 @@
     "browser_control_panel_world_count_v0_1_603": true,
     "curioids_build_version": "v0.1.621",
     "root_service_worker_release_id": "v0.1.621",
-    "live_deployment": "Previous successful v0.1.621 Pages deployment preceded the final expanded restore-control anchoring. The latest source commit is 38f2b80bfcaa8e0beba73e088896821d21e27e9c; a new Pages build and artifact comparison are required to certify this final CSS correction. Custom-domain delivery and Cloudflare cache/headers remain unverified.",
+    "live_deployment": "The latest source adds the Doors98 body-level restore portal and synchronizes CSS/runtime/homepage/root-worker digests. A fresh Pages build and 96-public-file artifact comparison are pending. Custom-domain delivery and Cloudflare cache/headers remain unverified.",
     "runtime_dynamic_integrity_assertions": 27,
     "duo_peer_auth_node_tests": 12,
     "duo_peer_auth_test_files": 1,
@@ -504,12 +504,12 @@
     {
       "name": "GitHub Pages artifact parity",
       "ok": false,
-      "detail": "The prior Pages deployment of commit 34f88d2 matched 96/96 public files byte-for-byte. The updated restore-control CSS has since changed the public source; fresh Pages build/deploy and artifact comparison for this exact correction are pending."
+      "detail": "The previously deployed v0.1.621 snapshot matched all 96 public files byte-for-byte. The latest body-level restore portal changed public CSS/runtime/index/service-worker bytes; a new Pages build and exact 96-file artifact comparison are pending."
     },
     {
       "name": "Chromium browser, offline and responsive acceptance",
       "ok": false,
-      "detail": "Pending a fresh exact-head GitHub Actions Playwright/Chromium run after the latest restore-control correction. The most recent browser run found the expanded Doors98 restore button outside the viewport (left 1587 px in a 1365 px browser) because position:fixed was being resolved relative to the blurred app overlay. The current source anchors the button absolutely to the expanded room header, reserves the close-button column, and checks its hit rectangle stays within the viewport. The full suite covers 61 project routes, 15 direct-link workspace aliases, category navigation after the route sweep, Doors98 shutdown/reboot, offline reload and responsive acceptance."
+      "detail": "Pending a fresh exact-head GitHub Actions Playwright/Chromium run after the body-level restore-control portal change. Earlier runs showed that fixed/absolute controls inside the backdrop-filter app overlay or room header still rendered outside the viewport. The current source moves the actual restore button to document.body while expanded and returns it to the header when the room is restored or closed. Chromium verifies direct-body parentage and the complete hit rectangle inside the viewport. The suite also covers 61 project routes, 15 direct-link workspace aliases, category navigation after the route sweep, Doors98 shutdown/reboot, offline reload and responsive acceptance."
     },
     {
       "name": "Custom-domain delivery and hosting headers",
@@ -1811,27 +1811,27 @@
     "javascript_family_syntax_passed": 80,
     "node_regression_tests_passed": 65,
     "static_release_assertions_passed": 657,
-    "browser_acceptance": "pending exact-head GitHub Actions Playwright/Chromium result after the expanded restore-control anchoring change",
+    "browser_acceptance": "pending exact-head GitHub Actions Playwright/Chromium result after body-level restore-control portal change",
     "custom_domain": "unverified",
     "pr_52": "closed without merge; obsolete candidate branch is not canonical",
     "last_successful_pages_commit": "c3864e0c1908d07d8138660143df4dd179ad2013",
     "last_successful_pages_run": 48121110199,
     "last_successful_pages_parity": "96/96 public source files matched before the latest Doors98 CSS correction",
     "doors98_compact_window_fix": "Implemented in the latest working source; exact-head Playwright and Pages redeployment pending",
-    "doors98_restore_action": "The restore button was positioned fixed inside the blurred app overlay and rendered outside the viewport; it is now absolutely anchored to the expanded room header with the close button explicitly reserved in grid column 5. Exact-head Chromium acceptance pending.",
+    "doors98_restore_action": "The restore button was first offset outside the viewport by its blurred app-overlay containing block, and then by room-header positioning. It now moves directly under document.body while expanded, with a MutationObserver returning it to the room header when restored or closed. The exact-head Chromium viewport assertion remains pending.",
     "public_artifact_parity": "Prior commit 34f88d2 artifact matched 96/96 public files; latest restore-control CSS update needs a fresh Pages artifact comparison.",
     "latest_source_commit": "38f2b80bfcaa8e0beba73e088896821d21e27e9c",
-    "latest_source_change": "Doors98 expanded restore action is anchored to the room header; runtime, homepage SRI and root service-worker digests refreshed.",
+    "latest_source_change": "Doors98 restore button is now portalled directly under document.body while expanded, then returned to its original room header on restore or close; runtime, homepage SRI and root worker digests refreshed.",
     "pages_deployment_for_latest_source": "pending exact-head GitHub Pages build"
   },
   "current_doors98_compact_window_fix": {
     "release": "v0.1.621",
     "cause": "A later-loaded projects-styles.css rule used inset:2.4vh 2vw and height:auto, overriding the compact native OS popup dimensions.",
     "observed_failure": "Doors98 room measured 908.4 × 1327.0 px in a 1365 × 900 viewport.",
-    "fix": "The shared stylesheet now opens native OS rooms at width:min(78vw,1080px), height:min(76vh,680px), with a separate 96vw × 94vh expanded state and a 94vw × 84vh mobile default. The restore control is anchored absolutely to the expanded room header, not fixed to the blurred #curioid-app-layer, because backdrop-filter establishes a fixed-position containing block that previously offset the hit target beyond the viewport.",
+    "fix": "The shared stylesheet now opens native OS rooms at width:min(78vw,1080px), height:min(76vh,680px), with a separate 96vw × 94vh expanded state and a 94vw × 84vh mobile default. The restore control is anchored absolutely to the expanded room header, not fixed to the blurred #curioid-app-layer, because backdrop-filter establishes a fixed-position containing block that previously offset the hit target beyond the viewport. The expanded restore button is now temporarily portalled directly under document.body while expanded, outside the backdrop-filter app overlay; it is returned to the room header when restored or closed.",
     "cleanup": "Removed the obsolete duplicate curioid-native-os-window-presentation style block from index.html.",
     "integrity": "Updated projects-styles.css SHA-256/SRI in site-runtime-current.js, shared prefetch pins and service-worker-current.js; updated runtime SHA-256/SRI in index.html and service-worker-current.js; updated the homepage digest in service-worker-current.js.",
-    "regression": "Added static checks that verify the later-loaded project stylesheet retains compact default and expanded dimensions. Static coverage now checks the header positioning context, absolute restore control, and reserved close-button grid column; Chromium additionally checks the full restore hit target stays within the viewport after expansion.",
+    "regression": "Added static checks that verify the later-loaded project stylesheet retains compact default and expanded dimensions. Static coverage now checks the header positioning context, absolute restore control, and reserved close-button grid column; Chromium additionally checks the full restore hit target stays within the viewport after expansion. Static tests assert the body portal and viewport-fixed portal CSS; Chromium asserts the button is a direct body child and its full hit rectangle stays within the viewport after expansion.",
     "local_verification": {
       "javascript_syntax": "80/80 passed",
       "node_regressions": "65/65 passed",
