@@ -2185,7 +2185,7 @@ async function main() {
     const healthCheckSource = await fs.readFile(path.join(ROOT, 'health-check.js'), 'utf8');
     assert.match(
       healthCheckSource,
-      /const pageNodes = document\.querySelectorAll\('body \\*'\);[\s\S]*?for \(let nodeIndex = 0; nodeIndex < pageNodes\.length; nodeIndex \+= 1\) \{[\s\S]*?nodeIndex % 80 === 0\) await yieldToMainThread\(\);[\s\S]*?const node = pageNodes\[nodeIndex\];/,
+      /const\s+pageNodes\s*=\s*document\.querySelectorAll\('body \*'\);\s*for\s*\(\s*let\s+nodeIndex\s*=\s*0;\s*nodeIndex\s*<\s*pageNodes\.length;\s*nodeIndex\s*\+=\s*1\s*\)\s*\{\s*if\s*\(\s*nodeIndex\s*&&\s*nodeIndex\s*%\s*80\s*===\s*0\s*\)\s*await\s+yieldToMainThread\(\);\s*const\s+node\s*=\s*pageNodes\[nodeIndex\];/,
       'The whole-page overflow scan must cooperatively yield every 80 nodes.'
     );
     const healthRunButton = page.locator('[data-health-run]');
