@@ -39,8 +39,7 @@ test('public New & Updated history starts fresh with one current entry', () => {
 
 test('full-system backup includes AURA and both HYPNOGRAFT storage generations', () => {
   for (const name of ['hypnograft.workspace', 'dreamforger.workspace']) {
-    assert.match(core, new RegExp(`['"]${name.replace(/[.*+?^${}()|[\\]\\]/g, '\\test('Doors98 Bella panel and saved drag positions stay above the taskbar', () => {')}['"]`),
-      `The full-system backup must allowlist ${name}.`);
+    assert.ok(core.includes(`'${name}'`), `The full-system backup must allowlist ${name}.`);
   }
   assert.match(core, /'hypnograft\\.workspace': new Set\\(\\['records','meta'\\]\\)/,
     'The current HYPNOGRAFT workspace must preserve both record and metadata stores.');
