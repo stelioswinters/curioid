@@ -626,12 +626,39 @@ async function main() {
     }, 'Doors98 must start with every transient taskbar/window popup closed above the app slider.');
     await doorsStart.click();
     await doorsMenu.waitFor({ state: 'visible' });
+    const doorsStartMenuGeometry = await doorsMenu.evaluate(menu => ({
+      clientHeight: menu.clientHeight,
+      scrollHeight: menu.scrollHeight,
+      overflowY: getComputedStyle(menu).overflowY,
+      desktopHeight: Math.round(menu.closest('.retro-desktop')?.getBoundingClientRect().height || 0)
+    }));
+    assert.ok(doorsStartMenuGeometry.clientHeight >= 180,
+      'Doors98 Start menu must have a usable scroll viewport, not a collapsed 68 px panel: ' + JSON.stringify(doorsStartMenuGeometry));
+    assert.ok(doorsStartMenuGeometry.scrollHeight >= doorsStartMenuGeometry.clientHeight,
+      'Doors98 Start menu contents must remain within its own scroll container.');
     await doorsStart.click();
     await doorsMenu.waitFor({ state: 'hidden' });
     // A real desktop window can cover the old z-index-9 taskbar. Put a
     // transparent, higher-than-window test layer across the desktop and
     // prove the Start/taskbar popups still receive pointer input above it.
     const doorsDesktop = doorsRoom.locator('.retro-desktop');
+    const nativeDesktopGeometry = await doorsDesktop.evaluate(desktop => {
+      const r = desktop.getBoundingClientRect();
+      const tool = desktop.closest('.project-tool');
+      const controls = tool?.querySelector('.tool-controls');
+      return {
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+        toolClass: tool?.className || '',
+        controlsVisible: Boolean(controls && getComputedStyle(controls).display !== 'none')
+      };
+    });
+    assert.ok(nativeDesktopGeometry.height >= 500,
+      'Doors98 must retain a real desktop-height workspace instead of collapsing inside the generic project tool grid: ' + JSON.stringify(nativeDesktopGeometry));
+    assert.ok(nativeDesktopGeometry.width >= 900,
+      'Doors98 desktop should use the available native-OS room width: ' + JSON.stringify(nativeDesktopGeometry));
+    assert.equal(nativeDesktopGeometry.controlsVisible, false,
+      'Generic project-tool controls must not consume space alongside the Doors98 desktop.');
     await doorsDesktop.evaluate(desktop => {
       const blocker = document.createElement('div');
       blocker.dataset.testDoorsWindowOverlay = 'true';

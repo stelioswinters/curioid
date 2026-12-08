@@ -142,6 +142,21 @@ test('Doors98 Bella panel and saved drag positions stay above the taskbar', () =
 
 });
 
+test('Doors98 fills its native OS room without the generic project-tool sidebar', () => {
+  assert.ok(operatingSystems.includes('doors98-native-os-frame'),
+    'Doors98 must have a dedicated frame identity so its desktop is not treated as an ordinary tool canvas.');
+  assert.ok(operatingSystems.includes('doors98-native-os-layout'),
+    'Doors98 must opt out of the generic two-column project-tool layout.');
+  assert.ok(operatingSystems.includes('doors98-native-os-main'),
+    'The main Doors98 desktop area must occupy the native OS room.');
+  assert.match(operatingSystems, /replace\\('<div class="tool-layout">','<div class="tool-layout doors98-native-os-layout" style="display:block!important;/,
+    'The Doors98 frame must remove the generic tool controls column.');
+  assert.match(operatingSystems, /replace\\('<details class="tool-controls tool-controls-disclosure" open>','<details class="tool-controls tool-controls-disclosure" open hidden style="display:none!important">'/,
+    'The generic project-control disclosure must be hidden in the dedicated OS workspace.');
+  assert.match(operatingSystems, /replace\\('<div class="retro-desktop" data-retro-desktop','<div class="retro-desktop" style="[^']*height:clamp\\(520px,70vh,680px\\)!important;[^']*min-height:520px!important;/,
+    'Doors98 must reserve a usable desktop height within its room.');
+});
+
 test('native OS windows expose a compact default and accessible expand/restore control', () => {
   assert.match(runtime, /const PROJECT_STYLES_SRI = 'sha384-/, 'The project CSS SRI must use SHA-384 so the verified fallback accepts it.');
   assert.match(releaseVerifier, /const projectStylesSri='sha384-'\+b64\('sha384',projectStylesBytes\)/, 'The release verifier must enforce the same SHA-384 CSS integrity contract as the loader.');
