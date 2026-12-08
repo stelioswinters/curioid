@@ -1193,7 +1193,7 @@
           const key=String(node.tagName||'control').toLowerCase()+':'+identityFor(node);
           const ordinal=identityCounts.get(key)||0;
           identityCounts.set(key,ordinal+1);ordinalByNode.set(node,ordinal);
-          if((controlIndex+1)%200===0)await yieldToMainThread();
+          if((controlIndex+1)%40===0)await yieldToMainThread();
         }
         const inventory=[];
         const counts={controls:controls.length,buttons:0,inputs:0,selects:0,textareas:0,links:0,options:0,forms:doc.querySelectorAll('form').length,summaries:0,contenteditables:0,disabledControls:0,requiredControls:0,positiveTabindex:0,customRoleWithoutTabindex:0,invalidButtonTypes:0,duplicateAccessKeys:0,emptyOptionGroupLabels:0,
@@ -1210,7 +1210,7 @@
             if(attr.name.toLowerCase()==='accesskey'&&String(attr.value||'').trim()){const key=String(attr.value).trim().toLowerCase();if(accessKeys.has(key))counts.duplicateAccessKeys++;else accessKeys.add(key);}
             if(['href','src','action','formaction','xlink:href'].includes(attr.name)&&/^\s*javascript:/i.test(attr.value||'')) counts.javascriptUrls++;
           }
-          if((nodeIndex+1)%300===0)await yieldToMainThread();
+          if((nodeIndex+1)%40===0)await yieldToMainThread();
         }
         for(const group of doc.querySelectorAll('optgroup'))if(!String(group.getAttribute('label')||'').trim())counts.emptyOptionGroupLabels++;
         for(const [controlIndex,node] of controls.entries()) {
@@ -1272,7 +1272,7 @@
           for(const relation of ['aria-controls','aria-owns','aria-describedby']) {
             for(const ref of (node.getAttribute(relation)||'').trim().split(/\s+/).filter(Boolean))if(!doc.getElementById(ref))counts.brokenAriaReferences++;
           }
-          if((controlIndex+1)%140===0)await yieldToMainThread();
+          if((controlIndex+1)%40===0)await yieldToMainThread();
         }
         counts.unsandboxedFrames=[...doc.querySelectorAll('iframe:not([sandbox])')].filter(frame=>!frame.hasAttribute('data-curioid-embedded-frame')).length;
         return {counts,inventory};
@@ -1391,7 +1391,7 @@
         scannedElements+=scanNodes.length;
         if(label==='homepage')primaryViewport={width:viewportWidth,height:viewportHeight,documentScrollWidth,horizontalOverflow:viewportOverflow};
         for(const [nodeIndex,node] of scanNodes.entries()){
-          if(nodeIndex&&nodeIndex%160===0)await yieldToMainThread();
+          if(nodeIndex&&nodeIndex%40===0)await yieldToMainThread();
           if(node.nodeType!==1||node.hidden||node.closest('[hidden],[aria-hidden="true"]')||node.matches('script,style,link,meta,svg path,svg defs,canvas,video,audio,source,br,hr'))continue;
           const rect=node.getBoundingClientRect();if(!rect.width&&!rect.height)continue;
           let style;try{style=view.getComputedStyle(node);}catch(_){try{style=getComputedStyle(node);}catch(__){continue;}}
@@ -1896,7 +1896,7 @@
       const overflowCandidates=[];
       const pageNodes=document.querySelectorAll('body *');
       for(let nodeIndex=0;nodeIndex<pageNodes.length;nodeIndex+=1){
-        if(nodeIndex&&nodeIndex%80===0)await yieldToMainThread();
+        if(nodeIndex&&nodeIndex%40===0)await yieldToMainThread();
         const node=pageNodes[nodeIndex];
         if(!node.getClientRects().length||node.closest('[data-health-overflow-ignore]'))continue;
         const style=getComputedStyle(node);
@@ -2321,7 +2321,7 @@
     let contrastChecked = 0;
     const contrastCandidates = visibleText.filter(node => [...node.childNodes].some(child => child.nodeType === 3 && String(child.textContent || '').trim()));
     for (const [index, node] of contrastCandidates.slice(0, 3000).entries()) {
-      if (index && index % 120 === 0) await yieldToMainThread();
+      if (index && index % 40 === 0) await yieldToMainThread();
       if (node.closest('pre,code,textarea,[contenteditable="true"],.code-editor,.console-output,.log-output,.terminal-output')) continue;
       let style;
       try { style = getComputedStyle(node); } catch (_) { continue; }

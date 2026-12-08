@@ -2185,8 +2185,27 @@ async function main() {
     const healthCheckSource = await fs.readFile(path.join(ROOT, 'health-check.js'), 'utf8');
     assert.match(
       healthCheckSource,
-      /const\s+pageNodes\s*=\s*document\.querySelectorAll\('body \*'\);\s*for\s*\(\s*let\s+nodeIndex\s*=\s*0;\s*nodeIndex\s*<\s*pageNodes\.length;\s*nodeIndex\s*\+=\s*1\s*\)\s*\{\s*if\s*\(\s*nodeIndex\s*&&\s*nodeIndex\s*%\s*80\s*===\s*0\s*\)\s*await\s+yieldToMainThread\(\);\s*const\s+node\s*=\s*pageNodes\[nodeIndex\];/,
-      'The whole-page overflow scan must cooperatively yield every 80 nodes.'
+      /const\s+pageNodes\s*=\s*document\.querySelectorAll\('body \*'\);\s*for\s*\(\s*let\s+nodeIndex\s*=\s*0;\s*nodeIndex\s*<\s*pageNodes\.length;\s*nodeIndex\s*\+=\s*1\s*\)\s*\{\s*if\s*\(\s*nodeIndex\s*&&\s*nodeIndex\s*%\s*40\s*===\s*0\s*\)\s*await\s+yieldToMainThread\(\);\s*const\s+node\s*=\s*pageNodes\[nodeIndex\];/,
+      'The whole-page overflow scan must cooperatively yield every 40 nodes.'
+    );
+    assert.equal(
+      healthCheckSource.split('if((controlIndex+1)%40===0)await yieldToMainThread();').length - 1,
+      2,
+      'Control identity and control audit passes must yield every 40 controls.'
+    );
+    assert.equal(
+      healthCheckSource.split('if((nodeIndex+1)%40===0)await yieldToMainThread();').length - 1,
+      1,
+      'The document attribute audit must yield every 40 elements.'
+    );
+    assert.equal(
+      healthCheckSource.split('if(nodeIndex&&nodeIndex%40===0)await yieldToMainThread();').length - 1,
+      2,
+      'Both rendered-layout and overflow scans must yield every 40 elements.'
+    );
+    assert.ok(
+      healthCheckSource.includes('if (index && index % 40 === 0) await yieldToMainThread();'),
+      'The contrast audit must yield every 40 candidates.'
     );
     const healthRunButton = page.locator('[data-health-run]');
     assert.equal(await healthRunButton.count(), 1, 'The full Health Check action is missing.');
