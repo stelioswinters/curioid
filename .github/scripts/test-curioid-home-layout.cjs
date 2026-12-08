@@ -58,6 +58,27 @@ test('native OS windows expose a compact default and accessible expand/restore c
   assert.ok(browserSuite.indexOf('compactOsRect') >= 0 && browserSuite.indexOf('expandedOsRect') > browserSuite.indexOf('compactOsRect'), 'The real-browser suite must measure both compact and expanded rendering.');
 });
 
+test('native OS roots escape catalogue stacking contexts in a body-level overlay', () => {
+  assert.ok(runtime.includes("curioidOsLayer.id = 'curioid-os-layer'"),
+    'A dedicated native OS overlay must exist outside the catalogue main element.');
+  assert.ok(runtime.includes('document.body.appendChild(curioidOsLayer)'),
+    'The native OS overlay must be a direct child of body.');
+  assert.match(runtime, /curioidOsLayer\.style\.cssText = 'position:fixed;inset:0;z-index:2147482000;display:none;/,
+    'The native OS overlay must sit above the page and start hidden.');
+  assert.doesNotMatch(runtime, /curioidOsLayer\.style\.cssText[^\n]*(?:transform|filter|backdrop-filter)/,
+    'The native OS overlay must not create a fixed-position containing block.');
+  const portal = runtime.match(/function curioidPortalNativeOsRoom\(room\) \{([\s\S]*?)\n      \}/);
+  assert.ok(portal, 'The native OS room portal function must exist.');
+  assert.ok(portal[1].includes('curioidOsLayer.appendChild(room)'),
+    'The actual native OS room, not only its restore button, must be portalled.');
+  assert.ok(runtime.includes('curioidPortalNativeOsRoom(room);'),
+    'Opening a native OS must move it to the top-level overlay.');
+  assert.ok(runtime.includes("curioidOsLayer.style.display = 'none'"),
+    'Closing the last native OS must hide the body-level overlay.');
+  assert.ok(browserSuite.includes("room.parentElement?.id), 'curioid-os-layer'"),
+    'The real-browser suite must assert that the native OS is in the top-level overlay.');
+});
+
 test('homepage tagline is consistent across visible and shared metadata', () => {
   const tagline = 'Experimental browser games, music, art, and creative tools.';
   assert.equal(home.split(tagline).length - 1, 5,

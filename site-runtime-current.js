@@ -977,6 +977,16 @@ function readCurioidFooterRelease() {
       curioidAppSwitcher.setAttribute('role','tablist');
       curioidAppLayer.appendChild(curioidAppSwitcher);
       document.body.appendChild(curioidAppLayer);
+      // Native OS roots live inside content-visibility/contained catalogue sections.
+      // Their z-index cannot escape those ancestors, so mount the real room in a
+      // separate body-level overlay. Keep this layer free of transform/filter/
+      // backdrop-filter so fixed OS windows remain viewport-relative.
+      const curioidOsLayer = document.createElement('div');
+      curioidOsLayer.id = 'curioid-os-layer';
+      curioidOsLayer.style.cssText = 'position:fixed;inset:0;z-index:2147482000;display:none;background:rgba(7,8,11,.88);overflow:hidden;pointer-events:auto;overscroll-behavior:none;';
+      curioidOsLayer.setAttribute('aria-label','Native operating system workspace');
+      curioidOsLayer.setAttribute('aria-hidden','true');
+      document.body.appendChild(curioidOsLayer);
       let curioidActiveRoomId = '';
       let curioidSavedPageScroll = 0;
       let curioidRoomStackSequence = 0;
@@ -1056,8 +1066,18 @@ function readCurioidFooterRelease() {
         room.classList.add('curioid-fullscreen-window');
         room.dataset.curioidPortalled='true';
       }
+      function curioidPortalNativeOsRoom(room) {
+        if (!room || room.parentElement === curioidOsLayer) return;
+        if (!room._curioidPortalOrigin) room._curioidPortalOrigin={parent:room.parentNode,next:room.nextSibling};
+        curioidOsLayer.style.display = 'block';
+        curioidOsLayer.setAttribute('aria-hidden','false');
+        curioidOsLayer.appendChild(room);
+        room.classList.add('curioid-native-os-portalled');
+        room.dataset.curioidPortalled='true';
+      }
       function curioidRestoreRoom(room) {
-        room.classList.remove('curioid-fullscreen-window','curioid-app-active');
+        const wasNativeOsPortalled = room.parentElement === curioidOsLayer || room.classList.contains('curioid-native-os-portalled');
+        room.classList.remove('curioid-fullscreen-window','curioid-app-active','curioid-native-os-portalled');
         room.removeAttribute('aria-hidden');
         room.removeAttribute('role');
         room.removeAttribute('aria-labelledby');
@@ -1070,6 +1090,10 @@ function readCurioidFooterRelease() {
           }
           delete room._curioidPortalOrigin;
           delete room.dataset.curioidPortalled;
+        }
+        if (wasNativeOsPortalled && !curioidOsLayer.querySelector('.room-window.open[data-room]')) {
+          curioidOsLayer.style.display = 'none';
+          curioidOsLayer.setAttribute('aria-hidden','true');
         }
       }
       const CATEGORIES = [
@@ -4361,13 +4385,14 @@ function readCurioidFooterRelease() {
         if (open) {
           const nativeOs = ROOM_INFO[roomId]?.category === 'operating-systems';
           if (nativeOs) {
-            // Keep OS roots in the catalogue DOM so their own requestFullscreen()
-            // can promote the real desktop to the browser top layer. Preserve the
-            // exact catalogue position when the generic app layer is not active.
+            // The catalogue's content-visibility/containment boundaries create
+            // stacking contexts that trap a fixed child below the page. Portal
+            // the actual OS room to the body-level overlay; it stays connected
+            // and can still request the browser fullscreen top layer itself.
             if (!document.body.classList.contains('curioid-app-open')) {
               curioidSavedPageScroll = window.scrollY || window.pageYOffset || 0;
             }
-            curioidRestoreRoom(room);
+            curioidPortalNativeOsRoom(room);
             curioidRenderAppSwitcher();
           } else {
             curioidPortalRoom(room);
@@ -4399,7 +4424,7 @@ function readCurioidFooterRelease() {
         }
         updateOpenStatus();
         void saveSiteSession(open?roomId:'');
-        if (shouldScroll && room.parentElement !== curioidAppLayer) {
+        if (shouldScroll && room.parentElement !== curioidAppLayer && room.parentElement !== curioidOsLayer) {
           room.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
           if (window.matchMedia("(max-width: 900px)").matches) closeMenu();
         }

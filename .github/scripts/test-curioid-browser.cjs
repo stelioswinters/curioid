@@ -534,6 +534,8 @@ async function main() {
       'Doors98 restore control must remain fully inside the viewport after expansion: ' + JSON.stringify(restoreButtonRect));
     await restoreToggle.click();
     assert.equal(await osExpandToggle.getAttribute('aria-expanded'), 'false', 'Doors98 restore action did not return to compact mode.');
+    assert.equal(await doorsRoom.evaluate(room => room.parentElement?.id), 'curioid-os-layer',
+      'The native OS room must remain in the body-level overlay after restore, outside catalogue stacking contexts.');
     const doorsStart = doorsRoom.locator('[data-retro-start]');
     const doorsMenu = page.locator('#retro-start-menu');
     const doorsMountDiagnostic = await doorsRoom.evaluate(room => {
