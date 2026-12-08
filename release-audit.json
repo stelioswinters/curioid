@@ -17,8 +17,8 @@
     "inline_style_blocks": 51,
     "html_documents": 9,
     "external_css_files": 3,
-    "checks": 654,
-    "passed": 654,
+    "checks": 657,
+    "passed": 657,
     "errors": 0,
     "warnings": 2,
     "hypnograft_nested_service_worker_digest_entries": 29,
@@ -166,7 +166,7 @@
     "spark_palace_human_playtest_protocol_prepared": true,
     "python_current_release_targeted_tests_passed": 0,
     "python_current_release_targeted_modules": 0,
-    "node_tests_passed": 59,
+    "node_tests_passed": 60,
     "strict_html_parse_pages": 9,
     "strict_html_parse_errors": 0,
     "css_stylesheets_parsed": 5,
@@ -229,7 +229,7 @@
     "website_release": "v0.1.620",
     "duo_version": "1.60.0",
     "duo_games": 78,
-    "node_tests": 59,
+    "node_tests": 60,
     "node_test_files": 5,
     "python_tests": 0,
     "duo_focused_tests": 222,
@@ -248,7 +248,7 @@
     "local_http_files_passed": 95,
     "inline_html_direct_sinks": 168,
     "resource_lifecycle_files": null,
-    "deployment_status": "GitHub main contains the public v0.1.620 source at commit d3bdbf2eee3b5086c6a1f8919d343aa8d91832d2. GitHub Pages Actions run 48065827558 completed build and deployment successfully. The downloaded Pages artifact contains all 96 deployable source files byte-for-byte, plus one generated Jekyll stylesheet. The independent custom-domain page extraction still returned v0.1.617, so stale edge/browser cache versus alternate delivery path remains unresolved. Live custom-domain worker bytes, response headers and cache behavior are not certified. The original web upload omitted hidden .github maintenance files and .gitignore; the current audit branch restores them. A backup branch preserves the uploaded main head.",
+    "deployment_status": "GitHub main contains the public v0.1.620 source at commit d3bdbf2eee3b5086c6a1f8919d343aa8d91832d2. GitHub Pages Actions run 48065827558 completed build and deployment successfully. The downloaded Pages artifact contains all 96 deployable source files byte-for-byte, plus one generated Jekyll stylesheet. The independent custom-domain page extraction still returned v0.1.617, so stale edge/browser cache versus alternate delivery path remains unresolved. Live custom-domain worker bytes, response headers and cache behavior are not certified. The original web upload omitted hidden .github maintenance files and .gitignore; the current audit branch restores them. A backup branch preserves the uploaded main head. The v0.1.620 Chromium Health Check subsequently found and the audit branch corrected a stale shared-prefetch digest for projects-styles.css; homepage runtime SRI and root worker pins were recalculated from CI-produced SHA-256/SHA-384 digests. The release verifier and browser acceptance are rerunning against the synchronized candidate.",
     "public_files_v0_1_581": 118,
     "node_test_cases_passed_v0_1_581": 500,
     "node_test_files_v0_1_581": 76,
@@ -261,7 +261,7 @@
     "colony_seeded_replays_identical": 16,
     "colony_double_vent_wins": 186,
     "colony_round_limit_tiebreaks": 14,
-    "node_test_cases_passed": 59,
+    "node_test_cases_passed": 60,
     "duo_focused_test_files_count": 18,
     "duo_word_games_tests_passed": 9,
     "duo_word_game_assets": 1,
@@ -294,7 +294,7 @@
     "inline_html_dynamic_candidates_reviewed": 26,
     "wildcard_window_sends": 8,
     "inline_csp_hashes": 5,
-    "static_release_verifier_assertions": 654,
+    "static_release_verifier_assertions": 657,
     "duo_source_version": "1.60.0",
     "duo_private_information_games": 21,
     "fresh_node_targeted_tests_passed": 14,
@@ -395,7 +395,8 @@
       "node_unit_test_files": 5,
       "node_unit_test_cases": 59,
       "browser_acceptance_scripts": 1,
-      "district_dash_seeded_matches": 160
+      "district_dash_seeded_matches": 160,
+      "node_test_cases": 60
     },
     "duo_unique_game_ids": 78,
     "duo_unique_game_titles": 78,
@@ -473,7 +474,8 @@
     "duo_wire_packet_max_utf8_bytes": 80000,
     "duo_inbound_wire_budget_bytes_per_5s": 2097152,
     "homepage_layout_regression_tests": 6,
-    "github_workflow_safety_tests": 8
+    "github_workflow_safety_tests": 8,
+    "runtime_integrity_regression": "Added direct source-level regression coverage for shared prefetch SHA-256 pins against the root service-worker manifest. The project stylesheet shared-prefetch hash previously drifted from the worker manifest while the stylesheet loader, SRI and worker hashes agreed; corrected in v0.1.620 audit branch."
   },
   "checks": [
     {
@@ -513,7 +515,7 @@
     }
   ],
   "limitations": {
-    "browser_runtime": "The exact v0.1.620 Playwright/Chromium suite is configured in the restored .github/workflows/verify-curioid-release.yml and must complete successfully on the audit branch before current browser acceptance can be claimed. Historical v0.1.603/v0.1.610 results are regression context only. Physical devices and every interactive action still require human acceptance.",
+    "browser_runtime": "The exact v0.1.620 Playwright/Chromium suite is configured in the restored .github/workflows/verify-curioid-release.yml and is rerunning against the corrected runtime/offline integrity chain. Historical v0.1.603/v0.1.610 results are regression context only. Physical devices and every interactive action still require human acceptance.",
     "backend_security": "Backup schemas v1/v2 remain paged and SHA-256 verified with cancellation, page progress, owner binding and an ownership-aware import journal. Restore returns detached snapshots. Durable cross-reload resumability, crash/reload recovery and browser quota/corruption/two-tab acceptance remain open.",
     "built_in_app_isolation": "Custom OS HTML preview uses restrictive srcdoc CSP and sandbox with HTML/CSS sanitization. Language Studio retains an opaque frame origin, blob-backed worker import permission, no network/parent DOM/storage access, bounded execution and timer controls. Browsers do not provide a dependable hard per-Worker memory ceiling.",
     "third_party_peerjs": "DUO loads pinned PeerJS 1.5.5 only after explicit user selection of Online mode. Both CDN fallbacks use the same SHA-512 SRI and crossorigin=anonymous with no-referrer. The local PeerJS send path is now bounded and FIFO under DataChannel backpressure, and it fails the connection visibly after a capped 15-second queue age. CDN availability and live peer signalling were not network-tested. Peer identity proof verifies shared invite-secret possession, not legal identity, account ownership, trusted matchmaking or anti-cheat.",

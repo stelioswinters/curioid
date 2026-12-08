@@ -34,3 +34,8 @@ The custom-domain HTML extraction at https://stelioswinters.com/curioid/ still r
 ## Recovery and change safety
 
 The uploaded `main` head is preserved on `backup/main-before-live-audit-2026-12-08`. Repairs are prepared on `audit/live-v0.1.620-reconciliation` and should be merged only after its release-verification workflow succeeds. The cleanup workflow change is intentionally conservative and does not delete any visitor data or source files.
+
+
+## Additional runtime integrity finding — 2026-12-08
+
+The restored Chromium Health Check initially found a runtime integrity mismatch: `SHARED_PREFETCH_ASSETS` had a stale `projects-styles.css` SHA-256. The actual stylesheet hash was `e9f3e22679598d42919466e54f5f947b59b8909a982d3c19e939ddb6d23e3361`, already correctly declared by the stylesheet loader and root service-worker manifest. Corrected the prefetch hash and synchronized homepage runtime URL/SRI plus the root worker's homepage hash using actual GitHub Actions digest output. Added a Node regression and static release assertions to cross-check shared prefetch entries against the service-worker manifest. These changes are on the audit branch; the final Chromium run remains a merge gate.

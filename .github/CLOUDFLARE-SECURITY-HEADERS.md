@@ -1,16 +1,16 @@
 # CURIOID production delivery: Cloudflare configuration
 
-## Current merged release — 2026-12-08
+## Current source and delivery audit — 2026-12-08
 
-- **Current source release:** v0.1.617 on `main`. PR #51's release merge commit is `e551de39522e61f5706bdf8ea9e16382a61c5fc6`; subsequent documentation-only commits update this runbook and the development handover.
-- **Integration:** PR [#51](https://github.com/stelioswinters/curioid/pull/51) is merged. It brings together the latest Health Check/release-integrity fixes, DUO session invite authentication, and updated delivery/handover documentation.
-- **Pages deployment:** deployment workflow [#450](https://github.com/stelioswinters/curioid/actions/runs/48003777613) completed successfully.
-- **Main verification:** workflow [#1158](https://github.com/stelioswinters/curioid/actions/runs/48003786318) passed static checks, rules/peer-auth tests, release integrity, full Chromium catalogue/offline acceptance and source ZIP packaging.
-- **Browser evidence:** 61 projects; seven category bundles loaded; 46/46 offline assets precached; offline reload and seven offline categories passed; six desktop Start menus exercised; Doors98 layering and Chambers of Echoes workflows checked; Health Check 163 passed, 0 failures, 12 warnings; zero first-party HTTP failures; zero uncaught page errors; zero single-letter text stacks at responsive widths 320–1440px.
-- **Production verification limitation:** the live custom-domain probe received HTTP 403 with `cf-mitigated: challenge` (Ray ID `a669c5bd2f4f1e27-MSP`). The workflow explicitly records production as **unverified**. Do not claim that the live service-worker bytes, published asset hashes or delivered response headers have been confirmed.
-- **DUO remaining manual checks:** physical two-device, TURN/relay, adverse-network and reconnect testing remain outstanding.
-- **Verified source ZIP:** workflow artifact [16142871518](https://github.com/stelioswinters/curioid/actions/runs/48003786318/artifacts/16142871518), inner source ZIP SHA-256 `960c3a8925ded5d2c1512569bff733de74d874b10af797b4d58381e5f8248994`. Artifact expires after one day; a local copy was materialized.
-- No Cloudflare zone rules, DNS, security settings, cache behavior or user data were modified in this work.
+- **Canonical source release:** v0.1.620. The user uploaded the complete public source ZIP to GitHub `main` at commit `d3bdbf2eee3b5086c6a1f8919d343aa8d91832d2`.
+- **GitHub Pages source artifact:** workflow run [#48065827558](https://github.com/stelioswinters/curioid/actions/runs/48065827558) completed its build and deployment successfully. The downloaded Pages artifact contains all 96 public source files byte-for-byte, plus one generated Jekyll stylesheet.
+- **Custom-domain mismatch:** a fresh page extraction from `https://stelioswinters.com/curioid/` still showed v0.1.617 and 62 Experiences while the Pages artifact contained v0.1.620. This establishes that the custom-domain response was stale at audit time, but it does not identify whether Cloudflare cache, a different origin, a browser service worker or another delivery path caused it. No DNS, Cloudflare security, cache or response-header settings were changed.
+- **Hidden source files:** the GitHub web upload omitted `.github/` and `.gitignore`. Backup branch `backup/main-before-live-audit-2026-12-08` preserves the uploaded main head. PR [#52](https://github.com/stelioswinters/curioid/pull/52) restores the 114-file source/release tree, the release-verification workflow, security notes, test suites and Git ignore rules.
+- **Workflow safety:** the all-completed-runs scheduled cleanup was replaced on the audit branch by a manual-only workflow requiring an exact confirmation phrase and selecting only completed runs older than 30 days.
+- **Release history:** the homepage v0.1.620 release entry is now visible before the v0.1.617 entry. The root service-worker digest for `index.html` is synchronized with the exact GitHub Actions-computed homepage bytes.
+- **Runtime integrity finding:** Chromium Health Check found one mismatch in the separate `SHARED_PREFETCH_ASSETS` stylesheet hash. The stylesheet bytes, loader SHA-256/SRI and worker manifest agreed; only the prefetch entry was stale. The prefetch hash is corrected and the homepage runtime SRI/URL plus root worker pins have been recalculated from CI-produced digests. A permanent Node regression and two release-verifier assertions now check shared prefetch hashes against the root worker manifest.
+- **Current acceptance:** the static release verifier and Node suites pass on the corrected candidate; Chromium acceptance is rerunning. The Cloudflare Pages branch preview has built successfully, but the custom-domain response, real two-device DUO, physical Android/iOS and owner-side response headers remain separate checks.
+- No Cloudflare zone rules, DNS, cache behavior, browser storage or visitor data have been changed.
 
 ## Historical pre-merge candidate snapshot — 2026-12-08
 

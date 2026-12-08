@@ -10,6 +10,8 @@ const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const home = read('index.html');
 const core = read('projects-core.js');
 const tools = read('projects-category-creative-tools.js');
+const runtime = read('site-runtime-current.js');
+const worker = read('service-worker-current.js');
 const browserSuite = read('.github/scripts/test-curioid-browser.cjs');
 
 function catalogueIds() {
@@ -96,4 +98,24 @@ test('real-browser responsive suite measures rendered layout at desktop and mobi
     'The browser suite must collect rendered element bounds.');
   assert.match(browserSuite, /innerWidth/,
     'The browser suite must exercise multiple viewport widths.');
+});
+
+
+test('shared runtime prefetch pins match the root service-worker integrity manifest', () => {
+  const prefetchBlock = runtime.match(/const SHARED_PREFETCH_ASSETS = Object\\.freeze\\(\\[([\\s\\S]*?)\\]\\);/);
+  assert.ok(prefetchBlock, 'The shared runtime prefetch manifest must exist.');
+  const prefetchPins = new Map([...prefetchBlock[1].matchAll(/file:\\s*["']([^"']+)["'][^}]*hash:\\s*["']([a-f0-9]{64})["']/g)]
+    .map(match => [match[1], match[2]));
+
+  const workerBlock = worker.match(/const EXPECTED_SHA256 = Object\\.freeze\\(\\s*\\{([\\s\\S]*?)\\}\\s*\\);/);
+  assert.ok(workerBlock, 'The root service-worker SHA-256 manifest must exist.');
+  const workerPins = new Map([...workerBlock[1].matchAll(/["']([^"']+)["']\\s*:\\s*["']([a-f0-9]{64})["']/g)]
+    .map(match => [match[1], match[2]]));
+
+  for (const file of ['projects-core.js', 'projects-styles.css']) {
+    assert.ok(prefetchPins.has(file), `Shared prefetch is missing ${file}.`);
+    assert.ok(workerPins.has(file), `Root offline manifest is missing ${file}.`);
+    assert.equal(prefetchPins.get(file), workerPins.get(file),
+      `Shared prefetch SHA-256 for ${file} must match the root service-worker manifest.`);
+  }
 });

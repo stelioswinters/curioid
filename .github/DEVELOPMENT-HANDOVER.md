@@ -607,3 +607,8 @@ The 13 warnings remain visible and should be prioritized separately rather than 
 - The restored cleanup workflow requires the exact phrase `DELETE COMPLETED RUNS OLDER THAN 30 DAYS`, selects only completed runs older than 30 days, validates numeric IDs and fails visibly on deletion errors. It has no scheduled trigger.
 - Current local source results: 59/59 Node tests, 80/80 JavaScript-family syntax checks, 654/654 static release checks. Real Chromium/browser and physical-device acceptance remain outstanding until the restored GitHub workflow and external tests complete.
 - Homepage release history is now aligned with the v0.1.620 footer/tagline. The root service-worker expected SHA-256 for `index.html` was updated to match the changed page.
+
+
+## Runtime prefetch integrity fix — 2026-12-08
+
+A real Chromium Health Check found that `SHARED_PREFETCH_ASSETS` in `site-runtime-current.js` still pinned an old SHA-256 for `projects-styles.css`. The loader's `PROJECT_STYLES_SHA256`, its SRI value, and the root service-worker manifest all matched the actual CSS bytes; only the separate shared-prefetch entry was stale. Updated the prefetch entry, recalculated the runtime SHA-256/SHA-384 pins in both homepage preload/script tags, and recalculated the homepage SHA-256 in the root offline manifest using the GitHub Actions release-digest report. Static verification was expanded to compare both shared runtime prefetch entries (`projects-core.js` and `projects-styles.css`) directly against the service-worker manifest. The homepage layout test now includes an equivalent regression. The corrected candidate must complete Chromium acceptance before it is merged to main.
