@@ -1,4 +1,44 @@
-## Latest continuation — 2026-12-08 (Health Check responsiveness batch)
+## Latest continuation — 2026-12-08 (v0.1.616 main sync and Health Check batching)
+
+### Candidate source, main ancestry and PR status
+
+- The current tested source batch is commit `8f9e177957d29f4d93c81c2c055fed2acd78089d` (Health Check cooperative-yield intervals and regression guards).
+- Candidate branch `fix/healthcheck-hardening-v0616` now points to two-parent merge commit `9d01b32b6e3fddd4502e33bab40c93333a642046`. Its first parent is the candidate source commit `8f9e177`; its second parent is current main `64bf29cb746e3d893d42205c102e13b929d926eb`. The candidate tree is retained; main's handover/audit commits are now part of ancestry.
+- Comparison against current main is **65 commits ahead, 0 behind**, merge base `64bf29c`. PR [#45](https://github.com/stelioswinters/curioid/pull/45) is open and unmerged, `mergeable=true`, `mergeable_state=clean`, with **0 unresolved review threads**.
+- Candidate `release-audit.json` remains **v0.1.616**, with `metrics.full_source_files = 105` and `metrics.current_ci_inventory.tracked_files = 105`. Main's app release remains **v0.1.615**.
+
+### Health Check responsiveness batch
+
+- The first batch made the formerly unyielded full-page overflow scan cooperative, yielding every 80 elements.
+- The second batch tightened all six relevant Health Check scan intervals to **40 elements/candidates**: the two control inventory passes, the document-attribute pass, rendered-layout scan, overflow scan and contrast scan. The browser test now asserts each yield guard. No game rules or normal game runtime behaviour were changed.
+- The browser harness downloads the real Health Check TXT report and emits bounded, privacy-safe timing attribution. It does not collect page text, storage values, project save data or passwords.
+- The exact integrity chain was updated in the same atomic source commit:
+  - `health-check.js` SHA-256: `941ea2f15f2ddf2429ec4b8d5d74a05f3eb991bd25d2321f0b6782ff7a009df3`.
+  - Runtime loader health-module SHA-256 SRI: `sha256-lB6i8V8t3yQp7EuNXXSgXz65kb0l0jIfC2eC/3oAnfM=`.
+  - `site-runtime-current.js` SHA-256: `a5620cef4c37fe2fe6c464c65db15c441c1adf73e61c311e8d64cbcb3e112b4b`.
+  - Homepage runtime preload/script cache key and SRI are synchronized to that runtime digest.
+  - `index.html` SHA-256: `8557e0eb2593d7d5360bf48e520899f02428ecbbe223fb7c737730fdad6ca3b5`.
+  - `service-worker-current.js` pins the exact new Health Check, runtime and homepage digests.
+
+### Exact-head test evidence
+
+- Push workflow [#1133](https://github.com/stelioswinters/curioid/actions/runs/47986224791) passed on `8f9e177`: syntax checks, deterministic DUO District Dash tests, release hashes, SRI/CSP/offline verifier and full Chromium catalogue/offline acceptance. Health Check: **162 passed, 0 failures, 12 warnings**; 61 projects; 46/46 assets pre-cached; seven offline categories; offline reload passed; 0 first-party HTTP failures; 0 uncaught page errors. The live custom-domain probe was skipped.
+- After main ancestry was reconciled, push workflow [#1134](https://github.com/stelioswinters/curioid/actions/runs/47986778021) and PR workflow [#1135](https://github.com/stelioswinters/curioid/actions/runs/47986786883) both passed on exact merge commit `9d01b32`. Static checks, deterministic DUO tests, integrity checks, Chromium and offline acceptance all passed in both. The production probe was explicitly **skipped** in both runs because the custom domain is Cloudflare-challenged.
+- #1134 Health Check: **161 passed, 0 failures, 13 warnings**. #1135: **162 passed, 0 failures, 12 warnings**. Both had 61 projects, 46/46 offline assets, seven offline categories, passed offline reload, 0 first-party HTTP failures and 0 uncaught page errors.
+- Performance is improved at the individual long-task level, but not fully resolved and measurements vary by browser run. Before tighter batching, #1131 showed a 299 ms longest long task and a 327 ms longest animation frame. #1133 showed 94 ms and 136 ms respectively. The post-merge runs showed longest long tasks of 92–96 ms; longest animation frames were 162–186 ms, while local interaction p75 varied from 168 to 312 ms. The longest frame script samples still identify `/curioid/health-check.js`. Treat this as a verified reduction in individual main-thread task size, not proof that all Health Check jank is fixed or that game performance changed.
+- Cloudflare built the exact merge commit as preview [`bf29f93a`](https://bf29f93a.curioid.pages.dev). This is a branch/PR preview, **not production**.
+
+### Failures and remaining production gate
+
+- Earlier staged hash-verifier failures and the first strict-regex browser failure (#1126–#1130) are recorded in the previous continuation section and superseded by successful #1131 onward. No action from those failed runs remains pending.
+- Both exact-merge workflows #1134 and #1135 finished successfully. There is no current CI job left running or failed for this candidate head.
+- The automated production probe remains skipped: the custom domain returns a Cloudflare challenge to the test probe. The public `/curioid/` vs `/curioid/index.html` version discrepancy is not authoritatively resolved, and live service-worker bytes, production asset hashes and host response headers are unverified.
+- **Do not merge PR #45 or deploy v0.1.616** until those public delivery checks can be completed in an owner-authorized Cloudflare/browser session. The successful preview and GitHub Pages history are not substitutes for production verification.
+- After PR #45 is accepted, rebuild/retarget DUO peer-auth PR #46 onto the accepted base and rerun push/PR checks; real two-device, reconnect and adverse-network acceptance remain outstanding.
+
+**No production merge, application deployment, cache purge or browser-local user-data operation occurred in this continuation.**
+
+## Earlier continuation — 2026-12-08 (Health Check responsiveness batch, initial 80-node yield)
 
 ### Verified source change
 
@@ -47,7 +87,7 @@
 **Default branch:** `main`  
 **Purpose:** Record the verified state after the interrupted development session. This is a handover record, not a release.
 
-## Latest continuation — 2026-12-08 (v0.1.616 candidate reconciliation)
+## Earlier continuation — 2026-12-08 (v0.1.616 candidate reconciliation)
 
 ### Candidate synchronization and verification
 
