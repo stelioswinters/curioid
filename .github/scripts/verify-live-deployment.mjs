@@ -236,8 +236,8 @@ const errors = [
   ...compareManifests(localRootManifest, liveRootManifest, 'Root service worker'),
   ...compareManifests(localHypnograftManifest, liveHypnograftManifest, 'HYPNOGRAFT service worker')
 ];
-if (Object.keys(liveRootManifest).length !== 61) errors.push('Root service worker should contain 61 asset hashes.');
-if (Object.keys(liveHypnograftManifest).length !== 29) errors.push('HYPNOGRAFT service worker should contain 29 asset hashes.');
+if (Object.keys(liveRootManifest).length !== Object.keys(localRootManifest).length) errors.push('Root service worker asset count differs from the local release manifest.');
+if (Object.keys(liveHypnograftManifest).length !== Object.keys(localHypnograftManifest).length) errors.push('HYPNOGRAFT service worker asset count differs from the local release manifest.');
 
 const rootHtmlDocs = {
   'index.html': 'index.html',
