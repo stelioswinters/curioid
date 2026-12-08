@@ -5,6 +5,28 @@
 **Default branch:** `main`  
 **Purpose:** Record the verified state after the interrupted development session. This is a handover record, not a release.
 
+## Latest continuation — 2026-12-08 (v0.1.616 candidate reconciliation)
+
+### Candidate synchronization and verification
+
+- The v0.1.616 release candidate has been reconciled with the current handover and inventory metadata. The latest handover document from the documentation refresh branch was copied into this candidate, and `release-audit.json` was updated to `metrics.full_source_files = 105` and `metrics.current_ci_inventory.tracked_files = 105`. The candidate audit identity remains **v0.1.616**.
+- Candidate HEAD: `34a7c0250df14d99f6a4230ec7bfdc26442c6cde`.
+- Comparison against current main `64bf29cb746e3d893d42205c102e13b929d926eb`: 54 commits ahead, 3 behind, merge base `0c0babc7e8e2cde4281f6d8a4bd54060e20afca1`. The three main-only commits are still not part of this branch's ancestry; their required handover/inventory content is now represented on the candidate. Do not describe the branch as fully rebased or merged with main.
+- Push workflow [#1123](https://github.com/stelioswinters/curioid/actions/runs/47983170555) completed successfully on the exact candidate HEAD. Syntax checks, deterministic DUO District Dash tests, release hash reporting, release/SRI/CSP/offline verification, Playwright/Chromium installation, and real-browser catalogue/offline acceptance all passed.
+- Health Check on this exact run: **162 passed, 0 failures, 12 warnings**; **61 projects**; offline pre-cache **46/46**; offline reload passed.
+- Cloudflare built the exact candidate as a branch preview: [commit preview](https://d188c65a.curioid.pages.dev) and [branch preview](https://fix-healthcheck-hardening-v0.curioid.pages.dev). This is not a production deployment.
+- The live Pages probe was explicitly **skipped** because the custom domain is Cloudflare-challenged. No production service-worker, response-header or edge-asset verification was performed. No PR-event workflow run was returned for this exact head; #1123 is the verified push run.
+- PR #45 remains open and unmerged. Review-thread inspection found no unresolved review threads. PR #46 remains stacked and divergent; do not retarget it until PR #45 is accepted and a fresh base is established.
+
+### Remaining release gates
+
+1. Verify the public `/curioid/` and `/curioid/index.html` delivery paths, active service-worker bytes and asset digests through an owner-accessible browser/session that can pass Cloudflare.
+2. Resolve/confirm the response-header configuration and production offline precache; branch-preview success is not sufficient.
+3. Only then consider merging PR #45. Keep production deployment and cache purge blocked until the above checks pass.
+4. After the v0.1.616 base is accepted, rebuild/retarget DUO peer-auth work against that exact base and run both push and PR workflows plus real two-device/reconnect/network-failure acceptance.
+
+**No application release, production deployment, cache purge or browser-local user-data operation was performed during this candidate synchronization.**
+
 ## Current recovery refresh — 2026-12-08 (Europe/Athens)
 
 > This is the latest verified state and supersedes older checkpoint snapshots below. Earlier dated entries are retained as history.
