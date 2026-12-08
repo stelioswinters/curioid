@@ -199,6 +199,47 @@ async function main() {
     assert.ok(serviceWorkerState.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':' + sourceRelease)),
       'Current-release shell cache is missing: ' + JSON.stringify(serviceWorkerState.cacheKeys));
 
+    // Update notices use a recoverable, expiring per-tab lease. Exercise two real
+    // same-origin tabs so abandoned claims and duplicate prompt ownership are caught.
+    const updateLeasePeerPage = await context.newPage();
+    await updateLeasePeerPage.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await updateLeasePeerPage.waitForFunction(() => Boolean(window.__CURIOID_UPDATE_PROMPT_TEST__), null, { timeout: 45000 });
+    const leaseTarget = 'v0.1.618'; // Simulate an available update newer than the integrated v0.1.617 page.
+    const initialLeaseClaim = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
+    assert.equal(initialLeaseClaim, true, 'First tab could not claim the update prompt lease.');
+    const competingLeaseClaim = await updateLeasePeerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
+    assert.equal(competingLeaseClaim, false, 'A second tab claimed an unexpired prompt lease.');
+    const releasedLease = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.release(target), leaseTarget);
+    assert.equal(releasedLease, true, 'Dismissing a prompt did not release its lease.');
+    const takeoverAfterDismissal = await updateLeasePeerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
+    assert.equal(takeoverAfterDismissal, true, 'A second tab could not take over after dismissal released the lease.');
+    const expiredLease = await updateLeasePeerPage.evaluate(() => window.__CURIOID_UPDATE_PROMPT_TEST__.expire());
+    assert.equal(expiredLease, true, 'Could not simulate an abandoned/expired update lease.');
+    const takeoverAfterExpiry = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
+    assert.equal(takeoverAfterExpiry, true, 'A new tab could not take over an expired prompt lease.');
+    await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.release(target), leaseTarget);
+    const simultaneousLeaseClaims = await Promise.all([
+      page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget),
+      updateLeasePeerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget)
+    ]);
+    assert.equal(simultaneousLeaseClaims.filter(Boolean).length, 1,
+      'Concurrent same-origin tabs did not elect exactly one prompt owner: ' + JSON.stringify(simultaneousLeaseClaims));
+    await Promise.all([
+      page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.release(target), leaseTarget),
+      updateLeasePeerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.release(target), leaseTarget)
+    ]);
+    const closingLeaseOwnerPage = await context.newPage();
+    await closingLeaseOwnerPage.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await closingLeaseOwnerPage.waitForFunction(() => Boolean(window.__CURIOID_UPDATE_PROMPT_TEST__), null, { timeout: 45000 });
+    assert.equal(await closingLeaseOwnerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget), true,
+      'A new tab could not claim the update notice before the pagehide test.');
+    await closingLeaseOwnerPage.close();
+    assert.equal(await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget), true,
+      'Closing the owner tab did not release its update prompt lease.');
+    assert.equal(await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.release(target), leaseTarget), true,
+      'Final update prompt lease cleanup failed.');
+    await updateLeasePeerPage.close();
+
     // The local first-visit safety notes are intentionally modal. Acknowledge them
     // through their visible control before testing the underlying navigation.
     const notesDialog = page.locator('#curioid-important-notes');
@@ -1605,10 +1646,34 @@ async function main() {
       await onlineGuestPage.waitForFunction(name =>
         document.getElementById('onlineIdentity')?.textContent?.includes('Ready as @' + name),
       guestName, { timeout: 45000 });
+      // The receiver's session invite code is delivered through the app UI,
+      // never through the URL or PeerJS signaling metadata.
+      const guestInviteCode = await onlineGuestPage.evaluate(name =>
+        window.CurioidDuoPeerAuth?.ensureInviteSecret(name) || '',
+      guestName);
+      assert.match(guestInviteCode, /^[a-f0-9]{64}$/, 'The guest did not create a valid session invite code.');
+      await onlineHostPage.locator('#friendCode').fill(guestInviteCode);
+      assert.equal(await onlineGuestPage.locator('#friendCode').inputValue(), '',
+        'The receiver must not need to paste its own invite code.');
       // Both players register first. The lexicographically smaller host name
-      // is the only side allowed to initiate; the guest accepts that exact name.
+      // is the only side allowed to initiate; it enters the guest's shared code.
       await onlineHostPage.locator('#friendName').fill(guestName);
       await onlineGuestPage.locator('#friendName').fill(hostName);
+      const inviteDirections = await Promise.all([
+        onlineHostPage.locator('#inviteRoleGuidance').innerText(),
+        onlineGuestPage.locator('#inviteRoleGuidance').innerText()
+      ]);
+      const inviteGuidancePattern = /later alphabetically shares.*earlier username pastes.*starts the connection/i;
+      assert.match(inviteDirections[0], inviteGuidancePattern,
+        'The initiating client was not told that the later username shares and the earlier username pastes the code.');
+      assert.match(inviteDirections[1], inviteGuidancePattern,
+        'The receiving client was not given the same invite-direction guidance.');
+      assert.equal(inviteDirections[1], inviteDirections[0],
+        'Both clients must display the same consistent invite-direction guidance.');
+      await onlineHostPage.locator('#copyInvite').click();
+      await onlineHostPage.waitForFunction(friend =>
+        document.getElementById('toast')?.textContent?.includes('Ask @' + friend + ' to share their invite'),
+      guestName, { timeout: 5000 });
       await onlineHostPage.locator('#modeButtons [data-mode="online"]').click();
       await onlineGuestPage.locator('#modeButtons [data-mode="online"]').click();
       await onlineHostPage.locator('#connectFriend').click();
@@ -1814,6 +1879,48 @@ async function main() {
           };
         })
       ]);
+      // Replace the random deal with one valid deterministic full-state fixture.
+      // Host asks for rank 0; guest asks for rank 7. The top two draws are rank 12,
+      // so each request must draw and hand off the turn instead of retaining it.
+      const privateGoFishFixture = await onlineHostPage.evaluate(() => {
+        const api = window.__DUO_TEST__?.activeInstance;
+        if (!api?.applySnapshot || !api?.getSnapshot) return null;
+        const hostHand = [0, 4, 8, 12, 16, 20, 24];
+        const guestHand = [28, 32, 36, 40, 44, 48, 25];
+        const used = new Set([...hostHand, ...guestHand]);
+        const deck = Array.from({length:52}, (_, id) => id).filter(id => !used.has(id));
+        const state = {
+          deck, hands:[hostHand, guestHand], books:[[],[]], turn:1, over:false,
+          last:'Deterministic private-network test fixture.', lastRank:-1, askCount:0
+        };
+        const applied = api.applySnapshot(state);
+        const observed = api.getSnapshot();
+        return {
+          applied:applied === true,
+          snapshotMatches:JSON.stringify(observed) === JSON.stringify(state),
+          hostAskRank:hostHand[0] >> 2,
+          guestAskRank:guestHand[0] >> 2,
+          hostDrawRank:deck[deck.length-1] >> 2,
+          guestDrawRank:deck[deck.length-2] >> 2,
+          guestProjection:{
+            hand:guestHand.slice(), opponentCount:hostHand.length, opponentHand:null,
+            books:[[],[]], deckCount:deck.length, turn:1, over:false,
+            last:state.last, lastRank:-1, askCount:0
+          }
+        };
+      });
+      assert.ok(privateGoFishFixture?.applied && privateGoFishFixture.snapshotMatches,
+        'Could not install a valid deterministic host Go Fish snapshot: ' + JSON.stringify(privateGoFishFixture));
+      assert.notEqual(privateGoFishFixture.hostDrawRank, privateGoFishFixture.hostAskRank,
+        'Host fixture draw must force a turn handoff.');
+      assert.notEqual(privateGoFishFixture.guestDrawRank, privateGoFishFixture.guestAskRank,
+        'Guest fixture draw must force a turn handoff.');
+      assert.equal(await onlineGuestPage.evaluate(projection => {
+        const api = window.__DUO_TEST__?.activeInstance;
+        return api?.applyNetworkSnapshot?.(projection, 2) === true &&
+          JSON.stringify(api.getNetworkSnapshot?.(2)) === JSON.stringify(projection);
+      }, privateGoFishFixture.guestProjection), true,
+      'Could not install the matching private role-2 Go Fish projection.');
       const handsBefore = await Promise.all([
         onlineHostPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))),
         onlineGuestPage.locator('#gameMount .go-fish-card').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))
@@ -1896,12 +2003,15 @@ async function main() {
         failed: result.results.filter(item => !item.ok),
         loadedCount: result.loadedCategories.length,
         controlled: Boolean(navigator.serviceWorker.controller),
+        precache: result.precache,
         cacheKeys: await caches.keys()
       };
     });
     assert.deepEqual(offline.failed, [], 'Offline category bundle failures: ' + JSON.stringify(offline.failed));
     assert.equal(offline.loadedCount, 7, 'Not all project categories loaded offline.');
     assert.equal(offline.controlled, true, 'Offline homepage is not controlled by a service worker.');
+    assert.equal(offline.precache?.skipped, true, 'Offline smoke test should skip network precaching: ' + JSON.stringify(offline.precache));
+    assert.equal(offline.precache?.available, false, 'Offline smoke test must not report a network pre-cache as available.');
     assert.ok(offline.cacheKeys.some(key => key.includes('curioid-shell') && key.endsWith(':' + sourceRelease)),
       'Offline current-release shell cache disappeared after reload.');
 
@@ -2096,6 +2206,31 @@ async function main() {
     // offline-shell checks. It does not clear or overwrite user project data.
     await page.locator('#openControlCenter').click();
     await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === true);
+    const healthCheckSource = await fs.readFile(path.join(ROOT, 'health-check.js'), 'utf8');
+    assert.match(
+      healthCheckSource,
+      /const\s+pageNodes\s*=\s*document\.querySelectorAll\('body \*'\);\s*for\s*\(\s*let\s+nodeIndex\s*=\s*0;\s*nodeIndex\s*<\s*pageNodes\.length;\s*nodeIndex\s*\+=\s*1\s*\)\s*\{\s*if\s*\(\s*nodeIndex\s*&&\s*nodeIndex\s*%\s*40\s*===\s*0\s*\)\s*await\s+yieldToMainThread\(\);\s*const\s+node\s*=\s*pageNodes\[nodeIndex\];/,
+      'The whole-page overflow scan must cooperatively yield every 40 nodes.'
+    );
+    assert.equal(
+      healthCheckSource.split('if((controlIndex+1)%40===0)await yieldToMainThread();').length - 1,
+      2,
+      'Control identity and control audit passes must yield every 40 controls.'
+    );
+    assert.equal(
+      healthCheckSource.split('if((nodeIndex+1)%40===0)await yieldToMainThread();').length - 1,
+      1,
+      'The document attribute audit must yield every 40 elements.'
+    );
+    assert.equal(
+      healthCheckSource.split('if(nodeIndex&&nodeIndex%40===0)await yieldToMainThread();').length - 1,
+      2,
+      'Both rendered-layout and overflow scans must yield every 40 elements.'
+    );
+    assert.ok(
+      healthCheckSource.includes('if (index && index % 40 === 0) await yieldToMainThread();'),
+      'The contrast audit must yield every 40 candidates.'
+    );
     const healthRunButton = page.locator('[data-health-run]');
     assert.equal(await healthRunButton.count(), 1, 'The full Health Check action is missing.');
     await healthRunButton.click();
@@ -2183,9 +2318,76 @@ async function main() {
         destructiveActions: maintenance?.destructiveActions ?? null
       };
     });
+
+    // Exercise the real user download, then surface only privacy-safe performance attribution.
+    const healthReportDownloadPromise = page.waitForEvent('download', { timeout: 30000 });
+    await page.locator('[data-health-download][aria-disabled="false"]').click();
+    const healthReportDownload = await healthReportDownloadPromise;
+    const healthReportFailure = await healthReportDownload.failure();
+    assert.equal(healthReportFailure, null, 'The Health Check TXT report download failed: ' + healthReportFailure);
+    const healthReportPath = await healthReportDownload.path();
+    assert.ok(healthReportPath, 'The Health Check TXT report did not produce a readable download.');
+    const healthReportText = await fs.readFile(healthReportPath, 'utf8');
+    const technicalDetailsMarker = 'FULL TECHNICAL DETAILS\n----------------------\n';
+    const technicalDetailsOffset = healthReportText.indexOf(technicalDetailsMarker);
+    const technicalDetailsStart = technicalDetailsOffset < 0 ? -1 : technicalDetailsOffset + technicalDetailsMarker.length;
+    const privacyMarkerOffset = technicalDetailsStart < 0 ? -1 : healthReportText.indexOf('\n\nPRIVACY\n', technicalDetailsStart);
+    assert.ok(technicalDetailsStart >= 0 && privacyMarkerOffset > technicalDetailsStart,
+      'The downloadable Health Check report is missing its full technical JSON section.');
+    const healthReport = JSON.parse(healthReportText.slice(technicalDetailsStart, privacyMarkerOffset));
+    assert.equal(healthReport.release, release, 'The downloaded Health Check report belongs to a different release.');
+    const performanceSnapshot = healthReport.performance || {};
+    const longTaskSamples = (Array.isArray(performanceSnapshot.longTasks?.samples) ? performanceSnapshot.longTasks.samples : [])
+      .slice().sort((a, b) => (Number(b.durationMs) || 0) - (Number(a.durationMs) || 0));
+    const animationFrames = Array.isArray(performanceSnapshot.longAnimationFrames?.longest)
+      ? performanceSnapshot.longAnimationFrames.longest : [];
+    const slowestEvents = Array.isArray(performanceSnapshot.observedEventTiming?.slowest)
+      ? performanceSnapshot.observedEventTiming.slowest : [];
+    healthDiagnostics.performanceDetails = {
+      reportDownloaded: true,
+      longTaskCount: performanceSnapshot.longTasks?.count ?? 0,
+      longestLongTasks: longTaskSamples.slice(0, 5).map(item => ({
+        durationMs: item.durationMs ?? null,
+        attribution: (Array.isArray(item.attribution) ? item.attribution : []).slice(0, 3).map(attribution => ({
+          name: String(attribution.name || '').slice(0, 40),
+          containerType: String(attribution.containerType || '').slice(0, 24),
+          containerPath: typeof attribution.containerPath === 'string' ? attribution.containerPath.slice(0, 200) : null
+        }))
+      })),
+      longAnimationFrameCount: performanceSnapshot.longAnimationFrames?.count ?? 0,
+      longestAnimationFrames: animationFrames.slice(0, 6).map(frame => ({
+        durationMs: frame.durationMs ?? null,
+        blockingDurationMs: frame.blockingDurationMs ?? null,
+        scripts: (Array.isArray(frame.scripts) ? frame.scripts : []).slice(0, 4).map(script => ({
+          durationMs: script.durationMs ?? null,
+          sourcePath: typeof script.sourcePath === 'string' ? script.sourcePath.slice(0, 200) : null,
+          functionName: typeof script.functionName === 'string' ? script.functionName.slice(0, 64) : null
+        }))
+      })),
+      interactionSampleCount: performanceSnapshot.observedEventTiming?.sampleCount ?? 0,
+      interactionP75DurationMs: performanceSnapshot.observedEventTiming?.p75DurationMs ?? null,
+      slowestEvents: slowestEvents.slice(0, 5).map(event => ({
+        name: String(event.name || '').slice(0, 24),
+        durationMs: event.durationMs ?? null,
+        inputDelayMs: event.inputDelayMs ?? null,
+        processingMs: event.processingMs ?? null,
+        presentationDelayMs: event.presentationDelayMs ?? null,
+        targetTag: String(event.targetTag || '').slice(0, 24),
+        targetRole: String(event.targetRole || '').slice(0, 32)
+      }))
+    };
+    assert.ok(healthDiagnostics.performanceDetails.reportDownloaded,
+      'The Health Check performance attribution could not be collected from its TXT report.');
+
     assert.ok(healthDiagnostics.rows.length > 0, 'The Health Check returned no diagnostic rows.');
     assert.notEqual(healthDiagnostics.state, 'INCOMPLETE', 'The full Health Check did not complete: ' + healthDiagnostics.status);
     assert.equal(healthDiagnostics.destructiveActions, 0, 'The read-only Health Check attempted a destructive action.');
+    assert.equal(healthDiagnostics.failures, 0, 'The completed Health Check reported failures: ' + JSON.stringify({ failedRows:healthDiagnostics.failedRows, layoutAudit:healthDiagnostics.layoutAudit }));
+    assert.ok(!healthDiagnostics.warningRows.some(row => row.label === 'Interactive target size candidates (24×24 CSS px)' && /CURIOID home/.test(row.detail)),
+      'CURIOID home remains below the 24×24 CSS-pixel minimum target: ' + JSON.stringify(healthDiagnostics.warningRows));
+    assert.equal(healthDiagnostics.precache?.available, true, 'Online Health Check could not reach the current worker for pre-cache: ' + JSON.stringify(healthDiagnostics.precache));
+    assert.equal(healthDiagnostics.precache?.ok, true, 'Online Health Check pre-cache did not verify every diagnostic asset: ' + JSON.stringify(healthDiagnostics.precache));
+    assert.equal(healthDiagnostics.precache?.cachedCount, healthDiagnostics.precache?.expectedCount, 'Online Health Check pre-cache count is incomplete: ' + JSON.stringify(healthDiagnostics.precache));
     assert.ok(
       !(healthDiagnostics.contrastAudit?.findings || []).some(item => item.label === '7'),
       'The sidebar collection count still falls below WCAG AA text contrast: ' + JSON.stringify(healthDiagnostics.contrastAudit?.findings || [])
@@ -2226,7 +2428,8 @@ async function main() {
         layoutAudit: healthDiagnostics.layoutAudit,
         contrastAudit: healthDiagnostics.contrastAudit,
         sidebarAudit: healthDiagnostics.sidebarAudit,
-        destructiveActions: healthDiagnostics.destructiveActions
+        destructiveActions: healthDiagnostics.destructiveActions,
+        performanceDetails: healthDiagnostics.performanceDetails
       },
       cognitiveFieldDialogChecked,
       cognitiveFieldRestoreChecked,
@@ -2235,6 +2438,7 @@ async function main() {
       mobileQuickHubChecked,
       projectHeadingCloseReopenChecked,
       standaloneInviteUrlChecked,
+      duoPeerInviteAuthentication: true,
       sparkPalace: 'opened, mounted, keyboard-closed, reopened and closed',
       offlineReload: 'passed',
       offlineCategories: offline.loadedCount,

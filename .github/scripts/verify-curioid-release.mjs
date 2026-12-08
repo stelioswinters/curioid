@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const EXPECT={files:94,html:9,js:69,sri:63,csp:5,root:61,hypno:29};
+const EXPECT={files:95,html:9,js:70,sri:64,csp:5,root:62,hypno:29};
 let checks=0;
 function ok(v,m){checks++;if(!v)throw Error(m);}
 function b64(algo,data){return createHash(algo).update(data).digest('base64');}
@@ -139,6 +139,11 @@ const duoRegistryIds=[...duoSource.matchAll(/register(?:Lazy\w+)?\s*\(\s*\{\s*id
 const duoIndexIdSet=new Set(duoIndexIds),duoRegistryIdSet=new Set(duoRegistryIds);
 ok(duoIndexGames.length===78&&duoIndexIdSet.size===78&&new Set(duoIndexGames.map(game=>game.title)).size===78&&duoRegistryIdSet.size===78&&[...duoIndexIdSet].every(id=>duoRegistryIdSet.has(id))&&[...duoRegistryIdSet].every(id=>duoIndexIdSet.has(id))&&duoIndexGames.every(game=>typeof game.title==='string'&&game.title.trim()),'DUO registry and offline search index have 78 unique, titled, one-to-one game records');
 ok(duoSource.includes("'district-dash':Object.freeze({sessionLength:'short',complexity:'moderate',playStyle:'alternating'})"),'District Dash is missing its discovery profile');
+ok(duoSource.includes('id="inviteRoleGuidance"')&&duoSource.includes('later alphabetically shares their session code'),'DUO invite UI states which username owns the invitation code');
+ok(duoSource.includes('if(friend&&name<friend)')&&duoSource.includes('paste their code to connect'),'DUO blocks the lower username from copying the wrong-side invitation');
+ok(duoSource.includes('Invite direction: the username that sorts later alphabetically shares this session code.'),'copied DUO invitations explain the role ordering');
+const duoBrowserAcceptance=await readFile(path.join(ROOT,'.github/scripts/test-curioid-browser.cjs'),'utf8');
+ok(duoBrowserAcceptance.includes('inviteDirections[0]')&&duoBrowserAcceptance.includes("document.getElementById('toast')?.textContent?.includes('Ask @' + friend + ' to share their invite')"),'two-browser acceptance checks the correct invite direction and wrong-side copy guard');
 const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
 const projectStylesBytes=await readFile(files.get('projects-styles.css'));
 const projectStylesHash=hex(projectStylesBytes);
@@ -169,6 +174,27 @@ ok(updaterSource.includes('await sw.register(rootUrl.href')&&updaterSource.inclu
 ok(!/\.update\s*\(/.test(updaterSource),'offline updater avoids explicit update() calls on potentially stale registrations');
 ok(updaterSource.includes("actual.searchParams.get('release')===expectedUrl.searchParams.get('release')"),'offline updater validates the worker script path and exact release query');
 ok(updaterSource.includes("registration.addEventListener('updatefound',onUpdateFound)")&&updaterSource.includes('waitForWorkerScript(item.registration,item.url,item.label)'),'offline updater waits for the register-triggered exact-release worker');
+ok(runtimeSource.includes('const canAutomaticallyApplyCurioidUpdate')&&runtimeSource.includes('updateIdleDelayMs = 12000'),'automatic updates require a short idle period');
+ok(runtimeSource.includes("document.querySelector('.room-window.open[data-room], #curioid-app-layer:not([hidden]), dialog[open]')"),'automatic updates pause while an experience or dialog is open');
+ok(runtimeSource.includes("worker.postMessage({type:'CURIOID_GET_RELEASE'}")&&runtimeSource.includes('readLatestWaitingRelease'),'automatic updates resolve the exact newest waiting worker release');
+ok(runtimeSource.includes('targetRelease: updateTargetRelease')&&runtimeSource.includes('scheduleUpdateRetry'),'automatic updates target the newest release and retry without a user click');
+ok(runtimeSource.includes('claimUpdatePrompt = async targetRelease')&&runtimeSource.includes('const CURIOID_UPDATE_PROMPT_LEASE_MS = 45000')&&runtimeSource.includes('expiresAt: now + CURIOID_UPDATE_PROMPT_LEASE_MS'),'the shared update notice uses an expiring per-tab lease');
+ok(runtimeSource.includes('renewUpdatePromptLease')&&runtimeSource.includes('CURIOID_UPDATE_PROMPT_RENEW_MS')&&runtimeSource.includes('expiresAt > now'),'active update prompt owners renew their lease and expired owners can be replaced');
+ok(runtimeSource.includes("window.addEventListener('pageshow', event =>")&&runtimeSource.includes('event.persisted')&&runtimeSource.includes('renewUpdatePromptLease();'),'BFCache-restored tabs revalidate and renew prompt ownership before showing it again');
+ok(runtimeSource.includes("window.addEventListener('pageshow', retryStaleUpdateWhenReady)"),'stale-release automatic updates resume after BFCache restoration');
+ok(runtimeSource.includes('releaseUpdatePromptClaim(updateBannerRelease)')&&runtimeSource.includes('releaseUpdatePromptClaim();'),'update prompt leases release on dismissal and pagehide');
+ok(runtimeSource.includes("window.addEventListener('storage', event => {")&&runtimeSource.includes('loseUpdatePromptLease()')&&runtimeSource.includes('curioid:update-prompt-claim-lost'),'tabs retire a prompt when another tab takes over its lease');
+const browserAcceptanceSource=await readFile(path.join(ROOT,'.github/scripts/test-curioid-browser.cjs'),'utf8');
+ok(browserAcceptanceSource.includes('window.__CURIOID_UPDATE_PROMPT_TEST__')&&browserAcceptanceSource.includes('simultaneousLeaseClaims.filter(Boolean).length, 1'),'browser acceptance tests concurrent update-prompt claims');
+ok(browserAcceptanceSource.includes('takeoverAfterExpiry')&&browserAcceptanceSource.includes('closingLeaseOwnerPage.close()'),'browser acceptance tests expired-owner and closed-owner recovery');
+ok(runtimeSource.includes('alreadyFrozen')&&runtimeSource.includes('data-curioid-stale-release-detail'),'an existing stale-release notice updates in place when a newer release arrives');
+ok(runtimeSource.includes("const existingUpdatePrompt = document.querySelector('[data-curioid-update-prompt]')"),'stale-release and service-worker notices do not stack');
+ok(runtimeSource.includes('await showUpdateBanner(updateTargetRelease);'),'every detected newer release receives one visible update notice');
+const updateRegistrationStart=runtimeSource.indexOf('const registerCurioidOfflineShell');
+const activityStart=runtimeSource.indexOf('let lastUpdateActivityAt = Date.now();',updateRegistrationStart);
+const registrationCallStart=runtimeSource.indexOf('navigator.serviceWorker.register(new URL',updateRegistrationStart);
+ok(activityStart>updateRegistrationStart&&registrationCallStart>activityStart,'update safety begins tracking user activity before worker registration');
+ok(runtimeSource.includes('let updateProbeRunning = false;')&&runtimeSource.includes('if (updateProbeRunning || updateAttemptRunning'),'concurrent update discovery cannot start overlapping activations');
 const diagnosticStart=runtimeSource.indexOf('async function sendCurrentWorkerCommand');
 const diagnosticEnd=runtimeSource.indexOf('// Explicit, on-demand deep diagnostics',diagnosticStart);
 const diagnosticSource=runtimeSource.slice(diagnosticStart,diagnosticEnd);
@@ -247,6 +273,7 @@ const shellAssets=workerSource.match(/const\s+SHELL_PATHS\s*=\s*\[([\s\S]*?)\];/
 const diagnosticAssets=workerSource.match(/const\s+DIAGNOSTIC_PRECACHE_PATHS\s*=\s*Object\.freeze\(\[([\s\S]*?)\]\)/)?.[1]||'';
 ok(shellAssets.includes('visitor-toolbox.css?v=sha256-'+toolboxCssHash)&&shellAssets.includes('visitor-toolbox.js?v=sha256-'+toolboxJsHash),'Visitor Toolbox assets are in the initial offline shell');
 ok(diagnosticAssets.includes("'visitor-toolbox.css'")&&diagnosticAssets.includes("'visitor-toolbox.js'"),'Visitor Toolbox assets are in diagnostic offline precache');
+ok(workerSource.includes("type === 'CURIOID_GET_RELEASE'")&&workerSource.includes("type:'CURIOID_RELEASE_INFO',release:RELEASE_ID"),'waiting service workers expose their exact release to the update coordinator');
 const trackedResult=spawnSync('git',['ls-files','-z'],{cwd:ROOT,encoding:'utf8'});
 if(trackedResult.status!==0)throw new Error('Could not enumerate the tracked Git source inventory.');
 const trackedPaths=trackedResult.stdout.split('\0').filter(Boolean);
@@ -254,7 +281,7 @@ const trackedJs=trackedPaths.filter(file=>/\.(?:js|mjs|cjs)$/i.test(file));
 const trackedPython=trackedPaths.filter(file=>/\.py$/i.test(file));
 const trackedShell=trackedPaths.filter(file=>/\.(?:sh|bash)$/i.test(file));
 const ciHelperJs=trackedPaths.filter(file=>file.startsWith('.github/scripts/')&&/\.(?:js|mjs|cjs)$/i.test(file));
-const currentNodeTestFiles=trackedPaths.filter(file=>file==='.github/scripts/test-duo-property-rush.cjs');
+const currentNodeTestFiles=trackedPaths.filter(file=>['.github/scripts/test-duo-property-rush.cjs','.github/scripts/test-duo-peer-auth.cjs'].includes(file));
 const browserAcceptanceFiles=trackedPaths.filter(file=>file==='.github/scripts/test-curioid-browser.cjs');
 const audit=JSON.parse(await readFile(files.get('release-audit.json'),'utf8'));
 ok(audit.version===version,'Release audit version does not match footer');
@@ -267,7 +294,7 @@ ok(audit.metrics?.files===EXPECT.files,'Release audit public file metric is stal
 ok(audit.metrics?.duo_registered_games===78,'Release audit DUO registry count is stale');
 ok(audit.metrics?.duo_search_index_entries===78,'Release audit DUO search index count is stale');
 ok(audit.metrics?.duo_version==='1.60.0','Release audit DUO version is stale');
-ok(audit.metrics?.root_service_worker_sha256_entries===61,'Release audit root worker hash count is stale');
+ok(audit.metrics?.root_service_worker_sha256_entries===62,'Release audit root worker hash count is stale');
 const expectedAuditMetrics={
  message_boundary_findings:106,
  message_boundary_wildcard_sends:3,
@@ -292,5 +319,5 @@ ok((audit.fresh_verification_v0_1_592?.inline_html_sink_reconciliation||'').incl
 ok(audit.metrics.full_source_files===trackedPaths.length&&audit.metrics.all_source_javascript_files===trackedJs.length&&audit.metrics.all_source_javascript_syntax_files===trackedJs.length&&audit.metrics.javascript_syntax_files_checked===trackedJs.length,'Release audit source inventory matches the tracked Git tree');
 ok(audit.metrics.python_files_compiled===trackedPython.length&&audit.metrics.python_test_modules===trackedPython.length&&audit.metrics.python_tests===trackedPython.length&&audit.metrics.shell_scripts_syntax_checked===trackedShell.length,'Release audit does not claim absent Python or shell tests');
 const workflowSource=await readFile(path.join(ROOT,'.github/workflows/verify-curioid-release.yml'),'utf8');
-ok(audit.metrics.node_test_files===currentNodeTestFiles.length&&audit.metrics.node_tests===22&&audit.metrics.node_tests_passed===22&&audit.metrics.node_test_cases_passed===22&&audit.metrics.browser_acceptance_scripts===browserAcceptanceFiles.length&&audit.metrics.ci_helper_javascript_syntax_files===ciHelperJs.length&&workflowSource.includes('node --test .github/scripts/test-duo-property-rush.cjs')&&workflowSource.includes('node .github/scripts/test-curioid-browser.cjs'),'Release audit test inventory matches the Node and Playwright CI workflow');
+ok(audit.metrics.node_test_files===currentNodeTestFiles.length&&audit.metrics.node_tests===34&&audit.metrics.node_tests_passed===34&&audit.metrics.node_test_cases_passed===34&&audit.metrics.browser_acceptance_scripts===browserAcceptanceFiles.length&&audit.metrics.ci_helper_javascript_syntax_files===ciHelperJs.length&&workflowSource.includes('node --test .github/scripts/test-duo-property-rush.cjs')&&workflowSource.includes('node --test .github/scripts/test-duo-peer-auth.cjs')&&workflowSource.includes('node .github/scripts/test-curioid-browser.cjs'),'Release audit test inventory matches the Node and Playwright CI workflow');
 console.log('CURIOID '+version+': PASS ('+checks+' checks; '+all.length+' public files, '+htmls.length+' HTML, '+js.length+' JS, '+sri+' SRI, '+csp+' CSP, '+EXPECT.root+'+'+EXPECT.hypno+' worker hashes)');

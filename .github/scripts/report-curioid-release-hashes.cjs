@@ -73,6 +73,7 @@ async function main() {
   for (const file of [
     'projects-category-operating-systems.js',
     'projects-core.js',
+    'health-check.js',
     'site-runtime-current.js',
     'index.html',
     'duo-property-rush.js',
@@ -80,6 +81,8 @@ async function main() {
     'duo-game-search-index.js',
     'duo-wave-a-games.js',
     'duo-word-games.js',
+    'duo-peer-auth.js',
+    'vocal-lexicon.js',
     'service-worker-current.js'
   ]) {
     const current = await digest(file);

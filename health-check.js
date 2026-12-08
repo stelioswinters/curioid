@@ -1193,7 +1193,7 @@
           const key=String(node.tagName||'control').toLowerCase()+':'+identityFor(node);
           const ordinal=identityCounts.get(key)||0;
           identityCounts.set(key,ordinal+1);ordinalByNode.set(node,ordinal);
-          if((controlIndex+1)%200===0)await yieldToMainThread();
+          if((controlIndex+1)%40===0)await yieldToMainThread();
         }
         const inventory=[];
         const counts={controls:controls.length,buttons:0,inputs:0,selects:0,textareas:0,links:0,options:0,forms:doc.querySelectorAll('form').length,summaries:0,contenteditables:0,disabledControls:0,requiredControls:0,positiveTabindex:0,customRoleWithoutTabindex:0,invalidButtonTypes:0,duplicateAccessKeys:0,emptyOptionGroupLabels:0,
@@ -1210,7 +1210,7 @@
             if(attr.name.toLowerCase()==='accesskey'&&String(attr.value||'').trim()){const key=String(attr.value).trim().toLowerCase();if(accessKeys.has(key))counts.duplicateAccessKeys++;else accessKeys.add(key);}
             if(['href','src','action','formaction','xlink:href'].includes(attr.name)&&/^\s*javascript:/i.test(attr.value||'')) counts.javascriptUrls++;
           }
-          if((nodeIndex+1)%300===0)await yieldToMainThread();
+          if((nodeIndex+1)%40===0)await yieldToMainThread();
         }
         for(const group of doc.querySelectorAll('optgroup'))if(!String(group.getAttribute('label')||'').trim())counts.emptyOptionGroupLabels++;
         for(const [controlIndex,node] of controls.entries()) {
@@ -1272,7 +1272,7 @@
           for(const relation of ['aria-controls','aria-owns','aria-describedby']) {
             for(const ref of (node.getAttribute(relation)||'').trim().split(/\s+/).filter(Boolean))if(!doc.getElementById(ref))counts.brokenAriaReferences++;
           }
-          if((controlIndex+1)%140===0)await yieldToMainThread();
+          if((controlIndex+1)%40===0)await yieldToMainThread();
         }
         counts.unsandboxedFrames=[...doc.querySelectorAll('iframe:not([sandbox])')].filter(frame=>!frame.hasAttribute('data-curioid-embedded-frame')).length;
         return {counts,inventory};
@@ -1391,7 +1391,7 @@
         scannedElements+=scanNodes.length;
         if(label==='homepage')primaryViewport={width:viewportWidth,height:viewportHeight,documentScrollWidth,horizontalOverflow:viewportOverflow};
         for(const [nodeIndex,node] of scanNodes.entries()){
-          if(nodeIndex&&nodeIndex%160===0)await yieldToMainThread();
+          if(nodeIndex&&nodeIndex%40===0)await yieldToMainThread();
           if(node.nodeType!==1||node.hidden||node.closest('[hidden],[aria-hidden="true"]')||node.matches('script,style,link,meta,svg path,svg defs,canvas,video,audio,source,br,hr'))continue;
           const rect=node.getBoundingClientRect();if(!rect.width&&!rect.height)continue;
           let style;try{style=view.getComputedStyle(node);}catch(_){try{style=getComputedStyle(node);}catch(__){continue;}}
@@ -1894,7 +1894,10 @@
       const viewportWidth=Math.max(1,document.documentElement.clientWidth||window.innerWidth||1);
       const documentWidth=Math.max(document.documentElement.scrollWidth,document.body?.scrollWidth||0);
       const overflowCandidates=[];
-      for(const node of [...document.querySelectorAll('body *')]){
+      const pageNodes=document.querySelectorAll('body *');
+      for(let nodeIndex=0;nodeIndex<pageNodes.length;nodeIndex+=1){
+        if(nodeIndex&&nodeIndex%40===0)await yieldToMainThread();
+        const node=pageNodes[nodeIndex];
         if(!node.getClientRects().length||node.closest('[data-health-overflow-ignore]'))continue;
         const style=getComputedStyle(node);
         if(style.display==='none'||style.visibility==='hidden'||style.position==='fixed'&&node.getAttribute('aria-hidden')==='true')continue;
@@ -1968,7 +1971,7 @@
       let categoryAssetMap = null, categoryMapProblems = [], categoryMapUnavailable=[];
       try {
         if(!categoryBlock)throw new Error('PROJECT_CATEGORY_ASSETS declaration not found');
-        const descriptorPattern=/[\"']([^\"']+)[\"']\s*:\s*\{\s*file:\s*[\"']([^\"']+)[\"']\s*,\s*hash:\s*[\"']([a-f0-9]{64})[\"']\s*,\s*integrity:\s*[\"'](sha384-[^\"']+)[\"']\s*\}/gi;
+        const descriptorPattern=/[\"']([^\"']+)[\"']\s*:\s*\{\s*file:\s*[\"']([^\"']+)[\"']\s*,\s*hash:\s*[\"']([a-f0-9]{64})[\"']\s*,\s*integrity:\s*[\"'](sha(?:256|384)-[^\"']+)[\"']\s*\}/gi;
         categoryAssetMap={}; let descriptorMatch;
         while((descriptorMatch=descriptorPattern.exec(categoryBlock[1]))) categoryAssetMap[descriptorMatch[1]]={file:descriptorMatch[2],hash:descriptorMatch[3],integrity:descriptorMatch[4]};
         if(Object.keys(categoryAssetMap).length!==7) throw new Error(`expected seven category descriptors, found ${Object.keys(categoryAssetMap).length}`);
@@ -1981,8 +1984,9 @@
           else if(!manifestHash)categoryMapUnavailable.push(`${category}: worker manifest entry unavailable`);
           if(!meta||typeof meta.hashMatches!=='boolean')categoryMapUnavailable.push(`${category}: downloaded bytes unavailable`);
           else if(!meta.hashMatches)categoryMapProblems.push(`${category}: downloaded SHA-256 mismatch`);
-          if(meta?.actualSha384){if(meta.actualSha384!==descriptor.integrity)categoryMapProblems.push(`${category}: downloaded SHA-384 mismatch`);}
-          else categoryMapUnavailable.push(`${category}: downloaded SHA-384 unavailable`);
+          const actualIntegrity=descriptor.integrity.startsWith('sha256-')?meta?.actualSha256SRI:meta?.actualSha384;
+          if(actualIntegrity){if(actualIntegrity!==descriptor.integrity)categoryMapProblems.push(`${category}: downloaded ${descriptor.integrity.startsWith('sha256-')?'SHA-256':'SHA-384'} mismatch`);}
+          else categoryMapUnavailable.push(`${category}: downloaded ${descriptor.integrity.startsWith('sha256-')?'SHA-256':'SHA-384'} unavailable`);
         }
       }
       const mapProblems=[...coreMapProblems,...categoryMapProblems],mapUnavailable=[...coreMapUnavailable,...categoryMapUnavailable];
@@ -2317,7 +2321,7 @@
     let contrastChecked = 0;
     const contrastCandidates = visibleText.filter(node => [...node.childNodes].some(child => child.nodeType === 3 && String(child.textContent || '').trim()));
     for (const [index, node] of contrastCandidates.slice(0, 3000).entries()) {
-      if (index && index % 120 === 0) await yieldToMainThread();
+      if (index && index % 40 === 0) await yieldToMainThread();
       if (node.closest('pre,code,textarea,[contenteditable="true"],.code-editor,.console-output,.log-output,.terminal-output')) continue;
       let style;
       try { style = getComputedStyle(node); } catch (_) { continue; }
