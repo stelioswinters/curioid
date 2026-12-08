@@ -3706,7 +3706,7 @@ function readCurioidFooterRelease() {
 
         const PROJECT_STYLES_FILE = "projects-styles.css";
         const PROJECT_STYLES_SHA256 = 'd6f8e549d7a852a7fdf064c5ac6729cb44c3b38db9d5518a3413956652ad8fb5';
-        const PROJECT_STYLES_SRI = 'sha256-1vjlSdeoUqf98GTFrGcpy0TDs4251VGKNBOVZlKtj7U=';
+        const PROJECT_STYLES_SRI = 'sha384-RHXP8+/+6HF4btObfBHUzKwrMuRwXNCKGjwbHakhHtRpUR4oaMOyOH9xcc3a5dco';
         const loadProjectCss = ({ retry = false } = {}) => {
           if (document.querySelector('[data-curioid-project-css][data-loaded="true"]')) {
             projectCssError = null;

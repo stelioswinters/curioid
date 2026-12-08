@@ -155,7 +155,7 @@ ok(duoBrowserAcceptance.includes('inviteDirections[0]')&&duoBrowserAcceptance.in
 const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
 const projectStylesBytes=await readFile(files.get('projects-styles.css'));
 const projectStylesHash=hex(projectStylesBytes);
-const projectStylesSri='sha256-'+b64('sha256',projectStylesBytes);
+const projectStylesSri='sha384-'+b64('sha384',projectStylesBytes);
 ok(runtimeSource.includes("const PROJECT_STYLES_SHA256 = '"+projectStylesHash+"'"),'Shared project CSS loader SHA-256 matches projects-styles.css');
 ok(runtimeSource.includes("const PROJECT_STYLES_SRI = '"+projectStylesSri+"'"),'Shared project CSS loader SRI matches projects-styles.css');
 ok(runtimeSource.includes('hash: PROJECT_STYLES_SHA256, integrity: PROJECT_STYLES_SRI'),'Project stylesheet uses the verified digest in the load and fallback path');
