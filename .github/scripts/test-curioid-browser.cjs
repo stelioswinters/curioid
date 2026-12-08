@@ -526,6 +526,9 @@ async function main() {
     const expandedOsRect = await doorsRoom.evaluate(room => { const r=room.getBoundingClientRect(); return {width:r.width,height:r.height,viewportWidth:innerWidth,viewportHeight:innerHeight}; });
     assert.ok(expandedOsRect.width > compactOsRect.width && expandedOsRect.height > compactOsRect.height,
       'Doors98 expand action did not enlarge the workspace: ' + JSON.stringify({compactOsRect,expandedOsRect}));
+    const restoreButtonRect = await osExpandToggle.evaluate(node => { const r=node.getBoundingClientRect(); return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,viewportWidth:innerWidth,viewportHeight:innerHeight}; });
+    assert.ok(restoreButtonRect.left >= 0 && restoreButtonRect.top >= 0 && restoreButtonRect.right <= restoreButtonRect.viewportWidth && restoreButtonRect.bottom <= restoreButtonRect.viewportHeight,
+      'Doors98 restore control must remain fully inside the viewport after expansion: ' + JSON.stringify(restoreButtonRect));
     await osExpandToggle.click();
     assert.equal(await osExpandToggle.getAttribute('aria-expanded'), 'false', 'Doors98 restore action did not return to compact mode.');
     const doorsStart = doorsRoom.locator('[data-retro-start]');
