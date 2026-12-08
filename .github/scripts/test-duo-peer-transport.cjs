@@ -47,7 +47,7 @@ function connection({ bufferedAmount = 0, throwCount = 0 } = {}) {
 test('UTF-8 byte limit counts multibyte and surrogate-pair characters accurately', () => {
   assert.equal(transport.utf8ByteLength('abc'), 3);
   assert.equal(transport.utf8ByteLength('é'), 2);
-  assert.equal(transport.utf8ByteLength('😀 '), 4);
+  assert.equal(transport.utf8ByteLength('😀'), 4);
 });
 
 test('backpressure queues packets and flushes them in strict FIFO order', () => {
