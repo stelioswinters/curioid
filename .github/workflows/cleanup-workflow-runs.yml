@@ -1,0 +1,42 @@
+name: Clean up workflow run history
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      confirm_delete:
+        description: Delete all completed workflow runs now
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  actions: write
+
+jobs:
+  delete-completed-runs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete completed workflow runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          CONFIRM_DELETE: ${{ inputs.confirm_delete }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$CONFIRM_DELETE" != "true" ]]; then
+            echo "Deletion not confirmed."
+            exit 0
+          fi
+
+          gh api --paginate --jq '.workflow_runs[] | select(.status == "completed") | .id' \
+            "repos/$GH_REPOSITORY/actions/runs?per_page=100" |
+          while IFS= read -r run_id; do
+            [[ -z "$run_id" ]] && continue
+            echo "Deleting run $run_id"
+            gh api --method DELETE "repos/$GH_REPOSITORY/actions/runs/$run_id"
+          done
