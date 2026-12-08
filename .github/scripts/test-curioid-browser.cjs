@@ -206,7 +206,16 @@ async function main() {
     await updateLeasePeerPage.waitForFunction(() => Boolean(window.__CURIOID_UPDATE_PROMPT_TEST__), null, { timeout: 45000 });
     const leaseTarget = 'v0.1.618'; // Simulate an available update newer than the integrated v0.1.617 page.
     const initialLeaseClaim = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
-    assert.equal(initialLeaseClaim, true, 'First tab could not claim the update prompt lease.');
+    const initialLeaseDiagnostic = initialLeaseClaim ? null : await page.evaluate(() => ({
+      release: document.querySelector('meta[name="curioid-release"]')?.content || null,
+      footer: document.querySelector('.site-footer .site-version')?.textContent?.trim() || null,
+      lease: window.__CURIOID_UPDATE_PROMPT_TEST__?.read?.() || null,
+      leaseKeys: Object.keys(localStorage).filter(key => key.includes('update-prompt')),
+      locksAvailable: Boolean(navigator.locks && navigator.locks.request),
+      origin: location.origin,
+      path: location.pathname
+    }));
+    assert.equal(initialLeaseClaim, true, 'First tab could not claim the update prompt lease: ' + JSON.stringify(initialLeaseDiagnostic));
     const competingLeaseClaim = await updateLeasePeerPage.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
     assert.equal(competingLeaseClaim, false, 'A second tab claimed an unexpired prompt lease.');
     const releasedLease = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.release(target), leaseTarget);
