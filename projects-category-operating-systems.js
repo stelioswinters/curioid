@@ -9790,13 +9790,13 @@ function bindAuraSynthesis(root, api = {}) {
   const OS_BINDER_ASSETS = Object.freeze({
     'food-alchemy': Object.freeze({
       file: 'projects-os-food-foundry.js',
-      hash: '9f25cc1c2072846965bab2d45f2f1e09528cefead427fd685c5b86e3ce8e09c8',
-      integrity: 'sha256-nyXMHCByhGllurLUXy8eCVKM7+rUJ/1oXFuG486OCcg='
+      hash: '68e57e32a52aed49226d23012d2e1b0cbd3f1bbfb54d5b91e5419b7d4751727e',
+      integrity: 'sha256-aOV+MqUq7UkibSMBLS4bDL0/G7+1TVuR5UGbfUdRcn4='
     }),
     'food-alchemy-expedition-engine': Object.freeze({
       file: 'projects-os-food-foundry-expedition-engine.js',
-      hash: '8ee129990b685e0414b8f66969a2764a4a2a5dde496e1624b0fae3ff0c2c5ceb',
-      integrity: 'sha256-juEpmQtoXgQUuPZpaaJ2SkoqXd5JbhYksPrj/wwsXOs='
+      hash: '081e04524b9fe90e20ccc1c7bf1b592f988b506a5a493e8b545cb1034669b7ce',
+      integrity: 'sha256-CB4EUkuf6Q4gzMHHvxtZL5iLUGpaST6LVFyxA0Zpt84='
     }),
     'aether-os': Object.freeze({
       file: 'projects-os-aether.js',
