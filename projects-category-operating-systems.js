@@ -6292,7 +6292,7 @@ function echonoiseMarkup(){
 function bindEchonoise(root, api = {}){
     const runtime = api?.runtime || null;
     const KEY='curioid-echonoise-state-v1',BOOK='curioid-echonoise-songbook-v1',LEXICON_BOOK='curioid-echonoise-lexicon-studies-v1',OLD_ECHO='curioid-echo-cabinet-pattern-v1',OLD_CHOIR='curioid-noise-choir-voices-v2';
-    const $e=s=>$(s,root),$e=s=>Array.from(root.querySelectorAll(s));
+    const $e=s=>$(s,root),$$e=s=>Array.from(root.querySelectorAll(s));
     // Storage and import payloads are parsed JSON. Accept only ordinary or
     // null-prototype records; arrays, dates and class instances are not records.
     const isPlainObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
