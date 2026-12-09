@@ -510,7 +510,7 @@ async function main() {
     assert.equal(
       await controlCenter.locator('.site-control-status-grid article').nth(1).locator('b').innerText(),
       '7 independent worlds',
-      'Control Panel world count should match the seven independent desktop worlds.'
+      'Control Panel world count should match the seven registered creative worlds.'
     );
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === false);
