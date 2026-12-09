@@ -162,10 +162,38 @@ async function verifyStartMenuToggle(scope, buttonSelector, menuSelector, label)
   assert.equal(await button.count(), 1, label + ' Start button is missing.');
   assert.equal(await menu.count(), 1, label + ' Start menu is missing.');
   await button.waitFor({ state: 'visible', timeout: 15000 });
+  if (label === 'Chambers of Echoes') {
+    await scope.evaluate(({ buttonSelector }) => {
+      const button = document.querySelector(buttonSelector);
+      const shell = button?.closest('.echonoise-os');
+      const trace = { windowPointerDown: [], documentPointerDown: [], shellPointerDown: [], windowClick: [], documentClick: [], shellClick: [], buttonClick: [] };
+      const record = key => event => {
+        if (event.target !== button && !button?.contains(event.target)) return;
+        trace[key].push({
+          target:event.target?.tagName || null,
+          type:event.type,
+          phase:event.eventPhase,
+          defaultPrevented:event.defaultPrevented,
+          path:event.composedPath().slice(0,7).map(node=>node?.className || node?.tagName || node?.nodeName || '?')
+        });
+      };
+      window.addEventListener('pointerdown',record('windowPointerDown'),true);
+      document.addEventListener('pointerdown',record('documentPointerDown'),true);
+      shell?.addEventListener('pointerdown',record('shellPointerDown'),true);
+      window.addEventListener('click',record('windowClick'),true);
+      document.addEventListener('click',record('documentClick'),true);
+      shell?.addEventListener('click',record('shellClick'),true);
+      button?.addEventListener('click',record('buttonClick'),true);
+      window.__curioidStartClickTrace = trace;
+    }, { buttonSelector });
+  }
   await button.click();
   try {
     await menu.waitFor({ state: 'visible', timeout: 10000 });
   } catch (error) {
+    const eventTrace = label === 'Chambers of Echoes'
+      ? await scope.evaluate(() => window.__curioidStartClickTrace || null)
+      : null;
     const diagnostic = await scope.evaluate(({ buttonSelector, menuSelector }) => {
       const button = document.querySelector(buttonSelector);
       const menu = document.querySelector(menuSelector);
@@ -190,7 +218,7 @@ async function verifyStartMenuToggle(scope, buttonSelector, menuSelector, label)
         menu: menu ? { hidden: menu.hidden, connected: menu.isConnected } : null
       };
     }, { buttonSelector, menuSelector });
-    throw new Error(label + ' launcher did not open. ' + JSON.stringify(diagnostic) + ' Original wait: ' + String(error?.message || error));
+    throw new Error(label + ' launcher did not open. ' + JSON.stringify({diagnostic,eventTrace}) + ' Original wait: ' + String(error?.message || error));
   }
   const opened = await button.getAttribute('aria-expanded');
   if (opened !== null) assert.equal(opened, 'true', label + ' Start button did not announce its open state.');
