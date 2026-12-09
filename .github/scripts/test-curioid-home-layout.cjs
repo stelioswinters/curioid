@@ -538,7 +538,7 @@ test('Echonoise Studio is independently integrity-checked and lazily loaded', ()
   }
   const binderAsset = operatingSystems.match(/'echonoise-os': Object\.freeze\(\{\s*file: 'projects-os-echonoise\.js',\s*hash: '([a-f0-9]{64})',\s*integrity: '(sha384-[^']+)'/);
   assert.ok(binderAsset, 'The category loader must declare Echonoise SHA-256 and SHA-384 SRI pins.');
-  process.stdout.write('CURIOID_ECHONOISE_SRI=' + sri384(echonoiseBinder) + '\n');
+  process.stdout.write('CURIOID_ECHONOISE_HASHES=' + JSON.stringify({sha256:digest(echonoiseBinder),sri384:sri384(echonoiseBinder)}) + '\n');
   assert.equal(binderAsset[1], digest(echonoiseBinder), 'The Echonoise loader hash must match exact module bytes.');
   assert.equal(binderAsset[2], sri384(echonoiseBinder), 'The Echonoise loader SRI must match exact module bytes.');
   const workerManifest = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\s*\{([\s\S]*?)\}\s*\);/);
