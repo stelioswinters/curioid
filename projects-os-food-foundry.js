@@ -25,7 +25,7 @@
     const ICON_LAYOUT_KEY='curioid-nourish-icon-layout-v1';
     const MAX_FOOD_RECORDS=1500,MAX_FOOD_PAIRS=50000,MAX_SHARED_FOOD_RECORDS=1500;
     const baseItems=Object.fromEntries(foodIngredients.map(([id,name,family])=>[id,{id,name,family,kind:id==='heat'?'tool':'ingredient',summary:id==='heat'?'A desktop cooking tool used to finish prepared items.':`A pantry ingredient in the ${family} family.`,depth:0,rarity:'common'}]));
-        const appDefs=[['discovery','🧪','Discovery Lab'],['pantry','🧺','Pantry'],['recipes','📖','Recipe Library'],['trash','🗑️','Trashcan'],['market','✧','Kitchen Market'],['timer','⏱️','Kitchen Timer'],['shopping','🛒','Shopping List'],['journal','📒','Kitchen Journal'],['settings','⚙️','System Settings'],['help','💡','Help']];
+        const appDefs=[['expedition','🥘','Expedition'],['discovery','🧪','Discovery Lab'],['pantry','🧺','Pantry'],['recipes','📖','Recipe Library'],['trash','🗑️','Trashcan'],['market','✧','Kitchen Market'],['timer','⏱️','Kitchen Timer'],['shopping','🛒','Shopping List'],['journal','📒','Kitchen Journal'],['settings','⚙️','System Settings'],['help','💡','Help']];
     const foodLocalDayKey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
     const createEmptyExpeditionStore=()=>({schemaVersion:1,activeRun:null,lastResult:null,completedRuns:[],rewardLedger:[],lifetime:{runsStarted:0,runsCompleted:0,runsFailed:0,runsAbandoned:0,platesServed:0,bestScore:0}});
     let expeditionEngine=null,expeditionModulePromise=null;
@@ -855,8 +855,10 @@
     }
     function appWindowMarkup(id){
       const info=appDefs.find(x=>x[0]===id)||appDefs[0];let body='';
+      if(id==='expedition')body='<div class="food-os-expedition" data-food-expedition></div>';
       if(id==='market')body=`<div class="food-os-market-head"><div><small>YOUR KITCHEN BALANCE</small><b><span data-food-market-flavor>0</span> Flavor</b><p data-food-market-rate>+0 Flavor / sec</p></div><span class="food-os-market-no-reset">LOCAL PROGRESS · NO DEADLINES · NO RESET</span></div><div class="food-os-market-grid"><section class="food-os-market-panel food-os-market-rules"><div class="food-os-market-section-head"><div><small>01 / BUILD YOUR STYLE</small><h3>Kitchen Rules</h3><p>Choose from the full predictable catalogue. Equipped rules evaluate left to right.</p></div></div><div class="food-os-equipped-rules" data-food-equipped-rules></div><div class="food-os-rule-catalogue" data-food-market-rules></div></section><section class="food-os-market-panel"><div class="food-os-market-section-head"><div><small>02 / KITCHEN SYSTEMS</small><h3>Quiet upgrades</h3><p>Small permanent improvements. Nothing buys itself.</p></div></div><div class="food-os-upgrade-card"><div><b>Line Cook</b><p>Increase the passive Flavor your cookbook earns while Nourish OS is open and visible.</p><small data-food-line-cook-level>LEVEL 0 / 5</small></div><button type="button" data-food-buy-line-cook>Upgrade · 125 Flavor</button></div><div class="food-os-upgrade-card"><div><b>Kitchen Rule slots</b><p>Start with two equipped slots. Expand to five whenever you are ready.</p><small data-food-rule-slots>2 / 5 SLOTS</small></div><button type="button" data-food-buy-rule-slot>Unlock slot · 280 Flavor</button></div></section><section class="food-os-market-panel food-os-kitchen-note-panel"><div class="food-os-market-section-head"><div><small>03 / A LITTLE INSPIRATION</small><h3>Kitchen Note</h3><p>A gentle pairing request with no deadline. Finish it when the ingredients naturally come together.</p></div></div><div data-food-market-note></div><button type="button" class="food-os-market-secondary" data-food-note-next>Choose another note</button></section><section class="food-os-market-panel"><div class="food-os-market-section-head"><div><small>04 / COOKBOOK MILESTONES</small><h3>Long-term discoveries</h3><p>Permanent milestones celebrate your collection. Nothing is wiped or reborn.</p></div></div><div class="food-os-milestones" data-food-market-milestones></div><p class="food-os-app-note">Flavor is local to this Nourish OS installation and is included in your cookbook backup. Existing discoveries are carried forward and marked as already rewarded, so they cannot be replayed for duplicate payouts.</p></section></div>`;
-      if(id==='discovery')body=`<div class="food-os-lab-hero"><span>✧</span><div><small>INFINITE RECIPE LAB / DISCOVERY ENGINE</small><h3>There are more combinations than you can count.</h3><p>Combine known ingredients, then use discoveries as new ingredients. First-time pairings earn Flavor, and the lab can find an untried pair whenever you want a surprise.</p></div></div><div class="food-os-lab-stats"><div><b data-food-lab-items>0</b><small>KNOWN ITEMS</small></div><div><b data-food-lab-found>0</b><small>PAIRS DISCOVERED</small></div><div><b data-food-lab-remaining>0</b><small>UNTRIED PAIRS</small></div></div><div class="food-os-lab-progress"><i data-food-lab-progress></i></div><section class="food-os-lab-flavor-card"><div><small>YOUR KITCHEN ECONOMY</small><b><span data-food-lab-flavor>0</span> Flavor</b><p><span data-food-lab-rate>+0/s</span> · Earned from first-time pair discoveries and a gentle local passive bonus.</p></div><button type="button" data-food-open-market>Open Kitchen Market ↗</button></section><div class="food-os-lab-actions"><button type="button" class="food-os-primary-action" data-food-lab-surprise>✧ Discover a new combination</button><button type="button" data-food-open-pantry>Open Pantry</button><button type="button" data-food-open-library>Open Recipe Library</button></div><h4 class="food-os-lab-section-title">RECENT DISCOVERIES</h4><div class="food-os-lab-recent" data-food-lab-recent></div><p class="food-os-app-note">The lab is virtual. Flavor profiles are estimated from ingredient tendencies, not measured in a laboratory. Try ideas at home only when you choose, using safe preparation and allergen checks.</p>`;
+      if(id==='discovery')body=`<div class="food-os-lab-hero"><span>✧</span><div><small>INFINITE RECIPE LAB / DISCOVERY ENGINE</small><h3>There are more combinations than you can count.</h3><p>Choose any two items from your pantry and combine them. New discoveries become ingredients for further chains. Nothing here is presented as a tested real-world recipe.</p></div></div><div class="food-os-lab-stats"><div><b data-food-lab-items>0</b><small>KNOWN ITEMS</small></div><div><b data-food-lab-found>0</b><small>PAIRS DISCOVERED</small></div><div><b data-food-lab-remaining>0</b><small>UNTRIED PAIRS</small></div></div><div class="food-os-lab-progress"><i data-food-lab-progress></i></div><section class="food-os-lab-flavor-card"><div><small>YOUR KITCHEN ECONOMY</small><b><span data-food-lab-flavor>0</span> Flavor</b><p><span data-food-lab-rate>+0/s</span> · Earned from first-time pair discoveries and a gentle local passive bonus.</p></div><button type="button" data-food-open-market>Open Kitchen Market ↗</button></section><section class="food-os-market-panel"><div class="food-os-market-section-head"><div><small>01 / CHOOSE A PAIR</small><h3>Experiment with two items</h3><p>Use the same discoveries repeatedly to explore new chains. First-time pairs earn the main discovery rewards.</p></div></div><div class="food-os-lab-combine"><label class="tool-control"><span>First item</span><select data-food-lab-slot="0" aria-label="First item to combine"></select></label><label class="tool-control"><span>Second item</span><select data-food-lab-slot="1" aria-label="Second item to combine"></select></label><button type="button" class="food-os-primary-action" data-food-lab-combine>Combine selected items</button></div></section><div class="food-os-lab-actions"><button type="button" class="food-os-primary-action" data-food-lab-surprise>✧ Discover a new combination</button><button type="button" data-food-open-pantry>Open Pantry</button><button type="button" data-food-open-library>Open Recipe Library</button></div><h4 class="food-os-lab-section-title">RECENT DISCOVERIES</h4><div class="food-os-lab-recent" data-food-lab-recent></div><p class="food-os-app-note">The lab is virtual. Flavor profiles are estimates from ingredient tendencies, not laboratory measurements or food-safety advice.</p>`;
+
       if(id==='fusion')body=`<div class="food-os-empty-detail"><span>✣</span><b>The ingredient work surface is your desktop.</b><p>Close this window and place ingredients on the desktop to combine them.</p></div>`;
       if(id==='pantry')body=`<div class="food-os-app-toolbar"><input type="search" data-food-pantry-search placeholder="Search pantry ingredients…"><span data-food-pantry-count>${allItems().filter(x=>x.kind==='ingredient').length} ITEMS</span></div><div class="food-os-pantry-grid" data-food-pantry-grid></div><form class="food-os-add-form" data-food-custom-form><input type="text" data-food-custom-input maxlength="40" placeholder="Add your own ingredient…" aria-label="New ingredient name"><button type="submit">+ Add item</button></form><p class="food-os-app-note">Start with Bacon and Apple. Earn Flavor by discovering authored dishes, then unlock ingredients from the Pantry. Each new unlock costs more than the last. Drag unlocked ingredients onto the desktop or use Add to Desktop for touchscreens.</p>`;
       if(id==='trash')body=`<div class="food-os-trash-head"><div><small>RECOVERY / REMOVED KITCHEN ITEMS</small><b><span data-food-trash-count>0</span> items in Trash</b><p>Deleted pantry ingredients and discoveries stay here until you restore them or permanently remove them.</p></div><button type="button" data-food-trash-empty>Empty Trash</button></div><div class="food-os-trash-list" data-food-trash-list></div><section class="food-os-trash-cleanup"><div><b>Clear the desktop cluster</b><p>Remove every ingredient shortcut from the desktop without deleting pantry items, recipes, discoveries or Flavor.</p></div><button type="button" data-food-clear-desktop>Clear all shortcuts</button></section><p class="food-os-app-note">Trash is included in cookbook backups. Built-in ingredients can be unlocked again after permanent deletion; saved discoveries are permanently removed only when their Trash batch is purged.</p>`;
@@ -987,6 +989,8 @@
       set('[data-food-lab-items]',items);set('[data-food-lab-found]',discovered);set('[data-food-lab-remaining]',remaining.toLocaleString());
       const bar=win.querySelector('[data-food-lab-progress]');if(bar)bar.style.width=`${possible?Math.min(100,discovered/possible*100):0}%`;
       set('[data-food-lab-flavor]',foodFormatFlavor(state.game?.flavor||0));set('[data-food-lab-rate]',`+${foodFlavorRate()<10?foodFlavorRate().toFixed(1):foodFormatFlavor(foodFlavorRate())}/s`);
+      const selectors=[...win.querySelectorAll('[data-food-lab-slot]')],known=allItems().slice().sort((a,b)=>a.name.localeCompare(b.name));
+      selectors.forEach((select,index)=>{const wanted=select.value||selected[index]||'';select.replaceChildren();const blank=document.createElement('option');blank.value='';blank.textContent='Choose an item…';select.append(blank);for(const item of known){const option=document.createElement('option');option.value=item.id;option.textContent=item.name;select.append(option);}select.value=known.some(item=>item.id===wanted)?wanted:'';});
       const latest=state.log.slice(-5).reverse(),list=win.querySelector('[data-food-lab-recent]');
       if(list){list.replaceChildren();if(!latest.length)list.append(foodNode('p','food-os-muted','No discoveries yet. The first combination is waiting.'));
         else for(const entry of latest){const a=getItem(entry.a),b=getItem(entry.b),result=getItem(entry.result),row=foodNode('div','food-os-lab-recent-row'),copy=foodNode('div',''),name=foodNode('b','',result?.name||'Discovery'),ingredients=foodNode('small','',`${a?.name||entry.a} + ${b?.name||entry.b}`),kind=result?.kind==='dish'?'RECIPE':result?.kind==='experiment'?'EXPERIMENT':'PREP';
@@ -1029,12 +1033,102 @@
       }
       updateFoodEconomyUI();
     }
+    function renderExpeditionHome(){
+      const run=state.expedition?.activeRun||null,continueButton=$f('[data-food-home-continue]'),startButton=$f('[data-food-home-start]'),progress=$f('[data-food-home-progress]');
+      if(continueButton){continueButton.hidden=!run;continueButton.textContent=run?'Continue Expedition · Day '+run.day+'/6':'Continue Expedition';}
+      if(startButton){startButton.disabled=Boolean(run);startButton.textContent=run?'Expedition in progress':'Start Expedition';}
+      if(progress)progress.textContent=run?'Your kitchen is on Day '+run.day+' of 6. '+run.actionsRemaining+' actions remain today.':state.expedition?.lastResult?'Last run: '+state.expedition.lastResult.status+' · '+state.expedition.lastResult.plates+' dishes served. Your discoveries remain saved.':'A short seeded run with six services, customer orders and permanent cookbook rewards.';
+    }
+    function renderExpedition(win){
+      const host=win?.querySelector('[data-food-expedition]');if(!host)return;host.replaceChildren();
+      if(!expeditionEngine){host.append(foodNode('p','food-os-muted','Expedition rules are loading.'));return;}
+      const store=expeditionEngine.normalizeStore(state.expedition),run=store.activeRun;
+      if(!run){
+        const hero=foodNode('div','food-os-lab-hero'),icon=foodNode('span','','🥘'),copy=foodNode('div',''),eyebrow=foodNode('small','','ROGUELITE KITCHEN RUN / SIX SERVICES');
+        copy.append(eyebrow,foodNode('h3','','Build a kitchen that can handle every order.'),foodNode('p','','Each service gives you a customer order, a small pantry and a few meaningful actions. Served dishes earn permanent cookbook rewards. You keep discoveries even when a run ends early.'));
+        hero.append(icon,copy);host.append(hero);
+        if(store.lastResult){const result=store.lastResult,summary=foodNode('section','food-os-lab-flavor-card');summary.append(foodNode('div','','Last Expedition: '+result.status.toUpperCase()),foodNode('p','',result.plates+' dishes served · '+result.score+' score · '+result.coins+' coins earned in the run. Permanent discoveries are retained.'));host.append(summary);}
+        const label=foodNode('label','tool-control','Optional run seed');label.append(foodNode('small','tool-help','Use the same seed and pantry to replay the same six orders.'));
+        const input=foodNode('input');input.type='text';input.maxLength=64;input.autocomplete='off';input.placeholder='Leave blank for a new random seed';input.setAttribute('aria-label','Optional Expedition seed');input.dataset.foodExpeditionSeed='';label.append(input);host.append(label);
+        const start=foodNode('button','food-os-primary-action','Start six-day Expedition');start.type='button';start.dataset.foodExpeditionStart='';host.append(start);
+        host.append(foodNode('p','food-os-app-note','The run is saved in your existing cookbook backup. Existing Kitchen Market Flavor, recipes, discoveries, shopping list and journal are kept separate.'));
+        return;
+      }
+      const order=expeditionEngine.currentOrder(store);
+      if(!order){host.append(foodNode('p','food-os-empty-detail','The active run has no valid order. Existing saved data is preserved; export a cookbook backup before making further changes.'));return;}
+      const hero=foodNode('div','food-os-lab-hero'),icon=foodNode('span','','🍽️'),copy=foodNode('div','');
+      copy.append(foodNode('small','','EXPEDITION / DAY '+run.day+' OF 6'),foodNode('h3','',order.title),foodNode('p','',order.event.name+' · '+order.event.description));
+      hero.append(icon,copy);host.append(hero);
+      const stats=foodNode('div','food-os-lab-stats');
+      const stat=(label,value)=>{const node=foodNode('div','');node.append(foodNode('b','',String(value)),foodNode('small','',label));stats.append(node);};
+      stat('ACTIONS',run.actionsRemaining+'/'+run.actionsMax);stat('ENERGY',run.energy+'/'+run.energyMax);stat('MORALE',run.morale+'/3');stat('SERVICE COINS',run.coins);
+      host.append(stats);
+      const required=foodNode('section','food-os-market-panel');
+      required.append(foodNode('h3','','Today’s ingredients'),foodNode('p','food-os-app-note','Collect anything missing, prepare each item, then serve the order.'));
+      let missing=0;
+      for(const id of order.required){
+        const item=run.ingredientCatalog.find(entry=>entry.id===id);if(!item)continue;
+        const prepared=run.prepared[id]===true,stock=Number(run.stock[id]||0),row=foodNode('article','food-os-pantry-item');
+        row.append(foodNode('span','',prepared?'✓':stock>0?'🧺':'＋'),foodNode('b','',item.name),foodNode('small','',prepared?'PREPARED':stock>0?'IN PANTRY':'NEEDS COLLECTING'));
+        if(!prepared){
+          missing++;
+          const action=stock>0?'prepare':'source',button=foodNode('button','tool-button',stock>0?'Prepare '+item.name:'Collect '+item.name);
+          button.type='button';button.dataset.foodExpeditionAction=action;button.dataset.foodIngredientId=id;button.disabled=run.actionsRemaining<1||(action==='prepare'&&run.energy<1);row.append(button);
+        }else row.append(foodNode('small','food-os-muted','Ready to cook'));
+        required.append(row);
+      }
+      host.append(required);
+      const controls=foodNode('div','food-os-lab-actions');
+      const cook=foodNode('button','food-os-primary-action','Cook and serve order');cook.type='button';cook.dataset.foodExpeditionAction='cook';cook.disabled=missing>0||run.energy<1||run.actionsRemaining<1;controls.append(cook);
+      const rest=foodNode('button','tool-button','Rest · +1 energy');rest.type='button';rest.dataset.foodExpeditionAction='rest';rest.disabled=run.energy>=run.energyMax||run.actionsRemaining<1;controls.append(rest);
+      const skip=foodNode('button','tool-button','Skip service');skip.type='button';skip.dataset.foodExpeditionAction='skip';skip.disabled=run.actionsRemaining<1;controls.append(skip);
+      host.append(controls);
+      if(run.lastAction)host.append(foodNode('p','food-os-app-note',run.lastAction.message));
+      const upgrades=foodNode('section','food-os-market-panel');upgrades.append(foodNode('h3','','Run upgrades'),foodNode('p','food-os-app-note','Temporary upgrades use Expedition coins only. They never spend your permanent Kitchen Market Flavor.'));
+      for(const [id,upgrade] of Object.entries(expeditionEngine.upgrades)){
+        const bought=run.upgrades[id]===true,card=foodNode('article','food-os-pantry-item');
+        card.append(foodNode('b','',upgrade.label),foodNode('small','',upgrade.description));
+        const button=foodNode('button','tool-button',bought?'Equipped':'Buy · '+upgrade.cost+' coins');button.type='button';button.dataset.foodExpeditionUpgrade=id;button.disabled=bought||run.coins<upgrade.cost;card.append(button);upgrades.append(card);
+      }
+      host.append(upgrades);
+      const abandon=foodNode('button','tool-button','Abandon Expedition');abandon.type='button';abandon.dataset.foodExpeditionAbandon='';host.append(abandon);
+    }
+    async function saveExpeditionState(nextStore,message){
+      state.expedition=nextStore;
+      if(!await persist())return false;
+      renderExpeditionHome();refreshOpenApps();
+      if(message)updateStatus(message);
+      return true;
+    }
+    async function startFoodExpedition(win){
+      try{
+        const seed=cleanText(win?.querySelector('[data-food-expedition-seed]')?.value||'',64)||('kitchen-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8));
+        const ingredients=[...new Map(state.known.map(getItem).filter(item=>item&&item.kind==='ingredient').slice(0,150).map(item=>[item.id,{id:item.id,name:item.name,family:item.family}])).values()];
+        const result=expeditionEngine.startRun(state.expedition,{runId:'exp-'+uid(),seed,ingredients,createdAt:Date.now()});
+        if(await saveExpeditionState(result.store,'Expedition started. Your six service days are ready.'))renderExpedition(win);
+      }catch(error){updateStatus(String(error?.message||error).slice(0,180));}
+    }
+    async function runFoodExpeditionAction(type,ingredientId){
+      try{
+        const result=expeditionEngine.applyAction(state.expedition,{type,ingredientId:ingredientId||undefined});
+        await saveExpeditionState(result.store,result.receipt?.message||'Expedition progress saved.');
+      }catch(error){updateStatus(String(error?.message||error).slice(0,180));}
+    }
+    async function buyFoodExpeditionUpgrade(id){
+      try{const result=expeditionEngine.buyUpgrade(state.expedition,id);await saveExpeditionState(result.store,result.receipt.message);}
+      catch(error){updateStatus(String(error?.message||error).slice(0,180));}
+    }
+    async function abandonFoodExpedition(){
+      if(!window.confirm('Abandon this Expedition? Served dishes and permanent rewards will remain in your Cookbook.'))return;
+      try{const result=expeditionEngine.abandonRun(state.expedition);await saveExpeditionState(result.store,result.receipt.message);}
+      catch(error){updateStatus(String(error?.message||error).slice(0,180));}
+    }
     function renderApp(id,win=$f(`[data-food-window="${id}"]`)){
       if(!win)return;
-      if(id==='discovery')renderDiscoveryLab(win);if(id==='pantry')renderPantry(win);if(id==='recipes')renderRecipes(win);if(id==='trash')renderTrash(win);if(id==='market')renderFoodMarket(win);if(id==='shopping')renderShopping(win);if(id==='journal')renderJournal(win);if(id==='timer')updateTimer();
+      if(id==='expedition')renderExpedition(win);if(id==='discovery')renderDiscoveryLab(win);if(id==='pantry')renderPantry(win);if(id==='recipes')renderRecipes(win);if(id==='trash')renderTrash(win);if(id==='market')renderFoodMarket(win);if(id==='shopping')renderShopping(win);if(id==='journal')renderJournal(win);if(id==='timer')updateTimer();
       if(id==='settings')win.querySelectorAll('[data-food-theme]').forEach(b=>b.classList.toggle('is-current',b.dataset.foodTheme===$f('.food-os').dataset.theme));
     }
-    function refreshOpenApps(){['discovery','pantry','recipes','trash','market','shopping','journal'].forEach(id=>{const win=$f(`[data-food-window="${id}"]`);if(win)renderApp(id,win);});}
+    function refreshOpenApps(){['expedition','discovery','pantry','recipes','trash','market','shopping','journal'].forEach(id=>{const win=$f(`[data-food-window="${id}"]`);if(win)renderApp(id,win);});}
     function updateClock(){const now=new Date();const time=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});const date=now.toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'});$f('[data-food-os-clock]').textContent=time;$f('[data-food-os-date]').textContent=now.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}).toUpperCase();const d=$f('[data-food-clock-date]'),t=$f('[data-food-clock-time]');if(d)d.textContent=date;if(t)t.textContent=time;}
     const foodShell=$f('.food-os');
     function setFoodStartMenuOpen(open){const menu=$f('[data-food-start-menu]'),toggle=$f('[data-food-start-toggle]');if(!menu||!toggle)return;const next=Boolean(open);menu.hidden=!next;toggle.setAttribute('aria-expanded',String(next));toggle.setAttribute('aria-label',next?'Close Nourish OS application launcher':'Open Nourish OS application launcher');if(next)requestAnimationFrame(()=>$f('[data-food-launch-search]')?.focus({preventScroll:true}));}
@@ -1043,7 +1137,7 @@
     function foodContextAt(e){const menu=$f('[data-food-context-menu]'),box=foodShell.getBoundingClientRect();menu.hidden=false;menu.style.left=`${Math.max(6,Math.min(e.clientX-box.left,box.width-194))}px`;menu.style.top=`${Math.max(6,Math.min(e.clientY-box.top,box.height-250))}px`; }
 
     root.inert=true;root.setAttribute('aria-busy','true');
-    restore();if(!state.game)state.game=normalizeKitchenGame(null,state.pairs,state.items);try{lastPersistedState=JSON.stringify({...state,version:2});}catch(_){lastPersistedState=null;}readFoodIconLayout();applyTheme(safeGet(THEME_KEY,'aurora'));renderDesktop();renderFoodIconLayout();drawProgress();updateFoodEconomyUI();updateClock();updateTaskbar();
+    restore();if(!state.game)state.game=normalizeKitchenGame(null,state.pairs,state.items);try{lastPersistedState=JSON.stringify({...state,version:2});}catch(_){lastPersistedState=null;}readFoodIconLayout();applyTheme(safeGet(THEME_KEY,'aurora'));renderDesktop();renderFoodIconLayout();drawProgress();updateFoodEconomyUI();updateClock();updateTaskbar();renderExpeditionHome();
     window.addEventListener('resize',fitFoodWindows,{passive:true});
     window.addEventListener('storage',handlePantryStorageChange);
     const safeAsyncEvent=handler=>event=>{
@@ -1052,6 +1146,11 @@
     };
     root.addEventListener('click',safeAsyncEvent(/** @param {CurioidDOMEvent} e */ async e=>{
       if(!nourishmentReady||persistPendingCount>0)return;
+      const expeditionStart=e.target.closest('[data-food-expedition-start]');if(expeditionStart){await startFoodExpedition(expeditionStart.closest('[data-food-window]'));return;}
+      const expeditionAction=e.target.closest('[data-food-expedition-action]');if(expeditionAction){await runFoodExpeditionAction(expeditionAction.dataset.foodExpeditionAction,expeditionAction.dataset.foodIngredientId);return;}
+      const expeditionUpgrade=e.target.closest('[data-food-expedition-upgrade]');if(expeditionUpgrade){await buyFoodExpeditionUpgrade(expeditionUpgrade.dataset.foodExpeditionUpgrade);return;}
+      if(e.target.closest('[data-food-expedition-abandon]')){await abandonFoodExpedition();return;}
+      if(e.target.closest('[data-food-lab-combine]')){const slots=[...e.target.closest('[data-food-window]')?.querySelectorAll('[data-food-lab-slot]')||[]];selected=[slots[0]?.value||null,slots[1]?.value||null];await combine(selected[0],selected[1]);return;}
       const launch=e.target.closest('[data-food-launch]');if(launch){
         if(launch.dataset.foodFreeIcon&&lastFoodIconDrag?.id===launch.dataset.foodFreeIcon&&Date.now()-lastFoodIconDrag.at<500){lastFoodIconDrag=null;return;}
         openApp(launch.dataset.foodLaunch);return;
@@ -1237,7 +1336,7 @@
         markPantryReadOnly(`Food Foundry save/Expedition recovery could not be verified: ${String(error?.message||error).slice(0,140)}. Existing pantry bytes were preserved and editing is disabled.`);
       }
       if(destroyed)return;
-      nourishmentReady=true;setNourishBusy();
+      nourishmentReady=true;setNourishBusy();renderExpeditionHome();
       if(stateStorageReadOnly)return;
       clockTimer=setInterval(updateClock,30000);
       economyTimer=setInterval(()=>{void tickKitchenEconomy().catch(error=>setFeedback(`NOURISH OS economy save failed: ${String(error?.message||error).slice(0,120)}`));},1000);
