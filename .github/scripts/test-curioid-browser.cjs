@@ -649,6 +649,10 @@ async function main() {
       return {
         width: Math.round(r.width),
         height: Math.round(r.height),
+        computedHeight: getComputedStyle(desktop).height,
+        appDisplayScale: getComputedStyle(document.documentElement).getPropertyValue('--curioid-app-display-scale').trim() || '1',
+        toolZoom: tool ? getComputedStyle(tool).zoom : 'unknown',
+        roomBodyHeight: Math.round(desktop.closest('.room-body')?.getBoundingClientRect().height || 0),
         toolClass: tool?.className || '',
         controlsVisible: Boolean(controls && getComputedStyle(controls).display !== 'none')
       };

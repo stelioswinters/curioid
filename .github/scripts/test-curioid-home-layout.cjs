@@ -153,7 +153,7 @@ test('Doors98 fills its native OS room without the generic project-tool sidebar'
     'The Doors98 frame must remove the generic tool controls column.');
   assert.ok(operatingSystems.includes(`.replace('<details class="tool-controls tool-controls-disclosure" open>', '<details class="tool-controls tool-controls-disclosure" open hidden style="display:none!important">'`),
     'The generic project-control disclosure must be hidden in the dedicated OS workspace.');
-  assert.ok(operatingSystems.includes(`.replace('<div class="retro-desktop" data-retro-desktop', '<div class="retro-desktop" style="display:block!important;width:100%!important;height:clamp(580px,70vh,680px)!important;min-height:580px!important;max-height:none!important;" data-retro-desktop'`),
+  assert.ok(operatingSystems.includes(`.replace('<div class="retro-desktop" data-retro-desktop', '<div class="retro-desktop" style="display:block!important;width:100%!important;height:clamp(675px,76vh,760px)!important;min-height:675px!important;max-height:none!important;" data-retro-desktop'`),
     'Doors98 must reserve a usable desktop height within its room.');
 });
 

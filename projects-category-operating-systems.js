@@ -515,13 +515,13 @@ function deadInterfaceMarkup(){
     // shared editor chrome and its two-column controls grid so the desktop
     // receives the full room width and a real, scrollable vertical viewport.
     return frame
-      .replace('<div class="project-tool" data-project-tool>', '<div class="project-tool doors98-native-os-frame" data-project-tool style="display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;min-height:580px!important;">')
+      .replace('<div class="project-tool" data-project-tool>', '<div class="project-tool doors98-native-os-frame" data-project-tool style="display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;min-height:675px!important;">')
       .replace('<div class="tool-intro">', '<div class="tool-intro" hidden style="display:none!important">')
       .replace('<div class="project-utility"', '<div class="project-utility" hidden style="display:none!important"')
-      .replace('<div class="tool-layout">', '<div class="tool-layout doors98-native-os-layout" style="display:block!important;flex:1 1 auto!important;width:100%!important;min-height:580px!important;">')
-      .replace('<section class="tool-main">', '<section class="tool-main doors98-native-os-main" style="display:block!important;width:100%!important;min-height:580px!important;">')
+      .replace('<div class="tool-layout">', '<div class="tool-layout doors98-native-os-layout" style="display:block!important;flex:1 1 auto!important;width:100%!important;min-height:675px!important;">')
+      .replace('<section class="tool-main">', '<section class="tool-main doors98-native-os-main" style="display:block!important;width:100%!important;min-height:675px!important;">')
       .replace('<details class="tool-controls tool-controls-disclosure" open>', '<details class="tool-controls tool-controls-disclosure" open hidden style="display:none!important">')
-      .replace('<div class="retro-desktop" data-retro-desktop', '<div class="retro-desktop" style="display:block!important;width:100%!important;height:clamp(580px,70vh,680px)!important;min-height:580px!important;max-height:none!important;" data-retro-desktop');
+      .replace('<div class="retro-desktop" data-retro-desktop', '<div class="retro-desktop" style="display:block!important;width:100%!important;height:clamp(675px,76vh,760px)!important;min-height:675px!important;max-height:none!important;" data-retro-desktop');
   }
 
 const CURIOID_DOORS98_MAX_CDRIVE_BYTES = 512 * 1024 * 1024;
