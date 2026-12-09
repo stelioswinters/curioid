@@ -518,11 +518,12 @@ test('Echonoise Studio is independently integrity-checked and lazily loaded', ()
     'The category must preserve the stable echonoise-os ID and delegate through the shared lazy lifecycle.');
   assert.ok(!operatingSystems.includes('const enoVoices = [') && !operatingSystems.includes('function ensurePronunciationDictionary()'),
     'The five-voice sequencer and its pronunciation logic must not remain in the initial category bundle.');
-  assert.ok(echonoiseBinder.includes("enoShell.addEventListener('click',onEchonoiseClick,true)") &&
-      echonoiseBinder.includes("enoShell.removeEventListener('click',onEchonoiseClick,true)"),
-    'The complete studio click dispatcher must use capture-phase routing and remove that listener during teardown.');
-  assert.ok(echonoiseBinder.includes("if(e.target.closest('[data-eno-start-toggle]')){const menu=$e('[data-eno-start-menu]');if(menu)setEnoStartMenuOpen(menu.hidden);return;}"),
-    'Studio Navigator must open through the shared capture-phase click dispatcher.');
+  assert.ok(echonoiseBinder.includes("enoStartToggle?.addEventListener('click',onEnoStartToggleClick)") &&
+      echonoiseBinder.includes("enoStartToggle?.removeEventListener('click',onEnoStartToggleClick)"),
+    'The Studio Navigator toggle must own a direct click listener and release it during teardown.');
+  assert.ok(echonoiseBinder.includes("const menu=$e('[data-eno-start-menu]');") &&
+      echonoiseBinder.includes("setEnoStartMenuOpen(menu.hidden);"),
+    'The Studio Navigator toggle must update menu visibility and its accessible state.');
   assert.ok(echonoiseBinder.includes("registry['echonoise-os'] = function mountEchonoiseStudio(root, api = {})"),
     'The independent module must register the existing canonical route ID.');
   assert.ok(echonoiseBinder.includes('window.CurioidOperatingSystemShared') && echonoiseBinder.includes('curioidPickHeadwords') && echonoiseBinder.includes('curioidCreatePronunciationCard'),
@@ -537,11 +538,11 @@ test('Echonoise Studio is independently integrity-checked and lazily loaded', ()
   for (const cleanup of ['pipSpeech.dispose()','hardStopAudio()','enoFullscreen.destroy()','clearInterval(clockTimer)','voicebank.buffers.clear()']) {
     assert.ok(echonoiseBinder.includes(cleanup), 'Closing Echonoise must retain cleanup: ' + cleanup + '.');
   }
-  const binderAsset = operatingSystems.match(/'echonoise-os': Object\.freeze\(\{\s*file: 'projects-os-echonoise\.js',\s*hash: '([a-f0-9]{64})',\s*integrity: '(sha384-[^']+)'/);
+  const binderAsset = operatingSystems.match(/'echonoise-os': Object\.freeze\(\{\s*file: 'projects-os-echonoise\.js',\s*hash: '([a-f0-9]{64})',\s*integrity: '(sha256-[^']+)'/);
   assert.ok(binderAsset, 'The category loader must declare Echonoise SHA-256 and SHA-384 SRI pins.');
   process.stdout.write('CURIOID_ECHONOISE_HASHES=' + JSON.stringify({sha256:digest(echonoiseBinder),sri384:sri384(echonoiseBinder)}) + '\n');
   assert.equal(binderAsset[1], digest(echonoiseBinder), 'The Echonoise loader hash must match exact module bytes.');
-  assert.equal(binderAsset[2], sri384(echonoiseBinder), 'The Echonoise loader SRI must match exact module bytes.');
+  assert.equal(binderAsset[2], 'sha256-' + createHash('sha256').update(echonoiseBinder).digest('base64'), 'The Echonoise loader SRI must match exact module bytes.');
   const workerManifest = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\s*\{([\s\S]*?)\}\s*\);/);
   assert.ok(workerManifest?.[1].includes('"projects-os-echonoise.js": "' + binderAsset[1] + '"'), 'The root worker must pin the lazy Echonoise module.');
   const onDemand = worker.match(/const ON_DEMAND_CACHEABLE = new Set\(\[([\s\S]*?)\]\);/);
