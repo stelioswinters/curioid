@@ -2,7 +2,7 @@
 
 **Inspected:** 9 December 2026 (Europe/Athens)  
 **Repository:** `stelioswinters/curioid`  
-**Integration branch:** `feat/umbra-standalone-lazy-20261209` (Echonoise extraction pending exact-head CI verification)  
+**Integration branch:** `feat/umbra-standalone-lazy-20261209` (Echonoise direct Start-button control fix; exact-head CI rerun pending)  
 **Main at inspection:** `d20f7305972ff26100b237c70293bf4bafee7a42`  
 **Visible release identity:** `v0.1.621`
 
@@ -26,12 +26,12 @@ There are **seven registered IDs** in the shared `operating-systems` category mo
 
 ## Loading architecture
 
-- The shared operating-systems category is `projects-category-operating-systems.js`, **1,679,511 bytes** after the Echonoise code extraction (exact candidate hash/SRI are machine-recorded in the JSON).
+- The shared operating-systems category is `projects-category-operating-systems.js`, **1,677,578 bytes** after the Echonoise code extraction and direct launcher binding (exact candidate hash/SRI are machine-recorded in the JSON).
 - It retains Doors98, Aura, shared helper contracts and the HYPNOGRAFT host. Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are independent integrity-checked lazy modules.
 - Food Foundry binder: `projects-os-food-foundry.js`; Expedition engine: `projects-os-food-foundry-expedition-engine.js`.
 - Aether binder: `projects-os-aether.js`.
 - UMBRA binder: `projects-os-umbra.js`; its markup/editor code is loaded only when the stable `umbra-os` route opens.
-- Echonoise binder: `projects-os-echonoise.js`; the five-voice sequencer, Piano Roll, arrangement, vocal tools, Lexicon Lab, voicebank manager, Songbook and Music Arcade are loaded only when the stable `echonoise-os` route opens. The lexicon itself remains a separate optional lazy resource.
+- Echonoise binder: `projects-os-echonoise.js`; the five-voice sequencer, Piano Roll, arrangement, vocal tools, Lexicon Lab, voicebank manager, Songbook and Music Arcade are loaded only when the stable `echonoise-os` route opens. Its Start control now owns a direct click listener that is removed on disposal. The lexicon itself remains a separate optional lazy resource.
 - Echonoise pronunciation resources are separately represented by `vocal-lexicon.js` and `vocal-lexicon-data.json`; keep them optional.
 - HYPNOGRAFT is hosted through `hypnograft/index.html`, with its own project map and nested worker/assets.
 
@@ -73,7 +73,7 @@ The current adapters export Doors98 keys, Food Foundry collections, Echonoise se
 
 1. Preserve the verified Doors98 native overlay, desktop sizing, Bella positioning and browser interaction fix.
 2. Build the Food Foundry vertical slice next. Preserve `food-alchemy`, v2/legacy v1 data, theme/layout preferences, Kernel adapter and exports. The current visible markup still says Nourish OS; changing that is product work, not a data migration.
-3. UMBRA and Echonoise are independent integrity-checked lazy chunks. The Echonoise pronunciation lexicon remains optional and separately lazy-loaded. Replace Echonoise’s remaining desktop/taskbar/start presentation with a compact Studio Navigator while retaining all existing workflows.
+3. UMBRA and Echonoise are independent integrity-checked lazy chunks. The Echonoise pronunciation lexicon remains optional and separately lazy-loaded. Verify the direct Studio Navigator control in Chromium, then replace Echonoise’s remaining desktop/taskbar presentation with a compact focused Studio Navigator while retaining all existing workflows.
 4. Rehome Aura components one at a time; do not port the entire shell.
 5. Keep HYPNOGRAFT standalone and preserve both workspace database generations.
 6. Keep Sandbox as a Doors98-hosted desktop builder.
