@@ -1198,7 +1198,7 @@ function readCurioidFooterRelease() {
         "atlas-unclaimed": { title: "Atlas of Unclaimed Names", mark: "06", icon: "⌖", description: "A registry of places that have names but no confirmed locations", copy: "Search an archive of invented place names, inspect their notes and claim entries for a local collection." },
         "print-room": { title: "Print Room", mark: "15", icon: "▤", description: "Turn ordinary images into strange print processes", copy: "Apply risograph, overprint, halftone, photocopy and threshold treatments to a sample or local image. Everything happens in your browser." },
         "poster-press": { title: "Poster Press", mark: "16", icon: "▣", description: "Build a finished poster from type, color and a few strong shapes", copy: "Compose a poster with editable copy, layout systems, typography, graphic marks and print texture. Export a high-resolution PNG." },
-        "food-alchemy": { title: "Nourish OS", mark: "08", icon: "♨", description: "Explore a futuristic kitchen desktop. Combine ingredients into new creations and chain them into dishes.", copy: "Welcome to Nourish OS OS 2126. Select one ingredient, then another, or drag one onto another to discover new creations. Every discovery appears on your desktop and can become part of another chain. Launch Pantry, Recipe Library, Kitchen Timer, Shopping List or Food Journal from the desktop or Start menu. Your experiments save locally on this device." },
+        "food-alchemy": { title: "Food Foundry", mark: "08", icon: "🥘", description: "An open-ended ingredient discovery game with optional six-service Expeditions.", copy: "Welcome to Food Foundry. Open Discovery Lab to combine any two known items and build new discovery chains. Or start a six-service Expedition with seeded orders, limited actions, run upgrades and permanent Cookbook rewards. Pantry, Cookbook, Journal and Market progress save locally on this device." },
       };
 
       const PREVIEW_PALETTE_BY_ID = (() => {
@@ -1254,7 +1254,7 @@ function readCurioidFooterRelease() {
       }
 
       function projectDisplayTitle(id, title = ROOM_INFO[id]?.title || id) {
-        return String(title || id).replace(/^(?:DOORS98(?:\s+OS)?|NOURISH(?:\s+OS)?|ECHONOISE(?:\s+OS)?|UMBRA|AETHER|AURA)\s*-\s*/i, '').trim();
+        return String(title || id).replace(/^(?:DOORS98(?:\s+OS)?|FOOD\s+FOUNDRY|FOOD\s+FOUNDRY|NOURISH(?:\s+OS)?|ECHONOISE(?:\s+OS)?|UMBRA|AETHER|AURA)\s*-\s*/i, '').trim();
       }
 
       // The landing strip starts small, while every other featured project remains one click away.
@@ -1600,7 +1600,7 @@ function readCurioidFooterRelease() {
       ]);
       const CURIOID_WORLD_DEFINITIONS = Object.freeze([
         Object.freeze({ id: 'dead-interface', name: 'Doors98 OS', summary: 'A retro desktop with its own rooms, keys and local C: memory.', mark: '▤' }),
-        Object.freeze({ id: 'food-alchemy', name: 'NOURISH OS', summary: 'A kitchen desktop for ingredients, recipes, planning and food experiments.', mark: '♨' }),
+        Object.freeze({ id: 'food-alchemy', name: 'Food Foundry', summary: 'An open-ended discovery kitchen with optional six-service Expeditions.', mark: '🥘' }),
         Object.freeze({ id: 'echonoise-os', name: 'Echonoise OS', summary: 'A music-making environment for songs, sessions and voice experiments.', mark: '♫' }),
         Object.freeze({ id: 'umbra-os', name: 'Umbra', summary: 'A sovereign photographic editor for layers, light and texture.', mark: '◐' }),
         Object.freeze({ id: 'aether-os', name: 'Aether', summary: 'A spatial canvas for notes, links, files and connected ideas.', mark: '✧' }),
@@ -1674,7 +1674,7 @@ function readCurioidFooterRelease() {
       });
       const CURIOID_NATIVE_ADAPTER_PROFILES = Object.freeze({
         'dead-interface': Object.freeze({ id:'doors98-native', name:'Doors98 OS Native Adapter', artifactTypes:Object.freeze(['doors98/keys','echonoise/lyric-study','echonoise/sound-palette','echonoise/songbook','echonoise/session','nourish/collection','umbra/palette','aether/knowledge-collection','aura/creative-output']), exportArtifactTypes:Object.freeze(['doors98/keys']) }),
-        'food-alchemy': Object.freeze({ id:'nourish-native', name:'NOURISH OS Native Adapter', artifactTypes:Object.freeze(['nourish/collection','echonoise/lyric-study','echonoise/sound-palette','echonoise/songbook','echonoise/session','umbra/palette','aether/knowledge-collection','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['nourish/collection']) }),
+        'food-alchemy': Object.freeze({ id:'nourish-native', name:'Food Foundry Native Adapter', artifactTypes:Object.freeze(['nourish/collection','echonoise/lyric-study','echonoise/sound-palette','echonoise/songbook','echonoise/session','umbra/palette','aether/knowledge-collection','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['nourish/collection']) }),
         'echonoise-os': Object.freeze({ id:'echonoise-native', name:'Echonoise Native Adapter', artifactTypes:Object.freeze(['echonoise/songbook','echonoise/session','echonoise/lyric-study','echonoise/sound-palette','aether/knowledge-collection','nourish/collection','umbra/palette','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['echonoise/session', 'echonoise/songbook', 'echonoise/lyric-study', 'echonoise/sound-palette']) }),
         'umbra-os': Object.freeze({ id:'umbra-native', name:'UMBRA Native Adapter', artifactTypes:Object.freeze(['umbra/project','umbra/palette','echonoise/lyric-study','echonoise/sound-palette','aether/knowledge-collection','nourish/collection','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['umbra/project', 'umbra/palette']) }),
         'aether-os': Object.freeze({ id:'aether-native', name:'Aether Native Adapter', artifactTypes:Object.freeze(['aether/knowledge-collection','echonoise/lyric-study','echonoise/sound-palette','echonoise/songbook','echonoise/session','nourish/collection','umbra/project','umbra/palette','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['aether/knowledge-collection']) }),
@@ -3489,7 +3489,7 @@ function readCurioidFooterRelease() {
       // core owns storage, Kernel, navigation and lifecycle APIs; modules are
       // evaluated only after a visitor opens a project in that category.
       const PROJECT_CATEGORY_ASSETS = Object.freeze({
-        "operating-systems": { file: "projects-category-operating-systems.js", hash: "283abb8a1d82147e366b81bd31ef95ddded55a059c261c7e07e4f829cbca97b6", integrity: "sha256-KDq7ih2CFH42a4G9Me+V3d7VWgWcJhx+B+T4KcvKl7Y=" },
+        "operating-systems": { file: "projects-category-operating-systems.js", hash: "8f04428bbed4d39f2aeca60f1c86873dcbd7d2cd95604b15230c05b6491d2807", integrity: "sha256-jwRCi77U058q7KYPHIaHPcvX0s2VYEsVIwwFtkkdKAc=" },
         "strange-archives": { file: "projects-category-strange-archives.js", hash: "c46694a55836a7464e63aa81d49c17697652a288864f1eb084391bc8d1663f6b", integrity: "sha384-c+wW/OFI4NgOkOP3S2JPvGOm+pgK1tVjtyRe1B8iJmrO567qn07k4uRo0idzr0JH" },
         "web-experiments": { file: "projects-category-web-experiments.js", hash: "238f3e03ec32e1e8f584a9361fdcff726f0dfed008805a8238505f2df5a37b1b", integrity: "sha384-6vLFaOUaWpc2a1MC9fRB0d+7BGfNvLdcun/zdY9xEFW8p0B7/otsHUcX0Cjy+HVj" },
         "tiny-games": { file: "projects-category-tiny-games.js", hash: "b31b48d7c6c17ec2ad26d15874850d979bb887c102e00eedce6e1c317bd3c8de", integrity: "sha384-A3UATsRVcp3nl2t0Jh2inOhcYSvm7f2vxM9bJwNcBp5e8wD2Cz+/xrTxurVMoLem" },
@@ -3797,7 +3797,7 @@ function readCurioidFooterRelease() {
           const jsTiming = startCurioidAssetTiming('project-js');
           return loadAssetWithFallback({
             type: "script",
-            file: "projects-core.js", hash: "5922662972ed23d397c945ce10c77f03a8f52a4f5a7c76b4cd6b13850a215e82", integrity: "sha384-dJunvjaAHtheCaim6pKmFRww0X8OoJMHnqCxY2e4bkIainQvEO3bFI4g4rBrGlV7",
+            file: "projects-core.js", hash: "d38916a0df6eac1e1895884d3839ab6de758350fe02a92d589a271c573c11b59", integrity: "sha384-zIv/Ev1AcCaR1zjgxr+1ECkFJ+wV2tie78fe4ZJhKc1fMAF/IuQx2YIJl17Yi8+N",
             expected: "Project code",
             isReady: () => Boolean(window.CurioidProjects),
             markReady: element => {
@@ -4022,7 +4022,7 @@ function readCurioidFooterRelease() {
       // executes the 1.29 MB bundle while the visitor is only browsing cards.
       // The real app-open path still performs SHA-256/SRI verification before use.
       const SHARED_PREFETCH_ASSETS = Object.freeze([
-        { file: "projects-core.js", hash: "5922662972ed23d397c945ce10c77f03a8f52a4f5a7c76b4cd6b13850a215e82", as: "script" },
+        { file: "projects-core.js", hash: "d38916a0df6eac1e1895884d3839ab6de758350fe02a92d589a271c573c11b59", as: "script" },
         { file: "projects-styles.css", hash: "1edd05144812879bdb52a02e53b7db39f3f33b2ba6ee54c77c03f0529f0d1c6b", as: "style" }
       ]);
       let projectPrefetchScheduled = false;

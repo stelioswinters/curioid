@@ -510,7 +510,7 @@ async function main() {
     assert.equal(
       await controlCenter.locator('.site-control-status-grid article').nth(1).locator('b').innerText(),
       '7 independent worlds',
-      'Control Panel world count should match the seven independent desktop worlds.'
+      'Control Panel world count should match the seven registered creative worlds.'
     );
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === false);
@@ -889,7 +889,7 @@ async function main() {
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-dead-interface')?.classList.contains('open'));
 
-    // Exercise both previously broken Operating Systems projects and their Start menus.
+    // Food Foundry is a focused two-mode kitchen, not a second operating-system shell.
     await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
     await waitForRoom(page, 'food-alchemy');
     await page.waitForFunction(() => {
@@ -901,10 +901,153 @@ async function main() {
       ready: mount.dataset.curioidOsBinderReady === 'food-alchemy',
       error: mount.querySelector('[role="alert"]')?.textContent?.trim() || null
     }));
-    assert.equal(foodBinderState.ready, true, 'Recipe Foundry lazy binder failed: ' + (foodBinderState.error || 'binder did not become ready'));
-    assert.equal(await page.locator('#room-food-alchemy .food-os').count(), 1, 'Recipe Foundry desktop shell did not render.');
-    await verifyStartMenuToggle(page, '#room-food-alchemy [data-food-start-toggle]', '#room-food-alchemy [data-food-start-menu]', 'Recipe Foundry');
-    desktopStartMenusChecked.push('The Recipe Foundry');
+    assert.equal(foodBinderState.ready, true, 'Food Foundry lazy binder failed: ' + (foodBinderState.error || 'binder did not become ready'));
+    assert.equal(await page.locator('#room-food-alchemy .food-os').count(), 1, 'Food Foundry app shell did not render.');
+    assert.equal(await page.locator('#room-food-alchemy .food-foundry-home').count(), 1, 'Food Foundry focused home did not render.');
+    assert.equal(await page.locator('#room-food-alchemy [data-food-start-toggle]').count(), 0, 'Food Foundry must not retain the duplicate OS Start menu.');
+    await page.locator('#room-food-alchemy [data-food-home-start]').click();
+    let expeditionWindow = page.locator('#room-food-alchemy [data-food-window="expedition"]');
+    await expeditionWindow.waitFor({state:'visible',timeout:10000});
+    await expeditionWindow.locator('[data-food-expedition-seed]').fill('ci-food-foundry-run-001');
+    await expeditionWindow.locator('[data-food-expedition-start]').click();
+    await page.waitForFunction(() => {
+      try {
+        const run=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.activeRun;
+        return Boolean(run&&run.seed==='ci-food-foundry-run-001');
+      } catch (_) { return false; }
+    }, null, {timeout:15000});
+    // Save one real preparation, reload the page, then resume the same seeded run.
+    await expeditionWindow.locator('[data-food-expedition-action="prepare"]').first().click();
+    await page.waitForFunction(() => {
+      try {
+        const run=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.activeRun;
+        return Boolean(run&&Object.values(run.prepared||{}).filter(Boolean).length===1);
+      } catch (_) { return false; }
+    }, null, {timeout:15000});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => typeof window.CurioidNavigateToProject==='function',{timeout:20000});
+    await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
+    await waitForRoom(page,'food-alchemy');
+    await page.waitForFunction(() => document.querySelector('#room-food-alchemy .room-mount')?.dataset.curioidOsBinderReady==='food-alchemy',{timeout:45000});
+    assert.equal(await page.locator('#room-food-alchemy .food-foundry-home').count(),1,'Food Foundry home did not recover after reload.');
+    assert.equal(await page.locator('#room-food-alchemy [data-food-home-continue]').isVisible(),true,'An active Expedition must offer Continue after reload.');
+    assert.equal(await page.locator('#room-food-alchemy [data-food-home-start]').isEnabled(),false,'A second Expedition must not start while another run is active.');
+    await page.locator('#room-food-alchemy [data-food-home-continue]').click();
+    expeditionWindow = page.locator('#room-food-alchemy [data-food-window="expedition"]');
+    await expeditionWindow.waitFor({state:'visible',timeout:10000});
+    const resumedRun=await page.evaluate(() => JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.activeRun||null);
+    assert.equal(resumedRun?.seed,'ci-food-foundry-run-001','The saved seeded Expedition was not resumed.');
+    assert.equal(Object.values(resumedRun?.prepared||{}).filter(Boolean).length,1,'Saved preparation progress was lost during reload.');
+    for (let day=1; day<=6; day++) {
+      for (let action=0; action<6; action++) {
+        const prepare=expeditionWindow.locator('[data-food-expedition-action="prepare"]');
+        const source=expeditionWindow.locator('[data-food-expedition-action="source"]');
+        const actionButton = (await prepare.count()) ? prepare.first() : ((await source.count()) ? source.first() : null);
+        if (!actionButton) break;
+
+        // Expedition saves rebuild this action panel after every committed move.
+        // Dispatch the same bubbling DOM click event, then wait for the persisted
+        // run counter before finding the next control in the replacement panel.
+        const before = await page.evaluate(() => {
+          const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+          return saved?.expedition?.activeRun?.actionsRemaining ?? null;
+        });
+        assert.ok(Number.isInteger(before) && before > 0, 'Expedition action counter was missing before service '+day+'.');
+        await actionButton.evaluate(button => button.click());
+        await page.waitForFunction(previous => {
+          try {
+            const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+            const run=saved?.expedition?.activeRun;
+            return !run || run.actionsRemaining < previous;
+          } catch (_) { return false; }
+        }, before, {timeout:15000});
+      }
+      assert.equal(await expeditionWindow.locator('[data-food-expedition-action="source"],[data-food-expedition-action="prepare"]').count(),0,
+        'All ingredients should be collected and prepared before service '+day+'.');
+      await expeditionWindow.locator('[data-food-expedition-action="cook"]').click();
+      await page.waitForFunction(previousDay => {
+        try {
+          const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+          const run=saved?.expedition?.activeRun;
+          return !run || run.day > previousDay;
+        } catch (_) { return false; }
+      }, day, {timeout:15000});
+    }
+    await page.waitForFunction(() => {
+      try {
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        const rewards=saved?.expedition?.rewardLedger||[];
+        return saved?.expedition?.activeRun===null&&saved?.expedition?.lastResult?.status==='completed'&&rewards.length===6&&
+          rewards.every(reward=>saved.known.includes(reward.itemId)&&saved.items[reward.itemId]?.origin==='food-foundry-expedition'&&
+            saved.items[reward.itemId]?.kind==='dish'&&reward.cookbookAdded===true&&
+            JSON.stringify(saved.items[reward.itemId]?.recipeInputs)===JSON.stringify(reward.ingredientIds));
+      } catch (_) { return false; }
+    }, null, {timeout:15000});
+    operatingSystemFunctionalChecks.push('Food Foundry seeded Expedition completed six services and persisted six unique dish rewards');
+    const deletedRewardId=await page.evaluate(() => JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.rewardLedger?.[0]?.itemId||null);
+    assert.ok(deletedRewardId,'The completed Expedition did not return a stable reward ID.');
+    await expeditionWindow.locator('[data-food-window-close]').click();
+    await page.locator('#room-food-alchemy [data-food-launch="recipes"]').click();
+    const cookbookWindow=page.locator('#room-food-alchemy [data-food-window="recipes"]');
+    await cookbookWindow.waitFor({state:'visible',timeout:10000});
+    page.once('dialog',dialog=>dialog.accept());
+    await cookbookWindow.locator('[data-food-delete-recipe="'+deletedRewardId+'"]').click();
+    await page.waitForFunction(id => {
+      try {
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        return !saved?.known?.includes(id)&&saved?.expedition?.rewardLedger?.some(reward=>reward.itemId===id&&reward.cookbookAdded===true)&&
+          saved?.trash?.some(batch=>batch.items?.some(item=>item.id===id));
+      } catch (_) { return false; }
+    },deletedRewardId,{timeout:15000});
+    // Desktop shortcuts are covered by an open foreground app window.
+    // Close the Cookbook before opening Trash from the desktop.
+    await cookbookWindow.locator('[data-food-window-close]').click();
+    await page.locator('#room-food-alchemy [data-food-launch="trash"]').click();
+    const trashWindow=page.locator('#room-food-alchemy [data-food-window="trash"]');
+    await trashWindow.waitFor({state:'visible',timeout:10000});
+    const rewardTrashBatch=await page.evaluate(id=>{
+      const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+      return saved?.trash?.find(batch=>batch.items?.some(item=>item.id===id))?.id||null;
+    },deletedRewardId);
+    assert.ok(rewardTrashBatch,'The removed Expedition dish was not placed in Trash.');
+    page.once('dialog',dialog=>dialog.accept());
+    await trashWindow.locator('[data-food-trash-delete="'+rewardTrashBatch+'"]').click();
+    await page.waitForFunction(id=>{
+      try{
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        return !saved?.items?.[id]&&!saved?.known?.includes(id)&&
+          saved?.expedition?.rewardLedger?.some(reward=>reward.itemId===id&&reward.cookbookAdded===true)&&
+          !saved?.trash?.some(batch=>batch.items?.some(item=>item.id===id));
+      }catch(_){return false;}
+    },deletedRewardId,{timeout:15000});
+    await trashWindow.locator('[data-food-window-close]').click();
+    await page.locator('#room-food-alchemy [data-food-launch="pantry"]').click();
+    const pantryWindow=page.locator('#room-food-alchemy [data-food-window="pantry"]');
+    await pantryWindow.waitFor({state:'visible',timeout:10000});
+    await pantryWindow.locator('[data-food-pin="bacon"]').click();
+    const discoveryWindow=page.locator('#room-food-alchemy [data-food-window="discovery"]');
+    await discoveryWindow.waitFor({state:'visible',timeout:10000});
+    assert.equal(await discoveryWindow.locator('[data-food-lab-slot="0"]').inputValue(),'bacon','Pantry selection did not carry its ingredient into Discovery Lab.');
+    await discoveryWindow.locator('[data-food-lab-slot="1"]').selectOption('apple');
+    await discoveryWindow.locator('[data-food-lab-combine]').click();
+    await page.waitForFunction(id=>{
+      try{
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        return !saved?.items?.[id]&&!saved?.known?.includes(id)&&
+          saved?.expedition?.rewardLedger?.some(reward=>reward.itemId===id&&reward.cookbookAdded===true);
+      }catch(_){return false;}
+    },deletedRewardId,{timeout:15000});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => typeof window.CurioidNavigateToProject==='function',{timeout:20000});
+    await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
+    await waitForRoom(page,'food-alchemy');
+    await page.waitForFunction(() => document.querySelector('#room-food-alchemy .room-mount')?.dataset.curioidOsBinderReady==='food-alchemy',{timeout:45000});
+    assert.equal(await page.evaluate(id=>{
+      const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+      return Boolean(saved&&!saved.items?.[id]&&!saved.known?.includes(id)&&saved.expedition.rewardLedger.some(reward=>reward.itemId===id&&reward.cookbookAdded===true));
+    },deletedRewardId),true,'A permanently deleted Expedition dish must not reappear after later saves or reload.');
+    operatingSystemFunctionalChecks.push('Food Foundry permanently deleted Expedition rewards remain deleted after saves and reload');
+    desktopStartMenusChecked.push('Food Foundry home, Expedition and Discovery Lab');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-food-alchemy')?.classList.contains('open'));
 

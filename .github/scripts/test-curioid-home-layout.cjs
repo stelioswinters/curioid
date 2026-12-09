@@ -553,6 +553,32 @@ test('Food Foundry stores Expedition in the existing v2 pantry and shares only m
   assert.ok(!source.includes('curioid-food-foundry-expedition-v1'));
 });
 
+test('Food Foundry presents a focused two-mode home and playable app contracts', () => {
+  const binder=read('projects-os-food-foundry.js');
+  assert.ok(operatingSystems.includes("projectFrame('Food Foundry / Discovery Kitchen','Food Foundry'"), 'The catalogue must present Food Foundry by its new public name.');
+  assert.ok(operatingSystems.includes('data-food-home-start')&&operatingSystems.includes('data-food-home-continue'), 'The home must offer Start and Continue Expedition actions.');
+  assert.ok(operatingSystems.includes('data-food-launch="discovery"'), 'The home must expose the open-ended Discovery Lab.');
+  assert.ok(!operatingSystems.includes('data-food-start-toggle')&&!operatingSystems.includes('data-food-desktop-surface'), 'The old duplicate operating-system launcher and desktop surface must not remain in the Food Foundry markup.');
+  assert.ok(binder.includes("const appDefs=[['expedition'"), 'Expedition must be registered as a real Food Foundry application.');
+  assert.ok(binder.includes('function renderExpedition(win)'), 'Expedition must have a dedicated renderer.');
+  assert.ok(binder.includes('function renderExpeditionHome()'), 'The focused home must reflect active run state.');
+  assert.ok(binder.includes('addExpeditionRewardsToCookbook(state,nextStore.rewardLedger)'), 'Served Expedition rewards must become permanent Cookbook items in the same save transaction.');
+  assert.ok(binder.includes('reward.cookbookAdded===true'), 'A reward must never be recreated after its Cookbook item has been deleted.');
+  assert.ok(binder.includes('trashedIds.has(reward.itemId)'), 'Rewards moved to Trash must not silently return to the active Cookbook.');
+  assert.ok(binder.includes('expeditionRewardKey:reward.key'), 'Cookbook reward logs must be linked to the idempotent run ledger.');
+  assert.ok(binder.includes("origin:'food-foundry-expedition'"), 'Expedition dishes must be clearly identified as in-game discoveries.');
+  assert.ok(binder.includes("item?.origin!=='food-foundry-expedition'"), 'Kernel transfers must avoid duplicate expedition dishes and use portable reward snapshots.');
+  assert.ok(binder.includes('addExpeditionRewardsToCookbook(nextState,nextState.expedition.rewardLedger)'), 'Kernel meta imports must rebuild the recipient Cookbook from portable reward snapshots.');
+  assert.ok(binder.includes('hasExpeditionRewardCapacity()'), 'A run must reserve safe space for six permanent Cookbook discoveries before starting.');
+  assert.ok(binder.includes('USE IN DISCOVERY LAB'), 'Pantry items must be launchable into the current Discovery Lab instead of a removed desktop.');
+  assert.ok(binder.includes('data-food-expedition-action')&&binder.includes('data-food-expedition-upgrade'), 'The UI must expose service actions and run upgrades.');
+  assert.ok(binder.includes('data-food-lab-slot')&&binder.includes('data-food-lab-combine'), 'Discovery Lab must support touch/keyboard ingredient selection and combination.');
+  assert.ok(binder.includes('await persist()'), 'Expedition changes must use the existing verified pantry save transaction.');
+  const core=read('projects-core.js');
+  assert.ok(core.includes("$('.food-os-clock-panel [data-food-open-settings]', shell)"), 'Food Foundry System Center must find and move its actual settings control.');
+  assert.ok(!core.includes("'food-alchemy':{shell:'.food-os',surface:'.food-os-desktop-surface',taskbar:'.food-os-taskbar'"), 'Food Foundry must not be registered as a universal desktop surface.');
+});
+
 test('Food Foundry Expedition engine is deterministic, bounded and separate from Kitchen Market saves', () => {
   const ingredients = [
     {id:'tomato',name:'Tomato',family:'produce'},
@@ -595,7 +621,12 @@ test('Food Foundry Expedition engine is deterministic, bounded and separate from
   assert.equal(store.lifetime.runsCompleted,1);
   assert.equal(store.lifetime.platesServed,6);
   assert.equal(store.rewardLedger.length,6);
+  assert.ok(store.rewardLedger.every(reward=>reward.ingredients.length===reward.ingredientIds.length&&reward.ingredients.every((item,index)=>item.id===reward.ingredientIds[index])),
+    'Every permanent reward must retain a bounded ingredient-name snapshot for the Cookbook.');
   assert.throws(()=>foodExpedition.startRun(store,{runId:'test-run-001',seed:'same-seed',ingredients}),/already been used/);
+  const malformedSnapshot=JSON.parse(JSON.stringify(store));
+  malformedSnapshot.rewardLedger[0].ingredients[0].name='\u0000'.repeat(4);
+  assert.throws(()=>foodExpedition.normalizeStore(malformedSnapshot),/reward ingredient snapshot or Cookbook status is malformed/);
 
   const invalid=JSON.parse(JSON.stringify(store));
   invalid.rewardLedger.push({...invalid.rewardLedger[0]});
@@ -629,15 +660,30 @@ test('Food Foundry Expedition engine is deterministic, bounded and separate from
   assert.equal(abandoned.lastResult.status,'abandoned');
   assert.equal(abandoned.lifetime.runsAbandoned,1);
   assert.equal(abandoned.lifetime.runsFailed,0,'An intentionally abandoned run is not recorded as a failed run.');
-  const exportedMeta=foodExpedition.exportMeta(store);
+  const materializedStore=foodExpedition.normalizeStore({...store,rewardLedger:store.rewardLedger.map(reward=>({...reward,cookbookAdded:true}))});
+  const exportedMeta=foodExpedition.exportMeta(materializedStore);
+  assert.ok(exportedMeta.rewardLedger.every(reward=>reward.cookbookAdded===false),
+    'Cookbook materialization status is local. Portable metadata must let each receiver rebuild its own dish entries.');
   assert.equal(Object.prototype.hasOwnProperty.call(exportedMeta,'activeRun'),false,
     'Kernel/Exchange meta exports must not carry or overwrite an in-progress local Expedition.');
   const freshMeta=foodExpedition.mergeMeta(foodExpedition.createStore(),exportedMeta);
   assert.deepEqual(freshMeta.completedRuns,store.completedRuns);
   assert.deepEqual(freshMeta.rewardLedger,store.rewardLedger);
+  assert.deepEqual(freshMeta.rewardLedger[0].ingredients,store.rewardLedger[0].ingredients,
+    'Completed Expedition meta export/import must preserve ingredient snapshots.');
+  assert.ok(freshMeta.rewardLedger.every(reward=>reward.cookbookAdded===false),
+    'A new receiver must begin with local Cookbook materialization pending.');
+  const forgedCookbookStatus=JSON.parse(JSON.stringify(exportedMeta));
+  forgedCookbookStatus.rewardLedger[0].cookbookAdded=true;
+  const forgedMerge=foodExpedition.mergeMeta(foodExpedition.createStore(),forgedCookbookStatus);
+  assert.equal(forgedMerge.rewardLedger[0].cookbookAdded,false,
+    'An imported sender must not be able to mark the recipient Cookbook item as already created.');
   assert.deepEqual(freshMeta.lifetime,store.lifetime);
   assert.deepEqual(foodExpedition.mergeMeta(freshMeta,exportedMeta),freshMeta,
     'Importing the same Expedition progress repeatedly must be idempotent.');
+  const alreadyMaterialized=foodExpedition.mergeMeta(materializedStore,exportedMeta);
+  assert.ok(alreadyMaterialized.rewardLedger.every(reward=>reward.cookbookAdded===true),
+    'Merging portable meta must never reset a local Cookbook item status to pending.');
   const localActive=foodExpedition.startRun(foodExpedition.createStore(),{runId:'local-active-001',seed:'local-active-seed',ingredients,createdAt:700}).store;
   const mergedActive=foodExpedition.mergeMeta(localActive,exportedMeta);
   assert.equal(mergedActive.activeRun.runId,'local-active-001',

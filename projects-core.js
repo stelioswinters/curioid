@@ -849,7 +849,7 @@
     const routes = [
       {id:'umbra',name:'UMBRA',pattern:/\b(?:image|images|photo|photos|picture|pictures|drawing|drawings|illustrat\w*|graphic|graphics|visual design|layers|poster|logo|pixel art|painting|paint|thumbnail|thumbnails|banner|background removal|remove background|retouch|collage|typography|brushes|vector art|concept art|cover art|social media artwork)\b/,reason:'It is the visual-design and image-editing world.',note:' It is designed to stay lighter than a full professional desktop graphics suite.'},
       {id:'echonoise',name:'Echonoise OS',pattern:/\b(?:music|song|songs|audio|sound design|recording|recordings|synth|synthesizer|chord|chords|lyrics|beat|beats|mixing|melody|soundtrack|podcast|voiceover|voice over|singing|vocals?|instrumental|sound effects?|mastering|arranging|composition|compose|composing)\b/,reason:'It is the music and audio environment.',note:' It focuses on creative audio workflows rather than replacing a heavyweight commercial DAW.'},
-      {id:'nourish',name:'NOURISH OS',pattern:/\b(?:food|foods|nutrition|ingredients|cooking|recipe|recipes|meal|meals|food game|food puzzles|ingredient game)\b/,reason:'It is the food-themed game, with learning and progression built around food.',note:' It is intentionally a game, not a medical nutrition or general meal-planning service.'},
+      {id:'nourish',name:'Food Foundry',pattern:/\b(?:food|foods|nutrition|ingredients|cooking|recipe|recipes|meal|meals|food game|food puzzles|ingredient game)\b/,reason:'It is the food-themed game, with learning and progression built around food.',note:' It is intentionally a game, not a medical nutrition or general meal-planning service.'},
       {id:'aether',name:'Aether',pattern:/\b(?:research|knowledge|linked notes|backlinks|notes|note-taking|reference|references|ideas|mind map|mindmaps|knowledge graph|writing|drafts|essay|article|citations?|sources|bibliography|literature review|study notes|research log|knowledge base|wiki|fact checking|fact checking)\b/,reason:'It is the research and connected-knowledge environment.',note:' Use it to organise source material and connections, not as a substitute for checking source accuracy.'},
       {id:'aura',name:'AURA',pattern:/\b(?:project planning|project management|roadmap|milestones|production planning|creative brief|governance|deliverables|production tracking|production schedule|project schedule|creative production|release planning|campaign planning|production board)\b/,reason:'It is the creative-governance and production-management environment.',note:' Its intentionally authoritarian style is part of the experience.'},
       {id:'sandbox',name:'Sandbox OS',pattern:/\b(?:personal desktop|custom desktop|my own desktop|build my own desktop|desktop themes|desktop theme|widgets|extensions|plugins|plugin|extension|own operating system|my own os|desktop environment|desktop layout|wallpaper theme|taskbar customisation|taskbar customization)\b/,reason:'It is where you build and customise your own local desktop.',note:' Its extensions are personal and local to that Sandbox OS.'},
@@ -1004,7 +1004,7 @@
       const worldTests = [
         ['image design routes to UMBRA', 'image editing', 'umbra'],
         ['music routes to Echonoise OS', 'making music', 'echonoise'],
-        ['food gameplay routes to NOURISH OS', 'recipes and ingredients', 'nourish'],
+        ['food gameplay routes to Food Foundry', 'recipes and ingredients', 'nourish'],
         ['research routes to Aether', 'research and linked notes', 'aether'],
         ['production planning routes to Aura', 'roadmap and production planning', 'aura'],
         ['personal desktop routes to Sandbox OS', 'custom desktop extensions', 'sandbox'],
@@ -1032,7 +1032,7 @@
   const CURIOID_ASSISTANT_PERSONAS = Object.freeze({
     bella:{id:'bella',name:'Bella',short:'BELLA',tagline:'A thoughtful little 90s desktop companion.',tone:'warm',greeting:'Hello again! I have kept the little desk lamp on for you.',voice:{lang:'en-US',rate:.96,pitch:1.08,volume:.68},accent:'#d6a65b'},
     pip:{id:'pip',name:'Pip',short:'PIP',tagline:'Bella’s neon little brother. Quiet is not installed.',tone:'chaotic',greeting:'BEEP BEEP! YOU PRESSED THE PIP BUTTON! I WAS ALREADY HERE!',voice:{lang:'en-US',rate:1.12,pitch:1.62,volume:.62},accent:'#b5f06b'},
-    nourish:{id:'nourish',name:'Miso',short:'MISO',tagline:'A friendly kitchen-side helper for NOURISH OS.',tone:'gentle',greeting:'Hi there. Ready to stir something up?',voice:{lang:'en-US',rate:.98,pitch:1.12,volume:.64},accent:'#e5bd75'},
+    nourish:{id:'nourish',name:'Miso',short:'MISO',tagline:'A friendly kitchen-side helper for Food Foundry.',tone:'gentle',greeting:'Hi there. Ready to stir something up?',voice:{lang:'en-US',rate:.98,pitch:1.12,volume:.64},accent:'#e5bd75'},
     umbra:{id:'umbra',name:'Shade',short:'SHADE',tagline:'A quiet creative studio companion.',tone:'quiet',greeting:'Hello. The canvas is yours. I will keep the noise down.',voice:{lang:'en-US',rate:.9,pitch:.88,volume:.58},accent:'#a99acb'},
     aeon:{id:'aeon',name:'Aeon',short:'AEON',tagline:'A curious guide to connected ideas.',tone:'curious',greeting:'Hello. What are we connecting today?',voice:{lang:'en-US',rate:.96,pitch:1.02,volume:.62},accent:'#8de9e4'},
     aura:{id:'aura',name:'Compliance Clerk',short:'CLERK',tagline:'Your request has been received and filed.',tone:'bureaucratic',greeting:'Your presence has been recorded. Please state the purpose of this interruption.',voice:{lang:'en-US',rate:.82,pitch:.78,volume:.58},accent:'#a8a9ad'}
@@ -1044,7 +1044,7 @@
   const CURIOID_ASSISTANT_REPLIES = Object.freeze({
     bella:{thanks:'You are very welcome. I am right here at the desk.',bored:'A little wander might help. Try a world you have not visited in a while.',unknown:'Hmm. I do not have a good answer for that yet, but I can help you find the right CURIOID world.'},
     pip:{thanks:'YOU ARE WELCOME! I ACCEPT PAYMENT IN BUTTON PRESSES AND ATTENTION!',bored:'BORED? Open the sequencer! Make a noise! Make seventeen noises! I HAVE IDEAS!',unknown:'HUH? My ears are made of bells, not databases. Try asking me about music, sound or the other worlds.'},
-    nourish:{thanks:'You are welcome. Keep experimenting; the best discoveries are often unexpected.',bored:'Try a new ingredient combination in NOURISH OS. There is always another recipe to uncover.',unknown:'I am not sure yet. Tell me what you are trying to make or discover.'},
+    nourish:{thanks:'You are welcome. Keep experimenting; the best discoveries are often unexpected.',bored:'Try a new ingredient combination in Food Foundry. There is always another recipe to uncover.',unknown:'I am not sure yet. Tell me what you are trying to make or discover.'},
     umbra:{thanks:'You are welcome. Enjoy making something.',bored:'A small sketch, a colour study or a strange shape could be a good starting point.',unknown:'I do not have a reliable answer for that. Tell me what you are making and I will point you to the right tool.'},
     aeon:{thanks:'Glad to help. Keep the useful connections and discard the rest.',bored:'Start with one question and connect three related notes. See where the structure leads.',unknown:'I cannot verify that from the local context yet. Add a source or a note and I can help organise it.'},
     aura:{thanks:'Acknowledgement received. The matter is now considered concluded.',bored:'A period of recreational activity may be requested. Please select an approved application.',unknown:'The request cannot be actioned because the required information was not supplied in the prescribed format.'}
@@ -1056,7 +1056,7 @@
     try{classified=engine?.classify?.(message,{})||classified;}catch(_){}
     const world=(()=>{try{return engine?.recommendWorld?.(message)||null;}catch(_){return null;}})();
     const n=String(message||'').trim().slice(0,500);
-    const names={umbra:'UMBRA',echonoise:'Echonoise OS',nourish:'NOURISH OS',aether:'Aether',aura:'AURA',sandbox:'Sandbox OS',doors98:'Doors98 OS'};
+    const names={umbra:'UMBRA',echonoise:'Echonoise OS',nourish:'Food Foundry',aether:'Aether',aura:'AURA',sandbox:'Sandbox OS',doors98:'Doors98 OS'};
     let text='';
     switch(classified.intent){
       case 'empty': text='Type a message and I will do my best to help.';break;
@@ -1070,7 +1070,7 @@
       case 'mood-share': text=persona.tone==='bureaucratic'?'Your status has been entered into the personal record. No corrective action will be taken without a completed request.':persona.tone==='chaotic'?'OH NO! I AM DEPLOYING A COMPLIMENT AND A VERY SMALL CONFETTI CANNON. Want to make something?':'Thanks for telling me. No need to solve everything at once. A small, manageable next step is enough.';break;
       case 'local-time-question': text=`Your browser's local time is ${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}.`;break;
       case 'local-system-question': text='CURIOID is a collection of independent browser-based operating systems, creative tools and games. Their shared services help them exchange selected local data without erasing their individual identities.';break;
-      case 'world-overview': text='Doors98 OS is the retro desktop; NOURISH OS is a playful ingredient-discovery world; Echonoise OS is for music and voice creation; UMBRA is for image editing; Aether organises connected knowledge; Aura is an experimental administrative simulator for creative production, with fictional office procedures and in-world narrative meters; Sandbox OS lets you build a personal desktop.';break;
+      case 'world-overview': text='Doors98 OS is the retro desktop; Food Foundry is a playful ingredient-discovery world; Echonoise OS is for music and voice creation; UMBRA is for image editing; Aether organises connected knowledge; Aura is an experimental administrative simulator for creative production, with fictional office procedures and in-world narrative meters; Sandbox OS lets you build a personal desktop.';break;
       case 'world-recommendation': {
         const target=world||engine?.recommendWorld?.(n);
         text=target?`Try ${names[target.id]||target.name}. ${target.reason||''}${target.note||''}`:'I could not confidently match that to a world. Try naming the kind of work you want to do.';
@@ -1199,7 +1199,6 @@
     if(!host||!OS_PROJECT_IDS.has(experienceId))return()=>{};
     const map={
       'dead-interface':{shell:'.retro-desktop',surface:'.retro-desktop',taskbar:'.retro-taskbar',persona:'bella'},
-      'food-alchemy':{shell:'.food-os',surface:'.food-os-desktop-surface',taskbar:'.food-os-taskbar',persona:'nourish'},
       'echonoise-os':{shell:'.echonoise-os',surface:'.eno-desktop',taskbar:'.eno-taskbar',persona:'pip'},
       'umbra-os':{shell:'.umbra-os',surface:'.umbra-desktop',taskbar:'.umbra-taskbar',persona:'umbra'},
       'aether-os':{shell:'.aether-os',surface:'.aether-stage',taskbar:'.aether-statusbar',persona:'aeon'},
@@ -1427,7 +1426,7 @@
       { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Doors98 OS artifacts to Exchange.' }
     ] } },
     'food-alchemy': { consumes: { capabilities: [
-      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of NOURISH OS artifacts to Exchange.' }
+      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Food Foundry artifacts to Exchange.' }
     ] } },
     'aura-synthesis': { consumes: { capabilities: [
       { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Aura projects to Exchange.' }
@@ -6625,7 +6624,7 @@ connect.registerMessageType('create-summary', {
   const CURIOID_WORKFLOW_MAX_FLOWS = 50;
   const CURIOID_WORKFLOW_WORLDS = Object.freeze([
     { id: 'dead-interface', name: 'Doors98 OS' },
-    { id: 'food-alchemy', name: 'NOURISH OS' },
+    { id: 'food-alchemy', name: 'Food Foundry' },
     { id: 'echonoise-os', name: 'Echonoise OS' },
     { id: 'umbra-os', name: 'UMBRA' },
     { id: 'aether-os', name: 'Aether' },
@@ -11416,7 +11415,7 @@ try {
     const localStorageCapturedAt = new Date().toISOString();
     const localStorageData = osReadBackupLocalStorageSnapshot();
     let indexedDbStatus = 'unavailable', indexedDbDiscoveredCount = 0, indexedDbFailedNames = [];
-    const backup = { format: OS_BACKUP_FORMAT, version: OS_BACKUP_VERSION, exportedAt: captureStartedAt, snapshotConsistency: 'consistent-per-indexeddb-database; not-atomic-across-browser-profile', source: 'CURIOID', localStorage: localStorageData, databases: [], aetherOpfs: null, notes: ['Data stays in this browser. When supported, the backup includes CURIOID Exchange files and messages, Kernel artifacts, capability grants, host-operation idempotency records and local-data import recovery journals, saved personal Sandbox OS packages, durable Sandbox Studio drafts, Browser Vault artifacts, Aether OPFS attachments, HYPNOGRAFT archive/projects/career drafts and retained legacy workspace data, plus supported Doors98 OS, NOURISH OS, Echonoise OS, UMBRA and Aura data. It also includes Aura recreation/Stratoladder history, Aura preferences, Curioids collection progress, local Clipboard Board snippets and Sandbox desktop appearance/window-session settings. Trusted CURIOAPP publisher keys are deliberately excluded; review and re-trust publishers after restoring a profile. The PC Downloads folder and its files stay on the computer and are never copied into this backup. The separately saved Downloads directory handle and permission are non-portable and excluded; reconnect Downloads in another browser profile. User-added virtual desktop files are included as local data.', 'Each IndexedDB database is captured in one consistent read-only transaction, but localStorage, different databases and OPFS do not share one browser-wide atomic snapshot. For best consistency, close active CURIOID editors and other CURIOID tabs before exporting.'] };
+    const backup = { format: OS_BACKUP_FORMAT, version: OS_BACKUP_VERSION, exportedAt: captureStartedAt, snapshotConsistency: 'consistent-per-indexeddb-database; not-atomic-across-browser-profile', source: 'CURIOID', localStorage: localStorageData, databases: [], aetherOpfs: null, notes: ['Data stays in this browser. When supported, the backup includes CURIOID Exchange files and messages, Kernel artifacts, capability grants, host-operation idempotency records and local-data import recovery journals, saved personal Sandbox OS packages, durable Sandbox Studio drafts, Browser Vault artifacts, Aether OPFS attachments, HYPNOGRAFT archive/projects/career drafts and retained legacy workspace data, plus supported Doors98 OS, Food Foundry, Echonoise OS, UMBRA and Aura data. It also includes Aura recreation/Stratoladder history, Aura preferences, Curioids collection progress, local Clipboard Board snippets and Sandbox desktop appearance/window-session settings. Trusted CURIOAPP publisher keys are deliberately excluded; review and re-trust publishers after restoring a profile. The PC Downloads folder and its files stay on the computer and are never copied into this backup. The separately saved Downloads directory handle and permission are non-portable and excluded; reconnect Downloads in another browser profile. User-added virtual desktop files are included as local data.', 'Each IndexedDB database is captured in one consistent read-only transaction, but localStorage, different databases and OPFS do not share one browser-wide atomic snapshot. For best consistency, close active CURIOID editors and other CURIOID tabs before exporting.'] };
     if (window.indexedDB && typeof indexedDB.databases === 'function') {
       try {
         const existing = await indexedDB.databases();
@@ -12416,7 +12415,7 @@ try {
       bar.append(dockToggleButton);
       syncDockToggle();
     }
-    const worldName = ({'dead-interface':'Doors98 OS','food-alchemy':'NOURISH OS','echonoise-os':'Echonoise OS','umbra-os':'Umbra','aether-os':'Aether','aura-synthesis':'AURA'})[id] || 'Operating System';
+    const worldName = ({'dead-interface':'Doors98 OS','food-alchemy':'Food Foundry','echonoise-os':'Echonoise OS','umbra-os':'Umbra','aether-os':'Aether','aura-synthesis':'AURA'})[id] || 'Operating System';
     const trigger = document.createElement('button');
     trigger.type = 'button'; trigger.className = 'os-system-center-trigger curioid-os-management-action';
     const triggerGlyph = document.createElement('span');
@@ -12470,11 +12469,13 @@ try {
     }
     const downloadsTaskButton = id === 'dead-interface' ? $('[data-retro-downloads-button]', taskbar) : null;
     if (downloadsTaskButton) managementAdd(downloadsTaskButton, 'Open Downloads connection', 'Connect or manage the host Downloads folder');
-    const foodSettingsButton = id === 'food-alchemy' ? $('.food-os-tray [data-food-open-settings]', shell) : null;
-    const foodClockSettingsDuplicate = id === 'food-alchemy' ? $('.food-os-clock-panel [data-food-open-settings]', shell) : null;
+    const foodSettingsButton = id === 'food-alchemy' ? $('.food-os-clock-panel [data-food-open-settings]', shell) : null;
+    // Food Foundry has one settings entry in its clock popover; System Center
+    // moves that same native control into the management drawer.
+    const foodClockSettingsDuplicate = null;
     if (foodSettingsButton) {
       foodSettingsButton.textContent = 'System settings';
-      managementAdd(foodSettingsButton, 'Open NOURISH OS system settings', 'Configure the NOURISH OS');
+      managementAdd(foodSettingsButton, 'Open Food Foundry settings', 'Configure Food Foundry');
     }
     foodClockSettingsDuplicate?.remove();
     const enoSettingsButton = id === 'echonoise-os' ? $('.eno-tray [data-eno-launch="settings"]', shell) : null;
@@ -12650,7 +12651,7 @@ try {
       <section class="os-native-adapter" data-os-native-adapter hidden aria-label="Native operating system adapter">
         <header><div><small>INDIVIDUAL OS CONNECTION / STAGE 6</small><h3 data-os-adapter-name>Native adapter</h3><p data-os-adapter-description>Share native project data with other independent worlds.</p></div><span class="os-workshop-local">OPTIONAL · LOCAL</span></header>
         <div class="os-native-adapter-grid">
-          <section><label class="os-workshop-field">PUBLISH DESTINATION<select data-os-adapter-target><option value="">Kernel Library · keep local</option><option value="dead-interface">Doors98 OS</option><option value="food-alchemy">NOURISH OS</option><option value="echonoise-os">Echonoise OS</option><option value="umbra-os">Umbra</option><option value="aether-os">Aether</option><option value="aura-synthesis">AURA</option><option value="exchange">CURIOID Exchange · Universal Space</option></select></label><div class="os-system-center-actions"><button type="button" class="is-primary" data-os-adapter-publish>Publish native data</button><button type="button" data-os-adapter-refresh>Refresh</button></div><p class="os-workshop-status" data-os-adapter-publish-status role="status" aria-live="polite">Export only the native data you choose to share. A local Library copy stays unassigned until you send it somewhere.</p></section>
+          <section><label class="os-workshop-field">PUBLISH DESTINATION<select data-os-adapter-target><option value="">Kernel Library · keep local</option><option value="dead-interface">Doors98 OS</option><option value="food-alchemy">Food Foundry</option><option value="echonoise-os">Echonoise OS</option><option value="umbra-os">Umbra</option><option value="aether-os">Aether</option><option value="aura-synthesis">AURA</option><option value="exchange">CURIOID Exchange · Universal Space</option></select></label><div class="os-system-center-actions"><button type="button" class="is-primary" data-os-adapter-publish>Publish native data</button><button type="button" data-os-adapter-refresh>Refresh</button></div><p class="os-workshop-status" data-os-adapter-publish-status role="status" aria-live="polite">Export only the native data you choose to share. A local Library copy stays unassigned until you send it somewhere.</p></section>
           <section><label class="os-workshop-field">INCOMING / LIBRARY ARTIFACTS<select data-os-adapter-artifacts size="5" aria-label="Incoming native artifacts"><option value="">No compatible artifacts loaded</option></select></label><div class="os-system-center-actions"><button type="button" class="is-primary" data-os-adapter-import disabled>Import into this OS</button></div><p class="os-workshop-status" data-os-adapter-import-status role="status" aria-live="polite">Imports are explicit and format-validated. Imported code is never executed.</p></section>
         </div>
       </section>
@@ -12663,7 +12664,7 @@ try {
         <section><h3>Keyboard shortcuts</h3><dl><div><dt>F1 or Ctrl / ⌘ + /</dt><dd>Open this guide</dd></div><div><dt>Ctrl / ⌘ + Alt + Shift + B</dt><dd>Export a full CURIOID backup</dd></div><div><dt>Ctrl / ⌘ + Alt + Shift + I</dt><dd>Restore from a backup</dd></div><div><dt>Escape</dt><dd>Close this panel or the active menu</dd></div></dl></section>
         <section><h3>Storage & privacy</h3><p>Projects, virtual OS storage, CURIOID Exchange and Kernel data are stored inside this CURIOID installation. There are no accounts or cloud uploads. The only host-folder access is the Downloads folder you explicitly select and approve. CURIOID cannot browse other folders. Clearing this site’s data can erase saved work, so keep Browser Vault backups.</p><p class="os-system-storage" data-os-storage-report role="status">Checking browser storage…</p><div class="os-system-center-actions"><button type="button" data-os-check-storage>Check storage</button><span class="os-system-storage">CURIOID manages its own virtual spaces. No host storage protection is requested.</span></div><h3 class="os-system-subheading">Browser Vault</h3><p>Generated outputs, backups and exports stay inside this browser profile by default. You can explicitly copy selected files to the connected Downloads folder from Downloads Room; no other device folders are available.</p><div class="os-system-center-actions"><button type="button" data-os-open-vault>Open Browser Vault</button><span class="os-system-storage">BROWSER STORAGE · DOWNLOADS ONLY BY APPROVAL</span></div></section>
       </div>
-      <section class="os-system-backup"><div><h3>Backup & recovery</h3><div class="os-restore-recovery" data-os-restore-recovery role="alert" aria-live="assertive" hidden><b data-os-recovery-title>Interrupted restore detected</b><p data-os-recovery-detail>A protected pre-restore safety copy may be available in Browser Vault.</p><div class="os-system-center-actions"><button type="button" data-os-recovery-open>Verify and open recovery copy</button><button type="button" data-os-recovery-dismiss disabled>Dismiss after verification</button></div></div><p>Export includes CURIOID browser preferences, Exchange files and messages, Kernel artifacts and capability permissions, local data/settings for Doors98 OS, NOURISH OS, Echonoise OS, UMBRA, Aether and AURA, Sandbox desktop appearance and open-window layout, saved personal Sandbox OS packages, private vaults, builder drafts and Browser Vault artifacts when supported. Aether OPFS attachment bytes are included when the browser supports them. The PC Downloads folder itself is not copied or changed. Its saved CURIOID folder handle and permission must be reconnected in another browser profile. Keep important .aether and .umbra project exports too. A full-system backup is downloaded only when localStorage is stable, all supported IndexedDB databases were captured, and every referenced Aether attachment is present. Compatible tabs coordinate backup operations with an exclusive browser lock. If another tab is using backup or restore, close it and retry. Browsers without Web Locks cannot safely perform full-system backup or restore; use each OS’s native project exporter instead.</p></div><div class="os-system-center-actions"><button type="button" class="is-primary" data-os-export-backup>↓ Save complete backup to Browser Vault</button><label class="os-system-import">Restore backup<input id="${importId}" type="file" accept=".curioidbackup,.json,application/json" data-os-import-backup></label><button type="button" data-os-cancel-backup hidden>Cancel</button></div><progress class="os-system-backup-progress" data-os-backup-progress max="1" value="0" hidden aria-label="Backup or restore progress"></progress></section>
+      <section class="os-system-backup"><div><h3>Backup & recovery</h3><div class="os-restore-recovery" data-os-restore-recovery role="alert" aria-live="assertive" hidden><b data-os-recovery-title>Interrupted restore detected</b><p data-os-recovery-detail>A protected pre-restore safety copy may be available in Browser Vault.</p><div class="os-system-center-actions"><button type="button" data-os-recovery-open>Verify and open recovery copy</button><button type="button" data-os-recovery-dismiss disabled>Dismiss after verification</button></div></div><p>Export includes CURIOID browser preferences, Exchange files and messages, Kernel artifacts and capability permissions, local data/settings for Doors98 OS, Food Foundry, Echonoise OS, UMBRA, Aether and AURA, Sandbox desktop appearance and open-window layout, saved personal Sandbox OS packages, private vaults, builder drafts and Browser Vault artifacts when supported. Aether OPFS attachment bytes are included when the browser supports them. The PC Downloads folder itself is not copied or changed. Its saved CURIOID folder handle and permission must be reconnected in another browser profile. Keep important .aether and .umbra project exports too. A full-system backup is downloaded only when localStorage is stable, all supported IndexedDB databases were captured, and every referenced Aether attachment is present. Compatible tabs coordinate backup operations with an exclusive browser lock. If another tab is using backup or restore, close it and retry. Browsers without Web Locks cannot safely perform full-system backup or restore; use each OS’s native project exporter instead.</p></div><div class="os-system-center-actions"><button type="button" class="is-primary" data-os-export-backup>↓ Save complete backup to Browser Vault</button><label class="os-system-import">Restore backup<input id="${importId}" type="file" accept=".curioidbackup,.json,application/json" data-os-import-backup></label><button type="button" data-os-cancel-backup hidden>Cancel</button></div><progress class="os-system-backup-progress" data-os-backup-progress max="1" value="0" hidden aria-label="Backup or restore progress"></progress></section>
       <p class="os-system-center-status" data-os-backup-status role="status" aria-live="polite">Backups are local JSON files. Restoring replaces saved CURIOID keys and included database records. Version 2 backups verify binary chunks before restore; version 1 backups remain supported.</p>`;
     shell.append(dialog);
     let destroyed = false;
@@ -13021,7 +13022,7 @@ try {
       if (connectionHost && window.CurioidKernel?.getAdapters) {
         const worlds = [
           { id:'dead-interface', name:'Doors98 OS' },
-          { id:'food-alchemy', name:'NOURISH OS' },
+          { id:'food-alchemy', name:'Food Foundry' },
           { id:'echonoise-os', name:'Echonoise OS' },
           { id:'umbra-os', name:'UMBRA' },
           { id:'aether-os', name:'Aether' },
@@ -13344,7 +13345,7 @@ try {
   // IndexedDB is the common mailbox; BroadcastChannel refreshes other open tabs instantly.
   const EXCHANGE_OS = {
     'dead-interface': 'Doors98 OS',
-    'food-alchemy': 'NOURISH OS',
+    'food-alchemy': 'Food Foundry',
     'echonoise-os': 'Echonoise OS',
     'umbra-os': 'Umbra',
     'aether-os': 'Aether',
@@ -15937,7 +15938,7 @@ try {
   },true);
 
   // Desktop marquee selection and group movement share one safe pointer layer.
-  // Group movement is session-only by default; Doors98 OS and Nourish OS may persist
+  // Group movement is session-only by default; Doors98 OS and Food Foundry may persist
   // through their own guarded storage handlers after the custom event fires.
   const curioidMarqueeSurfaces=[
     {surface:'[data-retro-icon-area]',items:'.retro-icon'},
@@ -16171,7 +16172,7 @@ try {
 
 
 
-  // 51 - Nourish OS: pairwise food discovery, draggable inventory and a persistent cookbook.
+  // 51 - Food Foundry: pairwise food discovery, draggable inventory and a persistent cookbook.
   
   const foodFusionRules = Object.create(null);
   const foodPairKey = (a,b) => [String(a),String(b)].sort().join('::');
@@ -18749,7 +18750,7 @@ try {
       ['Browser Vault is not encrypted by default','Local storage is not a password-protected vault. Do not store passwords, private keys, financial credentials or other secrets in it.'],
       ['Imports and custom code deserve care','Only open files and packages from sources you trust. Preview sanitizers and sandbox frames reduce risk, but no browser-based filter can guarantee every untrusted document is harmless. Custom OS scripts are executable code. Legacy same-page scripts are not isolated; runtime cleanup is lifecycle management, not a security sandbox.'],
       ['Some experiences are simulations','Doors98 OS and the other OS worlds are interactive browser experiences, not replacements for your computer’s real operating system. Simulated system events do not read real hardware telemetry. Bella uses a local, deterministic rule system; she is not a remote AI service and may misunderstand requests. Review important actions yourself.'],
-      ['NOURISH OS is an idea generator','Ingredient combinations, flavour percentages, recipe concepts and nutrition-style descriptions are estimates, not lab measurements or tested food-safety advice. Check allergies, cross-contact, cooking temperatures, storage and reliable food-safety guidance before preparing food.'],
+      ['Food Foundry is an idea generator','Ingredient combinations, flavour percentages, recipe concepts and nutrition-style descriptions are estimates, not lab measurements or tested food-safety advice. Check allergies, cross-contact, cooking temperatures, storage and reliable food-safety guidance before preparing food.'],
       ['Echonoise OS audio stays in your session','Sound synthesis and ordinary editing run locally in the browser. Use recordings and voice samples that you own or are authorized to use. Some browsers require a click or tap before audio can play; start playback from an on-screen control.'],
       ['Back up before major changes','Export the backups offered by each environment and keep a copy somewhere separate from this browser profile. Test that important exports can be opened before deleting the original data.']
     ];
