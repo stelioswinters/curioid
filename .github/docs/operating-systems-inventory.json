@@ -8,16 +8,16 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "feat/umbra-standalone-lazy-20261209",
-    "inspected_working_head": "0976123813b11c317abb90ecaa3c99f167032812",
+    "inspected_working_head": "df7c4eba523c0fd2de28febe19f4b73ea7fe0ed2",
     "visible_release": "v0.1.621",
-    "production_state": "Echonoise standalone lazy extraction and direct Start-button control are implemented on the integration feature branch. Exact-head static and browser acceptance remain in progress. Nothing has been merged into main or deployed to the production custom domain.",
+    "production_state": "Echonoise standalone lazy extraction, direct Start-button control and bubble-phase studio action dispatch are implemented on the integration feature branch. Exact-head static and browser acceptance remain in progress. Nothing has been merged into main or deployed to the production custom domain.",
     "files": {
       "index.html": {
-        "git_blob_sha": "1a0a71d21d63aa9ff8f640d071e50498b74ede2e",
+        "git_blob_sha": "d4a858bc2141c46118a368d4d4a5eee0a62d7bf4",
         "bytes": 238862
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "eb9dfdc9c71c841462015a4138dcc34abe8ca54c",
+        "git_blob_sha": "82ababbd6c67e68ad126f4aef8e15897e561efba",
         "bytes": 1677578
       },
       "projects-core.js": {
@@ -41,11 +41,11 @@
         "bytes": 194164
       },
       "service-worker-current.js": {
-        "git_blob_sha": "fd98eb2695d9e9ba8c1f0bfda9171dae310ec290",
+        "git_blob_sha": "29f2ef3ae6e21a130679cae85824884e07f4548f",
         "bytes": 35616
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "1b3ae88857a9b4e7f290a3ef1c70ef19925774bd",
+        "git_blob_sha": "20e34ae53701c03d5db59533b74e362cd04fabc8",
         "bytes": 413970
       },
       "health-check.js": {
@@ -53,8 +53,8 @@
         "bytes": 287968
       },
       "projects-os-echonoise.js": {
-        "git_blob_sha": "ed95996fd1b34a73ad9c21eb3e28f097f08b124b",
-        "bytes": 306837
+        "git_blob_sha": "b3073801c59af6ed624ca80bb34b60db3a079872",
+        "bytes": 307167
       }
     }
   },
@@ -113,7 +113,7 @@
         "current_name": "Echonoise Studio",
         "target": "Echonoise Studio",
         "source": "projects-category-operating-systems.js + projects-os-echonoise.js (independent lazy binder)",
-        "note": "Sequencer, Piano Roll, arrangement, vocal tools, Lexicon Lab, voicebank manager, Songbook and Music Arcade are isolated in an on-demand module. The Studio Navigator uses a direct click listener on its actual Start button with explicit cleanup. Preserve the stable route, six storage keys and Kernel/Exchange exports. The legacy desktop/taskbar/start presentation still needs conversion to a compact focused Studio Navigator; the pronunciation lexicon remains separately optional."
+        "note": "Sequencer, Piano Roll, arrangement, vocal tools, Lexicon Lab, voicebank manager, Songbook and Music Arcade are isolated in an on-demand module. The Studio Navigator uses a direct click listener on its actual Start button, and all data-eno-action controls use a separate bubble-phase dispatcher; both listeners are removed on dispose. Preserve the stable route, six storage keys and Kernel/Exchange exports. The legacy desktop/taskbar/start presentation still needs conversion to a compact focused Studio Navigator; the pronunciation lexicon remains separately optional."
       },
       {
         "id": "umbra-os",
@@ -148,8 +148,8 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "d161b110f1ec8fd2ef67f497d6047215e80b3b53ab7c2cc433e8c1835ae509a4",
-      "integrity": "sha256-0WGxEPHsj9LvZ/SX1gRyFegLO1OrfCzEM+jBg1rlCaQ=",
+      "sha256": "a92ccd54d8d78ce643ffb540c83db9945ea14d16be71c8899a07bc33a5e5390f",
+      "integrity": "sha256-qSzNVNjXjOZD/7VAyD25lF6hTRa+cciJmge8M6XlOQ8=",
       "note": "Small shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. Aura remains for destination-by-destination rehoming."
     },
     "separate_lazy_binders": [
@@ -181,9 +181,9 @@
       {
         "id": "echonoise-os",
         "file": "projects-os-echonoise.js",
-        "sha256": "2aa150c66c4c9569a973122aa412d170f341b7298892ad0260f5923b5403f7ff",
-        "integrity": "sha256-KqFQxmxMlWmpcxIqpBLRcPNBtymIkq0CYPWSO1QD9/8=",
-        "mount": "independent lazy module; preserves echonoise-os route, six storage keys and Kernel/Exchange owner; direct Start control listener is removed on dispose; lexicon is separately optional"
+        "sha256": "0578deea7832d3e41b885617b9c3f724dfabc7db5f4482a0c0fbdff57603ff27",
+        "integrity": "sha256-BXje6ngy0+QbiFYXucP3JN+rx9tfRIKgwPvf9XYD/yc=",
+        "mount": "independent lazy module; preserves echonoise-os route, six storage keys and Kernel/Exchange owner; direct Start control and bubble-phase action dispatcher are removed on dispose; lexicon is separately optional"
       }
     ],
     "optional_lexicon": {
@@ -578,7 +578,7 @@
   "migration_order": [
     "Preserve the verified Doors98 native overlay/layout/interaction fix, including taskbar, Start-menu and shutdown/reboot behavior.",
     "Food Foundry vertical slice is integrated: keep food-alchemy and all existing data, Pantry/Discovery/Recipe Library, Kitchen Market and additive Expedition progress in the existing v2 save.",
-    "UMBRA and Echonoise are independent integrity-checked lazy chunks. The Echonoise pronunciation lexicon remains optional and separately lazy-loaded. Complete the direct Studio Navigator launcher/browser acceptance, then remove its remaining desktop/taskbar shell while preserving every studio workflow.",
+    "UMBRA and Echonoise are independent integrity-checked lazy chunks. The Echonoise pronunciation lexicon remains optional and separately lazy-loaded. Complete direct Studio Navigator and bubble-phase action browser acceptance, then replace Echonoise’s remaining desktop/taskbar presentation with a compact focused Studio Navigator while retaining all existing studio workflows.",
     "Rehome Aura features individually; do not duplicate the old desktop shell.",
     "Keep HYPNOGRAFT standalone and preserve both workspace database generations.",
     "Keep Sandbox as a Doors98-hosted desktop builder."
