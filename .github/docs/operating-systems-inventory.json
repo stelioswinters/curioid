@@ -1,0 +1,551 @@
+{
+  "format": "curioid-operating-system-inventory",
+  "schema_version": 1,
+  "status": "Source-derived migration baseline, protected by Node regression tests.",
+  "inspected_at": "2026-12-09",
+  "source": {
+    "repository": "stelioswinters/curioid",
+    "canonical_branch": "main",
+    "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
+    "working_branch": "fix/doors98-native-os-portal-20261208",
+    "inspected_working_head": "02b0bd8ee7bca3f14b54ec479a59ce3497d11d0b",
+    "visible_release": "v0.1.621",
+    "production_state": "Unmerged feature branch. Its successful Pages preview is not production deployment or custom-domain verification.",
+    "files": {
+      "projects-core.js": {
+        "git_blob_sha": "e98ae68231f0f074857f74e547ce55629f29d213",
+        "bytes": 2001040
+      },
+      "site-runtime-current.js": {
+        "git_blob_sha": "58805d474dd7c79e97d06fc7bc15ee51a9dd726e",
+        "bytes": 414021
+      },
+      "projects-category-operating-systems.js": {
+        "git_blob_sha": "96f92d0203b7a00b278c4475cd608221aba18ed4",
+        "bytes": 2173795
+      },
+      "projects-os-food-foundry.js": {
+        "git_blob_sha": "1da03545f40b84e331be291dd956ea0d681359e2",
+        "bytes": 189839
+      },
+      "projects-os-aether.js": {
+        "git_blob_sha": "05cf362202f437694f83a11114acd91b26082aa7",
+        "bytes": 98476
+      },
+      "service-worker-current.js": {
+        "git_blob_sha": "1b9d20167e77ff48752d1b3ff664105021837023",
+        "bytes": 35131
+      }
+    }
+  },
+  "product_structure": {
+    "desktop_environments": [
+      {
+        "id": "dead-interface",
+        "name": "Doors98 OS",
+        "role": "Only dedicated retro OS",
+        "source": "projects-category-operating-systems.js",
+        "data_owner": "Doors98_C_Memory and curioid-doors98-* localStorage namespace"
+      },
+      {
+        "id": "sandbox-os",
+        "name": "Sandbox OS",
+        "role": "Hosted configurable desktop/app builder inside Doors98; not an independently registered OS-category module",
+        "source": "projects-core.js",
+        "data_owner": "curioid-user-worlds-v1, curioid-os-studio-drafts-v1, curioid-user-desktops-v1, desktop-shell-v1 and desktop-window-session-v1"
+      }
+    ],
+    "registered_operating_system_category_ids": [
+      "dead-interface",
+      "food-alchemy",
+      "echonoise-os",
+      "umbra-os",
+      "aura-synthesis",
+      "aether-os",
+      "hypnograft"
+    ],
+    "category_room_ids_including_hosted_sandbox": [
+      "dead-interface",
+      "food-alchemy",
+      "echonoise-os",
+      "umbra-os",
+      "aether-os",
+      "aura-synthesis",
+      "hypnograft",
+      "sandbox-os"
+    ],
+    "experiences": [
+      {
+        "id": "food-alchemy",
+        "current_name": "NOURISH OS / 2126",
+        "target": "Food Foundry",
+        "source": "projects-category-operating-systems.js + projects-os-food-foundry.js",
+        "preserve": [
+          "curioid-food-foundry-v2",
+          "curioid-food-foundry-v1",
+          "curioid-nourish-os-theme-v1",
+          "curioid-nourish-icon-layout-v1"
+        ],
+        "note": "Keep stable project ID and both current/legacy save paths."
+      },
+      {
+        "id": "echonoise-os",
+        "current_name": "Echonoise OS",
+        "target": "Echonoise Studio",
+        "source": "projects-category-operating-systems.js",
+        "note": "Keep pronunciation lexicon optional and separately lazy-loaded."
+      },
+      {
+        "id": "umbra-os",
+        "current_name": "UMBRA",
+        "target": "UMBRA Studio",
+        "source": "projects-category-operating-systems.js"
+      },
+      {
+        "id": "aether-os",
+        "current_name": "Aether",
+        "target": "Standalone knowledge workspace",
+        "source": "projects-category-operating-systems.js + projects-os-aether.js"
+      },
+      {
+        "id": "aura-synthesis",
+        "current_name": "Aura",
+        "target": "Rehome useful components, retire duplicate OS shell",
+        "source": "projects-category-operating-systems.js",
+        "note": "Migrate destination by destination, not as one copied shell."
+      },
+      {
+        "id": "hypnograft",
+        "current_name": "HYPNOGRAFT host",
+        "target": "Standalone specialist studio",
+        "source": "hypnograft/index.html iframe host",
+        "note": "Keep current and legacy workspace DB generations."
+      }
+    ]
+  },
+  "loading_architecture": {
+    "category_bundle": {
+      "id": "operating-systems",
+      "file": "projects-category-operating-systems.js",
+      "sha256": "f80e7130883fb7b5857c548bc23c0900714d42488b2d6ed4b09c63f4baf04b2d",
+      "integrity": "sha384-h0Fho7VVG9rLdPXOJSvEVdiJC8v4f7oSPQyo7TeUzg0ULJcAtja6vMpc3mfsgYcr",
+      "note": "Large shared module; contains Doors98, Echonoise, UMBRA, Aura and HYPNOGRAFT host; Food Foundry and Aether binders are separate."
+    },
+    "separate_lazy_binders": [
+      {
+        "id": "food-alchemy",
+        "file": "projects-os-food-foundry.js",
+        "sha256": "6b924fa227b4e64266a01c1763cb37ec6ec47dd59a2d13e88c49c021ff96fa71",
+        "integrity": "sha384-Grut/eT9n0gZgfz54b5a+Amvd8cwRp7Vj84dBJ1S06lo8r/vC1rc5E1VBuEZbGcW"
+      },
+      {
+        "id": "aether-os",
+        "file": "projects-os-aether.js",
+        "sha256": "aa5f0bba1813cdc9ff7e6419d6deb91ac30f3f586d741577fa0a107630732c61",
+        "integrity": "sha384-xex5UoMfQ7JjTQKG64QN12ZGi+/WkgnucG4lKAD4aXadZM3Yk27Fw1YDua7ErB/x"
+      }
+    ],
+    "optional_lexicon": {
+      "files": [
+        "vocal-lexicon.js",
+        "vocal-lexicon-data.json"
+      ],
+      "sha256": {
+        "vocal-lexicon.js": "6097f9e868f353fc744737fc0fa3a845f8a48eb9c1e631579aff931e67922a34",
+        "vocal-lexicon-data.json": "0a9c758a0ca06a83ca318d8bb38e8703518a5a4b705a449be45be0914bfeb5ee"
+      },
+      "rule": "Fetch only when lexicon-dependent functionality is opened."
+    },
+    "hypnograft": {
+      "entry": "hypnograft/index.html",
+      "rule": "Separate iframe application; preserve its project map, database ownership and nested worker integrity."
+    }
+  },
+  "compatibility": {
+    "legacy_room_id_aliases": {
+      "dreamforger": "hypnograft"
+    },
+    "workspace_aliases": {
+      "palette-extractor": {
+        "parent_id": "color-alchemist",
+        "mode_id": "palette-extractor"
+      },
+      "gradient-atlas": {
+        "parent_id": "color-alchemist",
+        "mode_id": "gradient-atlas"
+      },
+      "type-foundry": {
+        "parent_id": "layout-composer",
+        "mode_id": "type-foundry"
+      },
+      "poster-press": {
+        "parent_id": "layout-composer",
+        "mode_id": "poster-press"
+      },
+      "shape-composer": {
+        "parent_id": "vector-mark-studio",
+        "mode_id": "shape-composer"
+      },
+      "icon-set-studio": {
+        "parent_id": "vector-mark-studio",
+        "mode_id": "icon-set-studio"
+      },
+      "strata-loom": {
+        "parent_id": "texture-press",
+        "mode_id": "strata-loom"
+      },
+      "pattern-engine": {
+        "parent_id": "texture-press",
+        "mode_id": "pattern-engine"
+      },
+      "afterimage-studio": {
+        "parent_id": "texture-press",
+        "mode_id": "afterimage-studio"
+      },
+      "pixel-sort-lab": {
+        "parent_id": "texture-press",
+        "mode_id": "pixel-sort-lab"
+      },
+      "print-room": {
+        "parent_id": "texture-press",
+        "mode_id": "print-room"
+      },
+      "pixel-weather": {
+        "parent_id": "velvet-weather",
+        "mode_id": "pixel-weather"
+      },
+      "listening-room": {
+        "parent_id": "frequency-garden",
+        "mode_id": "listening-room"
+      },
+      "orbit-choir": {
+        "parent_id": "frequency-garden",
+        "mode_id": "orbit-choir"
+      },
+      "tide-signal": {
+        "parent_id": "frequency-garden",
+        "mode_id": "tide-signal"
+      }
+    },
+    "preservation_rule": "Keep canonical IDs, old direct links, workspace mode aliases, saved sessions, search and recommendations when moving apps."
+  },
+  "storage": {
+    "full_system_backup": {
+      "format": "curioid-local-system-backup",
+      "version": 2,
+      "cross_tab_lock": "curioid-system-backup-operation-v1",
+      "restore_journal": "curioid-system-restore-journal-v1",
+      "indexeddb_databases": [
+        "Doors98_C_Memory",
+        "aether-os-local-v1",
+        "curioid-browser-vault-v1",
+        "curioid-exchange-v1",
+        "curioid-kernel-v1",
+        "curioid-os-studio-drafts-v1",
+        "curioid-umbra-studio-v1",
+        "curioid-user-desktops-v1",
+        "curioid-user-worlds-v1",
+        "dreamforger.workspace",
+        "hypnograft.workspace"
+      ],
+      "indexeddb_stores": {
+        "Doors98_C_Memory": [
+          "items",
+          "handles",
+          "restoreJournal"
+        ],
+        "curioid-umbra-studio-v1": [
+          "documents"
+        ],
+        "aether-os-local-v1": [
+          "workspaces",
+          "assets"
+        ],
+        "curioid-exchange-v1": [
+          "items"
+        ],
+        "curioid-kernel-v1": [
+          "artifacts",
+          "artifact-index",
+          "permissions",
+          "local-records",
+          "host-operations",
+          "local-data-transfers"
+        ],
+        "curioid-user-worlds-v1": [
+          "packages",
+          "kv"
+        ],
+        "curioid-os-studio-drafts-v1": [
+          "drafts"
+        ],
+        "curioid-browser-vault-v1": [
+          "artifacts",
+          "quotas"
+        ],
+        "curioid-user-desktops-v1": [
+          "files"
+        ],
+        "hypnograft.workspace": [
+          "records",
+          "meta"
+        ],
+        "dreamforger.workspace": [
+          "records",
+          "meta"
+        ]
+      },
+      "extra_localstorage_keys": [
+        "aura-recreation-record-v1",
+        "aura-stratoladder-permanent-graveyard-v1",
+        "aura-synthesis-curioid-inbox-v1",
+        "aura-synthesis-palettes-v1",
+        "aura-synthesis-personas-v1",
+        "aura-synthesis-standing-v2",
+        "clipboard-board-v1",
+        "curioids_save_v4",
+        "desktop-shell-v1",
+        "desktop-window-session-v1",
+        "dreamforge.archive.v1",
+        "dreamforge.shell-preferences.v1",
+        "dreamforge.studio.v1",
+        "dreamforger.career-suite.v1",
+        "hypnograft.archive.v1",
+        "hypnograft.career-suite.v1",
+        "hypnograft.shell-preferences.v1",
+        "hypnograft.studio.v1"
+      ],
+      "localstorage_capture_rule": "All origin keys prefixed curioid-, plus aether-os-workspace-index-v1 and explicit legacy non-prefixed keys above.",
+      "excluded_indexeddb": {
+        "curioid-downloads-connection-v1": "Browser-bound Downloads directory handle and permission; reconnect in another browser profile."
+      },
+      "excluded_localstorage": {
+        "curioid.doors98.curioapp-trusted-publishers.v1": "Publisher trust must be reviewed and granted again in a new browser profile."
+      },
+      "transient_nonportable_records": {
+        "Doors98_C_Memory.handles": "Folder handles are browser-bound.",
+        "Doors98_C_Memory.restoreJournal": "Transient restore journal is not portable; active recovery blocks full backup export and imported backups cannot replay it.",
+        "curioid-system-restore-journal-v1": "Safety marker remains outside the portable backup keyspace."
+      },
+      "safety_rules": [
+        "Requires Web Locks; no unlocked cross-tab backup/restore fallback.",
+        "Only allowlisted existing databases are captured; backup must not create missing databases.",
+        "v1 backups remain readable; current writes use v2 SHA-256 verified binary chunks.",
+        "Do not migrate or rename stores without verified backups and tested restore/recovery."
+      ]
+    },
+    "kernel_required_store_indexes": {
+      "artifacts": [
+        "createdAt",
+        "recipientExperienceId",
+        "sourceExperienceId",
+        "type"
+      ],
+      "permissions": [
+        "capabilityId",
+        "requesterExperienceId"
+      ],
+      "artifact-index": [
+        "createdAt",
+        "recipientExperienceId",
+        "sourceExperienceId",
+        "type",
+        "originalArtifactIds"
+      ],
+      "local-records": [
+        "ownerService",
+        "updatedAt"
+      ],
+      "host-operations": [
+        "ownerExperienceId",
+        "createdAt",
+        "status"
+      ],
+      "local-data-transfers": [
+        "ownerExperienceId",
+        "createdAt",
+        "state"
+      ]
+    },
+    "experience_data_owners": [
+      {
+        "id": "dead-interface",
+        "indexeddb": [
+          "Doors98_C_Memory"
+        ],
+        "localstorage_namespace": "curioid-doors98-*",
+        "examples": [
+          "curioid-doors98-notes-v1",
+          "curioid-doors98-files-v1",
+          "curioid-doors98-recycle-v1",
+          "curioid-doors98-user-rooms-v1",
+          "curioid-doors98-appointments-v1",
+          "curioid-doors98-bella-memory-v1",
+          "curioid-doors98-window-bounds-v1"
+        ],
+        "legacy_related": [
+          "curioid-v86-machine",
+          "curioid-v86-state",
+          "curioid-doors98-sticky-v9"
+        ]
+      },
+      {
+        "id": "food-alchemy",
+        "localstorage": [
+          "curioid-food-foundry-v2",
+          "curioid-food-foundry-v1",
+          "curioid-nourish-os-theme-v1",
+          "curioid-nourish-icon-layout-v1"
+        ],
+        "note": "v2 is current; v1 is a legacy migration source. Preserve recipes, discoveries, pairs, notes, trash and layout."
+      },
+      {
+        "id": "echonoise-os",
+        "localstorage": [
+          "curioid-echonoise-state-v1",
+          "curioid-echonoise-songbook-v1",
+          "curioid-echonoise-lexicon-studies-v1",
+          "curioid-echo-cabinet-pattern-v1",
+          "curioid-noise-choir-voices-v2",
+          "curioid-echonoise-arcade-stats-v1"
+        ],
+        "lock": "curioid:echonoise:storage:v1"
+      },
+      {
+        "id": "umbra-os",
+        "indexeddb": [
+          "curioid-umbra-studio-v1"
+        ],
+        "localstorage": [
+          "curioid-umbra-appearance-v1",
+          "curioid-umbra-arcade-scores-v1"
+        ]
+      },
+      {
+        "id": "aether-os",
+        "indexeddb": [
+          "aether-os-local-v1"
+        ],
+        "stores": [
+          "workspaces",
+          "assets"
+        ],
+        "localstorage_fallback": [
+          "aether-os-workspace-index-v1"
+        ],
+        "opfs_directory": "aether-assets-v1",
+        "note": "OPFS attachment portability must be tested separately."
+      },
+      {
+        "id": "aura-synthesis",
+        "localstorage": [
+          "aura-synthesis-standing-v2",
+          "aura-synthesis-palettes-v1",
+          "aura-synthesis-personas-v1",
+          "aura-synthesis-curioid-inbox-v1",
+          "aura-recreation-record-v1",
+          "aura-stratoladder-permanent-graveyard-v1"
+        ]
+      },
+      {
+        "id": "hypnograft",
+        "indexeddb": [
+          "hypnograft.workspace",
+          "dreamforger.workspace"
+        ],
+        "stores": [
+          "records",
+          "meta"
+        ],
+        "localstorage": [
+          "hypnograft.archive.v1",
+          "hypnograft.studio.v1",
+          "hypnograft.career-suite.v1",
+          "hypnograft.shell-preferences.v1",
+          "dreamforge.archive.v1",
+          "dreamforge.studio.v1",
+          "dreamforger.career-suite.v1",
+          "dreamforge.shell-preferences.v1"
+        ]
+      },
+      {
+        "id": "sandbox-os",
+        "hosted_by": "dead-interface",
+        "indexeddb": [
+          "curioid-user-worlds-v1",
+          "curioid-os-studio-drafts-v1",
+          "curioid-user-desktops-v1"
+        ],
+        "localstorage": [
+          "curioid-sandbox-assistant-persona-v1",
+          "desktop-shell-v1",
+          "desktop-window-session-v1"
+        ]
+      }
+    ]
+  },
+  "kernel_adapters": [
+    {
+      "owner": "dead-interface",
+      "name": "Doors98 OS C: Key Adapter",
+      "exports": [
+        "doors98/keys"
+      ]
+    },
+    {
+      "owner": "food-alchemy",
+      "name": "NOURISH OS Pantry & Cookbook Adapter",
+      "exports": [
+        "nourish/collection"
+      ]
+    },
+    {
+      "owner": "echonoise-os",
+      "name": "Echonoise OS Sound & Lyric Adapter",
+      "exports": [
+        "echonoise/session",
+        "echonoise/songbook",
+        "echonoise/lyric-study",
+        "echonoise/sound-palette"
+      ]
+    },
+    {
+      "owner": "umbra-os",
+      "name": "UMBRA Image & Palette Adapter",
+      "exports": [
+        "umbra/project",
+        "umbra/palette"
+      ]
+    },
+    {
+      "owner": "aether-os",
+      "name": "Aether Knowledge Mesh Adapter",
+      "exports": [
+        "aether/knowledge-collection"
+      ]
+    },
+    {
+      "owner": "aura-synthesis",
+      "name": "Aura Production Adapter",
+      "exports": [
+        "aura/creative-output",
+        "aura/release-dossier"
+      ]
+    }
+  ],
+  "migration_order": [
+    "Preserve the verified Doors98 native overlay/layout/interaction fix before structural OS work.",
+    "Food Foundry is next: retain food-alchemy and all existing data, replace the visible Nourish OS shell with a focused Discovery Lab and Expedition game.",
+    "Extract UMBRA and Echonoise into independent lazy chunks; keep the lexicon optional.",
+    "Rehome Aura features individually; do not duplicate the old desktop shell.",
+    "Keep HYPNOGRAFT standalone and preserve both workspace database generations.",
+    "Keep Sandbox as a Doors98-hosted desktop builder."
+  ],
+  "validation_requirements": [
+    "This JSON is tested against exact source declarations by test-curioid-home-layout.cjs.",
+    "Before data changes, test old-save loading, native export, full-system export/restore, legacy migration and interrupted recovery.",
+    "After asset changes, update loader SHA-256/SHA-384 SRI and root/nested service-worker manifests.",
+    "Preserve all route IDs, 15 workspace aliases and the dreamforger legacy alias.",
+    "Do not treat branch preview, source ZIP, or local HTTP health diagnostics as custom-domain verification."
+  ]
+}

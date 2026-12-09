@@ -1,0 +1,81 @@
+# CURIOID operating-system and app dependency inventory
+
+**Inspected:** 9 December 2026 (Europe/Athens)  
+**Repository:** `stelioswinters/curioid`  
+**Working head:** `02b0bd8ee7bca3f14b54ec479a59ce3497d11d0b` on `fix/doors98-native-os-portal-20261208`  
+**Main at inspection:** `d20f7305972ff26100b237c70293bf4bafee7a42`  
+**Visible release identity:** `v0.1.621`
+
+This is a source-derived migration map, not the desired final product. The adjacent `operating-systems-inventory.json` is the machine-readable source. The Node regression suite compares its route, alias, backup, storage, adapter and loader declarations to source so later migrations cannot silently drop a data owner or compatibility contract.
+
+## Current structure
+
+There are **seven registered IDs** in the shared `operating-systems` category module:
+
+| Stable ID | Current experience | Roadmap direction |
+|---|---|---|
+| `dead-interface` | Doors98 OS | Keep as the only dedicated retro-computer OS |
+| `food-alchemy` | Nourish OS / 2126 | Rename visibly to Food Foundry, retain ID and saves |
+| `echonoise-os` | Echonoise OS | Make Echonoise Studio |
+| `umbra-os` | UMBRA | Make UMBRA Studio |
+| `aura-synthesis` | Aura | Rehome features individually; retire the duplicate OS shell |
+| `aether-os` | Aether | Keep as standalone knowledge workspace |
+| `hypnograft` | HYPNOGRAFT host | Keep as standalone specialist studio |
+
+**Sandbox OS** is an additional room in the runtime category list, but it is a Doors98-hosted desktop builder, not one of the seven separately registered OS category modules. Keep this distinction when counting and moving apps.
+
+## Loading architecture
+
+- The shared operating-systems category is `projects-category-operating-systems.js`, around **2.17 MB** of source.
+- It still contains the Doors98, Echonoise, UMBRA and Aura implementations and the HYPNOGRAFT host. Food Foundry and Aether have independent lazy-loaded binder files.
+- Food Foundry binder: `projects-os-food-foundry.js`.
+- Aether binder: `projects-os-aether.js`.
+- Echonoise pronunciation resources are separately represented by `vocal-lexicon.js` and `vocal-lexicon-data.json`; keep them optional.
+- HYPNOGRAFT is hosted through `hypnograft/index.html`, with its own project map and nested worker/assets.
+
+The JSON records the current category and binder hash/SRI values. The root service worker pins those assets too. Recompute every affected loader, preload/SRI and worker digest after moving a published asset.
+
+## Compatibility contracts
+
+Keep all seven project IDs, the hosted `sandbox-os` route, the 15 workspace-mode aliases recorded in JSON, and the legacy room alias `dreamforger` → `hypnograft`. These IDs are active contracts for direct links, saved sessions, search, recommendations and workspace routing.
+
+## Storage and recovery
+
+The full-system browser backup currently uses `curioid-local-system-backup` version 2, coordinated by Web Locks and using SHA-256-verified binary chunks. Its exact database/store allowlist, legacy localStorage keys and exclusions are machine-checked in the JSON file.
+
+Important safeguards:
+
+- The system backup captures all origin localStorage keys prefixed `curioid-`, plus `aether-os-workspace-index-v1` and the explicit legacy non-prefixed keys.
+- `curioid-downloads-connection-v1` is excluded because it holds a browser-bound Downloads directory handle and permission.
+- Doors98 folder handles and its transient restore journal are non-portable. An active restore journal blocks full backup export; imported backups cannot replay it.
+- `curioid.doors98.curioapp-trusted-publishers.v1` is excluded so publisher trust cannot silently transfer between browser profiles.
+- `curioid-system-restore-journal-v1` remains outside the portable backup keyspace.
+- The Kernel allowlist includes artifacts, permissions, local records, host-operation idempotency and local-data transfer recovery stores. Keep their required indexes with them.
+
+Examples of app-owned data:
+- Doors98: `Doors98_C_Memory` plus `curioid-doors98-*`.
+- Food Foundry: `curioid-food-foundry-v2`, legacy `curioid-food-foundry-v1`, theme and layout keys.
+- Echonoise: state, songbook, lexicon studies, choir/arcade records and an origin-wide write lock.
+- UMBRA: `curioid-umbra-studio-v1` documents plus appearance/arcade preferences.
+- Aether: `aether-os-local-v1` workspaces/assets, local fallback index and OPFS attachments.
+- HYPNOGRAFT: current `hypnograft.workspace` and legacy `dreamforger.workspace`, plus both generations' archive/studio/career/shell preferences.
+- Sandbox: user-world packages, studio drafts, desktop files and desktop appearance/session settings.
+
+The examples are useful keys, not a complete list of every user-created record. Prefix-based backup capture is deliberate. Do not remove keys because they are not yet listed individually.
+
+## Kernel/Exchange adapters
+
+The current adapters export Doors98 keys, Food Foundry collections, Echonoise sessions/songbooks/lyric studies/sound palettes, UMBRA projects/palettes, Aether knowledge collections and Aura creative outputs/release dossiers. The exact owner and export types are recorded in the JSON. Keep those contracts when moving UI code; imported artifacts remain data, never executable code.
+
+## Migration order
+
+1. Preserve the verified Doors98 native overlay, desktop sizing, Bella positioning and browser interaction fix.
+2. Build the Food Foundry vertical slice next. Preserve `food-alchemy`, v2/legacy v1 data, theme/layout preferences, Kernel adapter and exports. The current visible markup still says Nourish OS; changing that is product work, not a data migration.
+3. Extract UMBRA and Echonoise from the large OS category file into independent lazy chunks; keep the lexicon separately optional.
+4. Rehome Aura components one at a time; do not port the entire shell.
+5. Keep HYPNOGRAFT standalone and preserve both workspace database generations.
+6. Keep Sandbox as a Doors98-hosted desktop builder.
+
+Before changing any data schema, test old saves, legacy migration, native export/import, full-system backup/restore, reload/resume, interrupted recovery and cross-tab conflict handling. An empty-browser test is not evidence that existing visitor data survives.
+
+**Next roadmap task:** Priority 1 Food Foundry, beginning with a focused first-screen/entry-flow vertical slice while preserving the existing discovery engine and save contracts.
