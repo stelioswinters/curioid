@@ -445,7 +445,7 @@ test('Health Check verifies standalone documents with GET and inventories app la
   assert.match(health, /Doors98 frame document GET/, 'The Doors98 frame needs its own route check.');
   assert.match(health, /Registered application launch routes/, 'Health Check must inventory the app launcher and workspace aliases.');
   assert.match(health, /Native OS compact and expand controls/, 'Health Check must test the new native OS window contract.');
-  assert.match(health, /projects-os-umbra\\.js/, 'Health Check must fetch the extracted UMBRA module.');
+  assert.ok(health.includes('projects-os-umbra.js'), 'Health Check must fetch the extracted UMBRA module instead of auditing its removed category-shell source.');
   assert.match(health, /UMBRA_PIXEL_EFFECTS=new Set/, 'Health Check must audit the UMBRA effect registry in its lazy module.');
   assert.ok(health.includes('expected four file/hash/SRI declarations'), 'Health Check must recognize all four OS lazy modules.');
   assert.ok(health.includes('umbraSource.match(/\bbindOsFullscreen'), 'Health Check must include UMBRA in the six-world fullscreen and teardown census.');
