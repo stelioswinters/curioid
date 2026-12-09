@@ -323,34 +323,6 @@ test('shared asset loaders, homepage SRI and offline hashes match their exact so
   assert.equal(workerPins.get('projects-core.js'), coreHash, 'The offline core manifest must match actual core bytes.');
 
   const osHash = digest('sha256', operatingSystems);
-  const osSri = sha384Sri(operatingSystems);
-  const stylesHash = digest('sha256', projectStyles);
-  const stylesSri = sha384Sri(projectStyles);
-  const oldStylesHash = runtime.match(/const PROJECT_STYLES_SHA256 = '([a-f0-9]{64})'/)?.[1];
-  const oldStylesSri = runtime.match(/const PROJECT_STYLES_SRI = '(sha384-[^']+)'/)?.[1];
-  const osLoaderForDiagnostic = runtime.match(/"operating-systems":\s*\{\s*file:\s*"projects-category-operating-systems\.js",\s*hash:\s*"([a-f0-9]{64})",\s*integrity:\s*"(sha384-[^"]+)"\s*\}/);
-  const homeRuntimeTag = home.match(/site-runtime-current\.js\?v=sha256-([a-f0-9]{64})"[^>]*integrity="([^"]+)"/);
-  if (!oldStylesHash || !oldStylesSri || !osLoaderForDiagnostic || !homeRuntimeTag) throw new Error('Temporary hash chain diagnostic could not read current pins.');
-  const nextRuntime = runtime
-    .replaceAll(oldStylesHash, stylesHash)
-    .replaceAll(oldStylesSri, stylesSri)
-    .replaceAll(osLoaderForDiagnostic[1], osHash)
-    .replaceAll(osLoaderForDiagnostic[2], osSri);
-  const nextRuntimeHash = digest('sha256', nextRuntime);
-  const nextRuntimeSri = sha256Sri(nextRuntime);
-  const nextHome = home.replaceAll(homeRuntimeTag[1], nextRuntimeHash).replaceAll(homeRuntimeTag[2], nextRuntimeSri);
-  const oldHomeHash = digest('sha256', home);
-  const nextHomeHash = digest('sha256', nextHome);
-  const nextWorker = worker
-    .replaceAll(oldStylesHash, stylesHash)
-    .replaceAll(osLoaderForDiagnostic[1], osHash)
-    .replaceAll(homeRuntimeTag[1], nextRuntimeHash)
-    .replaceAll(oldHomeHash, nextHomeHash);
-  console.log('CURIOID_NEXT_ASSET_HASHES=' + JSON.stringify({
-    osHash, osSri, stylesHash, stylesSri, runtimeHash:nextRuntimeHash,
-    runtimeSri:nextRuntimeSri, homepageHash:nextHomeHash,
-    serviceWorkerHash:digest('sha256', nextWorker)
-  }));
   const osLoader = runtime.match(/"operating-systems":\s*\{\s*file:\s*"projects-category-operating-systems\.js",\s*hash:\s*"([a-f0-9]{64})",\s*integrity:\s*"(sha384-[^"]+)"\s*\}/);
   assert.ok(osLoader, 'The Operating Systems category loader must declare its integrity metadata.');
   assert.equal(osLoader[1], osHash, 'The category loader must match the actual Operating Systems source bytes.');
