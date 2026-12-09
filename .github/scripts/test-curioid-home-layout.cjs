@@ -518,10 +518,11 @@ test('Echonoise Studio is independently integrity-checked and lazily loaded', ()
     'The category must preserve the stable echonoise-os ID and delegate through the shared lazy lifecycle.');
   assert.ok(!operatingSystems.includes('const enoVoices = [') && !operatingSystems.includes('function ensurePronunciationDictionary()'),
     'The five-voice sequencer and its pronunciation logic must not remain in the initial category bundle.');
-  assert.ok(echonoiseBinder.includes("const onEnoStartToggle=event=>{event.preventDefault();event.stopPropagation();const menu=$e('[data-eno-start-menu]');if(menu)setEnoStartMenuOpen(menu.hidden);}"),
-    'The application launcher must open from a direct click binding without relying on the delegated event chain.');
-  assert.ok(echonoiseBinder.includes("enoStartToggle?.removeEventListener('click',onEnoStartToggle)"),
-    'The direct application-launcher listener must be removed during studio teardown.');
+  assert.ok(echonoiseBinder.includes("enoShell.addEventListener('click',onEchonoiseClick,true)") &&
+      echonoiseBinder.includes("enoShell.removeEventListener('click',onEchonoiseClick,true)"),
+    'The complete studio click dispatcher must use capture-phase routing and remove that listener during teardown.');
+  assert.ok(echonoiseBinder.includes("if(e.target.closest('[data-eno-start-toggle]')){const menu=$e('[data-eno-start-menu]');if(menu)setEnoStartMenuOpen(menu.hidden);return;}"),
+    'Studio Navigator must open through the shared capture-phase click dispatcher.');
   assert.ok(echonoiseBinder.includes("registry['echonoise-os'] = function mountEchonoiseStudio(root, api = {})"),
     'The independent module must register the existing canonical route ID.');
   assert.ok(echonoiseBinder.includes('window.CurioidOperatingSystemShared') && echonoiseBinder.includes('curioidPickHeadwords') && echonoiseBinder.includes('curioidCreatePronunciationCard'),
