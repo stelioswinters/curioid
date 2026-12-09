@@ -8,7 +8,7 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "fix/doors98-native-os-portal-20261208",
-    "inspected_working_head": "dc5304378853e636be6ade2e3884bbf5582af7dd",
+    "inspected_working_head": "bcf4496e96fb434dd787033fc9f041f960932d98",
     "visible_release": "v0.1.621",
     "production_state": "Unmerged feature branch. Its successful Pages preview is not production deployment or custom-domain verification.",
     "files": {
