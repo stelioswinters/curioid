@@ -8,53 +8,56 @@
 - **Production branch:** `main` at `d20f7305972ff26100b237c70293bf4bafee7a42`.
 - **Current release identity on main:** `v0.1.621`.
 - **Active development branch:** `fix/doors98-native-os-portal-20261208`.
-- **Verified working head:** `2051afc3f51bd984a7974e3d811d34d51be7e6cc`.
-- **Open review:** [PR #53](https://github.com/stelioswinters/curioid/pull/53), ready for review, unmerged. Branch comparison at this checkpoint: **47 commits ahead, 0 behind** main.
-- **Production state:** main and production were not changed by this continuation. No deployment, cache purge, DNS edit, Cloudflare zone edit or visitor browser-storage operation was performed.
+- **Last fully verified source head:** `bcf4496e96fb434dd787033fc9f041f960932d98`. This was the exact head tested by both required Actions triggers. This handover update is documentation-only.
+- **Open review:** [PR #53](https://github.com/stelioswinters/curioid/pull/53), unmerged and mergeable at the verified code head.
+- **Stacked review:** [PR #54](https://github.com/stelioswinters/curioid/pull/54), Food Foundry, currently based on the previous Doors98 head `ea8a590d6591b3a2b82316bb34ec81e4460c284e`. It must be synchronized to the updated PR #53 base and reverified before it can be considered mergeable.
+- **Production state:** main and production were not changed. No deployment, cache purge, DNS edit, Cloudflare zone edit or visitor browser-storage operation was performed.
 
-### Completed and verified
+### Recovery completed
 
 **Doors98 native OS restoration**
-- The actual OS room is portalled to a body-level overlay to escape catalogue containment/stacking contexts, and is restored to its original DOM position when closed.
-- Doors98 now has its own full-width native desktop workspace rather than the generic two-column tool controls layout. The desktop retains sufficient height for its Start menu and taskbar.
-- Bella is kept above the taskbar; saved/dragged positions are clamped, and open-panel position is recalculated when the OS container or viewport resizes.
-- Strict real-pointer Chromium acceptance verifies Start menu, taskbar hit testing, shutdown and timed reboot. The browser check was not weakened.
+- The actual OS room is portalled to a body-level overlay to escape catalogue containment and stacking contexts, then restored to its original DOM position when closed.
+- Doors98 has its own full-width native desktop workspace rather than the generic two-column tool layout.
+- Bella remains above the taskbar; saved and dragged positions are clamped, and open-panel positions are recalculated after viewport and OS-window resizes.
+- Real-pointer Chromium acceptance covers Start menu, taskbar hit testing, shutdown and timed reboot. The browser test was not weakened.
 
-**OS dependency and data-ownership inventory**
-- Added `.github/docs/OPERATING-SYSTEM-INVENTORY.md` and `.github/docs/operating-systems-inventory.json`.
-- The inventory covers seven registered OS IDs, hosted Sandbox distinction, 15 workspace aliases, the `dreamforger` legacy route, category/lazy-binder asset pins, database/store allowlists, localStorage capture/exclusions, Kernel required indexes, app data owners and current adapters.
-- Added an exact-source regression test in `.github/scripts/test-curioid-home-layout.cjs`. Its current exact-head result passes.
+**Release-verification gap fixed**
+- Found a stale assertion in `.github/scripts/verify-curioid-release.mjs`: it expected 63 root service-worker hashes even though the branch's exact worker manifest and release audit both contain 64.
+- Changed the assertion to compare the release-audit value against the verifier's own `EXPECT.root` manifest count, avoiding duplicated hard-coded values.
+- Added the standalone release verifier as a required CI step before source packaging and browser acceptance. Previously, the workflow ran the digest reporter but did not execute this verifier, allowing the stale assertion to remain unnoticed.
+- Added a workflow-safety regression test requiring this verifier step to remain present and run before packaging/browser acceptance.
 
 ### Exact-head verification
 
-Both required GitHub Actions workflows passed for `2051afc3f51bd984a7974e3d811d34d51be7e6cc`:
+Verified source head: `bcf4496e96fb434dd787033fc9f041f960932d98`.
 
-- Push verification [run #1334](https://github.com/stelioswinters/curioid/actions/runs/48214473767): **success**.
-- Pull-request verification [run #1335](https://github.com/stelioswinters/curioid/actions/runs/48214479580): **success**.
-- CI syntax checks, DUO deterministic/authentication/transport suites, home/layout/inventory regression tests, workflow safety checks, release-hash checks and source snapshot creation passed.
-- Playwright/Chromium: **61 project launches**, **15 workspace aliases**, Doors98 shutdown and reboot recovery, offline reload across **7 categories**, responsive layout measurements down to **320 px**, and the required app/dialog interactions passed.
-- Health diagnostics: **169 passed, 0 failures, 11 warnings**. Warnings include host response-header gaps (Referrer-Policy, frame restrictions, Permissions-Policy and related response headers), plus local diagnostic limitations such as unavailable Cloudflare cache-age headers. The custom domain and production response headers are not verified by this branch-local browser run.
-- Source archive `CURIOID-v0.1.621-source.zip` was created, checked with `unzip -t` (no compressed-data errors) and uploaded as workflow artifact [16242444076](https://github.com/stelioswinters/curioid/actions/runs/48214473767/artifacts/16242444076). The artifact wrapper SHA-256 reported by the upload action is `f64210416e45d3bf0a01a43b3664a3b6e0ff2f94a855d1b2e694c749993ac93c`; this is the uploaded-artifact digest, not a separately computed checksum of the inner source ZIP.
+- Push verification [run #48252320065](https://github.com/stelioswinters/curioid/actions/runs/48252320065): **success**.
+- Pull-request verification [run #48252327688](https://github.com/stelioswinters/curioid/actions/runs/48252327688): **success**.
+- Static release verifier: **660 checks passed**.
+- Node regression suites: **78 tests passed** across five files.
+- Playwright/Chromium: **61 registered projects**, **15 workspace aliases**, Doors98 shutdown/reboot, offline reload across **7 categories**, responsive layout and required interactions passed.
+- Health diagnostics remain **170 passed, 0 failures, 11 warnings**. These warnings do not establish production delivery/header status.
+- Verified source artifact [16259287644](https://github.com/stelioswinters/curioid/actions/runs/48252320065/artifacts/16259287644) was uploaded by the successful exact-head push workflow. The artifact digest reported by GitHub is recorded in the workflow metadata; verify the inner archive checksum before redistributing.
+- The live custom-domain probe is not part of successful PR-branch verification. Custom-domain HTML/assets, service-worker delivery, Cloudflare caching and response headers remain unverified.
 
-### Outstanding verification and release state
+### OS dependency and data-ownership inventory
 
-- PR #53 remains unmerged; the branch is a review candidate, not the live site.
-- Custom-domain delivery, production HTML/assets, root and nested service-worker delivery, Cloudflare cache behavior and production response headers remain unverified because the challenge/authorized-origin path prevents authoritative verification here.
-- Physical Android/iOS device acceptance, screen-reader/real zoom acceptance, and human play/balance testing remain outstanding. Playwright viewport simulation is not a replacement for these checks.
-- No user-data migration has been performed in this batch.
+- `.github/docs/OPERATING-SYSTEM-INVENTORY.md` and `.github/docs/operating-systems-inventory.json` record seven registered OS IDs, hosted Sandbox distinction, 15 workspace aliases, legacy route, category/lazy-binder asset pins, database/store allowlists, localStorage capture/exclusions, Kernel indexes, app data owners and current adapters.
+- The inventory records source inspections through the last tested application source head. Documentation and CI-only commits do not change app-owned data or user storage.
 
-### Next roadmap task — Priority 1: Food Foundry
+### Remaining external acceptance
 
-Begin the focused Food Foundry vertical slice. Current source is still presented as a miniature **NOURISH OS** desktop even though a separate Discovery Lab and pantry/cookbook engine already exist. Preserve:
+- Custom-domain delivery and host response headers require an owner-authorized, challenge-free inspection path.
+- Physical Android/iOS device acceptance and real screen-reader/zoom testing remain outstanding.
+- Physical two-device DUO with real PeerJS/TURN, packet loss/reconnect, and human game-balance playtesting remain outstanding. Browser simulation is not a replacement.
 
-- Stable project ID `food-alchemy`.
-- Current save key `curioid-food-foundry-v2` and legacy import/migration key `curioid-food-foundry-v1`.
-- Theme/layout keys, permanent discoveries, recipes, trash, shopping list and the existing Pantry/Discovery/Recipe Library functionality.
-- Existing serialized save queue, Web Locks, read-after-write verification and read-only recovery behavior.
-- Existing Kitchen Market economy under `state.game`; Expedition progress must be a distinct, versioned state object and must not overwrite this economy or the deprecated `dailyQuest` compatibility field.
-- Existing `nourish/collection` Kernel adapter/export contract and user data on restore/import.
+### Next safe actions
 
-**First implementation action:** design and unit-test a deterministic, seeded Expedition state engine as a separate pure module. Its run state, actions, orders, resources, events, upgrades, outcome and idempotent reward ledger must be bounded and versioned. Then integrate it additively into the existing Pantry save transaction and replace the OS-shell entry screen with a focused Food Foundry home featuring Continue Expedition, Start Expedition and Discovery Lab. Run legacy-save, current-save, export/import, full-system backup/restore and browser acceptance before merging.
+1. Synchronize PR #54 with the updated PR #53 head, preserving its Food Foundry source and handover. Re-run both exact-head workflows on #54.
+2. Keep PR #53 and PR #54 open, unmerged and undeployed until reviewed. Merge order remains Doors98 first, then Food Foundry after retargeting to main and fresh verification.
+3. After Food Foundry is accepted and stable, begin roadmap Priority 2: extract UMBRA into an independent lazy-loaded binder chunk, then Echonoise with the lexicon remaining optional. Keep Aether and Food Foundry separate and retain the lean category/core loader contract.
+
+No production release, deployment, DNS/Cloudflare setting change, cache purge, branch deletion or user-data migration was performed in this checkpoint.
 
 ---
 
