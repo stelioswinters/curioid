@@ -2100,8 +2100,10 @@
       if(!musicFile||!musicSri)dynamicIssues.push('Music & Audio bootstrap is missing its fixed local file/SRI declaration');
       else verifyDynamicSRI(musicFile,musicSri,'Music & Audio bootstrap');
       const binderBlock=osCategorySource.match(/const\s+OS_BINDER_ASSETS\s*=\s*Object\.freeze\(\s*\{([\s\S]*?)\}\s*\)\s*;/)?.[1]||'';
-      const binderEntries=[...binderBlock.matchAll(/file\s*:\s*['"]([^'"]+\.js)['"]\s*,\s*hash\s*:\s*['"]([a-f0-9]{64})['"]\s*,\s*integrity\s*:\s*['"](sha384-[^'"]+)['"]/gi)];
-      if(!binderBlock||binderEntries.length!==2)dynamicIssues.push(`Operating-system lazy module map: expected two file/hash/SRI declarations, found ${binderEntries.length}`);
+      const binderEntries=[...binderBlock.matchAll(/file\s*:\s*['"]([^'"]+\.js)['"]\s*,\s*hash\s*:\s*['"]([a-f0-9]{64})['"]\s*,\s*integrity\s*:\s*['"](sha(?:256|384)-[^'"]+)['"]/gi)];
+      // Food Foundry's Expedition rules are a separate lazy asset, so the map
+      // now contains Food Foundry, its Expedition engine, and Aether.
+      if(!binderBlock||binderEntries.length!==3)dynamicIssues.push(`Operating-system lazy module map: expected three file/hash/SRI declarations, found ${binderEntries.length}`);
       for(const entry of binderEntries){
         const [file,declaredHash,declaredSri]=entry.slice(1);
         const meta=assetMetaFor(file);
