@@ -587,4 +587,24 @@ test('Food Foundry Expedition engine is deterministic, bounded and separate from
   assert.equal(failed.lastResult.status,'failed');
   assert.equal(failed.lifetime.runsFailed,1);
   assert.equal(failed.rewardLedger.length,0,'A failed run never manufactures unserved permanent rewards.');
+  const twoIngredientStart=foodExpedition.startRun(foodExpedition.createStore(),{runId:'two-item-run',seed:'two-ingredient-pool',ingredients:[{id:'oil',name:'Oil',family:'pantry'},{id:'salt',name:'Salt',family:'pantry'}],createdAt:400});
+  assert.equal(twoIngredientStart.run.orders.length,6);
+  assert.ok(twoIngredientStart.run.orders.every(order=>order.required.length===2),
+    'A two-item starter pantry must create valid orders rather than entering an impossible ingredient-selection loop.');
+  const malformedStatus=JSON.parse(JSON.stringify(a.store));
+  malformedStatus.activeRun.status='unknown';
+  assert.throws(()=>foodExpedition.normalizeStore(malformedStatus),/malformed/);
+  assert.throws(()=>foodExpedition.normalizeStore({...base,rewardLedger:{}}),/reward ledger is malformed/);
+  assert.throws(()=>foodExpedition.normalizeStore({...base,completedRuns:['not/a-valid-run']}),/completed-run history is malformed/);
+  assert.throws(()=>foodExpedition.normalizeStore({...base,completedRuns:['duplicate-run','duplicate-run']}),/completed-run history is malformed/);
+  const currentOrderReward=JSON.parse(JSON.stringify(a.store));
+  currentOrderReward.rewardLedger=[{key:'test-run-001:order-01',runId:'test-run-001',orderId:'order-01',itemId:'expedition-test-run-001-order-01',name:'Already served',ingredientIds:currentOrderReward.activeRun.orders[0].required,coins:5,reputation:1,score:1,createdAt:500}];
+  assert.throws(()=>foodExpedition.normalizeStore(currentOrderReward),/current or a future order/);
+
+  const abandonedStart=foodExpedition.startRun(foodExpedition.createStore(),{runId:'abandon-run-001',seed:'abandon-seed',ingredients,createdAt:600});
+  const abandoned=foodExpedition.abandonRun(abandonedStart.store,601).store;
+  assert.equal(abandoned.lastResult.status,'abandoned');
+  assert.equal(abandoned.lifetime.runsAbandoned,1);
+  assert.equal(abandoned.lifetime.runsFailed,0,'An intentionally abandoned run is not recorded as a failed run.');
+
 });

@@ -19,9 +19,10 @@
     ['Garden','Bowl'],['Golden','Skillet'],['Herb','Table'],['Market','Medley'],
     ['Sunday','Tray'],['Little','Feast'],['Harvest','Plate'],['Pantry','Special']
   ]);
-  function plain(v){if(!v||typeof v!=='object'||Array.isArray(v))return false;const p=Object.getPrototypeOf(v);return p===Object.prototype||p===null;}
+  function plain(v){if(!v||typeof v!=='object'||Array.isArray(v))return false;try{const p=Object.getPrototypeOf(v);return p===Object.prototype||p===null;}catch(_){return false;}}
   function clean(v,max=64){return String(v??'').replace(/[<>\u0000-\u001f]/g,'').trim().slice(0,max);}
   function int(v,fallback,min,max){const n=Number(v);return Number.isInteger(n)?Math.max(min,Math.min(max,n)):fallback;}
+  function validRunId(value){return typeof value==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$/.test(value);}
   function hashSeed(seed){let h=2166136261;for(const ch of String(seed)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
   function randomFor(seed){let a=hashSeed(seed)||0x6d2b79f5;return function(){a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
   function normalizeIngredientPool(input){
@@ -37,52 +38,68 @@
     if(pool.length<2)throw new Error('Expedition needs at least two valid, distinct pantry ingredients.');
     return pool;
   }
-  function createStore(){return{schemaVersion:VERSION,activeRun:null,lastResult:null,completedRuns:[],rewardLedger:[],lifetime:{runsStarted:0,runsCompleted:0,runsFailed:0,platesServed:0,bestScore:0}};}
+  function createStore(){return{schemaVersion:VERSION,activeRun:null,lastResult:null,completedRuns:[],rewardLedger:[],lifetime:{runsStarted:0,runsCompleted:0,runsFailed:0,runsAbandoned:0,platesServed:0,bestScore:0}};}
   function normalizeRun(input){
-    if(!plain(input)||input.schemaVersion!==VERSION||typeof input.runId!=='string'||typeof input.seed!=='string'||!Array.isArray(input.orders)||input.orders.length!==6||!Array.isArray(input.ingredientCatalog)||!plain(input.stock)||!plain(input.prepared)||!plain(input.upgrades))throw new Error('The active Expedition run is malformed.');
+    if(!plain(input)||input.schemaVersion!==VERSION||!validRunId(input.runId)||typeof input.seed!=='string'||!clean(input.seed,64)||input.status!=='active'||!Array.isArray(input.orders)||input.orders.length!==6||!Array.isArray(input.ingredientCatalog)||!plain(input.stock)||!plain(input.prepared)||!plain(input.upgrades))throw new Error('The active Expedition run is malformed.');
     const pool=normalizeIngredientPool(input.ingredientCatalog),ids=new Set(pool.map(x=>x.id));
     const orders=input.orders.map((o,i)=>{
-      if(!plain(o)||o.id!=='order-'+String(i+1).padStart(2,'0')||!Array.isArray(o.required)||o.required.length<2||o.required.length>3||o.required.some(id=>!ids.has(id))||!plain(o.event)||typeof o.event.id!=='string')throw new Error('An Expedition order is invalid.');
+      if(!plain(o)||o.id!=='order-'+String(i+1).padStart(2,'0')||!Array.isArray(o.required)||o.required.length<2||o.required.length>3||new Set(o.required).size!==o.required.length||o.required.some(id=>!ids.has(id))||!plain(o.event)||typeof o.event.id!=='string'||!/^[a-z0-9-]{1,40}$/.test(o.event.id))throw new Error('An Expedition order is invalid.');
       return{id:o.id,title:clean(o.title,80),required:o.required.slice(),coins:int(o.coins,5,1,1000),reputation:int(o.reputation,1,0,100),event:{id:clean(o.event.id,40),name:clean(o.event.name,40),description:clean(o.event.description,180),coins:int(o.event.coins,0,0,50),reputation:int(o.event.reputation,0,0,50)}};
     });
-    const status=['active','completed','failed','abandoned'].includes(input.status)?input.status:'active';
     const day=int(input.day,1,1,6),energyMax=int(input.energyMax,BASE_ENERGY,BASE_ENERGY,BASE_ENERGY+1),actionsMax=int(input.actionsMax,DAY_ACTIONS,DAY_ACTIONS,DAY_ACTIONS+1);
     const stock={};for(const [id,count] of Object.entries(input.stock)){if(!ids.has(id))throw new Error('The Expedition stock contains an unknown ingredient.');const n=int(count,0,0,20);if(n)stock[id]=n;}
     const prepared={};for(const [id,value] of Object.entries(input.prepared)){if(!ids.has(id)||typeof value!=='boolean')throw new Error('The Expedition prep list is malformed.');if(value)prepared[id]=true;}
+    const rawEvents=input.eventHistory===undefined?[]:input.eventHistory;
+    if(!Array.isArray(rawEvents)||rawEvents.length>6||rawEvents.some(x=>typeof x!=='string'||!/^[a-z0-9-]{1,40}$/.test(x))||new Set(rawEvents).size!==rawEvents.length)throw new Error('The Expedition event history is malformed.');
     return{
-      schemaVersion:VERSION,runId:clean(input.runId,64),seed:clean(input.seed,64),status,createdAt:int(input.createdAt,0,0,Number.MAX_SAFE_INTEGER),
+      schemaVersion:VERSION,runId:input.runId,seed:clean(input.seed,64),status:'active',createdAt:int(input.createdAt,0,0,Number.MAX_SAFE_INTEGER),
       day,maxDays:6,orders,ingredientCatalog:pool,stock,prepared,
       actionsRemaining:int(input.actionsRemaining,actionsMax,0,actionsMax),actionsMax,
       energy:int(input.energy,energyMax,0,energyMax),energyMax,morale:int(input.morale,BASE_MORALE,0,BASE_MORALE),
       coins:int(input.coins,0,0,100000),reputation:int(input.reputation,0,0,100000),score:int(input.score,0,0,1000000),plates:int(input.plates,0,0,6),
       upgrades:{'pantry-rack':input.upgrades['pantry-rack']===true,'steady-hands':input.upgrades['steady-hands']===true,'extra-shift':input.upgrades['extra-shift']===true},
-      eventHistory:Array.isArray(input.eventHistory)?input.eventHistory.filter(x=>typeof x==='string'&&x.length<=40).slice(0,6):[],
+      eventHistory:rawEvents.slice(),
       lastAction:plain(input.lastAction)?{type:clean(input.lastAction.type,24),message:clean(input.lastAction.message,180),rewardKey:typeof input.lastAction.rewardKey==='string'?clean(input.lastAction.rewardKey,140):null}:null
     };
   }
   function normalizeStore(input){
     if(input===undefined||input===null)return createStore();
     if(!plain(input)||input.schemaVersion!==VERSION)throw new Error('The Expedition save uses an unsupported format.');
-    const rewards=Array.isArray(input.rewardLedger)?input.rewardLedger:[];
+    const rewards=input.rewardLedger===undefined?[]:input.rewardLedger;
+    if(!Array.isArray(rewards))throw new Error('The Expedition reward ledger is malformed.');
     if(rewards.length>MAX_REWARDS)throw new Error('The Expedition reward ledger exceeds its safe limit.');
-    const ledger=[],seen=new Set();
+    const ledger=[],seenKeys=new Set(),seenOrders=new Set();
     for(const r of rewards){
-      if(!plain(r)||typeof r.key!=='string'||r.key.length>140||typeof r.runId!=='string'||r.runId.length>64||typeof r.orderId!=='string'||r.orderId.length>32||typeof r.itemId!=='string'||r.itemId.length>128||!Array.isArray(r.ingredientIds)||r.ingredientIds.length<2||r.ingredientIds.length>3||r.ingredientIds.some(id=>typeof id!=='string'||id.length>48)||seen.has(r.key))throw new Error('The Expedition reward ledger contains an invalid or duplicate entry.');
-      seen.add(r.key);ledger.push({key:r.key,runId:r.runId,orderId:r.orderId,itemId:r.itemId,name:clean(r.name,80),ingredientIds:r.ingredientIds.slice(),coins:int(r.coins,0,0,10000),reputation:int(r.reputation,0,0,10000),score:int(r.score,0,0,100000),createdAt:int(r.createdAt,0,0,Number.MAX_SAFE_INTEGER)});
+      if(!plain(r)||!validRunId(r.runId)||typeof r.orderId!=='string'||!/^order-0[1-6]$/.test(r.orderId)||r.key!==r.runId+':'+r.orderId||r.itemId!=='expedition-'+r.runId+'-'+r.orderId||!Array.isArray(r.ingredientIds)||r.ingredientIds.length<2||r.ingredientIds.length>3||r.ingredientIds.some(id=>typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id))||new Set(r.ingredientIds).size!==r.ingredientIds.length||seenKeys.has(r.key)||seenOrders.has(r.runId+':'+r.orderId))throw new Error('The Expedition reward ledger contains an invalid or duplicate entry.');
+      seenKeys.add(r.key);seenOrders.add(r.runId+':'+r.orderId);
+      ledger.push({key:r.key,runId:r.runId,orderId:r.orderId,itemId:r.itemId,name:clean(r.name,80),ingredientIds:r.ingredientIds.slice(),coins:int(r.coins,0,0,10000),reputation:int(r.reputation,0,0,10000),score:int(r.score,0,0,100000),createdAt:int(r.createdAt,0,0,Number.MAX_SAFE_INTEGER)});
     }
-    const lifetime=plain(input.lifetime)?input.lifetime:{},completed=Array.isArray(input.completedRuns)?input.completedRuns.filter(x=>typeof x==='string'&&x.length<=64).slice(-MAX_RUNS):[];
+    const rawCompleted=input.completedRuns===undefined?[]:input.completedRuns;
+    if(!Array.isArray(rawCompleted)||rawCompleted.length>MAX_RUNS||rawCompleted.some(id=>!validRunId(id))||new Set(rawCompleted).size!==rawCompleted.length)throw new Error('The Expedition completed-run history is malformed.');
+    const completed=rawCompleted.slice(),completedSet=new Set(completed);
     let activeRun=null;if(input.activeRun!==null&&input.activeRun!==undefined)activeRun=normalizeRun(input.activeRun);
-    let lastResult=null;
-    if(input.lastResult!==null&&input.lastResult!==undefined){
-      if(!plain(input.lastResult)||typeof input.lastResult.runId!=='string'||!['completed','failed','abandoned'].includes(input.lastResult.status))throw new Error('The last Expedition result is malformed.');
-      lastResult={runId:clean(input.lastResult.runId,64),status:input.lastResult.status,days:int(input.lastResult.days,0,0,6),score:int(input.lastResult.score,0,0,1000000),coins:int(input.lastResult.coins,0,0,1000000),reputation:int(input.lastResult.reputation,0,0,1000000),plates:int(input.lastResult.plates,0,0,6),finishedAt:int(input.lastResult.finishedAt,0,0,Number.MAX_SAFE_INTEGER)};
+    if(activeRun&&completedSet.has(activeRun.runId))throw new Error('The active Expedition run is already marked complete.');
+    if(activeRun){
+      for(const reward of ledger){
+        if(reward.runId===activeRun.runId&&Number(reward.orderId.slice(-2))>=activeRun.day)throw new Error('The active Expedition contains a reward for its current or a future order.');
+      }
     }
-    return{schemaVersion:VERSION,activeRun,lastResult,completedRuns:completed,rewardLedger:ledger,lifetime:{runsStarted:int(lifetime.runsStarted,0,0,1000000),runsCompleted:int(lifetime.runsCompleted,0,0,1000000),runsFailed:int(lifetime.runsFailed,0,0,1000000),platesServed:int(lifetime.platesServed,0,0,1000000),bestScore:int(lifetime.bestScore,0,0,100000000)}};
+    const rawResult=input.lastResult;
+    let lastResult=null;
+    if(rawResult!==null&&rawResult!==undefined){
+      if(!plain(rawResult)||!validRunId(rawResult.runId)||!completedSet.has(rawResult.runId)||!['completed','failed','abandoned'].includes(rawResult.status))throw new Error('The last Expedition result is malformed.');
+      lastResult={runId:rawResult.runId,status:rawResult.status,days:int(rawResult.days,0,0,6),score:int(rawResult.score,0,0,1000000),coins:int(rawResult.coins,0,0,1000000),reputation:int(rawResult.reputation,0,0,1000000),plates:int(rawResult.plates,0,0,6),finishedAt:int(rawResult.finishedAt,0,0,Number.MAX_SAFE_INTEGER)};
+    }
+    const lifetime=input.lifetime===undefined?{}:input.lifetime;
+    if(!plain(lifetime))throw new Error('The Expedition lifetime record is malformed.');
+    return{schemaVersion:VERSION,activeRun,lastResult,completedRuns:completed,rewardLedger:ledger,lifetime:{
+      runsStarted:int(lifetime.runsStarted,0,0,1000000),runsCompleted:int(lifetime.runsCompleted,0,0,1000000),runsFailed:int(lifetime.runsFailed,0,0,1000000),runsAbandoned:int(lifetime.runsAbandoned,0,0,1000000),platesServed:int(lifetime.platesServed,0,0,1000000),bestScore:int(lifetime.bestScore,0,0,100000000)
+    }};
   }
   function generateOrders(pool,seed){
     const rand=randomFor(seed),orders=[];
     for(let i=0;i<6;i++){
-      const count=rand()<0.42?3:2,chosen=[];
+      const count=Math.min(rand()<0.42?3:2,pool.length),chosen=[];
       while(chosen.length<count){const item=pool[Math.floor(rand()*pool.length)];if(!chosen.some(x=>x.id===item.id))chosen.push(item);}
       const words=DISH_WORDS[Math.floor(rand()*DISH_WORDS.length)],event=EVENTS[Math.floor(rand()*EVENTS.length)];
       orders.push({id:'order-'+String(i+1).padStart(2,'0'),title:words[0]+' '+words[1],required:chosen.map(x=>x.id),coins:5+Math.floor(rand()*4),reputation:1+Math.floor(rand()*2),event:{id:event.id,name:event.name,description:event.description,coins:event.coins,reputation:event.reputation}});
@@ -115,7 +132,7 @@
     run.status=status;
     const result={runId:run.runId,status,days:Math.min(6,run.day),score:run.score,coins:run.coins,reputation:run.reputation,plates:run.plates,finishedAt:int(now,Date.now(),0,Number.MAX_SAFE_INTEGER)};
     const completedRuns=[...store.completedRuns,run.runId].slice(-MAX_RUNS),lifetime={...store.lifetime};
-    if(status==='completed')lifetime.runsCompleted++;else lifetime.runsFailed++;
+    if(status==='completed')lifetime.runsCompleted++;else if(status==='abandoned')lifetime.runsAbandoned++;else lifetime.runsFailed++;
     lifetime.platesServed=Math.min(1000000,lifetime.platesServed+run.plates);lifetime.bestScore=Math.max(lifetime.bestScore,run.score);
     return normalizeStore({...store,activeRun:null,lastResult:result,completedRuns,lifetime});
   }
@@ -153,13 +170,14 @@
     if(action.type==='cook'){
       const missing=order.required.filter(id=>!run.prepared[id]);if(missing.length)throw new Error('Prepare every ingredient before serving this order.');
       if(run.energy<1)throw new Error('The kitchen needs one energy to plate the order. Rest first.');
-      const rewardKey=run.runId+':'+order.id,existing=store.rewardLedger.find(x=>x.key===rewardKey);
+      const rewardKey=run.runId+':'+order.id;
+      if(store.rewardLedger.some(x=>x.key===rewardKey))throw new Error('This order has already been rewarded. Reload the latest Expedition state before continuing.');
       run.actionsRemaining--;run.energy--;
       const coins=order.coins+order.event.coins+(run.upgrades['steady-hands']?1:0),reputation=order.reputation+order.event.reputation,score=25+run.day*10+reputation*5;
       run.coins=Math.min(100000,run.coins+coins);run.reputation=Math.min(100000,run.reputation+reputation);run.score=Math.min(1000000,run.score+score);run.plates++;
-      const reward=existing||{key:rewardKey,runId:run.runId,orderId:order.id,itemId:'expedition-'+run.runId+'-'+order.id,name:order.title,ingredientIds:order.required.slice(),coins,reputation,score,createdAt:int(now,Date.now(),0,Number.MAX_SAFE_INTEGER)};
-      const rewardLedger=existing?store.rewardLedger:[...store.rewardLedger,reward].slice(-MAX_REWARDS);
-      if(run.day===6){const finished=finalize(normalizeStore({...store,rewardLedger}),run,'completed',now);return{store:finished,receipt:{type:'cook',message:order.title+' served. Your Expedition is complete!',reward,finished:finished.lastResult}};}
+      const reward={key:rewardKey,runId:run.runId,orderId:order.id,itemId:'expedition-'+run.runId+'-'+order.id,name:order.title,ingredientIds:order.required.slice(),coins,reputation,score,createdAt:int(now,Date.now(),0,Number.MAX_SAFE_INTEGER)};
+      const rewardLedger=[...store.rewardLedger,reward].slice(-MAX_REWARDS);
+      if(run.day===6){const finished=finalize({...store,rewardLedger},run,'completed',now);return{store:finished,receipt:{type:'cook',message:order.title+' served. Your Expedition is complete!',reward,finished:finished.lastResult}};}
       run.day++;beginDay(run);const updated=normalizeStore({...store,rewardLedger,activeRun:run});
       return{store:updated,receipt:{type:'cook',message:order.title+' served. Next service is ready.',reward,finished:null}};
     }
