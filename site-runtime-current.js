@@ -1254,7 +1254,7 @@ function readCurioidFooterRelease() {
       }
 
       function projectDisplayTitle(id, title = ROOM_INFO[id]?.title || id) {
-        return String(title || id).replace(/^(?:DOORS98(?:\s+OS)?|NOURISH(?:\s+OS)?|ECHONOISE(?:\s+OS)?|UMBRA|AETHER|AURA)\s*-\s*/i, '').trim();
+        return String(title || id).replace(/^(?:DOORS98(?:\s+OS)?|FOOD\s+FOUNDRY|NOURISH(?:\s+OS)?|ECHONOISE(?:\s+OS)?|UMBRA|AETHER|AURA)\s*-\s*/i, '').trim();
       }
 
       // The landing strip starts small, while every other featured project remains one click away.
