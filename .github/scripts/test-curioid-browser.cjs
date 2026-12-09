@@ -653,7 +653,7 @@ async function main() {
         controlsVisible: Boolean(controls && getComputedStyle(controls).display !== 'none')
       };
     });
-    assert.ok(nativeDesktopGeometry.height >= 500,
+    assert.ok(nativeDesktopGeometry.height >= 540,
       'Doors98 must retain a real desktop-height workspace instead of collapsing inside the generic project tool grid: ' + JSON.stringify(nativeDesktopGeometry));
     assert.ok(nativeDesktopGeometry.width >= 900,
       'Doors98 desktop should use the available native-OS room width: ' + JSON.stringify(nativeDesktopGeometry));
