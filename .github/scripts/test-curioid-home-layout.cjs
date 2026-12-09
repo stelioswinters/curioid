@@ -126,117 +126,132 @@ test('OS dependency inventory matches canonical routes, loaders, storage and bac
   assert.equal(inventory.format, 'curioid-operating-system-inventory');
   assert.equal(inventory.schema_version, 1);
 
-  const readSet = (source, name) => {
-    const match = source.match(new RegExp('const ' + name + ' = new Set\\(\\[([\\s\\S]*?)\\]\\);'));
-    assert.ok(match, name + ' must remain explicitly declared in source.');
-    return [...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(item => item[1]).sort();
+  const quotedStrings = source => [...source.matchAll(/'([^']+)'|"([^"]+)"/g)].map(item => item[1] || item[2]);
+  const declaredSet = (source, name) => {
+    const start = source.indexOf('const ' + name + ' = new Set([');
+    assert.notEqual(start, -1, name + ' declaration must exist.');
+    const end = source.indexOf(']);', start);
+    assert.ok(end > start, name + ' declaration must close.');
+    return quotedStrings(source.slice(start, end)).sort();
   };
   const expectedOsIds = [...inventory.product_structure.registered_operating_system_category_ids].sort();
-  assert.deepEqual(readSet(core, 'OS_PROJECT_IDS'), expectedOsIds,
-    'The OS ownership registry must match the migration inventory.');
+  assert.deepEqual(declaredSet(core, 'OS_PROJECT_IDS'), expectedOsIds);
 
-  const registration = operatingSystems.match(/window\\.CurioidProjects\\.registerCategory\\("operating-systems",\\s*\\{([\\s\\S]*?)\\n\\s*\\}\\);/);
-  assert.ok(registration, 'The operating-systems category registration must exist.');
-  const registeredIds = [...registration[1].matchAll(/^\\s*"([^"]+)"\\s*:/gm)].map(item => item[1]).sort();
-  assert.deepEqual(registeredIds, expectedOsIds, 'Registered OS module IDs must match the migration inventory.');
+  const registrationStart = operatingSystems.indexOf('window.CurioidProjects.registerCategory("operating-systems", {');
+  const registrationEnd = operatingSystems.indexOf('\n  });', registrationStart);
+  assert.ok(registrationStart >= 0 && registrationEnd > registrationStart, 'OS category registration must exist.');
+  const registeredIds = operatingSystems.slice(registrationStart, registrationEnd).split('\n')
+    .map(line => line.trim())
+    .filter(line => line.startsWith('"') && line.includes('": ['))
+    .map(line => line.slice(1, line.indexOf('"', 1)))
+    .sort();
+  assert.deepEqual(registeredIds, expectedOsIds);
 
-  const operatingCategory = runtime.match(/\\{\\s*id: "operating-systems",[\\s\\S]*?rooms: \\[([^\\]]*)\\]\\s*\\}/);
-  assert.ok(operatingCategory, 'The runtime must declare the operating-systems room group.');
-  const roomIds = [...operatingCategory[1].matchAll(/"([^"]+)"/g)].map(item => item[1]).sort();
-  assert.deepEqual(roomIds, [...inventory.product_structure.category_room_ids_including_hosted_sandbox].sort(),
-    'The category room inventory must include the hosted Sandbox room as well as registered modules.');
+  const categoryStart = runtime.indexOf('{ id: "operating-systems"');
+  const roomsStart = runtime.indexOf('rooms: [', categoryStart);
+  const roomsEnd = runtime.indexOf(']', roomsStart);
+  assert.ok(categoryStart >= 0 && roomsStart > categoryStart && roomsEnd > roomsStart, 'Runtime OS category rooms must exist.');
+  const roomIds = quotedStrings(runtime.slice(roomsStart, roomsEnd)).sort();
+  assert.deepEqual(roomIds, [...inventory.product_structure.category_room_ids_including_hosted_sandbox].sort());
   assert.ok(roomIds.includes('sandbox-os') && !registeredIds.includes('sandbox-os'),
-    'Sandbox must remain documented as a Doors98-hosted desktop, not a separate OS-category binder.');
+    'Sandbox must remain documented as a Doors98-hosted desktop.');
 
-  const aliasStart = runtime.indexOf('const WORKSPACE_APP_ALIASES = Object.freeze(');
-  const aliasEnd = runtime.indexOf('const ROOM_INFO', aliasStart);
-  assert.ok(aliasStart >= 0 && aliasEnd > aliasStart, 'The workspace alias table must exist.');
-  const aliasBlock = runtime.slice(aliasStart, aliasEnd);
+  const aliasStart = runtime.indexOf('const WORKSPACE_APP_ALIASES = Object.freeze({');
+  const aliasEnd = runtime.indexOf('\n      });', aliasStart);
+  assert.ok(aliasStart >= 0 && aliasEnd > aliasStart, 'Workspace alias table must exist.');
   const aliases = {};
-  for (const match of aliasBlock.matchAll(/"([^"]+)": Object\\.freeze\\(\\{ parentId: "([^"]+)", modeId: "([^"]+)" \\}\\)/g)) {
-    aliases[match[1]] = {parent_id:match[2],mode_id:match[3]};
+  for (const line of runtime.slice(aliasStart, aliasEnd).split('\n')) {
+    if (!line.includes('Object.freeze({ parentId:')) continue;
+    const tokens = line.split('"');
+    if (tokens.length < 8) continue;
+    aliases[tokens[1]] = {parent_id:tokens[3],mode_id:tokens[5]};
   }
-  assert.deepEqual(aliases, inventory.compatibility.workspace_aliases,
-    'All direct-link workspace-mode aliases must be preserved exactly.');
-  assert.ok(runtime.includes("const LEGACY_ROOM_ID_ALIASES = Object.freeze({ dreamforger:'hypnograft' });"),
-    'The dreamforger legacy route must continue to resolve to HYPNOGRAFT.');
+  assert.deepEqual(aliases, inventory.compatibility.workspace_aliases);
+  assert.ok(runtime.includes("const LEGACY_ROOM_ID_ALIASES = Object.freeze({ dreamforger:'hypnograft' });"));
   assert.deepEqual(inventory.compatibility.legacy_room_id_aliases, {dreamforger:'hypnograft'});
 
-  assert.deepEqual(readSet(core, 'OS_BACKUP_DATABASES'),
-    [...inventory.storage.full_system_backup.indexeddb_databases].sort(),
-    'The full-system backup database allowlist must match source.');
-  assert.deepEqual(readSet(core, 'OS_BACKUP_EXCLUDED_DATABASES'),
-    Object.keys(inventory.storage.full_system_backup.excluded_indexeddb).sort(),
-    'Non-portable browser-bound databases must remain explicitly excluded.');
+  assert.deepEqual(declaredSet(core, 'OS_BACKUP_DATABASES'), [...inventory.storage.full_system_backup.indexeddb_databases].sort());
+  assert.deepEqual(declaredSet(core, 'OS_BACKUP_EXCLUDED_DATABASES'), Object.keys(inventory.storage.full_system_backup.excluded_indexeddb).sort());
 
   const storeStart = core.indexOf('const OS_BACKUP_STORE_NAMES = {');
-  const storeEnd = core.indexOf('  };', storeStart);
-  assert.ok(storeStart >= 0 && storeEnd > storeStart, 'The IndexedDB backup store map must exist.');
-  const stores = {};
-  for (const match of core.slice(storeStart, storeEnd).matchAll(/'([^']+)': new Set\\(\\[([^\\]]*)\\]\\)/g)) {
-    stores[match[1]] = [...match[2].matchAll(/'([^']+)'/g)].map(item=>item[1]);
+  const storeEnd = core.indexOf('\n  };', storeStart);
+  assert.ok(storeStart >= 0 && storeEnd > storeStart, 'Backup store map must exist.');
+  const storeMap = {};
+  for (const line of core.slice(storeStart, storeEnd).split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("'") || !trimmed.includes("': new Set([")) continue;
+    const keyEnd = trimmed.indexOf("':");
+    const arrayStart = trimmed.indexOf('[');
+    const arrayEnd = trimmed.indexOf(']', arrayStart);
+    storeMap[trimmed.slice(1, keyEnd)] = quotedStrings(trimmed.slice(arrayStart, arrayEnd)).map(x=>x);
   }
-  assert.deepEqual(stores, inventory.storage.full_system_backup.indexeddb_stores,
-    'The store-level backup allowlist must match source exactly.');
-  assert.deepEqual(readSet(core, 'OS_BACKUP_EXTRA_LOCALSTORAGE_KEYS'),
-    [...inventory.storage.full_system_backup.extra_localstorage_keys].sort(),
-    'Legacy non-prefixed localStorage keys included in full backup must be enumerated accurately.');
-  assert.deepEqual(readSet(core, 'OS_BACKUP_EXCLUDED_LOCALSTORAGE_KEYS'),
-    Object.keys(inventory.storage.full_system_backup.excluded_localstorage).sort(),
-    'Security-sensitive localStorage exclusions must match the inventory.');
-  assert.ok(core.includes("key.startsWith('curioid-')") && core.includes("key === 'aether-os-workspace-index-v1'"),
-    'The localStorage capture rule must retain the curioid- prefix and Aether fallback key.');
-  assert.equal(core.match(/const OS_BACKUP_FORMAT = '([^']+)'/)?.[1], inventory.storage.full_system_backup.format);
-  assert.equal(Number(core.match(/const OS_BACKUP_VERSION = (\\d+)/)?.[1]), inventory.storage.full_system_backup.version);
+  assert.deepEqual(storeMap, inventory.storage.full_system_backup.indexeddb_stores);
+  assert.deepEqual(declaredSet(core, 'OS_BACKUP_EXTRA_LOCALSTORAGE_KEYS'), [...inventory.storage.full_system_backup.extra_localstorage_keys].sort());
+  assert.deepEqual(declaredSet(core, 'OS_BACKUP_EXCLUDED_LOCALSTORAGE_KEYS'), Object.keys(inventory.storage.full_system_backup.excluded_localstorage).sort());
+  assert.ok(core.includes("key.startsWith('curioid-')") && core.includes("key === 'aether-os-workspace-index-v1'"));
+  assert.ok(core.includes("const OS_BACKUP_FORMAT = '" + inventory.storage.full_system_backup.format + "';"));
+  assert.ok(core.includes('const OS_BACKUP_VERSION = ' + inventory.storage.full_system_backup.version + ';'));
 
   const kernelStart = core.indexOf('const CURIOID_KERNEL_REQUIRED_STORES = Object.freeze({');
-  const kernelEnd = core.indexOf('  });', kernelStart);
-  assert.ok(kernelStart >= 0 && kernelEnd > kernelStart, 'Kernel required stores must exist.');
-  const kernelBlock = core.slice(kernelStart, kernelEnd);
-  const kernelStores = {};
-  for (const match of kernelBlock.matchAll(/^\\s*(?:'([^']+)'|([a-z-]+)):\\s*\\[([^\\]]*)\\]/gm)) {
-    kernelStores[match[1] || match[2]] = [...match[3].matchAll(/'([^']+)'/g)].map(item=>item[1]);
+  const kernelEnd = core.indexOf('\n  });', kernelStart);
+  assert.ok(kernelStart >= 0 && kernelEnd > kernelStart, 'Kernel required store map must exist.');
+  const kernelMap = {};
+  for (const line of core.slice(kernelStart, kernelEnd).split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed.endsWith(',') || !trimmed.includes(': [')) continue;
+    const colon = trimmed.indexOf(':');
+    let key = trimmed.slice(0, colon).trim();
+    if (key.startsWith("'") && key.endsWith("'")) key = key.slice(1,-1);
+    const open = trimmed.indexOf('['), close = trimmed.indexOf(']',open);
+    kernelMap[key] = quotedStrings(trimmed.slice(open,close));
   }
-  assert.deepEqual(kernelStores, inventory.storage.kernel_required_store_indexes,
-    'Kernel object stores and required indexes must match the migration inventory.');
+  assert.deepEqual(kernelMap, inventory.storage.kernel_required_store_indexes);
 
   const categoryAssets = runtime.slice(runtime.indexOf('const PROJECT_CATEGORY_ASSETS = Object.freeze('));
-  const osAsset = categoryAssets.match(/"operating-systems": \\{ file: "([^"]+)", hash: "([a-f0-9]{64})", integrity: "(sha384-[^"]+)" \\}/);
-  assert.ok(osAsset, 'The OS category loader must declare its file, hash and SRI.');
-  assert.deepEqual(osAsset.slice(1), [
-    inventory.loading_architecture.category_bundle.file,
-    inventory.loading_architecture.category_bundle.sha256,
-    inventory.loading_architecture.category_bundle.integrity
-  ]);
-  assert.ok(worker.includes('"projects-category-operating-systems.js": "' + osAsset[2] + '"'),
-    'The root service-worker OS category digest must match the loader.');
+  const osAssetLine = categoryAssets.split('\n').find(line=>line.includes('"operating-systems": { file:'));
+  assert.ok(osAssetLine, 'OS category loader pin must exist.');
+  const osAssetTokens = osAssetLine.split('"');
+  assert.deepEqual({
+    file:osAssetTokens[3],sha256:osAssetTokens[5],integrity:osAssetTokens[7]
+  },{
+    file:inventory.loading_architecture.category_bundle.file,
+    sha256:inventory.loading_architecture.category_bundle.sha256,
+    integrity:inventory.loading_architecture.category_bundle.integrity
+  });
+  assert.ok(worker.includes('"projects-category-operating-systems.js": "' + inventory.loading_architecture.category_bundle.sha256 + '"'));
 
   const binderStart = operatingSystems.indexOf('const OS_BINDER_ASSETS = Object.freeze(');
-  const binderEnd = operatingSystems.indexOf('  });', binderStart);
-  assert.ok(binderStart >= 0 && binderEnd > binderStart, 'Separate OS binder manifest must exist.');
+  const binderEnd = operatingSystems.indexOf('\n  });', binderStart);
+  assert.ok(binderStart >= 0 && binderEnd > binderStart, 'OS binder manifest must exist.');
+  const binderLines = operatingSystems.slice(binderStart, binderEnd).split('\n');
   const actualBinders = {};
-  for (const match of operatingSystems.slice(binderStart, binderEnd).matchAll(/'([^']+)': Object\\.freeze\\(\\{\\s*file: '([^']+)',\\s*hash: '([^']+)',\\s*integrity: '(sha384-[^']+)'/g)) {
-    actualBinders[match[1]] = {file:match[2],sha256:match[3],integrity:match[4]};
+  for (let i=0;i<binderLines.length;i++) {
+    const line=binderLines[i].trim();
+    if (!line.startsWith("'") || !line.includes("': Object.freeze({")) continue;
+    const id=line.split("'")[1];
+    const fileLine=binderLines[i+1]||'',hashLine=binderLines[i+2]||'',integrityLine=binderLines[i+3]||'';
+    const getValue=value=>value.split("'")[1];
+    actualBinders[id]={file:getValue(fileLine),sha256:getValue(hashLine),integrity:getValue(integrityLine)};
   }
   const expectedBinders = Object.fromEntries(inventory.loading_architecture.separate_lazy_binders.map(item=>[
     item.id,{file:item.file,sha256:item.sha256,integrity:item.integrity}
   ]));
-  assert.deepEqual(actualBinders, expectedBinders, 'Separate Food Foundry/Aether binder pins must match inventory.');
+  assert.deepEqual(actualBinders, expectedBinders);
   for (const binder of inventory.loading_architecture.separate_lazy_binders) {
     assert.ok(fs.existsSync(path.join(ROOT,binder.file)), binder.file + ' must exist.');
   }
-  for (const file of inventory.loading_architecture.optional_lexicon.files) {
-    assert.ok(fs.existsSync(path.join(ROOT,file)), file + ' must remain available as an optional lexicon asset.');
+  for (const lexiconFile of inventory.loading_architecture.optional_lexicon.files) {
+    assert.ok(fs.existsSync(path.join(ROOT,lexiconFile)), lexiconFile + ' must remain available.');
   }
 
   for (const owner of inventory.storage.experience_data_owners) {
     for (const key of owner.localstorage || []) {
-      const inKnownSource = [operatingSystems,core,read('projects-os-food-foundry.js'),read('projects-os-aether.js')]
-        .some(source=>source.includes("'" + key + "'"));
-      assert.ok(inKnownSource, 'Documented localStorage key must remain traceable in source: ' + key);
+      const known=[operatingSystems,core,read('projects-os-food-foundry.js'),read('projects-os-aether.js')].some(source=>source.includes("'" + key + "'"));
+      assert.ok(known, 'Documented localStorage key must remain traceable in source: ' + key);
     }
   }
 });
+
 
 test('Operating Systems category bundle is syntactically valid before browser load', () => {
   execFileSync(process.execPath, ['--check', path.join(ROOT, 'projects-category-operating-systems.js')], { stdio: 'pipe' });
