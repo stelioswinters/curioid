@@ -448,7 +448,7 @@ test('Health Check verifies standalone documents with GET and inventories app la
   assert.ok(health.includes('projects-os-umbra.js'), 'Health Check must fetch the extracted UMBRA module instead of auditing its removed category-shell source.');
   assert.match(health, /UMBRA_PIXEL_EFFECTS=new Set/, 'Health Check must audit the UMBRA effect registry in its lazy module.');
   assert.ok(health.includes('expected four file/hash/SRI declarations'), 'Health Check must recognize all four OS lazy modules.');
-  assert.ok(health.includes('umbraSource.match(/\bbindOsFullscreen'), 'Health Check must include UMBRA in the six-world fullscreen and teardown census.');
+  assert.ok(health.includes('const allFullscreenSources=[osSource,foodSource,aetherSource,umbraSource]'), 'Health Check must include UMBRA in the six-world fullscreen and teardown census.');
 });
 
 test('real-browser suite covers every registered project ID and all workspace aliases', () => {
