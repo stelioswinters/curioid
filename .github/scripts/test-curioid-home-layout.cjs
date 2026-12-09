@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -116,6 +117,10 @@ test('full-system backup includes AURA and both HYPNOGRAFT storage generations',
     'Backup capture must enumerate existing databases and never create missing databases.');
   assert.ok(core.includes('if (!database.name || !OS_BACKUP_DATABASES.has(database.name)) continue'),
     'Only allowlisted existing databases may enter a full-system backup.');
+});
+
+test('Operating Systems category bundle is syntactically valid before browser load', () => {
+  execFileSync(process.execPath, ['--check', path.join(ROOT, 'projects-category-operating-systems.js')], { stdio: 'pipe' });
 });
 
 test('Echonoise validates persisted and imported JSON with a local plain-object guard', () => {

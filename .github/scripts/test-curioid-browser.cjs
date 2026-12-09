@@ -267,6 +267,23 @@ async function main() {
 
     const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
     const failedCategories = (boot.results || []).filter(item => !item.ok);
+    if (failedCategories.length) {
+      const categoryState = await page.evaluate(() => ({
+        osBinders: Object.keys(window.CurioidOperatingSystemBinders || {}),
+        projectRegistrySize: window.CurioidProjects?.registry?.size ?? null,
+        scripts: [...document.scripts]
+          .filter(script => /projects-category-operating-systems|site-runtime-current|projects-core/.test(script.src || ''))
+          .map(script => ({ src:script.src, loaded:script.dataset.loaded || null, error:script.dataset.error || null }))
+      }));
+      console.error('CATEGORY_BUNDLE_DIAGNOSTICS ' + JSON.stringify({
+        failedCategories,
+        categoryState,
+        pageErrors: pageErrors.slice(-20),
+        consoleErrors: consoleErrors.slice(-30),
+        firstPartyHttpFailures: firstPartyHttpFailures.slice(-20),
+        failedRequests: failedRequests.slice(-20)
+      }));
+    }
     assert.equal(boot.results?.length, 7, 'Expected seven project category bundles, received ' + (boot.results?.length || 0) + '.');
     assert.deepEqual(failedCategories, [], 'Project category bundle failures: ' + JSON.stringify(failedCategories));
     assert.ok(boot.projectCount >= 61, 'Unexpectedly small project registry: ' + boot.projectCount);
