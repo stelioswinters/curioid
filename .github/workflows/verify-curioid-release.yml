@@ -35,6 +35,8 @@ jobs:
         run: node --test .github/scripts/test-github-workflow-safety.cjs
       - name: Report release HTML and toolbox digests
         run: node .github/scripts/report-curioid-release-hashes.cjs
+      - name: Verify release hashes, inventory and compatibility contracts
+        run: node .github/scripts/verify-curioid-release.mjs
       - name: Preserve complete source snapshot before browser acceptance
         shell: bash
         run: |
