@@ -74,11 +74,12 @@
       const ingredientSnapshot=r.ingredients===undefined?[]:r.ingredients;
       if(!Array.isArray(ingredientSnapshot)||ingredientSnapshot.length!==0&&ingredientSnapshot.length!==r.ingredientIds.length||
         ingredientSnapshot.some((item,index)=>!plain(item)||item.id!==r.ingredientIds[index]||!clean(item.name,40)||clean(item.name,40).length>40||
-          typeof item.family!=='string'||clean(item.family,24).length===0))
-        throw new Error('The Expedition reward ingredient snapshot is malformed.');
+          typeof item.family!=='string'||clean(item.family,24).length===0)||
+        (r.cookbookAdded!==undefined&&typeof r.cookbookAdded!=='boolean'))
+        throw new Error('The Expedition reward ingredient snapshot or Cookbook status is malformed.');
       const ingredients=ingredientSnapshot.map(item=>({id:item.id,name:clean(item.name,40),family:clean(item.family,24).toLowerCase()}));
       seenKeys.add(r.key);seenOrders.add(r.runId+':'+r.orderId);
-      ledger.push({key:r.key,runId:r.runId,orderId:r.orderId,itemId:r.itemId,name:clean(r.name,80),ingredientIds:r.ingredientIds.slice(),ingredients,coins:int(r.coins,0,0,10000),reputation:int(r.reputation,0,0,10000),score:int(r.score,0,0,100000),createdAt:int(r.createdAt,0,0,Number.MAX_SAFE_INTEGER)});
+      ledger.push({key:r.key,runId:r.runId,orderId:r.orderId,itemId:r.itemId,name:clean(r.name,80),ingredientIds:r.ingredientIds.slice(),ingredients,cookbookAdded:r.cookbookAdded===true,coins:int(r.coins,0,0,10000),reputation:int(r.reputation,0,0,10000),score:int(r.score,0,0,100000),createdAt:int(r.createdAt,0,0,Number.MAX_SAFE_INTEGER)});
     }
     const rawCompleted=input.completedRuns===undefined?[]:input.completedRuns;
     if(!Array.isArray(rawCompleted)||rawCompleted.length>MAX_RUNS||rawCompleted.some(id=>!validRunId(id))||new Set(rawCompleted).size!==rawCompleted.length)throw new Error('The Expedition completed-run history is malformed.');
@@ -209,7 +210,9 @@
     return{
       schemaVersion:VERSION,
       completedRuns:store.completedRuns.slice(),
-      rewardLedger:store.rewardLedger.map(reward=>({...reward,ingredientIds:reward.ingredientIds.slice(),ingredients:(reward.ingredients||[]).map(item=>({...item}))})),
+      // Cookbook status is local to each installation. The recipe snapshot is
+      // portable, so a receiver can rebuild its own permanent Cookbook entries.
+      rewardLedger:store.rewardLedger.map(reward=>({...reward,cookbookAdded:false,ingredientIds:reward.ingredientIds.slice(),ingredients:(reward.ingredients||[]).map(item=>({...item}))})),
       lastResult:store.lastResult?{...store.lastResult}:null,
       lifetime:{...store.lifetime}
     };
@@ -225,10 +228,13 @@
     const completedRuns=[...new Set([...store.completedRuns,...incoming.completedRuns])];
     if(completedRuns.length>MAX_RUNS)throw new Error('The merged Expedition history exceeds its safe limit.');
     const rewards=new Map(store.rewardLedger.map(reward=>[reward.key,reward]));
+    const rewardWithoutLocalStatus=reward=>({...reward,cookbookAdded:false});
     for(const reward of incoming.rewardLedger){
       const existing=rewards.get(reward.key);
-      if(existing&&JSON.stringify(existing)!==JSON.stringify(reward))throw new Error('The imported Expedition contains a conflicting reward for an existing order.');
+      if(existing&&JSON.stringify(rewardWithoutLocalStatus(existing))!==JSON.stringify(rewardWithoutLocalStatus(reward)))
+        throw new Error('The imported Expedition contains a conflicting reward for an existing order.');
       if(!existing)rewards.set(reward.key,reward);
+      else rewards.set(reward.key,{...existing,cookbookAdded:existing.cookbookAdded||reward.cookbookAdded});
     }
     const rewardLedger=[...rewards.values()];
     if(rewardLedger.length>MAX_REWARDS)throw new Error('The merged Expedition reward history exceeds its safe limit.');
