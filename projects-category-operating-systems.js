@@ -521,7 +521,7 @@ function deadInterfaceMarkup(){
       .replace('<div class="tool-layout">', '<div class="tool-layout doors98-native-os-layout" style="display:block!important;flex:1 1 auto!important;width:100%!important;min-height:540px!important;">')
       .replace('<section class="tool-main">', '<section class="tool-main doors98-native-os-main" style="display:block!important;width:100%!important;min-height:540px!important;">')
       .replace('<details class="tool-controls tool-controls-disclosure" open>', '<details class="tool-controls tool-controls-disclosure" open hidden style="display:none!important">')
-      .replace('<div class="retro-desktop" data-retro-desktop', '<div class="retro-desktop" style="display:block!important;width:100%!important;height:clamp(675px,76vh,760px)!important;min-height:540px!important;max-height:none!important;" data-retro-desktop');
+      .replace('<div class="retro-desktop" data-retro-desktop', '<div class="retro-desktop" style="display:block!important;width:100%!important;height:clamp(540px,76vh,760px)!important;min-height:540px!important;max-height:none!important;" data-retro-desktop');
   }
 
 const CURIOID_DOORS98_MAX_CDRIVE_BYTES = 512 * 1024 * 1024;
