@@ -518,6 +518,9 @@ test('Echonoise Studio is independently integrity-checked and lazily loaded', ()
     'The category must preserve the stable echonoise-os ID and delegate through the shared lazy lifecycle.');
   assert.ok(!operatingSystems.includes('const enoVoices = [') && !operatingSystems.includes('function ensurePronunciationDictionary()'),
     'The five-voice sequencer and its pronunciation logic must not remain in the initial category bundle.');
+  assert.ok(echonoiseBinder.includes("enoShell.addEventListener('click',onEchonoiseActionClick)") &&
+      echonoiseBinder.includes("enoShell.removeEventListener('click',onEchonoiseActionClick)"),
+    'Studio actions must use a separate bubble-phase dispatcher and remove it during teardown.');
   assert.ok(echonoiseBinder.includes("enoStartToggle?.addEventListener('click',onEnoStartToggleClick)") &&
       echonoiseBinder.includes("enoStartToggle?.removeEventListener('click',onEnoStartToggleClick)"),
     'The Studio Navigator toggle must own a direct click listener and release it during teardown.');

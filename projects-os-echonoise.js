@@ -1319,13 +1319,20 @@ read = R EH1 D || R IY1 D">${esc(state.vocalPronunciationOverrides||'')}</textar
       const pianoCell=e.target.closest('[data-eno-piano-cell]');if(pianoCell){await togglePianoCell(pianoCell.dataset.step,pianoCell.dataset.midi);return;}
       const stepButton=e.target.closest('[data-eno-step]');if(stepButton){const r=+stepButton.dataset.enoTrack,i=+stepButton.dataset.enoStep;await setStep(r,i,!state.pattern[r][i]);return;}
       const voice=e.target.closest('[data-eno-voice-toggle]');if(voice){const i=+voice.dataset.enoVoiceToggle;state.voices[i]=!state.voices[i];syncUI();await persist();return;}
-      const act=e.target.closest('[data-eno-action]');if(act){try{await action(act.dataset.enoAction);}catch(error){setFeedback(`Studio action stopped safely: ${String(error?.message||error).slice(0,200)}`);}return;}
       const win=e.target.closest('[data-eno-window]');if(win){focusWindow(win);if(e.target.closest('[data-eno-win-close]')){closeWin(win);return;}if(e.target.closest('[data-eno-win-min]')){if(win.dataset.enoWindow==='arcade'&&arcadeGame)stopArcade(true);win.classList.add('is-minimized');win.classList.remove('is-active');focusTopEchonoiseWindow();return;}if(e.target.closest('[data-eno-win-max]')){win.classList.toggle('is-maximized');return;}}
       const task=e.target.closest('[data-eno-task-window]');if(task){const w=$e(`[data-eno-window="${task.dataset.enoTaskWindow}"]`);if(w){if(w.classList.contains('is-minimized')||w.style.display==='none'||w.hidden){w.classList.remove('is-minimized');w.hidden=false;w.style.display='flex';focusWindow(w);}else if(w.classList.contains('is-active')){w.classList.add('is-minimized');w.style.display='none';w.classList.remove('is-active');focusTopEchonoiseWindow();}else focusWindow(w);updateTaskbar();}return;}
       const load=e.target.closest('[data-eno-load-song]');if(load){const s=songs.find(x=>x.id===load.dataset.enoLoadSong);if(s)await applySong(s);return;}
       const del=e.target.closest('[data-eno-delete-song]');if(del){const song=songs.find(x=>x.id===del.dataset.enoDeleteSong);if(!song)return;if(!window.confirm(`Delete saved session “${song.name}”?`))return;const nextSongs=songs.filter(x=>x.id!==song.id);if(!await saveBook(nextSongs)){setFeedback('Could not update the Songbook. The saved session was not deleted.');return;}songs=nextSongs;renderSongList($e('[data-eno-window="songbook"]'));setFeedback(`Deleted ${song.name} from the Songbook.`);return;}
     };
     enoShell.addEventListener('click',onEchonoiseClick,true);
+    const onEchonoiseActionClick=async event=>{
+      const target=event.target instanceof Element?event.target:event.target?.parentElement;
+      const button=target?.closest?.('[data-eno-action]');
+      if(!button||!enoShell.contains(button))return;
+      try{await action(button.dataset.enoAction);}
+      catch(error){setFeedback(`Studio action stopped safely: ${String(error?.message||error).slice(0,200)}`);}
+    };
+    enoShell.addEventListener('click',onEchonoiseActionClick);
 enoShell.addEventListener('input',/** @param {CurioidDOMEvent} e */ async e=>{
       if(e.target.matches('[data-eno-launch-search]')){const q=e.target.value.trim().toLowerCase();$$e('[data-eno-start-grid] button').forEach(b=>{b.hidden=!b.dataset.launchName.includes(q);});return;}
       if(e.target.matches('[data-eno-master-volume]')){setMasterVolume(e.target.value);return;}
@@ -1462,7 +1469,7 @@ enoShell.addEventListener('input',/** @param {CurioidDOMEvent} e */ async e=>{
         if(lexiconStudies.length>=40)throw new Error('Lexicon Lab is limited to 40 studies. Export the archive and remove an existing study before importing another.');const nextStudies=[...lexiconStudies,study];if(!await persistLexiconStudies(nextStudies))throw new Error('The Lexicon Lab prompt could not be saved. Existing studies were preserved.');const lexWin=$e('[data-eno-window="lexicon"]');if(lexWin)renderLexiconStudies(lexWin);return{message:'Imported as a new Lexicon Lab prompt. Open Lexicon Lab to scan its sounds and stress.',count:1};
       }
     });
-    return()=>{echoDisposed=true;playRequestToken++;enoStartToggle?.removeEventListener('click',onEnoStartToggleClick);pipSpeech.dispose();document.removeEventListener('fullscreenchange',onEchonoiseFullscreenChange);enoShell.removeEventListener('curioid:open-app',onCurioidOpenApp);document.removeEventListener('visibilitychange',onVisibilityChange);window.removeEventListener('pagehide',onPageHide);window.removeEventListener('storage',onEchonoiseStorageChange);removeLexiconCapabilities();unregisterEchonoiseAdapter();stopArcade(false);arcadeWindow=null;hardStopAudio();if(clockRelease){try{clockRelease();}catch(_){}clockRelease=null;}clearInterval(clockTimer);clockTimer=0;enoFullscreen.destroy();voicebank.files.clear();voicebank.aliases.clear();voicebank.buffers.clear();enoShell.removeEventListener('click',onEchonoiseClick,true);};
+    return()=>{echoDisposed=true;playRequestToken++;enoStartToggle?.removeEventListener('click',onEnoStartToggleClick);enoShell.removeEventListener('click',onEchonoiseActionClick);pipSpeech.dispose();document.removeEventListener('fullscreenchange',onEchonoiseFullscreenChange);enoShell.removeEventListener('curioid:open-app',onCurioidOpenApp);document.removeEventListener('visibilitychange',onVisibilityChange);window.removeEventListener('pagehide',onPageHide);window.removeEventListener('storage',onEchonoiseStorageChange);removeLexiconCapabilities();unregisterEchonoiseAdapter();stopArcade(false);arcadeWindow=null;hardStopAudio();if(clockRelease){try{clockRelease();}catch(_){}clockRelease=null;}clearInterval(clockTimer);clockTimer=0;enoFullscreen.destroy();voicebank.files.clear();voicebank.aliases.clear();voicebank.buffers.clear();enoShell.removeEventListener('click',onEchonoiseClick,true);};
   }
 
 
