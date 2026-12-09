@@ -163,7 +163,35 @@ async function verifyStartMenuToggle(scope, buttonSelector, menuSelector, label)
   assert.equal(await menu.count(), 1, label + ' Start menu is missing.');
   await button.waitFor({ state: 'visible', timeout: 15000 });
   await button.click();
-  await menu.waitFor({ state: 'visible', timeout: 10000 });
+  try {
+    await menu.waitFor({ state: 'visible', timeout: 10000 });
+  } catch (error) {
+    const diagnostic = await scope.evaluate(({ buttonSelector, menuSelector }) => {
+      const button = document.querySelector(buttonSelector);
+      const menu = document.querySelector(menuSelector);
+      const prefix = 'curioid:active-release:' + new URL('.', location.href).pathname + ':';
+      const promptPrefix = 'curioid:update-prompt:' + new URL('.', location.href).pathname + ':';
+      const storage = {};
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && (key.startsWith(prefix) || key.startsWith(promptPrefix))) storage[key] = localStorage.getItem(key);
+        }
+      } catch (readError) { storage.error = String(readError?.message || readError); }
+      return {
+        staleRelease: window.__CURIOID_STALE_RELEASE || null,
+        staleClass: document.documentElement.classList.contains('curioid-stale-release'),
+        staleOverlay: Boolean(document.querySelector('.curioid-stale-release-overlay')),
+        updatePrompt: Boolean(document.querySelector('[data-curioid-update-prompt]')),
+        footerRelease: document.querySelector('.site-footer .site-version')?.textContent?.trim() || null,
+        metadataRelease: document.querySelector('meta[name="curioid-release"]')?.content || null,
+        storage,
+        button: button ? { expanded: button.getAttribute('aria-expanded'), disabled: button.disabled, connected: button.isConnected } : null,
+        menu: menu ? { hidden: menu.hidden, connected: menu.isConnected } : null
+      };
+    }, { buttonSelector, menuSelector });
+    throw new Error(label + ' launcher did not open. ' + JSON.stringify(diagnostic) + ' Original wait: ' + String(error?.message || error));
+  }
   const opened = await button.getAttribute('aria-expanded');
   if (opened !== null) assert.equal(opened, 'true', label + ' Start button did not announce its open state.');
   await button.click();
