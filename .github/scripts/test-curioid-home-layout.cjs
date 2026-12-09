@@ -163,7 +163,7 @@ test('OS dependency inventory matches canonical routes, loaders, storage and bac
   for (const line of runtime.slice(aliasStart, aliasEnd).split('\n')) {
     if (!line.includes('Object.freeze({ parentId:')) continue;
     const tokens = line.split('"');
-    if (tokens.length < 8) continue;
+    if (tokens.length < 6) continue;
     aliases[tokens[1]] = {parent_id:tokens[3],mode_id:tokens[5]};
   }
   assert.deepEqual(aliases, inventory.compatibility.workspace_aliases);
