@@ -233,8 +233,10 @@
       const existing=rewards.get(reward.key);
       if(existing&&JSON.stringify(rewardWithoutLocalStatus(existing))!==JSON.stringify(rewardWithoutLocalStatus(reward)))
         throw new Error('The imported Expedition contains a conflicting reward for an existing order.');
-      if(!existing)rewards.set(reward.key,reward);
-      else rewards.set(reward.key,{...existing,cookbookAdded:existing.cookbookAdded||reward.cookbookAdded});
+      // This flag describes a local Cookbook mutation, not portable run
+      // progress. Never trust a sender to mark a recipient's item as created.
+      if(!existing)rewards.set(reward.key,{...reward,cookbookAdded:false});
+      else rewards.set(reward.key,{...existing,cookbookAdded:existing.cookbookAdded===true});
     }
     const rewardLedger=[...rewards.values()];
     if(rewardLedger.length>MAX_REWARDS)throw new Error('The merged Expedition reward history exceeds its safe limit.');
