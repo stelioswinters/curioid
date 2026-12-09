@@ -7,38 +7,38 @@
     "repository": "stelioswinters/curioid",
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
-    "working_branch": "fix/doors98-native-os-portal-20261208",
-    "inspected_working_head": "dc5304378853e636be6ade2e3884bbf5582af7dd",
+    "working_branch": "feat/food-foundry-expedition-home-20261209",
+    "inspected_working_head": "dec3dc8d4473ee8afb2768cb451c0cd5014b64e3",
     "visible_release": "v0.1.621",
     "production_state": "Unmerged feature branch. Its successful Pages preview is not production deployment or custom-domain verification.",
     "files": {
       "projects-core.js": {
-        "git_blob_sha": "e98ae68231f0f074857f74e547ce55629f29d213",
-        "bytes": 2001040
+        "git_blob_sha": "9b43bfeb1d783173ce63ac9b8ed0a38b7f5996bc",
+        "bytes": 2002669
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "6d06550a47ff58f4fcaf30202e9e7c09f31d304f",
-        "bytes": 414021
+        "git_blob_sha": "bbb31f08c049239fb69ffd8c46e1b5f1a9dfe00f",
+        "bytes": 414443
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "df814f27f00b770cc4d5afc4540238383a239461",
-        "bytes": 2173795
+        "git_blob_sha": "0e53325872c673b1865cf0322c140e11c5f4c600",
+        "bytes": 2175662
       },
       "projects-os-food-foundry.js": {
-        "git_blob_sha": "985fa4f9bdf60e11affe491ef434ff6ea180faa8",
-        "bytes": 189839
+        "git_blob_sha": "59b8e3ec60b594435cc5bae601359be3f6f6f72e",
+        "bytes": 210281
       },
       "projects-os-aether.js": {
         "git_blob_sha": "05cf362202f437694f83a11114acd91b26082aa7",
-        "bytes": 98476
+        "bytes": 98545
       },
       "service-worker-current.js": {
-        "git_blob_sha": "5b7b8db4c06f32b2a97551f7fcb019c11239a3ae",
-        "bytes": 35131
+        "git_blob_sha": "062690460a1f0f7fde4964029fc39f0faeb5f0a1",
+        "bytes": 35348
       },
       "projects-os-food-foundry-expedition-engine.js": {
-        "git_blob_sha": "3a298c71e2fab0de3dc75e7805c4e5a9980a5fce",
-        "bytes": 22724
+        "git_blob_sha": "c747561f0264219789c2284c9da738acf5835d04",
+        "bytes": 24258
       }
     }
   },
@@ -131,22 +131,22 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "283abb8a1d82147e366b81bd31ef95ddded55a059c261c7e07e4f829cbca97b6",
-      "integrity": "sha256-KDq7ih2CFH42a4G9Me+V3d7VWgWcJhx+B+T4KcvKl7Y=",
+      "sha256": "46f1938eb5556792a10fde49032fc30e5ffda2e32c1ba9ab0e44351c7609f0f1",
+      "integrity": "sha256-RvGTjrVVZ5KhD95JAy/DDl/9ouMsG6mrDkQ1HHYJ8PE=",
       "note": "Large shared module; contains Doors98, Echonoise, UMBRA, Aura and HYPNOGRAFT host. Food Foundry, Aether and the deterministic Expedition engine are separate lazy assets."
     },
     "separate_lazy_binders": [
       {
         "id": "food-alchemy",
         "file": "projects-os-food-foundry.js",
-        "sha256": "dbc0af3d83557545cdf5aeaccbc4c764b4cef7d78201c783f9a753a97fdda442",
-        "integrity": "sha256-28CvPYNVdUXN9a6sy8THZLTO99eCAceD+adTqX/dpEI="
+        "sha256": "68e57e32a52aed49226d23012d2e1b0cbd3f1bbfb54d5b91e5419b7d4751727e",
+        "integrity": "sha256-aOV+MqUq7UkibSMBLS4bDL0/G7+1TVuR5UGbfUdRcn4="
       },
       {
         "id": "food-alchemy-expedition-engine",
         "file": "projects-os-food-foundry-expedition-engine.js",
-        "sha256": "7603d2d27d79ced33183e0b416a240c343f06c6c3feb5411a6ab5ca93103a2d3",
-        "integrity": "sha256-dgPS0n15ztMxg+C0FqJAw0PwbGw/61QRpqtcqTEDotM="
+        "sha256": "081e04524b9fe90e20ccc1c7bf1b592f988b506a5a493e8b545cb1034669b7ce",
+        "integrity": "sha256-CB4EUkuf6Q4gzMHHvxtZL5iLUGpaST6LVFyxA0Zpt84="
       },
       {
         "id": "aether-os",

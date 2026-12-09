@@ -626,7 +626,7 @@ test('Food Foundry Expedition engine is deterministic, bounded and separate from
   assert.throws(()=>foodExpedition.startRun(store,{runId:'test-run-001',seed:'same-seed',ingredients}),/already been used/);
   const malformedSnapshot=JSON.parse(JSON.stringify(store));
   malformedSnapshot.rewardLedger[0].ingredients[0].name='\u0000'.repeat(4);
-  assert.throws(()=>foodExpedition.normalizeStore(malformedSnapshot),/ingredient snapshot is malformed/);
+  assert.throws(()=>foodExpedition.normalizeStore(malformedSnapshot),/reward ingredient snapshot or Cookbook status is malformed/);
 
   const invalid=JSON.parse(JSON.stringify(store));
   invalid.rewardLedger.push({...invalid.rewardLedger[0]});
