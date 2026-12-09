@@ -1035,15 +1035,17 @@
     }
     function addExpeditionRewardsToCookbook(targetState,ledger){
       if(!isPlainRecord(targetState)||!Array.isArray(ledger))throw new Error('Expedition cookbook reward data is malformed.');
-      const pending=[];
+      const pending=[],trashedIds=new Set((targetState.trash||[]).flatMap(batch=>(batch.items||[]).map(record=>record.id)));
       for(const reward of ledger){
         if(!isPlainRecord(reward)||typeof reward.key!=='string'||typeof reward.itemId!=='string'||!Array.isArray(reward.ingredientIds)||reward.ingredientIds.length<2||reward.ingredientIds.length>3)
           throw new Error('An Expedition cookbook reward is malformed.');
+        if(reward.cookbookAdded===true)continue;
+        if(trashedIds.has(reward.itemId)){reward.cookbookAdded=true;continue;}
         const existing=targetState.items?.[reward.itemId]||baseItems[reward.itemId]||null;
         if(existing){
           if(existing.origin!=='food-foundry-expedition'||existing.id!==reward.itemId)
             throw new Error('An Expedition reward ID conflicts with an existing Cookbook item. Existing data was preserved.');
-          continue;
+          reward.cookbookAdded=true;continue;
         }
         const snapshot=Array.isArray(reward.ingredients)?reward.ingredients:[];
         const ingredients=reward.ingredientIds.map((id,index)=>{
@@ -1072,6 +1074,7 @@
         item.flavorProfile=flavorProfileForItem(item);
         targetState.items[id]=item;
         targetState.known.push(id);
+        reward.cookbookAdded=true;
         const xpGain=10;
         targetState.xp=Math.max(0,Number(targetState.xp)||0)+xpGain;
         targetState.log.push({a:ingredients[0].id,b:ingredients[1].id,result:id,at:Number(reward.createdAt)||Date.now(),xp:xpGain,baseXp:xpGain,dailyBonus:0,flavor:0,rarity:'uncommon',expeditionRewardKey:reward.key});
@@ -1148,12 +1151,15 @@
       const abandon=foodNode('button','tool-button','Abandon Expedition');abandon.type='button';abandon.dataset.foodExpeditionAbandon='';host.append(abandon);
     }
     async function saveExpeditionState(nextStore,message){
-      state.expedition=nextStore;
-      const newDiscoveries=addExpeditionRewardsToCookbook(state,nextStore.rewardLedger);
-      if(!await persist())return false;
-      renderExpeditionHome();drawProgress();refreshOpenApps();
-      if(message)updateStatus(newDiscoveries?message+' '+newDiscoveries+' permanent Cookbook dish'+(newDiscoveries===1?' was':'es were')+' added.':message);
-      return true;
+      const previous=cloneFoodState();
+      try{
+        state.expedition=nextStore;
+        const newDiscoveries=addExpeditionRewardsToCookbook(state,nextStore.rewardLedger);
+        if(!await persist())return false;
+        renderExpeditionHome();drawProgress();refreshOpenApps();
+        if(message)updateStatus(newDiscoveries?message+' '+newDiscoveries+' permanent Cookbook dish'+(newDiscoveries===1?' was':'es were')+' added.':message);
+        return true;
+      }catch(error){state=previous;throw error;}
     }
     async function startFoodExpedition(win){
       try{
