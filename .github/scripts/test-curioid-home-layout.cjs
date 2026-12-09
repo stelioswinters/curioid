@@ -657,7 +657,10 @@ test('Food Foundry Expedition engine is deterministic, bounded and separate from
   assert.equal(abandoned.lastResult.status,'abandoned');
   assert.equal(abandoned.lifetime.runsAbandoned,1);
   assert.equal(abandoned.lifetime.runsFailed,0,'An intentionally abandoned run is not recorded as a failed run.');
-  const exportedMeta=foodExpedition.exportMeta(store);
+  const materializedStore=foodExpedition.normalizeStore({...store,rewardLedger:store.rewardLedger.map(reward=>({...reward,cookbookAdded:true}))});
+  const exportedMeta=foodExpedition.exportMeta(materializedStore);
+  assert.ok(exportedMeta.rewardLedger.every(reward=>reward.cookbookAdded===false),
+    'Cookbook materialization status is local. Portable metadata must let each receiver rebuild its own dish entries.');
   assert.equal(Object.prototype.hasOwnProperty.call(exportedMeta,'activeRun'),false,
     'Kernel/Exchange meta exports must not carry or overwrite an in-progress local Expedition.');
   const freshMeta=foodExpedition.mergeMeta(foodExpedition.createStore(),exportedMeta);
@@ -665,9 +668,14 @@ test('Food Foundry Expedition engine is deterministic, bounded and separate from
   assert.deepEqual(freshMeta.rewardLedger,store.rewardLedger);
   assert.deepEqual(freshMeta.rewardLedger[0].ingredients,store.rewardLedger[0].ingredients,
     'Completed Expedition meta export/import must preserve ingredient snapshots.');
+  assert.ok(freshMeta.rewardLedger.every(reward=>reward.cookbookAdded===false),
+    'A new receiver must begin with local Cookbook materialization pending.');
   assert.deepEqual(freshMeta.lifetime,store.lifetime);
   assert.deepEqual(foodExpedition.mergeMeta(freshMeta,exportedMeta),freshMeta,
     'Importing the same Expedition progress repeatedly must be idempotent.');
+  const alreadyMaterialized=foodExpedition.mergeMeta(materializedStore,exportedMeta);
+  assert.ok(alreadyMaterialized.rewardLedger.every(reward=>reward.cookbookAdded===true),
+    'Merging portable meta must never reset a local Cookbook item status to pending.');
   const localActive=foodExpedition.startRun(foodExpedition.createStore(),{runId:'local-active-001',seed:'local-active-seed',ingredients,createdAt:700}).store;
   const mergedActive=foodExpedition.mergeMeta(localActive,exportedMeta);
   assert.equal(mergedActive.activeRun.runId,'local-active-001',
