@@ -153,6 +153,14 @@ ok(duoSource.includes('Invite direction: the username that sorts later alphabeti
 const duoBrowserAcceptance=await readFile(path.join(ROOT,'.github/scripts/test-curioid-browser.cjs'),'utf8');
 ok(duoBrowserAcceptance.includes('inviteDirections[0]')&&duoBrowserAcceptance.includes("document.getElementById('toast')?.textContent?.includes('Ask @' + friend + ' to share their invite')"),'two-browser acceptance checks the correct invite direction and wrong-side copy guard');
 const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
+const healthModuleBytes=await readFile(files.get('health-check.js'));
+const healthModuleHash=hex(healthModuleBytes);
+const healthModuleSri='sha256-'+b64('sha256',healthModuleBytes);
+const healthModuleHashPin=runtimeSource.match(/const HEALTH_MODULE_HASH = ['"]([a-f0-9]{64})['"]/);
+const healthModuleSriPin=runtimeSource.match(/const HEALTH_MODULE_SRI = ['"](sha256-[^'"]+)['"]/);
+ok(healthModuleHashPin?.[1]===healthModuleHash,'Runtime Health Check SHA-256 pin matches health-check.js');
+ok(healthModuleSriPin?.[1]===healthModuleSri,'Runtime Health Check SRI matches health-check.js');
+ok(rootWorkerPins.get('health-check.js')===healthModuleHash,'Health Check hash matches the root service-worker offline manifest');
 const projectStylesBytes=await readFile(files.get('projects-styles.css'));
 const projectStylesHash=hex(projectStylesBytes);
 const projectStylesSri='sha384-'+b64('sha384',projectStylesBytes);
