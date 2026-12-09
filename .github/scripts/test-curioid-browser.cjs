@@ -931,6 +931,7 @@ async function main() {
     await page.waitForFunction(() => document.querySelector('#room-food-alchemy .room-mount')?.dataset.curioidOsBinderReady==='food-alchemy',{timeout:45000});
     assert.equal(await page.locator('#room-food-alchemy .food-foundry-home').count(),1,'Food Foundry home did not recover after reload.');
     assert.equal(await page.locator('#room-food-alchemy [data-food-home-continue]').isVisible(),true,'An active Expedition must offer Continue after reload.');
+    assert.equal(await page.locator('#room-food-alchemy [data-food-home-start]').isEnabled(),false,'A second Expedition must not start while another run is active.');
     await page.locator('#room-food-alchemy [data-food-home-continue]').click();
     expeditionWindow = page.locator('#room-food-alchemy [data-food-window="expedition"]');
     await expeditionWindow.waitFor({state:'visible',timeout:10000});
@@ -955,15 +956,19 @@ async function main() {
         const rewards=saved?.expedition?.rewardLedger||[];
         return saved?.expedition?.activeRun===null&&saved?.expedition?.lastResult?.status==='completed'&&rewards.length===6&&
           rewards.every(reward=>saved.known.includes(reward.itemId)&&saved.items[reward.itemId]?.origin==='food-foundry-expedition'&&
-            saved.items[reward.itemId]?.kind==='dish'&&JSON.stringify(saved.items[reward.itemId]?.recipeInputs)===JSON.stringify(reward.ingredientIds));
+            saved.items[reward.itemId]?.kind==='dish'&&reward.cookbookAdded===true&&
+            JSON.stringify(saved.items[reward.itemId]?.recipeInputs)===JSON.stringify(reward.ingredientIds));
       } catch (_) { return false; }
     }, null, {timeout:15000});
     operatingSystemFunctionalChecks.push('Food Foundry seeded Expedition completed six services and persisted six unique dish rewards');
     await expeditionWindow.locator('[data-food-window-close]').click();
-    await page.locator('#room-food-alchemy [data-food-launch="discovery"]').click();
+    await page.locator('#room-food-alchemy [data-food-launch="pantry"]').click();
+    const pantryWindow=page.locator('#room-food-alchemy [data-food-window="pantry"]');
+    await pantryWindow.waitFor({state:'visible',timeout:10000});
+    await pantryWindow.locator('[data-food-pin="bacon"]').click();
     const discoveryWindow=page.locator('#room-food-alchemy [data-food-window="discovery"]');
     await discoveryWindow.waitFor({state:'visible',timeout:10000});
-    await discoveryWindow.locator('[data-food-lab-slot="0"]').selectOption('bacon');
+    assert.equal(await discoveryWindow.locator('[data-food-lab-slot="0"]').inputValue(),'bacon','Pantry selection did not carry its ingredient into Discovery Lab.');
     await discoveryWindow.locator('[data-food-lab-slot="1"]').selectOption('apple');
     await discoveryWindow.locator('[data-food-lab-combine]').click();
     desktopStartMenusChecked.push('Food Foundry home, Expedition and Discovery Lab');
