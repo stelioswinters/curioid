@@ -8,7 +8,7 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "feat/umbra-standalone-lazy-20261209",
-    "inspected_working_head": "3c3f33d98c1809923c61908dceb88f7c63362e3a",
+    "inspected_working_head": "3adb714512edc6220d02dc1a644730276f803c36",
     "visible_release": "v0.1.621",
     "production_state": "Echonoise Studio extraction is being verified on the existing feature branch; prior Doors98, Food Foundry and UMBRA batches remain on the same branch. Nothing has been merged into main or deployed to the production custom domain.",
     "files": {
@@ -17,7 +17,7 @@
         "bytes": 239012
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "65b4a997336325e486661c0b5128aa402fa218bd",
+        "git_blob_sha": "325791401f7a3007a0a997338788bb315834fc83",
         "bytes": 1679511
       },
       "projects-core.js": {
@@ -41,7 +41,7 @@
         "bytes": 194164
       },
       "service-worker-current.js": {
-        "git_blob_sha": "21838ff2de7087fc60cc25ba4e7dc22c094a44f0",
+        "git_blob_sha": "7fe91e572965d5f391ea7297c6db4acc162e3609",
         "bytes": 35616
       },
       "site-runtime-current.js": {
@@ -53,8 +53,8 @@
         "bytes": 287968
       },
       "projects-os-echonoise.js": {
-        "git_blob_sha": "7da0e1249bd9bf0d282ffaec6b276693584f7bde",
-        "bytes": 307139
+        "git_blob_sha": "bf9ae4e945279f5bf14d4dec4d1bacbbf1c5fd3d",
+        "bytes": 307345
       }
     }
   },
@@ -148,8 +148,8 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "73d0183b2ec66016de62da941c33acb99b273e8feb625a61ac720bdb67ef5139",
-      "integrity": "sha384-9ejJMUNxltv81h7Aw+eTP0I1rG20OL3AtYeVeQXhp+3QITlLKiXr7c3uHb+fk01M",
+      "sha256": "86a8f7f02350d878ad348b84fb5103d6b24d6ba0ac52bcdefc173fe5a28159b3",
+      "integrity": "sha384-gxUQKNM5TcRNInajH6ZgYFJmNTXLsNJjuACw6pakCNvELkjaSHmPeWRHRDopUXz+",
       "note": "Small shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. Aura remains for destination-by-destination rehoming."
     },
     "separate_lazy_binders": [
@@ -181,8 +181,8 @@
       {
         "id": "echonoise-os",
         "file": "projects-os-echonoise.js",
-        "sha256": "d7f5dbdf89687e17b9ebef69fcbf00db4d1b87909b14ebd504309f03a70a59cf",
-        "integrity": "sha384-YVG88rcdHaMg6VPfT0/ZpVIaezKFNxnj67+iiQR1R1gWG4R9WZzH1TY9rZi9jQ/w",
+        "sha256": "fd4156c845c65b9a649e85cb08d04d281f26804269f3d00a0ddb1dade1bd9d5c",
+        "integrity": "sha384-kW3xQdtoAsQVKEN368UJrVqMvC5/9PRqS5nQPk7oHzAuNVg0ZTmrxWcTum97/bwa",
         "mount": "independent lazy module; preserves echonoise-os route, six storage keys and Kernel/Exchange owner; lexicon is separately optional"
       }
     ],
