@@ -553,6 +553,20 @@ test('Food Foundry stores Expedition in the existing v2 pantry and shares only m
   assert.ok(!source.includes('curioid-food-foundry-expedition-v1'));
 });
 
+test('Food Foundry presents a focused two-mode home and playable app contracts', () => {
+  const binder=read('projects-os-food-foundry.js');
+  assert.ok(operatingSystems.includes("projectFrame('Food Foundry / Discovery Kitchen','Food Foundry'"), 'The catalogue must present Food Foundry by its new public name.');
+  assert.ok(operatingSystems.includes('data-food-home-start')&&operatingSystems.includes('data-food-home-continue'), 'The home must offer Start and Continue Expedition actions.');
+  assert.ok(operatingSystems.includes('data-food-launch="discovery"'), 'The home must expose the open-ended Discovery Lab.');
+  assert.ok(!operatingSystems.includes('data-food-start-toggle')&&!operatingSystems.includes('data-food-desktop-surface'), 'The old duplicate operating-system launcher and desktop surface must not remain in the Food Foundry markup.');
+  assert.ok(binder.includes("const appDefs=[['expedition'"), 'Expedition must be registered as a real Food Foundry application.');
+  assert.ok(binder.includes('function renderExpedition(win)'), 'Expedition must have a dedicated renderer.');
+  assert.ok(binder.includes('function renderExpeditionHome()'), 'The focused home must reflect active run state.');
+  assert.ok(binder.includes('data-food-expedition-action')&&binder.includes('data-food-expedition-upgrade'), 'The UI must expose service actions and run upgrades.');
+  assert.ok(binder.includes('data-food-lab-slot')&&binder.includes('data-food-lab-combine'), 'Discovery Lab must support touch/keyboard ingredient selection and combination.');
+  assert.ok(binder.includes('await persist()'), 'Expedition changes must use the existing verified pantry save transaction.');
+});
+
 test('Food Foundry Expedition engine is deterministic, bounded and separate from Kitchen Market saves', () => {
   const ingredients = [
     {id:'tomato',name:'Tomato',family:'produce'},
