@@ -6131,28 +6131,56 @@ $('[data-ide-refresh-drive]',appContent).addEventListener('click',refreshDriveFi
 /* Food Foundry ingredient catalogue now lives in its on-demand binder module. */
 
 function foodFoundryMarkup(){
-    const apps=[['discovery','🧪','Discovery Lab'],['pantry','🧺','Pantry'],['recipes','📖','Recipe Library'],['market','✧','Kitchen Market'],['timer','⏱️','Kitchen Timer'],['shopping','🛒','Shopping List'],['journal','📒','Kitchen Journal'],['settings','⚙️','System Settings'],['help','💡','Help']];
-    return projectFrame('Culinary operating system / 2126','NOURISH OS / 2126','A playful virtual recipe laboratory. Combine imaginary ingredients, discover surprising dishes and explore flavour predictions. You never need real ingredients to play; home trials are optional.',
-      `<div class="food-os" data-food-foundry data-theme="aurora">
-        <header class="food-os-topbar"><div class="food-os-brand"><span class="food-os-logo">N</span><span><strong>NOURISH OS <b>OS</b></strong><small>PERSONAL KITCHEN COMPUTER / 2126.04</small></span></div><nav class="food-os-system-menu" aria-label="System menu"><span>FILE</span><span>EDIT</span><span>DESKTOP</span><span>KITCHEN</span><span>HELP</span><i></i><span data-food-os-date>STARDATE / --</span></nav><div class="food-os-user"><span class="food-os-user-avatar">✳</span><span><b>GUEST CHEF</b><small>LOCAL PROFILE / ACTIVE</small></span></div></header>
-        <div class="food-os-desktop-frame">
-          <main class="food-os-desktop-surface" data-food-desktop-surface role="region" aria-label="Nourish OS desktop. Drag ingredients here to combine them.">
-            <div class="food-os-desktop-toolbar"><div><span class="food-os-desktop-title">NOURISH OS DESKTOP</span><small><span data-food-os-item-count>0 ITEMS</span> · DRAG TO PLACE · DROP TO COMBINE</small></div><div class="food-os-workspace-actions"><button type="button" class="food-os-icon-mode" data-food-icon-mode aria-pressed="false" title="Switch between structured and free desktop movement for applications and every kitchen item">FREE MOVE</button><label class="food-os-search"><span>⌕</span><input type="search" data-food-desktop-search placeholder="Find desktop items…" aria-label="Search desktop ingredients"></label><button type="button" class="food-os-heat-tool" data-food-add-tool="heat" title="Add the Heat tool to your desktop">🔥 Heat</button><button type="button" class="food-os-heat-tool" data-food-clear-desktop title="Remove all ingredient shortcuts from the desktop; pantry and recipes stay safe" aria-label="Clear ingredient shortcuts from the desktop">▱ Clear</button><div class="food-os-flavor-note"><span>✎</span><small>KITCHEN NOTE</small><b data-food-note-status>Produce + Spice</b><button type="button" data-food-open-market>View</button></div></div></div>
-            <div class="food-os-free-icons" data-food-free-icons hidden aria-label="Freely arranged Nourish OS applications"></div>
-            <div class="food-os-free-item-layer" data-food-free-item-layer hidden aria-label="Freely arranged kitchen items"><div class="food-os-free-item-canvas" data-food-free-item-canvas></div></div>
-            <div class="food-os-desktop-items" data-food-desktop-items aria-label="Desktop ingredient workspace"><div class="food-os-no-items">Your desktop is ready. Open Pantry and drag ingredients here.</div></div>
-            <div class="food-os-desktop-status" data-food-feedback aria-live="polite">Open Pantry to add ingredients. Drop one desktop item onto another to combine them, or click two items in sequence.</div>
-          </main>
+  return projectFrame('Food Foundry / Discovery Kitchen','Food Foundry','A playful kitchen discovery game with an open-ended laboratory and optional six-day Expeditions. Your cookbook, discoveries and Market progress stay saved locally.',
+    \`<div class="food-os" data-food-foundry data-theme="aurora">
+      <header class="food-os-topbar">
+        <div class="food-os-brand"><span class="food-os-logo">✦</span><span><strong>FOOD FOUNDRY</strong><small>DISCOVERY KITCHEN / LOCAL SAVE</small></span></div>
+        <nav class="food-os-task-apps" data-food-task-apps aria-label="Open Food Foundry apps"></nav>
+        <div class="food-os-user"><span class="food-os-user-avatar">✳</span><span><b>YOUR KITCHEN</b><small><span data-food-os-date>READY TO EXPERIMENT</span></small></span></div>
+        <button type="button" class="food-os-tray-button food-os-clock-button" data-food-clock-toggle aria-expanded="false" aria-controls="food-os-clock-panel" aria-label="Date and time"><span data-food-os-clock>--:--</span></button>
+        <button type="button" class="food-os-tray-button" data-food-notifications title="Kitchen Journal" aria-label="Open Kitchen Journal">◌</button>
+        <button type="button" class="food-os-tray-button food-os-fullscreen-button" data-food-fullscreen title="Enter fullscreen" aria-label="Enter fullscreen">⛶</button>
+      </header>
+      <main class="food-foundry-home" aria-label="Food Foundry home">
+        <section class="food-os-lab-hero">
+          <span>🥘</span>
+          <div><small>EXPERIMENTAL KITCHEN / DISCOVER SOMETHING NEW</small><h3>A little curiosity can make a whole cookbook.</h3><p>Combine ingredients freely in Discovery Lab, or take on a short Expedition with customer orders, limited actions and lasting rewards. Both modes use the same local Cookbook.</p></div>
+        </section>
+        <div class="food-os-market-grid">
+          <article class="food-os-market-panel">
+            <div class="food-os-market-section-head"><div><small>01 / OPTIONAL ROGUELITE RUN</small><h3>Expedition</h3><p>Six services. Fresh orders. Small choices that shape your kitchen. Served discoveries remain in your Cookbook after the run ends.</p></div></div>
+            <div class="food-os-lab-actions"><button type="button" class="food-os-primary-action" data-food-launch="expedition" data-food-home-start>Start Expedition</button><button type="button" data-food-launch="expedition" data-food-home-continue hidden>Continue Expedition</button></div>
+            <p class="food-os-app-note" data-food-home-progress aria-live="polite">A short seeded run with six services, customer orders and permanent cookbook rewards.</p>
+          </article>
+          <article class="food-os-market-panel">
+            <div class="food-os-market-section-head"><div><small>02 / OPEN-ENDED PLAY</small><h3>Discovery Lab</h3><p>No campaign, no deadline and no run reset. Pick any two known items, combine them, and keep building surprising recipe chains.</p></div></div>
+            <div class="food-os-lab-actions"><button type="button" class="food-os-primary-action" data-food-launch="discovery">Open Discovery Lab</button></div>
+            <p class="food-os-app-note">New combinations add to your permanent collection. Unknown pairings are clearly labelled as experiments, not tested recipes.</p>
+          </article>
         </div>
-        <div class="food-os-window-layer" data-food-window-layer aria-label="Open application windows"></div>
-        <div class="food-os-start-menu" id="food-os-start-menu" data-food-start-menu hidden><div class="food-os-start-top"><span class="food-os-logo">N</span><span><b>NOURISH OS</b><small>PROGRAMS & UTILITIES</small></span></div><label class="food-os-launch-search"><span>⌕</span><input type="search" data-food-launch-search placeholder="Search programs…" aria-label="Search Nourish OS programs"></label><div class="food-os-start-grid" data-food-start-grid>${apps.map(([id,icon,name])=>`<button type="button" data-food-launch="${id}" data-launch-name="${name.toLowerCase()}"><span>${icon}</span><b>${name}</b></button>`).join('')}</div><div class="food-os-start-footer"><span>LOCAL PROFILE / GUEST CHEF</span><button type="button" data-food-start-close>Close menu</button></div></div>
-        <section class="food-os-clock-panel" id="food-os-clock-panel" data-food-clock-panel hidden aria-label="Date and time"><div class="food-os-clock-panel-date" data-food-clock-date>--</div><strong data-food-clock-time>--:--</strong><small>LOCAL KITCHEN COMPUTER / 2126</small><div><button type="button" data-food-open-settings>System settings</button><button type="button" data-food-open-journal>Kitchen Journal</button></div></section>
-        <div class="food-os-context-menu" data-food-context-menu hidden><button type="button" data-food-context="refresh">↻ Refresh desktop</button><button type="button" data-food-context="pantry">▦ Open Pantry</button><hr><button type="button" data-food-context="minimize">▁ Show desktop</button><button type="button" data-food-context="restore">▣ Restore windows</button><button type="button" data-food-context="settings">⚙ Personalize</button><hr><button type="button" data-food-context="fullscreen">⛶ Toggle fullscreen</button></div>
-        <footer class="food-os-taskbar"><button type="button" class="food-os-start-button" data-food-start-toggle aria-label="Open Nourish OS application launcher" title="Nourish OS system menu" aria-expanded="false" aria-controls="food-os-start-menu"><span class="food-os-start-glyph">N</span></button><div class="food-os-task-apps" data-food-task-apps></div><div class="food-os-tray"><span class="food-os-tray-status"><i></i> LOCAL SESSION</span><button type="button" class="food-os-flavor-monitor" data-food-flavor-monitor title="Open Kitchen Market" aria-label="Open Kitchen Market"><b data-food-flavor-value>0</b><small>FLAVOR</small><i data-food-flavor-rate>+0/s</i></button><button type="button" class="food-os-tray-button" data-food-notifications title="Kitchen activity" aria-label="Open kitchen activity">◌</button><button type="button" class="food-os-tray-button food-os-clock-button" data-food-clock-toggle aria-expanded="false" aria-controls="food-os-clock-panel" aria-label="Date and time" title="Date and time"><span data-food-os-clock>--:--</span></button><button type="button" class="food-os-tray-button" data-food-open-settings title="System settings" aria-label="System settings">⚙</button><button type="button" class="food-os-tray-button food-os-fullscreen-button" data-food-fullscreen title="Enter fullscreen" aria-label="Enter fullscreen">⛶</button><button type="button" class="food-os-show-desktop" data-food-show-desktop title="Show desktop" aria-label="Show desktop"></button></div></footer>
-      </div>`,
-      '',
-      'A virtual culinary sandbox inspired by discovery crafting games. Combine ingredients to invent plausible recipe concepts, build chains and compare estimated flavour profiles. No physical ingredients are needed to play. Optional home-trial quantities are rough starting points, not tested recipes or food-safety advice.');
-  }
+        <section class="food-os-market-panel food-foundry-collection">
+          <div class="food-os-market-section-head"><div><small>03 / YOUR KITCHEN</small><h3>Collection and tools</h3><p>Your existing pantry, saved recipes, notes and Kitchen Market progress are all preserved.</p></div></div>
+          <div class="food-os-lab-actions">
+            <button type="button" data-food-launch="pantry">🧺 Pantry</button>
+            <button type="button" data-food-launch="recipes">📖 Cookbook</button>
+            <button type="button" data-food-launch="journal">📒 Journal</button>
+            <button type="button" data-food-launch="market">✧ Market</button>
+            <button type="button" data-food-launch="shopping">🛒 Shopping List</button>
+            <button type="button" data-food-launch="trash">🗑️ Trash</button>
+            <button type="button" data-food-launch="timer">⏱️ Timer</button>
+            <button type="button" data-food-launch="settings">⚙️ Settings</button>
+            <button type="button" data-food-launch="help">Help</button>
+          </div>
+        </section>
+        <p class="food-os-desktop-status" data-food-feedback aria-live="polite">Your kitchen is ready. Choose a mode to begin.</p>
+      </main>
+      <div class="food-os-window-layer" data-food-window-layer aria-label="Open Food Foundry apps"></div>
+      <section class="food-os-clock-panel" id="food-os-clock-panel" data-food-clock-panel hidden aria-label="Date and time"><div class="food-os-clock-panel-date" data-food-clock-date>--</div><strong data-food-clock-time>--:--</strong><small>LOCAL KITCHEN / FOOD FOUNDRY</small><div><button type="button" data-food-open-settings>Settings</button><button type="button" data-food-open-journal>Kitchen Journal</button></div></section>
+      <div class="food-os-context-menu" data-food-context-menu hidden><button type="button" data-food-context="refresh">↻ Refresh</button><button type="button" data-food-context="pantry">▦ Open Pantry</button><button type="button" data-food-context="recipes">📖 Open Cookbook</button><hr><button type="button" data-food-context="minimize">Show home</button><button type="button" data-food-context="restore">Restore apps</button><button type="button" data-food-context="settings">⚙ Personalize</button><hr><button type="button" data-food-context="fullscreen">⛶ Toggle fullscreen</button></div>
+    </div>\`,
+    '',
+    'Food Foundry is a virtual discovery game. Flavor profiles are estimates, generated pairings are unverified experiments, and the optional Expedition never erases permanent discoveries.');
+}
 
 function bindLazyOsBinder(root, api = {}, id, label) {
   let disposed = false;
