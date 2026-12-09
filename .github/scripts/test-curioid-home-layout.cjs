@@ -13,6 +13,7 @@ const home = read('index.html');
 const core = read('projects-core.js');
 const tools = read('projects-category-creative-tools.js');
 const operatingSystems = read('projects-category-operating-systems.js');
+const umbraBinder = read('projects-os-umbra.js');
 const runtime = read('site-runtime-current.js');
 const worker = read('service-worker-current.js');
 const projectStyles = read('projects-styles.css');
@@ -247,7 +248,7 @@ test('OS dependency inventory matches canonical routes, loaders, storage and bac
 
   for (const owner of inventory.storage.experience_data_owners) {
     for (const key of owner.localstorage || []) {
-      const known=[operatingSystems,core,read('projects-os-food-foundry.js'),read('projects-os-aether.js')].some(source=>source.includes("'" + key + "'"));
+      const known=[operatingSystems,core,read('projects-os-food-foundry.js'),read('projects-os-aether.js'),umbraBinder].some(source=>source.includes("'" + key + "'"));
       assert.ok(known, 'Documented localStorage key must remain traceable in source: ' + key);
     }
   }
@@ -452,6 +453,44 @@ test('real-browser suite covers every registered project ID and all workspace al
   assert.match(browserSuite, /projectLaunchesChecked, 61/, 'The browser suite must open each registered project ID.');
   assert.match(browserSuite, /main#app/, 'Chroma Loom must be checked inside its real isolated frame.');
   assert.match(browserSuite, /#gameCount/, 'DUO must be checked inside its real isolated frame.');
+});
+
+test('UMBRA editor code is an independently integrity-checked lazy application chunk', () => {
+  const digest = value => createHash('sha256').update(value).digest('hex');
+  const sri384 = value => 'sha384-' + createHash('sha384').update(value).digest('base64');
+  const binderHash = digest(umbraBinder);
+  assert.ok(operatingSystems.includes("function bindUmbraOS(root, api = {}) {\n  return bindLazyOsBinder(root, api, 'umbra-os', 'UMBRA Studio');"),
+    'The operating-systems category must retain the canonical ID but delegate UMBRA through the shared lazy binder lifecycle.');
+  assert.ok(!operatingSystems.includes('function drawTarget()') && !operatingSystems.includes('umbraRecoveryPromise'),
+    'The large UMBRA editor implementation and state must no longer be present in the category bundle.');
+  assert.ok(umbraBinder.includes("window.CurioidOperatingSystemBinders['umbra-os'] = function mountUmbraStudio(root)"),
+    'The standalone UMBRA chunk must register the existing canonical binder ID.');
+  assert.ok(umbraBinder.includes('window.CurioidOperatingSystemShared') && umbraBinder.includes('shared.bindOsFullscreen'),
+    'The module must use the documented shared OS helper contract instead of duplicating its fullscreen controller.');
+  for (const helper of ['const $ = (selector, root = document)', 'const clamp = (value, min, max)', 'const uid = () =>', 'const rand = (min, max)']) {
+    assert.ok(umbraBinder.includes(helper), 'The independent UMBRA module must own its former category-scoped helper: ' + helper);
+  }
+  assert.ok(umbraBinder.includes("ownerExperienceId:'umbra-os'") && umbraBinder.includes("exportArtifactTypes:['umbra/project', 'umbra/palette']"),
+    'The original Kernel adapter owner and UMBRA export contracts must be preserved.');
+  assert.ok(umbraBinder.includes("curioid-umbra-appearance-v1"),
+    'The existing UMBRA appearance preference key must remain unchanged.');
+  for (const token of ['data-u-canvas','data-u-layer-list','data-u-preview','data-u-open-file','data-u-project-file','data-u-launch="filters"','data-u-action="export-project"']) {
+    assert.ok(umbraBinder.includes(token), 'The extracted UMBRA editor is missing a retained tool hook: ' + token);
+  }
+  const binderAsset = operatingSystems.match(/'umbra-os': Object\.freeze\(\{\s*file: 'projects-os-umbra\.js',\s*hash: '([a-f0-9]{64})',\s*integrity: '(sha384-[^']+)'/);
+  assert.ok(binderAsset, 'The UMBRA loader must pin the separate module by SHA-256 URL and SHA-384 SRI.');
+  assert.equal(binderAsset[1], binderHash, 'The UMBRA category loader SHA-256 must match the standalone binder bytes.');
+  assert.equal(binderAsset[2], sri384(umbraBinder), 'The UMBRA category loader SRI must match the standalone binder bytes.');
+  const workerManifest = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\s*\{([\s\S]*?)\}\s*\);/);
+  assert.ok(workerManifest?.[1].includes('"projects-os-umbra.js": "' + binderHash + '"'),
+    'The offline worker must integrity-pin the lazy UMBRA module.');
+  const onDemand = worker.match(/const ON_DEMAND_CACHEABLE = new Set\(\[([\s\S]*?)\]\);/);
+  assert.ok(onDemand?.[1].includes("'projects-os-umbra.js'"), 'The worker must cache UMBRA after it is requested.');
+  const shell = worker.match(/const SHELL_PATHS = \[([\s\S]*?)\];/);
+  assert.ok(shell && !shell[1].includes('projects-os-umbra.js'),
+    'The UMBRA code must not be downloaded as part of the initial offline shell.');
+  assert.ok(osInventory.loading_architecture.separate_lazy_binders.some(item => item.id === 'umbra-os' && item.file === 'projects-os-umbra.js'),
+    'The architecture inventory must record the separate UMBRA chunk.');
 });
 
 test('shared asset loaders, homepage SRI and offline hashes match their exact source bytes', () => {

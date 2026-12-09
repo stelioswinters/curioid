@@ -8,37 +8,45 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "feat/food-foundry-expedition-home-20261209",
-    "inspected_working_head": "65a46cbc5bd673e4249c529e81a40e00b4c16fae",
+    "inspected_working_head": "pending",
     "visible_release": "v0.1.621",
-    "production_state": "Unmerged Food Foundry follow-on PR stacked on verified PR #53. Exact push and PR workflows passed; no production deployment or custom-domain verification.",
+    "production_state": "UMBRA extraction candidate on a feature branch stacked on PR #54; not merged or deployed.",
     "files": {
+      "index.html": {
+        "git_blob_sha": "3d3e8b9d199d0a2f53fd14c74a0a938759c0faca",
+        "bytes": 239008
+      },
+      "projects-category-operating-systems.js": {
+        "git_blob_sha": "4a6b9ed2a0e61e96e65656f338868059e89180f5",
+        "bytes": 1983470
+      },
       "projects-core.js": {
         "git_blob_sha": "9b43bfeb1d783173ce63ac9b8ed0a38b7f5996bc",
         "bytes": 2002669
-      },
-      "site-runtime-current.js": {
-        "git_blob_sha": "4a65f844ff1c07337d352823e853129dac99ca52",
-        "bytes": 414443
-      },
-      "projects-category-operating-systems.js": {
-        "git_blob_sha": "0e53325872c673b1865cf0322c140e11c5f4c600",
-        "bytes": 2175662
-      },
-      "projects-os-food-foundry.js": {
-        "git_blob_sha": "59b8e3ec60b594435cc5bae601359be3f6f6f72e",
-        "bytes": 210281
       },
       "projects-os-aether.js": {
         "git_blob_sha": "05cf362202f437694f83a11114acd91b26082aa7",
         "bytes": 98545
       },
-      "service-worker-current.js": {
-        "git_blob_sha": "0613f8859f89dcfcb9900dfeffc4fc408ce46a4a",
-        "bytes": 35348
-      },
       "projects-os-food-foundry-expedition-engine.js": {
         "git_blob_sha": "c747561f0264219789c2284c9da738acf5835d04",
         "bytes": 24258
+      },
+      "projects-os-food-foundry.js": {
+        "git_blob_sha": "59b8e3ec60b594435cc5bae601359be3f6f6f72e",
+        "bytes": 210281
+      },
+      "projects-os-umbra.js": {
+        "git_blob_sha": "c66b7479345773dea45c4a9ab083957e915854e6",
+        "bytes": 194164
+      },
+      "service-worker-current.js": {
+        "git_blob_sha": "2cb19291308203cda087c3675d3fc816c63cc718",
+        "bytes": 35490
+      },
+      "site-runtime-current.js": {
+        "git_blob_sha": "61a03ee6ce8f64ce0e18295c8387df89394f1f2f",
+        "bytes": 414443
       }
     }
   },
@@ -101,9 +109,10 @@
       },
       {
         "id": "umbra-os",
-        "current_name": "UMBRA",
-        "target": "UMBRA Studio",
-        "source": "projects-category-operating-systems.js"
+        "current_name": "UMBRA Studio",
+        "target": "Standalone image and composition studio",
+        "source": "projects-category-operating-systems.js + projects-os-umbra.js",
+        "note": "Editor implementation is fetched only when the stable umbra-os route is opened. Preserve local document recovery and the umbra-os Kernel adapter contract."
       },
       {
         "id": "aether-os",
@@ -131,9 +140,9 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "8f04428bbed4d39f2aeca60f1c86873dcbd7d2cd95604b15230c05b6491d2807",
-      "integrity": "sha256-jwRCi77U058q7KYPHIaHPcvX0s2VYEsVIwwFtkkdKAc=",
-      "note": "Large shared module; contains Doors98, Echonoise, UMBRA, Aura and HYPNOGRAFT host. Food Foundry, Aether and the deterministic Expedition engine are separate lazy assets."
+      "sha256": "7228ec8d9906870326aa13125a998220a9060a4cdebbe49d08346c0dadc68036",
+      "integrity": "sha256-cijsjZkGhwMmqhMSWpmCIKkGCkzeu+SdCDRsDa3GgDY=",
+      "note": "Large shared category metadata and host code. Doors98 retains its native OS shell; UMBRA, Food Foundry, Aether and the Expedition engine are separate integrity-checked on-demand binders. Echonoise remains in the category chunk for this extraction batch; its optional lexicon stays lazy-loaded."
     },
     "separate_lazy_binders": [
       {
@@ -153,6 +162,13 @@
         "file": "projects-os-aether.js",
         "sha256": "aa5f0bba1813cdc9ff7e6419d6deb91ac30f3f586d741577fa0a107630732c61",
         "integrity": "sha384-xex5UoMfQ7JjTQKG64QN12ZGi+/WkgnucG4lKAD4aXadZM3Yk27Fw1YDua7ErB/x"
+      },
+      {
+        "id": "umbra-os",
+        "file": "projects-os-umbra.js",
+        "sha256": "a9246169389b570789317ed1b1519fe4254c554e37bbc5c043328c9c57a23960",
+        "integrity": "sha384-Se+gI/gV/cYswf95IXGpf1tKNX4OmRhEzgx+QwI60zqGMO8Em2abOYBVMemXRhRu",
+        "mount": "category-owned lazy binder contract; preserve Kernel adapter ownerExperienceId umbra-os"
       }
     ],
     "optional_lexicon": {

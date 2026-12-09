@@ -406,8 +406,37 @@ async function main() {
     for (const projectId of projectModuleIds) {
       const alias = workspaceAliases.get(projectId);
       const targetId = alias?.parentId || projectId;
+      if (projectId === 'umbra-os') {
+        const coldState = await page.evaluate(() => ({
+          scriptCount: document.querySelectorAll('script[data-curioid-os-module="umbra-os"]').length,
+          registered: typeof window.CurioidOperatingSystemBinders?.['umbra-os'] === 'function'
+        }));
+        assert.deepEqual(coldState, {scriptCount:0,registered:false},
+          'Browsing other catalogue entries must not fetch or register the UMBRA editor chunk.');
+      }
       await page.evaluate(id => window.CurioidNavigateToProject(id), projectId);
       await waitForRoom(page, targetId);
+      if (projectId === 'umbra-os') {
+        await page.waitForFunction(() => {
+          const script = document.querySelector('script[data-curioid-os-module="umbra-os"]');
+          const mount = document.querySelector('#room-umbra-os .room-mount');
+          return script?.dataset.curioidReady === 'true' &&
+            typeof window.CurioidOperatingSystemBinders?.['umbra-os'] === 'function' &&
+            Boolean(mount?.querySelector('[data-umbra] [data-u-canvas]')) &&
+            Boolean(window.CurioidKernel?.getAdapter?.('umbra-os'));
+        }, null, {timeout:30000});
+        const moduleState = await page.evaluate(() => {
+          const script = document.querySelector('script[data-curioid-os-module="umbra-os"]');
+          return {count:document.querySelectorAll('script[data-curioid-os-module="umbra-os"]').length,
+            ready:script?.dataset.curioidReady,
+            integrity:script?.integrity,
+            owner:window.CurioidKernel?.getAdapter?.('umbra-os')?.ownerExperienceId || null};
+        });
+        assert.equal(moduleState.count,1,'Opening UMBRA must load exactly one dedicated module script.');
+        assert.equal(moduleState.ready,'true','The UMBRA module script must finish integrity-checked registration before mount.');
+        assert.match(moduleState.integrity,/^sha384-/,'The UMBRA module script must use SHA-384 SRI.');
+        assert.equal(moduleState.owner,'umbra-os','The existing UMBRA Kernel adapter must mount with its original owner ID.');
+      }
       if (alias) {
         await waitForWorkspaceMode(page, alias.parentId, alias.modeId);
       } else if (projectId === 'chroma-loom') {
@@ -463,6 +492,18 @@ async function main() {
       projectLaunchesChecked++;
       await page.locator('#closeAllRooms').evaluate(button => button.click());
       await page.waitForFunction(() => document.querySelectorAll('.room-window.open').length === 0, null, {timeout:15000});
+      if (projectId === 'umbra-os') {
+        await page.waitForFunction(() => !window.CurioidKernel?.getAdapter?.('umbra-os'), null, {timeout:10000});
+        const disposedState = await page.evaluate(() => ({
+          adapterActive:Boolean(window.CurioidKernel?.getAdapter?.('umbra-os')),
+          mountedEditor:Boolean(document.querySelector('#room-umbra-os [data-umbra]')),
+          readyFlag:document.querySelector('#room-umbra-os .room-mount')?.dataset.curioidOsBinderReady || null,
+          moduleScripts:document.querySelectorAll('script[data-curioid-os-module="umbra-os"]').length
+        }));
+        assert.equal(disposedState.adapterActive,false,'Closing UMBRA must unregister its Kernel adapter.');
+        assert.equal(disposedState.mountedEditor,false,'Closing UMBRA must dispose its editor DOM.');
+        assert.equal(disposedState.moduleScripts,1,'Closing UMBRA should retain the fetched code only as a reusable module, not a second script.');
+      }
     }
     assert.equal(projectLaunchesChecked, 61, 'The browser suite must exercise all 61 project module routes.');
 
