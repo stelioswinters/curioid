@@ -903,14 +903,15 @@ async function main() {
         mountText: room.querySelector('.room-mount')?.innerText?.slice(0, 1200) || '',
         errorPanel: room.querySelector('.project-error,.project-load-error')?.innerText || null
       })).catch(readError => ({ diagnosticError: readError.message }));
-      error.message += ' Echonoise mount diagnostics: ' + JSON.stringify({
+      const diagnostic = {
         room: roomDiagnostic,
         pageErrors: pageErrors.slice(-12),
         consoleErrors: consoleErrors.filter(message => /echonoise|Curioid project failed|runtime scope|capability/i.test(message)).slice(-20),
         firstPartyHttpFailures: firstPartyHttpFailures.slice(-20),
         failedRequests: failedRequests.slice(-20)
-      });
-      throw error;
+      };
+      console.error('ECHONOiSE_MOUNT_DIAGNOSTICS ' + JSON.stringify(diagnostic));
+      throw new Error(String(error?.message || error) + ' Echonoise mount diagnostics: ' + JSON.stringify(diagnostic));
     }
 
     // Operating-system experiences may be rendered in their own sandboxed
