@@ -562,6 +562,10 @@ test('Food Foundry presents a focused two-mode home and playable app contracts',
   assert.ok(binder.includes("const appDefs=[['expedition'"), 'Expedition must be registered as a real Food Foundry application.');
   assert.ok(binder.includes('function renderExpedition(win)'), 'Expedition must have a dedicated renderer.');
   assert.ok(binder.includes('function renderExpeditionHome()'), 'The focused home must reflect active run state.');
+  assert.ok(binder.includes('addExpeditionRewardsToCookbook(state,nextStore.rewardLedger)'), 'Served Expedition rewards must become permanent Cookbook items in the same save transaction.');
+  assert.ok(binder.includes('expeditionRewardKey:reward.key'), 'Cookbook reward logs must be linked to the idempotent run ledger.');
+  assert.ok(binder.includes("origin:'food-foundry-expedition'"), 'Expedition dishes must be clearly identified as in-game discoveries.');
+  assert.ok(binder.includes('hasExpeditionRewardCapacity()'), 'A run must reserve safe space for six permanent Cookbook discoveries before starting.');
   assert.ok(binder.includes('data-food-expedition-action')&&binder.includes('data-food-expedition-upgrade'), 'The UI must expose service actions and run upgrades.');
   assert.ok(binder.includes('data-food-lab-slot')&&binder.includes('data-food-lab-combine'), 'Discovery Lab must support touch/keyboard ingredient selection and combination.');
   assert.ok(binder.includes('await persist()'), 'Expedition changes must use the existing verified pantry save transaction.');
@@ -609,7 +613,12 @@ test('Food Foundry Expedition engine is deterministic, bounded and separate from
   assert.equal(store.lifetime.runsCompleted,1);
   assert.equal(store.lifetime.platesServed,6);
   assert.equal(store.rewardLedger.length,6);
+  assert.ok(store.rewardLedger.every(reward=>reward.ingredients.length===reward.ingredientIds.length&&reward.ingredients.every((item,index)=>item.id===reward.ingredientIds[index])),
+    'Every permanent reward must retain a bounded ingredient-name snapshot for the Cookbook.');
   assert.throws(()=>foodExpedition.startRun(store,{runId:'test-run-001',seed:'same-seed',ingredients}),/already been used/);
+  const malformedSnapshot=JSON.parse(JSON.stringify(store));
+  malformedSnapshot.rewardLedger[0].ingredients[0].name='\u0000'.repeat(4);
+  assert.throws(()=>foodExpedition.normalizeStore(malformedSnapshot),/ingredient snapshot is malformed/);
 
   const invalid=JSON.parse(JSON.stringify(store));
   invalid.rewardLedger.push({...invalid.rewardLedger[0]});
@@ -649,6 +658,8 @@ test('Food Foundry Expedition engine is deterministic, bounded and separate from
   const freshMeta=foodExpedition.mergeMeta(foodExpedition.createStore(),exportedMeta);
   assert.deepEqual(freshMeta.completedRuns,store.completedRuns);
   assert.deepEqual(freshMeta.rewardLedger,store.rewardLedger);
+  assert.deepEqual(freshMeta.rewardLedger[0].ingredients,store.rewardLedger[0].ingredients,
+    'Completed Expedition meta export/import must preserve ingredient snapshots.');
   assert.deepEqual(freshMeta.lifetime,store.lifetime);
   assert.deepEqual(foodExpedition.mergeMeta(freshMeta,exportedMeta),freshMeta,
     'Importing the same Expedition progress repeatedly must be idempotent.');
