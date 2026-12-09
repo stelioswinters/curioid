@@ -575,6 +575,7 @@ test('shared asset loaders, homepage SRI and offline hashes match their exact so
   assert.equal(workerPins.get('projects-core.js'), coreHash, 'The offline core manifest must match actual core bytes.');
 
   const osHash = digest('sha256', operatingSystems);
+  process.stdout.write('CURIOID_OS_CATEGORY=' + JSON.stringify({sha256:osHash,sri384:sha384Sri(operatingSystems)}) + '\\n');
   const osLoader = runtime.match(/"operating-systems":\s*\{\s*file:\s*"projects-category-operating-systems\.js",\s*hash:\s*"([a-f0-9]{64})",\s*integrity:\s*"(sha(?:256|384)-[^"]+)"\s*\}/);
   assert.ok(osLoader, 'The Operating Systems category loader must declare its integrity metadata.');
   assert.equal(osLoader[1], osHash, 'The category loader must match the actual Operating Systems source bytes.');
@@ -598,6 +599,7 @@ test('shared asset loaders, homepage SRI and offline hashes match their exact so
   }
 
   const runtimeHash = digest('sha256', runtime);
+  process.stdout.write('CURIOID_RUNTIME=' + JSON.stringify({sha256:runtimeHash,sri:sha256Sri(runtime),indexSha256:digest('sha256',home)}) + '\\n');
   const runtimePins = [...home.matchAll(/site-runtime-current\.js\?v=sha256-([a-f0-9]{64})/g)].map(match => match[1]);
   assert.equal(runtimePins.length, 2, 'The homepage must pin the runtime in its preload and script tags.');
   assert.deepEqual(runtimePins, [runtimeHash, runtimeHash], 'Both homepage runtime URLs must match actual runtime bytes.');
