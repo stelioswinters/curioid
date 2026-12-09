@@ -1,27 +1,62 @@
 # CURIOID Development Handover
 
-## Current canonical release checkpoint — v0.1.621 — 2026-12-08 (Europe/Athens)
+## Current execution checkpoint — 2026-12-09 (Europe/Athens)
+
+### Canonical release and active development
 
 - **Repository:** `stelioswinters/curioid`.
-- **Canonical branch:** `main`.
-- **Current release:** `v0.1.621`; do not treat older v0.1.620 or v0.1.617 notes below as current state.
-- **Last previously verified Pages build:** commit `c3864e0c1908d07d8138660143df4dd179ad2013`, Actions run [48121110199](https://github.com/stelioswinters/curioid/actions/runs/48121110199). That build succeeded and its 96 public files matched the source snapshot byte-for-byte; one Jekyll stylesheet was generated.
-- **Source tree:** 114 tracked files, including hidden `.github/` tests, release workflow, backup workflow, security/runbook docs and `.gitignore`. These safeguards were restored to canonical `main`.
-- **Doors98 defect found and fixed after that Pages snapshot:** a later-loaded `projects-styles.css` rule overrode the compact popup CSS with `height:auto` and viewport insets, making the room 1,327 px tall in a 900 px browser. The shared rule now opens at `width:min(78vw,1080px)` and `height:min(76vh,680px)`, supports a separate `curioid-os-window-expanded` full-window state, and uses 94vw/84vh on narrow viewports. The obsolete duplicate inline style block was removed. The project stylesheet SHA-256/SRI, runtime prefetch pins, runtime preload/script SRI and root service-worker digests were updated together.
-- **Regression coverage:** the homepage layout suite now asserts that the late-loaded shared CSS preserves compact default dimensions and full-window expansion. The browser suite returns to `#brandHome` and waits for visible category cards after the 61-route sweep; it also checks Doors98 shutdown and reboot recovery.
-- **Local verification after the CSS correction:** 80/80 JavaScript-family syntax checks, 65/65 deterministic Node regression tests and 657/657 static release assertions passed. `git diff --check` passed.
-- **Current browser and Pages status:** the exact-head Playwright/Chromium browser run on the next commit must pass, and the updated Pages artifact must be rebuilt and compared before this CSS correction is called deployed. Previous browser failures are historical failures and must not be reported as passes.
-- **Local browser limitation:** local Chromium navigation to the test server is blocked by `ERR_BLOCKED_BY_ADMINISTRATOR`; no local browser pass is claimed.
-- **Custom-domain delivery:** unverified. Search-index captures from 2026-12-08 surfaced v0.1.615 for the homepage and v0.1.617 for `/index.html`, but these are indexed captures, not a verified current HTTP response. A Cloudflare challenge prevents direct verification here. Validate the custom-domain HTML, root/nested service workers, assets, cache behavior and response headers from a normal owner-side browser or authorized origin path. Do not assume GitHub Pages parity proves custom-domain parity.
-- **Open physical acceptance:** two-device DUO with real PeerJS/TURN, packet loss/reconnect, physical Android/iOS, screen reader/zoom and human balance/playtesting remain outside the current automated verification.
-- **PR #52:** closed without merging. Do not merge its stale base or use it as the canonical branch. Its relevant maintenance files are restored to `main`.
-- **Workflow safety:** Actions history cleanup is manual only, requires the exact confirmation phrase and limits deletion to completed runs older than 30 days. Source backups are generated on pushes to `main`.
-- No DNS, Cloudflare zone rules, visitor data or user browser storage were changed.
+- **Production branch:** `main` at `d20f7305972ff26100b237c70293bf4bafee7a42`.
+- **Current release identity on main:** `v0.1.621`.
+- **Active development branch:** `fix/doors98-native-os-portal-20261208`.
+- **Verified working head:** `2051afc3f51bd984a7974e3d811d34d51be7e6cc`.
+- **Open review:** [PR #53](https://github.com/stelioswinters/curioid/pull/53), ready for review, unmerged. Branch comparison at this checkpoint: **47 commits ahead, 0 behind** main.
+- **Production state:** main and production were not changed by this continuation. No deployment, cache purge, DNS edit, Cloudflare zone edit or visitor browser-storage operation was performed.
+
+### Completed and verified
+
+**Doors98 native OS restoration**
+- The actual OS room is portalled to a body-level overlay to escape catalogue containment/stacking contexts, and is restored to its original DOM position when closed.
+- Doors98 now has its own full-width native desktop workspace rather than the generic two-column tool controls layout. The desktop retains sufficient height for its Start menu and taskbar.
+- Bella is kept above the taskbar; saved/dragged positions are clamped, and open-panel position is recalculated when the OS container or viewport resizes.
+- Strict real-pointer Chromium acceptance verifies Start menu, taskbar hit testing, shutdown and timed reboot. The browser check was not weakened.
+
+**OS dependency and data-ownership inventory**
+- Added `.github/docs/OPERATING-SYSTEM-INVENTORY.md` and `.github/docs/operating-systems-inventory.json`.
+- The inventory covers seven registered OS IDs, hosted Sandbox distinction, 15 workspace aliases, the `dreamforger` legacy route, category/lazy-binder asset pins, database/store allowlists, localStorage capture/exclusions, Kernel required indexes, app data owners and current adapters.
+- Added an exact-source regression test in `.github/scripts/test-curioid-home-layout.cjs`. Its current exact-head result passes.
+
+### Exact-head verification
+
+Both required GitHub Actions workflows passed for `2051afc3f51bd984a7974e3d811d34d51be7e6cc`:
+
+- Push verification [run #1334](https://github.com/stelioswinters/curioid/actions/runs/48214473767): **success**.
+- Pull-request verification [run #1335](https://github.com/stelioswinters/curioid/actions/runs/48214479580): **success**.
+- CI syntax checks, DUO deterministic/authentication/transport suites, home/layout/inventory regression tests, workflow safety checks, release-hash checks and source snapshot creation passed.
+- Playwright/Chromium: **61 project launches**, **15 workspace aliases**, Doors98 shutdown and reboot recovery, offline reload across **7 categories**, responsive layout measurements down to **320 px**, and the required app/dialog interactions passed.
+- Health diagnostics: **169 passed, 0 failures, 11 warnings**. Warnings include host response-header gaps (Referrer-Policy, frame restrictions, Permissions-Policy and related response headers), plus local diagnostic limitations such as unavailable Cloudflare cache-age headers. The custom domain and production response headers are not verified by this branch-local browser run.
+- Source archive `CURIOID-v0.1.621-source.zip` was created, checked with `unzip -t` (no compressed-data errors) and uploaded as workflow artifact [16242444076](https://github.com/stelioswinters/curioid/actions/runs/48214473767/artifacts/16242444076). The artifact wrapper SHA-256 reported by the upload action is `f64210416e45d3bf0a01a43b3664a3b6e0ff2f94a855d1b2e694c749993ac93c`; this is the uploaded-artifact digest, not a separately computed checksum of the inner source ZIP.
+
+### Outstanding verification and release state
+
+- PR #53 remains unmerged; the branch is a review candidate, not the live site.
+- Custom-domain delivery, production HTML/assets, root and nested service-worker delivery, Cloudflare cache behavior and production response headers remain unverified because the challenge/authorized-origin path prevents authoritative verification here.
+- Physical Android/iOS device acceptance, screen-reader/real zoom acceptance, and human play/balance testing remain outstanding. Playwright viewport simulation is not a replacement for these checks.
+- No user-data migration has been performed in this batch.
+
+### Next roadmap task — Priority 1: Food Foundry
+
+Begin the focused Food Foundry vertical slice. Current source is still presented as a miniature **NOURISH OS** desktop even though a separate Discovery Lab and pantry/cookbook engine already exist. Preserve:
+
+- Stable project ID `food-alchemy`.
+- Current save key `curioid-food-foundry-v2` and legacy import/migration key `curioid-food-foundry-v1`.
+- Theme/layout keys, permanent discoveries, recipes, trash, shopping list and the existing Pantry/Discovery/Recipe Library functionality.
+- Existing serialized save queue, Web Locks, read-after-write verification and read-only recovery behavior.
+- Existing Kitchen Market economy under `state.game`; Expedition progress must be a distinct, versioned state object and must not overwrite this economy or the deprecated `dailyQuest` compatibility field.
+- Existing `nourish/collection` Kernel adapter/export contract and user data on restore/import.
+
+**First implementation action:** design and unit-test a deterministic, seeded Expedition state engine as a separate pure module. Its run state, actions, orders, resources, events, upgrades, outcome and idempotent reward ledger must be bounded and versioned. Then integrate it additively into the existing Pantry save transaction and replace the OS-shell entry screen with a focused Food Foundry home featuring Continue Expedition, Start Expedition and Discovery Lab. Run legacy-save, current-save, export/import, full-system backup/restore and browser acceptance before merging.
 
 ---
-
-
-- **Latest Doors98 restore action correction:** a real browser run showed the expanded restore button at x=1587 in a 1365 px viewport. `position:fixed` was resolving against the blurred `#curioid-app-layer` containing block, not the viewport. The current source portals the same button directly under `document.body` while expanded, then returns it to the original room header when restored or closed. Static regression checks pass; exact-head Chromium acceptance is still required.
 
 ## Historical candidate and recovery notes
 
