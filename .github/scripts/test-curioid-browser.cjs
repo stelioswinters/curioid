@@ -1153,7 +1153,15 @@ async function main() {
     // Exercise real Chambers workflows, not only the launcher toggle. Pattern
     // generation must commit locally; Start must launch the Vocal Synth and
     // Piano Roll; an edited piano cell must update its accessible state.
-    await echoScope.locator('[data-eno-action="weave"]').click();
+    const weaveButton=echoScope.locator('[data-eno-action="weave"]');
+    await weaveButton.evaluate(button=>{
+      const shell=button.closest('.echonoise-os');
+      if(!shell)throw new Error('EchoWeave button is not inside the studio root.');
+      shell.addEventListener('click',event=>{
+        if(event.target?.closest?.('[data-eno-action="weave"]'))shell.dataset.curioidTestWeaveClickBubbled='true';
+      },{once:true});
+    });
+    await weaveButton.click();
     try {
       await echoScope.waitForFunction(() =>
         document.querySelector('[data-eno-feedback]')?.textContent?.includes('EchoWeave arranged'),
@@ -1165,7 +1173,8 @@ async function main() {
         feedback:document.querySelector('[data-eno-feedback]')?.textContent || null,
         secureContext:isSecureContext,
         locksAvailable:Boolean(navigator.locks && typeof navigator.locks.request === 'function'),
-        storageReadable:(()=>{try{return localStorage.getItem('curioid-echonoise-state-v1')?.slice(0,320) ?? null;}catch(problem){return String(problem?.message||problem);}})(),
+        weaveClickBubbled:document.querySelector('.echonoise-os')?.dataset.curioidTestWeaveClickBubbled==='true',
+        storedState:(()=>{try{const raw=localStorage.getItem('curioid-echonoise-state-v1');return raw===null?null:JSON.parse(raw);}catch(problem){return String(problem?.message||problem);}})(),
         saveKeyPresent:document.querySelector('[data-echonoise]') !== null
       })).catch(problem=>({diagnosticError:String(problem?.message||problem)}));
       throw new Error(String(error?.message||error) + ' Echonoise weave diagnostic: ' + JSON.stringify(weaveDiagnostic));
