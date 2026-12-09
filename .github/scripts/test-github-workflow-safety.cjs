@@ -58,6 +58,16 @@ test('release verification workflow has read-only repository permission', async 
   assert.match(yaml, /persist-credentials:\s*false/);
 });
 
+test('release workflow runs the static integrity verifier before packaging and browser acceptance', async () => {
+  const yaml = await source('verify-curioid-release.yml');
+  const verifier = yaml.indexOf('node .github/scripts/verify-curioid-release.mjs');
+  const sourceSnapshot = yaml.indexOf('Preserve complete source snapshot');
+  const browserAcceptance = yaml.indexOf('Run real-browser catalogue and offline acceptance');
+  assert.ok(verifier >= 0, 'static release verifier is required in CI');
+  assert.ok(sourceSnapshot > verifier, 'static verifier runs before source snapshot packaging');
+  assert.ok(browserAcceptance > verifier, 'static verifier runs before browser acceptance');
+});
+
 test('release and backup workflows use immutable action commit references', async () => {
   for (const file of ['verify-curioid-release.yml', 'backup-source.yml']) {
     const yaml = await source(file);
