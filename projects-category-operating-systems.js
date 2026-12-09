@@ -6292,7 +6292,10 @@ function echonoiseMarkup(){
 function bindEchonoise(root, api = {}){
     const runtime = api?.runtime || null;
     const KEY='curioid-echonoise-state-v1',BOOK='curioid-echonoise-songbook-v1',LEXICON_BOOK='curioid-echonoise-lexicon-studies-v1',OLD_ECHO='curioid-echo-cabinet-pattern-v1',OLD_CHOIR='curioid-noise-choir-voices-v2';
-    const $e=s=>$(s,root),$$e=s=>Array.from(root.querySelectorAll(s));
+    const $e=s=>$(s,root),$e=s=>Array.from(root.querySelectorAll(s));
+    // Storage and import payloads are parsed JSON. Accept only ordinary or
+    // null-prototype records; arrays, dates and class instances are not records.
+    const isPlainObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
     // Bounded text sanitizer shared by restore, import, dictionary and UI paths.
     // Preserve tabs and line breaks for lyrics/studies, but remove other controls.
     const clean=(value,max=1800)=>String(value??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,'').trim().slice(0,Math.max(0,Math.floor(Number(max)||0)));

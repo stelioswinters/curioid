@@ -118,6 +118,21 @@ test('full-system backup includes AURA and both HYPNOGRAFT storage generations',
     'Only allowlisted existing databases may enter a full-system backup.');
 });
 
+test('Echonoise validates persisted and imported JSON with a local plain-object guard', () => {
+  const start = operatingSystems.indexOf('function bindEchonoise(root, api = {})');
+  const end = operatingSystems.indexOf('function bindUmbraOS', start);
+  assert.ok(start >= 0 && end > start, 'The Echonoise binder must remain a separately bounded module function.');
+  const echonoiseSource = operatingSystems.slice(start, end);
+  assert.ok(echonoiseSource.includes("const isPlainObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);"),
+    'Echonoise must define its own plain-object predicate before validating saved JSON.');
+  assert.ok(echonoiseSource.includes('if(!isPlainObject(saved)'),
+    'Saved session restore must use the module-local plain-object predicate.');
+  assert.ok(echonoiseSource.includes('!isPlainObject(data)'),
+    'Imported Echonoise backups must use the same strict plain-object predicate.');
+  assert.ok(echonoiseSource.includes('x=>!isPlainObject(x)'),
+    'Saved Lexicon Lab records must reject non-record values.');
+});
+
 test('Doors98 Bella panel and saved drag positions stay above the taskbar', () => {
   assert.match(operatingSystems, /bellaToggle\?\.closest\('\.retro-taskbar'\)\?\.getBoundingClientRect\(\)/,
     'Bella portal placement must locate the actual taskbar outside the desktop element.');
