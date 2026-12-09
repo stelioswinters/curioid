@@ -1154,11 +1154,22 @@ async function main() {
     // generation must commit locally; Start must launch the Vocal Synth and
     // Piano Roll; an edited piano cell must update its accessible state.
     await echoScope.locator('[data-eno-action="weave"]').click();
-    await echoScope.waitForFunction(() =>
-      document.querySelector('[data-eno-feedback]')?.textContent?.includes('EchoWeave arranged'),
-      null,
-      { timeout: 15000 }
-    );
+    try {
+      await echoScope.waitForFunction(() =>
+        document.querySelector('[data-eno-feedback]')?.textContent?.includes('EchoWeave arranged'),
+        null,
+        { timeout: 15000 }
+      );
+    } catch (error) {
+      const weaveDiagnostic = await echoScope.evaluate(() => ({
+        feedback:document.querySelector('[data-eno-feedback]')?.textContent || null,
+        secureContext:isSecureContext,
+        locksAvailable:Boolean(navigator.locks && typeof navigator.locks.request === 'function'),
+        storageReadable:(()=>{try{return localStorage.getItem('curioid-echonoise-state-v1')?.slice(0,320) ?? null;}catch(problem){return String(problem?.message||problem);}})(),
+        saveKeyPresent:document.querySelector('[data-echonoise]') !== null
+      })).catch(problem=>({diagnosticError:String(problem?.message||problem)}));
+      throw new Error(String(error?.message||error) + ' Echonoise weave diagnostic: ' + JSON.stringify(weaveDiagnostic));
+    }
     const echoStartButton = echoScope.locator('[data-eno-start-toggle]');
     const echoStartMenu = echoScope.locator('[data-eno-start-menu]');
     await echoStartButton.click();
