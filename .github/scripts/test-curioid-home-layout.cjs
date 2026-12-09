@@ -673,6 +673,11 @@ test('Food Foundry Expedition engine is deterministic, bounded and separate from
     'Completed Expedition meta export/import must preserve ingredient snapshots.');
   assert.ok(freshMeta.rewardLedger.every(reward=>reward.cookbookAdded===false),
     'A new receiver must begin with local Cookbook materialization pending.');
+  const forgedCookbookStatus=JSON.parse(JSON.stringify(exportedMeta));
+  forgedCookbookStatus.rewardLedger[0].cookbookAdded=true;
+  const forgedMerge=foodExpedition.mergeMeta(foodExpedition.createStore(),forgedCookbookStatus);
+  assert.equal(forgedMerge.rewardLedger[0].cookbookAdded,false,
+    'An imported sender must not be able to mark the recipient Cookbook item as already created.');
   assert.deepEqual(freshMeta.lifetime,store.lifetime);
   assert.deepEqual(foodExpedition.mergeMeta(freshMeta,exportedMeta),freshMeta,
     'Importing the same Expedition progress repeatedly must be idempotent.');
