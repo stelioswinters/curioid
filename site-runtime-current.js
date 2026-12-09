@@ -4115,11 +4115,12 @@ function readCurioidFooterRelease() {
         const mount=room.querySelector('.room-mount');
         const root=mount?.querySelector(':scope > .project-tool') || [...(mount?.children||[])].find(node=>node.nodeType===1&&!node.classList.contains('project-style-warning')&&node.tagName!=='IFRAME');
         if(!body||!mount||!root)return;
-        // Embedded apps own their internal viewport and may be much taller than
-        // the surrounding room. Scaling them to fit the room turns otherwise
-        // usable controls into tiny targets; let the room scroll instead.
+        // Embedded apps and the dedicated Doors98 native desktop own their
+        // viewport. Shrinking a full operating system to fit a popup makes its
+        // taskbar and Start menu unusable; let the room body scroll instead.
         const embeddedApp=root.matches?.('.curioid-embedded-app')||root.querySelector?.('.curioid-embedded-app');
-        if(embeddedApp){
+        const nativeDesktop=root.matches?.('.doors98-native-os-frame');
+        if(embeddedApp||nativeDesktop){
           // A first measurement can happen before a lazy embedded frame is
           // inserted. If the generic fit observer already applied zoom, dispose
           // it now and restore the original scale before handing sizing to the app.

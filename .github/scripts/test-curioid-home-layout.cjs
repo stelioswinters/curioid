@@ -153,8 +153,18 @@ test('Doors98 fills its native OS room without the generic project-tool sidebar'
     'The Doors98 frame must remove the generic tool controls column.');
   assert.ok(operatingSystems.includes(`.replace('<details class="tool-controls tool-controls-disclosure" open>', '<details class="tool-controls tool-controls-disclosure" open hidden style="display:none!important">'`),
     'The generic project-control disclosure must be hidden in the dedicated OS workspace.');
-  assert.ok(operatingSystems.includes(`.replace('<div class="retro-desktop" data-retro-desktop', '<div class="retro-desktop" style="display:block!important;width:100%!important;height:clamp(675px,76vh,760px)!important;min-height:675px!important;max-height:none!important;" data-retro-desktop'`),
+  assert.ok(operatingSystems.includes(`.replace('<div class="retro-desktop" data-retro-desktop', '<div class="retro-desktop" style="display:block!important;width:100%!important;height:clamp(540px,76vh,760px)!important;min-height:540px!important;max-height:none!important;" data-retro-desktop'`),
     'Doors98 must reserve a usable desktop height within its room.');
+  assert.ok(runtime.includes("const nativeDesktop=root.matches?.('.doors98-native-os-frame');"),
+    'The dedicated Doors98 desktop must be recognized by the shared adaptive-fit lifecycle.');
+  assert.ok(runtime.includes('if(embeddedApp||nativeDesktop){'),
+    'Doors98 must bypass shrink-to-fit while retaining the existing embedded-app exception.');
+  assert.ok(projectStyles.includes('height:min(88vh,790px)!important;'),
+    'The native OS window must provide enough physical height for the desktop and taskbar.');
+  assert.ok(projectStyles.includes('.room-window.open[data-room="dead-interface"] .room-body{padding:10px!important;overflow:auto!important;'),
+    'Doors98 must scroll its body instead of clipping the natural desktop.');
+  assert.ok(projectStyles.includes('.room-window.open[data-room="dead-interface"] .room-mount{display:flex!important;flex:0 0 auto!important;'),
+    'Doors98 mount height must follow its natural desktop size.');
 });
 
 test('native OS windows expose a compact default and accessible expand/restore control', () => {

@@ -653,6 +653,8 @@ async function main() {
         appDisplayScale: getComputedStyle(document.documentElement).getPropertyValue('--curioid-app-display-scale').trim() || '1',
         toolZoom: tool ? getComputedStyle(tool).zoom : 'unknown',
         roomBodyHeight: Math.round(desktop.closest('.room-body')?.getBoundingClientRect().height || 0),
+        roomBodyScrollHeight: Math.round(desktop.closest('.room-body')?.scrollHeight || 0),
+        roomBodyOverflowY: desktop.closest('.room-body') ? getComputedStyle(desktop.closest('.room-body')).overflowY : 'unknown',
         toolClass: tool?.className || '',
         controlsVisible: Boolean(controls && getComputedStyle(controls).display !== 'none')
       };
@@ -661,6 +663,8 @@ async function main() {
       'Doors98 must retain a real desktop-height workspace instead of collapsing inside the generic project tool grid: ' + JSON.stringify(nativeDesktopGeometry));
     assert.ok(nativeDesktopGeometry.width >= 900,
       'Doors98 desktop should use the available native-OS room width: ' + JSON.stringify(nativeDesktopGeometry));
+    assert.ok(Number(nativeDesktopGeometry.toolZoom) >= 0.995,
+      'The native Doors98 desktop must not be reduced by the generic adaptive-fit zoom: ' + JSON.stringify(nativeDesktopGeometry));
     assert.equal(nativeDesktopGeometry.controlsVisible, false,
       'Generic project-tool controls must not consume space alongside the Doors98 desktop.');
     await doorsDesktop.evaluate(desktop => {
