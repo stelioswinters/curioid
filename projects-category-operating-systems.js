@@ -6132,7 +6132,7 @@ $('[data-ide-refresh-drive]',appContent).addEventListener('click',refreshDriveFi
 
 function foodFoundryMarkup(){
   return projectFrame('Food Foundry / Discovery Kitchen','Food Foundry','A playful kitchen discovery game with an open-ended laboratory and optional six-day Expeditions. Your cookbook, discoveries and Market progress stay saved locally.',
-    \`<div class="food-os" data-food-foundry data-theme="aurora">
+    `<div class="food-os" data-food-foundry data-theme="aurora">
       <header class="food-os-topbar">
         <div class="food-os-brand"><span class="food-os-logo">✦</span><span><strong>FOOD FOUNDRY</strong><small>DISCOVERY KITCHEN / LOCAL SAVE</small></span></div>
         <nav class="food-os-task-apps" data-food-task-apps aria-label="Open Food Foundry apps"></nav>
@@ -6177,7 +6177,7 @@ function foodFoundryMarkup(){
       <div class="food-os-window-layer" data-food-window-layer aria-label="Open Food Foundry apps"></div>
       <section class="food-os-clock-panel" id="food-os-clock-panel" data-food-clock-panel hidden aria-label="Date and time"><div class="food-os-clock-panel-date" data-food-clock-date>--</div><strong data-food-clock-time>--:--</strong><small>LOCAL KITCHEN / FOOD FOUNDRY</small><div><button type="button" data-food-open-settings>Settings</button><button type="button" data-food-open-journal>Kitchen Journal</button></div></section>
       <div class="food-os-context-menu" data-food-context-menu hidden><button type="button" data-food-context="refresh">↻ Refresh</button><button type="button" data-food-context="pantry">▦ Open Pantry</button><button type="button" data-food-context="recipes">📖 Open Cookbook</button><hr><button type="button" data-food-context="minimize">Show home</button><button type="button" data-food-context="restore">Restore apps</button><button type="button" data-food-context="settings">⚙ Personalize</button><hr><button type="button" data-food-context="fullscreen">⛶ Toggle fullscreen</button></div>
-    </div>\`,
+    </div>`,
     '',
     'Food Foundry is a virtual discovery game. Flavor profiles are estimates, generated pairings are unverified experiments, and the optional Expedition never erases permanent discoveries.');
 }
