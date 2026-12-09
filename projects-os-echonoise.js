@@ -1326,11 +1326,22 @@ read = R EH1 D || R IY1 D">${esc(state.vocalPronunciationOverrides||'')}</textar
     };
     enoShell.addEventListener('click',onEchonoiseClick,true);
     const onEchonoiseActionClick=async event=>{
+      enoShell.dataset.curioidActionDispatch=String((Number(enoShell.dataset.curioidActionDispatch)||0)+1);
       const target=event.target instanceof Element?event.target:event.target?.parentElement;
       const button=target?.closest?.('[data-eno-action]');
-      if(!button||!enoShell.contains(button))return;
-      try{await action(button.dataset.enoAction);}
-      catch(error){setFeedback(`Studio action stopped safely: ${String(error?.message||error).slice(0,200)}`);}
+      if(!button||!enoShell.contains(button)){
+        enoShell.dataset.curioidActionResult='no-action-button';
+        return;
+      }
+      const actionName=button.dataset.enoAction;
+      enoShell.dataset.curioidActionResult='running:'+actionName;
+      try{
+        await action(actionName);
+        enoShell.dataset.curioidActionResult='done:'+actionName;
+      }catch(error){
+        enoShell.dataset.curioidActionResult='error:'+String(error?.message||error).slice(0,180);
+        setFeedback(`Studio action stopped safely: ${String(error?.message||error).slice(0,200)}`);
+      }
     };
     enoShell.addEventListener('click',onEchonoiseActionClick);
 enoShell.addEventListener('input',/** @param {CurioidDOMEvent} e */ async e=>{
