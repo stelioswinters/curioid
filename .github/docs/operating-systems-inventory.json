@@ -17,7 +17,7 @@
         "bytes": 2002669
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "bbb31f08c049239fb69ffd8c46e1b5f1a9dfe00f",
+        "git_blob_sha": "5e79a354a8cf53edfb7340ad185701414293e1a4",
         "bytes": 414443
       },
       "projects-category-operating-systems.js": {
@@ -33,7 +33,7 @@
         "bytes": 98545
       },
       "service-worker-current.js": {
-        "git_blob_sha": "98b0159c66af1df1ab5ffc5278b93528936a0e4e",
+        "git_blob_sha": "b23c883216a4bc0425bb4bfdfbb51bbc700bb2e9",
         "bytes": 35348
       },
       "projects-os-food-foundry-expedition-engine.js": {
@@ -131,7 +131,7 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "46f1938eb5556792a10fde49032fc30e5ffda2e32c1ba9ab0e44351c7609f0f1",
+      "sha256": "8f04428bbed4d39f2aeca60f1c86873dcbd7d2cd95604b15230c05b6491d2807",
       "integrity": "sha256-RvGTjrVVZ5KhD95JAy/DDl/9ouMsG6mrDkQ1HHYJ8PE=",
       "note": "Large shared module; contains Doors98, Echonoise, UMBRA, Aura and HYPNOGRAFT host. Food Foundry, Aether and the deterministic Expedition engine are separate lazy assets."
     },
