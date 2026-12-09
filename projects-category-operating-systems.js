@@ -9752,9 +9752,9 @@ function bindAuraSynthesis(root, api = {}) {
   if (!window.CurioidOperatingSystemShared) {
     Object.defineProperty(window, 'CurioidOperatingSystemShared', {
       configurable: true, enumerable: false, writable: false,
-      value: Object.freeze({ bindOsFullscreen, ensureCurioidWordData })
+      value: Object.freeze({ bindOsFullscreen, ensureCurioidWordData, loadOsBinderModule })
     });
-  } else if (typeof window.CurioidOperatingSystemShared.bindOsFullscreen !== 'function' || typeof window.CurioidOperatingSystemShared.ensureCurioidWordData !== 'function') {
+  } else if (typeof window.CurioidOperatingSystemShared.bindOsFullscreen !== 'function' || typeof window.CurioidOperatingSystemShared.ensureCurioidWordData !== 'function' || typeof window.CurioidOperatingSystemShared.loadOsBinderModule !== 'function') {
     throw new Error('The shared operating-system fullscreen helper contract is invalid.');
   }
   window.CurioidOperatingSystemBinders ||= Object.create(null);
@@ -9764,6 +9764,11 @@ function bindAuraSynthesis(root, api = {}) {
       file: 'projects-os-food-foundry.js',
       hash: '6b924fa227b4e64266a01c1763cb37ec6ec47dd59a2d13e88c49c021ff96fa71',
       integrity: 'sha384-Grut/eT9n0gZgfz54b5a+Amvd8cwRp7Vj84dBJ1S06lo8r/vC1rc5E1VBuEZbGcW'
+    }),
+    'food-alchemy-expedition-engine': Object.freeze({
+      file: 'projects-os-food-foundry-expedition-engine.js',
+      hash: '7603d2d27d79ced33183e0b416a240c343f06c6c3feb5411a6ab5ca93103a2d3',
+      integrity: 'sha256-dgPS0n15ztMxg+C0FqJAw0PwbGw/61QRpqtcqTEDotM='
     }),
     'aether-os': Object.freeze({
       file: 'projects-os-aether.js',
