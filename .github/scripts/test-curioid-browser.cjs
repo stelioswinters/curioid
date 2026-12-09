@@ -999,6 +999,9 @@ async function main() {
           saved?.trash?.some(batch=>batch.items?.some(item=>item.id===id));
       } catch (_) { return false; }
     },deletedRewardId,{timeout:15000});
+    // Desktop shortcuts are covered by an open foreground app window.
+    // Close the Cookbook before opening Trash from the desktop.
+    await cookbookWindow.locator('[data-food-window-close]').click();
     await page.locator('#room-food-alchemy [data-food-launch="trash"]').click();
     const trashWindow=page.locator('#room-food-alchemy [data-food-window="trash"]');
     await trashWindow.waitFor({state:'visible',timeout:10000});
@@ -1017,6 +1020,7 @@ async function main() {
           !saved?.trash?.some(batch=>batch.items?.some(item=>item.id===id));
       }catch(_){return false;}
     },deletedRewardId,{timeout:15000});
+    await trashWindow.locator('[data-food-window-close]').click();
     await page.locator('#room-food-alchemy [data-food-launch="pantry"]').click();
     const pantryWindow=page.locator('#room-food-alchemy [data-food-window="pantry"]');
     await pantryWindow.waitFor({state:'visible',timeout:10000});
