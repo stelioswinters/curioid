@@ -198,7 +198,7 @@ test('OS dependency inventory matches canonical routes, loaders, storage and bac
   const kernelMap = {};
   for (const line of core.slice(kernelStart, kernelEnd).split('\n')) {
     const trimmed = line.trim();
-    if (!trimmed.endsWith(',') || !trimmed.includes(': [')) continue;
+    if (!trimmed.includes(': [')) continue;
     const colon = trimmed.indexOf(':');
     let key = trimmed.slice(0, colon).trim();
     if (key.startsWith("'") && key.endsWith("'")) key = key.slice(1,-1);
