@@ -13,12 +13,12 @@
     "production_state": "Echonoise Studio extraction is being verified on the existing feature branch; prior Doors98, Food Foundry and UMBRA batches remain on the same branch. Nothing has been merged into main or deployed to the production custom domain.",
     "files": {
       "index.html": {
-        "git_blob_sha": "8dc9164f0b8e081b7baba5c0d2b3bf11f7aca4a5",
+        "git_blob_sha": "a989367811db1508eef84123895c624b8350c506",
         "bytes": 239012
       },
       "projects-category-operating-systems.js": {
         "git_blob_sha": "65b4a997336325e486661c0b5128aa402fa218bd",
-        "bytes": 1677598
+        "bytes": 1679511
       },
       "projects-core.js": {
         "git_blob_sha": "9b43bfeb1d783173ce63ac9b8ed0a38b7f5996bc",
@@ -41,11 +41,11 @@
         "bytes": 194164
       },
       "service-worker-current.js": {
-        "git_blob_sha": "5bb36bdcaf5cd35fefeb554c04a9b7d91f2d5a4c",
+        "git_blob_sha": "21838ff2de7087fc60cc25ba4e7dc22c094a44f0",
         "bytes": 35616
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "c89939be03630736aa09d0c397842cd65eb437e5",
+        "git_blob_sha": "f5fb0e632fb8f1cdba4df288de8603fc3277d550",
         "bytes": 414478
       },
       "health-check.js": {
@@ -54,7 +54,7 @@
       },
       "projects-os-echonoise.js": {
         "git_blob_sha": "7da0e1249bd9bf0d282ffaec6b276693584f7bde",
-        "bytes": 307000
+        "bytes": 307139
       }
     }
   },
