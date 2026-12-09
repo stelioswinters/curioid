@@ -459,10 +459,9 @@ test('Health Check verifies standalone documents with GET and inventories app la
   const runtimeSri = 'sha256-' + createHash('sha256').update(runtimeBytes).digest('base64');
   assert.ok(home.includes(`site-runtime-current.js?v=sha256-${runtimeHash}`), 'The homepage runtime URL cache key must match the current runtime bytes.');
   assert.ok(home.includes(`integrity="${runtimeSri}"`), 'The homepage runtime SRI must match the current runtime bytes.');
-  const workerRuntimeHash = worker.match(/"site-runtime-current\\.js": "([a-f0-9]{64})"/);
-  const workerHomeHash = worker.match(/"index\\.html": "([a-f0-9]{64})"/);
-  assert.equal(workerRuntimeHash?.[1], runtimeHash, 'The root offline worker must pin the current runtime bytes.');
-  assert.equal(workerHomeHash?.[1], createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'index.html'))).digest('hex'), 'The root offline worker must pin the current homepage bytes.');
+  assert.ok(worker.includes(`"site-runtime-current.js": "${runtimeHash}"`), 'The root offline worker must pin the current runtime bytes.');
+  const homepageHash = createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'index.html'))).digest('hex');
+  assert.ok(worker.includes(`"index.html": "${homepageHash}"`), 'The root offline worker must pin the current homepage bytes.');
 });
 
 test('real-browser suite covers every registered project ID and all workspace aliases', () => {
