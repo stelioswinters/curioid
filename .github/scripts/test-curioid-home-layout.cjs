@@ -563,9 +563,14 @@ test('Food Foundry presents a focused two-mode home and playable app contracts',
   assert.ok(binder.includes('function renderExpedition(win)'), 'Expedition must have a dedicated renderer.');
   assert.ok(binder.includes('function renderExpeditionHome()'), 'The focused home must reflect active run state.');
   assert.ok(binder.includes('addExpeditionRewardsToCookbook(state,nextStore.rewardLedger)'), 'Served Expedition rewards must become permanent Cookbook items in the same save transaction.');
+  assert.ok(binder.includes('reward.cookbookAdded===true'), 'A reward must never be recreated after its Cookbook item has been deleted.');
+  assert.ok(binder.includes('trashedIds.has(reward.itemId)'), 'Rewards moved to Trash must not silently return to the active Cookbook.');
   assert.ok(binder.includes('expeditionRewardKey:reward.key'), 'Cookbook reward logs must be linked to the idempotent run ledger.');
   assert.ok(binder.includes("origin:'food-foundry-expedition'"), 'Expedition dishes must be clearly identified as in-game discoveries.');
+  assert.ok(binder.includes("item?.origin!=='food-foundry-expedition'"), 'Kernel transfers must avoid duplicate expedition dishes and use portable reward snapshots.');
+  assert.ok(binder.includes('addExpeditionRewardsToCookbook(nextState,nextState.expedition.rewardLedger)'), 'Kernel meta imports must rebuild the recipient Cookbook from portable reward snapshots.');
   assert.ok(binder.includes('hasExpeditionRewardCapacity()'), 'A run must reserve safe space for six permanent Cookbook discoveries before starting.');
+  assert.ok(binder.includes('USE IN DISCOVERY LAB'), 'Pantry items must be launchable into the current Discovery Lab instead of a removed desktop.');
   assert.ok(binder.includes('data-food-expedition-action')&&binder.includes('data-food-expedition-upgrade'), 'The UI must expose service actions and run upgrades.');
   assert.ok(binder.includes('data-food-lab-slot')&&binder.includes('data-food-lab-combine'), 'Discovery Lab must support touch/keyboard ingredient selection and combination.');
   assert.ok(binder.includes('await persist()'), 'Expedition changes must use the existing verified pantry save transaction.');
