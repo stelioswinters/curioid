@@ -8,9 +8,9 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "feat/food-foundry-expedition-home-20261209",
-    "inspected_working_head": "c561d0c83fb5b88289f9e30d2e54d9ddd3f0b0ba",
+    "inspected_working_head": "65a46cbc5bd673e4249c529e81a40e00b4c16fae",
     "visible_release": "v0.1.621",
-    "production_state": "Unmerged Food Foundry follow-on PR stacked on PR #53. Branch checks passed; no production deployment or custom-domain verification.",
+    "production_state": "Unmerged Food Foundry follow-on PR stacked on verified PR #53. Exact push and PR workflows passed; no production deployment or custom-domain verification.",
     "files": {
       "projects-core.js": {
         "git_blob_sha": "9b43bfeb1d783173ce63ac9b8ed0a38b7f5996bc",
