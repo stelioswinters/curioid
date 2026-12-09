@@ -1033,10 +1033,63 @@
       }
       updateFoodEconomyUI();
     }
+    function addExpeditionRewardsToCookbook(targetState,ledger){
+      if(!isPlainRecord(targetState)||!Array.isArray(ledger))throw new Error('Expedition cookbook reward data is malformed.');
+      const pending=[];
+      for(const reward of ledger){
+        if(!isPlainRecord(reward)||typeof reward.key!=='string'||typeof reward.itemId!=='string'||!Array.isArray(reward.ingredientIds)||reward.ingredientIds.length<2||reward.ingredientIds.length>3)
+          throw new Error('An Expedition cookbook reward is malformed.');
+        const existing=targetState.items?.[reward.itemId]||baseItems[reward.itemId]||null;
+        if(existing){
+          if(existing.origin!=='food-foundry-expedition'||existing.id!==reward.itemId)
+            throw new Error('An Expedition reward ID conflicts with an existing Cookbook item. Existing data was preserved.');
+          continue;
+        }
+        const snapshot=Array.isArray(reward.ingredients)?reward.ingredients:[];
+        const ingredients=reward.ingredientIds.map((id,index)=>{
+          const saved=snapshot[index];
+          const fallback=getItem(id);
+          const item=saved&&saved.id===id?{id,name:cleanText(saved.name,40)||id,family:cleanText(saved.family,24)||'pantry'}:
+            fallback?{id,name:fallback.name,family:fallback.family}:{id,name:id,family:'pantry'};
+          return item;
+        });
+        if(ingredients.some((item,index)=>item.id!==reward.ingredientIds[index]))
+          throw new Error('An Expedition dish has mismatched ingredient references.');
+        pending.push({reward,ingredients});
+      }
+      if(targetState.known.length+pending.length>MAX_FOOD_RECORDS||Object.keys(targetState.items).length+pending.length>MAX_FOOD_RECORDS)
+        throw new Error('There is not enough Cookbook space to record every Expedition reward. Export a backup and free space before continuing; the run reward was not saved.');
+      let added=0;
+      for(const {reward,ingredients} of pending){
+        const id=reward.itemId,ingredientNames=ingredients.map(item=>item.name),day=Number(reward.orderId.slice(-2));
+        const item=normalizeSavedItem(id,{
+          id,name:cleanText(reward.name,80)||'Expedition Dish',family:'dish',kind:'dish',
+          summary:'A permanent Cookbook discovery earned on Service '+day+' of a Food Foundry Expedition. Ingredients: '+ingredientNames.join(', ')+'. This is a virtual game result, not a tested recipe.',
+          method:'Expedition menu concept only. This entry is not a tested recipe or cooking instruction. Use reliable recipes, check allergens and follow food-safety guidance before preparing real food.',
+          recipeInputs:ingredients.map(entry=>entry.id).slice(0,8),sourceIngredients:ingredients.map(entry=>entry.id).slice(0,30),
+          depth:1,rarity:'uncommon',origin:'food-foundry-expedition',createdAt:Number(reward.createdAt)||Date.now()
+        });
+        item.flavorProfile=flavorProfileForItem(item);
+        targetState.items[id]=item;
+        targetState.known.push(id);
+        const xpGain=10;
+        targetState.xp=Math.max(0,Number(targetState.xp)||0)+xpGain;
+        targetState.log.push({a:ingredients[0].id,b:ingredients[1].id,result:id,at:Number(reward.createdAt)||Date.now(),xp:xpGain,baseXp:xpGain,dailyBonus:0,flavor:0,rarity:'uncommon',expeditionRewardKey:reward.key});
+        added++;
+      }
+      if(added){
+        targetState.known=[...new Set(targetState.known)];
+        targetState.log=targetState.log.slice(-250);
+      }
+      return added;
+    }
+    function hasExpeditionRewardCapacity(){
+      return state.known.length+6<=MAX_FOOD_RECORDS&&Object.keys(state.items).length+6<=MAX_FOOD_RECORDS;
+    }
     function renderExpeditionHome(){
       const run=state.expedition?.activeRun||null,continueButton=$f('[data-food-home-continue]'),startButton=$f('[data-food-home-start]'),progress=$f('[data-food-home-progress]');
       if(continueButton){continueButton.hidden=!run;continueButton.textContent=run?'Continue Expedition · Day '+run.day+'/6':'Continue Expedition';}
-      if(startButton){startButton.disabled=Boolean(run);startButton.textContent=run?'Expedition in progress':'Start Expedition';}
+      if(startButton){startButton.disabled=Boolean(run)||!hasExpeditionRewardCapacity();startButton.textContent=run?'Expedition in progress':startButton.disabled?'Cookbook full':'Start Expedition';}
       if(progress)progress.textContent=run?'Your kitchen is on Day '+run.day+' of 6. '+run.actionsRemaining+' actions remain today.':state.expedition?.lastResult?'Last run: '+state.expedition.lastResult.status+' · '+state.expedition.lastResult.plates+' dishes served. Your discoveries remain saved.':'A short seeded run with six services, customer orders and permanent cookbook rewards.';
     }
     function renderExpedition(win){
@@ -1050,8 +1103,9 @@
         if(store.lastResult){const result=store.lastResult,summary=foodNode('section','food-os-lab-flavor-card');summary.append(foodNode('div','','Last Expedition: '+result.status.toUpperCase()),foodNode('p','',result.plates+' dishes served · '+result.score+' score · '+result.coins+' coins earned in the run. Permanent discoveries are retained.'));host.append(summary);}
         const label=foodNode('label','tool-control','Optional run seed');label.append(foodNode('small','tool-help','Use the same seed and pantry to replay the same six orders.'));
         const input=foodNode('input');input.type='text';input.maxLength=64;input.autocomplete='off';input.placeholder='Leave blank for a new random seed';input.setAttribute('aria-label','Optional Expedition seed');input.dataset.foodExpeditionSeed='';label.append(input);host.append(label);
-        const start=foodNode('button','food-os-primary-action','Start six-day Expedition');start.type='button';start.dataset.foodExpeditionStart='';host.append(start);
-        host.append(foodNode('p','food-os-app-note','The run is saved in your existing cookbook backup. Existing Kitchen Market Flavor, recipes, discoveries, shopping list and journal are kept separate.'));
+        const canStart=hasExpeditionRewardCapacity();
+        const start=foodNode('button','food-os-primary-action','Start six-day Expedition');start.type='button';start.dataset.foodExpeditionStart='';start.disabled=!canStart;host.append(start);
+        host.append(foodNode('p','food-os-app-note',canStart?'The run is saved in your existing cookbook backup. Every served order becomes a permanent Cookbook dish; Kitchen Market Flavor remains separate.':'Your Cookbook is at its safe record limit. Export a backup and free six item slots before starting another Expedition.'));
         return;
       }
       const order=expeditionEngine.currentOrder(store);
@@ -1095,13 +1149,15 @@
     }
     async function saveExpeditionState(nextStore,message){
       state.expedition=nextStore;
+      const newDiscoveries=addExpeditionRewardsToCookbook(state,nextStore.rewardLedger);
       if(!await persist())return false;
-      renderExpeditionHome();refreshOpenApps();
-      if(message)updateStatus(message);
+      renderExpeditionHome();drawProgress();refreshOpenApps();
+      if(message)updateStatus(newDiscoveries?message+' '+newDiscoveries+' permanent Cookbook dish'+(newDiscoveries===1?' was':'es were')+' added.':message);
       return true;
     }
     async function startFoodExpedition(win){
       try{
+        if(!hasExpeditionRewardCapacity())throw new Error('Your Cookbook needs six free item slots before another Expedition can begin. Export a backup and move older unused items to Trash first.');
         const seed=cleanText(win?.querySelector('[data-food-expedition-seed]')?.value||'',64)||('kitchen-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8));
         const ingredients=[...new Map(state.known.map(getItem).filter(item=>item&&item.kind==='ingredient').slice(0,150).map(item=>[item.id,{id:item.id,name:item.name,family:item.family}])).values()];
         const result=expeditionEngine.startRun(state.expedition,{runId:'exp-'+uid(),seed,ingredients,createdAt:Date.now()});
@@ -1331,6 +1387,9 @@
       try{
         await getExpeditionEngine();
         state.expedition=expeditionEngine.normalizeStore(state.expedition);
+        // Repair older candidate saves that already recorded run rewards but
+        // did not yet materialize them as permanent Cookbook discoveries.
+        if(addExpeditionRewardsToCookbook(state,state.expedition.rewardLedger)>0)initialPersistenceNeeded=true;
         if(initialPersistenceNeeded&&!stateStorageReadOnly)await persist();
       }catch(error){
         markPantryReadOnly(`Food Foundry save/Expedition recovery could not be verified: ${String(error?.message||error).slice(0,140)}. Existing pantry bytes were preserved and editing is disabled.`);
