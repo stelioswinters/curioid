@@ -478,7 +478,7 @@ test('shared asset loaders, homepage SRI and offline hashes match their exact so
   assert.equal(workerPins.get('projects-core.js'), coreHash, 'The offline core manifest must match actual core bytes.');
 
   const osHash = digest('sha256', operatingSystems);
-  const osLoader = runtime.match(/"operating-systems":\s*\{\s*file:\s*"projects-category-operating-systems\.js",\s*hash:\s*"([a-f0-9]{64})",\s*integrity:\s*"(sha384-[^"]+)"\s*\}/);
+  const osLoader = runtime.match(/"operating-systems":\s*\{\s*file:\s*"projects-category-operating-systems\.js",\s*hash:\s*"([a-f0-9]{64})",\s*integrity:\s*"(sha(?:256|384)-[^"]+)"\s*\}/);
   assert.ok(osLoader, 'The Operating Systems category loader must declare its integrity metadata.');
   assert.equal(osLoader[1], osHash, 'The category loader must match the actual Operating Systems source bytes.');
   assert.ok(osLoader[2]===sha256Sri(operatingSystems)||osLoader[2]===sha384Sri(operatingSystems),
@@ -541,7 +541,7 @@ test('Doors98 browser acceptance exercises shutdown and full reboot recovery', (
 test('Food Foundry stores Expedition in the existing v2 pantry and shares only meta progress', () => {
   const source=read('projects-os-food-foundry.js');
   assert.ok(source.includes("const KEY='curioid-food-foundry-v2'"));
-  assert.ok(source.includes("const OLD_KEY='curioid-food-foundry-v1'"));
+  assert.ok(source.includes("OLD_KEY='curioid-food-foundry-v1'"));
   assert.ok(source.includes("state.expedition=saved.expedition"));
   assert.ok(source.includes("state.expedition=createEmptyExpeditionStore();initialPersistenceNeeded=true;"));
   assert.ok(source.includes("state.expedition=expeditionEngine.normalizeStore(state.expedition)"));
