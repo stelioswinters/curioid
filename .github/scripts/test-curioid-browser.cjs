@@ -906,13 +906,37 @@ async function main() {
     assert.equal(await page.locator('#room-food-alchemy .food-foundry-home').count(), 1, 'Food Foundry focused home did not render.');
     assert.equal(await page.locator('#room-food-alchemy [data-food-start-toggle]').count(), 0, 'Food Foundry must not retain the duplicate OS Start menu.');
     await page.locator('#room-food-alchemy [data-food-home-start]').click();
-    const expeditionWindow = page.locator('#room-food-alchemy [data-food-window="expedition"]');
+    let expeditionWindow = page.locator('#room-food-alchemy [data-food-window="expedition"]');
     await expeditionWindow.waitFor({state:'visible',timeout:10000});
+    await expeditionWindow.locator('[data-food-expedition-seed]').fill('ci-food-foundry-run-001');
     await expeditionWindow.locator('[data-food-expedition-start]').click();
     await page.waitForFunction(() => {
-      try { return Boolean(JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.activeRun); }
-      catch (_) { return false; }
+      try {
+        const run=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.activeRun;
+        return Boolean(run&&run.seed==='ci-food-foundry-run-001');
+      } catch (_) { return false; }
     }, null, {timeout:15000});
+    // Save one real preparation, reload the page, then resume the same seeded run.
+    await expeditionWindow.locator('[data-food-expedition-action="prepare"]').first().click();
+    await page.waitForFunction(() => {
+      try {
+        const run=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.activeRun;
+        return Boolean(run&&Object.values(run.prepared||{}).filter(Boolean).length===1);
+      } catch (_) { return false; }
+    }, null, {timeout:15000});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => typeof window.CurioidNavigateToProject==='function',{timeout:20000});
+    await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
+    await waitForRoom(page,'food-alchemy');
+    await page.waitForFunction(() => document.querySelector('#room-food-alchemy .room-mount')?.dataset.curioidOsBinderReady==='food-alchemy',{timeout:45000});
+    assert.equal(await page.locator('#room-food-alchemy .food-foundry-home').count(),1,'Food Foundry home did not recover after reload.');
+    assert.equal(await page.locator('#room-food-alchemy [data-food-home-continue]').isVisible(),true,'An active Expedition must offer Continue after reload.');
+    await page.locator('#room-food-alchemy [data-food-home-continue]').click();
+    expeditionWindow = page.locator('#room-food-alchemy [data-food-window="expedition"]');
+    await expeditionWindow.waitFor({state:'visible',timeout:10000});
+    const resumedRun=await page.evaluate(() => JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.activeRun||null);
+    assert.equal(resumedRun?.seed,'ci-food-foundry-run-001','The saved seeded Expedition was not resumed.');
+    assert.equal(Object.values(resumedRun?.prepared||{}).filter(Boolean).length,1,'Saved preparation progress was lost during reload.');
     for (let day=1; day<=6; day++) {
       for (let action=0; action<6; action++) {
         const prepare=expeditionWindow.locator('[data-food-expedition-action="prepare"]');
@@ -928,7 +952,10 @@ async function main() {
     await page.waitForFunction(() => {
       try {
         const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
-        return saved?.expedition?.activeRun===null&&saved?.expedition?.lastResult?.status==='completed'&&saved?.expedition?.rewardLedger?.length===6;
+        const rewards=saved?.expedition?.rewardLedger||[];
+        return saved?.expedition?.activeRun===null&&saved?.expedition?.lastResult?.status==='completed'&&rewards.length===6&&
+          rewards.every(reward=>saved.known.includes(reward.itemId)&&saved.items[reward.itemId]?.origin==='food-foundry-expedition'&&
+            saved.items[reward.itemId]?.kind==='dish'&&JSON.stringify(saved.items[reward.itemId]?.recipeInputs)===JSON.stringify(reward.ingredientIds));
       } catch (_) { return false; }
     }, null, {timeout:15000});
     operatingSystemFunctionalChecks.push('Food Foundry seeded Expedition completed six services and persisted six unique dish rewards');
