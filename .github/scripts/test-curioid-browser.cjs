@@ -889,7 +889,7 @@ async function main() {
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-dead-interface')?.classList.contains('open'));
 
-    // Exercise both previously broken Operating Systems projects and their Start menus.
+    // Food Foundry is a focused two-mode kitchen, not a second operating-system shell.
     await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
     await waitForRoom(page, 'food-alchemy');
     await page.waitForFunction(() => {
@@ -901,10 +901,45 @@ async function main() {
       ready: mount.dataset.curioidOsBinderReady === 'food-alchemy',
       error: mount.querySelector('[role="alert"]')?.textContent?.trim() || null
     }));
-    assert.equal(foodBinderState.ready, true, 'Recipe Foundry lazy binder failed: ' + (foodBinderState.error || 'binder did not become ready'));
-    assert.equal(await page.locator('#room-food-alchemy .food-os').count(), 1, 'Recipe Foundry desktop shell did not render.');
-    await verifyStartMenuToggle(page, '#room-food-alchemy [data-food-start-toggle]', '#room-food-alchemy [data-food-start-menu]', 'Recipe Foundry');
-    desktopStartMenusChecked.push('The Recipe Foundry');
+    assert.equal(foodBinderState.ready, true, 'Food Foundry lazy binder failed: ' + (foodBinderState.error || 'binder did not become ready'));
+    assert.equal(await page.locator('#room-food-alchemy .food-os').count(), 1, 'Food Foundry app shell did not render.');
+    assert.equal(await page.locator('#room-food-alchemy .food-foundry-home').count(), 1, 'Food Foundry focused home did not render.');
+    assert.equal(await page.locator('#room-food-alchemy [data-food-start-toggle]').count(), 0, 'Food Foundry must not retain the duplicate OS Start menu.');
+    await page.locator('#room-food-alchemy [data-food-home-start]').click();
+    const expeditionWindow = page.locator('#room-food-alchemy [data-food-window="expedition"]');
+    await expeditionWindow.waitFor({state:'visible',timeout:10000});
+    await expeditionWindow.locator('[data-food-expedition-start]').click();
+    await page.waitForFunction(() => {
+      try { return Boolean(JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.activeRun); }
+      catch (_) { return false; }
+    }, null, {timeout:15000});
+    for (let day=1; day<=6; day++) {
+      for (let action=0; action<6; action++) {
+        const prepare=expeditionWindow.locator('[data-food-expedition-action="prepare"]');
+        const source=expeditionWindow.locator('[data-food-expedition-action="source"]');
+        if (await prepare.count()) { await prepare.first().click(); continue; }
+        if (await source.count()) { await source.first().click(); continue; }
+        break;
+      }
+      assert.equal(await expeditionWindow.locator('[data-food-expedition-action="source"],[data-food-expedition-action="prepare"]').count(),0,
+        'All ingredients should be collected and prepared before service '+day+'.');
+      await expeditionWindow.locator('[data-food-expedition-action="cook"]').click();
+    }
+    await page.waitForFunction(() => {
+      try {
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        return saved?.expedition?.activeRun===null&&saved?.expedition?.lastResult?.status==='completed'&&saved?.expedition?.rewardLedger?.length===6;
+      } catch (_) { return false; }
+    }, null, {timeout:15000});
+    operatingSystemFunctionalChecks.push('Food Foundry seeded Expedition completed six services and persisted six unique dish rewards');
+    await expeditionWindow.locator('[data-food-window-close]').click();
+    await page.locator('#room-food-alchemy [data-food-launch="discovery"]').click();
+    const discoveryWindow=page.locator('#room-food-alchemy [data-food-window="discovery"]');
+    await discoveryWindow.waitFor({state:'visible',timeout:10000});
+    await discoveryWindow.locator('[data-food-lab-slot="0"]').selectOption('bacon');
+    await discoveryWindow.locator('[data-food-lab-slot="1"]').selectOption('apple');
+    await discoveryWindow.locator('[data-food-lab-combine]').click();
+    desktopStartMenusChecked.push('Food Foundry home, Expedition and Discovery Lab');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-food-alchemy')?.classList.contains('open'));
 
