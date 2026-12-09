@@ -9762,8 +9762,8 @@ function bindAuraSynthesis(root, api = {}) {
   const OS_BINDER_ASSETS = Object.freeze({
     'food-alchemy': Object.freeze({
       file: 'projects-os-food-foundry.js',
-      hash: '6b924fa227b4e64266a01c1763cb37ec6ec47dd59a2d13e88c49c021ff96fa71',
-      integrity: 'sha384-Grut/eT9n0gZgfz54b5a+Amvd8cwRp7Vj84dBJ1S06lo8r/vC1rc5E1VBuEZbGcW'
+      hash: 'dbc0af3d83557545cdf5aeaccbc4c764b4cef7d78201c783f9a753a97fdda442',
+      integrity: 'sha256-28CvPYNVdUXN9a6sy8THZLTO99eCAceD+adTqX/dpEI='
     }),
     'food-alchemy-expedition-engine': Object.freeze({
       file: 'projects-os-food-foundry-expedition-engine.js',

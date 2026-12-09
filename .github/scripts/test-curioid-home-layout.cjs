@@ -481,9 +481,17 @@ test('shared asset loaders, homepage SRI and offline hashes match their exact so
   const osLoader = runtime.match(/"operating-systems":\s*\{\s*file:\s*"projects-category-operating-systems\.js",\s*hash:\s*"([a-f0-9]{64})",\s*integrity:\s*"(sha384-[^"]+)"\s*\}/);
   assert.ok(osLoader, 'The Operating Systems category loader must declare its integrity metadata.');
   assert.equal(osLoader[1], osHash, 'The category loader must match the actual Operating Systems source bytes.');
-  assert.equal(osLoader[2], sha384Sri(operatingSystems), 'The category loader SHA-384 must match the actual Operating Systems source bytes.');
+  assert.ok(osLoader[2]===sha256Sri(operatingSystems)||osLoader[2]===sha384Sri(operatingSystems),
+    'The category loader SRI must match the actual Operating Systems source bytes.');
   assert.equal(workerPins.get('projects-category-operating-systems.js'), osHash,
     'The offline OS-category manifest must match actual source bytes.');
+  const foodBinder = read('projects-os-food-foundry.js');
+  const foodEngine = read('projects-os-food-foundry-expedition-engine.js');
+  assert.equal(workerPins.get('projects-os-food-foundry.js'), digest('sha256',foodBinder),
+    'The offline Food Foundry binder manifest must match exact source bytes.');
+  assert.equal(workerPins.get('projects-os-food-foundry-expedition-engine.js'), digest('sha256',foodEngine),
+    'The offline Expedition engine manifest must match exact source bytes.');
+
 
   for (const file of ['projects-core.js', 'projects-styles.css']) {
     assert.ok(prefetchPins.has(file), `Shared prefetch is missing ${file}.`);
@@ -529,6 +537,21 @@ test('Doors98 browser acceptance exercises shutdown and full reboot recovery', (
     'Reboot acceptance must wait for the desktop to return to READY.');
 });
 
+
+test('Food Foundry stores Expedition in the existing v2 pantry and shares only meta progress', () => {
+  const source=read('projects-os-food-foundry.js');
+  assert.ok(source.includes("const KEY='curioid-food-foundry-v2'"));
+  assert.ok(source.includes("const OLD_KEY='curioid-food-foundry-v1'"));
+  assert.ok(source.includes("state.expedition=saved.expedition"));
+  assert.ok(source.includes("state.expedition=createEmptyExpeditionStore();initialPersistenceNeeded=true;"));
+  assert.ok(source.includes("state.expedition=expeditionEngine.normalizeStore(state.expedition)"));
+  assert.ok(source.includes("state:{...state,version:2}"));
+  assert.ok(source.includes("expedition:importedExpedition"));
+  assert.ok(source.includes("expeditionMeta:expeditionEngine.exportMeta(state.expedition)"));
+  assert.ok(source.includes("expeditionEngine.mergeMeta(nextState.expedition,payload.state.expeditionMeta)"));
+  assert.ok(source.includes("loadOsBinderModule('food-alchemy-expedition-engine')"));
+  assert.ok(!source.includes('curioid-food-foundry-expedition-v1'));
+});
 
 test('Food Foundry Expedition engine is deterministic, bounded and separate from Kitchen Market saves', () => {
   const ingredients = [
@@ -621,7 +644,7 @@ test('Food Foundry Expedition engine is deterministic, bounded and separate from
     'Importing meta progression must preserve the visitor’s existing active run.');
   const conflictingMeta=JSON.parse(JSON.stringify(exportedMeta));
   conflictingMeta.rewardLedger[0].coins++;
-  assert.throws(()=>foodExpedition.mergeMeta(foodExpedition.createStore(),conflictingMeta),/conflicting reward/);
+  assert.throws(()=>foodExpedition.mergeMeta(store,conflictingMeta),/conflicting reward/);
 
 
 });

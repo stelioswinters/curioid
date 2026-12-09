@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const EXPECT={files:96,html:9,js:71,sri:65,csp:5,root:63,hypno:29};
+const EXPECT={files:97,html:9,js:72,sri:65,csp:5,root:64,hypno:29};
 let checks=0;
 function ok(v,m){checks++;if(!v)throw Error(m);}
 function b64(algo,data){return createHash(algo).update(data).digest('base64');}

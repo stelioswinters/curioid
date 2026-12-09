@@ -72,6 +72,8 @@ async function main() {
   const assets = {};
   for (const file of [
     'projects-category-operating-systems.js',
+    'projects-os-food-foundry.js',
+    'projects-os-food-foundry-expedition-engine.js',
     'projects-core.js',
     'health-check.js',
     'site-runtime-current.js',
