@@ -942,13 +942,36 @@ async function main() {
       for (let action=0; action<6; action++) {
         const prepare=expeditionWindow.locator('[data-food-expedition-action="prepare"]');
         const source=expeditionWindow.locator('[data-food-expedition-action="source"]');
-        if (await prepare.count()) { await prepare.first().click(); continue; }
-        if (await source.count()) { await source.first().click(); continue; }
-        break;
+        const actionButton = (await prepare.count()) ? prepare.first() : ((await source.count()) ? source.first() : null);
+        if (!actionButton) break;
+
+        // Expedition saves rebuild this action panel after every committed move.
+        // Dispatch the same bubbling DOM click event, then wait for the persisted
+        // run counter before finding the next control in the replacement panel.
+        const before = await page.evaluate(() => {
+          const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+          return saved?.expedition?.activeRun?.actionsRemaining ?? null;
+        });
+        assert.ok(Number.isInteger(before) && before > 0, 'Expedition action counter was missing before service '+day+'.');
+        await actionButton.evaluate(button => button.click());
+        await page.waitForFunction(previous => {
+          try {
+            const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+            const run=saved?.expedition?.activeRun;
+            return !run || run.actionsRemaining < previous;
+          } catch (_) { return false; }
+        }, before, {timeout:15000});
       }
       assert.equal(await expeditionWindow.locator('[data-food-expedition-action="source"],[data-food-expedition-action="prepare"]').count(),0,
         'All ingredients should be collected and prepared before service '+day+'.');
       await expeditionWindow.locator('[data-food-expedition-action="cook"]').click();
+      await page.waitForFunction(previousDay => {
+        try {
+          const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+          const run=saved?.expedition?.activeRun;
+          return !run || run.day > previousDay;
+        } catch (_) { return false; }
+      }, day, {timeout:15000});
     }
     await page.waitForFunction(() => {
       try {
