@@ -1843,14 +1843,15 @@
     // Verify the distinct built-in Phoneme Singer synthesis path and the
     // desktop group-drag implementation from the published source files.
     try {
-      const [osResponse,coreResponse,foodResponse,aetherResponse]=await Promise.all([
+      const [osResponse,coreResponse,foodResponse,aetherResponse,umbraResponse]=await Promise.all([
         healthTimeout(fetch(new URL('projects-category-operating-systems.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'OS source contract audit'),
         healthTimeout(fetch(new URL('projects-core.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'desktop interaction source audit'),
         healthTimeout(fetch(new URL('projects-os-food-foundry.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Food Foundry source contract audit'),
-        healthTimeout(fetch(new URL('projects-os-aether.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Aether OS source contract audit')
+        healthTimeout(fetch(new URL('projects-os-aether.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Aether OS source contract audit'),
+        healthTimeout(fetch(new URL('projects-os-umbra.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'UMBRA OS source contract audit')
       ]);
-      if(!osResponse.ok||!coreResponse.ok||!foodResponse.ok||!aetherResponse.ok)throw new Error(`Source fetch failed: OS ${osResponse.status}, core ${coreResponse.status}, Food Foundry ${foodResponse.status}, Aether ${aetherResponse.status}`);
-      const [osSource,coreSource,foodSource,aetherSource]=await Promise.all([osResponse.text(),coreResponse.text(),foodResponse.text(),aetherResponse.text()]);
+      if(!osResponse.ok||!coreResponse.ok||!foodResponse.ok||!aetherResponse.ok||!umbraResponse.ok)throw new Error(`Source fetch failed: OS ${osResponse.status}, core ${coreResponse.status}, Food Foundry ${foodResponse.status}, Aether ${aetherResponse.status}, UMBRA ${umbraResponse.status}`);
+      const [osSource,coreSource,foodSource,aetherSource,umbraSource]=await Promise.all([osResponse.text(),coreResponse.text(),foodResponse.text(),aetherResponse.text(),umbraResponse.text()]);
       const singerChecks={dedicatedVowel:osSource.includes('function synthSingerVowel('),harmonicSource:osSource.includes('function getSingerPeriodicWave(')&&osSource.includes('ctx.createPeriodicWave(real,imag'),modeRouting:osSource.includes("if(state.vocalMode==='singer')synthSingerVowel"),consonantEnvelope:osSource.includes("const singer=state.vocalMode==='singer'")&&osSource.includes('singer?.078:.060')&&osSource.includes('singer?.112:.092'),phonemeTiming:osSource.includes('function allocatePhonemeDurations(phones,totalDuration)')&&osSource.includes("state.vocalMode==='singer'?1.8:2.55")&&osSource.includes("state.vocalMode==='singer'?.65:.38")};
       const singerOk=Object.values(singerChecks).every(Boolean);
       add('Chambers of Echoes Phoneme Singer synthesis contract',singerOk
@@ -1873,10 +1874,13 @@
       add('The Recipe Foundry protected Free Move',nourishSessionOnly
         ?{ok:true,detail:'Free Move remains interactive even when saved layout storage is read-only. Changes are session-only and the protected saved layout is not overwritten.'}
         :{ok:false,detail:'The source contract for session-only movement in read-only storage mode is missing.'});
-      const umbraSet=osSource.match(/UMBRA_PIXEL_EFFECTS=new Set\(\[([^\]]+)\]\)/);
+      // UMBRA is an independently integrity-pinned lazy module; audit its own source.
+      const umbraSet=umbraSource.match(/UMBRA_PIXEL_EFFECTS=new Set\(\[([^\]]+)\]\)/);
       const umbraNames=umbraSet?[...umbraSet[1].matchAll(/'([a-z-]+)'/g)].map(match=>match[1]):[];
-      const umbraBody=osSource.slice(osSource.indexOf('function umbraApplyPixelEffect'),osSource.indexOf('function handleCanvasDown',osSource.indexOf('function umbraApplyPixelEffect')));
-      const umbraToolsOk=umbraNames.length>=23&&umbraNames.every(name=>umbraBody.includes(`mode==='${name}'`))&&umbraNames.every(name=>osSource.includes(`data-u-tool-option=\"${name}\"`));
+      const umbraEffectStart=umbraSource.indexOf('function umbraApplyPixelEffect');
+      const umbraEffectEnd=umbraEffectStart>=0?umbraSource.indexOf('function handleCanvasDown',umbraEffectStart):-1;
+      const umbraBody=umbraEffectStart>=0?umbraSource.slice(umbraEffectStart,umbraEffectEnd>umbraEffectStart?umbraEffectEnd:umbraEffectStart+12000):'';
+      const umbraToolsOk=umbraNames.length>=23&&umbraNames.every(name=>umbraBody.includes(`mode==='${name}'`))&&umbraNames.every(name=>umbraSource.includes(`data-u-tool-option=\"${name}\"`));
       add('SOVEREIGN PHOTOGRAPHIC EDITOR advanced left-rail tool coverage',umbraToolsOk
         ?{ok:true,detail:`${umbraNames.length} implemented, selectable local pixel effects are present in the SOVEREIGN PHOTOGRAPHIC EDITOR tool rail, including tonal, print, colour-treatment and display-style effects. Each listed mode has a corresponding pixel-processing branch.`}
         :{ok:false,detail:`SOVEREIGN PHOTOGRAPHIC EDITOR effect registry contains ${umbraNames.length} modes; every mode must have a real processing branch and a matching left-rail button.`});
@@ -1899,8 +1903,8 @@
       add('Chambers of Echoes fullscreen Sound Studio visibility',Object.values(echonoiseChecks).every(Boolean)
         ?{ok:true,detail:'Chambers of Echoes tracks fullscreen transitions, keeps the desktop/taskbar rows available, and restores the Sound Studio by clearing hidden/minimized/closed state.'}
         :{ok:false,detail:`Chambers of Echoes fullscreen contract missing: ${Object.entries(echonoiseChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
-      const fullscreenBindings=(osSource.match(/\bbindOsFullscreen\(/g)||[]).length-1+(foodSource.match(/\bbindOsFullscreen\(/g)||[]).length+(aetherSource.match(/\bbindOsFullscreen\(/g)||[]).length;
-      const allFullscreenSources=[osSource,foodSource,aetherSource].join(' ');
+      const fullscreenBindings=(osSource.match(/\bbindOsFullscreen\(/g)||[]).length-1+(foodSource.match(/\bbindOsFullscreen\(/g)||[]).length+(aetherSource.match(/\bbindOsFullscreen\(/g)||[]).length+(umbraSource.match(/\bbindOsFullscreen\(/g)||[]).length;
+      const allFullscreenSources=[osSource,foodSource,aetherSource,umbraSource].join(' ');
       const sharedFullscreenChecks={
         sharedController:osSource.includes('function bindOsFullscreen(shell, button, onError = () => {})'),
         nativeAndFallback:osSource.includes('await request.call(shell)')&&osSource.includes('catch (_) { enterFallback(); }')&&osSource.includes('const enterFallback = () =>'),
@@ -2103,7 +2107,7 @@
       const binderEntries=[...binderBlock.matchAll(/file\s*:\s*['"]([^'"]+\.js)['"]\s*,\s*hash\s*:\s*['"]([a-f0-9]{64})['"]\s*,\s*integrity\s*:\s*['"](sha(?:256|384)-[^'"]+)['"]/gi)];
       // Food Foundry's Expedition rules are a separate lazy asset, so the map
       // now contains Food Foundry, its Expedition engine, and Aether.
-      if(!binderBlock||binderEntries.length!==3)dynamicIssues.push(`Operating-system lazy module map: expected three file/hash/SRI declarations, found ${binderEntries.length}`);
+      if(!binderBlock||binderEntries.length!==4)dynamicIssues.push(`Operating-system lazy module map: expected four file/hash/SRI declarations, found ${binderEntries.length}`);
       for(const entry of binderEntries){
         const [file,declaredHash,declaredSri]=entry.slice(1);
         const meta=assetMetaFor(file);
