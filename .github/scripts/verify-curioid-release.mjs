@@ -302,7 +302,7 @@ ok(audit.metrics?.files===EXPECT.files,'Release audit public file metric is stal
 ok(audit.metrics?.duo_registered_games===78,'Release audit DUO registry count is stale');
 ok(audit.metrics?.duo_search_index_entries===78,'Release audit DUO search index count is stale');
 ok(audit.metrics?.duo_version==='1.60.0','Release audit DUO version is stale');
-ok(audit.metrics?.root_service_worker_sha256_entries===63,'Release audit root worker hash count is stale');
+ok(audit.metrics?.root_service_worker_sha256_entries===EXPECT.root,'Release audit root worker hash count does not match the verified worker manifest');
 const expectedAuditMetrics={
  message_boundary_findings:106,
  message_boundary_wildcard_sends:3,
