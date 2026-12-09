@@ -574,6 +574,9 @@ test('Food Foundry presents a focused two-mode home and playable app contracts',
   assert.ok(binder.includes('data-food-expedition-action')&&binder.includes('data-food-expedition-upgrade'), 'The UI must expose service actions and run upgrades.');
   assert.ok(binder.includes('data-food-lab-slot')&&binder.includes('data-food-lab-combine'), 'Discovery Lab must support touch/keyboard ingredient selection and combination.');
   assert.ok(binder.includes('await persist()'), 'Expedition changes must use the existing verified pantry save transaction.');
+  const core=read('projects-core.js');
+  assert.ok(core.includes("$('.food-os-clock-panel [data-food-open-settings]', shell)"), 'Food Foundry System Center must find and move its actual settings control.');
+  assert.ok(!core.includes("'food-alchemy':{shell:'.food-os',surface:'.food-os-desktop-surface',taskbar:'.food-os-taskbar'"), 'Food Foundry must not be registered as a universal desktop surface.');
 });
 
 test('Food Foundry Expedition engine is deterministic, bounded and separate from Kitchen Market saves', () => {
