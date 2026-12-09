@@ -19,6 +19,7 @@ const projectStyles = read('projects-styles.css');
 const releaseVerifier = read('.github/scripts/verify-curioid-release.mjs');
 const browserSuite = read('.github/scripts/test-curioid-browser.cjs');
 const osInventory = JSON.parse(read('.github/docs/operating-systems-inventory.json'));
+const foodExpedition = require(path.join(ROOT, 'projects-os-food-foundry-expedition-engine.js'));
 
 function catalogueIds() {
   const match = core.match(/const CURIOID_ALL_MODULE_IDS = Object\.freeze\((\[[\s\S]*?\])\);/);
@@ -526,4 +527,64 @@ test('Doors98 browser acceptance exercises shutdown and full reboot recovery', (
     'The test must activate the actual Doors98 reboot control.');
   assert.match(browserSuite, /state === 'READY'/,
     'Reboot acceptance must wait for the desktop to return to READY.');
+});
+
+
+test('Food Foundry Expedition engine is deterministic, bounded and separate from Kitchen Market saves', () => {
+  const ingredients = [
+    {id:'tomato',name:'Tomato',family:'produce'},
+    {id:'potato',name:'Potato',family:'produce'},
+    {id:'spinach',name:'Spinach',family:'produce'},
+    {id:'bacon',name:'Bacon',family:'protein'},
+    {id:'apple',name:'Apple',family:'fruit'},
+    {id:'rice',name:'Rice',family:'grain'}
+  ];
+  const base = foodExpedition.createStore();
+  assert.equal(base.schemaVersion, 1);
+  assert.equal(base.activeRun, null);
+  const a = foodExpedition.startRun(base,{runId:'test-run-001',seed:'same-seed',ingredients,createdAt:100});
+  const b = foodExpedition.startRun(base,{runId:'test-run-002',seed:'same-seed',ingredients,createdAt:100});
+  assert.deepEqual(a.run.orders.map(o=>({title:o.title,required:o.required,event:o.event})),
+    b.run.orders.map(o=>({title:o.title,required:o.required,event:o.event})),
+    'The same seed and pantry must produce the same six orders and events.');
+  assert.equal(a.run.orders.length,6);
+  assert.ok(a.run.orders.every(order=>order.required.length>=2&&order.required.length<=3));
+  assert.equal(a.run.actionsRemaining,6);
+  assert.ok(a.run.stock[a.run.orders[0].required[0]]>=1);
+  assert.notStrictEqual(a.store,a.run);
+
+  let store=a.store;
+  for(let day=1;day<=6;day++){
+    const order=foodExpedition.currentOrder(store);
+    for(const id of order.required){
+      if(!(store.activeRun.stock[id]>0)) store=foodExpedition.applyAction(store,{type:'source',ingredientId:id},1000+day).store;
+      store=foodExpedition.applyAction(store,{type:'prepare',ingredientId:id},1100+day).store;
+    }
+    const result=foodExpedition.applyAction(store,{type:'cook'},1200+day);
+    store=result.store;
+    assert.equal(result.receipt.reward.runId,'test-run-001');
+    assert.equal(result.receipt.reward.orderId,'order-'+String(day).padStart(2,'0'));
+    assert.equal(store.rewardLedger.length,day,'Each served order is rewarded exactly once.');
+  }
+  assert.equal(store.activeRun,null);
+  assert.equal(store.lastResult.status,'completed');
+  assert.equal(store.lastResult.plates,6);
+  assert.equal(store.lifetime.runsCompleted,1);
+  assert.equal(store.lifetime.platesServed,6);
+  assert.equal(store.rewardLedger.length,6);
+  assert.throws(()=>foodExpedition.startRun(store,{runId:'test-run-001',seed:'same-seed',ingredients}),/already been used/);
+
+  const invalid=JSON.parse(JSON.stringify(store));
+  invalid.rewardLedger.push({...invalid.rewardLedger[0]});
+  assert.throws(()=>foodExpedition.normalizeStore(invalid),/duplicate/);
+  assert.throws(()=>foodExpedition.normalizeStore({...base,schemaVersion:9}),/unsupported/);
+  assert.throws(()=>foodExpedition.startRun(base,{runId:'bad-run',seed:'x',ingredients:[{id:'a',name:'A'}, {id:'a',name:'A'}]}),/at least two valid/);
+
+  const failedStart=foodExpedition.startRun(base,{runId:'test-run-failure',seed:'failure-seed',ingredients,createdAt:200});
+  let failed=failedStart.store;
+  for(let day=1;day<=3;day++) failed=foodExpedition.applyAction(failed,{type:'skip'},300+day).store;
+  assert.equal(failed.activeRun,null);
+  assert.equal(failed.lastResult.status,'failed');
+  assert.equal(failed.lifetime.runsFailed,1);
+  assert.equal(failed.rewardLedger.length,0,'A failed run never manufactures unserved permanent rewards.');
 });
