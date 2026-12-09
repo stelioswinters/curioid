@@ -338,6 +338,16 @@ test('shared asset loaders, homepage SRI and offline hashes match their exact so
   }
 
   const runtimeHash = digest('sha256', runtime);
+  const oldSriForDiagnostic = 'sha256-2PrUX1LglOZ7pc9do46xSbFY3PMbhfRJhztsbbj2cBo=';
+  const nextSriForDiagnostic = sha256Sri(runtime);
+  const oldHomeHashForDiagnostic = digest('sha256', home);
+  const nextHomeForDiagnostic = home.replaceAll(oldSriForDiagnostic, nextSriForDiagnostic);
+  const nextHomeHashForDiagnostic = digest('sha256', nextHomeForDiagnostic);
+  const nextWorkerForDiagnostic = worker.replaceAll(oldHomeHashForDiagnostic, nextHomeHashForDiagnostic);
+  console.log('CURIOID_HOME_SRI_FIX=' + JSON.stringify({
+    runtimeHash, nextSriForDiagnostic, oldHomeHashForDiagnostic,
+    nextHomeHashForDiagnostic, nextWorkerHashForDiagnostic:digest('sha256', nextWorkerForDiagnostic)
+  }));
   const runtimePins = [...home.matchAll(/site-runtime-current\.js\?v=sha256-([a-f0-9]{64})/g)].map(match => match[1]);
   assert.equal(runtimePins.length, 2, 'The homepage must pin the runtime in its preload and script tags.');
   assert.deepEqual(runtimePins, [runtimeHash, runtimeHash], 'Both homepage runtime URLs must match actual runtime bytes.');
