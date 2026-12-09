@@ -1,19 +1,19 @@
 {
   "format": "curioid-operating-system-inventory",
   "schema_version": 1,
-  "status": "Source-derived migration baseline, protected by Node regression tests.",
+  "status": "Source-derived migration baseline, updated to the verified v0.1.621 integration candidate and protected by Node regression tests.",
   "inspected_at": "2026-12-09",
   "source": {
     "repository": "stelioswinters/curioid",
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
-    "working_branch": "feat/food-foundry-expedition-home-20261209",
-    "inspected_working_head": "pending",
+    "working_branch": "feat/umbra-standalone-lazy-20261209",
+    "inspected_working_head": "ce627f022046fffb889b47dbffe3c1f2b776cdf2",
     "visible_release": "v0.1.621",
-    "production_state": "UMBRA extraction candidate on a feature branch stacked on PR #54; not merged or deployed.",
+    "production_state": "Verified v0.1.621 integration candidate on a feature branch; exact-head CI and Chromium acceptance passed, and the branch preview deployed. Not merged into main or deployed to the production custom domain.",
     "files": {
       "index.html": {
-        "git_blob_sha": "3d3e8b9d199d0a2f53fd14c74a0a938759c0faca",
+        "git_blob_sha": "0baaa62ad818daf29845131fb9ed3af2e7234d93",
         "bytes": 239008
       },
       "projects-category-operating-systems.js": {
@@ -41,11 +41,11 @@
         "bytes": 194164
       },
       "service-worker-current.js": {
-        "git_blob_sha": "2cb19291308203cda087c3675d3fc816c63cc718",
+        "git_blob_sha": "745b99817a5e1734cf17f820125ca72f457ed52a",
         "bytes": 35490
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "61a03ee6ce8f64ce0e18295c8387df89394f1f2f",
+        "git_blob_sha": "13c76a8f9b7716404f3050762ab44c5274c907e4",
         "bytes": 414443
       }
     }
@@ -89,7 +89,7 @@
     "experiences": [
       {
         "id": "food-alchemy",
-        "current_name": "NOURISH OS / 2126",
+        "current_name": "Food Foundry",
         "target": "Food Foundry",
         "source": "projects-category-operating-systems.js + projects-os-food-foundry.js",
         "preserve": [
@@ -111,7 +111,7 @@
         "id": "umbra-os",
         "current_name": "UMBRA Studio",
         "target": "Standalone image and composition studio",
-        "source": "projects-category-operating-systems.js + projects-os-umbra.js",
+        "source": "projects-category-operating-systems.js + projects-os-umbra.js (independent lazy binder)",
         "note": "Editor implementation is fetched only when the stable umbra-os route is opened. Preserve local document recovery and the umbra-os Kernel adapter contract."
       },
       {
@@ -142,7 +142,7 @@
       "file": "projects-category-operating-systems.js",
       "sha256": "7228ec8d9906870326aa13125a998220a9060a4cdebbe49d08346c0dadc68036",
       "integrity": "sha256-cijsjZkGhwMmqhMSWpmCIKkGCkzeu+SdCDRsDa3GgDY=",
-      "note": "Large shared category metadata and host code. Doors98 retains its native OS shell; UMBRA, Food Foundry, Aether and the Expedition engine are separate integrity-checked on-demand binders. Echonoise remains in the category chunk for this extraction batch; its optional lexicon stays lazy-loaded."
+      "note": "Large shared category metadata and host code. Doors98 retains its native OS shell; UMBRA, Food Foundry, Aether and the Expedition engine are separate integrity-checked on-demand binders. Echonoise and Aura remain in the category chunk for this extraction batch; the optional Echonoise lexicon stays lazy-loaded."
     },
     "separate_lazy_binders": [
       {
@@ -561,9 +561,10 @@
     }
   ],
   "migration_order": [
-    "Preserve the verified Doors98 native overlay/layout/interaction fix before structural OS work.",
-    "Food Foundry is next: retain food-alchemy and all existing data, replace the visible Nourish OS shell with a focused Discovery Lab and Expedition game.",
-    "Extract UMBRA and Echonoise into independent lazy chunks; keep the lexicon optional.",
+    "Preserve the verified Doors98 native overlay/layout/interaction fix, including taskbar, Start-menu and shutdown/reboot behavior.",
+    "Food Foundry vertical slice is integrated: keep food-alchemy and all existing data, Pantry/Discovery/Recipe Library, Kitchen Market and additive Expedition progress in the existing v2 save.",
+    "UMBRA is extracted into the independently integrity-checked projects-os-umbra.js lazy binder; retain umbra-os routing, recovery, storage and Kernel adapter ownership.",
+    "Next: extract Echonoise into an independent lazy binder; keep its pronunciation lexicon and data optional and lazy-loaded, and preserve its existing storage and Kernel contracts.",
     "Rehome Aura features individually; do not duplicate the old desktop shell.",
     "Keep HYPNOGRAFT standalone and preserve both workspace database generations.",
     "Keep Sandbox as a Doors98-hosted desktop builder."
