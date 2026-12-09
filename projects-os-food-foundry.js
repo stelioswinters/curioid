@@ -849,6 +849,8 @@
         const importedPairs=incoming.pairs?{...incoming.pairs}:{};const importedExpedition=incoming.expedition===undefined?expeditionEngine.createStore():expeditionEngine.normalizeStore(incoming.expedition);const nextState={version:2,known:mergedKnown,items:validItems,pairs:importedPairs,log:Array.isArray(incoming.log)?incoming.log.filter(x=>isPlainRecord(x)&&typeof x.result==='string'&&typeof x.a==='string'&&typeof x.b==='string').slice(-250):[],xp:Math.max(0,Math.min(100000000,Number(incoming.xp)||0)),custom:Array.isArray(incoming.custom)?incoming.custom.filter(x=>typeof x==='string'&&validItems[x]):[],pinned:Array.isArray(incoming.pinned)?incoming.pinned.filter(x=>typeof x==='string'&&(baseItems[x]||validItems[x])):[],workspace:Array.isArray(incoming.workspace)?incoming.workspace.filter(x=>typeof x==='string'&&(baseItems[x]||validItems[x])):[],shopping:Array.isArray(incoming.shopping)?incoming.shopping.map(x=>({id:cleanText(x.id||uid(),60),text:cleanText(x.text,100),done:Boolean(x.done)})):[],trash:importedTrash,dailyQuest:importedQuest,expedition:importedExpedition,game:normalizeKitchenGame(incoming.game,importedPairs,validItems)};
         for(const k of Object.keys(nextState.pairs)){const id=nextState.pairs[k];if(typeof id!=='string'||!(baseItems[id]||validItems[id]))delete nextState.pairs[k];}
         nextState.game=normalizeKitchenGame(nextState.game,nextState.pairs,validItems);
+        addExpeditionRewardsToCookbook(nextState,nextState.expedition.rewardLedger);
+        if(nextState.known.length>MAX_FOOD_RECORDS||Object.keys(nextState.items).length>MAX_FOOD_RECORDS)throw new Error('The backup contains more saved Expedition rewards than the Cookbook can safely restore.');
         const previousState=state;state=nextState;upgradeKnownExperiments(false);state.workspace=[...new Set((state.workspace||[]).filter(id=>Boolean(getItem(id))))];if(!await persist()){state=previousState;throw new Error('The backup could not be saved. Your existing cookbook was kept unchanged. Free browser storage and try again.');}
         selected=[null,null];renderDesktop();drawProgress();refreshOpenApps();updateStatus('Cookbook imported and saved. Your kitchen workspace is ready.');
       }catch(error){updateStatus(error.message||'That backup could not be imported.');}
@@ -1155,7 +1157,7 @@
       try{
         state.expedition=nextStore;
         const newDiscoveries=addExpeditionRewardsToCookbook(state,nextStore.rewardLedger);
-        if(!await persist())return false;
+        if(!await persist()){state=previous;renderExpeditionHome();drawProgress();refreshOpenApps();return false;}
         renderExpeditionHome();drawProgress();refreshOpenApps();
         if(message)updateStatus(newDiscoveries?message+' '+newDiscoveries+' permanent Cookbook dish'+(newDiscoveries===1?' was':'es were')+' added.':message);
         return true;
