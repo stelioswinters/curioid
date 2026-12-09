@@ -198,8 +198,48 @@
     const store=normalizeStore(inputStore),run=requireActive(store),finished=finalize(store,run,'abandoned',now);
     return{store:finished,receipt:{type:'abandon',message:'The Expedition was abandoned. Previously served dishes remain in your reward ledger.',finished:finished.lastResult}};
   }
+  function exportMeta(inputStore){
+    const store=normalizeStore(inputStore);
+    return{
+      schemaVersion:VERSION,
+      completedRuns:store.completedRuns.slice(),
+      rewardLedger:store.rewardLedger.map(reward=>({...reward,ingredientIds:reward.ingredientIds.slice()})),
+      lastResult:store.lastResult?{...store.lastResult}:null,
+      lifetime:{...store.lifetime}
+    };
+  }
+  function mergeMeta(inputStore,inputMeta){
+    const store=normalizeStore(inputStore);
+    if(!plain(inputMeta)||inputMeta.schemaVersion!==VERSION)throw new Error('The Expedition progress export is unsupported.');
+    const incoming=normalizeStore({
+      schemaVersion:VERSION,activeRun:null,lastResult:inputMeta.lastResult??null,
+      completedRuns:inputMeta.completedRuns??[],rewardLedger:inputMeta.rewardLedger??[],
+      lifetime:inputMeta.lifetime??{}
+    });
+    const completedRuns=[...new Set([...store.completedRuns,...incoming.completedRuns])];
+    if(completedRuns.length>MAX_RUNS)throw new Error('The merged Expedition history exceeds its safe limit.');
+    const rewards=new Map(store.rewardLedger.map(reward=>[reward.key,reward]));
+    for(const reward of incoming.rewardLedger){
+      const existing=rewards.get(reward.key);
+      if(existing&&JSON.stringify(existing)!==JSON.stringify(reward))throw new Error('The imported Expedition contains a conflicting reward for an existing order.');
+      if(!existing)rewards.set(reward.key,reward);
+    }
+    const rewardLedger=[...rewards.values()];
+    if(rewardLedger.length>MAX_REWARDS)throw new Error('The merged Expedition reward history exceeds its safe limit.');
+    if(store.lastResult&&incoming.lastResult&&store.lastResult.runId===incoming.lastResult.runId&&JSON.stringify(store.lastResult)!==JSON.stringify(incoming.lastResult))
+      throw new Error('The imported Expedition result conflicts with an existing run.');
+    const lastResult=!store.lastResult?incoming.lastResult:!incoming.lastResult?store.lastResult:
+      (incoming.lastResult.finishedAt>store.lastResult.finishedAt?incoming.lastResult:store.lastResult);
+    const lifetime={};
+    for(const key of ['runsStarted','runsCompleted','runsFailed','runsAbandoned','platesServed','bestScore'])
+      lifetime[key]=Math.max(store.lifetime[key]||0,incoming.lifetime[key]||0);
+    // Meta imports are idempotent: use monotonic maxima for aggregate counters
+    // and unique run/reward keys for durable progress. The active local run is
+    // always retained and is never imported or replaced by Connect data.
+    return normalizeStore({...store,completedRuns,rewardLedger,lastResult,lifetime});
+  }
   function currentOrder(inputStore){const run=normalizeStore(inputStore).activeRun;return run?run.orders[run.day-1]:null;}
-  const api=Object.freeze({version:VERSION,upgrades:UPGRADES,createStore,normalizeStore,normalizeIngredientPool,startRun,applyAction,buyUpgrade,abandonRun,currentOrder});
+  const api=Object.freeze({version:VERSION,upgrades:UPGRADES,createStore,normalizeStore,normalizeIngredientPool,startRun,applyAction,buyUpgrade,abandonRun,currentOrder,exportMeta,mergeMeta});
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(typeof window!=='undefined'){
     window.CurioidOperatingSystemBinders ||= Object.create(null);

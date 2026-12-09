@@ -606,5 +606,22 @@ test('Food Foundry Expedition engine is deterministic, bounded and separate from
   assert.equal(abandoned.lastResult.status,'abandoned');
   assert.equal(abandoned.lifetime.runsAbandoned,1);
   assert.equal(abandoned.lifetime.runsFailed,0,'An intentionally abandoned run is not recorded as a failed run.');
+  const exportedMeta=foodExpedition.exportMeta(store);
+  assert.equal(Object.prototype.hasOwnProperty.call(exportedMeta,'activeRun'),false,
+    'Kernel/Exchange meta exports must not carry or overwrite an in-progress local Expedition.');
+  const freshMeta=foodExpedition.mergeMeta(foodExpedition.createStore(),exportedMeta);
+  assert.deepEqual(freshMeta.completedRuns,store.completedRuns);
+  assert.deepEqual(freshMeta.rewardLedger,store.rewardLedger);
+  assert.deepEqual(freshMeta.lifetime,store.lifetime);
+  assert.deepEqual(foodExpedition.mergeMeta(freshMeta,exportedMeta),freshMeta,
+    'Importing the same Expedition progress repeatedly must be idempotent.');
+  const localActive=foodExpedition.startRun(foodExpedition.createStore(),{runId:'local-active-001',seed:'local-active-seed',ingredients,createdAt:700}).store;
+  const mergedActive=foodExpedition.mergeMeta(localActive,exportedMeta);
+  assert.equal(mergedActive.activeRun.runId,'local-active-001',
+    'Importing meta progression must preserve the visitor’s existing active run.');
+  const conflictingMeta=JSON.parse(JSON.stringify(exportedMeta));
+  conflictingMeta.rewardLedger[0].coins++;
+  assert.throws(()=>foodExpedition.mergeMeta(foodExpedition.createStore(),conflictingMeta),/conflicting reward/);
+
 
 });
