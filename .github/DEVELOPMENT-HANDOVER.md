@@ -1,60 +1,82 @@
 # CURIOID Development Handover
 
-## Current execution checkpoint — 2026-12-09 (Europe/Athens)
+## Current execution checkpoint — 9 December 2026 (Europe/Athens)
 
-### Canonical release and active development
+### Production and active review branches
 
 - **Repository:** `stelioswinters/curioid`.
 - **Production branch:** `main` at `d20f7305972ff26100b237c70293bf4bafee7a42`.
-- **Current release identity on main:** `v0.1.621`.
-- **Active development branch:** `fix/doors98-native-os-portal-20261208`.
-- **Verified working head:** `2051afc3f51bd984a7974e3d811d34d51be7e6cc`.
-- **Open review:** [PR #53](https://github.com/stelioswinters/curioid/pull/53), ready for review, unmerged. Branch comparison at this checkpoint: **47 commits ahead, 0 behind** main.
-- **Production state:** main and production were not changed by this continuation. No deployment, cache purge, DNS edit, Cloudflare zone edit or visitor browser-storage operation was performed.
+- **Visible release identity on main:** `v0.1.621`.
+- **Production state:** unchanged. No production merge, release deployment, DNS/Cloudflare change, cache purge or visitor-browser storage operation was performed.
+- **PR #53, Doors98:** [Fix Doors98 native OS window and Bella taskbar hit testing](https://github.com/stelioswinters/curioid/pull/53). Head `ea8a590d6591b3a2b82316bb34ec81e4460c284e`, base `main`, **60 commits ahead / 0 behind**, open and unmerged.
+- **PR #54, Food Foundry:** [Turn Nourish OS into Food Foundry with deterministic Expeditions](https://github.com/stelioswinters/curioid/pull/54). Head `c561d0c83fb5b88289f9e30d2e54d9ddd3f0b0ba`, stacked on PR #53's branch `fix/doors98-native-os-portal-20261208`, **43 commits ahead / 0 behind** that base, open and unmerged.
+- PR #54 must remain stacked until PR #53 is merged. After #53 merges, retarget #54 to `main` and rerun its required checks before considering merge.
 
 ### Completed and verified
 
-**Doors98 native OS restoration**
-- The actual OS room is portalled to a body-level overlay to escape catalogue containment/stacking contexts, and is restored to its original DOM position when closed.
-- Doors98 now has its own full-width native desktop workspace rather than the generic two-column tool controls layout. The desktop retains sufficient height for its Start menu and taskbar.
-- Bella is kept above the taskbar; saved/dragged positions are clamped, and open-panel position is recalculated when the OS container or viewport resizes.
-- Strict real-pointer Chromium acceptance verifies Start menu, taskbar hit testing, shutdown and timed reboot. The browser check was not weakened.
+**Doors98 native OS restoration and data ownership**
+- Portals the native OS room to a body-level overlay to escape catalogue stacking contexts, then returns it to its original DOM position when closed.
+- Uses a full-width native workspace rather than the generic two-column tool layout.
+- Keeps Bella above the taskbar, clamps saved/dragged positions and recalculates overlay positioning after resize.
+- Keeps actual pointer-based Start-menu, taskbar, shutdown and timed-reboot acceptance.
+- Adds the source-derived OS/data ownership inventory, including registered IDs, hosted Sandbox distinction, route aliases, storage and backup ownership.
 
-**OS dependency and data-ownership inventory**
-- Added `.github/docs/OPERATING-SYSTEM-INVENTORY.md` and `.github/docs/operating-systems-inventory.json`.
-- The inventory covers seven registered OS IDs, hosted Sandbox distinction, 15 workspace aliases, the `dreamforger` legacy route, category/lazy-binder asset pins, database/store allowlists, localStorage capture/exclusions, Kernel required indexes, app data owners and current adapters.
-- Added an exact-source regression test in `.github/scripts/test-curioid-home-layout.cjs`. Its current exact-head result passes.
+**Food Foundry focused home and Expedition vertical slice**
+- Replaces the old miniature Nourish desktop entry with a focused two-mode Food Foundry home. Stable project ID `food-alchemy` remains unchanged.
+- Adds the separate lazy-loaded pure Expedition engine. Runs are seeded, versioned and bounded, with six customer services, generated orders, resources/actions, events, upgrades, scoring, outcomes and a unique reward ledger.
+- Keeps Expedition state separate from the Kitchen Market economy under `state.game`.
+- Persists additively in the existing `curioid-food-foundry-v2` Pantry save, preserving legacy `curioid-food-foundry-v1`, theme/layout keys, Pantry/Discovery/Recipe Library, permanent discoveries, Trash, Shopping List and the existing Kitchen Kernel/Exchange collection contracts.
+- Served dishes become permanent Cookbook discoveries. Reward IDs are idempotent. Removing a reward from the Cookbook and permanently deleting it from Trash does not recreate it on later saves or reload.
+- Browser coverage exercises seeded start, a real preparation, reload/resume, all six services, six distinct permanent dish rewards, delete-to-Trash, permanent deletion and post-reload non-resurrection.
+
+**Recovery and release-integrity repairs from this continuation**
+- Reconciles the Operating Systems inventory with the actual current source blob IDs and byte lengths.
+- Corrects stale Food Foundry binder/Expedition engine offline hashes.
+- Corrects the shared `projects-core.js` SHA-256/SHA-384 loader pins.
+- Corrects the Operating Systems category SHA-256/SRI declarations and offline worker hash.
+- Corrects the homepage runtime URL/SRI pins and offline homepage hash.
+- Fixes the Expedition malformed-reward assertion to match the engine's explicit validation error.
+- Stabilizes the browser test around action-panel rerenders by waiting for persisted action-counter changes, and closes foreground app windows before using underlying desktop shortcuts.
 
 ### Exact-head verification
 
-Both required GitHub Actions workflows passed for `2051afc3f51bd984a7974e3d811d34d51be7e6cc`:
+**Application/source head:** `c561d0c83fb5b88289f9e30d2e54d9ddd3f0b0ba`  
+**Push verification:** [workflow #48249358145](https://github.com/stelioswinters/curioid/actions/runs/48249358145), **success**.
 
-- Push verification [run #1334](https://github.com/stelioswinters/curioid/actions/runs/48214473767): **success**.
-- Pull-request verification [run #1335](https://github.com/stelioswinters/curioid/actions/runs/48214479580): **success**.
-- CI syntax checks, DUO deterministic/authentication/transport suites, home/layout/inventory regression tests, workflow safety checks, release-hash checks and source snapshot creation passed.
-- Playwright/Chromium: **61 project launches**, **15 workspace aliases**, Doors98 shutdown and reboot recovery, offline reload across **7 categories**, responsive layout measurements down to **320 px**, and the required app/dialog interactions passed.
-- Health diagnostics: **169 passed, 0 failures, 11 warnings**. Warnings include host response-header gaps (Referrer-Policy, frame restrictions, Permissions-Policy and related response headers), plus local diagnostic limitations such as unavailable Cloudflare cache-age headers. The custom domain and production response headers are not verified by this branch-local browser run.
-- Source archive `CURIOID-v0.1.621-source.zip` was created, checked with `unzip -t` (no compressed-data errors) and uploaded as workflow artifact [16242444076](https://github.com/stelioswinters/curioid/actions/runs/48214473767/artifacts/16242444076). The artifact wrapper SHA-256 reported by the upload action is `f64210416e45d3bf0a01a43b3664a3b6e0ff2f94a855d1b2e694c749993ac93c`; this is the uploaded-artifact digest, not a separately computed checksum of the inner source ZIP.
+- All CI helper syntax checks passed.
+- DUO deterministic/rules, peer-identity and reliable-transport suites passed.
+- Homepage/layout/OS-inventory regression tests passed.
+- Workflow permissions and cleanup-safety checks passed.
+- Exact-source SHA-256/SRI, homepage runtime, category loader, service-worker and offline hash assertions passed.
+- Playwright/Chromium passed: **61 registered projects**, **15 workspace aliases**, Food Foundry's complete six-service seeded run and permanent reward lifecycle, Doors98 shutdown/reboot, offline reload across **7 categories**, and responsive acceptance.
+- Health diagnostics: **169 passed, 0 failures, 12 warnings**. Warnings include host response-header configuration and environment limitations such as unavailable cache-age metadata, declined persistent-storage permission, absent usable WebGPU adapter and unavailable LCP measurement. The diagnostic also sampled long tasks/animation frames and reported that no browser backup artifact was registered in its isolated test profile. No health rows failed.
+- The custom-domain probe was explicitly **skipped/unverified** because the Cloudflare challenge prevents authoritative automated delivery checks. This workflow does not establish that the production domain serves the same files, headers, cache or service-worker state as the branch preview.
+
+**Source archive**
+- Inner archive: `CURIOID-v0.1.621-source.zip`.
+- `unzip -t`: passed; no compressed-data errors.
+- Inner source ZIP SHA-256, independently checked against the archive's included `SHA256SUMS.txt`: `50cda9817668c900ebdb6f46a46ada19c24dc1939228f978ce483bac882e2e97`.
+- Uploaded GitHub artifact: [artifact 16257662621](https://github.com/stelioswinters/curioid/actions/runs/48249358145/artifacts/16257662621). Outer uploaded-artifact ZIP digest: `6df21b9885a098d6028de0df5b64b3acdb8b2f4a2ce02aa1669be99ea7cf0fd2`. GitHub artifact retention expires on 10 December 2026.
+- A standalone copy of the inner source archive and checksum was also materialized and independently verified in the current working session.
+
+**Doors98 base PR evidence**
+- Push workflows [#48237006135](https://github.com/stelioswinters/curioid/actions/runs/48237006135) and [#48237109944](https://github.com/stelioswinters/curioid/actions/runs/48237109944) passed on exact head `ea8a590d6591b3a2b82316bb34ec81e4460c284e`.
+- Pull-request workflow [#48237009198](https://github.com/stelioswinters/curioid/actions/runs/48237009198) also passed on that exact head.
+- Health diagnostics on that candidate reported 170 passed, 0 failures and 11 warnings.
 
 ### Outstanding verification and release state
 
-- PR #53 remains unmerged; the branch is a review candidate, not the live site.
-- Custom-domain delivery, production HTML/assets, root and nested service-worker delivery, Cloudflare cache behavior and production response headers remain unverified because the challenge/authorized-origin path prevents authoritative verification here.
-- Physical Android/iOS device acceptance, screen-reader/real zoom acceptance, and human play/balance testing remain outstanding. Playwright viewport simulation is not a replacement for these checks.
-- No user-data migration has been performed in this batch.
+- PR #53 and PR #54 are open and unmerged. `main` and production remain unchanged.
+- Custom-domain HTML/assets, root and nested service-worker delivery, Cloudflare cache behavior and production response headers are not verified.
+- Physical Android/iOS device acceptance, real screen-reader/zoom acceptance, two-device DUO testing and human game-balance/playtesting remain outstanding.
+- Diagnostic warnings above remain documented. Do not relabel them as passes or assume every warning is a production defect.
 
-### Next roadmap task — Priority 1: Food Foundry
+### Next roadmap task
 
-Begin the focused Food Foundry vertical slice. Current source is still presented as a miniature **NOURISH OS** desktop even though a separate Discovery Lab and pantry/cookbook engine already exist. Preserve:
-
-- Stable project ID `food-alchemy`.
-- Current save key `curioid-food-foundry-v2` and legacy import/migration key `curioid-food-foundry-v1`.
-- Theme/layout keys, permanent discoveries, recipes, trash, shopping list and the existing Pantry/Discovery/Recipe Library functionality.
-- Existing serialized save queue, Web Locks, read-after-write verification and read-only recovery behavior.
-- Existing Kitchen Market economy under `state.game`; Expedition progress must be a distinct, versioned state object and must not overwrite this economy or the deprecated `dailyQuest` compatibility field.
-- Existing `nourish/collection` Kernel adapter/export contract and user data on restore/import.
-
-**First implementation action:** design and unit-test a deterministic, seeded Expedition state engine as a separate pure module. Its run state, actions, orders, resources, events, upgrades, outcome and idempotent reward ledger must be bounded and versioned. Then integrate it additively into the existing Pantry save transaction and replace the OS-shell entry screen with a focused Food Foundry home featuring Continue Expedition, Start Expedition and Discovery Lab. Run legacy-save, current-save, export/import, full-system backup/restore and browser acceptance before merging.
+1. Obtain review/merge of PR #53. It is the dependency/base for the Food Foundry work.
+2. After #53 merges, retarget PR #54 to `main`, verify the updated base and rerun exact-head push/PR checks.
+3. Once Food Foundry is merged and stable, proceed to **Priority 2: modular app architecture**, starting with extracting UMBRA into an independently lazy-loaded standalone studio chunk, then Echonoise while retaining its optional lexicon.
+4. Keep production, custom-domain verification and physical-device acceptance as separate gates. Do not deploy merely because a branch preview and CI pass.
 
 ---
 
