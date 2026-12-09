@@ -71,8 +71,14 @@
     const ledger=[],seenKeys=new Set(),seenOrders=new Set();
     for(const r of rewards){
       if(!plain(r)||!validRunId(r.runId)||typeof r.orderId!=='string'||!/^order-0[1-6]$/.test(r.orderId)||r.key!==r.runId+':'+r.orderId||r.itemId!=='expedition-'+r.runId+'-'+r.orderId||!Array.isArray(r.ingredientIds)||r.ingredientIds.length<2||r.ingredientIds.length>3||r.ingredientIds.some(id=>typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id))||new Set(r.ingredientIds).size!==r.ingredientIds.length||seenKeys.has(r.key)||seenOrders.has(r.runId+':'+r.orderId))throw new Error('The Expedition reward ledger contains an invalid or duplicate entry.');
+      const ingredientSnapshot=r.ingredients===undefined?[]:r.ingredients;
+      if(!Array.isArray(ingredientSnapshot)||ingredientSnapshot.length!==0&&ingredientSnapshot.length!==r.ingredientIds.length||
+        ingredientSnapshot.some((item,index)=>!plain(item)||item.id!==r.ingredientIds[index]||!clean(item.name,40)||clean(item.name,40).length>40||
+          typeof item.family!=='string'||clean(item.family,24).length===0))
+        throw new Error('The Expedition reward ingredient snapshot is malformed.');
+      const ingredients=ingredientSnapshot.map(item=>({id:item.id,name:clean(item.name,40),family:clean(item.family,24).toLowerCase()}));
       seenKeys.add(r.key);seenOrders.add(r.runId+':'+r.orderId);
-      ledger.push({key:r.key,runId:r.runId,orderId:r.orderId,itemId:r.itemId,name:clean(r.name,80),ingredientIds:r.ingredientIds.slice(),coins:int(r.coins,0,0,10000),reputation:int(r.reputation,0,0,10000),score:int(r.score,0,0,100000),createdAt:int(r.createdAt,0,0,Number.MAX_SAFE_INTEGER)});
+      ledger.push({key:r.key,runId:r.runId,orderId:r.orderId,itemId:r.itemId,name:clean(r.name,80),ingredientIds:r.ingredientIds.slice(),ingredients,coins:int(r.coins,0,0,10000),reputation:int(r.reputation,0,0,10000),score:int(r.score,0,0,100000),createdAt:int(r.createdAt,0,0,Number.MAX_SAFE_INTEGER)});
     }
     const rawCompleted=input.completedRuns===undefined?[]:input.completedRuns;
     if(!Array.isArray(rawCompleted)||rawCompleted.length>MAX_RUNS||rawCompleted.some(id=>!validRunId(id))||new Set(rawCompleted).size!==rawCompleted.length)throw new Error('The Expedition completed-run history is malformed.');
@@ -175,7 +181,7 @@
       run.actionsRemaining--;run.energy--;
       const coins=order.coins+order.event.coins+(run.upgrades['steady-hands']?1:0),reputation=order.reputation+order.event.reputation,score=25+run.day*10+reputation*5;
       run.coins=Math.min(100000,run.coins+coins);run.reputation=Math.min(100000,run.reputation+reputation);run.score=Math.min(1000000,run.score+score);run.plates++;
-      const reward={key:rewardKey,runId:run.runId,orderId:order.id,itemId:'expedition-'+run.runId+'-'+order.id,name:order.title,ingredientIds:order.required.slice(),coins,reputation,score,createdAt:int(now,Date.now(),0,Number.MAX_SAFE_INTEGER)};
+      const reward={key:rewardKey,runId:run.runId,orderId:order.id,itemId:'expedition-'+run.runId+'-'+order.id,name:order.title,ingredientIds:order.required.slice(),ingredients:order.required.map(id=>({...run.ingredientCatalog.find(item=>item.id===id)})),coins,reputation,score,createdAt:int(now,Date.now(),0,Number.MAX_SAFE_INTEGER)};
       const rewardLedger=[...store.rewardLedger,reward].slice(-MAX_REWARDS);
       if(run.day===6){const finished=finalize({...store,rewardLedger},run,'completed',now);return{store:finished,receipt:{type:'cook',message:order.title+' served. Your Expedition is complete!',reward,finished:finished.lastResult}};}
       run.day++;beginDay(run);const updated=normalizeStore({...store,rewardLedger,activeRun:run});
@@ -203,7 +209,7 @@
     return{
       schemaVersion:VERSION,
       completedRuns:store.completedRuns.slice(),
-      rewardLedger:store.rewardLedger.map(reward=>({...reward,ingredientIds:reward.ingredientIds.slice()})),
+      rewardLedger:store.rewardLedger.map(reward=>({...reward,ingredientIds:reward.ingredientIds.slice(),ingredients:(reward.ingredients||[]).map(item=>({...item}))})),
       lastResult:store.lastResult?{...store.lastResult}:null,
       lifetime:{...store.lifetime}
     };
