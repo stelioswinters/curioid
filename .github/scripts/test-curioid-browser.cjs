@@ -961,7 +961,39 @@ async function main() {
       } catch (_) { return false; }
     }, null, {timeout:15000});
     operatingSystemFunctionalChecks.push('Food Foundry seeded Expedition completed six services and persisted six unique dish rewards');
+    const deletedRewardId=await page.evaluate(() => JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.rewardLedger?.[0]?.itemId||null);
+    assert.ok(deletedRewardId,'The completed Expedition did not return a stable reward ID.');
     await expeditionWindow.locator('[data-food-window-close]').click();
+    await page.locator('#room-food-alchemy [data-food-launch="recipes"]').click();
+    const cookbookWindow=page.locator('#room-food-alchemy [data-food-window="recipes"]');
+    await cookbookWindow.waitFor({state:'visible',timeout:10000});
+    page.once('dialog',dialog=>dialog.accept());
+    await cookbookWindow.locator('[data-food-delete-recipe="'+deletedRewardId+'"]').click();
+    await page.waitForFunction(id => {
+      try {
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        return !saved?.known?.includes(id)&&saved?.expedition?.rewardLedger?.some(reward=>reward.itemId===id&&reward.cookbookAdded===true)&&
+          saved?.trash?.some(batch=>batch.items?.some(item=>item.id===id));
+      } catch (_) { return false; }
+    },deletedRewardId,{timeout:15000});
+    await page.locator('#room-food-alchemy [data-food-launch="trash"]').click();
+    const trashWindow=page.locator('#room-food-alchemy [data-food-window="trash"]');
+    await trashWindow.waitFor({state:'visible',timeout:10000});
+    const rewardTrashBatch=await page.evaluate(id=>{
+      const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+      return saved?.trash?.find(batch=>batch.items?.some(item=>item.id===id))?.id||null;
+    },deletedRewardId);
+    assert.ok(rewardTrashBatch,'The removed Expedition dish was not placed in Trash.');
+    page.once('dialog',dialog=>dialog.accept());
+    await trashWindow.locator('[data-food-trash-delete="'+rewardTrashBatch+'"]').click();
+    await page.waitForFunction(id=>{
+      try{
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        return !saved?.items?.[id]&&!saved?.known?.includes(id)&&
+          saved?.expedition?.rewardLedger?.some(reward=>reward.itemId===id&&reward.cookbookAdded===true)&&
+          !saved?.trash?.some(batch=>batch.items?.some(item=>item.id===id));
+      }catch(_){return false;}
+    },deletedRewardId,{timeout:15000});
     await page.locator('#room-food-alchemy [data-food-launch="pantry"]').click();
     const pantryWindow=page.locator('#room-food-alchemy [data-food-window="pantry"]');
     await pantryWindow.waitFor({state:'visible',timeout:10000});
@@ -971,6 +1003,23 @@ async function main() {
     assert.equal(await discoveryWindow.locator('[data-food-lab-slot="0"]').inputValue(),'bacon','Pantry selection did not carry its ingredient into Discovery Lab.');
     await discoveryWindow.locator('[data-food-lab-slot="1"]').selectOption('apple');
     await discoveryWindow.locator('[data-food-lab-combine]').click();
+    await page.waitForFunction(id=>{
+      try{
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        return !saved?.items?.[id]&&!saved?.known?.includes(id)&&
+          saved?.expedition?.rewardLedger?.some(reward=>reward.itemId===id&&reward.cookbookAdded===true);
+      }catch(_){return false;}
+    },deletedRewardId,{timeout:15000});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => typeof window.CurioidNavigateToProject==='function',{timeout:20000});
+    await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
+    await waitForRoom(page,'food-alchemy');
+    await page.waitForFunction(() => document.querySelector('#room-food-alchemy .room-mount')?.dataset.curioidOsBinderReady==='food-alchemy',{timeout:45000});
+    assert.equal(await page.evaluate(id=>{
+      const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+      return Boolean(saved&&!saved.items?.[id]&&!saved.known?.includes(id)&&saved.expedition.rewardLedger.some(reward=>reward.itemId===id&&reward.cookbookAdded===true));
+    },deletedRewardId),true,'A permanently deleted Expedition dish must not reappear after later saves or reload.');
+    operatingSystemFunctionalChecks.push('Food Foundry permanently deleted Expedition rewards remain deleted after saves and reload');
     desktopStartMenusChecked.push('Food Foundry home, Expedition and Discovery Lab');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-food-alchemy')?.classList.contains('open'));
