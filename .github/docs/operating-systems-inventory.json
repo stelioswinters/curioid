@@ -41,11 +41,11 @@
         "bytes": 194164
       },
       "service-worker-current.js": {
-        "git_blob_sha": "e1e3cd254abeb74fa0935404679aef200c905296",
+        "git_blob_sha": "b99892cf202d2e2182fb28c60af214e432bff574",
         "bytes": 35616
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "3fbaf05171651f1d257956934aa6995494211237",
+        "git_blob_sha": "713ea89fbdf8bed6bedcbeb52efacfece0e7a696",
         "bytes": 414478
       },
       "health-check.js": {
@@ -148,8 +148,8 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "PENDING_CATEGORY_SHA",
-      "integrity": "PENDING_CATEGORY_SRI",
+      "sha256": "214c4ba9862d7a0b6477bf6eef4b4adf36f57f8846f113f9cd5612b13700eaeb",
+      "integrity": "sha384-j6oqT3uUULkVOZyAW1+VY/kmzo/sZmCuqNsOGMf+MzG0X7nIJSTC7GgnPwsXCjhe",
       "note": "Small shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. Aura remains for destination-by-destination rehoming."
     },
     "separate_lazy_binders": [
