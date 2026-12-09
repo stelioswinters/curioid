@@ -2,7 +2,7 @@
 
 **Inspected:** 9 December 2026 (Europe/Athens)  
 **Repository:** `stelioswinters/curioid`  
-**Verified integration code head:** `ce627f022046fffb889b47dbffe3c1f2b776cdf2` on `feat/umbra-standalone-lazy-20261209`  
+**Integration branch:** `feat/umbra-standalone-lazy-20261209` (Echonoise extraction pending exact-head CI verification)  
 **Main at inspection:** `d20f7305972ff26100b237c70293bf4bafee7a42`  
 **Visible release identity:** `v0.1.621`
 
@@ -16,7 +16,7 @@ There are **seven registered IDs** in the shared `operating-systems` category mo
 |---|---|---|
 | `dead-interface` | Doors98 OS | Keep as the only dedicated retro-computer OS |
 | `food-alchemy` | Food Foundry | Focused home and seeded Expedition; retain ID and saves |
-| `echonoise-os` | Echonoise OS | Make Echonoise Studio |
+| `echonoise-os` | Echonoise Studio | Standalone music and audio studio |
 | `umbra-os` | UMBRA | Make UMBRA Studio |
 | `aura-synthesis` | Aura | Rehome features individually; retire the duplicate OS shell |
 | `aether-os` | Aether | Keep as standalone knowledge workspace |
@@ -26,12 +26,12 @@ There are **seven registered IDs** in the shared `operating-systems` category mo
 
 ## Loading architecture
 
-- The shared operating-systems category is `projects-category-operating-systems.js`, **1,983,470 bytes** in the verified source checkpoint.
-- It retains Doors98, Echonoise, Aura and the HYPNOGRAFT host. Food Foundry, its Expedition engine, Aether and UMBRA are independent integrity-checked lazy modules.
+- The shared operating-systems category is `projects-category-operating-systems.js`, **1,679,511 bytes** after the Echonoise code extraction (exact candidate hash/SRI are machine-recorded in the JSON).
+- It retains Doors98, Aura, shared helper contracts and the HYPNOGRAFT host. Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are independent integrity-checked lazy modules.
 - Food Foundry binder: `projects-os-food-foundry.js`; Expedition engine: `projects-os-food-foundry-expedition-engine.js`.
 - Aether binder: `projects-os-aether.js`.
 - UMBRA binder: `projects-os-umbra.js`; its markup/editor code is loaded only when the stable `umbra-os` route opens.
-- Echonoise remains in the category bundle for this batch; its pronunciation lexicon remains separately optional and lazy-loaded.
+- Echonoise binder: `projects-os-echonoise.js`; the five-voice sequencer, Piano Roll, arrangement, vocal tools, Lexicon Lab, voicebank manager, Songbook and Music Arcade are loaded only when the stable `echonoise-os` route opens. The lexicon itself remains a separate optional lazy resource.
 - Echonoise pronunciation resources are separately represented by `vocal-lexicon.js` and `vocal-lexicon-data.json`; keep them optional.
 - HYPNOGRAFT is hosted through `hypnograft/index.html`, with its own project map and nested worker/assets.
 
@@ -73,11 +73,11 @@ The current adapters export Doors98 keys, Food Foundry collections, Echonoise se
 
 1. Preserve the verified Doors98 native overlay, desktop sizing, Bella positioning and browser interaction fix.
 2. Build the Food Foundry vertical slice next. Preserve `food-alchemy`, v2/legacy v1 data, theme/layout preferences, Kernel adapter and exports. The current visible markup still says Nourish OS; changing that is product work, not a data migration.
-3. UMBRA is now an independent integrity-checked lazy chunk. Next extract Echonoise into its own lazy module; keep the pronunciation lexicon separately optional.
+3. UMBRA and Echonoise are independent integrity-checked lazy chunks. The Echonoise pronunciation lexicon remains optional and separately lazy-loaded. Replace Echonoise’s remaining desktop/taskbar/start presentation with a compact Studio Navigator while retaining all existing workflows.
 4. Rehome Aura components one at a time; do not port the entire shell.
 5. Keep HYPNOGRAFT standalone and preserve both workspace database generations.
 6. Keep Sandbox as a Doors98-hosted desktop builder.
 
 Before changing any data schema, test old saves, legacy migration, native export/import, full-system backup/restore, reload/resume, interrupted recovery and cross-tab conflict handling. An empty-browser test is not evidence that existing visitor data survives.
 
-**Current roadmap checkpoint:** Doors98 restoration, Food Foundry's focused home/Expedition vertical slice and UMBRA's lazy extraction are integrated in the verified feature-branch candidate. **Next task:** extract Echonoise into an independent lazy module while preserving all storage/Kernel contracts and keeping the pronunciation lexicon optional.
+**Current roadmap checkpoint:** Doors98 restoration, Food Foundry's focused home/Expedition vertical slice and UMBRA's lazy extraction are integrated in the verified feature-branch candidate. **Next task:** finish Echonoise’s UX migration by replacing the legacy desktop/taskbar/start shell with a compact Studio Navigator; then rehome Aura components one destination at a time. The lazy extraction is implemented on the feature branch and still needs exact-head CI verification.

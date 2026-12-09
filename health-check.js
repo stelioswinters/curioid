@@ -1843,15 +1843,26 @@
     // Verify the distinct built-in Phoneme Singer synthesis path and the
     // desktop group-drag implementation from the published source files.
     try {
-      const [osResponse,coreResponse,foodResponse,aetherResponse,umbraResponse]=await Promise.all([
+      const [osResponse,coreResponse,foodResponse,aetherResponse,umbraResponse,echonoiseResponse]=await Promise.all([
         healthTimeout(fetch(new URL('projects-category-operating-systems.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'OS source contract audit'),
         healthTimeout(fetch(new URL('projects-core.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'desktop interaction source audit'),
         healthTimeout(fetch(new URL('projects-os-food-foundry.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Food Foundry source contract audit'),
         healthTimeout(fetch(new URL('projects-os-aether.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Aether OS source contract audit'),
-        healthTimeout(fetch(new URL('projects-os-umbra.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'UMBRA OS source contract audit')
+        healthTimeout(fetch(new URL('projects-os-umbra.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'UMBRA OS source contract audit'),
+        healthTimeout(fetch(new URL('projects-os-echonoise.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Echonoise Studio source contract audit')
       ]);
-      if(!osResponse.ok||!coreResponse.ok||!foodResponse.ok||!aetherResponse.ok||!umbraResponse.ok)throw new Error(`Source fetch failed: OS ${osResponse.status}, core ${coreResponse.status}, Food Foundry ${foodResponse.status}, Aether ${aetherResponse.status}, UMBRA ${umbraResponse.status}`);
-      const [osSource,coreSource,foodSource,aetherSource,umbraSource]=await Promise.all([osResponse.text(),coreResponse.text(),foodResponse.text(),aetherResponse.text(),umbraResponse.text()]);
+      if(!osResponse.ok||!coreResponse.ok||!foodResponse.ok||!aetherResponse.ok||!umbraResponse.ok||!echonoiseResponse.ok)throw new Error(`Source fetch failed: OS ${osResponse.status}, core ${coreResponse.status}, Food Foundry ${foodResponse.status}, Aether ${aetherResponse.status}, UMBRA ${umbraResponse.status}, Echonoise ${echonoiseResponse.status}`);
+      const [osSource,coreSource,foodSource,aetherSource,umbraSource,echonoiseSource]=await Promise.all([osResponse.text(),coreResponse.text(),foodResponse.text(),aetherResponse.text(),umbraResponse.text(),echonoiseResponse.text()]);
+      const echonoiseModuleChecks={
+        independentModule:echonoiseSource.includes("registry['echonoise-os'] = function mountEchonoiseStudio")&&osSource.includes("'echonoise-os': Object.freeze({")&&osSource.includes("file: 'projects-os-echonoise.js'"),
+        stableStorage: ['curioid-echonoise-state-v1','curioid-echonoise-songbook-v1','curioid-echonoise-lexicon-studies-v1','curioid-echo-cabinet-pattern-v1','curioid-noise-choir-voices-v2','curioid-echonoise-arcade-stats-v1'].every(key=>echonoiseSource.includes(key)),
+        kernelExports:echonoiseSource.includes("ownerExperienceId:'echonoise-os'")&&echonoiseSource.includes("exportArtifactTypes:['echonoise/session', 'echonoise/songbook', 'echonoise/lyric-study', 'echonoise/sound-palette']"),
+        optionalLexicon:echonoiseSource.includes('function ensurePronunciationDictionary()')&&echonoiseSource.includes('pronunciationDictionaryPromise=ensureCurioidWordData()')&&echonoiseSource.includes("if(id==='lexicon'){renderLexiconStudies(win);ensurePronunciationDictionary()"),
+        cleanup:echonoiseSource.includes('pipSpeech.dispose()')&&echonoiseSource.includes('hardStopAudio()')&&echonoiseSource.includes('enoFullscreen.destroy()')
+      };
+      add('Echonoise Studio lazy-module, data and lifecycle contract',Object.values(echonoiseModuleChecks).every(Boolean)
+        ?{ok:true,detail:'Echonoise is independently fetched on its stable route. Its six existing localStorage identities, Kernel/Exchange exports, optional pronunciation loader, speech queue, fullscreen and audio teardown hooks remain in the standalone module.'}
+        :{ok:false,detail:`Echonoise Studio source contract is incomplete: ${Object.entries(echonoiseModuleChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
       const singerChecks={dedicatedVowel:osSource.includes('function synthSingerVowel('),harmonicSource:osSource.includes('function getSingerPeriodicWave(')&&osSource.includes('ctx.createPeriodicWave(real,imag'),modeRouting:osSource.includes("if(state.vocalMode==='singer')synthSingerVowel"),consonantEnvelope:osSource.includes("const singer=state.vocalMode==='singer'")&&osSource.includes('singer?.078:.060')&&osSource.includes('singer?.112:.092'),phonemeTiming:osSource.includes('function allocatePhonemeDurations(phones,totalDuration)')&&osSource.includes("state.vocalMode==='singer'?1.8:2.55")&&osSource.includes("state.vocalMode==='singer'?.65:.38")};
       const singerOk=Object.values(singerChecks).every(Boolean);
       add('Chambers of Echoes Phoneme Singer synthesis contract',singerOk
@@ -1903,8 +1914,8 @@
       add('Chambers of Echoes fullscreen Sound Studio visibility',Object.values(echonoiseChecks).every(Boolean)
         ?{ok:true,detail:'Chambers of Echoes tracks fullscreen transitions, keeps the desktop/taskbar rows available, and restores the Sound Studio by clearing hidden/minimized/closed state.'}
         :{ok:false,detail:`Chambers of Echoes fullscreen contract missing: ${Object.entries(echonoiseChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
-      const fullscreenBindings=(osSource.match(/\bbindOsFullscreen\(/g)||[]).length-1+(foodSource.match(/\bbindOsFullscreen\(/g)||[]).length+(aetherSource.match(/\bbindOsFullscreen\(/g)||[]).length+(umbraSource.match(/\bbindOsFullscreen\(/g)||[]).length;
-      const allFullscreenSources=[osSource,foodSource,aetherSource,umbraSource].join(' ');
+      const fullscreenBindings=(osSource.match(/\bbindOsFullscreen\(/g)||[]).length-1+(foodSource.match(/\bbindOsFullscreen\(/g)||[]).length+(aetherSource.match(/\bbindOsFullscreen\(/g)||[]).length+(umbraSource.match(/\bbindOsFullscreen\(/g)||[]).length+(echonoiseSource.match(/\bbindOsFullscreen\(/g)||[]).length;
+      const allFullscreenSources=[osSource,foodSource,aetherSource,umbraSource,echonoiseSource].join(' ');
       const sharedFullscreenChecks={
         sharedController:osSource.includes('function bindOsFullscreen(shell, button, onError = () => {})'),
         nativeAndFallback:osSource.includes('await request.call(shell)')&&osSource.includes('catch (_) { enterFallback(); }')&&osSource.includes('const enterFallback = () =>'),
@@ -2107,7 +2118,7 @@
       const binderEntries=[...binderBlock.matchAll(/file\s*:\s*['"]([^'"]+\.js)['"]\s*,\s*hash\s*:\s*['"]([a-f0-9]{64})['"]\s*,\s*integrity\s*:\s*['"](sha(?:256|384)-[^'"]+)['"]/gi)];
       // Food Foundry's Expedition rules are a separate lazy asset, so the map
       // now contains Food Foundry, its Expedition engine, and Aether.
-      if(!binderBlock||binderEntries.length!==4)dynamicIssues.push(`Operating-system lazy module map: expected four file/hash/SRI declarations, found ${binderEntries.length}`);
+      if(!binderBlock||binderEntries.length!==5)dynamicIssues.push(`Operating-system lazy module map: expected five file/hash/SRI declarations, found ${binderEntries.length}`);
       for(const entry of binderEntries){
         const [file,declaredHash,declaredSri]=entry.slice(1);
         const meta=assetMetaFor(file);

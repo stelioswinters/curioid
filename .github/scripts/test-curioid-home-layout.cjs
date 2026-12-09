@@ -14,6 +14,7 @@ const core = read('projects-core.js');
 const tools = read('projects-category-creative-tools.js');
 const operatingSystems = read('projects-category-operating-systems.js');
 const umbraBinder = read('projects-os-umbra.js');
+const echonoiseBinder = read('projects-os-echonoise.js');
 const runtime = read('site-runtime-current.js');
 const worker = read('service-worker-current.js');
 const projectStyles = read('projects-styles.css');
@@ -248,7 +249,7 @@ test('OS dependency inventory matches canonical routes, loaders, storage and bac
 
   for (const owner of inventory.storage.experience_data_owners) {
     for (const key of owner.localstorage || []) {
-      const known=[operatingSystems,core,read('projects-os-food-foundry.js'),read('projects-os-aether.js'),umbraBinder].some(source=>source.includes("'" + key + "'"));
+      const known=[operatingSystems,core,read('projects-os-food-foundry.js'),read('projects-os-aether.js'),umbraBinder,echonoiseBinder].some(source=>source.includes("'" + key + "'"));
       assert.ok(known, 'Documented localStorage key must remain traceable in source: ' + key);
     }
   }
@@ -260,10 +261,10 @@ test('Operating Systems category bundle is syntactically valid before browser lo
 });
 
 test('Echonoise validates persisted and imported JSON with a local plain-object guard', () => {
-  const start = operatingSystems.indexOf('function bindEchonoise(root, api = {})');
-  const end = operatingSystems.indexOf('function bindUmbraOS', start);
+  const start = echonoiseBinder.indexOf('function bindEchonoise(root, api = {})');
+  const end = echonoiseBinder.indexOf('const registry =', start);
   assert.ok(start >= 0 && end > start, 'The Echonoise binder must remain a separately bounded module function.');
-  const echonoiseSource = operatingSystems.slice(start, end);
+  const echonoiseSource = echonoiseBinder.slice(start, end);
   assert.ok(echonoiseSource.includes("const isPlainObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);"),
     'Echonoise must define its own plain-object predicate before validating saved JSON.');
   assert.ok(echonoiseSource.includes('if(!isPlainObject(saved)'),
@@ -447,8 +448,8 @@ test('Health Check verifies standalone documents with GET and inventories app la
   assert.match(health, /Native OS compact and expand controls/, 'Health Check must test the new native OS window contract.');
   assert.ok(health.includes('projects-os-umbra.js'), 'Health Check must fetch the extracted UMBRA module instead of auditing its removed category-shell source.');
   assert.match(health, /UMBRA_PIXEL_EFFECTS=new Set/, 'Health Check must audit the UMBRA effect registry in its lazy module.');
-  assert.ok(health.includes('expected four file/hash/SRI declarations'), 'Health Check must recognize all four OS lazy modules.');
-  assert.ok(health.includes('const allFullscreenSources=[osSource,foodSource,aetherSource,umbraSource]'), 'Health Check must include UMBRA in the six-world fullscreen and teardown census.');
+  assert.ok(health.includes('expected five file/hash/SRI declarations'), 'Health Check must recognize all five OS lazy modules.');
+  assert.ok(health.includes('const allFullscreenSources=[osSource,foodSource,aetherSource,umbraSource,echonoiseSource]'), 'Health Check must include the extracted Echonoise module in the six-world fullscreen and teardown census.');
   const healthBytes = fs.readFileSync(path.join(ROOT, 'health-check.js'));
   const healthHash = createHash('sha256').update(healthBytes).digest('hex');
   const healthSri = 'sha256-' + createHash('sha256').update(healthBytes).digest('base64');
@@ -508,6 +509,41 @@ test('UMBRA editor code is an independently integrity-checked lazy application c
     'The UMBRA code must not be downloaded as part of the initial offline shell.');
   assert.ok(osInventory.loading_architecture.separate_lazy_binders.some(item => item.id === 'umbra-os' && item.file === 'projects-os-umbra.js'),
     'The architecture inventory must record the separate UMBRA chunk.');
+});
+
+test('Echonoise Studio is independently integrity-checked and lazily loaded', () => {
+  const digest = value => createHash('sha256').update(value).digest('hex');
+  const sri384 = value => 'sha384-' + createHash('sha384').update(value).digest('base64');
+  assert.ok(operatingSystems.includes("function bindEchonoise(root, api = {}) {\n  return bindLazyOsBinder(root, api, 'echonoise-os', 'Echonoise Studio');"),
+    'The category must preserve the stable echonoise-os ID and delegate through the shared lazy lifecycle.');
+  assert.ok(!operatingSystems.includes('const enoVoices = [') && !operatingSystems.includes('function ensurePronunciationDictionary()'),
+    'The five-voice sequencer and its pronunciation logic must not remain in the initial category bundle.');
+  assert.ok(echonoiseBinder.includes("registry['echonoise-os'] = function mountEchonoiseStudio(root, api = {})"),
+    'The independent module must register the existing canonical route ID.');
+  assert.ok(echonoiseBinder.includes('window.CurioidOperatingSystemShared') && echonoiseBinder.includes('curioidPickHeadwords') && echonoiseBinder.includes('curioidCreatePronunciationCard'),
+    'The extracted application must use shared fullscreen/lexicon helpers rather than duplicate them.');
+  for (const key of ['curioid-echonoise-state-v1','curioid-echonoise-songbook-v1','curioid-echonoise-lexicon-studies-v1','curioid-echo-cabinet-pattern-v1','curioid-noise-choir-voices-v2','curioid-echonoise-arcade-stats-v1']) {
+    assert.ok(echonoiseBinder.includes(key), 'The extraction must preserve existing storage identity ' + key + '.');
+  }
+  assert.ok(echonoiseBinder.includes("ownerExperienceId:'echonoise-os'") && echonoiseBinder.includes("exportArtifactTypes:['echonoise/session', 'echonoise/songbook', 'echonoise/lyric-study', 'echonoise/sound-palette']"),
+    'The existing Echonoise Kernel/Exchange owner and artifact exports must remain unchanged.');
+  assert.ok(echonoiseBinder.includes('function ensurePronunciationDictionary()') && echonoiseBinder.includes('pronunciationDictionaryPromise=ensureCurioidWordData()') && echonoiseBinder.includes("if(id==='lexicon'){renderLexiconStudies(win);ensurePronunciationDictionary()"),
+    'The large pronunciation dictionary must only be requested when the Lexicon Lab is opened or an explicit vocal feature needs it.');
+  for (const cleanup of ['pipSpeech.dispose()','hardStopAudio()','enoFullscreen.destroy()','clearInterval(clockTimer)','voicebank.buffers.clear()']) {
+    assert.ok(echonoiseBinder.includes(cleanup), 'Closing Echonoise must retain cleanup: ' + cleanup + '.');
+  }
+  const binderAsset = operatingSystems.match(/'echonoise-os': Object\.freeze\(\{\s*file: 'projects-os-echonoise\.js',\s*hash: '([a-f0-9]{64})',\s*integrity: '(sha384-[^']+)'/);
+  assert.ok(binderAsset, 'The category loader must declare Echonoise SHA-256 and SHA-384 SRI pins.');
+  assert.equal(binderAsset[1], digest(echonoiseBinder), 'The Echonoise loader hash must match exact module bytes.');
+  assert.equal(binderAsset[2], sri384(echonoiseBinder), 'The Echonoise loader SRI must match exact module bytes.');
+  const workerManifest = worker.match(/const EXPECTED_SHA256 = Object\.freeze\(\s*\{([\s\S]*?)\}\s*\);/);
+  assert.ok(workerManifest?.[1].includes('"projects-os-echonoise.js": "' + binderAsset[1] + '"'), 'The root worker must pin the lazy Echonoise module.');
+  const onDemand = worker.match(/const ON_DEMAND_CACHEABLE = new Set\(\[([\s\S]*?)\]\);/);
+  assert.ok(onDemand?.[1].includes("'projects-os-echonoise.js'"), 'The worker must cache Echonoise only after it is requested.');
+  const shell = worker.match(/const SHELL_PATHS = \[([\s\S]*?)\];/);
+  assert.ok(shell && !shell[1].includes('projects-os-echonoise.js'), 'Echonoise must not be downloaded as part of the initial offline shell.');
+  assert.ok(osInventory.loading_architecture.separate_lazy_binders.some(item => item.id === 'echonoise-os' && item.file === 'projects-os-echonoise.js'),
+    'The architecture inventory must record the standalone Echonoise module.');
 });
 
 test('shared asset loaders, homepage SRI and offline hashes match their exact source bytes', () => {

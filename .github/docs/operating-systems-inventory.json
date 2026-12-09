@@ -8,17 +8,17 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "feat/umbra-standalone-lazy-20261209",
-    "inspected_working_head": "ce627f022046fffb889b47dbffe3c1f2b776cdf2",
+    "inspected_working_head": "3c3f33d98c1809923c61908dceb88f7c63362e3a",
     "visible_release": "v0.1.621",
-    "production_state": "Verified v0.1.621 integration candidate on a feature branch; exact-head CI and Chromium acceptance passed, and the branch preview deployed. Not merged into main or deployed to the production custom domain.",
+    "production_state": "Echonoise Studio extraction is being verified on the existing feature branch; prior Doors98, Food Foundry and UMBRA batches remain on the same branch. Nothing has been merged into main or deployed to the production custom domain.",
     "files": {
       "index.html": {
-        "git_blob_sha": "0baaa62ad818daf29845131fb9ed3af2e7234d93",
-        "bytes": 239008
+        "git_blob_sha": "8dc9164f0b8e081b7baba5c0d2b3bf11f7aca4a5",
+        "bytes": 239012
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "4a6b9ed2a0e61e96e65656f338868059e89180f5",
-        "bytes": 1983470
+        "git_blob_sha": "5bf4a4022793ae3a82089d1b44fe3edc0dba8999",
+        "bytes": 1679511
       },
       "projects-core.js": {
         "git_blob_sha": "9b43bfeb1d783173ce63ac9b8ed0a38b7f5996bc",
@@ -41,12 +41,20 @@
         "bytes": 194164
       },
       "service-worker-current.js": {
-        "git_blob_sha": "745b99817a5e1734cf17f820125ca72f457ed52a",
-        "bytes": 35490
+        "git_blob_sha": "5bb36bdcaf5cd35fefeb554c04a9b7d91f2d5a4c",
+        "bytes": 35616
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "13c76a8f9b7716404f3050762ab44c5274c907e4",
-        "bytes": 414443
+        "git_blob_sha": "c89939be03630736aa09d0c397842cd65eb437e5",
+        "bytes": 414478
+      },
+      "health-check.js": {
+        "git_blob_sha": "94883025379b3cc9cc7a034e005eba4abaee1853",
+        "bytes": 287968
+      },
+      "projects-os-echonoise.js": {
+        "git_blob_sha": "2115bc749efe33fd2cf9fdf19d9814bd9cce5ac9",
+        "bytes": 306906
       }
     }
   },
@@ -102,10 +110,10 @@
       },
       {
         "id": "echonoise-os",
-        "current_name": "Echonoise OS",
+        "current_name": "Echonoise Studio",
         "target": "Echonoise Studio",
-        "source": "projects-category-operating-systems.js",
-        "note": "Keep pronunciation lexicon optional and separately lazy-loaded."
+        "source": "projects-category-operating-systems.js + projects-os-echonoise.js (independent lazy binder)",
+        "note": "Editor, sequencer, Piano Roll, arrangement, vocal tools, Lexicon Lab, voicebank manager, Songbook and Music Arcade are isolated in an on-demand module. Preserve the stable route, six storage keys and Kernel/Exchange exports. The legacy desktop/taskbar/start presentation still needs conversion to a compact Studio Navigator; the pronunciation lexicon remains separately optional."
       },
       {
         "id": "umbra-os",
@@ -140,9 +148,9 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "7228ec8d9906870326aa13125a998220a9060a4cdebbe49d08346c0dadc68036",
-      "integrity": "sha256-cijsjZkGhwMmqhMSWpmCIKkGCkzeu+SdCDRsDa3GgDY=",
-      "note": "Large shared category metadata and host code. Doors98 retains its native OS shell; UMBRA, Food Foundry, Aether and the Expedition engine are separate integrity-checked on-demand binders. Echonoise and Aura remain in the category chunk for this extraction batch; the optional Echonoise lexicon stays lazy-loaded."
+      "sha256": "cb20c70ea1dc7a812fbfd786d46eb7c593e91eb7a93d492fd872d4b363c9c82a",
+      "integrity": "sha384-cggJy1GvBdS+UZ6K0CudL47WprjeWxEdFrL7qymcQpmzddDf9wBYVwR8z/4Lsu40",
+      "note": "Small shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. Aura remains for destination-by-destination rehoming."
     },
     "separate_lazy_binders": [
       {
@@ -169,6 +177,13 @@
         "sha256": "a9246169389b570789317ed1b1519fe4254c554e37bbc5c043328c9c57a23960",
         "integrity": "sha384-Se+gI/gV/cYswf95IXGpf1tKNX4OmRhEzgx+QwI60zqGMO8Em2abOYBVMemXRhRu",
         "mount": "category-owned lazy binder contract; preserve Kernel adapter ownerExperienceId umbra-os"
+      },
+      {
+        "id": "echonoise-os",
+        "file": "projects-os-echonoise.js",
+        "sha256": "7c2d991327a8667bc6b26f57ec66272188fa27b592d6bbcfbc0f54ddb69a7a3e",
+        "integrity": "sha384-cFapK3UlpjuanbsoKsJLVr+hKMTv/dU6ApwMDIl0MpuPoh+4PgM+VQZy1DO6w3aM",
+        "mount": "independent lazy module; preserves echonoise-os route, six storage keys and Kernel/Exchange owner; lexicon is separately optional"
       }
     ],
     "optional_lexicon": {
@@ -563,8 +578,7 @@
   "migration_order": [
     "Preserve the verified Doors98 native overlay/layout/interaction fix, including taskbar, Start-menu and shutdown/reboot behavior.",
     "Food Foundry vertical slice is integrated: keep food-alchemy and all existing data, Pantry/Discovery/Recipe Library, Kitchen Market and additive Expedition progress in the existing v2 save.",
-    "UMBRA is extracted into the independently integrity-checked projects-os-umbra.js lazy binder; retain umbra-os routing, recovery, storage and Kernel adapter ownership.",
-    "Next: extract Echonoise into an independent lazy binder; keep its pronunciation lexicon and data optional and lazy-loaded, and preserve its existing storage and Kernel contracts.",
+    "UMBRA and Echonoise are independent integrity-checked lazy chunks. The Echonoise pronunciation lexicon remains optional and separately lazy-loaded. Replace Echonoise’s remaining desktop/taskbar/start presentation with a compact Studio Navigator while retaining all existing workflows.",
     "Rehome Aura features individually; do not duplicate the old desktop shell.",
     "Keep HYPNOGRAFT standalone and preserve both workspace database generations.",
     "Keep Sandbox as a Doors98-hosted desktop builder."
