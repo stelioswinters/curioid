@@ -316,10 +316,11 @@ test('shared asset loaders, homepage SRI and offline hashes match their exact so
   const osLoader = runtime.match(/"operating-systems":\s*\{\s*file:\s*"projects-category-operating-systems\.js",\s*hash:\s*"([a-f0-9]{64})",\s*integrity:\s*"(sha384-[^"]+)"\s*\}/);
   assert.ok(osLoader, 'The Operating Systems category loader must declare its integrity metadata.');
   // Temporary CI diagnostic: calculate the complete next integrity chain in one pass.
-  const diagnosticRuntimeMatch = home.match(/site-runtime-current\.js\?v=sha256-([a-f0-9]{64})/);
-  const diagnosticRuntimeTag = home.match(/<(?:link|script)\\b[^>]*(?:href|src)="site-runtime-current\\.js\\?v=sha256-[^"]+"[^>]*integrity="([^"]+)"/);
-  const diagnosticOldRuntimeHash = diagnosticRuntimeMatch?.[1];
-  const diagnosticOldRuntimeSri = diagnosticRuntimeTag?.[1];
+  const diagnosticRuntimeTag = home.split(/\r?\n/).find(line =>
+    line.includes('site-runtime-current.js?v=sha256-') && line.includes('integrity="')
+  );
+  const diagnosticOldRuntimeHash = diagnosticRuntimeTag?.match(/v=sha256-([a-f0-9]{64})/)?.[1];
+  const diagnosticOldRuntimeSri = diagnosticRuntimeTag?.match(/integrity="([^"]+)"/)?.[1];
   if (!diagnosticOldRuntimeHash || !diagnosticOldRuntimeSri) throw new Error('Could not read the current homepage runtime pins.');
   const diagnosticNextOsSri = sha384Sri(operatingSystems);
   const diagnosticNextRuntime = runtime.replaceAll(osLoader[1], osHash).replaceAll(osLoader[2], diagnosticNextOsSri);
@@ -340,6 +341,7 @@ test('shared asset loaders, homepage SRI and offline hashes match their exact so
     homepageSha256: diagnosticNextHomeHash,
     serviceWorkerSha256: digest('sha256', diagnosticNextWorker)
   }));
+;
   assert.equal(osLoader[1], osHash, 'The category loader must match the actual Operating Systems source bytes.');
   assert.equal(osLoader[2], sha384Sri(operatingSystems), 'The category loader SHA-384 must match the actual Operating Systems source bytes.');
   assert.equal(workerPins.get('projects-category-operating-systems.js'), osHash,
