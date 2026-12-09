@@ -8,7 +8,7 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "fix/doors98-native-os-portal-20261208",
-    "inspected_working_head": "02b0bd8ee7bca3f14b54ec479a59ce3497d11d0b",
+    "inspected_working_head": "dc5304378853e636be6ade2e3884bbf5582af7dd",
     "visible_release": "v0.1.621",
     "production_state": "Unmerged feature branch. Its successful Pages preview is not production deployment or custom-domain verification.",
     "files": {
@@ -17,15 +17,15 @@
         "bytes": 2001040
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "58805d474dd7c79e97d06fc7bc15ee51a9dd726e",
+        "git_blob_sha": "6d06550a47ff58f4fcaf30202e9e7c09f31d304f",
         "bytes": 414021
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "96f92d0203b7a00b278c4475cd608221aba18ed4",
+        "git_blob_sha": "df814f27f00b770cc4d5afc4540238383a239461",
         "bytes": 2173795
       },
       "projects-os-food-foundry.js": {
-        "git_blob_sha": "1da03545f40b84e331be291dd956ea0d681359e2",
+        "git_blob_sha": "985fa4f9bdf60e11affe491ef434ff6ea180faa8",
         "bytes": 189839
       },
       "projects-os-aether.js": {
@@ -33,8 +33,12 @@
         "bytes": 98476
       },
       "service-worker-current.js": {
-        "git_blob_sha": "1b9d20167e77ff48752d1b3ff664105021837023",
+        "git_blob_sha": "5b7b8db4c06f32b2a97551f7fcb019c11239a3ae",
         "bytes": 35131
+      },
+      "projects-os-food-foundry-expedition-engine.js": {
+        "git_blob_sha": "3a298c71e2fab0de3dc75e7805c4e5a9980a5fce",
+        "bytes": 22724
       }
     }
   },
@@ -127,16 +131,22 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "f80e7130883fb7b5857c548bc23c0900714d42488b2d6ed4b09c63f4baf04b2d",
-      "integrity": "sha384-h0Fho7VVG9rLdPXOJSvEVdiJC8v4f7oSPQyo7TeUzg0ULJcAtja6vMpc3mfsgYcr",
-      "note": "Large shared module; contains Doors98, Echonoise, UMBRA, Aura and HYPNOGRAFT host; Food Foundry and Aether binders are separate."
+      "sha256": "283abb8a1d82147e366b81bd31ef95ddded55a059c261c7e07e4f829cbca97b6",
+      "integrity": "sha256-KDq7ih2CFH42a4G9Me+V3d7VWgWcJhx+B+T4KcvKl7Y=",
+      "note": "Large shared module; contains Doors98, Echonoise, UMBRA, Aura and HYPNOGRAFT host. Food Foundry, Aether and the deterministic Expedition engine are separate lazy assets."
     },
     "separate_lazy_binders": [
       {
         "id": "food-alchemy",
         "file": "projects-os-food-foundry.js",
-        "sha256": "6b924fa227b4e64266a01c1763cb37ec6ec47dd59a2d13e88c49c021ff96fa71",
-        "integrity": "sha384-Grut/eT9n0gZgfz54b5a+Amvd8cwRp7Vj84dBJ1S06lo8r/vC1rc5E1VBuEZbGcW"
+        "sha256": "dbc0af3d83557545cdf5aeaccbc4c764b4cef7d78201c783f9a753a97fdda442",
+        "integrity": "sha256-28CvPYNVdUXN9a6sy8THZLTO99eCAceD+adTqX/dpEI="
+      },
+      {
+        "id": "food-alchemy-expedition-engine",
+        "file": "projects-os-food-foundry-expedition-engine.js",
+        "sha256": "7603d2d27d79ced33183e0b416a240c343f06c6c3feb5411a6ab5ca93103a2d3",
+        "integrity": "sha256-dgPS0n15ztMxg+C0FqJAw0PwbGw/61QRpqtcqTEDotM="
       },
       {
         "id": "aether-os",
@@ -397,7 +407,7 @@
           "curioid-nourish-os-theme-v1",
           "curioid-nourish-icon-layout-v1"
         ],
-        "note": "v2 is current; v1 is a legacy migration source. Preserve recipes, discoveries, pairs, notes, trash and layout."
+        "note": "v2 is current; v1 is a legacy migration source. Preserve recipes, discoveries, pairs, notes, trash, icon layout, Kitchen Market state and the additive Expedition run/ledger inside v2. Do not create a separate localStorage key."
       },
       {
         "id": "echonoise-os",
@@ -494,10 +504,11 @@
     },
     {
       "owner": "food-alchemy",
-      "name": "NOURISH OS Pantry & Cookbook Adapter",
+      "name": "Food Foundry Cookbook & Expedition Progress Adapter",
       "exports": [
         "nourish/collection"
-      ]
+      ],
+      "progress": "Optional completed Expedition meta progress is transferred idempotently; active local runs are never exported or replaced."
     },
     {
       "owner": "echonoise-os",
