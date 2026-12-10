@@ -2,23 +2,23 @@
   "format": "curioid-operating-system-inventory",
   "schema_version": 1,
   "status": "Source-derived migration baseline, updated to the verified v0.1.621 integration candidate and protected by Node regression tests.",
-  "inspected_at": "2026-12-09",
+  "inspected_at": "2026-12-10",
   "source": {
     "repository": "stelioswinters/curioid",
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "feat/umbra-standalone-lazy-20261209",
-    "inspected_working_head": "df7c4eba523c0fd2de28febe19f4b73ea7fe0ed2",
+    "inspected_working_head": "fd99c643ca0ccdeefc53d38fe8877ed1d42693b5",
     "visible_release": "v0.1.621",
-    "production_state": "Echonoise standalone lazy extraction, direct Start-button control and bubble-phase studio action dispatch are implemented on the integration feature branch. Exact-head static and browser acceptance remain in progress. Nothing has been merged into main or deployed to the production custom domain.",
+    "production_state": "Echonoise standalone lazy module, direct Start-button owner and separate bubble-phase studio action dispatcher are implemented on the integration feature branch. The latest exact-head workflow stopped at the Node inventory assertion because the machine-readable category and module digests had not been refreshed to current source. Runtime, category-loader and root-worker hashes agree. No merge or production deployment has occurred.",
     "files": {
       "index.html": {
-        "git_blob_sha": "d4a858bc2141c46118a368d4d4a5eee0a62d7bf4",
-        "bytes": 238862
+        "git_blob_sha": "7974dea30af8a8225f29bd9d4677435d2379503b",
+        "bytes": 239012
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "82ababbd6c67e68ad126f4aef8e15897e561efba",
-        "bytes": 1677578
+        "git_blob_sha": "7300d3edd2c9e120bd9f970a099d0cec80eca939",
+        "bytes": 1679491
       },
       "projects-core.js": {
         "git_blob_sha": "9b43bfeb1d783173ce63ac9b8ed0a38b7f5996bc",
@@ -40,21 +40,21 @@
         "git_blob_sha": "c66b7479345773dea45c4a9ab083957e915854e6",
         "bytes": 194164
       },
+      "projects-os-echonoise.js": {
+        "git_blob_sha": "7524c5915fdcf518b8c296268c5a87d8dbac5c57",
+        "bytes": 308205
+      },
       "service-worker-current.js": {
-        "git_blob_sha": "29f2ef3ae6e21a130679cae85824884e07f4548f",
+        "git_blob_sha": "db8ca222e35c4062b289769be8e4d9d3929a7c8a",
         "bytes": 35616
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "20e34ae53701c03d5db59533b74e362cd04fabc8",
-        "bytes": 413970
+        "git_blob_sha": "0ca23216c7cab70db82fb5490a4997c984626662",
+        "bytes": 414458
       },
       "health-check.js": {
         "git_blob_sha": "94883025379b3cc9cc7a034e005eba4abaee1853",
         "bytes": 287968
-      },
-      "projects-os-echonoise.js": {
-        "git_blob_sha": "b3073801c59af6ed624ca80bb34b60db3a079872",
-        "bytes": 307167
       }
     }
   },
@@ -148,9 +148,9 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "a92ccd54d8d78ce643ffb540c83db9945ea14d16be71c8899a07bc33a5e5390f",
-      "integrity": "sha256-qSzNVNjXjOZD/7VAyD25lF6hTRa+cciJmge8M6XlOQ8=",
-      "note": "Small shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. Aura remains for destination-by-destination rehoming."
+      "sha256": "98bcc7fba86e531252cd7b1ff5afee86e919f6050729843fbdc8d6cddac3fda9",
+      "integrity": "sha256-mLzH+6huUxJSzXsf9a/uhukZ9gUHKYQ/vcjWzdrD/ak=",
+      "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. Aura remains for destination-by-destination rehoming."
     },
     "separate_lazy_binders": [
       {
@@ -181,9 +181,9 @@
       {
         "id": "echonoise-os",
         "file": "projects-os-echonoise.js",
-        "sha256": "0578deea7832d3e41b885617b9c3f724dfabc7db5f4482a0c0fbdff57603ff27",
-        "integrity": "sha256-BXje6ngy0+QbiFYXucP3JN+rx9tfRIKgwPvf9XYD/yc=",
-        "mount": "independent lazy module; preserves echonoise-os route, six storage keys and Kernel/Exchange owner; direct Start control and bubble-phase action dispatcher are removed on dispose; lexicon is separately optional"
+        "sha256": "78829eb441c89316d53ada8960ed85c2c736d9a8f6df4f60b70332b3873e6448",
+        "integrity": "sha256-eIKetEHIkxbVOtqJYO2Fwsc22aj2309gtwMys4c+ZEg=",
+        "mount": "Independent lazy module; preserves the echonoise-os route, six storage keys and Kernel/Exchange owner. The direct Start button is the sole toggle owner; the parent capture router excludes it; direct and delegated listeners are removed on dispose. Pronunciation lexicon remains separately optional."
       }
     ],
     "optional_lexicon": {
