@@ -563,6 +563,7 @@
       // No STUN/TURN: same-browser host-candidate canary, not relay acceptance.
       left=new RTCPeerConnection({iceServers:[]});right=new RTCPeerConnection({iceServers:[]});
       const token='curioid-local-peer-'+Date.now().toString(36);
+      leftChannel=left.createDataChannel('curioid-health-probe',{ordered:true});
       const received=new Promise((resolve,reject)=>{
         const timer=setTimeout(()=>reject(new Error('Local WebRTC data-channel round-trip timed out.')),4500);
         const finish=(fn,value)=>{clearTimeout(timer);fn(value);};
@@ -571,7 +572,6 @@
         leftChannel.onerror=()=>finish(reject,new Error('Sender channel error.'));
       });
       const waitGather=pc=>healthTimeout(new Promise(resolve=>{if(pc.iceGatheringState==='complete'){resolve(true);return;}const onChange=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',onChange);resolve(true);}};pc.addEventListener('icegatheringstatechange',onChange);}),3500,'local ICE gathering');
-      leftChannel=left.createDataChannel('curioid-health-probe',{ordered:true});
       await left.setLocalDescription(await left.createOffer());await waitGather(left);
       await right.setRemoteDescription(left.localDescription);
       await right.setLocalDescription(await right.createAnswer());await waitGather(right);
@@ -2393,7 +2393,7 @@
      try{
        const idCounts=new Map();for(const node of document.querySelectorAll('[id]'))idCounts.set(node.id,(idCounts.get(node.id)||0)+1);
        const refAttrs=['aria-labelledby','aria-describedby','aria-controls','aria-owns','aria-activedescendant','aria-details','aria-errormessage','headers'];
-       const missing=[];for(const node of document.querySelectorAll('*')){for(const attr of refAttrs){const raw=node.getAttribute(attr);if(!raw)continue;for(const id of raw.trim().split(/\\s+/).filter(Boolean))if(!document.getElementById(id)&&missing.length<80)missing.push({attribute:attr,id:id.slice(0,100),tag:node.tagName.toLowerCase()});}
+       const missing=[];for(const node of document.querySelectorAll('*')){for(const attr of refAttrs){const raw=node.getAttribute(attr);if(!raw)continue;for(const id of raw.trim().split(/\s+/).filter(Boolean))if(!document.getElementById(id)&&missing.length<80)missing.push({attribute:attr,id:id.slice(0,100),tag:node.tagName.toLowerCase()});}
          if(node.matches('label[for],[list]')){const id=node.matches('label[for]')?node.htmlFor:node.getAttribute('list');if(id&&!document.getElementById(id)&&missing.length<80)missing.push({attribute:node.matches('label[for]')?'for':'list',id:id.slice(0,100),tag:node.tagName.toLowerCase()});}}
        const hidden=[...document.querySelectorAll('[aria-hidden="true"]')].flatMap(root=>[...root.querySelectorAll('a[href],button,input:not([type="hidden"]),select,textarea,[tabindex]:not([tabindex="-1"]),[contenteditable="true"]')].filter(node=>!node.disabled&&!node.closest('[hidden]')&&getComputedStyle(node).visibility!=='hidden')).slice(0,80);
        const dialogs=[...document.querySelectorAll('[role="dialog"],dialog[open],[aria-modal="true"]')].filter(node=>!node.getAttribute('aria-label')&&!node.getAttribute('aria-labelledby')&&!node.querySelector('h1,h2,h3,[data-dialog-title]'));
