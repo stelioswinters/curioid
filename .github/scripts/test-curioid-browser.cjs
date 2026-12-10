@@ -549,10 +549,9 @@ async function main() {
         assert.equal(await page.locator('#room-color-alchemist [data-chromaforge-archive] .chromaforge-archive-entry').count(),1,
           'The migrated palette archive must survive closing and reopening Color Lab.');
       } else if (projectId === 'aura-synthesis') {
-        await page.waitForFunction(()=>Boolean(window.CurioidKernel?.getAdapter?.('aura-synthesis')?.exportData),null,{timeout:15000});
-        const exportedPalettes=await page.evaluate(()=>{
-          const adapter=window.CurioidKernel?.getAdapter?.('aura-synthesis');
-          const output=adapter?.exportData?.()||[];
+        await page.waitForFunction(()=>Boolean(window.CurioidKernel?.getAdapter?.('aura-synthesis')?.exportArtifactTypes?.includes('aura/creative-output')),null,{timeout:15000});
+        const exportedPalettes=await page.evaluate(async()=>{
+          const output=await window.CurioidKernel.exportWithAdapter('aura-synthesis');
           return output.find(item=>item.type==='aura/creative-output')?.data?.palettes||[];
         });
         assert.equal(exportedPalettes.length,1,'AURA Exchange export must still include the palette migrated into Color Lab.');
