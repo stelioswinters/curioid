@@ -13,12 +13,12 @@
     "production_state": "Echonoise standalone lazy module, direct Start-button owner and separate bubble-phase studio action dispatcher are implemented on the integration feature branch. The latest exact-head workflow stopped at the Node inventory assertion because the machine-readable category and module digests had not been refreshed to current source. Runtime, category-loader and root-worker hashes agree. No merge or production deployment has occurred.",
     "files": {
       "index.html": {
-        "git_blob_sha": "7974dea30af8a8225f29bd9d4677435d2379503b",
-        "bytes": 239012
+        "git_blob_sha": "945131948c99ec58032f1e8cb33e9c1f168b9206",
+        "bytes": 239013
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "014f5a246724f99452a184b6882674a2000ef7ff",
-        "bytes": 1679510
+        "git_blob_sha": "f0d779c6b4771762f5175bce5ca7aff046c9a772",
+        "bytes": 1679511
       },
       "projects-core.js": {
         "git_blob_sha": "9b43bfeb1d783173ce63ac9b8ed0a38b7f5996bc",
@@ -45,8 +45,8 @@
         "bytes": 308367
       },
       "service-worker-current.js": {
-        "git_blob_sha": "bc4983b3a1554d15959e15d7c508878fb4298026",
-        "bytes": 35615
+        "git_blob_sha": "2f2ac4f989bec45e806559ea384fbcb4ba3e6f8a",
+        "bytes": 35616
       },
       "site-runtime-current.js": {
         "git_blob_sha": "f209223ce0826c0c17537f4863a145e56303a764",
@@ -181,7 +181,7 @@
       {
         "id": "echonoise-os",
         "file": "projects-os-echonoise.js",
-        "sha256": "f16101a0733e6a564006be2f8594d85704abe598c28a1927df1bdce806a95d4",
+        "sha256": "f16101a0733e6a564006be2f8594d85704abe598c28a1927df1bdce806a95d4c",
         "integrity": "sha384-/N2KLXRHg+p3UZzj3Y8VnzzNm6zDgQBpn22EEvZfwG01ZY3owhrgYaUTRsS0wUTT",
         "mount": "Independent lazy module; preserves the echonoise-os route, six storage keys and Kernel/Exchange owner. The direct Start button is the sole toggle owner; the parent capture router excludes it; direct and delegated listeners are removed on dispose. Pronunciation lexicon remains separately optional."
       }
