@@ -277,6 +277,12 @@ test('Echonoise validates persisted and imported JSON with a local plain-object 
   const storageListenerPosition=echonoiseSource.indexOf("window.addEventListener('storage',onEchonoiseStorageChange)");
   assert.ok(arcadeKeyPosition>=0 && storageListenerPosition>arcadeKeyPosition,
     'The cross-tab storage listener must not read the Arcade key before its lexical initialization.');
+  assert.ok(echonoiseSource.includes('const createEchonoiseTextElement='),
+    'The standalone Echonoise binder must own its text-only DOM helper.');
+  assert.equal(echonoiseSource.includes('createDoorsTextElement('), false,
+    'The standalone Echonoise binder must not depend on the shared category script private scope.');
+  assert.ok(echonoiseSource.includes('node.textContent=String(text)'),
+    'Echonoise helper must insert UI copy as text rather than HTML.');
 });
 
 test('Doors98 Bella panel and saved drag positions stay above the taskbar', () => {
