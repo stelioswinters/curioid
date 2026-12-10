@@ -514,11 +514,19 @@ async function main() {
         const firstArchive=await page.evaluate(()=>JSON.parse(localStorage.getItem('aura-synthesis-palettes-v1')));
         assert.deepEqual(firstArchive[0].colors,['#808080','#f5f5dc','#ffffff'],
           'The neutral palette must be saved using the legacy AURA key and color data contract.');
-        const exportPromise=page.waitForEvent('download');
+        const vaultSavePromise=page.evaluate(()=>new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>{window.removeEventListener('curioid:vault-saved',onSaved);reject(new Error('ChromaForge archive was not saved to Browser Vault.'));},15000);
+          const onSaved=event=>{clearTimeout(timer);resolve(event.detail||{});};
+          window.addEventListener('curioid:vault-saved',onSaved,{once:true});
+        }));
         await governance.locator('[data-action="chromaforge-export"]').click();
-        const archiveDownload=await exportPromise;
-        const archivePath=await archiveDownload.path();
-        const archivePayload=JSON.parse(await fs.readFile(archivePath,'utf8'));
+        const vaultSave=await vaultSavePromise;
+        assert.ok(vaultSave.id,'Browser Vault must return an artifact ID for the palette archive.');
+        const archivePayload=await page.evaluate(async id=>{
+          const record=await window.curioidVault.get(id);
+          if(!record?.blob)throw new Error('The saved ChromaForge archive is missing its Browser Vault Blob.');
+          return JSON.parse(await record.blob.text());
+        },vaultSave.id);
         assert.equal(archivePayload.format,'curioid-aura-creative-output');
         assert.equal(archivePayload.version,1);
         assert.equal(archivePayload.palettes.length,1);
