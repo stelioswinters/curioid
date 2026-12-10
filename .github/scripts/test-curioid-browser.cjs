@@ -605,9 +605,11 @@ async function main() {
         await page.waitForFunction(()=>document.querySelector('#room-aura-synthesis [data-cw-status]')?.textContent.includes('created and saved locally.'));
         await creatorWindow.locator('[data-cw-field="title"]').fill('AURA creator handoff acceptance');
         await creatorWindow.locator('[data-cw-field="version"]').fill('0.4.2');
+        await creatorWindow.locator('[data-aura-action="creator-save"]').click();
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('curioid-creator-workspaces-v1')||'[]').some(project=>project.title==='AURA creator handoff acceptance'&&project.version==='0.4.2'));
         await creatorWindow.locator('[data-cw-new-milestone]').fill('Preserve the complete source checkpoint');
         await creatorWindow.locator('[data-aura-action="creator-add-milestone"]').click();
-        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('curioid-creator-workspaces-v1')||'[]').some(project=>project.title==='AURA creator handoff acceptance'&&project.milestones.some(item=>item.title==='Preserve the complete source checkpoint')));
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('curioid-creator-workspaces-v1')||'[]').some(project=>project.title==='AURA creator handoff acceptance'&&project.version==='0.4.2'&&project.milestones.some(item=>item.title==='Preserve the complete source checkpoint')));
         await creatorWindow.locator('[data-aura-action="creator-snapshot"]').click();
         await page.waitForFunction(()=>document.querySelector('#room-aura-synthesis [data-cw-stats]')?.textContent.includes('1 SAVED SNAPSHOTS'));
         const creatorExport=await page.evaluate(async()=>{
