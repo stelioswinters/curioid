@@ -593,6 +593,7 @@ async function main() {
         });
         assert.equal(exportedPalettes.length,1,'AURA Exchange export must still include the palette migrated into Color Lab.');
         assert.deepEqual(exportedPalettes[0].colors,['#808080','#f5f5dc','#ffffff']);
+        const auraRoom=page.locator('#room-aura-synthesis');
         // Publish a complete Creator Workbench project without moving or deleting
         // its AURA source record; HYPNOGRAFT accepts only a metadata reference.
         await auraRoom.locator('[data-aura-start]').click();
@@ -648,7 +649,6 @@ async function main() {
         assert.equal(referenceCheck.record.data.sourceExperienceId,'aura-synthesis');
         assert.equal(referenceCheck.record.data.artifactType,'aura/creator-workspace');
 
-        const auraRoom=page.locator('#room-aura-synthesis');
         await auraRoom.locator('[data-aura-start]').click();
         const auraMenu=auraRoom.locator('[data-aura-start-menu]');
         await auraMenu.waitFor({state:'visible'});
