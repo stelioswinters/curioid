@@ -863,7 +863,27 @@ async function main() {
     await sandboxRuntime.locator('.cos-shell-start-menu [data-shell-app="app-center"]:not([data-shell-shortcut])').click();
     const sandboxAppCenter=sandboxRuntime.locator('[data-cos-shell-app-center]');
     await sandboxAppCenter.waitFor({state:'visible'});
-    await page.waitForFunction(() => Boolean(document.querySelector('body > .curioid-os-runtime [data-shell-catalogue-launch="hypnograft"]')),null,{timeout:15000});
+    try {
+      await page.waitForFunction(() => Boolean(document.querySelector('body > .curioid-os-runtime [data-shell-catalogue-launch="hypnograft"]')),null,{timeout:15000});
+    } catch (error) {
+      const catalogueState=await page.evaluate(()=>{
+        let libraryItems=[],libraryError='';
+        try{libraryItems=window.CurioidAppLibrary?.list?.({category:'all'})||[];}catch(reason){libraryError=String(reason?.message||reason);}
+        return {
+          catalogueReady:Boolean(window.CurioidCatalogue),
+          catalogueProjectCount:window.CurioidCatalogue?.projects?.length??null,
+          catalogueHasHypnograft:Boolean(window.CurioidCatalogue?.projects?.some(item=>item.id==='hypnograft')),
+          libraryReady:typeof window.CurioidAppLibrary?.list==='function',
+          libraryProjectCount:libraryItems.length,
+          libraryHasHypnograft:libraryItems.some(item=>item.id==='hypnograft'),
+          libraryHypnograft:libraryItems.find(item=>item.id==='hypnograft')||null,
+          libraryError,
+          appCenterStatus:document.querySelector('body > .curioid-os-runtime [data-shell-appcenter-status]')?.textContent||null,
+          catalogueCardIds:[...document.querySelectorAll('body > .curioid-os-runtime [data-shell-catalogue-launch]')].map(item=>item.dataset.shellCatalogueLaunch).slice(0,80)
+        };
+      });
+      throw new Error('Sandbox App Center did not expose HYPNOGRAFT. '+JSON.stringify(catalogueState)+' Original wait: '+String(error?.message||error));
+    }
     const hypnograftAppCard=sandboxAppCenter.locator('[data-shell-catalogue-launch="hypnograft"]');
     assert.equal(await hypnograftAppCard.count(),1,'Sandbox App Center must list HYPNOGRAFT as a canonical standalone app.');
     page.once('dialog',dialog=>dialog.accept());
