@@ -152,7 +152,7 @@
         "current_name": "Aura",
         "target": "Rehome useful components, retire duplicate OS shell",
         "source": "projects-category-operating-systems.js",
-        "note": "ChromaForge is rehomed into Color Lab / Color Alchemist. Keep the AURA shell for its other remaining apps; preserve aura-synthesis-palettes-v1 and the Aura Production Adapter export/import contract until the remaining AURA components are individually rehomed."
+        "note": "ChromaForge is rehomed into Color Lab / Color Alchemist. Creator Workbench remains the source-owned local planner and now exports project-plus-checkpoint artifacts; HYPNOGRAFT keeps metadata-only references including the source project ID. The Release Office remains a separate publication-preparation record. Preserve all AURA stores and adapter ownership."
       },
       {
         "id": "hypnograft",
@@ -651,16 +651,17 @@
       "name": "Aura Production Adapter",
       "exports": [
         "aura/creative-output",
-        "aura/release-dossier"
+        "aura/release-dossier",
+        "aura/creator-workspace"
       ],
-      "note": "Retained unchanged after ChromaForge moved to Color Lab. Continues to export/import the original AURA creative-output v1 palette archive and release dossier."
+      "note": "Retains the AURA palette/release contracts and exports Creator Workbench projects with their checkpoints as source-owned artifacts. HYPNOGRAFT stores metadata-only references; the original AURA workspace remains authoritative."
     }
   ],
   "migration_order": [
     "Preserve the verified Doors98 native overlay/layout/interaction fix, including taskbar, Start-menu and shutdown/reboot behavior.",
     "Food Foundry vertical slice is integrated: keep food-alchemy and all existing data, Pantry/Discovery/Recipe Library, Kitchen Market and additive Expedition progress in the existing v2 save.",
     "UMBRA and Echonoise are independent integrity-checked lazy chunks. The Echonoise pronunciation lexicon remains optional and separately lazy-loaded. Complete direct Studio Navigator and bubble-phase action browser acceptance, then replace Echonoise’s remaining desktop/taskbar presentation with a compact focused Studio Navigator while retaining all existing studio workflows.",
-    "ChromaForge neutral palette governance is rehomed into Color Lab / Color Alchemist. Preserve aura-synthesis-palettes-v1 and the Aura Production Adapter contract. Continue with the remaining AURA components one at a time; do not duplicate or copy the OS shell.",
+    "ChromaForge neutral palette governance is rehomed into Color Lab / Color Alchemist. Preserve aura-synthesis-palettes-v1. Creator Workbench publishes explicit project-plus-checkpoint artifacts while retaining AURA as the source; HYPNOGRAFT stores metadata-only source references. Keep Release Office and its dossier/history/assets stores separate. Do not duplicate or copy the OS shell.",
     "Keep HYPNOGRAFT standalone and preserve both workspace database generations.",
     "Keep Sandbox as a Doors98-hosted desktop builder."
   ],
