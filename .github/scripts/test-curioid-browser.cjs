@@ -3415,6 +3415,7 @@ async function main() {
       }));
       const projectSmoke = window.__CURIOID_LAST_HEALTH_PROJECT_SMOKE || null;
        const applicationDiagnostics = window.__CURIOID_HEALTH_APP_DIAGNOSTICS || null;
+       const applicationDiagnosticsSummary = window.__CURIOID_HEALTH_APP_DIAGNOSTICS_SUMMARY || null;
        const liveAccessibilityAudit = window.__CURIOID_HEALTH_LIVE_A11Y_AUDIT || null;
        const preferenceStyles = window.__CURIOID_HEALTH_PREFERENCE_STYLE_AUDIT || null;
        const diagnosticPipelines = window.__CURIOID_HEALTH_PIPELINES || null;
@@ -3432,6 +3433,7 @@ async function main() {
         categorySmoke: projectSmoke?.results?.map(item => ({ category:item.category, ok:Boolean(item.ok), durationMs:item.durationMs||null, error:item.error||null })) || [],
         projectCount: projectSmoke?.projectCount || null,
         applicationDiagnosticCount: Array.isArray(applicationDiagnostics) ? applicationDiagnostics.length : null,
+        applicationDiagnosticsSummary: applicationDiagnosticsSummary || null,
         liveAccessibilityAudit: liveAccessibilityAudit ? { elementCount:liveAccessibilityAudit.elementCount, missingReferences:liveAccessibilityAudit.missingReferences?.length||0, hiddenFocusableCount:liveAccessibilityAudit.hiddenFocusableCount||0 } : null,
         preferenceStyles: preferenceStyles ? { scannedRules:preferenceStyles.scannedRules, reducedMotionRules:preferenceStyles.reducedMotionRules, forcedColorsRules:preferenceStyles.forcedColorsRules, contrastRules:preferenceStyles.contrastRules } : null,
         diagnosticPipelines: diagnosticPipelines ? Object.fromEntries(Object.entries(diagnosticPipelines).map(([name,value])=>[name,{ok:Boolean(value?.ok),warning:Boolean(value?.warning),detail:String(value?.detail||'').slice(0,160)}])) : null,
@@ -3525,8 +3527,14 @@ async function main() {
       assert.ok(reportedHealthLabels.has(label), 'The expanded Health Check row is missing: ' + label);
     }
     assert.ok(Array.isArray(healthReport.applicationDiagnostics), 'The downloaded Health Check report is missing the per-experience diagnostic matrix.');
-    assert.equal(healthReport.applicationDiagnostics.length, healthReport.siteInventory?.projectCount,
-      'The per-experience diagnostic matrix does not cover the complete project catalogue.');
+    assert.equal(healthReport.applicationDiagnostics.length, healthReport.runtime?.projectCount,
+      'The per-experience diagnostic matrix does not cover the complete registered runtime project set.');
+    assert.equal(healthReport.applicationDiagnosticsSummary?.inspectedTemplateCount, healthReport.applicationDiagnostics.length,
+      'The Health Check template matrix summary does not match the retained per-app records.');
+    assert.equal(healthReport.applicationDiagnosticsSummary?.registeredProjectCount, healthReport.runtime?.projectCount,
+      'The Health Check template matrix summary does not match the runtime registry.');
+    assert.equal(healthReport.applicationDiagnosticsSummary?.unmappedRegisteredProjectCount, 0,
+      'One or more registered runtime projects lack a template diagnostic record.');
     assert.ok(healthReport.diagnosticPipelines?.offlineAudio && healthReport.diagnosticPipelines?.imageCanvas &&
       healthReport.diagnosticPipelines?.webglReadback && healthReport.diagnosticPipelines?.webRtcLoopback,
       'The Health Check report is missing one or more render/transport pipeline results.');
