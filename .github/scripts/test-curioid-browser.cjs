@@ -3258,6 +3258,112 @@ async function main() {
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
+    // Exercise a complete backup/export/restore round-trip in this disposable CI profile.
+    // The marker is synthetic and begins with the CURIOID backup prefix; no real visitor
+    // storage is present or cleared by this test.
+    const backupMarkerKey = 'curioid-ci-full-system-backup-marker-v1';
+    await page.evaluate(key => localStorage.setItem(key, 'before-restore'), backupMarkerKey);
+    await page.evaluate(async () => {
+      if (!navigator.locks?.request) throw new Error('The CI browser must support Web Locks for full-system backup acceptance.');
+      await navigator.locks.request('curioid:site-window-session:v1', { mode: 'exclusive' }, () => true);
+    });
+    await page.evaluate(() => window.CurioidNavigateToProject('dead-interface'));
+    await waitForRoom(page, 'dead-interface');
+    const systemCenterTrigger = page.locator('#room-dead-interface .os-system-center-trigger');
+    assert.equal(await systemCenterTrigger.count(), 1, 'Doors98 must expose its native System Center entry.');
+    await systemCenterTrigger.evaluate(button => button.click());
+    const fullBackupButton = page.locator('#room-dead-interface [data-os-export-backup]');
+    await fullBackupButton.waitFor({ state: 'visible', timeout: 15000 });
+    const fullBackupStatus = page.locator('#room-dead-interface [data-os-backup-status]');
+    await fullBackupButton.click();
+    await page.waitForFunction(() => {
+      const status = document.querySelector('#room-dead-interface [data-os-backup-status]')?.textContent || '';
+      return status.startsWith('Verified full-system backup created');
+    }, null, { timeout: 300000 });
+
+    const exportedSystemBackup = await page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('curioid-browser-vault-v1', 2);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Browser Vault could not be opened after backup export.'));
+        request.onblocked = () => reject(new Error('Browser Vault is blocked by another tab.'));
+      });
+      try {
+        if (!db.objectStoreNames.contains('artifacts')) throw new Error('Browser Vault has no artifacts store.');
+        const rows = await new Promise((resolve, reject) => {
+          const request = db.transaction('artifacts', 'readonly').objectStore('artifacts').getAll();
+          request.onsuccess = () => resolve(request.result || []);
+          request.onerror = () => reject(request.error || new Error('Browser Vault artifacts could not be read.'));
+        });
+        const candidates = rows.filter(item => String(item.name || '').startsWith('curioid-backup-') &&
+          String(item.name || '').endsWith('.curioidbackup') && item.blob instanceof Blob)
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        const item = candidates[0];
+        if (!item) throw new Error('The complete backup was reported as created but no .curioidbackup artifact was found in Browser Vault.');
+        return { name: item.name, source: item.source, text: await item.blob.text() };
+      } finally { db.close(); }
+    });
+    const parsedSystemBackup = JSON.parse(exportedSystemBackup.text);
+    assert.equal(parsedSystemBackup.format, 'curioid-local-system-backup', 'The exported artifact is not a full CURIOID system backup.');
+    assert.equal(parsedSystemBackup.version, 2, 'The exported system backup must use the current chunk-verified format.');
+    assert.equal(parsedSystemBackup.localStorage?.[backupMarkerKey], 'before-restore',
+      'The exported backup did not capture the synthetic recovery marker.');
+
+    await page.evaluate(key => localStorage.setItem(key, 'changed-after-backup'), backupMarkerKey);
+    const restoreInput = page.locator('#room-dead-interface [data-os-import-backup]');
+    const restoreDialogPromise = page.waitForEvent('dialog', { timeout: 30000 });
+    const restoredNavigationPromise = page.waitForEvent('framenavigated', {
+      predicate: frame => frame === page.mainFrame(), timeout: 300000
+    });
+    await restoreInput.setInputFiles({
+      name: 'curioid-ci-full-system-backup.curioidbackup',
+      mimeType: 'application/json',
+      buffer: Buffer.from(exportedSystemBackup.text)
+    });
+    const restoreDialog = await restoreDialogPromise;
+    const restoreDialogDetails = { type: restoreDialog.type(), message: restoreDialog.message() };
+    assert.equal(restoreDialogDetails.type, 'confirm', 'Full-system restore must require an explicit confirmation.');
+    assert.match(restoreDialogDetails.message, /Restore this CURIOID backup/,
+      'The restore confirmation must identify the full-system operation.');
+    await restoreDialog.accept();
+    try {
+      await restoredNavigationPromise;
+      await page.waitForLoadState('domcontentloaded');
+      await page.waitForFunction(() => typeof window.CurioidNavigateToProject === 'function', null, { timeout: 45000 });
+    } catch (error) {
+      const restoreStatus = await page.locator('#room-dead-interface [data-os-backup-status]').textContent().catch(() => 'System Center was replaced during navigation.');
+      throw new Error('Full-system backup restore did not complete and reload. Status: ' + String(restoreStatus).slice(0, 700) +
+        ' Dialog: ' + JSON.stringify(restoreDialogDetails) + ' Original wait: ' + String(error?.message || error));
+    }
+    const restoredMarker = await page.evaluate(key => localStorage.getItem(key), backupMarkerKey);
+    assert.equal(restoredMarker, 'before-restore', 'Full-system restore did not recover the pre-backup synthetic marker.');
+    const restoredVaultArtifacts = await page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('curioid-browser-vault-v1', 2);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Browser Vault could not be reopened after restore.'));
+      });
+      try {
+        const rows = await new Promise((resolve, reject) => {
+          const request = db.transaction('artifacts', 'readonly').objectStore('artifacts').getAll();
+          request.onsuccess = () => resolve(request.result || []);
+          request.onerror = () => reject(request.error || new Error('Restored Browser Vault artifacts could not be read.'));
+        });
+        const safety = rows.filter(item => item.source === 'CURIOID automatic full-system safety backup' &&
+          String(item.name || '').endsWith('.curioidbackup') && item.blob instanceof Blob)
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+        return safety ? { name: safety.name, text: await safety.blob.text() } : null;
+      } finally { db.close(); }
+    });
+    assert.ok(restoredVaultArtifacts, 'Restore did not preserve its independently verified pre-restore safety backup in Browser Vault.');
+    const parsedSafetyBackup = JSON.parse(restoredVaultArtifacts.text);
+    assert.equal(parsedSafetyBackup.format, 'curioid-local-system-backup', 'The preserved safety artifact is not a complete system backup.');
+    assert.equal(parsedSafetyBackup.version, 2, 'The preserved safety artifact must retain the current backup format.');
+    assert.equal(parsedSafetyBackup.localStorage?.[backupMarkerKey], 'changed-after-backup',
+      'The preserved safety backup must contain the state that existed immediately before restore.');
+    const fullSystemBackupRestoreChecked = true;
+    operatingSystemFunctionalChecks.push('Full-system backup exported to Browser Vault, restored a synthetic marker after reload, and retained a verified pre-restore safety copy');
+
     // Exercise CURIOID's full read-only Health Check against the same source
     // tree. This includes all category bundles, project-template/control census,
     // standalone documents, layout inspection, storage rollback probes and
@@ -3467,6 +3573,7 @@ async function main() {
       buildEntryPointsClicked: 2,
       desktopStartMenusChecked,
       operatingSystemFunctionalChecks,
+      fullSystemBackupRestoreChecked,
       healthDiagnostics: {
         state: healthDiagnostics.state,
         status: healthDiagnostics.status,
