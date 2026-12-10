@@ -227,8 +227,8 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "d917a05c2624cc837d8942013eb537665c916fac9290daa66ddd40ae6928533a",
-      "integrity": "sha256-2RegXCYkzIN9iUIBPrU3ZlyRb6ySkNqmbd1ArmkoUzo=",
+      "sha256": "ccc3aedf09b147b2202193ef0b5358842724cf15e2dddd855f61a64669adb36d",
+      "integrity": "sha256-zMOu3wmxR7IgIZPvC1NYhCckzxXi3d2FX2GmRmmts20=",
       "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. ChromaForge palette governance lives in Color Lab, Polyhedron Studio in Vector Mark Studio / Shape Composer, SyntaxMuse in Type Foundry, and AetherDAW's redundant single-tone generator now routes to Echonoise Studio. Legacy AURA identifiers and Kernel/Exchange compatibility are retained where required."
     },
     "separate_lazy_binders": [
