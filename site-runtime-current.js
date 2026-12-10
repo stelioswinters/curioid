@@ -3486,13 +3486,13 @@ function readCurioidFooterRelease() {
       // core owns storage, Kernel, navigation and lifecycle APIs; modules are
       // evaluated only after a visitor opens a project in that category.
       const PROJECT_CATEGORY_ASSETS = Object.freeze({
-        "operating-systems": { file: "projects-category-operating-systems.js", hash: "fefeff1cd85c80b0b7f7e2aa8781fcf0306c83b2ae2a295f49c1a09a9e523c2b", integrity: "sha256-/v7/HNhcgLC39+Kqh4H88DBsg7KuKilfScGgmp5SPCs=" },
+        "operating-systems": { file: "projects-category-operating-systems.js", hash: "fe10ae82eb3c97835c87b369003414ddd8559e360a40dfb94ba6d44cc7ca519d", integrity: "sha256-/hCugus8l4Nch7NpADQU3dhVnjYKQN+5S6bUTMfKUZ0=" },
         "strange-archives": { file: "projects-category-strange-archives.js", hash: "c46694a55836a7464e63aa81d49c17697652a288864f1eb084391bc8d1663f6b", integrity: "sha384-c+wW/OFI4NgOkOP3S2JPvGOm+pgK1tVjtyRe1B8iJmrO567qn07k4uRo0idzr0JH" },
         "web-experiments": { file: "projects-category-web-experiments.js", hash: "238f3e03ec32e1e8f584a9361fdcff726f0dfed008805a8238505f2df5a37b1b", integrity: "sha384-6vLFaOUaWpc2a1MC9fRB0d+7BGfNvLdcun/zdY9xEFW8p0B7/otsHUcX0Cjy+HVj" },
         "tiny-games": { file: "projects-category-tiny-games.js", hash: "b31b48d7c6c17ec2ad26d15874850d979bb887c102e00eedce6e1c317bd3c8de", integrity: "sha384-A3UATsRVcp3nl2t0Jh2inOhcYSvm7f2vxM9bJwNcBp5e8wD2Cz+/xrTxurVMoLem" },
         "digital-art": { file: "projects-category-digital-art.js", hash: "813fb594ddd02257f6e1cf43a912a9cd486e6915a5978907462def9bd123427c", integrity: "sha384-RMtx1l1UKYtF/UTezZZo441nO+SxPPhSYkbT5UbeVVR5xxO+nrRpjsPMg1pJqoK1" },
         "sound-motion": { file: "projects-category-sound-motion.js", hash: "fdc181f250db240be5890788bb4305cdfb4d559463f33b9384b4db1e03353dca", integrity: "sha384-1agDKRQc8tJRcQCowYE/dhx6uaC99UDwfFOKFkQPlrPXcT5aN/Ac/+WgSSJuBdNZ" },
-        "creative-tools": { file: "projects-category-creative-tools.js", hash: "4e0c0157c6e3f0d7b87babd670f38a55b5d836235088b9d1049f02a16eba551f", integrity: "sha256-TgwBV8bj8Ne4e6vWcPOKVbXYNiNQiLnRBJ8CoW66VR8=" }
+        "creative-tools": { file: "projects-category-creative-tools.js", hash: "700c1d3c9fe269996d5832026f6d2424a69bda57203918a14d7e2531abaa6f58", integrity: "sha256-cAwdPJ/iaZltWDICb20kJKab2lcgORihTX4lMauqb1g=" }
       });
       function ensureProjectAssets() {
         // A file:// page has an opaque origin in modern browsers. Do not try to
