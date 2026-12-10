@@ -13,7 +13,7 @@
     "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. The consolidated v0.1.622 candidate is on fix/echonoise-healthcheck-source-audit-20261210 in draft PR #55, unmerged and undeployed. ChromaForge and Polyhedron are integrated into Color Lab and Vector Workshop; SyntaxMuse is integrated into Type Foundry. Current candidate verification is pending. Other AURA migrations, product-structure work, physical-device/accessibility acceptance, DUO two-device relay/reconnect, full backup/restore, representative-device performance and custom-domain response-header/cache verification remain.",
     "files": {
       "index.html": {
-        "git_blob_sha": "8c61c9c1097f645322c2bb66f862dd7665b61370",
+        "git_blob_sha": "e92382df92a09b3aa75c3bfb908bd36cc7ff6fea",
         "bytes": 239076
       },
       "projects-category-operating-systems.js": {
@@ -45,11 +45,11 @@
         "bytes": 308806
       },
       "service-worker-current.js": {
-        "git_blob_sha": "940d953920304c313034eb8fdc7ad42d2459ed11",
+        "git_blob_sha": "c16d22a251f3cb2e81aa7b949aa328138fc9bc30",
         "bytes": 35615
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "c7e6ffd6bb26554cce981c908bc2fd49114ff6ae",
+        "git_blob_sha": "c5220ae023ff98a85b41367e54cc08d897a569ab",
         "bytes": 414432
       },
       "health-check.js": {
@@ -61,8 +61,8 @@
         "bytes": 1075203
       },
       "projects-category-creative-tools.js": {
-        "git_blob_sha": "c3a6859989cc31d4adbdcc8d16e5dccb19ad93d4",
-        "bytes": 169694
+        "git_blob_sha": "404caa43ef1152e5c87c1465c41b1857b0f56aef",
+        "bytes": 169689
       }
     },
     "exact_head_verification": {
