@@ -8,16 +8,16 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "feat/umbra-standalone-lazy-20261209",
-    "inspected_working_head": "13ca2584fa8e9f5c939b01d440946bed332fd947",
+    "inspected_working_head": "e37d97804c7a40628e6f8122659888963cbfc427",
     "visible_release": "v0.1.621",
-    "production_state": "Echonoise standalone lazy module, direct Start-button owner and separate bubble-phase studio action dispatcher are implemented on the integration feature branch. The latest exact-head workflow stopped at the Node inventory assertion because the machine-readable category and module digests had not been refreshed to current source. Runtime, category-loader and root-worker hashes agree. No merge or production deployment has occurred.",
+    "production_state": "Production main remains v0.1.621 and unchanged. The integration branch includes Doors98 and Food Foundry work plus standalone UMBRA/Echonoise lazy modules. Echonoise Arcade storage key initialization was corrected and its module/category/runtime/homepage/root-worker digest chain was refreshed. Static regression and release verification pass locally; exact-head Chromium acceptance remains pending. No merge or production deployment has occurred.",
     "files": {
       "index.html": {
-        "git_blob_sha": "d14235d61af8abd9b9b51e96d5779efa60536fa9",
+        "git_blob_sha": "904d29339f05a6631a224d33d190ff70055c9646",
         "bytes": 239012
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "f0d779c6b4771762f5175bce5ca7aff046c9a772",
+        "git_blob_sha": "28f67a246d5d1f1c8d58fcf8c474670f5eb1a9a3",
         "bytes": 1679511
       },
       "projects-core.js": {
@@ -42,14 +42,14 @@
       },
       "projects-os-echonoise.js": {
         "git_blob_sha": "993145b0364f40fee65375de99fb04694a591294",
-        "bytes": 308367
+        "bytes": 308771
       },
       "service-worker-current.js": {
-        "git_blob_sha": "1ebdd913b9764484043ceb3a4384c078b2197ce2",
+        "git_blob_sha": "6de981812f3e7e6a96e58f152d2a245aa76f6ff2",
         "bytes": 35616
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "d14aa566118259daf231c3c92fa8bd363927046b",
+        "git_blob_sha": "433399048980e0cb90a33b30e3778a18c098e3db",
         "bytes": 414478
       },
       "health-check.js": {
@@ -148,8 +148,8 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "1285408ef726224b0ea52e77d3c63633193b55e6bb26cb316b4c33a4ee9d4c07",
-      "integrity": "sha384-4MDxkvgW1m/OSHrqzG4LeAFwW5VRJBdtJYmNkyfTgYOgEVxaU/jLL/mzje+fkB7k",
+      "sha256": "26485cee3ae9c817366d8c41929f5cfe8db708af231b998e7534755e68a8ce7d",
+      "integrity": "sha384-pqKnTioGXiI3Tz/9wIz01MATlX26QVzWiwe0X2WsimjXRkcO3MOe8IGgccMJ8ZRv",
       "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. Aura remains for destination-by-destination rehoming."
     },
     "separate_lazy_binders": [
@@ -181,8 +181,8 @@
       {
         "id": "echonoise-os",
         "file": "projects-os-echonoise.js",
-        "sha256": "f16101a0733e6a564006be2f8594d85704abe598c28a1927df1bdce806a95d4c",
-        "integrity": "sha384-/N2KLXRHg+p3UZzj3Y8VnzzNm6zDgQBpn22EEvZfwG01ZY3owhrgYaUTRsS0wUTT",
+        "sha256": "d747559269d778ec1ecb6b2cc4f3a486bf8049d92ac7845dca4667c861328586",
+        "integrity": "sha384-8FfCviaZ7jq2yHjiqeubaU3sQmfZBDeIf0TI4grwQtb8qyzb4a9ddhxFYcsQVfr3",
         "mount": "Independent lazy module; preserves the echonoise-os route, six storage keys and Kernel/Exchange owner. The direct Start button is the sole toggle owner; the parent capture router excludes it; direct and delegated listeners are removed on dispose. Pronunciation lexicon remains separately optional."
       }
     ],
