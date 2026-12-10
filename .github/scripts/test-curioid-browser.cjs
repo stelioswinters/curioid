@@ -886,9 +886,26 @@ async function main() {
     }
     const hypnograftAppCard=sandboxAppCenter.locator('[data-shell-catalogue-launch="hypnograft"]');
     assert.equal(await hypnograftAppCard.count(),1,'Sandbox App Center must list HYPNOGRAFT as a canonical standalone app.');
-    page.once('dialog',dialog=>dialog.accept());
+    const hypnograftCompatibility=await page.evaluate(()=>window.CurioidAppLibrary.getCompatibility('hypnograft'));
+    assert.equal(await hypnograftAppCard.isEnabled(),true,'Sandbox must expose HYPNOGRAFT as a launchable standalone app: '+JSON.stringify(hypnograftCompatibility));
+    const appLaunchDialogs=[];
+    page.on('dialog',async dialog=>{appLaunchDialogs.push({type:dialog.type(),message:dialog.message()});await dialog.accept();});
     await hypnograftAppCard.click();
-    await page.waitForFunction(() => !document.querySelector('body > .curioid-os-runtime'),null,{timeout:15000});
+    try{
+      await page.waitForFunction(() => !document.querySelector('body > .curioid-os-runtime'),null,{timeout:15000});
+    }catch(error){
+      const launchState=await page.evaluate(()=>{
+        const runtime=document.querySelector('body > .curioid-os-runtime');
+        return {
+          runtimeStillOpen:Boolean(runtime),
+          runtimeStatus:runtime?.querySelector('[data-cos-shell-status]')?.textContent||null,
+          runtimeToast:runtime?.querySelector('.cos-shell-toast')?.textContent||null,
+          currentLaunchCompatibility:window.CurioidAppLibrary?.getCompatibility?.('hypnograft')||null,
+          openRooms:[...document.querySelectorAll('.room-window.open[data-room]')].map(room=>room.dataset.room)
+        };
+      });
+      throw new Error('Sandbox did not close and hand off to HYPNOGRAFT. '+JSON.stringify({launchState,appLaunchDialogs,error:String(error?.message||error)}));
+    }
     await waitForRoom(page,'hypnograft');
     // The historic Dreamforger share slug must still resolve to the same
     // standalone HYPNOGRAFT room.
