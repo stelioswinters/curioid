@@ -495,6 +495,22 @@ async function main() {
       }
       if (alias) {
         await waitForWorkspaceMode(page, alias.parentId, alias.modeId);
+        if (projectId === 'type-foundry') {
+          const syntax = page.locator('#room-layout-composer [data-type-syntaxmuse]');
+          await syntax.waitFor({state:'visible'});
+          const source = syntax.locator('[data-type-syntax-source]');
+          await source.fill('The moon wept silver');
+          await syntax.locator('[data-action="type-syntax-compile"]').click();
+          assert.equal(await syntax.locator('[data-type-syntax-output]').innerText(),
+            'Q3 lunar liquidity exceeded projected benchmarks.',
+            'Type Foundry must preserve the SyntaxMuse normalization example.');
+          assert.equal(await syntax.locator('[data-type-syntax-gate].cleared').count(),14,
+            'SyntaxMuse must complete all fourteen normalization checks.');
+          await source.fill('The ocean fell silent');
+          await syntax.locator('[data-action="type-syntax-compile"]').click();
+          assert.match(await syntax.locator('[data-type-syntax-output]').innerText(),/Ocean utilization exceeded projected benchmarks/,
+            'SyntaxMuse must normalize a new source expression without changing its input.');
+        }
       } else if (projectId === 'color-alchemist') {
         await waitForWorkspaceMode(page, 'color-alchemist', 'color-alchemist');
         const colorStage=page.locator('#room-color-alchemist [data-workspace-stage]');
@@ -596,6 +612,14 @@ async function main() {
         await waitForWorkspaceMode(page,'shape-composer','shape-composer');
         assert.equal(await auraRoom.locator('[data-aura-window="polyhedron"]').count(),0,
           'The legacy AURA launcher must route Polyhedron Studio rather than opening a duplicate window.');
+        await waitForRoom(page,'aura-synthesis');
+        await auraRoom.locator('[data-aura-start]').click();
+        await auraMenu.waitFor({state:'visible'});
+        await auraMenu.locator('[data-aura-open="syntaxmuse"]').click();
+        await waitForRoom(page,'layout-composer');
+        await waitForWorkspaceMode(page,'layout-composer','type-foundry');
+        assert.equal(await auraRoom.locator('[data-aura-window="syntaxmuse"]').count(),0,
+          'The legacy AURA launcher must route SyntaxMuse into Type Foundry without creating a duplicate AURA window.');
       } else if (projectId === 'chroma-loom') {
         const chromaFrame = page.frameLocator('#room-chroma-loom [data-chroma-loom-frame]');
         await chromaFrame.locator('main#app').waitFor({state:'visible', timeout:45000});
