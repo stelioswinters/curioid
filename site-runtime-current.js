@@ -3756,8 +3756,8 @@ function readCurioidFooterRelease() {
         };
 
         const PROJECT_STYLES_FILE = "projects-styles.css";
-        const PROJECT_STYLES_SHA256 = 'e7bfe71bc23c5626f531d659804814ea63aaea5ee9d1bc05205360f49d895e38';
-        const PROJECT_STYLES_SRI = 'sha384-WiVz8BrmgvtuVBZoO2/GuPEHLiHHxoPW0mpEPXIUJ9h0Hd6Kp8qIkJPvUAmMmpOT';
+        const PROJECT_STYLES_SHA256 = 'caa96c673f6219b57a3ca75b04c5fb276de02c85e3d385e912c4cd75451331b3';
+        const PROJECT_STYLES_SRI = 'sha384-Lt4sruXqY590CqC+jYShf/ug5ENFnsGPHpZg32hRigff5wWIYXEoNhzuMO5z0gcF';
         const loadProjectCss = ({ retry = false } = {}) => {
           if (document.querySelector('[data-curioid-project-css][data-loaded="true"]')) {
             projectCssError = null;
@@ -4023,7 +4023,7 @@ function readCurioidFooterRelease() {
       // The real app-open path still performs SHA-256/SRI verification before use.
       const SHARED_PREFETCH_ASSETS = Object.freeze([
         { file: "projects-core.js", hash: "d38916a0df6eac1e1895884d3839ab6de758350fe02a92d589a271c573c11b59", as: "script" },
-        { file: "projects-styles.css", hash: "e7bfe71bc23c5626f531d659804814ea63aaea5ee9d1bc05205360f49d895e38", as: "style" }
+        { file: "projects-styles.css", hash: "caa96c673f6219b57a3ca75b04c5fb276de02c85e3d385e912c4cd75451331b3", as: "style" }
       ]);
       let projectPrefetchScheduled = false;
       const projectPrefetchHints = new Set();
