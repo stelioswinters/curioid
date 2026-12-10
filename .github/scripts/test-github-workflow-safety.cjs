@@ -58,6 +58,13 @@ test('release verification workflow has read-only repository permission', async 
   assert.match(yaml, /persist-credentials:\s*false/);
 });
 
+test('release verification pins the Playwright runner to supported Ubuntu 24.04 LTS', async () => {
+  const yaml = await source('verify-curioid-release.yml');
+  assert.match(yaml, /^\s*runs-on:\s*ubuntu-24\.04\s*$/m);
+  assert.doesNotMatch(yaml, /^\s*runs-on:\s*ubuntu-latest\s*$/m);
+  assert.match(yaml, /npx playwright install --with-deps chromium/);
+});
+
 test('release workflow runs the static integrity verifier before packaging and browser acceptance', async () => {
   const yaml = await source('verify-curioid-release.yml');
   const verifier = yaml.indexOf('node .github/scripts/verify-curioid-release.mjs');
