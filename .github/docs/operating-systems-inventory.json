@@ -8,17 +8,17 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "fix/echonoise-healthcheck-source-audit-20261210",
-    "inspected_working_head": "ca44d6b853479c18dc29beaa36b708f323c23e63",
+    "inspected_working_head": "651418c5398bbdb97f60e0942bec460ba973a462",
     "visible_release": "v0.1.622",
-    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. The current combined v0.1.622 candidate is on fix/echonoise-healthcheck-source-audit-20261210 in draft PR #55, not merged or deployed. Exact candidate commit ca44d6b853479c18dc29beaa36b708f323c23e63 passed both GitHub Actions triggers: 81/81 Node cases, 669/669 static checks, Chromium coverage for all 61 routes and 15 workspace aliases, offline reload across seven categories, and Health Check 172 passed/0 failures/12 warnings. Remaining roadmap tasks include AURA feature rehoming, product-structure work, human balance, physical device/accessibility acceptance, DUO two-device relay/reconnect, full backup/restore, representative device performance and custom-domain response-header/cache verification.",
+    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. The consolidated v0.1.622 candidate is on fix/echonoise-healthcheck-source-audit-20261210 in draft PR #55, unmerged and undeployed. ChromaForge and Polyhedron migrations are implemented; SyntaxMuse is now integrated in Type Foundry. The exact current candidate is undergoing a new full verification run. Remaining work includes the other AURA rehoming tasks, product-structure work, human balance, physical device/accessibility acceptance, DUO two-device relay/reconnect, full backup/restore, representative device performance and custom-domain response-header/cache verification.",
     "files": {
       "index.html": {
-        "git_blob_sha": "a36d9e5b03e8ab3ccc65f286a2b1f703636bfc0f",
-        "bytes": 239079
+        "git_blob_sha": "21503497e710c326f13432618ca55ae865913686",
+        "bytes": 239076
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "84f6c619491986ddfbd83c9d4022dd132a71f05c",
-        "bytes": 1677598
+        "git_blob_sha": "23ed4cfc2d00e87671136c282d72f416418c797d",
+        "bytes": 1673022
       },
       "projects-core.js": {
         "git_blob_sha": "9b43bfeb1d783173ce63ac9b8ed0a38b7f5996bc",
@@ -45,12 +45,12 @@
         "bytes": 308806
       },
       "service-worker-current.js": {
-        "git_blob_sha": "fe7ba4e008f50371fab555f55fd73b6b87367afc",
-        "bytes": 35616
+        "git_blob_sha": "54282d38c032c1840634f0b3ef88b4ef5193787b",
+        "bytes": 35615
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "d3a0136cfa27f6eef6b55d2ac4085f852862064c",
-        "bytes": 413990
+        "git_blob_sha": "9ab1357446ae622fd720ca0d557d887fa965aec1",
+        "bytes": 414432
       },
       "health-check.js": {
         "git_blob_sha": "9129f797e65a60bb93fb2e25ee989357a2cb46d2",
@@ -59,6 +59,10 @@
       "projects-styles.css": {
         "git_blob_sha": "be59581a160a23f0fddf145b443fafc676cc23a7",
         "bytes": 1075203
+      },
+      "projects-category-creative-tools.js": {
+        "git_blob_sha": "89f3db54ea949905b4c6ac75e974156972112dcb",
+        "bytes": 169667
       }
     },
     "exact_head_verification": {
@@ -197,6 +201,23 @@
           "PNG export at 1440x880"
         ],
         "note": "The standalone deterministic 3D unit-cube study is integrated as a focused tool in Shape Composer. The former AURA window, event handlers and duplicate renderer are removed."
+      },
+      {
+        "id": "syntaxmuse",
+        "name": "SyntaxMuse language normalization and phonetic review",
+        "destination": "Composition Studio / Type Foundry",
+        "status": "implemented-in-v0.1.622-candidate",
+        "legacy_launcher": "AURA START menu id syntaxmuse redirects to the type-foundry workspace route",
+        "storage_contract": "No new persistent storage. Source text and review output are session-local; pronunciation data uses the existing local word service.",
+        "preserved_behavior": [
+          "The moon wept silver example compiles to the original KPI statement",
+          "Fourteen normalization indicators",
+          "Local word phonetics and syllable counts",
+          "Line rhythm, alliteration, assonance and end-rhyme review",
+          "Rhymes for the final word and unmatched-word report",
+          "Copy normalized statement and export plain-text language review"
+        ],
+        "note": "Type Foundry owns the migrated editor and phonetic review. AURA retains the legacy launcher identifier only; the duplicate standalone SyntaxMuse window is no longer the launch route."
       }
     ]
   },
