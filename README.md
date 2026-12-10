@@ -50,14 +50,14 @@ node .github/scripts/report-curioid-release-hashes.cjs
 node .github/scripts/verify-curioid-release.mjs
 ```
 
-The release workflow also installs Playwright and Chromium and runs the catalogue, lifecycle, offline and responsive browser-acceptance suite. The suite currently covers all 61 registered project routes and 15 direct-link workspace aliases, plus the targeted app checks. A successful static or Node test run is not proof of exhaustive human interaction coverage, physical-device behavior or production CDN delivery.
+The release workflow also installs Playwright and Chromium and runs the catalogue, lifecycle, offline and responsive browser-acceptance suite. On exact candidate commit `ca44d6b853479c18dc29beaa36b708f323c23e63`, both [push run #48524222184](https://github.com/stelioswinters/curioid/actions/runs/48524222184) and [PR run #48524231661](https://github.com/stelioswinters/curioid/actions/runs/48524231661) passed. Browser acceptance covered all 61 registered project routes and 15 direct-link workspace aliases; offline reload passed across seven categories, with zero first-party HTTP failures. A successful automated suite is not proof of exhaustive human interaction coverage, physical-device behavior or production CDN delivery.
 
-The current source preflight has passed:
+The current exact candidate has passed:
 
 - 83/83 tracked JavaScript-family syntax checks.
 - 81/81 deterministic Node regression cases across five suites.
 - 669/669 static release-integrity assertions.
-- The v0.1.622 exact-head GitHub Actions Chromium/offline result is the release gate; do not substitute earlier candidate runs.
+- Exact-head v0.1.622 verification passed: 81/81 Node cases, 669/669 static release assertions, full Playwright/Chromium catalogue and offline acceptance, and Health Check 172 passed / 0 failures / 12 warnings. The warnings are documented diagnostics, not test failures or representative field-device metrics.
 
 The combined v0.1.622 candidate includes the verified Doors98 body-level native overlay and hit-testing repair, Food Foundry's deterministic Expedition slice, standalone lazy UMBRA/Aether/Echonoise modules, the focused Echonoise Studio Navigator/dock, and the Tic-Tac-Toe grid specificity repair. The exact-head `.622` Playwright/Chromium and offline run is required before browser acceptance is called complete. Physical-device and human acceptance remain separate gates.
 

@@ -844,3 +844,58 @@ The remaining roadmap is active: migrate AURA's components individually (next in
 - Production custom-domain HTML, service-worker/assets, caches and response headers remain unverified while Cloudflare challenges automated access.
 
 **Release state:** PR #55 remains draft/open/unmerged/undeployed. No production merge, deployment, DNS/Cloudflare change, cache purge, branch deletion or visitor-browser data operation was performed during this recovery.
+
+
+---
+
+## Latest continuation — v0.1.622 exact-head verification and source package (10 December 2026, Europe/Athens)
+
+### Canonical state
+
+- Repository: `stelioswinters/curioid`.
+- Production `main`: `d20f7305972ff26100b237c70293bf4bafee7a42`, visible release `v0.1.621`.
+- Current combined candidate code commit: `ca44d6b853479c18dc29beaa36b708f323c23e63`.
+- Candidate branch: `fix/echonoise-healthcheck-source-audit-20261210`.
+- Review target: [PR #55](https://github.com/stelioswinters/curioid/pull/55), draft, open and mergeable. It remains unmerged and undeployed.
+- Do not merge PR #53 or #54 separately on top of #55; their relevant Doors98 and Food Foundry changes are included in the combined candidate.
+
+### Recovery, branch reconciliation and implementation
+
+- Recovered and verified the current master roadmap v2.0, repository branches, PRs, Actions runs, canonical handover and source inventories.
+- PR #55 is the current combined browser-website candidate. It carries the Doors98 native body-level overlay/hit-testing repair, the Food Foundry Discovery Lab plus deterministic six-service Expedition, independent lazy UMBRA/Aether/Echonoise modules, the focused Echonoise Studio Navigator/window dock and release-integrity/browser fixes.
+- Preserved stable project IDs, old data namespaces and legacy migration paths, Kitchen Pantry v2, Expedition reward idempotency, Kernel/Exchange adapters, Aether/UMBRA/Echonoise data ownership, optional pronunciation lexicon and disposal behavior.
+- The first `v0.1.622` run on predecessor commit `a3e4afd95ccf1df81f9f2c327bb2f5d575efe901` exposed one stale Playwright assertion that still expected the old `v0.1.621` homepage update title. The homepage content was correct; the browser test expected the obsolete text. Updated the assertion and its release-history guard, and retained the real browser checks. The corrected candidate is `ca44d6b853479c18dc29beaa36b708f323c23e63`.
+- Updated the candidate version to `v0.1.622` consistently across all nine active HTML documents, Curioids build metadata, homepage update notice/footer, root service worker, nested HYPNOGRAFT index digest, root/nested SHA-256 manifests, tests, release workflow artifact names, README, release audit, data inventory, operating-system inventory, maintenance runbook and Cloudflare delivery note.
+- Preserved the original README's local preview, test commands, source safety and release-integrity guidance while updating its current release state.
+- Audited old branch and PR heads. Older PR #53/#54 are subsumed by #55. DREAMFORGER native-OS and legacy community-chat/other divergent branches are independent or incompatible lineages and were not blindly merged into the browser website. Daily Spark is already part of this candidate. The earlier word-game mount fix is already represented in the standalone Echonoise module.
+
+### Exact-head verification — passed
+
+Both workflows completed successfully on exact candidate commit `ca44d6b853479c18dc29beaa36b708f323c23e63`:
+
+- Push workflow [#48524222184](https://github.com/stelioswinters/curioid/actions/runs/48524222184): **success**.
+- Pull-request workflow [#48524231661](https://github.com/stelioswinters/curioid/actions/runs/48524231661): **success**.
+- CI helper syntax checks: passed.
+- Five Node regression suites: **81/81 passed** (22 District Dash, 12 peer identity, 10 transport/backpressure, 27 homepage/layout, 10 workflow safety).
+- Static release verifier: **669/669 checks passed**; 99 public files, 9 HTML documents, 74 JavaScript files, 65 SRI pins, 5 CSP hashes and 66 root plus 29 nested HYPNOGRAFT worker hashes.
+- Playwright/Chromium catalogue and offline acceptance: **passed**. 61 project routes checked, all 15 direct-link workspace aliases covered, offline reload passed across 7 categories, zero first-party HTTP failures.
+- Health Check: **172 passed, 0 failures, 12 warnings**. Warnings are explicit local capability/diagnostic limitations; they are not hidden failures or field-device measurements.
+- The successful PR Actions run produced full GitHub-source archive artifact [16393382703](https://github.com/stelioswinters/curioid/actions/runs/48524231661/artifacts/16393382703) and website-source artifact [16393553005](https://github.com/stelioswinters/curioid/actions/runs/48524231661/artifacts/16393553005).
+- Full GitHub-source archive: 125 entries (including 22 `.github/` files), 14,712,384 uncompressed bytes. Inner ZIP SHA-256: `8d773147e7b5954e1e7145e834545f8cd390e471f53fe09fb8c18df6f9d1b440`. Outer Actions artifact SHA-256: `e387c480694270400720bcfe605f8e1d5bdc95d94d9eefd58748474d159b7751`. The archive passed outer and inner ZIP integrity tests plus the embedded checksum.
+- The Actions production-domain probe was **skipped** because the Cloudflare challenge remains. This is not a Pages production-domain verification result.
+
+### Remaining master-roadmap work
+
+- Rehome AURA destination by destination, starting with ChromaForge, and preserve `aura-synthesis-palettes-v1` plus Kernel/Exchange compatibility until a verified migration/rollback exists. Do not remove the AURA shell or adapter while its other ten components lack confirmed destinations.
+- Finish remaining Sandbox/HYPNOGRAFT/product-structure decisions and compatibility checks.
+- Human Food Foundry, Spark Palace and DUO balance/playtesting.
+- Physical phone/tablet, broad keyboard/touch/screen-reader/zoom acceptance, real two-device DUO relay/reconnect/adverse-network testing, and real-browser full-system backup/restore.
+- Investigate performance on representative low-end and modern devices; local Health Check timing is not field Core Web Vitals.
+- Owner-side production verification of custom-domain HTML, root/nested workers, asset bytes, cache behavior and response headers remains open because Cloudflare challenges automated probes.
+
+### Release state
+
+- Candidate: `v0.1.622`, exact code commit above, PR #55 draft/open/mergeable.
+- Production: `main` remains `v0.1.621`; no merge, Pages production deployment, DNS/Cloudflare modification or cache purge occurred.
+- The website-source ZIP is a source snapshot, not a Git repository; the full GitHub-source ZIP includes `.github/` maintenance files, docs, scripts, tests and workflows, but neither includes `.git/`, browser profiles or visitor data.
+- The master roadmap is **not complete**. Continue with AURA/ChromaForge as the next product batch after owner-side release decision; do not declare the master plan finished while the external and product gates above remain open.

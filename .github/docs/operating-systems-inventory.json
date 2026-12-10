@@ -8,9 +8,9 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "fix/echonoise-healthcheck-source-audit-20261210",
-    "inspected_working_head": "a3e4afd95ccf1df81f9f2c327bb2f5d575efe901",
+    "inspected_working_head": "ca44d6b853479c18dc29beaa36b708f323c23e63",
     "visible_release": "v0.1.622",
-    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. Draft PR #55 carries the v0.1.622 release candidate. The code commit a3e4afd95ccf1df81f9f2c327bb2f5d575efe901 passed the Node and static release verifier but its first Chromium run failed only because a Playwright assertion still expected the old homepage update title. That stale assertion has been corrected in the next candidate commit; full exact-head Chromium/offline acceptance must pass before packaging. AURA feature-by-feature rehoming, remaining product structure, human balance testing, physical-device/accessibility acceptance, two-device DUO relay/reconnect, backup/restore and production custom-domain/header/cache verification remain unfinished. Candidate is unmerged and undeployed.",
+    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. The current combined v0.1.622 candidate is on fix/echonoise-healthcheck-source-audit-20261210 in draft PR #55, not merged or deployed. Exact candidate commit ca44d6b853479c18dc29beaa36b708f323c23e63 passed both GitHub Actions triggers: 81/81 Node cases, 669/669 static checks, Chromium coverage for all 61 routes and 15 workspace aliases, offline reload across seven categories, and Health Check 172 passed/0 failures/12 warnings. Remaining roadmap tasks include AURA feature rehoming, product-structure work, human balance, physical device/accessibility acceptance, DUO two-device relay/reconnect, full backup/restore, representative device performance and custom-domain response-header/cache verification.",
     "files": {
       "index.html": {
         "git_blob_sha": "a36d9e5b03e8ab3ccc65f286a2b1f703636bfc0f",
@@ -60,6 +60,29 @@
         "git_blob_sha": "be59581a160a23f0fddf145b443fafc676cc23a7",
         "bytes": 1075203
       }
+    },
+    "exact_head_verification": {
+      "push_run": 48524222184,
+      "pr_run": 48524231661,
+      "conclusion": "success",
+      "node_test_cases": 81,
+      "static_release_checks": 669,
+      "project_routes": 61,
+      "workspace_aliases": 15,
+      "offline_categories": 7,
+      "offline_reload": "passed",
+      "first_party_http_failures": 0,
+      "health_check": {
+        "passed": 172,
+        "failures": 0,
+        "warnings": 12
+      }
+    },
+    "full_github_source_archive": {
+      "artifact_id": 16393382703,
+      "entries": 125,
+      "inner_sha256": "8d773147e7b5954e1e7145e834545f8cd390e471f53fe09fb8c18df6f9d1b440",
+      "outer_sha256": "e387c480694270400720bcfe605f8e1d5bdc95d94d9eefd58748474d159b7751"
     }
   },
   "product_structure": {
