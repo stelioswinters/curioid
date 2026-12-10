@@ -8,13 +8,13 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "feat/umbra-standalone-lazy-20261209",
-    "inspected_working_head": "2f7d1c2771ca4abe96d27c393088f18f2586f9f5",
+    "inspected_working_head": "13ca2584fa8e9f5c939b01d440946bed332fd947",
     "visible_release": "v0.1.621",
     "production_state": "Echonoise standalone lazy module, direct Start-button owner and separate bubble-phase studio action dispatcher are implemented on the integration feature branch. The latest exact-head workflow stopped at the Node inventory assertion because the machine-readable category and module digests had not been refreshed to current source. Runtime, category-loader and root-worker hashes agree. No merge or production deployment has occurred.",
     "files": {
       "index.html": {
-        "git_blob_sha": "945131948c99ec58032f1e8cb33e9c1f168b9206",
-        "bytes": 239013
+        "git_blob_sha": "d14235d61af8abd9b9b51e96d5779efa60536fa9",
+        "bytes": 239012
       },
       "projects-category-operating-systems.js": {
         "git_blob_sha": "f0d779c6b4771762f5175bce5ca7aff046c9a772",
@@ -45,7 +45,7 @@
         "bytes": 308367
       },
       "service-worker-current.js": {
-        "git_blob_sha": "d647fd5a541b15cb9412ef76fe1025e00275d0a2",
+        "git_blob_sha": "61a1430ad8c0582d7544feb2fa68a5c2ed5872f3",
         "bytes": 35616
       },
       "site-runtime-current.js": {
@@ -148,8 +148,8 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "da1d9579b38f77ee81a2799934956249f6f6e7bb6b0dab6502a74605bbb6d77d",
-      "integrity": "sha384-3NL7QRe/t8sn+h9+dWhmBsTfWGGdvI3nHLBMbeVuXfPiJO2WBgKDDL9v3ypvNYHa",
+      "sha256": "1285408ef726224b0ea52e77d3c63633193b55e6bb26cb316b4c33a4ee9d4c07",
+      "integrity": "sha384-4MDxkvgW1m/OSHrqzG4LeAFwW5VRJBdtJYmNkyfTgYOgEVxaU/jLL/mzje+fkB7k",
       "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. Aura remains for destination-by-destination rehoming."
     },
     "separate_lazy_binders": [
