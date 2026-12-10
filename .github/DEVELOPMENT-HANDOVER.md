@@ -89,3 +89,15 @@ The production-domain probe was skipped because automated requests encountered a
 - Current source archive: verified; checksum above.
 
 **Next exact action:** inspect the ChromaForge source and Color Lab destination binders on the active candidate, then make one data-compatible extraction batch with tests before touching release hashes.
+
+
+## Repository hygiene checkpoint — 10 December 2026
+
+- The Library master handbook was upgraded to version 3.0 and now records the current v0.1.622 candidate, exact-head verification, next task and cleanup policy. It remains the only master roadmap.
+- PR #53 and #54 were closed as superseded, not merged, after confirming their complete feature heads are ancestors of PR #55. Their work remains preserved in PR #55's source history.
+- PR #55 remains the only active combined review. Its current head is `undefined`.
+- Candidate remains `208` commits ahead and `0` behind main.
+- The current exact-head test evidence remains valid because this checkpoint changes documentation only; no code or release-integrity inputs changed. Do not rerun the full suite for this documentation-only commit.
+- A stale-archive inventory was completed in the Library. The current v0.1.622 source ZIP and its checksum wrapper are retained. The unique v0.1.617 full-project backup is retained as a recovery asset. Older release-candidate archives and duplicate readiness reports are candidates for removal only after they are safely grouped/verified; no visitor data or source history is affected.
+- GitHub branch deletion is not available through the connected operations. Do not force-move refs to imitate deletion. Superseded branch refs can be removed through GitHub's branch UI after the owner reviews this checkpoint.
+- Next implementation task remains ChromaForge palette governance/archive integration into Color Lab, preserving `aura-synthesis-palettes-v1` and Kernel/Exchange compatibility.
