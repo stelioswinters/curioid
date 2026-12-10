@@ -189,8 +189,8 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "f0f7530b32b427dead4f055129430cbdafeb33e0c50633aea2e37176906d6c94",
-      "integrity": "sha384-L7e8CYAuznFRk7b/Kx9M0XiDELEv0D6IdbOtYv38QwZQbzXdbWrvoS2otGMCbKeD",
+      "sha256": "e598f37fa29becd324c2d42013c21f25a5005f2a1b25585db39d3e7694d73ef9",
+      "integrity": "sha384-qF1Zrd5m6ykdO7gxjMAAOD2RHBHW1h5LFW0Et9v40SWzK+75nlYB27jjgWBnS/zL",
       "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. ChromaForge palette governance is now in the Color Lab workspace; its legacy AURA archive key and adapter remain for compatibility."
     },
     "separate_lazy_binders": [

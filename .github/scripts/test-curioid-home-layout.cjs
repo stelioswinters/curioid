@@ -670,6 +670,14 @@ test('shared asset loaders, homepage SRI and offline hashes match their exact so
     'The category loader SRI must match the actual Operating Systems source bytes.');
   assert.equal(workerPins.get('projects-category-operating-systems.js'), osHash,
     'The offline OS-category manifest must match actual source bytes.');
+  const creativeToolsHash=digest('sha256',tools);
+  process.stdout.write('CURIOID_CREATIVE_TOOLS=' + JSON.stringify({sha256:creativeToolsHash,sri384:sha384Sri(tools)}) + '\\n');
+  const creativeToolsLoader=runtime.match(/"creative-tools":\\s*\\{\\s*file:\\s*"projects-category-creative-tools\\.js",\\s*hash:\\s*"([a-f0-9]{64})",\\s*integrity:\\s*"(sha(?:256|384)-[^"]+)"\\s*\\}/);
+  assert.ok(creativeToolsLoader,'The Creative Tools category loader must declare its integrity metadata.');
+  assert.equal(creativeToolsLoader[1],creativeToolsHash,'The category loader must match the actual Creative Tools source bytes.');
+  assert.ok(creativeToolsLoader[2]===sha256Sri(tools)||creativeToolsLoader[2]===sha384Sri(tools),'The Creative Tools category SRI must match the actual source bytes.');
+  assert.equal(workerPins.get('projects-category-creative-tools.js'),creativeToolsHash,'The offline Creative Tools manifest must match actual source bytes.');
+
   const foodBinder = read('projects-os-food-foundry.js');
   const foodEngine = read('projects-os-food-foundry-expedition-engine.js');
   assert.equal(workerPins.get('projects-os-food-foundry.js'), digest('sha256',foodBinder),
