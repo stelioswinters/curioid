@@ -322,7 +322,7 @@ function bindTypeSyntaxMuse(root){
   const status=$('[data-type-syntax-status]',panel);
   const reportPanel=$('[data-type-syntax-report]',panel);
   const reportHost=$('[data-type-syntax-report-content]',panel);
-  const gates=$('[data-type-syntax-gate]',panel);
+  const gates=Array.from(panel.querySelectorAll('[data-type-syntax-gate]'));
   const compileButton=$('[data-action="type-syntax-compile"]',panel);
   const exampleButton=$('[data-action="type-syntax-example"]',panel);
   const auditButton=$('[data-action="type-syntax-audit"]',panel);
