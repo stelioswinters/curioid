@@ -803,3 +803,44 @@ This short checkpoint supersedes the earlier candidate commit references. Curren
 - PR #55 remains draft, open and unmerged. `main` remains v0.1.621 at `d20f7305972ff26100b237c70293bf4bafee7a42`. No production deployment or Cloudflare change occurred.
 
 The remaining roadmap is active: migrate AURA's components individually (next inspect ChromaForge against Color Lab's existing Color Alchemist/Palette Extractor/Gradient Atlas modes), finish other product-structure requirements, Food Foundry human balance testing, physical accessibility/mobile and two-device multiplayer tests, performance follow-up, and owner-side production custom-domain/headers/cache verification. Do not mark the roadmap complete until these items have evidence.
+
+
+---
+
+## Recovery checkpoint — 2026-12-10 (exact combined candidate re-verified)
+
+**Repository:** `stelioswinters/curioid`  
+**Canonical production branch:** `main`  
+**Production HEAD:** `d20f7305972ff26100b237c70293bf4bafee7a42` (`v0.1.621`)  
+**Working candidate:** `fix/echonoise-healthcheck-source-audit-20261210`  
+**Candidate HEAD inspected:** `6a207afcc03c81b53b6aa31db60e909a1c0ae0f9`  
+**Review target:** [PR #55](https://github.com/stelioswinters/curioid/pull/55), draft, open and mergeable.  
+**Date:** 2026-12-10 (Europe/Athens).
+
+### Recovery result
+
+- Re-read the complete Library master handbook (v2.0) and reconciled its roadmap with the repository's current main, feature branches, open PRs, latest commits, Actions runs, source inventory and canonical handover.
+- PR #55 is the single current combined candidate. It contains the recoverable Doors98 native overlay/hit-testing work from #53, the additive Food Foundry Expedition work from #54, standalone lazy UMBRA, standalone Echonoise, and their related release-integrity and browser-test fixes. Do not separately merge #53 or #54 on top of #55.
+- Main remains unchanged at `d20f7305972ff26100b237c70293bf4bafee7a42`. The current branch is not production and has not been merged or deployed.
+- The latest push and PR workflows on exact candidate HEAD `6a207afcc03c81b53b6aa31db60e909a1c0ae0f9` both passed: [push run #48485509597](https://github.com/stelioswinters/curioid/actions/runs/48485509597) and [PR run #48485514378](https://github.com/stelioswinters/curioid/actions/runs/48485514378).
+- Exact-head verification: CI helper syntax checks passed; five Node suites passed **80/80**; static release verifier passed **669/669**; Playwright/Chromium catalogue and offline acceptance passed; Health Check reported **172 passed, 0 failures, 12 warnings**. The warnings are documented diagnostics, not test failures or field-device measurements.
+- The exact-head Actions source artifacts were present and unexpired at inspection: full GitHub source snapshot artifact ID `16372226372`, digest `sha256:f275998db605d8ae92db868a8c35612d0fa44c695c3e67ea5d331f15438430ad`; website source archive artifact ID `16372012814`, digest `sha256:bb8f596813b5c247e26c99782e55d24482fa533a4eadfa930e00730b59b612c7`. Actions artifact retention is temporary; these IDs are not a permanent source of truth.
+- The latest workflow's live Pages/custom-domain probe was skipped because of the Cloudflare challenge. Branch preview success is not proof of production-domain HTML, worker, asset, cache or response-header parity.
+
+### Next implementation batch: AURA / ChromaForge
+
+- The next roadmap task is AURA feature-by-feature rehoming, beginning with ChromaForge.
+- Source comparison found that ChromaForge provides a deliberately fixed three-neutral palette, CSS token copy, and a saved palette archive under the existing `aura-synthesis-palettes-v1` key. Color Alchemist already provides editable five-color palette composition, locking, local persistence, export and handoffs to Gradient Atlas and Poster Press.
+- Integrate ChromaForge's useful palette-archive/governance workflow into the Color Lab destination without changing or deleting the existing AURA storage key. Preserve the AURA palette archive and its Kernel/Exchange export compatibility until an explicit, tested migration and rollback path exists.
+- Do not retire the whole AURA shell or remove its adapter while its other ten components still lack verified destinations. Keep this batch narrow and data-preserving.
+- Before changing release-sensitive assets, inspect the existing Color Alchemist, Palette Extractor and Gradient Atlas binders, app/module launch contracts, storage-lock conventions and all SRI/service-worker references. Add source contracts plus real Chromium tests for archive visibility, saving, deletion and reload. Run the existing full release gates on the resulting exact candidate head.
+
+### Remaining external and product acceptance
+
+- Other AURA features still need deliberate destination mapping: SyntaxMuse, Polyhedron Studio, AetherDAW, PersonaVault, CritiqueDaemon, Control Center, CURIOID Inbox, Creator Workbench, Release Office and Ministry of Mandatory Recreation.
+- Food Foundry's deterministic seeded Expedition and persistence tests pass, but human balance/playtesting remains.
+- Physical phone/tablet testing, wider keyboard/touch/screen-reader/zoom acceptance, real two-device DUO relay/reconnect/adverse-network testing, and a real-browser full-system backup/restore exercise remain external/manual.
+- Performance warnings need representative low-end and modern-device measurements. Existing CI interaction/layout samples are not field Core Web Vitals.
+- Production custom-domain HTML, service-worker/assets, caches and response headers remain unverified while Cloudflare challenges automated access.
+
+**Release state:** PR #55 remains draft/open/unmerged/undeployed. No production merge, deployment, DNS/Cloudflare change, cache purge, branch deletion or visitor-browser data operation was performed during this recovery.
