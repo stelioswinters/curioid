@@ -13,7 +13,7 @@
     "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. The consolidated v0.1.622 candidate is on fix/echonoise-healthcheck-source-audit-20261210 in draft PR #55, unmerged and undeployed. ChromaForge and Polyhedron are integrated into Color Lab and Vector Workshop; SyntaxMuse is integrated into Type Foundry. Current candidate verification is pending. Other AURA migrations, product-structure work, physical-device/accessibility acceptance, DUO two-device relay/reconnect, full backup/restore, representative-device performance and custom-domain response-header/cache verification remain.",
     "files": {
       "index.html": {
-        "git_blob_sha": "15ca92b96fc04c82fbea1bfca6447285356d1d30",
+        "git_blob_sha": "8c61c9c1097f645322c2bb66f862dd7665b61370",
         "bytes": 239076
       },
       "projects-category-operating-systems.js": {
@@ -45,11 +45,11 @@
         "bytes": 308806
       },
       "service-worker-current.js": {
-        "git_blob_sha": "313c7f88a7c0808bb6bc8419fad8c78277c07239",
+        "git_blob_sha": "940d953920304c313034eb8fdc7ad42d2459ed11",
         "bytes": 35615
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "f9c9252cd3031a8f398dd8fa2feb62c95de22d01",
+        "git_blob_sha": "c7e6ffd6bb26554cce981c908bc2fd49114ff6ae",
         "bytes": 414432
       },
       "health-check.js": {
@@ -61,14 +61,14 @@
         "bytes": 1075203
       },
       "projects-category-creative-tools.js": {
-        "git_blob_sha": "89f3db54ea949905b4c6ac75e974156972112dcb",
-        "bytes": 169667
+        "git_blob_sha": "c3a6859989cc31d4adbdcc8d16e5dccb19ad93d4",
+        "bytes": 169694
       }
     },
     "exact_head_verification": {
       "status": "pending",
       "previous_verified_head": "ca44d6b853479c18dc29beaa36b708f323c23e63",
-      "note": "The candidate changed after the previously verified snapshot. Record exact-head counts and Actions run IDs only after the current post-migration runs complete."
+      "note": "Current candidate changed. Exact-head tests and browser acceptance are pending."
     },
     "full_github_source_archive": {
       "artifact_id": 16393382703,
