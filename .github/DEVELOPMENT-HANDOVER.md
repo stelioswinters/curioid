@@ -739,3 +739,52 @@ Both workflows completed successfully on the same candidate SHA `57956ccf7300956
 2. Complete owner-authorized custom-domain/header/cache verification when the Cloudflare challenge can be resolved without weakening site security.
 3. Perform physical mobile, accessibility and two-device multiplayer/relay acceptance before any production promotion.
 4. Only after those external checks and explicit owner approval, consider marking PR #55 ready, merging to `main`, and letting the normal production pipeline deploy.
+
+
+---
+
+## Latest continuation — 2026-12-10 (Echonoise OS-shell retirement and acceptance)
+
+This entry supersedes the older December 10 candidate snapshots above. Exact current application candidate head: `9345d3688ac47709752100bfcc00c3b1aa682821`. The following evidence is tied to this exact commit.
+
+### Recovery and implementation completed
+
+- Recovered the current repository, PR #55, older PRs #53/#54, feature branches, Actions state and this master roadmap. `main` remains `d20f7305972ff26100b237c70293bf4bafee7a42` (v0.1.621); it has not been changed.
+- PR #55 is the one combined draft review target. It already contains the verified Doors98 work proposed by #53, Food Foundry Expedition from #54, and the later standalone UMBRA/Echonoise modules. Do not separately merge #53 or #54 on top of it.
+- Replaced Echonoise's duplicate OS shell presentation with a focused studio interface:
+  - Top-bar Studio Navigator, Studio Settings and fullscreen controls.
+  - Removed desktop shortcut icons and desktop welcome panel.
+  - Replaced the Start menu with an accessible Studio Navigator retaining all 12 tools/modes.
+  - Replaced the generic taskbar with an open-window/audio dock.
+  - Kept the sequencer, Piano Roll, arrangement, Vocal Synth, Lexicon Lab, Voicebank Manager, Choir Matrix, Echo Chamber, mixer, Songbook, Settings and Music Arcade.
+  - Preserved the `echonoise-os` route, six existing storage identities, Kernel/Exchange adapter, optional lexicon loading and sound cleanup/disposal.
+- Repaired the real dock interaction and main-window layout after source review: generated dataset keys now match the event handlers, and dock buttons can minimize/restore windows.
+- Found and overrode legacy shared responsive rules that hid the topbar/Studio Navigator. The final CSS rule is narrowly scoped to Echonoise; a regression test ensures it remains visible.
+- Added real Chromium assertions for the Navigator toggle and for opening, minimizing and restoring Vocal Synth using the new dock.
+- Updated the source-derived OS inventory and canonical handover to describe the actual focused Studio behavior rather than the old desktop/taskbar.
+
+### Exact-head verification: passed
+
+Candidate: `9345d3688ac47709752100bfcc00c3b1aa682821`
+
+- Push workflow [#48484080314](https://github.com/stelioswinters/curioid/actions/runs/48484080314): success.
+- Pull-request workflow [#48484086163](https://github.com/stelioswinters/curioid/actions/runs/48484086163): success.
+- Five Node regression suites: 80/80 tests passed.
+- Static release verifier: 669/669 checks passed.
+- Playwright/Chromium catalogue and offline acceptance: passed, including Echonoise Studio Navigator and dock interactions.
+- Health diagnostics: 172 passed, 0 failures, 12 warnings. Warnings cover host-owned response-header policy, local asset metadata, static HTML security-sink inventory, declined persistent-storage capability, unavailable WebGPU adapter, local CLS/long-task/animation-frame/interaction samples, and no registered backup artifact. They are warnings, not hidden failures; see the Actions log for exact details.
+- GitHub Actions source archive: 125 files; inner ZIP SHA-256 `4204be8f8628974262455f17409a53702f16fd36cdf84dd1b05e13eccdac0bec`. Outer artifact digest: `efb69ffe6f5d0ddceafa21545a93e938391b962965769f15ec0eb4b0cce20a46`.
+
+### Remaining roadmap work
+
+1. AURA: rehome the 11 named components individually. Inspect and migrate ChromaForge, SyntaxMuse, Polyhedron Studio, AetherDAW, PersonaVault, CritiqueDaemon, Control Center, CURIOID Inbox, Creator Workbench, Release Office and Ministry of Mandatory Recreation to their roadmap destinations. Preserve any nonredundant functionality and save/Kernel/Exchange data; do not copy the OS shell.
+2. Finish the broader product-structure goals for Sandbox OS and HYPNOGRAFT and verify all old route aliases and catalogue bundle decisions.
+3. Food Foundry still needs human play/balance testing even though the deterministic six-service browser path and persistence contracts pass.
+4. Complete physical mobile/tablet tests, broader keyboard/screen-reader/zoom and touch acceptance, and real two-device DUO multiplayer testing including relay, reconnect and adverse networks.
+5. Performance: investigate the local Health Check warnings (CLS 0.1061, 22 long tasks, 44 long animation frames, interaction sample p75 416 ms). These are local synthetic/browser diagnostics, not field Core Web Vitals or field INP; measure on representative low-end and modern devices before claiming an improvement.
+6. Production delivery: custom-domain HTML, worker/assets, response headers and cache behavior remain unverified because Cloudflare challenged the automated production probe. The successful Cloudflare Pages branch preview is not production verification. Owner-side configuration/check is still required.
+7. PR #55 remains a draft, unmerged, and undeployed. Do not mark the roadmap complete, retarget/merge, change DNS/Cloudflare or purge production caches without the appropriate owner decision.
+
+### Immediate next batch
+
+Start with AURA destination discovery. Compare each actual `windowContent(id)` / action and storage contract against its intended destination. Pick the most self-contained, nonduplicative component (initially ChromaForge vs the existing Color Lab palette modes), then extract and integrate only after proving the destination behavior, compatibility and integrity-chain changes. Record each migrated app in the inventory and test list.
