@@ -2,7 +2,7 @@
 
 **Inspected:** 10 December 2026 (Europe/Athens)  
 **Repository:** `stelioswinters/curioid`  
-**Integration branch:** `feat/umbra-standalone-lazy-20261209` (Echonoise direct Start control and bubble-phase action dispatcher fixes; latest CI stopped on stale inventory digests, exact-head rerun pending)  
+**Integration branch:** `feat/umbra-standalone-lazy-20261209` (Echonoise actions dispatcher moved to early mount registration; refreshed module SHA/SRI and root worker module pin; exact-head verification pending)  
 **Main at inspection:** `d20f7305972ff26100b237c70293bf4bafee7a42`  
 **Visible release identity:** `v0.1.621`
 
@@ -80,4 +80,4 @@ The current adapters export Doors98 keys, Food Foundry collections, Echonoise se
 
 Before changing any data schema, test old saves, legacy migration, native export/import, full-system backup/restore, reload/resume, interrupted recovery and cross-tab conflict handling. An empty-browser test is not evidence that existing visitor data survives.
 
-**Current roadmap checkpoint:** Doors98 restoration, Food Foundry's focused home/Expedition vertical slice, UMBRA's lazy extraction and Echonoise's standalone lazy module are implemented on the integration branch. The latest workflow stopped before Chromium because the machine-readable inventory still carried old category/module hashes. Runtime, category-loader and worker pins agree; the inventory and its regression contract are being synchronized. **Next task after exact-head acceptance:** replace Echonoise's remaining legacy desktop/taskbar/start presentation with a compact Studio Navigator, then rehome Aura components one destination at a time.
+**Current roadmap checkpoint:** Doors98 restoration, Food Foundry's focused home/Expedition vertical slice, UMBRA's lazy extraction and Echonoise's standalone lazy module are implemented on the integration branch. The latest exact-head workflow stopped at the strict layout/integrity regression because the Echonoise module digest changed during the listener-registration repair. The module and root-worker module pins are now synchronized; the remaining category, runtime and inventory digests are being reconciled before Chromium. **Next task after exact-head acceptance:** replace Echonoise's remaining legacy desktop/taskbar/start presentation with a compact Studio Navigator, then rehome Aura components one destination at a time.
