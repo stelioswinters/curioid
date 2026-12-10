@@ -147,6 +147,8 @@ test('OS dependency inventory matches canonical routes, loaders, storage and bac
   assert.ok(echonoiseSource.includes('data-eno-navigator-toggle'), 'Echonoise must expose a Studio Navigator control.');
   assert.ok(echonoiseSource.includes('data-eno-studio-navigator'), 'Echonoise must expose its Studio Navigator panel.');
   assert.ok(echonoiseSource.includes('data-eno-dock-windows'), 'Echonoise must preserve its open-window dock.');
+  assert.ok(echonoiseSource.includes('dataset.enoMainDock'), 'The main Sound Studio window must have a matching dock button data property.');
+  assert.ok(echonoiseSource.includes('dataset.enoDockWindow'), 'Auxiliary studio windows must use the matching dock button data property.');
   assert.ok(echonoiseSource.includes('Open Studio Navigator'), 'The Navigator control must have a clear accessible name.');
   assert.ok(!echonoiseSource.includes('data-eno-start-toggle') && !echonoiseSource.includes('data-eno-start-menu'), 'Echonoise must not retain old Start-menu controls.');
   assert.ok(!echonoiseSource.includes('eno-desktop-icons') && !echonoiseSource.includes('eno-system-menu'), 'Echonoise must not render desktop shortcuts or an OS system menu.');

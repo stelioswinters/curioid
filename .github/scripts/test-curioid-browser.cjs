@@ -1355,7 +1355,13 @@ async function main() {
       launchDiagnostic.recentConsoleErrors=consoleErrors.slice(-10);
       throw new Error(String(error?.message||error) + ' Echonoise Vocal Synth launch diagnostic: ' + JSON.stringify(launchDiagnostic));
     }
-    assert.equal(await vocalWindow.count(), 1, 'Chambers of Echoes Vocal Synth did not open from Start.');
+    assert.equal(await vocalWindow.count(), 1, 'Echonoise Vocal Synth did not open from Studio Navigator.');
+    const vocalDockButton = echoScope.locator('[data-eno-dock-window="vocal"]');
+    assert.equal(await vocalDockButton.count(), 1, 'Vocal Synth must appear in the studio window dock.');
+    await vocalDockButton.click();
+    await vocalWindow.waitFor({state:'hidden',timeout:10000});
+    await echoScope.locator('[data-eno-dock-window="vocal"]').click();
+    await vocalWindow.waitFor({state:'visible',timeout:10000});
     const generateVocalButton = vocalWindow.locator('[data-eno-action="generate-vocal"]');
     assert.equal(await generateVocalButton.count(), 1, 'Vocal Synth Generate melody action is missing.');
     await generateVocalButton.click();
