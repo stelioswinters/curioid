@@ -10,15 +10,15 @@
     "working_branch": "fix/echonoise-healthcheck-source-audit-20261210",
     "inspected_working_head": "651418c5398bbdb97f60e0942bec460ba973a462",
     "visible_release": "v0.1.622",
-    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. The consolidated v0.1.622 candidate is on fix/echonoise-healthcheck-source-audit-20261210 in draft PR #55, unmerged and undeployed. ChromaForge and Polyhedron are integrated into Color Lab and Vector Workshop; SyntaxMuse is integrated into Type Foundry. Current candidate verification is pending. Other AURA migrations, product-structure work, physical-device/accessibility acceptance, DUO two-device relay/reconnect, full backup/restore, representative-device performance and custom-domain response-header/cache verification remain.",
+    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. The consolidated v0.1.622 candidate is on fix/echonoise-healthcheck-source-audit-20261210 in draft PR #55, unmerged and undeployed. ChromaForge, Polyhedron and SyntaxMuse are rehomed; AetherDAW is consolidated into Echonoise as a duplicate audio engine with its legacy AURA launcher preserved. Current candidate verification is pending. Other AURA migrations, product-structure work, physical-device/accessibility acceptance, DUO two-device relay/reconnect, full backup/restore, representative device performance and custom-domain response-header/cache verification remain.",
     "files": {
       "index.html": {
-        "git_blob_sha": "e92382df92a09b3aa75c3bfb908bd36cc7ff6fea",
+        "git_blob_sha": "02d6e9a08504d88de202b4c785045959e973783c",
         "bytes": 239076
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "23ed4cfc2d00e87671136c282d72f416418c797d",
-        "bytes": 1673022
+        "git_blob_sha": "77313e20284916818a7dbecb1674dd8d889a02e9",
+        "bytes": 1673472
       },
       "projects-core.js": {
         "git_blob_sha": "9b43bfeb1d783173ce63ac9b8ed0a38b7f5996bc",
@@ -45,11 +45,11 @@
         "bytes": 308806
       },
       "service-worker-current.js": {
-        "git_blob_sha": "c16d22a251f3cb2e81aa7b949aa328138fc9bc30",
+        "git_blob_sha": "c5d047912b3fb8bc56f7c4b1cf85ed8c66920465",
         "bytes": 35615
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "c5220ae023ff98a85b41367e54cc08d897a569ab",
+        "git_blob_sha": "96c2e01be8602c01d964472a07d7fe74e2e1857d",
         "bytes": 414432
       },
       "health-check.js": {
@@ -67,8 +67,8 @@
     },
     "exact_head_verification": {
       "status": "pending",
-      "previous_verified_head": "ca44d6b853479c18dc29beaa36b708f323c23e63",
-      "note": "Current candidate changed. Exact-head tests and browser acceptance are pending."
+      "previous_verified_head": "f7c5cd6f54120a23e4fc56d097c2e3cad997475e",
+      "note": "AetherDAW consolidation and its route/browser assertions changed the candidate. Verify the new exact head once; do not reuse earlier browser evidence."
     },
     "full_github_source_archive": {
       "artifact_id": 16393382703,
@@ -206,6 +206,20 @@
           "Copy normalized statement and export plain-text language review"
         ],
         "note": "Type Foundry owns the migrated editor and phonetic review. AURA retains the legacy launcher identifier only; the duplicate standalone SyntaxMuse window is no longer the launch route."
+      },
+      {
+        "id": "aetherdaw",
+        "name": "AetherDAW acoustic consistency desktop",
+        "destination": "Echonoise Studio",
+        "status": "retired-as-duplicate-engine-in-v0.1.622-candidate",
+        "legacy_launcher": "AURA START menu id aetherdaw redirects to the existing echonoise-os project. The legacy identifier remains available; no duplicate AURA window is created.",
+        "preserved_behavior": [
+          "The AURA launcher remains discoverable",
+          "The previous 128 identical C4 tone switches are replaced by Echonoise's richer instrument and mixer controls"
+        ],
+        "reason_for_consolidation": "The old app exposed 128 switches that all gated the same C4 oscillator at 261.63 Hz, fixed nominal 72 BPM, and a master level/reverb-style gain. It had no distinct track instruments, sequencer, arrangement, or durable project store. Echonoise already supplies a single full audio engine, five synth voice tracks, four editable patterns, a 16-step sequencer, Piano Roll, song arrangement, vocal synth, voicebank, effects and mixer.",
+        "storage_contract": "No dedicated persistent store or migration. No data was removed. Existing Echonoise stores remain unchanged.",
+        "note": "Do not keep a second audio engine just for the AetherDAW name. AURA retains the old launcher ID as a compatibility route to Echonoise."
       }
     ]
   },
@@ -213,9 +227,9 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "e62a2bd278fc60fd3752b6c53f236245c2c2279e6a36c9a1600547cd359a790c",
-      "integrity": "sha256-5ior0nj8YP03UrbFPyNiRcLCJ55qNsmhYAVHzTWaeQw=",
-      "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. ChromaForge palette governance lives in Color Lab, Polyhedron Studio in Vector Workshop, and SyntaxMuse in Type Foundry; legacy AURA identifiers and Kernel/Exchange compatibility are retained where required."
+      "sha256": "d917a05c2624cc837d8942013eb537665c916fac9290daa66ddd40ae6928533a",
+      "integrity": "sha256-2RegXCYkzIN9iUIBPrU3ZlyRb6ySkNqmbd1ArmkoUzo=",
+      "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. ChromaForge palette governance lives in Color Lab, Polyhedron Studio in Vector Mark Studio / Shape Composer, SyntaxMuse in Type Foundry, and AetherDAW's redundant single-tone generator now routes to Echonoise Studio. Legacy AURA identifiers and Kernel/Exchange compatibility are retained where required."
     },
     "separate_lazy_binders": [
       {
