@@ -273,6 +273,10 @@ test('Echonoise validates persisted and imported JSON with a local plain-object 
     'Imported Echonoise backups must use the same strict plain-object predicate.');
   assert.ok(echonoiseSource.includes('x=>!isPlainObject(x)'),
     'Saved Lexicon Lab records must reject non-record values.');
+  const arcadeKeyPosition=echonoiseSource.indexOf("ARCADE_STATS_KEY='curioid-echonoise-arcade-stats-v1'");
+  const storageListenerPosition=echonoiseSource.indexOf("window.addEventListener('storage',onEchonoiseStorageChange)");
+  assert.ok(arcadeKeyPosition>=0 && storageListenerPosition>arcadeKeyPosition,
+    'The cross-tab storage listener must not read the Arcade key before its lexical initialization.');
 });
 
 test('Doors98 Bella panel and saved drag positions stay above the taskbar', () => {

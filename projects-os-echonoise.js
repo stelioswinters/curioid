@@ -94,7 +94,7 @@ function echonoiseMarkup(){
 
 function bindEchonoise(root, api = {}){
     const runtime = api?.runtime || null;
-    const KEY='curioid-echonoise-state-v1',BOOK='curioid-echonoise-songbook-v1',LEXICON_BOOK='curioid-echonoise-lexicon-studies-v1',OLD_ECHO='curioid-echo-cabinet-pattern-v1',OLD_CHOIR='curioid-noise-choir-voices-v2';
+    const KEY='curioid-echonoise-state-v1',BOOK='curioid-echonoise-songbook-v1',LEXICON_BOOK='curioid-echonoise-lexicon-studies-v1',OLD_ECHO='curioid-echo-cabinet-pattern-v1',OLD_CHOIR='curioid-noise-choir-voices-v2',ARCADE_STATS_KEY='curioid-echonoise-arcade-stats-v1';
     const $e=s=>$(s,root),$$e=s=>Array.from(root.querySelectorAll(s));
     // Storage and import payloads are parsed JSON. Accept only ordinary or
     // null-prototype records; arrays, dates and class instances are not records.
@@ -1220,7 +1220,6 @@ read = R EH1 D || R IY1 D">${esc(state.vocalPronunciationOverrides||'')}</textar
     const onPageHide=()=>hardStopAudio();
     document.addEventListener('visibilitychange',onVisibilityChange);window.addEventListener('pagehide',onPageHide,{once:true});
     enoShell.addEventListener('curioid:open-app',onCurioidOpenApp);
-    const ARCADE_STATS_KEY='curioid-echonoise-arcade-stats-v1';
     const arcadeLabels={six:'Rhythm Grid',center:'Center Guard',interval:'Interval Ear',chord:'Chord Ear'};
     const arcadeStatModes=new Set(['six','center','interval','chord']);
     let arcadeStatsRawSnapshot=null,arcadeStatsReadOnly=false,arcadeStatsIssue='',arcadeStatsWriteQueue=Promise.resolve();
@@ -1311,6 +1310,10 @@ read = R EH1 D || R IY1 D">${esc(state.vocalPronunciationOverrides||'')}</textar
     async function finishArcadeQuiz(win=arcadeWindow){if(!arcadeQuiz)return;const quiz=arcadeQuiz;if(quiz.finished)return;quiz.finished=true;const acc=quiz.attempts?quiz.correct/quiz.attempts*100:0;const saved=await arcadeSaveStats(quiz.mode,{bestScore:quiz.correct,bestAccuracy:acc,bestStreak:0},1);const results=win?.querySelector('[data-arcade-results]');if(results)results.hidden=false;const stage=win?.querySelector('[data-arcade-quiz]');if(stage)stage.hidden=true;const title=win?.querySelector('[data-arcade-result-title]');if(title)title.textContent=`${arcadeLabels[quiz.mode]} practice`;const score=win?.querySelector('[data-arcade-result-score]');if(score)score.textContent=`${quiz.correct}/${quiz.attempts}`;const accuracy=win?.querySelector('[data-arcade-result-accuracy]');if(accuracy)accuracy.textContent=`${acc.toFixed(1)}%`;const best=win?.querySelector('[data-arcade-result-best]');if(best)best.textContent='-';const copy=win?.querySelector('[data-arcade-result-copy]');if(copy)copy.textContent=saved?'Ear-training practice is open-ended. Repeat the challenge to build reliable recognition.':'The result is available for this session, but its record was not saved. Export a recovery copy before closing.';const status=win?.querySelector('[data-arcade-status]');if(status)status.textContent=saved?'Practice complete · record saved':'Practice complete · record not saved';renderArcadeRecords(win);arcadeQuiz=null;}
     /** @param {CurioidDOMEvent} e */
     const onEchonoiseClick = async e => {
+      enoShell.dataset.curioidClickDispatch=String((Number(enoShell.dataset.curioidClickDispatch)||0)+1);
+      const launchTarget=e.target instanceof Element?e.target:e.target?.parentElement;
+      const delegatedLaunch=launchTarget?.closest?.('[data-eno-launch]');
+      if(delegatedLaunch)enoShell.dataset.curioidLastLaunch=delegatedLaunch.dataset.enoLaunch||'';
       const arcadePick=e.target.closest('[data-arcade-action]');if(arcadePick){const action=arcadePick.dataset.arcadeAction,win=arcadePick.closest('[data-eno-window]');if(win)arcadeWindow=win;if(action==='select-six')selectArcadeMode('six',win);else if(action==='select-center')selectArcadeMode('center',win);else if(action==='select-interval')selectArcadeMode('interval',win);else if(action==='select-chord')selectArcadeMode('chord',win);else if(action==='start')startArcade(win);else if(action==='stop')stopArcade(true);else if(action==='again'){if(arcadeMode==='interval'||arcadeMode==='chord')startArcadeQuiz(arcadeMode,win);else startArcade(win);}else if(action==='play-question')quizPlay(win);else if(action==='next-question')quizNext(win);else if(action==='stop-quiz')await finishArcadeQuiz(win);return;}
       const arcadeAnswer=e.target.closest('[data-arcade-answer]');if(arcadeAnswer){await quizAnswer(arcadeAnswer.dataset.arcadeAnswer,arcadeAnswer.closest('[data-eno-window]'));return;}
       const lexTab=e.target.closest('[data-eno-lex-tab]');if(lexTab){const win=lexTab.closest('[data-eno-window]');if(win){const tab=lexTab.dataset.enoLexTab;win.querySelectorAll('[data-eno-lex-tab]').forEach(button=>button.setAttribute('aria-selected',String(button===lexTab)));win.querySelectorAll('[data-eno-lex-panel]').forEach(panel=>panel.hidden=panel.dataset.enoLexPanel!==tab);}return;}
@@ -1347,6 +1350,7 @@ read = R EH1 D || R IY1 D">${esc(state.vocalPronunciationOverrides||'')}</textar
       const del=e.target.closest('[data-eno-delete-song]');if(del){const song=songs.find(x=>x.id===del.dataset.enoDeleteSong);if(!song)return;if(!window.confirm(`Delete saved session “${song.name}”?`))return;const nextSongs=songs.filter(x=>x.id!==song.id);if(!await saveBook(nextSongs)){setFeedback('Could not update the Songbook. The saved session was not deleted.');return;}songs=nextSongs;renderSongList($e('[data-eno-window="songbook"]'));setFeedback(`Deleted ${song.name} from the Songbook.`);return;}
     };
     enoShell.addEventListener('click',onEchonoiseClick,true);
+    enoShell.dataset.curioidClickRouter='bound';
 
 enoShell.addEventListener('input',/** @param {CurioidDOMEvent} e */ async e=>{
       if(e.target.matches('[data-eno-launch-search]')){const q=e.target.value.trim().toLowerCase();$$e('[data-eno-start-grid] button').forEach(b=>{b.hidden=!b.dataset.launchName.includes(q);});return;}
