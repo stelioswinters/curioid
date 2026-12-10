@@ -593,6 +593,61 @@ async function main() {
         });
         assert.equal(exportedPalettes.length,1,'AURA Exchange export must still include the palette migrated into Color Lab.');
         assert.deepEqual(exportedPalettes[0].colors,['#808080','#f5f5dc','#ffffff']);
+        // Publish a complete Creator Workbench project without moving or deleting
+        // its AURA source record; HYPNOGRAFT accepts only a metadata reference.
+        await auraRoom.locator('[data-aura-start]').click();
+        await auraMenu.waitFor({state:'visible'});
+        await auraMenu.locator('[data-aura-open="creator-workbench"]').click();
+        const creatorWindow=auraRoom.locator('[data-aura-window="creator-workbench"]');
+        await creatorWindow.locator('[data-aura-action="creator-create"]').click();
+        await creatorWindow.locator('[data-cw-field="title"]').fill('AURA creator handoff acceptance');
+        await creatorWindow.locator('[data-cw-field="version"]').fill('0.4.2');
+        await creatorWindow.locator('[data-cw-new-milestone]').fill('Preserve the complete source checkpoint');
+        await creatorWindow.locator('[data-aura-action="creator-add-milestone"]').click();
+        await creatorWindow.locator('[data-aura-action="creator-snapshot"]').click();
+        const creatorExport=await page.evaluate(async()=>{
+          const outputs=await window.CurioidKernel.exportWithAdapter('aura-synthesis');
+          const item=outputs.find(output=>output.type==='aura/creator-workspace'&&output.data?.project?.title==='AURA creator handoff acceptance');
+          return item?{data:item.data,metadata:item.metadata}:null;
+        });
+        assert.ok(creatorExport,'AURA must expose a Creator Workbench workspace artifact.');
+        assert.equal(creatorExport.data.format,'curioid-aura-creator-workspace');
+        assert.equal(creatorExport.data.schemaVersion,1);
+        assert.equal(creatorExport.data.project.version,'0.4.2');
+        assert.equal(creatorExport.data.project.snapshots.length,1,'Creator Workbench checkpoints must travel with the source project.');
+        assert.equal(creatorExport.data.project.milestones.some(item=>item.title==='Preserve the complete source checkpoint'),true);
+        assert.equal(creatorExport.metadata.sourceProjectId,creatorExport.data.project.id);
+        assert.equal(creatorExport.metadata.sourceSnapshotCount,1);
+        const creatorStored=await page.evaluate(()=>JSON.parse(localStorage.getItem('curioid-creator-workspaces-v1')||'[]'));
+        assert.equal(creatorStored.some(item=>item.id===creatorExport.data.project.id),true,'Publishing must not remove the original AURA project.');
+        const referenceCheck=await page.evaluate(async metadata=>{
+          const integration=await import('/hypnograft/os-integration.mjs');
+          const records=new Map();
+          const service={
+            ownerExperienceId:'hypnograft',
+            async get(_name,id){return records.get(id)||null;},
+            async list(){return [...records.values()];},
+            async put(_name,record){records.set(record.id,structuredClone(record));},
+            async remove(_name,id){records.delete(id);}
+          };
+          const result=await integration.storeCurioidArtifactReference(service,{
+            id:'creator-handoff-fixture-20261210',
+            type:'aura/creator-workspace',
+            sourceExperienceId:'aura-synthesis',
+            title:'Creator workspace · AURA creator handoff acceptance',
+            createdAt:new Date().toISOString(),
+            metadata
+          },navigator.locks);
+          const record=[...records.values()][0];
+          return {accepted:integration.HYPNOGRAFT_ACCEPTED_ARTIFACT_TYPES.includes('aura/creator-workspace'),result,record};
+        },creatorExport.metadata);
+        assert.equal(referenceCheck.accepted,true,'HYPNOGRAFT must accept the new AURA source artifact type.');
+        assert.equal(referenceCheck.record.data.sourceProject.id,creatorExport.data.project.id,'The original AURA project identity must survive in the reference.');
+        assert.equal(referenceCheck.record.data.sourceProject.snapshotCount,1,'The reference must preserve the source checkpoint count.');
+        assert.equal(referenceCheck.record.data.contentStored,false,'HYPNOGRAFT must store metadata only, not a second project copy.');
+        assert.equal(referenceCheck.record.data.sourceExperienceId,'aura-synthesis');
+        assert.equal(referenceCheck.record.data.artifactType,'aura/creator-workspace');
+
         const auraRoom=page.locator('#room-aura-synthesis');
         await auraRoom.locator('[data-aura-start]').click();
         const auraMenu=auraRoom.locator('[data-aura-start-menu]');
