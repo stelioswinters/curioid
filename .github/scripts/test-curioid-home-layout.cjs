@@ -309,6 +309,17 @@ test('ChromaForge neutral palette governance lives in Color Lab and retains the 
   assert.ok(osInventory.kernel_adapters.find(item => item.owner === 'aura-synthesis')?.exports.includes('aura/creative-output'), 'The original AURA Exchange adapter must remain documented.');
 });
 
+test('Polyhedron Studio is rehomed into Vector Workshop with its own disposable 3D study', () => {
+  assert.ok(tools.includes('data-polyhedron-study'), 'Shape Composer must expose the integrated Polyhedron study.');
+  for (const token of ['data-polyhedron-cube','data-polyhedron-rotation','polyhedron-reframe','polyhedron-export','drawPolyhedronStudy']) {
+    assert.ok(tools.includes(token), 'Vector Workshop must preserve the Polyhedron interaction: ' + token);
+  }
+  assert.ok(operatingSystems.includes("window.CurioidNavigateToProject('shape-composer')"), 'The AURA Polyhedron launcher must route to Vector Workshop.');
+  assert.ok(!operatingSystems.includes("if(id==='polyhedron')return"), 'AURA must not render a duplicate Polyhedron window.');
+  assert.ok(!operatingSystems.includes('function drawCube(canvas)'), 'The retired AURA cube renderer must not remain duplicated.');
+  assert.ok(tools.includes("saveCanvas(output,'curioid-polyhedron-study.png')"), 'Polyhedron must retain exportable PNG output.');
+});
+
 test('Operating Systems category bundle is syntactically valid before browser load', () => {
   execFileSync(process.execPath, ['--check', path.join(ROOT, 'projects-category-operating-systems.js')], { stdio: 'pipe' });
 });

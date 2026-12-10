@@ -548,6 +548,27 @@ async function main() {
         await waitForWorkspaceMode(page,'color-alchemist','color-alchemist');
         assert.equal(await page.locator('#room-color-alchemist [data-chromaforge-archive] .chromaforge-archive-entry').count(),1,
           'The migrated palette archive must survive closing and reopening Color Lab.');
+      } else if (projectId === 'shape-composer') {
+        await waitForWorkspaceMode(page, 'shape-composer', 'shape-composer');
+        const study=page.locator('#room-shape-composer [data-polyhedron-study]');
+        await study.waitFor({state:'visible'});
+        const cube=study.locator('[data-polyhedron-cube]');
+        const initial=await cube.evaluate(node=>node.toDataURL());
+        await study.locator('[data-polyhedron-rotation]').fill('150');
+        const rotated=await cube.evaluate(node=>node.toDataURL());
+        assert.notEqual(rotated,initial,'The Polyhedron rotation slider must redraw the 3D cube.');
+        await study.locator('[data-action="polyhedron-reframe"]').click();
+        assert.equal(await study.locator('[data-polyhedron-status]').innerText(),
+          'UNIT VOLUME / 1.000 M³ · VIEW REORIENTED',
+          'The Polyhedron reframe action must report its applied view.');
+        const vaultSavePromise=page.evaluate(()=>new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>{window.removeEventListener('curioid:vault-saved',onSaved);reject(new Error('Polyhedron PNG was not saved to Browser Vault.'));},15000);
+          const onSaved=event=>{clearTimeout(timer);resolve(event.detail||{});};
+          window.addEventListener('curioid:vault-saved',onSaved,{once:true});
+        }));
+        await study.locator('[data-action="polyhedron-export"]').click();
+        const saved=await vaultSavePromise;
+        assert.ok(saved.id,'Polyhedron PNG export must return a Browser Vault artifact ID.');
       } else if (projectId === 'aura-synthesis') {
         await page.waitForFunction(()=>Boolean(window.CurioidKernel?.getAdapter?.('aura-synthesis')?.exportArtifactTypes?.includes('aura/creative-output')),null,{timeout:15000});
         const exportedPalettes=await page.evaluate(async()=>{
@@ -565,6 +586,15 @@ async function main() {
         await waitForWorkspaceMode(page,'color-alchemist','color-alchemist');
         assert.equal(await page.locator('#room-aura-synthesis [data-aura-window="chromaforge"]').count(),0,
           'The old AURA launcher must not recreate a duplicate ChromaForge window.');
+        await waitForRoom(page,'aura-synthesis');
+        await waitForWorkspaceMode(page,'aura-synthesis','aura-synthesis');
+        await auraRoom.locator('[data-aura-start]').click();
+        await auraMenu.waitFor({state:'visible'});
+        await auraMenu.locator('[data-aura-open="polyhedron"]').click();
+        await waitForRoom(page,'shape-composer');
+        await waitForWorkspaceMode(page,'shape-composer','shape-composer');
+        assert.equal(await auraRoom.locator('[data-aura-window="polyhedron"]').count(),0,
+          'The legacy AURA launcher must route Polyhedron Studio rather than opening a duplicate window.');
       } else if (projectId === 'chroma-loom') {
         const chromaFrame = page.frameLocator('#room-chroma-loom [data-chroma-loom-frame]');
         await chromaFrame.locator('main#app').waitFor({state:'visible', timeout:45000});
