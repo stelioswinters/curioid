@@ -1,46 +1,20 @@
 # CURIOID Development Handover
 
-## Recovery checkpoint — 2026-12-10 02:50 Europe/Athens
+## Recovery checkpoint — 2026-12-10 04:00 Europe/Athens
 
-- Working branch: `feat/umbra-standalone-lazy-20261209`.
-- Branch head at this checkpoint: `46369e8597242d15f2e9056ac3562c813f746d95`.
-- Canonical `main` remains unchanged; no merge or production deployment.
-- Echonoise Studio is extracted into `projects-os-echonoise.js`; the category, runtime pins, root worker, health diagnostic, source inventory and regression suite were updated. The existing `echonoise-os` route, six local-storage identities and Kernel/Exchange adapter exports remain preserved. The pronunciation dictionary remains optional.
-- Exact-head Actions run [#48435946869](https://github.com/stelioswinters/curioid/actions/runs/48435946869) passed the syntax, deterministic Node tests, release-digest, static release/inventory and source snapshot stages; Chromium acceptance failed at the Echonoise workflow check. Source packaging and deployment probes were skipped.
-- The latest browser diagnostic then exposed a test-harness error: a Node-side `pageErrors` array was referenced from inside `page.evaluate`, where it is undefined. This masked the underlying Echonoise `weave` result. The current repair moves that field back to the Node-side diagnostic object without weakening the assertion.
-- **Next action:** rerun the exact-head browser acceptance after this diagnostic fix; use the captured DOM dispatch state and page errors to repair the actual `weave` or launcher behavior. Keep the release blocked until Chromium and offline acceptance pass.
-- Domain delivery remains unverified. Do not equate branch-preview deployment with production-domain verification.
-
-## Current execution checkpoint — 10 December 2026 (Europe/Athens)
-
-### Source and release state
 - **Repository:** `stelioswinters/curioid`.
-- **Production branch:** `main` at `d20f7305972ff26100b237c70293bf4bafee7a42`; visible release remains `v0.1.621`.
-- **Working integration branch:** `feat/umbra-standalone-lazy-20261209`.
-- **Recovered branch head:** `fd99c643ca0ccdeefc53d38fe8877ed1d42693b5`.
-- **Production is unchanged.** Nothing is merged into `main`; no production deployment, DNS action, cache purge or visitor-browser storage operation was performed.
-
-### Recovery findings
-- Earlier browser acceptance on commit `4e71f41f39f3195b09d0f8f85bff8cfde033be2f` found the Echonoise Start menu remained hidden. Subsequent commits added a direct Start-button click handler and a bubble-phase studio action dispatcher. The current module's parent capture router no longer toggles Start; the direct button handler is now its sole toggle owner.
-- Latest exact-head workflow [#48416796773](https://github.com/stelioswinters/curioid/actions/runs/48416796773) stopped in the Node homepage/layout suite. The failure is a stale machine-readable inventory: it advertises the previous operating-systems category SHA/SRI and Echonoise module digest while runtime/category/worker pins have already moved forward. No Chromium test ran on that head.
-- This batch updates the JSON inventory's source Git blob IDs/byte counts and current category/module pins, and adds a regression assertion that the parent capture handler must not own the Start toggle. The first test draft also matched a harmless focus selector; the corrected assertion targets only the actual delegated click branch.
-- The runtime, category-loader, homepage and service-worker digest chain was inspected and is already aligned at the recovered head; those source files do not need unnecessary rehash changes in this batch.
-
-### Previously integrated roadmap work
-- Doors98 retains the body-level native OS overlay, viewport/taskbar hit-testing and shutdown/reboot acceptance fixes.
-- Food Foundry retains its focused two-mode home, seeded Expedition, stable `food-alchemy` ID, Pantry saves and Kernel/Exchange compatibility.
-- UMBRA is an independently integrity-checked lazy module under its stable `umbra-os` route.
-- Echonoise is an independent lazy module under `echonoise-os`, with six storage identities, Kernel/Exchange exports, audio/speech disposal and optional lazy pronunciation resources.
-- These remain feature-branch integrations; `main` and the live custom-domain site are unchanged.
-
-### Verification status and next action
-- Older passing syntax/Node/static/browser results do not verify the current source. Re-run the exact-head Node, static release and Chromium acceptance after this inventory repair.
-- Chromium must verify the direct Start toggle, real Vocal Synth and Piano Roll launches, studio actions, teardown and offline reload. Keep packaging/deployment skipped if any gate fails.
-- If the Start-menu or action routing still fails, inspect the browser trace against the single-owner event contract. Do not weaken assertions or add duplicate event handlers.
-
-### Immediate next roadmap task
-- After exact-head Echonoise acceptance passes, convert its remaining desktop/taskbar/start presentation into the compact Studio Navigator described by the master roadmap, preserving every studio workflow, save identity and audio lifecycle. Then continue the destination-by-destination AURA rehoming.
-
+- **Production:** `main` remains `d20f7305972ff26100b237c70293bf4bafee7a42`, visible release `v0.1.621`. No merge, production deployment, domain change, cache purge or visitor-browser data operation was performed.
+- **Working branch:** `feat/umbra-standalone-lazy-20261209`; source checkpoint before this integrity refresh: `4a151d5103f4bef440ad590efb9e6cf5efaae76e`.
+- **Recovered unfinished work:** PR #53 (Doors98) and stacked PR #54 (Food Foundry) remain open/unmerged. The integration branch also contains independent UMBRA and Echonoise lazy modules. No historic ZIP was treated as authoritative over the Git branch.
+- **Doors98:** Chromium confirms that scrolling the Start menu exposes the system footer and the shutdown control is genuinely hit-testable. The old test's page-scroll behavior has been replaced with menu-local scrolling.
+- **Food Foundry:** the focused two-mode home and seeded Expedition vertical slice remain in the integration branch. Preserve its Pantry save namespace, reward ledger and permanent discoveries.
+- **UMBRA:** its standalone lazy module and stable `umbra-os` route remain integrated; exact-head browser acceptance is still required before release.
+- **Echonoise:** the separate module retains the stable `echonoise-os` route, six storage identities, Kernel/Exchange exports and optional pronunciation resources. The `ARCADE_STATS_KEY` temporal-dead-zone bug was fixed by moving the key beside the initial storage identities, before the storage listener.
+- **Echonoise browser diagnosis:** the Start menu click reaches the early action dispatcher. The Kernel experience exists and all eight Lexicon capabilities are registered. However, the main click router and native adapter are not registered when Vocal Synth is tested. The owner-registration hypothesis was checked and rejected. The latest module marks each initial restore/theme/UI/render/clock/taskbar/volume step, captures the first thrown initialization error, and records the point at which the main click router attaches.
+- **Integrity chain:** module SHA-256 `06b811bb72271d1e82f165067d5d8c50078c6116b8d4a553a5250f29f956895b`; category SHA-256 `3e44be3f2a02a33e27ed52699f321c54ff28a2e912fe0ab30ded3408ceaada8c`; runtime SHA-256 `61da3a2c1dbc98571f15e7a6a1ca08ba541a50095949df6131f117553eb17269`; homepage SHA-256 `d89887cb73a667632b1f1a3169165a62c28c067abeabf21f252bb291a73a66a7`. Dependent SRI, worker pins and inventory are aligned with these byte digests.
+- **Verification:** exact-head run #1482 stopped at the now-obsolete module digest assertion because the boot instrumentation changed the module bytes. The full digest chain and inventory have now been refreshed; the new exact-head Actions run must pass Node/static checks and inspect the startup-stage trace.
+- **Release gate:** do not call this a final package, merge or deploy until the actual Vocal Synth/Piano Roll workflows, studio interaction/disposal, Chromium catalogue checks and offline reload pass on one exact commit. The live custom domain remains unverified behind its Cloudflare challenge.
+- **Next action:** inspect `curioidBootStage` / `curioidBootError` in the new browser diagnostic. Fix the specific failing initialization operation (do not weaken assertions or add duplicate click handlers), refresh dependent integrity pins, and rerun exact-head acceptance. After that, replace Echonoise's remaining desktop/taskbar/start presentation with the roadmap's focused Studio Navigator, then continue Aura component rehoming destination by destination.
 
 ### Integrated work recovered and completed
 

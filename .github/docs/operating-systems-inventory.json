@@ -8,16 +8,16 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "feat/umbra-standalone-lazy-20261209",
-    "inspected_working_head": "e37d97804c7a40628e6f8122659888963cbfc427",
+    "inspected_working_head": "4a151d5103f4bef440ad590efb9e6cf5efaae76e",
     "visible_release": "v0.1.621",
-    "production_state": "Production main remains v0.1.621 and unchanged. The integration branch includes Doors98 and Food Foundry work plus standalone UMBRA/Echonoise lazy modules. Echonoise Arcade storage key initialization was corrected and its module/category/runtime/homepage/root-worker digest chain was refreshed. Static regression and release verification pass locally; exact-head Chromium acceptance remains pending. No merge or production deployment has occurred.",
+    "production_state": "Production main remains v0.1.621 and unchanged. The integration branch includes unmerged Doors98 and Food Foundry vertical slices plus standalone UMBRA/Echonoise lazy modules. Chromium confirms Doors98 menu hit-testing and Echonoise's Kernel owner plus eight Lexicon capabilities; the app's main click router is still missing at launch time. Boot-stage/error markers are now instrumented to isolate the synchronous initialization stop. The module/category/runtime/homepage/offline-worker integrity chain and inventory have been refreshed to exact byte digests. Exact-head static and browser acceptance remain pending. No merge or production deployment has occurred.",
     "files": {
       "index.html": {
-        "git_blob_sha": "904d29339f05a6631a224d33d190ff70055c9646",
+        "git_blob_sha": "142b0d01041abff8b2700f56e0ab799f190733d2",
         "bytes": 239012
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "28f67a246d5d1f1c8d58fcf8c474670f5eb1a9a3",
+        "git_blob_sha": "53b78a6cae71807d17f9d1c29e802299eeb4a881",
         "bytes": 1679511
       },
       "projects-core.js": {
@@ -41,15 +41,15 @@
         "bytes": 194164
       },
       "projects-os-echonoise.js": {
-        "git_blob_sha": "993145b0364f40fee65375de99fb04694a591294",
-        "bytes": 308771
+        "git_blob_sha": "915f83240f4b34b0b2675d7bead8e68a07658039",
+        "bytes": 309608
       },
       "service-worker-current.js": {
-        "git_blob_sha": "6de981812f3e7e6a96e58f152d2a245aa76f6ff2",
+        "git_blob_sha": "e0cad27ae9fe86d73ef576f85f4946c674bcf61c",
         "bytes": 35616
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "433399048980e0cb90a33b30e3778a18c098e3db",
+        "git_blob_sha": "f1ecb7ad9afa16d977c3dfcf436884176f30e141",
         "bytes": 414478
       },
       "health-check.js": {
@@ -148,8 +148,8 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "26485cee3ae9c817366d8c41929f5cfe8db708af231b998e7534755e68a8ce7d",
-      "integrity": "sha384-pqKnTioGXiI3Tz/9wIz01MATlX26QVzWiwe0X2WsimjXRkcO3MOe8IGgccMJ8ZRv",
+      "sha256": "3e44be3f2a02a33e27ed52699f321c54ff28a2e912fe0ab30ded3408ceaada8c",
+      "integrity": "sha384-nDwXeJcDojyWK06feV/BBUHqAS0TJ3vjYYVuIxArghAuv++Lchz5Fm8yBpse6kVc",
       "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. Aura remains for destination-by-destination rehoming."
     },
     "separate_lazy_binders": [
@@ -181,8 +181,8 @@
       {
         "id": "echonoise-os",
         "file": "projects-os-echonoise.js",
-        "sha256": "d747559269d778ec1ecb6b2cc4f3a486bf8049d92ac7845dca4667c861328586",
-        "integrity": "sha384-8FfCviaZ7jq2yHjiqeubaU3sQmfZBDeIf0TI4grwQtb8qyzb4a9ddhxFYcsQVfr3",
+        "sha256": "06b811bb72271d1e82f165067d5d8c50078c6116b8d4a553a5250f29f956895b",
+        "integrity": "sha384-aZLuOMUkrtpg0h67/DBmuX5Ubgesqm0eoDJ9uO+n3Kx8xBwTIwv03wHAqgsQDCzC",
         "mount": "Independent lazy module; preserves the echonoise-os route, six storage keys and Kernel/Exchange owner. The direct Start button is the sole toggle owner; the parent capture router excludes it; direct and delegated listeners are removed on dispose. Pronunciation lexicon remains separately optional."
       }
     ],
