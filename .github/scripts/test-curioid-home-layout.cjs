@@ -38,8 +38,8 @@ test('public New & Updated history starts fresh with one current entry', () => {
   const updatesMarkup = home.slice(updatesStart, updatesEnd);
   const entries = updatesMarkup.match(/<article>/g) || [];
   assert.equal(entries.length, 1, 'Only the new starting entry should be visible in the update history.');
-  assert.ok(updatesMarkup.includes('<small>v0.1.621</small>'), 'The single current release entry must be present.');
-  assert.ok(updatesMarkup.includes('Stronger app launch and recovery checks'), 'The current release entry must describe the launch and recovery test improvements.');
+  assert.ok(updatesMarkup.includes('<small>v0.1.622</small>'), 'The single current release entry must be present.');
+  assert.ok(updatesMarkup.includes('Unified studios and Food Foundry Expeditions'), 'The current release entry must describe the launch and recovery test improvements.');
   for (const oldRelease of ['v0.1.617','v0.1.614','v0.1.613']) assert.ok(!updatesMarkup.includes(oldRelease), 'Prior release history should be cleared: ' + oldRelease);
   assert.ok(home.includes('New &amp; Updated <span>1</span>'), 'The notification badge must match the one-entry history.');
 });

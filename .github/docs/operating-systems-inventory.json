@@ -1,20 +1,20 @@
 {
   "format": "curioid-operating-system-inventory",
   "schema_version": 1,
-  "status": "Source-derived migration baseline, updated to the verified v0.1.621 integration candidate and protected by Node regression tests.",
+  "status": "Source-derived app/data inventory for the v0.1.622 combined release candidate; production main remains v0.1.621.",
   "inspected_at": "2026-12-10",
   "source": {
     "repository": "stelioswinters/curioid",
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "fix/echonoise-healthcheck-source-audit-20261210",
-    "inspected_working_head": "10470070c7ba992202dbfe26d364643280ae4114",
-    "visible_release": "v0.1.621",
-    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42 and is unchanged. Draft PR #55 is the combined review candidate. Doors98 native-window repair, Food Foundry deterministic Expedition, standalone UMBRA/Aether/Echonoise lazy modules and the focused Echonoise Studio Navigator/window dock are included and pass exact-head release and Chromium acceptance. The release workflow is pinned to Ubuntu 24.04 LTS after ubuntu-latest advanced to Ubuntu 26.04, where Playwright's automatic dependency installation could not find several legacy font packages; the pin is covered by a workflow-safety regression. AURA feature-by-feature rehoming, the remaining product-structure and accessibility/performance tasks, physical testing, and production custom-domain/header/cache verification remain unfinished. No merge or production deployment has occurred.",
+    "inspected_working_head": "a1faabf4f7e671e93c39db1d23049a88ea3cccd3",
+    "visible_release": "v0.1.622",
+    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. Draft PR #55 carries the v0.1.622 release candidate. It combines the current Doors98 native overlay/hit-testing fix, Food Foundry deterministic Expedition, standalone lazy UMBRA/Aether/Echonoise binders, and the focused Echonoise Studio Navigator/dock. Local v0.1.622 exact-tree preflight passed 81 Node cases and 669 static assertions; exact-head GitHub Actions/Chromium acceptance is pending. AURA feature-by-feature rehoming, remaining product structure, human balance testing, physical-device/accessibility acceptance, two-device DUO relay/reconnect, backup/restore and production custom-domain/header/cache verification remain unfinished. Candidate is unmerged and undeployed.",
     "files": {
       "index.html": {
-        "git_blob_sha": "017c76e70a8309687011f2bd10f4204e43d2a303",
-        "bytes": 238862
+        "git_blob_sha": "a36d9e5b03e8ab3ccc65f286a2b1f703636bfc0f",
+        "bytes": 239079
       },
       "projects-category-operating-systems.js": {
         "git_blob_sha": "84f6c619491986ddfbd83c9d4022dd132a71f05c",
@@ -45,7 +45,7 @@
         "bytes": 308806
       },
       "service-worker-current.js": {
-        "git_blob_sha": "4b1200eb981891e1a012bb86779740c6a1898def",
+        "git_blob_sha": "fe7ba4e008f50371fab555f55fd73b6b87367afc",
         "bytes": 35616
       },
       "site-runtime-current.js": {

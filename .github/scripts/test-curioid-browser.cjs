@@ -367,7 +367,7 @@ async function main() {
     const updateLeasePeerPage = await context.newPage();
     await updateLeasePeerPage.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await updateLeasePeerPage.waitForFunction(() => Boolean(window.__CURIOID_UPDATE_PROMPT_TEST__), null, { timeout: 45000 });
-    const leaseTarget = 'v0.1.622'; // Simulate an update newer than the integrated v0.1.621 page.
+    const leaseTarget = 'v0.1.623'; // Simulate an update newer than the integrated v0.1.622 page.
     const initialLeaseClaim = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
     const initialLeaseDiagnostic = initialLeaseClaim ? null : await page.evaluate(async target => {
       const currentRelease = document.querySelector('meta[name="curioid-release"]')?.content || '';

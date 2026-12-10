@@ -1,6 +1,6 @@
-/* CURIOID v0.1.621 offline shell. Exact release hashes for every cached deployment asset. */
+/* CURIOID v0.1.622 offline shell. Exact release hashes for every cached deployment asset. */
 'use strict';
-const RELEASE_ID = 'v0.1.621';
+const RELEASE_ID = 'v0.1.622';
 const SCOPE_URL = new URL(self.registration.scope);
 const CACHE_PREFIX = `curioid-shell:${encodeURIComponent(SCOPE_URL.pathname)}:`;
 const CACHE_NAME = `${CACHE_PREFIX}${RELEASE_ID}`;
@@ -16,17 +16,17 @@ const EXPECTED_SHA256 = Object.freeze({
   "curioids-app.js": "e9ef255d041e9247a09707d026ca2bc8dacc9c55ef3bf454808ee5bca27ea2fc",
   "curioids-meadow.webp": "7b0faeecdbe02488d07cc6d8876e555bb68385d5b58cf886ee962b130db93090",
   "music-audio-bootstrap.js": "1e4ae18621fb9d44d5d02e185eca11cd625e3b203fce56ee90b459b095c935b4",
-  "applications-tools-apps.html": "a30604e397d72346ed33e899f7da154c81672de43c284273b5f8d3e374bb340b",
-  "chroma-loom.html": "5139087821aa0695d22036f9a8536039081ad684f75ef3823272a8aa60dcbaf2",
+  "applications-tools-apps.html": "02d363fe2a64b629a454de4144f82e4e73971a5e11f7ce0f9549f4cd8bec3db0",
+  "chroma-loom.html": "104f469424245eff8cd0e836f786d017c2af49b33cb40c53f9cacde2efa20eb6",
   "curioid-icon-192.png": "32799afd1249c7fdeac1ce46bc12f09a2dcbf9ed4fb104cd80664be64a99c887",
   "curioid-icon-512.png": "f5d307fcb59d1460bde3255c54ed57c281fd8e39cbbd82450250c6771a109086",
   "visitor-toolbox.css": "2adb5e144a513b6a973b489603aed34c486a0743b150535d08228518cb76dd24",
   "visitor-toolbox.js": "b4089a23c821a5fe42c3e1361ddb3942025f63d502b0a9b4e7132d503897fa9e",
   "curioid-icon.svg": "d2a0e03abcf6fa43325036af29ff2762c8af2ed039082687e76ef9059f1cfd78",
   "curioid-local-data-backup.js": "c662153a3b11bc5b42654c4075274cb1e90128d55bf5a940f878115935dbab95",
-  "curioids.html": "3bf940ad664138d86e08662b994f323daf6be25f536936d7116650641d38e86c",
+  "curioids.html": "bb47d384b83b5abdd701d408a6f393986cf8dd366ef566365304e57a4055be00",
   "daily-spark.js": "eb54d92ec8a6f077bc656f6a9254ac844adad1574cf011865ddf2c387358e60d",
-  "doors98-v86-frame.html": "b5f4458ea6ffc04c5e00b6df2cbb3c490751251525931409f9db26c6a00bb1a8",
+  "doors98-v86-frame.html": "f5ed3392488312bd761aac2287dccaf1d3a66ba999afc39b4e530f1963930064",
   "duo-game-search-index.js": "89b0e2a62bd9b7bcf562f58266e133b93ad1ad6c216c4a610a81c45a32081cf2",
   "duo-wave-a-games.js": "827ca1a37427f0f9dacfa76beb2c482d0181e88748a88438f23b69ff0318101c",
   "duo-gin-rummy.js": "771d4717a309f12c29e1caaa6239fcc6f009a271eb0625d4d47a9e5b3db61ed9",
@@ -41,13 +41,13 @@ const EXPECTED_SHA256 = Object.freeze({
   "duo-property-rush.js": "4a59bb2ea2b65857c2fda0d51bdd3d812a1724142495ce281024c91d56d97e2f",
   "duo-german-whist.js": "e8bef0478a8a453a0ce4cba54822bb78fecffd5542c1187e1c2a2f2acc0aeefd",
   "duo-game-rules.js": "d4897fc7228d8ee2b9d9522c415fe74a76e99fcd99bea22621bdda3abf3e0c3c",
-  "duo.html": "5acdd7af91d7da22aa857f29a53e231520c19556164245a9d2e2d9bbf31d2358",
+  "duo.html": "e49557049922bb1151cb97f80cee45b6062cc88a3ada0526dc3c6133d0b44b9e",
   "dark-looper-app.js": "68a85e7f2a6e6636e1038d10dd8d895246227d4abd30c819fba68d766dc44370",
   "glitchyard-app.js": "748e982020acac0ab336005f4af2792263f4f48a1717ac92a7ed3bf49d396f35",
   "health-check.js": "84cb18df65d58d138ed109fa208369cd0d7cb7f3923c8a54e5dada8c43d26c02",
-  "index.html": "607edd674a2d2c19e3ba44a9a9fd53c87d63c93b4fd78b05a06553653876b9c9",
+  "index.html": "b4372291ad2bf7c5e9dd9401541a2132a70a7fac9f39daabd8a79af891084f7b",
   "manifest.webmanifest": "0d2cc826918459a57c2aa25bb1452928120767bc321c4bcacd317b98eacfde14",
-  "music-audio-apps.html": "6e43cab1be9827766a6f675a15331f2df5e3828265fe97a9f3c964b1eaf8604e",
+  "music-audio-apps.html": "3d1f0bc726cad7751a6c2dd1d4370b9b7ce4161586b7565b6768fe08d7ca2c47",
   "projects-category-creative-tools.js": "065fc74977bbe75c8cf67389212115533134fcf88f73f53348b9cbcf48944f8b",
   "projects-category-digital-art.js": "813fb594ddd02257f6e1cf43a912a9cd486e6915a5978907462def9bd123427c",
   "projects-category-operating-systems.js": "4ed41f018e850805df30002eb0d7fb1df2bb01498024ebdeec03c5451e0f39e2",
@@ -64,10 +64,10 @@ const EXPECTED_SHA256 = Object.freeze({
   "projects-styles.css": "caa96c673f6219b57a3ca75b04c5fb276de02c85e3d385e912c4cd75451331b3",
   "robots.txt": "23877fe9514ab6e1c28495d254d75a56a96b79b0cf1e313102e0a74536c922d4",
   "spark-palace-run-adapters.js": "c297ff5fd1d3e505eeefea8fc186f7e42150d4ded88681187bcd4749bcf65855",
-  "spark-palace.html": "778c8fd1b53c37c2277bc1adff0214a331f308bcdc203a10ba6695998aa32f56",
+  "spark-palace.html": "e6a592177476d4b0aafc2d8b42ac0a564d01229f28de94c8802f96b31f4e60c1",
   "spark-wallet.js": "cb73cf0b83088cbe9604f414fd8323db7709ba8e53e0cdb68d339074b25d603c",
   "site-runtime-current.js": "581e10829d8c4da803ad0cce3841438185e94395194fe52588da99fc4e3634b2",
-  "sitemap.xml": "d543559525cf5a3f0ade6dc7d050dce56c15c07427d4c6bb8b62b09f9da4bf79",
+  "sitemap.xml": "21da16040ee122fab0a59459e32cce88cfd4259273e1c1795bbb564377541047",
   "social-preview.png": "562537c5503eda0ce9958e11fad368fddc93a16475d49695e201df0d6b2f9809",
   "vanta-deck-app.js": "725a043c75332b94187a0aeea7cb6ab1c5ccc8e97e36f9733dde4bfa0c189cf2",
   "vocal-lexicon-data.json": "0a9c758a0ca06a83ca318d8bb38e8703518a5a4b705a449be45be0914bfeb5ee",

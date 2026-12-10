@@ -1,6 +1,7 @@
 # CURIOID source maintenance
 
-Current website release: **v0.1.621**  
+Current release candidate: **v0.1.622**
+Production main release: **v0.1.621**  
 Repository: https://github.com/stelioswinters/curioid  
 Published path: https://stelioswinters.com/curioid/
 
@@ -45,7 +46,7 @@ Use the GitHub Actions workflow as the authoritative repeatable test. A static p
 
 ## Release and integrity rules
 
-The current visible site identity is **v0.1.621**. Repair-only and documentation commits should not bump it. Only a deliberate user-facing release should change the website version.
+The current combined release candidate is **v0.1.622**. Production `main` remains **v0.1.621** until an owner-approved merge and production deployment. Keep branch candidate identity and production deployment identity separate.
 
 When changing published assets, update every affected integrity reference:
 - HTML Subresource Integrity values for scripts, stylesheets and preloads.
@@ -114,3 +115,16 @@ This short checkpoint supersedes the earlier candidate commit references. Curren
 - PR #55 remains draft, open and unmerged. `main` remains v0.1.621 at `d20f7305972ff26100b237c70293bf4bafee7a42`. No production deployment or Cloudflare change occurred.
 
 The remaining roadmap is active: migrate AURA's components individually (next inspect ChromaForge against Color Lab's existing Color Alchemist/Palette Extractor/Gradient Atlas modes), finish other product-structure requirements, Food Foundry human balance testing, physical accessibility/mobile and two-device multiplayer tests, performance follow-up, and owner-side production custom-domain/headers/cache verification. Do not mark the roadmap complete until these items have evidence.
+
+
+---
+
+## Current candidate and source package — v0.1.622 (10 December 2026)
+
+- **Candidate:** `v0.1.622` on `fix/echonoise-healthcheck-source-audit-20261210` in draft PR [#55](https://github.com/stelioswinters/curioid/pull/55). Production `main` remains v0.1.621 at `d20f7305972ff26100b237c70293bf4bafee7a42`. Candidate remains unmerged and undeployed.
+- **Combined work:** Doors98 native portal/hit-testing repair; Food Foundry Discovery Lab and deterministic Expedition; standalone lazy UMBRA, Aether and Echonoise binders; Echonoise Studio Navigator/dock; synchronized source inventory, SRI and offline worker manifests.
+- **Local preflight:** five Node suites passed 81/81 cases; 669/669 static release checks passed. The `.622` exact-head GitHub Actions/Chromium/offline run is pending.
+- **Source tree:** 119 tracked source and maintenance files including `.github/`. Release workflow emits both the complete GitHub-source snapshot and a website-source archive with SHA-256 checksums. The source archive is not a Git repository and excludes `.git/` and visitor data.
+- **Branch reconciliation:** PR #55 is the current coherent browser-website candidate. Older PRs #53 and #54 are already included and must not be merged on top. Older divergent DREAMFORGER native-OS work and separate community-chat experiments remain preserved on their branches; they are independent/requires separate integration and were not blindly merged into the static website candidate. Daily Spark is already included in this candidate; the old standalone branch is not a newer compatible replacement.
+- **Next roadmap work:** rehome AURA features one by one (starting with ChromaForge) while preserving `aura-synthesis-palettes-v1` and its adapter/export contracts; finish the remaining product-structure requirements; perform human balance, physical device, broad accessibility, two-device DUO and backup/restore checks; investigate device performance; verify custom-domain Pages delivery, response headers and caches.
+- No production merge/deployment, DNS/Cloudflare change, cache purge or visitor-browser data operation occurred as part of this source preparation.
