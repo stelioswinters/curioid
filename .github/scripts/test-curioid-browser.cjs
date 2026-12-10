@@ -645,9 +645,9 @@ async function main() {
     const updateHistory = page.locator('#notificationUpdatesView article');
     assert.equal(await updateHistory.count(), 1, 'The public New & Updated history must start fresh with one current entry.');
     assert.equal(await page.locator('#notificationUpdatesTab span').innerText(), '1', 'The New & Updated badge must match the one-entry history.');
-    assert.match(await updateHistory.first().innerText(), /Stronger app launch and recovery checks/);
-    assert.match(await updateHistory.first().innerText(), /shutdown and restart recovery test/);
-    assert.doesNotMatch(await page.locator('#notificationUpdatesView').innerText(), /v0\\.1\\.(?:617|614|613)/,
+    assert.match(await updateHistory.first().innerText(), /Unified studios and Food Foundry Expeditions/);
+    assert.match(await updateHistory.first().innerText(), /seeded Expeditions/);
+    assert.doesNotMatch(await page.locator('#notificationUpdatesView').innerText(), /v0\\.1\\.(?:621|617|614|613)/,
       'Older public release history must not remain after the reset.');
 
     const buildButtons = page.locator('#discoveryChoices [data-build-project="sandbox-os"]');

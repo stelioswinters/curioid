@@ -2,9 +2,10 @@
 
 **Inspected:** 10 December 2026 (Europe/Athens)  
 **Repository:** `stelioswinters/curioid`  
-**Integration branch:** `feat/umbra-standalone-lazy-20261209` (Echonoise now owns its text DOM helper; module/category/runtime/homepage/offline-worker pins refreshed; Chromium acceptance pending)  
-**Main at inspection:** `d20f7305972ff26100b237c70293bf4bafee7a42`  
-**Visible release identity:** `v0.1.621`
+**Candidate branch:** `fix/echonoise-healthcheck-source-audit-20261210` (draft PR #55)  
+**Candidate source commit:** `a3e4afd95ccf1df81f9f2c327bb2f5d575efe901`  
+**Production main:** `d20f7305972ff26100b237c70293bf4bafee7a42` (`v0.1.621`)  
+**Candidate release identity:** `v0.1.622`
 
 This is a source-derived migration map, not the desired final product. The adjacent `operating-systems-inventory.json` is the machine-readable source. The Node regression suite compares its route, alias, backup, storage, adapter and loader declarations to source so later migrations cannot silently drop a data owner or compatibility contract.
 
@@ -26,7 +27,7 @@ There are **seven registered IDs** in the shared `operating-systems` category mo
 
 ## Loading architecture
 
-- The shared operating-systems category is `projects-category-operating-systems.js`, **1,679,511 bytes** after the Echonoise code extraction and direct launcher binding (exact candidate hash/SRI are machine-recorded in the JSON).
+- The shared operating-systems category is `projects-category-operating-systems.js`, **1,677,598 bytes** in the v0.1.622 candidate after the Echonoise extraction and Studio-shell cleanup (exact candidate hash/SRI are machine-recorded in the JSON).
 - It retains Doors98, Aura, shared helper contracts and the HYPNOGRAFT host. Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are independent integrity-checked lazy modules.
 - Food Foundry binder: `projects-os-food-foundry.js`; Expedition engine: `projects-os-food-foundry-expedition-engine.js`.
 - Aether binder: `projects-os-aether.js`.
@@ -80,7 +81,7 @@ The current adapters export Doors98 keys, Food Foundry collections, Echonoise se
 
 Before changing any data schema, test old saves, legacy migration, native export/import, full-system backup/restore, reload/resume, interrupted recovery and cross-tab conflict handling. An empty-browser test is not evidence that existing visitor data survives.
 
-**Current roadmap checkpoint:** Doors98 restoration, Food Foundry's focused home/Expedition vertical slice, UMBRA's lazy extraction and Echonoise's standalone lazy module are implemented on the integration branch. Chromium has confirmed that the Doors98 Start-menu footer becomes reachable and its shutdown control is genuinely hit-testable after scrolling the menu. Echonoise's two startup blockers are now fixed: `ARCADE_STATS_KEY` is initialized before its storage listener, and the standalone module now owns a text-only `createEchonoiseTextElement` helper instead of calling the shared category's private `createDoorsTextElement`; all 70 call sites use the local helper. A regression test asserts that the standalone binder no longer relies on the shared helper and writes UI copy through `textContent`. The module, category, runtime, homepage and offline-worker integrity chain and the machine-readable inventory have been synchronized to the exact current bytes. The next exact-head Actions run must confirm the complete static checks, Chromium Vocal Synth/Piano Roll workflows, studio teardown and offline reload. Production `main` and the custom domain remain unchanged/unverified. **Next task after exact-head acceptance:** replace Echonoise's remaining legacy desktop/taskbar/start presentation with a compact Studio Navigator, then rehome Aura components one destination at a time.
+**Current roadmap checkpoint:** Doors98 restoration, Food Foundry's focused home/Expedition vertical slice, UMBRA's lazy extraction and Echonoise's standalone lazy module are implemented on the integration branch. Chromium has confirmed that the Doors98 Start-menu footer becomes reachable and its shutdown control is genuinely hit-testable after scrolling the menu. Echonoise's two startup blockers are now fixed: `ARCADE_STATS_KEY` is initialized before its storage listener, and the standalone module now owns a text-only `createEchonoiseTextElement` helper instead of calling the shared category's private `createDoorsTextElement`; all 70 call sites use the local helper. A regression test asserts that the standalone binder no longer relies on the shared helper and writes UI copy through `textContent`. The module, category, runtime, homepage and offline-worker integrity chain and the machine-readable inventory have been synchronized to the exact current bytes. The next exact-head Actions run must confirm the complete static checks, Chromium Vocal Synth/Piano Roll workflows, studio teardown and offline reload. Production `main` and the custom domain remain unchanged/unverified. **Historical next task (superseded):** replace Echonoise's legacy desktop/taskbar/start presentation. This is now implemented in v0.1.622; after exact-head acceptance, continue AURA destination-by-destination rehoming.
 
 
 ---

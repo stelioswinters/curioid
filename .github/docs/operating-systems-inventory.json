@@ -8,9 +8,9 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "fix/echonoise-healthcheck-source-audit-20261210",
-    "inspected_working_head": "a1faabf4f7e671e93c39db1d23049a88ea3cccd3",
+    "inspected_working_head": "a3e4afd95ccf1df81f9f2c327bb2f5d575efe901",
     "visible_release": "v0.1.622",
-    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. Draft PR #55 carries the v0.1.622 release candidate. It combines the current Doors98 native overlay/hit-testing fix, Food Foundry deterministic Expedition, standalone lazy UMBRA/Aether/Echonoise binders, and the focused Echonoise Studio Navigator/dock. Local v0.1.622 exact-tree preflight passed 81 Node cases and 669 static assertions; exact-head GitHub Actions/Chromium acceptance is pending. AURA feature-by-feature rehoming, remaining product structure, human balance testing, physical-device/accessibility acceptance, two-device DUO relay/reconnect, backup/restore and production custom-domain/header/cache verification remain unfinished. Candidate is unmerged and undeployed.",
+    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. Draft PR #55 carries the v0.1.622 release candidate. The code commit a3e4afd95ccf1df81f9f2c327bb2f5d575efe901 passed the Node and static release verifier but its first Chromium run failed only because a Playwright assertion still expected the old homepage update title. That stale assertion has been corrected in the next candidate commit; full exact-head Chromium/offline acceptance must pass before packaging. AURA feature-by-feature rehoming, remaining product structure, human balance testing, physical-device/accessibility acceptance, two-device DUO relay/reconnect, backup/restore and production custom-domain/header/cache verification remain unfinished. Candidate is unmerged and undeployed.",
     "files": {
       "index.html": {
         "git_blob_sha": "a36d9e5b03e8ab3ccc65f286a2b1f703636bfc0f",
