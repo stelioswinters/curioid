@@ -1312,7 +1312,20 @@ async function main() {
           actionDispatch:shell?.dataset.curioidActionDispatch||null,
           actionResult:shell?.dataset.curioidActionResult||null,
           activeElement:document.activeElement?.outerHTML?.slice(0,320)||null,
-          eventTrace:window.__curioidVocalLaunchTrace||null
+          eventTrace:window.__curioidVocalLaunchTrace||null,
+          moduleLoadStatuses:Array.from(document.querySelectorAll('.os-module-load-status')).map(node=>({
+            text:(node.textContent||'').trim().slice(0,500),
+            state:node.dataset.state||null,
+            role:node.getAttribute('role'),
+            connected:node.isConnected,
+            parent:node.parentElement?.id||node.parentElement?.className||null
+          })),
+          roomMountState:document.querySelector('#room-echonoise-os')?{
+            loading:document.querySelector('#room-echonoise-os').dataset.curioidOsBinderLoading||null,
+            ready:document.querySelector('#room-echonoise-os').dataset.curioidOsBinderReady||null,
+            text:(document.querySelector('#room-echonoise-os').innerText||'').slice(0,700)
+          }:null,
+          shellCount:document.querySelectorAll('.echonoise-os').length
         };
       });
       launchDiagnostic.recentPageErrors=pageErrors.slice(-10);
