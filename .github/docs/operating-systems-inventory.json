@@ -10,10 +10,10 @@
     "working_branch": "fix/echonoise-healthcheck-source-audit-20261210",
     "inspected_working_head": "651418c5398bbdb97f60e0942bec460ba973a462",
     "visible_release": "v0.1.622",
-    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. The consolidated v0.1.622 candidate is on fix/echonoise-healthcheck-source-audit-20261210 in draft PR #55, unmerged and undeployed. ChromaForge and Polyhedron migrations are implemented; SyntaxMuse is now integrated in Type Foundry. The exact current candidate is undergoing a new full verification run. Remaining work includes the other AURA rehoming tasks, product-structure work, human balance, physical device/accessibility acceptance, DUO two-device relay/reconnect, full backup/restore, representative device performance and custom-domain response-header/cache verification.",
+    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. The consolidated v0.1.622 candidate is on fix/echonoise-healthcheck-source-audit-20261210 in draft PR #55, unmerged and undeployed. ChromaForge and Polyhedron are integrated into Color Lab and Vector Workshop; SyntaxMuse is integrated into Type Foundry. Current candidate verification is pending. Other AURA migrations, product-structure work, physical-device/accessibility acceptance, DUO two-device relay/reconnect, full backup/restore, representative-device performance and custom-domain response-header/cache verification remain.",
     "files": {
       "index.html": {
-        "git_blob_sha": "21503497e710c326f13432618ca55ae865913686",
+        "git_blob_sha": "c64db0e550651a676acbf9be414637ed20b540da",
         "bytes": 239076
       },
       "projects-category-operating-systems.js": {
@@ -45,11 +45,11 @@
         "bytes": 308806
       },
       "service-worker-current.js": {
-        "git_blob_sha": "54282d38c032c1840634f0b3ef88b4ef5193787b",
+        "git_blob_sha": "b106c60ac0b324fcb5c26c66a610bc43e32060cd",
         "bytes": 35615
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "9ab1357446ae622fd720ca0d557d887fa965aec1",
+        "git_blob_sha": "b7eb9e4208c43b22f4393e4e9e12076f17ef332a",
         "bytes": 414432
       },
       "health-check.js": {
@@ -66,21 +66,9 @@
       }
     },
     "exact_head_verification": {
-      "push_run": 48524222184,
-      "pr_run": 48524231661,
-      "conclusion": "success",
-      "node_test_cases": 81,
-      "static_release_checks": 669,
-      "project_routes": 61,
-      "workspace_aliases": 15,
-      "offline_categories": 7,
-      "offline_reload": "passed",
-      "first_party_http_failures": 0,
-      "health_check": {
-        "passed": 172,
-        "failures": 0,
-        "warnings": 12
-      }
+      "status": "pending",
+      "previous_verified_head": "ca44d6b853479c18dc29beaa36b708f323c23e63",
+      "note": "The candidate changed after the previously verified snapshot. Record exact-head counts and Actions run IDs only after the current post-migration runs complete."
     },
     "full_github_source_archive": {
       "artifact_id": 16393382703,
