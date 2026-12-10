@@ -302,6 +302,7 @@ test('ChromaForge neutral palette governance lives in Color Lab and retains the 
    assert.ok(tools.includes('data-type-syntaxmuse') && tools.includes('function bindTypeSyntaxMuse'), 'Type Foundry must contain the migrated SyntaxMuse interface and binder.');
    assert.ok(tools.includes('tools.analyzeText(value)') && tools.includes('tools.rhymes(last.word,8)'), 'SyntaxMuse must preserve local phonetic, rhythm and rhyme analysis.');
    assert.ok(operatingSystems.includes("if(id==='syntaxmuse'){setStartMenuOpen(false);if(typeof window.CurioidNavigateToProject==='function'){window.CurioidNavigateToProject('type-foundry');"), 'The legacy AURA launcher must route SyntaxMuse into Type Foundry.');
+   assert.ok(operatingSystems.includes("if(id==='aetherdaw'){setStartMenuOpen(false);if(typeof window.CurioidNavigateToProject==='function'){window.CurioidNavigateToProject('echonoise-os');"), 'The legacy AetherDAW launcher must redirect to the shared Echonoise engine.');
   assert.ok(operatingSystems.includes("const paletteKey = 'aura-synthesis-palettes-v1'"), 'AURA must retain the legacy archive identity.');
   assert.ok(operatingSystems.includes("exportArtifactTypes:['aura/creative-output', 'aura/release-dossier']") && operatingSystems.includes('palettes:savedPalettes.slice(-20)'), 'The AURA Kernel/Exchange export format must remain available.');
   assert.ok(operatingSystems.includes("window.dispatchEvent(new CustomEvent('curioid:aura-palette-archive-updated'))"), 'AURA imports must notify Color Lab after committing palette records.');
