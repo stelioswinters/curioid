@@ -587,7 +587,8 @@ async function main() {
         assert.equal(await page.locator('#room-aura-synthesis [data-aura-window="chromaforge"]').count(),0,
           'The old AURA launcher must not recreate a duplicate ChromaForge window.');
         await waitForRoom(page,'aura-synthesis');
-        await waitForWorkspaceMode(page,'aura-synthesis','aura-synthesis');
+        await auraRoom.locator('[data-aura]').waitFor({state:'visible'});
+        await auraRoom.locator('[data-aura-start]').waitFor({state:'visible'});
         await auraRoom.locator('[data-aura-start]').click();
         await auraMenu.waitFor({state:'visible'});
         await auraMenu.locator('[data-aura-open="polyhedron"]').click();
