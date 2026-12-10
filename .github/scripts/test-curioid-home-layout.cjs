@@ -672,7 +672,7 @@ test('shared asset loaders, homepage SRI and offline hashes match their exact so
     'The offline OS-category manifest must match actual source bytes.');
   const creativeToolsHash=digest('sha256',tools);
   process.stdout.write('CURIOID_CREATIVE_TOOLS=' + JSON.stringify({sha256:creativeToolsHash,sri384:sha384Sri(tools)}) + '\\n');
-  const creativeToolsLoader=runtime.match(/"creative-tools":\\s*\\{\\s*file:\\s*"projects-category-creative-tools\\.js",\\s*hash:\\s*"([a-f0-9]{64})",\\s*integrity:\\s*"(sha(?:256|384)-[^"]+)"\\s*\\}/);
+  const creativeToolsLoader=runtime.match(/"creative-tools":\s*\{\s*file:\s*"projects-category-creative-tools\.js",\s*hash:\s*"([a-f0-9]{64})",\s*integrity:\s*"(sha(?:256|384)-[^"]+)"\s*\}/);
   assert.ok(creativeToolsLoader,'The Creative Tools category loader must declare its integrity metadata.');
   assert.equal(creativeToolsLoader[1],creativeToolsHash,'The category loader must match the actual Creative Tools source bytes.');
   assert.ok(creativeToolsLoader[2]===sha256Sri(tools)||creativeToolsLoader[2]===sha384Sri(tools),'The Creative Tools category SRI must match the actual source bytes.');

@@ -3492,7 +3492,7 @@ function readCurioidFooterRelease() {
         "tiny-games": { file: "projects-category-tiny-games.js", hash: "b31b48d7c6c17ec2ad26d15874850d979bb887c102e00eedce6e1c317bd3c8de", integrity: "sha384-A3UATsRVcp3nl2t0Jh2inOhcYSvm7f2vxM9bJwNcBp5e8wD2Cz+/xrTxurVMoLem" },
         "digital-art": { file: "projects-category-digital-art.js", hash: "813fb594ddd02257f6e1cf43a912a9cd486e6915a5978907462def9bd123427c", integrity: "sha384-RMtx1l1UKYtF/UTezZZo441nO+SxPPhSYkbT5UbeVVR5xxO+nrRpjsPMg1pJqoK1" },
         "sound-motion": { file: "projects-category-sound-motion.js", hash: "fdc181f250db240be5890788bb4305cdfb4d559463f33b9384b4db1e03353dca", integrity: "sha384-1agDKRQc8tJRcQCowYE/dhx6uaC99UDwfFOKFkQPlrPXcT5aN/Ac/+WgSSJuBdNZ" },
-        "creative-tools": { file: "projects-category-creative-tools.js", hash: "09152ae2552eaa7a675677f257ca4892ab9da99fc2a1010a20f301709aeec49e", integrity: "sha384-qcNLj0FXPqNRrMsq+AlbBIA1gExXcHYex3rXlPVlZOXNGLgzASJ11vwzIUvg3Bu7" }
+        "creative-tools": { file: "projects-category-creative-tools.js", hash: "cbba7d6979f9741eb2fb7088e9da9ef692ad922b607cbed39293d9bd183ae37e", integrity: "sha384-QoPC4aa+43iVjd5hc/1mb0NgUF3CCPAEixBy7cLI31rKKH8IzJjkyKZeq7jzB3zq" }
       });
       function ensureProjectAssets() {
         // A file:// page has an opaque origin in modern browsers. Do not try to
