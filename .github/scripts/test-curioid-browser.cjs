@@ -915,6 +915,10 @@ async function main() {
     await waitForRoom(page,'hypnograft');
     await page.locator('#closeAllRooms').evaluate(button=>button.click());
     await page.waitForFunction(()=>document.querySelectorAll('.room-window.open').length===0,null,{timeout:15000});
+    // The share-route check is complete. Clear its hash before later reload tests,
+    // otherwise every reload correctly reopens HYPNOGRAFT over the next app.
+    await page.evaluate(()=>history.replaceState(null,'',`${location.pathname}${location.search}`));
+    await page.waitForFunction(()=>!location.hash.startsWith('#curioid='));
 
     // Doors98 is the retro desktop experience listed in the catalogue as
     // The Uncatalogued Desktop. Verify its actual Start menu, not just its card.
@@ -1259,7 +1263,11 @@ async function main() {
     operatingSystemFunctionalChecks.push('Doors98 taskbar, Start menu and bottom-right popups remain above application windows');
     desktopStartMenusChecked.push('Doors98');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
-    await page.waitForFunction(() => !document.getElementById('room-dead-interface')?.classList.contains('open'));
+    await page.waitForFunction(() => {
+      const openRooms = document.querySelectorAll('.room-window.open[data-room]');
+      const layer = document.querySelector('#curioid-os-layer');
+      return openRooms.length === 0 && (!layer || (layer.getAttribute('aria-hidden') === 'true' && getComputedStyle(layer).display === 'none'));
+    }, null, { timeout: 15000 });
 
     // Food Foundry is a focused two-mode kitchen, not a second operating-system shell.
     await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
