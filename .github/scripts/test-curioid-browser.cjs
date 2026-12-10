@@ -860,7 +860,7 @@ async function main() {
     const sandboxRuntime=page.locator('body > .curioid-os-runtime').last();
     await sandboxRuntime.waitFor({state:'visible'});
     await sandboxRuntime.locator('[data-cos-shell-start]').click();
-    await sandboxRuntime.locator('[data-shell-app="app-center"]').click();
+    await sandboxRuntime.locator('.cos-shell-start-menu [data-shell-app="app-center"]:not([data-shell-shortcut])').click();
     const sandboxAppCenter=sandboxRuntime.locator('[data-cos-shell-app-center]');
     await sandboxAppCenter.waitFor({state:'visible'});
     await page.waitForFunction(() => Boolean(document.querySelector('body > .curioid-os-runtime [data-shell-catalogue-launch="hypnograft"]')),null,{timeout:15000});
