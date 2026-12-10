@@ -556,6 +556,100 @@
       return {ok:true,detail:'A minimal in-memory WebAssembly module compiled and instantiated successfully.'};
     } catch(error) { return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)}; }
   }
+  async function probeLocalWebRtcLoopback() {
+    if(typeof RTCPeerConnection!=='function')return {ok:false,warning:true,detail:'WebRTC is not exposed; local transport testing was skipped.'};
+    let left=null,right=null,leftChannel=null,rightChannel=null;
+    try{
+      // No STUN/TURN: same-browser host-candidate canary, not relay acceptance.
+      left=new RTCPeerConnection({iceServers:[]});right=new RTCPeerConnection({iceServers:[]});
+      const token='curioid-local-peer-'+Date.now().toString(36);
+      const received=new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(new Error('Local WebRTC data-channel round-trip timed out.')),4500);
+        const finish=(fn,value)=>{clearTimeout(timer);fn(value);};
+        right.ondatachannel=event=>{rightChannel=event.channel;rightChannel.onmessage=message=>finish(resolve,message.data);rightChannel.onerror=()=>finish(reject,new Error('Receiver channel error.'));};
+        leftChannel.onopen=()=>{try{leftChannel.send(token);}catch(error){finish(reject,error);}};
+        leftChannel.onerror=()=>finish(reject,new Error('Sender channel error.'));
+      });
+      const waitGather=pc=>healthTimeout(new Promise(resolve=>{if(pc.iceGatheringState==='complete'){resolve(true);return;}const onChange=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',onChange);resolve(true);}};pc.addEventListener('icegatheringstatechange',onChange);}),3500,'local ICE gathering');
+      leftChannel=left.createDataChannel('curioid-health-probe',{ordered:true});
+      await left.setLocalDescription(await left.createOffer());await waitGather(left);
+      await right.setRemoteDescription(left.localDescription);
+      await right.setLocalDescription(await right.createAnswer());await waitGather(right);
+      await left.setRemoteDescription(right.localDescription);
+      const value=await healthTimeout(received,5000,'local WebRTC data-channel test');
+      if(value!==token)throw new Error('Local data-channel payload did not match.');
+      return {ok:true,detail:'Same-browser WebRTC data channel negotiated and returned a unique token using local ICE only. No STUN, TURN, external relay, username, invite secret or visitor data was used. This does not replace two-physical-device DUO testing.'};
+    }catch(error){return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)};}
+    finally{try{leftChannel?.close();rightChannel?.close();left?.close();right?.close();}catch(_){}}
+  }
+  async function probeOfflineAudioRender() {
+    const OfflineContext=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    if(typeof OfflineContext!=='function')return {ok:false,warning:true,detail:'OfflineAudioContext is unavailable; no sound or permission was requested.'};
+    let context=null;
+    try{
+      context=new OfflineContext(1,4096,44100);
+      const oscillator=context.createOscillator(),gain=context.createGain();
+      oscillator.type='sine';oscillator.frequency.value=440;gain.gain.value=.15;
+      oscillator.connect(gain);gain.connect(context.destination);oscillator.start(0);oscillator.stop(2048/44100);
+      const buffer=await healthTimeout(context.startRendering(),5000,'offline Web Audio render');
+      const samples=buffer.getChannelData(0);let peak=0,finite=true;
+      for(let i=0;i<samples.length;i+=16){const value=samples[i];if(!Number.isFinite(value))finite=false;peak=Math.max(peak,Math.abs(value));}
+      if(!finite||peak<.0001)throw new Error('Offline audio render returned non-finite or silent samples.');
+      return {ok:true,detail:`Offline Web Audio rendered ${buffer.length} frames at ${buffer.sampleRate} Hz; finite, non-silent output verified (peak ${peak.toFixed(4)}). No audio played and no microphone permission was requested.`};
+    }catch(error){return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)};}
+    finally{try{context?.close?.();}catch(_){}}
+  }
+  async function probeImageCanvasPipeline() {
+    if(typeof createImageBitmap!=='function')return {ok:false,warning:true,detail:'ImageBitmap decoding is unavailable; the in-memory image pipeline was skipped.'};
+    let bitmap=null,encodedBitmap=null;
+    try{
+      const svg='<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8"><rect width="8" height="8" fill="#2878c8"/><circle cx="4" cy="4" r="2" fill="#ffffff"/></svg>';
+      bitmap=await healthTimeout(createImageBitmap(new Blob([svg],{type:'image/svg+xml'})),3000,'generated SVG decode');
+      if(bitmap.width!==8||bitmap.height!==8)throw new Error('Generated SVG decoded with unexpected dimensions.');
+      const canvas=typeof OffscreenCanvas==='function'?new OffscreenCanvas(8,8):document.createElement('canvas');
+      canvas.width=8;canvas.height=8;const context=canvas.getContext('2d',{alpha:true});
+      if(!context)throw new Error('2D canvas context unavailable for image pipeline.');
+      context.drawImage(bitmap,0,0);
+      const blob=canvas.convertToBlob?await healthTimeout(canvas.convertToBlob({type:'image/png'}),3000,'canvas PNG export'):await healthTimeout(new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Canvas PNG export returned no Blob.')),'image/png')),3000,'canvas PNG export');
+      if(!(blob instanceof Blob)||blob.type!=='image/png'||blob.size<40)throw new Error('Canvas PNG export returned an invalid image Blob.');
+      encodedBitmap=await healthTimeout(createImageBitmap(blob),3000,'canvas PNG re-decode');
+      if(encodedBitmap.width!==8||encodedBitmap.height!==8)throw new Error('Canvas PNG re-decode dimensions do not match.');
+      return {ok:true,detail:`Generated image decoded, rendered to 2D canvas, encoded as PNG (${blob.size} bytes), and decoded again at ${encodedBitmap.width}×${encodedBitmap.height}. Temporary in-memory image only; no visitor file was read or saved.`};
+    }catch(error){return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)};}
+    finally{try{bitmap?.close?.();encodedBitmap?.close?.();}catch(_){}}
+  }
+  async function probeWebGlReadback() {
+    try{
+      const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;
+      const gl=canvas.getContext('webgl2',{alpha:false,antialias:false})||canvas.getContext('webgl',{alpha:false,antialias:false});
+      if(!gl)return {ok:false,warning:true,detail:'WebGL context creation is unavailable or GPU access is disabled.'};
+      gl.viewport(0,0,4,4);gl.clearColor(.25,.5,.75,1);gl.clear(gl.COLOR_BUFFER_BIT);
+      const pixel=new Uint8Array(4);gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+      const error=gl.getError(),matches=error===gl.NO_ERROR&&Math.abs(pixel[0]-64)<=2&&Math.abs(pixel[1]-128)<=2&&Math.abs(pixel[2]-191)<=2&&pixel[3]>=250;
+      if(!matches)throw new Error(`GPU clear/readback mismatch: ${Array.from(pixel).join(',')} (GL error ${error}).`);
+      const version=gl.getParameter(gl.VERSION)||'unknown',lossExtension=Boolean(gl.getExtension('WEBGL_lose_context'));
+      return {ok:true,detail:`Disposable ${version} context cleared a 4×4 framebuffer and read back the expected pixel (${Array.from(pixel).join(',')}). Context-loss extension ${lossExtension?'available':'not exposed'}. Temporary canvas only; no project was opened.`};
+    }catch(error){return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)};}
+  }
+  function probeRuntimeChurn() {
+    const supervisor=window.CurioidRuntimeSupervisor;
+    if(!supervisor?.createScope||!supervisor?.getStatus)return {ok:false,warning:true,detail:'Runtime Supervisor is not initialized; repeated resource-lifecycle testing was skipped.'};
+    const baseline=supervisor.getStatus(),cycles=12;let eventCalls=0,cleanupCalls=0,disposed=0;const issues=[];
+    try{
+      for(let index=0;index<cycles;index++){
+        const target=new EventTarget(),scope=supervisor.createScope({owner:'Health Check churn canary'});
+        scope.addCleanup(()=>{cleanupCalls++;});scope.listen(target,'curioid-health-churn',()=>{eventCalls++;});
+        scope.timeout(()=>{},60000);scope.interval(()=>{},60000);scope.createObjectURL?.(new Blob(['curioid-health-churn'],{type:'text/plain'}));
+        target.dispatchEvent(new Event('curioid-health-churn'));scope.dispose('health-check-churn-canary');
+        const status=scope.getStatus();if(status.state!=='disposed'||status.activeResources!==0)issues.push(`cycle ${index+1} retained ${status.activeResources} resource(s)`);else disposed++;
+        target.dispatchEvent(new Event('curioid-health-churn'));
+      }
+      const after=supervisor.getStatus(),stable=after.activeScopes===baseline.activeScopes&&after.activeResources===baseline.activeResources&&after.cleanupFailures===baseline.cleanupFailures;
+      if(!stable)issues.push(`global counts changed: scopes ${baseline.activeScopes}→${after.activeScopes}, resources ${baseline.activeResources}→${after.activeResources}, cleanup failures ${baseline.cleanupFailures}→${after.cleanupFailures}`);
+      if(eventCalls!==cycles||cleanupCalls!==cycles)issues.push(`listener/cleanup counts ${eventCalls}/${cleanupCalls}, expected ${cycles}/${cycles}`);
+      return {ok:issues.length===0,warning:issues.length>0,detail:`Created/disposed ${cycles} temporary scopes; ${disposed}/${cycles} reached zero resources; listeners fired ${eventCalls} times and cleanup ran ${cleanupCalls} times. Baseline global resources ${stable?'preserved':'not fully restored'}.${issues.length?' '+issues.slice(0,4).join('; '):''} No real app scope was mounted or changed.`,cycles,disposed,eventCalls,cleanupCalls,baseline:{activeScopes:baseline.activeScopes,activeResources:baseline.activeResources,cleanupFailures:baseline.cleanupFailures},after:{activeScopes:after.activeScopes,activeResources:after.activeResources,cleanupFailures:after.cleanupFailures}};
+    }catch(error){const after=supervisor.getStatus();return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220),cycles,disposed,baseline:{activeScopes:baseline.activeScopes,activeResources:baseline.activeResources},after:{activeScopes:after.activeScopes,activeResources:after.activeResources}};}
+  }
   async function discoverStorageInventory() {
     const result={indexedDB:{supported:typeof indexedDB?.databases==='function',databaseCount:null,databases:[]},opfs:{supported:typeof navigator.storage?.getDirectory==='function',fileCount:0,directoryCount:0,totalBytes:0,entries:[]},webStorage:{localStorageKeys:null,sessionStorageKeys:null}};
     try {
@@ -1017,6 +1111,11 @@
       projectSmoke:window.__CURIOID_LAST_HEALTH_PROJECT_SMOKE||null,
       controlAudit:window.__CURIOID_HEALTH_CONTROL_AUDIT||null,
       layoutAudit:window.__CURIOID_HEALTH_LAYOUT_AUDIT||null,
+       applicationDiagnostics:window.__CURIOID_HEALTH_APP_DIAGNOSTICS||null,
+       liveAccessibilityAudit:window.__CURIOID_HEALTH_LIVE_A11Y_AUDIT||null,
+       preferenceStyles:window.__CURIOID_HEALTH_PREFERENCE_STYLE_AUDIT||null,
+       diagnosticPipelines:window.__CURIOID_HEALTH_PIPELINES||null,
+       runtimeChurnCanary:window.__CURIOID_HEALTH_RUNTIME_CHURN||null,
       recentErrors:diagnosticEvents.slice(-40),
       diagnosticSupport:{longTask:!!longTaskObserver,eventTiming:!!eventTimingObserver,lcp:!!lcpObserver,layoutShift:!!layoutShiftObserver,longAnimationFrame:!!longAnimationFrameObserver},
       privacy:'Generated locally on request. Contains technical environment, same-origin asset paths without query strings, timing summaries, the static control inventory (element tags, roles, IDs or data-attribute names only), trusted event counts and categorical UI-response observations. It does not include cookies, passwords, visible text, entered form values, localStorage contents, database records, file names/content or project content. Field values are compared only in short-lived memory during response checks and are never retained. Nothing is uploaded automatically.'
