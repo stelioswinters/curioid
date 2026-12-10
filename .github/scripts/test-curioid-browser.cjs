@@ -597,8 +597,9 @@ async function main() {
         // Publish a complete Creator Workbench project without moving or deleting
         // its AURA source record; HYPNOGRAFT accepts only a metadata reference.
         await auraRoom.locator('[data-aura-start]').click();
-        await auraMenu.waitFor({state:'visible'});
-        await auraMenu.locator('[data-aura-open="creator-workbench"]').click();
+        const creatorMenu=auraRoom.locator('[data-aura-start-menu]');
+        await creatorMenu.waitFor({state:'visible'});
+        await creatorMenu.locator('[data-aura-open="creator-workbench"]').click();
         const creatorWindow=auraRoom.locator('[data-aura-window="creator-workbench"]');
         await creatorWindow.locator('[data-aura-action="creator-create"]').click();
         await creatorWindow.locator('[data-cw-field="title"]').fill('AURA creator handoff acceptance');
