@@ -1306,6 +1306,8 @@ async function main() {
           rootContainsLaunch:Boolean(shell&&button&&shell.contains(button)),
           rootContainsWindow:Boolean(shell&&win&&shell.contains(win)),
           windowCount:shell?.querySelectorAll('[data-eno-window="vocal"]').length||0,
+          bootStage:shell?.dataset.curioidBootStage||null,
+          bootError:shell?.dataset.curioidBootError||null,
           clickRouterBound:shell?.dataset.curioidClickRouter||null,
           clickDispatch:shell?.dataset.curioidClickDispatch||null,
           lastLaunch:shell?.dataset.curioidLastLaunch||null,

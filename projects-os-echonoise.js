@@ -1212,7 +1212,32 @@ read = R EH1 D || R IY1 D">${esc(state.vocalPronunciationOverrides||'')}</textar
     CurioidKernel.registerCapability({id:'echonoise.lexicon.phoneme-search',ownerExperienceId:'echonoise-os',name:'Reverse phoneme search',version:'1.0.0',description:'Find dictionary words by exact ARPABET phoneme sequences with optional stress and wildcards.',access:'public',inputSchema:{pattern:'ARPABET tokens, 1–24',mode:'whole, start, end or any',limit:'Optional result limit'},outputSchema:{format:'curioid-phoneme-search',version:1},inputContract:{type:'object',required:['pattern'],properties:{pattern:{type:'string',minLength:1,maxLength:300},mode:{type:'string',enum:['whole','start','end','any']},limit:{type:'integer',minimum:1,maximum:200}},additionalProperties:false},outputContract:{type:'object'},handler:input=>window.CurioidLexicon.findPhonemes(input?.pattern||'',input?.mode||'whole',input?.limit)});
     const removeLexiconCapabilities=()=>{['echonoise.lexicon.analyze','echonoise.lexicon.lookup','echonoise.lexicon.compare','echonoise.lexicon.palette','echonoise.lexicon.rhymes','echonoise.lexicon.stress-match','echonoise.lexicon.fingerprint','echonoise.lexicon.phoneme-search'].forEach(id=>CurioidKernel.unregisterCapability(id,'echonoise-os'));if(window.CurioidLexicon?.version==='3.0.0')delete window.CurioidLexicon;};
     function updateClock(){const n=new Date(),time=n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),date=n.toLocaleDateString([], {weekday:'long',year:'numeric',month:'long',day:'numeric'});const clock=$e('[data-eno-clock]'),tray=$e('[data-eno-tray-clock]'),topDate=$e('[data-eno-date]'),d=$e('[data-eno-clock-date]'),t=$e('[data-eno-clock-time]');if(clock)clock.textContent=n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});if(tray)tray.textContent=time;if(topDate)topDate.textContent=n.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'}).toUpperCase();if(d)d.textContent=date;if(t)t.textContent=time;}
-    restore();applyTheme(safeGet('curioid-echonoise-theme-v1','neon'));syncUI();renderSteps();renderPatternBanks();updateClock();syncMuteButton();updateTaskbar();setMasterVolume(masterVolume*100);
+    const markEchonoiseBoot=stage=>{enoShell.dataset.curioidBootStage=stage;};
+    try{
+      markEchonoiseBoot('restore');
+      restore();
+      markEchonoiseBoot('theme');
+      applyTheme(safeGet('curioid-echonoise-theme-v1','neon'));
+      markEchonoiseBoot('sync-ui');
+      syncUI();
+      markEchonoiseBoot('render-steps');
+      renderSteps();
+      markEchonoiseBoot('render-pattern-banks');
+      renderPatternBanks();
+      markEchonoiseBoot('clock');
+      updateClock();
+      markEchonoiseBoot('mute-controls');
+      syncMuteButton();
+      markEchonoiseBoot('taskbar');
+      updateTaskbar();
+      markEchonoiseBoot('volume');
+      setMasterVolume(masterVolume*100);
+      markEchonoiseBoot('initial-render-complete');
+    }catch(error){
+      enoShell.dataset.curioidBootError=String(error?.stack||error?.message||error).slice(0,1200);
+      markEchonoiseBoot('initial-render-failed');
+      throw error;
+    }
     try{clockRelease=runtime?.interval?.(updateClock,1000)||null;}catch(_){}
     if(!clockRelease)clockTimer=setInterval(updateClock,1000);
     const onCurioidOpenApp=e=>{if(e.detail?.id==='lexicon')openApp('lexicon');};
@@ -1349,8 +1374,10 @@ read = R EH1 D || R IY1 D">${esc(state.vocalPronunciationOverrides||'')}</textar
       const load=e.target.closest('[data-eno-load-song]');if(load){const s=songs.find(x=>x.id===load.dataset.enoLoadSong);if(s)await applySong(s);return;}
       const del=e.target.closest('[data-eno-delete-song]');if(del){const song=songs.find(x=>x.id===del.dataset.enoDeleteSong);if(!song)return;if(!window.confirm(`Delete saved session “${song.name}”?`))return;const nextSongs=songs.filter(x=>x.id!==song.id);if(!await saveBook(nextSongs)){setFeedback('Could not update the Songbook. The saved session was not deleted.');return;}songs=nextSongs;renderSongList($e('[data-eno-window="songbook"]'));setFeedback(`Deleted ${song.name} from the Songbook.`);return;}
     };
+    markEchonoiseBoot('register-main-click-router');
     enoShell.addEventListener('click',onEchonoiseClick,true);
     enoShell.dataset.curioidClickRouter='bound';
+    markEchonoiseBoot('main-click-router-ready');
 
 enoShell.addEventListener('input',/** @param {CurioidDOMEvent} e */ async e=>{
       if(e.target.matches('[data-eno-launch-search]')){const q=e.target.value.trim().toLowerCase();$$e('[data-eno-start-grid] button').forEach(b=>{b.hidden=!b.dataset.launchName.includes(q);});return;}
