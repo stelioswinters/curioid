@@ -1071,6 +1071,9 @@ function readCurioidFooterRelease() {
         curioidOsLayer.style.display = 'block';
         curioidOsLayer.setAttribute('aria-hidden','false');
         curioidOsLayer.appendChild(room);
+        // Multiple native OS rooms may stay open in the overlay. Raise the newly
+        // opened room above older fixed OS windows, including legacy !important rules.
+        room.style.setProperty('z-index',String(++curioidRoomStackSequence),'important');
         room.classList.add('curioid-native-os-portalled');
         room.dataset.curioidPortalled='true';
       }
@@ -1197,7 +1200,7 @@ function readCurioidFooterRelease() {
         "atlas-unclaimed": { title: "Atlas of Unclaimed Names", mark: "06", icon: "⌖", description: "A registry of places that have names but no confirmed locations", copy: "Search an archive of invented place names, inspect their notes and claim entries for a local collection." },
         "print-room": { title: "Print Room", mark: "15", icon: "▤", description: "Turn ordinary images into strange print processes", copy: "Apply risograph, overprint, halftone, photocopy and threshold treatments to a sample or local image. Everything happens in your browser." },
         "poster-press": { title: "Poster Press", mark: "16", icon: "▣", description: "Build a finished poster from type, color and a few strong shapes", copy: "Compose a poster with editable copy, layout systems, typography, graphic marks and print texture. Export a high-resolution PNG." },
-        "food-alchemy": { title: "Food Foundry", mark: "08", icon: "🥘", description: "An open-ended ingredient discovery game with optional six-service Expeditions.", copy: "Welcome to Food Foundry. Open Discovery Lab to combine any two known items and build new discovery chains. Or start a six-service Expedition with seeded orders, limited actions, run upgrades and permanent Cookbook rewards. Pantry, Cookbook, Journal and Market progress save locally on this device." },
+        "food-alchemy": { title: "Food Foundry", mark: "08", icon: "🥘", description: "An open-ended ingredient discovery game with optional six-service Expeditions.", copy: "Welcome to Food Foundry. Open Discovery Lab to combine any two known items and build new discovery chains. Or start a six-service Expedition with seeded orders, limited actions, run upgrades and permanent Cookbook rewards. Pantry, Cookbook, Journal and Market progress save locally on this device.", category: "operating-systems" },
       };
 
       const PREVIEW_PALETTE_BY_ID = (() => {
