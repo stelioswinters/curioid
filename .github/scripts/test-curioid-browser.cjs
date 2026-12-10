@@ -620,6 +620,14 @@ async function main() {
         await waitForWorkspaceMode(page,'layout-composer','type-foundry');
         assert.equal(await auraRoom.locator('[data-aura-window="syntaxmuse"]').count(),0,
           'The legacy AURA launcher must route SyntaxMuse into Type Foundry without creating a duplicate AURA window.');
+        await waitForRoom(page,'aura-synthesis');
+        await auraRoom.locator('[data-aura-start]').click();
+        await auraMenu.waitFor({state:'visible'});
+        await auraMenu.locator('[data-aura-open="aetherdaw"]').click();
+        await waitForRoom(page,'echonoise-os');
+        await page.locator('#room-echonoise-os [data-eno-shell]').waitFor({state:'visible'});
+        assert.equal(await auraRoom.locator('[data-aura-window="aetherdaw"]').count(),0,
+          'The legacy AetherDAW launcher must use Echonoise rather than create a duplicate audio engine.');
       } else if (projectId === 'chroma-loom') {
         const chromaFrame = page.frameLocator('#room-chroma-loom [data-chroma-loom-frame]');
         await chromaFrame.locator('main#app').waitFor({state:'visible', timeout:45000});
