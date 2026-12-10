@@ -608,8 +608,8 @@ async function main() {
         await auraRoom.locator('[data-aura-start]').click();
         await auraMenu.waitFor({state:'visible'});
         await auraMenu.locator('[data-aura-open="polyhedron"]').click();
-        await waitForRoom(page,'shape-composer');
-        await waitForWorkspaceMode(page,'shape-composer','shape-composer');
+        await waitForRoom(page,'vector-workshop');
+        await waitForWorkspaceMode(page,'vector-workshop','shape-composer');
         assert.equal(await auraRoom.locator('[data-aura-window="polyhedron"]').count(),0,
           'The legacy AURA launcher must route Polyhedron Studio rather than opening a duplicate window.');
         await waitForRoom(page,'aura-synthesis');
