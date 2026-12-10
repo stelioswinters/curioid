@@ -8,16 +8,16 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "fix/echonoise-healthcheck-source-audit-20261210",
-    "inspected_working_head": "58a606c09499ce2967532aec20ede4324e584469",
+    "inspected_working_head": "61e6fcddc1c95a83dd758385909b9700d340df87",
     "visible_release": "v0.1.621",
-    "production_state": "Production main remains v0.1.621 and unchanged. Draft PR #55 is the combined candidate; the Doors98 native-window repair, Food Foundry Expedition, standalone UMBRA/Echonoise/Aether modules and the current Echonoise Studio Navigator conversion are included. The Echonoise desktop/start/taskbar shell has been replaced by a top-bar Studio Navigator, standalone tool windows and a compact window/audio dock while preserving the echonoise-os route, six storage keys, Kernel/Exchange exports, optional lexicon loading and audio lifecycle. Exact-head browser acceptance and the full release-integrity chain are being rerun after these changes. No merge or production deployment has occurred.",
+    "production_state": "Production main remains v0.1.621 and unchanged. Draft PR #55 is the combined candidate with the focused Echonoise Studio Navigator and window/audio dock. The current OS category, Echonoise module, shared stylesheet and root offline worker integrity pins are being synchronized to their exact source bytes before final browser/release acceptance. The Doors98 native-window repair, Food Foundry Expedition, standalone UMBRA/Echonoise/Aether lazy binders remain included. AURA's destination-by-destination rehoming and remaining physical/accessibility/performance checks are still unfinished. No merge or production deployment has occurred.",
     "files": {
       "index.html": {
         "git_blob_sha": "f8a9560c03963e36dc5e25437522dd2d59fa3868",
         "bytes": 238862
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "e88ae187f6e2c0f448300dcc56a5361be3bc1fc8",
+        "git_blob_sha": "84f6c619491986ddfbd83c9d4022dd132a71f05c",
         "bytes": 1677598
       },
       "projects-core.js": {
@@ -45,7 +45,7 @@
         "bytes": 308806
       },
       "service-worker-current.js": {
-        "git_blob_sha": "12e854b38aabb230a9e022d030a4e21b3f83503e",
+        "git_blob_sha": "5190029898c07958659f9d19f7aa1db58aa059c5",
         "bytes": 35616
       },
       "site-runtime-current.js": {
@@ -152,8 +152,8 @@
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "1c538f5ae135e8dc768ca81db706fd51f80a3bb0b415153cfad8075aedf1b1a8",
-      "integrity": "sha384-eufG4GiHr+ELZ2hOYN4IOYinXyZpMM1HJUn/RnDCJwMTf088u4y9RfdMjendiLyG",
+      "sha256": "4ed41f018e850805df30002eb0d7fb1df2bb01498024ebdeec03c5451e0f39e2",
+      "integrity": "sha384-XT/PcpP/ShDIEgJQzmc59mi6gF2E/agULA1a8SXnPiQAISFGoIlfqIMZfnBZ2jbF",
       "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. Aura remains for destination-by-destination rehoming."
     },
     "separate_lazy_binders": [

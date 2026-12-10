@@ -3489,7 +3489,7 @@ function readCurioidFooterRelease() {
       // core owns storage, Kernel, navigation and lifecycle APIs; modules are
       // evaluated only after a visitor opens a project in that category.
       const PROJECT_CATEGORY_ASSETS = Object.freeze({
-        "operating-systems": { file: "projects-category-operating-systems.js", hash: "1c538f5ae135e8dc768ca81db706fd51f80a3bb0b415153cfad8075aedf1b1a8", integrity: "sha384-eufG4GiHr+ELZ2hOYN4IOYinXyZpMM1HJUn/RnDCJwMTf088u4y9RfdMjendiLyG" },
+        "operating-systems": { file: "projects-category-operating-systems.js", hash: "4ed41f018e850805df30002eb0d7fb1df2bb01498024ebdeec03c5451e0f39e2", integrity: "sha384-XT/PcpP/ShDIEgJQzmc59mi6gF2E/agULA1a8SXnPiQAISFGoIlfqIMZfnBZ2jbF" },
         "strange-archives": { file: "projects-category-strange-archives.js", hash: "c46694a55836a7464e63aa81d49c17697652a288864f1eb084391bc8d1663f6b", integrity: "sha384-c+wW/OFI4NgOkOP3S2JPvGOm+pgK1tVjtyRe1B8iJmrO567qn07k4uRo0idzr0JH" },
         "web-experiments": { file: "projects-category-web-experiments.js", hash: "238f3e03ec32e1e8f584a9361fdcff726f0dfed008805a8238505f2df5a37b1b", integrity: "sha384-6vLFaOUaWpc2a1MC9fRB0d+7BGfNvLdcun/zdY9xEFW8p0B7/otsHUcX0Cjy+HVj" },
         "tiny-games": { file: "projects-category-tiny-games.js", hash: "b31b48d7c6c17ec2ad26d15874850d979bb887c102e00eedce6e1c317bd3c8de", integrity: "sha384-A3UATsRVcp3nl2t0Jh2inOhcYSvm7f2vxM9bJwNcBp5e8wD2Cz+/xrTxurVMoLem" },
@@ -3756,8 +3756,8 @@ function readCurioidFooterRelease() {
         };
 
         const PROJECT_STYLES_FILE = "projects-styles.css";
-        const PROJECT_STYLES_SHA256 = '1edd05144812879bdb52a02e53b7db39f3f33b2ba6ee54c77c03f0529f0d1c6b';
-        const PROJECT_STYLES_SRI = 'sha384-mbK+lH+38+nXhIp+0Qk+d1hLypkWC1wtUj5blUAFUZX7slmF24vJPcQJCobTHsRE';
+        const PROJECT_STYLES_SHA256 = 'e7bfe71bc23c5626f531d659804814ea63aaea5ee9d1bc05205360f49d895e38';
+        const PROJECT_STYLES_SRI = 'sha384-WiVz8BrmgvtuVBZoO2/GuPEHLiHHxoPW0mpEPXIUJ9h0Hd6Kp8qIkJPvUAmMmpOT';
         const loadProjectCss = ({ retry = false } = {}) => {
           if (document.querySelector('[data-curioid-project-css][data-loaded="true"]')) {
             projectCssError = null;
@@ -4023,7 +4023,7 @@ function readCurioidFooterRelease() {
       // The real app-open path still performs SHA-256/SRI verification before use.
       const SHARED_PREFETCH_ASSETS = Object.freeze([
         { file: "projects-core.js", hash: "d38916a0df6eac1e1895884d3839ab6de758350fe02a92d589a271c573c11b59", as: "script" },
-        { file: "projects-styles.css", hash: "1edd05144812879bdb52a02e53b7db39f3f33b2ba6ee54c77c03f0529f0d1c6b", as: "style" }
+        { file: "projects-styles.css", hash: "e7bfe71bc23c5626f531d659804814ea63aaea5ee9d1bc05205360f49d895e38", as: "style" }
       ]);
       let projectPrefetchScheduled = false;
       const projectPrefetchHints = new Set();
