@@ -3414,6 +3414,11 @@ async function main() {
         detail: node.querySelector('span')?.textContent?.trim() || ''
       }));
       const projectSmoke = window.__CURIOID_LAST_HEALTH_PROJECT_SMOKE || null;
+       const applicationDiagnostics = window.__CURIOID_HEALTH_APP_DIAGNOSTICS || null;
+       const liveAccessibilityAudit = window.__CURIOID_HEALTH_LIVE_A11Y_AUDIT || null;
+       const preferenceStyles = window.__CURIOID_HEALTH_PREFERENCE_STYLE_AUDIT || null;
+       const diagnosticPipelines = window.__CURIOID_HEALTH_PIPELINES || null;
+       const runtimeChurnCanary = window.__CURIOID_HEALTH_RUNTIME_CHURN || null;
       const maintenance = window.__CURIOID_HEALTH_MAINTENANCE || null;
       const controlAudit = window.__CURIOID_HEALTH_CONTROL_AUDIT || null;
       const layoutAudit = window.__CURIOID_HEALTH_LAYOUT_AUDIT || null;
@@ -3426,6 +3431,11 @@ async function main() {
         warningRows: rows.filter(row => row.state === 'warning'),
         categorySmoke: projectSmoke?.results?.map(item => ({ category:item.category, ok:Boolean(item.ok), durationMs:item.durationMs||null, error:item.error||null })) || [],
         projectCount: projectSmoke?.projectCount || null,
+        applicationDiagnosticCount: Array.isArray(applicationDiagnostics) ? applicationDiagnostics.length : null,
+        liveAccessibilityAudit: liveAccessibilityAudit ? { elementCount:liveAccessibilityAudit.elementCount, missingReferences:liveAccessibilityAudit.missingReferences?.length||0, hiddenFocusableCount:liveAccessibilityAudit.hiddenFocusableCount||0 } : null,
+        preferenceStyles: preferenceStyles ? { scannedRules:preferenceStyles.scannedRules, reducedMotionRules:preferenceStyles.reducedMotionRules, forcedColorsRules:preferenceStyles.forcedColorsRules, contrastRules:preferenceStyles.contrastRules } : null,
+        diagnosticPipelines: diagnosticPipelines ? Object.fromEntries(Object.entries(diagnosticPipelines).map(([name,value])=>[name,{ok:Boolean(value?.ok),warning:Boolean(value?.warning),detail:String(value?.detail||'').slice(0,160)}])) : null,
+        runtimeChurnCanary: runtimeChurnCanary ? {ok:Boolean(runtimeChurnCanary.ok),cycles:runtimeChurnCanary.cycles,disposed:runtimeChurnCanary.disposed,eventCalls:runtimeChurnCanary.eventCalls,cleanupCalls:runtimeChurnCanary.cleanupCalls,baseline:runtimeChurnCanary.baseline,after:runtimeChurnCanary.after} : null,
         precache: projectSmoke?.precache || null,
         controlAuditTotals: controlAudit?.totals || null,
         layoutAudit: layoutAudit ? {
@@ -3500,6 +3510,28 @@ async function main() {
       'The downloadable Health Check report is missing its full technical JSON section.');
     const healthReport = JSON.parse(healthReportText.slice(technicalDetailsStart, privacyMarkerOffset));
     assert.equal(healthReport.release, release, 'The downloaded Health Check report belongs to a different release.');
+    const requiredHealthRows = [
+      'Live ARIA relationships and hidden-focus audit',
+      'Responsive preference CSS coverage',
+      'Per-experience diagnostic coverage matrix',
+      'Local WebRTC data-channel loopback',
+      'Offline Web Audio render pipeline',
+      'Image decode and canvas export pipeline',
+      'WebGL draw and pixel readback pipeline',
+      'Runtime resource churn and disposal stress canary'
+    ];
+    const reportedHealthLabels = new Set((healthReport.checks || []).map(row => row.label));
+    for (const label of requiredHealthRows) {
+      assert.ok(reportedHealthLabels.has(label), 'The expanded Health Check row is missing: ' + label);
+    }
+    assert.ok(Array.isArray(healthReport.applicationDiagnostics), 'The downloaded Health Check report is missing the per-experience diagnostic matrix.');
+    assert.equal(healthReport.applicationDiagnostics.length, healthReport.siteInventory?.projectCount,
+      'The per-experience diagnostic matrix does not cover the complete project catalogue.');
+    assert.ok(healthReport.diagnosticPipelines?.offlineAudio && healthReport.diagnosticPipelines?.imageCanvas &&
+      healthReport.diagnosticPipelines?.webglReadback && healthReport.diagnosticPipelines?.webRtcLoopback,
+      'The Health Check report is missing one or more render/transport pipeline results.');
+    assert.equal(healthReport.runtimeChurnCanary?.cycles, 12, 'The runtime churn canary did not complete its twelve bounded cycles.');
+
     const performanceSnapshot = healthReport.performance || {};
     const longTaskSamples = (Array.isArray(performanceSnapshot.longTasks?.samples) ? performanceSnapshot.longTasks.samples : [])
       .slice().sort((a, b) => (Number(b.durationMs) || 0) - (Number(a.durationMs) || 0));
