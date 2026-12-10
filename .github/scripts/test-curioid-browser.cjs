@@ -1325,9 +1325,26 @@ async function main() {
             ready:document.querySelector('#room-echonoise-os').dataset.curioidOsBinderReady||null,
             text:(document.querySelector('#room-echonoise-os').innerText||'').slice(0,700)
           }:null,
-          shellCount:document.querySelectorAll('.echonoise-os').length
+          shellCount:document.querySelectorAll('.echonoise-os').length,
+          kernelExperience:window.CurioidKernel?.getExperience?.('echonoise-os')||null,
+          kernelCapabilities:window.CurioidKernel?.getCapabilities?.({ownerExperienceId:'echonoise-os'})?.map(item=>item.id)||[],
+          kernelAdapter:Boolean(window.CurioidKernel?.getAdapter?.('echonoise-os'))
         };
       });
+      launchDiagnostic.parentRoom=await page.locator('#room-echonoise-os').evaluate(room=>{
+        const mount=room.querySelector('.room-mount');
+        return {
+          loading:room.dataset.loading||null,loaded:room.dataset.loaded||null,
+          mountText:(mount?.innerText||'').slice(0,1200),
+          statuses:Array.from(room.querySelectorAll('.os-module-load-status,[role="alert"],.project-load-error,.project-error')).map(node=>({
+            text:(node.textContent||'').trim().slice(0,500),
+            className:String(node.className||''),role:node.getAttribute('role'),
+            state:node.dataset.state||null,connected:node.isConnected,
+            parent:node.parentElement?.className||node.parentElement?.id||null
+          })),
+          frames:Array.from(mount?.querySelectorAll('iframe')||[]).map(frame=>({title:frame.title,src:frame.getAttribute('src'),sandbox:frame.getAttribute('sandbox')}))
+        };
+      }).catch(error=>({diagnosticError:error.message}));
       launchDiagnostic.recentPageErrors=pageErrors.slice(-10);
       launchDiagnostic.recentConsoleErrors=consoleErrors.slice(-10);
       throw new Error(String(error?.message||error) + ' Echonoise Vocal Synth launch diagnostic: ' + JSON.stringify(launchDiagnostic));
