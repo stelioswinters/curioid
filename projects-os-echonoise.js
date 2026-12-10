@@ -462,6 +462,28 @@ read = R EH1 D || R IY1 D">${esc(state.vocalPronunciationOverrides||'')}</textar
       setEnoStartMenuOpen(menu.hidden);
     };
     enoStartToggle?.addEventListener('click',onEnoStartToggleClick);
+    // Register the action dispatcher before optional studio initialization. The
+    // action() function below is hoisted; calls still occur only after mount.
+    const onEchonoiseActionClick=async event=>{
+      enoShell.dataset.curioidActionDispatch=String((Number(enoShell.dataset.curioidActionDispatch)||0)+1);
+      const target=event.target instanceof Element?event.target:event.target?.parentElement;
+      const button=target?.closest?.('[data-eno-action]');
+      if(!button||!enoShell.contains(button)){
+        enoShell.dataset.curioidActionResult='no-action-button';
+        return;
+      }
+      const actionName=button.dataset.enoAction;
+      enoShell.dataset.curioidActionResult='running:'+actionName;
+      try{
+        await action(actionName);
+        enoShell.dataset.curioidActionResult='done:'+actionName;
+      }catch(error){
+        enoShell.dataset.curioidActionResult='error:'+String(error?.message||error).slice(0,180);
+        setFeedback(`Studio action stopped safely: ${String(error?.message||error).slice(0,200)}`);
+      }
+    };
+    enoShell.addEventListener('click',onEchonoiseActionClick);
+
     const enoAudioPreferenceSet=safeGet('curioid-echonoise-audio-preference-set-v1','off')==='on';let masterMuted=!enoAudioPreferenceSet||safeGet('curioid-echonoise-master-muted-v1','1')==='1';let masterVolume=clamp(Number(safeGet('curioid-echonoise-master-volume-v1','78'))||0,0,100)/100;
     function focusMainStudio(){const main=$e('[data-eno-main-window]');if(!main)return;main.hidden=false;main.classList.remove('is-minimized','is-closed');main.style.display='flex';main.classList.add('is-active');main.style.zIndex=String(++windowsZ);$$e('[data-eno-window]').forEach(w=>w.classList.remove('is-active'));updateTaskbar();}
     function restoreMainStudio(){focusMainStudio();}
@@ -1325,25 +1347,7 @@ read = R EH1 D || R IY1 D">${esc(state.vocalPronunciationOverrides||'')}</textar
       const del=e.target.closest('[data-eno-delete-song]');if(del){const song=songs.find(x=>x.id===del.dataset.enoDeleteSong);if(!song)return;if(!window.confirm(`Delete saved session “${song.name}”?`))return;const nextSongs=songs.filter(x=>x.id!==song.id);if(!await saveBook(nextSongs)){setFeedback('Could not update the Songbook. The saved session was not deleted.');return;}songs=nextSongs;renderSongList($e('[data-eno-window="songbook"]'));setFeedback(`Deleted ${song.name} from the Songbook.`);return;}
     };
     enoShell.addEventListener('click',onEchonoiseClick,true);
-    const onEchonoiseActionClick=async event=>{
-      enoShell.dataset.curioidActionDispatch=String((Number(enoShell.dataset.curioidActionDispatch)||0)+1);
-      const target=event.target instanceof Element?event.target:event.target?.parentElement;
-      const button=target?.closest?.('[data-eno-action]');
-      if(!button||!enoShell.contains(button)){
-        enoShell.dataset.curioidActionResult='no-action-button';
-        return;
-      }
-      const actionName=button.dataset.enoAction;
-      enoShell.dataset.curioidActionResult='running:'+actionName;
-      try{
-        await action(actionName);
-        enoShell.dataset.curioidActionResult='done:'+actionName;
-      }catch(error){
-        enoShell.dataset.curioidActionResult='error:'+String(error?.message||error).slice(0,180);
-        setFeedback(`Studio action stopped safely: ${String(error?.message||error).slice(0,200)}`);
-      }
-    };
-    enoShell.addEventListener('click',onEchonoiseActionClick);
+
 enoShell.addEventListener('input',/** @param {CurioidDOMEvent} e */ async e=>{
       if(e.target.matches('[data-eno-launch-search]')){const q=e.target.value.trim().toLowerCase();$$e('[data-eno-start-grid] button').forEach(b=>{b.hidden=!b.dataset.launchName.includes(q);});return;}
       if(e.target.matches('[data-eno-master-volume]')){setMasterVolume(e.target.value);return;}

@@ -534,6 +534,13 @@ test('Echonoise Studio is independently integrity-checked and lazily loaded', ()
     'The parent capture router must not toggle the Start menu; the direct button handler is its single owner.');
   assert.ok(echonoiseBinder.includes("enoStartToggle?.addEventListener('click',onEnoStartToggleClick)"),
     'The direct Start button handler must remain registered.');
+  const earlyActionBinding = echonoiseBinder.indexOf("enoShell.addEventListener('click',onEchonoiseActionClick)");
+  const actionFunction = echonoiseBinder.indexOf('async function action(name)');
+  const actionCleanup = echonoiseBinder.indexOf("enoShell.removeEventListener('click',onEchonoiseActionClick)");
+  assert.ok(earlyActionBinding > 0 && actionFunction > earlyActionBinding && actionCleanup > actionFunction,
+    'The action dispatcher must be bound before optional studio initialization; the hoisted action function is invoked only after mount.');
+  assert.equal(echonoiseBinder.split("enoShell.addEventListener('click',onEchonoiseActionClick)").length - 1, 1,
+    'The action dispatcher must be registered exactly once.');
   assert.ok(echonoiseBinder.includes("registry['echonoise-os'] = function mountEchonoiseStudio(root, api = {})"),
     'The independent module must register the existing canonical route ID.');
   assert.ok(echonoiseBinder.includes('window.CurioidOperatingSystemShared') && echonoiseBinder.includes('curioidPickHeadwords') && echonoiseBinder.includes('curioidCreatePronunciationCard'),
