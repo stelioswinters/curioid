@@ -848,9 +848,36 @@ async function main() {
     assert.equal(await buildButtons.count(), 1, 'Expected one Sandbox OS build card; the duplicate intent shortcut stays removed.');
     await buildButtons.click();
     await waitForRoom(page, 'sandbox-os');
-    // This project is the OS builder; its built desktop Start menu is tested only after a real custom OS is created.
+    // Build a real blank Sandbox desktop, then exercise the hosted App Center.
+    // Integrated apps must launch through their canonical site route, never as
+    // nested copies inside the user's desktop.
     await page.locator('#closeAllRooms').evaluate(node => node.click());
     await page.waitForFunction(() => !document.getElementById('room-sandbox-os')?.classList.contains('open'));
+    await page.evaluate(() => window.CurioidUniverseStudio.open());
+    const sandboxBuilder=page.locator('.curioid-os-studio');
+    await sandboxBuilder.waitFor({state:'visible'});
+    await sandboxBuilder.locator('[data-cos-launch]').click();
+    const sandboxRuntime=page.locator('body > .curioid-os-runtime').last();
+    await sandboxRuntime.waitFor({state:'visible'});
+    await sandboxRuntime.locator('[data-cos-shell-start]').click();
+    await sandboxRuntime.locator('[data-shell-app="app-center"]').click();
+    const sandboxAppCenter=sandboxRuntime.locator('[data-cos-shell-app-center]');
+    await sandboxAppCenter.waitFor({state:'visible'});
+    await page.waitForFunction(() => Boolean(document.querySelector('body > .curioid-os-runtime [data-shell-catalogue-launch="hypnograft"]')),null,{timeout:15000});
+    const hypnograftAppCard=sandboxAppCenter.locator('[data-shell-catalogue-launch="hypnograft"]');
+    assert.equal(await hypnograftAppCard.count(),1,'Sandbox App Center must list HYPNOGRAFT as a canonical standalone app.');
+    page.once('dialog',dialog=>dialog.accept());
+    await hypnograftAppCard.click();
+    await page.waitForFunction(() => !document.querySelector('body > .curioid-os-runtime'),null,{timeout:15000});
+    await waitForRoom(page,'hypnograft');
+    // The historic Dreamforger share slug must still resolve to the same
+    // standalone HYPNOGRAFT room.
+    await page.locator('#closeAllRooms').evaluate(button=>button.click());
+    await page.waitForFunction(()=>document.querySelectorAll('.room-window.open').length===0,null,{timeout:15000});
+    await page.evaluate(()=>{location.hash='#curioid=dreamforger';});
+    await waitForRoom(page,'hypnograft');
+    await page.locator('#closeAllRooms').evaluate(button=>button.click());
+    await page.waitForFunction(()=>document.querySelectorAll('.room-window.open').length===0,null,{timeout:15000});
 
     // Doors98 is the retro desktop experience listed in the catalogue as
     // The Uncatalogued Desktop. Verify its actual Start menu, not just its card.
