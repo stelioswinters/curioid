@@ -788,3 +788,18 @@ Candidate: `9345d3688ac47709752100bfcc00c3b1aa682821`
 ### Immediate next batch
 
 Start with AURA destination discovery. Compare each actual `windowContent(id)` / action and storage contract against its intended destination. Pick the most self-contained, nonduplicative component (initially ChromaForge vs the existing Color Lab palette modes), then extract and integrate only after proving the destination behavior, compatibility and integrity-chain changes. Record each migrated app in the inventory and test list.
+
+
+---
+
+## Latest checkpoint — 2026-12-10 (CI runner compatibility)
+
+This short checkpoint supersedes the earlier candidate commit references. Current branch head: `10470070c7ba992202dbfe26d364643280ae4114`.
+
+- Push Actions [#48484966523](https://github.com/stelioswinters/curioid/actions/runs/48484966523) and PR Actions [#48484972474](https://github.com/stelioswinters/curioid/actions/runs/48484972474) both completed successfully on this exact commit.
+- Both runs pass CI helper syntax, the five Node regression suites (80/80), static release verifier (669/669), and full Playwright/Chromium catalogue and offline acceptance.
+- A runner portability defect was recovered: `ubuntu-latest` resolved to Ubuntu 26.04, and Playwright's `install --with-deps` failed because several requested font packages were not available. The release workflow now pins `ubuntu-24.04`, and `.github/scripts/test-github-workflow-safety.cjs` asserts that supported runner pin so it cannot silently drift.
+- The latest successful source artifact is from push run #48484966523. The inner website ZIP contains 119 repository files and has SHA-256 `bd9a631399f644bb1601841725548ea4e32ed3138c2a05952501629d32607046`. The outer Actions artifact SHA-256 is `b0f5e40cf16afa7e519dc750963fec5f9964d50ff8f53d100cba2fd58ee92a3e`.
+- PR #55 remains draft, open and unmerged. `main` remains v0.1.621 at `d20f7305972ff26100b237c70293bf4bafee7a42`. No production deployment or Cloudflare change occurred.
+
+The remaining roadmap is active: migrate AURA's components individually (next inspect ChromaForge against Color Lab's existing Color Alchemist/Palette Extractor/Gradient Atlas modes), finish other product-structure requirements, Food Foundry human balance testing, physical accessibility/mobile and two-device multiplayer tests, performance follow-up, and owner-side production custom-domain/headers/cache verification. Do not mark the roadmap complete until these items have evidence.

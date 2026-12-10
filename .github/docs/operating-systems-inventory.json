@@ -8,9 +8,9 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "fix/echonoise-healthcheck-source-audit-20261210",
-    "inspected_working_head": "9345d3688ac47709752100bfcc00c3b1aa682821",
+    "inspected_working_head": "10470070c7ba992202dbfe26d364643280ae4114",
     "visible_release": "v0.1.621",
-    "production_state": "Production main remains v0.1.621 and unchanged. Draft PR #55 is the combined candidate with the focused Echonoise Studio Navigator and window/audio dock. The current OS category, Echonoise module, shared stylesheet and root offline worker integrity pins are being synchronized to their exact source bytes before final browser/release acceptance. The Doors98 native-window repair, Food Foundry Expedition, standalone UMBRA/Echonoise/Aether lazy binders remain included. AURA's destination-by-destination rehoming and remaining physical/accessibility/performance checks are still unfinished. No merge or production deployment has occurred.",
+    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42 and is unchanged. Draft PR #55 is the combined review candidate. Doors98 native-window repair, Food Foundry deterministic Expedition, standalone UMBRA/Aether/Echonoise lazy modules and the focused Echonoise Studio Navigator/window dock are included and pass exact-head release and Chromium acceptance. The release workflow is pinned to Ubuntu 24.04 LTS after ubuntu-latest advanced to Ubuntu 26.04, where Playwright's automatic dependency installation could not find several legacy font packages; the pin is covered by a workflow-safety regression. AURA feature-by-feature rehoming, the remaining product-structure and accessibility/performance tasks, physical testing, and production custom-domain/header/cache verification remain unfinished. No merge or production deployment has occurred.",
     "files": {
       "index.html": {
         "git_blob_sha": "017c76e70a8309687011f2bd10f4204e43d2a303",
