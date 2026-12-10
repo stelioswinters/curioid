@@ -27,7 +27,7 @@ export const CURIOID_NATIVE_SOURCE_TYPES = Object.freeze({
   'echonoise-os': Object.freeze(['echonoise/session','echonoise/songbook','echonoise/lyric-study','echonoise/sound-palette']),
   'umbra-os': Object.freeze(['umbra/project','umbra/palette']),
   'aether-os': Object.freeze(['aether/knowledge-collection']),
-  'aura-synthesis': Object.freeze(['aura/creative-output','aura/release-dossier'])
+  'aura-synthesis': Object.freeze(['aura/creative-output','aura/release-dossier','aura/creator-workspace'])
 });
 export const HYPNOGRAFT_ACCEPTED_ARTIFACT_TYPES = Object.freeze([
   HYPNOGRAFT_ARTIFACT_TYPE,
@@ -106,7 +106,19 @@ function validateReferenceMetadata(meta) {
   if(meta.createdAt!=null&&typeof meta.createdAt!=='string')throw new Error('The source artifact timestamp is invalid.');
   const createdAt=meta.createdAt??'';
   if(createdAt&&(createdAt.length>64||!Number.isFinite(Date.parse(createdAt))))throw new Error('The source artifact timestamp is invalid.');
-  return Object.freeze({sourceExperienceId:source,artifactType:type,artifactId:id,title,sourceCreatedAt:createdAt||null});
+  let sourceProject=null;
+  if(type==='aura/creator-workspace'){
+    const details=meta.metadata;
+    if(!details||typeof details!=='object'||Array.isArray(details))throw new Error('The Creator Workbench reference is missing its source project metadata.');
+    const projectId=details.sourceProjectId,template=details.sourceProjectTemplate,status=details.sourceProjectStatus,version=details.sourceProjectVersion,snapshotCount=details.sourceSnapshotCount;
+    if(typeof projectId!=='string'||!/^[a-z0-9][a-z0-9._:-]{0,99}$/i.test(projectId))throw new Error('The Creator Workbench source project ID is invalid.');
+    if(!['web-app','game','book','video','music','art','research'].includes(template))throw new Error('The Creator Workbench source template is invalid.');
+    if(!['idea','planning','active','paused','ready','complete'].includes(status))throw new Error('The Creator Workbench source status is invalid.');
+    if(typeof version!=='string'||!version||version.length>40)throw new Error('The Creator Workbench source version is invalid.');
+    if(!Number.isInteger(snapshotCount)||snapshotCount<0||snapshotCount>6)throw new Error('The Creator Workbench snapshot count is invalid.');
+    sourceProject=Object.freeze({id:projectId,template,status,version,snapshotCount});
+  }
+  return Object.freeze({sourceExperienceId:source,artifactType:type,artifactId:id,title,sourceCreatedAt:createdAt||null,...(sourceProject?{sourceProject}:{})});
 }
 
 /** Save only source metadata in CURIOID's existing Asset Library Local Service. */
@@ -142,7 +154,8 @@ export async function storeCurioidArtifactReference(localServices,meta,lockManag
       });
       const verified=await localServices.get(CURIOID_ASSET_LIBRARY_SERVICE,id);
       const saved=verified?.data;
-      if(!verified||verified.kind!=='curioid-cross-os-reference'||saved?.sourceExperienceId!==reference.sourceExperienceId||saved?.artifactId!==reference.artifactId||saved?.artifactType!==reference.artifactType||saved?.contentStored!==false) {
+      const sourceProjectMatches=!reference.sourceProject||(saved?.sourceProject?.id===reference.sourceProject.id&&saved?.sourceProject?.template===reference.sourceProject.template&&saved?.sourceProject?.status===reference.sourceProject.status&&saved?.sourceProject?.version===reference.sourceProject.version&&saved?.sourceProject?.snapshotCount===reference.sourceProject.snapshotCount);
+      if(!verified||verified.kind!=='curioid-cross-os-reference'||saved?.sourceExperienceId!==reference.sourceExperienceId||saved?.artifactId!==reference.artifactId||saved?.artifactType!==reference.artifactType||saved?.contentStored!==false||!sourceProjectMatches) {
         throw new Error('The Asset Library reference failed read-back verification.');
       }
       return Object.freeze({imported:true,alreadyReferenced:false,referenceId:id,sourceExperienceId:reference.sourceExperienceId});
