@@ -8,7 +8,7 @@
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
     "working_branch": "fix/echonoise-healthcheck-source-audit-20261210",
-    "inspected_working_head": "d614bfb2e6952ab794d714f5cc8d6d6470fbe130",
+    "inspected_working_head": "52f63faece2c7d84b25cdd15a080d203ea42034f",
     "visible_release": "v0.1.621",
     "production_state": "Production main remains v0.1.621 and unchanged. Draft PR #55 is the combined candidate with the focused Echonoise Studio Navigator and window/audio dock. The current OS category, Echonoise module, shared stylesheet and root offline worker integrity pins are being synchronized to their exact source bytes before final browser/release acceptance. The Doors98 native-window repair, Food Foundry Expedition, standalone UMBRA/Echonoise/Aether lazy binders remain included. AURA's destination-by-destination rehoming and remaining physical/accessibility/performance checks are still unfinished. No merge or production deployment has occurred.",
     "files": {
@@ -45,11 +45,11 @@
         "bytes": 308806
       },
       "service-worker-current.js": {
-        "git_blob_sha": "55ad872f104dabe4cb328f6231b5c945d79be841",
+        "git_blob_sha": "b73f2a65f9e068c98badbcf8c28fd9420faf4d0d",
         "bytes": 35616
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "efc6f2f7ea0940fd69b031c3461661137d44ad2c",
+        "git_blob_sha": "d3a0136cfa27f6eef6b55d2ac4085f852862064c",
         "bytes": 413990
       },
       "health-check.js": {
