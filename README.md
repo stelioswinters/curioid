@@ -14,7 +14,7 @@ CURIOID is a static browser-based creative playground. This repository's `main` 
 - **Latest candidate scope:** native Doors98 recovery/hit-testing fixes; Food Foundry Discovery Lab and seeded six-service Expedition; standalone lazy UMBRA, Aether and Echonoise modules; Echonoise Studio Navigator and window/audio dock; refreshed SRI and offline integrity records.
 - **Latest previously verified Pages baseline:** run [48121110199](https://github.com/stelioswinters/curioid/actions/runs/48121110199), commit `c3864e0c1908d07d8138660143df4dd179ad2013`. This is a historical production baseline, not evidence that v0.1.622 is deployed.
 - **Source tree:** 119 tracked files, including `.github/` workflows, tests, release verification, data inventory, security/runbook documentation and `.gitignore`.
-- **Combined review rule:** PR #55 contains the recoverable Doors98 and Food Foundry work proposed in PRs #53 and #54. Do not merge those older PRs separately on top of #55.
+- **Combined review rule:** PR #55 contains the recoverable Doors98 and Food Foundry work proposed in PRs #53 and #54. PRs #53 and #54 have now been closed as superseded, not merged, after verifying their complete feature heads are ancestors of PR #55. Their commits remain preserved in the candidate history.
 
 ### Custom-domain verification remains open
 
@@ -85,3 +85,11 @@ The combined v0.1.622 candidate includes the verified Doors98 body-level native 
 ## Release-integrity rules
 
 When changing published assets, update every affected Subresource Integrity value, the root `service-worker-current.js` SHA-256 manifest, the nested `hypnograft/sw.js` manifest, and relevant release markers. Run the complete verifier after changing any published file. Never weaken or remove a failing integrity assertion to obtain a green result.
+
+
+## Repository hygiene
+
+- One active candidate branch and one active combined review are maintained for the browser website: v0.1.622 / PR #55.
+- Superseded PRs #53 and #54 are closed; their code remains in PR #55's ancestry. Do not merge them separately.
+- The single live implementation checkpoint is `.github/DEVELOPMENT-HANDOVER.md`. The single master scope/continuation document is the Library file `CURIOID_MASTER_DEVELOPMENT_AND_EXECUTION_HANDBOOK.txt`.
+- Keep unique backups and historical release/tag records. Remove duplicate candidate archives only after the current verified source archive is retained.
