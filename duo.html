@@ -1087,8 +1087,10 @@ html:fullscreen #gameMount .memory-card,body.duo-focus #gameMount .memory-card{m
 </style>
 
 <style id="duo-tic-tac-toe-static-grid-final">
-/* The shared board-token theme must not redraw Tic-Tac-Toe's stationary grid on animated cells. */
+/* Keep the grid on the stationary board background, including after player classes are added. */
 #gameMount[data-game-id="tic-tac-toe"] .board-cell,
+#gameMount[data-game-id="tic-tac-toe"] .board-cell.p1,
+#gameMount[data-game-id="tic-tac-toe"] .board-cell.p2,
 #gameMount[data-game-id="tic-tac-toe"] .board-cell:nth-child(3n+1),
 #gameMount[data-game-id="tic-tac-toe"] .board-cell:nth-child(3n+2),
 #gameMount[data-game-id="tic-tac-toe"] .board-cell:nth-child(-n+6){
