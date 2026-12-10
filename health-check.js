@@ -597,7 +597,6 @@
       if(!finite||peak<.0001)throw new Error('Offline audio render returned non-finite or silent samples.');
       return {ok:true,detail:`Offline Web Audio rendered ${buffer.length} frames at ${buffer.sampleRate} Hz; finite, non-silent output verified (peak ${peak.toFixed(4)}). No audio played and no microphone permission was requested.`};
     }catch(error){return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)};}
-    finally{try{context?.close?.();}catch(_){}}
   }
   async function probeImageCanvasPipeline() {
     if(typeof createImageBitmap!=='function')return {ok:false,warning:true,detail:'ImageBitmap decoding is unavailable; the in-memory image pipeline was skipped.'};

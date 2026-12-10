@@ -229,6 +229,13 @@ async function verifyStartMenuToggle(scope, buttonSelector, menuSelector, label)
 }
 
 async function main() {
+  // OfflineAudioContext closes itself after startRendering(); closing it a second time
+  // raises InvalidStateError in Chromium and becomes an uncaught page error.
+  const healthContractSource = await fs.readFile(path.join(ROOT, 'health-check.js'), 'utf8');
+  const offlineAudioProbe = healthContractSource.match(/async function probeOfflineAudioRender\(\) \{([\s\S]*?)\n  \}\n  async function probeImageCanvasPipeline/)?.[1] || '';
+  assert.ok(offlineAudioProbe.includes('context.startRendering()'), 'Health Check must exercise offline Web Audio rendering.');
+  assert.doesNotMatch(offlineAudioProbe, /context\??\.close\s*\(/, 'OfflineAudioContext must not be closed a second time after rendering.');
+
   const server = createPreviewServer();
   await new Promise((resolve, reject) => {
     server.once('error', reject);

@@ -8,13 +8,18 @@
 ## Exact repository state
 - Production: `main` / `d20f7305972ff26100b237c70293bf4bafee7a42` / `v0.1.621`.
 - Candidate: `v0.1.622`, branch `fix/echonoise-healthcheck-source-audit-20261210`.
-- Latest candidate HEAD: `728c101d08be0161605943658ce2f35d8e6b098a`.
+- Latest candidate HEAD: tracked directly by the current PR #55 head SHA; this forward commit applies the expanded Health Check lifecycle correction.
 - Verified application/source checkpoint: `c415a3af2445bd21825d17554ea3dba55b837037`.
 - Commits `ee3d7c4c9a73b597843e2543f1cc69d47f719b9a` and `728c101d08be0161605943658ce2f35d8e6b098a` are documentation/handover-only follow-ups after the application checkpoint; no runtime website source or release assets changed in those commits.
 - Candidate distance recorded as 313 commits ahead of `main`, 0 behind.
 - Sole active review: [PR #55](https://github.com/stelioswinters/curioid/pull/55), draft/open, unmerged and not a production deployment.
 - PR #53 and #54 are superseded; their unique changes are included in PR #55. Do not merge them separately.
-- Latest exact-HEAD push workflow [#48622764449](https://github.com/stelioswinters/curioid/actions/runs/48622764449) and PR workflow [#48622781052](https://github.com/stelioswinters/curioid/actions/runs/48622781052) both succeeded on `728c101d`.
+- Exact-head push/PR workflows #48622764449 and #48622781052 passed on earlier checkpoint 728c101d. Expanded Health Check commits through aac5f2f were then published, but browser acceptance found a duplicate OfflineAudioContext.close() after startRendering(). This forward update removes that invalid cleanup and adds a browser-contract regression. New exact-head CI is pending.
+
+## Health Check diagnostic update
+- The expanded Health Check covers the registered application matrix, live accessibility references/hidden focus, responsive preference styles, local WebRTC data-channel loopback, offline Web Audio rendering, generated image/canvas export, WebGL pixel readback and runtime resource churn.
+- OfflineAudioContext now relies on automatic completion after startRendering(); the audit no longer calls close() on an already-closed context. The browser test asserts this lifecycle contract.
+- The WebRTC canary uses same-browser host candidates only. It is not a two-device relay/network acceptance test.
 
 ## Completed product and architecture work
 - Doors98 overlay/portal, viewport placement, taskbar/window behavior and shutdown/reboot recovery.
