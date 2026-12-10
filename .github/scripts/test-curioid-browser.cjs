@@ -607,6 +607,7 @@ async function main() {
         await creatorWindow.locator('[data-cw-field="version"]').fill('0.4.2');
         await creatorWindow.locator('[data-cw-new-milestone]').fill('Preserve the complete source checkpoint');
         await creatorWindow.locator('[data-aura-action="creator-add-milestone"]').click();
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('curioid-creator-workspaces-v1')||'[]').some(project=>project.title==='AURA creator handoff acceptance'&&project.milestones.some(item=>item.title==='Preserve the complete source checkpoint')));
         await creatorWindow.locator('[data-aura-action="creator-snapshot"]').click();
         await page.waitForFunction(()=>document.querySelector('#room-aura-synthesis [data-cw-stats]')?.textContent.includes('1 SAVED SNAPSHOTS'));
         const creatorExport=await page.evaluate(async()=>{
@@ -625,7 +626,7 @@ async function main() {
         const creatorStored=await page.evaluate(()=>JSON.parse(localStorage.getItem('curioid-creator-workspaces-v1')||'[]'));
         assert.equal(creatorStored.some(item=>item.id===creatorExport.data.project.id),true,'Publishing must not remove the original AURA project.');
         const referenceCheck=await page.evaluate(async metadata=>{
-          const integration=await import('/hypnograft/os-integration.mjs');
+          const integration=await import('/curioid/hypnograft/os-integration.mjs');
           const records=new Map();
           const service={
             ownerExperienceId:'hypnograft',
