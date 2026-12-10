@@ -1222,10 +1222,14 @@ async function main() {
         }));
       echoScope = matchedFrame;
     }
-    assert.equal(echoShellCount, 1, 'Chambers of Echoes did not render exactly one desktop shell.');
-    await verifyStartMenuToggle(echoScope, '[data-eno-start-toggle]', '[data-eno-start-menu]', 'Chambers of Echoes');
+    assert.equal(echoShellCount, 1, 'Echonoise Studio did not render exactly one application shell.');
+    assert.equal(await echoScope.locator('.eno-desktop-icons').count(), 0, 'Echonoise must not render desktop shortcut icons.');
+    assert.equal(await echoScope.locator('.eno-system-menu').count(), 0, 'Echonoise must not render a duplicate OS system menu.');
+    assert.equal(await echoScope.locator('.eno-studio-actions [data-eno-navigator-toggle]').count(), 1, 'Echonoise must expose one top-bar Studio Navigator control.');
+    assert.equal(await echoScope.locator('[data-eno-navigator-grid] [data-eno-launch]').count(), 12, 'Studio Navigator must retain all twelve studio tools and modes.');
+    await verifyStartMenuToggle(echoScope, '[data-eno-navigator-toggle]', '[data-eno-studio-navigator]', 'Chambers of Echoes');
     // Exercise real Chambers workflows, not only the launcher toggle. Pattern
-    // generation must commit locally; Start must launch the Vocal Synth and
+    // generation must commit locally; Studio Navigator must launch the Vocal Synth and
     // Piano Roll; an edited piano cell must update its accessible state.
     const weaveButton=echoScope.locator('[data-eno-action="weave"]');
     await weaveButton.evaluate(button=>{
@@ -1258,11 +1262,11 @@ async function main() {
       weaveDiagnostic.recentPageErrors = pageErrors.slice(-8);
       throw new Error(String(error?.message||error) + ' Echonoise weave diagnostic: ' + JSON.stringify(weaveDiagnostic));
     }
-    const echoStartButton = echoScope.locator('[data-eno-start-toggle]');
-    const echoStartMenu = echoScope.locator('[data-eno-start-menu]');
+    const echoStartButton = echoScope.locator('[data-eno-navigator-toggle]');
+    const echoStartMenu = echoScope.locator('[data-eno-studio-navigator]');
     await echoStartButton.click();
     await echoScope.evaluate(() => {
-      const button=document.querySelector('[data-eno-start-menu] [data-eno-launch="vocal"]');
+      const button=document.querySelector('[data-eno-studio-navigator] [data-eno-launch="vocal"]');
       const shell=button?.closest('.echonoise-os');
       const trace={windowCapture:[],documentCapture:[],shellCapture:[],buttonCapture:[],shellBubble:[],documentBubble:[],windowBubble:[]};
       const record=key=>event=>{
@@ -1286,7 +1290,7 @@ async function main() {
     } catch (error) {
       const launchDiagnostic = await echoScope.evaluate(() => {
         const shell=document.querySelector('.echonoise-os');
-        const menu=document.querySelector('[data-eno-start-menu]');
+        const menu=document.querySelector('[data-eno-studio-navigator]');
         const button=menu?.querySelector('[data-eno-launch="vocal"]');
         const win=document.querySelector('[data-eno-window="vocal"]');
         const describe=node=>{

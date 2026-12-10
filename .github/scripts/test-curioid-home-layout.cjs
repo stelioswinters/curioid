@@ -142,6 +142,15 @@ test('OS dependency inventory matches canonical routes, loaders, storage and bac
   const echonoiseFullscreenEnd = healthCheck.indexOf('\n', echonoiseFullscreenStart);
   const echonoiseFullscreenSource = healthCheck.slice(echonoiseFullscreenStart, echonoiseFullscreenEnd);
   assert.ok(!echonoiseFullscreenSource.includes('osSource.includes('), 'Echonoise fullscreen audit must not inspect the OS category loader.');
+  const echonoiseSource = read('projects-os-echonoise.js');
+  const echonoiseStyles = read('projects-styles.css');
+  assert.ok(echonoiseSource.includes('data-eno-navigator-toggle'), 'Echonoise must expose a Studio Navigator control.');
+  assert.ok(echonoiseSource.includes('data-eno-studio-navigator'), 'Echonoise must expose its Studio Navigator panel.');
+  assert.ok(echonoiseSource.includes('data-eno-dock-windows'), 'Echonoise must preserve its open-window dock.');
+  assert.ok(echonoiseSource.includes('Open Studio Navigator'), 'The Navigator control must have a clear accessible name.');
+  assert.ok(!echonoiseSource.includes('data-eno-start-toggle') && !echonoiseSource.includes('data-eno-start-menu'), 'Echonoise must not retain old Start-menu controls.');
+  assert.ok(!echonoiseSource.includes('eno-desktop-icons') && !echonoiseSource.includes('eno-system-menu'), 'Echonoise must not render desktop shortcuts or an OS system menu.');
+  assert.ok(!echonoiseStyles.includes('.eno-desktop-icons') && !echonoiseStyles.includes('.eno-start-menu') && !echonoiseStyles.includes('.eno-taskbar'), 'Echonoise CSS must not retain the retired desktop/start/taskbar shell.');
   const inventory = osInventory;
   assert.equal(inventory.format, 'curioid-operating-system-inventory');
   assert.equal(inventory.schema_version, 1);
@@ -552,18 +561,18 @@ test('Echonoise Studio is independently integrity-checked and lazily loaded', ()
   assert.ok(echonoiseBinder.includes("enoShell.addEventListener('click',onEchonoiseActionClick)") &&
       echonoiseBinder.includes("enoShell.removeEventListener('click',onEchonoiseActionClick)"),
     'Studio actions must use a separate bubble-phase dispatcher and remove it during teardown.');
-  assert.ok(echonoiseBinder.includes("enoStartToggle?.addEventListener('click',onEnoStartToggleClick)") &&
-      echonoiseBinder.includes("enoStartToggle?.removeEventListener('click',onEnoStartToggleClick)"),
+  assert.ok(echonoiseBinder.includes("enoNavigatorToggle?.addEventListener('click',onStudioNavigatorToggleClick)") &&
+      echonoiseBinder.includes("enoNavigatorToggle?.removeEventListener('click',onStudioNavigatorToggleClick)"),
     'The Studio Navigator toggle must own a direct click listener and release it during teardown.');
-  assert.ok(echonoiseBinder.includes("const menu=$e('[data-eno-start-menu]');") &&
-      echonoiseBinder.includes("setEnoStartMenuOpen(menu.hidden);"),
+  assert.ok(echonoiseBinder.includes("const menu=$e('[data-eno-studio-navigator]');") &&
+      echonoiseBinder.includes("setStudioNavigatorOpen(menu.hidden);"),
     'The Studio Navigator toggle must update menu visibility and its accessible state.');
   const clickStart = echonoiseBinder.indexOf('const onEchonoiseClick = async e => {');
   const clickEnd = echonoiseBinder.indexOf("enoShell.addEventListener('click',onEchonoiseClick,true);", clickStart);
   assert.ok(clickStart >= 0 && clickEnd > clickStart, 'The parent studio capture router must remain bounded.');
-  assert.ok(!echonoiseBinder.slice(clickStart, clickEnd).includes("e.target.closest('[data-eno-start-toggle]')"),
+  assert.ok(!echonoiseBinder.slice(clickStart, clickEnd).includes("e.target.closest('[data-eno-navigator-toggle]')"),
     'The parent capture router must not toggle the Start menu; the direct button handler is its single owner.');
-  assert.ok(echonoiseBinder.includes("enoStartToggle?.addEventListener('click',onEnoStartToggleClick)"),
+  assert.ok(echonoiseBinder.includes("enoNavigatorToggle?.addEventListener('click',onStudioNavigatorToggleClick)"),
     'The direct Start button handler must remain registered.');
   const earlyActionBinding = echonoiseBinder.indexOf("enoShell.addEventListener('click',onEchonoiseActionClick)");
   const actionFunction = echonoiseBinder.indexOf('async function action(name)');
