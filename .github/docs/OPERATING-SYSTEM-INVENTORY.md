@@ -19,7 +19,7 @@ There are **seven registered IDs** in the shared `operating-systems` category mo
 | `food-alchemy` | Food Foundry | Focused home and seeded Expedition; retain ID and saves |
 | `echonoise-os` | Echonoise Studio | Standalone music and audio studio |
 | `umbra-os` | UMBRA | Make UMBRA Studio |
-| `aura-synthesis` | Aura | Rehome features individually; retire the duplicate OS shell |
+| `aura-synthesis` | Aura | Rehome remaining features individually; ChromaForge now redirects to Color Lab |
 | `aether-os` | Aether | Keep as standalone knowledge workspace |
 | `hypnograft` | HYPNOGRAFT host | Keep as standalone specialist studio |
 
@@ -27,8 +27,8 @@ There are **seven registered IDs** in the shared `operating-systems` category mo
 
 ## Loading architecture
 
-- The shared operating-systems category is `projects-category-operating-systems.js`, **1,677,598 bytes** in the v0.1.622 candidate after the Echonoise extraction and Studio-shell cleanup (exact candidate hash/SRI are machine-recorded in the JSON).
-- It retains Doors98, Aura, shared helper contracts and the HYPNOGRAFT host. Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are independent integrity-checked lazy modules.
+- The shared operating-systems category is `projects-category-operating-systems.js`. Current byte size and exact v0.1.622 candidate hash/SRI are machine-recorded in the JSON; regenerate after every source edit.
+- It retains Doors98, the remaining AURA shell, shared helper contracts and the HYPNOGRAFT host. Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are independent integrity-checked lazy modules. ChromaForge is no longer an AURA window; its launcher entry redirects into the Color Lab workspace.
 - Food Foundry binder: `projects-os-food-foundry.js`; Expedition engine: `projects-os-food-foundry-expedition-engine.js`.
 - Aether binder: `projects-os-aether.js`.
 - UMBRA binder: `projects-os-umbra.js`; its markup/editor code is loaded only when the stable `umbra-os` route opens.
@@ -66,22 +66,31 @@ Examples of app-owned data:
 
 The examples are useful keys, not a complete list of every user-created record. Prefix-based backup capture is deliberate. Do not remove keys because they are not yet listed individually.
 
+## ChromaForge rehoming — v0.1.622 candidate
+
+- ChromaForge's three-neutral palette, six approved sequence labels, CSS token copy and saved-study archive now appear inside Color Lab / Color Alchemist.
+- The AURA launcher sub-entry `chromaforge` remains as a compatibility shortcut and navigates to the Color Lab project route; it no longer opens a duplicate AURA window.
+- Existing archives remain under the exact `aura-synthesis-palettes-v1` localStorage key with the existing `name`, `colors`, and `savedAt` record shape and 20-entry retention behavior.
+- Color Lab and AURA coordinate writes using the original `curioid:aura-synthesis:storage:v1` Web Lock, read-before-write conflict check and read-back verification. A malformed/unreadable archive stays read-only and can be exported raw when available. It is never silently replaced with an empty list.
+- Color Lab archive JSON uses the existing `curioid-aura-creative-output` v1 envelope. The Aura Production Adapter remains owned by `aura-synthesis` and continues to export/import `aura/creative-output` plus `aura/release-dossier`.
+- The separate Color Alchemist editable palette still uses `curioid-color-alchemist-palette-v1`; this storage is not replaced by the AURA archive.
+
 ## Kernel/Exchange adapters
 
-The current adapters export Doors98 keys, Food Foundry collections, Echonoise sessions/songbooks/lyric studies/sound palettes, UMBRA projects/palettes, Aether knowledge collections and Aura creative outputs/release dossiers. The exact owner and export types are recorded in the JSON. Keep those contracts when moving UI code; imported artifacts remain data, never executable code.
+The current adapters export Doors98 keys, Food Foundry collections, Echonoise sessions/songbooks/lyric studies/sound palettes, UMBRA projects/palettes, Aether knowledge collections and Aura creative outputs/release dossiers. The Aura Production Adapter remains unchanged after ChromaForge moved to Color Lab. The exact owner and export types are recorded in the JSON. Keep those contracts when moving UI code; imported artifacts remain data, never executable code.
 
 ## Migration order
 
 1. Preserve the verified Doors98 native overlay, desktop sizing, Bella positioning and browser interaction fix.
 2. Build the Food Foundry vertical slice next. Preserve `food-alchemy`, v2/legacy v1 data, theme/layout preferences, Kernel adapter and exports. The current visible markup still says Nourish OS; changing that is product work, not a data migration.
 3. UMBRA and Echonoise are independent integrity-checked lazy chunks. The Echonoise pronunciation lexicon remains optional and separately lazy-loaded. Verify the single-owner Start control and bubble-phase action routing in Chromium, then replace Echonoise’s remaining desktop/taskbar presentation with a compact focused Studio Navigator while retaining all existing workflows.
-4. Rehome Aura components one at a time; do not port the entire shell.
+4. ChromaForge neutral palette governance is now rehomed into Color Lab / Color Alchemist. Preserve `aura-synthesis-palettes-v1`, the AURA storage lock and `aura/creative-output` v1 export/import. Continue with the remaining AURA components one at a time; do not port the entire shell.
 5. Keep HYPNOGRAFT standalone and preserve both workspace database generations.
 6. Keep Sandbox as a Doors98-hosted desktop builder.
 
 Before changing any data schema, test old saves, legacy migration, native export/import, full-system backup/restore, reload/resume, interrupted recovery and cross-tab conflict handling. An empty-browser test is not evidence that existing visitor data survives.
 
-**Current roadmap checkpoint:** Doors98 restoration, Food Foundry's focused home/Expedition vertical slice, UMBRA's lazy extraction and Echonoise's standalone lazy module are implemented on the integration branch. Chromium has confirmed that the Doors98 Start-menu footer becomes reachable and its shutdown control is genuinely hit-testable after scrolling the menu. Echonoise's two startup blockers are now fixed: `ARCADE_STATS_KEY` is initialized before its storage listener, and the standalone module now owns a text-only `createEchonoiseTextElement` helper instead of calling the shared category's private `createDoorsTextElement`; all 70 call sites use the local helper. A regression test asserts that the standalone binder no longer relies on the shared helper and writes UI copy through `textContent`. The module, category, runtime, homepage and offline-worker integrity chain and the machine-readable inventory have been synchronized to the exact current bytes. The next exact-head Actions run must confirm the complete static checks, Chromium Vocal Synth/Piano Roll workflows, studio teardown and offline reload. Production `main` and the custom domain remain unchanged/unverified. **Historical next task (superseded):** replace Echonoise's legacy desktop/taskbar/start presentation. This is now implemented in v0.1.622; after exact-head acceptance, continue AURA destination-by-destination rehoming.
+**Current roadmap checkpoint:** Doors98 restoration, Food Foundry's focused home/Expedition vertical slice, UMBRA's lazy extraction and Echonoise's standalone lazy module are implemented on the integration branch. Chromium has confirmed that the Doors98 Start-menu footer becomes reachable and its shutdown control is genuinely hit-testable after scrolling the menu. Echonoise's two startup blockers are now fixed: `ARCADE_STATS_KEY` is initialized before its storage listener, and the standalone module now owns a text-only `createEchonoiseTextElement` helper instead of calling the shared category's private `createDoorsTextElement`; all 70 call sites use the local helper. A regression test asserts that the standalone binder no longer relies on the shared helper and writes UI copy through `textContent`. The module, category, runtime, homepage and offline-worker integrity chain and the machine-readable inventory have been synchronized to the exact current bytes. The next exact-head Actions run must confirm the complete static checks, Chromium Vocal Synth/Piano Roll workflows, studio teardown and offline reload. Production `main` and the custom domain remain unchanged/unverified. **Historical next task (superseded):** replace Echonoise's legacy desktop/taskbar/start presentation. This is now implemented in v0.1.622. ChromaForge is now rehomed into Color Lab as the first AURA component migration; remaining AURA features are still in scope.
 
 
 ---
@@ -91,5 +100,5 @@ Before changing any data schema, test old saves, legacy migration, native export
 - The current combined source candidate is `v0.1.622` on `fix/echonoise-healthcheck-source-audit-20261210`, in draft PR [#55](https://github.com/stelioswinters/curioid/pull/55). Production `main` remains v0.1.621 at `d20f7305972ff26100b237c70293bf4bafee7a42`; no merge or production deployment has occurred.
 - Candidate includes Doors98 native overlay/hit-testing recovery; Food Foundry Discovery Lab and seeded six-service Expedition; independent lazy UMBRA, Aether and Echonoise binders; and the focused Echonoise Studio Navigator/window dock. Existing project IDs, local save namespaces, Kernel/Exchange adapters and optional lexicon loading are retained.
 - Exact-head verification passed on `ca44d6b853479c18dc29beaa36b708f323c23e63`: push run [#48524222184](https://github.com/stelioswinters/curioid/actions/runs/48524222184) and PR run [#48524231661](https://github.com/stelioswinters/curioid/actions/runs/48524231661) both succeeded; 81/81 Node cases, 669/669 static checks, Chromium 61 routes/15 aliases, offline reload across seven categories, and Health Check 172 passed/0 failures/12 warnings.
-- Next product migration is AURA's destination-by-destination rehoming. ChromaForge is the first candidate; keep `aura-synthesis-palettes-v1` and its Kernel/Exchange export compatibility until a verified migration exists. Other AURA features still lack confirmed destinations.
+- ChromaForge was rehomed into Color Lab / Color Alchemist. The original `aura-synthesis-palettes-v1` key, record shape, `curioid:aura-synthesis:storage:v1` lock and Aura Production Adapter `aura/creative-output` v1 compatibility are preserved. Other AURA features still need confirmed destinations.
 - Production custom-domain delivery/headers/cache, physical devices, human accessibility, two-device DUO and human balance tests remain open. This inventory does not declare the master roadmap complete.

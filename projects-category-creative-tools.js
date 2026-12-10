@@ -10,7 +10,7 @@ function nextFrame() {
     return new Promise(resolve => requestAnimationFrame(() => resolve()));
   }
 
-function colorMarkup(){return projectFrame('Creative tool / 01','Color Alchemist','Make a palette from one color, then let the relationships do the complicated part. Lock the colors you want to keep.',`<div class="palette-strip" data-palette-strip></div><div class="palette-info" data-palette-info>Five colors · one useful disagreement.</div><div class="tool-button-row">${action('↻ Recompose unlocked colors','palette-shuffle',true)}${action('Copy CSS variables','palette-copy')}${action('Export palette','palette-export')}${action('Send to Gradient Atlas','palette-gradient')}${action('Send to Poster Press','palette-poster')}</div>`,panel('Color recipe',`<label class="tool-control"><span>Starting color</span><input type="color" data-base-color value="#d6ff69"></label>${select('Relationship','harmony',[['analogous','Analogous'],['complement','Complementary'],['triad','Triadic'],['split','Split complementary'],['quiet','Quiet / tonal']])}${range('Variation','variation',0,100,58)}<div class="tool-readout"><span>Text contrast / black</span><strong data-contrast>-</strong></div><p class="tool-small">Click a color to lock it. Locked colors stay in place when you recompose the palette. Contrast figures are calculated from relative luminance.</p>`),'Palette values are local to this project. Copy or export them to reuse in another design.');}
+function colorMarkup(){return projectFrame('Creative tool / 01','Color Alchemist','Make a palette from one color, then let the relationships do the complicated part. Lock the colors you want to keep.',`<div class="palette-strip" data-palette-strip></div><div class="palette-info" data-palette-info>Five colors · one useful disagreement.</div><div class="tool-button-row">${action('↻ Recompose unlocked colors','palette-shuffle',true)}${action('Copy CSS variables','palette-copy')}${action('Export palette','palette-export')}${action('Send to Gradient Atlas','palette-gradient')}${action('Send to Poster Press','palette-poster')}</div>`,panel('Color recipe',`<label class="tool-control"><span>Starting color</span><input type="color" data-base-color value="#d6ff69"></label>${select('Relationship','harmony',[['analogous','Analogous'],['complement','Complementary'],['triad','Triadic'],['split','Split complementary'],['quiet','Quiet / tonal']])}${range('Variation','variation',0,100,58)}<div class="tool-readout"><span>Text contrast / black</span><strong data-contrast>-</strong></div><p class="tool-small">Click a color to lock it. Locked colors stay in place when you recompose the palette. Contrast figures are calculated from relative luminance.</p>`)+panel('ChromaForge / Color Governance',`<section class="chromaforge-governance" data-chromaforge-governance><p class="tool-small">The original three-neutral governance palette now lives here. Its archive keeps the existing AURA save format so older studies and AURA Exchange exports remain compatible.</p><div class="chromaforge-swatches" data-chromaforge-swatches></div><p class="chromaforge-name" data-chromaforge-name>PALETTE / SCREAMING VOID / CERTIFIED NEUTRAL</p><div class="tool-button-row chromaforge-actions">${action('↻ Recompile neutral palette','chromaforge-generate',true)}${action('Copy CSS tokens','chromaforge-copy')}${action('Archive study','chromaforge-save')}</div><div class="tool-button-row chromaforge-actions">${action('Export archive','chromaforge-export')}${action('Import AURA archive','chromaforge-import')}<input type="file" accept="application/json,.json" data-chromaforge-import-file hidden></div><div class="chromaforge-archive" data-chromaforge-archive></div><p class="chromaforge-status" data-chromaforge-status role="status" aria-live="polite">Loading local palette archive…</p></section>`),'Palette values are local to this project. Copy or export them to reuse in another design.');}
 
 async function commitCurioidColorPalette(storage,locks,key,expectedRaw,serialized,isStale=()=>false){
   if(!locks||typeof locks.request!=='function')throw new Error('Cross-tab storage locking is unavailable. The palette was not changed.');
@@ -49,6 +49,152 @@ function bindColor(root,api={}){
     restored = true;
   }
   const strip=$('[data-palette-strip]',root),info=$('[data-palette-info]',root);
+  // ChromaForge was moved out of the AURA desktop into Color Lab. Keep its
+  // original localStorage identity and AURA-compatible artifact envelope.
+  const chromaforgeArchiveKey='aura-synthesis-palettes-v1';
+  const chromaforgeArchiveLock='curioid:aura-synthesis:storage:v1';
+  const chromaforgeSequenceNames=['Screaming Void','Blood of the Avant-Garde','The Beige Event','Silence in Three Values','Unresolved Neutrality','Post-Emotional Infrastructure'];
+  const chromaforgeLabels=['SCREAMING VOID','AVANT-GARDE BLOOD','DRYWALL WHITE'];
+  const chromaforgeColors=['#808080','#F5F5DC','#FFFFFF'];
+  let chromaforgeSequenceIndex=0,chromaforgeArchive=[],chromaforgeArchiveRaw=null,chromaforgeArchiveWritable=true,chromaforgeArchiveError='',chromaforgeDisposed=false;
+  const chromaforgeStatus=$('[data-chromaforge-status]',root);
+  const chromaforgeSwatches=$('[data-chromaforge-swatches]',root);
+  const chromaforgeArchiveHost=$('[data-chromaforge-archive]',root);
+  const chromaforgeName=$('[data-chromaforge-name]',root);
+  const chromaforgeValidHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
+  function normalizeChromaForgeArchive(value){
+    if(!Array.isArray(value)||value.length>100)throw new Error('The saved ChromaForge archive is not a valid list or is too large.');
+    return value.slice(-20).map(item=>{
+      if(!item||typeof item!=='object'||Array.isArray(item)||typeof item.name!=='string'||!Array.isArray(item.colors)||item.colors.length<1||item.colors.length>8||item.colors.some(color=>!chromaforgeValidHex(color)))throw new Error('A saved palette contains invalid data.');
+      if(item.savedAt!=null&&(typeof item.savedAt!=='string'||!Number.isFinite(Date.parse(item.savedAt))))throw new Error('A saved palette timestamp is invalid.');
+      return{name:item.name.slice(0,80),colors:item.colors.map(color=>color.toLowerCase()),savedAt:item.savedAt||null};
+    });
+  }
+  function readChromaForgeArchive(){
+    try{
+      const raw=localStorage.getItem(chromaforgeArchiveKey);
+      chromaforgeArchiveRaw=raw;
+      if(raw===null){chromaforgeArchive=[];chromaforgeArchiveWritable=true;chromaforgeArchiveError='';return;}
+      if(raw.length>1024*1024)throw new Error('The saved archive exceeds its 1 MB safety limit.');
+      chromaforgeArchive=normalizeChromaForgeArchive(JSON.parse(raw));
+      chromaforgeArchiveWritable=Boolean(navigator.locks&&typeof navigator.locks.request==='function');
+      chromaforgeArchiveError=chromaforgeArchiveWritable?'':'Cross-tab storage locking is unavailable; the archive is read-only.';
+    }catch(error){
+      chromaforgeArchive=[];chromaforgeArchiveWritable=false;chromaforgeArchiveError=String(error?.message||'The original archive could not be read.');
+      try{chromaforgeArchiveRaw=localStorage.getItem(chromaforgeArchiveKey);}catch(_){chromaforgeArchiveRaw=null;}
+    }
+  }
+  function renderChromaForgePalette(){
+    if(!chromaforgeSwatches)return;
+    chromaforgeSwatches.replaceChildren();
+    chromaforgeColors.forEach((color,index)=>{
+      const swatch=document.createElement('div');swatch.className='chromaforge-swatch';swatch.style.setProperty('--chromaforge-color',color);
+      const chip=document.createElement('span');chip.className='chromaforge-swatch-chip';chip.setAttribute('aria-hidden','true');
+      const label=document.createElement('b');label.textContent=chromaforgeLabels[(index+chromaforgeSequenceIndex)%3];
+      const value=document.createElement('code');value.textContent=color;
+      swatch.append(chip,label,value);chromaforgeSwatches.append(swatch);
+    });
+    if(chromaforgeName)chromaforgeName.textContent=`PALETTE / ${chromaforgeSequenceNames[chromaforgeSequenceIndex].toUpperCase()} / CERTIFIED NEUTRAL`;
+  }
+  function renderChromaForgeArchive(){
+    if(!chromaforgeArchiveHost)return;
+    const fragment=document.createDocumentFragment();
+    const entries=chromaforgeArchive.map((item,index)=>({item,index})).reverse();
+    if(!entries.length){const empty=document.createElement('small');empty.className='chromaforge-empty';empty.textContent='No archived palette studies yet.';fragment.append(empty);}
+    for(const {item,index} of entries){
+      const row=document.createElement('article');row.className='chromaforge-archive-entry';
+      const description=document.createElement('div');description.className='chromaforge-archive-description';
+      const name=document.createElement('b');name.textContent=item.name;
+      const colorsText=document.createElement('small');colorsText.textContent=item.colors.join(' · ');
+      const date=document.createElement('small');date.textContent=item.savedAt?new Date(item.savedAt).toLocaleString():'Date not recorded';
+      description.append(name,colorsText,date);
+      const restore=document.createElement('button');restore.type='button';restore.className='tool-button';restore.dataset.chromaforgeRestore=String(index);restore.textContent='Use';restore.setAttribute('aria-label',`Use ${item.name} in Color Alchemist`);
+      const remove=document.createElement('button');remove.type='button';remove.className='tool-button chromaforge-delete';remove.dataset.chromaforgeDelete=String(index);remove.textContent='Delete';remove.setAttribute('aria-label',`Delete ${item.name}`);remove.disabled=!chromaforgeArchiveWritable;
+      row.append(description,restore,remove);fragment.append(row);
+    }
+    chromaforgeArchiveHost.replaceChildren(fragment);
+    const status=chromaforgeStatus;
+    if(status){
+      status.textContent=chromaforgeArchiveWritable?`${chromaforgeArchive.length} saved study${chromaforgeArchive.length===1?'':'ies'} · Original AURA archive preserved.`:
+        `READ ONLY · ${chromaforgeArchiveError} Export the original archive before changing storage.`;
+    }
+    const save=$('[data-action="chromaforge-save"]',root),imp=$('[data-action="chromaforge-import"]',root),generate=$('[data-action="chromaforge-generate"]',root);
+    if(save)save.disabled=!chromaforgeArchiveWritable;
+    if(imp)imp.disabled=!chromaforgeArchiveWritable;
+    if(generate)generate.disabled=false;
+  }
+  async function writeChromaForgeArchive(nextValue){
+    if(!chromaforgeArchiveWritable)throw new Error(chromaforgeArchiveError||'The archive is read-only.');
+    const next=normalizeChromaForgeArchive(nextValue);
+    if(!navigator.locks||typeof navigator.locks.request!=='function')throw new Error('Cross-tab storage locking is unavailable. The archive was not changed.');
+    const serialized=JSON.stringify(next);
+    await navigator.locks.request(chromaforgeArchiveLock,{mode:'exclusive'},async()=>{
+      if(chromaforgeDisposed)throw new Error('Color Lab is closing. Reopen it before saving.');
+      let current;
+      try{current=localStorage.getItem(chromaforgeArchiveKey);}catch(error){throw new Error(`The archive could not be inspected: ${error?.message||'storage read failed'}.`);}
+      if(current!==chromaforgeArchiveRaw)throw new Error('Another AURA or Color Lab session changed the archive. The newer record was preserved; reload before editing again.');
+      try{localStorage.setItem(chromaforgeArchiveKey,serialized);}
+      catch(error){let after;try{after=localStorage.getItem(chromaforgeArchiveKey);}catch(readError){throw new Error(`Archive save is uncertain because read-back failed: ${readError?.message||'storage unavailable'}.`);}if(after!==serialized){if(after!==chromaforgeArchiveRaw)throw new Error('The archive changed during a failed save. The newer record was preserved.');throw error;}}
+      let verified;try{verified=localStorage.getItem(chromaforgeArchiveKey);}catch(error){throw new Error(`The archive could not be verified: ${error?.message||'storage read failed'}.`);}
+      if(verified!==serialized)throw new Error('Archive save failed read-back verification.');
+    });
+    chromaforgeArchiveRaw=serialized;chromaforgeArchive=next;
+    window.dispatchEvent(new CustomEvent('curioid:aura-palette-archive-updated'));
+    renderChromaForgeArchive();
+    return true;
+  }
+  function refreshChromaForgeArchive(){readChromaForgeArchive();renderChromaForgeArchive();}
+  const onChromaForgeArchiveUpdated=()=>{if(!chromaforgeDisposed)refreshChromaForgeArchive();};
+  const onChromaForgeStorage=event=>{if(!chromaforgeDisposed&&event.key===chromaforgeArchiveKey)refreshChromaForgeArchive();};
+  window.addEventListener('curioid:aura-palette-archive-updated',onChromaForgeArchiveUpdated);
+  window.addEventListener('storage',onChromaForgeStorage);
+  renderChromaForgePalette();readChromaForgeArchive();renderChromaForgeArchive();
+  $('[data-action="chromaforge-generate"]',root)?.addEventListener('click',()=>{chromaforgeSequenceIndex=(chromaforgeSequenceIndex+1)%chromaforgeSequenceNames.length;renderChromaForgePalette();if(chromaforgeStatus)chromaforgeStatus.textContent=`Approved neutral sequence: ${chromaforgeSequenceNames[chromaforgeSequenceIndex]}.`;});
+  $('[data-action="chromaforge-copy"]',root)?.addEventListener('click',async()=>{
+    const css=':root {\n  --aura-neutral-01: #808080;\n  --aura-neutral-02: #F5F5DC;\n  --aura-neutral-03: #FFFFFF;\n}';
+    try{await curioidClipboard.writeText(css);if(chromaforgeStatus)chromaforgeStatus.textContent='Three neutral CSS tokens copied.';}
+    catch(_){downloadBlob(new Blob([css],{type:'text/css'}),'chromaforge-neutral-tokens.css');if(chromaforgeStatus)chromaforgeStatus.textContent='CSS token file exported because clipboard access was unavailable.';}
+  });
+  $('[data-action="chromaforge-save"]',root)?.addEventListener('click',async()=>{
+    try{await writeChromaForgeArchive([...chromaforgeArchive,{name:chromaforgeSequenceNames[chromaforgeSequenceIndex],colors:chromaforgeColors,savedAt:new Date().toISOString()}].slice(-20));if(chromaforgeStatus)chromaforgeStatus.textContent=`${chromaforgeSequenceNames[chromaforgeSequenceIndex]} saved to the shared AURA-compatible archive.`;}
+    catch(error){if(chromaforgeStatus)chromaforgeStatus.textContent=`Save failed; existing records were preserved. ${String(error?.message||error)}`;}
+  });
+  $('[data-action="chromaforge-export"]',root)?.addEventListener('click',()=>{
+    if(!chromaforgeArchiveWritable&&chromaforgeArchiveRaw===null){if(chromaforgeStatus)chromaforgeStatus.textContent='The original archive could not be read in this browser, so no empty recovery file was created.';return;}
+    const payload={format:'curioid-aura-creative-output',version:1,report:null,palettes:chromaforgeArchive.slice(-20),personas:[]};
+    const raw=chromaforgeArchiveRaw!==null&&!chromaforgeArchiveWritable?chromaforgeArchiveRaw:JSON.stringify(payload,null,2);
+    downloadBlob(new Blob([raw],{type:'application/json'}),chromaforgeArchiveWritable?'chromaforge-aura-palette-archive.json':'chromaforge-aura-palette-recovery.json');
+    if(chromaforgeStatus)chromaforgeStatus.textContent=chromaforgeArchiveWritable?'AURA-compatible palette archive exported.':'Original raw archive exported without modifying it.';
+  });
+  const chromaforgeImportInput=$('[data-chromaforge-import-file]',root);
+  $('[data-action="chromaforge-import"]',root)?.addEventListener('click',()=>chromaforgeImportInput?.click());
+  chromaforgeImportInput?.addEventListener('change',async event=>{
+    const input=event.currentTarget,file=input.files?.[0];input.value='';if(!file)return;
+    try{
+      const payload=JSON.parse(await file.text());
+      if(payload?.format!=='curioid-aura-creative-output'||payload.version!==1||!Array.isArray(payload.palettes))throw new Error('Choose an AURA creative-output v1 archive containing palette studies.');
+      const incoming=normalizeChromaForgeArchive(payload.palettes.slice(0,20));
+      if(!incoming.length)throw new Error('The selected archive contains no valid palette studies.');
+      await writeChromaForgeArchive([...chromaforgeArchive,...incoming].slice(-20));
+      if(chromaforgeStatus)chromaforgeStatus.textContent=`Imported ${incoming.length} palette study${incoming.length===1?'':'ies'}; the AURA archive format and key remain unchanged.`;
+    }catch(error){if(chromaforgeStatus)chromaforgeStatus.textContent=`Import failed; existing records were preserved. ${String(error?.message||error)}`;}
+  });
+  chromaforgeArchiveHost?.addEventListener('click',async event=>{
+    const target=event.target instanceof Element?event.target.closest('button[data-chromaforge-restore],button[data-chromaforge-delete]'):null;if(!target)return;
+    const index=Number(target.dataset.chromaforgeRestore??target.dataset.chromaforgeDelete);
+    if(!Number.isInteger(index)||index<0||index>=chromaforgeArchive.length)return;
+    if(target.hasAttribute('data-chromaforge-restore')){
+      const entry=chromaforgeArchive[index],incoming=entry.colors.filter(chromaforgeValidHex).slice(0,5),fallback=['#d6ff69','#baa7ff','#ff9cba','#85e6da','#f0d7a8'];
+      while(incoming.length<5)incoming.push(fallback[incoming.length]);
+      colors=incoming;locked=[false,false,false,false,false];restored=true;render();
+      if(chromaforgeStatus)chromaforgeStatus.textContent=`${entry.name} loaded into Color Alchemist. The original archive entry was not changed.`;
+      return;
+    }
+    if(!chromaforgeArchiveWritable)return;
+    if(!window.confirm(`Delete “${chromaforgeArchive[index].name}” from the shared palette archive?`))return;
+    try{await writeChromaForgeArchive(chromaforgeArchive.filter((_,itemIndex)=>itemIndex!==index));if(chromaforgeStatus)chromaforgeStatus.textContent='Palette study deleted. Other AURA records remain unchanged.';}
+    catch(error){if(chromaforgeStatus)chromaforgeStatus.textContent=`Delete failed; original archive preserved. ${String(error?.message||error)}`;}
+  });
   const persistPalette=()=>{
     if(!paletteWritable)return Promise.resolve(false);
     const serialized=JSON.stringify({colors:colors.slice(),locked:locked.slice()});
@@ -117,7 +263,7 @@ function bindColor(root,api={}){
   });
   $('[data-range="variation"]',root).addEventListener('input',compose);
   if(restored)render();else compose();
-  return()=>{paletteDisposed=true;};
+  return()=>{paletteDisposed=true;chromaforgeDisposed=true;window.removeEventListener('curioid:aura-palette-archive-updated',onChromaForgeArchiveUpdated);window.removeEventListener('storage',onChromaForgeStorage);};
 }
 
 function wrapCanvasText(ctx,text,maxWidth){

@@ -495,6 +495,69 @@ async function main() {
       }
       if (alias) {
         await waitForWorkspaceMode(page, alias.parentId, alias.modeId);
+      } else if (projectId === 'color-alchemist') {
+        await waitForWorkspaceMode(page, 'color-alchemist', 'color-alchemist');
+        const colorStage=page.locator('#room-color-alchemist [data-workspace-stage]');
+        const governance=colorStage.locator('[data-chromaforge-governance]');
+        await governance.waitFor({state:'visible'});
+        assert.equal(await governance.locator('[data-chromaforge-swatches] .chromaforge-swatch').count(),3,
+          'Color Lab must render the three original ChromaForge neutral swatches.');
+        const beforeSequence=await governance.locator('[data-chromaforge-name]').innerText();
+        await governance.locator('[data-action="chromaforge-generate"]').click();
+        const afterSequence=await governance.locator('[data-chromaforge-name]').innerText();
+        assert.notEqual(afterSequence,beforeSequence,'Recompile must advance the six-name ChromaForge sequence.');
+        await governance.locator('[data-action="chromaforge-save"]').click();
+        await page.waitForFunction(()=>{
+          try { const saved=JSON.parse(localStorage.getItem('aura-synthesis-palettes-v1')||'[]');return Array.isArray(saved)&&saved.length===1&&saved[0]?.colors?.length===3; }
+          catch(_) { return false; }
+        },null,{timeout:10000});
+        const firstArchive=await page.evaluate(()=>JSON.parse(localStorage.getItem('aura-synthesis-palettes-v1')));
+        assert.deepEqual(firstArchive[0].colors,['#808080','#f5f5dc','#ffffff'],
+          'The neutral palette must be saved using the legacy AURA key and color data contract.');
+        const exportPromise=page.waitForEvent('download');
+        await governance.locator('[data-action="chromaforge-export"]').click();
+        const archiveDownload=await exportPromise;
+        const archivePath=await archiveDownload.path();
+        const archivePayload=JSON.parse(await fs.readFile(archivePath,'utf8'));
+        assert.equal(archivePayload.format,'curioid-aura-creative-output');
+        assert.equal(archivePayload.version,1);
+        assert.equal(archivePayload.palettes.length,1);
+        const importPayload={format:'curioid-aura-creative-output',version:1,report:null,personas:[],palettes:[{name:'Imported legacy study',colors:['#123456','#abcdef'],savedAt:'2026-12-01T00:00:00.000Z'}]};
+        await governance.locator('[data-chromaforge-import-file]').setInputFiles({name:'aura-palette-export.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(importPayload))});
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('aura-synthesis-palettes-v1')||'[]').length===2,null,{timeout:10000});
+        const archiveRows=governance.locator('.chromaforge-archive-entry');
+        assert.equal(await archiveRows.count(),2,'Imported AURA palette studies must join the shared archive.');
+        await archiveRows.first().locator('[data-chromaforge-restore]').click();
+        assert.match(await governance.locator('[data-chromaforge-status]').innerText(),/loaded into Color Alchemist/i,
+          'An archived palette must be usable in the existing Color Alchemist editor.');
+        page.once('dialog',dialog=>dialog.accept());
+        await archiveRows.last().locator('[data-chromaforge-delete]').click();
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('aura-synthesis-palettes-v1')||'[]').length===1,null,{timeout:10000});
+        await page.locator('#closeAllRooms').evaluate(button=>button.click());
+        await page.waitForFunction(()=>document.querySelectorAll('.room-window.open').length===0,null,{timeout:15000});
+        await page.evaluate(id=>window.CurioidNavigateToProject(id),'color-alchemist');
+        await waitForRoom(page,'color-alchemist');
+        await waitForWorkspaceMode(page,'color-alchemist','color-alchemist');
+        assert.equal(await page.locator('#room-color-alchemist [data-chromaforge-archive] .chromaforge-archive-entry').count(),1,
+          'The migrated palette archive must survive closing and reopening Color Lab.');
+      } else if (projectId === 'aura-synthesis') {
+        await page.waitForFunction(()=>Boolean(window.CurioidKernel?.getAdapter?.('aura-synthesis')?.exportData),null,{timeout:15000});
+        const exportedPalettes=await page.evaluate(()=>{
+          const adapter=window.CurioidKernel?.getAdapter?.('aura-synthesis');
+          const output=adapter?.exportData?.()||[];
+          return output.find(item=>item.type==='aura/creative-output')?.data?.palettes||[];
+        });
+        assert.equal(exportedPalettes.length,1,'AURA Exchange export must still include the palette migrated into Color Lab.');
+        assert.deepEqual(exportedPalettes[0].colors,['#808080','#f5f5dc','#ffffff']);
+        const auraRoom=page.locator('#room-aura-synthesis');
+        await auraRoom.locator('[data-aura-start]').click();
+        const auraMenu=auraRoom.locator('[data-aura-start-menu]');
+        await auraMenu.waitFor({state:'visible'});
+        await auraMenu.locator('[data-aura-open="chromaforge"]').click();
+        await waitForRoom(page,'color-alchemist');
+        await waitForWorkspaceMode(page,'color-alchemist','color-alchemist');
+        assert.equal(await page.locator('#room-aura-synthesis [data-aura-window="chromaforge"]').count(),0,
+          'The old AURA launcher must not recreate a duplicate ChromaForge window.');
       } else if (projectId === 'chroma-loom') {
         const chromaFrame = page.frameLocator('#room-chroma-loom [data-chroma-loom-frame]');
         await chromaFrame.locator('main#app').waitFor({state:'visible', timeout:45000});
@@ -934,8 +997,7 @@ async function main() {
     });
     assert.ok(startMenuScroll.canScroll && startMenuScroll.afterScrollTop > startMenuScroll.scrollTop &&
       startMenuScroll.afterScrollTop + startMenuScroll.clientHeight >= startMenuScroll.scrollHeight - 2 &&
-      startMenuScroll.footerVisible,
-      'Doors98 Start menu must scroll its own program list to expose the system footer: ' + JSON.stringify(startMenuScroll));
+      startMenuScroll.footerVisible,      'Doors98 Start menu must scroll its own program list to expose the system footer: ' + JSON.stringify(startMenuScroll));
     const shutdownHitTest = await shutdownControl.evaluate(button => {
       const rect = button.getBoundingClientRect();
       const x = rect.left + rect.width / 2;
@@ -1934,8 +1996,7 @@ async function main() {
     const legalWallRaceMove=duoFrame.locator('#gameMount .wall-race-cell.legal:not(:disabled)').first();
     assert.equal(await legalWallRaceMove.count(),1,'Wall Race should expose at least one legal pawn move.');
     await legalWallRaceMove.evaluate(button=>button.click());
-    await duoFrame.waitForFunction(() =>
-      /Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||'') &&
+    await duoFrame.waitForFunction(() =>      /Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||'') &&
       Number(document.querySelectorAll('#gameMount .wall-race-cell.wall-h,#gameMount .wall-race-cell.wall-v').length)>=2,
     null,{timeout:15000});
     await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
@@ -2934,8 +2995,7 @@ async function main() {
           return { width: Math.round(rect.width), clientWidth: element.clientWidth, scrollWidth: element.scrollWidth };
         });
         const narrowTagMetrics = [...document.querySelectorAll('.room-tag')].filter(visible).filter(element => element.getBoundingClientRect().width < 90).slice(0, 10).map(element => {
-          const read = node => {
-            if (!node) return null;
+          const read = node => {            if (!node) return null;
             const rect = node.getBoundingClientRect();
             const style = getComputedStyle(node);
             return { width: Math.round(rect.width), height: Math.round(rect.height), display: style.display, minWidth: style.minWidth, maxWidth: style.maxWidth, flex: style.flex, flexBasis: style.flexBasis, flexShrink: style.flexShrink, whiteSpace: style.whiteSpace, overflowWrap: style.overflowWrap };

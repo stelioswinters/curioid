@@ -997,8 +997,7 @@ function readCurioidFooterRelease() {
       function curioidActivateRoom(room) {
         if (!room || !room.classList.contains('open')) return;
         curioidActiveRoomId = room.dataset.room || '';
-        for (const item of curioidOpenRooms()) {
-          const active = item === room;
+        for (const item of curioidOpenRooms()) {          const active = item === room;
           item.classList.toggle('curioid-app-active',active);
           item.setAttribute('aria-hidden',String(!active));
           if (active) item.style.zIndex = String(++curioidRoomStackSequence);
@@ -1997,8 +1996,7 @@ function readCurioidFooterRelease() {
       }
       function addSiteNotification(message, sourceId = '', options = {}) {
         const text = String(message ?? '').trim().slice(0, 420);
-        const important = options.force === true || /failed|failure|could not|cannot|blocked|corrupt|damaged|recovery|denied|quota|unavailable|needs attention|warning|error|restore/i.test(text);
-        if (!text || !important) return;
+        const important = options.force === true || /failed|failure|could not|cannot|blocked|corrupt|damaged|recovery|denied|quota|unavailable|needs attention|warning|error|restore/i.test(text);        if (!text || !important) return;
         const source = ROOM_INFO[sourceId];
         const id = (window.crypto?.randomUUID?.() || `notice-${Date.now()}-${Math.random().toString(36).slice(2,8)}`);
         siteNotifications.unshift({ id, message:text, sourceId:ROOM_INFO[sourceId] ? sourceId : '', sourceName: source ? projectDisplayTitle(sourceId, source.title) : 'CURIOID', createdAt:Date.now(), read:false });
@@ -2997,8 +2995,7 @@ function readCurioidFooterRelease() {
         const canWrite = typeof navigator.locks?.request === 'function';
         if (create) create.disabled = userCollectionsCorrupt || !canWrite || userCollections.length >= USER_COLLECTIONS_MAX;
         if (name) name.disabled = userCollectionsCorrupt || !canWrite || userCollections.length >= USER_COLLECTIONS_MAX;
-        const importButton = $('#importProjectCollections');
-        if (importButton) { importButton.textContent = userCollectionsCorrupt ? 'RESTORE' : 'IMPORT / MERGE'; importButton.disabled = userCollectionsCorrupt ? !canWrite : !canWrite; }
+        const importButton = $('#importProjectCollections');        if (importButton) { importButton.textContent = userCollectionsCorrupt ? 'RESTORE' : 'IMPORT / MERGE'; importButton.disabled = userCollectionsCorrupt ? !canWrite : !canWrite; }
         const lockNotice = $('#userCollectionsLockNotice');
         if (lockNotice) lockNotice.hidden = canWrite;
       }
@@ -3489,13 +3486,13 @@ function readCurioidFooterRelease() {
       // core owns storage, Kernel, navigation and lifecycle APIs; modules are
       // evaluated only after a visitor opens a project in that category.
       const PROJECT_CATEGORY_ASSETS = Object.freeze({
-        "operating-systems": { file: "projects-category-operating-systems.js", hash: "4ed41f018e850805df30002eb0d7fb1df2bb01498024ebdeec03c5451e0f39e2", integrity: "sha384-XT/PcpP/ShDIEgJQzmc59mi6gF2E/agULA1a8SXnPiQAISFGoIlfqIMZfnBZ2jbF" },
+        "operating-systems": { file: "projects-category-operating-systems.js", hash: "f0f7530b32b427dead4f055129430cbdafeb33e0c50633aea2e37176906d6c94", integrity: "sha384-L7e8CYAuznFRk7b/Kx9M0XiDELEv0D6IdbOtYv38QwZQbzXdbWrvoS2otGMCbKeD" },
         "strange-archives": { file: "projects-category-strange-archives.js", hash: "c46694a55836a7464e63aa81d49c17697652a288864f1eb084391bc8d1663f6b", integrity: "sha384-c+wW/OFI4NgOkOP3S2JPvGOm+pgK1tVjtyRe1B8iJmrO567qn07k4uRo0idzr0JH" },
         "web-experiments": { file: "projects-category-web-experiments.js", hash: "238f3e03ec32e1e8f584a9361fdcff726f0dfed008805a8238505f2df5a37b1b", integrity: "sha384-6vLFaOUaWpc2a1MC9fRB0d+7BGfNvLdcun/zdY9xEFW8p0B7/otsHUcX0Cjy+HVj" },
         "tiny-games": { file: "projects-category-tiny-games.js", hash: "b31b48d7c6c17ec2ad26d15874850d979bb887c102e00eedce6e1c317bd3c8de", integrity: "sha384-A3UATsRVcp3nl2t0Jh2inOhcYSvm7f2vxM9bJwNcBp5e8wD2Cz+/xrTxurVMoLem" },
         "digital-art": { file: "projects-category-digital-art.js", hash: "813fb594ddd02257f6e1cf43a912a9cd486e6915a5978907462def9bd123427c", integrity: "sha384-RMtx1l1UKYtF/UTezZZo441nO+SxPPhSYkbT5UbeVVR5xxO+nrRpjsPMg1pJqoK1" },
         "sound-motion": { file: "projects-category-sound-motion.js", hash: "fdc181f250db240be5890788bb4305cdfb4d559463f33b9384b4db1e03353dca", integrity: "sha384-1agDKRQc8tJRcQCowYE/dhx6uaC99UDwfFOKFkQPlrPXcT5aN/Ac/+WgSSJuBdNZ" },
-        "creative-tools": { file: "projects-category-creative-tools.js", hash: "065fc74977bbe75c8cf67389212115533134fcf88f73f53348b9cbcf48944f8b", integrity: "sha384-XNl5+EuYGHy2Fc6aWEjhk4cHx6ylUBHLVWTx+9ZwiinYOLuoWPlscnBuECJCnT0D" }
+        "creative-tools": { file: "projects-category-creative-tools.js", hash: "09152ae2552eaa7a675677f257ca4892ab9da99fc2a1010a20f301709aeec49e", integrity: "sha384-qcNLj0FXPqNRrMsq+AlbBIA1gExXcHYex3rXlPVlZOXNGLgzASJ11vwzIUvg3Bu7" }
       });
       function ensureProjectAssets() {
         // A file:// page has an opaque origin in modern browsers. Do not try to
@@ -3756,8 +3753,8 @@ function readCurioidFooterRelease() {
         };
 
         const PROJECT_STYLES_FILE = "projects-styles.css";
-        const PROJECT_STYLES_SHA256 = 'caa96c673f6219b57a3ca75b04c5fb276de02c85e3d385e912c4cd75451331b3';
-        const PROJECT_STYLES_SRI = 'sha384-Lt4sruXqY590CqC+jYShf/ug5ENFnsGPHpZg32hRigff5wWIYXEoNhzuMO5z0gcF';
+        const PROJECT_STYLES_SHA256 = '7ed174158383ea5d25651e5498de847f0aeee990843d602060c447acd7993326';
+        const PROJECT_STYLES_SRI = 'sha384-I3YJ9azYy1qQxkjRr9fOD+8a4oBL7985zu+aEQeBJXtjI8NoZQBfHZm3l+67nG1e';
         const loadProjectCss = ({ retry = false } = {}) => {
           if (document.querySelector('[data-curioid-project-css][data-loaded="true"]')) {
             projectCssError = null;
@@ -3997,8 +3994,7 @@ function readCurioidFooterRelease() {
             // can perform a real current-release precache.
             precache = { available:false, skipped:true, reason:"Skipped while offline; the existing release cache was not modified." };
           } else {
-            try { precache = await sendCurrentWorkerCommand("CURIOID_PRECACHE_CURRENT_RELEASE", 60000); }
-            catch (error) { precache = { available:false, ok:false, reason:String(error?.message || error).slice(0,240) }; }
+            try { precache = await sendCurrentWorkerCommand("CURIOID_PRECACHE_CURRENT_RELEASE", 60000); }            catch (error) { precache = { available:false, ok:false, reason:String(error?.message || error).slice(0,240) }; }
           }
           return { results, registry:projects.inspectRegistry?.() || null,
             projectCount:projects.ids?.length || 0, loadedCategories:projects.getLoadedCategories?.() || [],
@@ -4023,7 +4019,7 @@ function readCurioidFooterRelease() {
       // The real app-open path still performs SHA-256/SRI verification before use.
       const SHARED_PREFETCH_ASSETS = Object.freeze([
         { file: "projects-core.js", hash: "d38916a0df6eac1e1895884d3839ab6de758350fe02a92d589a271c573c11b59", as: "script" },
-        { file: "projects-styles.css", hash: "caa96c673f6219b57a3ca75b04c5fb276de02c85e3d385e912c4cd75451331b3", as: "style" }
+        { file: "projects-styles.css", hash: "7ed174158383ea5d25651e5498de847f0aeee990843d602060c447acd7993326", as: "style" }
       ]);
       let projectPrefetchScheduled = false;
       const projectPrefetchHints = new Set();
@@ -4997,8 +4993,7 @@ function readCurioidFooterRelease() {
         const collectionFilterIds = selectedCollection ? new Set(selectedCollection.projectIds) : null;
         const collectionModeByParent = new Map();
         if (selectedCollection && collectionFilterIds) {
-          for (const savedId of selectedCollection.projectIds) {
-            const alias = WORKSPACE_APP_ALIASES[savedId];
+          for (const savedId of selectedCollection.projectIds) {            const alias = WORKSPACE_APP_ALIASES[savedId];
             if (alias) {
               collectionFilterIds.add(alias.parentId);
               if (!collectionModeByParent.has(alias.parentId)) collectionModeByParent.set(alias.parentId, alias.modeId);

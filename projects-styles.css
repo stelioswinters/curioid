@@ -997,8 +997,7 @@ html.curioid-os-fullscreen-page-lock,body.curioid-os-fullscreen-page-lock{overfl
 :where(.retro-work-app,.retro-lab,.retro-game,.retro-oddity-app,.eno-app,.aura-app-intro,.aura-arcade-panel,.umbra-tool-group,.aether-inspector-card,.museum-layout,.atlas-shell) :where(button,input,select,textarea){
   font-family:inherit;
   border-radius:9px;
-}
-:where(.retro-work-toolbar,.retro-game-head,.retro-game-toolbar,.retro-lab-head,.eno-app-toolbar,.eno-lex-tool-head,.aura-app-intro,.aura-arcade-heading,.museum-tools,.minute-toolbar,.atlas-toolbar){
+}:where(.retro-work-toolbar,.retro-game-head,.retro-game-toolbar,.retro-lab-head,.eno-app-toolbar,.eno-lex-tool-head,.aura-app-intro,.aura-arcade-heading,.museum-tools,.minute-toolbar,.atlas-toolbar){
   border-radius:11px;
   border-color:var(--curioid-ui-line);
 }
@@ -1227,3 +1226,24 @@ html.curioid-performance-lite .cos-desktop-shell :where(.cos-desktop-app-window,
 .echonoise-os>.eno-topbar{display:flex!important;min-height:44px!important;height:auto!important;}
 .echonoise-os>.eno-topbar>.eno-studio-actions{display:flex!important;}
 .echonoise-os>.eno-topbar>.eno-studio-actions>.eno-studio-nav-button{display:inline-flex!important;}
+
+/* ChromaForge's neutral governance/archive workflow now lives inside Color Lab.
+   Keep the three palette chips readable at desktop and mobile widths. */
+.chromaforge-governance{min-width:0;display:grid;gap:10px;}
+.chromaforge-swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+.chromaforge-swatch{min-width:0;display:grid;gap:6px;padding:8px;border:1px solid rgba(178,190,215,.18);border-radius:8px;background:#151923;}
+.chromaforge-swatch-chip{display:block;width:100%;height:34px;border:1px solid rgba(255,255,255,.18);border-radius:5px;background:var(--chromaforge-color,#808080);}
+.chromaforge-swatch b{min-width:0;color:#e5e9f1;font:700 8px ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.35;overflow-wrap:anywhere;}
+.chromaforge-swatch code{color:#9ba6b7;font:8px ui-monospace,SFMono-Regular,Menlo,monospace;}
+.chromaforge-name{margin:0;color:var(--acid,#d6ff69);font:800 8px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;line-height:1.5;}
+.chromaforge-actions{margin-top:0;}
+.chromaforge-actions .tool-button{flex:1 1 125px;}
+.chromaforge-archive{display:grid;gap:7px;min-width:0;}
+.chromaforge-archive-entry{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;min-width:0;padding:8px;border:1px solid rgba(178,190,215,.16);border-radius:7px;background:#151923;}
+.chromaforge-archive-description{display:grid;gap:4px;min-width:0;}
+.chromaforge-archive-description b{color:#e5e9f1;font-size:9px;overflow-wrap:anywhere;}
+.chromaforge-archive-description small{color:#99a3b2;font:8px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;}
+.chromaforge-archive-entry .tool-button{min-height:30px;padding:6px 8px;font-size:9px;}
+.chromaforge-archive-entry .chromaforge-delete{border-color:rgba(255,156,186,.35);color:#ffc2d3;}
+.chromaforge-empty,.chromaforge-status{margin:0;color:#929bad;font-size:8px;line-height:1.6;overflow-wrap:anywhere;}
+@media(max-width:520px){.chromaforge-swatches{gap:5px;}.chromaforge-swatch{padding:6px;}.chromaforge-swatch-chip{height:28px;}.chromaforge-swatch b,.chromaforge-swatch code{font-size:7px;}.chromaforge-archive-entry{grid-template-columns:minmax(0,1fr) auto;}.chromaforge-archive-entry .chromaforge-delete{grid-column:2;}}

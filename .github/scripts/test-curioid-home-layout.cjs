@@ -286,6 +286,29 @@ test('OS dependency inventory matches canonical routes, loaders, storage and bac
 });
 
 
+test('ChromaForge neutral palette governance lives in Color Lab and retains the original AURA archive contract', () => {
+  assert.ok(tools.includes('data-chromaforge-governance'), 'Color Lab must expose the integrated ChromaForge governance panel.');
+  assert.ok(tools.includes("const chromaforgeArchiveKey='aura-synthesis-palettes-v1'"), 'The migration must reuse the exact original AURA palette storage key.');
+  assert.ok(tools.includes("const chromaforgeArchiveLock='curioid:aura-synthesis:storage:v1'"), 'Color Lab and AURA must coordinate writes with the same cross-tab lock.');
+  for (const token of ['#808080','#F5F5DC','#FFFFFF','--aura-neutral-01','--aura-neutral-02','--aura-neutral-03']) {
+    assert.ok(tools.includes(token), 'Color Lab must preserve ChromaForge neutral palette output: ' + token);
+  }
+  assert.ok(tools.includes("format:'curioid-aura-creative-output',version:1"), 'Color Lab exports must retain the AURA creative-output v1 envelope.');
+  assert.ok(tools.includes("window.addEventListener('curioid:aura-palette-archive-updated'"), 'Color Lab must refresh after an AURA adapter import or another app update.');
+  assert.ok(tools.includes("window.addEventListener('storage',onChromaForgeStorage)"), 'Color Lab must refresh the archive when another browser tab changes it.');
+  assert.ok(tools.includes('Another AURA or Color Lab session changed the archive'), 'Archive writes must reject stale cross-tab revisions rather than overwriting them.');
+  assert.ok(!operatingSystems.includes("if(id==='chromaforge')return `<div class=\"aura-app-intro\""), 'AURA must not render a duplicate ChromaForge editor after the feature moves.');
+  assert.ok(operatingSystems.includes("if(id==='chromaforge'){setStartMenuOpen(false);if(typeof window.CurioidNavigateToProject==='function'){window.CurioidNavigateToProject('color-alchemist');"), 'The legacy AURA launcher must route ChromaForge users to Color Lab.');
+  assert.ok(operatingSystems.includes("const paletteKey = 'aura-synthesis-palettes-v1'"), 'AURA must retain the legacy archive identity.');
+  assert.ok(operatingSystems.includes("exportArtifactTypes:['aura/creative-output', 'aura/release-dossier']") && operatingSystems.includes('palettes:savedPalettes.slice(-20)'), 'The AURA Kernel/Exchange export format must remain available.');
+  assert.ok(operatingSystems.includes("window.dispatchEvent(new CustomEvent('curioid:aura-palette-archive-updated'))"), 'AURA imports must notify Color Lab after committing palette records.');
+  const migration = osInventory.product_structure.rehomed_features?.find(item => item.id === 'chromaforge');
+  assert.ok(migration, 'The operating-system inventory must record ChromaForge as rehomed.');
+  assert.equal(migration.destination, 'Color Lab / Color Alchemist');
+  assert.equal(migration.legacy_storage_key, 'aura-synthesis-palettes-v1');
+  assert.ok(osInventory.kernel_adapters.find(item => item.owner === 'aura-synthesis')?.exports.includes('aura/creative-output'), 'The original AURA Exchange adapter must remain documented.');
+});
+
 test('Operating Systems category bundle is syntactically valid before browser load', () => {
   execFileSync(process.execPath, ['--check', path.join(ROOT, 'projects-category-operating-systems.js')], { stdio: 'pipe' });
 });

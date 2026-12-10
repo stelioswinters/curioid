@@ -160,7 +160,7 @@
         "current_name": "Aura",
         "target": "Rehome useful components, retire duplicate OS shell",
         "source": "projects-category-operating-systems.js",
-        "note": "Migrate destination by destination, not as one copied shell."
+        "note": "ChromaForge is rehomed into Color Lab / Color Alchemist. Keep the AURA shell for its other remaining apps; preserve aura-synthesis-palettes-v1 and the Aura Production Adapter export/import contract until the remaining AURA components are individually rehomed."
       },
       {
         "id": "hypnograft",
@@ -169,15 +169,29 @@
         "source": "hypnograft/index.html iframe host",
         "note": "Keep current and legacy workspace DB generations."
       }
+    ],
+    "rehomed_features": [
+      {
+        "id": "chromaforge",
+        "name": "ChromaForge neutral palette governance",
+        "destination": "Color Lab / Color Alchemist",
+        "status": "implemented-in-v0.1.622-candidate",
+        "legacy_launcher": "AURA START menu id chromaforge redirects to the Color Lab color-alchemist project route",
+        "legacy_storage_key": "aura-synthesis-palettes-v1",
+        "storage_contract": "AURA v1 palette records: name, colors (1-8 hex values), savedAt; last 20 retained",
+        "write_lock": "curioid:aura-synthesis:storage:v1",
+        "exchange_compatibility": "Aura Production Adapter continues to export/import aura/creative-output v1 with palettes; ownership and adapter registration remain aura-synthesis",
+        "note": "Color Lab owns the visible editing/archive UI. AURA retains the legacy key, corruption/recovery handling, and Kernel/Exchange adapter. No key migration or data deletion is performed."
+      }
     ]
   },
   "loading_architecture": {
     "category_bundle": {
       "id": "operating-systems",
       "file": "projects-category-operating-systems.js",
-      "sha256": "4ed41f018e850805df30002eb0d7fb1df2bb01498024ebdeec03c5451e0f39e2",
-      "integrity": "sha384-XT/PcpP/ShDIEgJQzmc59mi6gF2E/agULA1a8SXnPiQAISFGoIlfqIMZfnBZ2jbF",
-      "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. Aura remains for destination-by-destination rehoming."
+      "sha256": "f0f7530b32b427dead4f055129430cbdafeb33e0c50633aea2e37176906d6c94",
+      "integrity": "sha384-L7e8CYAuznFRk7b/Kx9M0XiDELEv0D6IdbOtYv38QwZQbzXdbWrvoS2otGMCbKeD",
+      "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. ChromaForge palette governance is now in the Color Lab workspace; its legacy AURA archive key and adapter remain for compatibility."
     },
     "separate_lazy_binders": [
       {
@@ -513,7 +527,8 @@
           "aura-synthesis-curioid-inbox-v1",
           "aura-recreation-record-v1",
           "aura-stratoladder-permanent-graveyard-v1"
-        ]
+        ],
+        "note": "ChromaForge UI now lives in Color Lab, but this AURA-owned key remains the compatibility source for the Aura Production Adapter (aura/creative-output v1). Color Lab reads and writes the same key with the AURA cross-tab lock; do not rename, clear or migrate it until a tested reversible migration exists."
       },
       {
         "id": "hypnograft",
@@ -599,14 +614,15 @@
       "exports": [
         "aura/creative-output",
         "aura/release-dossier"
-      ]
+      ],
+      "note": "Retained unchanged after ChromaForge moved to Color Lab. Continues to export/import the original AURA creative-output v1 palette archive and release dossier."
     }
   ],
   "migration_order": [
     "Preserve the verified Doors98 native overlay/layout/interaction fix, including taskbar, Start-menu and shutdown/reboot behavior.",
     "Food Foundry vertical slice is integrated: keep food-alchemy and all existing data, Pantry/Discovery/Recipe Library, Kitchen Market and additive Expedition progress in the existing v2 save.",
     "UMBRA and Echonoise are independent integrity-checked lazy chunks. The Echonoise pronunciation lexicon remains optional and separately lazy-loaded. Complete direct Studio Navigator and bubble-phase action browser acceptance, then replace Echonoise’s remaining desktop/taskbar presentation with a compact focused Studio Navigator while retaining all existing studio workflows.",
-    "Rehome Aura features individually; do not duplicate the old desktop shell.",
+    "ChromaForge neutral palette governance is rehomed into Color Lab / Color Alchemist. Preserve aura-synthesis-palettes-v1 and the Aura Production Adapter contract. Continue with the remaining AURA components one at a time; do not duplicate or copy the OS shell.",
     "Keep HYPNOGRAFT standalone and preserve both workspace database generations.",
     "Keep Sandbox as a Doors98-hosted desktop builder."
   ],
