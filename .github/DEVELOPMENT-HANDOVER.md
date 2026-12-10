@@ -1,61 +1,54 @@
 # CURIOID Development Handover
 
-**Status:** ACTIVE — candidate source checkpoint CI-verified; human, physical-device and owner-controlled acceptance remain.
-**Checkpoint date:** 10 December 2026
+**Status:** Active combined candidate. Expanded Health Check correction is committed and exact-head CI/Chromium acceptance passed. Human, physical-device, populated-profile and production-owner gates remain.
+**Date:** 10 December 2026
 **Repository:** https://github.com/stelioswinters/curioid
-**Scope:** This file is the sole live repository checkpoint. Product scope and priorities live in the Library master roadmap v5.0.
+**Scope:** This is the single live repository checkpoint. Product decisions and priorities are in the Library master roadmap v4.4.
 
-## Exact repository state
+## Current repository state
 - Production: `main` / `d20f7305972ff26100b237c70293bf4bafee7a42` / `v0.1.621`.
 - Candidate: `v0.1.622`, branch `fix/echonoise-healthcheck-source-audit-20261210`.
-- Latest candidate HEAD: tracked directly by the current PR #55 head SHA; this forward commit applies the expanded Health Check lifecycle correction.
-- Verified application/source checkpoint: `c415a3af2445bd21825d17554ea3dba55b837037`.
-- Commits `ee3d7c4c9a73b597843e2543f1cc69d47f719b9a` and `728c101d08be0161605943658ce2f35d8e6b098a` are documentation/handover-only follow-ups after the application checkpoint; no runtime website source or release assets changed in those commits.
-- Candidate distance recorded as 313 commits ahead of `main`, 0 behind.
-- Sole active review: [PR #55](https://github.com/stelioswinters/curioid/pull/55), draft/open, unmerged and not a production deployment.
-- PR #53 and #54 are superseded; their unique changes are included in PR #55. Do not merge them separately.
-- Exact-head push/PR workflows #48622764449 and #48622781052 passed on earlier checkpoint 728c101d. Expanded Health Check commits through aac5f2f were then published, but browser acceptance found a duplicate OfflineAudioContext.close() after startRendering(). This forward update removes that invalid cleanup and adds a browser-contract regression. New exact-head CI is pending.
+- Latest verified code commit: `fc785db33f179eefcbd1d924b32695d01b4ec665`. This handover refresh is a documentation-only forward commit on the same branch.
+- Sole active review: [PR #55](https://github.com/stelioswinters/curioid/pull/55), draft/open, unmerged and not deployed to production.
+- PR #53 and #54 are superseded; their unique changes are already in #55. Do not merge them separately.
 
-## Health Check diagnostic update
-- The expanded Health Check covers the registered application matrix, live accessibility references/hidden focus, responsive preference styles, local WebRTC data-channel loopback, offline Web Audio rendering, generated image/canvas export, WebGL pixel readback and runtime resource churn.
-- OfflineAudioContext now relies on automatic completion after startRendering(); the audit no longer calls close() on an already-closed context. The browser test asserts this lifecycle contract.
-- The WebRTC canary uses same-browser host candidates only. It is not a two-device relay/network acceptance test.
+## Latest Health Check update
+The expanded diagnostic module covers registered app routes, live accessibility references and hidden focus, responsive preference styles, same-browser WebRTC loopback, offline Web Audio, image/canvas export, WebGL pixel readback and runtime resource churn.
+- Chromium exposed an invalid second `OfflineAudioContext.close()` after `startRendering()`. Commit `fc785db3` removes that call, relies on the context's automatic completion and adds a browser-contract regression.
+- The runtime Health Check SHA/SRI, homepage runtime URL/SRI, root service-worker digests and browser test were synchronized in that source commit.
+- The WebRTC canary uses same-browser host candidates only. It does not prove two-device relay/network behavior.
 
-## Completed product and architecture work
-- Doors98 overlay/portal, viewport placement, taskbar/window behavior and shutdown/reboot recovery.
-- Food Foundry Discovery Lab and deterministic seeded six-service Expedition; Pantry v2/legacy saves, permanent discoveries, Kernel/Exchange compatibility and idempotent rewards preserved.
-- Independent lazy UMBRA, Aether and Echonoise binders; stable IDs, namespaces, adapters and lifecycle cleanup retained. Echonoise retains its Navigator, dock and all 12 tools/modes.
-- AURA migrations: ChromaForge to Color Lab/Color Alchemist; SyntaxMuse to Type Foundry; Polyhedron Studio to Vector Mark Studio/Shape Composer; duplicate AetherDAW tone controls to Echonoise. Legacy launch routes preserved.
-- CURIOID Inbox remains local/reference-only; Creator Workbench remains authoritative planner; HYPNOGRAFT stores metadata-only project references; Release Office remains a separate publication dossier. PersonaVault, CritiqueDaemon and AURA Control Center remain distinct.
-- Sandbox is a Doors98-hosted configurable builder, not another OS. HYPNOGRAFT remains standalone. App Center handoff and legacy `#curioid=dreamforger` share alias are browser-covered.
-- Tic-Tac-Toe theme specificity, Ubuntu 24.04 runner pin, release markers, runtime/module SRI, root/nested worker integrity, source inventory and compatibility contracts synchronized.
-- Health Check captures performance before its own diagnostic workload; capture point/window are labelled, audit runtime is separate, regression coverage and dependent integrity hashes are synchronized.
+## Exact-head verification — `fc785db3`
+- Push workflow [#48636241382](https://github.com/stelioswinters/curioid/actions/runs/48636241382): **success**.
+- PR workflow [#48636255583](https://github.com/stelioswinters/curioid/actions/runs/48636255583): **success**.
+- Five Node suites: **84/84 passed** (22 + 12 + 10 + 30 + 10).
+- Release syntax, integrity, inventory and compatibility passed: **669/669** release assertions; 99 public files, 9 HTML documents, 74 JavaScript files, 65 SRI pins, 5 CSP policies, 66 root and 29 nested HYPNOGRAFT worker hashes.
+- Playwright/Chromium checked **61 project launches**, **15 workspace aliases**, all **7 categories**, and **48/48 offline precache assets**. There were **0 first-party HTTP failures** and **0 uncaught page errors**.
+- At 1365 x 900: **0 horizontal-overflow findings** and **0 truncation findings**. Contrast audit checked **358 elements** with no computed contrast findings; backgrounds using images/gradients were indeterminate.
+- Health Check: **184 passed, 0 failures, 12 warnings**. FCP was **244 ms**; LCP/CLS were not exposed, and no app launch was measured in this page session.
+- The 12 warnings include test-server-only response-header/MIME/cache observations, a refused non-destructive persistent-storage request, unavailable WebGPU adapter, 9 unresolved live ID references (0 duplicate IDs and 0 focusable candidates in aria-hidden containers), no detected forced-colors or prefers-contrast rules, no measured app-open timing, and a generated image/canvas decode warning. These are visible follow-ups, not failed tests; image/conditional-interface findings need careful review rather than suppression.
+- Full GitHub-source archive from exact push run: [artifact 16452500032](https://github.com/stelioswinters/curioid/actions/runs/48636241382/artifacts/16452500032). Extracted ZIP SHA-256: `5046cfcfe897fdc51b5cc1ee100e2be0f33ba67228667b0d4e71aa70a06a94be`; **119 repository files** including `.github/`. Website-only artifact [16451955725](https://github.com/stelioswinters/curioid/actions/runs/48636241382/artifacts/16451955725) is not the full repository archive.
 
-## Completed verification — do not repeat without a trigger
-At application checkpoint `c415a3af` (the later commits only changed this handover):
-- Five Node suites: **84/84 passed**.
-- Release syntax, integrity, inventory and compatibility stages passed.
-- Playwright/Chromium: **61 project launches/routes**, **15 workspace aliases**, all seven categories; offline reload **48/48 precache**; zero first-party HTTP failures and zero uncaught page errors.
-- Covered Doors98 shutdown/reboot; Food Foundry seeded Expedition and persistent rewards; Echonoise flows; Spark Palace keyboard close/reopen; DUO peer-invite authentication; mobile menu/responsive paths.
-- At 1365px: zero horizontal-overflow and truncation findings. Contrast audit checked 354 elements with no reported findings; image/gradient backgrounds were indeterminate.
-- Health Check: **179 passed, zero failures, nine warnings**. Pre-audit observation: zero long tasks/long animation frames; FCP 200ms. LCP/CLS and app-open timing unavailable; this is synthetic Chromium evidence, not a physical-device benchmark.
-- Disposable synthetic full-system backup/restore roundtrip passed, including retention of a separate pre-restore safety copy. Real-profile recovery remains unaccepted.
-- Source archive artifact [16442427165](https://github.com/stelioswinters/curioid/actions/runs/48622781052/artifacts/16442427165): 125 files including 22 `.github/` entries; SHA-256 `473c3e58a46ad02e008c6bf6f02c8ea7be16e499ae8687a36ea52b3b7ed9f844`. ZIP integrity and checksum were verified before Library upload. Website-only artifact 16445156075 is not the full repository archive.
+## Preview and production truth
+Cloudflare Pages bot reported successful PR preview deployment for commit `fc785db`: https://0057fea3.curioid.pages.dev (branch preview: https://fix-echonoise-healthcheck-so.curioid.pages.dev). This is deployment-bot preview evidence, not an owner-side production custom-domain verification. The live Pages probe was skipped because of the Cloudflare challenge. No production merge/deployment, DNS/Cloudflare setting change, cache purge or visitor-data operation is claimed.
+
+## Local folder reorganization package
+- A separate 119-file reorganized source ZIP is prepared at `CURIOID-v0.1.622-optimized-combined-GitHub-source.zip`; SHA-256: `73aa328aae688e54a0a3e5f52c9adb1ab561a381fd67d5833e7ff2a704d7258c`.
+- It groups 48 implementation files into `apps/`, `runtime/` and `data/`, while preserving root public HTML routes, PWA manifest, sitemap, robots, root service-worker scope and the `hypnograft/` boundary. Stable IDs, aliases, data stores, backup formats and adapters are retained.
+- Local preflight on that reorganized package: **85/85** regression cases, **83/83** JavaScript-family syntax checks and **669/669** static release assertions. Local Playwright was unavailable, so no browser result is claimed for the reorganized tree.
+- **Important:** the folder reorganization is packaged locally but has not yet been applied to the remote PR #55 branch. The current PR source is the root-oriented GitHub archive above plus the Health Check correction. Do not confuse the local reorganization ZIP with an exact copy of the remote branch.
 
 ## Remaining acceptance gates
-1. Human playtesting/balance feedback: Food Foundry, Spark Palace and DUO.
-2. Physical phone/tablet accessibility and responsive acceptance: touch, keyboard, screen-reader names, focus, contrast, zoom, reduced motion and orientation.
-3. DUO two-independent-device relay, reconnect and adverse-network testing.
-4. Representative populated backup/restore fixtures, followed separately by owner-controlled real-profile/device recovery. Never clear or modify live visitor/browser data as a shortcut.
-5. Physical-device performance measurements on low-end and modern devices: cold-load transfer/parse, app-open time, retained memory, canvas backing sizes and repeated open/close cleanup. CI diagnostics are not field benchmarks.
-6. Owner-side production custom-domain verification of HTML, assets, root/nested workers, cache behavior and response headers. Cloudflare challenge blocked automated production verification; branch-preview deployment is not production verification.
+1. Apply the reorganized source tree to the existing PR #55 branch in one coherent forward update, then run exact-head CI/Chromium acceptance on that tree.
+2. Human balance/enjoyment playtesting for Food Foundry, Spark Palace and DUO.
+3. Physical phone/tablet checks for touch, keyboard, screen-reader names, focus, contrast, zoom, reduced motion and responsive layouts.
+4. DUO two-independent-device relay, reconnect and adverse-network testing.
+5. Owner-controlled backup/restore with representative populated records and real profile/device data. Never clear or modify visitor data as a shortcut.
+6. Measure cold-load transfer/parse, app-open timing, memory/canvas sizes and repeated open/close cleanup on low-end and modern physical devices. CI timing is not a field benchmark.
+7. Owner-side production custom-domain verification of HTML, assets, root/nested workers, caching and response headers.
 
-## Preview and deployment truth
-GitHub/Cloudflare reported successful PR branch-preview deployment for `728c101d`; an independent external page fetch was unavailable. This is preview-bot evidence only. Production remains `main` / `v0.1.621`. No production merge/deployment, DNS/Cloudflare setting change, cache purge or visitor-data operation is claimed.
-
-## Safeguards and next action
-- Preserve stable IDs, aliases, data namespaces, adapters, saved projects, exports, user data, tags and Git history.
-- Keep PR #55 as the sole candidate. Do not merge superseded PRs #53/#54 separately.
-- Do not reopen passed tests absent source changes, failures, new acceptance criteria or a credible defect. Do not weaken tests or invent human/device evidence.
-- Distinguish implemented, committed, pushed, CI-verified, human-accepted, merged and deployed.
-- **Next action:** continue documentation/roadmap-only work if requested; otherwise the next engineering work must follow Library master roadmap v5.0. No runtime website change is authorized by this handover update.
+## Safeguards
+- Keep PR #55 as the sole candidate. Do not merge PR #53/#54 separately.
+- Do not merge #55 into `main` until exact-head acceptance and applicable human/device/owner gates are complete.
+- Preserve Git history, tags, stable identifiers, aliases, visitor data, saved projects, exports, adapters and storage namespaces.
+- Distinguish implemented, committed, pushed, CI-verified, human-accepted, merged and deployed states.
