@@ -889,7 +889,7 @@ async function main() {
     const hypnograftCompatibility=await page.evaluate(()=>window.CurioidAppLibrary.getCompatibility('hypnograft'));
     assert.equal(await hypnograftAppCard.isEnabled(),true,'Sandbox must expose HYPNOGRAFT as a launchable standalone app: '+JSON.stringify(hypnograftCompatibility));
     const appLaunchDialogs=[];
-    page.on('dialog',async dialog=>{appLaunchDialogs.push({type:dialog.type(),message:dialog.message()});await dialog.accept();});
+    page.once('dialog',async dialog=>{appLaunchDialogs.push({type:dialog.type(),message:dialog.message()});await dialog.accept();});
     await hypnograftAppCard.click();
     try{
       await page.waitForFunction(() => !document.querySelector('body > .curioid-os-runtime'),null,{timeout:15000});
