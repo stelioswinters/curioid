@@ -7398,9 +7398,20 @@ function bindAuraSynthesis(root, api = {}) {
       ownerExperienceId:'aura-synthesis',name:'Aura Production Adapter',version:'1.0.0',
       description:'Publishes local Aura administration records and creator release dossiers. Receives external material as a locally reviewable inbox reference without executing or altering the source project.',
       artifactTypeVersion:'1.0.0',
-      exportArtifactTypes:['aura/creative-output', 'aura/release-dossier'],
-      artifactTypes:['aura/creative-output','aura/release-dossier','echonoise/lyric-study','echonoise/songbook','echonoise/session','nourish/collection','umbra/project','umbra/palette','echonoise/sound-palette','aether/knowledge-collection','doors98/keys'],
-      exportData(){const artifacts=[{type:'aura/creative-output',title:'AURA administrative record',data:{format:'curioid-aura-creative-output',version:1,report:createReport(),palettes:savedPalettes.slice(-20),personas:readPersonas().slice(-40)},metadata:{palettes:savedPalettes.length,personas:readPersonas().length,deliverables}}];if(hasReleaseContent())artifacts.push({type:'aura/release-dossier',title:releaseDraft.title||'Local release dossier',data:buildReleaseDossier(),metadata:{readiness:buildReleaseDossier().readiness.completed}});return artifacts;},
+      exportArtifactTypes:['aura/creative-output', 'aura/release-dossier', 'aura/creator-workspace'],
+      artifactTypes:['aura/creative-output','aura/release-dossier','aura/creator-workspace','echonoise/lyric-study','echonoise/songbook','echonoise/session','nourish/collection','umbra/project','umbra/palette','echonoise/sound-palette','aether/knowledge-collection','doors98/keys'],
+      exportData(){
+        const artifacts=[{type:'aura/creative-output',title:'AURA administrative record',data:{format:'curioid-aura-creative-output',version:1,report:createReport(),palettes:savedPalettes.slice(-20),personas:readPersonas().slice(-40)},metadata:{palettes:savedPalettes.length,personas:readPersonas().length,deliverables}}];
+        if(hasReleaseContent()){const dossier=buildReleaseDossier();artifacts.push({type:'aura/release-dossier',title:releaseDraft.title||'Local release dossier',data:dossier,metadata:{readiness:dossier.readiness.completed}});}
+        // Publish complete planning data and checkpoints as a source-owned
+        // artifact. Original local projects and their source assets stay put.
+        for(const project of creatorWorkspaces){
+          const saved=sanitizeCreatorProject(project);
+          if(!saved)throw new Error('A Creator Workbench project could not be safely exported. No partial project export was returned.');
+          artifacts.push({type:'aura/creator-workspace',title:'Creator workspace · '+(saved.title||'Untitled project'),data:{format:'curioid-aura-creator-workspace',schemaVersion:1,project:saved},metadata:{sourceProjectId:saved.id,sourceProjectTemplate:saved.template,sourceProjectStatus:saved.status,sourceProjectVersion:saved.version,sourceSnapshotCount:saved.snapshots.length}});
+        }
+        return artifacts;
+      },
       async importArtifact(payload,meta){
         if(auraCorruptStores.has(universeInboxKey))throw new Error('The Aura inbox needs recovery before importing any shared material. Download its original copy before resetting it.');
         if(meta.type==='aura/creative-output'){
