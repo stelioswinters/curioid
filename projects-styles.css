@@ -1221,3 +1221,9 @@ html.curioid-performance-lite .cos-desktop-shell :where(.cos-desktop-app-window,
 .retro-desktop > .retro-bella-panel{z-index:2147482001!important;}
 .retro-taskbar .retro-tray-overflow-menu,
 .retro-taskbar .retro-sound-popover{z-index:2147482002!important;}
+
+/* Echonoise is now a focused studio, not an OS shell. Restore only its own
+   top-level controls after legacy shared desktop-shell hiding rules. */
+.echonoise-os>.eno-topbar{display:flex!important;min-height:44px!important;height:auto!important;}
+.echonoise-os>.eno-topbar>.eno-studio-actions{display:flex!important;}
+.echonoise-os>.eno-topbar>.eno-studio-actions>.eno-studio-nav-button{display:inline-flex!important;}

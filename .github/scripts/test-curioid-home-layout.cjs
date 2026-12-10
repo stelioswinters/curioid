@@ -153,6 +153,8 @@ test('OS dependency inventory matches canonical routes, loaders, storage and bac
   assert.ok(!echonoiseSource.includes('data-eno-start-toggle') && !echonoiseSource.includes('data-eno-start-menu'), 'Echonoise must not retain old Start-menu controls.');
   assert.ok(!echonoiseSource.includes('eno-desktop-icons') && !echonoiseSource.includes('eno-system-menu'), 'Echonoise must not render desktop shortcuts or an OS system menu.');
   assert.ok(!echonoiseStyles.includes('.eno-desktop-icons') && !echonoiseStyles.includes('.eno-start-menu') && !echonoiseStyles.includes('.eno-taskbar'), 'Echonoise CSS must not retain the retired desktop/start/taskbar shell.');
+  assert.ok(echonoiseStyles.includes('.echonoise-os>.eno-topbar{display:flex!important;'), 'Echonoise topbar must explicitly override legacy OS chrome hiding rules.');
+  assert.ok(echonoiseStyles.includes('.echonoise-os>.eno-topbar>.eno-studio-actions{display:flex!important;}'), 'Studio Navigator controls must remain visible after legacy and responsive CSS rules.');
   const inventory = osInventory;
   assert.equal(inventory.format, 'curioid-operating-system-inventory');
   assert.equal(inventory.schema_version, 1);
