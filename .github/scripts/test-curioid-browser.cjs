@@ -602,11 +602,13 @@ async function main() {
         await creatorMenu.locator('[data-aura-open="creator-workbench"]').click();
         const creatorWindow=auraRoom.locator('[data-aura-window="creator-workbench"]');
         await creatorWindow.locator('[data-aura-action="creator-create"]').click();
+        await page.waitForFunction(()=>document.querySelector('#room-aura-synthesis [data-cw-status]')?.textContent.includes('created and saved locally.'));
         await creatorWindow.locator('[data-cw-field="title"]').fill('AURA creator handoff acceptance');
         await creatorWindow.locator('[data-cw-field="version"]').fill('0.4.2');
         await creatorWindow.locator('[data-cw-new-milestone]').fill('Preserve the complete source checkpoint');
         await creatorWindow.locator('[data-aura-action="creator-add-milestone"]').click();
         await creatorWindow.locator('[data-aura-action="creator-snapshot"]').click();
+        await page.waitForFunction(()=>document.querySelector('#room-aura-synthesis [data-cw-stats]')?.textContent.includes('1 SAVED SNAPSHOTS'));
         const creatorExport=await page.evaluate(async()=>{
           const outputs=await window.CurioidKernel.exportWithAdapter('aura-synthesis');
           const item=outputs.find(output=>output.type==='aura/creator-workspace'&&output.data?.project?.title==='AURA creator handoff acceptance');
