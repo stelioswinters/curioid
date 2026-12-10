@@ -692,3 +692,50 @@ The 13 warnings remain visible and should be prioritized separately rather than 
 ## Runtime prefetch integrity fix — 2026-12-08
 
 A real Chromium Health Check found that `SHARED_PREFETCH_ASSETS` in `site-runtime-current.js` still pinned an old SHA-256 for `projects-styles.css`. The loader's `PROJECT_STYLES_SHA256`, its SRI value, and the root service-worker manifest all matched the actual CSS bytes; only the separate shared-prefetch entry was stale. Updated the prefetch entry, recalculated the runtime SHA-256/SHA-384 pins in both homepage preload/script tags, and recalculated the homepage SHA-256 in the root offline manifest using the GitHub Actions release-digest report. Static verification was expanded to compare both shared runtime prefetch entries (`projects-core.js` and `projects-styles.css`) directly against the service-worker manifest. The homepage layout test now includes an equivalent regression. The corrected candidate must complete Chromium acceptance before it is merged to main.
+
+
+---
+
+## Latest continuation — 2026-12-10 (combined release recovery and acceptance)
+
+This entry supersedes the earlier December 8 statements that the latest candidate still required Chromium acceptance. Those statements remain historical for their respective commits; the new exact-head evidence below is authoritative for the combined candidate.
+
+### Combined source and branch reconciliation
+
+- Canonical repository: `stelioswinters/curioid/curioid`; default branch remains `main` at v0.1.621. No changes were pushed to `main`.
+- The newest coherent application lineage was `feat/umbra-standalone-lazy-20261209`, exact base `6c5cbffc43b9240117090cd0ae812ef91516d881`. It includes the native Doors98 fix proposed by PR #53, the Food Foundry feature from stacked PR #54, and subsequent standalone UMBRA/Echonoise extraction and integrity work.
+- A single combined candidate was created at `fix/echonoise-healthcheck-source-audit-20261210`, currently head `57956ccf73009566eb4ce011ae71e01f13e625f8`, in draft PR [#55](https://github.com/stelioswinters/curioid/pull/55). PR #55 supersedes the review stacks in #53 and #54; those older PRs remain open/unmerged and must not be merged on top of #55.
+- Inspected all repository branch heads against the candidate. The remaining branches with unique commits are old, heavily divergent lines: native Dreamforger/QEMU work, community chat/visitor inbox experiments, earlier DUO revisions, previous release fixes and historic audit branches. They are not safe wholesale merges into the v0.1.621 website tree. Their work remains preserved on its branches. The December 7 `diagnose/word-game-mount-failure` change that declares the Echonoise generated-note state is already present in the newer standalone `projects-os-echonoise.js`; no back-merge is needed.
+- Repository maintenance files (source backup workflow, manual-only age-limited cleanup workflow, security audit and source-maintenance guidance) are present in the combined tree. The maintenance guide and this handover are updated in this continuation.
+
+### Defects recovered and repaired
+
+1. The lazy Echonoise extraction left two Health Check audits searching `projects-category-operating-systems.js` for symbols that now correctly live in `projects-os-echonoise.js`. Updated the Phoneme Singer and Sound Studio fullscreen/taskbar contracts to inspect the module already fetched by the Health Check, and added explicit regression assertions in `.github/scripts/test-curioid-home-layout.cjs`.
+2. The real-browser acceptance then found that DUO's shared board-token theme reintroduced a 2px border on a Tic-Tac-Toe cell after a move. Its player-state selectors were more specific than the old static-grid override. Added explicit `.board-cell.p1` and `.board-cell.p2` selectors to the final Tic-Tac-Toe override so all player states stay borderless and the stationary board background remains responsible for grid lines.
+3. Recomputed and synchronized the dependent Health Check SHA-256/SRI pins, homepage runtime URL/SRI pins, and root service-worker hashes, including the updated `duo.html` SHA-256. Do not edit any of these published assets without re-running the release digest and verifier tools.
+
+### Exact-head verification and source package
+
+Both workflows completed successfully on the same candidate SHA `57956ccf73009566eb4ce011ae71e01f13e625f8`:
+
+- Push workflow [#48474269529](https://github.com/stelioswinters/curioid/actions/runs/48474269529): success.
+- Pull-request workflow [#48474274431](https://github.com/stelioswinters/curioid/actions/runs/48474274431): success.
+- CI helper syntax checks: passed.
+- Five Node regression suites: 80/80 tests passed.
+- Static release verifier: 669/669 checks passed; 99 public files, 9 HTML documents, 74 JavaScript files, 65 SRI entries, 5 CSP hashes and the worker/cache hash contracts all reconciled.
+- Playwright/Chromium catalogue and offline acceptance: passed.
+- GitHub Actions packaged and uploaded the source ZIP. It contains 119 tracked GitHub source files, including hidden `.github/` maintenance files, docs, workflows and tests. Inner ZIP SHA-256: `7baec2930ca9b847fbad43101b67cd8b188b322bb54feb08452fe775b116973b`.
+
+### Remaining gates and safety boundaries
+
+- The Cloudflare Pages **branch preview** deployed successfully for candidate commit `57956cc`. The automated workflow's live production Pages probe was skipped for a PR branch. The custom production domain's actual HTML, service worker, asset bytes, response headers and cache behavior remain unverified due to the Cloudflare challenge. Do not describe production delivery as verified.
+- Physical phone/tablet testing, broader human keyboard/screen-reader review, and real two-device multiplayer including relay, reconnect and adverse-network conditions remain manual acceptance tasks. Automated Chromium coverage does not replace these.
+- PR #55 remains a draft. No merge to `main`, production deployment, cache purge, branch deletion or browser-local user-data operation was performed. Preserve all local browser data.
+- The GitHub Actions artifact is temporary; the downloaded source ZIP and its checksum are the current durable handoff. Keep an independent local copy before any merge or release action.
+
+### Safe next continuation
+
+1. Use PR #55 and its exact verified source archive as the only current combined website candidate. Do not combine the old #53/#54 branch stacks again.
+2. Complete owner-authorized custom-domain/header/cache verification when the Cloudflare challenge can be resolved without weakening site security.
+3. Perform physical mobile, accessibility and two-device multiplayer/relay acceptance before any production promotion.
+4. Only after those external checks and explicit owner approval, consider marking PR #55 ready, merging to `main`, and letting the normal production pipeline deploy.
