@@ -530,7 +530,7 @@ test('Echonoise Studio is independently integrity-checked and lazily loaded', ()
   const clickStart = echonoiseBinder.indexOf('const onEchonoiseClick = async e => {');
   const clickEnd = echonoiseBinder.indexOf("enoShell.addEventListener('click',onEchonoiseClick,true);", clickStart);
   assert.ok(clickStart >= 0 && clickEnd > clickStart, 'The parent studio capture router must remain bounded.');
-  assert.ok(!echonoiseBinder.slice(clickStart, clickEnd).includes('[data-eno-start-toggle]'),
+  assert.ok(!echonoiseBinder.slice(clickStart, clickEnd).includes("e.target.closest('[data-eno-start-toggle]')"),
     'The parent capture router must not toggle the Start menu; the direct button handler is its single owner.');
   assert.ok(echonoiseBinder.includes("enoStartToggle?.addEventListener('click',onEnoStartToggleClick)"),
     'The direct Start button handler must remain registered.');

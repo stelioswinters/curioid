@@ -12,7 +12,7 @@
 ### Recovery findings
 - Earlier browser acceptance on commit `4e71f41f39f3195b09d0f8f85bff8cfde033be2f` found the Echonoise Start menu remained hidden. Subsequent commits added a direct Start-button click handler and a bubble-phase studio action dispatcher. The current module's parent capture router no longer toggles Start; the direct button handler is now its sole toggle owner.
 - Latest exact-head workflow [#48416796773](https://github.com/stelioswinters/curioid/actions/runs/48416796773) stopped in the Node homepage/layout suite. The failure is a stale machine-readable inventory: it advertises the previous operating-systems category SHA/SRI and Echonoise module digest while runtime/category/worker pins have already moved forward. No Chromium test ran on that head.
-- This batch updates the JSON inventory's source Git blob IDs/byte counts and current category/module pins, and adds a regression assertion that the parent capture handler must not own the Start toggle.
+- This batch updates the JSON inventory's source Git blob IDs/byte counts and current category/module pins, and adds a regression assertion that the parent capture handler must not own the Start toggle. The first test draft also matched a harmless focus selector; the corrected assertion targets only the actual delegated click branch.
 - The runtime, category-loader, homepage and service-worker digest chain was inspected and is already aligned at the recovered head; those source files do not need unnecessary rehash changes in this batch.
 
 ### Previously integrated roadmap work
