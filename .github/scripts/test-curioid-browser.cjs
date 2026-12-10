@@ -1234,10 +1234,10 @@ async function main() {
         actionDispatchResult:document.querySelector('.echonoise-os')?.dataset.curioidActionResult||null,
         weaveButton:document.querySelector('[data-eno-action="weave"]')?.outerHTML||null,
         weaveMatches:document.querySelector('[data-eno-action="weave"]')?.matches('[data-eno-action]')||false,
-        recentPageErrors:pageErrors.slice(-8),
         storedState:(()=>{try{const raw=localStorage.getItem('curioid-echonoise-state-v1');return raw===null?null:JSON.parse(raw);}catch(problem){return String(problem?.message||problem);}})(),
         saveKeyPresent:document.querySelector('[data-echonoise]') !== null
       })).catch(problem=>({diagnosticError:String(problem?.message||problem)}));
+      weaveDiagnostic.recentPageErrors = pageErrors.slice(-8);
       throw new Error(String(error?.message||error) + ' Echonoise weave diagnostic: ' + JSON.stringify(weaveDiagnostic));
     }
     const echoStartButton = echoScope.locator('[data-eno-start-toggle]');

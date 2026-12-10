@@ -1,5 +1,16 @@
 # CURIOID Development Handover
 
+## Recovery checkpoint — 2026-12-10 02:50 Europe/Athens
+
+- Working branch: `feat/umbra-standalone-lazy-20261209`.
+- Branch head at this checkpoint: `46369e8597242d15f2e9056ac3562c813f746d95`.
+- Canonical `main` remains unchanged; no merge or production deployment.
+- Echonoise Studio is extracted into `projects-os-echonoise.js`; the category, runtime pins, root worker, health diagnostic, source inventory and regression suite were updated. The existing `echonoise-os` route, six local-storage identities and Kernel/Exchange adapter exports remain preserved. The pronunciation dictionary remains optional.
+- Exact-head Actions run [#48435946869](https://github.com/stelioswinters/curioid/actions/runs/48435946869) passed the syntax, deterministic Node tests, release-digest, static release/inventory and source snapshot stages; Chromium acceptance failed at the Echonoise workflow check. Source packaging and deployment probes were skipped.
+- The latest browser diagnostic then exposed a test-harness error: a Node-side `pageErrors` array was referenced from inside `page.evaluate`, where it is undefined. This masked the underlying Echonoise `weave` result. The current repair moves that field back to the Node-side diagnostic object without weakening the assertion.
+- **Next action:** rerun the exact-head browser acceptance after this diagnostic fix; use the captured DOM dispatch state and page errors to repair the actual `weave` or launcher behavior. Keep the release blocked until Chromium and offline acceptance pass.
+- Domain delivery remains unverified. Do not equate branch-preview deployment with production-domain verification.
+
 ## Current execution checkpoint — 10 December 2026 (Europe/Athens)
 
 ### Source and release state
