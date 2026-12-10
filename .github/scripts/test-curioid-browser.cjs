@@ -535,11 +535,11 @@ async function main() {
         await page.waitForFunction(()=>JSON.parse(localStorage.getItem('aura-synthesis-palettes-v1')||'[]').length===2,null,{timeout:10000});
         const archiveRows=governance.locator('.chromaforge-archive-entry');
         assert.equal(await archiveRows.count(),2,'Imported AURA palette studies must join the shared archive.');
-        await archiveRows.first().locator('[data-chromaforge-restore]').click();
+        await archiveRows.last().locator('[data-chromaforge-restore]').click();
         assert.match(await governance.locator('[data-chromaforge-status]').innerText(),/loaded into Color Alchemist/i,
           'An archived palette must be usable in the existing Color Alchemist editor.');
         page.once('dialog',dialog=>dialog.accept());
-        await archiveRows.last().locator('[data-chromaforge-delete]').click();
+        await archiveRows.first().locator('[data-chromaforge-delete]').click();
         await page.waitForFunction(()=>JSON.parse(localStorage.getItem('aura-synthesis-palettes-v1')||'[]').length===1,null,{timeout:10000});
         await page.locator('#closeAllRooms').evaluate(button=>button.click());
         await page.waitForFunction(()=>document.querySelectorAll('.room-window.open').length===0,null,{timeout:15000});
