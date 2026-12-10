@@ -918,6 +918,24 @@ async function main() {
     await doorsMenu.waitFor({ state: 'visible', timeout: 10000 });
     const shutdownControl = doorsRoom.locator('[data-retro-shutdown]');
     await shutdownControl.waitFor({ state: 'visible', timeout: 10000 });
+    // The Start menu contains every registered desktop program. Scroll its own
+    // overflow viewport to reach the system footer; never make the page itself
+    // scroll thousands of pixels to an off-screen descendant of this flyout.
+    const startMenuScroll = await doorsMenu.evaluate(menu => {
+      const footer = menu.querySelector('.retro-start-footer');
+      const before = { scrollTop:menu.scrollTop, scrollHeight:menu.scrollHeight, clientHeight:menu.clientHeight,
+        overflowY:getComputedStyle(menu).overflowY };
+      menu.scrollTo({ top:menu.scrollHeight, behavior:'instant' });
+      const rect = footer?.getBoundingClientRect();
+      return { ...before, afterScrollTop:menu.scrollTop,
+        canScroll:menu.scrollHeight > menu.clientHeight,
+        footerVisible:Boolean(rect && rect.bottom > menu.getBoundingClientRect().top && rect.top < menu.getBoundingClientRect().bottom),
+        pageScrollTop:document.scrollingElement?.scrollTop || 0 };
+    });
+    assert.ok(startMenuScroll.canScroll && startMenuScroll.afterScrollTop > startMenuScroll.scrollTop &&
+      startMenuScroll.afterScrollTop + startMenuScroll.clientHeight >= startMenuScroll.scrollHeight - 2 &&
+      startMenuScroll.footerVisible,
+      'Doors98 Start menu must scroll its own program list to expose the system footer: ' + JSON.stringify(startMenuScroll));
     const shutdownHitTest = await shutdownControl.evaluate(button => {
       const rect = button.getBoundingClientRect();
       const x = rect.left + rect.width / 2;
@@ -1243,9 +1261,61 @@ async function main() {
     const echoStartButton = echoScope.locator('[data-eno-start-toggle]');
     const echoStartMenu = echoScope.locator('[data-eno-start-menu]');
     await echoStartButton.click();
+    await echoScope.evaluate(() => {
+      const button=document.querySelector('[data-eno-start-menu] [data-eno-launch="vocal"]');
+      const shell=button?.closest('.echonoise-os');
+      const trace={windowCapture:[],documentCapture:[],shellCapture:[],buttonCapture:[],shellBubble:[],documentBubble:[],windowBubble:[]};
+      const record=key=>event=>{
+        if(event.target!==button&&!button?.contains(event.target))return;
+        trace[key].push({phase:event.eventPhase,target:event.target?.tagName||null,
+          defaultPrevented:event.defaultPrevented,path:event.composedPath().slice(0,7).map(node=>node?.className||node?.tagName||node?.nodeName||'?')});
+      };
+      window.addEventListener('click',record('windowCapture'),true);
+      document.addEventListener('click',record('documentCapture'),true);
+      shell?.addEventListener('click',record('shellCapture'),true);
+      button?.addEventListener('click',record('buttonCapture'),true);
+      shell?.addEventListener('click',record('shellBubble'));
+      document.addEventListener('click',record('documentBubble'));
+      window.addEventListener('click',record('windowBubble'));
+      window.__curioidVocalLaunchTrace=trace;
+    });
     await echoStartMenu.locator('[data-eno-launch="vocal"]').click();
     const vocalWindow = echoScope.locator('[data-eno-window="vocal"]');
-    await vocalWindow.waitFor({ state: 'visible', timeout: 10000 });
+    try {
+      await vocalWindow.waitFor({ state: 'visible', timeout: 10000 });
+    } catch (error) {
+      const launchDiagnostic = await echoScope.evaluate(() => {
+        const shell=document.querySelector('.echonoise-os');
+        const menu=document.querySelector('[data-eno-start-menu]');
+        const button=menu?.querySelector('[data-eno-launch="vocal"]');
+        const win=document.querySelector('[data-eno-window="vocal"]');
+        const describe=node=>{
+          if(!node)return null;
+          const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
+          return {tag:node.tagName,id:node.id||'',className:String(node.className||''),hidden:Boolean(node.hidden),
+            display:style.display,visibility:style.visibility,pointerEvents:style.pointerEvents,zIndex:style.zIndex,
+            rect:{left:Math.round(rect.left),top:Math.round(rect.top),right:Math.round(rect.right),bottom:Math.round(rect.bottom),width:Math.round(rect.width),height:Math.round(rect.height)}};
+        };
+        const rect=button?.getBoundingClientRect();
+        const point=rect?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:null;
+        const hit=point?document.elementFromPoint(point.x,point.y):null;
+        return {
+          launch:describe(button), menu:describe(menu), window:describe(win),
+          menuScroll:menu?{scrollTop:menu.scrollTop,scrollHeight:menu.scrollHeight,clientHeight:menu.clientHeight,overflowY:getComputedStyle(menu).overflowY}:null,
+          hit:describe(hit), hitIsLaunch:Boolean(button&&hit&&(hit===button||button.contains(hit))),
+          rootContainsLaunch:Boolean(shell&&button&&shell.contains(button)),
+          rootContainsWindow:Boolean(shell&&win&&shell.contains(win)),
+          windowCount:shell?.querySelectorAll('[data-eno-window="vocal"]').length||0,
+          actionDispatch:shell?.dataset.curioidActionDispatch||null,
+          actionResult:shell?.dataset.curioidActionResult||null,
+          activeElement:document.activeElement?.outerHTML?.slice(0,320)||null,
+          eventTrace:window.__curioidVocalLaunchTrace||null
+        };
+      });
+      launchDiagnostic.recentPageErrors=pageErrors.slice(-10);
+      launchDiagnostic.recentConsoleErrors=consoleErrors.slice(-10);
+      throw new Error(String(error?.message||error) + ' Echonoise Vocal Synth launch diagnostic: ' + JSON.stringify(launchDiagnostic));
+    }
     assert.equal(await vocalWindow.count(), 1, 'Chambers of Echoes Vocal Synth did not open from Start.');
     const generateVocalButton = vocalWindow.locator('[data-eno-action="generate-vocal"]');
     assert.equal(await generateVocalButton.count(), 1, 'Vocal Synth Generate melody action is missing.');
