@@ -625,7 +625,7 @@ async function main() {
         await auraMenu.waitFor({state:'visible'});
         await auraMenu.locator('[data-aura-open="aetherdaw"]').click();
         await waitForRoom(page,'echonoise-os');
-        await page.locator('#room-echonoise-os [data-eno-shell]').waitFor({state:'visible'});
+        await page.locator('#room-echonoise-os .echonoise-os').waitFor({state:'visible'});
         assert.equal(await auraRoom.locator('[data-aura-window="aetherdaw"]').count(),0,
           'The legacy AetherDAW launcher must use Echonoise rather than create a duplicate audio engine.');
       } else if (projectId === 'chroma-loom') {
