@@ -13,7 +13,7 @@
     "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. The consolidated v0.1.622 candidate is on fix/echonoise-healthcheck-source-audit-20261210 in draft PR #55, unmerged and undeployed. ChromaForge, Polyhedron and SyntaxMuse are rehomed; AetherDAW is consolidated into Echonoise as a duplicate audio engine with its legacy AURA launcher preserved. Current candidate verification is pending. Other AURA migrations, product-structure work, physical-device/accessibility acceptance, DUO two-device relay/reconnect, full backup/restore, representative device performance and custom-domain response-header/cache verification remain.",
     "files": {
       "index.html": {
-        "git_blob_sha": "02d6e9a08504d88de202b4c785045959e973783c",
+        "git_blob_sha": "fe81852c05d3180af456c123b90681dd990c13d6",
         "bytes": 239076
       },
       "projects-category-operating-systems.js": {
@@ -45,16 +45,16 @@
         "bytes": 308806
       },
       "service-worker-current.js": {
-        "git_blob_sha": "c5d047912b3fb8bc56f7c4b1cf85ed8c66920465",
+        "git_blob_sha": "1d252849f42378a675d39c1ecb40955cdeb2e381",
         "bytes": 35615
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "96c2e01be8602c01d964472a07d7fe74e2e1857d",
-        "bytes": 414432
+        "git_blob_sha": "b4ff8b6aae857941e50199adb6ffbb66ac938150",
+        "bytes": 414723
       },
       "health-check.js": {
-        "git_blob_sha": "9129f797e65a60bb93fb2e25ee989357a2cb46d2",
-        "bytes": 288160
+        "git_blob_sha": "b09c9fe8042a48d708ff10123097a6488a2b6fff",
+        "bytes": 288490
       },
       "projects-styles.css": {
         "git_blob_sha": "be59581a160a23f0fddf145b443fafc676cc23a7",

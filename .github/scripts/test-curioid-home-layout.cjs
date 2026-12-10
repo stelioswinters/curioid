@@ -516,6 +516,20 @@ test('real-browser responsive suite measures rendered layout at desktop and mobi
 });
 
 
+test('Health Check captures page performance before its own diagnostic workload', () => {
+  const runStart = healthCheck.indexOf('async function runCurioidHealthCheck');
+  const snapshot = healthCheck.indexOf('const performanceSnapshot = collectPerformanceSnapshot();', runStart);
+  const firstAuditMutation = healthCheck.indexOf("paintHealthResults([], 'Running local checks.", runStart);
+  assert.ok(runStart >= 0 && snapshot > runStart && snapshot < firstAuditMutation,
+    'The page-session performance baseline must be captured before the Health Check starts changing the page or running scans.');
+  assert.equal(healthCheck.split('const performanceSnapshot = collectPerformanceSnapshot();').length - 1, 1,
+    'The Health Check must capture one stable page-session performance snapshot per run.');
+  assert.match(healthCheck, /capturePoint:'before-health-check-run'/,
+    'The exported performance data must state when the baseline was captured.');
+  assert.match(healthCheck, /observed before this Health Check run/,
+    'Long-task and long-animation-frame rows must clarify that the audit workload is excluded.');
+});
+
 test('Health Check verifies standalone documents with GET and inventories app launch routes', () => {
   const health = read('health-check.js');
   assert.match(health, /Chroma Loom document GET/, 'Chroma Loom must be checked using GET, not a HEAD-only probe.');
