@@ -20,6 +20,7 @@ const worker = read('service-worker-current.js');
 const projectStyles = read('projects-styles.css');
 const releaseVerifier = read('.github/scripts/verify-curioid-release.mjs');
 const browserSuite = read('.github/scripts/test-curioid-browser.cjs');
+const healthCheck = read('health-check.js');
 const osInventory = JSON.parse(read('.github/docs/operating-systems-inventory.json'));
 const foodExpedition = require(path.join(ROOT, 'projects-os-food-foundry-expedition-engine.js'));
 
@@ -125,6 +126,22 @@ test('full-system backup includes AURA and both HYPNOGRAFT storage generations',
 
 
 test('OS dependency inventory matches canonical routes, loaders, storage and backup contracts', () => {
+  // Lazy-loaded source contracts must be audited against the file that owns
+  // the implementation. A category bundle is only a loader after extraction.
+  const singerContract = healthCheck.match(/const singerChecks=\{([^}]+)\};/);
+  assert.ok(singerContract, 'The Health Check must retain the dedicated Phoneme Singer audit.');
+  for (const token of ['dedicatedVowel:echonoiseSource.includes(', 'harmonicSource:echonoiseSource.includes(', 'modeRouting:echonoiseSource.includes(', 'consonantEnvelope:echonoiseSource.includes(', 'phonemeTiming:echonoiseSource.includes(']) {
+    assert.ok(singerContract[1].includes(token), 'Phoneme Singer source audits must read the standalone Echonoise module: ' + token);
+  }
+  assert.ok(!singerContract[1].includes('osSource.includes('), 'The Phoneme Singer audit must not inspect the OS category loader.');
+  assert.ok(healthCheck.includes('const echonoiseChecks={'), 'The Health Check must retain the Echonoise fullscreen/taskbar audit.');
+  for (const token of ['fullscreenListener:echonoiseSource.includes(', 'mainRestore:echonoiseSource.includes(', 'mainVisibility:echonoiseSource.includes(', 'taskbarRestore:echonoiseSource.includes(']) {
+    assert.ok(healthCheck.includes(token), 'Echonoise fullscreen/taskbar audits must read the standalone module: ' + token);
+  }
+  const echonoiseFullscreenStart = healthCheck.indexOf('const echonoiseChecks={');
+  const echonoiseFullscreenEnd = healthCheck.indexOf('\n', echonoiseFullscreenStart);
+  const echonoiseFullscreenSource = healthCheck.slice(echonoiseFullscreenStart, echonoiseFullscreenEnd);
+  assert.ok(!echonoiseFullscreenSource.includes('osSource.includes('), 'Echonoise fullscreen audit must not inspect the OS category loader.');
   const inventory = osInventory;
   assert.equal(inventory.format, 'curioid-operating-system-inventory');
   assert.equal(inventory.schema_version, 1);
