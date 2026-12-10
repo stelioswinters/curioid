@@ -1,6 +1,6 @@
 # CURIOID source maintenance
 
-Current website release: **v0.1.611**  
+Current website release: **v0.1.621**  
 Repository: https://github.com/stelioswinters/curioid  
 Published path: https://stelioswinters.com/curioid/
 
@@ -79,3 +79,12 @@ GitHub Pages successfully built and deployed v0.1.621 (main commit `c3864e0c1908
 ## Canonical v0.1.621 source state — 2026-12-08
 
 `main` is the canonical source. The public application tree matches the successful GitHub Pages build artifact exactly (96/96 files). The hidden repository maintenance tree is restored and counted within the 114-file source inventory. PR #52 is closed unmerged; do not merge its stale state. The remaining release gates are exact-head Playwright acceptance, physical device/accessibility/network testing and custom-domain delivery verification.
+
+
+## Combined release candidate verification — 2026-12-10
+
+The newest combined candidate is maintained on branch `fix/echonoise-healthcheck-source-audit-20261210`, head `57956ccf73009566eb4ce011ae71e01f13e625f8`, in draft PR #55. It descends from the current main release and includes the Doors98 work from PR #53, Food Foundry from PR #54, plus the later standalone UMBRA and Echonoise modules. Repair-only changes retain the v0.1.621 site identity; they do not bump the public release number.
+
+Both exact-head GitHub Actions runs passed: push run [48474269529](https://github.com/stelioswinters/curioid/actions/runs/48474269529) and pull-request run [48474274431](https://github.com/stelioswinters/curioid/actions/runs/48474274431). Each passed 80 Node tests, 669 static release checks and real Playwright/Chromium catalogue and offline acceptance. The verified source archive contains 119 tracked GitHub files; its SHA-256 is `7baec2930ca9b847fbad43101b67cd8b188b322bb54feb08452fe775b116973b`.
+
+The candidate repairs stale Echonoise Health Check source lookups, enforces the Tic-Tac-Toe stationary-grid border rule after player marks are added, and refreshes the dependent offline/SRI integrity values. The branch preview deployed successfully on Cloudflare Pages. The custom production domain, its response headers and its current cache/asset delivery remain unverified due to the Cloudflare challenge. Physical device, screen-reader and real two-device multiplayer/relay acceptance remain manual checks. Do not merge this draft PR or claim production deployment solely from branch preview and CI results.
