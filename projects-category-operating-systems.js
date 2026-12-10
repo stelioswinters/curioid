@@ -7506,8 +7506,8 @@ function bindAuraSynthesis(root, api = {}) {
     }),
     'echonoise-os': Object.freeze({
       file: 'projects-os-echonoise.js',
-      hash: 'f92170b67c2779cac34c672b8610751beb517df17bb907e823b9be832db294ad',
-      integrity: 'sha384-NxonBa+woECrLO1SLWEuWOFXjCfLpx9mkYqH7imUaLQmDcf0cajEj3WTZbK5Fal8'
+      hash: '522479404d36f0bf0a18b6ec572e9a12f94149e09868c7130b5d3494a86a7da3',
+      integrity: 'sha384-KpKv3uE5bQrfD3lIXfPTmBu2oWxHL+jAWxPiv/Udr/rhXqWNizwyhQT2vOCfPjgo'
     })
   });
   const osBinderModuleLoads = new Map();

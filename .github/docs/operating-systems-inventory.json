@@ -7,54 +7,58 @@
     "repository": "stelioswinters/curioid",
     "canonical_branch": "main",
     "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
-    "working_branch": "feat/umbra-standalone-lazy-20261209",
-    "inspected_working_head": "7c7e8d0d6f66c10cf472ef5c57f36b32b5342fd4",
+    "working_branch": "fix/echonoise-healthcheck-source-audit-20261210",
+    "inspected_working_head": "58a606c09499ce2967532aec20ede4324e584469",
     "visible_release": "v0.1.621",
-    "production_state": "Production main remains v0.1.621 and unchanged. The integration branch retains the unfinished Doors98 and Food Foundry work plus standalone UMBRA and Echonoise lazy binders. Echonoise's startup failure from reaching for the shared-scope createDoorsTextElement helper is fixed by a binder-local text-only helper; all 70 references now use the local helper and a regression test prevents reintroduction. The earlier ARCADE_STATS_KEY initialization issue is also fixed. The module, category, runtime, homepage and offline-worker integrity chain is refreshed to exact digests. The latest browser acceptance after this helper fix is still pending. No merge or production deployment has occurred.",
+    "production_state": "Production main remains v0.1.621 and unchanged. Draft PR #55 is the combined candidate; the Doors98 native-window repair, Food Foundry Expedition, standalone UMBRA/Echonoise/Aether modules and the current Echonoise Studio Navigator conversion are included. The Echonoise desktop/start/taskbar shell has been replaced by a top-bar Studio Navigator, standalone tool windows and a compact window/audio dock while preserving the echonoise-os route, six storage keys, Kernel/Exchange exports, optional lexicon loading and audio lifecycle. Exact-head browser acceptance and the full release-integrity chain are being rerun after these changes. No merge or production deployment has occurred.",
     "files": {
       "index.html": {
-        "git_blob_sha": "0e3a723e5b34b427416b398525bb59b1b75e7b2d",
-        "bytes": 239012
+        "git_blob_sha": "f8a9560c03963e36dc5e25437522dd2d59fa3868",
+        "bytes": 238862
       },
       "projects-category-operating-systems.js": {
-        "git_blob_sha": "737272efe3406e1a386995893014145e0946b205",
-        "bytes": 1679511
+        "git_blob_sha": "e88ae187f6e2c0f448300dcc56a5361be3bc1fc8",
+        "bytes": 1677598
       },
       "projects-core.js": {
         "git_blob_sha": "9b43bfeb1d783173ce63ac9b8ed0a38b7f5996bc",
-        "bytes": 2002669
+        "bytes": 2001013
       },
       "projects-os-aether.js": {
         "git_blob_sha": "05cf362202f437694f83a11114acd91b26082aa7",
-        "bytes": 98545
+        "bytes": 98476
       },
       "projects-os-food-foundry-expedition-engine.js": {
         "git_blob_sha": "c747561f0264219789c2284c9da738acf5835d04",
-        "bytes": 24258
+        "bytes": 24254
       },
       "projects-os-food-foundry.js": {
         "git_blob_sha": "59b8e3ec60b594435cc5bae601359be3f6f6f72e",
-        "bytes": 210281
+        "bytes": 209786
       },
       "projects-os-umbra.js": {
         "git_blob_sha": "c66b7479345773dea45c4a9ab083957e915854e6",
-        "bytes": 194164
+        "bytes": 193924
       },
       "projects-os-echonoise.js": {
-        "git_blob_sha": "93c853fad99d65d35ef0213323025a98507e9b38",
-        "bytes": 310254
+        "git_blob_sha": "d706afbe3cf83a227b27671bf11621bd15346c48",
+        "bytes": 308806
       },
       "service-worker-current.js": {
-        "git_blob_sha": "986b92bd41861fb0776b017e256316d5119cfc60",
+        "git_blob_sha": "12e854b38aabb230a9e022d030a4e21b3f83503e",
         "bytes": 35616
       },
       "site-runtime-current.js": {
-        "git_blob_sha": "5661def2379306313eb097d81d75e47e07566ad0",
-        "bytes": 414478
+        "git_blob_sha": "e14863b84dbdab33f3af638627e5415eabd41681",
+        "bytes": 413990
       },
       "health-check.js": {
-        "git_blob_sha": "94883025379b3cc9cc7a034e005eba4abaee1853",
-        "bytes": 287968
+        "git_blob_sha": "9129f797e65a60bb93fb2e25ee989357a2cb46d2",
+        "bytes": 288160
+      },
+      "projects-styles.css": {
+        "git_blob_sha": "06f7815f85aa587d3db1de428196072ea589fffd",
+        "bytes": 1074782
       }
     }
   },
@@ -113,7 +117,7 @@
         "current_name": "Echonoise Studio",
         "target": "Echonoise Studio",
         "source": "projects-category-operating-systems.js + projects-os-echonoise.js (independent lazy binder)",
-        "note": "Sequencer, Piano Roll, arrangement, vocal tools, Lexicon Lab, voicebank manager, Songbook and Music Arcade are isolated in an on-demand module. The Studio Navigator uses a direct click listener on its actual Start button, and all data-eno-action controls use a separate bubble-phase dispatcher; both listeners are removed on dispose. Preserve the stable route, six storage keys and Kernel/Exchange exports. The legacy desktop/taskbar/start presentation still needs conversion to a compact focused Studio Navigator; the pronunciation lexicon remains separately optional."
+        "note": "Sequencer, Piano Roll, arrangement, vocal tools, Lexicon Lab, voicebank manager, Songbook and Music Arcade remain isolated in an on-demand module. The old desktop shortcuts, system menu, Start menu and OS taskbar have been replaced by a top-bar Studio Navigator and compact window/audio dock. Preserve the stable route, six storage keys and Kernel/Exchange exports. The pronunciation lexicon remains separately optional."
       },
       {
         "id": "umbra-os",
@@ -181,9 +185,9 @@
       {
         "id": "echonoise-os",
         "file": "projects-os-echonoise.js",
-        "sha256": "f786d9dda21259ccaafd87fce5cad870ab701ebef2a3aceac85c213b6970831c",
-        "integrity": "sha384-vHqphqcUHis/Inl3cyK20+PEan6yKppd4uki30PBhHEXHAovZ+BhodNU/Eg27eg/",
-        "mount": "Independent lazy module; preserves the echonoise-os route, six storage keys and Kernel/Exchange owner. The direct Start button is the sole toggle owner; the parent capture router excludes it; direct and delegated listeners are removed on dispose. Pronunciation lexicon remains separately optional."
+        "sha256": "522479404d36f0bf0a18b6ec572e9a12f94149e09868c7130b5d3494a86a7da3",
+        "integrity": "sha384-KpKv3uE5bQrfD3lIXfPTmBu2oWxHL+jAWxPiv/Udr/rhXqWNizwyhQT2vOCfPjgo",
+        "mount": "Independent lazy module with a focused Studio Navigator and open-window/audio dock; preserves the echonoise-os route, six storage keys and Kernel/Exchange owner. Navigator and action listeners are removed on dispose. Pronunciation lexicon remains separately optional."
       }
     ],
     "optional_lexicon": {

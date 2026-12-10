@@ -55,7 +55,7 @@ const EXPECTED_SHA256 = Object.freeze({
   "projects-os-food-foundry-expedition-engine.js": "081e04524b9fe90e20ccc1c7bf1b592f988b506a5a493e8b545cb1034669b7ce",
   "projects-os-aether.js": "aa5f0bba1813cdc9ff7e6419d6deb91ac30f3f586d741577fa0a107630732c61",
   "projects-os-umbra.js": "a9246169389b570789317ed1b1519fe4254c554e37bbc5c043328c9c57a23960",
-  "projects-os-echonoise.js": "f92170b67c2779cac34c672b8610751beb517df17bb907e823b9be832db294ad",
+  "projects-os-echonoise.js": "522479404d36f0bf0a18b6ec572e9a12f94149e09868c7130b5d3494a86a7da3",
   "projects-category-sound-motion.js": "fdc181f250db240be5890788bb4305cdfb4d559463f33b9384b4db1e03353dca",
   "projects-category-strange-archives.js": "c46694a55836a7464e63aa81d49c17697652a288864f1eb084391bc8d1663f6b",
   "projects-category-tiny-games.js": "b31b48d7c6c17ec2ad26d15874850d979bb887c102e00eedce6e1c317bd3c8de",

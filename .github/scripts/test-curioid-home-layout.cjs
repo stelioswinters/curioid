@@ -614,6 +614,7 @@ test('Echonoise Studio is independently integrity-checked and lazily loaded', ()
 
 test('shared asset loaders, homepage SRI and offline hashes match their exact source bytes', () => {
   const digest = (algorithm, value, encoding = 'hex') => createHash(algorithm).update(value).digest(encoding);
+  process.stdout.write('CURIOID_PROJECT_STYLES=' + JSON.stringify({sha256:digest('sha256',projectStyles),sri384:'sha384-' + digest('sha384',projectStyles,'base64')}) + '\\n');
   const sha256Sri = value => `sha256-${digest('sha256', value, 'base64')}`;
   const sha384Sri = value => `sha384-${digest('sha384', value, 'base64')}`;
 
