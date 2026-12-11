@@ -641,7 +641,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const volumeOut=$('[data-echo-volume-out]');if(volumeOut)volumeOut.textContent=Math.round(state.masterVolume*100)+'%';
         const mute=$('[data-echo-mute]') as HTMLInputElement|null;if(mute)mute.checked=state.muted;
         const vocalRoot=$('[data-echo-vocal-root]') as HTMLInputElement|null;if(vocalRoot)vocalRoot.value=String(state.vocalRootPitch);
-        const aliasOverrides=$('[data-echo-alias-overrides]') as HTMLTextAreaElement|null;if(aliasOverrides)aliasOverrides.value=state.vocalAliasOverrides;
+
         const vocalRootOut=$('[data-echo-vocal-root-out]');if(vocalRootOut)vocalRootOut.textContent=pianoNoteLabel(state.vocalRootPitch)+' / '+state.vocalRootPitch;
         const vocalVibrato=$('[data-echo-vocal-vibrato]') as HTMLInputElement|null;if(vocalVibrato)vocalVibrato.value=String(state.vocalVibrato);
         const vocalVibratoOut=$('[data-echo-vocal-vibrato-out]');if(vocalVibratoOut)vocalVibratoOut.textContent=Math.round(state.vocalVibrato)+'%';
