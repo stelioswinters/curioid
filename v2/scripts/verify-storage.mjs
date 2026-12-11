@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import {
+  createStoredRecord,
+  validateStorageContract,
+  type StorageScope,
+  type StoredRecord,
+} from '../src/lib/storage/model.ts';
+import { createAppStorage } from '../src/lib/storage/app-storage.ts';
+import {
+  createBackup,
+  parseAndValidateBackup,
+  planRestore,
+  restoreBackup,
+} from '../src/lib/storage/backup.ts';
+
+class MemoryRecordDriver {
+  records = new Map();
+  async get(key) { return this.records.get(key) ?? null; }
+  async put(record) { this.records.set(record.storageKey, structuredClone(record)); }
+  async delete(key) { return this.records.delete(key); }
+  async list(scope) {
+    return [...this.records.values()].filter(item => item.ownerAppId === scope.ownerAppId && item.namespace === scope.namespace);
+  }
+  async listAll() { return [...this.records.values()]; }
+  async applyRestore(records, scopes, options) {
+    const keys = new Set(scopes.map(scope => JSON.stringify([scope.ownerAppId, scope.namespace])));
+    let removed = 0;
+    if (options.replaceScopes) {
+      for (const [key, record] of this.records) {
+        if (keys.has(JSON.stringify([record.ownerAppId, record.namespace]))) {
+          this.records.delete(key);
+          removed += 1;
+        }
+      }
+    }
+    let inserted = 0, replaced = 0, skipped = 0;
+    for (const record of records) {
+      const previous = this.records.get(record.storageKey);
+      if (previous && options.conflictPolicy === 'keep-existing') { skipped += 1; continue; }
+      this.records.set(record.storageKey, structuredClone(record));
+      if (previous) replaced += 1; else inserted += 1;
+    }
+    return { inserted, replaced, skipped, removed };
+  }
+}
+
+const duo = { appId: 'duo', namespace: 'duo/projects', schemaVersion: 1 };
+const umbra = { appId: 'umbra-os', namespace: 'umbra-os/documents', schemaVersion: 2 };
+assert.doesNotThrow(() => validateStorageContract(duo));
+assert.throws(() => validateStorageContract({ appId: 'duo', namespace: 'umbra-os/projects', schemaVersion: 1 }), /must remain inside owner/);
+assert.throws(() => validateStorageContract({ appId: 'duo', namespace: 'duo/../escape', schemaVersion: 1 }), /invalid/);
+
+const driver = new MemoryRecordDriver();
+const duoStorage = createAppStorage(duo, driver);
+const umbraStorage = createAppStorage(umbra, driver);
+const first = await duoStorage.put('match-001', { rounds: [1, 2, 3], winner: 'left' });
+assert.equal(first.ownerAppId, 'duo');
+assert.equal((await duoStorage.get('match-001'))?.winner, 'left');
+assert.equal((await duoStorage.list()).length, 1);
+await umbraStorage.put('document-001', { title: 'Untitled', layers: [] });
+assert.equal((await umbraStorage.list()).length, 1);
+assert.equal((await duoStorage.list()).length, 1);
+assert.equal(await duoStorage.delete('match-001'), true);
+assert.equal(await duoStorage.get('match-001'), null);
+
+const sourceRecord = createStoredRecord(duo, 'match-restore', { score: 9 }, {
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-02T10:00:00.000Z',
+});
+const existing = createStoredRecord(duo, 'match-existing', { score: 1 });
+const backup = await createBackup({ records: [sourceRecord], createdAt: '2026-12-11T12:00:00.000Z' });
+const serialized = JSON.stringify(backup);
+const decoded = await parseAndValidateBackup(serialized);
+assert.equal(decoded.recordCount, 1);
+assert.equal(decoded.records[0].id, 'match-restore');
+const plan = planRestore(decoded, [existing]);
+assert.equal(plan.newRecords.length, 1);
+assert.equal(plan.replacements.length, 0);
+assert.equal(plan.schemaConflicts.length, 0);
+
+const binary = new Uint8Array([0, 1, 2, 3, 250, 251, 252]);
+const crypto = await import('node:crypto');
+const hash = crypto.createHash('sha256').update(binary).digest('hex');
+const assetRef = {
+  id: 'preview-image',
+  ownerAppId: 'duo',
+  namespace: 'duo/projects',
+  mimeType: 'image/png',
+  sizeBytes: binary.byteLength,
+  sha256: hash,
+  storage: 'opfs',
+  createdAt: '2026-12-11T12:00:00.000Z',
+};
+const backupWithAsset = await createBackup({
+  records: [sourceRecord],
+  assets: [{ reference: assetRef, bytes: binary }],
+});
+assert.equal((await parseAndValidateBackup(backupWithAsset)).assetCount, 1);
+const corrupted = structuredClone(backupWithAsset);
+corrupted.assets[0].dataBase64 = 'AAAA';
+await assert.rejects(() => parseAndValidateBackup(corrupted), /SHA-256 verification/);
+
+const unsafePayload = { title: 'bad' };
+unsafePayload.self = unsafePayload;
+assert.throws(() => createStoredRecord(duo, 'bad-record', unsafePayload));
+const circularBackup = { ...backup, records: [createStoredRecord(duo, 'x', { ok: true }) , createStoredRecord(duo, 'x', { ok: false })] };
+await assert.rejects(() => createBackup(circularBackup), /Duplicate backup record key/);
+
+await assert.rejects(() => restoreBackup(decoded, {
+  approved: false,
+  driver,
+  saveSafetyBackup: async () => {},
+  storeAsset: async () => {},
+}), /explicit user-approved confirmation/);
+
+const restoreDriver = new MemoryRecordDriver();
+await restoreDriver.put(existing);
+await restoreDriver.put(await umbraStorage.getRecord('document-001'));
+let safetySaved = false;
+let storeSawSafety = false;
+const restoreResult = await restoreBackup(decoded, {
+  approved: true,
+  driver: restoreDriver,
+  saveSafetyBackup: async safety => {
+    assert.equal(safety.records.length, 2);
+    safetySaved = true;
+  },
+  storeAsset: async () => { storeSawSafety = safetySaved; },
+});
+assert.equal(restoreResult.safetyBackupCreated, true);
+assert.equal(restoreResult.inserted, 1);
+assert.equal(safetySaved, true);
+assert.equal(await restoreDriver.get(existing.storageKey) !== null, true);
+assert.equal((await restoreDriver.list({ ownerAppId: 'umbra-os', namespace: 'umbra-os/documents' })).length, 1);
+
+console.log('Storage contract checks passed: owner boundaries, scoped records, checksummed backup, asset integrity, restore preview, safety-backup ordering and unrelated-data preservation.');

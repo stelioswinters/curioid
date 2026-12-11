@@ -119,3 +119,14 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - The four-card carousel, turn ordering, launch IDs and responsive breakpoints remain unchanged.
 - Production and `main` remain untouched. No storage, visitor data, service worker, DNS, Pages configuration or deployment was changed.
 - Exact implementation commit and CI evidence are recorded in the next checkpoint update after the branch push and exact-head workflow complete.
+
+
+## Phase 3 storage foundation - 11 December 2026
+
+- The latest artwork commit `5c095f12d167f9eb2c647cab0372d51e27969302` passed exact-head push run `48786978760` and PR run `48786990518`. Both ran the Astro checks/build and four-viewport Playwright capture.
+- Artifact `16523644767` from PR run `48786990518` contains protected-main and new 2.0 screenshots for desktop, laptop, tablet and phone. Its summary reports all eight local captures HTTP 200, zero horizontal overflow, four/two/one visible 2.0 cards at the target breakpoints, and passed carousel, Games-filter and Espen Pro search interactions. `pixelComparisonPerformed=false`; human visual acceptance is still open.
+- The new screenshot review confirms that the eight dedicated featured illustrations render. The overall 2.0 page is materially longer than the protected source because it presents more discovery and catalogue content. Keep visual hierarchy/content-density review open; do not describe the current homepage as a pixel match.
+- Added ADR-0007 and a source-based legacy storage inventory. The verified v0.1.628 archive identifies existing data owners and databases, including Kernel, Doors98, Sandbox, UMBRA, Aether, HYPNOGRAFT, Browser Vault, Exchange and the non-portable Downloads connection.
+- This Phase 3 batch adds a separate 2.0 IndexedDB record store, owner-bound app facade, JSON payload validation, OPFS content-addressed binary asset support, checksummed portable backup validation, restore planning and an explicitly approved restore path that requires a persisted pre-restore safety backup.
+- No legacy database is opened by the new 2.0 storage adapter. No legacy localStorage key is copied, removed or changed. No visitor profile is read or written. Storage tests use synthetic in-memory records and synthetic binary bytes only.
+- These files and their CI check are part of the current unpushed batch. Exact commit and workflow evidence will be added after the branch update and exact-head verification.

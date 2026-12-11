@@ -1,0 +1,48 @@
+# ADR-0007: App-owned storage and legacy migration boundary
+
+**Status:** Accepted for the 2.0 foundation  
+**Date:** 11 December 2026  
+**Scope:** CURIOID 2.0 storage primitives; no production cutover
+
+## Decision
+
+CURIOID 2.0 writes structured records to a new IndexedDB database named `curioid-v2-storage-v1`. Its only initial store is `records`, keyed by a deterministic tuple of owner app ID, namespace and record ID. The store indexes owner plus namespace, owner, and update time.
+
+Each app receives a bound storage facade from its own manifest contract. The facade cannot choose another owner or namespace at call time. Payloads are JSON-compatible values only. Binary project files are placed in OPFS through a separate content-addressed asset store. Each binary reference records the owning app, namespace, MIME type, size and SHA-256.
+
+The new adapter is isolated from every legacy database. Legacy sources are declared as read-only migration inputs. Migration must first take a verified shadow backup, validate the source schema, copy into the new owner namespace, verify a read-back, and retain the original legacy records until a later accepted release. There is no automatic migration on homepage load.
+
+## Portable backup and restore
+
+The initial backup format is `curioid-2.0-backup`, schema version 1. It contains owner-scoped records, optional binary attachments encoded as Base64, record/asset counts, and a SHA-256 manifest. SHA-256 provides corruption detection, not identity or authenticity.
+
+Restore is an explicit operation. A caller must first obtain user approval and provide a callback that persists the pre-restore safety backup. The restore preview separates new, replacement, unchanged and schema-conflicting records. Schema conflicts stop the restore. The default conflict policy preserves existing records. An optional replace-scope operation is limited to the exact app namespaces represented by the backup and is intended only after a complete safety backup has been saved.
+
+The OPFS adapter stores binary blobs by content hash. It does not overwrite existing content with different bytes. Orphan cleanup and reference counting are deliberately deferred until the project/reference lifecycle is implemented.
+
+## Legacy sources recorded from v0.1.628
+
+| Owner / subsystem | Existing source | Existing store(s) or key(s) | Migration posture |
+|---|---|---|---|
+| CURIOID Kernel | IndexedDB `curioid-kernel-v1`, schema 6 | `artifacts`, `permissions`, `artifact-index`, `local-records`, `host-operations`, `local-data-transfers` | Read-only adapter; preserve event and artifact identities |
+| User desktops | IndexedDB `curioid-user-desktops-v1`, schema 1 | `files` | Inspect payload/FileSystemHandle portability before migration |
+| User-created worlds / Sandbox | IndexedDB `curioid-user-worlds-v1`, schema 1 | `packages`, `kv` | Preserve package IDs and per-world key ownership |
+| Sandbox drafts | IndexedDB `curioid-os-studio-drafts-v1`, schema 1 | `drafts` | App-owned migration; large code snapshots need size limits |
+| Browser Vault | IndexedDB `curioid-browser-vault-v1`, schema 2 | `artifacts`, `quotas` | Preserve artifact metadata and binary content |
+| Downloads connection | IndexedDB `curioid-downloads-connection-v1`, schema 1 | `connections` | Browser-bound directory handles are not portable; ask user to reconnect |
+| UMBRA | IndexedDB `curioid-umbra-studio-v1`, schema 1 | `documents` | Preserve document and layer payloads |
+| Aether | IndexedDB `aether-os-local-v1`, schema 1 | `workspaces`, `assets`; localStorage index `aether-os-workspace-index-v1` | Keep Aether as owner; preserve references |
+| Doors98 | IndexedDB `Doors98_C_Memory`, schema 2 | `items`, `restoreJournal` (handle store is intentionally cleared by legacy upgrade) | Preserve virtual C: records; audit recovery journal |
+| Exchange | IndexedDB `curioid-exchange-v1`, schema 3 | `items` | Preserve item, folder and delivery-key references |
+| HYPNOGRAFT | IndexedDB `hypnograft.workspace`, schema 1; legacy DB `dreamforger.workspace` | `records`, `meta` | Keep the current/legacy read fallback; never delete `dreamforger` records in 2.0 |
+| HYPNOGRAFT | localStorage | `hypnograft.archive.v1`, `hypnograft.studio.v1`, `hypnograft.career-suite.v1`, `hypnograft.shell-preferences.v1`; legacy `dreamforge.*` keys | Read-only copy and verified read-back; retain original keys |
+
+The legacy source also has app-specific localStorage keys for DUO, Echonoise, Spark Palace, AURA, preferences and other experiences. These must be inventoried from their actual owner modules before a migration adapter is enabled. The site-wide backup allowlist and explicit exclusions remain the authoritative safety reference for visitor-owned preferences and records.
+
+## Consequences
+
+- 2.0 can introduce new persistence without opening or upgrading the live legacy databases.
+- Cross-app access is reference-based; app ownership is not transferred by opening a reference.
+- Binary files and structured metadata have separate lifecycle and quota behavior.
+- SHA-256 verifies content integrity but does not authenticate a backup file or its author.
+- The first implementation does not automatically migrate existing visitors. A later owner-controlled migration screen and per-app adapters must be tested with synthetic copies first.
