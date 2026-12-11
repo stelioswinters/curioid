@@ -109,7 +109,7 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
           option.textContent = document.title || 'Untitled workspace';
           documentSelect.append(option);
         }
-        if (!records.some(record => record.id === selectId && parseDocument(record.payload))) {
+        if (selectId === 'workspace-starter' && !records.some(record => record.id === selectId && parseDocument(record.payload))) {
           const first = records.find(record => parseDocument(record.payload));
           if (first) selectId = first.id;
         }
