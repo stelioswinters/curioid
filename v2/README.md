@@ -66,3 +66,27 @@ IndexedDB persistence, reload recovery, and homepage launch routing.
 
 This is one accepted migration pilot only after its exact-head CI and browser step pass.
 It does not mean the remaining game catalogue has been migrated.
+
+
+## Doors98 and Sandbox 2.0 hosted migration pilot
+
+Doors98 is the single desktop host at `/curioid/apps/doors98/`. Sandbox is a hosted child
+workspace, opened at `/curioid/apps/doors98/?workspace=sandbox-os`; it does not create
+a second desktop shell. The hosted-child manifest declares `parentId: dead-interface`,
+and the app host rejects hosted apps without an explicit parent identity.
+
+The pilot gives Doors98 its own desktop-preference namespace
+`dead-interface/desktop`, while Sandbox owns its documents in
+`sandbox-os/workspaces`. The two records cannot overwrite one another through the
+app-storage adapter. Sandbox HTML/CSS previews run in an opaque-origin iframe with
+no scripts, same-origin access, external network, forms, nested frames or objects.
+Workspace save, import and export are scoped to Sandbox.
+
+Existing legacy databases `Doors98_C_Memory`, `curioid-user-desktops-v1`,
+`curioid-user-worlds-v1` and `curioid-os-studio-drafts-v1` remain catalogued as
+read-only migration sources. This pilot does not open, upgrade, migrate, clear or
+rewrite them. The 2.0 app uses only `curioid-v2-storage-v1`.
+
+This is a focused hosted lifecycle and storage-ownership pilot, not a claim that the
+full Doors98 feature catalogue or v86 Virtual PC has been migrated. The legacy
+operating-system bundle remains intact for capabilities not yet ported.
