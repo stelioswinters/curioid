@@ -71,7 +71,7 @@ try {
           super(...args);
           window.__throatAudioContexts.push(this);
           const worklet = this.audioWorklet;
-          if (worklet && !window.__throatWorkletHookInstalled) {
+          if (worklet) {
             const nativeAddModule = worklet.addModule.bind(worklet);
             Object.defineProperty(worklet, 'addModule', {
               configurable:true,
@@ -85,7 +85,6 @@ try {
                 return nativeAddModule(...moduleArgs);
               }
             });
-            window.__throatWorkletHookInstalled = true;
           }
         }
       };
