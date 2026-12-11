@@ -20,7 +20,7 @@ await build({
     outDir:outputDirectory,
     emptyOutDir:true,
     target:'es2022',
-    minify:'esbuild',
+    minify:false,
     sourcemap:false,
     rollupOptions:{
       input:entry,
