@@ -43,7 +43,7 @@ function readLegacyBestChain(): number | null {
     const legacy = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_BEST_KEY])[0]?.value;
     if (legacy === null || legacy === undefined || legacy.trim() === '') return null;
     const value = Number(legacy);
-    return Number.isSafeInteger(value) && value >= 0 && value <= 200 ? value : null;
+    return Number.isSafeInteger(value) && value >= 0 ? value : null;
   } catch {
     return null;
   }
