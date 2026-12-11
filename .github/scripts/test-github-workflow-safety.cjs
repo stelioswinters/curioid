@@ -62,7 +62,8 @@ test('release verification pins the Playwright runner to supported Ubuntu 24.04 
   const yaml = await source('verify-curioid-release.yml');
   assert.match(yaml, /^\s*runs-on:\s*ubuntu-24\.04\s*$/m);
   assert.doesNotMatch(yaml, /^\s*runs-on:\s*ubuntu-latest\s*$/m);
-  assert.match(yaml, /npx playwright install --with-deps chromium/);
+  assert.match(yaml, /npx playwright install chromium/);
+  assert.doesNotMatch(yaml, /playwright install --with-deps/);
 });
 
 test('release workflow runs the static integrity verifier before packaging and browser acceptance', async () => {
