@@ -429,6 +429,15 @@ export function createUmbraModule(storage: AppStorage): ExperienceModule {
       if (window.CurioidUmbraV2Bridge) throw new Error('Another UMBRA 2.0 bridge is already mounted in this page.');
       window.CurioidUmbraV2Bridge = bridge;
 
+      const onStorageWarning = (event: Event) => {
+        const warning = (event as CustomEvent<{ message?: string }>).detail?.message;
+        if (!warning) return;
+        const status = root.querySelector<HTMLElement>('[data-u-status]');
+        const saveStatus = root.querySelector<HTMLElement>('[data-u-save-status]');
+        if (status) status.textContent = warning;
+        if (saveStatus) saveStatus.textContent = 'SAVE CONFLICT';
+      };
+      window.addEventListener('curioid:umbra-storage-warning', onStorageWarning);
       let binderCleanup: (() => void) | undefined;
       try {
         await loadStyles();
@@ -437,12 +446,15 @@ export function createUmbraModule(storage: AppStorage): ExperienceModule {
         if (!binder) throw new Error('UMBRA did not register its standalone editor.');
         binderCleanup = binder(root);
       } catch (error) {
+        window.removeEventListener('curioid:umbra-storage-warning', onStorageWarning);
         if (window.CurioidUmbraV2Bridge === bridge) delete window.CurioidUmbraV2Bridge;
         throw error;
       }
 
       if (migration.warning) {
         root.dispatchEvent(new CustomEvent('curioid:umbra-migration-warning', { detail: { message: migration.warning } }));
+        const status = root.querySelector<HTMLElement>('[data-u-status]');
+        if (status) status.textContent = migration.warning;
         console.warn('[CURIOID] UMBRA migration:', migration.warning);
       }
       if (migration.migrated) console.info('[CURIOID] UMBRA legacy document copied read-only into the app-owned 2.0 store.');
@@ -456,6 +468,7 @@ export function createUmbraModule(storage: AppStorage): ExperienceModule {
           await lifecycle()?.save();
           binderCleanup?.();
           await preferenceFacade.flush();
+          window.removeEventListener('curioid:umbra-storage-warning', onStorageWarning);
           if (window.CurioidUmbraV2Bridge === bridge) delete window.CurioidUmbraV2Bridge;
         },
       };
