@@ -98,6 +98,10 @@ for (const experience of experiences) {
     // Parent IDs may be declared later in the inventory, so the complete check runs below.
     if (!experience.parentId) throw new Error(`Hosted experience ${experience.id} has no parent ID`);
   }
+  if (experience.presentation === 'hosted') {
+    const parent = experience.parentId ? experienceIndex.get(experience.parentId) : undefined;
+    if (!parent?.v2Path) throw new Error(`Hosted experience ${experience.id} requires a 2.0 parent route`);
+  }
 }
 
 for (const mode of workspaceModes) {
@@ -133,6 +137,12 @@ export function categoryForExperience(categoryId: string): Category | undefined 
 /** Resolve a launch destination without removing the stable original-edition fallback. */
 export function launchHrefForExperience(experience: Experience): string {
   if (experience.v2Path) return `/curioid/${experience.v2Path}`;
+  if (experience.presentation === 'hosted' && experience.parentId) {
+    const parent = experienceIndex.get(experience.parentId);
+    if (parent?.v2Path) {
+      return `/curioid/${parent.v2Path}?workspace=${encodeURIComponent(experience.id)}`;
+    }
+  }
   return legacyHrefForExperience(experience);
 }
 
