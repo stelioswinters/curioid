@@ -87,5 +87,41 @@
     "category": "games",
     "icon": "✦",
     "featured": false
+  },
+  {
+    "id": "liminal-vault",
+    "title": "The Liminal Vault",
+    "description": "Bid on sealed spaces, identify anomalies, recover relics and build an archive through an unpredictable auction loop.",
+    "category": "games",
+    "v2Path": "apps/liminal-vault/",
+    "icon": "◈",
+    "featured": true
+  },
+  {
+    "id": "resonance",
+    "title": "Resonance",
+    "description": "Tune pitch, blend and phase to align shifting thresholds through gentle musical puzzles and visual harmony.",
+    "category": "games",
+    "v2Path": "apps/resonance/",
+    "icon": "♫",
+    "featured": true
+  },
+  {
+    "id": "until-0559",
+    "title": "Until 05:59",
+    "description": "Investigate the figures arriving at Platform Zero, log clues across repeating shifts and piece together the night mystery.",
+    "category": "games",
+    "v2Path": "apps/until-0559/",
+    "icon": "◷",
+    "featured": true
+  },
+  {
+    "id": "quiet-wing",
+    "title": "The Quiet Wing",
+    "description": "Place unusual archive objects into the right shelf zones, avoid conflicting neighbors and seal four wings with spatial logic.",
+    "category": "games",
+    "v2Path": "apps/quiet-wing/",
+    "icon": "▦",
+    "featured": true
   }
 ]

@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const base = (process.env.CURIOID_PREVIEW_URL || 'http://127.0.0.1:4321/curioid/').replace(/\/?$/, '/');
+const browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+const context = await browser.newContext({
+  viewport: { width: 1440, height: 980 },
+  acceptDownloads: true,
+  serviceWorkers: 'block',
+});
+const pageErrors = [];
+try {
+  for (const [id, file, title] of [
+    ['liminal-vault', 'liminal-vault.html', 'The Liminal Vault'],
+    ['resonance', 'resonance.html', 'RESONANCE'],
+    ['until-0559', 'until-0559.html', 'UNTIL 05:59'],
+    ['quiet-wing', 'quiet-wing.html', 'THE QUIET WING'],
+  ]) {
+    const page = await context.newPage();
+    page.on('pageerror', error => pageErrors.push(id + ': ' + error.message));
+    const response = await page.goto(base + 'apps/' + id + '/', { waitUntil: 'domcontentloaded' });
+    assert.equal(response?.status(), 200, id + ' host route failed.');
+    await page.waitForFunction(() => {
+      const frame = document.querySelector('iframe');
+      return Boolean(frame?.contentDocument && frame.contentDocument.readyState === 'complete');
+    });
+    const frame = page.frames().find(item => item.url().endsWith('/games/' + file));
+    assert.ok(frame, id + ' iframe did not load the standalone game asset.');
+    assert.equal(await page.locator('.game-frame-brand').textContent(), 'CURIOID.');
+    assert.ok((await frame.title()).length > 0, id + ' frame title is missing.');
+    await page.close();
+  }
+
+  const liminalPage = await context.newPage();
+  liminalPage.on('pageerror', error => pageErrors.push('liminal-vault: ' + error.message));
+  await liminalPage.goto(base + 'apps/liminal-vault/', { waitUntil: 'domcontentloaded' });
+  await liminalPage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
+  const liminal = liminalPage.frames().find(frame => frame.url().endsWith('/games/liminal-vault.html'));
+  await liminal.locator('#btnOpen').click();
+  await liminal.locator('#btnBid50').click();
+  assert.equal((await liminal.locator('#bidLeader').textContent())?.trim(), 'YOU', 'The Liminal Vault auction controls did not accept a bid.');
+  await liminalPage.close();
+
+  const resonancePage = await context.newPage();
+  resonancePage.on('pageerror', error => pageErrors.push('resonance: ' + error.message));
+  await resonancePage.goto(base + 'apps/resonance/', { waitUntil: 'domcontentloaded' });
+  await resonancePage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
+  let resonance = resonancePage.frames().find(frame => frame.url().endsWith('/games/resonance.html'));
+  await resonance.locator('#startBtn').click();
+  await resonance.evaluate(() => {
+    for (const [selector, value] of [['#pitchSlider', '220'], ['#blendSlider', '30'], ['#phaseSlider', '0.50']]) {
+      const input = document.querySelector(selector);
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const canvas = document.querySelector('#canvas');
+    const rect = canvas.getBoundingClientRect();
+    canvas.dispatchEvent(new MouseEvent('click', {
+      bubbles: true,
+      clientX: rect.left + rect.width * 0.5,
+      clientY: rect.top + rect.height * 0.22,
+    }));
+  });
+  await resonance.waitForFunction(() => document.querySelector('#stagePills .pill')?.classList.contains('solved'), null, { timeout: 10000 });
+  const savedRooms = await resonance.evaluate(() => JSON.parse(localStorage.getItem('curioid_resonance_progress_v1') || '{}').solvedRooms);
+  assert.deepEqual(savedRooms, [0], 'Resonance did not persist its completed first room.');
+  await resonancePage.reload({ waitUntil: 'domcontentloaded' });
+  await resonancePage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
+  resonance = resonancePage.frames().find(frame => frame.url().endsWith('/games/resonance.html'));
+  assert.ok((await resonance.locator('#stagePills .pill').nth(0).getAttribute('class'))?.includes('solved'), 'Resonance lost its saved solved-room state after reload.');
+  assert.equal(await resonance.locator('#stagePills .pill').nth(1).isDisabled(), false, 'Resonance did not unlock the next room after reload.');
+  await resonancePage.close();
+
+  const untilPage = await context.newPage();
+  untilPage.on('pageerror', error => pageErrors.push('until-0559: ' + error.message));
+  await untilPage.goto(base + 'apps/until-0559/', { waitUntil: 'domcontentloaded' });
+  await untilPage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
+  const until = untilPage.frames().find(frame => frame.url().endsWith('/games/until-0559.html'));
+  await until.locator('#btnPause').click();
+  await until.locator('#btnLog').click();
+  const loopSave = await until.evaluate(() => JSON.parse(localStorage.getItem('until_0559_save_v2') || '{}'));
+  assert.equal(loopSave.persistedClues?.length, 1, 'Until 05:59 did not save its persistent loop clue.');
+  assert.equal((await until.locator('#btnPause').textContent())?.trim(), 'RESUME');
+  await untilPage.close();
+
+  const wingPage = await context.newPage();
+  wingPage.on('pageerror', error => pageErrors.push('quiet-wing: ' + error.message));
+  await wingPage.goto(base + 'apps/quiet-wing/', { waitUntil: 'domcontentloaded' });
+  await wingPage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
+  const wing = wingPage.frames().find(frame => frame.url().endsWith('/games/quiet-wing.html'));
+  await wing.locator('#btnSound').click();
+  for (const slot of [0, 8, 3, 5]) await wing.locator('#wingGrid .slot').nth(slot).click();
+  assert.equal(await wing.locator('#btnNextWing').isDisabled(), false, 'The Quiet Wing valid first layout was not accepted.');
+  await wing.locator('#btnNextWing').click();
+  assert.equal((await wing.locator('#hudSealed').textContent())?.trim(), '1/4');
+  const wingSave = await wing.evaluate(() => JSON.parse(localStorage.getItem('quiet_wing_v2_save') || '{}'));
+  assert.equal(wingSave.w1, 100, 'The Quiet Wing did not save its first sealed wing.');
+  await wingPage.close();
+
+  assert.deepEqual(pageErrors, [], 'Imported games raised browser errors.');
+  console.log('Imported-games Chromium acceptance passed: all four CURIOID routes and frames load, the Liminal Vault accepts bids, Resonance saves and restores solved rooms, Until 05:59 preserves loop clues and pauses, and the Quiet Wing seals and saves a valid layout.');
+} finally {
+  await context.close();
+  await browser.close();
+}

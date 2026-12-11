@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RESONANCE // THE TUNING ROOM</title>
+  <style>
+    :root {
+      --bg: #0b0e13;
+      --panel: rgba(17, 22, 30, 0.88);
+      --panel-border: rgba(214, 224, 238, 0.12);
+      --text: #e6ecf5;
+      --muted: #8b9bb0;
+      --accent: #7fd8be;
+      --accent-warm: #e8b878;
+      --danger-soft: #d97b7b;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 65% 35%, #161e2b 0%, var(--bg) 72%);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 368px 1fr;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Left Tuning Console */
+    .console {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border-right: 1px solid var(--panel-border);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      z-index: 2;
+    }
+
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .room-desc {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--panel-border);
+    }
+
+    .stage-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--panel-border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .pill:hover {
+      color: var(--text);
+      border-color: rgba(230, 236, 245, 0.3);
+    }
+
+    .pill.active {
+      background: rgba(127, 216, 190, 0.16);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .pill.solved::after {
+      content: " ✓";
+    }
+    .pill:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--panel-border);
+      margin-bottom: 10px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+    }
+
+    .control-label {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent-warm);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0b0e13;
+      box-shadow: 0 0 10px rgba(127, 216, 190, 0.45);
+      cursor: pointer;
+    }
+
+    .meter-track {
+      height: 8px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-warm), var(--accent));
+      transition: width 0.12s linear;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 7px;
+    }
+
+    button.action-btn {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    button.action-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(230, 236, 245, 0.28);
+    }
+
+    button.action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.action-btn.primary {
+      background: rgba(127, 216, 190, 0.18);
+      border-color: rgba(127, 216, 190, 0.55);
+      color: var(--accent);
+    }
+
+    button.action-btn.primary:hover:not(:disabled) {
+      background: rgba(127, 216, 190, 0.28);
+    }
+
+    .status-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(127, 216, 190, 0.06);
+      border: 1px solid rgba(127, 216, 190, 0.2);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .status-box.locked {
+      background: rgba(127, 216, 190, 0.16);
+      border-color: var(--accent);
+    }
+
+    .motif-strip {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .motif-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+    }
+
+    .motif-chip.done {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(127, 216, 190, 0.14);
+    }
+
+    .composer-keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .key-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 7px 4px;
+      border-radius: 6px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .key-btn:hover, .key-btn.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(127, 216, 190, 0.15);
+    }
+
+    .footer-note {
+      margin-top: auto;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Right Visual Stage */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .audio-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 14, 19, 0.72);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+
+    .audio-card {
+      max-width: 420px;
+      padding: 28px;
+      border-radius: 16px;
+      background: #121720;
+      border: 1px solid var(--panel-border);
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .audio-card h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    .audio-card p {
+      margin: 0 0 20px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .start-btn {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 12px 22px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #091014;
+      cursor: pointer;
+    }
+
+    .start-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .hud-hint {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(11, 14, 19, 0.72);
+      border: 1px solid var(--panel-border);
+      font-size: 12px;
+      color: var(--muted);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 860px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .console {
+        max-height: 54vh;
+        border-right: none;
+        border-bottom: 1px solid var(--panel-border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="console">
+      <div class="header">
+        <span class="eyebrow">Threshold Calibration // No Jump Scares</span>
+        <h1>RESONANCE</h1>
+        <p id="roomDesc" class="room-desc"></p>
+      </div>
+
+      <div class="stage-bar">
+        <div id="stagePills" class="stage-pills"></div>
+        <button id="composerBtn" class="pill" title="Toggle Room Composer Sandbox">Synth</button>
+      </div>
+
+      <div id="puzzleControls">
+        <div class="control-group">
+          <div class="control-top">
+            <span class="control-label">Primary Pitch</span>
+            <span id="pitchVal" class="control-val">220.0 Hz</span>
+          </div>
+          <input id="pitchSlider" type="range" min="110" max="440" step="0.5" value="185" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span class="control-label">Harmonic / Pendulum Blend</span>
+            <span id="blendVal" class="control-val">35%</span>
+          </div>
+          <input id="blendSlider" type="range" min="0" max="100" step="1" value="35" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span class="control-label">Phase & Symmetry Shift</span>
+            <span id="phaseVal" class="control-val">0.25</span>
+          </div>
+          <input id="phaseSlider" type="range" min="0" max="1" step="0.01" value="0.25" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-top">
+            <span class="control-label">Room Coherence</span>
+            <span id="coherenceVal" class="control-val">0%</span>
+          </div>
+          <div class="meter-track">
+            <div id="coherenceFill" class="meter-fill"></div>
+          </div>
+          <div id="motifPanel" style="display: none;">
+            <div class="control-top" style="margin-top: 6px;">
+              <span class="control-label">Chime Motif (Keys 1–8)</span>
+              <span id="motifStatus" class="control-val">0/2</span>
+            </div>
+            <div id="motifStrip" class="motif-strip"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="composerControls" class="control-group" style="display: none;">
+        <div class="control-top">
+          <span class="control-label">Room Composer (Keys 1–8 or Click)</span>
+          <span class="control-val">Ambient Mode</span>
+        </div>
+        <div id="composerKeys" class="composer-keys"></div>
+      </div>
+
+      <div class="btn-row">
+        <button id="pulseBtn" class="action-btn primary">Acoustic Pulse</button>
+        <button id="refBtn" class="action-btn">Reference Hum</button>
+      </div>
+
+      <div class="btn-row">
+        <button id="hintBtn" class="action-btn">Tuning Clue: Off</button>
+        <button id="resetBtn" class="action-btn">Reset Room</button>
+      </div>
+
+      <div id="statusBox" class="status-box">
+        Tune the dials until harmony locks, then click the <strong>true doorway</strong> to guide the traveler through.
+      </div>
+
+      <div class="footer-note">
+        Space = Pulse • Left/Right = Fine-tune active slider • Keys 1–8 = Chimes (Rooms 5–6 &amp; Synth).
+      </div>
+    </aside>
+
+    <main class="stage-wrap">
+      <canvas id="canvas"></canvas>
+      <div id="hudHint" class="hud-hint">Pulse near doorways to compare echoes • Click an unlocked doorway to step through</div>
+
+      <div id="audioOverlay" class="audio-overlay">
+        <div class="audio-card">
+          <div class="eyebrow" style="margin-bottom: 8px;">Web Audio + Cymatic Canvas</div>
+          <h2>Enter the Tuning Room</h2>
+          <p>
+            A quiet, uncanny space of shifting geometry and resonant hums. Use pitch, harmonic blend,
+            phase shift, and soft acoustic pulses to align each threshold room-with zero jump scares.
+          </p>
+          <button id="startBtn" class="start-btn">Begin &amp; Enable Sound</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const SCALE_NOTES = [
+      { label: "C4", freq: 261.63 },
+      { label: "D4", freq: 293.66 },
+      { label: "E4", freq: 329.63 },
+      { label: "G4", freq: 392.00 },
+      { label: "A4", freq: 440.00 },
+      { label: "B4", freq: 493.88 },
+      { label: "D5", freq: 587.33 },
+      { label: "E5", freq: 659.25 }
+    ];
+
+    class ResonanceAudio {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.oscA = null;
+        this.oscB = null;
+        this.gainA = null;
+        this.gainB = null;
+        this.filter = null;
+        this.ready = false;
+      }
+
+      init() {
+        if (this.ready) {
+          if (this.ctx.state === "suspended") this.ctx.resume();
+          return;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.22;
+
+        this.filter = this.ctx.createBiquadFilter();
+        this.filter.type = "lowpass";
+        this.filter.frequency.value = 1100;
+        this.filter.Q.value = 1.4;
+
+        this.gainA = this.ctx.createGain();
+        this.gainB = this.ctx.createGain();
+        this.gainA.gain.value = 0.45;
+        this.gainB.gain.value = 0.22;
+
+        this.oscA = this.ctx.createOscillator();
+        this.oscB = this.ctx.createOscillator();
+        this.oscA.type = "sine";
+        this.oscB.type = "triangle";
+        this.oscA.frequency.value = 185;
+        this.oscB.frequency.value = 277.5;
+
+        this.oscA.connect(this.gainA);
+        this.oscB.connect(this.gainB);
+        this.gainA.connect(this.filter);
+        this.gainB.connect(this.filter);
+        this.filter.connect(this.master);
+        this.master.connect(this.ctx.destination);
+
+        this.oscA.start();
+        this.oscB.start();
+        this.ready = true;
+      }
+
+      updateContinuous(pitchHz, blendPct, phaseVal, coherence) {
+        if (!this.ready) return;
+        const now = this.ctx.currentTime;
+        const blend = blendPct / 100;
+
+        const drift = (1 - coherence) * Math.sin(now * 1.1) * 4.5;
+        this.oscA.frequency.setTargetAtTime(pitchHz + drift, now, 0.06);
+
+        const ratio = 1.5 + (phaseVal - 0.5) * 0.25;
+        this.oscB.frequency.setTargetAtTime(pitchHz * ratio, now, 0.06);
+
+        this.gainA.gain.setTargetAtTime(0.45 - blend * 0.15, now, 0.08);
+        this.gainB.gain.setTargetAtTime(0.08 + blend * 0.36, now, 0.08);
+        this.filter.frequency.setTargetAtTime(550 + coherence * 1350 + blend * 400, now, 0.1);
+      }
+
+      playReferenceHum(pitchHz, phaseVal) {
+        if (!this.ready) return;
+        const now = this.ctx.currentTime;
+        const ratio = 1.5 + (phaseVal - 0.5) * 0.25;
+
+        const o1 = this.ctx.createOscillator();
+        const o2 = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+
+        o1.type = "sine";
+        o2.type = "sine";
+        o1.frequency.setValueAtTime(pitchHz, now);
+        o2.frequency.setValueAtTime(pitchHz * ratio, now);
+
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.22, now + 0.12);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+
+        o1.connect(g);
+        o2.connect(g);
+        g.connect(this.master);
+
+        o1.start(now);
+        o2.start(now);
+        o1.stop(now + 1.3);
+        o2.stop(now + 1.3);
+      }
+
+      playPulse(pan = 0, delaySec = 0.18, isTrueDoor = true) {
+        if (!this.ready) return;
+        const now = this.ctx.currentTime;
+
+        const triggerPing = (timeOffset, gainAmt, freq, panVal) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + timeOffset);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + timeOffset + 0.55);
+
+          g.gain.setValueAtTime(0.0001, now + timeOffset);
+          g.gain.linearRampToValueAtTime(gainAmt, now + timeOffset + 0.025);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + timeOffset + 0.65);
+
+          osc.connect(g);
+          if (panner) {
+            panner.pan.setValueAtTime(panVal, now + timeOffset);
+            g.connect(panner);
+            panner.connect(this.master);
+          } else {
+            g.connect(this.master);
+          }
+
+          osc.start(now + timeOffset);
+          osc.stop(now + timeOffset + 0.7);
+        };
+
+        triggerPing(0, 0.25, 528, pan * 0.35);
+        // True door returns a bright fifth echo; false door returns a muted, lower hollow echo
+        triggerPing(
+          delaySec,
+          isTrueDoor ? 0.21 : 0.11,
+          isTrueDoor ? 440 : 285,
+          pan
+        );
+      }
+
+      playChime(freq, duration = 0.75) {
+        if (!this.ready) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const overtone = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+
+        osc.type = "sine";
+        overtone.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        overtone.frequency.setValueAtTime(freq * 2, now);
+
+        const oGain = this.ctx.createGain();
+        oGain.gain.value = 0.16;
+
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.24, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(g);
+        overtone.connect(oGain);
+        oGain.connect(g);
+        g.connect(this.master);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + duration + 0.05);
+        overtone.stop(now + duration + 0.05);
+      }
+
+      playDoorFeedback(aligned) {
+        if (!this.ready) return;
+        if (aligned) {
+          this.playChime(330, 0.5);
+          setTimeout(() => this.playChime(440, 0.65), 110);
+          setTimeout(() => this.playChime(660, 0.9), 220);
+        } else {
+          this.playChime(196, 0.45);
+          setTimeout(() => this.playChime(185, 0.5), 120);
+        }
+      }
+    }
+
+    const ROOMS = [
+      {
+        name: "01 · Sunlit Atrium",
+        desc: "A single warm hum anchors the room. Tune Primary Pitch to 220 Hz and settle Phase Shift near 0.50.",
+        target: { pitch: 220, blend: 30, phase: 0.50 },
+        weights: { pitch: 0.65, blend: 0.05, phase: 0.30 },
+        motif: [],
+        doors: [{ xRatio: 0.5, yRatio: 0.22, trueDoor: true }]
+      },
+      {
+        name: "02 · Pendulum Gallery",
+        desc: "Hanging pendulums sway out of phase. Match 196 Hz, bring Blend near 55%, and align Phase around 0.35.",
+        target: { pitch: 196, blend: 55, phase: 0.35 },
+        weights: { pitch: 0.45, blend: 0.25, phase: 0.30 },
+        motif: [],
+        doors: [{ xRatio: 0.32, yRatio: 0.26, trueDoor: true }]
+      },
+      {
+        name: "03 · Twin Thresholds",
+        desc: "Two doorways mirror each other. Tune 261.6 Hz (C4), Blend 45%, Phase 0.65-pulse near each door to hear which echoes true.",
+        target: { pitch: 261.6, blend: 45, phase: 0.65 },
+        weights: { pitch: 0.45, blend: 0.25, phase: 0.30 },
+        motif: [],
+        doors: [
+          { xRatio: 0.34, yRatio: 0.24, trueDoor: false },
+          { xRatio: 0.66, yRatio: 0.24, trueDoor: true }
+        ]
+      },
+      {
+        name: "04 · Glass Conservatory",
+        desc: "Glass resonators ring softly in the light. Lock onto 293.7 Hz (D4), Blend 70%, and Phase 0.40.",
+        target: { pitch: 293.7, blend: 70, phase: 0.40 },
+        weights: { pitch: 0.40, blend: 0.35, phase: 0.25 },
+        motif: [],
+        doors: [
+          { xRatio: 0.28, yRatio: 0.28, trueDoor: false },
+          { xRatio: 0.72, yRatio: 0.28, trueDoor: true }
+        ]
+      },
+      {
+        name: "05 · Echoing Corridor",
+        desc: "Tune 164.8 Hz / 60% / 0.55, then play the 2-note chime motif (keys 1 or 4: C4 then G4) to open the true left doorway.",
+        target: { pitch: 164.8, blend: 60, phase: 0.55 },
+        weights: { pitch: 0.40, blend: 0.30, phase: 0.30 },
+        motif: [0, 3], // C4, G4
+        doors: [
+          { xRatio: 0.25, yRatio: 0.25, trueDoor: true },
+          { xRatio: 0.50, yRatio: 0.20, trueDoor: false },
+          { xRatio: 0.75, yRatio: 0.25, trueDoor: false }
+        ]
+      },
+      {
+        name: "06 · Clockwork Archive",
+        desc: "Tune 329.6 Hz / 50% / 0.50 and play the 3-note chime motif (C4 → E4 → G4, keys 1 → 3 → 4) to unseal the final door.",
+        target: { pitch: 329.6, blend: 50, phase: 0.50 },
+        weights: { pitch: 0.38, blend: 0.32, phase: 0.30 },
+        motif: [0, 2, 3], // C4, E4, G4
+        doors: [
+          { xRatio: 0.30, yRatio: 0.26, trueDoor: false },
+          { xRatio: 0.50, yRatio: 0.21, trueDoor: true },
+          { xRatio: 0.70, yRatio: 0.26, trueDoor: false }
+        ]
+      }
+    ];
+
+    const LOCK_THRESHOLD = 0.88;
+    const RESONANCE_PROGRESS_KEY = "curioid_resonance_progress_v1";
+
+    function readSolvedRooms() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(RESONANCE_PROGRESS_KEY));
+        const values = Array.isArray(saved?.solvedRooms) ? saved.solvedRooms : [];
+        return new Set(values.filter((value) =>
+          Number.isInteger(value) && value >= 0 && value < ROOMS.length
+        ));
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveSolvedRooms() {
+      try {
+        localStorage.setItem(RESONANCE_PROGRESS_KEY, JSON.stringify({
+          version: 1,
+          solvedRooms: [...solvedRooms].sort((a, b) => a - b)
+        }));
+      } catch {}
+    }
+
+    const audio = new ResonanceAudio();
+    let currentRoomIdx = 0;
+    let composerMode = false;
+    let showClue = false;
+    let solvedRooms = readSolvedRooms();
+    let coherence = 0;
+    let motifProgress = [];
+    let pulses = [];
+    let ripples = [];
+    let travelerProgress = 0;
+    let travelerMoving = false;
+    let targetDoorPos = null;
+    let lastActiveSlider = null;
+
+    const PARTICLE_COUNT = 220;
+    const particles = Array.from({ length: PARTICLE_COUNT }, () => ({
+      angle: Math.random() * Math.PI * 2,
+      radius: 40 + Math.random() * 220,
+      speed: (Math.random() - 0.5) * 0.008,
+      size: 1.2 + Math.random() * 1.8
+    }));
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const pitchSlider = document.getElementById("pitchSlider");
+    const blendSlider = document.getElementById("blendSlider");
+    const phaseSlider = document.getElementById("phaseSlider");
+    const pitchVal = document.getElementById("pitchVal");
+    const blendVal = document.getElementById("blendVal");
+    const phaseVal = document.getElementById("phaseVal");
+    const coherenceVal = document.getElementById("coherenceVal");
+    const coherenceFill = document.getElementById("coherenceFill");
+    const roomDesc = document.getElementById("roomDesc");
+    const stagePills = document.getElementById("stagePills");
+    const statusBox = document.getElementById("statusBox");
+    const pulseBtn = document.getElementById("pulseBtn");
+    const refBtn = document.getElementById("refBtn");
+    const hintBtn = document.getElementById("hintBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const composerBtn = document.getElementById("composerBtn");
+    const puzzleControls = document.getElementById("puzzleControls");
+    const composerControls = document.getElementById("composerControls");
+    const composerKeys = document.getElementById("composerKeys");
+    const motifPanel = document.getElementById("motifPanel");
+    const motifStatus = document.getElementById("motifStatus");
+    const motifStrip = document.getElementById("motifStrip");
+    const audioOverlay = document.getElementById("audioOverlay");
+    const startBtn = document.getElementById("startBtn");
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function renderStagePills() {
+      stagePills.innerHTML = "";
+      ROOMS.forEach((r, idx) => {
+        const btn = document.createElement("button");
+        const unlocked = idx === 0 || solvedRooms.has(idx) || solvedRooms.has(idx - 1);
+        btn.className = "pill" +
+          (idx === currentRoomIdx && !composerMode ? " active" : "") +
+          (solvedRooms.has(idx) ? " solved" : "");
+        btn.textContent = (idx + 1).toString();
+        btn.title = unlocked ? r.name : "Solve the previous room to unlock this threshold.";
+        btn.disabled = !unlocked;
+        btn.setAttribute("aria-label", `Room ${idx + 1}: ${r.name}${solvedRooms.has(idx) ? ", solved" : unlocked ? "" : ", locked"}`);
+        btn.addEventListener("click", () => {
+          if (travelerMoving || !unlocked) return;
+          composerMode = false;
+          setComposerUI();
+          loadRoom(idx);
+        });
+        stagePills.appendChild(btn);
+      });
+    }
+
+    function renderMotifUI() {
+      const room = ROOMS[currentRoomIdx];
+      if (!room.motif || room.motif.length === 0) {
+        motifPanel.style.display = "none";
+        return;
+      }
+      motifPanel.style.display = "block";
+      motifStatus.textContent = `${motifProgress.length}/${room.motif.length}`;
+      motifStrip.innerHTML = "";
+      room.motif.forEach((noteIdx, i) => {
+        const chip = document.createElement("span");
+        const done = i < motifProgress.length;
+        chip.className = "motif-chip" + (done ? " done" : "");
+        chip.textContent = done ? SCALE_NOTES[noteIdx].label : "?";
+        motifStrip.appendChild(chip);
+      });
+    }
+
+    function loadRoom(idx) {
+      currentRoomIdx = idx;
+      const room = ROOMS[idx];
+      roomDesc.textContent = `${room.name} - ${room.desc}`;
+      travelerMoving = false;
+      travelerProgress = 0;
+      targetDoorPos = null;
+      motifProgress = [];
+
+      pitchSlider.value = Math.max(110, Math.min(440, (room.target.pitch * 0.84).toFixed(1)));
+      blendSlider.value = ((room.target.blend + 35) % 90) + 5;
+      phaseSlider.value = ((room.target.phase + 0.32) % 0.9 + 0.05).toFixed(2);
+
+      renderStagePills();
+      renderMotifUI();
+      updateCoherence();
+      updateStatus();
+    }
+
+    function computeCoherence() {
+      const room = ROOMS[currentRoomIdx];
+      const p = parseFloat(pitchSlider.value);
+      const b = parseFloat(blendSlider.value);
+      const ph = parseFloat(phaseSlider.value);
+
+      const pitchErr = Math.min(1, Math.abs(p - room.target.pitch) / 42);
+      const blendErr = Math.min(1, Math.abs(b - room.target.blend) / 48);
+      const phaseErr = Math.min(1, Math.abs(ph - room.target.phase) / 0.38);
+
+      const pitchScore = Math.pow(1 - pitchErr, 1.25);
+      const blendScore = Math.pow(1 - blendErr, 1.2);
+      const phaseScore = Math.pow(1 - phaseErr, 1.2);
+
+      let total =
+        pitchScore * room.weights.pitch +
+        blendScore * room.weights.blend +
+        phaseScore * room.weights.phase;
+
+      // Gentle magnetic lock near the top end so players don't pixel-hunt
+      if (total >= 0.83) {
+        total = Math.min(1, 0.83 + (total - 0.83) * 1.35);
+      }
+
+      return Math.max(0, Math.min(1, total));
+    }
+
+    function isMotifComplete() {
+      const room = ROOMS[currentRoomIdx];
+      if (!room.motif || room.motif.length === 0) return true;
+      return motifProgress.length === room.motif.length;
+    }
+
+    function isRoomUnlocked() {
+      return coherence >= LOCK_THRESHOLD && isMotifComplete();
+    }
+
+    function updateCoherence() {
+      const p = parseFloat(pitchSlider.value);
+      const b = parseFloat(blendSlider.value);
+      const ph = parseFloat(phaseSlider.value);
+
+      pitchVal.textContent = `${p.toFixed(1)} Hz`;
+      blendVal.textContent = `${Math.round(b)}%`;
+      phaseVal.textContent = ph.toFixed(2);
+
+      coherence = computeCoherence();
+      const pct = Math.round(coherence * 100);
+      coherenceVal.textContent = `${pct}%`;
+      coherenceFill.style.width = `${pct}%`;
+
+      audio.updateContinuous(p, b, ph, coherence);
+      updateStatus();
+    }
+
+    function updateStatus() {
+      if (composerMode) {
+        statusBox.className = "status-box";
+        statusBox.innerHTML = "<strong>Composer Mode:</strong> Play notes with keys <strong>1–8</strong> or click the canvas to shape cymatic patterns.";
+        return;
+      }
+
+      const pct = Math.round(coherence * 100);
+      const room = ROOMS[currentRoomIdx];
+      const hasMotif = room.motif && room.motif.length > 0;
+
+      if (isRoomUnlocked()) {
+        statusBox.className = "status-box locked";
+        statusBox.innerHTML = `<strong>Threshold Open (${pct}%):</strong> Click the <strong>aligned doorway</strong> to guide the traveler through.`;
+      } else if (coherence >= LOCK_THRESHOLD && hasMotif && !isMotifComplete()) {
+        statusBox.className = "status-box";
+        statusBox.innerHTML = `<strong>Harmonic Lock (${pct}%):</strong> Now play the <strong>${room.motif.length}-note chime motif</strong> using keys <strong>1–8</strong>.`;
+      } else if (showClue) {
+        statusBox.className = "status-box";
+        statusBox.innerHTML = `<strong>Clue:</strong> Aim near <strong>${room.target.pitch} Hz</strong>, <strong>${room.target.blend}%</strong> blend, and <strong>${room.target.phase.toFixed(2)}</strong> phase.`;
+      } else {
+        statusBox.className = "status-box";
+        statusBox.innerHTML = `Coherence at <strong>${pct}%</strong> (need 88%+). Use <em>Reference Hum</em> or listen for smooth beats.`;
+      }
+    }
+
+    function setComposerUI() {
+      composerBtn.classList.toggle("active", composerMode);
+      puzzleControls.style.display = composerMode ? "none" : "block";
+      composerControls.style.display = composerMode ? "flex" : "none";
+      renderStagePills();
+      updateStatus();
+    }
+
+    function buildComposerKeys() {
+      composerKeys.innerHTML = "";
+      SCALE_NOTES.forEach((n, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "key-btn";
+        btn.textContent = `${idx + 1} · ${n.label}`;
+        btn.addEventListener("click", () => handleNoteInput(idx, true));
+        composerKeys.appendChild(btn);
+      });
+    }
+
+    function handleNoteInput(idx, fromComposer = false) {
+      const note = SCALE_NOTES[idx];
+      if (!note || travelerMoving) return;
+      audio.init();
+      audio.playChime(note.freq, 0.85);
+
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      pulses.push({
+        x: w * 0.5 + (idx - 3.5) * 42,
+        y: h * 0.52,
+        r: 12,
+        maxR: Math.max(w, h) * 0.42,
+        alpha: 0.72,
+        color: "#7fd8be"
+      });
+
+      const btns = composerKeys.querySelectorAll(".key-btn");
+      if (btns[idx]) {
+        btns[idx].classList.add("active");
+        setTimeout(() => btns[idx].classList.remove("active"), 220);
+      }
+      if (!fromComposer && !composerMode) {
+        const room = ROOMS[currentRoomIdx];
+        if (room.motif && room.motif.length > 0 && coherence >= LOCK_THRESHOLD) {
+          const expectedNote = room.motif[motifProgress.length];
+          if (idx === expectedNote) {
+            motifProgress.push(idx);
+          } else {
+            motifProgress = idx === room.motif[0] ? [idx] : [];
+          }
+          renderMotifUI();
+          updateStatus();
+        }
+      }
+    }
+
+    function getDoorRects() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const room = ROOMS[currentRoomIdx];
+      const driftX = (1 - coherence) * 28;
+      const doorW = 64;
+      const doorH = 96;
+
+      return room.doors.map((d, i) => {
+        const offsetSign = i % 2 === 0 ? -1 : 1;
+        const x = w * d.xRatio + Math.sin(performance.now() * 0.0014 + i) * driftX * offsetSign;
+        const y = h * d.yRatio;
+        return {
+          x: x - doorW / 2,
+          y: y - doorH / 2,
+          cx: x,
+          cy: y,
+          w: doorW,
+          h: doorH,
+          trueDoor: d.trueDoor
+        };
+      });
+    }
+
+    function emitAcousticPulse(focusX = null, focusY = null) {
+      audio.init();
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const cx = focusX ?? w * 0.5;
+      const cy = focusY ?? h * 0.68;
+
+      const doors = getDoorRects();
+      // Pick the doorway closest to the pulse origin so echolocation reflects local wall response
+      let nearestDoor = doors[0];
+      let bestDist = Infinity;
+      for (const d of doors) {
+        const dist = Math.hypot(d.cx - cx, d.cy - cy);
+        if (dist < bestDist) {
+          bestDist = dist;
+          nearestDoor = d;
+        }
+      }
+
+      const isTrue = nearestDoor ? nearestDoor.trueDoor : true;
+      const pan = nearestDoor
+        ? Math.max(-0.85, Math.min(0.85, (nearestDoor.cx - w * 0.5) / (w * 0.45)))
+        : 0;
+      const delaySec = Math.min(0.45, 0.14 + bestDist / Math.max(350, w) * 0.35);
+
+      audio.playPulse(pan, delaySec, isTrue);
+
+      pulses.push({
+        x: cx,
+        y: cy,
+        r: 10,
+        maxR: Math.max(w, h) * 0.62,
+        alpha: 0.85,
+        color: "#7fd8be"
+      });
+
+      if (nearestDoor) {
+        setTimeout(() => {
+          pulses.push({
+            x: nearestDoor.cx,
+            y: nearestDoor.cy,
+            r: 8,
+            maxR: isTrue ? 155 : 105,
+            alpha: isTrue ? 0.75 : 0.45,
+            color: isTrue ? "#e8b878" : "#8b9bb0"
+          });
+        }, delaySec * 1000);
+      }
+    }
+
+    function draw(now) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const cx = w * 0.52;
+      const cy = h * 0.54;
+      const ph = parseFloat(phaseSlider.value);
+      const bl = parseFloat(blendSlider.value) / 100;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Perspective floor lines
+      const drift = (1 - coherence) * 18;
+      ctx.save();
+      ctx.strokeStyle = `rgba(214, 224, 238, ${0.04 + coherence * 0.04})`;
+      ctx.lineWidth = 1;
+      const horizonY = h * 0.34;
+
+      for (let i = -7; i <= 7; i++) {
+        const topX = cx + i * 38;
+        const botX = cx + i * 115 + Math.sin(now * 0.001 + i) * drift;
+        ctx.beginPath();
+        ctx.moveTo(topX, horizonY);
+        ctx.lineTo(botX, h);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Hanging pendulums
+      const pendulumCount = 7;
+      for (let i = 0; i < pendulumCount; i++) {
+        const px = w * 0.2 + (w * 0.64) * (i / (pendulumCount - 1));
+        const len = 70 + (i % 3) * 28;
+        const phaseOffset = i * (0.4 + ph * 1.4) * (1.25 - coherence);
+        const angle = Math.sin(now * 0.0018 + phaseOffset) * (0.12 + (1 - coherence) * 0.25);
+        const bobX = px + Math.sin(angle) * len;
+        const bobY = Math.cos(angle) * len;
+
+        ctx.strokeStyle = "rgba(214, 224, 238, 0.16)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(bobX, bobY);
+        ctx.stroke();
+
+        ctx.fillStyle = coherence >= LOCK_THRESHOLD ? "rgba(127, 216, 190, 0.75)" : "rgba(232, 184, 120, 0.65)";
+        ctx.beginPath();
+        ctx.arc(bobX, bobY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Concentric Resonance Rings
+      const ringCount = 5;
+      for (let rIdx = 1; rIdx <= ringCount; rIdx++) {
+        const baseRadius = rIdx * 46;
+        const wobble = (1 - coherence) * (10 + rIdx * 3);
+        const sides = Math.max(3, Math.round(4 + bl * 8));
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(now * 0.00025 * (rIdx % 2 === 0 ? 1 : -1) * (0.2 + ph));
+
+        ctx.strokeStyle =
+          coherence >= LOCK_THRESHOLD
+            ? `rgba(127, 216, 190, ${0.22 + rIdx * 0.06})`
+            : `rgba(214, 224, 238, ${0.1 + rIdx * 0.04})`;
+        ctx.lineWidth = coherence >= LOCK_THRESHOLD ? 1.6 : 1.1;
+
+        ctx.beginPath();
+        const steps = 64;
+        for (let s = 0; s <= steps; s++) {
+          const theta = (s / steps) * Math.PI * 2;
+          const polyMod = 1 + 0.08 * Math.cos(theta * sides);
+          const waveMod = Math.sin(theta * (2 + rIdx) + now * 0.002) * wobble;
+          const rad = baseRadius * polyMod + waveMod;
+          const x = Math.cos(theta) * rad;
+          const y = Math.sin(theta) * rad * 0.72;
+          if (s === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Cymatic Dust Particles
+      for (const pt of particles) {
+        pt.angle += pt.speed * (0.35 + (1 - coherence) * 1.4);
+        const symCount = Math.max(4, Math.round(4 + bl * 8));
+        const targetRad = 95 + Math.abs(Math.sin(pt.angle * (symCount / 2))) * 110;
+        const currentRad = pt.radius * (1 - coherence * 0.72) + targetRad * (coherence * 0.72);
+
+        const px = cx + Math.cos(pt.angle) * currentRad;
+        const py = cy + Math.sin(pt.angle) * currentRad * 0.72;
+
+        ctx.fillStyle =
+          coherence >= LOCK_THRESHOLD
+            ? "rgba(127, 216, 190, 0.72)"
+            : "rgba(230, 236, 245, 0.42)";
+        ctx.beginPath();
+        ctx.arc(px, py, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Doorways
+      if (!composerMode) {
+        const doors = getDoorRects();
+        const unlocked = isRoomUnlocked();
+
+        doors.forEach((d) => {
+          ctx.save();
+          ctx.strokeStyle = unlocked
+            ? d.trueDoor
+              ? "#7fd8be"
+              : "rgba(214, 224, 238, 0.25)"
+            : "rgba(232, 184, 120, 0.45)";
+          ctx.lineWidth = unlocked && d.trueDoor ? 2.4 : 1.5;
+
+          if (unlocked && d.trueDoor) {
+            ctx.fillStyle = "rgba(127, 216, 190, 0.14)";
+            ctx.fillRect(d.x, d.y, d.w, d.h);
+          } else {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.02)";
+            ctx.fillRect(d.x, d.y, d.w, d.h);
+          }
+
+          ctx.strokeRect(d.x, d.y, d.w, d.h);
+
+          ctx.fillStyle = unlocked && d.trueDoor ? "#7fd8be" : "rgba(214, 224, 238, 0.4)";
+          ctx.beginPath();
+          ctx.arc(d.x + d.w - 11, d.y + d.h * 0.52, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      // Acoustic Pulses
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const p = pulses[i];
+        p.r += 3.6;
+        p.alpha *= 0.972;
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        if (p.r > p.maxR || p.alpha < 0.02) {
+          pulses.splice(i, 1);
+        }
+      }
+
+      // Wrong-door Ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 2.4;
+        rp.alpha *= 0.96;
+        ctx.strokeStyle = "rgba(217, 123, 123, 0.85)";
+        ctx.globalAlpha = Math.max(0, rp.alpha);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        if (rp.r > 95 || rp.alpha < 0.02) {
+          ripples.splice(i, 1);
+        }
+      }
+
+      // Traveler Silhouette
+      let tx = w * 0.5;
+      let ty = h * 0.78;
+      if (travelerMoving && targetDoorPos) {
+        travelerProgress = Math.min(1, travelerProgress + 0.022);
+        tx = w * 0.5 + (targetDoorPos.x - w * 0.5) * travelerProgress;
+        ty = h * 0.78 + (targetDoorPos.y - h * 0.78) * travelerProgress;
+
+        if (travelerProgress >= 1) {
+          travelerMoving = false;
+          solvedRooms.add(currentRoomIdx);
+          saveSolvedRooms();
+          renderStagePills();
+          const nextIdx = (currentRoomIdx + 1) % ROOMS.length;
+          setTimeout(() => {
+            if (!composerMode) loadRoom(nextIdx);
+          }, 550);
+        }
+      }
+
+      const beatPulse = 1 + Math.sin(now * 0.005 * (1.2 - coherence)) * 0.14;
+      ctx.fillStyle = "rgba(127, 216, 190, 0.12)";
+      ctx.beginPath();
+      ctx.arc(tx, ty - 14, 18 * beatPulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#e6ecf5";
+      ctx.beginPath();
+      ctx.arc(tx, ty - 24, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(tx, ty - 17);
+      ctx.lineTo(tx - 9, ty);
+      ctx.lineTo(tx + 9, ty);
+      ctx.closePath();
+      ctx.fill();
+
+      requestAnimationFrame(draw);
+    }
+
+    startBtn.addEventListener("click", () => {
+      audio.init();
+      audioOverlay.style.display = "none";
+      updateCoherence();
+      emitAcousticPulse();
+    });
+
+    [pitchSlider, blendSlider, phaseSlider].forEach((el) => {
+      el.addEventListener("focus", () => { lastActiveSlider = el; });
+      el.addEventListener("input", () => {
+        if (travelerMoving) return;
+        lastActiveSlider = el;
+        audio.init();
+        updateCoherence();
+      });
+    });
+
+    pulseBtn.addEventListener("click", () => {
+      if (!travelerMoving) emitAcousticPulse();
+    });
+
+    refBtn.addEventListener("click", () => {
+      if (travelerMoving) return;
+      audio.init();
+      const room = ROOMS[currentRoomIdx];
+      audio.playReferenceHum(room.target.pitch, room.target.phase);
+      refBtn.disabled = true;
+      setTimeout(() => { refBtn.disabled = false; }, 1250);
+    });
+
+    hintBtn.addEventListener("click", () => {
+      showClue = !showClue;
+      hintBtn.textContent = showClue ? "Tuning Clue: On" : "Tuning Clue: Off";
+      updateStatus();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      if (!travelerMoving) loadRoom(currentRoomIdx);
+    });
+
+    composerBtn.addEventListener("click", () => {
+      if (travelerMoving) return;
+      audio.init();
+      composerMode = !composerMode;
+      setComposerUI();
+    });
+
+    canvas.addEventListener("click", (e) => {
+      if (travelerMoving) return;
+      audio.init();
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      if (composerMode) {
+        const idx = Math.max(0, Math.min(SCALE_NOTES.length - 1, Math.floor((x / rect.width) * SCALE_NOTES.length)));
+        handleNoteInput(idx, true);
+        return;
+      }
+
+      const doors = getDoorRects();
+      const clickedDoor = doors.find(
+        (d) => x >= d.x - 8 && x <= d.x + d.w + 8 && y >= d.y - 8 && y <= d.y + d.h + 8
+      );
+
+      if (clickedDoor) {
+        if (isRoomUnlocked() && clickedDoor.trueDoor) {
+          audio.playDoorFeedback(true);
+          targetDoorPos = { x: clickedDoor.cx, y: clickedDoor.cy + 14 };
+          travelerProgress = 0;
+          travelerMoving = true;
+          statusBox.className = "status-box locked";
+          statusBox.innerHTML = "<strong>Threshold Aligned:</strong> The traveler steps through into the next room.";
+        } else {
+          audio.playDoorFeedback(false);
+          ripples.push({ x: clickedDoor.cx, y: clickedDoor.cy, r: 8, alpha: 0.9 });
+          statusBox.className = "status-box";
+          statusBox.innerHTML = !isRoomUnlocked()
+            ? `Threshold not yet open (${Math.round(coherence * 100)}% coherence). Check tuning and any chime motif.`
+            : "That doorway drifts out of phase-pulse near each opening to hear which echoes true.";
+        }
+      } else {
+        emitAcousticPulse(x, y);
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (travelerMoving) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        emitAcousticPulse();
+      } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !composerMode && lastActiveSlider) {
+        e.preventDefault();
+        const step = parseFloat(lastActiveSlider.step || "1");
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        const nextVal = Math.max(
+          parseFloat(lastActiveSlider.min),
+          Math.min(parseFloat(lastActiveSlider.max), parseFloat(lastActiveSlider.value) + step * dir)
+        );
+        lastActiveSlider.value = nextVal.toFixed(step < 0.1 ? 2 : 1);
+        audio.init();
+        updateCoherence();
+      } else if (/^[1-8]$/.test(e.key)) {
+        handleNoteInput(parseInt(e.key, 10) - 1, composerMode);
+      }
+    });
+
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && audio.ctx && audio.ctx.state === "running") {
+        audio.ctx.suspend().catch(() => {});
+      }
+    });
+
+    resize();
+    buildComposerKeys();
+    loadRoom(0);
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>

@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE QUIET WING v2 // Night Containment Ledger</title>
+  <style>
+    :root {
+      --bg: #080b10;
+      --panel: #0f1622;
+      --panel-2: #162030;
+      --border: #24344c;
+      --text: #e7eff9;
+      --muted: #8b9db6;
+      --amber: #eab308;
+      --teal: #38bdf8;
+      --mint: #34d399;
+      --violet: #a78bfa;
+      --rose: #fb7185;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at 60% 18%, #131f33 0%, var(--bg) 75%);
+      color: var(--text);
+      font-family: var(--sans);
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 { font-size: 16px; letter-spacing: 0.08em; }
+    .brand p { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .stat span { color: var(--muted); margin-right: 5px; }
+
+    .ghost-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .ghost-btn:hover:not(:disabled) { color: var(--text); border-color: var(--muted); }
+    .ghost-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .wing-nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .wing-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .wing-pill.active {
+      border-color: var(--teal);
+      color: var(--teal);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .wing-pill.sealed::after { content: " ✓"; color: var(--mint); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 940px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+    }
+    .card + .card { margin-top: 14px; }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .card-title { font-size: 14px; font-weight: 700; }
+    .tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--mint);
+      background: rgba(52, 211, 153, 0.08);
+    }
+
+    .wing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .slot {
+      min-height: 112px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.08s, background 0.15s;
+    }
+    .slot:hover { border-color: var(--teal); transform: translateY(-1px); }
+    .slot.held { border-color: var(--amber); background: rgba(234, 179, 8, 0.12); }
+    .slot.drift { border-color: var(--rose); background: rgba(251, 113, 133, 0.09); }
+    .slot.settled { border-color: rgba(52, 211, 153, 0.55); }
+
+    .slot-zone {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .slot-item { font-size: 13px; font-weight: 700; margin-top: 6px; }
+    .slot-status { font-family: var(--mono); font-size: 10.5px; margin-top: 6px; line-height: 1.3; }
+
+    .cart-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .cart-title { font-size: 14px; font-weight: 700; }
+    .cart-note { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--amber); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary { background: rgba(52, 211, 153, 0.14); border-color: var(--mint); color: var(--mint); }
+
+    .clues { display: flex; flex-direction: column; gap: 8px; }
+    .clue-card {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .log {
+      font-family: var(--mono);
+      font-size: 11px;
+      max-height: 165px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #070a10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .c-mint { color: var(--mint); }
+    .c-rose { color: var(--rose); }
+    .c-amber { color: var(--amber); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>THE QUIET WING v2</h1>
+        <p id="wingSubtitle">WING I · SPATIAL CONTAINMENT · NO JUMP SCARES</p>
+      </div>
+
+      <div class="hud">
+        <div class="stat"><span>STABILITY</span><strong id="hudStability" style="color:var(--mint)">100%</strong></div>
+        <div class="stat"><span>PLACED</span><strong id="hudPlaced" style="color:var(--teal)">0/4</strong></div>
+        <div class="stat"><span>SEALED</span><strong id="hudSealed" style="color:var(--amber)">0/4</strong></div>
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="ghost-btn" id="btnUndo" disabled>UNDO [U]</button>
+        <button class="ghost-btn" id="btnSound">AUDIO: ON</button>
+        <button class="ghost-btn" id="btnResetWing">CLEAR SHELVES</button>
+      </div>
+    </header>
+
+    <div class="wing-nav" id="wingNav"></div>
+
+    <div class="layout">
+      <section>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Archive Shelves (Click Cart Item Then Shelf, or Click Shelf Item to Move/Swap)</div>
+            <span class="tag" id="wingStatusTag">STILL</span>
+          </div>
+
+          <div class="wing-grid" id="wingGrid"></div>
+
+          <div class="cart-box">
+            <div class="cart-title" id="cartTitle">Loading cart...</div>
+            <div class="cart-note" id="cartNote"></div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" id="btnReturnCart" disabled>RETURN HELD ITEM TO CART</button>
+            <button class="btn btn-primary" id="btnNextWing" disabled>SEAL WING &amp; ADVANCE</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Wing Observation Log</div>
+            <span class="tag" style="color:var(--teal); border-color:rgba(56,189,248,0.35); background:rgba(56,189,248,0.08);">QUIET DRIFT</span>
+          </div>
+          <div class="log" id="logBox"></div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Archivist Notes</div>
+          </div>
+          <div class="clues" id="cluesBox"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const Sound = (() => {
+      let ctx = null, on = true;
+      function ensure() {
+        if (!on) return null;
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function play(freq, type = "sine", dur = 0.2, peak = 0.04) {
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+      return {
+        toggle() { on = !on; return on; },
+        place() { play(440, "sine", 0.16, 0.04); },
+        drift() { play(207.65, "triangle", 0.25, 0.032); },
+        seal() { play(392, "sine", 0.2, 0.04); setTimeout(() => play(523.25, "sine", 0.28, 0.04), 100); }
+      };
+    })();
+
+    const ZONES = ["Felt", "Felt", "Felt", "Slate", "Slate", "Slate", "Glass", "Glass", "Glass"];
+    const STORAGE_KEY = "quiet_wing_v2_save";
+
+    const WINGS = [
+      {
+        id: "w1",
+        name: "Wing I · Quiet Reading Alcove",
+        clues: [
+          "Top row = Felt (dampens vibration); middle = Slate (blocks drafts); bottom = Glass (isolated sight).",
+          "Keep the Tuned Brass Bell away from the Late Mirror Shard."
+        ],
+        objects: [
+          { id: "bell", name: "Tuned Brass Bell", note: "Hums in drafts; settles best on Felt away from the Mirror Shard.", preferredZone: "Felt", avoidsId: "mirror" },
+          { id: "mirror", name: "Late Mirror Shard", note: "Reflects a beat late; belongs in Glass away from the Brass Bell.", preferredZone: "Glass", avoidsId: "bell" },
+          { id: "ledger", name: "Water-Stained Ledger", note: "Pages curl in air currents; Slate keeps it steady.", preferredZone: "Slate", avoidsId: null },
+          { id: "stone", name: "Cold River Slate", note: "Heavy and calm; belongs on Slate.", preferredZone: "Slate", avoidsId: null }
+        ]
+      },
+      {
+        id: "w2",
+        name: "Wing II · Draft & Shadow Gallery",
+        clues: [
+          "Smokeless Lantern Wicks belong in Glass; Restless Iron Ink prefers Slate.",
+          "Do not place the Lantern Wick next to the Iron Ink."
+        ],
+        objects: [
+          { id: "wick", name: "Smokeless Lantern Wick", note: "Glows softly without flame; best in Glass away from Iron Ink.", preferredZone: "Glass", avoidsId: "ink" },
+          { id: "ink", name: "Restless Iron Ink", note: "Shifts on uneven surfaces; Slate keeps it level away from the Wick.", preferredZone: "Slate", avoidsId: "wick" },
+          { id: "spool", name: "Unwound Silk Spool", note: "Light thread that tangles easily; Felt holds it quietly.", preferredZone: "Felt", avoidsId: null },
+          { id: "key", name: "Unlabeled Lock Key", note: "Cool metal with no known lock; Slate steadies it.", preferredZone: "Slate", avoidsId: null }
+        ]
+      },
+      {
+        id: "w3",
+        name: "Wing III · Stillness Vault",
+        clues: [
+          "Fine-Sand Hourglass stays true on Felt; Drifting Pocket Compass rests on Slate.",
+          "Keep the Hourglass and Pocket Compass apart."
+        ],
+        objects: [
+          { id: "glass", name: "Fine-Sand Hourglass", note: "Needs vibration-free Felt away from the Pocket Compass.", preferredZone: "Felt", avoidsId: "compass" },
+          { id: "compass", name: "Drifting Pocket Compass", note: "Settles on Slate away from the Hourglass.", preferredZone: "Slate", avoidsId: "glass" },
+          { id: "fork", name: "Silent Tuning Fork", note: "Isolated cleanly inside a Glass slot.", preferredZone: "Glass", avoidsId: null },
+          { id: "cloth", name: "Linen Dust Cloth", note: "Soft and still on a Felt shelf.", preferredZone: "Felt", avoidsId: null }
+        ]
+      },
+      {
+        id: "w4",
+        name: "Wing IV · Observation Hall",
+        clues: [
+          "Glass Casing holds the Wax Seal; Slate holds the Copper Plate.",
+          "Keep the Wax Seal and Copper Plate separated."
+        ],
+        objects: [
+          { id: "seal", name: "Pale Wax Seal", note: "Best observed in Glass away from the Copper Plate.", preferredZone: "Glass", avoidsId: "plate" },
+          { id: "plate", name: "Engraved Copper Plate", note: "Steady on Slate away from the Wax Seal.", preferredZone: "Slate", avoidsId: "seal" },
+          { id: "ribbon", name: "Faded Archive Ribbon", note: "Quiet on Felt.", preferredZone: "Felt", avoidsId: null },
+          { id: "lens", name: "Magnifying Lens", note: "Clear inside a Glass case.", preferredZone: "Glass", avoidsId: null }
+        ]
+      }
+    ];
+
+    function loadProgress() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+        return Object.fromEntries(WINGS
+          .filter(wing => Number.isFinite(parsed[wing.id]))
+          .map(wing => [wing.id, Math.max(0, Math.min(100, Math.round(parsed[wing.id])))]));
+      } catch {
+        return {};
+      }
+    }
+
+    function saveProgress(data) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {}
+    }
+
+    let progress = loadProgress();
+    let wingIdx = 0;
+    let board = Array(9).fill(null);
+    let heldFromSlot = null; // null when placing from cart, or slot index when moving a placed item
+    let history = [];
+
+    function currentWing() {
+      return WINGS[wingIdx % WINGS.length];
+    }
+
+    function addLog(msg, cls = "") {
+      const box = document.getElementById("logBox");
+      const line = document.createElement("div");
+      if (cls) line.className = cls;
+      line.textContent = `• ${msg}`;
+      box.prepend(line);
+      while (box.children.length > 60) box.removeChild(box.lastChild);
+    }
+
+    function neighborsOf(idx) {
+      const r = Math.floor(idx / 3);
+      const c = idx % 3;
+      const out = [];
+      if (r > 0) out.push((r - 1) * 3 + c);
+      if (r < 2) out.push((r + 1) * 3 + c);
+      if (c > 0) out.push(r * 3 + (c - 1));
+      if (c < 2) out.push(r * 3 + (c + 1));
+      return out;
+    }
+
+    function nextCartObject() {
+      const wing = currentWing();
+      return wing.objects.find(o => !board.includes(o.id)) || null;
+    }
+
+    function evaluateBoard() {
+      const wing = currentWing();
+      const objMap = Object.fromEntries(wing.objects.map(o => [o.id, o]));
+      let stability = 100;
+      const badSlots = new Map();
+      const goodSlots = new Set();
+
+      board.forEach((objId, idx) => {
+        if (!objId) return;
+        const obj = objMap[objId];
+        const zone = ZONES[idx];
+        const reasons = [];
+
+        if (zone !== obj.preferredZone) {
+          reasons.push(`prefers ${obj.preferredZone}`);
+          stability -= 15;
+        }
+        if (obj.avoidsId) {
+          const hit = neighborsOf(idx).some(nIdx => board[nIdx] === obj.avoidsId);
+          if (hit) {
+            const other = objMap[obj.avoidsId];
+            reasons.push(`clashes with ${other ? other.name : "neighbor"}`);
+            stability -= 15;
+          }
+        }
+
+        if (reasons.length) badSlots.set(idx, reasons.join(" · "));
+        else goodSlots.add(idx);
+      });
+
+      stability = Math.max(0, stability);
+      const placedCount = board.filter(Boolean).length;
+      const canSeal = placedCount === wing.objects.length && badSlots.size === 0;
+      return { stability, placedCount, canSeal, badSlots, goodSlots, objMap };
+    }
+
+    function pushUndo() {
+      history.push({ board: [...board], heldFromSlot });
+      if (history.length > 30) history.shift();
+    }
+
+    function undoMove() {
+      if (!history.length) return;
+      const prev = history.pop();
+      board = prev.board;
+      heldFromSlot = prev.heldFromSlot;
+      addLog("Undid last shelf change.");
+      render();
+    }
+
+    function renderWingNav() {
+      const nav = document.getElementById("wingNav");
+      nav.innerHTML = "";
+      WINGS.forEach((w, idx) => {
+        const btn = document.createElement("button");
+        const isSealed = Boolean(progress[w.id]);
+        btn.className = "wing-pill" + (idx === wingIdx ? " active" : "") + (isSealed ? " sealed" : "");
+        btn.textContent = `Wing ${idx + 1}`;
+        btn.addEventListener("click", () => {
+          wingIdx = idx;
+          board = Array(9).fill(null);
+          heldFromSlot = null;
+          history = [];
+          render();
+          addLog(`Switched to ${w.name}.`);
+        });
+        nav.appendChild(btn);
+      });
+    }
+
+    function render() {
+      const wing = currentWing();
+      const ev = evaluateBoard();
+      const sealedCount = WINGS.filter(w => progress[w.id]).length;
+
+      document.getElementById("wingSubtitle").textContent =
+        `${wing.name.toUpperCase()} · NO JUMP SCARES`;
+      document.getElementById("hudStability").textContent = `${ev.stability}%`;
+      document.getElementById("hudPlaced").textContent = `${ev.placedCount}/${wing.objects.length}`;
+      document.getElementById("hudSealed").textContent = `${sealedCount}/${WINGS.length}`;
+      document.getElementById("btnUndo").disabled = history.length === 0;
+      document.getElementById("btnReturnCart").disabled = heldFromSlot === null;
+      document.getElementById("btnNextWing").disabled = !ev.canSeal;
+
+      const tag = document.getElementById("wingStatusTag");
+      if (ev.canSeal) {
+        tag.textContent = "BALANCED";
+        tag.style.color = "var(--mint)";
+      } else if (ev.badSlots.size > 0) {
+        tag.textContent = "QUIET DRIFT";
+        tag.style.color = "var(--rose)";
+      } else {
+        tag.textContent = "STILL";
+        tag.style.color = "var(--teal)";
+      }
+
+      renderWingNav();
+
+      const grid = document.getElementById("wingGrid");
+      grid.innerHTML = "";
+      for (let i = 0; i < 9; i++) {
+        const div = document.createElement("div");
+        const objId = board[i];
+        const obj = objId ? ev.objMap[objId] : null;
+        const driftReason = ev.badSlots.get(i);
+
+        div.className = "slot" +
+          (heldFromSlot === i ? " held" : "") +
+          (driftReason ? " drift" : "") +
+          (ev.goodSlots.has(i) ? " settled" : "");
+
+        let status = "Empty";
+        let color = "var(--muted)";
+        if (heldFromSlot === i) {
+          status = "Picked up - choose target slot";
+          color = "var(--amber)";
+        } else if (driftReason) {
+          status = driftReason;
+          color = "var(--rose)";
+        } else if (obj) {
+          status = "Settled";
+          color = "var(--mint)";
+        }
+
+        div.innerHTML = `
+          <div class="slot-zone"><span>SLOT ${i + 1}</span><span>${ZONES[i].toUpperCase()}</span></div>
+          <div class="slot-item">${obj ? obj.name : "-"}</div>
+          <div class="slot-status" style="color:${color}">${status}</div>
+        `;
+        div.addEventListener("click", () => onSlotClick(i));
+        grid.appendChild(div);
+      }
+
+      const cartObj = nextCartObject();
+      const cartTitle = document.getElementById("cartTitle");
+      const cartNote = document.getElementById("cartNote");
+
+      if (heldFromSlot !== null && board[heldFromSlot]) {
+        const moving = ev.objMap[board[heldFromSlot]];
+        cartTitle.textContent = `Moving: ${moving.name} (from Slot ${heldFromSlot + 1})`;
+        cartNote.textContent = "Click another slot to move or swap it, or click 'RETURN HELD ITEM TO CART'.";
+      } else if (cartObj) {
+        cartTitle.textContent = `Cart Object: ${cartObj.name}`;
+        cartNote.textContent = `${cartObj.note} Click an open slot to place it.`;
+      } else {
+        cartTitle.textContent = ev.canSeal
+          ? "All objects settled cleanly."
+          : "All objects on shelves - click any item to reposition or swap.";
+        cartNote.textContent = ev.canSeal
+          ? "Seal the wing to record your stability score and advance."
+          : "Look for slots marked with a drift note.";
+      }
+
+      document.getElementById("cluesBox").innerHTML = wing.clues.map(c => `
+        <div class="clue-card">${c}</div>
+      `).join("");
+    }
+
+    function onSlotClick(idx) {
+      const wing = currentWing();
+      const objMap = Object.fromEntries(wing.objects.map(o => [o.id, o]));
+
+      if (heldFromSlot !== null) {
+        if (heldFromSlot === idx) {
+          heldFromSlot = null;
+          render();
+          return;
+        }
+        pushUndo();
+        const temp = board[idx];
+        board[idx] = board[heldFromSlot];
+        board[heldFromSlot] = temp;
+        const movedName = objMap[board[idx]]?.name || "item";
+        heldFromSlot = null;
+        Sound.place();
+        addLog(`Moved ${movedName} to Slot ${idx + 1} (${ZONES[idx]}).`);
+      } else if (board[idx]) {
+        heldFromSlot = idx;
+        Sound.place();
+        addLog(`Picked up ${objMap[board[idx]].name} from Slot ${idx + 1}.`);
+      } else {
+        const cartObj = nextCartObject();
+        if (cartObj) {
+          pushUndo();
+          board[idx] = cartObj.id;
+          Sound.place();
+          addLog(`Placed ${cartObj.name} in Slot ${idx + 1} (${ZONES[idx]}).`);
+        }
+      }
+
+      const ev = evaluateBoard();
+      if (ev.badSlots.has(idx)) {
+        Sound.drift();
+        addLog(`Drift in Slot ${idx + 1}: ${ev.badSlots.get(idx)}.`, "c-rose");
+      }
+      render();
+    }
+
+    document.getElementById("btnReturnCart").addEventListener("click", () => {
+      if (heldFromSlot === null || !board[heldFromSlot]) return;
+      pushUndo();
+      const wing = currentWing();
+      const objMap = Object.fromEntries(wing.objects.map(o => [o.id, o]));
+      const name = objMap[board[heldFromSlot]].name;
+      board[heldFromSlot] = null;
+      heldFromSlot = null;
+      Sound.place();
+      addLog(`Returned ${name} to cart.`);
+      render();
+    });
+
+    document.getElementById("btnNextWing").addEventListener("click", () => {
+      const ev = evaluateBoard();
+      if (!ev.canSeal) return;
+      const wing = currentWing();
+      const prevBest = progress[wing.id] || 0;
+      progress[wing.id] = Math.max(prevBest, ev.stability);
+      saveProgress(progress);
+
+      Sound.seal();
+      addLog(`Sealed ${wing.name} at ${ev.stability}% stability.`, "c-mint");
+      wingIdx = (wingIdx + 1) % WINGS.length;
+      board = Array(9).fill(null);
+      heldFromSlot = null;
+      history = [];
+      render();
+    });
+
+    document.getElementById("btnResetWing").addEventListener("click", () => {
+      if (board.some(Boolean) || heldFromSlot !== null) pushUndo();
+      board = Array(9).fill(null);
+      heldFromSlot = null;
+      addLog("Cleared wing shelves.", "c-amber");
+      render();
+    });
+
+    document.getElementById("btnUndo").addEventListener("click", undoMove);
+
+    document.getElementById("btnSound").addEventListener("click", e => {
+      e.target.textContent = `AUDIO: ${Sound.toggle() ? "ON" : "OFF"}`;
+    });
+
+    window.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT") return;
+      if (e.key.toLowerCase() === "u") undoMove();
+    });
+
+    render();
+    addLog("Night archivist shift started. Place, move, and swap objects to settle each wing.");
+  </script>
+</body>
+</html>

@@ -115,7 +115,7 @@ jobs:
           done
           cat /tmp/curioid-v2-preview.log
           exit 1
-      - name: Capture source and 2.0 preview at four responsive viewports
+      - name: Exercise all four imported games in the combined static release\n        working-directory: v2\n        timeout-minutes: 5\n        run: npm run check:games-browser\n      - name: Capture source and 2.0 preview at four responsive viewports
         working-directory: v2
         env:
           CURIOID_SOURCE_URL: http://127.0.0.1:4310/curioid/

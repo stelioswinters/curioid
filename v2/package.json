@@ -11,7 +11,7 @@
     "build": "node scripts/build-one-button-ritual.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && astro build",
     "preview": "astro preview",
     "check:registry": "node scripts/verify-registry.mjs",
-    "check": "npm run build:umbra && npm run build:echonoise && npm run check:registry && npm run check:host && npm run check:homepage && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run check:doors98 && npm run check:umbra && npm run check:echonoise && astro check",
+    "check": "npm run build:umbra && npm run build:echonoise && npm run check:registry && npm run check:host && npm run check:homepage && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run check:doors98 && npm run check:umbra && npm run check:echonoise && astro check && npm run check:games",
     "check:host": "node --experimental-strip-types scripts/verify-app-host.mjs",
     "check:homepage": "tsc --noEmit --allowJs --checkJs --target ES2022 --module ESNext --lib ES2022,DOM --strict --noUncheckedIndexedAccess public/homepage.js",
     "capture:visual": "node scripts/capture-visual-comparison.mjs",
@@ -31,7 +31,9 @@
     "check:umbra-browser": "node scripts/verify-umbra-browser.mjs",
     "build:echonoise": "node scripts/build-echonoise.mjs",
     "check:echonoise": "node --experimental-strip-types scripts/verify-echonoise.mjs",
-    "check:echonoise-browser": "node scripts/verify-echonoise-browser.mjs"
+    "check:echonoise-browser": "node scripts/verify-echonoise-browser.mjs",
+    "check:games": "node scripts/verify-imported-games.mjs",
+    "check:games-browser": "node scripts/verify-imported-games-browser.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",
