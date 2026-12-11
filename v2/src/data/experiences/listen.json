@@ -15,8 +15,6 @@
     "category": "listen",
     "icon": "♫",
     "featured": false,
-    "legacyPath": "original.html",
-    "legacyFragment": "curioid=echonoise-os",
     "v2Path": "apps/echonoise/",
     "migrationNote": "The standalone 2.0 studio is the new launch target. Keep the original Echonoise OS route and storage as a read-only migration source until complete feature parity is accepted."
   },
