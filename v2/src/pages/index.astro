@@ -237,7 +237,7 @@ const workshops = [
                       {experience.presentation === 'hosted' && <p class="ownership-note">Hosted inside Doors98</p>}
                       {experience.migrationNote && <p class="ownership-note">{experience.migrationNote}</p>}
                       {childModes.length > 0 && <div class="mode-list"><span class="mode-label">STUDIO MODES</span>{childModes.map((mode) => <a href={launchHrefForId(mode.id)} target="_blank" rel="noopener noreferrer">{mode.title}</a>)}</div>}
-                      <span class="legacy-status">{experience.v2Path ? "2.0 PILOT ↗" : "ORIGINAL EDITION ↗"}</span>
+                      <span class="legacy-status">{experience.v2Path ? "2.0 PILOT ↗" : experience.presentation === "hosted" && experience.parentId ? "2.0 HOSTED ↗" : "ORIGINAL EDITION ↗"}</span>
                     </article>;
                   })}
                 </div>
