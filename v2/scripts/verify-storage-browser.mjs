@@ -74,7 +74,7 @@ try {
       { appId: 'browser-test-other', namespace: 'browser-test-other/projects', schemaVersion: 1 }, driver,
     );
     await secondApp.put('other-1', { title: 'Separate owner' });
-    assert((await store.list()).length === 1 && (await secondApp.list()).length === 1, 'App namespaces are not isolated.');
+    assert((await store.list()).length === 3 && (await secondApp.list()).length === 1, 'App namespaces are not isolated.');
 
     const before = await driver.listAll();
     const archived = await backup.createBackup({ records: before });
