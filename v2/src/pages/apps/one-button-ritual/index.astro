@@ -37,9 +37,13 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       </div>
       <aside class="ritual-record-panel" aria-label="Run record">
         <p class="ritual-eyebrow">YOUR LOCAL RECORD</p>
+        <div class="ritual-stat"><span>Round</span><strong data-ritual-round-readout>0 / 50</strong></div>
         <div class="ritual-stat"><span>Successful marks</span><strong data-ritual-score>0</strong></div>
         <div class="ritual-stat"><span>Current chain</span><strong data-ritual-chain>0</strong></div>
         <div class="ritual-stat"><span>Best chain</span><strong data-ritual-best>0</strong></div>
+        <div class="ritual-stat"><span>Misses</span><strong data-ritual-misses>0</strong></div>
+        <div class="ritual-stat"><span>Precision</span><strong data-ritual-precision>N/A</strong></div>
+        <div class="ritual-stat"><span>Final instruction</span><strong data-ritual-final>SINGLE LOCK</strong></div>
         <p class="ritual-record-note">Your original best-chain value is read once and copied into the 2.0 app-owned store. The original value is never changed or removed.</p>
       </aside>
     </section>
@@ -69,8 +73,8 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .ritual-game { display:flex; flex-direction:column; align-items:center; outline:none; }
     .ritual-ring { position:relative; width:min(100%,390px); aspect-ratio:1; margin:8px 0 20px; border:1px solid #30342f; border-radius:50%; background:radial-gradient(circle,#151b14 0,#101312 56%,#0d1010 100%); box-shadow:inset 0 0 50px #d5ff6409, 0 0 55px #0008; }
     .ritual-track { position:absolute; inset:12%; border:1px solid #45483c; border-radius:50%; box-shadow:0 0 0 1px #d5ff6408; }
-    .ritual-target,.ritual-pointer { position:absolute; z-index:2; left:50%; top:50%; width:46%; height:2px; transform-origin:0 50%; pointer-events:none; }
-    .ritual-target:before { content:""; position:absolute; right:-6px; top:-5px; width:12px; height:12px; border-radius:50%; background:#d5ff64; box-shadow:0 0 20px #d5ff64; }
+    .ritual-target { position:absolute; z-index:2; inset:12%; border-radius:50%; pointer-events:none; -webkit-mask:radial-gradient(circle,transparent 62%,#000 64% 70%,transparent 72%); mask:radial-gradient(circle,transparent 62%,#000 64% 70%,transparent 72%); }
+    .ritual-pointer { position:absolute; z-index:3; left:4%; top:50%; width:92%; height:2px; transform-origin:50% 50%; pointer-events:none; }
     .ritual-pointer { z-index:3; left:4%; width:92%; height:2px; transform-origin:50% 50%; background:linear-gradient(90deg,#f7f5e8aa,#e7e8d6,#f7f5e8aa); }
     .ritual-pointer:before,.ritual-pointer:after { content:""; position:absolute; top:-4px; width:8px; height:8px; border-radius:50%; background:#f7f5e8; box-shadow:0 0 14px #fff; }
     .ritual-pointer:before { left:-4px; }
@@ -94,7 +98,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .ritual-record-panel { padding:26px 22px; }
     .ritual-stat { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:18px 0; border-bottom:1px solid #292b2d; }
     .ritual-stat span { color:#9d9f96; font-size:12px; }
-    .ritual-stat strong { color:#f3f2ec; font-size:25px; font-variant-numeric:tabular-nums; }
+    .ritual-stat strong { color:#f3f2ec; font-size:21px; font-variant-numeric:tabular-nums; }
     .ritual-stat:last-of-type strong { color:#d5ff64; }
     .ritual-record-note { color:#858980; font-size:11px; line-height:1.7; margin-top:24px; }
     .ritual-footer { margin-top:auto; padding-top:42px; color:#777b72; font-size:10px; letter-spacing:.1em; }
@@ -105,7 +109,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       .ritual-record-panel { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:16px; }
       .ritual-record-panel>.ritual-eyebrow,.ritual-record-note { grid-column:1/-1; }
       .ritual-stat { display:flex; flex-direction:column; align-items:flex-start; padding:8px 0; border-bottom:0; }
-      .ritual-stat strong { font-size:22px; }
+      .ritual-stat strong { font-size:18px; }
       .ritual-footer { padding-top:28px; }
     }
     @media (prefers-reduced-motion:reduce) {
