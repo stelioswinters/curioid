@@ -164,3 +164,40 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - A restore now requires the app owner to build a complete pre-restore bundle including any referenced OPFS files, and the runtime verifies that every current structured record appears before persisting the safety bundle. Asset contents are immutable/content-addressed in OPFS; cleanup/ref-counting remains deferred.
 - Latest exact head at this point: `76acbc7de6c5c1079046a4d4c49532f9725a0db1`. PR #56 remains open and unmerged.
 - Next batch adds a read-only legacy preflight: exact source database allowlist, existing-database enumeration before open, expected schema/store checks, exact primary-key reads in readonly transactions, and a bounded allowlisted localStorage reader. It must remain dormant until an app migration pilot explicitly calls it.
+
+
+## Exact-head browser storage acceptance and source recovery - 11 December 2026
+
+### Current rebuild source and CI
+
+- Active rebuild branch: `rebuild/curioid-2.0-foundation`.
+- Exact current branch head: `fe183777b80915c42a310794f1c40cb36d535489`.
+- PR #56 is open, unmerged, not draft and mergeable. It remains the only active rebuild PR.
+- Exact-head push workflow `48794566219` and pull-request workflow `48794576227` both completed successfully on `fe183777b80915c42a310794f1c40cb36d535489`.
+- Both passed the source registry, app-host lifecycle, in-memory storage contracts, strict homepage type-check, Astro diagnostics, static build, real Chromium IndexedDB/OPFS storage test and four-viewport Playwright capture.
+- Browser storage acceptance covers atomic concurrent saves, preservation of `createdAt`, app namespace isolation, complete payload checksum verification, OPFS binary write/read, tamper rejection at restore time, exact pre-restore safety backup, missing legacy DB preflight without creation, and persistence after page reload.
+- Paired visual artifact `16527581642` is from push run `48794566219`. SHA-256: `e72d6c72330c5e3183c7baf387a870c0277786f71e23f24be8e3673d3948a2cc`. It includes source and preview full-page captures at desktop/laptop/tablet/phone and `summary.json`.
+- Browser summary: all source and preview local routes HTTP 200; no horizontal overflow; 2.0 featured view 4/4/2/1; carousel next/previous, Games filter (11), and Espen Pro search (1) passed. `pixelComparisonPerformed=false`.
+- Manual image review of desktop and phone confirms the larger four-card desktop turn, distinct experience artwork, readable artwork captions, preserved hero, and responsive catalogue. The 2.0 page is substantially longer than the old first viewport/source (more workshop, story and catalogue content); content-density and full visual acceptance remain open. On phone the category row is horizontally scrollable and shows a partial next chip; verify swipe/keyboard focus during mobile acceptance.
+
+### Production/source discrepancy
+
+- Current `main` is empty at commit `3855c3527db6b5ea1d71f32cba907b728f1c86a5`, with parent `4fb229efa31144272f51c03135b5de3475507421` (the last full v0.1.625 source snapshot).
+- The GitHub Contents root at current `main` returns no files. Pages workflow `48787920345` reported a successful Jekyll build and deploy for the empty-tree commit. The custom-domain probe still returns HTTP 403 to the automation runner, so actual edge/cache delivery is unverified.
+- Do not merge the current rebuild PR into the empty tree or deploy the incomplete shell. Keep the recovered `4fb229e` source and all local candidate material as rollback references.
+
+### Verified v0.1.628 source archive and identified compatibility gap
+
+- Located Library archive `CURIOID-v0.1.628-FINAL-GITHUB-SOURCE.zip` and its sidecar. Actual archive bytes and sidecar both verify to SHA-256 `1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3`.
+- The separate REVIVAL audit's earlier recorded target hash `14ce481a...` does not match the retrieved file. Use the actual archive digest plus its matching sidecar (`1e429737...`) as the verified hash for this recovered file. Record the mismatch rather than silently accepting the audit's old value.
+- Extracted archive contains 135 files and its root `index.html` reports `v0.1.628`. It includes `throat-lab.html`, `apps/audio/vocal-tract-app.js`, `apps/audio/vocal-tract-worklet.js`, `apps/audio/vocal-tract-mp3-worker.js`, the shared lexicon assets, and an Echonoise source revision with direct THROAT phrase handoff.
+- Current rebuild branch's recovered legacy root is still v0.1.625. It contains the shared pronunciation dictionary data and earlier Echonoise lexicon code, but it does not contain `throat-lab.html` or the three vocal-tract runtime files. The registry currently points the THROAT experience to `throat-lab.html`, so that route is a concrete compatibility gap and must be fixed before release.
+- The 1.628 archive is a recovered local candidate, not GitHub source and not a production deployment. Its `release-audit.json` includes historical post-release QA fields referring to older v0.1.590/v0.1.622 states; do not treat those fields as proof of 1.628 acceptance.
+- No production files or visitor data have been changed by this work.
+
+### Next highest-priority actions
+
+1. Reconcile the verified v0.1.628 archive against the current v0.1.625 root source. Bring forward all required new app/asset files and reviewed changes, especially THROAT and Echonoise voice handoff. Verify all app routes, SRI values, CSP, root and HYPNOGRAFT service workers, and save compatibility. Do not copy stale release metadata blindly.
+2. Build a deterministic combined static release assembly: new 2.0 homepage as `index.html`, complete preserved legacy launch routes/assets, and a distinct legacy homepage at `original.html` for fallback hash routes and personal tools. Add collision checks so legacy files cannot overwrite the new shell silently.
+3. Design and test the service-worker/cache transition for the same `/curioid/` scope. The legacy runtime currently registers `service-worker-current.js`; do not assume the old worker is safe to use with a new 2.0 `index.html`. Preserve static app caches and every user project/store.
+4. Only after the combined release candidate passes exact-head browser route checks, offline/update tests, backup/restore acceptance and the remaining product gates should the user-authorized live replacement be prepared. Keep `main` recoverable and generate the release ZIP/checksum from the exact accepted commit.
