@@ -249,5 +249,54 @@
     "The six 2.0 discovery categories are metadata, not runtime bundles or data owners.",
     "The four parent studios Color Lab, Composition Studio, Image Lab and Vector Workshop are primarily Digital Art and cross-listed under Creative Workspaces.",
     "The 2.0 catalogue is an inventory and migration bridge, not evidence that the experiences have been ported."
-  ]
+  ],
+  "additions": [
+    {
+      "id": "liminal-vault",
+      "title": "The Liminal Vault",
+      "source": "user-uploaded standalone HTML",
+      "launch": "v2Path: apps/liminal-vault/",
+      "asset": "v2/public/games/liminal-vault.html"
+    },
+    {
+      "id": "resonance",
+      "title": "Resonance",
+      "source": "user-uploaded standalone HTML",
+      "launch": "v2Path: apps/resonance/",
+      "asset": "v2/public/games/resonance.html"
+    },
+    {
+      "id": "until-0559",
+      "title": "Until 05:59",
+      "source": "user-uploaded standalone HTML",
+      "launch": "v2Path: apps/until-0559/",
+      "asset": "v2/public/games/until-0559.html"
+    },
+    {
+      "id": "quiet-wing",
+      "title": "The Quiet Wing",
+      "source": "user-uploaded standalone HTML",
+      "launch": "v2Path: apps/quiet-wing/",
+      "asset": "v2/public/games/quiet-wing.html"
+    }
+  ],
+  "featuredAdditionOrder": [
+    "liminal-vault",
+    "resonance",
+    "until-0559",
+    "quiet-wing"
+  ],
+  "currentInventory": {
+    "primaryExperiences": 53,
+    "workspaceModes": 15,
+    "categories": {
+      "stories": 5,
+      "web-experiments": 7,
+      "games": 15,
+      "digital-art": 12,
+      "listen": 4,
+      "creative-workspaces": 10
+    },
+    "note": "The original v0.1.628 counts and primaryIds above remain a preserved baseline. currentInventory adds the four user-supplied standalone games listed in additions."
+  }
 }

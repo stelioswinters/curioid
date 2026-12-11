@@ -34,7 +34,11 @@ const aliasesBlock = legacyRuntime.slice(aliasesStart, aliasesEnd);
 const legacyModeIds = new Set([...aliasesBlock.matchAll(/^\s*"([^"]+)"\s*:\s*Object\.freeze\(/gm)].map((match) => match[1]));
 
 for (const experience of experiences) {
-  if (experience.legacyPath) {
+  if (experience.v2Path) {
+    const routePath = resolve(here, '../src/pages', experience.v2Path, 'index.astro');
+    const route = await stat(routePath).catch(() => null);
+    assert.ok(route?.isFile(), experience.id + ' declares a missing 2.0 route: ' + experience.v2Path);
+  } else if (experience.legacyPath) {
     const routePath = resolve(repositoryRoot, experience.legacyPath);
     const route = await stat(routePath).catch(() => null);
     assert.ok(route?.isFile(), experience.id + ' declares a missing legacy route: ' + experience.legacyPath);
@@ -51,7 +55,7 @@ for (const mode of modes) {
 assert.deepEqual(categories.map((item) => item.id), [
   'stories', 'web-experiments', 'games', 'digital-art', 'listen', 'creative-workspaces',
 ], 'The approved six-category taxonomy and order must remain stable.');
-assert.equal(experiences.length, 49, 'All 49 primary legacy experiences must be preserved.');
+assert.equal(experiences.length, 53, 'The 49 original experiences and four uploaded standalone games must be preserved.');
 assert.equal(modes.length, 15, 'All 15 workspace aliases must be preserved.');
 
 const categoryIds = new Set(categories.map((item) => item.id));
@@ -96,21 +100,36 @@ const actualCounts = Object.fromEntries(categories.map((category) => [
 assert.deepEqual(actualCounts, {
   stories: 5,
   'web-experiments': 7,
-  games: 11,
+  games: 15,
   'digital-art': 12,
   listen: 4,
   'creative-workspaces': 10,
 });
-assert.deepEqual(reconciliation.counts.categories, actualCounts, 'Reconciliation counts must match the runtime catalogue.');
-assert.deepEqual(new Set(reconciliation.primaryIds), experienceIds, 'Reconciliation primary ID list must match the catalogue.');
+const originalCounts = { ...actualCounts, games: actualCounts.games - 4 };
+assert.deepEqual(reconciliation.counts.categories, originalCounts,
+  'The preserved v0.1.628 reconciliation counts must still match the original 49-entry inventory.');
+const additions = reconciliation.additions.map((item) => item.id);
+assert.deepEqual(new Set(reconciliation.primaryIds), new Set([...experienceIds].filter((id) => !additions.includes(id))),
+  'Original primary IDs plus declared 2.0 additions must match the current catalogue.');
+assert.equal(reconciliation.counts.primaryExperiences, reconciliation.primaryIds.length,
+  'The source archive baseline count must remain explicit and unchanged.');
+assert.deepEqual(additions.sort(), ['liminal-vault','quiet-wing','resonance','until-0559'].sort(),
+  'All four user-supplied standalone games must be recorded as explicit catalogue additions.');
 assert.equal(Object.keys(reconciliation.workspaceModeParents).length, 15, 'All nested mode parent mappings must be present.');
 for (const mode of modes) assert.equal(reconciliation.workspaceModeParents[mode.id], mode.parentId);
 
 const byId = new Map(experiences.map((item) => [item.id, item]));
 const featuredOrder = ['duo','chroma-loom','dead-interface','spark-palace','kineta-hyperion','food-alchemy','museum-almost','throat-lab'];
 assert.deepEqual(reconciliation.featureOrder, featuredOrder, 'The first two featured turns must follow the approved starting mix.');
-assert.equal(experiences.filter((item) => item.featured).length, 8, 'The featured carousel contains two four-card turns.');
-assert.ok(featuredOrder.every((id) => byId.get(id)?.featured), 'All eight initial featured entries must be marked featured.');
+const featuredAdditionOrder = ['liminal-vault','resonance','until-0559','quiet-wing'];
+assert.equal(experiences.filter((item) => item.featured).length, 12, 'The featured carousel contains three four-card turns.');
+assert.ok(featuredOrder.every((id) => byId.get(id)?.featured), 'All eight original featured entries must remain featured.');
+assert.deepEqual(reconciliation.featuredAdditionOrder, featuredAdditionOrder,
+  'The four new standalone games must keep their dedicated four-card featured turn.');
+assert.ok(featuredAdditionOrder.every((id) => byId.get(id)?.featured), 'All four new featured games must be marked featured.');
+for (const id of featuredAdditionOrder) {
+  assert.ok(byId.get(id)?.v2Path?.startsWith('apps/'), id + ' must launch through its standalone 2.0 app route.');
+}
 
 assert.equal(byId.get('dead-interface').title, 'Doors98');
 assert.equal(byId.get('umbra-os').v2Path, 'apps/umbra/');
@@ -144,6 +163,6 @@ console.log('CURIOID 2.0 registry: PASS');
 console.log(`- ${categories.length} canonical categories`);
 console.log(`- ${experiences.length} unique primary experiences`);
 console.log(`- ${modes.length} nested workspace modes with exact parents`);
-console.log('- featured order: DUO, Chroma Loom, Doors98, Spark Palace / KINETA, Food Foundry, Museum, THROAT');
-console.log('- legacy route compatibility: all primary and nested IDs resolve to a direct page or stable ROOM_INFO/workspace alias');
+console.log('- featured order: original two four-card turns plus Liminal Vault, Resonance, Until 05:59 and The Quiet Wing');
+console.log('- launch compatibility: original 49-entry inventory retains legacy route resolution and four new games use explicit standalone 2.0 routes');
 console.log(`- category counts: ${Object.entries(actualCounts).map(([id, count]) => `${id}=${count}`).join(', ')}`);
