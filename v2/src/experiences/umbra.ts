@@ -8,7 +8,7 @@ import {
 } from '../lib/storage/legacy-readers.ts';
 import { CURIOID_COLOR_API } from '../lib/color-science.ts';
 import { bindOsFullscreen } from '../lib/umbra-fullscreen.ts';
-import { UMBRA_RUNTIME_INTEGRITY, UMBRA_STYLES_INTEGRITY } from '../lib/generated/umbra-integrity';
+import { UMBRA_RUNTIME_INTEGRITY, UMBRA_STYLES_INTEGRITY } from '../lib/generated/umbra-integrity.ts';
 
 const LEGACY_DATABASE = 'curioid-umbra-studio-v1';
 const LEGACY_APPEARANCE_KEY = 'curioid-umbra-appearance-v1';
