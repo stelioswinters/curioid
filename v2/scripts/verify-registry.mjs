@@ -113,6 +113,8 @@ assert.equal(experiences.filter((item) => item.featured).length, 8, 'The feature
 assert.ok(featuredOrder.every((id) => byId.get(id)?.featured), 'All eight initial featured entries must be marked featured.');
 
 assert.equal(byId.get('dead-interface').title, 'Doors98');
+assert.equal(byId.get('umbra-os').v2Path, 'apps/umbra/');
+assert.equal('/curioid/' + byId.get('umbra-os').v2Path, '/curioid/apps/umbra/');
 assert.equal(byId.get('food-alchemy').category, 'games');
 assert.equal(byId.get('throat-lab').category, 'listen');
 assert.equal(byId.get('sandbox-os').parentId, 'dead-interface');
