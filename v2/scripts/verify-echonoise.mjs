@@ -70,7 +70,7 @@ assert.match(legacyStudio,/function arrangementMarkup\(/,'The original studio ar
 
 assert.match(app,/data-echo-save-song/);
 assert.match(app,/function importVoicebank/,'Echonoise must expose the bounded local UTAU/OpenUtau voicebank importer.');
-assert.match(app,/oto\\.ini/i,'Voicebank import must identify oto.ini metadata.');
+assert.match(app,/oto\.ini/i,'Voicebank import must identify oto.ini metadata.');
 assert.match(app,/128\*1024\*1024/,'Decoded voicebank memory must remain bounded to 128 MB.');
 assert.match(app,/512\*1024\*1024/,'Selected voicebank input must remain bounded to 512 MB.');
 assert.match(app,/25000/,'Voicebank alias parsing must have an explicit entry limit.');

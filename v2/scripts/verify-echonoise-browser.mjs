@@ -168,7 +168,7 @@ try{
   await page.locator('[data-echo-analyze]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-lex-status]')?.textContent?.includes('ANALYSIS COMPLETE'),null,{timeout:60000});
   assert.ok(responses.some(item=>item.url.includes('/data/audio/vocal-lexicon-data.json')&&item.status===200),'The shared dictionary data did not load for the lyric lab.');
-  const otoLines=['AA','AE','AH','AO','AW','AY','EH','ER','EY','IH','IY','OW','OY','UH','UW','TH','N','IY','EH'].map(alias=>'tone.wav='+alias+',0,90,-20,12,10').join('\\n')+'\\n'+'tone.wav=th,0,90,-20,12,10';
+  const otoLines=['AA','AE','AH','AO','AW','AY','EH','ER','EY','IH','IY','OW','OY','UH','UW','TH','N','IY','EH'].map(alias=>'tone.wav='+alias+',0,90,-20,12,10').join('\n')+'\n'+'tone.wav=th,0,90,-20,12,10';
   await page.locator('[data-echo-voicebank-files]').setInputFiles([
     {name:'oto.ini',mimeType:'text/plain',buffer:Buffer.from(otoLines)},
     {name:'tone.wav',mimeType:'audio/wav',buffer:makeVoicebankWav()}
@@ -176,7 +176,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('[data-echo-vb-summary]')?.textContent?.includes('READY'));
   assert.equal(await page.locator('[data-echo-vb-files]').textContent(),'1');
   assert.ok(Number(await page.locator('[data-echo-vb-aliases]').textContent())>=15,'oto.ini aliases did not resolve to the selected WAV sample.');
-  await page.locator('[data-echo-alias-overrides]').fill('DH = th\\nK AE = kae');
+  await page.locator('[data-echo-alias-overrides]').fill('DH = th\nK AE = kae');
   await page.locator('[data-echo-voicebank-save]').click();
   assert.match(await page.locator('[data-echo-vb-status]').textContent(),/ALIAS MAP SAVED/);
   await page.locator('[data-echo-vocal-generate]').click();
@@ -209,7 +209,7 @@ try{
   assert.equal(await page.locator('[data-echo-vocal-root]').inputValue(),'64','Vocal Synth pitch was not restored after reload.');
   assert.equal(await page.locator('[data-echo-vocal-vibrato]').inputValue(),'42','Vocal Synth vibrato was not restored after reload.');
   assert.equal(await page.locator('[data-echo-vocal-articulation]').inputValue(),'76','Vocal Synth articulation was not restored after reload.');
-  assert.equal(await page.locator('[data-echo-alias-overrides]').inputValue(),'DH = th\\nK AE = kae','Voicebank alias mappings were not restored after reload.');
+  assert.equal(await page.locator('[data-echo-alias-overrides]').inputValue(),'DH = th\nK AE = kae','Voicebank alias mappings were not restored after reload.');
   assert.match(await page.locator('[data-echo-vb-summary]').textContent(),/NO BANK LOADED/,'Recorded samples must remain session-local and require re-import after reload.');
   assert.equal(await page.locator('[data-echo-vb-files]').textContent(),'0');
   await page.locator('[data-echo-throat]').click();
