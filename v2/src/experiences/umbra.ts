@@ -111,7 +111,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 
-function isLegacyUmbraDocument(value: unknown): value is LegacyUmbraDocument {
+export function validateLegacyUmbraDocument(value: unknown): value is LegacyUmbraDocument {
   if (!isPlainRecord(value) || value.app !== 'UMBRA_STUDIO' || value.version !== 1) return false;
   if (!isPlainRecord(value.doc) || !Number.isInteger(value.doc.width) || !Number.isInteger(value.doc.height)) return false;
   const width = Number(value.doc.width), height = Number(value.doc.height);
@@ -153,7 +153,7 @@ async function migrateLegacyDocument(storage: AppStorage): Promise<{ migrated: b
       { storeName: 'documents', keys: ['active'] },
     ]);
     const active = snapshot.records.find(record => record.storeName === 'documents' && record.key === 'active' && record.found);
-    if (!active || !isLegacyUmbraDocument(active.value)) {
+    if (!active || !validateLegacyUmbraDocument(active.value)) {
       return { migrated: false, ...(active ? { warning: 'The previous UMBRA project exists but failed the safe import checks. Its original record was left untouched.' } : {}) };
     }
     const legacy = active.value as unknown as JsonValue;
