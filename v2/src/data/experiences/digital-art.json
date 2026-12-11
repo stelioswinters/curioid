@@ -92,7 +92,8 @@
     "description": "A focused image studio for layers, light, texture and expressive visual composition",
     "category": "digital-art",
     "icon": "◈",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/umbra/"
   },
   {
     "id": "vector-mark-studio",
