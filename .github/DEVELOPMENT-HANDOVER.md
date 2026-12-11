@@ -1,3 +1,15 @@
+## 11 December 2026 — CI/base synchronization update
+
+- Candidate base synchronization: commit `676e824b34b8c3c627b3cf192fd978857449fd72` has the current `main` commit `d99a4cbc17cd752b1c91f8e096f77be4b213dd19` as first parent and the previous candidate head as second parent. The recovered `CURIOID-v0.1.564-WEBSITE-DEPLOYMENT.zip` remains present in the candidate tree; its blob is unchanged. Current comparison: **338 commits ahead, 0 behind**.
+- `release-audit.json` now records `full_source_files: 120` to account for the recovered archive which is in the GitHub merge tree but is not a public website asset.
+- A CI attempt on `e91f10dd` failed at Playwright dependency installation because the runner's unrelated Microsoft apt source returned HTTP 403. The release workflow now uses `npx playwright install chromium` on Ubuntu 24.04 rather than `install --with-deps`, avoiding that unrelated apt refresh. The workflow safety regression now explicitly requires this command and rejects the apt-dependent variant.
+- The next PR run on `df83aca9` reached the static release verifier but correctly exposed the 119-versus-120 merge-tree inventory mismatch; the base synchronization and audit correction above address that cause.
+- Refreshed local v0.1.625 package r1 also contains the installer/test correction. It remains separate from this branch: SHA-256 `eb0f1cb946879f4c5a8272f6252d1163ce233d4f6b328e4186167854b8cd9ddf`. Local validation: 106/106 Node tests, 87/87 JavaScript syntax checks, Python helper compile and 701/701 release assertions pass.
+- **Remote candidate is still v0.1.622.** None of the reorganized v0.1.625 runtime files, Espen Pro app assets or v0.1.625 release identity have been committed to PR #55 yet. Exact-head tests from this branch must not be presented as validation of v0.1.625.
+- PR #55 remains draft/open and must not be merged until the full v0.1.625 tree is committed and passes exact-head browser acceptance plus the documented human/physical/owner gates. PRs #53/#54 remain closed as superseded.
+
+---
+
 ## 11 December 2026 — v0.1.625 source recovery and release checkpoint
 
 - Latest Library package: `CURIOID-v0.1.625-FINAL-STANDALONE-GITHUB-SOURCE.zip`, 4,127,731 bytes, 127 source files. SHA-256: `03ba85e940f715aa58c2c50eeebaf7ef5d3a6d836f053f42456bc50badb99ae7`; the adjacent `.sha256` sidecar matches.
