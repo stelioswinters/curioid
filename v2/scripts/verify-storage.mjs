@@ -24,6 +24,13 @@ class MemoryRecordDriver {
     this.records.set(record.storageKey, structuredClone(saved));
     return structuredClone(saved);
   }
+  async compareAndPut(record, expectedUpdatedAt) {
+    const previous = this.records.get(record.storageKey) ?? null;
+    if ((previous?.updatedAt ?? null) !== expectedUpdatedAt) return null;
+    const saved = previous ? { ...record, createdAt: previous.createdAt } : record;
+    this.records.set(record.storageKey, structuredClone(saved));
+    return structuredClone(saved);
+  }
   async delete(key) { return this.records.delete(key); }
   async list(scope) {
     return [...this.records.values()].filter(item => item.ownerAppId === scope.ownerAppId && item.namespace === scope.namespace);
@@ -70,6 +77,16 @@ const concurrentSaves = await Promise.all([
 assert.ok(concurrentSaves.every(record => record.createdAt === first.createdAt));
 assert.equal((await duoStorage.getRecord('match-001'))?.createdAt, first.createdAt);
 assert.equal((await duoStorage.list()).length, 1);
+const casInitial = await duoStorage.put('cas-document', { revision: 1 });
+const casSaved = await duoStorage.compareAndPut('cas-document', casInitial.updatedAt, { revision: 2 });
+assert.equal(casSaved?.payload.revision, 2);
+assert.equal(casSaved?.createdAt, casInitial.createdAt);
+assert.equal(await duoStorage.compareAndPut('cas-document', casInitial.updatedAt, { revision: 3 }), null,
+  'A stale compare-and-put must not overwrite a newer document.');
+const casCreated = await duoStorage.compareAndPut('cas-new-document', null, { revision: 1 });
+assert.equal(casCreated?.payload.revision, 1);
+assert.equal(await duoStorage.compareAndPut('cas-new-document', null, { revision: 99 }), null,
+  'A null expected timestamp must assert that the record does not already exist.');
 await umbraStorage.put('document-001', { title: 'Untitled', layers: [] });
 assert.equal((await umbraStorage.list()).length, 1);
 assert.equal((await duoStorage.list()).length, 1);
