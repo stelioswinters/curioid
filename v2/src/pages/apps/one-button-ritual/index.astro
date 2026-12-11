@@ -22,6 +22,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <div class="ritual-ring" data-ritual-ring data-dual-lock="false">
             <div class="ritual-track"></div>
             <div class="ritual-target" data-ritual-target aria-hidden="true"></div>
+            <div class="ritual-target ritual-target-opposite" data-ritual-target-opposite hidden aria-hidden="true"></div>
             <div class="ritual-pointer" data-ritual-pointer aria-hidden="true"></div>
             <div class="ritual-center"><strong data-ritual-round>01 / 50</strong><span>ROUND</span></div>
           </div>
@@ -70,8 +71,10 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .ritual-track { position:absolute; inset:12%; border:1px solid #45483c; border-radius:50%; box-shadow:0 0 0 1px #d5ff6408; }
     .ritual-target,.ritual-pointer { position:absolute; z-index:2; left:50%; top:50%; width:46%; height:2px; transform-origin:0 50%; pointer-events:none; }
     .ritual-target:before { content:""; position:absolute; right:-6px; top:-5px; width:12px; height:12px; border-radius:50%; background:#d5ff64; box-shadow:0 0 20px #d5ff64; }
-    .ritual-pointer { z-index:3; height:2px; background:linear-gradient(90deg,transparent,#e7e8d6); }
-    .ritual-pointer:before { content:""; position:absolute; right:-4px; top:-4px; width:8px; height:8px; border-radius:50%; background:#f7f5e8; box-shadow:0 0 14px #fff; }
+    .ritual-pointer { z-index:3; left:4%; width:92%; height:2px; transform-origin:50% 50%; background:linear-gradient(90deg,#f7f5e8aa,#e7e8d6,#f7f5e8aa); }
+    .ritual-pointer:before,.ritual-pointer:after { content:""; position:absolute; top:-4px; width:8px; height:8px; border-radius:50%; background:#f7f5e8; box-shadow:0 0 14px #fff; }
+    .ritual-pointer:before { left:-4px; }
+    .ritual-pointer:after { right:-4px; }
     .ritual-center { position:absolute; inset:37%; display:flex; flex-direction:column; align-items:center; justify-content:center; border:1px solid #333a2a; border-radius:50%; background:#121610; }
     .ritual-center strong { font-size:19px; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
     .ritual-center span { color:#989d8d; font-size:9px; letter-spacing:.17em; margin-top:5px; }
