@@ -25,6 +25,12 @@ jobs:
     steps:
       - name: Check out exact tested commit
         uses: actions/checkout@v4
+      - name: Check out protected main source snapshot for visual comparison
+        uses: actions/checkout@v4
+        with:
+          ref: 4fb229efa31144272f51c03135b5de3475507421
+          path: legacy-reference
+          fetch-depth: 1
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
@@ -40,6 +46,17 @@ jobs:
       - name: Install Chromium for responsive capture
         working-directory: v2
         run: npx playwright install --with-deps chromium
+      - name: Start protected main source snapshot at the original /curioid/ path
+        run: |
+          mkdir -p /tmp/curioid-source-host
+          ln -s "$GITHUB_WORKSPACE/legacy-reference" /tmp/curioid-source-host/curioid
+          python3 -m http.server 4310 --bind 127.0.0.1 --directory /tmp/curioid-source-host > /tmp/curioid-source.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4310/curioid/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/curioid-source.log
+          exit 1
       - name: Start exact-head static preview
         working-directory: v2
         run: |
@@ -53,7 +70,9 @@ jobs:
       - name: Capture source and 2.0 preview at four responsive viewports
         working-directory: v2
         env:
-          CURIOID_SOURCE_URL: https://stelioswinters.com/curioid/
+          CURIOID_SOURCE_URL: http://127.0.0.1:4310/curioid/
+          CURIOID_SOURCE_REFERENCE: main@4fb229efa31144272f51c03135b5de3475507421 (v0.1.625)
+          CURIOID_LIVE_SITE_URL: https://stelioswinters.com/curioid/
           CURIOID_PREVIEW_URL: http://127.0.0.1:4321/curioid/
         run: npm run capture:visual
       - name: Upload responsive screenshot comparison

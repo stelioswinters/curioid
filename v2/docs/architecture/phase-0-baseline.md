@@ -58,7 +58,7 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - Recovered source styling uses a near-black canvas (`#101014`), acid-lime emphasis (`#d6ff69`), the CURIOID eye mark, compact sidebar/topbar, expressive typographic hero, monospaced micro-labels and framed project previews.
 - The original page sequence is recorded in `docs/architecture/visual-baseline.md`. The 2.0 homepage retains the featured section, intent discovery, time picks, connected workshops, five story worlds, catalogue and original personal-tool entry points.
 - The local container Chromium capture attempt was blocked by the environment policy (`ERR_BLOCKED_BY_ADMINISTRATOR`) for both localhost and file URLs. No local screenshots were produced.
-- A reproducible CI browser path has now been added: Playwright 1.65.2 captures the current live homepage and exact-head 2.0 preview at desktop, laptop, tablet and phone sizes, records geometry/overflow metrics, tests featured navigation and catalogue controls, and uploads paired PNGs plus JSON as a workflow artifact. This is capture infrastructure, not yet a completed comparison.
+- A reproducible CI browser path has been added. The first Playwright run captured the 2.0 preview at all four viewports and passed the layout and interaction checks, but the current live domain returned HTTP 403 to the runner. The workflow now checks out protected `main` at exact commit `4fb229efa31144272f51c03135b5de3475507421`, serves it locally under `/curioid/`, and captures it beside the exact 2.0 preview. The custom-domain response is probed separately. This avoids treating a blocked live request as a fabricated source screenshot.
 
 ## Foundation implemented in the rebuild workspace
 

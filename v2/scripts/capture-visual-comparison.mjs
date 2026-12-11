@@ -4,7 +4,9 @@ import path from 'node:path';
 
 const outputDir = path.resolve('artifacts/visual-comparison');
 const previewUrl = process.env.CURIOID_PREVIEW_URL ?? 'http://127.0.0.1:4321/curioid/';
-const sourceUrl = process.env.CURIOID_SOURCE_URL ?? 'https://stelioswinters.com/curioid/';
+const sourceUrl = process.env.CURIOID_SOURCE_URL ?? 'http://127.0.0.1:4310/curioid/';
+const sourceReference = process.env.CURIOID_SOURCE_REFERENCE ?? 'unspecified source snapshot';
+const liveSiteUrl = process.env.CURIOID_LIVE_SITE_URL ?? 'https://stelioswinters.com/curioid/';
 const viewports = [
   { id: 'desktop', width: 1440, height: 900, expectedVisibleCards: 4 },
   { id: 'laptop', width: 1280, height: 800, expectedVisibleCards: 4 },
@@ -19,14 +21,17 @@ const summary = {
   capturedAt: new Date().toISOString(),
   browser: { name: 'Chromium', version: browser.version() },
   sourceUrl,
+  sourceReference,
+  liveSiteUrl,
   previewUrl,
   viewports,
-  source: { available: false, error: null, captures: [] },
+  liveSiteProbe: null,
+  source: { available: false, reference: sourceReference, error: null, captures: [] },
   preview: { available: false, captures: [], interactionChecks: {} },
   review: {
     pairedScreenshotsAvailable: false,
     pixelComparisonPerformed: false,
-    note: 'Paired full-page captures and layout metrics are generated for human visual review. This workflow does not claim a pixel-perfect match.',
+    note: 'The source side is the exact protected main snapshot named in sourceReference, served locally under /curioid/. The custom-domain URL is probed separately. Paired full-page captures and layout metrics are generated for human visual review; this workflow does not claim a pixel-perfect match.',
   },
 };
 
@@ -102,13 +107,22 @@ async function capturePage(page, url, filePrefix, source = false) {
 }
 
 try {
-  // Capture the source first. A blocked source should be recorded as a blocker,
-  // not hidden by substituting an invented screenshot.
+  // Record whether the custom domain is directly accessible to the CI runner.
+  try {
+    const response = await fetch(liveSiteUrl, { redirect: 'follow', signal: AbortSignal.timeout(15000) });
+    summary.liveSiteProbe = { url: response.url, httpStatus: response.status, available: response.ok };
+  } catch (error) {
+    summary.liveSiteProbe = { url: liveSiteUrl, available: false, error: error?.message ?? String(error) };
+  }
+
+  // Capture the checked-out main source snapshot first. This is the reproducible
+  // production source baseline; the custom domain is probed independently above.
   for (const viewport of viewports) {
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
       deviceScaleFactor: 1,
       reducedMotion: 'reduce',
+      serviceWorkers: 'block',
     });
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
@@ -117,6 +131,7 @@ try {
     await context.close();
   }
   summary.source.available = summary.source.captures.length === viewports.length;
+  if (!summary.source.available) throw new Error(`Protected main source snapshot capture incomplete: ${summary.source.captures.length}/${viewports.length} viewports. ${summary.source.error ?? ''}`);
 
   // Capture the exact 2.0 static preview with its responsive states.
   for (const viewport of viewports) {
@@ -124,6 +139,7 @@ try {
       viewport: { width: viewport.width, height: viewport.height },
       deviceScaleFactor: 1,
       reducedMotion: 'reduce',
+      serviceWorkers: 'block',
       isMobile: viewport.width <= 560,
       hasTouch: viewport.width <= 850,
     });

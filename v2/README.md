@@ -39,3 +39,7 @@ The foundation is isolated from the root application. It has not been merged, pr
 ## Responsive visual capture
 
 `npm run capture:visual` captures the current public homepage and the built 2.0 preview at 1440×900, 1280×800, 820×1180 and 390×844. It records layout metrics and checks the 2.0 four-card carousel grouping, responsive visible-card counts, horizontal overflow, group navigation, category filtering and Espen Pro search. CI uploads paired screenshots and metrics as a run artifact. The comparison remains pending when the source homepage cannot be captured, and the workflow never substitutes a mock source screenshot.
+
+## Responsive visual comparison
+
+The foundation workflow checks out the protected `main` source snapshot at `4fb229efa31144272f51c03135b5de3475507421` into `legacy-reference/`, serves it at `/curioid/`, and captures it beside the exact-head 2.0 preview at desktop, laptop, tablet and phone sizes. The checkout directory is ignored and is not included in the 2.0 build. The current custom-domain URL is probed separately because CI browser requests to it may be denied.
