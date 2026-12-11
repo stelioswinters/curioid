@@ -114,9 +114,13 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
           const first = records.find(record => parseDocument(record.payload));
           if (first) selectId = first.id;
         }
-        if (selectId && [...documentSelect.options].some(option => option.value === selectId)) {
-          documentSelect.value = selectId;
+        if (selectId && ![...documentSelect.options].some(option => option.value === selectId)) {
+          const unsaved = document.createElement('option');
+          unsaved.value = selectId;
+          unsaved.textContent = `${titleInput.value || 'Untitled workspace'} (unsaved)`;
+          documentSelect.prepend(unsaved);
         }
+        if (selectId) documentSelect.value = selectId;
         return records;
       };
       const loadDocument = async (id: string) => {
@@ -137,7 +141,7 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
         setStatus(`OPENED / ${document.title}`, 'good');
       };
       const saveDocument = async () => {
-        if (paused || disposed) return;
+        if (disposed) return;
         const document = currentDocument();
         if (document.html.length > MAX_HTML || document.css.length > MAX_CSS) {
           setStatus('DOCUMENT TOO LARGE / HTML AND CSS ARE LIMITED TO 100 KB EACH.', 'bad');
@@ -149,10 +153,11 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
           css: document.css,
           formatVersion: 1,
         };
-        writeQueue = writeQueue.then(async () => {
+        const write = writeQueue.catch(() => undefined).then(async () => {
           await storage.put(activeId, payload);
         });
-        await writeQueue;
+        writeQueue = write.catch(() => undefined);
+        await write;
         dirty = false;
         delete root.dataset.dirty;
         await refreshDocuments(activeId);
@@ -164,7 +169,7 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
         htmlInput.value = DEFAULT_HTML;
         cssInput.value = DEFAULT_CSS;
         dirty = true;
-        delete root.dataset.dirty;
+        root.dataset.dirty = 'true';
         renderPreview();
         void refreshDocuments(activeId);
         setStatus('NEW WORKSPACE / SAVE TO KEEP IT', 'normal');
