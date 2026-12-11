@@ -1,7 +1,5 @@
 ---
 import SiteLayout from '../../../layouts/SiteLayout.astro';
-
-const requestedWorkspace = Astro.url.searchParams.get('workspace') ?? '';
 ---
 
 <SiteLayout
@@ -11,7 +9,7 @@ const requestedWorkspace = Astro.url.searchParams.get('workspace') ?? '';
   <main
     class="doors98-page"
     data-experience-root
-    data-requested-workspace={requestedWorkspace}
+    data-requested-workspace=""
     data-doors98-wallpaper="teal"
     aria-label="Doors98 desktop"
   >
