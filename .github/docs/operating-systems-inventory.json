@@ -1,0 +1,675 @@
+{
+  "format": "curioid-operating-system-inventory",
+  "schema_version": 1,
+  "status": "Source-derived app/data inventory for the v0.1.622 combined release candidate; production main remains v0.1.621.",
+  "inspected_at": "2026-12-10",
+  "source": {
+    "repository": "stelioswinters/curioid",
+    "canonical_branch": "main",
+    "inspected_main_head": "d20f7305972ff26100b237c70293bf4bafee7a42",
+    "working_branch": "fix/echonoise-healthcheck-source-audit-20261210",
+    "inspected_working_head": "651418c5398bbdb97f60e0942bec460ba973a462",
+    "visible_release": "v0.1.622",
+    "production_state": "Production main remains v0.1.621 at d20f7305972ff26100b237c70293bf4bafee7a42. The consolidated v0.1.622 candidate is on fix/echonoise-healthcheck-source-audit-20261210 in draft PR #55, unmerged and undeployed. ChromaForge, Polyhedron and SyntaxMuse are rehomed; AetherDAW is consolidated into Echonoise as a duplicate audio engine with its legacy AURA launcher preserved. Current candidate verification is pending. Other AURA migrations, product-structure work, physical-device/accessibility acceptance, DUO two-device relay/reconnect, full backup/restore, representative device performance and custom-domain response-header/cache verification remain.",
+    "files": {
+      "index.html": {
+        "git_blob_sha": "fe81852c05d3180af456c123b90681dd990c13d6",
+        "bytes": 239076
+      },
+      "projects-category-operating-systems.js": {
+        "git_blob_sha": "77313e20284916818a7dbecb1674dd8d889a02e9",
+        "bytes": 1673472
+      },
+      "projects-core.js": {
+        "git_blob_sha": "9b43bfeb1d783173ce63ac9b8ed0a38b7f5996bc",
+        "bytes": 2001013
+      },
+      "projects-os-aether.js": {
+        "git_blob_sha": "05cf362202f437694f83a11114acd91b26082aa7",
+        "bytes": 98476
+      },
+      "projects-os-food-foundry-expedition-engine.js": {
+        "git_blob_sha": "c747561f0264219789c2284c9da738acf5835d04",
+        "bytes": 24254
+      },
+      "projects-os-food-foundry.js": {
+        "git_blob_sha": "59b8e3ec60b594435cc5bae601359be3f6f6f72e",
+        "bytes": 209786
+      },
+      "projects-os-umbra.js": {
+        "git_blob_sha": "c66b7479345773dea45c4a9ab083957e915854e6",
+        "bytes": 193924
+      },
+      "projects-os-echonoise.js": {
+        "git_blob_sha": "d706afbe3cf83a227b27671bf11621bd15346c48",
+        "bytes": 308806
+      },
+      "service-worker-current.js": {
+        "git_blob_sha": "1d252849f42378a675d39c1ecb40955cdeb2e381",
+        "bytes": 35615
+      },
+      "site-runtime-current.js": {
+        "git_blob_sha": "b4ff8b6aae857941e50199adb6ffbb66ac938150",
+        "bytes": 414723
+      },
+      "health-check.js": {
+        "git_blob_sha": "b09c9fe8042a48d708ff10123097a6488a2b6fff",
+        "bytes": 288490
+      },
+      "projects-styles.css": {
+        "git_blob_sha": "be59581a160a23f0fddf145b443fafc676cc23a7",
+        "bytes": 1075203
+      },
+      "projects-category-creative-tools.js": {
+        "git_blob_sha": "404caa43ef1152e5c87c1465c41b1857b0f56aef",
+        "bytes": 169689
+      }
+    },
+    "exact_head_verification": {
+      "status": "pending",
+      "previous_verified_head": "f7c5cd6f54120a23e4fc56d097c2e3cad997475e",
+      "note": "AetherDAW consolidation and its route/browser assertions changed the candidate. Verify the new exact head once; do not reuse earlier browser evidence."
+    },
+    "full_github_source_archive": {
+      "artifact_id": 16393382703,
+      "entries": 125,
+      "inner_sha256": "8d773147e7b5954e1e7145e834545f8cd390e471f53fe09fb8c18df6f9d1b440",
+      "outer_sha256": "e387c480694270400720bcfe605f8e1d5bdc95d94d9eefd58748474d159b7751"
+    }
+  },
+  "product_structure": {
+    "desktop_environments": [
+      {
+        "id": "dead-interface",
+        "name": "Doors98 OS",
+        "role": "Only dedicated retro OS",
+        "source": "projects-category-operating-systems.js",
+        "data_owner": "Doors98_C_Memory and curioid-doors98-* localStorage namespace"
+      },
+      {
+        "id": "sandbox-os",
+        "name": "Sandbox OS",
+        "role": "Hosted configurable desktop/app builder inside Doors98; not an independently registered OS-category module",
+        "source": "projects-core.js",
+        "data_owner": "curioid-user-worlds-v1, curioid-os-studio-drafts-v1, curioid-user-desktops-v1, desktop-shell-v1 and desktop-window-session-v1"
+      }
+    ],
+    "registered_operating_system_category_ids": [
+      "dead-interface",
+      "food-alchemy",
+      "echonoise-os",
+      "umbra-os",
+      "aura-synthesis",
+      "aether-os",
+      "hypnograft"
+    ],
+    "category_room_ids_including_hosted_sandbox": [
+      "dead-interface",
+      "food-alchemy",
+      "echonoise-os",
+      "umbra-os",
+      "aether-os",
+      "aura-synthesis",
+      "hypnograft",
+      "sandbox-os"
+    ],
+    "experiences": [
+      {
+        "id": "food-alchemy",
+        "current_name": "Food Foundry",
+        "target": "Food Foundry",
+        "source": "projects-category-operating-systems.js + projects-os-food-foundry.js",
+        "preserve": [
+          "curioid-food-foundry-v2",
+          "curioid-food-foundry-v1",
+          "curioid-nourish-os-theme-v1",
+          "curioid-nourish-icon-layout-v1"
+        ],
+        "note": "Keep stable project ID and both current/legacy save paths."
+      },
+      {
+        "id": "echonoise-os",
+        "current_name": "Echonoise Studio",
+        "target": "Echonoise Studio",
+        "source": "projects-category-operating-systems.js + projects-os-echonoise.js (independent lazy binder)",
+        "note": "Sequencer, Piano Roll, arrangement, vocal tools, Lexicon Lab, voicebank manager, Songbook and Music Arcade remain isolated in an on-demand module. The old desktop shortcuts, system menu, Start menu and OS taskbar have been replaced by a top-bar Studio Navigator and compact window/audio dock. Preserve the stable route, six storage keys and Kernel/Exchange exports. The pronunciation lexicon remains separately optional."
+      },
+      {
+        "id": "umbra-os",
+        "current_name": "UMBRA Studio",
+        "target": "Standalone image and composition studio",
+        "source": "projects-category-operating-systems.js + projects-os-umbra.js (independent lazy binder)",
+        "note": "Editor implementation is fetched only when the stable umbra-os route is opened. Preserve local document recovery and the umbra-os Kernel adapter contract."
+      },
+      {
+        "id": "aether-os",
+        "current_name": "Aether",
+        "target": "Standalone knowledge workspace",
+        "source": "projects-category-operating-systems.js + projects-os-aether.js"
+      },
+      {
+        "id": "aura-synthesis",
+        "current_name": "Aura",
+        "target": "Rehome useful components, retire duplicate OS shell",
+        "source": "projects-category-operating-systems.js",
+        "note": "ChromaForge is rehomed into Color Lab / Color Alchemist. Creator Workbench remains the source-owned local planner and now exports project-plus-checkpoint artifacts; HYPNOGRAFT keeps metadata-only references including the source project ID. The Release Office remains a separate publication-preparation record. Preserve all AURA stores and adapter ownership."
+      },
+      {
+        "id": "hypnograft",
+        "current_name": "HYPNOGRAFT host",
+        "target": "Standalone specialist studio",
+        "source": "hypnograft/index.html iframe host",
+        "note": "Keep current and legacy workspace DB generations."
+      }
+    ],
+    "rehomed_features": [
+      {
+        "id": "chromaforge",
+        "name": "ChromaForge neutral palette governance",
+        "destination": "Color Lab / Color Alchemist",
+        "status": "implemented-in-v0.1.622-candidate",
+        "legacy_launcher": "AURA START menu id chromaforge redirects to the Color Lab color-alchemist project route",
+        "legacy_storage_key": "aura-synthesis-palettes-v1",
+        "storage_contract": "AURA v1 palette records: name, colors (1-8 hex values), savedAt; last 20 retained",
+        "write_lock": "curioid:aura-synthesis:storage:v1",
+        "exchange_compatibility": "Aura Production Adapter continues to export/import aura/creative-output v1 with palettes; ownership and adapter registration remain aura-synthesis",
+        "note": "Color Lab owns the visible editing/archive UI. AURA retains the legacy key, corruption/recovery handling, and Kernel/Exchange adapter. No key migration or data deletion is performed."
+      },
+      {
+        "id": "polyhedron",
+        "name": "Polyhedron Studio 3D cube study",
+        "destination": "Vector Workshop / Shape Composer",
+        "status": "implemented-in-v0.1.622-candidate",
+        "legacy_launcher": "AURA START menu id polyhedron redirects to the shape-composer project route",
+        "storage_contract": "No dedicated persistent store; orientation is session-local and export creates a PNG artifact in Browser Vault",
+        "preserved_behavior": [
+          "Pointer-drag cube rotation",
+          "Horizontal rotation slider",
+          "Reorient view action",
+          "PNG export at 1440x880"
+        ],
+        "note": "The standalone deterministic 3D unit-cube study is integrated as a focused tool in Shape Composer. The former AURA window, event handlers and duplicate renderer are removed."
+      },
+      {
+        "id": "syntaxmuse",
+        "name": "SyntaxMuse language normalization and phonetic review",
+        "destination": "Composition Studio / Type Foundry",
+        "status": "implemented-in-v0.1.622-candidate",
+        "legacy_launcher": "AURA START menu id syntaxmuse redirects to the type-foundry workspace route",
+        "storage_contract": "No new persistent storage. Source text and review output are session-local; pronunciation data uses the existing local word service.",
+        "preserved_behavior": [
+          "The moon wept silver example compiles to the original KPI statement",
+          "Fourteen normalization indicators",
+          "Local word phonetics and syllable counts",
+          "Line rhythm, alliteration, assonance and end-rhyme review",
+          "Rhymes for the final word and unmatched-word report",
+          "Copy normalized statement and export plain-text language review"
+        ],
+        "note": "Type Foundry owns the migrated editor and phonetic review. AURA retains the legacy launcher identifier only; the duplicate standalone SyntaxMuse window is no longer the launch route."
+      },
+      {
+        "id": "aetherdaw",
+        "name": "AetherDAW acoustic consistency desktop",
+        "destination": "Echonoise Studio",
+        "status": "retired-as-duplicate-engine-in-v0.1.622-candidate",
+        "legacy_launcher": "AURA START menu id aetherdaw redirects to the existing echonoise-os project. The legacy identifier remains available; no duplicate AURA window is created.",
+        "preserved_behavior": [
+          "The AURA launcher remains discoverable",
+          "The previous 128 identical C4 tone switches are replaced by Echonoise's richer instrument and mixer controls"
+        ],
+        "reason_for_consolidation": "The old app exposed 128 switches that all gated the same C4 oscillator at 261.63 Hz, fixed nominal 72 BPM, and a master level/reverb-style gain. It had no distinct track instruments, sequencer, arrangement, or durable project store. Echonoise already supplies a single full audio engine, five synth voice tracks, four editable patterns, a 16-step sequencer, Piano Roll, song arrangement, vocal synth, voicebank, effects and mixer.",
+        "storage_contract": "No dedicated persistent store or migration. No data was removed. Existing Echonoise stores remain unchanged.",
+        "note": "Do not keep a second audio engine just for the AetherDAW name. AURA retains the old launcher ID as a compatibility route to Echonoise."
+      }
+    ]
+  },
+  "loading_architecture": {
+    "category_bundle": {
+      "id": "operating-systems",
+      "file": "projects-category-operating-systems.js",
+      "sha256": "ccc3aedf09b147b2202193ef0b5358842724cf15e2dddd855f61a64669adb36d",
+      "integrity": "sha256-zMOu3wmxR7IgIZPvC1NYhCckzxXi3d2FX2GmRmmts20=",
+      "note": "Shared operating-system metadata and host code. Doors98 retains its native OS shell; Food Foundry, its Expedition engine, Aether, UMBRA and Echonoise are separate integrity-checked on-demand binders. ChromaForge palette governance lives in Color Lab, Polyhedron Studio in Vector Mark Studio / Shape Composer, SyntaxMuse in Type Foundry, and AetherDAW's redundant single-tone generator now routes to Echonoise Studio. Legacy AURA identifiers and Kernel/Exchange compatibility are retained where required."
+    },
+    "separate_lazy_binders": [
+      {
+        "id": "food-alchemy",
+        "file": "projects-os-food-foundry.js",
+        "sha256": "68e57e32a52aed49226d23012d2e1b0cbd3f1bbfb54d5b91e5419b7d4751727e",
+        "integrity": "sha256-aOV+MqUq7UkibSMBLS4bDL0/G7+1TVuR5UGbfUdRcn4="
+      },
+      {
+        "id": "food-alchemy-expedition-engine",
+        "file": "projects-os-food-foundry-expedition-engine.js",
+        "sha256": "081e04524b9fe90e20ccc1c7bf1b592f988b506a5a493e8b545cb1034669b7ce",
+        "integrity": "sha256-CB4EUkuf6Q4gzMHHvxtZL5iLUGpaST6LVFyxA0Zpt84="
+      },
+      {
+        "id": "aether-os",
+        "file": "projects-os-aether.js",
+        "sha256": "aa5f0bba1813cdc9ff7e6419d6deb91ac30f3f586d741577fa0a107630732c61",
+        "integrity": "sha384-xex5UoMfQ7JjTQKG64QN12ZGi+/WkgnucG4lKAD4aXadZM3Yk27Fw1YDua7ErB/x"
+      },
+      {
+        "id": "umbra-os",
+        "file": "projects-os-umbra.js",
+        "sha256": "a9246169389b570789317ed1b1519fe4254c554e37bbc5c043328c9c57a23960",
+        "integrity": "sha384-Se+gI/gV/cYswf95IXGpf1tKNX4OmRhEzgx+QwI60zqGMO8Em2abOYBVMemXRhRu",
+        "mount": "category-owned lazy binder contract; preserve Kernel adapter ownerExperienceId umbra-os"
+      },
+      {
+        "id": "echonoise-os",
+        "file": "projects-os-echonoise.js",
+        "sha256": "522479404d36f0bf0a18b6ec572e9a12f94149e09868c7130b5d3494a86a7da3",
+        "integrity": "sha384-KpKv3uE5bQrfD3lIXfPTmBu2oWxHL+jAWxPiv/Udr/rhXqWNizwyhQT2vOCfPjgo",
+        "mount": "Independent lazy module with a focused Studio Navigator and open-window/audio dock; preserves the echonoise-os route, six storage keys and Kernel/Exchange owner. Navigator and action listeners are removed on dispose. Pronunciation lexicon remains separately optional."
+      }
+    ],
+    "optional_lexicon": {
+      "files": [
+        "vocal-lexicon.js",
+        "vocal-lexicon-data.json"
+      ],
+      "sha256": {
+        "vocal-lexicon.js": "6097f9e868f353fc744737fc0fa3a845f8a48eb9c1e631579aff931e67922a34",
+        "vocal-lexicon-data.json": "0a9c758a0ca06a83ca318d8bb38e8703518a5a4b705a449be45be0914bfeb5ee"
+      },
+      "rule": "Fetch only when lexicon-dependent functionality is opened."
+    },
+    "hypnograft": {
+      "entry": "hypnograft/index.html",
+      "rule": "Separate iframe application; preserve its project map, database ownership and nested worker integrity."
+    }
+  },
+  "compatibility": {
+    "legacy_room_id_aliases": {
+      "dreamforger": "hypnograft"
+    },
+    "workspace_aliases": {
+      "palette-extractor": {
+        "parent_id": "color-alchemist",
+        "mode_id": "palette-extractor"
+      },
+      "gradient-atlas": {
+        "parent_id": "color-alchemist",
+        "mode_id": "gradient-atlas"
+      },
+      "type-foundry": {
+        "parent_id": "layout-composer",
+        "mode_id": "type-foundry"
+      },
+      "poster-press": {
+        "parent_id": "layout-composer",
+        "mode_id": "poster-press"
+      },
+      "shape-composer": {
+        "parent_id": "vector-mark-studio",
+        "mode_id": "shape-composer"
+      },
+      "icon-set-studio": {
+        "parent_id": "vector-mark-studio",
+        "mode_id": "icon-set-studio"
+      },
+      "strata-loom": {
+        "parent_id": "texture-press",
+        "mode_id": "strata-loom"
+      },
+      "pattern-engine": {
+        "parent_id": "texture-press",
+        "mode_id": "pattern-engine"
+      },
+      "afterimage-studio": {
+        "parent_id": "texture-press",
+        "mode_id": "afterimage-studio"
+      },
+      "pixel-sort-lab": {
+        "parent_id": "texture-press",
+        "mode_id": "pixel-sort-lab"
+      },
+      "print-room": {
+        "parent_id": "texture-press",
+        "mode_id": "print-room"
+      },
+      "pixel-weather": {
+        "parent_id": "velvet-weather",
+        "mode_id": "pixel-weather"
+      },
+      "listening-room": {
+        "parent_id": "frequency-garden",
+        "mode_id": "listening-room"
+      },
+      "orbit-choir": {
+        "parent_id": "frequency-garden",
+        "mode_id": "orbit-choir"
+      },
+      "tide-signal": {
+        "parent_id": "frequency-garden",
+        "mode_id": "tide-signal"
+      }
+    },
+    "preservation_rule": "Keep canonical IDs, old direct links, workspace mode aliases, saved sessions, search and recommendations when moving apps."
+  },
+  "storage": {
+    "full_system_backup": {
+      "format": "curioid-local-system-backup",
+      "version": 2,
+      "cross_tab_lock": "curioid-system-backup-operation-v1",
+      "restore_journal": "curioid-system-restore-journal-v1",
+      "indexeddb_databases": [
+        "Doors98_C_Memory",
+        "aether-os-local-v1",
+        "curioid-browser-vault-v1",
+        "curioid-exchange-v1",
+        "curioid-kernel-v1",
+        "curioid-os-studio-drafts-v1",
+        "curioid-umbra-studio-v1",
+        "curioid-user-desktops-v1",
+        "curioid-user-worlds-v1",
+        "dreamforger.workspace",
+        "hypnograft.workspace"
+      ],
+      "indexeddb_stores": {
+        "Doors98_C_Memory": [
+          "items",
+          "handles",
+          "restoreJournal"
+        ],
+        "curioid-umbra-studio-v1": [
+          "documents"
+        ],
+        "aether-os-local-v1": [
+          "workspaces",
+          "assets"
+        ],
+        "curioid-exchange-v1": [
+          "items"
+        ],
+        "curioid-kernel-v1": [
+          "artifacts",
+          "artifact-index",
+          "permissions",
+          "local-records",
+          "host-operations",
+          "local-data-transfers"
+        ],
+        "curioid-user-worlds-v1": [
+          "packages",
+          "kv"
+        ],
+        "curioid-os-studio-drafts-v1": [
+          "drafts"
+        ],
+        "curioid-browser-vault-v1": [
+          "artifacts",
+          "quotas"
+        ],
+        "curioid-user-desktops-v1": [
+          "files"
+        ],
+        "hypnograft.workspace": [
+          "records",
+          "meta"
+        ],
+        "dreamforger.workspace": [
+          "records",
+          "meta"
+        ]
+      },
+      "extra_localstorage_keys": [
+        "aura-recreation-record-v1",
+        "aura-stratoladder-permanent-graveyard-v1",
+        "aura-synthesis-curioid-inbox-v1",
+        "aura-synthesis-palettes-v1",
+        "aura-synthesis-personas-v1",
+        "aura-synthesis-standing-v2",
+        "clipboard-board-v1",
+        "curioids_save_v4",
+        "desktop-shell-v1",
+        "desktop-window-session-v1",
+        "dreamforge.archive.v1",
+        "dreamforge.shell-preferences.v1",
+        "dreamforge.studio.v1",
+        "dreamforger.career-suite.v1",
+        "hypnograft.archive.v1",
+        "hypnograft.career-suite.v1",
+        "hypnograft.shell-preferences.v1",
+        "hypnograft.studio.v1"
+      ],
+      "localstorage_capture_rule": "All origin keys prefixed curioid-, plus aether-os-workspace-index-v1 and explicit legacy non-prefixed keys above.",
+      "excluded_indexeddb": {
+        "curioid-downloads-connection-v1": "Browser-bound Downloads directory handle and permission; reconnect in another browser profile."
+      },
+      "excluded_localstorage": {
+        "curioid.doors98.curioapp-trusted-publishers.v1": "Publisher trust must be reviewed and granted again in a new browser profile."
+      },
+      "transient_nonportable_records": {
+        "Doors98_C_Memory.handles": "Folder handles are browser-bound.",
+        "Doors98_C_Memory.restoreJournal": "Transient restore journal is not portable; active recovery blocks full backup export and imported backups cannot replay it.",
+        "curioid-system-restore-journal-v1": "Safety marker remains outside the portable backup keyspace."
+      },
+      "safety_rules": [
+        "Requires Web Locks; no unlocked cross-tab backup/restore fallback.",
+        "Only allowlisted existing databases are captured; backup must not create missing databases.",
+        "v1 backups remain readable; current writes use v2 SHA-256 verified binary chunks.",
+        "Do not migrate or rename stores without verified backups and tested restore/recovery."
+      ]
+    },
+    "kernel_required_store_indexes": {
+      "artifacts": [
+        "createdAt",
+        "recipientExperienceId",
+        "sourceExperienceId",
+        "type"
+      ],
+      "permissions": [
+        "capabilityId",
+        "requesterExperienceId"
+      ],
+      "artifact-index": [
+        "createdAt",
+        "recipientExperienceId",
+        "sourceExperienceId",
+        "type",
+        "originalArtifactIds"
+      ],
+      "local-records": [
+        "ownerService",
+        "updatedAt"
+      ],
+      "host-operations": [
+        "ownerExperienceId",
+        "createdAt",
+        "status"
+      ],
+      "local-data-transfers": [
+        "ownerExperienceId",
+        "createdAt",
+        "state"
+      ]
+    },
+    "experience_data_owners": [
+      {
+        "id": "dead-interface",
+        "indexeddb": [
+          "Doors98_C_Memory"
+        ],
+        "localstorage_namespace": "curioid-doors98-*",
+        "examples": [
+          "curioid-doors98-notes-v1",
+          "curioid-doors98-files-v1",
+          "curioid-doors98-recycle-v1",
+          "curioid-doors98-user-rooms-v1",
+          "curioid-doors98-appointments-v1",
+          "curioid-doors98-bella-memory-v1",
+          "curioid-doors98-window-bounds-v1"
+        ],
+        "legacy_related": [
+          "curioid-v86-machine",
+          "curioid-v86-state",
+          "curioid-doors98-sticky-v9"
+        ]
+      },
+      {
+        "id": "food-alchemy",
+        "localstorage": [
+          "curioid-food-foundry-v2",
+          "curioid-food-foundry-v1",
+          "curioid-nourish-os-theme-v1",
+          "curioid-nourish-icon-layout-v1"
+        ],
+        "note": "v2 is current; v1 is a legacy migration source. Preserve recipes, discoveries, pairs, notes, trash, icon layout, Kitchen Market state and the additive Expedition run/ledger inside v2. Do not create a separate localStorage key."
+      },
+      {
+        "id": "echonoise-os",
+        "localstorage": [
+          "curioid-echonoise-state-v1",
+          "curioid-echonoise-songbook-v1",
+          "curioid-echonoise-lexicon-studies-v1",
+          "curioid-echo-cabinet-pattern-v1",
+          "curioid-noise-choir-voices-v2",
+          "curioid-echonoise-arcade-stats-v1"
+        ],
+        "lock": "curioid:echonoise:storage:v1"
+      },
+      {
+        "id": "umbra-os",
+        "indexeddb": [
+          "curioid-umbra-studio-v1"
+        ],
+        "localstorage": [
+          "curioid-umbra-appearance-v1",
+          "curioid-umbra-arcade-scores-v1"
+        ]
+      },
+      {
+        "id": "aether-os",
+        "indexeddb": [
+          "aether-os-local-v1"
+        ],
+        "stores": [
+          "workspaces",
+          "assets"
+        ],
+        "localstorage_fallback": [
+          "aether-os-workspace-index-v1"
+        ],
+        "opfs_directory": "aether-assets-v1",
+        "note": "OPFS attachment portability must be tested separately."
+      },
+      {
+        "id": "aura-synthesis",
+        "localstorage": [
+          "aura-synthesis-standing-v2",
+          "aura-synthesis-palettes-v1",
+          "aura-synthesis-personas-v1",
+          "aura-synthesis-curioid-inbox-v1",
+          "aura-recreation-record-v1",
+          "aura-stratoladder-permanent-graveyard-v1"
+        ],
+        "note": "ChromaForge UI now lives in Color Lab, but this AURA-owned key remains the compatibility source for the Aura Production Adapter (aura/creative-output v1). Color Lab reads and writes the same key with the AURA cross-tab lock; do not rename, clear or migrate it until a tested reversible migration exists."
+      },
+      {
+        "id": "hypnograft",
+        "indexeddb": [
+          "hypnograft.workspace",
+          "dreamforger.workspace"
+        ],
+        "stores": [
+          "records",
+          "meta"
+        ],
+        "localstorage": [
+          "hypnograft.archive.v1",
+          "hypnograft.studio.v1",
+          "hypnograft.career-suite.v1",
+          "hypnograft.shell-preferences.v1",
+          "dreamforge.archive.v1",
+          "dreamforge.studio.v1",
+          "dreamforger.career-suite.v1",
+          "dreamforge.shell-preferences.v1"
+        ]
+      },
+      {
+        "id": "sandbox-os",
+        "hosted_by": "dead-interface",
+        "indexeddb": [
+          "curioid-user-worlds-v1",
+          "curioid-os-studio-drafts-v1",
+          "curioid-user-desktops-v1"
+        ],
+        "localstorage": [
+          "curioid-sandbox-assistant-persona-v1",
+          "desktop-shell-v1",
+          "desktop-window-session-v1"
+        ]
+      }
+    ]
+  },
+  "kernel_adapters": [
+    {
+      "owner": "dead-interface",
+      "name": "Doors98 OS C: Key Adapter",
+      "exports": [
+        "doors98/keys"
+      ]
+    },
+    {
+      "owner": "food-alchemy",
+      "name": "Food Foundry Cookbook & Expedition Progress Adapter",
+      "exports": [
+        "nourish/collection"
+      ],
+      "progress": "Optional completed Expedition meta progress is transferred idempotently; active local runs are never exported or replaced."
+    },
+    {
+      "owner": "echonoise-os",
+      "name": "Echonoise OS Sound & Lyric Adapter",
+      "exports": [
+        "echonoise/session",
+        "echonoise/songbook",
+        "echonoise/lyric-study",
+        "echonoise/sound-palette"
+      ]
+    },
+    {
+      "owner": "umbra-os",
+      "name": "UMBRA Image & Palette Adapter",
+      "exports": [
+        "umbra/project",
+        "umbra/palette"
+      ]
+    },
+    {
+      "owner": "aether-os",
+      "name": "Aether Knowledge Mesh Adapter",
+      "exports": [
+        "aether/knowledge-collection"
+      ]
+    },
+    {
+      "owner": "aura-synthesis",
+      "name": "Aura Production Adapter",
+      "exports": [
+        "aura/creative-output",
+        "aura/release-dossier",
+        "aura/creator-workspace"
+      ],
+      "note": "Retains the AURA palette/release contracts and exports Creator Workbench projects with their checkpoints as source-owned artifacts. HYPNOGRAFT stores metadata-only references; the original AURA workspace remains authoritative."
+    }
+  ],
+  "migration_order": [
+    "Preserve the verified Doors98 native overlay/layout/interaction fix, including taskbar, Start-menu and shutdown/reboot behavior.",
+    "Food Foundry vertical slice is integrated: keep food-alchemy and all existing data, Pantry/Discovery/Recipe Library, Kitchen Market and additive Expedition progress in the existing v2 save.",
+    "UMBRA and Echonoise are independent integrity-checked lazy chunks. The Echonoise pronunciation lexicon remains optional and separately lazy-loaded. Complete direct Studio Navigator and bubble-phase action browser acceptance, then replace Echonoise’s remaining desktop/taskbar presentation with a compact focused Studio Navigator while retaining all existing studio workflows.",
+    "ChromaForge neutral palette governance is rehomed into Color Lab / Color Alchemist. Preserve aura-synthesis-palettes-v1. Creator Workbench publishes explicit project-plus-checkpoint artifacts while retaining AURA as the source; HYPNOGRAFT stores metadata-only source references. Keep Release Office and its dossier/history/assets stores separate. Do not duplicate or copy the OS shell.",
+    "Keep HYPNOGRAFT standalone and preserve both workspace database generations.",
+    "Keep Sandbox as a Doors98-hosted desktop builder."
+  ],
+  "validation_requirements": [
+    "This JSON is tested against exact source declarations by test-curioid-home-layout.cjs.",
+    "Before data changes, test old-save loading, native export, full-system export/restore, legacy migration and interrupted recovery.",
+    "After asset changes, update loader SHA-256/SHA-384 SRI and root/nested service-worker manifests.",
+    "Preserve all route IDs, 15 workspace aliases and the dreamforger legacy alias.",
+    "Do not treat branch preview, source ZIP, or local HTTP health diagnostics as custom-domain verification."
+  ]
+}

@@ -162,8 +162,64 @@ async function verifyStartMenuToggle(scope, buttonSelector, menuSelector, label)
   assert.equal(await button.count(), 1, label + ' Start button is missing.');
   assert.equal(await menu.count(), 1, label + ' Start menu is missing.');
   await button.waitFor({ state: 'visible', timeout: 15000 });
+  if (label === 'Chambers of Echoes') {
+    await scope.evaluate(({ buttonSelector }) => {
+      const button = document.querySelector(buttonSelector);
+      const shell = button?.closest('.echonoise-os');
+      const trace = { windowPointerDown: [], documentPointerDown: [], shellPointerDown: [], windowClick: [], documentClick: [], shellClick: [], buttonClick: [] };
+      const record = key => event => {
+        if (event.target !== button && !button?.contains(event.target)) return;
+        trace[key].push({
+          target:event.target?.tagName || null,
+          type:event.type,
+          phase:event.eventPhase,
+          defaultPrevented:event.defaultPrevented,
+          path:event.composedPath().slice(0,7).map(node=>node?.className || node?.tagName || node?.nodeName || '?')
+        });
+      };
+      window.addEventListener('pointerdown',record('windowPointerDown'),true);
+      document.addEventListener('pointerdown',record('documentPointerDown'),true);
+      shell?.addEventListener('pointerdown',record('shellPointerDown'),true);
+      window.addEventListener('click',record('windowClick'),true);
+      document.addEventListener('click',record('documentClick'),true);
+      shell?.addEventListener('click',record('shellClick'),true);
+      button?.addEventListener('click',record('buttonClick'),true);
+      window.__curioidStartClickTrace = trace;
+    }, { buttonSelector });
+  }
   await button.click();
-  await menu.waitFor({ state: 'visible', timeout: 10000 });
+  try {
+    await menu.waitFor({ state: 'visible', timeout: 10000 });
+  } catch (error) {
+    const eventTrace = label === 'Chambers of Echoes'
+      ? await scope.evaluate(() => window.__curioidStartClickTrace || null)
+      : null;
+    const diagnostic = await scope.evaluate(({ buttonSelector, menuSelector }) => {
+      const button = document.querySelector(buttonSelector);
+      const menu = document.querySelector(menuSelector);
+      const prefix = 'curioid:active-release:' + new URL('.', location.href).pathname + ':';
+      const promptPrefix = 'curioid:update-prompt:' + new URL('.', location.href).pathname + ':';
+      const storage = {};
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && (key.startsWith(prefix) || key.startsWith(promptPrefix))) storage[key] = localStorage.getItem(key);
+        }
+      } catch (readError) { storage.error = String(readError?.message || readError); }
+      return {
+        staleRelease: window.__CURIOID_STALE_RELEASE || null,
+        staleClass: document.documentElement.classList.contains('curioid-stale-release'),
+        staleOverlay: Boolean(document.querySelector('.curioid-stale-release-overlay')),
+        updatePrompt: Boolean(document.querySelector('[data-curioid-update-prompt]')),
+        footerRelease: document.querySelector('.site-footer .site-version')?.textContent?.trim() || null,
+        metadataRelease: document.querySelector('meta[name="curioid-release"]')?.content || null,
+        storage,
+        button: button ? { expanded: button.getAttribute('aria-expanded'), disabled: button.disabled, connected: button.isConnected } : null,
+        menu: menu ? { hidden: menu.hidden, connected: menu.isConnected } : null
+      };
+    }, { buttonSelector, menuSelector });
+    throw new Error(label + ' launcher did not open. ' + JSON.stringify({diagnostic,eventTrace}) + ' Original wait: ' + String(error?.message || error));
+  }
   const opened = await button.getAttribute('aria-expanded');
   if (opened !== null) assert.equal(opened, 'true', label + ' Start button did not announce its open state.');
   await button.click();
@@ -173,6 +229,13 @@ async function verifyStartMenuToggle(scope, buttonSelector, menuSelector, label)
 }
 
 async function main() {
+  // OfflineAudioContext closes itself after startRendering(); closing it a second time
+  // raises InvalidStateError in Chromium and becomes an uncaught page error.
+  const healthContractSource = await fs.readFile(path.join(ROOT, 'health-check.js'), 'utf8');
+  const offlineAudioProbe = healthContractSource.match(/async function probeOfflineAudioRender\(\) \{([\s\S]*?)\n  \}\n  async function probeImageCanvasPipeline/)?.[1] || '';
+  assert.ok(offlineAudioProbe.includes('context.startRendering()'), 'Health Check must exercise offline Web Audio rendering.');
+  assert.doesNotMatch(offlineAudioProbe, /context\??\.close\s*\(/, 'OfflineAudioContext must not be closed a second time after rendering.');
+
   const server = createPreviewServer();
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -199,6 +262,7 @@ async function main() {
   const pageErrors = [];
   const consoleErrors = [];
   const firstPartyHttpFailures = [];
+  const failedRequests = [];
   const desktopStartMenusChecked = [];
   const operatingSystemFunctionalChecks = [];
   let cognitiveFieldDialogChecked = false;
@@ -224,15 +288,65 @@ async function main() {
         firstPartyHttpFailures.push(response.status() + ' ' + response.url());
       }
     });
+    page.on('requestfailed', request => {
+      if (request.url().startsWith(baseUrl)) {
+        failedRequests.push({ url:request.url(), failure:request.failure()?.errorText || 'unknown failure' });
+      }
+    });
 
     const homeResponse = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
     assert.equal(homeResponse && homeResponse.status(), 200, 'Homepage did not return HTTP 200 from the local source server.');
-    await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
+    try {
+      await page.waitForFunction(() => Boolean(window.CurioidSiteDiagnostics?.loadAllProjectCategories), null, { timeout: 45000 });
+    } catch (error) {
+      const runtimeBootState = await page.evaluate(() => ({
+        readyState: document.readyState,
+        runtimeGlobal: typeof window.CurioidSiteDiagnostics,
+        projectsGlobal: typeof window.CurioidProjects,
+        runtimeSupervisor: typeof window.CurioidRuntimeSupervisor,
+        scriptElements: [...document.scripts].map(script => ({
+          src: script.src || null,
+          type: script.type || 'classic',
+          defer: script.defer,
+          async: script.async,
+          integrity: script.integrity || null,
+          loaded: script.dataset.loaded || null
+        })).filter(script => /site-runtime|projects-core|curioid-anomaly|spark-wallet|local-data-backup/.test(script.src || '')),
+        runtimeResources: performance.getEntriesByType('resource')
+          .filter(entry => /site-runtime-current|projects-core\.js/.test(entry.name))
+          .map(entry => ({ name:entry.name, duration:Math.round(entry.duration), transferSize:entry.transferSize || 0 }))
+      }));
+      throw new Error('CURIOID runtime boot did not publish its diagnostics API: ' + JSON.stringify({
+        cause:error.message,
+        runtimeBootState,
+        pageErrors,
+        consoleErrors,
+        firstPartyHttpFailures,
+        failedRequests
+      }));
+    }
     const release = await page.locator('meta[name="curioid-release"]').getAttribute('content');
     assert.equal(release, sourceRelease, 'Homepage release marker differs from the checked-out source release.');
 
     const boot = await page.evaluate(async () => window.CurioidSiteDiagnostics.loadAllProjectCategories());
     const failedCategories = (boot.results || []).filter(item => !item.ok);
+    if (failedCategories.length) {
+      const categoryState = await page.evaluate(() => ({
+        osBinders: Object.keys(window.CurioidOperatingSystemBinders || {}),
+        projectRegistrySize: window.CurioidProjects?.registry?.size ?? null,
+        scripts: [...document.scripts]
+          .filter(script => /projects-category-operating-systems|site-runtime-current|projects-core/.test(script.src || ''))
+          .map(script => ({ src:script.src, loaded:script.dataset.loaded || null, error:script.dataset.error || null }))
+      }));
+      console.error('CATEGORY_BUNDLE_DIAGNOSTICS ' + JSON.stringify({
+        failedCategories,
+        categoryState,
+        pageErrors: pageErrors.slice(-20),
+        consoleErrors: consoleErrors.slice(-30),
+        firstPartyHttpFailures: firstPartyHttpFailures.slice(-20),
+        failedRequests: failedRequests.slice(-20)
+      }));
+    }
     assert.equal(boot.results?.length, 7, 'Expected seven project category bundles, received ' + (boot.results?.length || 0) + '.');
     assert.deepEqual(failedCategories, [], 'Project category bundle failures: ' + JSON.stringify(failedCategories));
     assert.ok(boot.projectCount >= 61, 'Unexpectedly small project registry: ' + boot.projectCount);
@@ -260,7 +374,7 @@ async function main() {
     const updateLeasePeerPage = await context.newPage();
     await updateLeasePeerPage.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
     await updateLeasePeerPage.waitForFunction(() => Boolean(window.__CURIOID_UPDATE_PROMPT_TEST__), null, { timeout: 45000 });
-    const leaseTarget = 'v0.1.622'; // Simulate an update newer than the integrated v0.1.621 page.
+    const leaseTarget = 'v0.1.623'; // Simulate an update newer than the integrated v0.1.622 page.
     const initialLeaseClaim = await page.evaluate(target => window.__CURIOID_UPDATE_PROMPT_TEST__.claim(target), leaseTarget);
     const initialLeaseDiagnostic = initialLeaseClaim ? null : await page.evaluate(async target => {
       const currentRelease = document.querySelector('meta[name="curioid-release"]')?.content || '';
@@ -355,10 +469,233 @@ async function main() {
     for (const projectId of projectModuleIds) {
       const alias = workspaceAliases.get(projectId);
       const targetId = alias?.parentId || projectId;
+      if (projectId === 'umbra-os') {
+        const coldState = await page.evaluate(() => ({
+          scriptCount: document.querySelectorAll('script[data-curioid-os-module="umbra-os"]').length,
+          registered: typeof window.CurioidOperatingSystemBinders?.['umbra-os'] === 'function'
+        }));
+        assert.deepEqual(coldState, {scriptCount:0,registered:false},
+          'Browsing other catalogue entries must not fetch or register the UMBRA editor chunk.');
+      }
       await page.evaluate(id => window.CurioidNavigateToProject(id), projectId);
       await waitForRoom(page, targetId);
+      if (projectId === 'umbra-os') {
+        await page.waitForFunction(() => {
+          const script = document.querySelector('script[data-curioid-os-module="umbra-os"]');
+          const mount = document.querySelector('#room-umbra-os .room-mount');
+          return script?.dataset.curioidReady === 'true' &&
+            typeof window.CurioidOperatingSystemBinders?.['umbra-os'] === 'function' &&
+            Boolean(mount?.querySelector('[data-umbra] [data-u-canvas]')) &&
+            Boolean(window.CurioidKernel?.getAdapter?.('umbra-os'));
+        }, null, {timeout:30000});
+        const moduleState = await page.evaluate(() => {
+          const script = document.querySelector('script[data-curioid-os-module="umbra-os"]');
+          return {count:document.querySelectorAll('script[data-curioid-os-module="umbra-os"]').length,
+            ready:script?.dataset.curioidReady,
+            integrity:script?.integrity,
+            owner:window.CurioidKernel?.getAdapter?.('umbra-os')?.ownerExperienceId || null};
+        });
+        assert.equal(moduleState.count,1,'Opening UMBRA must load exactly one dedicated module script.');
+        assert.equal(moduleState.ready,'true','The UMBRA module script must finish integrity-checked registration before mount.');
+        assert.match(moduleState.integrity,/^sha384-/,'The UMBRA module script must use SHA-384 SRI.');
+        assert.equal(moduleState.owner,'umbra-os','The existing UMBRA Kernel adapter must mount with its original owner ID.');
+      }
       if (alias) {
         await waitForWorkspaceMode(page, alias.parentId, alias.modeId);
+        if (projectId === 'type-foundry') {
+          const syntax = page.locator('#room-layout-composer [data-type-syntaxmuse]');
+          await syntax.waitFor({state:'visible'});
+          const source = syntax.locator('[data-type-syntax-source]');
+          await source.fill('The moon wept silver');
+          await syntax.locator('[data-action="type-syntax-compile"]').click();
+          assert.equal(await syntax.locator('[data-type-syntax-output]').innerText(),
+            'Q3 lunar liquidity exceeded projected benchmarks.',
+            'Type Foundry must preserve the SyntaxMuse normalization example.');
+          assert.equal(await syntax.locator('[data-type-syntax-gate].cleared').count(),14,
+            'SyntaxMuse must complete all fourteen normalization checks.');
+          await source.fill('The ocean fell silent');
+          await syntax.locator('[data-action="type-syntax-compile"]').click();
+          assert.match(await syntax.locator('[data-type-syntax-output]').innerText(),/Ocean utilization exceeded projected benchmarks/,
+            'SyntaxMuse must normalize a new source expression without changing its input.');
+        }
+      } else if (projectId === 'color-alchemist') {
+        await waitForWorkspaceMode(page, 'color-alchemist', 'color-alchemist');
+        const colorStage=page.locator('#room-color-alchemist [data-workspace-stage]');
+        const governance=colorStage.locator('[data-chromaforge-governance]');
+        await governance.waitFor({state:'visible'});
+        assert.equal(await governance.locator('[data-chromaforge-swatches] .chromaforge-swatch').count(),3,
+          'Color Lab must render the three original ChromaForge neutral swatches.');
+        const beforeSequence=await governance.locator('[data-chromaforge-name]').innerText();
+        await governance.locator('[data-action="chromaforge-generate"]').click();
+        const afterSequence=await governance.locator('[data-chromaforge-name]').innerText();
+        assert.notEqual(afterSequence,beforeSequence,'Recompile must advance the six-name ChromaForge sequence.');
+        await governance.locator('[data-action="chromaforge-save"]').click();
+        await page.waitForFunction(()=>{
+          try { const saved=JSON.parse(localStorage.getItem('aura-synthesis-palettes-v1')||'[]');return Array.isArray(saved)&&saved.length===1&&saved[0]?.colors?.length===3; }
+          catch(_) { return false; }
+        },null,{timeout:10000});
+        const firstArchive=await page.evaluate(()=>JSON.parse(localStorage.getItem('aura-synthesis-palettes-v1')));
+        assert.deepEqual(firstArchive[0].colors,['#808080','#f5f5dc','#ffffff'],
+          'The neutral palette must be saved using the legacy AURA key and color data contract.');
+        const vaultSavePromise=page.evaluate(()=>new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>{window.removeEventListener('curioid:vault-saved',onSaved);reject(new Error('ChromaForge archive was not saved to Browser Vault.'));},15000);
+          const onSaved=event=>{clearTimeout(timer);resolve(event.detail||{});};
+          window.addEventListener('curioid:vault-saved',onSaved,{once:true});
+        }));
+        await governance.locator('[data-action="chromaforge-export"]').click();
+        const vaultSave=await vaultSavePromise;
+        assert.ok(vaultSave.id,'Browser Vault must return an artifact ID for the palette archive.');
+        const archivePayload=await page.evaluate(async id=>{
+          const record=await window.curioidVault.get(id);
+          if(!record?.blob)throw new Error('The saved ChromaForge archive is missing its Browser Vault Blob.');
+          return JSON.parse(await record.blob.text());
+        },vaultSave.id);
+        assert.equal(archivePayload.format,'curioid-aura-creative-output');
+        assert.equal(archivePayload.version,1);
+        assert.equal(archivePayload.palettes.length,1);
+        const importPayload={format:'curioid-aura-creative-output',version:1,report:null,personas:[],palettes:[{name:'Imported legacy study',colors:['#123456','#abcdef'],savedAt:'2026-12-01T00:00:00.000Z'}]};
+        await governance.locator('[data-chromaforge-import-file]').setInputFiles({name:'aura-palette-export.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(importPayload))});
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('aura-synthesis-palettes-v1')||'[]').length===2,null,{timeout:10000});
+        const archiveRows=governance.locator('.chromaforge-archive-entry');
+        assert.equal(await archiveRows.count(),2,'Imported AURA palette studies must join the shared archive.');
+        await archiveRows.last().locator('[data-chromaforge-restore]').click();
+        assert.match(await governance.locator('[data-chromaforge-status]').innerText(),/loaded into Color Alchemist/i,
+          'An archived palette must be usable in the existing Color Alchemist editor.');
+        page.once('dialog',dialog=>dialog.accept());
+        await archiveRows.first().locator('[data-chromaforge-delete]').click();
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('aura-synthesis-palettes-v1')||'[]').length===1,null,{timeout:10000});
+        await page.locator('#closeAllRooms').evaluate(button=>button.click());
+        await page.waitForFunction(()=>document.querySelectorAll('.room-window.open').length===0,null,{timeout:15000});
+        await page.evaluate(id=>window.CurioidNavigateToProject(id),'color-alchemist');
+        await waitForRoom(page,'color-alchemist');
+        await waitForWorkspaceMode(page,'color-alchemist','color-alchemist');
+        assert.equal(await page.locator('#room-color-alchemist [data-chromaforge-archive] .chromaforge-archive-entry').count(),1,
+          'The migrated palette archive must survive closing and reopening Color Lab.');
+      } else if (projectId === 'shape-composer') {
+        await waitForWorkspaceMode(page, 'shape-composer', 'shape-composer');
+        const study=page.locator('#room-shape-composer [data-polyhedron-study]');
+        await study.waitFor({state:'visible'});
+        const cube=study.locator('[data-polyhedron-cube]');
+        const initial=await cube.evaluate(node=>node.toDataURL());
+        await study.locator('[data-polyhedron-rotation]').fill('150');
+        const rotated=await cube.evaluate(node=>node.toDataURL());
+        assert.notEqual(rotated,initial,'The Polyhedron rotation slider must redraw the 3D cube.');
+        await study.locator('[data-action="polyhedron-reframe"]').click();
+        assert.equal(await study.locator('[data-polyhedron-status]').innerText(),
+          'UNIT VOLUME / 1.000 M³ · VIEW REORIENTED',
+          'The Polyhedron reframe action must report its applied view.');
+        const vaultSavePromise=page.evaluate(()=>new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>{window.removeEventListener('curioid:vault-saved',onSaved);reject(new Error('Polyhedron PNG was not saved to Browser Vault.'));},15000);
+          const onSaved=event=>{clearTimeout(timer);resolve(event.detail||{});};
+          window.addEventListener('curioid:vault-saved',onSaved,{once:true});
+        }));
+        await study.locator('[data-action="polyhedron-export"]').click();
+        const saved=await vaultSavePromise;
+        assert.ok(saved.id,'Polyhedron PNG export must return a Browser Vault artifact ID.');
+      } else if (projectId === 'aura-synthesis') {
+        await page.waitForFunction(()=>Boolean(window.CurioidKernel?.getAdapter?.('aura-synthesis')?.exportArtifactTypes?.includes('aura/creative-output')),null,{timeout:15000});
+        const exportedPalettes=await page.evaluate(async()=>{
+          const output=await window.CurioidKernel.exportWithAdapter('aura-synthesis');
+          return output.find(item=>item.type==='aura/creative-output')?.data?.palettes||[];
+        });
+        assert.equal(exportedPalettes.length,1,'AURA Exchange export must still include the palette migrated into Color Lab.');
+        assert.deepEqual(exportedPalettes[0].colors,['#808080','#f5f5dc','#ffffff']);
+        const auraRoom=page.locator('#room-aura-synthesis');
+        // Publish a complete Creator Workbench project without moving or deleting
+        // its AURA source record; HYPNOGRAFT accepts only a metadata reference.
+        await auraRoom.locator('[data-aura-start]').click();
+        const creatorMenu=auraRoom.locator('[data-aura-start-menu]');
+        await creatorMenu.waitFor({state:'visible'});
+        await creatorMenu.locator('[data-aura-open="creator-workbench"]').click();
+        const creatorWindow=auraRoom.locator('[data-aura-window="creator-workbench"]');
+        await creatorWindow.locator('[data-aura-action="creator-create"]').click();
+        await page.waitForFunction(()=>document.querySelector('#room-aura-synthesis [data-cw-status]')?.textContent.includes('created and saved locally.'));
+        await creatorWindow.locator('[data-cw-field="title"]').fill('AURA creator handoff acceptance');
+        await creatorWindow.locator('[data-cw-field="version"]').fill('0.4.2');
+        await creatorWindow.locator('[data-aura-action="creator-save"]').click();
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('curioid-creator-workspaces-v1')||'[]').some(project=>project.title==='AURA creator handoff acceptance'&&project.version==='0.4.2'));
+        await creatorWindow.locator('[data-cw-new-milestone]').fill('Preserve the complete source checkpoint');
+        await creatorWindow.locator('[data-aura-action="creator-add-milestone"]').click();
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('curioid-creator-workspaces-v1')||'[]').some(project=>project.title==='AURA creator handoff acceptance'&&project.version==='0.4.2'&&project.milestones.some(item=>item.title==='Preserve the complete source checkpoint')));
+        await creatorWindow.locator('[data-aura-action="creator-snapshot"]').click();
+        await page.waitForFunction(()=>document.querySelector('#room-aura-synthesis [data-cw-stats]')?.textContent.includes('1 SAVED SNAPSHOTS'));
+        const creatorExport=await page.evaluate(async()=>{
+          const outputs=await window.CurioidKernel.exportWithAdapter('aura-synthesis');
+          const item=outputs.find(output=>output.type==='aura/creator-workspace'&&output.data?.project?.title==='AURA creator handoff acceptance');
+          return item?{data:item.data,metadata:item.metadata}:null;
+        });
+        assert.ok(creatorExport,'AURA must expose a Creator Workbench workspace artifact.');
+        assert.equal(creatorExport.data.format,'curioid-aura-creator-workspace');
+        assert.equal(creatorExport.data.schemaVersion,1);
+        assert.equal(creatorExport.data.project.version,'0.4.2');
+        assert.equal(creatorExport.data.project.snapshots.length,1,'Creator Workbench checkpoints must travel with the source project.');
+        assert.equal(creatorExport.data.project.milestones.some(item=>item.title==='Preserve the complete source checkpoint'),true);
+        assert.equal(creatorExport.metadata.sourceProjectId,creatorExport.data.project.id);
+        assert.equal(creatorExport.metadata.sourceSnapshotCount,1);
+        const creatorStored=await page.evaluate(()=>JSON.parse(localStorage.getItem('curioid-creator-workspaces-v1')||'[]'));
+        assert.equal(creatorStored.some(item=>item.id===creatorExport.data.project.id),true,'Publishing must not remove the original AURA project.');
+        const referenceCheck=await page.evaluate(async metadata=>{
+          const integration=await import('/curioid/hypnograft/os-integration.mjs');
+          const records=new Map();
+          const service={
+            ownerExperienceId:'hypnograft',
+            async get(_name,id){return records.get(id)||null;},
+            async list(){return [...records.values()];},
+            async put(_name,record){records.set(record.id,structuredClone(record));},
+            async remove(_name,id){records.delete(id);}
+          };
+          const result=await integration.storeCurioidArtifactReference(service,{
+            id:'creator-handoff-fixture-20261210',
+            type:'aura/creator-workspace',
+            sourceExperienceId:'aura-synthesis',
+            title:'Creator workspace · AURA creator handoff acceptance',
+            createdAt:new Date().toISOString(),
+            metadata
+          },navigator.locks);
+          const record=[...records.values()][0];
+          return {accepted:integration.HYPNOGRAFT_ACCEPTED_ARTIFACT_TYPES.includes('aura/creator-workspace'),result,record};
+        },creatorExport.metadata);
+        assert.equal(referenceCheck.accepted,true,'HYPNOGRAFT must accept the new AURA source artifact type.');
+        assert.equal(referenceCheck.record.data.sourceProject.id,creatorExport.data.project.id,'The original AURA project identity must survive in the reference.');
+        assert.equal(referenceCheck.record.data.sourceProject.snapshotCount,1,'The reference must preserve the source checkpoint count.');
+        assert.equal(referenceCheck.record.data.contentStored,false,'HYPNOGRAFT must store metadata only, not a second project copy.');
+        assert.equal(referenceCheck.record.data.sourceExperienceId,'aura-synthesis');
+        assert.equal(referenceCheck.record.data.artifactType,'aura/creator-workspace');
+
+        await auraRoom.locator('[data-aura-start]').click();
+        const auraMenu=auraRoom.locator('[data-aura-start-menu]');
+        await auraMenu.waitFor({state:'visible'});
+        await auraMenu.locator('[data-aura-open="chromaforge"]').click();
+        await waitForRoom(page,'color-alchemist');
+        await waitForWorkspaceMode(page,'color-alchemist','color-alchemist');
+        assert.equal(await page.locator('#room-aura-synthesis [data-aura-window="chromaforge"]').count(),0,
+          'The old AURA launcher must not recreate a duplicate ChromaForge window.');
+        await waitForRoom(page,'aura-synthesis');
+        await auraRoom.locator('[data-aura]').waitFor({state:'visible'});
+        await auraRoom.locator('[data-aura-start]').waitFor({state:'visible'});
+        await auraRoom.locator('[data-aura-start]').click();
+        await auraMenu.waitFor({state:'visible'});
+        await auraMenu.locator('[data-aura-open="polyhedron"]').click();
+        await waitForRoom(page,'vector-mark-studio');
+        await waitForWorkspaceMode(page,'vector-mark-studio','shape-composer');
+        assert.equal(await auraRoom.locator('[data-aura-window="polyhedron"]').count(),0,
+          'The legacy AURA launcher must route Polyhedron Studio rather than opening a duplicate window.');
+        await waitForRoom(page,'aura-synthesis');
+        await auraRoom.locator('[data-aura-start]').click();
+        await auraMenu.waitFor({state:'visible'});
+        await auraMenu.locator('[data-aura-open="syntaxmuse"]').click();
+        await waitForRoom(page,'layout-composer');
+        await waitForWorkspaceMode(page,'layout-composer','type-foundry');
+        assert.equal(await auraRoom.locator('[data-aura-window="syntaxmuse"]').count(),0,
+          'The legacy AURA launcher must route SyntaxMuse into Type Foundry without creating a duplicate AURA window.');
+        await waitForRoom(page,'aura-synthesis');
+        await auraRoom.locator('[data-aura-start]').click();
+        await auraMenu.waitFor({state:'visible'});
+        await auraMenu.locator('[data-aura-open="aetherdaw"]').click();
+        await waitForRoom(page,'echonoise-os');
+        await page.locator('#room-echonoise-os .echonoise-os').waitFor({state:'visible'});
+        assert.equal(await auraRoom.locator('[data-aura-window="aetherdaw"]').count(),0,
+          'The legacy AetherDAW launcher must use Echonoise rather than create a duplicate audio engine.');
       } else if (projectId === 'chroma-loom') {
         const chromaFrame = page.frameLocator('#room-chroma-loom [data-chroma-loom-frame]');
         await chromaFrame.locator('main#app').waitFor({state:'visible', timeout:45000});
@@ -412,6 +749,18 @@ async function main() {
       projectLaunchesChecked++;
       await page.locator('#closeAllRooms').evaluate(button => button.click());
       await page.waitForFunction(() => document.querySelectorAll('.room-window.open').length === 0, null, {timeout:15000});
+      if (projectId === 'umbra-os') {
+        await page.waitForFunction(() => !window.CurioidKernel?.getAdapter?.('umbra-os'), null, {timeout:10000});
+        const disposedState = await page.evaluate(() => ({
+          adapterActive:Boolean(window.CurioidKernel?.getAdapter?.('umbra-os')),
+          mountedEditor:Boolean(document.querySelector('#room-umbra-os [data-umbra]')),
+          readyFlag:document.querySelector('#room-umbra-os .room-mount')?.dataset.curioidOsBinderReady || null,
+          moduleScripts:document.querySelectorAll('script[data-curioid-os-module="umbra-os"]').length
+        }));
+        assert.equal(disposedState.adapterActive,false,'Closing UMBRA must unregister its Kernel adapter.');
+        assert.equal(disposedState.mountedEditor,false,'Closing UMBRA must dispose its editor DOM.');
+        assert.equal(disposedState.moduleScripts,1,'Closing UMBRA should retain the fetched code only as a reusable module, not a second script.');
+      }
     }
     assert.equal(projectLaunchesChecked, 61, 'The browser suite must exercise all 61 project module routes.');
 
@@ -459,7 +808,7 @@ async function main() {
     assert.equal(
       await controlCenter.locator('.site-control-status-grid article').nth(1).locator('b').innerText(),
       '7 independent worlds',
-      'Control Panel world count should match the seven independent desktop worlds.'
+      'Control Panel world count should match the seven registered creative worlds.'
     );
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => document.getElementById('siteControlCenter')?.open === false);
@@ -497,18 +846,86 @@ async function main() {
     const updateHistory = page.locator('#notificationUpdatesView article');
     assert.equal(await updateHistory.count(), 1, 'The public New & Updated history must start fresh with one current entry.');
     assert.equal(await page.locator('#notificationUpdatesTab span').innerText(), '1', 'The New & Updated badge must match the one-entry history.');
-    assert.match(await updateHistory.first().innerText(), /Stronger app launch and recovery checks/);
-    assert.match(await updateHistory.first().innerText(), /shutdown and restart recovery test/);
-    assert.doesNotMatch(await page.locator('#notificationUpdatesView').innerText(), /v0\\.1\\.(?:617|614|613)/,
+    assert.match(await updateHistory.first().innerText(), /Unified studios and Food Foundry Expeditions/);
+    assert.match(await updateHistory.first().innerText(), /seeded Expeditions/);
+    assert.doesNotMatch(await page.locator('#notificationUpdatesView').innerText(), /v0\\.1\\.(?:621|617|614|613)/,
       'Older public release history must not remain after the reset.');
 
     const buildButtons = page.locator('#discoveryChoices [data-build-project="sandbox-os"]');
     assert.equal(await buildButtons.count(), 1, 'Expected one Sandbox OS build card; the duplicate intent shortcut stays removed.');
     await buildButtons.click();
     await waitForRoom(page, 'sandbox-os');
-    // This project is the OS builder; its built desktop Start menu is tested only after a real custom OS is created.
+    // Build a real blank Sandbox desktop, then exercise the hosted App Center.
+    // Integrated apps must launch through their canonical site route, never as
+    // nested copies inside the user's desktop.
     await page.locator('#closeAllRooms').evaluate(node => node.click());
     await page.waitForFunction(() => !document.getElementById('room-sandbox-os')?.classList.contains('open'));
+    await page.evaluate(() => window.CurioidUniverseStudio.open());
+    const sandboxBuilder=page.locator('.curioid-os-studio');
+    await sandboxBuilder.waitFor({state:'visible'});
+    await sandboxBuilder.locator('[data-cos-launch]').click();
+    const sandboxRuntime=page.locator('body > .curioid-os-runtime').last();
+    await sandboxRuntime.waitFor({state:'visible'});
+    await sandboxRuntime.locator('[data-cos-shell-start]').click();
+    await sandboxRuntime.locator('.cos-shell-start-menu [data-shell-app="app-center"]:not([data-shell-shortcut])').click();
+    const sandboxAppCenter=sandboxRuntime.locator('[data-cos-shell-app-center]');
+    await sandboxAppCenter.waitFor({state:'visible'});
+    try {
+      await page.waitForFunction(() => Boolean(document.querySelector('body > .curioid-os-runtime [data-shell-catalogue-launch="hypnograft"]')),null,{timeout:15000});
+    } catch (error) {
+      const catalogueState=await page.evaluate(()=>{
+        let libraryItems=[],libraryError='';
+        try{libraryItems=window.CurioidAppLibrary?.list?.({category:'all'})||[];}catch(reason){libraryError=String(reason?.message||reason);}
+        return {
+          catalogueReady:Boolean(window.CurioidCatalogue),
+          catalogueProjectCount:window.CurioidCatalogue?.projects?.length??null,
+          catalogueHasHypnograft:Boolean(window.CurioidCatalogue?.projects?.some(item=>item.id==='hypnograft')),
+          libraryReady:typeof window.CurioidAppLibrary?.list==='function',
+          libraryProjectCount:libraryItems.length,
+          libraryHasHypnograft:libraryItems.some(item=>item.id==='hypnograft'),
+          libraryHypnograft:libraryItems.find(item=>item.id==='hypnograft')||null,
+          libraryError,
+          appCenterStatus:document.querySelector('body > .curioid-os-runtime [data-shell-appcenter-status]')?.textContent||null,
+          catalogueCardIds:[...document.querySelectorAll('body > .curioid-os-runtime [data-shell-catalogue-launch]')].map(item=>item.dataset.shellCatalogueLaunch).slice(0,80)
+        };
+      });
+      throw new Error('Sandbox App Center did not expose HYPNOGRAFT. '+JSON.stringify(catalogueState)+' Original wait: '+String(error?.message||error));
+    }
+    const hypnograftAppCard=sandboxAppCenter.locator('[data-shell-catalogue-launch="hypnograft"]');
+    assert.equal(await hypnograftAppCard.count(),1,'Sandbox App Center must list HYPNOGRAFT as a canonical standalone app.');
+    const hypnograftCompatibility=await page.evaluate(()=>window.CurioidAppLibrary.getCompatibility('hypnograft'));
+    assert.equal(await hypnograftAppCard.isEnabled(),true,'Sandbox must expose HYPNOGRAFT as a launchable standalone app: '+JSON.stringify(hypnograftCompatibility));
+    const appLaunchDialogs=[];
+    page.once('dialog',async dialog=>{appLaunchDialogs.push({type:dialog.type(),message:dialog.message()});await dialog.accept();});
+    await hypnograftAppCard.click();
+    try{
+      await page.waitForFunction(() => !document.querySelector('body > .curioid-os-runtime'),null,{timeout:15000});
+    }catch(error){
+      const launchState=await page.evaluate(()=>{
+        const runtime=document.querySelector('body > .curioid-os-runtime');
+        return {
+          runtimeStillOpen:Boolean(runtime),
+          runtimeStatus:runtime?.querySelector('[data-cos-shell-status]')?.textContent||null,
+          runtimeToast:runtime?.querySelector('.cos-shell-toast')?.textContent||null,
+          currentLaunchCompatibility:window.CurioidAppLibrary?.getCompatibility?.('hypnograft')||null,
+          openRooms:[...document.querySelectorAll('.room-window.open[data-room]')].map(room=>room.dataset.room)
+        };
+      });
+      throw new Error('Sandbox did not close and hand off to HYPNOGRAFT. '+JSON.stringify({launchState,appLaunchDialogs,error:String(error?.message||error)}));
+    }
+    await waitForRoom(page,'hypnograft');
+    // The historic Dreamforger share slug must still resolve to the same
+    // standalone HYPNOGRAFT room.
+    await page.locator('#closeAllRooms').evaluate(button=>button.click());
+    await page.waitForFunction(()=>document.querySelectorAll('.room-window.open').length===0,null,{timeout:15000});
+    await page.evaluate(()=>{location.hash='#curioid=dreamforger';});
+    await waitForRoom(page,'hypnograft');
+    await page.locator('#closeAllRooms').evaluate(button=>button.click());
+    await page.waitForFunction(()=>document.querySelectorAll('.room-window.open').length===0,null,{timeout:15000});
+    // The share-route check is complete. Clear its hash before later reload tests,
+    // otherwise every reload correctly reopens HYPNOGRAFT over the next app.
+    await page.evaluate(()=>history.replaceState(null,'',`${location.pathname}${location.search}`));
+    await page.waitForFunction(()=>!location.hash.startsWith('#curioid='));
 
     // Doors98 is the retro desktop experience listed in the catalogue as
     // The Uncatalogued Desktop. Verify its actual Start menu, not just its card.
@@ -534,6 +951,8 @@ async function main() {
       'Doors98 restore control must remain fully inside the viewport after expansion: ' + JSON.stringify(restoreButtonRect));
     await restoreToggle.click();
     assert.equal(await osExpandToggle.getAttribute('aria-expanded'), 'false', 'Doors98 restore action did not return to compact mode.');
+    assert.equal(await doorsRoom.evaluate(room => room.parentElement?.id), 'curioid-os-layer',
+      'The native OS room must remain in the body-level overlay after restore, outside catalogue stacking contexts.');
     const doorsStart = doorsRoom.locator('[data-retro-start]');
     const doorsMenu = page.locator('#retro-start-menu');
     const doorsMountDiagnostic = await doorsRoom.evaluate(room => {
@@ -590,12 +1009,47 @@ async function main() {
     }, 'Doors98 must start with every transient taskbar/window popup closed above the app slider.');
     await doorsStart.click();
     await doorsMenu.waitFor({ state: 'visible' });
+    const doorsStartMenuGeometry = await doorsMenu.evaluate(menu => ({
+      clientHeight: menu.clientHeight,
+      scrollHeight: menu.scrollHeight,
+      overflowY: getComputedStyle(menu).overflowY,
+      desktopHeight: Math.round(menu.closest('.retro-desktop')?.getBoundingClientRect().height || 0)
+    }));
+    assert.ok(doorsStartMenuGeometry.clientHeight >= 180,
+      'Doors98 Start menu must have a usable scroll viewport, not a collapsed 68 px panel: ' + JSON.stringify(doorsStartMenuGeometry));
+    assert.ok(doorsStartMenuGeometry.scrollHeight >= doorsStartMenuGeometry.clientHeight,
+      'Doors98 Start menu contents must remain within its own scroll container.');
     await doorsStart.click();
     await doorsMenu.waitFor({ state: 'hidden' });
     // A real desktop window can cover the old z-index-9 taskbar. Put a
     // transparent, higher-than-window test layer across the desktop and
     // prove the Start/taskbar popups still receive pointer input above it.
     const doorsDesktop = doorsRoom.locator('.retro-desktop');
+    const nativeDesktopGeometry = await doorsDesktop.evaluate(desktop => {
+      const r = desktop.getBoundingClientRect();
+      const tool = desktop.closest('.project-tool');
+      const controls = tool?.querySelector('.tool-controls');
+      return {
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+        computedHeight: getComputedStyle(desktop).height,
+        appDisplayScale: getComputedStyle(document.documentElement).getPropertyValue('--curioid-app-display-scale').trim() || '1',
+        toolZoom: tool ? getComputedStyle(tool).zoom : 'unknown',
+        roomBodyHeight: Math.round(desktop.closest('.room-body')?.getBoundingClientRect().height || 0),
+        roomBodyScrollHeight: Math.round(desktop.closest('.room-body')?.scrollHeight || 0),
+        roomBodyOverflowY: desktop.closest('.room-body') ? getComputedStyle(desktop.closest('.room-body')).overflowY : 'unknown',
+        toolClass: tool?.className || '',
+        controlsVisible: Boolean(controls && getComputedStyle(controls).display !== 'none')
+      };
+    });
+    assert.ok(nativeDesktopGeometry.height >= 540,
+      'Doors98 must retain a real desktop-height workspace instead of collapsing inside the generic project tool grid: ' + JSON.stringify(nativeDesktopGeometry));
+    assert.ok(nativeDesktopGeometry.width >= 900,
+      'Doors98 desktop should use the available native-OS room width: ' + JSON.stringify(nativeDesktopGeometry));
+    assert.ok(Number(nativeDesktopGeometry.toolZoom) >= 0.995,
+      'The native Doors98 desktop must not be reduced by the generic adaptive-fit zoom: ' + JSON.stringify(nativeDesktopGeometry));
+    assert.equal(nativeDesktopGeometry.controlsVisible, false,
+      'Generic project-tool controls must not consume space alongside the Doors98 desktop.');
     await doorsDesktop.evaluate(desktop => {
       const blocker = document.createElement('div');
       blocker.dataset.testDoorsWindowOverlay = 'true';
@@ -659,6 +1113,23 @@ async function main() {
           return Boolean(hit && (hit === panel || panel.contains(hit)));
         });
         assert.equal(bellaStartupOnTop, true, 'A saved-open Bella panel must start above Doors98 application windows.');
+        const bellaToggleClearance = await page.evaluate(() => {
+          const panel = document.querySelector('[data-bella-panel]');
+          const toggle = document.querySelector('[data-bella-toggle]');
+          if (!panel || !toggle) return { available: false };
+          const p = panel.getBoundingClientRect(), t = toggle.getBoundingClientRect();
+          const overlaps = p.left < t.right && p.right > t.left && p.top < t.bottom && p.bottom > t.top;
+          const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
+          return {
+            available: true, overlaps,
+            panel: { left: p.left, top: p.top, right: p.right, bottom: p.bottom },
+            toggle: { left: t.left, top: t.top, right: t.right, bottom: t.bottom },
+            hit: hit?.tagName + '#' + (hit?.id || '') + '.' + String(hit?.className || '')
+          };
+        });
+        assert.equal(bellaToggleClearance.available, true, 'Bella panel and taskbar toggle must both be present.');
+        assert.equal(bellaToggleClearance.overlaps, false,
+          'The floating Bella companion must not overlap or intercept its own taskbar toggle: ' + JSON.stringify(bellaToggleClearance));
         await bellaToggle.click();
         await bellaPanel.waitFor({ state: 'hidden', timeout: 10000 });
       }
@@ -716,6 +1187,67 @@ async function main() {
     await doorsMenu.waitFor({ state: 'visible', timeout: 10000 });
     const shutdownControl = doorsRoom.locator('[data-retro-shutdown]');
     await shutdownControl.waitFor({ state: 'visible', timeout: 10000 });
+    // The Start menu contains every registered desktop program. Scroll its own
+    // overflow viewport to reach the system footer; never make the page itself
+    // scroll thousands of pixels to an off-screen descendant of this flyout.
+    const startMenuScroll = await doorsMenu.evaluate(menu => {
+      const footer = menu.querySelector('.retro-start-footer');
+      const before = { scrollTop:menu.scrollTop, scrollHeight:menu.scrollHeight, clientHeight:menu.clientHeight,
+        overflowY:getComputedStyle(menu).overflowY };
+      menu.scrollTo({ top:menu.scrollHeight, behavior:'instant' });
+      const rect = footer?.getBoundingClientRect();
+      return { ...before, afterScrollTop:menu.scrollTop,
+        canScroll:menu.scrollHeight > menu.clientHeight,
+        footerVisible:Boolean(rect && rect.bottom > menu.getBoundingClientRect().top && rect.top < menu.getBoundingClientRect().bottom),
+        pageScrollTop:document.scrollingElement?.scrollTop || 0 };
+    });
+    assert.ok(startMenuScroll.canScroll && startMenuScroll.afterScrollTop > startMenuScroll.scrollTop &&
+      startMenuScroll.afterScrollTop + startMenuScroll.clientHeight >= startMenuScroll.scrollHeight - 2 &&
+      startMenuScroll.footerVisible,      'Doors98 Start menu must scroll its own program list to expose the system footer: ' + JSON.stringify(startMenuScroll));
+    const shutdownHitTest = await shutdownControl.evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const describe = node => {
+        if (!node || node.nodeType !== 1) return null;
+        const style = getComputedStyle(node);
+        const box = node.getBoundingClientRect();
+        return {
+          tag: node.tagName,
+          id: node.id || '',
+          className: String(node.className || ''),
+          rect: { left: Math.round(box.left), top: Math.round(box.top), right: Math.round(box.right), bottom: Math.round(box.bottom), width: Math.round(box.width), height: Math.round(box.height) },
+          position: style.position,
+          zIndex: style.zIndex,
+          pointerEvents: style.pointerEvents,
+          transform: style.transform,
+          filter: style.filter,
+          opacity: style.opacity,
+          display: style.display,
+          containsButton: node === button || node.contains(button)
+        };
+      };
+      const overlaps = [...document.querySelectorAll('.project-tool[data-project-tool]')]
+        .filter(node => {
+          const box = node.getBoundingClientRect();
+          return box.left < rect.right && box.right > rect.left && box.top < rect.bottom && box.bottom > rect.top;
+        })
+        .slice(0, 12)
+        .map(describe);
+      const ancestors = [];
+      for (let node = button; node && ancestors.length < 10; node = node.parentElement) ancestors.push(describe(node));
+      return {
+        point: { x: Math.round(x), y: Math.round(y) },
+        button: describe(button),
+        hit: describe(document.elementFromPoint(x, y)),
+        stack: document.elementsFromPoint(x, y).slice(0, 10).map(describe),
+        ancestors,
+        overlaps,
+        osLayer: describe(document.querySelector('#curioid-os-layer')),
+        room: describe(document.querySelector('#room-dead-interface'))
+      };
+    });
+    console.log('DOORS98_SHUTDOWN_HIT_TEST ' + JSON.stringify(shutdownHitTest));
     await shutdownControl.click();
     const systemScreen = doorsRoom.locator('[data-retro-system]');
     const blueScreen = doorsRoom.locator('[data-retro-bsod]');
@@ -738,9 +1270,13 @@ async function main() {
     operatingSystemFunctionalChecks.push('Doors98 taskbar, Start menu and bottom-right popups remain above application windows');
     desktopStartMenusChecked.push('Doors98');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
-    await page.waitForFunction(() => !document.getElementById('room-dead-interface')?.classList.contains('open'));
+    await page.waitForFunction(() => {
+      const openRooms = document.querySelectorAll('.room-window.open[data-room]');
+      const layer = document.querySelector('#curioid-os-layer');
+      return openRooms.length === 0 && (!layer || (layer.getAttribute('aria-hidden') === 'true' && getComputedStyle(layer).display === 'none'));
+    }, null, { timeout: 15000 });
 
-    // Exercise both previously broken Operating Systems projects and their Start menus.
+    // Food Foundry is a focused two-mode kitchen, not a second operating-system shell.
     await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
     await waitForRoom(page, 'food-alchemy');
     await page.waitForFunction(() => {
@@ -752,17 +1288,178 @@ async function main() {
       ready: mount.dataset.curioidOsBinderReady === 'food-alchemy',
       error: mount.querySelector('[role="alert"]')?.textContent?.trim() || null
     }));
-    assert.equal(foodBinderState.ready, true, 'Recipe Foundry lazy binder failed: ' + (foodBinderState.error || 'binder did not become ready'));
-    assert.equal(await page.locator('#room-food-alchemy .food-os').count(), 1, 'Recipe Foundry desktop shell did not render.');
-    await verifyStartMenuToggle(page, '#room-food-alchemy [data-food-start-toggle]', '#room-food-alchemy [data-food-start-menu]', 'Recipe Foundry');
-    desktopStartMenusChecked.push('The Recipe Foundry');
+    assert.equal(foodBinderState.ready, true, 'Food Foundry lazy binder failed: ' + (foodBinderState.error || 'binder did not become ready'));
+    assert.equal(await page.locator('#room-food-alchemy .food-os').count(), 1, 'Food Foundry app shell did not render.');
+    assert.equal(await page.locator('#room-food-alchemy .food-foundry-home').count(), 1, 'Food Foundry focused home did not render.');
+    assert.equal(await page.locator('#room-food-alchemy [data-food-start-toggle]').count(), 0, 'Food Foundry must not retain the duplicate OS Start menu.');
+    await page.locator('#room-food-alchemy [data-food-home-start]').click();
+    let expeditionWindow = page.locator('#room-food-alchemy [data-food-window="expedition"]');
+    await expeditionWindow.waitFor({state:'visible',timeout:10000});
+    await expeditionWindow.locator('[data-food-expedition-seed]').fill('ci-food-foundry-run-001');
+    await expeditionWindow.locator('[data-food-expedition-start]').click();
+    await page.waitForFunction(() => {
+      try {
+        const run=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.activeRun;
+        return Boolean(run&&run.seed==='ci-food-foundry-run-001');
+      } catch (_) { return false; }
+    }, null, {timeout:15000});
+    // Save one real preparation, reload the page, then resume the same seeded run.
+    await expeditionWindow.locator('[data-food-expedition-action="prepare"]').first().click();
+    await page.waitForFunction(() => {
+      try {
+        const run=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.activeRun;
+        return Boolean(run&&Object.values(run.prepared||{}).filter(Boolean).length===1);
+      } catch (_) { return false; }
+    }, null, {timeout:15000});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => typeof window.CurioidNavigateToProject==='function',{timeout:20000});
+    await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
+    await waitForRoom(page,'food-alchemy');
+    await page.waitForFunction(() => document.querySelector('#room-food-alchemy .room-mount')?.dataset.curioidOsBinderReady==='food-alchemy',{timeout:45000});
+    assert.equal(await page.locator('#room-food-alchemy .food-foundry-home').count(),1,'Food Foundry home did not recover after reload.');
+    assert.equal(await page.locator('#room-food-alchemy [data-food-home-continue]').isVisible(),true,'An active Expedition must offer Continue after reload.');
+    assert.equal(await page.locator('#room-food-alchemy [data-food-home-start]').isEnabled(),false,'A second Expedition must not start while another run is active.');
+    await page.locator('#room-food-alchemy [data-food-home-continue]').click();
+    expeditionWindow = page.locator('#room-food-alchemy [data-food-window="expedition"]');
+    await expeditionWindow.waitFor({state:'visible',timeout:10000});
+    const resumedRun=await page.evaluate(() => JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.activeRun||null);
+    assert.equal(resumedRun?.seed,'ci-food-foundry-run-001','The saved seeded Expedition was not resumed.');
+    assert.equal(Object.values(resumedRun?.prepared||{}).filter(Boolean).length,1,'Saved preparation progress was lost during reload.');
+    for (let day=1; day<=6; day++) {
+      for (let action=0; action<6; action++) {
+        const prepare=expeditionWindow.locator('[data-food-expedition-action="prepare"]');
+        const source=expeditionWindow.locator('[data-food-expedition-action="source"]');
+        const actionButton = (await prepare.count()) ? prepare.first() : ((await source.count()) ? source.first() : null);
+        if (!actionButton) break;
+
+        // Expedition saves rebuild this action panel after every committed move.
+        // Dispatch the same bubbling DOM click event, then wait for the persisted
+        // run counter before finding the next control in the replacement panel.
+        const before = await page.evaluate(() => {
+          const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+          return saved?.expedition?.activeRun?.actionsRemaining ?? null;
+        });
+        assert.ok(Number.isInteger(before) && before > 0, 'Expedition action counter was missing before service '+day+'.');
+        await actionButton.evaluate(button => button.click());
+        await page.waitForFunction(previous => {
+          try {
+            const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+            const run=saved?.expedition?.activeRun;
+            return !run || run.actionsRemaining < previous;
+          } catch (_) { return false; }
+        }, before, {timeout:15000});
+      }
+      assert.equal(await expeditionWindow.locator('[data-food-expedition-action="source"],[data-food-expedition-action="prepare"]').count(),0,
+        'All ingredients should be collected and prepared before service '+day+'.');
+      await expeditionWindow.locator('[data-food-expedition-action="cook"]').click();
+      await page.waitForFunction(previousDay => {
+        try {
+          const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+          const run=saved?.expedition?.activeRun;
+          return !run || run.day > previousDay;
+        } catch (_) { return false; }
+      }, day, {timeout:15000});
+    }
+    await page.waitForFunction(() => {
+      try {
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        const rewards=saved?.expedition?.rewardLedger||[];
+        return saved?.expedition?.activeRun===null&&saved?.expedition?.lastResult?.status==='completed'&&rewards.length===6&&
+          rewards.every(reward=>saved.known.includes(reward.itemId)&&saved.items[reward.itemId]?.origin==='food-foundry-expedition'&&
+            saved.items[reward.itemId]?.kind==='dish'&&reward.cookbookAdded===true&&
+            JSON.stringify(saved.items[reward.itemId]?.recipeInputs)===JSON.stringify(reward.ingredientIds));
+      } catch (_) { return false; }
+    }, null, {timeout:15000});
+    operatingSystemFunctionalChecks.push('Food Foundry seeded Expedition completed six services and persisted six unique dish rewards');
+    const deletedRewardId=await page.evaluate(() => JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null')?.expedition?.rewardLedger?.[0]?.itemId||null);
+    assert.ok(deletedRewardId,'The completed Expedition did not return a stable reward ID.');
+    await expeditionWindow.locator('[data-food-window-close]').click();
+    await page.locator('#room-food-alchemy [data-food-launch="recipes"]').click();
+    const cookbookWindow=page.locator('#room-food-alchemy [data-food-window="recipes"]');
+    await cookbookWindow.waitFor({state:'visible',timeout:10000});
+    page.once('dialog',dialog=>dialog.accept());
+    await cookbookWindow.locator('[data-food-delete-recipe="'+deletedRewardId+'"]').click();
+    await page.waitForFunction(id => {
+      try {
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        return !saved?.known?.includes(id)&&saved?.expedition?.rewardLedger?.some(reward=>reward.itemId===id&&reward.cookbookAdded===true)&&
+          saved?.trash?.some(batch=>batch.items?.some(item=>item.id===id));
+      } catch (_) { return false; }
+    },deletedRewardId,{timeout:15000});
+    // Desktop shortcuts are covered by an open foreground app window.
+    // Close the Cookbook before opening Trash from the desktop.
+    await cookbookWindow.locator('[data-food-window-close]').click();
+    await page.locator('#room-food-alchemy [data-food-launch="trash"]').click();
+    const trashWindow=page.locator('#room-food-alchemy [data-food-window="trash"]');
+    await trashWindow.waitFor({state:'visible',timeout:10000});
+    const rewardTrashBatch=await page.evaluate(id=>{
+      const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+      return saved?.trash?.find(batch=>batch.items?.some(item=>item.id===id))?.id||null;
+    },deletedRewardId);
+    assert.ok(rewardTrashBatch,'The removed Expedition dish was not placed in Trash.');
+    page.once('dialog',dialog=>dialog.accept());
+    await trashWindow.locator('[data-food-trash-delete="'+rewardTrashBatch+'"]').click();
+    await page.waitForFunction(id=>{
+      try{
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        return !saved?.items?.[id]&&!saved?.known?.includes(id)&&
+          saved?.expedition?.rewardLedger?.some(reward=>reward.itemId===id&&reward.cookbookAdded===true)&&
+          !saved?.trash?.some(batch=>batch.items?.some(item=>item.id===id));
+      }catch(_){return false;}
+    },deletedRewardId,{timeout:15000});
+    await trashWindow.locator('[data-food-window-close]').click();
+    await page.locator('#room-food-alchemy [data-food-launch="pantry"]').click();
+    const pantryWindow=page.locator('#room-food-alchemy [data-food-window="pantry"]');
+    await pantryWindow.waitFor({state:'visible',timeout:10000});
+    await pantryWindow.locator('[data-food-pin="bacon"]').click();
+    const discoveryWindow=page.locator('#room-food-alchemy [data-food-window="discovery"]');
+    await discoveryWindow.waitFor({state:'visible',timeout:10000});
+    assert.equal(await discoveryWindow.locator('[data-food-lab-slot="0"]').inputValue(),'bacon','Pantry selection did not carry its ingredient into Discovery Lab.');
+    await discoveryWindow.locator('[data-food-lab-slot="1"]').selectOption('apple');
+    await discoveryWindow.locator('[data-food-lab-combine]').click();
+    await page.waitForFunction(id=>{
+      try{
+        const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+        return !saved?.items?.[id]&&!saved?.known?.includes(id)&&
+          saved?.expedition?.rewardLedger?.some(reward=>reward.itemId===id&&reward.cookbookAdded===true);
+      }catch(_){return false;}
+    },deletedRewardId,{timeout:15000});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => typeof window.CurioidNavigateToProject==='function',{timeout:20000});
+    await page.evaluate(() => window.CurioidNavigateToProject('food-alchemy'));
+    await waitForRoom(page,'food-alchemy');
+    await page.waitForFunction(() => document.querySelector('#room-food-alchemy .room-mount')?.dataset.curioidOsBinderReady==='food-alchemy',{timeout:45000});
+    assert.equal(await page.evaluate(id=>{
+      const saved=JSON.parse(localStorage.getItem('curioid-food-foundry-v2')||'null');
+      return Boolean(saved&&!saved.items?.[id]&&!saved.known?.includes(id)&&saved.expedition.rewardLedger.some(reward=>reward.itemId===id&&reward.cookbookAdded===true));
+    },deletedRewardId),true,'A permanently deleted Expedition dish must not reappear after later saves or reload.');
+    operatingSystemFunctionalChecks.push('Food Foundry permanently deleted Expedition rewards remain deleted after saves and reload');
+    desktopStartMenusChecked.push('Food Foundry home, Expedition and Discovery Lab');
     await page.locator('#closeAllRooms').evaluate(button => button.click());
     await page.waitForFunction(() => !document.getElementById('room-food-alchemy')?.classList.contains('open'));
 
     assert.equal(await page.evaluate(() => typeof window.CurioidSpeech?.createQueue), 'function',
       'The shared CurioidSpeech.createQueue API is unavailable.');
     await page.evaluate(() => window.CurioidNavigateToProject('echonoise-os'));
-    await waitForRoom(page, 'echonoise-os');
+    try {
+      await waitForRoom(page, 'echonoise-os');
+    } catch (error) {
+      const roomDiagnostic = await page.locator('#room-echonoise-os').evaluate(room => ({
+        loaded: room.dataset.loaded,
+        loading: room.dataset.loading,
+        mountText: room.querySelector('.room-mount')?.innerText?.slice(0, 1200) || '',
+        errorPanel: room.querySelector('.project-error,.project-load-error')?.innerText || null
+      })).catch(readError => ({ diagnosticError: readError.message }));
+      const diagnostic = {
+        room: roomDiagnostic,
+        pageErrors: pageErrors.slice(-12),
+        consoleErrors: consoleErrors.filter(message => /echonoise|Curioid project failed|runtime scope|capability/i.test(message)).slice(-20),
+        firstPartyHttpFailures: firstPartyHttpFailures.slice(-20),
+        failedRequests: failedRequests.slice(-20)
+      };
+      console.error('ECHONOiSE_MOUNT_DIAGNOSTICS ' + JSON.stringify(diagnostic));
+      throw new Error(String(error?.message || error) + ' Echonoise mount diagnostics: ' + JSON.stringify(diagnostic));
+    }
 
     // Operating-system experiences may be rendered in their own sandboxed
     // document. Inspect the owning room first, then test the actual document
@@ -797,24 +1494,146 @@ async function main() {
         }));
       echoScope = matchedFrame;
     }
-    assert.equal(echoShellCount, 1, 'Chambers of Echoes did not render exactly one desktop shell.');
-    await verifyStartMenuToggle(echoScope, '[data-eno-start-toggle]', '[data-eno-start-menu]', 'Chambers of Echoes');
+    assert.equal(echoShellCount, 1, 'Echonoise Studio did not render exactly one application shell.');
+    assert.equal(await echoScope.locator('.eno-desktop-icons').count(), 0, 'Echonoise must not render desktop shortcut icons.');
+    assert.equal(await echoScope.locator('.eno-system-menu').count(), 0, 'Echonoise must not render a duplicate OS system menu.');
+    assert.equal(await echoScope.locator('.eno-studio-actions [data-eno-navigator-toggle]').count(), 1, 'Echonoise must expose one top-bar Studio Navigator control.');
+    assert.equal(await echoScope.locator('[data-eno-navigator-grid] [data-eno-launch]').count(), 12, 'Studio Navigator must retain all twelve studio tools and modes.');
+    await verifyStartMenuToggle(echoScope, '[data-eno-navigator-toggle]', '[data-eno-studio-navigator]', 'Chambers of Echoes');
     // Exercise real Chambers workflows, not only the launcher toggle. Pattern
-    // generation must commit locally; Start must launch the Vocal Synth and
+    // generation must commit locally; Studio Navigator must launch the Vocal Synth and
     // Piano Roll; an edited piano cell must update its accessible state.
-    await echoScope.locator('[data-eno-action="weave"]').click();
-    await echoScope.waitForFunction(() =>
-      document.querySelector('[data-eno-feedback]')?.textContent?.includes('EchoWeave arranged'),
-      null,
-      { timeout: 15000 }
-    );
-    const echoStartButton = echoScope.locator('[data-eno-start-toggle]');
-    const echoStartMenu = echoScope.locator('[data-eno-start-menu]');
+    const weaveButton=echoScope.locator('[data-eno-action="weave"]');
+    await weaveButton.evaluate(button=>{
+      const shell=button.closest('.echonoise-os');
+      if(!shell)throw new Error('EchoWeave button is not inside the studio root.');
+      shell.addEventListener('click',event=>{
+        if(event.target?.closest?.('[data-eno-action="weave"]'))shell.dataset.curioidTestWeaveClickBubbled='true';
+      },{once:true});
+    });
+    await weaveButton.click();
+    try {
+      await echoScope.waitForFunction(() =>
+        document.querySelector('[data-eno-feedback]')?.textContent?.includes('EchoWeave arranged'),
+        null,
+        { timeout: 15000 }
+      );
+    } catch (error) {
+      const weaveDiagnostic = await echoScope.evaluate(() => ({
+        feedback:document.querySelector('[data-eno-feedback]')?.textContent || null,
+        secureContext:isSecureContext,
+        locksAvailable:Boolean(navigator.locks && typeof navigator.locks.request === 'function'),
+        weaveClickBubbled:document.querySelector('.echonoise-os')?.dataset.curioidTestWeaveClickBubbled==='true',
+        actionDispatchCount:document.querySelector('.echonoise-os')?.dataset.curioidActionDispatch||null,
+        actionDispatchResult:document.querySelector('.echonoise-os')?.dataset.curioidActionResult||null,
+        weaveButton:document.querySelector('[data-eno-action="weave"]')?.outerHTML||null,
+        weaveMatches:document.querySelector('[data-eno-action="weave"]')?.matches('[data-eno-action]')||false,
+        storedState:(()=>{try{const raw=localStorage.getItem('curioid-echonoise-state-v1');return raw===null?null:JSON.parse(raw);}catch(problem){return String(problem?.message||problem);}})(),
+        saveKeyPresent:document.querySelector('[data-echonoise]') !== null
+      })).catch(problem=>({diagnosticError:String(problem?.message||problem)}));
+      weaveDiagnostic.recentPageErrors = pageErrors.slice(-8);
+      throw new Error(String(error?.message||error) + ' Echonoise weave diagnostic: ' + JSON.stringify(weaveDiagnostic));
+    }
+    const echoStartButton = echoScope.locator('[data-eno-navigator-toggle]');
+    const echoStartMenu = echoScope.locator('[data-eno-studio-navigator]');
     await echoStartButton.click();
+    await echoScope.evaluate(() => {
+      const button=document.querySelector('[data-eno-studio-navigator] [data-eno-launch="vocal"]');
+      const shell=button?.closest('.echonoise-os');
+      const trace={windowCapture:[],documentCapture:[],shellCapture:[],buttonCapture:[],shellBubble:[],documentBubble:[],windowBubble:[]};
+      const record=key=>event=>{
+        if(event.target!==button&&!button?.contains(event.target))return;
+        trace[key].push({phase:event.eventPhase,target:event.target?.tagName||null,
+          defaultPrevented:event.defaultPrevented,path:event.composedPath().slice(0,7).map(node=>node?.className||node?.tagName||node?.nodeName||'?')});
+      };
+      window.addEventListener('click',record('windowCapture'),true);
+      document.addEventListener('click',record('documentCapture'),true);
+      shell?.addEventListener('click',record('shellCapture'),true);
+      button?.addEventListener('click',record('buttonCapture'),true);
+      shell?.addEventListener('click',record('shellBubble'));
+      document.addEventListener('click',record('documentBubble'));
+      window.addEventListener('click',record('windowBubble'));
+      window.__curioidVocalLaunchTrace=trace;
+    });
     await echoStartMenu.locator('[data-eno-launch="vocal"]').click();
     const vocalWindow = echoScope.locator('[data-eno-window="vocal"]');
-    await vocalWindow.waitFor({ state: 'visible', timeout: 10000 });
-    assert.equal(await vocalWindow.count(), 1, 'Chambers of Echoes Vocal Synth did not open from Start.');
+    try {
+      await vocalWindow.waitFor({ state: 'visible', timeout: 10000 });
+    } catch (error) {
+      const launchDiagnostic = await echoScope.evaluate(() => {
+        const shell=document.querySelector('.echonoise-os');
+        const menu=document.querySelector('[data-eno-studio-navigator]');
+        const button=menu?.querySelector('[data-eno-launch="vocal"]');
+        const win=document.querySelector('[data-eno-window="vocal"]');
+        const describe=node=>{
+          if(!node)return null;
+          const rect=node.getBoundingClientRect(),style=getComputedStyle(node);
+          return {tag:node.tagName,id:node.id||'',className:String(node.className||''),hidden:Boolean(node.hidden),
+            display:style.display,visibility:style.visibility,pointerEvents:style.pointerEvents,zIndex:style.zIndex,
+            rect:{left:Math.round(rect.left),top:Math.round(rect.top),right:Math.round(rect.right),bottom:Math.round(rect.bottom),width:Math.round(rect.width),height:Math.round(rect.height)}};
+        };
+        const rect=button?.getBoundingClientRect();
+        const point=rect?{x:rect.left+rect.width/2,y:rect.top+rect.height/2}:null;
+        const hit=point?document.elementFromPoint(point.x,point.y):null;
+        return {
+          launch:describe(button), menu:describe(menu), window:describe(win),
+          menuScroll:menu?{scrollTop:menu.scrollTop,scrollHeight:menu.scrollHeight,clientHeight:menu.clientHeight,overflowY:getComputedStyle(menu).overflowY}:null,
+          hit:describe(hit), hitIsLaunch:Boolean(button&&hit&&(hit===button||button.contains(hit))),
+          rootContainsLaunch:Boolean(shell&&button&&shell.contains(button)),
+          rootContainsWindow:Boolean(shell&&win&&shell.contains(win)),
+          windowCount:shell?.querySelectorAll('[data-eno-window="vocal"]').length||0,
+          bootStage:shell?.dataset.curioidBootStage||null,
+          bootError:shell?.dataset.curioidBootError||null,
+          clickRouterBound:shell?.dataset.curioidClickRouter||null,
+          clickDispatch:shell?.dataset.curioidClickDispatch||null,
+          lastLaunch:shell?.dataset.curioidLastLaunch||null,
+          actionDispatch:shell?.dataset.curioidActionDispatch||null,
+          actionResult:shell?.dataset.curioidActionResult||null,
+          activeElement:document.activeElement?.outerHTML?.slice(0,320)||null,
+          eventTrace:window.__curioidVocalLaunchTrace||null,
+          moduleLoadStatuses:Array.from(document.querySelectorAll('.os-module-load-status')).map(node=>({
+            text:(node.textContent||'').trim().slice(0,500),
+            state:node.dataset.state||null,
+            role:node.getAttribute('role'),
+            connected:node.isConnected,
+            parent:node.parentElement?.id||node.parentElement?.className||null
+          })),
+          roomMountState:document.querySelector('#room-echonoise-os')?{
+            loading:document.querySelector('#room-echonoise-os').dataset.curioidOsBinderLoading||null,
+            ready:document.querySelector('#room-echonoise-os').dataset.curioidOsBinderReady||null,
+            text:(document.querySelector('#room-echonoise-os').innerText||'').slice(0,700)
+          }:null,
+          shellCount:document.querySelectorAll('.echonoise-os').length,
+          kernelExperience:window.CurioidKernel?.getExperience?.('echonoise-os')||null,
+          kernelCapabilities:window.CurioidKernel?.getCapabilities?.({ownerExperienceId:'echonoise-os'})?.map(item=>item.id)||[],
+          kernelAdapter:Boolean(window.CurioidKernel?.getAdapter?.('echonoise-os'))
+        };
+      });
+      launchDiagnostic.parentRoom=await page.locator('#room-echonoise-os').evaluate(room=>{
+        const mount=room.querySelector('.room-mount');
+        return {
+          loading:room.dataset.loading||null,loaded:room.dataset.loaded||null,
+          mountText:(mount?.innerText||'').slice(0,1200),
+          statuses:Array.from(room.querySelectorAll('.os-module-load-status,[role="alert"],.project-load-error,.project-error')).map(node=>({
+            text:(node.textContent||'').trim().slice(0,500),
+            className:String(node.className||''),role:node.getAttribute('role'),
+            state:node.dataset.state||null,connected:node.isConnected,
+            parent:node.parentElement?.className||node.parentElement?.id||null
+          })),
+          frames:Array.from(mount?.querySelectorAll('iframe')||[]).map(frame=>({title:frame.title,src:frame.getAttribute('src'),sandbox:frame.getAttribute('sandbox')}))
+        };
+      }).catch(error=>({diagnosticError:error.message}));
+      launchDiagnostic.recentPageErrors=pageErrors.slice(-10);
+      launchDiagnostic.recentConsoleErrors=consoleErrors.slice(-10);
+      throw new Error(String(error?.message||error) + ' Echonoise Vocal Synth launch diagnostic: ' + JSON.stringify(launchDiagnostic));
+    }
+    assert.equal(await vocalWindow.count(), 1, 'Echonoise Vocal Synth did not open from Studio Navigator.');
+    const vocalDockButton = echoScope.locator('[data-eno-dock-window="vocal"]');
+    assert.equal(await vocalDockButton.count(), 1, 'Vocal Synth must appear in the studio window dock.');
+    await vocalDockButton.click();
+    await vocalWindow.waitFor({state:'hidden',timeout:10000});
+    await echoScope.locator('[data-eno-dock-window="vocal"]').click();
+    await vocalWindow.waitFor({state:'visible',timeout:10000});
     const generateVocalButton = vocalWindow.locator('[data-eno-action="generate-vocal"]');
     assert.equal(await generateVocalButton.count(), 1, 'Vocal Synth Generate melody action is missing.');
     await generateVocalButton.click();
@@ -1387,8 +2206,7 @@ async function main() {
     const legalWallRaceMove=duoFrame.locator('#gameMount .wall-race-cell.legal:not(:disabled)').first();
     assert.equal(await legalWallRaceMove.count(),1,'Wall Race should expose at least one legal pawn move.');
     await legalWallRaceMove.evaluate(button=>button.click());
-    await duoFrame.waitForFunction(() =>
-      /Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||'') &&
+    await duoFrame.waitForFunction(() =>      /Player 1 to move/.test(document.getElementById('gameStatus')?.textContent||'') &&
       Number(document.querySelectorAll('#gameMount .wall-race-cell.wall-h,#gameMount .wall-race-cell.wall-v').length)>=2,
     null,{timeout:15000});
     await duoFrame.locator('#allGamesBtn').evaluate(button=>button.click());
@@ -2387,8 +3205,7 @@ async function main() {
           return { width: Math.round(rect.width), clientWidth: element.clientWidth, scrollWidth: element.scrollWidth };
         });
         const narrowTagMetrics = [...document.querySelectorAll('.room-tag')].filter(visible).filter(element => element.getBoundingClientRect().width < 90).slice(0, 10).map(element => {
-          const read = node => {
-            if (!node) return null;
+          const read = node => {            if (!node) return null;
             const rect = node.getBoundingClientRect();
             const style = getComputedStyle(node);
             return { width: Math.round(rect.width), height: Math.round(rect.height), display: style.display, minWidth: style.minWidth, maxWidth: style.maxWidth, flex: style.flex, flexBasis: style.flexBasis, flexShrink: style.flexShrink, whiteSpace: style.whiteSpace, overflowWrap: style.overflowWrap };
@@ -2448,6 +3265,112 @@ async function main() {
     await page.setViewportSize({ width: 1365, height: 900 });
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
+    // Exercise a complete backup/export/restore round-trip in this disposable CI profile.
+    // The marker is synthetic and begins with the CURIOID backup prefix; no real visitor
+    // storage is present or cleared by this test.
+    const backupMarkerKey = 'curioid-ci-full-system-backup-marker-v1';
+    await page.evaluate(key => localStorage.setItem(key, 'before-restore'), backupMarkerKey);
+    await page.evaluate(async () => {
+      if (!navigator.locks?.request) throw new Error('The CI browser must support Web Locks for full-system backup acceptance.');
+      await navigator.locks.request('curioid:site-window-session:v1', { mode: 'exclusive' }, () => true);
+    });
+    await page.evaluate(() => window.CurioidNavigateToProject('dead-interface'));
+    await waitForRoom(page, 'dead-interface');
+    const systemCenterTrigger = page.locator('#room-dead-interface .os-system-center-trigger');
+    assert.equal(await systemCenterTrigger.count(), 1, 'Doors98 must expose its native System Center entry.');
+    await systemCenterTrigger.evaluate(button => button.click());
+    const fullBackupButton = page.locator('#room-dead-interface [data-os-export-backup]');
+    await fullBackupButton.waitFor({ state: 'visible', timeout: 15000 });
+    const fullBackupStatus = page.locator('#room-dead-interface [data-os-backup-status]');
+    await fullBackupButton.click();
+    await page.waitForFunction(() => {
+      const status = document.querySelector('#room-dead-interface [data-os-backup-status]')?.textContent || '';
+      return status.startsWith('Verified full-system backup created');
+    }, null, { timeout: 300000 });
+
+    const exportedSystemBackup = await page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('curioid-browser-vault-v1', 2);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Browser Vault could not be opened after backup export.'));
+        request.onblocked = () => reject(new Error('Browser Vault is blocked by another tab.'));
+      });
+      try {
+        if (!db.objectStoreNames.contains('artifacts')) throw new Error('Browser Vault has no artifacts store.');
+        const rows = await new Promise((resolve, reject) => {
+          const request = db.transaction('artifacts', 'readonly').objectStore('artifacts').getAll();
+          request.onsuccess = () => resolve(request.result || []);
+          request.onerror = () => reject(request.error || new Error('Browser Vault artifacts could not be read.'));
+        });
+        const candidates = rows.filter(item => String(item.name || '').startsWith('curioid-backup-') &&
+          String(item.name || '').endsWith('.curioidbackup') && item.blob instanceof Blob)
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        const item = candidates[0];
+        if (!item) throw new Error('The complete backup was reported as created but no .curioidbackup artifact was found in Browser Vault.');
+        return { name: item.name, source: item.source, text: await item.blob.text() };
+      } finally { db.close(); }
+    });
+    const parsedSystemBackup = JSON.parse(exportedSystemBackup.text);
+    assert.equal(parsedSystemBackup.format, 'curioid-local-system-backup', 'The exported artifact is not a full CURIOID system backup.');
+    assert.equal(parsedSystemBackup.version, 2, 'The exported system backup must use the current chunk-verified format.');
+    assert.equal(parsedSystemBackup.localStorage?.[backupMarkerKey], 'before-restore',
+      'The exported backup did not capture the synthetic recovery marker.');
+
+    await page.evaluate(key => localStorage.setItem(key, 'changed-after-backup'), backupMarkerKey);
+    const restoreInput = page.locator('#room-dead-interface [data-os-import-backup]');
+    const restoreDialogPromise = page.waitForEvent('dialog', { timeout: 30000 });
+    const restoredNavigationPromise = page.waitForEvent('framenavigated', {
+      predicate: frame => frame === page.mainFrame(), timeout: 300000
+    });
+    await restoreInput.setInputFiles({
+      name: 'curioid-ci-full-system-backup.curioidbackup',
+      mimeType: 'application/json',
+      buffer: Buffer.from(exportedSystemBackup.text)
+    });
+    const restoreDialog = await restoreDialogPromise;
+    const restoreDialogDetails = { type: restoreDialog.type(), message: restoreDialog.message() };
+    assert.equal(restoreDialogDetails.type, 'confirm', 'Full-system restore must require an explicit confirmation.');
+    assert.match(restoreDialogDetails.message, /Restore this CURIOID backup/,
+      'The restore confirmation must identify the full-system operation.');
+    await restoreDialog.accept();
+    try {
+      await restoredNavigationPromise;
+      await page.waitForLoadState('domcontentloaded');
+      await page.waitForFunction(() => typeof window.CurioidNavigateToProject === 'function', null, { timeout: 45000 });
+    } catch (error) {
+      const restoreStatus = await page.locator('#room-dead-interface [data-os-backup-status]').textContent().catch(() => 'System Center was replaced during navigation.');
+      throw new Error('Full-system backup restore did not complete and reload. Status: ' + String(restoreStatus).slice(0, 700) +
+        ' Dialog: ' + JSON.stringify(restoreDialogDetails) + ' Original wait: ' + String(error?.message || error));
+    }
+    const restoredMarker = await page.evaluate(key => localStorage.getItem(key), backupMarkerKey);
+    assert.equal(restoredMarker, 'before-restore', 'Full-system restore did not recover the pre-backup synthetic marker.');
+    const restoredVaultArtifacts = await page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('curioid-browser-vault-v1', 2);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Browser Vault could not be reopened after restore.'));
+      });
+      try {
+        const rows = await new Promise((resolve, reject) => {
+          const request = db.transaction('artifacts', 'readonly').objectStore('artifacts').getAll();
+          request.onsuccess = () => resolve(request.result || []);
+          request.onerror = () => reject(request.error || new Error('Restored Browser Vault artifacts could not be read.'));
+        });
+        const safety = rows.filter(item => item.source === 'CURIOID automatic full-system safety backup' &&
+          String(item.name || '').endsWith('.curioidbackup') && item.blob instanceof Blob)
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0];
+        return safety ? { name: safety.name, text: await safety.blob.text() } : null;
+      } finally { db.close(); }
+    });
+    assert.ok(restoredVaultArtifacts, 'Restore did not preserve its independently verified pre-restore safety backup in Browser Vault.');
+    const parsedSafetyBackup = JSON.parse(restoredVaultArtifacts.text);
+    assert.equal(parsedSafetyBackup.format, 'curioid-local-system-backup', 'The preserved safety artifact is not a complete system backup.');
+    assert.equal(parsedSafetyBackup.version, 2, 'The preserved safety artifact must retain the current backup format.');
+    assert.equal(parsedSafetyBackup.localStorage?.[backupMarkerKey], 'changed-after-backup',
+      'The preserved safety backup must contain the state that existed immediately before restore.');
+    const fullSystemBackupRestoreChecked = true;
+    operatingSystemFunctionalChecks.push('Full-system backup exported to Browser Vault, restored a synthetic marker after reload, and retained a verified pre-restore safety copy');
+
     // Exercise CURIOID's full read-only Health Check against the same source
     // tree. This includes all category bundles, project-template/control census,
     // standalone documents, layout inspection, storage rollback probes and
@@ -2498,6 +3421,12 @@ async function main() {
         detail: node.querySelector('span')?.textContent?.trim() || ''
       }));
       const projectSmoke = window.__CURIOID_LAST_HEALTH_PROJECT_SMOKE || null;
+       const applicationDiagnostics = window.__CURIOID_HEALTH_APP_DIAGNOSTICS || null;
+       const applicationDiagnosticsSummary = window.__CURIOID_HEALTH_APP_DIAGNOSTICS_SUMMARY || null;
+       const liveAccessibilityAudit = window.__CURIOID_HEALTH_LIVE_A11Y_AUDIT || null;
+       const preferenceStyles = window.__CURIOID_HEALTH_PREFERENCE_STYLE_AUDIT || null;
+       const diagnosticPipelines = window.__CURIOID_HEALTH_PIPELINES || null;
+       const runtimeChurnCanary = window.__CURIOID_HEALTH_RUNTIME_CHURN || null;
       const maintenance = window.__CURIOID_HEALTH_MAINTENANCE || null;
       const controlAudit = window.__CURIOID_HEALTH_CONTROL_AUDIT || null;
       const layoutAudit = window.__CURIOID_HEALTH_LAYOUT_AUDIT || null;
@@ -2510,6 +3439,12 @@ async function main() {
         warningRows: rows.filter(row => row.state === 'warning'),
         categorySmoke: projectSmoke?.results?.map(item => ({ category:item.category, ok:Boolean(item.ok), durationMs:item.durationMs||null, error:item.error||null })) || [],
         projectCount: projectSmoke?.projectCount || null,
+        applicationDiagnosticCount: Array.isArray(applicationDiagnostics) ? applicationDiagnostics.length : null,
+        applicationDiagnosticsSummary: applicationDiagnosticsSummary || null,
+        liveAccessibilityAudit: liveAccessibilityAudit ? { elementCount:liveAccessibilityAudit.elementCount, missingReferences:liveAccessibilityAudit.missingReferences?.length||0, hiddenFocusableCount:liveAccessibilityAudit.hiddenFocusableCount||0 } : null,
+        preferenceStyles: preferenceStyles ? { scannedRules:preferenceStyles.scannedRules, reducedMotionRules:preferenceStyles.reducedMotionRules, forcedColorsRules:preferenceStyles.forcedColorsRules, contrastRules:preferenceStyles.contrastRules } : null,
+        diagnosticPipelines: diagnosticPipelines ? Object.fromEntries(Object.entries(diagnosticPipelines).map(([name,value])=>[name,{ok:Boolean(value?.ok),warning:Boolean(value?.warning),detail:String(value?.detail||'').slice(0,160)}])) : null,
+        runtimeChurnCanary: runtimeChurnCanary ? {ok:Boolean(runtimeChurnCanary.ok),cycles:runtimeChurnCanary.cycles,disposed:runtimeChurnCanary.disposed,eventCalls:runtimeChurnCanary.eventCalls,cleanupCalls:runtimeChurnCanary.cleanupCalls,baseline:runtimeChurnCanary.baseline,after:runtimeChurnCanary.after} : null,
         precache: projectSmoke?.precache || null,
         controlAuditTotals: controlAudit?.totals || null,
         layoutAudit: layoutAudit ? {
@@ -2584,6 +3519,34 @@ async function main() {
       'The downloadable Health Check report is missing its full technical JSON section.');
     const healthReport = JSON.parse(healthReportText.slice(technicalDetailsStart, privacyMarkerOffset));
     assert.equal(healthReport.release, release, 'The downloaded Health Check report belongs to a different release.');
+    const requiredHealthRows = [
+      'Live ARIA relationships and hidden-focus audit',
+      'Responsive preference CSS coverage',
+      'Per-experience diagnostic coverage matrix',
+      'Local WebRTC data-channel loopback',
+      'Offline Web Audio render pipeline',
+      'Image decode and canvas export pipeline',
+      'WebGL draw and pixel readback pipeline',
+      'Runtime resource churn and disposal stress canary'
+    ];
+    const reportedHealthLabels = new Set((healthReport.checks || []).map(row => row.label));
+    for (const label of requiredHealthRows) {
+      assert.ok(reportedHealthLabels.has(label), 'The expanded Health Check row is missing: ' + label);
+    }
+    assert.ok(Array.isArray(healthReport.applicationDiagnostics), 'The downloaded Health Check report is missing the per-experience diagnostic matrix.');
+    assert.equal(healthReport.applicationDiagnostics.length, healthReport.runtime?.projectCount,
+      'The per-experience diagnostic matrix does not cover the complete registered runtime project set.');
+    assert.equal(healthReport.applicationDiagnosticsSummary?.inspectedTemplateCount, healthReport.applicationDiagnostics.length,
+      'The Health Check template matrix summary does not match the retained per-app records.');
+    assert.equal(healthReport.applicationDiagnosticsSummary?.registeredProjectCount, healthReport.runtime?.projectCount,
+      'The Health Check template matrix summary does not match the runtime registry.');
+    assert.equal(healthReport.applicationDiagnosticsSummary?.unmappedRegisteredProjectCount, 0,
+      'One or more registered runtime projects lack a template diagnostic record.');
+    assert.ok(healthReport.diagnosticPipelines?.offlineAudio && healthReport.diagnosticPipelines?.imageCanvas &&
+      healthReport.diagnosticPipelines?.webglReadback && healthReport.diagnosticPipelines?.webRtcLoopback,
+      'The Health Check report is missing one or more render/transport pipeline results.');
+    assert.equal(healthReport.runtimeChurnCanary?.cycles, 12, 'The runtime churn canary did not complete its twelve bounded cycles.');
+
     const performanceSnapshot = healthReport.performance || {};
     const longTaskSamples = (Array.isArray(performanceSnapshot.longTasks?.samples) ? performanceSnapshot.longTasks.samples : [])
       .slice().sort((a, b) => (Number(b.durationMs) || 0) - (Number(a.durationMs) || 0));
@@ -2657,6 +3620,7 @@ async function main() {
       buildEntryPointsClicked: 2,
       desktopStartMenusChecked,
       operatingSystemFunctionalChecks,
+      fullSystemBackupRestoreChecked,
       healthDiagnostics: {
         state: healthDiagnostics.state,
         status: healthDiagnostics.status,

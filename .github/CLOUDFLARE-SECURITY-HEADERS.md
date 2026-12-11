@@ -1,12 +1,12 @@
 # CURIOID production delivery: Cloudflare configuration
 
-## Current source and delivery audit — v0.1.621 — 2026-12-08
+## Current candidate and delivery status — v0.1.622 — 2026-12-10
 
-- **Canonical source:** GitHub `main`, release v0.1.621. The latest verified Pages deployment is commit `c3864e0c1908d07d8138660143df4dd179ad2013`, Actions run [48121110199](https://github.com/stelioswinters/curioid/actions/runs/48121110199).
-- **Pages artifact parity:** all 96 public source files in the v0.1.621 package match the downloaded Pages artifact byte-for-byte. Jekyll adds one generated stylesheet.
+- **Production source:** GitHub `main` remains v0.1.621 at `d20f7305972ff26100b237c70293bf4bafee7a42`. The v0.1.622 candidate is on `fix/echonoise-healthcheck-source-audit-20261210` in draft PR [#55](https://github.com/stelioswinters/curioid/pull/55); it is not merged or deployed. The last previously verified Pages baseline is commit `c3864e0c1908d07d8138660143df4dd179ad2013`, Actions run [48121110199](https://github.com/stelioswinters/curioid/actions/runs/48121110199).
+- **Pages artifact parity:** the previous v0.1.621 Pages package matched its then-current 96 public files byte-for-byte. This is historical and does not prove that the v0.1.622 candidate is deployed or that the custom domain is current.
 - **Custom-domain status:** not independently verified. Search-index snapshots from 2026-12-08 surface v0.1.615 at the homepage and v0.1.617 at `/index.html`, but these are crawler captures, not confirmation of the current HTTP response. Direct challenge-free retrieval is unavailable in this session due Cloudflare/network restrictions. Treat delivered domain HTML, worker/assets, cache behavior and response headers as unknown until an owner-side browser or authorized origin path verifies them.
-- **Repository maintenance:** the v0.1.621 canonical source tree includes 114 tracked files, `.github/` verification and backup workflows, security documentation and `.gitignore`. The unsafe scheduled Actions cleanup is replaced by a manual-only workflow that requires an exact confirmation phrase and targets only completed runs older than 30 days.
-- **Open release gates:** corrected browser/offline/responsive acceptance must pass on the exact current commit; physical device, two-device DUO/TURN and screen-reader/zoom checks remain separate.
+- **Repository maintenance:** the combined candidate contains 119 tracked files, including `.github/` verification and backup workflows, tests, release inventory, security documentation and `.gitignore`. The cleanup workflow is manual-only and age-limited.
+- **Open release gates:** exact-head `.622` push and PR workflows both passed, including Chromium/offline acceptance and the source archive. Production custom-domain/header/cache verification is still unverified behind the Cloudflare challenge. Physical device, two-device DUO/TURN, screen-reader/zoom and human playtesting remain separate.
 - No DNS, Cloudflare security/cache rule, response-header policy or visitor data was changed in this audit.
 
 ## Historical pre-merge candidate snapshot — 2026-12-08
@@ -136,3 +136,11 @@ Only after an owner-authorized Cloudflare change and a separately verified publi
 A release candidate's GitHub Actions success is source/browser evidence only. Keep the production delivery status marked **unverified** until the custom-domain response, worker and manifest-pinned assets have been checked from a non-challenged owner-authorized browser/session.
 
 Do not clear Browser Vault, IndexedDB, localStorage, OS packages or backup records as a troubleshooting shortcut. A deployment repair should preserve existing user data.
+
+
+## Exact v0.1.622 candidate verification — 10 December 2026
+
+- Candidate commit: `ca44d6b853479c18dc29beaa36b708f323c23e63`, draft PR #55.
+- Push run [#48524222184](https://github.com/stelioswinters/curioid/actions/runs/48524222184) and pull-request run [#48524231661](https://github.com/stelioswinters/curioid/actions/runs/48524231661) both passed.
+- Exact-head tests: 81/81 Node cases, 669/669 static release assertions, Chromium 61 routes/15 aliases, offline reload across seven categories, zero first-party HTTP failures. Health Check: 172 passed, 0 failures, 12 warnings.
+- The production-domain probe was skipped explicitly because the Cloudflare challenge remains. Branch CI does not verify custom-domain HTML, root/nested workers, cache behavior or response headers. Production `main` remains v0.1.621; no merge or deployment occurred.

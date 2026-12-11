@@ -977,6 +977,16 @@ function readCurioidFooterRelease() {
       curioidAppSwitcher.setAttribute('role','tablist');
       curioidAppLayer.appendChild(curioidAppSwitcher);
       document.body.appendChild(curioidAppLayer);
+      // Native OS roots live inside content-visibility/contained catalogue sections.
+      // Their z-index cannot escape those ancestors, so mount the real room in a
+      // separate body-level overlay. Keep this layer free of transform/filter/
+      // backdrop-filter so fixed OS windows remain viewport-relative.
+      const curioidOsLayer = document.createElement('div');
+      curioidOsLayer.id = 'curioid-os-layer';
+      curioidOsLayer.style.cssText = 'position:fixed;inset:0;z-index:2147482000;display:none;background:rgba(7,8,11,.88);overflow:hidden;pointer-events:auto;overscroll-behavior:none;';
+      curioidOsLayer.setAttribute('aria-label','Native operating system workspace');
+      curioidOsLayer.setAttribute('aria-hidden','true');
+      document.body.appendChild(curioidOsLayer);
       let curioidActiveRoomId = '';
       let curioidSavedPageScroll = 0;
       let curioidRoomStackSequence = 0;
@@ -987,8 +997,7 @@ function readCurioidFooterRelease() {
       function curioidActivateRoom(room) {
         if (!room || !room.classList.contains('open')) return;
         curioidActiveRoomId = room.dataset.room || '';
-        for (const item of curioidOpenRooms()) {
-          const active = item === room;
+        for (const item of curioidOpenRooms()) {          const active = item === room;
           item.classList.toggle('curioid-app-active',active);
           item.setAttribute('aria-hidden',String(!active));
           if (active) item.style.zIndex = String(++curioidRoomStackSequence);
@@ -1056,8 +1065,21 @@ function readCurioidFooterRelease() {
         room.classList.add('curioid-fullscreen-window');
         room.dataset.curioidPortalled='true';
       }
+      function curioidPortalNativeOsRoom(room) {
+        if (!room || room.parentElement === curioidOsLayer) return;
+        if (!room._curioidPortalOrigin) room._curioidPortalOrigin={parent:room.parentNode,next:room.nextSibling};
+        curioidOsLayer.style.display = 'block';
+        curioidOsLayer.setAttribute('aria-hidden','false');
+        curioidOsLayer.appendChild(room);
+        // Multiple native OS rooms may stay open in the overlay. Raise the newly
+        // opened room above older fixed OS windows, including legacy !important rules.
+        room.style.setProperty('z-index',String(++curioidRoomStackSequence),'important');
+        room.classList.add('curioid-native-os-portalled');
+        room.dataset.curioidPortalled='true';
+      }
       function curioidRestoreRoom(room) {
-        room.classList.remove('curioid-fullscreen-window','curioid-app-active');
+        const wasNativeOsPortalled = room.parentElement === curioidOsLayer || room.classList.contains('curioid-native-os-portalled');
+        room.classList.remove('curioid-fullscreen-window','curioid-app-active','curioid-native-os-portalled');
         room.removeAttribute('aria-hidden');
         room.removeAttribute('role');
         room.removeAttribute('aria-labelledby');
@@ -1070,6 +1092,10 @@ function readCurioidFooterRelease() {
           }
           delete room._curioidPortalOrigin;
           delete room.dataset.curioidPortalled;
+        }
+        if (wasNativeOsPortalled && !curioidOsLayer.querySelector('.room-window.open[data-room]')) {
+          curioidOsLayer.style.display = 'none';
+          curioidOsLayer.setAttribute('aria-hidden','true');
         }
       }
       const CATEGORIES = [
@@ -1138,7 +1164,7 @@ function readCurioidFooterRelease() {
         "listening-room": { title: "The Listening Room", mark: "04", icon: "◖", description: "A room that turns synthetic signals into moving architecture", copy: "Explore generated waveforms as an evolving visual instrument. The signal is created entirely inside CURIOID and never uses a microphone or external device." },
         "orbit-choir": { title: "Orbit Choir", mark: "05", icon: "◎", description: "Three voices circling the same note without agreeing", copy: "Build an evolving ambient chord from three orbiting oscillators. Change their paths, tuning and speed, then listen to the harmony almost settle." },
 
-        "echonoise-os": { title: "Echonoise OS", mark: "01", icon: "♫", description: "A sound-making world with five synthetic voices, lyric-born melodies and a phonetic songwriting lab", copy: "Build a sound world in Echonoise OS 2126. Program five choir voices across a 16-step sequencer, write lyrics and map them to a generated melody, explore 125,093 US-English headwords and 134,119 pronunciation variants in Lexicon Lab, scan stress and meter, reverse-search phonemes, discover rhyme and sound palettes, shape reflections with EchoWeave effects, and save sessions in your local Songbook." },
+        "echonoise-os": { title: "Echonoise Studio", mark: "01", icon: "♫", description: "A sound-making world with five synthetic voices, lyric-born melodies and a phonetic songwriting lab", copy: "Build a sound world in Echonoise Studio. Program five choir voices across a 16-step sequencer, write lyrics and map them to a generated melody, explore 125,093 US-English headwords and 134,119 pronunciation variants in Lexicon Lab, scan stress and meter, reverse-search phonemes, discover rhyme and sound palettes, shape reflections with EchoWeave effects, and save sessions in your local Songbook." },
         "dark-looper": { title: "D4RK L00P3R", mark: "01", icon: "♫", description: "A dark, browser-native 16-step groove box with live synthesis and recording", copy: "Build a beat with twelve playable pads, shape a sixteen-step pattern, swap between more than thirty synthesized sounds, set the tempo from 40 to 200 BPM, overdub patterns and record a live performance for download. Sounds are generated on this device with the Web Audio API; no samples or music are uploaded." , category: "sound-motion" },
         "frequency-garden": { title: "Sound Garden", mark: "02", icon: "〰", description: "A shared home for four distinct ambient instruments and sound-responsive experiments", copy: "Explore living tone forms, synthetic signal architecture, orbiting oscillator voices and a slow radio-like soundscape. Each instrument keeps its own engine, character, controls and user-initiated audio start." },
         "motion-residue": { title: "Motion Residue", mark: "03", icon: "⌁", description: "Movement that leaves strange traces behind", copy: "Draw with a mouse, finger or pen. Build mirrored trails and motion echoes, then export the resulting composition." },
@@ -1174,7 +1200,7 @@ function readCurioidFooterRelease() {
         "atlas-unclaimed": { title: "Atlas of Unclaimed Names", mark: "06", icon: "⌖", description: "A registry of places that have names but no confirmed locations", copy: "Search an archive of invented place names, inspect their notes and claim entries for a local collection." },
         "print-room": { title: "Print Room", mark: "15", icon: "▤", description: "Turn ordinary images into strange print processes", copy: "Apply risograph, overprint, halftone, photocopy and threshold treatments to a sample or local image. Everything happens in your browser." },
         "poster-press": { title: "Poster Press", mark: "16", icon: "▣", description: "Build a finished poster from type, color and a few strong shapes", copy: "Compose a poster with editable copy, layout systems, typography, graphic marks and print texture. Export a high-resolution PNG." },
-        "food-alchemy": { title: "Nourish OS", mark: "08", icon: "♨", description: "Explore a futuristic kitchen desktop. Combine ingredients into new creations and chain them into dishes.", copy: "Welcome to Nourish OS OS 2126. Select one ingredient, then another, or drag one onto another to discover new creations. Every discovery appears on your desktop and can become part of another chain. Launch Pantry, Recipe Library, Kitchen Timer, Shopping List or Food Journal from the desktop or Start menu. Your experiments save locally on this device." },
+        "food-alchemy": { title: "Food Foundry", mark: "08", icon: "🥘", description: "An open-ended ingredient discovery game with optional six-service Expeditions.", copy: "Welcome to Food Foundry. Open Discovery Lab to combine any two known items and build new discovery chains. Or start a six-service Expedition with seeded orders, limited actions, run upgrades and permanent Cookbook rewards. Pantry, Cookbook, Journal and Market progress save locally on this device.", category: "operating-systems" },
       };
 
       const PREVIEW_PALETTE_BY_ID = (() => {
@@ -1230,7 +1256,7 @@ function readCurioidFooterRelease() {
       }
 
       function projectDisplayTitle(id, title = ROOM_INFO[id]?.title || id) {
-        return String(title || id).replace(/^(?:DOORS98(?:\s+OS)?|NOURISH(?:\s+OS)?|ECHONOISE(?:\s+OS)?|UMBRA|AETHER|AURA)\s*-\s*/i, '').trim();
+        return String(title || id).replace(/^(?:DOORS98(?:\s+OS)?|FOOD\s+FOUNDRY|FOOD\s+FOUNDRY|NOURISH(?:\s+OS)?|ECHONOISE(?:\s+OS)?|UMBRA|AETHER|AURA)\s*-\s*/i, '').trim();
       }
 
       // The landing strip starts small, while every other featured project remains one click away.
@@ -1563,21 +1589,21 @@ function readCurioidFooterRelease() {
       };
       const CURIOID_SHARED_RESOURCES = Object.freeze([
         makeSharedResource({ id:'browser-speech', name:'Coordinated Device-Local Speech Queue', api:'CurioidSpeech.createQueue(onState)', kind:'shared-runtime', load:'core', privacy:'manual-user-action', capabilities:['chunked-text-to-speech','single-active-queue','cancel','teardown','device-local-voice-filter'], limitations:['no microphone or speech recognition','requires a browser-exposed localService voice','playback starts only after a deliberate user action'], consumers:['Doors98 OS read-aloud and companions','Visitor Toolbox Text Lab','Type Foundry'] }),
-        makeSharedResource({ id:'word-intelligence', name:'English Word & Sound Intelligence', api:'CurioidWordServices.ensure()', kind:'lazy-local-data', estimatedBytes:3040907, load:'on-demand', privacy:'local-only', capabilities:['pronunciation','IPA','syllables','stress','phonetic-rhyme','alliteration','common-headword-index','anagram-index'], limitations:['US-English pronunciation register','not a dictionary of definitions or meanings'], consumers:['Echonoise OS','Aether','AURA word games','Visitor Toolbox Text Lab','Type Foundry','Idea Tumbler','Frequency Garden'] }),
+        makeSharedResource({ id:'word-intelligence', name:'English Word & Sound Intelligence', api:'CurioidWordServices.ensure()', kind:'lazy-local-data', estimatedBytes:3040907, load:'on-demand', privacy:'local-only', capabilities:['pronunciation','IPA','syllables','stress','phonetic-rhyme','alliteration','common-headword-index','anagram-index'], limitations:['US-English pronunciation register','not a dictionary of definitions or meanings'], consumers:['Echonoise Studio','Aether','AURA word games','Visitor Toolbox Text Lab','Type Foundry','Idea Tumbler','Frequency Garden'] }),
         makeSharedResource({ id:'perceptual-colour', name:'Perceptual Colour Science', api:'CurioidColor', kind:'shared-core-api', load:'core', privacy:'local-only', capabilities:['RGB↔OKLab','perceptual-distance','bounded-canvas-pixel-sampling','bounded-palette-clustering','HSL','relative-luminance','WCAG-contrast'], consumers:['Color Lab','Palette Extractor','Doors98 OS image and palette tools','Umbra artifact exports','future Image Lab tools'] }),
         makeSharedResource({ id:'format-bench', name:'Local Format Bench', api:'CurioidWorkshop.convert() / CurioidWorkshop.run()', kind:'kernel-capability', load:'when-requested', privacy:'local-only', capabilities:['JSON-format/minify','JSON↔CSV','CSV↔TSV'], limits:{inputCharacters:1000000,outputBytes:3670016}, consumers:['GLITCHYARD','Visitor Toolbox Text Lab','Image Lab metadata tools','future data utilities'] }),
         makeSharedResource({ id:'thumbnail-forge', name:'Local Thumbnail Forge', api:"CurioidWorkshop.run('workshop.image-thumbnail', input, experienceId)", kind:'kernel-capability', load:'when-requested', privacy:'local-only', capabilities:['decode-image-artifact','resize','WebP-thumbnail'], limits:{sourceBytes:33554432,maxDimension:2048}, consumers:['Image Lab','Poster Press','asset-library workflows'] }),
         makeSharedResource({ id:'artifact-inspector', name:'Artifact Inspector', api:"CurioidWorkshop.run('workshop.inspect-artifact', input, experienceId)", kind:'kernel-capability', load:'when-requested', privacy:'local-only', capabilities:['artifact-metadata','provenance','bounded-text-preview'], consumers:['GLITCHYARD','creative workspaces','Sandbox OS'] }),
         makeSharedResource({ id:'approved-workflows', name:'Approval-Driven Workflow Engine', api:'CurioidWorkflowEngine', kind:'shared-local-engine', load:'on-demand', privacy:'local-only', capabilities:['validated-steps','manual-approval','history','import-export'], limitations:['never silently runs destructive or unapproved steps'], consumers:['GLITCHYARD','creative workspaces','Sandbox OS'] }),
         makeSharedResource({ id:'local-data-services', name:'Owner-Scoped Local Data Services', api:'CurioidLocalServices.forExperience(experienceId)', kind:'shared-local-storage', load:'core', privacy:'owner-scoped-local-only', capabilities:['private-records','collections','schedule','asset-metadata','notifications','search','backup-and-restore','change-subscriptions'], limits:{recordsPerOwner:2000,bytesPerOwner:33554432}, limitations:['each client is bound to an active owner runtime and version','data is not automatically shared across experiences'], consumers:['Doors98 OS','HYPNOGRAFT','Aether','Umbra','AURA','food workspace','future local-first apps'] }),
-        makeSharedResource({ id:'kernel-artifact-exchange', name:'Kernel Artifact & Approved Exchange', api:'CurioidKernel.createArtifact() / CurioidExchange.getHandoffPlan() / executeHandoff()', kind:'consent-driven-artifact-platform', load:'core', privacy:'explicit-local-handoff', capabilities:['typed-artifacts','provenance','source-and-recipient-tracking','compatibility-plans','idempotent-import','approved-transfer'], limitations:['a receiving app must support the artifact type','cross-app imports require compatible routes and explicit approval','destructive imports require an additional confirmation'], consumers:['creative workspaces','Echonoise OS','Umbra','Aether','HYPNOGRAFT','Sandbox OS'] }),
+        makeSharedResource({ id:'kernel-artifact-exchange', name:'Kernel Artifact & Approved Exchange', api:'CurioidKernel.createArtifact() / CurioidExchange.getHandoffPlan() / executeHandoff()', kind:'consent-driven-artifact-platform', load:'core', privacy:'explicit-local-handoff', capabilities:['typed-artifacts','provenance','source-and-recipient-tracking','compatibility-plans','idempotent-import','approved-transfer'], limitations:['a receiving app must support the artifact type','cross-app imports require compatible routes and explicit approval','destructive imports require an additional confirmation'], consumers:['creative workspaces','Echonoise Studio','Umbra','Aether','HYPNOGRAFT','Sandbox OS'] }),
         makeSharedResource({ id:'motion-governor', name:'Shared Motion & Performance Governor', api:'CurioidMotion / CurioidPerformance', kind:'shared-runtime', load:'core', privacy:'local-only', capabilities:['reduced-motion','frame-rate-governor','visibility-aware-scheduling','canvas-lifecycle'], consumers:['canvas-based creative tools','music visualizers','operating-system desktops','games'] }),
         makeSharedResource({ id:'spark-wallet', name:'Persistent Sparks Wallet', api:'CurioidSparks', kind:'shared-economy-bridge', load:'core', privacy:'local-only', capabilities:['wallet-read','approved-reward-bridge'], limitations:['Sparks are persistent platform currency; Run Chits and Stability remain separate and must never be substituted'], consumers:['Spark Palace','explicitly approved platform reward surfaces'] })
       ]);
       const CURIOID_WORLD_DEFINITIONS = Object.freeze([
         Object.freeze({ id: 'dead-interface', name: 'Doors98 OS', summary: 'A retro desktop with its own rooms, keys and local C: memory.', mark: '▤' }),
-        Object.freeze({ id: 'food-alchemy', name: 'NOURISH OS', summary: 'A kitchen desktop for ingredients, recipes, planning and food experiments.', mark: '♨' }),
-        Object.freeze({ id: 'echonoise-os', name: 'Echonoise OS', summary: 'A music-making environment for songs, sessions and voice experiments.', mark: '♫' }),
+        Object.freeze({ id: 'food-alchemy', name: 'Food Foundry', summary: 'An open-ended discovery kitchen with optional six-service Expeditions.', mark: '🥘' }),
+        Object.freeze({ id: 'echonoise-os', name: 'Echonoise Studio', summary: 'A music-making environment for songs, sessions and voice experiments.', mark: '♫' }),
         Object.freeze({ id: 'umbra-os', name: 'Umbra', summary: 'A sovereign photographic editor for layers, light and texture.', mark: '◐' }),
         Object.freeze({ id: 'aether-os', name: 'Aether', summary: 'A spatial canvas for notes, links, files and connected ideas.', mark: '✧' }),
         Object.freeze({ id: 'aura-synthesis', name: 'AURA', summary: 'A managed creative administration environment with structured tasking and local standing records.', mark: '◈' }),
@@ -1650,7 +1676,7 @@ function readCurioidFooterRelease() {
       });
       const CURIOID_NATIVE_ADAPTER_PROFILES = Object.freeze({
         'dead-interface': Object.freeze({ id:'doors98-native', name:'Doors98 OS Native Adapter', artifactTypes:Object.freeze(['doors98/keys','echonoise/lyric-study','echonoise/sound-palette','echonoise/songbook','echonoise/session','nourish/collection','umbra/palette','aether/knowledge-collection','aura/creative-output']), exportArtifactTypes:Object.freeze(['doors98/keys']) }),
-        'food-alchemy': Object.freeze({ id:'nourish-native', name:'NOURISH OS Native Adapter', artifactTypes:Object.freeze(['nourish/collection','echonoise/lyric-study','echonoise/sound-palette','echonoise/songbook','echonoise/session','umbra/palette','aether/knowledge-collection','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['nourish/collection']) }),
+        'food-alchemy': Object.freeze({ id:'nourish-native', name:'Food Foundry Native Adapter', artifactTypes:Object.freeze(['nourish/collection','echonoise/lyric-study','echonoise/sound-palette','echonoise/songbook','echonoise/session','umbra/palette','aether/knowledge-collection','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['nourish/collection']) }),
         'echonoise-os': Object.freeze({ id:'echonoise-native', name:'Echonoise Native Adapter', artifactTypes:Object.freeze(['echonoise/songbook','echonoise/session','echonoise/lyric-study','echonoise/sound-palette','aether/knowledge-collection','nourish/collection','umbra/palette','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['echonoise/session', 'echonoise/songbook', 'echonoise/lyric-study', 'echonoise/sound-palette']) }),
         'umbra-os': Object.freeze({ id:'umbra-native', name:'UMBRA Native Adapter', artifactTypes:Object.freeze(['umbra/project','umbra/palette','echonoise/lyric-study','echonoise/sound-palette','aether/knowledge-collection','nourish/collection','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['umbra/project', 'umbra/palette']) }),
         'aether-os': Object.freeze({ id:'aether-native', name:'Aether Native Adapter', artifactTypes:Object.freeze(['aether/knowledge-collection','echonoise/lyric-study','echonoise/sound-palette','echonoise/songbook','echonoise/session','nourish/collection','umbra/project','umbra/palette','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['aether/knowledge-collection']) }),
@@ -1973,8 +1999,7 @@ function readCurioidFooterRelease() {
       }
       function addSiteNotification(message, sourceId = '', options = {}) {
         const text = String(message ?? '').trim().slice(0, 420);
-        const important = options.force === true || /failed|failure|could not|cannot|blocked|corrupt|damaged|recovery|denied|quota|unavailable|needs attention|warning|error|restore/i.test(text);
-        if (!text || !important) return;
+        const important = options.force === true || /failed|failure|could not|cannot|blocked|corrupt|damaged|recovery|denied|quota|unavailable|needs attention|warning|error|restore/i.test(text);        if (!text || !important) return;
         const source = ROOM_INFO[sourceId];
         const id = (window.crypto?.randomUUID?.() || `notice-${Date.now()}-${Math.random().toString(36).slice(2,8)}`);
         siteNotifications.unshift({ id, message:text, sourceId:ROOM_INFO[sourceId] ? sourceId : '', sourceName: source ? projectDisplayTitle(sourceId, source.title) : 'CURIOID', createdAt:Date.now(), read:false });
@@ -2178,8 +2203,8 @@ function readCurioidFooterRelease() {
       const healthDownloadButton = $('[data-health-download]', controlCenter);
       const healthDetails = $('[data-health-details]', controlCenter);
       const healthDetailsSummary = $('[data-health-details-summary]', controlCenter);
-      const HEALTH_MODULE_HASH = 'dd9e2aa4ddbf8bb552d7088be4290aa439e50a6a6e19b0bb02122db1bb7ee65b';
-      const HEALTH_MODULE_SRI = 'sha256-3Z4qpN2/i7VS1wiL5CkKpDnlCmpuGbC7AhItsbt+5ls=';
+      const HEALTH_MODULE_HASH = '1663d52aba2fbc6de15e33a9468d8cbaddd598de1c2e199012ce226f10079c8b';
+      const HEALTH_MODULE_SRI = 'sha256-FmPVKrovvG3hXjOpRo2Mut3VmN4cLhmQEs4ibxAHnIs=';
       let healthApi = null, healthModulePromise = null, healthFailureReportUrl = null, healthFailureReportFilename = ''; 
       window.addEventListener('pagehide',()=>{if(healthFailureReportUrl){try{URL.revokeObjectURL(healthFailureReportUrl);}catch(_){}healthFailureReportUrl=null;}},{once:true});
       const createHealthApi = () => window.CurioidHealthCheck.create({runButton:healthRunButton,repairButton:healthRepairButton,status:healthStatus,state:healthState,results:healthResults,downloadButton:healthDownloadButton,details:healthDetails,detailsSummary:healthDetailsSummary,formatStorageSize,expectedHealthHash:HEALTH_MODULE_HASH});
@@ -2973,8 +2998,7 @@ function readCurioidFooterRelease() {
         const canWrite = typeof navigator.locks?.request === 'function';
         if (create) create.disabled = userCollectionsCorrupt || !canWrite || userCollections.length >= USER_COLLECTIONS_MAX;
         if (name) name.disabled = userCollectionsCorrupt || !canWrite || userCollections.length >= USER_COLLECTIONS_MAX;
-        const importButton = $('#importProjectCollections');
-        if (importButton) { importButton.textContent = userCollectionsCorrupt ? 'RESTORE' : 'IMPORT / MERGE'; importButton.disabled = userCollectionsCorrupt ? !canWrite : !canWrite; }
+        const importButton = $('#importProjectCollections');        if (importButton) { importButton.textContent = userCollectionsCorrupt ? 'RESTORE' : 'IMPORT / MERGE'; importButton.disabled = userCollectionsCorrupt ? !canWrite : !canWrite; }
         const lockNotice = $('#userCollectionsLockNotice');
         if (lockNotice) lockNotice.hidden = canWrite;
       }
@@ -3465,13 +3489,13 @@ function readCurioidFooterRelease() {
       // core owns storage, Kernel, navigation and lifecycle APIs; modules are
       // evaluated only after a visitor opens a project in that category.
       const PROJECT_CATEGORY_ASSETS = Object.freeze({
-        "operating-systems": { file: "projects-category-operating-systems.js", hash: "d97bd01532dd2a0d62a154be75b4364e47d2f5bcc3649c8749a8bd86f9e242e9", integrity: "sha384-QMhs8ucZD/NyKPg96myDDIh5HcF0IZ2ktUvhaUjqA3gS4Hi1hzjMZlgBS+PFZMJK" },
+        "operating-systems": { file: "projects-category-operating-systems.js", hash: "ccc3aedf09b147b2202193ef0b5358842724cf15e2dddd855f61a64669adb36d", integrity: "sha256-zMOu3wmxR7IgIZPvC1NYhCckzxXi3d2FX2GmRmmts20=" },
         "strange-archives": { file: "projects-category-strange-archives.js", hash: "c46694a55836a7464e63aa81d49c17697652a288864f1eb084391bc8d1663f6b", integrity: "sha384-c+wW/OFI4NgOkOP3S2JPvGOm+pgK1tVjtyRe1B8iJmrO567qn07k4uRo0idzr0JH" },
         "web-experiments": { file: "projects-category-web-experiments.js", hash: "238f3e03ec32e1e8f584a9361fdcff726f0dfed008805a8238505f2df5a37b1b", integrity: "sha384-6vLFaOUaWpc2a1MC9fRB0d+7BGfNvLdcun/zdY9xEFW8p0B7/otsHUcX0Cjy+HVj" },
         "tiny-games": { file: "projects-category-tiny-games.js", hash: "b31b48d7c6c17ec2ad26d15874850d979bb887c102e00eedce6e1c317bd3c8de", integrity: "sha384-A3UATsRVcp3nl2t0Jh2inOhcYSvm7f2vxM9bJwNcBp5e8wD2Cz+/xrTxurVMoLem" },
         "digital-art": { file: "projects-category-digital-art.js", hash: "813fb594ddd02257f6e1cf43a912a9cd486e6915a5978907462def9bd123427c", integrity: "sha384-RMtx1l1UKYtF/UTezZZo441nO+SxPPhSYkbT5UbeVVR5xxO+nrRpjsPMg1pJqoK1" },
         "sound-motion": { file: "projects-category-sound-motion.js", hash: "fdc181f250db240be5890788bb4305cdfb4d559463f33b9384b4db1e03353dca", integrity: "sha384-1agDKRQc8tJRcQCowYE/dhx6uaC99UDwfFOKFkQPlrPXcT5aN/Ac/+WgSSJuBdNZ" },
-        "creative-tools": { file: "projects-category-creative-tools.js", hash: "065fc74977bbe75c8cf67389212115533134fcf88f73f53348b9cbcf48944f8b", integrity: "sha384-XNl5+EuYGHy2Fc6aWEjhk4cHx6ylUBHLVWTx+9ZwiinYOLuoWPlscnBuECJCnT0D" }
+        "creative-tools": { file: "projects-category-creative-tools.js", hash: "bb2df49ef2577a7b9f0525585bb3f6e74aff45c3ea24936d23a2644c23ccd39f", integrity: "sha256-uy30nvJXenufBSVYW7P250r/RcPqJJNtI6JkTCPM058=" }
       });
       function ensureProjectAssets() {
         // A file:// page has an opaque origin in modern browsers. Do not try to
@@ -3732,8 +3756,8 @@ function readCurioidFooterRelease() {
         };
 
         const PROJECT_STYLES_FILE = "projects-styles.css";
-        const PROJECT_STYLES_SHA256 = '5f3e133227249113a8ed550bf0b21b3eaaf743df7c3d9de629823cbabe5269c6';
-        const PROJECT_STYLES_SRI = 'sha384-UquIUZmxxDSUDwtHOf5hOd0sXhtCg5u/tlZ4vtceXN/+Jqo3taqxhSoHIJ7MUgyR';
+        const PROJECT_STYLES_SHA256 = 'cebf56b5c02b3b1ac72a0c5045e628db6750da31309ec1b8ffecfbe6bd321ed8';
+        const PROJECT_STYLES_SRI = 'sha384-WL54jxWia11GbqSsh6XCrZ8n+WcB7c+inITCVkh1zkw86CUhF/CsdjFMja3w2L/g';
         const loadProjectCss = ({ retry = false } = {}) => {
           if (document.querySelector('[data-curioid-project-css][data-loaded="true"]')) {
             projectCssError = null;
@@ -3773,7 +3797,7 @@ function readCurioidFooterRelease() {
           const jsTiming = startCurioidAssetTiming('project-js');
           return loadAssetWithFallback({
             type: "script",
-            file: "projects-core.js", hash: "827bc1446ccfd4818edf050598a0b0ffa05b2628439aa8e305f71f2ffd9cf62b", integrity: "sha384-kit5XQGuBkU3AdeG27FJB7zF0taPNTJlRlz5n5LQB4sai/G0xU/CAMCL9fQ4Wo1m",
+            file: "projects-core.js", hash: "225ccf39621fd2658b7f38771a0abfa626bef5cd3700df6502c8cf3c5294de64", integrity: "sha384-2j9a1IVnzFP1P/Bc0YZmCRfNG1vwVeum4p8Yvu62hdFoknGr1atSgVQ3WOtsUZrT",
             expected: "Project code",
             isReady: () => Boolean(window.CurioidProjects),
             markReady: element => {
@@ -3973,8 +3997,7 @@ function readCurioidFooterRelease() {
             // can perform a real current-release precache.
             precache = { available:false, skipped:true, reason:"Skipped while offline; the existing release cache was not modified." };
           } else {
-            try { precache = await sendCurrentWorkerCommand("CURIOID_PRECACHE_CURRENT_RELEASE", 60000); }
-            catch (error) { precache = { available:false, ok:false, reason:String(error?.message || error).slice(0,240) }; }
+            try { precache = await sendCurrentWorkerCommand("CURIOID_PRECACHE_CURRENT_RELEASE", 60000); }            catch (error) { precache = { available:false, ok:false, reason:String(error?.message || error).slice(0,240) }; }
           }
           return { results, registry:projects.inspectRegistry?.() || null,
             projectCount:projects.ids?.length || 0, loadedCategories:projects.getLoadedCategories?.() || [],
@@ -3998,8 +4021,8 @@ function readCurioidFooterRelease() {
       // executes the 1.29 MB bundle while the visitor is only browsing cards.
       // The real app-open path still performs SHA-256/SRI verification before use.
       const SHARED_PREFETCH_ASSETS = Object.freeze([
-        { file: "projects-core.js", hash: "827bc1446ccfd4818edf050598a0b0ffa05b2628439aa8e305f71f2ffd9cf62b", as: "script" },
-        { file: "projects-styles.css", hash: "5f3e133227249113a8ed550bf0b21b3eaaf743df7c3d9de629823cbabe5269c6", as: "style" }
+        { file: "projects-core.js", hash: "225ccf39621fd2658b7f38771a0abfa626bef5cd3700df6502c8cf3c5294de64", as: "script" },
+        { file: "projects-styles.css", hash: "cebf56b5c02b3b1ac72a0c5045e628db6750da31309ec1b8ffecfbe6bd321ed8", as: "style" }
       ]);
       let projectPrefetchScheduled = false;
       const projectPrefetchHints = new Set();
@@ -4091,11 +4114,12 @@ function readCurioidFooterRelease() {
         const mount=room.querySelector('.room-mount');
         const root=mount?.querySelector(':scope > .project-tool') || [...(mount?.children||[])].find(node=>node.nodeType===1&&!node.classList.contains('project-style-warning')&&node.tagName!=='IFRAME');
         if(!body||!mount||!root)return;
-        // Embedded apps own their internal viewport and may be much taller than
-        // the surrounding room. Scaling them to fit the room turns otherwise
-        // usable controls into tiny targets; let the room scroll instead.
+        // Embedded apps and the dedicated Doors98 native desktop own their
+        // viewport. Shrinking a full operating system to fit a popup makes its
+        // taskbar and Start menu unusable; let the room body scroll instead.
         const embeddedApp=root.matches?.('.curioid-embedded-app')||root.querySelector?.('.curioid-embedded-app');
-        if(embeddedApp){
+        const nativeDesktop=root.matches?.('.doors98-native-os-frame');
+        if(embeddedApp||nativeDesktop){
           // A first measurement can happen before a lazy embedded frame is
           // inserted. If the generic fit observer already applied zoom, dispose
           // it now and restore the original scale before handing sizing to the app.
@@ -4361,13 +4385,14 @@ function readCurioidFooterRelease() {
         if (open) {
           const nativeOs = ROOM_INFO[roomId]?.category === 'operating-systems';
           if (nativeOs) {
-            // Keep OS roots in the catalogue DOM so their own requestFullscreen()
-            // can promote the real desktop to the browser top layer. Preserve the
-            // exact catalogue position when the generic app layer is not active.
+            // The catalogue's content-visibility/containment boundaries create
+            // stacking contexts that trap a fixed child below the page. Portal
+            // the actual OS room to the body-level overlay; it stays connected
+            // and can still request the browser fullscreen top layer itself.
             if (!document.body.classList.contains('curioid-app-open')) {
               curioidSavedPageScroll = window.scrollY || window.pageYOffset || 0;
             }
-            curioidRestoreRoom(room);
+            curioidPortalNativeOsRoom(room);
             curioidRenderAppSwitcher();
           } else {
             curioidPortalRoom(room);
@@ -4399,7 +4424,7 @@ function readCurioidFooterRelease() {
         }
         updateOpenStatus();
         void saveSiteSession(open?roomId:'');
-        if (shouldScroll && room.parentElement !== curioidAppLayer) {
+        if (shouldScroll && room.parentElement !== curioidAppLayer && room.parentElement !== curioidOsLayer) {
           room.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
           if (window.matchMedia("(max-width: 900px)").matches) closeMenu();
         }
@@ -4971,8 +4996,7 @@ function readCurioidFooterRelease() {
         const collectionFilterIds = selectedCollection ? new Set(selectedCollection.projectIds) : null;
         const collectionModeByParent = new Map();
         if (selectedCollection && collectionFilterIds) {
-          for (const savedId of selectedCollection.projectIds) {
-            const alias = WORKSPACE_APP_ALIASES[savedId];
+          for (const savedId of selectedCollection.projectIds) {            const alias = WORKSPACE_APP_ALIASES[savedId];
             if (alias) {
               collectionFilterIds.add(alias.parentId);
               if (!collectionModeByParent.has(alias.parentId)) collectionModeByParent.set(alias.parentId, alias.modeId);

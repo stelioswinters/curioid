@@ -556,6 +556,99 @@
       return {ok:true,detail:'A minimal in-memory WebAssembly module compiled and instantiated successfully.'};
     } catch(error) { return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)}; }
   }
+  async function probeLocalWebRtcLoopback() {
+    if(typeof RTCPeerConnection!=='function')return {ok:false,warning:true,detail:'WebRTC is not exposed; local transport testing was skipped.'};
+    let left=null,right=null,leftChannel=null,rightChannel=null;
+    try{
+      // No STUN/TURN: same-browser host-candidate canary, not relay acceptance.
+      left=new RTCPeerConnection({iceServers:[]});right=new RTCPeerConnection({iceServers:[]});
+      const token='curioid-local-peer-'+Date.now().toString(36);
+      leftChannel=left.createDataChannel('curioid-health-probe',{ordered:true});
+      const received=new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(new Error('Local WebRTC data-channel round-trip timed out.')),4500);
+        const finish=(fn,value)=>{clearTimeout(timer);fn(value);};
+        right.ondatachannel=event=>{rightChannel=event.channel;rightChannel.onmessage=message=>finish(resolve,message.data);rightChannel.onerror=()=>finish(reject,new Error('Receiver channel error.'));};
+        leftChannel.onopen=()=>{try{leftChannel.send(token);}catch(error){finish(reject,error);}};
+        leftChannel.onerror=()=>finish(reject,new Error('Sender channel error.'));
+      });
+      const waitGather=pc=>healthTimeout(new Promise(resolve=>{if(pc.iceGatheringState==='complete'){resolve(true);return;}const onChange=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',onChange);resolve(true);}};pc.addEventListener('icegatheringstatechange',onChange);}),3500,'local ICE gathering');
+      await left.setLocalDescription(await left.createOffer());await waitGather(left);
+      await right.setRemoteDescription(left.localDescription);
+      await right.setLocalDescription(await right.createAnswer());await waitGather(right);
+      await left.setRemoteDescription(right.localDescription);
+      const value=await healthTimeout(received,5000,'local WebRTC data-channel test');
+      if(value!==token)throw new Error('Local data-channel payload did not match.');
+      return {ok:true,detail:'Same-browser WebRTC data channel negotiated and returned a unique token using local ICE only. No STUN, TURN, external relay, username, invite secret or visitor data was used. This does not replace two-physical-device DUO testing.'};
+    }catch(error){return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)};}
+    finally{try{leftChannel?.close();rightChannel?.close();left?.close();right?.close();}catch(_){}}
+  }
+  async function probeOfflineAudioRender() {
+    const OfflineContext=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    if(typeof OfflineContext!=='function')return {ok:false,warning:true,detail:'OfflineAudioContext is unavailable; no sound or permission was requested.'};
+    let context=null;
+    try{
+      context=new OfflineContext(1,4096,44100);
+      const oscillator=context.createOscillator(),gain=context.createGain();
+      oscillator.type='sine';oscillator.frequency.value=440;gain.gain.value=.15;
+      oscillator.connect(gain);gain.connect(context.destination);oscillator.start(0);oscillator.stop(2048/44100);
+      const buffer=await healthTimeout(context.startRendering(),5000,'offline Web Audio render');
+      const samples=buffer.getChannelData(0);let peak=0,finite=true;
+      for(let i=0;i<samples.length;i+=16){const value=samples[i];if(!Number.isFinite(value))finite=false;peak=Math.max(peak,Math.abs(value));}
+      if(!finite||peak<.0001)throw new Error('Offline audio render returned non-finite or silent samples.');
+      return {ok:true,detail:`Offline Web Audio rendered ${buffer.length} frames at ${buffer.sampleRate} Hz; finite, non-silent output verified (peak ${peak.toFixed(4)}). No audio played and no microphone permission was requested.`};
+    }catch(error){return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)};}
+  }
+  async function probeImageCanvasPipeline() {
+    if(typeof createImageBitmap!=='function')return {ok:false,warning:true,detail:'ImageBitmap decoding is unavailable; the in-memory image pipeline was skipped.'};
+    let bitmap=null,encodedBitmap=null;
+    try{
+      const svg='<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8"><rect width="8" height="8" fill="#2878c8"/><circle cx="4" cy="4" r="2" fill="#ffffff"/></svg>';
+      bitmap=await healthTimeout(createImageBitmap(new Blob([svg],{type:'image/svg+xml'})),3000,'generated SVG decode');
+      if(bitmap.width!==8||bitmap.height!==8)throw new Error('Generated SVG decoded with unexpected dimensions.');
+      const canvas=typeof OffscreenCanvas==='function'?new OffscreenCanvas(8,8):document.createElement('canvas');
+      canvas.width=8;canvas.height=8;const context=canvas.getContext('2d',{alpha:true});
+      if(!context)throw new Error('2D canvas context unavailable for image pipeline.');
+      context.drawImage(bitmap,0,0);
+      const blob=canvas.convertToBlob?await healthTimeout(canvas.convertToBlob({type:'image/png'}),3000,'canvas PNG export'):await healthTimeout(new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Canvas PNG export returned no Blob.')),'image/png')),3000,'canvas PNG export');
+      if(!(blob instanceof Blob)||blob.type!=='image/png'||blob.size<40)throw new Error('Canvas PNG export returned an invalid image Blob.');
+      encodedBitmap=await healthTimeout(createImageBitmap(blob),3000,'canvas PNG re-decode');
+      if(encodedBitmap.width!==8||encodedBitmap.height!==8)throw new Error('Canvas PNG re-decode dimensions do not match.');
+      return {ok:true,detail:`Generated image decoded, rendered to 2D canvas, encoded as PNG (${blob.size} bytes), and decoded again at ${encodedBitmap.width}×${encodedBitmap.height}. Temporary in-memory image only; no visitor file was read or saved.`};
+    }catch(error){return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)};}
+    finally{try{bitmap?.close?.();encodedBitmap?.close?.();}catch(_){}}
+  }
+  async function probeWebGlReadback() {
+    try{
+      const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;
+      const gl=canvas.getContext('webgl2',{alpha:false,antialias:false})||canvas.getContext('webgl',{alpha:false,antialias:false});
+      if(!gl)return {ok:false,warning:true,detail:'WebGL context creation is unavailable or GPU access is disabled.'};
+      gl.viewport(0,0,4,4);gl.clearColor(.25,.5,.75,1);gl.clear(gl.COLOR_BUFFER_BIT);
+      const pixel=new Uint8Array(4);gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+      const error=gl.getError(),matches=error===gl.NO_ERROR&&Math.abs(pixel[0]-64)<=2&&Math.abs(pixel[1]-128)<=2&&Math.abs(pixel[2]-191)<=2&&pixel[3]>=250;
+      if(!matches)throw new Error(`GPU clear/readback mismatch: ${Array.from(pixel).join(',')} (GL error ${error}).`);
+      const version=gl.getParameter(gl.VERSION)||'unknown',lossExtension=Boolean(gl.getExtension('WEBGL_lose_context'));
+      return {ok:true,detail:`Disposable ${version} context cleared a 4×4 framebuffer and read back the expected pixel (${Array.from(pixel).join(',')}). Context-loss extension ${lossExtension?'available':'not exposed'}. Temporary canvas only; no project was opened.`};
+    }catch(error){return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220)};}
+  }
+  function probeRuntimeChurn() {
+    const supervisor=window.CurioidRuntimeSupervisor;
+    if(!supervisor?.createScope||!supervisor?.getStatus)return {ok:false,warning:true,detail:'Runtime Supervisor is not initialized; repeated resource-lifecycle testing was skipped.'};
+    const baseline=supervisor.getStatus(),cycles=12;let eventCalls=0,cleanupCalls=0,disposed=0;const issues=[];
+    try{
+      for(let index=0;index<cycles;index++){
+        const target=new EventTarget(),scope=supervisor.createScope({owner:'Health Check churn canary'});
+        scope.addCleanup(()=>{cleanupCalls++;});scope.listen(target,'curioid-health-churn',()=>{eventCalls++;});
+        scope.timeout(()=>{},60000);scope.interval(()=>{},60000);scope.createObjectURL?.(new Blob(['curioid-health-churn'],{type:'text/plain'}));
+        target.dispatchEvent(new Event('curioid-health-churn'));scope.dispose('health-check-churn-canary');
+        const status=scope.getStatus();if(status.state!=='disposed'||status.activeResources!==0)issues.push(`cycle ${index+1} retained ${status.activeResources} resource(s)`);else disposed++;
+        target.dispatchEvent(new Event('curioid-health-churn'));
+      }
+      const after=supervisor.getStatus(),stable=after.activeScopes===baseline.activeScopes&&after.activeResources===baseline.activeResources&&after.cleanupFailures===baseline.cleanupFailures;
+      if(!stable)issues.push(`global counts changed: scopes ${baseline.activeScopes}→${after.activeScopes}, resources ${baseline.activeResources}→${after.activeResources}, cleanup failures ${baseline.cleanupFailures}→${after.cleanupFailures}`);
+      if(eventCalls!==cycles||cleanupCalls!==cycles)issues.push(`listener/cleanup counts ${eventCalls}/${cleanupCalls}, expected ${cycles}/${cycles}`);
+      return {ok:issues.length===0,warning:issues.length>0,detail:`Created/disposed ${cycles} temporary scopes; ${disposed}/${cycles} reached zero resources; listeners fired ${eventCalls} times and cleanup ran ${cleanupCalls} times. Baseline global resources ${stable?'preserved':'not fully restored'}.${issues.length?' '+issues.slice(0,4).join('; '):''} No real app scope was mounted or changed.`,cycles,disposed,eventCalls,cleanupCalls,baseline:{activeScopes:baseline.activeScopes,activeResources:baseline.activeResources,cleanupFailures:baseline.cleanupFailures},after:{activeScopes:after.activeScopes,activeResources:after.activeResources,cleanupFailures:after.cleanupFailures}};
+    }catch(error){const after=supervisor.getStatus();return {ok:false,warning:true,detail:String(error?.message||error).slice(0,220),cycles,disposed,baseline:{activeScopes:baseline.activeScopes,activeResources:baseline.activeResources},after:{activeScopes:after.activeScopes,activeResources:after.activeResources}};}
+  }
   async function discoverStorageInventory() {
     const result={indexedDB:{supported:typeof indexedDB?.databases==='function',databaseCount:null,databases:[]},opfs:{supported:typeof navigator.storage?.getDirectory==='function',fileCount:0,directoryCount:0,totalBytes:0,entries:[]},webStorage:{localStorageKeys:null,sessionStorageKeys:null}};
     try {
@@ -959,6 +1052,7 @@
       longTasks:{supported:supported.includes('longtask'),count:uniqueTasks.length,totalDurationMs:uniqueTasks.reduce((sum,item)=>sum+item.durationMs,0),totalBlockingTimeProxyMs:uniqueTasks.reduce((sum,item)=>sum+Math.max(0,item.durationMs-50),0),longestDurationMs:uniqueTasks.reduce((max,item)=>Math.max(max,item.durationMs),0),samples:uniqueTasks.slice(-20)},
       observedEventTiming:{supported:supported.includes('event'),sampleCount:uniqueEventSamples.length,p75DurationMs:eventP75,p75InputDelayMs:eventP75Of('inputDelayMs'),p75ProcessingMs:eventP75Of('processingMs'),p75PresentationDelayMs:eventP75Of('presentationDelayMs'),slowest:slowEvents,interpretation:'Local Event Timing sample distribution only, not official field INP. Includes only interacted element tag/ARIA role; no element IDs, selectors, text, form values or entered content.'},
       longAnimationFrames:{supported:supported.includes('long-animation-frame'),count:observedLongAnimationFrames.length,totalBlockingMs:observedLongAnimationFrames.reduce((sum,item)=>sum+(item.blockingDurationMs||0),0),longest:observedLongAnimationFrames.slice().sort((a,b)=>b.durationMs-a.durationMs).slice(0,8)},
+      capturePoint:'before-health-check-run',
       appLaunchMeasures:measures.filter(item=>/project-launch|shared-assets|project-css|project-js|project-category-/.test(item.name)),
       categoryRuntime:{loaded:projects?.getLoadedCategories?.()||[],known:['operating-systems','strange-archives','web-experiments','tiny-games','digital-art','sound-motion','creative-tools']},
       memory:(()=>{const value=performance.memory;if(!value)return null;return{jsHeapSizeLimit:Number(value.jsHeapSizeLimit)||null,totalJSHeapSize:Number(value.totalJSHeapSize)||null,usedJSHeapSize:Number(value.usedJSHeapSize)||null,usedRatio:Number(value.jsHeapSizeLimit)>0?rounded(value.usedJSHeapSize/value.jsHeapSizeLimit,4):null};})(),
@@ -1016,6 +1110,12 @@
       projectSmoke:window.__CURIOID_LAST_HEALTH_PROJECT_SMOKE||null,
       controlAudit:window.__CURIOID_HEALTH_CONTROL_AUDIT||null,
       layoutAudit:window.__CURIOID_HEALTH_LAYOUT_AUDIT||null,
+       applicationDiagnostics:window.__CURIOID_HEALTH_APP_DIAGNOSTICS||null,
+       applicationDiagnosticsSummary:window.__CURIOID_HEALTH_APP_DIAGNOSTICS_SUMMARY||null,
+       liveAccessibilityAudit:window.__CURIOID_HEALTH_LIVE_A11Y_AUDIT||null,
+       preferenceStyles:window.__CURIOID_HEALTH_PREFERENCE_STYLE_AUDIT||null,
+       diagnosticPipelines:window.__CURIOID_HEALTH_PIPELINES||null,
+       runtimeChurnCanary:window.__CURIOID_HEALTH_RUNTIME_CHURN||null,
       recentErrors:diagnosticEvents.slice(-40),
       diagnosticSupport:{longTask:!!longTaskObserver,eventTiming:!!eventTimingObserver,lcp:!!lcpObserver,layoutShift:!!layoutShiftObserver,longAnimationFrame:!!longAnimationFrameObserver},
       privacy:'Generated locally on request. Contains technical environment, same-origin asset paths without query strings, timing summaries, the static control inventory (element tags, roles, IDs or data-attribute names only), trusted event counts and categorical UI-response observations. It does not include cookies, passwords, visible text, entered form values, localStorage contents, database records, file names/content or project content. Field values are compared only in short-lived memory during response checks and are never retained. Nothing is uploaded automatically.'
@@ -1068,6 +1168,9 @@
     }
   }
   async function runCurioidHealthCheck(runOptions = {}) {
+    // Capture the page-session baseline before the audit's own heavy scans,
+    // category smoke tests and storage probes can contaminate the timings.
+    const performanceSnapshot = collectPerformanceSnapshot();
     const diagnosticsStartedAt=performance.now();
     if (healthRunButton) { healthRunButton.disabled = true; healthRunButton.textContent = 'Checking…'; }
     if (healthRepairButton) healthRepairButton.disabled = true;
@@ -1843,15 +1946,29 @@
     // Verify the distinct built-in Phoneme Singer synthesis path and the
     // desktop group-drag implementation from the published source files.
     try {
-      const [osResponse,coreResponse,foodResponse,aetherResponse]=await Promise.all([
+      const [osResponse,coreResponse,foodResponse,aetherResponse,umbraResponse,echonoiseResponse]=await Promise.all([
         healthTimeout(fetch(new URL('projects-category-operating-systems.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'OS source contract audit'),
         healthTimeout(fetch(new URL('projects-core.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'desktop interaction source audit'),
         healthTimeout(fetch(new URL('projects-os-food-foundry.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Food Foundry source contract audit'),
-        healthTimeout(fetch(new URL('projects-os-aether.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Aether OS source contract audit')
+        healthTimeout(fetch(new URL('projects-os-aether.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Aether OS source contract audit'),
+        healthTimeout(fetch(new URL('projects-os-umbra.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'UMBRA OS source contract audit'),
+        healthTimeout(fetch(new URL('projects-os-echonoise.js',deploymentBase).href,{cache:'no-store',credentials:'same-origin'}),12000,'Echonoise Studio source contract audit')
       ]);
-      if(!osResponse.ok||!coreResponse.ok||!foodResponse.ok||!aetherResponse.ok)throw new Error(`Source fetch failed: OS ${osResponse.status}, core ${coreResponse.status}, Food Foundry ${foodResponse.status}, Aether ${aetherResponse.status}`);
-      const [osSource,coreSource,foodSource,aetherSource]=await Promise.all([osResponse.text(),coreResponse.text(),foodResponse.text(),aetherResponse.text()]);
-      const singerChecks={dedicatedVowel:osSource.includes('function synthSingerVowel('),harmonicSource:osSource.includes('function getSingerPeriodicWave(')&&osSource.includes('ctx.createPeriodicWave(real,imag'),modeRouting:osSource.includes("if(state.vocalMode==='singer')synthSingerVowel"),consonantEnvelope:osSource.includes("const singer=state.vocalMode==='singer'")&&osSource.includes('singer?.078:.060')&&osSource.includes('singer?.112:.092'),phonemeTiming:osSource.includes('function allocatePhonemeDurations(phones,totalDuration)')&&osSource.includes("state.vocalMode==='singer'?1.8:2.55")&&osSource.includes("state.vocalMode==='singer'?.65:.38")};
+      if(!osResponse.ok||!coreResponse.ok||!foodResponse.ok||!aetherResponse.ok||!umbraResponse.ok||!echonoiseResponse.ok)throw new Error(`Source fetch failed: OS ${osResponse.status}, core ${coreResponse.status}, Food Foundry ${foodResponse.status}, Aether ${aetherResponse.status}, UMBRA ${umbraResponse.status}, Echonoise ${echonoiseResponse.status}`);
+      const [osSource,coreSource,foodSource,aetherSource,umbraSource,echonoiseSource]=await Promise.all([osResponse.text(),coreResponse.text(),foodResponse.text(),aetherResponse.text(),umbraResponse.text(),echonoiseResponse.text()]);
+      const echonoiseModuleChecks={
+        independentModule:echonoiseSource.includes("registry['echonoise-os'] = function mountEchonoiseStudio")&&osSource.includes("'echonoise-os': Object.freeze({")&&osSource.includes("file: 'projects-os-echonoise.js'"),
+        stableStorage: ['curioid-echonoise-state-v1','curioid-echonoise-songbook-v1','curioid-echonoise-lexicon-studies-v1','curioid-echo-cabinet-pattern-v1','curioid-noise-choir-voices-v2','curioid-echonoise-arcade-stats-v1'].every(key=>echonoiseSource.includes(key)),
+        kernelExports:echonoiseSource.includes("ownerExperienceId:'echonoise-os'")&&echonoiseSource.includes("exportArtifactTypes:['echonoise/session', 'echonoise/songbook', 'echonoise/lyric-study', 'echonoise/sound-palette']"),
+        optionalLexicon:echonoiseSource.includes('function ensurePronunciationDictionary()')&&echonoiseSource.includes('pronunciationDictionaryPromise=ensureCurioidWordData()')&&echonoiseSource.includes("if(id==='lexicon'){renderLexiconStudies(win);ensurePronunciationDictionary()"),
+        cleanup:echonoiseSource.includes('pipSpeech.dispose()')&&echonoiseSource.includes('hardStopAudio()')&&echonoiseSource.includes('enoFullscreen.destroy()')
+      };
+      add('Echonoise Studio lazy-module, data and lifecycle contract',Object.values(echonoiseModuleChecks).every(Boolean)
+        ?{ok:true,detail:'Echonoise is independently fetched on its stable route. Its six existing localStorage identities, Kernel/Exchange exports, optional pronunciation loader, speech queue, fullscreen and audio teardown hooks remain in the standalone module.'}
+        :{ok:false,detail:`Echonoise Studio source contract is incomplete: ${Object.entries(echonoiseModuleChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
+      // Echonoise is an independently fetched lazy module. These synthesis
+      // contracts must inspect its own source, not the OS category loader.
+      const singerChecks={dedicatedVowel:echonoiseSource.includes('function synthSingerVowel('),harmonicSource:echonoiseSource.includes('function getSingerPeriodicWave(')&&echonoiseSource.includes('ctx.createPeriodicWave(real,imag'),modeRouting:echonoiseSource.includes("if(state.vocalMode==='singer')synthSingerVowel"),consonantEnvelope:echonoiseSource.includes("const singer=state.vocalMode==='singer'")&&echonoiseSource.includes('singer?.078:.060')&&echonoiseSource.includes('singer?.112:.092'),phonemeTiming:echonoiseSource.includes('function allocatePhonemeDurations(phones,totalDuration)')&&echonoiseSource.includes("state.vocalMode==='singer'?1.8:2.55")&&echonoiseSource.includes("state.vocalMode==='singer'?.65:.38")};
       const singerOk=Object.values(singerChecks).every(Boolean);
       add('Chambers of Echoes Phoneme Singer synthesis contract',singerOk
         ?{ok:true,detail:'The procedural Singer has its own harmonic oscillator, ARPABET formant routing, singer-specific vowel/consonant timing and separate consonant envelopes. This is synthetic timbre, not a recorded human voice; naturalistic singing requires an imported compatible UTAU/OpenUtau voicebank. Speaker playback quality still needs a real device test.'}
@@ -1873,10 +1990,13 @@
       add('The Recipe Foundry protected Free Move',nourishSessionOnly
         ?{ok:true,detail:'Free Move remains interactive even when saved layout storage is read-only. Changes are session-only and the protected saved layout is not overwritten.'}
         :{ok:false,detail:'The source contract for session-only movement in read-only storage mode is missing.'});
-      const umbraSet=osSource.match(/UMBRA_PIXEL_EFFECTS=new Set\(\[([^\]]+)\]\)/);
+      // UMBRA is an independently integrity-pinned lazy module; audit its own source.
+      const umbraSet=umbraSource.match(/UMBRA_PIXEL_EFFECTS=new Set\(\[([^\]]+)\]\)/);
       const umbraNames=umbraSet?[...umbraSet[1].matchAll(/'([a-z-]+)'/g)].map(match=>match[1]):[];
-      const umbraBody=osSource.slice(osSource.indexOf('function umbraApplyPixelEffect'),osSource.indexOf('function handleCanvasDown',osSource.indexOf('function umbraApplyPixelEffect')));
-      const umbraToolsOk=umbraNames.length>=23&&umbraNames.every(name=>umbraBody.includes(`mode==='${name}'`))&&umbraNames.every(name=>osSource.includes(`data-u-tool-option=\"${name}\"`));
+      const umbraEffectStart=umbraSource.indexOf('function umbraApplyPixelEffect');
+      const umbraEffectEnd=umbraEffectStart>=0?umbraSource.indexOf('function handleCanvasDown',umbraEffectStart):-1;
+      const umbraBody=umbraEffectStart>=0?umbraSource.slice(umbraEffectStart,umbraEffectEnd>umbraEffectStart?umbraEffectEnd:umbraEffectStart+12000):'';
+      const umbraToolsOk=umbraNames.length>=23&&umbraNames.every(name=>umbraBody.includes(`mode==='${name}'`))&&umbraNames.every(name=>umbraSource.includes(`data-u-tool-option=\"${name}\"`));
       add('SOVEREIGN PHOTOGRAPHIC EDITOR advanced left-rail tool coverage',umbraToolsOk
         ?{ok:true,detail:`${umbraNames.length} implemented, selectable local pixel effects are present in the SOVEREIGN PHOTOGRAPHIC EDITOR tool rail, including tonal, print, colour-treatment and display-style effects. Each listed mode has a corresponding pixel-processing branch.`}
         :{ok:false,detail:`SOVEREIGN PHOTOGRAPHIC EDITOR effect registry contains ${umbraNames.length} modes; every mode must have a real processing branch and a matching left-rail button.`});
@@ -1895,12 +2015,12 @@
       add('Sandbox Notes window controls and theme wiring',Object.values(sandboxChecks).every(Boolean)
         ?{ok:true,detail:'The primary Sandbox Notes window exposes independent minimize, maximize and close controls; the theme picker applies wallpaper state immediately and saves through the guarded desktop store.'}
         :{ok:false,detail:`Sandbox desktop control contract missing: ${Object.entries(sandboxChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
-      const echonoiseChecks={fullscreenListener:osSource.includes("document.addEventListener('fullscreenchange',onEchonoiseFullscreenChange)"),mainRestore:osSource.includes("main.style.display='flex'"),mainVisibility:osSource.includes("main.hidden=false"),taskbarRestore:osSource.includes('function restoreMainStudio(){focusMainStudio();}')};
+      const echonoiseChecks={fullscreenListener:echonoiseSource.includes("document.addEventListener('fullscreenchange',onEchonoiseFullscreenChange)"),mainRestore:echonoiseSource.includes("main.style.display='flex'"),mainVisibility:echonoiseSource.includes("main.hidden=false"),taskbarRestore:echonoiseSource.includes('function restoreMainStudio(){focusMainStudio();}')};
       add('Chambers of Echoes fullscreen Sound Studio visibility',Object.values(echonoiseChecks).every(Boolean)
         ?{ok:true,detail:'Chambers of Echoes tracks fullscreen transitions, keeps the desktop/taskbar rows available, and restores the Sound Studio by clearing hidden/minimized/closed state.'}
         :{ok:false,detail:`Chambers of Echoes fullscreen contract missing: ${Object.entries(echonoiseChecks).filter(([,ok])=>!ok).map(([name])=>name).join(', ')}.`});
-      const fullscreenBindings=(osSource.match(/\bbindOsFullscreen\(/g)||[]).length-1+(foodSource.match(/\bbindOsFullscreen\(/g)||[]).length+(aetherSource.match(/\bbindOsFullscreen\(/g)||[]).length;
-      const allFullscreenSources=[osSource,foodSource,aetherSource].join(' ');
+      const fullscreenBindings=(osSource.match(/\bbindOsFullscreen\(/g)||[]).length-1+(foodSource.match(/\bbindOsFullscreen\(/g)||[]).length+(aetherSource.match(/\bbindOsFullscreen\(/g)||[]).length+(umbraSource.match(/\bbindOsFullscreen\(/g)||[]).length+(echonoiseSource.match(/\bbindOsFullscreen\(/g)||[]).length;
+      const allFullscreenSources=[osSource,foodSource,aetherSource,umbraSource,echonoiseSource].join(' ');
       const sharedFullscreenChecks={
         sharedController:osSource.includes('function bindOsFullscreen(shell, button, onError = () => {})'),
         nativeAndFallback:osSource.includes('await request.call(shell)')&&osSource.includes('catch (_) { enterFallback(); }')&&osSource.includes('const enterFallback = () =>'),
@@ -2100,8 +2220,10 @@
       if(!musicFile||!musicSri)dynamicIssues.push('Music & Audio bootstrap is missing its fixed local file/SRI declaration');
       else verifyDynamicSRI(musicFile,musicSri,'Music & Audio bootstrap');
       const binderBlock=osCategorySource.match(/const\s+OS_BINDER_ASSETS\s*=\s*Object\.freeze\(\s*\{([\s\S]*?)\}\s*\)\s*;/)?.[1]||'';
-      const binderEntries=[...binderBlock.matchAll(/file\s*:\s*['"]([^'"]+\.js)['"]\s*,\s*hash\s*:\s*['"]([a-f0-9]{64})['"]\s*,\s*integrity\s*:\s*['"](sha384-[^'"]+)['"]/gi)];
-      if(!binderBlock||binderEntries.length!==2)dynamicIssues.push(`Operating-system lazy module map: expected two file/hash/SRI declarations, found ${binderEntries.length}`);
+      const binderEntries=[...binderBlock.matchAll(/file\s*:\s*['"]([^'"]+\.js)['"]\s*,\s*hash\s*:\s*['"]([a-f0-9]{64})['"]\s*,\s*integrity\s*:\s*['"](sha(?:256|384)-[^'"]+)['"]/gi)];
+      // Food Foundry's Expedition rules are a separate lazy asset, so the map
+      // now contains Food Foundry, its Expedition engine, and Aether.
+      if(!binderBlock||binderEntries.length!==5)dynamicIssues.push(`Operating-system lazy module map: expected five file/hash/SRI declarations, found ${binderEntries.length}`);
       for(const entry of binderEntries){
         const [file,declaredHash,declaredSri]=entry.slice(1);
         const meta=assetMetaFor(file);
@@ -2266,6 +2388,29 @@
     const browserApis = { ResizeObserver:typeof ResizeObserver==='function', IntersectionObserver:typeof IntersectionObserver==='function', MutationObserver:typeof MutationObserver==='function', BroadcastChannel:typeof BroadcastChannel==='function', WebLocks:!!navigator.locks?.request, AbortController:typeof AbortController==='function', CompressionStream:typeof CompressionStream==='function', OffscreenCanvas:typeof OffscreenCanvas==='function', WebAssembly:typeof WebAssembly==='object', SharedArrayBuffer:typeof SharedArrayBuffer==='function'&&window.crossOriginIsolated===true, FileSystemAccess:typeof showOpenFilePicker==='function', OPFS:typeof navigator.storage?.getDirectory==='function', PersistentStorageRequest:typeof navigator.storage?.persist==='function', IndexedDB:!!globalThis.indexedDB, Worker:typeof Worker==='function', WebGPU:!!navigator.gpu, WebNN:!!navigator.ml, WebXR:!!navigator.xr, WebTransport:typeof WebTransport==='function', WebRTC:typeof RTCPeerConnection==='function', MediaRecorder:typeof MediaRecorder==='function', MediaCapabilities:typeof navigator.mediaCapabilities?.decodingInfo==='function', VideoFrame:typeof VideoFrame==='function', AudioData:typeof AudioData==='function', VideoFrameCallback:typeof HTMLVideoElement!=='undefined'&&typeof HTMLVideoElement.prototype.requestVideoFrameCallback==='function', WebGL2:typeof WebGL2RenderingContext==='function', VideoEncoder:typeof VideoEncoder==='function', VideoDecoder:typeof VideoDecoder==='function', AudioEncoder:typeof AudioEncoder==='function', AudioDecoder:typeof AudioDecoder==='function', AudioWorklet:typeof AudioWorkletNode==='function', SchedulerYield:typeof globalThis.scheduler?.yield==='function', SchedulerPostTask:typeof globalThis.scheduler?.postTask==='function', NavigationAPI:'navigation' in window, ViewTransitions:typeof document.startViewTransition==='function', WebShare:typeof navigator.share==='function', Clipboard:!!navigator.clipboard?.writeText, Notifications:typeof Notification==='function' };
     const optionalMissing=Object.entries(browserApis).filter(([,available])=>!available).map(([name])=>name);
     add('Browser capability matrix',{ok:true,detail:`Available: ${Object.entries(browserApis).filter(([,available])=>available).map(([name])=>name).join(', ')||'none'}. Not exposed: ${optionalMissing.join(', ')||'none'}. Optional/experimental APIs are recorded as capabilities, not failures; Health Check never requests permissions.`});
+
+     // Live IDREF graph, duplicate IDs and focusable descendants in aria-hidden trees.
+     try{
+       const idCounts=new Map();for(const node of document.querySelectorAll('[id]'))idCounts.set(node.id,(idCounts.get(node.id)||0)+1);
+       const refAttrs=['aria-labelledby','aria-describedby','aria-controls','aria-owns','aria-activedescendant','aria-details','aria-errormessage','headers'];
+       const missing=[];for(const node of document.querySelectorAll('*')){for(const attr of refAttrs){const raw=node.getAttribute(attr);if(!raw)continue;for(const id of raw.trim().split(/\s+/).filter(Boolean))if(!document.getElementById(id)&&missing.length<80)missing.push({attribute:attr,id:id.slice(0,100),tag:node.tagName.toLowerCase()});}
+         if(node.matches('label[for],[list]')){const id=node.matches('label[for]')?node.htmlFor:node.getAttribute('list');if(id&&!document.getElementById(id)&&missing.length<80)missing.push({attribute:node.matches('label[for]')?'for':'list',id:id.slice(0,100),tag:node.tagName.toLowerCase()});}}
+       const hidden=[...document.querySelectorAll('[aria-hidden="true"]')].flatMap(root=>[...root.querySelectorAll('a[href],button,input:not([type="hidden"]),select,textarea,[tabindex]:not([tabindex="-1"]),[contenteditable="true"]')].filter(node=>!node.disabled&&!node.closest('[hidden]')&&getComputedStyle(node).visibility!=='hidden')).slice(0,80);
+       const dialogs=[...document.querySelectorAll('[role="dialog"],dialog[open],[aria-modal="true"]')].filter(node=>!node.getAttribute('aria-label')&&!node.getAttribute('aria-labelledby')&&!node.querySelector('h1,h2,h3,[data-dialog-title]'));
+       const duplicates=[...idCounts].filter(([,count])=>count>1).map(([id])=>id).slice(0,40);
+       const audit={elementCount:document.querySelectorAll('*').length,uniqueIds:idCounts.size,duplicateIds:duplicates,missingReferences:missing,hiddenFocusableCount:hidden.length,hiddenFocusable:hidden.slice(0,20).map(node=>({tag:node.tagName.toLowerCase(),id:node.id||null,role:node.getAttribute('role')||null})),unnamedDialogCount:dialogs.length};
+       window.__CURIOID_HEALTH_LIVE_A11Y_AUDIT=audit;
+       const issues=duplicates.length+missing.length+hidden.length+dialogs.length;
+       add('Live ARIA relationships and hidden-focus audit',issues?{ok:false,warning:true,detail:`${audit.elementCount} live elements inspected; ${duplicates.length} duplicate IDs, ${missing.length} unresolved ID references, ${hidden.length} focusable candidates inside aria-hidden containers and ${dialogs.length} possibly unnamed dialogs. Bounded samples are in the report; conditional interfaces can produce false positives.`}:{ok:true,detail:`${audit.elementCount} live elements inspected; no duplicate IDs, unresolved ID references, hidden-focus candidates or unnamed dialog candidates were found. Template-only project checks are separate.`});
+     }catch(error){window.__CURIOID_HEALTH_LIVE_A11Y_AUDIT=null;add('Live ARIA relationships and hidden-focus audit',{ok:false,warning:true,detail:String(error?.message||error).slice(0,180)});}
+     try{
+       const pref={reducedMotionRules:0,forcedColorsRules:0,contrastRules:0,coarsePointerRules:0,noHoverRules:0,inaccessibleStylesheets:0,scannedRules:0,reducedMotionDeclarations:0};
+       const walk=rules=>{for(const rule of rules||[]){pref.scannedRules++;if(rule instanceof CSSMediaRule){const condition=String(rule.conditionText||'').toLowerCase();if(condition.includes('prefers-reduced-motion')&&condition.includes('reduce')){pref.reducedMotionRules++;const inspect=items=>{for(const child of items||[]){if(child.style)for(const property of ['animation-duration','transition-duration','scroll-behavior','animation'])if(child.style.getPropertyValue(property))pref.reducedMotionDeclarations++;if(child.cssRules)inspect(child.cssRules);}};inspect(rule.cssRules);}if(condition.includes('forced-colors')&&condition.includes('active'))pref.forcedColorsRules++;if(condition.includes('prefers-contrast'))pref.contrastRules++;if(condition.includes('pointer: coarse'))pref.coarsePointerRules++;if(condition.includes('hover: none'))pref.noHoverRules++;}if(rule.cssRules)walk(rule.cssRules);}};
+       for(const sheet of [...document.styleSheets])try{walk(sheet.cssRules);}catch(_){pref.inaccessibleStylesheets++;}
+       window.__CURIOID_HEALTH_PREFERENCE_STYLE_AUDIT=pref;
+       const absent=[];if(!pref.reducedMotionRules)absent.push('prefers-reduced-motion: reduce');if(!pref.forcedColorsRules)absent.push('forced-colors: active');if(!pref.contrastRules)absent.push('prefers-contrast');
+       add('Responsive preference CSS coverage',absent.length?{ok:false,warning:true,detail:`${pref.scannedRules} accessible CSS rules scanned; reduced-motion ${pref.reducedMotionRules} rule(s)/${pref.reducedMotionDeclarations} declarations, forced-colors ${pref.forcedColorsRules}, contrast ${pref.contrastRules}, coarse-pointer ${pref.coarsePointerRules}, no-hover ${pref.noHoverRules}. No rule found for: ${absent.join(', ')}. ${pref.inaccessibleStylesheets} stylesheet(s) inaccessible. Source presence is not visual acceptance.`}:{ok:true,detail:`Preference CSS coverage: reduced-motion ${pref.reducedMotionRules} rule(s), forced-colors ${pref.forcedColorsRules}, contrast ${pref.contrastRules}, coarse-pointer ${pref.coarsePointerRules}, no-hover ${pref.noHoverRules}; ${pref.inaccessibleStylesheets} inaccessible stylesheet(s). Visual acceptance remains separate.`});
+     }catch(error){window.__CURIOID_HEALTH_PREFERENCE_STYLE_AUDIT=null;add('Responsive preference CSS coverage',{ok:false,warning:true,detail:String(error?.message||error).slice(0,180)});}
     const buttons=[...document.querySelectorAll('button')];
     const unlabeledButtons=buttons.filter(button=>!(button.getAttribute('aria-label')||button.getAttribute('title')||button.innerText||button.textContent||'').trim());
     const links=[...document.querySelectorAll('a[href]')];
@@ -2421,7 +2566,6 @@
     // Chromium exposes an optional heap snapshot; many browsers intentionally hide it.
     const heap=performance.memory&&Number.isFinite(performance.memory.usedJSHeapSize)?performance.memory:null;
     add('JavaScript heap snapshot',heap?{ok:true,detail:`Used ${formatStorageSize(heap.usedJSHeapSize)} of ${formatStorageSize(heap.jsHeapSizeLimit)} reported JavaScript heap; allocated ${formatStorageSize(heap.totalJSHeapSize)}. Browser-specific snapshot, not a leak verdict.`}:{ok:false,warning:true,detail:'This browser does not expose a JavaScript heap-size estimate. No memory usage is inferred.'});
-    const performanceSnapshot = collectPerformanceSnapshot();
     const navPerf = performanceSnapshot.navigation;
     add('Navigation performance',navPerf?{ok:true,detail:`Response wait ${navPerf.serverResponseWaitMs??'n/a'} ms; DOM interactive ${navPerf.domInteractiveMs??'n/a'} ms; DOMContentLoaded ${navPerf.domContentLoadedMs??'n/a'} ms; load event ${navPerf.loadEventMs??'n/a'} ms. These are this page's navigation timings.`}:{ok:false,warning:true,detail:'Navigation Timing is unavailable in this browser.'});
     const fcp = performanceSnapshot.paint.firstContentfulPaintMs;
@@ -2436,9 +2580,9 @@
     const vitalsMissing = lcp===null || cls===null;
     add('Core Web Vitals snapshot',lcpPoor||clsPoor?{ok:false,detail:`${vitalsParts.join(' · ')}. Snapshot indicates a slow LCP or elevated layout shift.`}:lcpWatch||clsWatch?{ok:false,warning:true,detail:`${vitalsParts.join(' · ')}. One or more local snapshots are above the recommended good range.`}:vitalsMissing?{ok:false,warning:true,detail:`${vitalsParts.join(' · ')}. Some browsers do not expose every metric or may not have emitted an LCP/layout-shift entry yet.`}:{ok:true,detail:`${vitalsParts.join(' · ')}. Local navigation snapshot only, not field percentile data.`});
     const longTask = performanceSnapshot.longTasks;
-    add('Main-thread long tasks',longTask.supported?(longTask.count?{ok:false,warning:true,detail:`${longTask.count} long task(s) of 50 ms or more observed; longest ${longTask.longestDurationMs} ms; sampled total ${longTask.totalDurationMs} ms; blocking-time proxy ${longTask.totalBlockingTimeProxyMs} ms (sum of max(duration−50 ms, 0), not Lighthouse TBT).`}:{ok:true,detail:'Long-task observation is supported; no long tasks of 50 ms or more were observed in the available timeline.'}):{ok:false,warning:true,detail:'This browser does not expose Long Task Timing. Absence of this API is not a failure.'});
+    add('Main-thread long tasks',longTask.supported?(longTask.count?{ok:false,warning:true,detail:`${longTask.count} long task(s) of 50 ms or more observed before this Health Check run; longest ${longTask.longestDurationMs} ms; sampled total ${longTask.totalDurationMs} ms; blocking-time proxy ${longTask.totalBlockingTimeProxyMs} ms (sum of max(duration−50 ms, 0), not Lighthouse TBT).`}:{ok:true,detail:'Long-task observation is supported; no long tasks of 50 ms or more were observed before this Health Check run.'}):{ok:false,warning:true,detail:'This browser does not expose Long Task Timing. Absence of this API is not a failure.'});
     const animationFrames=performanceSnapshot.longAnimationFrames;
-    add('Long animation frame diagnostics',animationFrames.supported?(animationFrames.count?{ok:false,warning:true,detail:`${animationFrames.count} long animation frame(s); total blocking ${animationFrames.totalBlockingMs} ms; longest frames: ${animationFrames.longest.map(item=>`${item.durationMs} ms (${item.blockingDurationMs} ms blocking, ${item.scriptCount} script(s))`).join('; ')}.`}:{ok:true,detail:'Long Animation Frame Timing is supported; no long animation frames were recorded in the observation window.'}):{ok:false,warning:true,detail:'Long Animation Frame Timing is not exposed in this browser. The standard Long Task and Event Timing samples remain available where supported.'});
+    add('Long animation frame diagnostics',animationFrames.supported?(animationFrames.count?{ok:false,warning:true,detail:`${animationFrames.count} long animation frame(s) observed before this Health Check run; total blocking ${animationFrames.totalBlockingMs} ms; longest frames: ${animationFrames.longest.map(item=>`${item.durationMs} ms (${item.blockingDurationMs} ms blocking, ${item.scriptCount} script(s))`).join('; ')}.`}:{ok:true,detail:'Long Animation Frame Timing is supported; no long animation frames were recorded before this Health Check run.'}):{ok:false,warning:true,detail:'Long Animation Frame Timing is not exposed in this browser. The standard Long Task and Event Timing samples remain available where supported.'});
     const interactionTiming=performanceSnapshot.observedEventTiming;
     add('Main-thread interaction timing',interactionTiming.supported?(interactionTiming.sampleCount?{ok:interactionTiming.p75DurationMs<=200,warning:interactionTiming.p75DurationMs>200,detail:`${interactionTiming.sampleCount} local event sample(s); p75 duration ${interactionTiming.p75DurationMs} ms; input delay ${interactionTiming.p75InputDelayMs??'n/a'} ms; processing ${interactionTiming.p75ProcessingMs??'n/a'} ms; presentation ${interactionTiming.p75PresentationDelayMs??'n/a'} ms. This is not field INP.`}:{ok:true,detail:'Event Timing is supported. No qualifying event samples have been recorded in this page session yet.'}):{ok:false,warning:true,detail:'Event Timing is unavailable in this browser; interaction latency is not inferred.'});
     const resourceProfile=performanceSnapshot.resources;
@@ -2491,12 +2635,29 @@
       : {ok:true,detail:'No CSP violations or captured resource-load errors have been observed since Health Check initialized. This is a session-local observation window.'});
     const navigationEntry = performance.getEntriesByType('navigation')[0];
     const notRestored = navigationEntry?.notRestoredReasons || null;
-    add('Back/forward cache and page lifecycle',notRestored
+         // Per-experience report distilled from inert template census; no app is mounted.
+     const uiCensus=window.__CURIOID_HEALTH_UI_CENSUS||null;
+     const appDiagnostics=Array.isArray(uiCensus?.apps)?uiCensus.apps.map(app=>({id:String(app.id||'unknown').slice(0,90),renderOk:app.ok!==false,controls:Number(app.controls)||0,unlabeled:Number(app.unlabeled)||0,duplicateIds:Number(app.duplicateIds)||0,brokenAriaReferences:Number(app.brokenAriaReferences)||0,brokenFragmentLinks:Number(app.brokenFragmentLinks)||0,customRoleWithoutTabindex:Number(app.customRoleWithoutTabindex)||0,emptyOptionLabels:Number(app.emptyOptionLabels)||0,unsafeFrames:Number(app.unsandboxedFrames)||0,inlineHandlers:Number(app.inlineHandlers)||0,javascriptUrls:Number(app.javascriptUrls)||0,bindingHintGaps:Number(app.controlsWithoutBindingHint)||0,binderHasEvents:app.binderHasEvents!==false,error:app.error?String(app.error).slice(0,160):null})): [];
+     const hotspots=appDiagnostics.map(app=>({...app,reviewScore:(app.renderOk?0:100)+(app.unlabeled*5)+(app.duplicateIds*8)+(app.brokenAriaReferences*6)+(app.brokenFragmentLinks*4)+(app.unsafeFrames*12)+(app.inlineHandlers*12)+(app.javascriptUrls*12)})).filter(app=>app.reviewScore>0).sort((a,b)=>b.reviewScore-a.reviewScore).slice(0,12);
+     const registeredProjectCount=Number(uiCensus?.projectCount)||Number(window.CurioidProjects?.ids?.length)||appDiagnostics.length;
+     const publishedProjectCount=Number(document.querySelector('meta[name="curioid-project-count"]')?.content)||null;
+     const appDiagnosticsSummary={publishedProjectCount,registeredProjectCount,inspectedTemplateCount:appDiagnostics.length,unmappedRegisteredProjectCount:Math.max(0,registeredProjectCount-appDiagnostics.length),registeredTemplateCoverageComplete:registeredProjectCount===appDiagnostics.length,declaredCountMatchesRegistry:publishedProjectCount===null||publishedProjectCount===registeredProjectCount};
+     window.__CURIOID_HEALTH_APP_DIAGNOSTICS=appDiagnostics;
+     window.__CURIOID_HEALTH_APP_DIAGNOSTICS_SUMMARY=appDiagnosticsSummary;
+     add('Per-experience diagnostic coverage matrix',appDiagnostics.length?{ok:appDiagnosticsSummary.registeredTemplateCoverageComplete,warning:!appDiagnosticsSummary.registeredTemplateCoverageComplete||!appDiagnosticsSummary.declaredCountMatchesRegistry||appDiagnostics.some(app=>!app.renderOk||app.unlabeled||app.duplicateIds||app.brokenAriaReferences||app.brokenFragmentLinks||app.unsafeFrames||app.inlineHandlers||app.javascriptUrls),detail:`Published metadata declares ${publishedProjectCount??'unknown'} projects; runtime registry exposes ${registeredProjectCount}; ${appDiagnostics.length} registered experiences received inert template diagnostics (${appDiagnostics.filter(app=>app.renderOk).length} rendered). Unmapped registered projects: ${appDiagnosticsSummary.unmappedRegisteredProjectCount}. ${appDiagnosticsSummary.declaredCountMatchesRegistry?'Published count matches the runtime registry.':'Published metadata count differs from the runtime registry; both values are retained for reconciliation.'} ${appDiagnostics.reduce((sum,app)=>sum+app.controls,0)} controls summarized. Highest-priority review candidates: ${hotspots.slice(0,8).map(app=>app.id+' ('+app.reviewScore+')').join(', ')||'none from static counters'}. Binding-hint gaps are not scored because delegated handlers can be valid. This is not a functional/gameplay test.`}:{ok:false,warning:true,detail:'The per-experience template census was unavailable; no app-specific result was inferred.'});
+add('Back/forward cache and page lifecycle',notRestored
       ? {ok:false,warning:true,detail:`The browser exposes notRestoredReasons for this navigation: ${safeJson(notRestored).slice(0,360)}.`}
       : {ok:true,detail:'No browser-provided BFCache exclusion reasons are exposed for this navigation. Actual browser shutdown/restart and long-running tab behavior still require a real browser session.'});
     const manualOnly = 'Now automated by this button: all seven category bundles through the production SRI loader; current worker update preflight; shell-cache completeness; release/SRI/CSP checks; disposable IndexedDB explicit and constraint-error transaction rollback; blocked/version-change schema upgrade; OPFS staged commit/cleanup; storage/API canaries; runtime-scope cleanup; static HTML sink inventory; and temporary probe cleanup. Still owner-dependent: publish this ZIP to GitHub Pages; confirm physical iOS/Android and private-browser rendering; verify the OS save prompt/destination permissions; test true process termination and multi-hour restore/tab stability; verify actual operating-system download handling; decide about cloud sync/sign-in/analytics.';
     add('Remaining owner-dependent verification',{ok:true,detail:manualOnly});
-    const cleanup = await cleanupOwnedHealthProbes();
+         // Functional isolated canaries: test payloads are generated in memory.
+     const webRtcLoopback=await probeLocalWebRtcLoopback();add('Local WebRTC data-channel loopback',webRtcLoopback);
+     const offlineAudio=await probeOfflineAudioRender();add('Offline Web Audio render pipeline',offlineAudio);
+     const imageCanvas=await probeImageCanvasPipeline();add('Image decode and canvas export pipeline',imageCanvas);
+     const webglReadback=await probeWebGlReadback();add('WebGL draw and pixel readback pipeline',webglReadback);
+     const runtimeChurn=probeRuntimeChurn();window.__CURIOID_HEALTH_RUNTIME_CHURN=runtimeChurn;add('Runtime resource churn and disposal stress canary',runtimeChurn);
+     window.__CURIOID_HEALTH_PIPELINES={webRtcLoopback,offlineAudio,imageCanvas,webglReadback};
+const cleanup = await cleanupOwnedHealthProbes();
     maintenance.temporaryProbeCleanup = cleanup; maintenance.completedAt = new Date().toISOString();
     add('Automatic safe probe cleanup',{ok:cleanup.issues.length===0,warning:cleanup.issues.length>0,detail:`Confirmed removal of ${cleanup.caches} abandoned diagnostic Cache Storage probe(s), ${cleanup.databases} abandoned diagnostic IndexedDB probe(s), and ${cleanup.opfsFiles} abandoned diagnostic OPFS probe file(s). ${cleanup.issues.length?`${cleanup.issues.length} cleanup item(s) could not be confirmed: ${cleanup.issues.slice(0,4).join('; ')}.`:'All eligible temporary items were removed or no cleanup was needed.'} Only reserved Health Check temporary names were eligible; user data was not touched.`});
     add('Browser connectivity',navigator.onLine?{ok:true,detail:'The browser currently reports online status; this is not an end-to-end Internet reachability test.'}:{ok:false,warning:true,detail:'The browser currently reports offline status.'});

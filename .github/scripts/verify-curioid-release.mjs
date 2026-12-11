@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const EXPECT={files:96,html:9,js:71,sri:65,csp:5,root:63,hypno:29};
+const EXPECT={files:99,html:9,js:74,sri:65,csp:5,root:66,hypno:29};
 let checks=0;
 function ok(v,m){checks++;if(!v)throw Error(m);}
 function b64(algo,data){return createHash(algo).update(data).digest('base64');}
@@ -153,6 +153,14 @@ ok(duoSource.includes('Invite direction: the username that sorts later alphabeti
 const duoBrowserAcceptance=await readFile(path.join(ROOT,'.github/scripts/test-curioid-browser.cjs'),'utf8');
 ok(duoBrowserAcceptance.includes('inviteDirections[0]')&&duoBrowserAcceptance.includes("document.getElementById('toast')?.textContent?.includes('Ask @' + friend + ' to share their invite')"),'two-browser acceptance checks the correct invite direction and wrong-side copy guard');
 const runtimeSource=await readFile(files.get('site-runtime-current.js'),'utf8');
+const healthModuleBytes=await readFile(files.get('health-check.js'));
+const healthModuleHash=hex(healthModuleBytes);
+const healthModuleSri='sha256-'+b64('sha256',healthModuleBytes);
+const healthModuleHashPin=runtimeSource.match(/const HEALTH_MODULE_HASH = ['"]([a-f0-9]{64})['"]/);
+const healthModuleSriPin=runtimeSource.match(/const HEALTH_MODULE_SRI = ['"](sha256-[^'"]+)['"]/);
+ok(healthModuleHashPin?.[1]===healthModuleHash,'Runtime Health Check SHA-256 pin matches health-check.js');
+ok(healthModuleSriPin?.[1]===healthModuleSri,'Runtime Health Check SRI matches health-check.js');
+ok(rootWorkerPins.get('health-check.js')===healthModuleHash,'Health Check hash matches the root service-worker offline manifest');
 const projectStylesBytes=await readFile(files.get('projects-styles.css'));
 const projectStylesHash=hex(projectStylesBytes);
 const projectStylesSri='sha384-'+b64('sha384',projectStylesBytes);
@@ -302,7 +310,7 @@ ok(audit.metrics?.files===EXPECT.files,'Release audit public file metric is stal
 ok(audit.metrics?.duo_registered_games===78,'Release audit DUO registry count is stale');
 ok(audit.metrics?.duo_search_index_entries===78,'Release audit DUO search index count is stale');
 ok(audit.metrics?.duo_version==='1.60.0','Release audit DUO version is stale');
-ok(audit.metrics?.root_service_worker_sha256_entries===63,'Release audit root worker hash count is stale');
+ok(audit.metrics?.root_service_worker_sha256_entries===EXPECT.root,'Release audit root worker hash count does not match the verified worker manifest');
 const expectedAuditMetrics={
  message_boundary_findings:106,
  message_boundary_wildcard_sends:3,
@@ -327,5 +335,5 @@ ok((audit.fresh_verification_v0_1_592?.inline_html_sink_reconciliation||'').incl
 ok(audit.metrics.full_source_files===trackedPaths.length&&audit.metrics.all_source_javascript_files===trackedJs.length&&audit.metrics.all_source_javascript_syntax_files===trackedJs.length&&audit.metrics.javascript_syntax_files_checked===trackedJs.length,'Release audit source inventory matches the tracked Git tree');
 ok(audit.metrics.python_files_compiled===trackedPython.length&&audit.metrics.python_test_modules===trackedPython.length&&audit.metrics.python_tests===trackedPython.length&&audit.metrics.shell_scripts_syntax_checked===trackedShell.length,'Release audit does not claim absent Python or shell tests');
 const workflowSource=await readFile(path.join(ROOT,'.github/workflows/verify-curioid-release.yml'),'utf8');
-ok(audit.metrics.node_test_files===currentNodeTestFiles.length&&audit.metrics.node_tests===65&&audit.metrics.node_tests_passed===65&&audit.metrics.node_test_cases_passed===65&&audit.metrics.browser_acceptance_scripts===browserAcceptanceFiles.length&&audit.metrics.ci_helper_javascript_syntax_files===ciHelperJs.length&&workflowSource.includes('node --test .github/scripts/test-duo-property-rush.cjs')&&workflowSource.includes('node --test .github/scripts/test-duo-peer-auth.cjs')&&workflowSource.includes('node --test .github/scripts/test-duo-peer-transport.cjs')&&workflowSource.includes('node --test .github/scripts/test-curioid-home-layout.cjs')&&workflowSource.includes('node --test .github/scripts/test-github-workflow-safety.cjs')&&workflowSource.includes('node .github/scripts/test-curioid-browser.cjs'),'Release audit test inventory matches the Node and Playwright CI workflow');
+ok(audit.metrics.node_test_files===currentNodeTestFiles.length&&audit.metrics.node_tests===81&&audit.metrics.node_tests_passed===81&&audit.metrics.node_test_cases_passed===81&&audit.metrics.browser_acceptance_scripts===browserAcceptanceFiles.length&&audit.metrics.ci_helper_javascript_syntax_files===ciHelperJs.length&&workflowSource.includes('node --test .github/scripts/test-duo-property-rush.cjs')&&workflowSource.includes('node --test .github/scripts/test-duo-peer-auth.cjs')&&workflowSource.includes('node --test .github/scripts/test-duo-peer-transport.cjs')&&workflowSource.includes('node --test .github/scripts/test-curioid-home-layout.cjs')&&workflowSource.includes('node --test .github/scripts/test-github-workflow-safety.cjs')&&workflowSource.includes('node .github/scripts/test-curioid-browser.cjs'),'Release audit test inventory matches the Node and Playwright CI workflow');
 console.log('CURIOID '+version+': PASS ('+checks+' checks; '+all.length+' public files, '+htmls.length+' HTML, '+js.length+' JS, '+sri+' SRI, '+csp+' CSP, '+EXPECT.root+'+'+EXPECT.hypno+' worker hashes)');

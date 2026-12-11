@@ -11,7 +11,8 @@ permissions:
 jobs:
   verify-website:
     name: Verify published website integrity
-    runs-on: ubuntu-latest
+    # Pin a supported LTS image; install Chromium without refreshing unrelated third-party apt feeds.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Check out source
@@ -35,12 +36,14 @@ jobs:
         run: node --test .github/scripts/test-github-workflow-safety.cjs
       - name: Report release HTML and toolbox digests
         run: node .github/scripts/report-curioid-release-hashes.cjs
+      - name: Verify release hashes, inventory and compatibility contracts
+        run: node .github/scripts/verify-curioid-release.mjs
       - name: Preserve complete source snapshot before browser acceptance
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/curioid-source-snapshot"
-          archive="$RUNNER_TEMP/curioid-source-snapshot/CURIOID-v0.1.621-github-source.zip"
+          archive="$RUNNER_TEMP/curioid-source-snapshot/CURIOID-v0.1.622-github-source.zip"
           zip -q -9 -X -r "$archive" . -x '.git/*' '*/.git/*' 'node_modules/*' '*/node_modules/*' '.DS_Store' '*/.DS_Store' '__pycache__/*' '*/__pycache__/*' '.pytest_cache/*' '*/.pytest_cache/*' 'coverage/*' '*/coverage/*'
           unzip -t "$archive"
           cd "$RUNNER_TEMP/curioid-source-snapshot"
@@ -48,16 +51,16 @@ jobs:
       - name: Upload complete GitHub source snapshot
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: curioid-v0.1.621-github-source-${{ github.sha }}
+          name: curioid-v0.1.622-github-source-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/curioid-source-snapshot/CURIOID-v0.1.621-github-source.zip
+            ${{ runner.temp }}/curioid-source-snapshot/CURIOID-v0.1.622-github-source.zip
             ${{ runner.temp }}/curioid-source-snapshot/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.65.2
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Run real-browser catalogue and offline acceptance
         run: node .github/scripts/test-curioid-browser.cjs
       - name: Package verified CURIOID source archive
@@ -65,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/curioid-package"
-          archive="$RUNNER_TEMP/curioid-package/CURIOID-v0.1.621-source.zip"
+          archive="$RUNNER_TEMP/curioid-package/CURIOID-v0.1.622-source.zip"
           zip -q -9 -X -r "$archive" . \
             -x '.git/*' '*/.git/*' \
                'node_modules/*' '*/node_modules/*' \
@@ -79,9 +82,9 @@ jobs:
       - name: Upload verified CURIOID source archive
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: curioid-v0.1.621-source-${{ github.sha }}
+          name: curioid-v0.1.622-source-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/curioid-package/CURIOID-v0.1.621-source.zip
+            ${{ runner.temp }}/curioid-package/CURIOID-v0.1.622-source.zip
             ${{ runner.temp }}/curioid-package/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 1

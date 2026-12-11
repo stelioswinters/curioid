@@ -10,7 +10,7 @@ function nextFrame() {
     return new Promise(resolve => requestAnimationFrame(() => resolve()));
   }
 
-function colorMarkup(){return projectFrame('Creative tool / 01','Color Alchemist','Make a palette from one color, then let the relationships do the complicated part. Lock the colors you want to keep.',`<div class="palette-strip" data-palette-strip></div><div class="palette-info" data-palette-info>Five colors · one useful disagreement.</div><div class="tool-button-row">${action('↻ Recompose unlocked colors','palette-shuffle',true)}${action('Copy CSS variables','palette-copy')}${action('Export palette','palette-export')}${action('Send to Gradient Atlas','palette-gradient')}${action('Send to Poster Press','palette-poster')}</div>`,panel('Color recipe',`<label class="tool-control"><span>Starting color</span><input type="color" data-base-color value="#d6ff69"></label>${select('Relationship','harmony',[['analogous','Analogous'],['complement','Complementary'],['triad','Triadic'],['split','Split complementary'],['quiet','Quiet / tonal']])}${range('Variation','variation',0,100,58)}<div class="tool-readout"><span>Text contrast / black</span><strong data-contrast>-</strong></div><p class="tool-small">Click a color to lock it. Locked colors stay in place when you recompose the palette. Contrast figures are calculated from relative luminance.</p>`),'Palette values are local to this project. Copy or export them to reuse in another design.');}
+function colorMarkup(){return projectFrame('Creative tool / 01','Color Alchemist','Make a palette from one color, then let the relationships do the complicated part. Lock the colors you want to keep.',`<div class="palette-strip" data-palette-strip></div><div class="palette-info" data-palette-info>Five colors · one useful disagreement.</div><div class="tool-button-row">${action('↻ Recompose unlocked colors','palette-shuffle',true)}${action('Copy CSS variables','palette-copy')}${action('Export palette','palette-export')}${action('Send to Gradient Atlas','palette-gradient')}${action('Send to Poster Press','palette-poster')}</div>`,panel('Color recipe',`<label class="tool-control"><span>Starting color</span><input type="color" data-base-color value="#d6ff69"></label>${select('Relationship','harmony',[['analogous','Analogous'],['complement','Complementary'],['triad','Triadic'],['split','Split complementary'],['quiet','Quiet / tonal']])}${range('Variation','variation',0,100,58)}<div class="tool-readout"><span>Text contrast / black</span><strong data-contrast>-</strong></div><p class="tool-small">Click a color to lock it. Locked colors stay in place when you recompose the palette. Contrast figures are calculated from relative luminance.</p>`)+panel('ChromaForge / Color Governance',`<section class="chromaforge-governance" data-chromaforge-governance><p class="tool-small">The original three-neutral governance palette now lives here. Its archive keeps the existing AURA save format so older studies and AURA Exchange exports remain compatible.</p><div class="chromaforge-swatches" data-chromaforge-swatches></div><p class="chromaforge-name" data-chromaforge-name>PALETTE / SCREAMING VOID / CERTIFIED NEUTRAL</p><div class="tool-button-row chromaforge-actions">${action('↻ Recompile neutral palette','chromaforge-generate',true)}${action('Copy CSS tokens','chromaforge-copy')}${action('Archive study','chromaforge-save')}</div><div class="tool-button-row chromaforge-actions">${action('Export archive','chromaforge-export')}${action('Import AURA archive','chromaforge-import')}<input type="file" accept="application/json,.json" data-chromaforge-import-file hidden></div><div class="chromaforge-archive" data-chromaforge-archive></div><p class="chromaforge-status" data-chromaforge-status role="status" aria-live="polite">Loading local palette archive…</p></section>`),'Palette values are local to this project. Copy or export them to reuse in another design.');}
 
 async function commitCurioidColorPalette(storage,locks,key,expectedRaw,serialized,isStale=()=>false){
   if(!locks||typeof locks.request!=='function')throw new Error('Cross-tab storage locking is unavailable. The palette was not changed.');
@@ -49,6 +49,152 @@ function bindColor(root,api={}){
     restored = true;
   }
   const strip=$('[data-palette-strip]',root),info=$('[data-palette-info]',root);
+  // ChromaForge was moved out of the AURA desktop into Color Lab. Keep its
+  // original localStorage identity and AURA-compatible artifact envelope.
+  const chromaforgeArchiveKey='aura-synthesis-palettes-v1';
+  const chromaforgeArchiveLock='curioid:aura-synthesis:storage:v1';
+  const chromaforgeSequenceNames=['Screaming Void','Blood of the Avant-Garde','The Beige Event','Silence in Three Values','Unresolved Neutrality','Post-Emotional Infrastructure'];
+  const chromaforgeLabels=['SCREAMING VOID','AVANT-GARDE BLOOD','DRYWALL WHITE'];
+  const chromaforgeColors=['#808080','#F5F5DC','#FFFFFF'];
+  let chromaforgeSequenceIndex=0,chromaforgeArchive=[],chromaforgeArchiveRaw=null,chromaforgeArchiveWritable=true,chromaforgeArchiveError='',chromaforgeDisposed=false;
+  const chromaforgeStatus=$('[data-chromaforge-status]',root);
+  const chromaforgeSwatches=$('[data-chromaforge-swatches]',root);
+  const chromaforgeArchiveHost=$('[data-chromaforge-archive]',root);
+  const chromaforgeName=$('[data-chromaforge-name]',root);
+  const chromaforgeValidHex=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
+  function normalizeChromaForgeArchive(value){
+    if(!Array.isArray(value)||value.length>100)throw new Error('The saved ChromaForge archive is not a valid list or is too large.');
+    return value.slice(-20).map(item=>{
+      if(!item||typeof item!=='object'||Array.isArray(item)||typeof item.name!=='string'||!Array.isArray(item.colors)||item.colors.length<1||item.colors.length>8||item.colors.some(color=>!chromaforgeValidHex(color)))throw new Error('A saved palette contains invalid data.');
+      if(item.savedAt!=null&&(typeof item.savedAt!=='string'||!Number.isFinite(Date.parse(item.savedAt))))throw new Error('A saved palette timestamp is invalid.');
+      return{name:item.name.slice(0,80),colors:item.colors.map(color=>color.toLowerCase()),savedAt:item.savedAt||null};
+    });
+  }
+  function readChromaForgeArchive(){
+    try{
+      const raw=localStorage.getItem(chromaforgeArchiveKey);
+      chromaforgeArchiveRaw=raw;
+      if(raw===null){chromaforgeArchive=[];chromaforgeArchiveWritable=true;chromaforgeArchiveError='';return;}
+      if(raw.length>1024*1024)throw new Error('The saved archive exceeds its 1 MB safety limit.');
+      chromaforgeArchive=normalizeChromaForgeArchive(JSON.parse(raw));
+      chromaforgeArchiveWritable=Boolean(navigator.locks&&typeof navigator.locks.request==='function');
+      chromaforgeArchiveError=chromaforgeArchiveWritable?'':'Cross-tab storage locking is unavailable; the archive is read-only.';
+    }catch(error){
+      chromaforgeArchive=[];chromaforgeArchiveWritable=false;chromaforgeArchiveError=String(error?.message||'The original archive could not be read.');
+      try{chromaforgeArchiveRaw=localStorage.getItem(chromaforgeArchiveKey);}catch(_){chromaforgeArchiveRaw=null;}
+    }
+  }
+  function renderChromaForgePalette(){
+    if(!chromaforgeSwatches)return;
+    chromaforgeSwatches.replaceChildren();
+    chromaforgeColors.forEach((color,index)=>{
+      const swatch=document.createElement('div');swatch.className='chromaforge-swatch';swatch.style.setProperty('--chromaforge-color',color);
+      const chip=document.createElement('span');chip.className='chromaforge-swatch-chip';chip.setAttribute('aria-hidden','true');
+      const label=document.createElement('b');label.textContent=chromaforgeLabels[(index+chromaforgeSequenceIndex)%3];
+      const value=document.createElement('code');value.textContent=color;
+      swatch.append(chip,label,value);chromaforgeSwatches.append(swatch);
+    });
+    if(chromaforgeName)chromaforgeName.textContent=`PALETTE / ${chromaforgeSequenceNames[chromaforgeSequenceIndex].toUpperCase()} / CERTIFIED NEUTRAL`;
+  }
+  function renderChromaForgeArchive(){
+    if(!chromaforgeArchiveHost)return;
+    const fragment=document.createDocumentFragment();
+    const entries=chromaforgeArchive.map((item,index)=>({item,index})).reverse();
+    if(!entries.length){const empty=document.createElement('small');empty.className='chromaforge-empty';empty.textContent='No archived palette studies yet.';fragment.append(empty);}
+    for(const {item,index} of entries){
+      const row=document.createElement('article');row.className='chromaforge-archive-entry';
+      const description=document.createElement('div');description.className='chromaforge-archive-description';
+      const name=document.createElement('b');name.textContent=item.name;
+      const colorsText=document.createElement('small');colorsText.textContent=item.colors.join(' · ');
+      const date=document.createElement('small');date.textContent=item.savedAt?new Date(item.savedAt).toLocaleString():'Date not recorded';
+      description.append(name,colorsText,date);
+      const restore=document.createElement('button');restore.type='button';restore.className='tool-button';restore.dataset.chromaforgeRestore=String(index);restore.textContent='Use';restore.setAttribute('aria-label',`Use ${item.name} in Color Alchemist`);
+      const remove=document.createElement('button');remove.type='button';remove.className='tool-button chromaforge-delete';remove.dataset.chromaforgeDelete=String(index);remove.textContent='Delete';remove.setAttribute('aria-label',`Delete ${item.name}`);remove.disabled=!chromaforgeArchiveWritable;
+      row.append(description,restore,remove);fragment.append(row);
+    }
+    chromaforgeArchiveHost.replaceChildren(fragment);
+    const status=chromaforgeStatus;
+    if(status){
+      status.textContent=chromaforgeArchiveWritable?`${chromaforgeArchive.length} saved study${chromaforgeArchive.length===1?'':'ies'} · Original AURA archive preserved.`:
+        `READ ONLY · ${chromaforgeArchiveError} Export the original archive before changing storage.`;
+    }
+    const save=$('[data-action="chromaforge-save"]',root),imp=$('[data-action="chromaforge-import"]',root),generate=$('[data-action="chromaforge-generate"]',root);
+    if(save)save.disabled=!chromaforgeArchiveWritable;
+    if(imp)imp.disabled=!chromaforgeArchiveWritable;
+    if(generate)generate.disabled=false;
+  }
+  async function writeChromaForgeArchive(nextValue){
+    if(!chromaforgeArchiveWritable)throw new Error(chromaforgeArchiveError||'The archive is read-only.');
+    const next=normalizeChromaForgeArchive(nextValue);
+    if(!navigator.locks||typeof navigator.locks.request!=='function')throw new Error('Cross-tab storage locking is unavailable. The archive was not changed.');
+    const serialized=JSON.stringify(next);
+    await navigator.locks.request(chromaforgeArchiveLock,{mode:'exclusive'},async()=>{
+      if(chromaforgeDisposed)throw new Error('Color Lab is closing. Reopen it before saving.');
+      let current;
+      try{current=localStorage.getItem(chromaforgeArchiveKey);}catch(error){throw new Error(`The archive could not be inspected: ${error?.message||'storage read failed'}.`);}
+      if(current!==chromaforgeArchiveRaw)throw new Error('Another AURA or Color Lab session changed the archive. The newer record was preserved; reload before editing again.');
+      try{localStorage.setItem(chromaforgeArchiveKey,serialized);}
+      catch(error){let after;try{after=localStorage.getItem(chromaforgeArchiveKey);}catch(readError){throw new Error(`Archive save is uncertain because read-back failed: ${readError?.message||'storage unavailable'}.`);}if(after!==serialized){if(after!==chromaforgeArchiveRaw)throw new Error('The archive changed during a failed save. The newer record was preserved.');throw error;}}
+      let verified;try{verified=localStorage.getItem(chromaforgeArchiveKey);}catch(error){throw new Error(`The archive could not be verified: ${error?.message||'storage read failed'}.`);}
+      if(verified!==serialized)throw new Error('Archive save failed read-back verification.');
+    });
+    chromaforgeArchiveRaw=serialized;chromaforgeArchive=next;
+    window.dispatchEvent(new CustomEvent('curioid:aura-palette-archive-updated'));
+    renderChromaForgeArchive();
+    return true;
+  }
+  function refreshChromaForgeArchive(){readChromaForgeArchive();renderChromaForgeArchive();}
+  const onChromaForgeArchiveUpdated=()=>{if(!chromaforgeDisposed)refreshChromaForgeArchive();};
+  const onChromaForgeStorage=event=>{if(!chromaforgeDisposed&&event.key===chromaforgeArchiveKey)refreshChromaForgeArchive();};
+  window.addEventListener('curioid:aura-palette-archive-updated',onChromaForgeArchiveUpdated);
+  window.addEventListener('storage',onChromaForgeStorage);
+  renderChromaForgePalette();readChromaForgeArchive();renderChromaForgeArchive();
+  $('[data-action="chromaforge-generate"]',root)?.addEventListener('click',()=>{chromaforgeSequenceIndex=(chromaforgeSequenceIndex+1)%chromaforgeSequenceNames.length;renderChromaForgePalette();if(chromaforgeStatus)chromaforgeStatus.textContent=`Approved neutral sequence: ${chromaforgeSequenceNames[chromaforgeSequenceIndex]}.`;});
+  $('[data-action="chromaforge-copy"]',root)?.addEventListener('click',async()=>{
+    const css=':root {\n  --aura-neutral-01: #808080;\n  --aura-neutral-02: #F5F5DC;\n  --aura-neutral-03: #FFFFFF;\n}';
+    try{await curioidClipboard.writeText(css);if(chromaforgeStatus)chromaforgeStatus.textContent='Three neutral CSS tokens copied.';}
+    catch(_){downloadBlob(new Blob([css],{type:'text/css'}),'chromaforge-neutral-tokens.css');if(chromaforgeStatus)chromaforgeStatus.textContent='CSS token file exported because clipboard access was unavailable.';}
+  });
+  $('[data-action="chromaforge-save"]',root)?.addEventListener('click',async()=>{
+    try{await writeChromaForgeArchive([...chromaforgeArchive,{name:chromaforgeSequenceNames[chromaforgeSequenceIndex],colors:chromaforgeColors,savedAt:new Date().toISOString()}].slice(-20));if(chromaforgeStatus)chromaforgeStatus.textContent=`${chromaforgeSequenceNames[chromaforgeSequenceIndex]} saved to the shared AURA-compatible archive.`;}
+    catch(error){if(chromaforgeStatus)chromaforgeStatus.textContent=`Save failed; existing records were preserved. ${String(error?.message||error)}`;}
+  });
+  $('[data-action="chromaforge-export"]',root)?.addEventListener('click',()=>{
+    if(!chromaforgeArchiveWritable&&chromaforgeArchiveRaw===null){if(chromaforgeStatus)chromaforgeStatus.textContent='The original archive could not be read in this browser, so no empty recovery file was created.';return;}
+    const payload={format:'curioid-aura-creative-output',version:1,report:null,palettes:chromaforgeArchive.slice(-20),personas:[]};
+    const raw=chromaforgeArchiveRaw!==null&&!chromaforgeArchiveWritable?chromaforgeArchiveRaw:JSON.stringify(payload,null,2);
+    downloadBlob(new Blob([raw],{type:'application/json'}),chromaforgeArchiveWritable?'chromaforge-aura-palette-archive.json':'chromaforge-aura-palette-recovery.json');
+    if(chromaforgeStatus)chromaforgeStatus.textContent=chromaforgeArchiveWritable?'AURA-compatible palette archive exported.':'Original raw archive exported without modifying it.';
+  });
+  const chromaforgeImportInput=$('[data-chromaforge-import-file]',root);
+  $('[data-action="chromaforge-import"]',root)?.addEventListener('click',()=>chromaforgeImportInput?.click());
+  chromaforgeImportInput?.addEventListener('change',async event=>{
+    const input=event.currentTarget,file=input.files?.[0];input.value='';if(!file)return;
+    try{
+      const payload=JSON.parse(await file.text());
+      if(payload?.format!=='curioid-aura-creative-output'||payload.version!==1||!Array.isArray(payload.palettes))throw new Error('Choose an AURA creative-output v1 archive containing palette studies.');
+      const incoming=normalizeChromaForgeArchive(payload.palettes.slice(0,20));
+      if(!incoming.length)throw new Error('The selected archive contains no valid palette studies.');
+      await writeChromaForgeArchive([...chromaforgeArchive,...incoming].slice(-20));
+      if(chromaforgeStatus)chromaforgeStatus.textContent=`Imported ${incoming.length} palette study${incoming.length===1?'':'ies'}; the AURA archive format and key remain unchanged.`;
+    }catch(error){if(chromaforgeStatus)chromaforgeStatus.textContent=`Import failed; existing records were preserved. ${String(error?.message||error)}`;}
+  });
+  chromaforgeArchiveHost?.addEventListener('click',async event=>{
+    const target=event.target instanceof Element?event.target.closest('button[data-chromaforge-restore],button[data-chromaforge-delete]'):null;if(!target)return;
+    const index=Number(target.dataset.chromaforgeRestore??target.dataset.chromaforgeDelete);
+    if(!Number.isInteger(index)||index<0||index>=chromaforgeArchive.length)return;
+    if(target.hasAttribute('data-chromaforge-restore')){
+      const entry=chromaforgeArchive[index],incoming=entry.colors.filter(chromaforgeValidHex).slice(0,5),fallback=['#d6ff69','#baa7ff','#ff9cba','#85e6da','#f0d7a8'];
+      while(incoming.length<5)incoming.push(fallback[incoming.length]);
+      colors=incoming;locked=[false,false,false,false,false];restored=true;render();
+      if(chromaforgeStatus)chromaforgeStatus.textContent=`${entry.name} loaded into Color Alchemist. The original archive entry was not changed.`;
+      return;
+    }
+    if(!chromaforgeArchiveWritable)return;
+    if(!window.confirm(`Delete “${chromaforgeArchive[index].name}” from the shared palette archive?`))return;
+    try{await writeChromaForgeArchive(chromaforgeArchive.filter((_,itemIndex)=>itemIndex!==index));if(chromaforgeStatus)chromaforgeStatus.textContent='Palette study deleted. Other AURA records remain unchanged.';}
+    catch(error){if(chromaforgeStatus)chromaforgeStatus.textContent=`Delete failed; original archive preserved. ${String(error?.message||error)}`;}
+  });
   const persistPalette=()=>{
     if(!paletteWritable)return Promise.resolve(false);
     const serialized=JSON.stringify({colors:colors.slice(),locked:locked.slice()});
@@ -117,7 +263,7 @@ function bindColor(root,api={}){
   });
   $('[data-range="variation"]',root).addEventListener('input',compose);
   if(restored)render();else compose();
-  return()=>{paletteDisposed=true;};
+  return()=>{paletteDisposed=true;chromaforgeDisposed=true;window.removeEventListener('curioid:aura-palette-archive-updated',onChromaForgeArchiveUpdated);window.removeEventListener('storage',onChromaForgeStorage);};
 }
 
 function wrapCanvasText(ctx,text,maxWidth){
@@ -159,13 +305,145 @@ function createStandaloneVectorMarkup(svg,serializer){
   return output.serializeToString(clone);
 }
 
-function typeMarkup(){return projectFrame('Creative tool / 02','Type Foundry','Set a phrase, give it a voice and build a small typographic specimen. A poster maker for words that want to look slightly out of place.',`<div class="type-poster-wrap"><canvas class="tool-canvas type-canvas" aria-label="Typography poster preview"></canvas></div><div class="tool-button-row">${action('New composition','type-random',true)}${action('↓ Export poster','type-export')}</div>`,panel('Type controls',`<label class="tool-control"><span>Main phrase</span><input type="text" data-type-main maxlength="40" value="THE QUIET PART"></label><label class="tool-control"><span>Small line</span><input type="text" data-type-sub maxlength="70" value="A STUDY IN ALMOST SAYING IT"></label>${select('Typeface','type-font',[['sans','Modern sans'],['serif','Editorial serif'],['mono','Monospace'],['condensed','Condensed bold']])}${select('Composition','type-layout',[['stack','Stacked'],['split','Split field'],['orbit','Orbiting'],['poster','Classic poster']])}${range('Scale','type-scale',30,100,74)}${range('Distortion','type-distort',0,100,28)}<label class="tool-control"><span>Accent color</span><input type="color" data-type-color value="#d6ff69"></label><div class="type-word-lens"><div class="tool-button-row">${action('Analyze word rhythm','type-word-analyze')}${action('Read aloud on this device','type-speak')}${action('Stop voice','type-stop')}</div><p class="tool-small" data-type-word-report role="status" aria-live="polite">Optional local pronunciation analysis. The large lexicon loads only when requested; it does not contain definitions.</p><p class="tool-small" data-type-speech-status role="status" aria-live="polite">Read-aloud uses a browser/OS voice marked device-local and starts only when clicked. No microphone or speech recognition is used.</p></div><p class="tool-small">Use your own words. The preview is drawn locally and exported as a PNG.</p>`),'The poster is rendered with system fonts, so no font files are downloaded or embedded. Sound analysis uses the shared local US-English pronunciation register. Read-aloud uses only a voice exposed as device-local by the browser; it is optional and user-initiated.');}
+function typeMarkup(){return projectFrame('Creative tool / 02','Type Foundry','Set a phrase, give it a voice and build a small typographic specimen. A poster maker for words that want to look slightly out of place.',`<div class="type-poster-wrap"><canvas class="tool-canvas type-canvas" aria-label="Typography poster preview"></canvas></div><div class="tool-button-row">${action('New composition','type-random',true)}${action('↓ Export poster','type-export')}</div>`,panel('Type controls',`<label class="tool-control"><span>Main phrase</span><input type="text" data-type-main maxlength="40" value="THE QUIET PART"></label><label class="tool-control"><span>Small line</span><input type="text" data-type-sub maxlength="70" value="A STUDY IN ALMOST SAYING IT"></label>${select('Typeface','type-font',[['sans','Modern sans'],['serif','Editorial serif'],['mono','Monospace'],['condensed','Condensed bold']])}${select('Composition','type-layout',[['stack','Stacked'],['split','Split field'],['orbit','Orbiting'],['poster','Classic poster']])}${range('Scale','type-scale',30,100,74)}${range('Distortion','type-distort',0,100,28)}<label class="tool-control"><span>Accent color</span><input type="color" data-type-color value="#d6ff69"></label><div class="type-word-lens"><div class="tool-button-row">${action('Analyze word rhythm','type-word-analyze')}${action('Read aloud on this device','type-speak')}${action('Stop voice','type-stop')}</div><p class="tool-small" data-type-word-report role="status" aria-live="polite">Optional local pronunciation analysis. The large lexicon loads only when requested; it does not contain definitions.</p><p class="tool-small" data-type-speech-status role="status" aria-live="polite">Read-aloud uses a browser/OS voice marked device-local and starts only when clicked. No microphone or speech recognition is used.</p></div><p class="tool-small">Use your own words. The preview is drawn locally and exported as a PNG.</p><section class="type-syntaxmuse-panel" data-type-syntaxmuse><p class="tool-eyebrow">LANGUAGE NORMALIZATION / SYNTAXMUSE</p><p class="tool-small">Turn an expression into an intentionally overconfident KPI statement, then inspect its sound and rhythm with the shared local pronunciation register.</p><label class="tool-control"><span>Source expression</span><textarea data-type-syntax-source rows="4" maxlength="1200">The moon wept silver</textarea></label><div class="tool-button-row">${action('Compile to KPI','type-syntax-compile',true)}${action('Load approved example','type-syntax-example')}${action('Phonetic audit','type-syntax-audit')}</div><div class="type-syntax-output"><small>COMPLIANT OUTPUT / FINAL</small><p data-type-syntax-output aria-live="polite">Q3 lunar liquidity exceeded projected benchmarks.</p><div class="type-syntax-gates" data-type-syntax-gates role="list" aria-label="Fourteen normalization checks"><span data-type-syntax-gate="0" role="listitem">01</span><span data-type-syntax-gate="1" role="listitem">02</span><span data-type-syntax-gate="2" role="listitem">03</span><span data-type-syntax-gate="3" role="listitem">04</span><span data-type-syntax-gate="4" role="listitem">05</span><span data-type-syntax-gate="5" role="listitem">06</span><span data-type-syntax-gate="6" role="listitem">07</span><span data-type-syntax-gate="7" role="listitem">08</span><span data-type-syntax-gate="8" role="listitem">09</span><span data-type-syntax-gate="9" role="listitem">10</span><span data-type-syntax-gate="10" role="listitem">11</span><span data-type-syntax-gate="11" role="listitem">12</span><span data-type-syntax-gate="12" role="listitem">13</span><span data-type-syntax-gate="13" role="listitem">14</span></div></div><p class="tool-small" data-type-syntax-status role="status" aria-live="polite">Ready. Analysis stays in this browser.</p><section class="type-syntax-report" data-type-syntax-report hidden><div data-type-syntax-report-content aria-live="polite"></div></section><div class="tool-button-row">${action('Copy statement','type-syntax-copy')}${action('Export language review','type-syntax-export')}</div></section>`),'The poster is rendered with system fonts, so no font files are downloaded or embedded. Sound analysis uses the shared local US-English pronunciation register. Read-aloud uses only a voice exposed as device-local by the browser; it is optional and user-initiated.');}
 
 function bindType(root){const canvas=$('.type-canvas',root);function draw(target=canvas){const isPreview=target===canvas,w=isPreview?(canvas.clientWidth||800):1600,h=isPreview?(canvas.clientHeight||500):1000,dpr=isPreview?Math.min(1.5,devicePixelRatio||1):1,pixelW=Math.max(1,Math.round(w*dpr)),pixelH=Math.max(1,Math.round(h*dpr));if(target.width!==pixelW)target.width=pixelW;if(target.height!==pixelH)target.height=pixelH;const ctx=target.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#191923';ctx.fillRect(0,0,w,h);const main=$('[data-type-main]',root).value||' ',sub=$('[data-type-sub]',root).value||'',font=$('[data-select="type-font"]',root).value,layout=$('[data-select="type-layout"]',root).value,scale=+$('[data-range="type-scale"]',root).value/100,dist=+$('[data-range="type-distort"]',root).value/100,color=$('[data-type-color]',root).value;ctx.save();ctx.translate(w/2,h/2);ctx.rotate(dist*.035);ctx.fillStyle='#dcdbe2';ctx.strokeStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';const family=font==='serif'?'Georgia,serif':font==='mono'?'ui-monospace,monospace':'system-ui,sans-serif',weight=font==='condensed'?'1000':'900',size=Math.min(w*.13,105)*scale;ctx.shadowColor=color+'44';ctx.shadowBlur=dist*.28;ctx.globalAlpha=.94;const titleWidth=w*.82,titleHeight=h*.34,titleTop=-h*.20;
 if(layout==='orbit'){const fitted=fitCanvasTextBlock(ctx,main.toUpperCase(),{fontFamily:family,fontWeight:weight,fontSize:size*.72,minFontSize:size*.25,maxWidth:titleWidth,maxHeight:titleHeight,lineHeightRatio:1,maxLines:1});ctx.font=`${weight} ${fitted.fontSize}px ${family}`;ctx.strokeText(fitted.lines[0]||'',0,0);ctx.fillStyle=color;ctx.fillText(fitted.lines[0]||'',0,0);}
 else if(layout==='split'){const pieces=main.toUpperCase().split(/\s+/u),cut=Math.ceil(pieces.length/2),halves=[pieces.slice(0,cut).join(' '),pieces.slice(cut).join(' ')];halves.forEach((piece,index)=>{const fitted=fitCanvasTextBlock(ctx,piece,{fontFamily:family,fontWeight:weight,fontSize:size*.86,minFontSize:size*.28,maxWidth:titleWidth*.48,maxHeight:titleHeight,lineHeightRatio:.98,maxLines:4});ctx.font=`${weight} ${fitted.fontSize}px ${family}`;ctx.textAlign='left';ctx.fillStyle=index? '#eee':color;const x=index?titleWidth*.02:-titleWidth*.5;fitted.lines.forEach((line,lineIndex)=>ctx.fillText(line,x,titleTop+lineIndex*fitted.lineHeight));});}
 else{const fitted=fitCanvasTextBlock(ctx,main.toUpperCase(),{fontFamily:family,fontWeight:weight,fontSize:size,minFontSize:size*.28,maxWidth:titleWidth,maxHeight:titleHeight,lineHeightRatio:.94,maxLines:5});ctx.font=`${weight} ${fitted.fontSize}px ${family}`;ctx.textAlign='center';fitted.lines.forEach((line,index)=>{ctx.fillStyle=index%2?color:'#eee';let hash=2166136261;for(const glyph of Array.from(line))hash=Math.imul(hash^glyph.codePointAt(0),16777619);const jitter=dist*((hash>>>0)%25-12);ctx.fillText(line,jitter,titleTop+index*fitted.lineHeight);});}
-ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.fillStyle=color;ctx.fillRect(-w*.4,h*.22,w*.8,2);const subFit=fitCanvasTextBlock(ctx,sub.toUpperCase(),{fontFamily:'ui-monospace,monospace',fontWeight:'400',fontSize:Math.max(10,w*.018),minFontSize:8,maxWidth:w*.8,maxHeight:h*.11,lineHeightRatio:1.15,maxLines:2});ctx.font=`400 ${subFit.fontSize}px ui-monospace,monospace`;ctx.textAlign='left';ctx.fillStyle='#aaa8b3';subFit.lines.forEach((line,index)=>ctx.fillText(line,-w*.4,h*.27+index*subFit.lineHeight));ctx.textAlign='right';ctx.fillStyle='#777582';ctx.font='10px ui-monospace,monospace';ctx.fillText('CURIOID / TYPE STUDY',w*.4,h*.42);ctx.restore();}const stopResize=observeResize(canvas,()=>draw());const mainInput=$('[data-type-main]',root),wordAnalyzeButton=$('[data-action="type-word-analyze"]',root),wordReport=$('[data-type-word-report]',root),speechButton=$('[data-action="type-speak"]',root),speechStopButton=$('[data-action="type-stop"]',root),speechStatus=$('[data-type-speech-status]',root);let wordAnalysisRevision=0;const speechQueue=window.CurioidSpeech?.createQueue((state,detail)=>{const messages={queued:'Read-aloud queued with a device-local voice.',speaking:'Reading the phrase aloud.',finished:'Read-aloud finished.',stopped:'Read-aloud stopped.',unsupported:String(detail||'No device-local English voice is available.'),error:`Speech error: ${String(detail||'voice unavailable').slice(0,120)}`};if(messages[state]&&speechStatus)speechStatus.textContent=messages[state];if(speechStopButton&&['finished','stopped','unsupported','error','empty'].includes(state))speechStopButton.disabled=true;if(speechStopButton&&['queued','speaking'].includes(state))speechStopButton.disabled=false;});if(!speechQueue?.supported){speechButton.disabled=true;speechStatus.textContent='Speech synthesis is unavailable in this browser.';}speechStopButton.disabled=true;const stopTypeSpeech=()=>{speechQueue?.stop(false);speechStopButton.disabled=true;};const invalidateWordAnalysis=()=>{wordAnalysisRevision++;stopTypeSpeech();if(wordReport)wordReport.textContent='Phrase changed. Analyze again to refresh the pronunciation notes.';if(speechStatus)speechStatus.textContent='Phrase changed. Press Read aloud again when ready.';};mainInput.addEventListener('input',invalidateWordAnalysis);speechButton.addEventListener('click',()=>{const phrase=mainInput.value.trim();if(!phrase){speechStatus.textContent='Enter a phrase first.';return;}if(!speechQueue?.supported){speechStatus.textContent='Speech synthesis is unavailable in this browser.';return;}const started=speechQueue.speak(phrase,{lang:'en-US',rate:1,localOnly:true});speechStopButton.disabled=!started;if(!started)speechStatus.textContent='No device-local English voice could start.';});speechStopButton.addEventListener('click',()=>{speechQueue?.stop(true);speechStopButton.disabled=true;});const onTypeVisibility=()=>{if(document.hidden)stopTypeSpeech();};document.addEventListener('visibilitychange',onTypeVisibility);['[data-type-main]','[data-type-sub]','[data-select="type-font"]','[data-select="type-layout"]','[data-range="type-scale"]','[data-range="type-distort"]','[data-type-color]'].forEach(s=>$(s,root).addEventListener('input',()=>draw()));$('[data-select="type-font"]',root).addEventListener('change',()=>draw());$('[data-select="type-layout"]',root).addEventListener('change',()=>draw());wordAnalyzeButton.addEventListener('click',async()=>{const phrase=mainInput.value.trim();if(!phrase){wordReport.textContent='Enter a phrase first.';return;}const revision=++wordAnalysisRevision;wordAnalyzeButton.disabled=true;wordAnalyzeButton.setAttribute('aria-busy','true');wordReport.textContent='Loading the shared local pronunciation register…';try{const ensure=window.CurioidWordServices?.ensure;if(typeof ensure!=='function')throw new Error('The shared word service is unavailable.');const tools=await ensure();if(revision!==wordAnalysisRevision||phrase!==mainInput.value.trim())return;const words=(phrase.toLowerCase().match(/[a-z]+(?:\x27[a-z]+)?/g)||[]).slice(0,12),entries=words.map(word=>tools.lookup(word)),matched=entries.filter(Boolean),syllables=matched.reduce((sum,item)=>sum+item.syllables,0),details=matched.slice(0,8).map(item=>`${item.word}: ${item.ipa||'pronunciation unavailable'} · ${item.syllables} syllable${item.syllables===1?'':'s'} · stress ${item.stress||'not marked'}`);const unknown=words.filter((word,index)=>!entries[index]);const summary=`${matched.length}/${words.length} words matched · ${syllables} matched syllables · broad General American pronunciation`;wordReport.replaceChildren();const summaryNode=document.createElement('strong');summaryNode.textContent=summary;const detailsNode=document.createElement('span');detailsNode.textContent=details.length?details.join(' | '):'No words matched this pronunciation register.';wordReport.append(summaryNode,document.createElement('br'),detailsNode);if(unknown.length){const unknownNode=document.createElement('span');unknownNode.textContent=` · Not in this register: ${unknown.join(', ')} (not a spelling verdict).`;wordReport.append(unknownNode);} }catch(error){if(revision===wordAnalysisRevision)wordReport.textContent=`Word rhythm analysis unavailable: ${String(error?.message||error).slice(0,180)}`;}finally{wordAnalyzeButton.disabled=false;wordAnalyzeButton.removeAttribute('aria-busy');}});$('[data-action="type-random"]',root).addEventListener('click',()=>{const phrases=['SOMETHING IS MISSING','PLEASE REMAIN HERE','A VERY SMALL DISTANCE','THE ROOM WAS READY','WE HAVE ALWAYS BEEN OPEN','NOTHING TO REPORT'];mainInput.value=pick(phrases);invalidateWordAnalysis();$('[data-type-color]',root).value=pick(['#d6ff69','#baa7ff','#ff9cba','#85e6da']);draw();});$('[data-action="type-export"]',root).addEventListener('click',()=>{const exportCanvas=document.createElement('canvas');draw(exportCanvas);saveCanvas(exportCanvas,'type-foundry-poster-1600x1000.png');});return()=>{wordAnalysisRevision++;stopTypeSpeech();speechQueue?.dispose();document.removeEventListener('visibilitychange',onTypeVisibility);stopResize();};}
+ctx.globalAlpha=1;ctx.shadowBlur=0;ctx.fillStyle=color;ctx.fillRect(-w*.4,h*.22,w*.8,2);const subFit=fitCanvasTextBlock(ctx,sub.toUpperCase(),{fontFamily:'ui-monospace,monospace',fontWeight:'400',fontSize:Math.max(10,w*.018),minFontSize:8,maxWidth:w*.8,maxHeight:h*.11,lineHeightRatio:1.15,maxLines:2});ctx.font=`400 ${subFit.fontSize}px ui-monospace,monospace`;ctx.textAlign='left';ctx.fillStyle='#aaa8b3';subFit.lines.forEach((line,index)=>ctx.fillText(line,-w*.4,h*.27+index*subFit.lineHeight));ctx.textAlign='right';ctx.fillStyle='#777582';ctx.font='10px ui-monospace,monospace';ctx.fillText('CURIOID / TYPE STUDY',w*.4,h*.42);ctx.restore();}const cleanupSyntaxMuse=bindTypeSyntaxMuse(root);const stopResize=observeResize(canvas,()=>draw());const mainInput=$('[data-type-main]',root),wordAnalyzeButton=$('[data-action="type-word-analyze"]',root),wordReport=$('[data-type-word-report]',root),speechButton=$('[data-action="type-speak"]',root),speechStopButton=$('[data-action="type-stop"]',root),speechStatus=$('[data-type-speech-status]',root);let wordAnalysisRevision=0;const speechQueue=window.CurioidSpeech?.createQueue((state,detail)=>{const messages={queued:'Read-aloud queued with a device-local voice.',speaking:'Reading the phrase aloud.',finished:'Read-aloud finished.',stopped:'Read-aloud stopped.',unsupported:String(detail||'No device-local English voice is available.'),error:`Speech error: ${String(detail||'voice unavailable').slice(0,120)}`};if(messages[state]&&speechStatus)speechStatus.textContent=messages[state];if(speechStopButton&&['finished','stopped','unsupported','error','empty'].includes(state))speechStopButton.disabled=true;if(speechStopButton&&['queued','speaking'].includes(state))speechStopButton.disabled=false;});if(!speechQueue?.supported){speechButton.disabled=true;speechStatus.textContent='Speech synthesis is unavailable in this browser.';}speechStopButton.disabled=true;const stopTypeSpeech=()=>{speechQueue?.stop(false);speechStopButton.disabled=true;};const invalidateWordAnalysis=()=>{wordAnalysisRevision++;stopTypeSpeech();if(wordReport)wordReport.textContent='Phrase changed. Analyze again to refresh the pronunciation notes.';if(speechStatus)speechStatus.textContent='Phrase changed. Press Read aloud again when ready.';};mainInput.addEventListener('input',invalidateWordAnalysis);speechButton.addEventListener('click',()=>{const phrase=mainInput.value.trim();if(!phrase){speechStatus.textContent='Enter a phrase first.';return;}if(!speechQueue?.supported){speechStatus.textContent='Speech synthesis is unavailable in this browser.';return;}const started=speechQueue.speak(phrase,{lang:'en-US',rate:1,localOnly:true});speechStopButton.disabled=!started;if(!started)speechStatus.textContent='No device-local English voice could start.';});speechStopButton.addEventListener('click',()=>{speechQueue?.stop(true);speechStopButton.disabled=true;});const onTypeVisibility=()=>{if(document.hidden)stopTypeSpeech();};document.addEventListener('visibilitychange',onTypeVisibility);['[data-type-main]','[data-type-sub]','[data-select="type-font"]','[data-select="type-layout"]','[data-range="type-scale"]','[data-range="type-distort"]','[data-type-color]'].forEach(s=>$(s,root).addEventListener('input',()=>draw()));$('[data-select="type-font"]',root).addEventListener('change',()=>draw());$('[data-select="type-layout"]',root).addEventListener('change',()=>draw());wordAnalyzeButton.addEventListener('click',async()=>{const phrase=mainInput.value.trim();if(!phrase){wordReport.textContent='Enter a phrase first.';return;}const revision=++wordAnalysisRevision;wordAnalyzeButton.disabled=true;wordAnalyzeButton.setAttribute('aria-busy','true');wordReport.textContent='Loading the shared local pronunciation register…';try{const ensure=window.CurioidWordServices?.ensure;if(typeof ensure!=='function')throw new Error('The shared word service is unavailable.');const tools=await ensure();if(revision!==wordAnalysisRevision||phrase!==mainInput.value.trim())return;const words=(phrase.toLowerCase().match(/[a-z]+(?:\x27[a-z]+)?/g)||[]).slice(0,12),entries=words.map(word=>tools.lookup(word)),matched=entries.filter(Boolean),syllables=matched.reduce((sum,item)=>sum+item.syllables,0),details=matched.slice(0,8).map(item=>`${item.word}: ${item.ipa||'pronunciation unavailable'} · ${item.syllables} syllable${item.syllables===1?'':'s'} · stress ${item.stress||'not marked'}`);const unknown=words.filter((word,index)=>!entries[index]);const summary=`${matched.length}/${words.length} words matched · ${syllables} matched syllables · broad General American pronunciation`;wordReport.replaceChildren();const summaryNode=document.createElement('strong');summaryNode.textContent=summary;const detailsNode=document.createElement('span');detailsNode.textContent=details.length?details.join(' | '):'No words matched this pronunciation register.';wordReport.append(summaryNode,document.createElement('br'),detailsNode);if(unknown.length){const unknownNode=document.createElement('span');unknownNode.textContent=` · Not in this register: ${unknown.join(', ')} (not a spelling verdict).`;wordReport.append(unknownNode);} }catch(error){if(revision===wordAnalysisRevision)wordReport.textContent=`Word rhythm analysis unavailable: ${String(error?.message||error).slice(0,180)}`;}finally{wordAnalyzeButton.disabled=false;wordAnalyzeButton.removeAttribute('aria-busy');}});$('[data-action="type-random"]',root).addEventListener('click',()=>{const phrases=['SOMETHING IS MISSING','PLEASE REMAIN HERE','A VERY SMALL DISTANCE','THE ROOM WAS READY','WE HAVE ALWAYS BEEN OPEN','NOTHING TO REPORT'];mainInput.value=pick(phrases);invalidateWordAnalysis();$('[data-type-color]',root).value=pick(['#d6ff69','#baa7ff','#ff9cba','#85e6da']);draw();});$('[data-action="type-export"]',root).addEventListener('click',()=>{const exportCanvas=document.createElement('canvas');draw(exportCanvas);saveCanvas(exportCanvas,'type-foundry-poster-1600x1000.png');});return()=>{cleanupSyntaxMuse();wordAnalysisRevision++;stopTypeSpeech();speechQueue?.dispose();document.removeEventListener('visibilitychange',onTypeVisibility);stopResize();};}
+
+
+function bindTypeSyntaxMuse(root){
+  const panel=$('[data-type-syntaxmuse]',root);
+  if(!panel)return()=>{};
+  const source=$('[data-type-syntax-source]',panel);
+  const output=$('[data-type-syntax-output]',panel);
+  const status=$('[data-type-syntax-status]',panel);
+  const reportPanel=$('[data-type-syntax-report]',panel);
+  const reportHost=$('[data-type-syntax-report-content]',panel);
+  const gates=Array.from(panel.querySelectorAll('[data-type-syntax-gate]'));
+  const compileButton=$('[data-action="type-syntax-compile"]',panel);
+  const exampleButton=$('[data-action="type-syntax-example"]',panel);
+  const auditButton=$('[data-action="type-syntax-audit"]',panel);
+  const copyButton=$('[data-action="type-syntax-copy"]',panel);
+  const exportButton=$('[data-action="type-syntax-export"]',panel);
+  let revision=0,reportText='',disposed=false;
+  const current=()=>!disposed&&root.isConnected&&panel.isConnected;
+  function compile(){
+    const value=String(source?.value||'').trim()||'The moon wept silver';
+    let result;
+    if(/moon.{0,20}wept.{0,20}silver/i.test(value))result='Q3 lunar liquidity exceeded projected benchmarks.';
+    else{
+      const words=value.toLowerCase().replace(/[^a-z0-9\s-]/g,' ').split(/\s+/).filter(Boolean);
+      const anchor=(words.find(word=>word.length>4&&!['there','their','about','would','could','should','silver','wept'].includes(word))||'creative').replace(/(^|[- ])\w/g,match=>match.toUpperCase());
+      const action=/\b(wept|cried|fell|broke|burned|dreamed|sang|shouted|whispered)\b/i.test(value)?'emotional variance':'unstructured expression';
+      result='Q3 '+anchor+' utilization exceeded projected benchmarks; '+action+' has been normalized into scalable operational value.';
+    }
+    if(output)output.textContent=result;
+    gates.forEach(gate=>gate.classList.add('cleared'));
+    if(status)status.textContent='14-layer language normalization completed. The source expression remains unchanged.';
+    revision++;
+    return result;
+  }
+  function section(host,title,items,empty){
+    const wrapper=document.createElement('section');
+    wrapper.className='type-syntax-report-section';
+    const heading=document.createElement('strong');
+    heading.textContent=title;
+    const body=document.createElement('p');
+    body.textContent=items.length?items.join(' · '):empty;
+    wrapper.append(heading,body);
+    host.appendChild(wrapper);
+  }
+  async function analyze(){
+    const value=String(source?.value||'').trim();
+    if(!value){if(status)status.textContent='Enter a source expression before requesting a phonetic audit.';return;}
+    const token=++revision;
+    if(auditButton){auditButton.disabled=true;auditButton.setAttribute('aria-busy','true');}
+    if(reportPanel)reportPanel.hidden=false;
+    if(reportHost)reportHost.textContent='';
+    if(status)status.textContent='Loading the shared local pronunciation register…';
+    try{
+      const ensure=window.CurioidWordServices?.ensure;
+      if(typeof ensure!=='function')throw new Error('The shared local pronunciation register is unavailable.');
+      const tools=await ensure();
+      if(!current()||token!==revision||value!==String(source?.value||'').trim())return;
+      const analysis=tools.analyzeText(value);
+      const last=analysis.wordEntries[analysis.wordEntries.length-1];
+      const rhymes=last?await tools.rhymes(last.word,8):[];
+      if(!current()||token!==revision||value!==String(source?.value||'').trim())return;
+      const lines=[
+        'SOURCE EXPRESSION: '+value,
+        'NORMALIZED STATEMENT: '+String(output?.textContent||''),
+        'WORDS: '+analysis.tokenCount+' analyzed · '+analysis.knownCount+' pronunciation matches · '+analysis.syllableCount+' known syllables · '+analysis.unknownWordCount+' unmatched unique words',
+        'WORD PHONETICS: '+analysis.wordEntries.slice(0,30).map(item=>item.word+': '+(item.ipa||'IPA unavailable')+' / '+item.syllables+' syllable(s) / '+(item.stress||'unmarked')).join(' | '),
+        'LINE RHYTHM: '+analysis.lineProfiles.map(item=>item.syllables+' syllables / '+(item.stress||'no known stress pattern')).join(' | '),
+        'ALLITERATION: '+analysis.alliteration.map(group=>group.words.join(', ')).join(' | '),
+        'ASSONANCE: '+analysis.assonance.map(group=>group.words.join(', ')).join(' | '),
+        'END RHYMES: '+analysis.endRhymes.map(group=>group.words.join(' ↔ ')).join(' | '),
+        'RHYMES FOR '+(last?.word||'FINAL WORD')+': '+rhymes.join(', '),
+        'UNMATCHED WORDS: '+analysis.unknownWords.join(', '),
+        analysis.truncated?'PARTIAL ANALYSIS: '+analysis.truncationReasons.join(', ')+' limit reached.':'ANALYSIS: complete within the local service limits.'
+      ];
+      reportText=lines.join('\n');
+      if(reportHost){
+        reportHost.replaceChildren();
+        const summary=document.createElement('p');
+        summary.className='tool-small';
+        summary.textContent=analysis.tokenCount+' analyzed words · '+analysis.knownCount+' pronunciation matches · '+analysis.syllableCount+' known syllables · '+analysis.unknownWordCount+' unmatched unique word(s)'+(analysis.truncated?' · partial analysis':'')+'. Unmatched words are not spelling verdicts.';
+        reportHost.appendChild(summary);
+        section(reportHost,'WORD PHONETICS / BROAD GENERAL AMERICAN IPA',analysis.wordEntries.slice(0,30).map(item=>item.word+': '+(item.ipa||'IPA unavailable')+' / '+item.syllables+' syllable(s) / '+(item.stress||'unmarked')),'No pronunciation entries found.');
+        section(reportHost,'LINE RHYTHM',analysis.lineProfiles.map(item=>item.syllables+' syllables / '+(item.stress||'no known stress pattern')),'No complete lines to inspect.');
+        section(reportHost,'ALLITERATION',analysis.alliteration.map(group=>group.words.join(', ')),'No repeated initial sounds found.');
+        section(reportHost,'ASSONANCE',analysis.assonance.map(group=>group.words.join(', ')),'No repeated stressed-vowel groups found.');
+        section(reportHost,'END RHYMES',analysis.endRhymes.map(group=>group.words.join(' ↔ ')),'No repeated line-ending rhyme keys found.');
+        section(reportHost,'RHYMES FOR '+(last?.word?.toUpperCase()||'FINAL WORD'),rhymes,'No exact pronunciation rhymes found.');
+        section(reportHost,'NOT IN THE PRONUNCIATION REGISTER',analysis.unknownWords,'All analyzed tokens matched. Proper names and newly coined words may still be valid.');
+      }
+      if(status)status.textContent=analysis.truncated?'Partial local phonetic analysis complete. Some service limits were reached.':'Local phonetic analysis complete. Nothing was sent to a remote service.';
+    }catch(error){
+      if(current()&&token===revision&&status)status.textContent='Phonetic audit unavailable: '+String(error?.message||error).slice(0,180);
+    }finally{
+      if(current()&&auditButton){auditButton.disabled=false;auditButton.removeAttribute('aria-busy');}
+    }
+  }
+  function invalidate(){
+    revision++;
+    reportText='';
+    if(reportPanel)reportPanel.hidden=true;
+    if(status)status.textContent='Expression changed. Run a new phonetic audit when ready.';
+  }
+  const onCompile=()=>compile();
+  const onExample=()=>{source.value='The moon wept silver';invalidate();compile();};
+  const onAudit=()=>{void analyze();};
+  const onCopy=async()=>{
+    const value=String(output?.textContent||compile());
+    try{await curioidClipboard.writeText(value);if(status)status.textContent='Normalized statement copied.';}
+    catch(_){downloadBlob(new Blob([value],{type:'text/plain;charset=utf-8'}),'syntaxmuse-normalized-statement.txt');if(status)status.textContent='Statement exported because clipboard access was unavailable.';}
+  };
+  const onExport=()=>{
+    const value=reportText||('SOURCE EXPRESSION: '+String(source?.value||'').trim()+'\nNORMALIZED STATEMENT: '+String(output?.textContent||''));
+    downloadBlob(new Blob([value],{type:'text/plain;charset=utf-8'}),'syntaxmuse-language-review.txt');
+    if(status)status.textContent='Language review exported locally.';
+  };
+  source?.addEventListener('input',invalidate);
+  compileButton?.addEventListener('click',onCompile);
+  exampleButton?.addEventListener('click',onExample);
+  auditButton?.addEventListener('click',onAudit);
+  copyButton?.addEventListener('click',onCopy);
+  exportButton?.addEventListener('click',onExport);
+  compile();
+  return()=>{
+    disposed=true;revision++;
+    source?.removeEventListener('input',invalidate);
+    compileButton?.removeEventListener('click',onCompile);
+    exampleButton?.removeEventListener('click',onExample);
+    auditButton?.removeEventListener('click',onAudit);
+    copyButton?.removeEventListener('click',onCopy);
+    exportButton?.removeEventListener('click',onExport);
+  };
+}
 
 function tumblerMarkup(){return projectFrame('Creative tool / 03','Idea Tumbler','Combine a subject, a behavior and a constraint. The result is a starting point, not a brief you have to obey.',`<div class="idea-output"><p class="tool-eyebrow">PROJECT SEED / <span data-idea-number>001</span></p><h4 data-idea-title>The place that keeps a record</h4><p data-idea-pitch>A closed aquarium keeps a record of visitors through a browser experience, using only one button. The result looks almost correct.</p><div class="idea-specs"><div><small>FORMAT</small><strong data-idea-format>Browser experience</strong></div><div><small>RULE</small><strong data-idea-limit>One button</strong></div><div><small>FIRST BUILD</small><strong data-idea-first>One screen, one action, one surprising result.</strong></div></div></div><div class="tool-button-row">${action('↻ Tumble ideas','idea-tumble',true)}${action('＋ Save this seed','idea-save')}${action('Copy project seed','idea-copy')}${action('Find sound companions','idea-sound')}</div><p class="tool-small" data-idea-sound-report role="status" aria-live="polite">Optional phonetic naming help: discover local rhymes, alliterations and syllable patterns for the current subject. The pronunciation register loads only when requested; it is not a definitions dictionary.</p><div class="saved-ideas" data-idea-saved></div>`,panel('Tumbler settings',select('Creative direction','idea-direction',[['any','Anything goes'],['interactive','Interactive / web'],['game','Tiny game'],['visual','Visual art'],['sound','Sound & motion'],['archive','Archive / fiction'],['tool','Creative tool']])+range('Strangeness','idea-strange',0,100,100)+`<p class="tool-small">Saved seeds stay in this browser. Export or copy any result to continue developing it elsewhere.</p>`),'Idea combinations are generated from a curated local word bank. Optional sound companions use the shared local US-English pronunciation register; no prompt or text is sent to an AI service.');}
 
@@ -471,10 +749,46 @@ function bindPixelSort(root){
     $('[data-action="pixel-export"]',root).addEventListener('click',()=>saveCanvas(canvas,'curioid-pixel-sort.png'));sample();return()=>{disposed=true;loadToken++;runToken++;running=false;original=null;};
   }
 
-function shapeComposerMarkup(){return projectFrame('Creative tool / 12','Shape Composer','Make a graphic system from geometry, density and controlled disorder. Push the composition to the edge, then keep the useful accident.',`<canvas class="shape-composer-canvas" width="1080" height="760" aria-label="Generative geometric composition"></canvas><div class="tool-button-row">${action('New composition','shape-new',true)}${action('Go extreme','shape-extreme')}${action('Save PNG to Vault','shape-export')}</div><p class="tool-small" data-shape-seed>COMPOSITION / 000001</p>`,panel('Composition rules',select('Visual language','shape-style',[['cut','Cut paper'],['technical','Technical drawing'],['soft','Soft sculpture'],['signal','Signal geometry'],['brutal','Brutalist blocks']])+select('Palette','shape-palette',[['mineral','Mineral'],['bruise','Bruise'],['dusk','Dusk'],['sterile','Ceramic'],['signal','Signal']])+range('Elements','shape-count',8,150,88)+range('Symmetry','shape-symmetry',1,16,5)+range('Disorder','shape-chaos',0,100,86)+range('Surface noise','shape-grain',0,100,26)),'The output is original procedural vector-like art rendered locally to Canvas. Export a high-resolution PNG.');}
 
-function bindShapeComposer(root){const canvas=$('.shape-composer-canvas',root);let seed=319;function draw(target=canvas,high=false){const c=target.getContext('2d'),w=target.width,h=target.height,style=$('[data-select="shape-style"]',root).value,pal=palettes[$('[data-select="shape-palette"]',root).value]||palettes.signal,count=+$('[data-range="shape-count"]',root).value,sym=+$('[data-range="shape-symmetry"]',root).value,chaos=+$('[data-range="shape-chaos"]',root).value/100,grain=+$('[data-range="shape-grain"]',root).value/100;let state=seed>>>0;const r=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};c.fillStyle='#12141b';c.fillRect(0,0,w,h);const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,pal[0]);bg.addColorStop(1,'#12141b');c.globalAlpha=.72;c.fillStyle=bg;c.fillRect(0,0,w,h);c.globalAlpha=1;c.save();c.translate(w/2,h/2);const maxR=Math.min(w,h)*.47;for(let i=0;i<count;i++){const sector=i%sym,angle=sector*Math.PI*2/sym+(r()-.5)*chaos*.6,radius=maxR*(.08+r()*.92),size=Math.min(w,h)*(.018+r()*.13)*(1+chaos*.8),x=Math.cos(angle)*radius+(r()-.5)*chaos*maxR*.28,y=Math.sin(angle)*radius+(r()-.5)*chaos*maxR*.28,rot=r()*Math.PI*2; c.save();c.translate(x,y);c.rotate(rot);const color=pal[Math.floor(r()*pal.length)];c.globalAlpha=.25+r()*.72;c.fillStyle=color;c.strokeStyle=style==='technical'?color:'#11131a';c.lineWidth=1+r()*5;if(style==='technical'){c.beginPath();c.arc(0,0,size*.5,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(-size*1.4,0);c.lineTo(size*1.4,0);c.moveTo(0,-size*1.4);c.lineTo(0,size*1.4);c.stroke();}else if(style==='soft'){c.beginPath();c.ellipse(0,0,size*.7,size*(.35+r()),r()*Math.PI,0,Math.PI*2);c.fill();}else if(style==='brutal'){c.fillRect(-size*.5,-size*.5,size*(.4+r()*1.2),size*(.4+r()*1.2));}else{c.beginPath();const sides=style==='signal'?Math.floor(3+r()*6):Math.floor(3+r()*7);for(let j=0;j<sides;j++){const a=j*Math.PI*2/sides,rr=size*(.35+r()*.9);j?c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):c.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);}c.closePath();c.fill();}if(style==='cut'&&r()<.38){c.globalCompositeOperation='destination-out';c.beginPath();c.arc(size*.2,size*.15,size*.22,0,Math.PI*2);c.fill();c.globalCompositeOperation='source-over';}c.restore();}c.restore();if(grain){let s=seed;for(let i=0;i<w*h*grain*.008;i++){s=(Math.imul(s,1664525)+1013904223)>>>0;const x=s/4294967296*w;s=(Math.imul(s,1664525)+1013904223)>>>0;const y=s/4294967296*h;c.fillStyle=(s&1)?'rgba(255,255,255,.12)':'rgba(0,0,0,.22)';c.fillRect(x,y,1,1);}}c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=2;c.strokeRect(18,18,w-36,h-36);}
-    function redraw(){draw();}$('[data-action="shape-new"]',root).addEventListener('click',()=>{seed=Math.floor(Math.random()*9999999);$('[data-shape-seed]',root).textContent='COMPOSITION / '+String(seed).padStart(6,'0');redraw();});$('[data-action="shape-extreme"]',root).addEventListener('click',()=>{seed=Math.floor(Math.random()*9999999);$('[data-range="shape-count"]',root).value='150';$('[data-range="shape-chaos"]',root).value='100';$('[data-range="shape-grain"]',root).value='88';$('[data-range="shape-symmetry"]',root).value='13';$('[data-select="shape-style"]',root).value=pick(['cut','signal','brutal']);redraw();});['shape-count','shape-symmetry','shape-chaos','shape-grain'].forEach(k=>$(`[data-range="${k}"]`,root).addEventListener('input',redraw));['shape-style','shape-palette'].forEach(k=>$(`[data-select="${k}"]`,root).addEventListener('change',redraw));$('[data-action="shape-export"]',root).addEventListener('click',()=>{const out=document.createElement('canvas');out.width=1800;out.height=1267;draw(out,true);saveCanvas(out,'curioid-shape-composition.png');});redraw();return()=>{};}
+function drawPolyhedronStudy(canvas,angles){
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');if(!ctx)return;
+  const width=canvas.width,height=canvas.height,scale=Math.min(width,height)*.43;
+  ctx.clearRect(0,0,width,height);ctx.fillStyle='#151719';ctx.fillRect(0,0,width,height);
+  ctx.strokeStyle='rgba(255,255,255,.055)';ctx.lineWidth=Math.max(1,width/720);
+  for(let x=24*width/720;x<width;x+=32*width/720){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,height);ctx.stroke();}
+  for(let y=24*width/720;y<height;y+=32*width/720){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(width,y);ctx.stroke();}
+  const sx=Math.sin(angles.x),cx=Math.cos(angles.x),sy=Math.sin(angles.y),cy=Math.cos(angles.y),points=[];
+  for(const z of [-1,1])for(const y of [-1,1])for(const x of [-1,1]){
+    const rx=x*cy-z*sy,rz=x*sy+z*cy,ry=y*cx-rz*sx,rz2=y*sx+rz*cx,k=scale/(2.05-rz2*.28);
+    points.push([width/2+rx*k,height/2+ry*k]);
+  }
+  const faces=[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]];
+  faces.forEach((face,index)=>{ctx.beginPath();face.forEach((point,i)=>i?ctx.lineTo(...points[point]):ctx.moveTo(...points[point]));ctx.closePath();ctx.fillStyle=['rgba(220,220,220,.19)','rgba(180,180,180,.14)','rgba(245,245,245,.13)','rgba(130,130,130,.18)','rgba(205,205,205,.12)','rgba(160,160,160,.2)'][index];ctx.fill();ctx.strokeStyle='#c3c6c5';ctx.lineWidth=Math.max(1.5,width/240);ctx.stroke();});
+  const edges=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
+  ctx.strokeStyle='#d2d5d4';ctx.lineWidth=Math.max(2,width/240);
+  edges.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(...points[a]);ctx.lineTo(...points[b]);ctx.stroke();});
+  ctx.fillStyle='#9da2a1';ctx.font=(Math.max(12,width/55))+'px monospace';ctx.fillText('UNIT VOLUME / 1.000 M³',20*width/720,height-20*width/720);
+}
+
+function shapeComposerMarkup(){return projectFrame('Creative tool / 12','Shape Composer','Make a graphic system from geometry, density and controlled disorder. Push the composition to the edge, then keep the useful accident.',`<canvas class="shape-composer-canvas" width="1080" height="760" aria-label="Generative geometric composition"></canvas><section class="polyhedron-study" data-polyhedron-study><div class="polyhedron-study-head"><div><p class="tool-eyebrow">VECTOR WORKSHOP / 3D GEOMETRY</p><h4>Polyhedron Studio</h4><p class="tool-small">Rotate a unit cube, reorient the study and export a clean PNG reference.</p></div><span class="tool-small">8 VERTICES / 12 EDGES / 6 FACES</span></div><canvas class="polyhedron-study-canvas" data-polyhedron-cube width="720" height="440" aria-label="Interactive three-dimensional unit cube; drag to rotate"></canvas><div class="polyhedron-study-controls"><label class="tool-control"><span>Horizontal rotation</span><input type="range" min="0" max="360" value="34" data-polyhedron-rotation aria-label="Horizontal cube rotation"></label><div class="tool-button-row">${action("Reorient cube","polyhedron-reframe",true)}${action("Export 3D study PNG","polyhedron-export")}</div></div><p class="tool-small" data-polyhedron-status role="status" aria-live="polite">UNIT VOLUME / 1.000 M³ · DRAG TO ROTATE</p></section><div class="tool-button-row">${action('New composition','shape-new',true)}${action('Go extreme','shape-extreme')}${action('Save PNG to Vault','shape-export')}</div><p class="tool-small" data-shape-seed>COMPOSITION / 000001</p>`,panel('Composition rules',select('Visual language','shape-style',[['cut','Cut paper'],['technical','Technical drawing'],['soft','Soft sculpture'],['signal','Signal geometry'],['brutal','Brutalist blocks']])+select('Palette','shape-palette',[['mineral','Mineral'],['bruise','Bruise'],['dusk','Dusk'],['sterile','Ceramic'],['signal','Signal']])+range('Elements','shape-count',8,150,88)+range('Symmetry','shape-symmetry',1,16,5)+range('Disorder','shape-chaos',0,100,86)+range('Surface noise','shape-grain',0,100,26)),'The output is original procedural vector-like art rendered locally to Canvas. Export a high-resolution PNG.');}
+
+function bindShapeComposer(root){const canvas=$('.shape-composer-canvas',root),polyCanvas=$('[data-polyhedron-cube]',root),polyRotation=$('[data-polyhedron-rotation]',root),polyStatus=$('[data-polyhedron-status]',root);let seed=319,polyAngles={x:-.42,y:.6},polyDrag=null;
+    const redrawPolyhedron=()=>drawPolyhedronStudy(polyCanvas,polyAngles);
+    const onPolyRotation=()=>{polyAngles.y=Number(polyRotation.value)*Math.PI/180;redrawPolyhedron();if(polyStatus)polyStatus.textContent='UNIT VOLUME / 1.000 M³ · ROTATION UPDATED';};
+    const onPolyPointerDown=e=>{polyDrag={x:e.clientX,y:e.clientY};try{polyCanvas.setPointerCapture(e.pointerId);}catch(_){};};
+    const onPolyPointerMove=e=>{if(!polyDrag)return;polyAngles.y+=(e.clientX-polyDrag.x)*.009;polyAngles.x+=(e.clientY-polyDrag.y)*.009;polyDrag={x:e.clientX,y:e.clientY};polyRotation.value=String(Math.round(((polyAngles.y%(Math.PI*2)+Math.PI*2)%(Math.PI*2))*180/Math.PI));redrawPolyhedron();if(polyStatus)polyStatus.textContent='UNIT VOLUME / 1.000 M³ · DRAGGING';};
+    const onPolyPointerUp=()=>{polyDrag=null;if(polyStatus)polyStatus.textContent='UNIT VOLUME / 1.000 M³ · DRAG TO ROTATE';};
+    polyRotation.addEventListener('input',onPolyRotation);
+    polyCanvas.addEventListener('pointerdown',onPolyPointerDown);
+    polyCanvas.addEventListener('pointermove',onPolyPointerMove);
+    polyCanvas.addEventListener('pointerup',onPolyPointerUp);
+    polyCanvas.addEventListener('pointercancel',onPolyPointerUp);
+    polyCanvas.addEventListener('lostpointercapture',onPolyPointerUp);
+    $('[data-action="polyhedron-reframe"]',root).addEventListener('click',()=>{polyAngles={x:Math.random()*.95-.6,y:Math.random()*Math.PI*2};polyRotation.value=String(Math.round(polyAngles.y*180/Math.PI));redrawPolyhedron();if(polyStatus)polyStatus.textContent='UNIT VOLUME / 1.000 M³ · VIEW REORIENTED';});
+    $('[data-action="polyhedron-export"]',root).addEventListener('click',()=>{const output=document.createElement('canvas');output.width=1440;output.height=880;drawPolyhedronStudy(output,polyAngles);saveCanvas(output,'curioid-polyhedron-study.png');});
+function draw(target=canvas,high=false){const c=target.getContext('2d'),w=target.width,h=target.height,style=$('[data-select="shape-style"]',root).value,pal=palettes[$('[data-select="shape-palette"]',root).value]||palettes.signal,count=+$('[data-range="shape-count"]',root).value,sym=+$('[data-range="shape-symmetry"]',root).value,chaos=+$('[data-range="shape-chaos"]',root).value/100,grain=+$('[data-range="shape-grain"]',root).value/100;let state=seed>>>0;const r=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};c.fillStyle='#12141b';c.fillRect(0,0,w,h);const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,pal[0]);bg.addColorStop(1,'#12141b');c.globalAlpha=.72;c.fillStyle=bg;c.fillRect(0,0,w,h);c.globalAlpha=1;c.save();c.translate(w/2,h/2);const maxR=Math.min(w,h)*.47;for(let i=0;i<count;i++){const sector=i%sym,angle=sector*Math.PI*2/sym+(r()-.5)*chaos*.6,radius=maxR*(.08+r()*.92),size=Math.min(w,h)*(.018+r()*.13)*(1+chaos*.8),x=Math.cos(angle)*radius+(r()-.5)*chaos*maxR*.28,y=Math.sin(angle)*radius+(r()-.5)*chaos*maxR*.28,rot=r()*Math.PI*2; c.save();c.translate(x,y);c.rotate(rot);const color=pal[Math.floor(r()*pal.length)];c.globalAlpha=.25+r()*.72;c.fillStyle=color;c.strokeStyle=style==='technical'?color:'#11131a';c.lineWidth=1+r()*5;if(style==='technical'){c.beginPath();c.arc(0,0,size*.5,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(-size*1.4,0);c.lineTo(size*1.4,0);c.moveTo(0,-size*1.4);c.lineTo(0,size*1.4);c.stroke();}else if(style==='soft'){c.beginPath();c.ellipse(0,0,size*.7,size*(.35+r()),r()*Math.PI,0,Math.PI*2);c.fill();}else if(style==='brutal'){c.fillRect(-size*.5,-size*.5,size*(.4+r()*1.2),size*(.4+r()*1.2));}else{c.beginPath();const sides=style==='signal'?Math.floor(3+r()*6):Math.floor(3+r()*7);for(let j=0;j<sides;j++){const a=j*Math.PI*2/sides,rr=size*(.35+r()*.9);j?c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):c.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);}c.closePath();c.fill();}if(style==='cut'&&r()<.38){c.globalCompositeOperation='destination-out';c.beginPath();c.arc(size*.2,size*.15,size*.22,0,Math.PI*2);c.fill();c.globalCompositeOperation='source-over';}c.restore();}c.restore();if(grain){let s=seed;for(let i=0;i<w*h*grain*.008;i++){s=(Math.imul(s,1664525)+1013904223)>>>0;const x=s/4294967296*w;s=(Math.imul(s,1664525)+1013904223)>>>0;const y=s/4294967296*h;c.fillStyle=(s&1)?'rgba(255,255,255,.12)':'rgba(0,0,0,.22)';c.fillRect(x,y,1,1);}}c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=2;c.strokeRect(18,18,w-36,h-36);}
+    function redraw(){draw();}$('[data-action="shape-new"]',root).addEventListener('click',()=>{seed=Math.floor(Math.random()*9999999);$('[data-shape-seed]',root).textContent='COMPOSITION / '+String(seed).padStart(6,'0');redraw();});$('[data-action="shape-extreme"]',root).addEventListener('click',()=>{seed=Math.floor(Math.random()*9999999);$('[data-range="shape-count"]',root).value='150';$('[data-range="shape-chaos"]',root).value='100';$('[data-range="shape-grain"]',root).value='88';$('[data-range="shape-symmetry"]',root).value='13';$('[data-select="shape-style"]',root).value=pick(['cut','signal','brutal']);redraw();});['shape-count','shape-symmetry','shape-chaos','shape-grain'].forEach(k=>$(`[data-range="${k}"]`,root).addEventListener('input',redraw));['shape-style','shape-palette'].forEach(k=>$(`[data-select="${k}"]`,root).addEventListener('change',redraw));$('[data-action="shape-export"]',root).addEventListener('click',()=>{const out=document.createElement('canvas');out.width=1800;out.height=1267;draw(out,true);saveCanvas(out,'curioid-shape-composition.png');});redraw();redrawPolyhedron();return()=>{polyRotation.removeEventListener('input',onPolyRotation);polyCanvas.removeEventListener('pointerdown',onPolyPointerDown);polyCanvas.removeEventListener('pointermove',onPolyPointerMove);polyCanvas.removeEventListener('pointerup',onPolyPointerUp);polyCanvas.removeEventListener('pointercancel',onPolyPointerUp);polyCanvas.removeEventListener('lostpointercapture',onPolyPointerUp);};}
 
 function iconSetMarkup(){return projectFrame('Creative tool / 13','Icon Set Studio','Generate a distinct family of original interface symbols. Each family shares a visual grammar, but the shapes, cuts, joints and little irregularities change with the seed.',`<div class="icon-set-grid" data-icon-grid></div><div class="tool-button-row">${action('Generate new icon family','icons-random',true)}${action('Save SVG sprite to Vault','icons-export')}${action('Copy symbol usage','icons-copy')}</div><p class="tool-small" data-icon-status>12 original symbols · seed 0007</p>`,panel('Icon construction',select('Visual language','icon-style',[['round','Rounded instrument'],['square','Technical / modular'],['solid','Solid stamps'],['double','Double-line'],['organic','Organic cutouts'],['architectural','Architectural']])+range('Stroke weight','icon-stroke',1,5,2,' px')+range('Shape complexity','icon-complexity',1,10,6)+range('Irregularity','icon-irregularity',0,100,38,'%')+range('Grid size','icon-grid-size',20,48,32)+`<label class="tool-control"><span>Ink color</span><input type="color" data-icon-color value="#d6ff69"></label><label class="tool-check"><input type="checkbox" data-icon-background checked> Show icon tile backgrounds</label>`),'Every regenerate action creates a new set of original vector shapes. Download the sprite and reuse individual symbols in your own interface.');}
 

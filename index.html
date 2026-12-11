@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
   <!-- Keep the runtime URL SHA-256, SRI value and service-worker manifest digest synchronized. -->
-  <link rel="preload" href="site-runtime-current.js?v=sha256-bd55923a65f9446b14c09009fc0ea99194d7b6ce08ed33db0a47506423284f57" as="script" integrity="sha256-vVWSOmX5RGsUwJAJ/A6pkZTXts4I7TPbCkdQZCMoT1c=" crossorigin="anonymous" fetchpriority="high">
+  <link rel="preload" href="site-runtime-current.js?v=sha256-39ad422dde9e0d208ef46dac310ceb74eb029d82b8b4a554c6cdc3aa300209de" as="script" integrity="sha256-Oa1CLd6eDSCO9G2sMQzrdOsCnYK4tKVUxs3DqjACCd4=" crossorigin="anonymous" fetchpriority="high">
   <meta name="description" content="Experimental browser games, music, art, and creative tools.">
-  <meta name="curioid-release" content="v0.1.621">
+  <meta name="curioid-release" content="v0.1.622">
   <meta name="curioid-hypnograft-tree" content="5f6dabf0beff4b3447e2742c2dbea3666bca1ba5">
   <meta name="curioid-document" content="index.html">
   <meta name="curioid-project-count" content="62">
@@ -39,7 +39,7 @@
   <meta property="og:image" content="https://stelioswinters.com/curioid/social-preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="CURIOID eye logo alongside seven independent desktop worlds and a personal world builder, with examples from the games, art, sound and creative tools collection.">
+  <meta property="og:image:alt" content="CURIOID eye logo alongside its creative worlds, including Doors98 and Sandbox desktops, games, art, sound and creative tools.">
   <meta name="twitter:image" content="https://stelioswinters.com/curioid/social-preview.png">
   <title>CURIOID</title>
   
@@ -997,8 +997,7 @@
     .site-control-tool-section .site-control-actions{grid-template-columns:1fr}
     .site-control-personal .personal-shortcuts-grid{grid-template-columns:1fr}
     .site-control-about{grid-template-columns:1fr}
-  }
-</style>
+  }</style>
 
 
 <style id="curioid-v1295-layout-guard">
@@ -1862,7 +1861,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
           </div>
           <div class="site-notification-list" id="notificationActivityView" role="tabpanel" aria-labelledby="notificationActivityTab" data-notification-list><p class="site-notification-empty">You're all caught up.</p></div>
           <div class="site-notification-updates" id="notificationUpdatesView" role="tabpanel" aria-labelledby="notificationUpdatesTab" hidden>
-            <article><small>v0.1.621</small><h3>Stronger app launch and recovery checks</h3><p>Improved browser visibility checks across the full app catalogue and added a real Doors98 shutdown and restart recovery test.</p></article>
+            <article><small>v0.1.622</small><h3>Unified studios and Food Foundry Expeditions</h3><p>Combines the native Doors98 recovery fixes, focused Food Foundry discovery and seeded Expeditions, and standalone UMBRA and Echonoise studios with synchronized offline and release checks.</p></article>
           </div>
           </section></div>
         <span class="status-live" id="topStatus" aria-live="polite">0 experiences open</span>
@@ -1959,7 +1958,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
             <details class="creative-workshop">
               <summary><span class="creative-workshop-title">Sound Workshop</span><span class="creative-workshop-note">Synthesis, rhythm and moving sound</span></summary>
               <div class="creative-workshop-body"><p>Make a sound, shape its rhythm and explore how several voices or signals can form a larger world.</p><div class="creative-workshop-links">
-                <button type="button" data-workshop-project="dark-looper">D4RK L00P3R</button><button type="button" data-workshop-project="echonoise-os">Echonoise OS</button><button type="button" data-workshop-project="orbit-choir">Orbit Choir</button><button type="button" data-workshop-project="tide-signal">Tide Signal</button><button type="button" data-workshop-project="frequency-garden">Frequency Garden</button>
+                <button type="button" data-workshop-project="dark-looper">D4RK L00P3R</button><button type="button" data-workshop-project="echonoise-os">Echonoise Studio</button><button type="button" data-workshop-project="orbit-choir">Orbit Choir</button><button type="button" data-workshop-project="tide-signal">Tide Signal</button><button type="button" data-workshop-project="frequency-garden">Frequency Garden</button>
               </div></div>
             </details>
             <details class="creative-workshop">
@@ -1997,8 +1996,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
             <small>03 / PUBLIC RECORDS</small><strong>The Office of Missing Minutes</strong><span>Search fictional cases about time that appears to have gone missing, inspect witness notes and claim records for your own cabinet.</span><b>SEARCH THE CASE FILES ↗</b>
           </button>
           <button type="button" class="story-spotlight-card" data-story-project="unreturned-doors" aria-label="Open The Registry of Unreturned Doors. Inspect a fictional building directory.">
-            <small>04 / IMPOSSIBLE DIRECTORY</small><strong>The Registry of Unreturned Doors</strong><span>Choose a door from a building directory that records rooms even when the building denies having them. Visits are remembered on this device.</span><b>OPEN THE REGISTRY ↗</b>
-          </button>
+            <small>04 / IMPOSSIBLE DIRECTORY</small><strong>The Registry of Unreturned Doors</strong><span>Choose a door from a building directory that records rooms even when the building denies having them. Visits are remembered on this device.</span><b>OPEN THE REGISTRY ↗</b>          </button>
           <button type="button" class="story-spotlight-card" data-story-project="atlas-unclaimed" aria-label="Open Atlas of Unclaimed Names. Explore and claim fictional places.">
             <small>05 / UNMAPPED PLACES</small><strong>Atlas of Unclaimed Names</strong><span>Search a directory of fictional places with names but no confirmed coordinates, claim entries locally and export your own list.</span><b>EXPLORE THE ATLAS ↗</b>
           </button>
@@ -2033,7 +2031,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
           <p class="daily-spark-status" data-daily-status role="status" aria-live="polite">A new spark arrives each local day. Progress is stored only on this device.</p>
         </div>
       </details>
-<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.621</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
+<footer class="site-footer"><span><strong>CURIOID</strong> · A creative playground <small class="site-version">v0.1.622</small></span><span class="site-footer-meta"><span>© Stelios Winters. All Rights Reserved.</span></span></footer>
     </div>
   </main>
 
@@ -2160,7 +2158,7 @@ html.curioid-performance-lite .brand-mark svg .brand-eye-aperture,html.curioid-p
   </nav>
 
   <script src="duo-game-search-index.js" defer integrity="sha256-ibDipivZt7z1YvWCZuEzuTrRrWwhbEphCoHEWjIIHPI=" crossorigin="anonymous"></script>
-  <script src="site-runtime-current.js?v=sha256-bd55923a65f9446b14c09009fc0ea99194d7b6ce08ed33db0a47506423284f57" defer integrity="sha256-vVWSOmX5RGsUwJAJ/A6pkZTXts4I7TPbCkdQZCMoT1c=" crossorigin="anonymous" data-cfasync="false"></script>
+  <script src="site-runtime-current.js?v=sha256-39ad422dde9e0d208ef46dac310ceb74eb029d82b8b4a554c6cdc3aa300209de" defer integrity="sha256-Oa1CLd6eDSCO9G2sMQzrdOsCnYK4tKVUxs3DqjACCd4=" crossorigin="anonymous" data-cfasync="false"></script>
   <script data-cfasync="false" id="curioid-optional-features-loader">
 (() => {
   'use strict';
