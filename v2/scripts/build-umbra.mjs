@@ -51,7 +51,25 @@ const persistenceStart=runtime.indexOf('    function openDb(){');
 const persistenceEnd=runtime.indexOf('    function handleAction(act){',persistenceStart);
 if(persistenceStart<0||persistenceEnd<0)throw new Error('Could not isolate the legacy IndexedDB persistence adapter for replacement.');
 
-const persistence=`    const queueAutosave=()=>{if(disposed)return;clearTimeout(autosaveTimer);autosaveTimer=setTimeout(()=>saveAuto(),1500);};
+const persistence=`    const reportSaveState=(state,extra={})=>{
+      if(!disposed){const status=q('[data-u-save-status]');if(status)status.textContent=state;}
+      window.dispatchEvent(new CustomEvent('curioid:umbra-save-state',{detail:{state,...extra}}));
+    };
+    const queueAutosave=()=>{
+      if(disposed)return;
+      clearTimeout(autosaveTimer);
+      autosaveTimer=window.setTimeout(()=>{
+        autosaveTimer=0;
+        if(disposed||!dirty)return;
+        reportSaveState('SAVING');
+        void saveAuto().catch(error=>{
+          if(disposed)return;
+          const message=String(error?.message||error).slice(0,240);
+          note(message);
+          reportSaveState('SAVE UNAVAILABLE',{message});
+        });
+      },1500);
+    };
     async function performAutoSave(requireDurable=false){
       const fail=(message,error)=>{
         if(!disposed){
@@ -61,11 +79,16 @@ const persistence=`    const queueAutosave=()=>{if(disposed)return;clearTimeout(
         if(requireDurable)throw new Error(message+(error?.message?' ('+error.message+')':''));
         return false;
       };
-      if(umbraRecoveryPromise&&!umbraRecoveryReady)await umbraRecoveryPromise;
-      if(disposed)return fail('UMBRA closed before the document could be saved.');
-      if(!umbraRecoveryReady)return fail('UMBRA has not finished checking its saved document. No changes were written.');
-      if(umbraRecoveryBlocked)return fail('Automatic recovery is locked because another tab changed the saved document. Export the current document before continuing.');
       try{
+        if(umbraRecoveryPromise&&!umbraRecoveryReady){
+          await Promise.race([
+            umbraRecoveryPromise,
+            new Promise((_,reject)=>window.setTimeout(()=>reject(new Error('UMBRA recovery did not finish within 12 seconds. The current edit was not written.')),12000)),
+          ]);
+        }
+        if(disposed)return fail('UMBRA closed before the document could be saved.');
+        if(!umbraRecoveryReady)return fail('UMBRA has not finished checking its saved document. No changes were written.');
+        if(umbraRecoveryBlocked)return fail('Automatic recovery is locked because another tab changed the saved document. Export the current document before continuing.');
         const editEpoch=umbraEditEpoch,expectedRevision=umbraStoreRevision,expectedUpdatedAt=umbraStoreUpdatedAt;
         const payload=serialize();
         const bytes=payload.layers.reduce((n,l)=>n+(l.canvas?.length||0)+(l.mask?.length||0),0);
@@ -83,10 +106,10 @@ const persistence=`    const queueAutosave=()=>{if(disposed)return;clearTimeout(
         umbraStoreUpdatedAt=saved.updatedAt;
         if(editEpoch===umbraEditEpoch){
           dirty=false;updateTitle();
-          const status=q('[data-u-save-status]');if(status)status.textContent='AUTOSAVED';
+          reportSaveState('AUTOSAVED',{revision:nextRevision,updatedAt:saved.updatedAt});
         }else{
           dirty=true;updateTitle();
-          const status=q('[data-u-save-status]');if(status)status.textContent='CHANGES PENDING';
+          reportSaveState('CHANGES PENDING',{revision:nextRevision,updatedAt:saved.updatedAt});
           queueAutosave();
         }
         return true;
@@ -95,9 +118,8 @@ const persistence=`    const queueAutosave=()=>{if(disposed)return;clearTimeout(
         if(/changed in another tab|newer document|revision conflict|compare-and-swap/i.test(message))umbraRecoveryBlocked=true;
         if(!disposed){
           note(message.slice(0,240));
-          const status=q('[data-u-save-status]');
-          if(status)status.textContent=umbraRecoveryBlocked?'CONFLICT / RELOAD':'SAVE UNAVAILABLE';
           updateTitle();
+          reportSaveState(umbraRecoveryBlocked?'CONFLICT / RELOAD':'SAVE UNAVAILABLE',{message});
         }
         if(requireDurable)throw new Error('The document could not be saved to CURIOID 2.0 storage. '+message);
         return false;

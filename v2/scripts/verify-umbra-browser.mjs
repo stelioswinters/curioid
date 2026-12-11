@@ -147,21 +147,27 @@ try{
   assert.equal(untouchedLegacy.appearance,legacySeed.appearance);
   assert.equal(untouchedLegacy.scores,legacySeed.scores);
 
+  await page.evaluate(()=>{
+    window.__umbraSaveEvents=[];
+    window.addEventListener('curioid:umbra-save-state',event=>{
+      window.__umbraSaveEvents.push(event.detail);
+    });
+  });
   await page.locator('.umbra-os [data-u-action="add-layer"]').first().click();
   await page.waitForFunction(()=>document.querySelector('[data-u-layer-count]')?.textContent?.trim()==='02');
   await page.waitForFunction(()=>{
     const status=document.querySelector('[data-u-save-status]')?.textContent?.trim()||'';
     return ['AUTOSAVED','SAVE UNAVAILABLE','CONFLICT / RELOAD','RECOVERY / CONFLICT','RECOVERY LOCKED','EXPORT TO SAVE'].includes(status);
-  },null,{timeout:12000}).catch(()=>undefined);
+  },null,{timeout:18000}).catch(()=>undefined);
   const autosaveDiagnostics=await page.evaluate(()=>{
     const saveStatus=document.querySelector('[data-u-save-status]')?.textContent?.trim()||'';
     const message=document.querySelector('[data-u-status]')?.textContent?.trim()||'';
     const documentState=document.querySelector('[data-u-doc-state]')?.textContent?.trim()||'';
-    return {saveStatus,message,documentState};
+    return {saveStatus,message,documentState,events:window.__umbraSaveEvents||[]};
   });
   const edited=await getRecord(page,'umbra-os','umbra-os/workspace','active');
   assert.equal(autosaveDiagnostics.saveStatus,'AUTOSAVED',
-    `UMBRA did not autosave the added layer. UI: ${JSON.stringify(autosaveDiagnostics)}. Stored record revision: ${edited?.payload?.storeRevision ?? 'missing'}.`);
+    `UMBRA did not autosave the added layer. UI: ${JSON.stringify(autosaveDiagnostics)}. Stored record revision: ${edited?.payload?.storeRevision ?? 'missing'}. Browser errors: ${JSON.stringify(pageErrors)}.`);
   assert.equal(edited?.payload?.layers?.length,2,'A new image layer did not persist into the 2.0 owner record.');
   assert.ok(edited.updatedAt>documentRecord.updatedAt,'The project storage revision did not advance after an edit.');
   assert.ok(edited.payload.storeRevision>documentRecord.payload.storeRevision,'The UMBRA revision counter did not advance.');
