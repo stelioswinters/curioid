@@ -29,8 +29,8 @@ assert.equal(ritualRoundDynamics(25, 50).dualLock, true, 'Dual lock must begin a
 assert.equal(ritualRoundDynamics(30, 60).dualLock, true, 'Extended rituals must keep the original round-25 difficulty transition.');
 assert.ok(ritualRoundDynamics(60, 60).pointerSpeed > ritualRoundDynamics(50, 50).pointerSpeed,
   'The next ritual must continue the original acceleration curve beyond the first 50 rounds.');
-assert.equal(ritualRoundDynamics(60, 60).windowWidth < 0, true,
-  'The target arc reaches its minimum-width clamp in later extended rounds.');
+assert.equal(ritualRoundDynamics(70, 70).tolerance, 0.07,
+  'The target timing window must retain its minimum-width clamp in extended rounds.');
 assert.throws(() => evaluateRitualHit(0, 0, 0), /greater than zero/);
 
 console.log('One-Button Ritual rules passed: angle wrap, source-derived difficulty curve, dual-lock rounds and timing accuracy.');
