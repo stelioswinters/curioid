@@ -118,3 +118,12 @@ The historical gap above is now superseded by the source committed to the active
 - The test confirms the new \`curioid-v2-runtime-shell\` cache precaches the new homepage and its homepage controller, then simulates a network outage and requires a successful offline navigation from the cached shell.
 - Only synthetic browser data is used. No real visitor database, cookies or application settings are opened or modified.
 - The workflow now runs this acceptance immediately after the THROAT Chromium test and after the combined release has been assembled.
+
+
+### THROAT Chromium module-request observation correction - 11 December 2026
+
+- Exact-head push run \`48809839344\` on \`4536a32260be2a5f732ddb28defa8ea4dde982f2\` passed registry/source launch compatibility, storage contracts, Astro type-check/build, the actual combined-release assembly and Chromium installation.
+- The controlled AudioWorklet API failure and retry progressed beyond the previous interception issue. The second context entered the real \`addModule()\` path and the app reached its active voice state.
+- The remaining assertion failed only because Playwright's page-level response event did not report the AudioWorklet module fetch. Chromium performs this module load from the audio execution context; it is not a reliable page-response-log signal in this runner.
+- The browser suite now treats the successful second \`addModule()\` call plus \`VOICE ACTIVE\` and an open second AudioContext as the behavioral proof. The static suite separately verifies the exact worklet file, processor registration name and source path. Ordinary script/lexicon/data requests remain checked through the response log.
+- This is a test-observation correction, not a bypass of the real browser worklet. The retry still loads the production AudioWorklet source.

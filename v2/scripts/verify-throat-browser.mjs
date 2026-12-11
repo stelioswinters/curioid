@@ -176,9 +176,12 @@ try {
   assert.equal(wav.toString('ascii', 8, 12), 'WAVE', 'WAV export is missing its WAVE header.');
   assert.equal(wav.toString('ascii', 36, 40), 'data', 'WAV export is missing its data chunk.');
 
+  // AudioWorklet.addModule() is fetched from the audio execution context and
+  // is not consistently surfaced through Playwright's page response event.
+  // Its successful second invocation and VOICE ACTIVE state above verify the
+  // real module load without relying on an unavailable page-level network log.
   for (const asset of [
     '/apps/audio/vocal-tract-app.js',
-    '/apps/audio/vocal-tract-worklet.js',
     '/apps/audio/vocal-lexicon.js',
     '/data/audio/vocal-lexicon-data.json'
   ]) {
