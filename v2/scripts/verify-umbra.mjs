@@ -131,7 +131,7 @@ assert.ok(runtimeStat.size > 100_000 && runtimeStat.size < 240_000, 'The UMBRA e
 assert.ok(cssStat.size > 20_000 && cssStat.size < 120_000, 'Only the UMBRA-specific stylesheet should be emitted.');
 assert.match(runtime, /curioid-umbra-appearance-v1/);
 assert.match(runtime, /curioid-umbra-arcade-scores-v1/);
-assert.match(runtime, /CURIOID 2\.0 storage bridge/);
+assert.match(runtime, /UMBRA 2\.0 storage and lifecycle bridge/);
 assert.doesNotMatch(runtime, /localStorage\./, 'The generated UMBRA runtime must not write through the legacy localStorage facade directly.');
 assert.doesNotMatch(runtime, /indexedDB\.open\(['"]curioid-umbra-studio-v1/, 'The generated UMBRA runtime must not open the legacy project database.');
 assert.doesNotMatch(runtime, /curioid-umbra-studio-v1/);
