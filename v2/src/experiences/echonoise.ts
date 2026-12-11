@@ -243,7 +243,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const hasLegacySession=oldState!==null||oldEcho!==null||oldChoir!==null;
         const fallbackState=oldState!==null?oldState:(Array.isArray(oldEcho)?{pattern:oldEcho,patternBanks:{A:oldEcho},selectedPattern:'A'}:{});
         const sessionArchive=safeJson({session:oldState,legacyEchoPatterns:oldEcho,legacyChoirVoices:oldChoir});
-        sessionRecord=await migrateSlot('session',hasLegacySession?{format:'curioid-echonoise-session-v2',state:normalizeState(fallbackState),legacyArchive:sessionArchive}:null);
+        sessionRecord=await migrateSlot('session',hasLegacySession?{format:'curioid-echonoise-session-v2',state:safeJson(normalizeState(fallbackState)),legacyArchive:sessionArchive}:null);
         const currentState=sessionRecord?.payload;
         if(isRecord(currentState)&&isRecord(currentState.state)){state=normalizeState(currentState.state);legacyArchive=currentState.legacyArchive??null;}
         songRecord=await migrateSlot('songbook',Array.isArray(oldSongbook)?{format:'curioid-echonoise-songbook-v2',songs:safeJson(sanitizeSongs(oldSongbook)),legacyArchive:safeJson(oldSongbook)}:null);
