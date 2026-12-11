@@ -102,11 +102,11 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
           .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
         documentSelect.replaceChildren();
         for (const record of records) {
-          const document = parseDocument(record.payload);
-          if (!document) continue;
-          const option = document.createElement('option');
+          const entry = parseDocument(record.payload);
+          if (!entry) continue;
+          const option = window.document.createElement('option');
           option.value = record.id;
-          option.textContent = document.title || 'Untitled workspace';
+          option.textContent = entry.title || 'Untitled workspace';
           documentSelect.append(option);
         }
         if (selectId === 'workspace-starter' && !records.some(record => record.id === selectId && parseDocument(record.payload))) {
