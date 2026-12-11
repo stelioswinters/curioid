@@ -12,7 +12,7 @@ const pageErrors = [];
 try {
   for (const [id, file, title] of [
     ['liminal-vault', 'liminal-vault.html', 'The Liminal Vault'],
-    ['resonance', 'resonance.html', 'RESONANCE'],
+    ['resonance', 'resonance.html', 'Resonance'],
     ['until-0559', 'until-0559.html', 'UNTIL 05:59'],
     ['quiet-wing', 'quiet-wing.html', 'THE QUIET WING'],
   ]) {
