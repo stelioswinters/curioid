@@ -43,3 +43,26 @@ The foundation is isolated from the root application. It has not been merged, pr
 ## Responsive visual comparison
 
 The foundation workflow checks out the protected `main` source snapshot at `4fb229efa31144272f51c03135b5de3475507421` into `legacy-reference/`, serves it at `/curioid/`, and captures it beside the exact-head 2.0 preview at desktop, laptop, tablet and phone sizes. The checkout directory is ignored and is not included in the 2.0 build. The current custom-domain URL is probed separately because CI browser requests to it may be denied.
+
+
+## First migrated app pilot: One-Button Ritual
+
+One-Button Ritual is the first 2.0 app pilot. It has a dedicated route at
+`/curioid/apps/one-button-ritual.html` and is launched directly from the canonical
+Games catalogue. Its original route remains available from the app page.
+
+The pilot demonstrates the first-party `ExperienceHost` contract, pause/resume/save/dispose
+lifecycle, and an app-owned IndexedDB namespace:
+`one-button-ritual/records`. Its best-chain value is migrated from the exact legacy
+localStorage key `curioid-ritual-best-chain-v4` through the read-only allowlist.
+The legacy key is never written, removed, or cleared. New best-chain updates use the
+2.0 storage adapter and a Web Lock so simultaneous tabs cannot replace a higher record
+with a lower score.
+
+The game retains the original 50-round single-mark / dual-lock rules, accelerating
+pointer and target, and tightening timing window. Rules are independently checked,
+and CI exercises a real browser launch, legacy-value migration, a live timing hit,
+IndexedDB persistence, reload recovery, and homepage launch routing.
+
+This is one accepted migration pilot only after its exact-head CI and browser step pass.
+It does not mean the remaining game catalogue has been migrated.
