@@ -325,7 +325,9 @@ function createUmbraBridge(storage: AppStorage, preferences: ReturnType<typeof c
         if (!exported.length) return null;
         throw new Error('UMBRA did not provide a matching recovery copy. The project replacement was stopped.');
       }
-      const value = matching.length === 1 ? matching[0].data : matching.map(item => ({
+      const firstMatch = matching[0];
+      if (!firstMatch) throw new Error('UMBRA recovery export disappeared before the safety copy could be created.');
+      const value = matching.length === 1 ? firstMatch.data : matching.map(item => ({
         type: item.type, title: item.title, data: item.data, metadata: item.metadata ?? {},
       }));
       const serialized = JSON.stringify(value);
