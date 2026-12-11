@@ -15,7 +15,7 @@ if(root){
   void host.mount(ECHONoise_MANIFEST,root,createEchonoiseModule(storage),'standalone',href=>window.location.assign(href)).then(session=>{
     let closing=false;
     const onVisibilityChange=()=>{if(document.hidden)void session.pause();else void session.resume();};
-    const close=async()=>{if(closing)return;closing=true;document.removeEventListener('visibilitychange',onVisibilityChange);await session.save();await session.dispose();};
+    const close=async()=>{if(closing)return;closing=true;document.removeEventListener('visibilitychange',onVisibilityChange);try{await session.save();}finally{await session.dispose();}};
     const onPageHide=()=>{void close().catch(error=>console.error('[CURIOID] Echonoise final save failed:',error));};
     document.addEventListener('visibilitychange',onVisibilityChange);
     window.addEventListener('pagehide',onPageHide,{once:true});

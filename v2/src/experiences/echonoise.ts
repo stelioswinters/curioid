@@ -231,6 +231,8 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         return created??storage.getRecord(id);
       };
       const oldState=legacyState;
+      const oldEcho=readPayload(readLegacy(LEGACY.oldEcho));
+      const oldChoir=readPayload(readLegacy(LEGACY.oldChoir));
       const oldSongbook=readPayload(readLegacy(LEGACY.songs));
       const oldStudies=readPayload(readLegacy(LEGACY.studies));
       const oldArcade=readPayload(readLegacy(LEGACY.arcade));
@@ -240,7 +242,10 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       const oldVolume=readLegacy(LEGACY.volume);
       const oldAudioSet=readLegacy(LEGACY.audioSet);
       try{
-        sessionRecord=await migrateSlot('session',oldState!==null?{format:'curioid-echonoise-session-v2',state:normalizeState(oldState),legacyArchive:safeJson(oldState)}:null);
+        const hasLegacySession=oldState!==null||oldEcho!==null||oldChoir!==null;
+        const fallbackState=oldState!==null?oldState:(Array.isArray(oldEcho)?{pattern:oldEcho,patternBanks:{A:oldEcho},selectedPattern:'A'}:{});
+        const sessionArchive=safeJson({session:oldState,legacyEchoPatterns:oldEcho,legacyChoirVoices:oldChoir});
+        sessionRecord=await migrateSlot('session',hasLegacySession?{format:'curioid-echonoise-session-v2',state:normalizeState(fallbackState),legacyArchive:sessionArchive}:null);
         const currentState=sessionRecord?.payload;
         if(isRecord(currentState)&&isRecord(currentState.state)){state=normalizeState(currentState.state);legacyArchive=currentState.legacyArchive??null;}
         songRecord=await migrateSlot('songbook',Array.isArray(oldSongbook)?{format:'curioid-echonoise-songbook-v2',songs:safeJson(sanitizeSongs(oldSongbook)),legacyArchive:safeJson(oldSongbook)}:null);
@@ -254,13 +259,13 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           format:'curioid-echonoise-preferences-v1',
           theme:['neon','violet','amber'].includes(oldTheme||'')?oldTheme:'neon',
           muted:oldAudioSet==='on'?oldMuted!=='0':true,
-          masterVolume:Math.max(0,Math.min(1,(Number(oldVolume)||78)/100)),
+          masterVolume:Math.max(0,Math.min(1,((oldVolume===null?78:(Number.isFinite(Number(oldVolume))?Number(oldVolume):78))/100))),
         }:null);
         if(isRecord(preferenceRecord?.payload)){
           const preferences=preferenceRecord.payload;
           state.theme=['neon','violet','amber'].includes(String(preferences.theme))?String(preferences.theme):state.theme;
           state.muted=preferences.muted===true;
-          state.masterVolume=Math.max(0,Math.min(1,Number(preferences.masterVolume)||.78));
+          state.masterVolume=Math.max(0,Math.min(1,Number.isFinite(Number(preferences.masterVolume))?Number(preferences.masterVolume):.78));
         }
       }catch(error){
         setStatus('Recovery warning: '+String((error as Error)?.message||error).slice(0,180),'bad');
@@ -272,8 +277,9 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         return saved;
       };
       const queueRecord=(job:()=>Promise<void>)=>{
-        saveQueue=saveQueue.then(job).catch(error=>{setStatus('SAVE CONFLICT / '+String((error as Error)?.message||error).slice(0,160),'bad');});
-        return saveQueue;
+        const operation=saveQueue.then(job);
+        saveQueue=operation.catch(error=>{setStatus('SAVE CONFLICT / '+String((error as Error)?.message||error).slice(0,160),'bad');});
+        return operation;
       };
       const saveSession=()=>queueRecord(async()=>{
         if(disposed)throw new Error('Echonoise is closing.');
@@ -284,16 +290,19 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(disposed)return;
         if(pendingSaveTimer)window.clearTimeout(pendingSaveTimer);
         setStatus('CHANGES PENDING');
-        pendingSaveTimer=window.setTimeout(()=>{pendingSaveTimer=0;void saveSession();},450);
+        pendingSaveTimer=window.setTimeout(()=>{pendingSaveTimer=0;void saveSession().catch(()=>undefined);},450);
       };
       const persistSongbook=async()=>{
-        songRecord=await writeRecord('songbook',songRecord,{format:'curioid-echonoise-songbook-v2',songs:safeJson(songs)});
+        const legacyArchive=isRecord(songRecord?.payload)?songRecord.payload.legacyArchive??null:null;
+        songRecord=await writeRecord('songbook',songRecord,{format:'curioid-echonoise-songbook-v2',songs:safeJson(songs),legacyArchive});
       };
       const persistPreferences=async()=>{
-        preferenceRecord=await writeRecord('preferences',preferenceRecord,{format:'curioid-echonoise-preferences-v2',theme:state.theme,muted:state.muted,masterVolume:state.masterVolume});
+        const legacyArchive=isRecord(preferenceRecord?.payload)?preferenceRecord.payload.legacyArchive??null:null;
+        preferenceRecord=await writeRecord('preferences',preferenceRecord,{format:'curioid-echonoise-preferences-v2',theme:state.theme,muted:state.muted,masterVolume:state.masterVolume,legacyArchive});
       };
       const persistLexicon=async()=>{
-        lexiconRecord=await writeRecord('lexicon',lexiconRecord,{format:'curioid-echonoise-lexicon-v2',studies:safeJson(studies),palettes:safeJson(palettes)});
+        const legacyArchive=isRecord(lexiconRecord?.payload)?lexiconRecord.payload.legacyArchive??null:null;
+        lexiconRecord=await writeRecord('lexicon',lexiconRecord,{format:'curioid-echonoise-lexicon-v2',studies:safeJson(studies),palettes:safeJson(palettes),legacyArchive});
       };
       const renderSongbook=()=>{
         const list=$('[data-echo-song-list]');
@@ -401,9 +410,14 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         songs=[...songs,captureSong(name)].slice(-80);
         await persistSongbook();renderSongbook();setStatus('SONG SAVED / '+songs.length+' IN THE SONGBOOK','good');
       };
+      let preferenceSaveTimer=0;
       const savePreferences=async()=>{
         if(master)master.gain.setTargetAtTime(state.muted?0:state.masterVolume,audioContext?.currentTime||0,.02);
         await persistPreferences();
+      };
+      const schedulePreferences=()=>{
+        if(preferenceSaveTimer)window.clearTimeout(preferenceSaveTimer);
+        preferenceSaveTimer=window.setTimeout(()=>{preferenceSaveTimer=0;void savePreferences().catch(error=>setStatus('PREFERENCE SAVE FAILED / '+String((error as Error)?.message||error).slice(0,120),'bad'));},350);
       };
       const onClick=async(event:Event)=>{
         const target=event.target as HTMLElement|null;if(!target)return;
@@ -441,7 +455,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           await saveQueue;await saveSession();
           context.navigate('/curioid/throat-lab.html?phrase='+encodeURIComponent(phrase));return;
         }
-        if(target.closest('[data-echo-export]')){const backup={format:'curioid-echonoise-backup-v2',version:2,exportedAt:new Date().toISOString(),state:safeJson(state),songs:safeJson(songs),studies:safeJson(studies),palettes:safeJson(palettes)};downloadJson(backup,'echonoise-studio-backup.json');return;}
+        if(target.closest('[data-echo-export]')){const backup={format:'curioid-echonoise-backup-v2',version:2,exportedAt:new Date().toISOString(),state:safeJson(state),songs:safeJson(songs),studies:safeJson(studies),palettes:safeJson(palettes),legacyArchives:{session:legacyArchive,songbook:isRecord(songRecord?.payload)?songRecord.payload.legacyArchive??null:null,lexicon:isRecord(lexiconRecord?.payload)?lexiconRecord.payload.legacyArchive??null:null,preferences:isRecord(preferenceRecord?.payload)?preferenceRecord.payload.legacyArchive??null:null,arcade:isRecord(arcadeRecord?.payload)?arcadeRecord.payload.legacyArchive??null:null}};downloadJson(backup,'echonoise-studio-backup.json');return;}
       };
       const downloadJson=(value:unknown,name:string)=>{
         const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
@@ -455,11 +469,11 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         else if(element.matches('[data-echo-tone]')){state.tone=element.value;scheduleSave();}
         else if(element.matches('[data-echo-lyrics]')){state.lyrics=boundedText(element.value,2400);scheduleSave();}
         else if(element.matches('[data-echo-overrides]')){state.vocalPronunciationOverrides=boundedText(element.value,280000);scheduleSave();}
-        else if(element.matches('[data-echo-volume]')){state.masterVolume=Math.max(0,Math.min(1,(Number(element.value)||0)/100));const out=$('[data-echo-volume-out]');if(out)out.textContent=Math.round(state.masterVolume*100)+'%';void savePreferences().catch(error=>setStatus('PREFERENCE SAVE FAILED / '+String((error as Error)?.message||error).slice(0,120),'bad'));}
+        else if(element.matches('[data-echo-volume]')){state.masterVolume=Math.max(0,Math.min(1,(Number(element.value)||0)/100));const out=$('[data-echo-volume-out]');if(out)out.textContent=Math.round(state.masterVolume*100)+'%';if(master)master.gain.setTargetAtTime(state.muted?0:state.masterVolume,audioContext?.currentTime||0,.02);schedulePreferences();}
       };
       const onChange=(event:Event)=>{
         const element=event.target as HTMLInputElement;
-        if(element.matches('[data-echo-mute]')){state.muted=element.checked;void savePreferences().catch(error=>setStatus('PREFERENCE SAVE FAILED / '+String((error as Error)?.message||error).slice(0,120),'bad'));}
+        if(element.matches('[data-echo-mute]')){state.muted=element.checked;schedulePreferences();}
       };
       root.addEventListener('click',onClick);
       root.addEventListener('input',onInput);
@@ -467,12 +481,16 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       root.dataset.state='ready';
       setStatus(sessionRecord?'RECOVERED / 2.0 WORKSPACE':'NEW / READY TO CREATE', 'good');
       context.registerCleanup(()=>{root.removeEventListener('click',onClick);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);});
-      const flush=async()=>{if(pendingSaveTimer){window.clearTimeout(pendingSaveTimer);pendingSaveTimer=0;await saveSession();}await saveQueue;};
+      const flush=async()=>{
+        if(pendingSaveTimer){window.clearTimeout(pendingSaveTimer);pendingSaveTimer=0;await saveSession();}
+        await saveQueue;
+        if(preferenceSaveTimer){window.clearTimeout(preferenceSaveTimer);preferenceSaveTimer=0;await savePreferences();}
+      };
       return {
         async pause(){paused=true;stop();if(audioContext&&audioContext.state==='running')await audioContext.suspend();},
         async resume(){paused=false;},
         async save(){await flush();if(audioContext&&audioContext.state==='running')await audioContext.suspend();},
-        async dispose(){if(disposed)return;await flush();disposed=true;stop();if(audioContext&&audioContext.state!=='closed')await audioContext.close();audioContext=null;master=null;},
+        async dispose(){if(disposed)return;try{await flush();}finally{disposed=true;if(pendingSaveTimer)window.clearTimeout(pendingSaveTimer);if(preferenceSaveTimer)window.clearTimeout(preferenceSaveTimer);stop();if(audioContext&&audioContext.state!=='closed')await audioContext.close();audioContext=null;master=null;}},
       };
     },
   };
