@@ -1,10 +1,5 @@
 import assert from 'node:assert/strict';
-import {
-  createStoredRecord,
-  validateStorageContract,
-  type StorageScope,
-  type StoredRecord,
-} from '../src/lib/storage/model.ts';
+import { createStoredRecord, validateStorageContract } from '../src/lib/storage/model.ts';
 import { createAppStorage } from '../src/lib/storage/app-storage.ts';
 import {
   createBackup,

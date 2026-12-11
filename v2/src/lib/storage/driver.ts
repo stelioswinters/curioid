@@ -109,14 +109,14 @@ export class IndexedDbRecordStorageDriver implements RecordStorageDriver {
   ): Promise<T> {
     const db = await this.open();
     return new Promise<T>((resolve, reject) => {
-      let transaction: IDBTransaction;
-      let result: T;
+      let transaction: IDBTransaction | undefined;
+      let result: T | undefined;
       let settled = false;
       const finish = (error?: unknown) => {
         if (settled) return;
         settled = true;
         if (error) reject(error instanceof Error ? error : new Error('CURIOID 2.0 storage transaction failed.'));
-        else resolve(result);
+        else resolve(result as T);
       };
       try {
         transaction = db.transaction(RECORD_STORE, mode);
@@ -125,7 +125,7 @@ export class IndexedDbRecordStorageDriver implements RecordStorageDriver {
         transaction.onabort = () => finish(transaction.error ?? new Error('CURIOID 2.0 storage transaction was aborted.'));
         schedule(transaction.objectStore(RECORD_STORE), transaction, value => { result = value; });
       } catch (error) {
-        try { transaction!.abort(); } catch { /* transaction may not have been created */ }
+        try { transaction?.abort(); } catch { /* transaction may not have been created */ }
         finish(error);
       }
     });

@@ -18,7 +18,7 @@ The initial backup format is `curioid-2.0-backup`, schema version 1. It contains
 
 Restore is an explicit operation. A caller must first obtain user approval and provide a callback that persists the pre-restore safety backup. The restore preview separates new, replacement, unchanged and schema-conflicting records. Schema conflicts stop the restore. The default conflict policy preserves existing records. An optional replace-scope operation is limited to the exact app namespaces represented by the backup and is intended only after a complete safety backup has been saved.
 
-The OPFS adapter stores binary blobs by content hash. It does not overwrite existing content with different bytes. Orphan cleanup and reference counting are deliberately deferred until the project/reference lifecycle is implemented.
+The OPFS adapter stores binary blobs by content hash. It verifies an existing object before reuse and does not overwrite different content under the same hash. Restore does not delete OPFS objects, so the record-level safety backup can restore prior references while existing blobs remain. Orphan cleanup and reference counting are deliberately deferred until the project/reference lifecycle and binary-inclusive safety backup are implemented.
 
 ## Legacy sources recorded from v0.1.628
 

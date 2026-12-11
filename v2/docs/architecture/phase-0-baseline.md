@@ -130,3 +130,10 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - This Phase 3 batch adds a separate 2.0 IndexedDB record store, owner-bound app facade, JSON payload validation, OPFS content-addressed binary asset support, checksummed portable backup validation, restore planning and an explicitly approved restore path that requires a persisted pre-restore safety backup.
 - No legacy database is opened by the new 2.0 storage adapter. No legacy localStorage key is copied, removed or changed. No visitor profile is read or written. Storage tests use synthetic in-memory records and synthetic binary bytes only.
 - These files and their CI check are part of the current unpushed batch. Exact commit and workflow evidence will be added after the branch update and exact-head verification.
+
+
+### Storage verification correction - 11 December 2026
+
+- First exact-head push run `48788020845` stopped at `check:storage` because the `.mjs` test runner used TypeScript-only `type` import syntax. The catalogue registry check passed. Dependency install, Astro check/build and visual capture were skipped, so this run is a test-harness failure, not a site-build result.
+- Corrected the runner to use standard JavaScript imports. Tightened the backup SHA-256 manifest so it includes complete record payloads and serialized asset payloads, in addition to scope metadata. Asset owner, namespace, ID, MIME type and timestamp are validated before an archive is accepted.
+- The storage driver transaction result now has a safe typed initialization boundary. The next exact-head run must execute the storage tests, Astro check, static build and four-viewport browser capture.

@@ -4,6 +4,8 @@ import {
   type StoredAssetReference,
   type StoredRecord,
   assertJsonValue,
+  validateStorageContract,
+  validateRecordId,
   validateStoredRecord,
 } from './model';
 import type { RecordStorageDriver, RestoreConflictPolicy, RestoreWriteResult } from './driver';
@@ -73,23 +75,17 @@ async function digestHex(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function manifestText(records: readonly StoredRecord[], assets: readonly BackupAsset[]): string {
+function manifestText(records: readonly StoredRecord[], assets: readonly BackupAsset[], createdAt: string): string {
+  // Include complete record payloads in the digest. Metadata-only hashes would
+  // miss corruption or edits to saved project values.
   return JSON.stringify({
-    records: records.map(record => ({
-      storageKey: record.storageKey,
-      ownerAppId: record.ownerAppId,
-      namespace: record.namespace,
-      id: record.id,
-      schemaVersion: record.schemaVersion,
-      updatedAt: record.updatedAt,
-    })),
+    format: BACKUP_FORMAT,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
+    createdAt,
+    records,
     assets: assets.map(asset => ({
-      id: asset.reference.id,
-      ownerAppId: asset.reference.ownerAppId,
-      namespace: asset.reference.namespace,
-      sizeBytes: asset.reference.sizeBytes,
-      sha256: asset.reference.sha256,
-      mimeType: asset.reference.mimeType,
+      reference: asset.reference,
+      dataBase64: asset.dataBase64,
     })),
   });
 }
@@ -129,6 +125,11 @@ export async function createBackup(input: BackupInput): Promise<BackupBundle> {
   const assetIds = new Set<string>();
   for (const entry of input.assets ?? []) {
     const reference = entry.reference;
+    validateStorageContract({ appId: reference.ownerAppId, namespace: reference.namespace, schemaVersion: 1 });
+    validateRecordId(reference.id);
+    if (!/^[a-f0-9]{64}$/.test(reference.sha256) || !Number.isSafeInteger(reference.sizeBytes) || reference.sizeBytes < 0) {
+      throw new TypeError(`Binary asset ${reference.id} has invalid integrity metadata.`);
+    }
     if (assetIds.has(`${reference.ownerAppId}/${reference.namespace}/${reference.id}`)) {
       throw new Error(`Duplicate backup asset: ${reference.id}`);
     }
@@ -140,7 +141,7 @@ export async function createBackup(input: BackupInput): Promise<BackupBundle> {
   }
   const createdAt = input.createdAt ?? new Date().toISOString();
   if (!Number.isFinite(Date.parse(createdAt))) throw new TypeError('The backup creation date is invalid.');
-  const manifestSha256 = await digestHex(new TextEncoder().encode(manifestText(records, assets)));
+  const manifestSha256 = await digestHex(new TextEncoder().encode(manifestText(records, assets, createdAt)));
   const bundle: BackupBundle = Object.freeze({
     format: BACKUP_FORMAT,
     schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -174,9 +175,13 @@ export async function parseAndValidateBackup(source: string | unknown): Promise<
     const reference = asset.reference;
     if (!reference || reference.storage !== 'opfs' || !/^[a-f0-9]{64}$/.test(reference.sha256) ||
         !Number.isSafeInteger(reference.sizeBytes) || reference.sizeBytes < 0 ||
-        typeof reference.mimeType !== 'string' || reference.mimeType.length > 160) {
+        typeof reference.mimeType !== 'string' || reference.mimeType.length > 160 ||
+        typeof asset.dataBase64 !== 'string') {
       throw new Error('The backup contains an invalid binary asset reference.');
     }
+    validateStorageContract({ appId: reference.ownerAppId, namespace: reference.namespace, schemaVersion: 1 });
+    validateRecordId(reference.id);
+    if (!Number.isFinite(Date.parse(reference.createdAt))) throw new Error(`Binary asset ${reference.id} has an invalid creation date.`);
     const identity = `${reference.ownerAppId}/${reference.namespace}/${reference.id}`;
     if (assetIds.has(identity)) throw new Error(`The backup contains duplicate binary asset ${reference.id}.`);
     assetIds.add(identity);
@@ -185,7 +190,7 @@ export async function parseAndValidateBackup(source: string | unknown): Promise<
       throw new Error(`Binary asset ${reference.id} failed SHA-256 verification.`);
     }
   }
-  const expected = await digestHex(new TextEncoder().encode(manifestText(bundle.records, bundle.assets)));
+  const expected = await digestHex(new TextEncoder().encode(manifestText(bundle.records, bundle.assets, bundle.createdAt)));
   if (expected !== bundle.integrity.manifestSha256) throw new Error('The CURIOID backup manifest failed SHA-256 verification.');
   return bundle as BackupBundle;
 }
