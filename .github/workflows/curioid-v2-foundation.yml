@@ -78,6 +78,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:doors98-browser
+      - name: Exercise standalone UMBRA image editing and read-only legacy project migration
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:umbra-browser
       - name: Verify same-path service-worker transition and offline preservation
         working-directory: v2
         timeout-minutes: 5
