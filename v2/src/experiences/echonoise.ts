@@ -915,6 +915,12 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           try{await saveSession();setVoicebankStatus('CUSTOM ALIAS MAP SAVED WITH THIS ECHONOISE SESSION.','good');}catch(error){setVoicebankStatus('ALIAS MAP SAVE FAILED / '+String((error as Error)?.message||error).slice(0,120),'bad');}
           return;
         }
+        if(target.closest('[data-echo-voicebank-save]')){
+          state.vocalAliasOverrides=boundedText(($('[data-echo-alias-overrides]') as HTMLTextAreaElement|null)?.value,60000);
+          try{await saveSession();setVoicebankStatus('ALIAS MAP SAVED WITH THIS ECHONOISE SESSION.','good');}
+          catch(error){setVoicebankStatus('ALIAS MAP SAVE FAILED / '+String((error as Error)?.message||error).slice(0,120),'bad');}
+          return;
+        }
         if(target.closest('[data-echo-voicebank-export]')){
           state.vocalAliasOverrides=boundedText(($('[data-echo-alias-overrides]') as HTMLTextAreaElement|null)?.value,60000);
           downloadJson({format:'echonoise-voicebank-alias-map',version:1,entries:state.vocalAliasOverrides},'echonoise-voicebank-alias-map.json');return;

@@ -77,6 +77,10 @@ assert.match(app,/512\*1024\*1024/,'Selected voicebank input must remain bounded
 assert.match(app,/25000/,'Voicebank alias parsing must have an explicit entry limit.');
 assert.match(app,/decodeAudioData\(await file\.arrayBuffer\(\)\)/,'Voicebank samples must decode locally on demand.');
 assert.match(app,/voicebankSampleNodes/,'Recorded sample playback must have an explicit cleanup registry.');
+assert.match(app,/target\.closest\('\[data-echo-voicebank-save\]'\)/,'Voicebank alias save action must be wired.');
+assert.match(app,/target\.closest\('\[data-echo-voicebank-export\]'\)/,'Voicebank alias export action must be wired.');
+assert.match(app,/target\.closest\('\[data-echo-voicebank-unload\]'\)/,'Voicebank unload action must be wired.');
+
 assert.match(legacyStudio,/function parseVoicebankFiles/,'The original UTAU/OpenUtau import implementation must remain preserved.');
 assert.match(legacyStudio,/function resolveVoiceAlias/,'The legacy contextual alias-resolution reference must remain available.');
 
