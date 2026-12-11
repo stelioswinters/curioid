@@ -107,3 +107,15 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 2. Keep PR #56 against `main` and leave production unchanged. Latest exact head is `462396ce142c497021dfabc31b82ea162d4812c0`; the exact-head push and pull-request workflows both passed.
 3. After visual acceptance, continue Phase 3 storage/backup contracts, then use representative app pilots. Do not mass-migrate all apps before the pilots prove lifecycle and data ownership.
 4. Keep all original routes and project data intact. No production cutover until the blueprint's complete acceptance gates and explicit authorization are met.
+
+
+## Latest recovery and visual review - 11 December 2026
+
+- Recovered this checkpoint against the live repository. `main` remains at `4fb229efa31144272f51c03135b5de3475507421`; the only open PR is #56 against `main`, and the only active rebuild branch found is `rebuild/curioid-2.0-foundation`.
+- PR #56 remains open and unmerged. Its exact head before this artwork batch was `2708c6fdf485ea8047e3effc3c379e00ff9f4070`. Exact-head push run `48784013931` and PR run `48784021188` both completed successfully.
+- Re-downloaded paired visual artifact `16520599291` from run `48784013931` and reviewed the source/preview artwork at desktop and phone sizes. The captures confirm the four-card turn and responsive flow, but the new page had replaced recognizable project-specific preview motifs with repeated generic symbols and shapes. This did not meet the homepage preservation requirement.
+- Recovered and re-verified the Library source archive `CURIOID-v0.1.628-FINAL-GITHUB-SOURCE.zip`, SHA-256 `1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3`. Its original runtime defines dedicated motifs for DUO, Chroma Loom, Doors98, Spark Palace, KINETA, Food Foundry and the Museum.
+- This batch restores lightweight, HTML/CSS-drawn, experience-specific artwork for all eight featured experiences, based on the verified source motifs. The title, category and description remain real HTML text above the artwork. No external images, libraries, or per-app runtimes are loaded by the home page.
+- The four-card carousel, turn ordering, launch IDs and responsive breakpoints remain unchanged.
+- Production and `main` remain untouched. No storage, visitor data, service worker, DNS, Pages configuration or deployment was changed.
+- Exact implementation commit and CI evidence are recorded in the next checkpoint update after the branch push and exact-head workflow complete.

@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import FeaturedArtwork from '../components/FeaturedArtwork.astro';
 import {
   categories,
   experiences,
@@ -130,12 +131,10 @@ const workshops = [
                     {turn.map((experience, index) => (
                       <a class={`featured-card featured-art-${(turnIndex * 4 + index) % 8}`} href={legacyHrefForExperience(experience)} target="_blank" rel="noopener noreferrer">
                         <div class={`featured-card-art category-art-${experience.category}`} aria-hidden="true">
+                          <FeaturedArtwork id={experience.id} />
                           <span class="featured-art-index">{String(turnIndex * 4 + index + 1).padStart(2, '0')} / CURIOID</span>
-                          <span class="featured-art-symbol">{experience.icon}</span>
                           <span class="featured-art-category">{categoryLabel(experience.category)}</span>
                           <span class="featured-art-description">{experience.description}</span>
-                          <span class="featured-art-shape shape-one"></span>
-                          <span class="featured-art-shape shape-two"></span>
                         </div>
                         <div class="featured-card-copy">
                           <div><p>{categoryLabel(experience.category)}</p><h3>{experience.title}</h3></div>
