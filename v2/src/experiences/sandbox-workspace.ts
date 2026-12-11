@@ -70,7 +70,6 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
 
       let activeId = 'workspace-starter';
       let dirty = false;
-      let paused = false;
       let disposed = false;
       let writeQueue = Promise.resolve();
       const objectUrls = new Set<string>();
@@ -245,11 +244,9 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
 
       return {
         pause() {
-          paused = true;
           root.dataset.paused = 'true';
         },
         resume() {
-          paused = false;
           delete root.dataset.paused;
           setStatus(dirty ? 'UNSAVED CHANGES / SAVE TO SANDBOX' : 'SANDBOX READY.');
         },
