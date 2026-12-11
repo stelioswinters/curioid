@@ -2,6 +2,7 @@ const FULL_TURN = Math.PI * 2;
 
 export interface RitualRoundDynamics {
   readonly progress: number;
+  readonly windowWidth: number;
   readonly tolerance: number;
   readonly pointerSpeed: number;
   readonly targetSpeed: number;
@@ -33,14 +34,17 @@ export function ritualRoundDynamics(round: number, totalRounds = 50): RitualRoun
   if (!Number.isSafeInteger(round) || round < 1 || round > totalRounds) {
     throw new RangeError('The requested ritual round is outside the run.');
   }
-  const progress = (round - 1) / Math.max(1, totalRounds - 1);
+  // Match the legacy curve: 50 rounds form the initial ritual. Later victories
+  // add ten rounds, while the machine keeps accelerating beyond the first 50.
+  const progress = (round - 1) / 49;
   const windowWidth = 0.82 - Math.pow(progress, 1.12) * 0.61;
   const pace = 1 + Math.pow(progress, 1.55) * 4.2;
   return Object.freeze({
     progress,
-    tolerance: Math.max(0.07, windowWidth * (0.5 - (round / totalRounds) * 0.035)),
+    windowWidth,
+    tolerance: Math.max(0.07, windowWidth * (0.5 - (round / 50) * 0.035)),
     pointerSpeed: 1.12 + pace * 0.74,
-    targetSpeed: (0.24 + pace * 0.18) * (round < Math.ceil(totalRounds / 2) ? 1 : 1.18),
+    targetSpeed: (0.24 + pace * 0.18) * (round < 25 ? 1 : 1.18),
     dualLock: round >= Math.ceil(totalRounds / 2),
   });
 }
