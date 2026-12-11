@@ -1,5 +1,5 @@
-import type { AppStorageContract, StoredAssetReference } from './model';
-import { validateStorageContract, validateRecordId } from './model';
+import type { AppStorageContract, StoredAssetReference } from './model.ts';
+import { validateStorageContract, validateRecordId } from './model.ts';
 
 type OpfsDirectory = FileSystemDirectoryHandle;
 type OpfsRootProvider = () => Promise<OpfsDirectory>;
@@ -49,10 +49,15 @@ export class OpfsBinaryAssetStore implements BinaryAssetStore {
   }
 
   private async namespaceDirectory(contract: AppStorageContract, create: boolean): Promise<OpfsDirectory> {
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle) throw new Error('Web Crypto SHA-256 is required to resolve the OPFS namespace.');
+    const namespaceBytes = new TextEncoder().encode(contract.namespace);
+    const namespaceDigest = await subtle.digest('SHA-256', namespaceBytes);
+    const namespaceFolder = Array.from(new Uint8Array(namespaceDigest), byte => byte.toString(16).padStart(2, '0')).join('');
     const root = await this.rootProvider();
     const appRoot = await root.getDirectoryHandle('curioid-v2-assets', { create });
     const ownerRoot = await appRoot.getDirectoryHandle(contract.appId, { create });
-    return ownerRoot.getDirectoryHandle(contract.namespace.replaceAll('/', '__'), { create });
+    return ownerRoot.getDirectoryHandle(namespaceFolder, { create });
   }
 
   async put(contract: AppStorageContract, id: string, blob: Blob): Promise<StoredAssetReference> {

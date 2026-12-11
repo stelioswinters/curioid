@@ -7,8 +7,8 @@ import {
   validateStorageContract,
   validateRecordId,
   validateStoredRecord,
-} from './model';
-import type { RecordStorageDriver, RestoreConflictPolicy, RestoreWriteResult } from './driver';
+} from './model.ts';
+import type { RecordStorageDriver, RestoreConflictPolicy, RestoreWriteResult } from './driver.ts';
 
 export const BACKUP_FORMAT = 'curioid-2.0-backup';
 export const BACKUP_SCHEMA_VERSION = 1;

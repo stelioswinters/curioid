@@ -2,7 +2,7 @@ import {
   type StorageScope,
   type StoredRecord,
   validateStoredRecord,
-} from './model';
+} from './model.ts';
 
 export type RestoreConflictPolicy = 'keep-existing' | 'replace-existing';
 export interface RestoreWriteResult {

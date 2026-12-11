@@ -6,8 +6,8 @@ import {
   type StoredRecord,
   validateStorageContract,
   validateRecordId,
-} from './model';
-import type { RecordStorageDriver } from './driver';
+} from './model.ts';
+import type { RecordStorageDriver } from './driver.ts';
 
 export interface AppStorage {
   readonly ownerAppId: string;

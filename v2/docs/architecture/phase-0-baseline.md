@@ -137,3 +137,11 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - First exact-head push run `48788020845` stopped at `check:storage` because the `.mjs` test runner used TypeScript-only `type` import syntax. The catalogue registry check passed. Dependency install, Astro check/build and visual capture were skipped, so this run is a test-harness failure, not a site-build result.
 - Corrected the runner to use standard JavaScript imports. Tightened the backup SHA-256 manifest so it includes complete record payloads and serialized asset payloads, in addition to scope metadata. Asset owner, namespace, ID, MIME type and timestamp are validated before an archive is accepted.
 - The storage driver transaction result now has a safe typed initialization boundary. The next exact-head run must execute the storage tests, Astro check, static build and four-viewport browser capture.
+
+
+### Node TypeScript import compatibility - 11 December 2026
+
+- Exact-head push run `48788232025` reached the storage contract test and failed during module resolution: Node's direct type-stripping runner requires explicit `.ts` extensions on the imported storage modules. This occurred before Astro type-check/build or browser capture.
+- Added explicit TypeScript import extensions throughout the new storage modules. The Astro TypeScript configuration already enables `allowImportingTsExtensions`, so browser build bundling and the Node test runner now share unambiguous module paths.
+- OPFS namespaces are now mapped to a SHA-256 directory segment rather than a lossy slash replacement, preventing namespace path collisions.
+- Next gate: both exact-head push and PR workflows must pass the storage contracts, Astro diagnostics/build and responsive browser capture.
