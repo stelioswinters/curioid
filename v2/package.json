@@ -7,11 +7,11 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "node scripts/build-one-button-ritual.mjs && astro dev",
-    "build": "node scripts/build-one-button-ritual.mjs && astro build",
+    "dev": "node scripts/build-one-button-ritual.mjs && node scripts/build-doors98.mjs && astro dev",
+    "build": "node scripts/build-one-button-ritual.mjs && node scripts/build-doors98.mjs && astro build",
     "preview": "astro preview",
     "check:registry": "node scripts/verify-registry.mjs",
-    "check": "npm run check:registry && npm run check:host && npm run check:homepage && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && astro check",
+    "check": "npm run check:registry && npm run check:host && npm run check:homepage && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run check:doors98 && astro check",
     "check:host": "node --experimental-strip-types scripts/verify-app-host.mjs",
     "check:homepage": "tsc --noEmit --allowJs --checkJs --target ES2022 --module ESNext --lib ES2022,DOM --strict --noUncheckedIndexedAccess public/homepage.js",
     "capture:visual": "node scripts/capture-visual-comparison.mjs",
@@ -23,7 +23,9 @@
     "check:throat-browser": "node scripts/verify-throat-browser.mjs",
     "check:service-worker-browser": "node scripts/verify-service-worker-browser.mjs",
     "check:ritual": "node --experimental-strip-types scripts/verify-one-button-ritual.mjs",
-    "check:ritual-browser": "node scripts/verify-one-button-ritual-browser.mjs"
+    "check:ritual-browser": "node scripts/verify-one-button-ritual-browser.mjs",
+    "check:doors98": "node --experimental-strip-types scripts/verify-doors98.mjs",
+    "check:doors98-browser": "node scripts/verify-doors98-browser.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",
