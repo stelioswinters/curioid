@@ -153,6 +153,58 @@ const root=postcss.parse(cssText,{from:sourceStyles});
 const allKeyframes=new Map();
 root.walkAtRules(/keyframes$/i,rule=>allKeyframes.set(rule.params.trim(),rule));
 const referencedKeyframes=new Set();
+
+function splitSelectorList(value){
+  const parts=[];
+  let start=0,depth=0,brackets=0,quote='',escaped=false;
+  for(let index=0;index<value.length;index++){
+    const character=value[index];
+    if(escaped){escaped=false;continue;}
+    if(character==='\\'){escaped=true;continue;}
+    if(quote){if(character===quote)quote='';continue;}
+    if(character==='"'||character==="'"){quote=character;continue;}
+    if(character==='(')depth++;
+    else if(character===')')depth=Math.max(0,depth-1);
+    else if(character==='[')brackets++;
+    else if(character===']')brackets=Math.max(0,brackets-1);
+    else if(character===','&&depth===0&&brackets===0){
+      parts.push(value.slice(start,index).trim());
+      start=index+1;
+    }
+  }
+  parts.push(value.slice(start).trim());
+  return parts.filter(Boolean);
+}
+
+function isolateNestedAppGroups(selector){
+  let output='';
+  for(let index=0;index<selector.length;){
+    const pseudo=selector.startsWith(':where(',index)?':where(':selector.startsWith(':is(',index)?':is(':null;
+    if(!pseudo){output+=selector[index++];continue;}
+    const open=index+pseudo.length-1;
+    let depth=1,quote='',escaped=false,close=open+1;
+    for(;close<selector.length&&depth>0;close++){
+      const character=selector[close];
+      if(escaped){escaped=false;continue;}
+      if(character==='\\'){escaped=true;continue;}
+      if(quote){if(character===quote)quote='';continue;}
+      if(character==='"'||character==="'"){quote=character;continue;}
+      if(character==='(')depth++;
+      else if(character===')')depth--;
+    }
+    if(depth!==0){output+=selector.slice(index);break;}
+    const inner=selector.slice(open+1,close-1);
+    const groups=splitSelectorList(inner);
+    const appScoped=groups.filter(group=>/\\.umbra(?:-[a-z0-9_-]+)?/i.test(group));
+    const narrowed=appScoped.length>0&&appScoped.length<groups.length
+      ?appScoped.map(isolateNestedAppGroups).join(', ')
+      :inner;
+    output+=pseudo+narrowed+')';
+    index=close;
+  }
+  return output;
+}
+
 root.walkRules(rule=>{
   if(!rule.selector.includes('.umbra'))return;
   rule.walkDecls(/^animation(?:-name)?$/i,decl=>{
@@ -166,7 +218,9 @@ function filteredClone(node){
   if(node.type==='rule'){
     // Shared selectors can group UMBRA with another app. Retain only the
     // UMBRA branches, otherwise a "lazy" editor silently imports other app UI.
-    const selectors=node.selectors.filter(selector=>selector.includes('.umbra'));
+    const selectors=node.selectors
+      .map(isolateNestedAppGroups)
+      .filter(selector=>selector.includes('.umbra'));
     if(!selectors.length)return null;
     const clone=node.clone();
     clone.selector=selectors.join(', ');
