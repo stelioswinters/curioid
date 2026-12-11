@@ -60,3 +60,10 @@ The localStorage adapter accepts only the verified key allowlist, reads keys exp
 The storage adapter received a second hardening pass after the first real-browser run exposed a test-harness mismatch. App saves now preserve `createdAt` within the same IndexedDB read/write transaction, so concurrent tabs cannot race a separate get-then-put. Every app-facade read checks owner, namespace and schema version. Restore re-validates the exact archive immediately before it requests the safety backup, and the safety backup must preserve exactly the current structured records and their values. Incoming restore keys and scope sets are checked for duplicates and exact namespace coverage before writes.
 
 A separate Chromium test now uses a real isolated browser origin and real IndexedDB/OPFS. It has passed concurrent saves, owner isolation, SHA-256 backup tamper detection, OPFS binary write/read, restore safety ordering, refusal to create a missing legacy database, and storage persistence after page reload. This supplements, but does not replace, the in-memory malformed-data and legacy-read-only contract tests.
+
+
+## Combined root release and service-worker transition
+
+The 2.0 shell must occupy root `index.html` under the established `/curioid/` URL, while the old home becomes `original.html`. Hash-based launches and personal tools use the preserved original page; direct legacy route paths remain unchanged. The assembly script works on the built Astro `dist/`, copies the legacy tree without clobbering conflicting files, requires every registry-declared legacy route to exist and skips the old root service worker so it cannot replace the new transition worker.
+
+The transition worker deliberately stays on the existing root scope, uses the browser's normal waiting/activation lifecycle (no `skipWaiting()`), and preserves all caches it did not create. It only creates and reads the `curioid-v2-runtime-shell` cache. The first release assembly is gated by route completeness and collision checks. There is no production deployment or browser-storage migration implied by this preparation.

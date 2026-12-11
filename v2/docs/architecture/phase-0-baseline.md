@@ -201,3 +201,12 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 2. Build a deterministic combined static release assembly: new 2.0 homepage as `index.html`, complete preserved legacy launch routes/assets, and a distinct legacy homepage at `original.html` for fallback hash routes and personal tools. Add collision checks so legacy files cannot overwrite the new shell silently.
 3. Design and test the service-worker/cache transition for the same `/curioid/` scope. The legacy runtime currently registers `service-worker-current.js`; do not assume the old worker is safe to use with a new 2.0 `index.html`. Preserve static app caches and every user project/store.
 4. Only after the combined release candidate passes exact-head browser route checks, offline/update tests, backup/restore acceptance and the remaining product gates should the user-authorized live replacement be prepared. Keep `main` recoverable and generate the release ZIP/checksum from the exact accepted commit.
+
+
+### Same-path release bridge preparation - 11 December 2026
+
+- Added `original.html` as the required old-home destination for fallback hash launches and personal tools. Explicit legacy routes keep their direct stable paths.
+- Added a deterministic combined-release assembler and regression tests. The assembler preserves the new Astro `index.html`, moves the old homepage to `original.html`, rejects missing catalogue routes and fails on conflicting files rather than silently overwriting.
+- Added a conservative root `service-worker-current.js` transition worker in the Astro public assets. It uses the current `/curioid/` scope, keeps the normal waiting lifecycle, does not call `skipWaiting()`, does not delete legacy cache names, and only writes to its own 2.0 runtime cache.
+- Root legacy source paths now participate in both push and pull-request CI path filters so compatibility changes are not skipped by CI.
+- The combined assembly command remains opt-in until the recovered THROAT app route and other registry paths are complete. Do not mark the release bundle ready or deploy the empty main tree.

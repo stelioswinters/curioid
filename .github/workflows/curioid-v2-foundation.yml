@@ -6,10 +6,24 @@ on:
       - rebuild/curioid-2.0-foundation
     paths:
       - 'v2/**'
+      - 'apps/**'
+      - 'assets/**'
+      - 'data/**'
+      - 'hypnograft/**'
+      - 'runtime/**'
+      - '*.html'
+      - 'service-worker-current.js'
       - '.github/workflows/curioid-v2-foundation.yml'
   pull_request:
     paths:
       - 'v2/**'
+      - 'apps/**'
+      - 'assets/**'
+      - 'data/**'
+      - 'hypnograft/**'
+      - 'runtime/**'
+      - '*.html'
+      - 'service-worker-current.js'
       - '.github/workflows/curioid-v2-foundation.yml'
 
 permissions:

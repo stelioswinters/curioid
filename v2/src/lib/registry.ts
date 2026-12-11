@@ -51,6 +51,7 @@ export const experiences = [
 export const workspaceModes = workspaceModesData as readonly WorkspaceMode[];
 
 const legacyBase = 'https://stelioswinters.com/curioid/';
+const legacyHome = legacyBase + 'original.html';
 const experienceIndex = new Map(experiences.map((experience) => [experience.id, experience]));
 const modeIndex = new Map(workspaceModes.map((mode) => [mode.id, mode]));
 
@@ -63,12 +64,12 @@ export function workspaceModeById(id: string): WorkspaceMode | undefined {
 }
 
 export function legacyHrefForExperience(experience: Experience): string {
-  if (!experience.legacyPath) return `${legacyBase}#curioid=${experience.id}`;
+  if (!experience.legacyPath) return `${legacyHome}#curioid=${experience.id}`;
   return `${legacyBase}${experience.legacyPath}${experience.legacyFragment ? `#${experience.legacyFragment}` : ''}`;
 }
 
 export function legacyHrefForMode(mode: WorkspaceMode): string {
-  return `${legacyBase}#curioid=${mode.id}`;
+  return `${legacyHome}#curioid=${mode.id}`;
 }
 
 export function legacyHrefForId(id: string): string {
@@ -76,7 +77,7 @@ export function legacyHrefForId(id: string): string {
   if (experience) return legacyHrefForExperience(experience);
   const mode = modeIndex.get(id);
   if (mode) return legacyHrefForMode(mode);
-  return legacyBase;
+  return legacyHome;
 }
 
 const categoryIds = new Set(categories.map((category) => category.id));

@@ -41,3 +41,14 @@ Do not add a placeholder or fake route. Bring forward the real app and its exact
 ## Status
 
 No THROAT source files have yet been copied into the GitHub rebuild branch by this reconciliation note. The archive is verified and available locally; file-level merge/reconciliation is still the next implementation task.
+
+
+## Compatibility bridge and assembly guard added
+
+- The 2.0 shell now points legacy personal-tool links and hash-based compatibility launches to `original.html`. Direct routes with explicit legacy paths continue to use their stable root-level URL.
+- The combined-release assembler copies the legacy static tree beside the already-built Astro output, moves only the old root homepage to `original.html`, and never overwrites the new `index.html`.
+- The assembler checks every catalogue-declared legacy route before copying, rejects path traversal, and fails closed on non-identical file collisions. The root legacy service worker is excluded so it cannot overwrite the new transition worker.
+- A release-assembler regression test covers old-home preservation, new-home preservation, safe worker replacement, missing routes and collisions.
+- The new root transition worker uses the same `/curioid/` scope but does not call `skipWaiting()`, does not delete original-edition caches and only manages its own `curioid-v2-runtime-shell` cache. The layout registers it using a release-pinned URL and the normal service-worker update lifecycle.
+- The exact THROAT app document, main app controller and shared lexicon upgrade remain the critical source-recovery gap. Only its original AudioWorklet, optional MP3 worker and LGPL notice have been committed so far. The v0.1.628 archive remains the verified reference; no placeholder route has been introduced.
+- The assembly script is available as `npm run assemble:combined` but is intentionally not called by the release workflow until every registry-declared legacy route and all required app assets have been recovered. It must pass before any same-path live release.

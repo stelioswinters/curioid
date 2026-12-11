@@ -21,11 +21,23 @@ const base = import.meta.env.BASE_URL;
     <meta name="description" content={description} />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <link rel="manifest" href={`${base}manifest.webmanifest`} />
     <link rel="canonical" href="https://stelioswinters.com/curioid/" />
     <title>{title}</title>
   </head>
   <body>
     <slot />
     <script is:inline type="module" src={`${base}homepage.js`}></script>
+    <script is:inline>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          const scope = '/curioid/';
+          const worker = new URL('service-worker-current.js?release=curioid-2.0.0', location.origin + scope);
+          navigator.serviceWorker.register(worker.href, { scope, updateViaCache: 'none' }).catch(() => {
+            // The site remains fully usable when service workers are unavailable.
+          });
+        }, { once: true });
+      }
+    </script>
   </body>
 </html>
