@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {
+  evaluateRitualHit,
+  normalizeRitualAngle,
+  ritualAngularDistance,
+  ritualRoundDynamics,
+} from '../src/experiences/one-button-ritual-engine.ts';
+
+assert.equal(normalizeRitualAngle(0), 0);
+assert.ok(Math.abs(normalizeRitualAngle(Math.PI * 4 + 0.25) - 0.25) < 1e-10);
+assert.ok(Math.abs(ritualAngularDistance(0.02, Math.PI * 2 - 0.02) - 0.04) < 1e-10);
+assert.throws(() => normalizeRitualAngle(Number.NaN), /finite/);
+
+const first = ritualRoundDynamics(1, 50);
+const middle = ritualRoundDynamics(25, 50);
+const final = ritualRoundDynamics(50, 50);
+assert.equal(first.dualLock, false);
+assert.equal(middle.dualLock, true);
+assert.equal(final.dualLock, true);
+assert.ok(final.pointerSpeed > first.pointerSpeed, 'Pointer should accelerate through the run.');
+assert.ok(final.targetSpeed > first.targetSpeed, 'Target should accelerate through the run.');
+assert.ok(final.tolerance < first.tolerance, 'The timing window should tighten through the run.');
+assert.ok(evaluateRitualHit(0.1, 0.12, first.tolerance).success);
+assert.equal(evaluateRitualHit(0, Math.PI, first.tolerance).success, false);
+assert.equal(evaluateRitualHit(1, 1, first.tolerance).accuracy, 1);
+assert.throws(() => ritualRoundDynamics(0), /outside the run/);
+assert.throws(() => ritualRoundDynamics(1, 1), /between 2 and 200/);
+assert.throws(() => evaluateRitualHit(0, 0, 0), /greater than zero/);
+
+console.log('One-Button Ritual rules passed: angle wrap, source-derived difficulty curve, dual-lock rounds and timing accuracy.');
