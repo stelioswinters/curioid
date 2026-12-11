@@ -51,7 +51,8 @@ const persistenceStart=runtime.indexOf('    function openDb(){');
 const persistenceEnd=runtime.indexOf('    function handleAction(act){',persistenceStart);
 if(persistenceStart<0||persistenceEnd<0)throw new Error('Could not isolate the legacy IndexedDB persistence adapter for replacement.');
 
-const persistence=`    async function performAutoSave(requireDurable=false){
+const persistence=`    const queueAutosave=()=>{if(disposed)return;clearTimeout(autosaveTimer);autosaveTimer=setTimeout(()=>saveAuto(),1500);};
+    async function performAutoSave(requireDurable=false){
       const fail=(message,error)=>{
         if(!disposed){
           const status=q('[data-u-save-status]');
