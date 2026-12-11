@@ -11,8 +11,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "check:registry": "node scripts/verify-registry.mjs",
-    "check": "npm run check:registry && npm run check:host && astro check",
-    "check:host": "node --experimental-strip-types scripts/verify-app-host.mjs"
+    "check": "npm run check:registry && npm run check:host && npm run check:homepage && astro check",
+    "check:host": "node --experimental-strip-types scripts/verify-app-host.mjs",
+    "check:homepage": "tsc --noEmit --allowJs --checkJs --target ES2022 --module ESNext --lib ES2022,DOM --strict --noUncheckedIndexedAccess public/homepage.js"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",

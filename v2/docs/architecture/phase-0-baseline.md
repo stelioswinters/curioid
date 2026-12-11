@@ -77,19 +77,24 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - JSON parse of all project JSON and CSS syntax parse of all six app stylesheet files: PASS.
 - A local Astro check/build was not run. The available Node runtime is 22.16.0, below the actual Astro 7.4.14 engine floor, and Astro packages are not installed in the isolated container.
 - Exact-head Actions run `48777965920` on commit `a8c44f3` passed source-registry validation, dependency installation and app-host lifecycle tests, then stopped because Astro 7.4.14 requires Node `>=22.23.4` while the first workflow used `22.22.0`. The project engine, README, architecture decision and Actions setup were aligned to Node 22.23.4 in commit `8a2f56a`.
-- Follow-up exact-head run `48778176730` used Node 22.23.4, passed registry validation, dependency installation and app-host tests, and reported 10 Astro diagnostics: a missing `workspaceModes` import and unsafe dynamic category-count lookups. Those were corrected. The next run `48778416309` passed `astro check` with 0 errors, 0 warnings and 0 hints, then exposed an Astro prerender script-resolution error from a layout `<script src>` reference. The layout now uses Astro's bundled module-import form for the homepage controller; the next exact-head static build is pending.
+- Follow-up exact-head run `48778176730` used Node 22.23.4, passed registry validation, dependency installation and app-host tests, and reported 10 Astro diagnostics: a missing `workspaceModes` import and unsafe dynamic category-count lookups. Those were corrected.
+- Exact-head run `48778416309` on `e3a5654` passed `astro check` with 0 errors, 0 warnings and 0 hints, then failed static prerender because a layout `<script src>` virtual bundle path could not be resolved.
+- Exact-head run `48778643993` on `4b2fc21` reproduced the same prerender script-manifest error after changing to an Astro layout module import. This confirmed that the shared layout's controller should be served as an ordinary static public module instead of an Astro virtual script.
+- Current implementation decision: `SiteLayout.astro` loads `/curioid/homepage.js` from `v2/public/` using an inline module script, avoiding Astro's generated layout script manifest entirely. The runtime has a single source file in `public/`; strict TypeScript `--allowJs --checkJs` is included in `npm run check:homepage`. The previous duplicated `src/scripts/homepage.ts` file has been removed.
+- The current exact-head Actions build must now be run on this static-module correction. No Astro static build is recorded as passing yet.
 
 ## Exact state and remaining acceptance
 
-- The rebuild workspace files are prepared locally under `v2/`; the rebuild branch has so far remained at the base SHA until its first verified commit is pushed.
-- No 2.0 PR, merge, preview deployment or production deployment has been completed.
+- Rebuild branch `rebuild/curioid-2.0-foundation` is pushed. Its initial 38-file foundation batch is commit `a8c44f3`; follow-up commits align the Node engine, fix Astro diagnostics and move the homepage controller to a static public module.
+- Review PR #56 is open against `main`. Latest recorded branch head before the static public-module correction: `4b2fc21c6ef813c64c9e124983675d171286f09b`. The static-module correction is being staged as the next exact commit.
+- No merge, preview deployment or production deployment has been completed.
 - No root website files, DNS, production hosting, visitor data, service workers or browser storage were changed by this foundation work.
 - The old production marker in the v0.1.628 audit is v0.1.621, but the live custom-domain response was not independently verified. Do not conflate this with GitHub root v0.1.625.
 
 ## Next actions
 
-1. Commit and push the focused foundation batch to `rebuild/curioid-2.0-foundation`; leave `main` unchanged.
-2. Open one 2.0 review PR and inspect exact-head CI. Fix any Astro type/build errors on that branch.
+1. Commit and push the static public-module correction, then run exact-head CI until registry, app-host, Astro check and static build all pass.
+2. Keep the 2.0 review in PR #56 against `main`, leaving the production branch unchanged.
 3. Capture matching desktop/laptop/tablet/phone screenshots in a working browser environment and compare with the preserved v0.1.628 homepage. Do not mark visual acceptance before this passes.
-4. After the shell build is accepted, continue Phase 3 storage/backup contracts, then use representative app pilots. Do not mass-migrate all apps before the pilots prove lifecycle and data ownership.
+4. After the shell build and visual baseline are accepted, continue Phase 3 storage/backup contracts, then use representative app pilots. Do not mass-migrate all apps before the pilots prove lifecycle and data ownership.
 5. Keep all original routes and project data intact. No production cutover until the blueprint's complete acceptance gates and explicit authorization are met.

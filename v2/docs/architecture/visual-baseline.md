@@ -62,3 +62,8 @@ These are source inspection aids, not yet committed application assets. The rebu
 ### Featured preview text treatment
 
 The 2.0 featured thumbnails keep the title in a separate caption and place a readable three-line project description inside the artwork on a dark translucent backing. The description is visible without hover so touch users and keyboard users get the same information. The carousel itself does not autoplay. This implements the enlarged-thumbnail/readable-word requirement without baking copy into images.
+
+
+## Featured card readability
+
+Descriptions remain visible inside the enlarged featured thumbnails on desktop and touch layouts. The carousel advances by fixed groups of four, with no autoplay. Tablet and phone reduce the number of simultaneously visible cards without changing group membership.
