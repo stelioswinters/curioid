@@ -574,7 +574,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const generateButton=$('[data-echo-vocal-generate]') as HTMLButtonElement|null;if(generateButton)generateButton.disabled=true;
         try{
           const tools=await loadWordIntelligence(),overrides=parseVocalOverrides(),words=(phrase.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g)||[]).slice(0,80);
-          const scale=SCALES[state.scale]??SCALES.minor,notes:VocalNote[]=[],unmatched:string[]=[];
+          const scale=SCALES[state.scale]??[0,2,3,5,7,8,10],notes:VocalNote[]=[],unmatched:string[]=[];
           for(const word of words){
             const entry=tools.lookup(word),phones=overrides.get(word.toLowerCase())??entry?.phones??null;
             if(!phones){unmatched.push(word);continue;}
@@ -604,18 +604,18 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(!vocalNotes.length){setVocalStatus('Generate a phoneme melody first.');return;}
         try{
           await ensureAudio();stopVocal();
-          if(!audioContext||!mixBus)return;
-          const ctx=audioContext,started=ctx.currentTime+.06;
+          const ctx=audioContext,bus=mixBus;if(!ctx||!bus)return;
+          const started=ctx.currentTime+.06;
           let cursor=started;
           vocalNotes.forEach((note,index)=>{
-            const formants=VOWEL_FORMANTS[note.vowel]??VOWEL_FORMANTS.AH;
+            const formants=VOWEL_FORMANTS[note.vowel]??[520,1190,2390];
             const source=ctx.createOscillator(),envelope=ctx.createGain(),panner=typeof ctx.createStereoPanner==='function'?ctx.createStereoPanner():null;
             const formantNodes:AudioNode[]=[];
             source.type='sawtooth';source.frequency.setValueAtTime(midiFrequency(note.midi),cursor);
             const peak=.075*(.72+(note.stress===1?.28:note.stress===2?.12:0));
             envelope.gain.setValueAtTime(.0001,cursor);envelope.gain.exponentialRampToValueAtTime(peak,cursor+.018);envelope.gain.setTargetAtTime(.0001,cursor+Math.max(.06,note.duration-.045),.025);
             formants.forEach((frequency,formantIndex)=>{const filter=ctx.createBiquadFilter(),branch=ctx.createGain();filter.type='bandpass';filter.frequency.setValueAtTime(frequency,cursor);filter.Q.value=formantIndex===0?7:formantIndex===1?9:5;branch.gain.value=[1,.72,.28][formantIndex]??.2;source.connect(filter);filter.connect(branch);branch.connect(envelope);formantNodes.push(filter,branch);});
-            if(panner){panner.pan.value=Math.sin(index*.72)*.22;envelope.connect(panner);panner.connect(mixBus);}else envelope.connect(mixBus);
+            if(panner){panner.pan.value=Math.sin(index*.72)*.22;envelope.connect(panner);panner.connect(bus);}else envelope.connect(bus);
             const end=cursor+note.duration;
             source.onended=()=>{activeNodes.delete(source);vocalNodes.delete(source);try{source.disconnect();envelope.disconnect();panner?.disconnect();formantNodes.forEach(node=>node.disconnect());}catch{}};
             source.start(cursor);source.stop(end+.025);activeNodes.add(source);vocalNodes.add(source);
