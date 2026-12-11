@@ -14,9 +14,9 @@ The REVIVAL audit contains a different earlier digest (`14ce481a...`). Treat the
 
 The ZIP has 135 files and the root HTML release marker is `v0.1.628`. It is a local candidate, not a merged GitHub source snapshot. Some of its `release-audit.json` post-release fields refer to earlier v0.1.590/v0.1.622 checks; they are not evidence of v0.1.628 CI or deployment acceptance.
 
-## Concrete gap against the rebuild branch
+## Historical gap against the rebuild branch (superseded by the current update below)
 
-The branch's root legacy source still matches the recovered v0.1.625 baseline. Its 2.0 catalogue includes THROAT by Goaty and sets `legacyPath: "throat-lab.html"`, but the branch root has no `throat-lab.html` and no vocal-tract runtime modules. The 1.0.628 archive includes:
+The branch's root legacy source still matches the recovered v0.1.625 baseline. Its 2.0 catalogue includes THROAT by Goaty and sets `legacyPath: "throat-lab.html"`, but the branch root has no `throat-lab.html` and no vocal-tract runtime modules. The v0.1.628 archive includes:
 
 - `throat-lab.html`
 - `apps/audio/vocal-tract-app.js`
@@ -52,3 +52,34 @@ No THROAT source files have yet been copied into the GitHub rebuild branch by th
 - The new root transition worker uses the same `/curioid/` scope but does not call `skipWaiting()`, does not delete original-edition caches and only manages its own `curioid-v2-runtime-shell` cache. The layout registers it using a release-pinned URL and the normal service-worker update lifecycle.
 - The exact THROAT app document, main app controller and shared lexicon upgrade remain the critical source-recovery gap. Only its original AudioWorklet, optional MP3 worker and LGPL notice have been committed so far. The v0.1.628 archive remains the verified reference; no placeholder route has been introduced.
 - The assembly script is available as `npm run assemble:combined` but is intentionally not called by the release workflow until every registry-declared legacy route and all required app assets have been recovered. It must pass before any same-path live release.
+
+
+## Current THROAT reconciliation and exact-head test batch - 11 December 2026
+
+The historical gap above is now superseded by the source committed to the active rebuild branch.
+
+- Current branch at recovery: \`rebuild/curioid-2.0-foundation\`.
+- PR #56 remains open and unmerged. At recovery its head was \`6131ff6c0539a82fe9c1a2ab81314e9f34ac0061\`.
+- The branch now contains the real \`throat-lab.html\`, \`apps/audio/vocal-tract-app.js\`, \`apps/audio/vocal-tract-worklet.js\`, \`apps/audio/vocal-tract-mp3-worker.js\`, \`apps/audio/vocal-lexicon.js\`, the LAME.js notice, and the Echonoise handoff update. The new THROAT route is no longer a placeholder or missing file.
+- The catalogue's \`throat-lab\` entry resolves to the same \`throat-lab.html\` route.
+- THROAT uses the shared \`data/audio/vocal-lexicon-data.json\` dataset, verifies its bytes through the lexicon module's SHA-256/SRI declarations, and reads \`curioid-echonoise-state-v1.vocalPronunciationOverrides\` without becoming a second write owner.
+- Echonoise now offers handoff from Vocal Synth, Lexicon Lab and the pronunciation comparison tool. It opens the stable \`/curioid/throat-lab.html?phrase=...\` route.
+- Native WAV export is part of the local app. MP3 remains optional and lazy: its worker and external LAME.js dependency are only requested after the visitor selects MP3 export.
+- A focused THROAT audio review found that failed AudioWorklet initialization could leave the just-created AudioContext open. The next code batch changes initialization to use a shared in-flight promise, local graph construction and fail-safe context closure before exposing the audio nodes.
+- The same batch adds static route/source/hash/SRI/storage-owner contracts, a real Chromium workflow that exercises AudioWorklet failure cleanup and retry, shared pronunciation overrides, phrase performance, local recording and WAV structure, and promotes the release-assembler regression test into the normal \`npm run check\` gate.
+- No live deployment, production branch merge, cache purge, visitor-storage operation or migration of real user records is part of this batch.
+
+### Exact current GitHub baseline and release boundary
+
+- \`main\` is currently at the empty-tree commit \`3855c3527db6b5ea1d71f32cba907b728f1c86a5\`; its parent and the rebuild branch merge base are \`4fb229efa31144272f51c03135b5de3475507421\`, the last full v0.1.625 legacy source snapshot.
+- GitHub compare reports the rebuild branch as 32 commits ahead and 1 behind current \`main\`. PR #56 reports \`mergeable=false\`. Do not merge the PR into the empty tree or try to resolve this by blindly merging main into the feature branch. Preserve the full legacy source and explicitly reconcile the base when all acceptance gates pass.
+- The most recent exact-head workflow observed at recovery was push run \`48804789268\` for \`6131ff6c...\`. The registry, storage contracts, dependency installation, type-check and Astro build stages had passed; Chromium installation was still in progress. Previous successful CI commits do not prove this newer THROAT source is accepted.
+- The custom-domain probe remains HTTP 403 to the automation runner. Production delivery, cache behavior and response headers are unverified. No production deployment is claimed.
+
+### Next highest-priority actions after this batch
+
+1. Require the exact new head to pass the THROAT static and Chromium checks, the existing storage browser suite and the four-viewport homepage workflow. Review the browser output and fix only concrete failures.
+2. Run the combined-release assembler against the actual complete source tree. Resolve every route/path collision and missing declared route. Keep the new root shell, \`original.html\`, direct legacy routes and worker transition isolated and deterministic.
+3. Add comprehensive browser route parity for all primary experiences and aliases, then test direct app launches and return paths at desktop, tablet and phone sizes.
+4. Proceed with one representative synthetic-data storage migration pilot only after the combined route map is intact. Do not migrate all apps or real visitor storage.
+5. Keep PR #56 unmerged and the live site untouched until the full blueprint acceptance, owner-side hosting checks and explicit release approval are complete.

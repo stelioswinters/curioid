@@ -27,6 +27,7 @@
   };
   let context=null,node=null,master=null,reverb=null,mediaOut=null,recorder=null,recorded=null,recordChunks=[];
   let lexiconPromise=null,phraseEvents=[],phraseTimers=[],phraseActive=false,disposed=false,mp3Worker=null,takeSource=null;
+  let audioSetupPromise=null;
   const setStatus = message => { const element=$('#status'); if(element) element.textContent=message; };
   const setAudioStatus = (message,live=false) => { const element=$('#audio-status'); if(element){element.textContent=message;element.classList.toggle('live',live);} };
   const values = () => {
@@ -68,27 +69,40 @@
   async function ensureAudio(){
     if(context&&node)return;
     if(disposed)throw new Error('This instrument has been closed.');
-    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-    if(!AudioContextClass)throw new Error('Web Audio is not supported in this browser.');
-    context=new AudioContextClass({latencyHint:'interactive'});
-    if(!context.audioWorklet)throw new Error('AudioWorklet is unavailable. Try a current browser over HTTPS.');
-    await context.audioWorklet.addModule('apps/audio/vocal-tract-worklet.js');
-    node=new AudioWorkletNode(context,'throat-lab-processor',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
-    const dry=context.createGain();dry.gain.value=.84;
-    reverb=context.createGain();reverb.gain.value=Number($('#room').value)/100*.34;
-    const impulse=context.createBuffer(2,Math.floor(context.sampleRate*1.1),context.sampleRate);
-    for(let channel=0;channel<2;channel++){const data=impulse.getChannelData(channel);for(let i=0;i<data.length;i++){data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2.7)*(channel?-.9:1);}}
-    const convolver=context.createConvolver();convolver.buffer=impulse;
-    const compressor=context.createDynamicsCompressor();
-    compressor.threshold.value=-16;compressor.knee.value=18;compressor.ratio.value=3.2;
-    compressor.attack.value=.008;compressor.release.value=.19;
-    master=context.createGain();master.gain.value=.78;
-    mediaOut=context.createMediaStreamDestination();
-    node.connect(dry);dry.connect(compressor);dry.connect(convolver);
-    convolver.connect(reverb);reverb.connect(compressor);compressor.connect(master);
-    master.connect(context.destination);master.connect(mediaOut);
-    node.port.postMessage({type:'params',params:values(),enabled:false});
-    setAudioStatus('AUDIO READY',true);
+    if(audioSetupPromise)return audioSetupPromise;
+    audioSetupPromise=(async()=>{
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContextClass)throw new Error('Web Audio is not supported in this browser.');
+      const audioContext=new AudioContextClass({latencyHint:'interactive'});
+      let workletNode=null;
+      try{
+        if(!audioContext.audioWorklet)throw new Error('AudioWorklet is unavailable. Try a current browser over HTTPS.');
+        await audioContext.audioWorklet.addModule('apps/audio/vocal-tract-worklet.js');
+        if(disposed)throw new Error('This instrument has been closed.');
+        workletNode=new AudioWorkletNode(audioContext,'throat-lab-processor',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});
+        const dry=audioContext.createGain();dry.gain.value=.84;
+        const localReverb=audioContext.createGain();localReverb.gain.value=Number($('#room').value)/100*.34;
+        const impulse=audioContext.createBuffer(2,Math.floor(audioContext.sampleRate*1.1),audioContext.sampleRate);
+        for(let channel=0;channel<2;channel++){const data=impulse.getChannelData(channel);for(let i=0;i<data.length;i++){data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2.7)*(channel?-.9:1);}}
+        const convolver=audioContext.createConvolver();convolver.buffer=impulse;
+        const compressor=audioContext.createDynamicsCompressor();
+        compressor.threshold.value=-16;compressor.knee.value=18;compressor.ratio.value=3.2;
+        compressor.attack.value=.008;compressor.release.value=.19;
+        const localMaster=audioContext.createGain();localMaster.gain.value=.78;
+        const localMediaOut=audioContext.createMediaStreamDestination();
+        workletNode.connect(dry);dry.connect(compressor);dry.connect(convolver);
+        convolver.connect(localReverb);localReverb.connect(compressor);compressor.connect(localMaster);
+        localMaster.connect(audioContext.destination);localMaster.connect(localMediaOut);
+        node=workletNode;context=audioContext;master=localMaster;reverb=localReverb;mediaOut=localMediaOut;
+        node.port.postMessage({type:'params',params:values(),enabled:false});
+        setAudioStatus('AUDIO READY',true);
+      }catch(error){
+        try{workletNode?.disconnect();}catch(_){}
+        if(audioContext.state!=='closed')await audioContext.close().catch(()=>{});
+        throw error;
+      }
+    })();
+    try{await audioSetupPromise;}finally{audioSetupPromise=null;}
   }
   async function startVoice(){
     try{await ensureAudio();await context.resume();node.port.postMessage({type:'voice',enabled:true});
