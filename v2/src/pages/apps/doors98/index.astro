@@ -1,5 +1,12 @@
 ---
 import SiteLayout from '../../../layouts/SiteLayout.astro';
+
+const sandboxDefaultHtml = '<main class="card"><p class="eyebrow">SANDBOX / 01</p><h1>A room with a window</h1><p>Change the HTML and CSS, then render a fresh preview.</p><button type="button">Example control</button></main>';
+const sandboxDefaultCss = `body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 2rem; background: #e7e5d8; color: #23352e; font: 16px Georgia, serif; }
+.card { width: min(100%, 34rem); box-sizing: border-box; padding: 2.5rem; background: #f8f6ec; border: 1px solid #aeb8a9; box-shadow: 9px 9px 0 #c5c6b7; }
+h1 { margin: .4rem 0 1rem; font-size: clamp(2rem, 7vw, 4rem); line-height: 1; }
+.eyebrow { color: #627766; font: 700 10px/1.2 system-ui; letter-spacing: .18em; }
+button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; background: #42594a; color: white; font: 700 12px system-ui; }`;
 ---
 
 <SiteLayout
@@ -86,14 +93,10 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
 
           <div class="sandbox-editors">
             <label class="sandbox-editor">HTML
-              <textarea data-sandbox-html spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="HTML editor"><main class="card"><p class="eyebrow">SANDBOX / 01</p><h1>A room with a window</h1><p>Change the HTML and CSS, then render a fresh preview.</p><button type="button">Example control</button></main></textarea>
+              <textarea data-sandbox-html spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="HTML editor">{sandboxDefaultHtml}</textarea>
             </label>
             <label class="sandbox-editor">CSS
-              <textarea data-sandbox-css spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="CSS editor">body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 2rem; background: #e7e5d8; color: #23352e; font: 16px Georgia, serif; }
-.card { width: min(100%, 34rem); box-sizing: border-box; padding: 2.5rem; background: #f8f6ec; border: 1px solid #aeb8a9; box-shadow: 9px 9px 0 #c5c6b7; }
-h1 { margin: .4rem 0 1rem; font-size: clamp(2rem, 7vw, 4rem); line-height: 1; }
-.eyebrow { color: #627766; font: 700 10px/1.2 system-ui; letter-spacing: .18em; }
-button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; background: #42594a; color: white; font: 700 12px system-ui; }</textarea>
+              <textarea data-sandbox-css spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="CSS editor">{sandboxDefaultCss}</textarea>
             </label>
           </div>
 
