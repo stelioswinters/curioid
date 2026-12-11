@@ -28,8 +28,10 @@ One-Button Ritual is being moved from the legacy category bundle into a first-pa
 
 ## Current execution status
 
-- Branch head at handover authoring: the new pilot implementation and CI tests have been pushed as sequential commits. Fetch PR #56 for the exact latest head before further changes.
-- The pilot's exact-head Actions workflow is expected to validate the new code. Do not mark the pilot accepted until the browser and full existing workflow pass on the final head.
+- Current pilot head at this handover update: `c9bbfa58f5994f8411cd300e044c798373fa16d1`.
+- Exact-head push workflow `48816264544` has passed the source-derived registry, storage contracts, dependency installation, type-check/Astro static build, real combined-release assembly and Chromium installation stages. THROAT browser integration is running; One-Button Ritual browser acceptance, SW transition, IndexedDB/OPFS recovery and responsive screenshots are still pending.
+- A prior exact-head run failed only because Vite's `minify: 'esbuild'` setting required the separately absent `esbuild` package. The app prebundle now disables that minifier instead of adding an unnecessary dependency. The next exact-head run is expected to confirm the correction.
+- Do not mark the pilot accepted until the browser and full existing workflow pass on the final head.
 - Do not merge PR #56 or replace the live website during the pilot.
 - Do not migrate real user profiles or clear browser storage.
 
