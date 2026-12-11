@@ -6,11 +6,14 @@ const port = 4333;
 const baseUrl = `http://127.0.0.1:${port}/curioid/`;
 // Launch Astro directly in its own process group. Killing only npm can leave
 // the Astro child alive and keep CI stdout pipes open after the test passes.
-const astroCli = 'node_modules/astro/astro.js';
-const server = spawn(process.execPath, [astroCli, 'dev', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+const astroBin = process.platform === 'win32'
+  ? 'node_modules/.bin/astro.cmd'
+  : 'node_modules/.bin/astro';
+const server = spawn(astroBin, ['dev', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
   cwd: process.cwd(),
   stdio: ['ignore', 'pipe', 'pipe'],
   detached: process.platform !== 'win32',
+  shell: process.platform === 'win32',
 });
 let serverOutput = '';
 server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
