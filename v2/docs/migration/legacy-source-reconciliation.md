@@ -83,3 +83,11 @@ The historical gap above is now superseded by the source committed to the active
 3. Add comprehensive browser route parity for all primary experiences and aliases, then test direct app launches and return paths at desktop, tablet and phone sizes.
 4. Proceed with one representative synthetic-data storage migration pilot only after the combined route map is intact. Do not migrate all apps or real visitor storage.
 5. Keep PR #56 unmerged and the live site untouched until the full blueprint acceptance, owner-side hosting checks and explicit release approval are complete.
+
+
+### Exact-head SRI failure and correction - 11 December 2026
+
+- Exact-head push run 48806681623 failed in the new THROAT static integration test after registry, app-host, homepage type-check, storage contracts and release-assembler tests passed.
+- The failing assertion exposed a genuine stale SHA-384 SRI value on the dynamically loaded Echonoise lexicon script. The pinned value did not match the committed `apps/audio/vocal-lexicon.js` bytes.
+- Updated the THROAT script integrity pin to the SHA-384 digest calculated from the exact committed lexicon file: `sha384-ohMjaKyYZ6yM6IcwPEzTYnCnD12rRxoZkHhqAQ1ZYT7oa5jGgNL32N0l2jrhPR5o`.
+- The failure was caught before Chromium or visual tests ran. The new exact-head run must pass the static integrity test and all subsequent browser/build stages before this correction is accepted.

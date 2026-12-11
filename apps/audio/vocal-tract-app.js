@@ -127,7 +127,7 @@
     lexiconPromise=new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       script.src='apps/audio/vocal-lexicon.js';
-      script.integrity='sha384-Cpx1igygaoPKMY2Ls46HA1GKWktwWkSb5FvgkUv+te4=';
+      script.integrity='sha384-ohMjaKyYZ6yM6IcwPEzTYnCnD12rRxoZkHhqAQ1ZYT7oa5jGgNL32N0l2jrhPR5o';
       script.crossOrigin='anonymous';
       script.onload=()=>Promise.resolve(window.CURIOID_WORD_DATA_READY).then(()=>{
         if(!window.ECHONOISE_ARPA)throw new Error('Shared Echonoise dictionary was not exposed.');
