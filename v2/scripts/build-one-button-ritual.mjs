@@ -7,8 +7,9 @@ const outputDirectory = path.resolve(projectRoot, 'public/generated');
 const entry = path.resolve(projectRoot, 'src/scripts/one-button-ritual-page.ts');
 
 await stat(entry);
-await rm(outputDirectory, { recursive:true, force:true });
 await mkdir(outputDirectory, { recursive:true });
+const output = path.join(outputDirectory, 'one-button-ritual.js');
+await rm(output, { force:true });
 
 await build({
   configFile:false,
@@ -18,7 +19,7 @@ await build({
   logLevel:'info',
   build:{
     outDir:outputDirectory,
-    emptyOutDir:true,
+    emptyOutDir:false,
     target:'es2022',
     minify:false,
     sourcemap:false,
@@ -33,7 +34,6 @@ await build({
   },
 });
 
-const output = path.join(outputDirectory, 'one-button-ritual.js');
 const built = await stat(output);
 if (built.size < 1000) throw new Error('One-Button Ritual app bundle is unexpectedly small.');
 console.log('One-Button Ritual app entry built:', output, built.size + ' bytes');
