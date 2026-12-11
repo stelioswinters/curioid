@@ -127,3 +127,21 @@ The historical gap above is now superseded by the source committed to the active
 - The remaining assertion failed only because Playwright's page-level response event did not report the AudioWorklet module fetch. Chromium performs this module load from the audio execution context; it is not a reliable page-response-log signal in this runner.
 - The browser suite now treats the successful second \`addModule()\` call plus \`VOICE ACTIVE\` and an open second AudioContext as the behavioral proof. The static suite separately verifies the exact worklet file, processor registration name and source path. Ordinary script/lexicon/data requests remain checked through the response log.
 - This is a test-observation correction, not a bypass of the real browser worklet. The retry still loads the production AudioWorklet source.
+
+
+### First application migration pilot: One-Button Ritual - 11 December 2026
+
+- Preserved the stable `one-button-ritual` experience ID and original legacy launch route.
+- Added a dedicated 2.0 route at `/curioid/apps/one-button-ritual/`, now selected by the homepage catalogue and other launch selectors for this one migrated experience only.
+- Moved the 50-round timing game into a standalone app module using `ExperienceHost` with pause, resume, save, disposal and registered cleanup.
+- Restored the second target and two-ended pointer in the round-25+ dual-lock phase, alongside tightening tolerance and the source-derived accelerating timing curve.
+- The one-time legacy score input is the exact key `curioid-ritual-best-chain-v4`, read only via the allowlist. It is not deleted or rewritten. New best-chain state belongs to `one-button-ritual` in the 2.0 IndexedDB store, with the update serialized through a Web Lock.
+- Added focused rules assertions and a Chromium acceptance path for first launch, zero-value legacy migration, a real aligned press, app-owned IndexedDB persistence, reload recovery, untouched legacy key and homepage route.
+- Static checks and build passed on current pilot head `c9bbfa58f5994f8411cd300e044c798373fa16d1`; actual combined release assembly passed and Chromium browser verification is running. Do not mark the pilot accepted until the exact current workflow completes all stages successfully.
+- Astro's nested page-script manifest path was not available to the static prerenderer. The page now loads a Vite-prebundled static app entry instead; `npm run dev` and `npm run build` create this bundle first. This also avoids introducing a runtime bundler dependency for the deployed static site.
+
+### Updated next priority after pilot
+
+- Complete the exact-head full workflow, including the One-Button Ritual browser migration/save test, existing THROAT, service-worker, IndexedDB/OPFS, route assembly and four-viewport screenshots.
+- If the pilot passes, migrate Doors98/Sandbox as the next distinct owner/lifecycle pilot, preserving existing project records and route aliases.
+- Do not infer completion of the remaining 48 primary experiences or 15 nested workspace modes from this pilot.
