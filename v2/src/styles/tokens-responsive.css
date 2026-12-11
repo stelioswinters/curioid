@@ -1,5 +1,5 @@
 @media (max-width: 1160px) {
-  :root { --sidebar-width: 218px; }
+  :root { --sidebar-width: 280px; }
   .page-content { padding-inline: 30px; }
   .topbar { padding-inline: 30px; }
   .featured-card-art { min-height: 156px; }
@@ -25,8 +25,10 @@
   .top-nav { gap: 14px; }
   .top-nav a { font-size: 9px; }
   .page-content { padding-inline: 22px; }
-  .hero { padding-block: 62px 56px; }
-  .hero h1 { font-size: clamp(48px,9vw,76px); }
+  .hero { padding: 15px 0 18px; }
+  .hero h1 { max-width: 790px; font-size: clamp(25px,2.8vw,31px); }
+  .hero-side-note { font-size: 10px; line-height: 1.55; }
+  .featured-card-art { height: 175px; min-height: 175px; aspect-ratio: auto; }
   .featured-turn-cards { display: flex; overflow-x: auto; padding-bottom: 7px; scroll-snap-type: x mandatory; scrollbar-color: var(--line) transparent; scrollbar-width: thin; }
   .featured-card { flex: 0 0 calc(50% - 6px); scroll-snap-align: start; }
   .featured-card-art { min-height: 175px; }
@@ -47,15 +49,16 @@
   .topbar-link { order: 2; padding: 6px 8px; font-size: 8px; }
   .top-nav { order: 3; width: 100%; justify-content: space-between; gap: 8px; }
   .page-content { padding-inline: 15px; }
-  .hero { padding-block: 48px 43px; }
-  .hero h1 { font-size: clamp(43px,12vw,62px); letter-spacing: -.08em; }
+  .hero { padding: 15px 0 18px; }
+  .hero h1 { max-width: 790px; font-size: clamp(25px,2.8vw,31px); letter-spacing: -.065em; }
   .hero-strange { letter-spacing: .025em; }
   .hero-assurance { font-size: 8px; letter-spacing: .11em; }
-  .hero-side-note { font-size: 12px; }
-  .featured-quickstart, .discovery-section, .time-picks, .creative-workshops, .stories-spotlight, .catalogue-section { padding-block: 35px; }
+  .hero-side-note { font-size: 10px; line-height: 1.55; }
+  .featured-quickstart { padding: 25px 0 22px; }
+  .discovery-section, .time-picks, .creative-workshops, .stories-spotlight, .catalogue-section { padding-block: 35px; }
   .featured-quickstart-heading h2 { font-size: 25px; }
   .featured-card { flex-basis: 84%; }
-  .featured-card-art { min-height: 190px; }
+  .featured-card-art { height: 190px; min-height: 190px; aspect-ratio: auto; }
   .featured-card-copy h3 { font-size: 13px; }
   .section-heading, .discovery-heading, .stories-spotlight-heading { display: block; }
   .section-heading>p, .discovery-heading p, .stories-spotlight-heading>p { margin-top: 9px; }
