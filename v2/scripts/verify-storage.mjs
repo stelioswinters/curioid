@@ -27,7 +27,10 @@ class MemoryRecordDriver {
   async compareAndPut(record, expectedUpdatedAt) {
     const previous = this.records.get(record.storageKey) ?? null;
     if ((previous?.updatedAt ?? null) !== expectedUpdatedAt) return null;
-    const saved = previous ? { ...record, createdAt: previous.createdAt } : record;
+    const updatedAt = previous && Date.parse(record.updatedAt) <= Date.parse(previous.updatedAt)
+      ? new Date(Date.parse(previous.updatedAt) + 1).toISOString()
+      : record.updatedAt;
+    const saved = previous ? { ...record, createdAt: previous.createdAt, updatedAt } : record;
     this.records.set(record.storageKey, structuredClone(saved));
     return structuredClone(saved);
   }
@@ -81,6 +84,7 @@ const casInitial = await duoStorage.put('cas-document', { revision: 1 });
 const casSaved = await duoStorage.compareAndPut('cas-document', casInitial.updatedAt, { revision: 2 });
 assert.equal(casSaved?.payload.revision, 2);
 assert.equal(casSaved?.createdAt, casInitial.createdAt);
+assert.ok(casSaved && casSaved.updatedAt > casInitial.updatedAt);
 assert.equal(await duoStorage.compareAndPut('cas-document', casInitial.updatedAt, { revision: 3 }), null,
   'A stale compare-and-put must not overwrite a newer document.');
 const casCreated = await duoStorage.compareAndPut('cas-new-document', null, { revision: 1 });
