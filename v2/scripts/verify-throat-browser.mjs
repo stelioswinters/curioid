@@ -62,10 +62,32 @@ try {
       vocalPronunciationOverrides:'neon = N IY1 AO0 N'
     }));
     window.__throatAudioContexts = [];
+    window.__throatWorkletCalls = 0;
+    window.__throatFailNextWorklet = true;
     const NativeAudioContext = window.AudioContext;
     if (NativeAudioContext) {
       window.AudioContext = class extends NativeAudioContext {
-        constructor(...args) { super(...args); window.__throatAudioContexts.push(this); }
+        constructor(...args) {
+          super(...args);
+          window.__throatAudioContexts.push(this);
+          const worklet = this.audioWorklet;
+          if (worklet && !window.__throatWorkletHookInstalled) {
+            const nativeAddModule = worklet.addModule.bind(worklet);
+            Object.defineProperty(worklet, 'addModule', {
+              configurable:true,
+              writable:true,
+              value:(...moduleArgs) => {
+                window.__throatWorkletCalls++;
+                if (window.__throatFailNextWorklet) {
+                  window.__throatFailNextWorklet = false;
+                  return Promise.reject(new Error('Test-injected AudioWorklet module failure.'));
+                }
+                return nativeAddModule(...moduleArgs);
+              }
+            });
+            window.__throatWorkletHookInstalled = true;
+          }
+        }
       };
     }
   });
@@ -86,29 +108,10 @@ try {
   assert.equal(navigation?.status(), 200, 'The THROAT route did not return HTTP 200.');
   assert.equal(await page.locator('#word-input').inputValue(), phrase, 'Echonoise phrase deep-link was not loaded.');
 
-  let abortFirstWorklet = true;
-  let interceptedWorkletRequests = 0;
-  await page.route(/vocal-tract-worklet\.js(?:\?|$)/, async route => {
-    interceptedWorkletRequests++;
-    if (abortFirstWorklet) {
-      abortFirstWorklet = false;
-      await route.abort('failed');
-    } else {
-      await route.continue();
-    }
-  });
   await page.locator('#start-voice').click();
-  await page.waitForFunction(() => {
-    const status = document.querySelector('#audio-status')?.textContent;
-    return status === 'AUDIO UNAVAILABLE' || status === 'VOICE ACTIVE';
-  }, null, { timeout:30000 });
-  assert.equal(interceptedWorkletRequests, 1,
-    'The browser test did not intercept the first THROAT AudioWorklet request.');
-  assert.equal(
-    await page.locator('#audio-status').textContent(),
-    'AUDIO UNAVAILABLE',
-    'The deliberately aborted AudioWorklet must report the unavailable state before retry.'
-  );
+  await page.waitForFunction(() => document.querySelector('#audio-status')?.textContent === 'AUDIO UNAVAILABLE');
+  const firstWorkletCalls = await page.evaluate(() => window.__throatWorkletCalls);
+  assert.equal(firstWorkletCalls, 1, 'The controlled AudioWorklet failure was not injected exactly once.');
   const failedSetup = await page.evaluate(() => ({
     count:window.__throatAudioContexts.length,
     states:window.__throatAudioContexts.map(audio => audio.state)
@@ -125,6 +128,8 @@ try {
   assert.equal(activeSetup.count, 2, 'A retry should create one fresh AudioContext after cleanup.');
   assert.equal(activeSetup.states[0], 'closed', 'The failed AudioContext must stay closed after retry.');
   assert.notEqual(activeSetup.states[1], 'closed', 'The successful AudioContext must remain active.');
+  assert.equal(await page.evaluate(() => window.__throatWorkletCalls), 2,
+    'The second attempt must call the real AudioWorklet loader after the injected failure.');
 
   await page.locator('#word-input').fill(phrase);
   await page.locator('#build-phrase').click();

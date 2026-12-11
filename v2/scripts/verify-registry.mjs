@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -13,6 +13,40 @@ const experienceFiles = [
 const experiences = (await Promise.all(experienceFiles.map((name) => readJson(`src/data/experiences/${name}`)))).flat();
 const modes = await readJson('src/data/workspace-modes.json');
 const reconciliation = await readJson('docs/app-inventory/source-reconciliation.json');
+
+// The new homepage sends unchanged experiences to the preserved legacy
+// edition. Every catalogue ID must therefore resolve in the old runtime,
+// unless it declares an explicit standalone HTML route.
+const repositoryRoot = resolve(here, '../..');
+const legacyRuntime = await readFile(resolve(repositoryRoot, 'runtime/site-runtime-current.js'), 'utf8');
+const roomInfoStart = legacyRuntime.indexOf('const ROOM_INFO = {');
+const roomInfoEnd = legacyRuntime.indexOf('const PREVIEW_PALETTE_BY_ID', roomInfoStart);
+assert.ok(roomInfoStart >= 0 && roomInfoEnd > roomInfoStart,
+  'Could not locate the preserved legacy ROOM_INFO catalogue.');
+const roomInfoBlock = legacyRuntime.slice(roomInfoStart, roomInfoEnd);
+const legacyRoomIds = new Set([...roomInfoBlock.matchAll(/"([^"]+)"\s*:\s*\{/g)].map((match) => match[1]));
+
+const aliasesStart = legacyRuntime.indexOf('const WORKSPACE_APP_ALIASES =');
+const aliasesEnd = legacyRuntime.indexOf('const ROOM_INFO =', aliasesStart);
+assert.ok(aliasesStart >= 0 && aliasesEnd > aliasesStart,
+  'Could not locate the legacy nested workspace aliases.');
+const aliasesBlock = legacyRuntime.slice(aliasesStart, aliasesEnd);
+const legacyModeIds = new Set([...aliasesBlock.matchAll(/^\s*"([^"]+)"\s*:\s*Object\.freeze\(/gm)].map((match) => match[1]));
+
+for (const experience of experiences) {
+  if (experience.legacyPath) {
+    const routePath = resolve(repositoryRoot, experience.legacyPath);
+    const route = await stat(routePath).catch(() => null);
+    assert.ok(route?.isFile(), experience.id + ' declares a missing legacy route: ' + experience.legacyPath);
+  } else {
+    assert.ok(legacyRoomIds.has(experience.id),
+      experience.id + ' has no legacy route and is not registered in ROOM_INFO.');
+  }
+}
+for (const mode of modes) {
+  assert.ok(legacyRoomIds.has(mode.id) || legacyModeIds.has(mode.id),
+    mode.id + ' is missing from both legacy ROOM_INFO and workspace aliases.');
+}
 
 assert.deepEqual(categories.map((item) => item.id), [
   'stories', 'web-experiments', 'games', 'digital-art', 'listen', 'creative-workspaces',
@@ -106,4 +140,5 @@ console.log(`- ${categories.length} canonical categories`);
 console.log(`- ${experiences.length} unique primary experiences`);
 console.log(`- ${modes.length} nested workspace modes with exact parents`);
 console.log('- featured order: DUO, Chroma Loom, Doors98, Spark Palace / KINETA, Food Foundry, Museum, THROAT');
+console.log('- legacy route compatibility: all primary and nested IDs resolve to a direct page or stable ROOM_INFO/workspace alias');
 console.log(`- category counts: ${Object.entries(actualCounts).map(([id, count]) => `${id}=${count}`).join(', ')}`);
