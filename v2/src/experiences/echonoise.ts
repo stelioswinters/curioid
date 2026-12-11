@@ -356,7 +356,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(!audioContext||!master)return;
         const ctx=audioContext,osc=ctx.createOscillator(),gain=ctx.createGain();
         const voice=TRACKS[track];if(!voice)return;
-        const base=36+state.key,scale:SCALES extends never?never:number[]=SCALES[state.scale]??[0,2,3,5,7,8,10];
+        const base=36+state.key,scale:number[]=SCALES[state.scale]??[0,2,3,5,7,8,10];
         const pitch=base+(scale[(step+track*2)%scale.length]??0)+voice.semitone;
         osc.type=state.tone==='wood'||state.tone==='choir'?'triangle':state.tone==='wire'||state.tone==='brass'?'sawtooth':state.tone==='radio'?'square':'sine';
         osc.frequency.setValueAtTime(midiFrequency(pitch),at);
