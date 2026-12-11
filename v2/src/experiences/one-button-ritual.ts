@@ -20,22 +20,16 @@ export const ONE_BUTTON_RITUAL_MANIFEST: ExperienceManifest = Object.freeze({
   category: 'games',
   entry: 'one-button-ritual',
   routeAliases: ['one-button-ritual', 'original.html#curioid=one-button-ritual'],
-  capabilities: ['storage'],
-  presentations: ['standalone'],
+  capabilities: ['storage'] as const,
+  presentations: ['standalone'] as const,
   storage: {
     owner: 'one-button-ritual',
     namespace: 'one-button-ritual/records',
     schemaVersion: 1,
     migrationIds: ['legacy-best-chain-v4'],
   },
-  nestedModeIds: [],
+  nestedModeIds: [] as const,
 });
-
-interface BestChainRecord {
-  readonly bestChain: number;
-  readonly source: 'legacy-read-only-migration' | '2.0';
-  readonly updatedAt: string;
-}
 
 function readBestChain(value: unknown): number {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return 0;
