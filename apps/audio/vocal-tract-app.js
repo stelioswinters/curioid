@@ -162,19 +162,10 @@
     }
     return {tongueHeight:.42,tonguePosition:.5,jaw:.3,lips:.05,velum:0,frication:.12,constriction:.84,breath:.18};
   }
-  function renderChips(words){
-    const strip=$('#phoneme-strip');strip.replaceChildren();
-    for(const word of words){
-      const chip=document.createElement('span');chip.className='phoneme-chip';
-      chip.textContent=word.word;
-      const small=document.createElement('small');small.textContent=word.phones.join(' ');
-      chip.appendChild(small);strip.appendChild(chip);
-    }
-  }
   async function buildPhrase(){
     const phrase=$('#word-input').value.trim().slice(0,240);
     if(!phrase){setStatus('Enter a short phrase first.');return;}
-    $('#load-words').disabled=true;$('#play-words').disabled=true;
+    $('#build-phrase').disabled=true;$('#play-words').disabled=true;
     $('#word-result').textContent='Loading the shared Echonoise pronunciation dictionary…';
     try{
       const dict=await loadLexicon(),overrides=personalOverrides();
@@ -198,11 +189,11 @@
       $('#word-status').textContent='READY TO PERFORM';
       $('#play-words').disabled=false;setStatus('Phrase mapped. Press Perform words.');
     }catch(error){phraseEvents=[];$('#phoneme-strip').replaceChildren();$('#word-result').textContent=error.message||'Could not map phrase.';$('#word-status').textContent='LEXICON UNAVAILABLE';}
-    finally{$('#load-words').disabled=false;}
+    finally{$('#build-phrase').disabled=false;}
   }
   function renderChips(rows){
     const strip=$('#phoneme-strip');strip.replaceChildren();
-    for(const row of rows){const chip=document.createElement('span');chip.className='phoneme-chip';chip.textContent=row.word;const small=document.createElement('small');small.textContent=row.phones.join(' ');chip.appendChild(small);strip.appendChild(chip);}
+    for(const row of rows){const chip=document.createElement('span');chip.className='phoneme-chip';chip.dataset.word=row.word;chip.textContent=row.word;const small=document.createElement('small');small.textContent=row.phones.join(' ');chip.appendChild(small);strip.appendChild(chip);}
   }
   async function playWords(){
     if(!phraseEvents.length)return;
@@ -220,7 +211,7 @@
             for(const [key,value] of Object.entries(event.params))setControl(key,value);
             sendParams();
             const chips=$$('.phoneme-chip');
-            chips.forEach(chip=>chip.classList.toggle('active',chip.textContent.split('\n')[0]===event.word));
+            chips.forEach(chip=>chip.classList.toggle('active',chip.dataset.word===event.word));
             $('#phoneme-readout').textContent=event.phone;
             setStatus('Performing '+event.word+' · '+event.phone+'.');
           }
@@ -314,7 +305,7 @@
   $('#expert-mode').addEventListener('click',()=>setMode('expert'));
   $('#start-voice').addEventListener('click',startVoice);$('#stop-voice').addEventListener('click',stopVoice);
   $('#reset-shape').addEventListener('click',()=>{for(const [id,value] of Object.entries(defaults))setControl(id,value);applyPreset('a');});
-  $('#build-phrase').addEventListener('click',buildPhrase);$('#load-words').addEventListener('click',buildPhrase);
+  $('#build-phrase').addEventListener('click',buildPhrase);
   $('#play-words').addEventListener('click',playWords);$('#stop-words').addEventListener('click',stopPhrase);
   $('#record-start').addEventListener('click',startRecording);$('#record-stop').addEventListener('click',stopRecording);
   $('#export-wav').addEventListener('click',exportWav);$('#export-mp3').addEventListener('click',exportMp3);
