@@ -117,12 +117,12 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-sandbox-title]')?.value === 'Second saved workspace');
   assert.match(await page.locator('[data-sandbox-html]').inputValue(), /Second document/);
 
-  const legacyState = await page.evaluate(() => ({
+  const legacyState = await page.evaluate(async () => ({
     sentinel: localStorage.getItem('curioid-doors98-legacy-sentinel'),
-    databases: indexedDB.databases().then(list => list.map(item => item.name)),
+    databases: (await indexedDB.databases()).map(item => item.name),
   }));
   assert.equal(legacyState.sentinel, 'must-remain-unchanged');
-  const dbNames = await legacyState.databases;
+  const dbNames = legacyState.databases;
   for (const legacyName of ['Doors98_C_Memory', 'curioid-user-desktops-v1', 'curioid-user-worlds-v1', 'curioid-os-studio-drafts-v1']) {
     assert.equal(dbNames.includes(legacyName), false, `The pilot must not create/open legacy database ${legacyName}.`);
   }
