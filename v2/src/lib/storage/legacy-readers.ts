@@ -45,6 +45,8 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'duo-ultra-v2',
   'curioid:visitor-toolbox:storage:v1',
   'curioid-echonoise-state-v1',
+  'curioid-umbra-appearance-v1',
+  'curioid-umbra-arcade-scores-v1',
 ]);
 
 interface IndexedDbInfo {
