@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -36,6 +38,46 @@ for (const key of ['curioid-umbra-appearance-v1', 'curioid-umbra-arcade-scores-v
   assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes(key), `Missing read-only migration allowlist entry: ${key}`);
 }
 
+const crcTable = Array.from({ length: 256 }, (_, value) => {
+  let crc = value;
+  for (let bit = 0; bit < 8; bit += 1) crc = (crc & 1) ? (0xedb88320 ^ (crc >>> 1)) : (crc >>> 1);
+  return crc >>> 0;
+});
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function pngChunk(type, payload) {
+  const name = Buffer.from(type, 'ascii');
+  const body = Buffer.concat([name, payload]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(payload.length);
+  const checksum = Buffer.alloc(4);
+  checksum.writeUInt32BE(crc32(body));
+  return Buffer.concat([length, body, checksum]);
+}
+function pngDataUrl(width, height) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+  const raw = Buffer.alloc(height * (1 + width * 4));
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = y * (1 + width * 4) + 1 + x * 4;
+      raw[offset] = 48; raw[offset + 1] = 64; raw[offset + 2] = 96; raw[offset + 3] = 255;
+    }
+  }
+  const bytes = Buffer.concat([
+    Buffer.from([137,80,78,71,13,10,26,10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+  return `data:image/png;base64,${bytes.toString('base64')}`;
+}
+const layerPng = pngDataUrl(64, 64);
 const validProject = {
   app: 'UMBRA_STUDIO',
   version: 1,
@@ -48,7 +90,7 @@ const validProject = {
     opacity: 1,
     blend: 'source-over',
     locked: false,
-    canvas: 'data:image/png;base64,AAAA',
+    canvas: layerPng,
     mask: null,
   }],
 };
@@ -64,6 +106,9 @@ for (const invalid of [
   { ...validProject, layers: Array.from({ length: 17 }, () => validProject.layers[0]) },
   { ...validProject, layers: [{ ...validProject.layers[0], canvas: 'https://example.invalid/remote.png' }] },
   { ...validProject, layers: [{ ...validProject.layers[0], canvas: 'data:image/jpeg;base64,AAAA' }] },
+  { ...validProject, layers: [{ ...validProject.layers[0], canvas: 'data:image/png;base64,AAAA' }] },
+  { ...validProject, layers: [{ ...validProject.layers[0], canvas: pngDataUrl(32, 32) }] },
+  { ...validProject, layers: [{ ...validProject.layers[0], mask: pngDataUrl(32, 32) }] },
 ]) {
   assert.equal(validateLegacyUmbraDocument(invalid), false, 'Malformed legacy UMBRA data must be rejected before migration.');
 }
