@@ -43,7 +43,6 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid:duo-profile-storage:v1',
   'duo-ultra-v2',
   'curioid:visitor-toolbox:storage:v1',
-  'curioid-toolbox-backup-*',
   'curioid-echonoise-state-v1',
 ]);
 
@@ -132,6 +131,7 @@ export async function readLegacyDatabaseRecords(
     throw new RangeError(`Request between 1 and ${MAX_REQUESTED_STORES} legacy stores.`);
   }
   const seenStores = new Set<string>();
+  const seenKeys = new Set<string>();
   let totalKeys = 0;
   for (const request of requests) {
     if (!descriptor.stores.includes(request.storeName)) {
@@ -143,6 +143,11 @@ export async function readLegacyDatabaseRecords(
     totalKeys += request.keys.length;
     if (request.keys.some(key => typeof key === 'number' ? !Number.isFinite(key) : typeof key !== 'string' || key.length > 512)) {
       throw new TypeError('Legacy record keys must be bounded strings or finite numbers.');
+    }
+    for (const key of request.keys) {
+      const identity = `${request.storeName}/${typeof key}:${String(key)}`;
+      if (seenKeys.has(identity)) throw new Error(`Legacy key ${String(key)} was requested more than once from ${request.storeName}.`);
+      seenKeys.add(identity);
     }
   }
   if (totalKeys > MAX_REQUESTED_KEYS) throw new RangeError(`Legacy reads are limited to ${MAX_REQUESTED_KEYS} exact keys per request.`);
@@ -174,8 +179,12 @@ export async function readLegacyDatabaseRecords(
     openRequest.onblocked = () => finish(new Error(`Legacy database ${descriptor.databaseName} is blocked by another tab. Close that tab and retry.`));
     openRequest.onerror = () => finish(openRequest.error ?? new Error(`Could not open legacy database ${descriptor.databaseName}.`));
     openRequest.onsuccess = () => {
-      database = openRequest.result;
-      if (settled) { finish(); return; }
+      const openedDatabase = openRequest.result;
+      if (settled) {
+        try { openedDatabase.close(); } catch { /* late success after a rejected preflight */ }
+        return;
+      }
+      database = openedDatabase;
       if (database.version !== descriptor.version) {
         finish(new Error(`Legacy database ${descriptor.databaseName} changed version after preflight. No data was read.`));
         return;

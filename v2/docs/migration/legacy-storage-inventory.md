@@ -39,7 +39,7 @@ The listed database versions/stores are verified from the 0.1.628 source. They a
 | Aether | `aether-os-workspace-index-v1` | Separate IndexedDB payload owner |
 | AURA | `aura-synthesis-standing-v2`, `aura-synthesis-palettes-v1`, `aura-synthesis-personas-v1`, `aura-synthesis-curioid-inbox-v1`, `aura-recreation-record-v1`, `aura-stratoladder-permanent-graveyard-v1` | Historical non-prefixed keys are explicitly included in current full backup |
 | DUO | `curioid:duo-profile-storage:v1`, `duo-ultra-v2` and additional game-specific keys | Requires per-game source mapping; do not infer ownership by prefix alone |
-| Visitor Toolbox | `curioid:visitor-toolbox:storage:v1`, `curioid-toolbox-backup-*` | User notes/tasks/bookmarks; preserve backup rotation |
+| Visitor Toolbox | `curioid:visitor-toolbox:storage:v1`, app-generated `curioid-toolbox-backup-*` entries, which require an app-owned exact-key discovery/export flow and are not read by the initial static allowlist | User notes/tasks/bookmarks; preserve backup rotation |
 | Echonoise / Listen | `curioid-echonoise-state-v1` and lexicon-related owner keys | Lexicon/custom pronunciation has one owner; THROAT reads by reference |
 | Shared site preferences | motion, sound, view, favorites, recents and update-state keys with explicit constants in `projects-core.js` | Keep non-project preferences distinct from app project payloads |
 

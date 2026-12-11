@@ -182,7 +182,7 @@ await assert.rejects(
   () => inspectLegacyDatabase(unsupportedLegacyFactory, 'curioid-kernel-v1'),
   /cannot safely enumerate/,
 );
-assert.throws(
+await assert.rejects(
   () => inspectLegacyDatabase(absentLegacyFactory, 'unlisted-user-database'),
   /not in the CURIOID 2.0 read-only allowlist/,
 );
@@ -208,12 +208,19 @@ const legacyValues = readLegacyLocalStorageKeys(
 assert.deepEqual(storageReads, ['aura-synthesis-palettes-v1', 'hypnograft.archive.v1']);
 assert.equal(legacyValues.length, 2);
 assert.throws(
-  () => readLegacyLocalStorageKeys(readonlyStorage, ['unlisted-custom-key']),
+  () => readLegacyLocalStorageKeys(readonlyStorage, ['curioid-toolbox-backup-*']),
   /not in the CURIOID 2.0 read-only allowlist/,
 );
 assert.throws(
   () => readLegacyLocalStorageKeys(readonlyStorage, ['aura-synthesis-palettes-v1', 'aura-synthesis-palettes-v1']),
   /requested more than once/,
+);
+
+await assert.rejects(
+  () => readLegacyDatabaseRecords(absentLegacyFactory, 'curioid-kernel-v1', [
+    { storeName: 'artifacts', keys: ['a', 'a'] },
+  ]),
+  /does not exist/,
 );
 
 console.log('Storage contract checks passed: owner boundaries, scoped records, checksummed backup, asset integrity, restore preview, safety-backup ordering, legacy read-only preflight and unrelated-data preservation.');
