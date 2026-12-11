@@ -166,10 +166,15 @@ try{
   assert.ok(edited.updatedAt>documentRecord.updatedAt,'The project storage revision did not advance after an edit.');
   assert.ok(edited.payload.storeRevision>documentRecord.payload.storeRevision,'The UMBRA revision counter did not advance.');
 
-  const downloadWait=page.waitForEvent('download');
   await page.locator('.umbra-os [data-u-launch="export"]').click();
-  await page.locator('.umbra-window[data-u-window="export"] [data-u-action="export-project"]').click();
-  const download=await downloadWait;
+  const exportWindow=page.locator('.umbra-window[data-u-window="export"]');
+  await exportWindow.waitFor({state:'visible',timeout:5000});
+  const exportButton=exportWindow.locator('[data-u-action="export-project"]');
+  await exportButton.waitFor({state:'visible',timeout:5000});
+  const [download]=await Promise.all([
+    page.waitForEvent('download',{timeout:8000}),
+    exportButton.click(),
+  ]);
   assert.match(download.suggestedFilename(),/\.umbra$/i,'UMBRA did not export its editable layered project.');
 
   await page.reload({waitUntil:'domcontentloaded'});
