@@ -69,7 +69,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         saveQueue = saveQueue.then(async () => {
           await desktopStorage.put('desktop-state', {
             wallpaper,
-            lastWorkspace: windowOpen ? 'sandbox-os' : null,
+            lastWorkspace: childSession ? 'sandbox-os' : null,
           });
         });
         return saveQueue;
