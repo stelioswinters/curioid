@@ -27,6 +27,7 @@ try {
     const frame = page.frames().find(item => item.url().endsWith('/games/' + file));
     assert.ok(frame, id + ' iframe did not load the standalone game asset.');
     assert.equal(await page.locator('.game-frame-brand').textContent(), 'CURIOID.');
+    assert.equal((await page.locator('.game-frame-meta h1').textContent())?.trim(), title, id + ' host title is incorrect.');
     assert.ok((await frame.title()).length > 0, id + ' frame title is missing.');
     await page.close();
   }
@@ -36,8 +37,10 @@ try {
   await liminalPage.goto(base + 'apps/liminal-vault/', { waitUntil: 'domcontentloaded' });
   await liminalPage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
   const liminal = liminalPage.frames().find(frame => frame.url().endsWith('/games/liminal-vault.html'));
+  assert.equal(await liminal.locator('#btnBid150').isVisible(), false, 'The advanced bid must remain locked in locker one.');
   await liminal.locator('#btnOpen').click();
   assert.equal(await liminal.locator('#btnBid50').isVisible(), true, 'Bid controls must appear when the auction opens.');
+  assert.equal(await liminal.locator('#btnBid150').isVisible(), false, 'The advanced bid must remain locked until locker two.');
   await liminal.locator('#btnBid50').click();
   assert.equal((await liminal.locator('#bidLeader').textContent())?.trim(), 'YOU', 'The Liminal Vault auction controls did not accept a bid.');
   await liminalPage.close();
@@ -77,7 +80,18 @@ try {
   await untilPage.goto(base + 'apps/until-0559/', { waitUntil: 'domcontentloaded' });
   await untilPage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
   const until = untilPage.frames().find(frame => frame.url().endsWith('/games/until-0559.html'));
+  await until.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  assert.equal((await until.locator('#btnPause').textContent())?.trim(), 'RESUME', 'Until 05:59 did not auto-pause when the tab became hidden.');
+  await until.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  assert.equal((await until.locator('#btnPause').textContent())?.trim(), 'PAUSE', 'Until 05:59 did not resume after the tab became visible.');
   await until.locator('#btnPause').click();
+  assert.equal((await until.locator('#btnPause').textContent())?.trim(), 'RESUME', 'Manual pause did not remain available after automatic resume.');
   await until.locator('#btnLog').click();
   const loopSave = await until.evaluate(() => JSON.parse(localStorage.getItem('until_0559_save_v2') || '{}'));
   assert.equal(loopSave.persistedClues?.length, 1, 'Until 05:59 did not save its persistent loop clue.');

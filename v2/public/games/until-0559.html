@@ -436,6 +436,7 @@
     let persistent = loadPersistent();
     let shift = createShift(persistent.loopNum);
     let paused = false;
+    let pausedByVisibility = false;
     let pulseWaves = [];
     let tickAccum = 0;
 
@@ -773,10 +774,16 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
-        paused = true;
-        pauseButton.textContent = "RESUME";
-        pauseButton.setAttribute("aria-pressed", "true");
+        if (!paused) {
+          paused = true;
+          pausedByVisibility = true;
+        }
+      } else if (pausedByVisibility) {
+        paused = false;
+        pausedByVisibility = false;
       }
+      pauseButton.textContent = paused ? "RESUME" : "PAUSE";
+      pauseButton.setAttribute("aria-pressed", String(paused));
       lastTime = performance.now();
       tickAccum = 0;
     });

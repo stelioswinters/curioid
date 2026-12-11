@@ -818,8 +818,10 @@ function renderCanvas() {
 function setAuctionControlsVisible(visible) {
   ['btnBid50', 'btnBid150', 'btnScan', 'btnPass'].forEach(id => {
     const button = document.getElementById(id);
-    button.classList.toggle('hidden', !visible);
-    if (!visible) button.disabled = true;
+    const unlocked = id !== 'btnBid150' || state.lockerNum >= 2;
+    const shown = visible && unlocked;
+    button.classList.toggle('hidden', !shown);
+    button.disabled = !shown;
   });
 }
 
@@ -892,10 +894,9 @@ function setupRound() {
 
   document.getElementById('btnOpen').classList.remove('hidden');
   document.getElementById('btnOpen').disabled = false;
-  setAuctionControlsVisible(false);
-
   renderRivals(null);
   updateUnlocks();
+  setAuctionControlsVisible(false);
 }
 
 function openDoor() {
@@ -920,7 +921,6 @@ function openDoor() {
 
   document.getElementById('btnOpen').classList.add('hidden');
   setAuctionControlsVisible(true);
-  ['btnBid50', 'btnBid150', 'btnScan', 'btnPass'].forEach(id => document.getElementById(id).disabled = false);
   refreshScanBtn();
 
   // Rival tells on open

@@ -91,7 +91,7 @@ const workshops = [
         <a href={legacyHome} target="_blank" rel="noopener noreferrer"><span>⚙</span> Settings &amp; Health Check (original)</a>
       </div>
       <div class="sidebar-footer">
-        <span>49 EXPERIENCES / 15 MODES</span>
+        <span>{totalPrimary} EXPERIENCES / {totalModes} MODES</span>
         <a href={legacyHome} target="_blank" rel="noopener noreferrer">OPEN ORIGINAL EDITION ↗</a>
       </div>
     </aside>
@@ -119,7 +119,7 @@ const workshops = [
           <div class="featured-quickstart-heading">
             <div><p class="eyebrow">A FEW PLACES TO BEGIN</p><h2 id="featured-title">Featured</h2></div>
             <div class="featured-controls">
-              <span id="featured-count" aria-live="polite" aria-atomic="true">01 / 02</span>
+              <span id="featured-count" aria-live="polite" aria-atomic="true">01 / {String(featuredTurns.length).padStart(2, '0')}</span>
               <button type="button" id="featured-prev" aria-label="Previous group of featured experiences" aria-controls="featured-track" disabled>‹</button>
               <button type="button" id="featured-next" aria-label="Next group of featured experiences" aria-controls="featured-track">›</button>
             </div>
