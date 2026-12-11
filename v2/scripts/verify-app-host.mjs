@@ -19,6 +19,10 @@ const manifest = {
 validateExperienceManifest(manifest);
 assert.throws(() => validateExperienceManifest({ ...manifest, storage: { ...manifest.storage, owner: 'another-app' } }), /must remain the owner/);
 assert.throws(() => validateExperienceManifest({ ...manifest, nestedModeIds: ['same-mode', 'same-mode'] }), /duplicated manifest value/);
+assert.throws(() => validateExperienceManifest({ ...manifest, presentations: ['doors98-hosted'] }), /must declare its parent app/);
+assert.throws(() => validateExperienceManifest({ ...manifest, parentId: 'dead-interface' }), /not a hosted presentation/);
+assert.throws(() => validateExperienceManifest({ ...manifest, parentId: 'contract-smoke', presentations: ['doors98-hosted'] }), /cannot host itself/);
+validateExperienceManifest({ ...manifest, parentId: 'dead-interface', presentations: ['doors98-hosted'] });
 
 const root = { dataset: {} };
 const host = new ExperienceHost();
