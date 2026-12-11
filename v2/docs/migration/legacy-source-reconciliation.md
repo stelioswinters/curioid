@@ -145,3 +145,17 @@ The historical gap above is now superseded by the source committed to the active
 - Complete the exact-head full workflow, including the One-Button Ritual browser migration/save test, existing THROAT, service-worker, IndexedDB/OPFS, route assembly and four-viewport screenshots.
 - If the pilot passes, migrate Doors98/Sandbox as the next distinct owner/lifecycle pilot, preserving existing project records and route aliases.
 - Do not infer completion of the remaining 48 primary experiences or 15 nested workspace modes from this pilot.
+
+
+### Second application-family pilot: Doors98 host and hosted Sandbox - 11 December 2026
+
+- Added `/curioid/apps/doors98/` as the 2.0 desktop-host route. The existing stable registry IDs remain `dead-interface` for Doors98 and `sandbox-os` for Sandbox.
+- The Sandbox catalogue item resolves to `/curioid/apps/doors98/?workspace=sandbox-os`; there is one desktop shell, with Sandbox mounted as a child under the `doors98-hosted` presentation.
+- Extended the shared manifest contract with an optional `parentId`. `ExperienceHost` requires a parent for `doors98-hosted` presentations and rejects self-hosting or parent declarations on non-hosted apps.
+- The Doors98 desktop preference owner is `dead-interface` / `dead-interface/desktop`. The Sandbox document owner is `sandbox-os` / `sandbox-os/workspaces`. Parent and child use separate app-storage adapters and a nested `ExperienceHost`.
+- Sandbox supports HTML/CSS edit, static preview, save, reopen, import and export. The preview has an empty iframe sandbox token set and a restrictive CSP: scripts, network, same-origin access, forms, frames and objects are blocked.
+- The worker precaches the new Doors98 route and its separately built `generated/doors98.js` entry. The app bundle is built only by the explicit Doors98 bundle build script, not downloaded on the homepage.
+- The legacy source inventory continues to list `Doors98_C_Memory`, `curioid-user-desktops-v1`, `curioid-user-worlds-v1` and `curioid-os-studio-drafts-v1`. The 2.0 pilot does not open or upgrade these databases, nor does it import or clear browser-held files or handles.
+- Added manifest, route, storage-isolation and Chromium browser acceptance scripts. The browser test uses only synthetic inputs and asserts that legacy databases are not created as a side effect.
+- Scope boundary: this is the first Doors98/Sandbox lifecycle and storage-ownership slice. The complete legacy desktop, its full program library, room/key system, Downloads integration and v86 Virtual PC are not migrated yet. The untouched legacy app remains available as a fallback until those individual capabilities pass parity.
+- Exact-head CI is required before accepting this pilot. Do not mark the family complete based on build or static assertions alone.
