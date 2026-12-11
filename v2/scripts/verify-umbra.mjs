@@ -140,8 +140,8 @@ assert.match(runtime, /data-u-action="export-project"/);
 assert.match(runtime, /data-u-action="undo"/);
 assert.match(runtime, /data-u-action="redo"/);
 assert.match(runtime, /data-u-tool="brush"/);
-assert.match(runtime, /data-u-window="selection"/);
-assert.match(runtime, /data-u-window="filters"/);
+assert.match(runtime, /win\\('selection'/);
+assert.match(runtime, /win\\('filters'/);
 assert.match(css, /\.umbra-os/);
 assert.doesNotMatch(css, /\.aether-os|\.doors98-page|\.sandbox-workspace/);
 
