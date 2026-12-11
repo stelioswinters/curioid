@@ -1,6 +1,6 @@
 # CURIOID 2.0 development handover
 
-**Updated:** 11 December 2026 18:58 UTC  
+**Updated:** 11 December 2026 20:33 UTC  
 **Repository:** https://github.com/stelioswinters/curioid  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** https://github.com/stelioswinters/curioid/pull/56  
@@ -9,11 +9,10 @@
 ## Current GitHub baseline
 
 - PR #56 is the only open rebuild PR. It remains open and unmerged.
-- Current branch head: `dc29f40c05e1aa07bb96543446a36023485a1153`.
+- Current code-tested branch head: `b9fbc0e5dd0aafb1aed1ed386fd898243fc2d9a3`.
 - Current `main`: empty-tree commit `3855c3527db6b5ea1d71f32cba907b728f1c86a5`.
 - Preserve the last full v0.1.625 source snapshot `4fb229efa31144272f51c03135b5de3475507421` as rollback and recovery evidence. Do not merge this rebuild into the empty tree.
-- The exact current head `adf94a73303132536114e9ed7c5b85ef7343409f` passed both push workflow [48852509432](https://github.com/stelioswinters/curioid/actions/runs/48852509432) and PR workflow [48852525268](https://github.com/stelioswinters/curioid/actions/runs/48852525268). Both completed successfully with all 22 workflow steps.
-- The accepted run includes the new Echonoise/THROAT Chromium migration and shared pronunciation handoff test. The browser test serves the assembled combined preview so the real legacy THROAT page and shared audio assets are available.
+- Code head `b9fbc0e5dd0aafb1aed1ed386fd898243fc2d9a3` passed both push workflow [48869667008](https://github.com/stelioswinters/curioid/actions/runs/48869667008) and PR workflow [48869679998](https://github.com/stelioswinters/curioid/actions/runs/48869679998). Both completed successfully with all 27 workflow steps. The new Vocal Synth browser checks, Echonoise mixer and EchoWeave persistence, THROAT read-only handoff, all four imported games, offline/storage recovery and four-viewport captures are included. The browser tests use the assembled combined preview so the legacy THROAT route and shared audio assets are available.
 
 ## Accepted 2.0 foundation
 
@@ -57,32 +56,40 @@
 ### Echonoise Studio and THROAT handoff
 
 - Standalone Echonoise 2.0 route: `/curioid/apps/echonoise/`. Stable ID and storage owner: `echonoise-os`; namespace: `echonoise-os/workspace`; schema version: 1.
-- The first migrated 2.0 slice includes the five-voice, 16-step sequencer, A-D pattern banks, tempo/key/scale/tone controls, local Web Audio start/stop, Songbook save/load, lyric editing, pronunciation analysis and JSON backup export.
+- The current standalone studio includes the five-voice, 16-step sequencer, A-D pattern banks, full song arrangement, editable Piano Roll, Songbook save/load, lyric editing, pronunciation analysis and JSON backup export. It also includes the Choir Matrix, per-voice level/pan/harmony controls, the EchoWeave effects chain, room and detuning controls, and a dictionary-driven phoneme Vocal Synth with local formant-filtered playback, root-pitch, vibrato and articulation controls.
 - Session, Songbook, Lexicon studies/imported palettes, arcade stats and theme/audio preferences are copied from exact source-verified legacy localStorage keys into separate owner records. Legacy keys remain read-only migration sources. Original values are not cleared or rewritten. Legacy Echo Cabinet and Choir patterns are included in the session recovery archive.
 - Echonoise remains the sole owner of custom pronunciation overrides. The existing `apps/audio/vocal-lexicon.js` and `data/audio/vocal-lexicon-data.json` are reused lazily; the 3 MB pronunciation dataset is not duplicated in the new app bundle.
 - THROAT's reader now checks the active Echonoise 2.0 session record at `echonoise-os/echonoise-os/workspace/session` first and only falls back to the original `curioid-echonoise-state-v1` key when the 2.0 record is absent. THROAT remains a read-only consumer. The Echonoise route sends the lyric to the preserved `/curioid/throat-lab.html?phrase=...` route.
-- Chromium acceptance on exact head `adf94a73303132536114e9ed7c5b85ef7343409f` proved synthetic session/Songbook/Lexicon/arcade/preferences migration, legacy key preservation, sequencer edit and IndexedDB autosave, Songbook append, local audio start/stop, shared dictionary fetch, backup download, direct THROAT handoff, and that THROAT performs the updated 2.0 custom pronunciation instead of the stale legacy override.
-- This is an accepted first migration slice, not full Echonoise feature parity. The legacy Echonoise route is deliberately retained while the remaining piano roll, full song arrangement, extended Vocal Synth, Voicebank Manager, Choir Matrix, Echo Chamber/effects, Audio Console/mixer, Music Arcade and remaining studio settings are migrated and accepted.
+- Chromium acceptance on exact code head `b9fbc0e5dd0aafb1aed1ed386fd898243fc2d9a3` proves synthetic session/Songbook/Lexicon/preferences migration, legacy key preservation, sequencer edit and IndexedDB autosave, arrangement and Piano Roll round-trip, Songbook append, Choir Matrix and EchoWeave edits, Vocal Synth generation from the shared lexicon, local formant playback and stop, audio settings persistence through session/Songbook and reload, backup download, direct THROAT handoff, and that THROAT reads the current Echonoise-owned pronunciation override rather than a stale legacy value.
+- The migrated 2.0 studio is an accepted substantial feature slice, not full legacy parity. The legacy Echonoise route remains available while the complete Voicebank Manager, UTAU/OpenUtau `.oto.ini` metadata and compatible local sample workflow, four-mode Music Arcade, full voicebank-backed Vocal Synth and remaining studio settings are migrated and accepted.
 
 ## Latest exact PR workflow evidence
 
-Push workflow [48852509432](https://github.com/stelioswinters/curioid/actions/runs/48852509432) and PR workflow [48852525268](https://github.com/stelioswinters/curioid/actions/runs/48852525268) passed every workflow step on the same exact head `adf94a73303132536114e9ed7c5b85ef7343409f`:
+Push workflow [48869667008](https://github.com/stelioswinters/curioid/actions/runs/48869667008) and PR workflow [48869679998](https://github.com/stelioswinters/curioid/actions/runs/48869679998) both completed successfully on exact code head `b9fbc0e5dd0aafb1aed1ed386fd898243fc2d9a3`. Both passed all 27 workflow steps.
+
+Accepted checks include:
 - Registry and storage ownership/backup contracts.
 - TypeScript checks, Astro checks and static build.
-- Actual combined static release assembly and declared legacy route checks.
-- Chromium tests for THROAT, One-Button Ritual, Doors98/Sandbox, Echonoise/THROAT ownership handoff and UMBRA.
-- Same-path service-worker transition and offline preservation, including old caches and synthetic localStorage/IndexedDB sentinels.
-- IndexedDB, OPFS, restore and browser-restart paths.
+- Combined static release assembly and declared legacy route checks.
+- Chromium tests for THROAT, One-Button Ritual, Doors98/Sandbox, Echonoise/THROAT and UMBRA.
+- Echonoise migration, sequencer, arrangement, Piano Roll, Songbook, Choir Matrix, EchoWeave effects and dictionary-driven Vocal Synth generation/playback/save/reload.
+- Four imported games in the combined static release.
+- Same-path service-worker transition and offline preservation, IndexedDB, OPFS, restore and browser restart.
 - Four responsive homepage comparison captures and artifact uploads.
 
-Artifacts from that PR workflow:
-- Combined static build: artifact `16557578355`, 8,121,851 bytes, SHA-256 `7cd1bd2fa8431a7333252db60fb7be2b52c7e5c4152a9583f15ea1c5f52bb5dd`.
-- Responsive comparison: artifact `16558112697`, 8,516,707 bytes, SHA-256 `c9f5887758a1aa0bc0d6a8ae7f91f5f0f11857a9b2aba3b13d001b52e6c757cf`.
-- These are short-lived Actions artifacts, not a production release or final GitHub source ZIP.
+Push workflow artifacts:
+- Combined static release: artifact `16567701672`, 8,180,453 bytes, SHA-256 `fe5779ca136797d7219cb8602dfa4160313d3a3e6e7bedc48a1a0b0f87049a0f`.
+- Responsive comparison: artifact `16566038322`, 8,688,212 bytes, SHA-256 `a80b16f4c8209f2bbf923b77af89a51bd72cac95ad98ead0be2fc585fc56af56`.
+
+PR workflow artifacts:
+- Combined static release: artifact `16566227871`, 8,180,453 bytes, SHA-256 `4138d35306b4661791d221f2cfe4efc673062efbbe68f71db28016f5bfcacb4b`.
+- Responsive comparison: artifact `16567471037`, 8,688,766 bytes, SHA-256 `269f1069e2429d62c0e3e52ddb2852f58838a188ada87d17421dbae59d33a419`.
+
+These are short-lived Actions artifacts, not the final full-source GitHub ZIP and not a production release.
 
 ## Remaining work, highest priority first
 
-1. Complete Echonoise's remaining workspace parity: piano roll, full song arrangement, extended Vocal Synth, Voicebank Manager, Choir Matrix, Echo Chamber/effects, Audio Console/mixer, Music Arcade and settings. Preserve the accepted single pronunciation owner and THROAT read-only handoff.
+1. Complete Echonoise's remaining workspace parity: full Voicebank Manager, UTAU/OpenUtau `.oto.ini` import and local sample playback, the four-mode Music Arcade, full voicebank-backed Vocal Synth and remaining studio settings. The five-voice sequencer, arrangement, Piano Roll, Songbook, Choir Matrix, EchoWeave and first formant Vocal Synth slice are already implemented and accepted. Preserve the single pronunciation owner and THROAT read-only handoff.
 2. Migrate a representative story archive, then DUO's networking/game-state path and Espen Pro's high-load video import/edit/export workflow. Use synthetic data for migration and acceptance; do not bulk-migrate visitor data.
 3. Continue Phase 5 app-family migration in blueprint order: Stories and smaller Web Experiments, Games, Digital Art, Listen, Creative Workspaces, then final Doors98/Sandbox parity.
 4. Add exhaustive browser route, alias, app launch/return and feature parity across the full 49+15 inventory.
@@ -92,4 +99,4 @@ Artifacts from that PR workflow:
 
 ## Release boundary
 
-Implemented, CI-verified, human-accepted, merged and deployed are separate states. The current combined build is a preview artifact only. The new Echonoise first-slice migration and shared THROAT handoff are CI/browser accepted, but full Echonoise parity and all wider portfolio release gates remain incomplete. Do not merge PR #56, change `main`, change hosting/DNS, purge caches, access real visitor storage or deploy the new homepage until the required gates and explicit release approval are satisfied.
+Implemented, CI-verified, human-accepted, merged and deployed are separate states. The combined build and responsive comparison are preview artifacts only. The imported games and current Echonoise feature slice are CI/browser accepted, but the Voicebank Manager, Music Arcade, full legacy app parity and wider portfolio release gates remain incomplete. Do not merge PR #56, change `main`, change hosting/DNS, purge caches, access real visitor storage or deploy the new homepage until the required gates and explicit release approval are satisfied.
