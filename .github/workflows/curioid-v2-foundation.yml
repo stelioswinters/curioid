@@ -51,6 +51,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Exercise real IndexedDB, OPFS, restore and browser-restart paths
         working-directory: v2
+        timeout-minutes: 3
         run: npm run check:storage-browser
       - name: Start protected main source snapshot at the original /curioid/ path
         run: |
