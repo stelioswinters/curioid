@@ -5,8 +5,8 @@ import {
   categories,
   experiences,
   experienceById,
-  legacyHrefForExperience,
-  legacyHrefForId,
+  launchHrefForExperience,
+  launchHrefForId,
   modesForExperience,
   workspaceModes,
 } from '../lib/registry';
@@ -129,7 +129,7 @@ const workshops = [
                 <section class="featured-turn" id={`featured-turn-${turnIndex + 1}`} aria-label={`Featured group ${turnIndex + 1} of ${featuredTurns.length}`}>
                   <div class="featured-turn-cards">
                     {turn.map((experience, index) => (
-                      <a class={`featured-card featured-art-${(turnIndex * 4 + index) % 8}`} href={legacyHrefForExperience(experience)} target="_blank" rel="noopener noreferrer">
+                      <a class={`featured-card featured-art-${(turnIndex * 4 + index) % 8}`} href={launchHrefForExperience(experience)} target="_blank" rel="noopener noreferrer">
                         <div class={`featured-card-art category-art-${experience.category}`} aria-hidden="true">
                           <FeaturedArtwork id={experience.id} />
                           <span class="featured-art-index">{String(turnIndex * 4 + index + 1).padStart(2, '0')} / CURIOID</span>
@@ -167,7 +167,7 @@ const workshops = [
           <div class="section-heading compact-heading"><div><p class="eyebrow">A GOOD FIRST STEP</p><h2 id="time-picks-title">How much time have you got?</h2></div><p>Choose a tiny first task, solve something practical or settle into a longer creative session. These are suggestions, not limits.</p></div>
           <div class="time-picks-grid">
             {timePicks.map((pick, index) => (
-              <a class="time-pick" href={legacyHrefForId(pick.id)} target="_blank" rel="noopener noreferrer">
+              <a class="time-pick" href={launchHrefForId(pick.id)} target="_blank" rel="noopener noreferrer">
                 <span class="time-pick-index">{String(index + 1).padStart(2,'0')}</span>
                 <small>{pick.time} · {pick.label}</small>
                 <strong>{itemTitle(pick.id)}</strong>
@@ -188,7 +188,7 @@ const workshops = [
                 <h3>{workshop.title}</h3>
                 <p class="workshop-description">{workshop.description}</p>
                 <div class="workshop-links">
-                  {workshop.items.map((id) => <a href={legacyHrefForId(id)} target="_blank" rel="noopener noreferrer">{itemTitle(id)} <span aria-hidden="true">↗</span></a>)}
+                  {workshop.items.map((id) => <a href={launchHrefForId(id)} target="_blank" rel="noopener noreferrer">{itemTitle(id)} <span aria-hidden="true">↗</span></a>)}
                 </div>
               </article>
             ))}
@@ -198,11 +198,11 @@ const workshops = [
         <section class="stories-spotlight" aria-labelledby="stories-title">
           <div class="stories-spotlight-heading"><div><p class="eyebrow">THE STRANGE DISCOVERIES TRAIL</p><h2 id="stories-title">Records from places that should not exist.</h2></div><p>Five independent story-worlds. Search a fictional archive, inspect an impossible object, or keep a record that feels worth returning to.</p></div>
           <div class="stories-trail-route" aria-label="Five story worlds">
-            {stories.map((story, index) => <a href={legacyHrefForExperience(story)} target="_blank" rel="noopener noreferrer"><span>{String(index + 1).padStart(2,'0')}</span>{story.title}<b aria-hidden="true">↗</b></a>)}
+            {stories.map((story, index) => <a href={launchHrefForExperience(story)} target="_blank" rel="noopener noreferrer"><span>{String(index + 1).padStart(2,'0')}</span>{story.title}<b aria-hidden="true">↗</b></a>)}
           </div>
           <div class="stories-spotlight-grid">
             {stories.map((story, index) => (
-              <a class={`story-card story-card-${index + 1}`} href={legacyHrefForExperience(story)} target="_blank" rel="noopener noreferrer">
+              <a class={`story-card story-card-${index + 1}`} href={launchHrefForExperience(story)} target="_blank" rel="noopener noreferrer">
                 <p class="eyebrow">0{index + 1} / {['OBJECT ARCHIVE','SPECULATIVE DESIGN','PUBLIC RECORDS','BUILDING DIRECTORY','PLACE REGISTRY'][index]}</p>
                 <h3>{story.title}</h3>
                 <p>{story.description}</p>
@@ -229,15 +229,15 @@ const workshops = [
                     const childModes = modesByParent.get(experience.id) ?? [];
                     const modeSearch = childModes.map((mode) => `${mode.title} ${mode.description}`).join(' ');
                     return <article class={`catalogue-card catalogue-art-${(categoryIndex + index) % 8}`} data-experience-card data-category={experience.category} data-search={`${experience.id} ${experience.title} ${experience.description} ${category.title} ${modeSearch} ${(experience.crossListedCategories ?? []).join(' ')}`.toLowerCase()}>
-                      <a class="catalogue-card-main" href={legacyHrefForExperience(experience)} target="_blank" rel="noopener noreferrer">
+                      <a class="catalogue-card-main" href={launchHrefForExperience(experience)} target="_blank" rel="noopener noreferrer">
                         <div class="catalogue-card-art"><span>{experience.icon}</span><small>{experience.id.toUpperCase()}</small></div>
                         <div class="catalogue-card-copy"><p>{category.title}{(experience.crossListedCategories?.length ?? 0) > 0 ? ` · ALSO ${experience.crossListedCategories?.map(categoryLabel).join(' / ')}` : ''}</p><h4>{experience.title}</h4><span>{experience.description}</span></div>
                         <b aria-hidden="true">↗</b>
                       </a>
                       {experience.presentation === 'hosted' && <p class="ownership-note">Hosted inside Doors98</p>}
                       {experience.migrationNote && <p class="ownership-note">{experience.migrationNote}</p>}
-                      {childModes.length > 0 && <div class="mode-list"><span class="mode-label">STUDIO MODES</span>{childModes.map((mode) => <a href={legacyHrefForId(mode.id)} target="_blank" rel="noopener noreferrer">{mode.title}</a>)}</div>}
-                      <span class="legacy-status">ORIGINAL EDITION ↗</span>
+                      {childModes.length > 0 && <div class="mode-list"><span class="mode-label">STUDIO MODES</span>{childModes.map((mode) => <a href={launchHrefForId(mode.id)} target="_blank" rel="noopener noreferrer">{mode.title}</a>)}</div>}
+                      <span class="legacy-status">{experience.v2Path ? "2.0 PILOT ↗" : "ORIGINAL EDITION ↗"}</span>
                     </article>;
                   })}
                 </div>
