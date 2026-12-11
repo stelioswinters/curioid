@@ -13,8 +13,8 @@ try {
   for (const [id, file, title] of [
     ['liminal-vault', 'liminal-vault.html', 'The Liminal Vault'],
     ['resonance', 'resonance.html', 'Resonance'],
-    ['until-0559', 'until-0559.html', 'UNTIL 05:59'],
-    ['quiet-wing', 'quiet-wing.html', 'THE QUIET WING'],
+    ['until-0559', 'until-0559.html', 'Until 05:59'],
+    ['quiet-wing', 'quiet-wing.html', 'The Quiet Wing'],
   ]) {
     const page = await context.newPage();
     page.on('pageerror', error => pageErrors.push(id + ': ' + error.message));
