@@ -19,7 +19,7 @@ try {
   for (let attempt = 0; attempt < 60; attempt += 1) {
     if (server.exitCode !== null) throw new Error(`Astro dev server exited early.\n${serverOutput}`);
     try {
-      const response = await fetch(baseUrl + 'apps/one-button-ritual.html', { signal: AbortSignal.timeout(1000) });
+      const response = await fetch(baseUrl + 'apps/one-button-ritual/', { signal: AbortSignal.timeout(1000) });
       if (response.ok) { ready = true; break; }
     } catch { /* wait for dev server startup */ }
     await delay(500);
@@ -32,7 +32,7 @@ try {
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
-  const response = await page.goto(baseUrl + 'apps/one-button-ritual.html', { waitUntil:'domcontentloaded' });
+  const response = await page.goto(baseUrl + 'apps/one-button-ritual/', { waitUntil:'domcontentloaded' });
   assert.equal(response?.status(), 200, 'The 2.0 pilot route did not return HTTP 200.');
   await page.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true');
   await page.waitForFunction(() => (document.querySelector('[data-ritual-status]')?.textContent || '').includes('copied into 2.0'));
@@ -94,7 +94,7 @@ try {
   await page.goto(baseUrl, { waitUntil:'domcontentloaded' });
   await page.locator('#catalogue-search').fill('One-Button Ritual');
   const pilotHref = await page.locator('[data-experience-card] .catalogue-card-main').filter({ hasText:'One-Button Ritual' }).getAttribute('href');
-  assert.equal(pilotHref, '/curioid/apps/one-button-ritual.html', 'The homepage catalogue did not launch the migrated 2.0 route.');
+  assert.equal(pilotHref, '/curioid/apps/one-button-ritual/', 'The homepage catalogue did not launch the migrated 2.0 route.');
   assert.deepEqual(pageErrors, [], 'The One-Button Ritual browser path raised uncaught errors.');
 
   console.log('One-Button Ritual browser acceptance passed: route launch, app host, legacy read-only import, live timing hit, IndexedDB save, reload persistence and homepage routing.');
