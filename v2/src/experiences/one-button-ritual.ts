@@ -56,6 +56,7 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
       const ring = root.querySelector<HTMLElement>('[data-ritual-ring]');
       const pointer = root.querySelector<HTMLElement>('[data-ritual-pointer]');
       const target = root.querySelector<HTMLElement>('[data-ritual-target]');
+      const oppositeTarget = root.querySelector<HTMLElement>('[data-ritual-target-opposite]');
       const status = root.querySelector<HTMLElement>('[data-ritual-status]');
       const roundLabel = root.querySelector<HTMLElement>('[data-ritual-round]');
       const scoreLabel = root.querySelector<HTMLElement>('[data-ritual-score]');
@@ -64,7 +65,7 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
       const progress = root.querySelector<HTMLElement>('[data-ritual-progress]');
       const startButton = root.querySelector<HTMLButtonElement>('[data-ritual-start]');
       const hitButton = root.querySelector<HTMLButtonElement>('[data-ritual-hit]');
-      if (!game || !ring || !pointer || !target || !status || !roundLabel || !scoreLabel || !chainLabel || !bestLabel || !progress || !startButton || !hitButton) {
+      if (!game || !ring || !pointer || !target || !oppositeTarget || !status || !roundLabel || !scoreLabel || !chainLabel || !bestLabel || !progress || !startButton || !hitButton) {
         throw new Error('One-Button Ritual is missing a required interface element.');
       }
 
@@ -95,6 +96,9 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         target.style.transform = 'rotate(' + targetAngle + 'rad)';
         pointer.dataset.angle = String(pointerAngle);
         target.dataset.angle = String(targetAngle);
+        oppositeTarget.hidden = !dynamics.dualLock;
+        oppositeTarget.style.transform = 'rotate(' + normalizeRitualAngle(targetAngle + Math.PI) + 'rad)';
+        oppositeTarget.dataset.angle = String(normalizeRitualAngle(targetAngle + Math.PI));
         roundLabel.textContent = String(round).padStart(2, '0') + ' / ' + String(TOTAL_ROUNDS);
         scoreLabel.textContent = String(score);
         chainLabel.textContent = String(chain);
