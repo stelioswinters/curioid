@@ -27,6 +27,7 @@ export interface Experience {
   readonly legacyFragment?: string;
   readonly crossListedCategories?: readonly string[];
   readonly migrationNote?: string;
+  readonly v2Path?: string;
 }
 
 export interface WorkspaceMode {
@@ -90,6 +91,9 @@ for (const experience of experiences) {
     if (!categoryIds.has(crossListedCategory)) throw new Error(`Unknown cross-listed category "${crossListedCategory}" on ${experience.id}`);
     if (crossListedCategory === experience.category) throw new Error(`Primary category repeated as a cross-list on ${experience.id}`);
   }
+  if (experience.v2Path && (experience.v2Path.startsWith('/') || experience.v2Path.includes('..') || !experience.v2Path.endsWith('.html'))) {
+    throw new Error(`Invalid 2.0 pilot path on ${experience.id}`);
+  }
   if (experience.presentation === 'hosted' && (!experience.parentId || !experienceIds.has(experience.parentId))) {
     // Parent IDs may be declared later in the inventory, so the complete check runs below.
     if (!experience.parentId) throw new Error(`Hosted experience ${experience.id} has no parent ID`);
@@ -123,4 +127,17 @@ export function modesForExperience(experienceId: string): readonly WorkspaceMode
 
 export function categoryForExperience(categoryId: string): Category | undefined {
   return categories.find((category) => category.id === categoryId);
+}
+
+
+/** Resolve a launch destination without removing the stable original-edition fallback. */
+export function launchHrefForExperience(experience: Experience): string {
+  if (experience.v2Path) return `/curioid/${experience.v2Path.replace(/^\\/+/, '')}`;
+  return legacyHrefForExperience(experience);
+}
+
+export function launchHrefForId(id: string): string {
+  const experience = experienceIndex.get(id);
+  if (experience) return launchHrefForExperience(experience);
+  return legacyHrefForId(id);
 }
