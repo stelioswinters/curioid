@@ -57,7 +57,7 @@ const persistence=`    async function performAutoSave(requireDurable=false){
           const status=q('[data-u-save-status]');
           if(status)status.textContent=umbraRecoveryBlocked?'RECOVERY / CONFLICT':'SAVE UNAVAILABLE';
         }
-        if(requireDurable)throw new Error(message+(error?.message?` (${error.message})`:''));
+        if(requireDurable)throw new Error(message+(error?.message?' ('+error.message+')':''));
         return false;
       };
       if(umbraRecoveryPromise&&!umbraRecoveryReady)await umbraRecoveryPromise;
@@ -98,7 +98,7 @@ const persistence=`    async function performAutoSave(requireDurable=false){
           if(status)status.textContent=umbraRecoveryBlocked?'CONFLICT / RELOAD':'SAVE UNAVAILABLE';
           updateTitle();
         }
-        if(requireDurable)throw new Error(`The document could not be saved to CURIOID 2.0 storage. ${message}`);
+        if(requireDurable)throw new Error('The document could not be saved to CURIOID 2.0 storage. '+message);
         return false;
       }
     }
@@ -131,7 +131,7 @@ const persistence=`    async function performAutoSave(requireDurable=false){
         dirty=false;updateTitle();note('Recovered your last local session from CURIOID 2.0 storage.');
         umbraRecoveryReady=true;
       }catch(error){
-        if(!disposed)lockRecovery(`Could not safely inspect the previous UMBRA session (${String(error?.message||error).slice(0,140)}). The saved document was not overwritten.`);
+        if(!disposed)lockRecovery('Could not safely inspect the previous UMBRA session ('+String(error?.message||error).slice(0,140)+'). The saved document was not overwritten.');
       }
     }
 `;
