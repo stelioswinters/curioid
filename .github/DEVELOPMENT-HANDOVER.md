@@ -1,3 +1,18 @@
+## 11 December 2026 — v0.1.625 source recovery and release checkpoint
+
+- Latest Library package: `CURIOID-v0.1.625-FINAL-STANDALONE-GITHUB-SOURCE.zip`, 4,127,731 bytes, 127 source files. SHA-256: `03ba85e940f715aa58c2c50eeebaf7ef5d3a6d836f053f42456bc50badb99ae7`; the adjacent `.sha256` sidecar matches.
+- Recovered Espen Pro is present as the standalone `espen-pro.html` route plus `apps/video/espen-pro-app.js`, `apps/video/espen-pro-engine.js`, and `apps/video/espen-pro.css`; the dedicated test is `.github/scripts/test-espen-pro.cjs`.
+- Local validation was rerun against the extracted archive: 106/106 Node regression tests passed across seven suites; 87/87 JavaScript-family files passed `node --check`; the Python release helper compiled; static verifier passed 701/701 assertions. The local HTTP smoke for all HTML routes and Espen Pro's three assets returned HTTP 200.
+- This is a full, self-contained, no-build-step static source package. It preserves the root public routes/PWA scope and nested HYPNOGRAFT boundary; module code is grouped into `apps/`, `runtime/`, and `data/`.
+- **The v0.1.625 package is not yet committed to this remote branch.** PR #55 still contains the v0.1.622 root-oriented tree at `7e517b8c0e7bfa2be70b1061e51a50a13b8fabe8`; the successful Actions runs recorded below apply only to that older tree. Do not merge this PR as though it contains v0.1.625.
+- Current `main` advanced to `d99a4cbc17cd752b1c91f8e096f77be4b213dd19` with the recovered v0.1.564 website-deployment archive. Recompute merge-base/ahead/behind when the v0.1.625 tree is applied.
+- PRs #53 and #54 remain closed as superseded; their unique feature work is retained in the combined PR #55 history. Do not reopen or merge them separately.
+
+### Next release action
+Apply the complete v0.1.625 source tree to this same candidate branch, preserving history and the current main base, then run exact-head GitHub Actions/Playwright on the resulting commit. Keep PR #55 draft until that gate passes and the human/physical/owner-side acceptance items below are resolved or explicitly accepted. No merge, production deployment, DNS/Cloudflare change, cache purge or visitor-data operation is authorized by this checkpoint.
+
+---
+
 # CURIOID Development Handover
 
 **Status:** Active combined candidate. Expanded Health Check correction is committed and exact-head CI/Chromium acceptance passed. Human, physical-device, populated-profile and production-owner gates remain.
