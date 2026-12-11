@@ -111,7 +111,7 @@ function sanitizeSongs(value:unknown):Record<string,unknown>[] {
 function safeJson(value:unknown):JsonValue{return JSON.parse(JSON.stringify(value)) as JsonValue;}
 function markup():string{
   const rows=TRACKS.map((track,index)=>{
-    const buttons=Array.from({length:16},(_,step)=>'<button type="button" class="echo-step'+(defaultPattern[index][step]?' is-on':'')+(step%4===0?' is-beat':'')+'" data-echo-track="'+index+'" data-echo-step="'+step+'" aria-label="'+track.name+' step '+(step+1)+'" aria-pressed="'+String(defaultPattern[index][step])+'"></button>').join('');
+    const buttons=Array.from({length:16},(_,step)=>'<button type="button" class="echo-step'+(Boolean(defaultPattern[index]?.[step])?' is-on':'')+(step%4===0?' is-beat':'')+'" data-echo-track="'+index+'" data-echo-step="'+step+'" aria-label="'+track.name+' step '+(step+1)+'" aria-pressed="'+String(Boolean(defaultPattern[index]?.[step]))+'"></button>').join('');
     return '<div class="echo-track" data-echo-track-row="'+index+'"><div class="echo-track-name"><i style="--voice:'+track.color+'"></i><span><b>'+track.name+'</b><small>'+track.role+'</small></span></div><div class="echo-steps">'+buttons+'</div></div>';
   }).join('');
   return '<div class="echo-app" data-echonoise-app>'+
@@ -125,8 +125,8 @@ function markup():string{
       '<aside class="echo-side">'+
         '<section class="echo-panel echo-controls"><div class="echo-panel-head"><div><small>02 / SOUND DESIGN</small><h2>Shape the signal</h2></div></div>'+
         '<label class="echo-control"><span>TEMPO <output data-echo-bpm-out>108 BPM</output></span><input type="range" min="55" max="180" value="108" data-echo-bpm></label>'+
-        '<div class="echo-control-pair"><label>KEY<select data-echo-key>'+KEYS.map((key,index)=>'<option value="'+index+'">'+key+'</option>').join('')+'</select></label><label>SCALE<select data-echo-scale>'+Object.keys(SCALES).map(key=>'<option value="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</option>').join('')+'</select></label></div>'+
-        '<label class="echo-control">VOICE TONE<select data-echo-tone>'+TONES.map(key=>'<option value="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</option>').join('')+'</select></label>'+
+        '<div class="echo-control-pair"><label>KEY<select data-echo-key>'+KEYS.map((key,index)=>'<option value="'+index+'">'+key+'</option>').join('')+'</select></label><label>SCALE<select data-echo-scale>'+Object.keys(SCALES).map(key=>'<option value="'+key+'">'+key.charAt(0).toUpperCase()+key.slice(1)+'</option>').join('')+'</select></label></div>'+
+        '<label class="echo-control">VOICE TONE<select data-echo-tone>'+TONES.map(key=>'<option value="'+key+'">'+key.charAt(0).toUpperCase()+key.slice(1)+'</option>').join('')+'</select></label>'+
         '<label class="echo-control"><span>MASTER OUTPUT <output data-echo-volume-out>78%</output></span><input type="range" min="0" max="100" value="78" data-echo-volume></label>'+
         '<label class="echo-mute"><input type="checkbox" data-echo-mute><span>Mute output</span></label></section>'+
         '<section class="echo-panel echo-library"><div class="echo-panel-head"><div><small>03 / SONGBOOK</small><h2>Keep a good idea</h2></div></div><label class="echo-control">SONG NAME<input type="text" maxlength="64" value="Untitled signal" data-echo-song-name></label><button type="button" class="echo-wide-button" data-echo-save-song>SAVE TO SONGBOOK</button><div class="echo-song-list" data-echo-song-list><p>No songs saved yet.</p></div></section>'+
@@ -251,7 +251,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(isRecord(songPayload)&&Array.isArray(songPayload.songs))songs=sanitizeSongs(songPayload.songs);
         lexiconRecord=await migrateSlot('lexicon',Array.isArray(oldStudies)||Array.isArray(oldPalettes)?{format:'curioid-echonoise-lexicon-v2',studies:safeJson(Array.isArray(oldStudies)?oldStudies.slice(0,40):[]),palettes:safeJson(Array.isArray(oldPalettes)?oldPalettes.slice(0,20):[]),legacyArchive:{studies:safeJson(oldStudies),palettes:safeJson(oldPalettes)}}:null);
         const lexPayload=lexiconRecord?.payload;
-        if(isRecord(lexPayload)){studies=Array.isArray(lexPayload.studies)?lexPayload.studies.filter(isRecord).slice(0,40):[];palettes=Array.isArray(lexPayload.palettes)?lexPayload.palettes.filter(isRecord).slice(0,20):[];}
+        if(isRecord(lexPayload)){studies=Array.isArray(lexPayload.studies)?lexPayload.studies.filter((item):item is Record<string,unknown>=>isRecord(item)).slice(0,40):[];palettes=Array.isArray(lexPayload.palettes)?lexPayload.palettes.filter((item):item is Record<string,unknown>=>isRecord(item)).slice(0,20):[];}
         arcadeRecord=await migrateSlot('arcade',isRecord(oldArcade)?{format:'curioid-echonoise-arcade-v1',stats:safeJson(oldArcade),legacyArchive:safeJson(oldArcade)}:null);
         preferenceRecord=await migrateSlot('preferences',oldTheme!==null||oldMuted!==null||oldVolume!==null||oldAudioSet!==null?{
           format:'curioid-echonoise-preferences-v1',
@@ -356,7 +356,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const ctx=audioContext,osc=ctx.createOscillator(),gain=ctx.createGain();
         const voice=TRACKS[track];if(!voice)return;
         const base=36+state.key,scale=SCALES[state.scale]||SCALES.minor;
-        const pitch=base+scale[(step+track*2)%scale.length]+voice.semitone;
+        const pitch=base+(scale[(step+track*2)%scale.length]??0)+voice.semitone;
         osc.type=state.tone==='wood'||state.tone==='choir'?'triangle':state.tone==='wire'||state.tone==='brass'?'sawtooth':state.tone==='radio'?'square':'sine';
         osc.frequency.setValueAtTime(midiFrequency(pitch),at);
         gain.gain.setValueAtTime(0.0001,at);gain.gain.exponentialRampToValueAtTime(Math.max(.001,.075*state.masterVolume),at+.008);
@@ -417,7 +417,9 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const stepButton=target.closest<HTMLButtonElement>('[data-echo-track][data-echo-step]');
         if(stepButton){
           const track=Number(stepButton.getAttribute('data-echo-track')),index=Number(stepButton.getAttribute('data-echo-step'));
-          state.patternBanks[state.selectedPattern][track][index]=!state.patternBanks[state.selectedPattern][track][index];
+          const row=state.patternBanks[state.selectedPattern][track];
+          if(!row)return;
+          row[index]=!row[index];
           state.pattern=copyPattern(state.patternBanks[state.selectedPattern]);renderGrid();scheduleSave();return;
         }
         const bank=target.closest<HTMLButtonElement>('[data-echo-bank]');
@@ -425,7 +427,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(target.closest('[data-echo-play]')){if(playing){stop();}else try{await start();}catch(error){setStatus('AUDIO UNAVAILABLE / '+String((error as Error)?.message||error).slice(0,130),'bad');}return;}
         if(target.closest('[data-echo-stop]')){stop();return;}
         if(target.closest('[data-echo-random]')){
-          state.patternBanks[state.selectedPattern]=Array.from({length:5},(_,track)=>Array.from({length:16},(_,index)=>Math.random()<[.24,.18,.32,.16,.12][track]&&(track!==4||index%4!==0)));
+          state.patternBanks[state.selectedPattern]=Array.from({length:5},(_,track)=>Array.from({length:16},(_,index)=>Math.random()<([.24,.18,.32,.16,.12][track]??.2)&&(track!==4||index%4!==0)));
           state.pattern=copyPattern(state.patternBanks[state.selectedPattern]);renderGrid();scheduleSave();setStatus('A NEW FIVE-VOICE PATTERN IS READY.');return;
         }
         if(target.closest('[data-echo-clear]')){state.patternBanks[state.selectedPattern]=blankPattern();state.pattern=copyPattern(blankPattern());renderGrid();scheduleSave();return;}

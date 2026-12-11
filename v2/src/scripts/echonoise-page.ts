@@ -10,7 +10,7 @@ if(root){
     appId:ECHONoise_MANIFEST.storage.owner,
     namespace:ECHONoise_MANIFEST.storage.namespace,
     schemaVersion:ECHONoise_MANIFEST.storage.schemaVersion,
-    legacySources:ECHONoise_MANIFEST.storage.legacySources,
+    ...(ECHONoise_MANIFEST.storage.legacySources?{legacySources:ECHONoise_MANIFEST.storage.legacySources}:{}),
   },new IndexedDbRecordStorageDriver());
   void host.mount(ECHONoise_MANIFEST,root,createEchonoiseModule(storage),'standalone',href=>window.location.assign(href)).then(session=>{
     let closing=false;
