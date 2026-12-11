@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { validateExperienceManifest } from '../src/lib/app-host.ts';
+import { validateStorageContract, makeStorageKey } from '../src/lib/storage/model.ts';
+import { CURIOID_LEGACY_DATABASES } from '../src/lib/storage/legacy-readers.ts';
+import { DOORS98_MANIFEST } from '../src/experiences/doors98.ts';
+import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
+
+validateExperienceManifest(DOORS98_MANIFEST);
+validateExperienceManifest(SANDBOX_MANIFEST);
+
+assert.equal(DOORS98_MANIFEST.id, 'dead-interface');
+assert.deepEqual(DOORS98_MANIFEST.nestedModeIds, ['sandbox-os']);
+assert.equal(DOORS98_MANIFEST.storage.owner, 'dead-interface');
+assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
+
+assert.equal(SANDBOX_MANIFEST.id, 'sandbox-os');
+assert.equal(SANDBOX_MANIFEST.parentId, DOORS98_MANIFEST.id);
+assert.deepEqual(SANDBOX_MANIFEST.presentations, ['doors98-hosted']);
+assert.equal(SANDBOX_MANIFEST.storage.owner, 'sandbox-os');
+assert.equal(SANDBOX_MANIFEST.storage.namespace, 'sandbox-os/workspaces');
+
+const desktopContract = {
+  appId: DOORS98_MANIFEST.storage.owner,
+  namespace: DOORS98_MANIFEST.storage.namespace,
+  schemaVersion: DOORS98_MANIFEST.storage.schemaVersion,
+};
+const sandboxContract = {
+  appId: SANDBOX_MANIFEST.storage.owner,
+  namespace: SANDBOX_MANIFEST.storage.namespace,
+  schemaVersion: SANDBOX_MANIFEST.storage.schemaVersion,
+};
+validateStorageContract(desktopContract);
+validateStorageContract(sandboxContract);
+assert.notEqual(
+  makeStorageKey(desktopContract.appId, desktopContract.namespace, 'desktop-state'),
+  makeStorageKey(sandboxContract.appId, sandboxContract.namespace, 'workspace-starter'),
+  'Doors98 desktop settings and Sandbox documents must have different storage owners.',
+);
+
+for (const name of ['Doors98_C_Memory', 'curioid-user-desktops-v1']) {
+  const descriptor = CURIOID_LEGACY_DATABASES.find(item => item.databaseName === name);
+  assert.ok(descriptor, `The existing Doors98 source ${name} must remain explicitly catalogued.`);
+  assert.equal(descriptor.access, undefined, 'Legacy database inventory remains a descriptor, not a write migration.');
+  assert.equal(descriptor.portable, true);
+}
+for (const name of ['curioid-user-worlds-v1', 'curioid-os-studio-drafts-v1']) {
+  const descriptor = CURIOID_LEGACY_DATABASES.find(item => item.databaseName === name);
+  assert.ok(descriptor, `The existing Sandbox source ${name} must remain explicitly catalogued.`);
+  assert.equal(descriptor.portable, true);
+}
+
+const registry = await readFile(resolve('src/lib/registry.ts'), 'utf8');
+const inventory = JSON.parse(await readFile(resolve('src/data/experiences/web-experiments.json'), 'utf8'));
+const workspaces = JSON.parse(await readFile(resolve('src/data/experiences/creative-workspaces.json'), 'utf8'));
+const doors = inventory.find(item => item.id === 'dead-interface');
+const sandbox = workspaces.find(item => item.id === 'sandbox-os');
+assert.equal(doors.v2Path, 'apps/doors98/');
+assert.equal(sandbox.parentId, 'dead-interface');
+assert.equal(sandbox.presentation, 'hosted');
+assert.match(registry, /parent\.v2Path/);
+assert.match(registry, /workspace=\$\{encodeURIComponent\(experience\.id\)\}/);
+
+const page = await readFile(resolve('src/pages/apps/doors98/index.astro'), 'utf8');
+const moduleSource = await readFile(resolve('src/experiences/sandbox-workspace.ts'), 'utf8');
+assert.match(page, /data-sandbox-preview[\s\S]*?sandbox=""/);
+assert.match(moduleSource, /script-src 'none'/);
+assert.match(moduleSource, /connect-src 'none'/);
+assert.match(moduleSource, /frame-src 'none'/);
+assert.match(moduleSource, /storage\.put\(activeId, payload\)/);
+assert.doesNotMatch(moduleSource, /readLegacyDatabase\(|readLegacyLocalStorageKeys\(/,
+  'The pilot must not read or upgrade legacy storage automatically.');
+
+console.log('Doors98/Sandbox 2.0 contracts passed:');
+console.log('- one desktop host, one explicitly parented Sandbox child');
+console.log('- independent owner and namespace boundaries');
+console.log('- legacy Doors98/Sandbox databases remain read-only migration sources');
+console.log('- hosted catalogue route resolves back into the single Doors98 shell');
+console.log('- static preview denies scripts, network, forms and nested frames');
