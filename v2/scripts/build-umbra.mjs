@@ -144,7 +144,7 @@ runtime=replaceExactly(
       if(!(blob instanceof Blob))throw new TypeError('UMBRA export requires a local Blob.');
       const safeName=String(name||'umbra-export').slice(0,120)||'umbra-export';
       const url=URL.createObjectURL(blob),link=document.createElement('a');
-      link.href=url;link.download=safeName;link.rel='noopener';link.style.display='none';
+      link.href=url;link.download=safeName;link.rel='noopener';
       document.body.append(link);link.click();link.remove();
       window.setTimeout(()=>URL.revokeObjectURL(url),2000);
     }`,
