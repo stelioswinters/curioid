@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { deflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
+import postcss from 'postcss';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { validateExperienceManifest } from '../src/lib/app-host.ts';
@@ -143,7 +144,19 @@ assert.match(runtime, /data-u-tool="brush"/);
 assert.ok(runtime.includes("win('selection'"), 'The original selection window factory must remain in the standalone editor runtime.');
 assert.ok(runtime.includes("win('filters'"), 'The original filters window factory must remain in the standalone editor runtime.');
 assert.match(css, /\.umbra-os/);
-assert.doesNotMatch(css, /\.aether-os|\.doors98-page|\.sandbox-workspace/);
+const foreignSelectors = [];
+postcss.parse(css).walkRules(rule => {
+  for (const selector of rule.selectors) {
+    if (/\.(?:aether-os|doors98-page|sandbox-workspace)(?:\b|[-_])/i.test(selector)) {
+      foreignSelectors.push(selector);
+    }
+  }
+});
+assert.deepEqual(
+  foreignSelectors,
+  [],
+  `The isolated UMBRA stylesheet contains selectors owned by another app: ${foreignSelectors.slice(0, 12).join(' | ')}`,
+);
 
 const route = await readFile(resolve(projectRoot, 'src/pages/apps/umbra/index.astro'), 'utf8');
 const entry = await readFile(resolve(projectRoot, 'src/scripts/umbra-page.ts'), 'utf8');
