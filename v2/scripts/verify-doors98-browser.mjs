@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const port = 4335;
+const baseUrl = `http://127.0.0.1:${port}/curioid/`;
+const astroBin = process.platform === 'win32' ? 'node_modules/.bin/astro.cmd' : 'node_modules/.bin/astro';
+const server = spawn(astroBin, ['dev', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+  cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', shell: process.platform === 'win32',
+});
+let serverOutput = '';
+server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
+server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+let browser;
+
+async function readRecord(page, owner, namespace, id) {
+  return page.evaluate(async ({ owner, namespace, id }) => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('records', 'readonly');
+    const record = await new Promise((resolve, reject) => {
+      const get = transaction.objectStore('records').get(JSON.stringify([owner, namespace, id]));
+      get.onsuccess = () => resolve(get.result || null);
+      get.onerror = () => reject(get.error);
+    });
+    db.close();
+    return record;
+  }, { owner, namespace, id });
+}
+
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    if (server.exitCode !== null) throw new Error(`Astro dev server exited early.\n${serverOutput}`);
+    try {
+      const response = await fetch(baseUrl + 'apps/doors98/?workspace=sandbox-os', { signal: AbortSignal.timeout(1000) });
+      if (response.ok) { ready = true; break; }
+    } catch { /* wait for dev server startup */ }
+    await delay(500);
+  }
+  if (!ready) throw new Error(`Astro dev server did not become ready.\n${serverOutput}`);
+
+  browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
+  await context.addInitScript(() => localStorage.setItem('curioid-doors98-legacy-sentinel', 'must-remain-unchanged'));
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  const response = await page.goto(baseUrl + 'apps/doors98/?workspace=sandbox-os', { waitUntil: 'domcontentloaded' });
+  assert.equal(response?.status(), 200, 'Doors98 2.0 route did not return HTTP 200.');
+  await page.waitForFunction(() =>
+    document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true' &&
+    document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive === 'true'
+  , null, { timeout: 10000 });
+  await page.waitForFunction(() => (document.querySelector('[data-sandbox-status]')?.textContent || '').includes('READY'));
+
+  const preview = page.locator('[data-sandbox-preview]');
+  const frameSecurity = await preview.evaluate(element => ({
+    hasSandbox: element.hasAttribute('sandbox'),
+    sandboxTokens: element.sandbox.length,
+    srcdoc: element.getAttribute('srcdoc') || '',
+  }));
+  assert.equal(frameSecurity.hasSandbox, true, 'Sandbox preview must carry the iframe sandbox attribute.');
+  assert.equal(frameSecurity.sandboxTokens, 0, 'Sandbox preview must not grant script or same-origin permissions.');
+  assert.match(frameSecurity.srcdoc, /script-src 'none'/);
+  assert.match(frameSecurity.srcdoc, /connect-src 'none'/);
+  assert.match(frameSecurity.srcdoc, /frame-src 'none'/);
+
+  await page.locator('[data-sandbox-title]').fill('Doors98 browser test');
+  await page.locator('[data-sandbox-html]').fill('<main><h1>Isolated Preview Works</h1><p>Saved in the Sandbox owner namespace.</p><script>window.__sandboxScriptRan = true</script></main>');
+  await page.locator('[data-sandbox-css]').fill('body { background:#f7f3df; color:#234; } h1 { font-size:42px; }');
+  await page.locator('[data-sandbox-render]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-sandbox-status]')?.textContent || '').includes('SCRIPTS AND NETWORK BLOCKED'));
+  const renderedMarkup = await preview.getAttribute('srcdoc');
+  assert.match(renderedMarkup || '', /Isolated Preview Works/);
+  assert.match(renderedMarkup || '', /window\.__sandboxScriptRan/);
+
+  await page.locator('[data-sandbox-save]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-sandbox-status]')?.textContent || '').includes('SAVED / Doors98 browser test'));
+  const savedDocument = await readRecord(page, 'sandbox-os', 'sandbox-os/workspaces', 'workspace-starter');
+  assert.equal(savedDocument?.ownerAppId, 'sandbox-os');
+  assert.equal(savedDocument?.namespace, 'sandbox-os/workspaces');
+  assert.equal(savedDocument?.payload?.html.includes('Isolated Preview Works'), true);
+
+  const desktopRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'desktop-state');
+  assert.equal(desktopRecord?.ownerAppId, 'dead-interface');
+  assert.equal(desktopRecord?.payload?.lastWorkspace, 'sandbox-os');
+
+  await page.locator('[data-doors98-action="minimize"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-window]')?.hidden === true);
+  await page.locator('[data-doors98-action="restore"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-window]')?.hidden === false);
+  assert.equal(await page.locator('[data-sandbox-html]').inputValue().then(value => value.includes('Isolated Preview Works')), true,
+    'Minimize and restore must retain the current editor contents.');
+
+  const downloadWait = page.waitForEvent('download');
+  await page.locator('[data-sandbox-export]').click();
+  const download = await downloadWait;
+  assert.match(download.suggestedFilename(), /doors98-browser-test\.curioid-sandbox\.json/);
+
+  await page.locator('[data-sandbox-new]').click();
+  await page.locator('[data-sandbox-title]').fill('Second saved workspace');
+  await page.locator('[data-sandbox-html]').fill('<main><h1>Second document</h1></main>');
+  await page.locator('[data-sandbox-save]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-sandbox-status]')?.textContent || '').includes('SAVED / Second saved workspace'));
+  const workspaceOptions = await page.locator('[data-sandbox-documents] option').allTextContents();
+  assert.ok(workspaceOptions.some(label => label.includes('Doors98 browser test')));
+  assert.ok(workspaceOptions.some(label => label.includes('Second saved workspace')));
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive === 'true');
+  await page.waitForFunction(() => document.querySelector('[data-sandbox-title]')?.value === 'Second saved workspace');
+  assert.match(await page.locator('[data-sandbox-html]').inputValue(), /Second document/);
+
+  const legacyState = await page.evaluate(() => ({
+    sentinel: localStorage.getItem('curioid-doors98-legacy-sentinel'),
+    databases: indexedDB.databases().then(list => list.map(item => item.name)),
+  }));
+  assert.equal(legacyState.sentinel, 'must-remain-unchanged');
+  const dbNames = await legacyState.databases;
+  for (const legacyName of ['Doors98_C_Memory', 'curioid-user-desktops-v1', 'curioid-user-worlds-v1', 'curioid-os-studio-drafts-v1']) {
+    assert.equal(dbNames.includes(legacyName), false, `The pilot must not create/open legacy database ${legacyName}.`);
+  }
+
+  await page.locator('[data-doors98-action="close"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive !== 'true');
+  await page.locator('[data-doors98-action="start"]').click();
+  assert.equal(await page.locator('[data-doors98-start-menu]').isVisible(), true);
+  await page.locator('[data-doors98-start-menu] [data-doors98-action="sandbox"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive === 'true');
+
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await page.locator('#catalogue-search').fill('Sandbox');
+  const hostedHref = await page.locator('[data-experience-card]').filter({ hasText: 'Sandbox' }).locator('.catalogue-card-main').getAttribute('href');
+  assert.equal(hostedHref, '/curioid/apps/doors98/?workspace=sandbox-os',
+    'The Sandbox catalogue entry must launch inside the Doors98 host rather than a second OS route.');
+  assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
+
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque sandbox preview, distinct IndexedDB owners, save/reload, export, pause/resume, close/reopen, unchanged legacy sources and catalogue host routing.');
+  await context.close();
+} catch (error) {
+  console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);
+  throw error;
+} finally {
+  await browser?.close();
+  if (server.exitCode === null) {
+    try {
+      if (process.platform !== 'win32' && server.pid) process.kill(-server.pid, 'SIGTERM');
+      else server.kill('SIGTERM');
+    } catch { /* process may already be stopped */ }
+    const exited = await Promise.race([
+      new Promise(resolve => server.once('exit', () => resolve(true))),
+      delay(5000).then(() => false),
+    ]);
+    if (!exited && server.exitCode === null) {
+      try {
+        if (process.platform !== 'win32' && server.pid) process.kill(-server.pid, 'SIGKILL');
+        else server.kill('SIGKILL');
+      } catch { /* best-effort cleanup */ }
+    }
+  }
+}
