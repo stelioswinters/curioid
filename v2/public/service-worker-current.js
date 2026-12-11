@@ -14,7 +14,9 @@ self.addEventListener('install', event => {
       SCOPE_PATH,
       SCOPE_PATH + 'homepage.js',
       SCOPE_PATH + 'curioid-icon.svg',
-      SCOPE_PATH + 'favicon.svg'
+      SCOPE_PATH + 'favicon.svg',
+      SCOPE_PATH + 'apps/one-button-ritual/',
+      SCOPE_PATH + 'generated/one-button-ritual.js'
     ];
     for (const url of shell) {
       try { await cache.add(url); } catch { /* optional shell item */ }
