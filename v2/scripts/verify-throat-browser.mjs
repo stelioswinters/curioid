@@ -87,16 +87,28 @@ try {
   assert.equal(await page.locator('#word-input').inputValue(), phrase, 'Echonoise phrase deep-link was not loaded.');
 
   let abortFirstWorklet = true;
-  await page.route('**/apps/audio/vocal-tract-worklet.js', async route => {
+  let interceptedWorkletRequests = 0;
+  await page.route(/vocal-tract-worklet\.js(?:\?|$)/, async route => {
+    interceptedWorkletRequests++;
     if (abortFirstWorklet) {
       abortFirstWorklet = false;
-      await route.abort();
+      await route.abort('failed');
     } else {
       await route.continue();
     }
   });
   await page.locator('#start-voice').click();
-  await page.waitForFunction(() => document.querySelector('#audio-status')?.textContent === 'AUDIO UNAVAILABLE');
+  await page.waitForFunction(() => {
+    const status = document.querySelector('#audio-status')?.textContent;
+    return status === 'AUDIO UNAVAILABLE' || status === 'VOICE ACTIVE';
+  }, null, { timeout:30000 });
+  assert.equal(interceptedWorkletRequests, 1,
+    'The browser test did not intercept the first THROAT AudioWorklet request.');
+  assert.equal(
+    await page.locator('#audio-status').textContent(),
+    'AUDIO UNAVAILABLE',
+    'The deliberately aborted AudioWorklet must report the unavailable state before retry.'
+  );
   const failedSetup = await page.evaluate(() => ({
     count:window.__throatAudioContexts.length,
     states:window.__throatAudioContexts.map(audio => audio.state)

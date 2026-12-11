@@ -91,3 +91,11 @@ The historical gap above is now superseded by the source committed to the active
 - The failing assertion exposed a genuine stale SHA-384 SRI value on the dynamically loaded Echonoise lexicon script. The pinned value did not match the committed `apps/audio/vocal-lexicon.js` bytes.
 - Updated the THROAT script integrity pin to the SHA-384 digest calculated from the exact committed lexicon file: `sha384-ohMjaKyYZ6yM6IcwPEzTYnCnD12rRxoZkHhqAQ1ZYT7oa5jGgNL32N0l2jrhPR5o`.
 - The failure was caught before Chromium or visual tests ran. The new exact-head run must pass the static integrity test and all subsequent browser/build stages before this correction is accepted.
+
+
+### THROAT browser failure diagnosis and next integration gate - 11 December 2026
+
+- Exact-head push run \`48807800435\` on \`bdb769b4acb4f503939e8ea9854f171cb0c13be8\` passed the catalogue, app-host, strict homepage type-check, storage contracts, release-assembler fixtures, THROAT static SRI/data/ownership contracts, Astro checks/build and Chromium installation.
+- The dedicated THROAT browser test reached its deliberate AudioWorklet-failure setup but timed out waiting for \`AUDIO UNAVAILABLE\`. The current evidence points to a test interception mismatch: the test had used a glob that did not reliably prove that Chromium's AudioWorklet module request was intercepted. The test now uses a URL regex, records the intercepted request count, waits for either outcome, and explicitly asserts that the first request was blocked and the app reported the expected failure before retrying.
+- The correction preserves the real browser engine and actual production AudioWorklet; it does not replace the synthesizer with a mock.
+- The next workflow also runs \`npm run assemble:combined\` against the real repository root and exact built 2.0 site, not just the temporary fixture used by the unit regression. This is the first actual same-path release assembly gate. A successful assembly uploads the exact static output as a short-lived GitHub Actions artifact for inspection; it is not a deployment or release approval.
