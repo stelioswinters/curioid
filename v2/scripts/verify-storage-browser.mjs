@@ -59,6 +59,16 @@ try {
     assert(first.createdAt === current.createdAt, 'Concurrent IndexedDB saves changed createdAt.');
     assert(concurrent.every(record => record.createdAt === first.createdAt), 'Concurrent saves did not preserve createdAt.');
     assert((await store.list()).length === 1, 'Owner-scoped list returned an unexpected record count.');
+    const compareInitial = await store.put('compare-write', { revision: 1 });
+    const compareSaved = await store.compareAndPut('compare-write', compareInitial.updatedAt, { revision: 2 });
+    assert(compareSaved?.payload.revision === 2, 'Atomic conditional save did not update the expected record.');
+    assert(compareSaved.createdAt === compareInitial.createdAt, 'Atomic conditional save did not preserve createdAt.');
+    assert(await store.compareAndPut('compare-write', compareInitial.updatedAt, { revision: 3 }) === null,
+      'A stale conditional save overwrote a newer record.');
+    assert(await store.compareAndPut('compare-new', null, { revision: 99 }) !== null,
+      'A conditional insert did not create an absent record.');
+    assert(await store.compareAndPut('compare-new', null, { revision: 100 }) === null,
+      'A conditional insert overwrote an existing record.');
 
     const secondApp = app.createAppStorage(
       { appId: 'browser-test-other', namespace: 'browser-test-other/projects', schemaVersion: 1 }, driver,
@@ -124,6 +134,7 @@ try {
     return {
       indexedDb: 'passed',
       concurrentWrites: 'passed',
+      atomicConditionalWrites: 'passed',
       ownerIsolation: 'passed',
       backupTamperDetection: 'passed',
       opfsReadWrite: 'passed',
