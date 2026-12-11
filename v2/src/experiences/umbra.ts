@@ -111,6 +111,31 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 
+function legacyPngSize(value: unknown): { width: number; height: number } | null {
+  if (typeof value !== 'string' || value.length > 70_000_000 || !value.startsWith('data:image/png;base64,')) return null;
+  const encoded = value.slice(22);
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length < 44) return null;
+  try {
+    const header = atob(encoded.slice(0, 32));
+    if (header.length !== 24) return null;
+    const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+    for (let index = 0; index < signature.length; index += 1) {
+      if (header.charCodeAt(index) !== signature[index]) return null;
+    }
+    if (header.slice(12, 16) !== 'IHDR') return null;
+    const read32 = (offset: number) => (
+      (header.charCodeAt(offset) * 0x1000000) +
+      (header.charCodeAt(offset + 1) << 16) +
+      (header.charCodeAt(offset + 2) << 8) +
+      header.charCodeAt(offset + 3)
+    ) >>> 0;
+    const width = read32(16), height = read32(20);
+    return width > 0 && height > 0 ? { width, height } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function validateLegacyUmbraDocument(value: unknown): value is LegacyUmbraDocument {
   if (!isPlainRecord(value) || value.app !== 'UMBRA_STUDIO' || value.version !== 1) return false;
   if (!isPlainRecord(value.doc) || !Number.isInteger(value.doc.width) || !Number.isInteger(value.doc.height)) return false;
@@ -119,11 +144,14 @@ export function validateLegacyUmbraDocument(value: unknown): value is LegacyUmbr
   if (!Array.isArray(value.layers) || value.layers.length < 1 || value.layers.length > 16) return false;
   let bytes = 0;
   for (const layer of value.layers) {
-    if (!isPlainRecord(layer) || typeof layer.canvas !== 'string' || !layer.canvas.startsWith('data:image/png;base64,')) return false;
-    bytes += layer.canvas.length;
+    if (!isPlainRecord(layer)) return false;
+    const canvas = legacyPngSize(layer.canvas);
+    if (!canvas || canvas.width !== width || canvas.height !== height) return false;
+    bytes += String(layer.canvas).length;
     if (layer.mask !== null && layer.mask !== undefined) {
-      if (typeof layer.mask !== 'string' || !layer.mask.startsWith('data:image/png;base64,')) return false;
-      bytes += layer.mask.length;
+      const mask = legacyPngSize(layer.mask);
+      if (!mask || mask.width !== width || mask.height !== height) return false;
+      bytes += String(layer.mask).length;
     }
   }
   if (bytes > MAX_PROJECT_BYTES) return false;
