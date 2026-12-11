@@ -1,9 +1,7 @@
 import {
-  type JsonValue,
   type StorageScope,
   type StoredAssetReference,
   type StoredRecord,
-  assertJsonValue,
   validateStorageContract,
   validateRecordId,
   validateStoredRecord,
@@ -68,10 +66,16 @@ function base64ToBytes(value: string): Uint8Array {
   return Uint8Array.from(binary, character => character.charCodeAt(0));
 }
 
+function toOwnedArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 async function digestHex(bytes: Uint8Array): Promise<string> {
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) throw new Error('Web Crypto SHA-256 is required for verified backups.');
-  const digest = await subtle.digest('SHA-256', bytes);
+  const digest = await subtle.digest('SHA-256', toOwnedArrayBuffer(bytes));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
@@ -150,7 +154,7 @@ export async function createBackup(input: BackupInput): Promise<BackupBundle> {
     assetCount: assets.length,
     records,
     assets,
-    integrity: { algorithm: 'SHA-256', manifestSha256 },
+    integrity: { algorithm: 'SHA-256' as const, manifestSha256 },
   });
   if (utf8Size(JSON.stringify(bundle)) > BACKUP_MAX_BYTES) {
     throw new RangeError('The CURIOID backup exceeds the 128 MiB portability limit.');
@@ -228,7 +232,13 @@ export interface RestoreOptions {
   readonly replaceScopes?: boolean;
   readonly conflictPolicy?: RestoreConflictPolicy;
   readonly driver: RecordStorageDriver;
-  /** Must persist a verified pre-restore backup before the first write. */
+  /**
+   * Builds a complete portable backup of the current data, including any
+   * referenced OPFS files collected by the app owner. Must not write CURIOID
+   * state. The returned bundle is validated before it is persisted.
+   */
+  readonly createSafetyBackup: (records: readonly StoredRecord[]) => Promise<BackupBundle>;
+  /** Must durably persist the validated safety backup before the first write. */
   readonly saveSafetyBackup: (bundle: BackupBundle) => Promise<void>;
   /** Writes verified content-addressed assets before metadata points at them. */
   readonly storeAsset: (reference: StoredAssetReference, blob: Blob) => Promise<void>;
@@ -246,11 +256,18 @@ export async function restoreBackup(bundle: BackupBundle, options: RestoreOption
   if (plan.schemaConflicts.length > 0) {
     throw new Error('Restore stopped because one or more records use a different schema version. Export or migrate those records before retrying.');
   }
-  const safetyBundle = await createBackup({ records: current });
-  await options.saveSafetyBackup(safetyBundle);
+  const safetyBundle = await options.createSafetyBackup(current);
+  const validatedSafetyBundle = await parseAndValidateBackup(safetyBundle);
+  const safetyKeys = new Set(validatedSafetyBundle.records.map(record => record.storageKey));
+  for (const record of current) {
+    if (!safetyKeys.has(record.storageKey)) {
+      throw new Error(`The pre-restore safety backup is missing current record ${record.storageKey}.`);
+    }
+  }
+  await options.saveSafetyBackup(validatedSafetyBundle);
   for (const asset of bundle.assets) {
     const bytes = base64ToBytes(asset.dataBase64);
-    const blob = new Blob([bytes], { type: asset.reference.mimeType });
+    const blob = new Blob([toOwnedArrayBuffer(bytes)], { type: asset.reference.mimeType });
     await options.storeAsset(asset.reference, blob);
   }
   const write = await options.driver.applyRestore(

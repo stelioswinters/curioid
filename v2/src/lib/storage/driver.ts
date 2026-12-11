@@ -31,13 +31,6 @@ const RECORD_STORE = 'records';
 const OWNER_NAMESPACE_INDEX = 'byOwnerNamespace';
 const OWNER_INDEX = 'byOwner';
 
-function requestValue<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('IndexedDB request failed.'));
-  });
-}
-
 /**
  * A single new database owned by CURIOID 2.0. It never opens a legacy database.
  * The composite owner/namespace index enforces logical isolation at the API boundary.
@@ -119,11 +112,12 @@ export class IndexedDbRecordStorageDriver implements RecordStorageDriver {
         else resolve(result as T);
       };
       try {
-        transaction = db.transaction(RECORD_STORE, mode);
-        transaction.oncomplete = () => finish();
-        transaction.onerror = () => finish(transaction.error ?? new Error('CURIOID 2.0 storage transaction failed.'));
-        transaction.onabort = () => finish(transaction.error ?? new Error('CURIOID 2.0 storage transaction was aborted.'));
-        schedule(transaction.objectStore(RECORD_STORE), transaction, value => { result = value; });
+        const activeTransaction = db.transaction(RECORD_STORE, mode);
+        transaction = activeTransaction;
+        activeTransaction.oncomplete = () => finish();
+        activeTransaction.onerror = () => finish(activeTransaction.error ?? new Error('CURIOID 2.0 storage transaction failed.'));
+        activeTransaction.onabort = () => finish(activeTransaction.error ?? new Error('CURIOID 2.0 storage transaction was aborted.'));
+        schedule(activeTransaction.objectStore(RECORD_STORE), activeTransaction, value => { result = value; });
       } catch (error) {
         try { transaction?.abort(); } catch { /* transaction may not have been created */ }
         finish(error);

@@ -145,3 +145,11 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - Added explicit TypeScript import extensions throughout the new storage modules. The Astro TypeScript configuration already enables `allowImportingTsExtensions`, so browser build bundling and the Node test runner now share unambiguous module paths.
 - OPFS namespaces are now mapped to a SHA-256 directory segment rather than a lossy slash replacement, preventing namespace path collisions.
 - Next gate: both exact-head push and PR workflows must pass the storage contracts, Astro diagnostics/build and responsive browser capture.
+
+
+### Strict storage type-check correction - 11 December 2026
+
+- Exact-head push run `48788380258` reached Astro diagnostics after the storage script and prior checks. It reported five strict TypeScript errors: Web Crypto and Blob APIs rejected generic `Uint8Array<ArrayBufferLike>`; the manifest algorithm widened from the `SHA-256` literal; and closures captured a possibly undefined IDB transaction.
+- Fixed byte handling by copying incoming bytes into an owned `ArrayBuffer` before Web Crypto or Blob APIs. Preserved the integrity algorithm as a literal type. Transaction event handlers now close over the locally initialized transaction. Removed unused storage helpers/imports.
+- Tightened restore further: the caller must produce a complete pre-restore bundle (including app-collected OPFS bytes); the runtime validates its manifest and verifies every current structured record is represented before saving that bundle. Tests cover record payload tampering and reject incomplete safety backups before any write.
+- Prior failure runs are retained as evidence. Only a passing exact-head push and PR run can clear this gate.

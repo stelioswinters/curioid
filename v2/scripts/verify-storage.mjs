@@ -104,6 +104,7 @@ await assert.rejects(() => createBackup(circularBackup), /Duplicate backup recor
 await assert.rejects(() => restoreBackup(decoded, {
   approved: false,
   driver,
+  createSafetyBackup: async records => createBackup({ records }),
   saveSafetyBackup: async () => {},
   storeAsset: async () => {},
 }), /explicit user-approved confirmation/);
@@ -112,20 +113,38 @@ const restoreDriver = new MemoryRecordDriver();
 await restoreDriver.put(existing);
 await restoreDriver.put(await umbraStorage.getRecord('document-001'));
 let safetySaved = false;
-let storeSawSafety = false;
 const restoreResult = await restoreBackup(decoded, {
   approved: true,
   driver: restoreDriver,
+  createSafetyBackup: async records => createBackup({ records }),
   saveSafetyBackup: async safety => {
     assert.equal(safety.records.length, 2);
     safetySaved = true;
   },
-  storeAsset: async () => { storeSawSafety = safetySaved; },
+  storeAsset: async () => {},
 });
 assert.equal(restoreResult.safetyBackupCreated, true);
 assert.equal(restoreResult.inserted, 1);
 assert.equal(safetySaved, true);
 assert.equal(await restoreDriver.get(existing.storageKey) !== null, true);
 assert.equal((await restoreDriver.list({ ownerAppId: 'umbra-os', namespace: 'umbra-os/documents' })).length, 1);
+
+// The manifest covers complete record payloads, not only record metadata.
+const editedPayload = structuredClone(backup);
+editedPayload.records[0].payload.score = 10;
+await assert.rejects(() => parseAndValidateBackup(editedPayload), /manifest failed SHA-256/);
+
+// A safety backup that omits a current record is rejected before the first write.
+const incompleteSafetyDriver = new MemoryRecordDriver();
+await incompleteSafetyDriver.put(existing);
+let unsafeWriteAttempted = false;
+await assert.rejects(() => restoreBackup(decoded, {
+  approved: true,
+  driver: incompleteSafetyDriver,
+  createSafetyBackup: async records => createBackup({ records: records.slice(1) }),
+  saveSafetyBackup: async () => {},
+  storeAsset: async () => { unsafeWriteAttempted = true; },
+}), /safety backup is missing current record/);
+assert.equal(unsafeWriteAttempted, false);
 
 console.log('Storage contract checks passed: owner boundaries, scoped records, checksummed backup, asset integrity, restore preview, safety-backup ordering and unrelated-data preservation.');
