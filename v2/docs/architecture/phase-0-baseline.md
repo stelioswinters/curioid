@@ -81,20 +81,20 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - Exact-head run `48778416309` on `e3a5654` passed `astro check` with 0 errors, 0 warnings and 0 hints, then failed static prerender because a layout `<script src>` virtual bundle path could not be resolved.
 - Exact-head run `48778643993` on `4b2fc21` reproduced the same prerender script-manifest error after changing to an Astro layout module import. This confirmed that the shared layout's controller should be served as an ordinary static public module instead of an Astro virtual script.
 - Current implementation decision: `SiteLayout.astro` loads `/curioid/homepage.js` from `v2/public/` using an inline module script, avoiding Astro's generated layout script manifest entirely. The runtime has a single source file in `public/`; strict TypeScript `--allowJs --checkJs` is included in `npm run check:homepage`. The previous duplicated `src/scripts/homepage.ts` file has been removed.
-- The current exact-head Actions build must now be run on this static-module correction. No Astro static build is recorded as passing yet.
+- Exact-head Actions run `48779218995` passed on commit `6c405e49db4f26e758e942e915dd359a12284dda`. Registry validation, app-host lifecycle tests, strict TypeScript checking of `public/homepage.js`, Astro check (0 errors, 0 warnings, 0 hints), and the static Astro build all passed. The built homepage resolves its controller from `/curioid/homepage.js` as a native module.
 
 ## Exact state and remaining acceptance
 
-- Rebuild branch `rebuild/curioid-2.0-foundation` is pushed. Its initial 38-file foundation batch is commit `a8c44f3`; follow-up commits align the Node engine, fix Astro diagnostics and move the homepage controller to a static public module.
-- Review PR #56 is open against `main`. Latest recorded branch head before the static public-module correction: `4b2fc21c6ef813c64c9e124983675d171286f09b`. The static-module correction is being staged as the next exact commit.
+- Rebuild branch `rebuild/curioid-2.0-foundation` is pushed. The initial 38-file foundation batch is commit `a8c44f3`; follow-up commits align the Node engine, resolve Astro diagnostics, and move the homepage controller into one checked static browser module.
+- Latest exact-head CI-verified commit at this checkpoint: `6c405e49db4f26e758e942e915dd359a12284dda` (Actions run `48779218995`, conclusion `success`).
+- Review PR #56 is open against `main` at `https://github.com/stelioswinters/curioid/pull/56`; it is not merged. The PR contains the foundation batch and follow-up corrections, with no production files removed.
 - No merge, preview deployment or production deployment has been completed.
 - No root website files, DNS, production hosting, visitor data, service workers or browser storage were changed by this foundation work.
 - The old production marker in the v0.1.628 audit is v0.1.621, but the live custom-domain response was not independently verified. Do not conflate this with GitHub root v0.1.625.
 
 ## Next actions
 
-1. Commit and push the static public-module correction, then run exact-head CI until registry, app-host, Astro check and static build all pass.
-2. Keep the 2.0 review in PR #56 against `main`, leaving the production branch unchanged.
-3. Capture matching desktop/laptop/tablet/phone screenshots in a working browser environment and compare with the preserved v0.1.628 homepage. Do not mark visual acceptance before this passes.
-4. After the shell build and visual baseline are accepted, continue Phase 3 storage/backup contracts, then use representative app pilots. Do not mass-migrate all apps before the pilots prove lifecycle and data ownership.
-5. Keep all original routes and project data intact. No production cutover until the blueprint's complete acceptance gates and explicit authorization are met.
+1. Capture and compare desktop/laptop/tablet/phone screenshots against the preserved v0.1.628 homepage using a working browser environment. The container Chromium capture previously timed out, so do not mark visual acceptance without a usable browser result.
+2. Keep the 2.0 review in PR #56 against `main`, leaving the production branch unchanged. Address any review findings with focused batches and exact-head CI.
+3. After visual acceptance, continue Phase 3 storage/backup contracts, then use representative app pilots. Do not mass-migrate all apps before the pilots prove lifecycle and data ownership.
+4. Keep all original routes and project data intact. No production cutover until the blueprint's complete acceptance gates and explicit authorization are met.
