@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { build } from 'vite';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import postcss from 'postcss';
 
