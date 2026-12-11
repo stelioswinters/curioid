@@ -140,8 +140,8 @@ assert.match(runtime, /data-u-action="export-project"/);
 assert.match(runtime, /data-u-action="undo"/);
 assert.match(runtime, /data-u-action="redo"/);
 assert.match(runtime, /data-u-tool="brush"/);
-assert.match(runtime, /win\\('selection'/);
-assert.match(runtime, /win\\('filters'/);
+assert.ok(runtime.includes("win('selection'"), 'The original selection window factory must remain in the standalone editor runtime.');
+assert.ok(runtime.includes("win('filters'"), 'The original filters window factory must remain in the standalone editor runtime.');
 assert.match(css, /\.umbra-os/);
 assert.doesNotMatch(css, /\.aether-os|\.doors98-page|\.sandbox-workspace/);
 
