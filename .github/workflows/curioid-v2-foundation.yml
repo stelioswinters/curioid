@@ -37,3 +37,30 @@ jobs:
       - name: Type-check and build static site
         working-directory: v2
         run: npm run check && npm run build
+      - name: Install Chromium for responsive capture
+        working-directory: v2
+        run: npx playwright install --with-deps chromium
+      - name: Start exact-head static preview
+        working-directory: v2
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4321 > /tmp/curioid-v2-preview.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4321/curioid/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/curioid-v2-preview.log
+          exit 1
+      - name: Capture source and 2.0 preview at four responsive viewports
+        working-directory: v2
+        env:
+          CURIOID_SOURCE_URL: https://stelioswinters.com/curioid/
+          CURIOID_PREVIEW_URL: http://127.0.0.1:4321/curioid/
+        run: npm run capture:visual
+      - name: Upload responsive screenshot comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioid-2.0-visual-comparison-${{ github.sha }}
+          path: v2/artifacts/visual-comparison/
+          if-no-files-found: warn
+          retention-days: 30

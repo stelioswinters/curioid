@@ -3,7 +3,8 @@
 **Reference source:** verified v0.1.628 archive, `index.html`
 **Reference SHA-256:** `4f5b6c3417d4cbf727e466179c3b735d5a79688edc6d617c4347373394d39f13`
 **Public path:** `https://stelioswinters.com/curioid/`
-**Capture status:** source/DOM/CSS reference recovered; pixel screenshot set not yet captured.
+**Live comparator observed 11 December 2026:** root website marker `v0.1.625`; the recovered archive remains a separate v0.1.628 source candidate.
+**Capture status:** source/DOM/CSS reference recovered; automated paired screenshots are now part of CI. Review artifacts from the exact tested head before declaring visual acceptance.
 
 ## Visual characteristics to preserve
 
@@ -67,3 +68,12 @@ The 2.0 featured thumbnails keep the title in a separate caption and place a rea
 ## Featured card readability
 
 Descriptions remain visible inside the enlarged featured thumbnails on desktop and touch layouts. The carousel advances by fixed groups of four, with no autoplay. Tablet and phone reduce the number of simultaneously visible cards without changing group membership.
+
+
+## Automated four-viewport capture
+
+The foundation CI workflow now builds the static 2.0 preview, starts it at `/curioid/`, and runs `npm run capture:visual` using Playwright 1.65.2. It captures the current public page and exact-head 2.0 preview at all four dimensions in the table above. The action artifact includes full-page paired PNGs and `summary.json` with page bounds, horizontal-overflow status, hero/sidebar/featured geometry, HTTP status and capture errors.
+
+The script also checks that the 2.0 preview shows four featured cards on desktop/laptop, two on tablet and one on phone; that next/previous advances between the two groups; that the Games filter returns 11 items; and that searching for Espen Pro returns one item. A source-site capture failure is reported rather than silently replaced. The 2.0 capture still runs and is uploaded, but paired visual acceptance remains pending until all source/preview pairs are available and reviewed.
+
+The source ZIP and current live site are intentionally distinguished: v0.1.628 is the verified recovered design/content reference, while the public page seen at the time of this capture-workflow design reported v0.1.625. The differences must be recorded rather than treated as the same build.

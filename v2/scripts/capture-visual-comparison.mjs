@@ -1,0 +1,182 @@
+import { chromium } from 'playwright';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const outputDir = path.resolve('artifacts/visual-comparison');
+const previewUrl = process.env.CURIOID_PREVIEW_URL ?? 'http://127.0.0.1:4321/curioid/';
+const sourceUrl = process.env.CURIOID_SOURCE_URL ?? 'https://stelioswinters.com/curioid/';
+const viewports = [
+  { id: 'desktop', width: 1440, height: 900, expectedVisibleCards: 4 },
+  { id: 'laptop', width: 1280, height: 800, expectedVisibleCards: 4 },
+  { id: 'tablet', width: 820, height: 1180, expectedVisibleCards: 2 },
+  { id: 'phone', width: 390, height: 844, expectedVisibleCards: 1 },
+];
+
+await mkdir(outputDir, { recursive: true });
+
+const browser = await chromium.launch({ headless: true });
+const summary = {
+  capturedAt: new Date().toISOString(),
+  browser: { name: 'Chromium', version: browser.version() },
+  sourceUrl,
+  previewUrl,
+  viewports,
+  source: { available: false, error: null, captures: [] },
+  preview: { available: false, captures: [], interactionChecks: {} },
+  review: {
+    pairedScreenshotsAvailable: false,
+    pixelComparisonPerformed: false,
+    note: 'Paired full-page captures and layout metrics are generated for human visual review. This workflow does not claim a pixel-perfect match.',
+  },
+};
+
+async function capturePage(page, url, filePrefix, source = false) {
+  let response;
+  try {
+    response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    if (response && !response.ok()) throw new Error(`HTTP ${response.status()} for ${url}`);
+    await page.waitForFunction(() => document.readyState === 'complete', null, { timeout: 15000 }).catch(() => {});
+    await page.evaluate(() => document.fonts?.ready ?? Promise.resolve()).catch(() => {});
+    await page.waitForTimeout(1200);
+    await page.addStyleTag({ content: `
+      *, *::before, *::after { animation-play-state: paused !important; transition-duration: 0s !important; caret-color: transparent !important; }
+    ` }).catch(() => {});
+    const metrics = await page.evaluate(() => {
+      const rect = (element) => {
+        if (!element) return null;
+        const box = element.getBoundingClientRect();
+        return {
+          x: Math.round(box.x), y: Math.round(box.y),
+          width: Math.round(box.width), height: Math.round(box.height),
+        };
+      };
+      const visible = (element, clip) => {
+        const box = element.getBoundingClientRect();
+        const clipping = clip?.getBoundingClientRect() ?? { left: 0, right: document.documentElement.clientWidth };
+        const left = Math.max(box.left, clipping.left, 0);
+        const right = Math.min(box.right, clipping.right, document.documentElement.clientWidth);
+        const intersection = Math.max(0, right - left);
+        return box.width > 0 && box.height > 0 && intersection / box.width >= 0.6;
+      };
+      const hero = document.querySelector('.hero, #hero, [class*="hero"]');
+      const heroTitle = document.querySelector('#hero-title, h1');
+      const sidebar = document.querySelector('.sidebar, aside[aria-label]');
+      const featuredWindow = document.querySelector('#featured-window, #featuredCarousel, .featured-carousel');
+      const activeTurn = document.querySelector('.featured-turn:not([aria-hidden="true"])');
+      const featuredCards = activeTurn
+        ? [...activeTurn.querySelectorAll('.featured-card')].filter((element) => visible(element, featuredWindow))
+        : [...document.querySelectorAll('.featured-preview-grid .featured-project-card')].filter((element) => visible(element, featuredWindow));
+      return {
+        title: document.title,
+        viewport: { width: innerWidth, height: innerHeight },
+        document: {
+          width: document.documentElement.scrollWidth,
+          height: document.documentElement.scrollHeight,
+          horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        },
+        heroTitle: heroTitle?.innerText?.trim() ?? null,
+        hero: rect(hero),
+        heroTitleBox: rect(heroTitle),
+        sidebar: rect(sidebar),
+        featuredWindow: rect(featuredWindow),
+        visibleFeaturedCards: featuredCards.length,
+        firstFeaturedCard: rect(featuredCards[0]),
+        collectionLinks: document.querySelectorAll('.sidebar-categories a, .collection-nav a').length,
+      };
+    });
+    const screenshot = path.join(outputDir, `${filePrefix}.png`);
+    await page.screenshot({ path: screenshot, fullPage: true, animations: 'disabled' });
+    return {
+      screenshot: path.basename(screenshot),
+      screenshotBytes: (await stat(screenshot)).size,
+      httpStatus: response?.status() ?? null,
+      ...metrics,
+    };
+  } catch (error) {
+    const message = `${source ? 'Source' : 'Preview'} capture failed for ${url}: ${error?.message ?? error}`;
+    if (source) summary.source.error = message;
+    else throw new Error(message, { cause: error });
+    return null;
+  }
+}
+
+try {
+  // Capture the source first. A blocked source should be recorded as a blocker,
+  // not hidden by substituting an invented screenshot.
+  for (const viewport of viewports) {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      deviceScaleFactor: 1,
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    const capture = await capturePage(page, sourceUrl, `source-${viewport.id}`, true);
+    if (capture) summary.source.captures.push({ viewport: viewport.id, ...capture });
+    await context.close();
+  }
+  summary.source.available = summary.source.captures.length === viewports.length;
+
+  // Capture the exact 2.0 static preview with its responsive states.
+  for (const viewport of viewports) {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      deviceScaleFactor: 1,
+      reducedMotion: 'reduce',
+      isMobile: viewport.width <= 560,
+      hasTouch: viewport.width <= 850,
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    const capture = await capturePage(page, previewUrl, `preview-${viewport.id}`);
+    summary.preview.captures.push({ viewport: viewport.id, ...capture });
+
+    if (capture.document.horizontalOverflow) {
+      throw new Error(`2.0 ${viewport.id} layout has horizontal page overflow (${capture.document.width}px > ${viewport.width}px).`);
+    }
+    if (capture.heroTitle !== 'Small experiments.\nStrange results.' && !capture.heroTitle?.includes('Small experiments.')) {
+      throw new Error(`2.0 ${viewport.id} hero heading was not found or rendered incorrectly.`);
+    }
+    if (capture.visibleFeaturedCards !== viewport.expectedVisibleCards) {
+      throw new Error(`2.0 ${viewport.id} should show ${viewport.expectedVisibleCards} featured cards, but ${capture.visibleFeaturedCards} intersect the carousel viewport.`);
+    }
+
+    // Exercise the new four-item group navigation and the real catalogue controls.
+    if (viewport.id === 'desktop') {
+      await page.locator('#featured-next').click();
+      const nextCount = await page.locator('#featured-count').textContent();
+      if (nextCount?.trim() !== '02 / 02') throw new Error(`Featured next control did not advance one four-card group: ${nextCount}`);
+      await page.locator('#featured-prev').click();
+      const previousCount = await page.locator('#featured-count').textContent();
+      if (previousCount?.trim() !== '01 / 02') throw new Error(`Featured previous control did not return to first group: ${previousCount}`);
+
+      await page.locator('[data-category-filter="games"]').click();
+      const gamesStatus = await page.locator('#catalogue-status').textContent();
+      if (!gamesStatus?.includes('11')) throw new Error(`Games category count/filter did not report 11 experiences: ${gamesStatus}`);
+      const visibleGames = await page.locator('[data-experience-card]:visible').count();
+      if (visibleGames !== 11) throw new Error(`Games category filter showed ${visibleGames} cards instead of 11.`);
+
+      await page.locator('#catalogue-search').fill('Espen Pro');
+      const visibleEspen = await page.locator('[data-experience-card]:visible').count();
+      if (visibleEspen !== 1) throw new Error(`Search for Espen Pro showed ${visibleEspen} cards instead of one.`);
+
+      summary.preview.interactionChecks = {
+        featuredNextAndPrevious: 'passed',
+        gamesFilter: 'passed',
+        espenProSearch: 'passed',
+      };
+    }
+    await context.close();
+  }
+  summary.preview.available = summary.preview.captures.length === viewports.length;
+  summary.review.pairedScreenshotsAvailable = summary.source.available && summary.preview.available;
+} finally {
+  await browser.close();
+  await writeFile(path.join(outputDir, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
+}
+
+console.log(JSON.stringify(summary, null, 2));
+if (!summary.preview.available) throw new Error('One or more 2.0 preview viewport captures are missing.');
+if (!summary.source.available) {
+  console.warn('Visual comparison remains pending: the live source could not be captured at all four viewports. The 2.0 preview screenshots and metrics were still saved.');
+}

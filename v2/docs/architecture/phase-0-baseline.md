@@ -57,7 +57,8 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - The exact v0.1.628 homepage source is identified by SHA-256 `4f5b6c3417d4cbf727e466179c3b735d5a79688edc6d617c4347373394d39f13`.
 - Recovered source styling uses a near-black canvas (`#101014`), acid-lime emphasis (`#d6ff69`), the CURIOID eye mark, compact sidebar/topbar, expressive typographic hero, monospaced micro-labels and framed project previews.
 - The original page sequence is recorded in `docs/architecture/visual-baseline.md`. The 2.0 homepage retains the featured section, intent discovery, time picks, connected workshops, five story worlds, catalogue and original personal-tool entry points.
-- The pixel screenshot set for desktop, laptop, tablet and phone remains outstanding. The isolated container's Chromium headless capture timed out. Source DOM and CSS were inspected, but this is not visual-regression acceptance.
+- The local container Chromium capture attempt was blocked by the environment policy (`ERR_BLOCKED_BY_ADMINISTRATOR`) for both localhost and file URLs. No local screenshots were produced.
+- A reproducible CI browser path has now been added: Playwright 1.65.2 captures the current live homepage and exact-head 2.0 preview at desktop, laptop, tablet and phone sizes, records geometry/overflow metrics, tests featured navigation and catalogue controls, and uploads paired PNGs plus JSON as a workflow artifact. This is capture infrastructure, not yet a completed comparison.
 
 ## Foundation implemented in the rebuild workspace
 
@@ -67,7 +68,7 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - Search includes the primary experience name, description, category and nested mode titles/descriptions. Category filters and intent buttons update the catalogue.
 - Six-category catalogue and category counts are computed from the source-derived registry. Cross-lists do not create duplicate cards.
 - Typed app contracts and a lifecycle host implement manifest/storage-owner checks, duplicate mount prevention, pause/resume/save, AbortSignal cancellation, reverse-order cleanup and failed-mount recovery.
-- `ADR-0001` through `ADR-0004` record the shell, taxonomy/legacy bridge, data-ownership and lifecycle decisions.
+- `ADR-0001` through `ADR-0006` record the shell, taxonomy/legacy bridge, data-ownership, lifecycle and browser visual-capture decisions.
 
 ## Focused local verification
 
@@ -81,12 +82,12 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - Exact-head run `48778416309` on `e3a5654` passed `astro check` with 0 errors, 0 warnings and 0 hints, then failed static prerender because a layout `<script src>` virtual bundle path could not be resolved.
 - Exact-head run `48778643993` on `4b2fc21` reproduced the same prerender script-manifest error after changing to an Astro layout module import. This confirmed that the shared layout's controller should be served as an ordinary static public module instead of an Astro virtual script.
 - Current implementation decision: `SiteLayout.astro` loads `/curioid/homepage.js` from `v2/public/` using an inline module script, avoiding Astro's generated layout script manifest entirely. The runtime has a single source file in `public/`; strict TypeScript `--allowJs --checkJs` is included in `npm run check:homepage`. The previous duplicated `src/scripts/homepage.ts` file has been removed.
-- Exact-head Actions run `48779218995` passed on commit `6c405e49db4f26e758e942e915dd359a12284dda`. Registry validation, app-host lifecycle tests, strict TypeScript checking of `public/homepage.js`, Astro check (0 errors, 0 warnings, 0 hints), and the static Astro build all passed. The built homepage resolves its controller from `/curioid/homepage.js` as a native module.
+- Exact-head Actions run `48779574494` passed on commit `63d7b15ada0aac4b26a67abe188f927fc97df79f`. Registry validation, app-host lifecycle tests, strict TypeScript checking of `public/homepage.js`, Astro check (0 errors, 0 warnings, 0 hints), and the static Astro build all passed. The built homepage resolves its controller from `/curioid/homepage.js` as a native module.
 
 ## Exact state and remaining acceptance
 
 - Rebuild branch `rebuild/curioid-2.0-foundation` is pushed. The initial 38-file foundation batch is commit `a8c44f3`; follow-up commits align the Node engine, resolve Astro diagnostics, and move the homepage controller into one checked static browser module.
-- Latest exact-head CI-verified commit at this checkpoint: `6c405e49db4f26e758e942e915dd359a12284dda` (Actions run `48779218995`, conclusion `success`).
+- Latest exact-head CI-verified commit at this checkpoint: `63d7b15ada0aac4b26a67abe188f927fc97df79f` (Actions run `48779574494`, conclusion `success`; pull-request run `48779581518`, conclusion `success`).
 - Review PR #56 is open against `main` at `https://github.com/stelioswinters/curioid/pull/56`; it is not merged. The PR contains the foundation batch and follow-up corrections, with no production files removed.
 - No merge, preview deployment or production deployment has been completed.
 - No root website files, DNS, production hosting, visitor data, service workers or browser storage were changed by this foundation work.
@@ -94,7 +95,7 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 
 ## Next actions
 
-1. Capture and compare desktop/laptop/tablet/phone screenshots against the preserved v0.1.628 homepage using a working browser environment. The container Chromium capture previously timed out, so do not mark visual acceptance without a usable browser result.
-2. Keep the 2.0 review in PR #56 against `main`, leaving the production branch unchanged. Address any review findings with focused batches and exact-head CI.
+1. Run the new Playwright capture workflow on the current rebuild head and review the paired desktop/laptop/tablet/phone screenshots. Verify 2.0 card counts, group navigation, category filtering, search and overflow from the recorded metrics. Keep visual acceptance pending until actual source/preview image pairs have been reviewed.
+2. Keep the 2.0 review in PR #56 against `main`, leaving the production branch unchanged. Address any review findings with focused batches and exact-head CI. The currently recovered PR head is `63d7b15ada0aac4b26a67abe188f927fc97df79f`.
 3. After visual acceptance, continue Phase 3 storage/backup contracts, then use representative app pilots. Do not mass-migrate all apps before the pilots prove lifecycle and data ownership.
 4. Keep all original routes and project data intact. No production cutover until the blueprint's complete acceptance gates and explicit authorization are met.

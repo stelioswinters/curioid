@@ -35,3 +35,7 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 - Source-derived inventory report, registry assertions and app-host lifecycle tests.
 
 The foundation is isolated from the root application. It has not been merged, preview-deployed or production-deployed. Existing local storage and project records are not accessed or migrated by this batch.
+
+## Responsive visual capture
+
+`npm run capture:visual` captures the current public homepage and the built 2.0 preview at 1440×900, 1280×800, 820×1180 and 390×844. It records layout metrics and checks the 2.0 four-card carousel grouping, responsive visible-card counts, horizontal overflow, group navigation, category filtering and Espen Pro search. CI uploads paired screenshots and metrics as a run artifact. The comparison remains pending when the source homepage cannot be captured, and the workflow never substitutes a mock source screenshot.
