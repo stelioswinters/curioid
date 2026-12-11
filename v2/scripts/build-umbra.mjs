@@ -163,7 +163,15 @@ root.walkRules(rule=>{
   });
 });
 function filteredClone(node){
-  if(node.type==='rule')return node.selector.includes('.umbra')?node.clone():null;
+  if(node.type==='rule'){
+    // Shared selectors can group UMBRA with another app. Retain only the
+    // UMBRA branches, otherwise a "lazy" editor silently imports other app UI.
+    const selectors=node.selectors.filter(selector=>selector.includes('.umbra'));
+    if(!selectors.length)return null;
+    const clone=node.clone();
+    clone.selector=selectors.join(', ');
+    return clone;
+  }
   if(node.type!=='atrule'||!node.nodes)return null;
   if(/keyframes$/i.test(node.name))return referencedKeyframes.has(node.params.trim())?node.clone():null;
   const children=node.nodes.map(filteredClone).filter(Boolean);
