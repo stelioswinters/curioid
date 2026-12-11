@@ -15,6 +15,11 @@ export interface RestoreWriteResult {
 export interface RecordStorageDriver {
   get(storageKey: string): Promise<StoredRecord | null>;
   put(record: StoredRecord): Promise<StoredRecord>;
+  /**
+   * Atomically replace one record only when its previous updatedAt still matches.
+   * Passing null asserts that the record does not exist yet.
+   */
+  compareAndPut(record: StoredRecord, expectedUpdatedAt: string | null): Promise<StoredRecord | null>;
   delete(storageKey: string): Promise<boolean>;
   list(scope: StorageScope): Promise<StoredRecord[]>;
   listAll(): Promise<StoredRecord[]>;
@@ -149,6 +154,40 @@ export class IndexedDbRecordStorageDriver implements RecordStorageDriver {
       };
       request.onerror = () => {
         try { transaction.abort(); } catch { /* transaction is already aborting */ }
+      };
+    });
+  }
+
+  async compareAndPut(record: StoredRecord, expectedUpdatedAt: string | null): Promise<StoredRecord | null> {
+    validateStoredRecord(record);
+    if (expectedUpdatedAt !== null && !Number.isFinite(Date.parse(expectedUpdatedAt))) {
+      throw new TypeError('The expected storage revision must be a valid ISO timestamp or null.');
+    }
+    return this.transact('readwrite', (store, transaction, setResult) => {
+      const request = store.get(record.storageKey);
+      request.onerror = () => {
+        try { transaction.abort(); } catch { /* transaction is already aborting */ }
+      };
+      request.onsuccess = () => {
+        const previous = request.result as StoredRecord | undefined;
+        if ((previous?.updatedAt ?? null) !== expectedUpdatedAt) {
+          setResult(null);
+          return;
+        }
+        if (previous && (previous.ownerAppId !== record.ownerAppId || previous.namespace !== record.namespace)) {
+          try { transaction.abort(); } catch { /* transaction is already aborting */ }
+          return;
+        }
+        if (previous && previous.schemaVersion !== record.schemaVersion) {
+          try { transaction.abort(); } catch { /* transaction is already aborting */ }
+          return;
+        }
+        const saved = previous ? { ...record, createdAt: previous.createdAt } : record;
+        const write = store.put(saved);
+        write.onerror = () => {
+          try { transaction.abort(); } catch { /* transaction is already aborting */ }
+        };
+        write.onsuccess = () => setResult(saved);
       };
     });
   }
