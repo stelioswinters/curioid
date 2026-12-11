@@ -91,7 +91,7 @@ for (const experience of experiences) {
     if (!categoryIds.has(crossListedCategory)) throw new Error(`Unknown cross-listed category "${crossListedCategory}" on ${experience.id}`);
     if (crossListedCategory === experience.category) throw new Error(`Primary category repeated as a cross-list on ${experience.id}`);
   }
-  if (experience.v2Path && (experience.v2Path.startsWith('/') || experience.v2Path.includes('..') || !experience.v2Path.endsWith('.html'))) {
+  if (experience.v2Path && (experience.v2Path.startsWith('/') || experience.v2Path.includes('..') || !(experience.v2Path.endsWith('.html') || experience.v2Path.endsWith('/')))) {
     throw new Error(`Invalid 2.0 pilot path on ${experience.id}`);
   }
   if (experience.presentation === 'hosted' && (!experience.parentId || !experienceIds.has(experience.parentId))) {
