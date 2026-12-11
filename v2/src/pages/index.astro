@@ -7,6 +7,7 @@ import {
   legacyHrefForExperience,
   legacyHrefForId,
   modesForExperience,
+  workspaceModes,
 } from '../lib/registry';
 
 const base = import.meta.env.BASE_URL;
@@ -29,6 +30,7 @@ const categoryCounts = Object.fromEntries(categories.map((category) => [
 ]));
 const totalPrimary = experiences.length;
 const totalModes = workspaceModes.length;
+function categoryCount(id: string): number { return categoryCounts[id] ?? 0; }
 const stories = ['museum-almost', 'unbuilt-tomorrow', 'missing-minutes', 'unreturned-doors', 'atlas-unclaimed']
   .map((id) => experienceById(id))
   .filter((item) => item !== undefined);
@@ -73,7 +75,7 @@ const workshops = [
           <a href={`#category-${category.id}`}>
             <span class="sidebar-category-icon" aria-hidden="true">{categoryGlyphs[category.id]}</span>
             <span>{category.title}</span>
-            <small>{categoryCounts[category.id].toString().padStart(2, '0')}</small>
+            <small>{categoryCount(category.id).toString().padStart(2, '0')}</small>
           </a>
         ))}
       </nav>
@@ -153,12 +155,12 @@ const workshops = [
           <div class="section-kicker">START WITH YOUR INTENT</div>
           <div class="discovery-heading"><div><h2 id="discover-title">What would you like to do?</h2><p>Start with a goal, or browse all projects. You can change direction any time.</p></div><span class="discovery-count">I WANT TO…</span></div>
           <div class="intent-grid" role="group" aria-label="Choose what you would like to do">
-            <button type="button" class="intent-card" data-intent-category="games"><span class="intent-symbol">▣</span><strong>PLAY</strong><small>Quick puzzles, party games, board games and head-to-head matches.</small><span>GAMES <b>{categoryCounts.games.toString().padStart(2,'0')}</b></span></button>
-            <button type="button" class="intent-card" data-intent-category="digital-art"><span class="intent-symbol">✺</span><strong>MAKE</strong><small>Generative art, images and visual experiments.</small><span>DIGITAL ART <b>{categoryCounts['digital-art'].toString().padStart(2,'0')}</b></span></button>
-            <button type="button" class="intent-card" data-intent-category="listen"><span class="intent-symbol">〰</span><strong>LISTEN</strong><small>Play with sound, rhythm, voices and strange instruments.</small><span>LISTEN <b>{categoryCounts.listen.toString().padStart(2,'0')}</b></span></button>
-            <button type="button" class="intent-card" data-intent-category="web-experiments"><span class="intent-symbol">◉</span><strong>EXPLORE</strong><small>Try hands-on experiments, playful simulations and living systems.</small><span>WEB EXPERIMENTS <b>{categoryCounts['web-experiments'].toString().padStart(2,'0')}</b></span></button>
-            <button type="button" class="intent-card" data-intent-category="stories"><span class="intent-symbol">◈</span><strong>STORIES</strong><small>Unusual archives, impossible objects and lost fragments.</small><span>STORIES <b>{categoryCounts.stories.toString().padStart(2,'0')}</b></span></button>
-            <button type="button" class="intent-card" data-intent-category="creative-workspaces"><span class="intent-symbol">⌘</span><strong>BUILD</strong><small>Find useful tools, focused studios and connected creative workspaces.</small><span>CREATIVE WORKSPACES <b>{categoryCounts['creative-workspaces'].toString().padStart(2,'0')}</b></span></button>
+            <button type="button" class="intent-card" data-intent-category="games"><span class="intent-symbol">▣</span><strong>PLAY</strong><small>Quick puzzles, party games, board games and head-to-head matches.</small><span>GAMES <b>{categoryCount('games').toString().padStart(2,'0')}</b></span></button>
+            <button type="button" class="intent-card" data-intent-category="digital-art"><span class="intent-symbol">✺</span><strong>MAKE</strong><small>Generative art, images and visual experiments.</small><span>DIGITAL ART <b>{categoryCount('digital-art').toString().padStart(2,'0')}</b></span></button>
+            <button type="button" class="intent-card" data-intent-category="listen"><span class="intent-symbol">〰</span><strong>LISTEN</strong><small>Play with sound, rhythm, voices and strange instruments.</small><span>LISTEN <b>{categoryCount('listen').toString().padStart(2,'0')}</b></span></button>
+            <button type="button" class="intent-card" data-intent-category="web-experiments"><span class="intent-symbol">◉</span><strong>EXPLORE</strong><small>Try hands-on experiments, playful simulations and living systems.</small><span>WEB EXPERIMENTS <b>{categoryCount('web-experiments').toString().padStart(2,'0')}</b></span></button>
+            <button type="button" class="intent-card" data-intent-category="stories"><span class="intent-symbol">◈</span><strong>STORIES</strong><small>Unusual archives, impossible objects and lost fragments.</small><span>STORIES <b>{categoryCount('stories').toString().padStart(2,'0')}</b></span></button>
+            <button type="button" class="intent-card" data-intent-category="creative-workspaces"><span class="intent-symbol">⌘</span><strong>BUILD</strong><small>Find useful tools, focused studios and connected creative workspaces.</small><span>CREATIVE WORKSPACES <b>{categoryCount('creative-workspaces').toString().padStart(2,'0')}</b></span></button>
           </div>
         </section>
 

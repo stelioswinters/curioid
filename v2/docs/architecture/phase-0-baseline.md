@@ -76,8 +76,8 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - Global TypeScript compiler on app contracts, registry and homepage script with strict options: PASS.
 - JSON parse of all project JSON and CSS syntax parse of all six app stylesheet files: PASS.
 - A local Astro check/build was not run. The available Node runtime is 22.16.0, below the actual Astro 7.4.14 engine floor, and Astro packages are not installed in the isolated container.
-- Exact-head Actions run `48777965920` on commit `a8c44f3` passed source-registry validation, dependency installation and app-host lifecycle tests, then stopped because Astro 7.4.14 requires Node `>=22.23.4` while the first workflow used `22.22.0`. This is a confirmed environment-version mismatch, not an application type error.
-- The project engine, README, architecture decision and Actions setup have been aligned to Node 22.23.4. The follow-up exact-head run must pass `astro check` and static build before the foundation is marked CI-verified.
+- Exact-head Actions run `48777965920` on commit `a8c44f3` passed source-registry validation, dependency installation and app-host lifecycle tests, then stopped because Astro 7.4.14 requires Node `>=22.23.4` while the first workflow used `22.22.0`. The project engine, README, architecture decision and Actions setup were aligned to Node 22.23.4 in commit `8a2f56a`.
+- Follow-up exact-head run `48778176730` used Node 22.23.4 successfully, passed registry validation, dependency installation and app-host tests, then reported 10 Astro diagnostics: a missing `workspaceModes` import and unsafe dynamic category-count lookups in the homepage. The page has since been corrected by importing the canonical nested-mode list and using a safe registry-count helper. A new exact-head Actions retry is required before CI verification can be claimed.
 
 ## Exact state and remaining acceptance
 
