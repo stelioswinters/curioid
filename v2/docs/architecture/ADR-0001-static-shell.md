@@ -20,7 +20,7 @@ Do not add React, Svelte, Vue or another UI framework to the homepage by default
 
 ## Constraints
 
-- Node.js 22.22.0 or newer is the development/build runtime, matching the current Astro 7.4 support floor.
+- Node.js 22.23.4 or newer is the development/build runtime. The pinned Astro 7.4.14 package requires this engine floor.
 - The first build remains static and deploys under `/curioid/`.
 - Large experiences stay independently loaded; no app payload is imported by the homepage registry.
 - The old root application remains untouched until preview acceptance and an explicitly authorized release cutover.

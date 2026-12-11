@@ -75,8 +75,9 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - `node --experimental-strip-types scripts/verify-app-host.mjs`: PASS, manifest checks, duplicate mounts, lifecycle, cleanup order, abort signal, idempotent disposal and failed-mount cleanup.
 - Global TypeScript compiler on app contracts, registry and homepage script with strict options: PASS.
 - JSON parse of all project JSON and CSS syntax parse of all six app stylesheet files: PASS.
-- A local Astro check/build was not run. The available Node runtime is 22.16.0, below the configured 22.22.0 minimum, and Astro packages are not installed in the isolated container.
-- The 2.0 GitHub Actions workflow is configured to run registry/host checks, `astro check` and the static build on Node 22.22.0. It has not yet run on the new commit.
+- A local Astro check/build was not run. The available Node runtime is 22.16.0, below the actual Astro 7.4.14 engine floor, and Astro packages are not installed in the isolated container.
+- Exact-head Actions run `48777965920` on commit `a8c44f3` passed source-registry validation, dependency installation and app-host lifecycle tests, then stopped because Astro 7.4.14 requires Node `>=22.23.4` while the first workflow used `22.22.0`. This is a confirmed environment-version mismatch, not an application type error.
+- The project engine, README, architecture decision and Actions setup have been aligned to Node 22.23.4. The follow-up exact-head run must pass `astro check` and static build before the foundation is marked CI-verified.
 
 ## Exact state and remaining acceptance
 

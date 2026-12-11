@@ -4,7 +4,7 @@ This is the isolated CURIOID 2.0 rebuild workspace. The existing root website re
 
 ## Local development
 
-Requirements: Node.js 22.22.0 or newer and npm. The Node version matches the Astro 7.4 support floor used by this project.
+Requirements: Node.js 22.23.4 or newer and npm. The Node version matches the engine requirement reported by the pinned Astro 7.4.14 package.
 
 ```sh
 cd v2
