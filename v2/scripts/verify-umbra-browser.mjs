@@ -97,7 +97,7 @@ try{
 
   const response=await page.goto(baseUrl+'apps/umbra/',{waitUntil:'domcontentloaded'});
   assert.equal(response?.status(),200,'The standalone UMBRA 2.0 route did not return HTTP 200.');
-  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true',{timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true',null,{timeout:15000});
   await page.waitForSelector('.umbra-os[data-theme="violet"]',{timeout:15000});
   await page.waitForFunction(()=>{
     const title=document.querySelector('[data-u-doc-title]')?.textContent||'';
@@ -149,7 +149,7 @@ try{
 
   await page.locator('.umbra-os [data-u-action="add-layer"]').first().click();
   await page.waitForFunction(()=>document.querySelector('[data-u-layer-count]')?.textContent?.trim()==='02');
-  await page.waitForFunction(()=>document.querySelector('[data-u-save-status]')?.textContent==='AUTOSAVED',{timeout:12000});
+  await page.waitForFunction(()=>document.querySelector('[data-u-save-status]')?.textContent==='AUTOSAVED',null,{timeout:12000});
   const edited=await getRecord(page,'umbra-os','umbra-os/workspace','active');
   assert.equal(edited?.payload?.layers?.length,2,'A new image layer did not persist into the 2.0 owner record.');
   assert.ok(edited.updatedAt>documentRecord.updatedAt,'The project storage revision did not advance after an edit.');
@@ -162,9 +162,9 @@ try{
   assert.match(download.suggestedFilename(),/\.umbra$/i,'UMBRA did not export its editable layered project.');
 
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true',{timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true',null,{timeout:15000});
   await page.waitForSelector('.umbra-os[data-theme="violet"]',{timeout:15000});
-  await page.waitForFunction(()=>document.querySelector('[data-u-layer-count]')?.textContent?.trim()==='02',{timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('[data-u-layer-count]')?.textContent?.trim()==='02',null,{timeout:15000});
   assert.equal((await page.locator('[data-u-doc-title]').textContent())?.includes('Legacy browser recovery'),true);
 
   const finalLegacy=await page.evaluate(async()=>{
