@@ -166,7 +166,7 @@ try{
   assert.ok(edited.updatedAt>documentRecord.updatedAt,'The project storage revision did not advance after an edit.');
   assert.ok(edited.payload.storeRevision>documentRecord.payload.storeRevision,'The UMBRA revision counter did not advance.');
 
-  await page.locator('.umbra-os [data-u-launch="export"]').click();
+  await page.locator('.umbra-os [data-u-launch="export"]').first().click();
   const exportWindow=page.locator('.umbra-window[data-u-window="export"]');
   await exportWindow.waitFor({state:'visible',timeout:5000});
   const exportButton=exportWindow.locator('[data-u-action="export-project"]');
