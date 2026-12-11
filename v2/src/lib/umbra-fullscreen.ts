@@ -115,7 +115,8 @@ export function bindOsFullscreen(
   };
   const onChange=()=>{if(!alive)return;sync();dispatch();};
   const onFallbackReplaced=()=>{if(!alive)return;sync();dispatch(false,'window');};
-  button?.addEventListener('click',()=>void toggle());
+  const onButtonClick=()=>void toggle();
+  button?.addEventListener('click',onButtonClick);
   document.addEventListener('fullscreenchange',onChange);
   document.addEventListener('webkitfullscreenchange',onChange);
   document.addEventListener('keydown',onKeyDown);
@@ -135,7 +136,7 @@ export function bindOsFullscreen(
         if(exit){try{void Promise.resolve(exit.call(doc)).catch(()=>{});}catch{/* best effort */}}
       }
       alive=false;
-      button?.removeEventListener('click',()=>void toggle());
+      button?.removeEventListener('click',onButtonClick);
       document.removeEventListener('fullscreenchange',onChange);
       document.removeEventListener('webkitfullscreenchange',onChange);
       document.removeEventListener('keydown',onKeyDown);
