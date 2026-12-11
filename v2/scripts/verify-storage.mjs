@@ -162,7 +162,7 @@ await assert.rejects(() => restoreBackup(decoded, {
   createSafetyBackup: async records => createBackup({ records: records.slice(1) }),
   saveSafetyBackup: async () => {},
   storeAsset: async () => { unsafeWriteAttempted = true; },
-}), /safety backup is missing current record/);
+}), /pre-restore safety backup must contain exactly the current structured records/);
 assert.equal(unsafeWriteAttempted, false);
 
 const alteredSafetyDriver = new MemoryRecordDriver();
