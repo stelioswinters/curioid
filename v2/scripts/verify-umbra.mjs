@@ -139,6 +139,8 @@ assert.doesNotMatch(runtime, /indexedDB\.open\(['"]curioid-umbra-studio-v1/, 'Th
 assert.doesNotMatch(runtime, /curioid-umbra-studio-v1/);
 assert.match(runtime, /data-u-action="add-layer"/);
 assert.match(runtime, /data-u-action="export-project"/);
+assert.ok(runtime.includes('link.download=safeName'), 'UMBRA 2.0 must export files directly without the removed Browser Vault helper.');
+assert.doesNotMatch(runtime, /downloadBlob\\(blob,name\\)/, 'The isolated UMBRA bundle must not retain its legacy Core download dependency.');
 assert.match(runtime, /data-u-action="undo"/);
 assert.match(runtime, /data-u-action="redo"/);
 assert.match(runtime, /data-u-tool="brush"/);
