@@ -37,6 +37,7 @@ try {
   await liminalPage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
   const liminal = liminalPage.frames().find(frame => frame.url().endsWith('/games/liminal-vault.html'));
   await liminal.locator('#btnOpen').click();
+  assert.equal(await liminal.locator('#btnBid50').isVisible(), true, 'Bid controls must appear when the auction opens.');
   await liminal.locator('#btnBid50').click();
   assert.equal((await liminal.locator('#bidLeader').textContent())?.trim(), 'YOU', 'The Liminal Vault auction controls did not accept a bid.');
   await liminalPage.close();

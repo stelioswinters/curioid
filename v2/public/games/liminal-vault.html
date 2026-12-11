@@ -815,6 +815,14 @@ function renderCanvas() {
 }
 
 /* ================= AUCTION LOGIC ================= */
+function setAuctionControlsVisible(visible) {
+  ['btnBid50', 'btnBid150', 'btnScan', 'btnPass'].forEach(id => {
+    const button = document.getElementById(id);
+    button.classList.toggle('hidden', !visible);
+    if (!visible) button.disabled = true;
+  });
+}
+
 function setupRound() {
   clearInterval(round.loop);
   const loc = LOCATIONS[(state.lockerNum - 1) % LOCATIONS.length];
@@ -884,7 +892,7 @@ function setupRound() {
 
   document.getElementById('btnOpen').classList.remove('hidden');
   document.getElementById('btnOpen').disabled = false;
-  ['btnBid50', 'btnBid150', 'btnScan', 'btnPass'].forEach(id => document.getElementById(id).disabled = true);
+  setAuctionControlsVisible(false);
 
   renderRivals(null);
   updateUnlocks();
@@ -911,6 +919,7 @@ function openDoor() {
     : `Visible Value: ~$${visibleVal}${round.items.length === 3 ? ' (+1 obscured)' : ''}`;
 
   document.getElementById('btnOpen').classList.add('hidden');
+  setAuctionControlsVisible(true);
   ['btnBid50', 'btnBid150', 'btnScan', 'btnPass'].forEach(id => document.getElementById(id).disabled = false);
   refreshScanBtn();
 
@@ -953,6 +962,7 @@ function tickAuction() {
   if (round.event === 'phantom' && round.timer <= 25) {
     round.ended = true;
     clearInterval(round.loop);
+    setAuctionControlsVisible(false);
     Sound.blackout();
     spawnFloater('UNIT PHASED OUT!', '#ef4444');
     logMsg('PHANTOM UNIT COLLAPSED! The bay vanished before the gavel fell.', 'l-bad');
@@ -1027,7 +1037,7 @@ function concludeAuction() {
   shake = 10;
   Sound.gavel();
 
-  ['btnBid50', 'btnBid150', 'btnScan', 'btnPass'].forEach(id => document.getElementById(id).disabled = true);
+  setAuctionControlsVisible(false);
 
   if (round.leader === 'YOU') {
     state.cash -= round.bid;
