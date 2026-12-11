@@ -132,7 +132,7 @@ export function categoryForExperience(categoryId: string): Category | undefined 
 
 /** Resolve a launch destination without removing the stable original-edition fallback. */
 export function launchHrefForExperience(experience: Experience): string {
-  if (experience.v2Path) return `/curioid/${experience.v2Path.replace(/^\\/+/, '')}`;
+  if (experience.v2Path) return `/curioid/${experience.v2Path}`;
   return legacyHrefForExperience(experience);
 }
 
