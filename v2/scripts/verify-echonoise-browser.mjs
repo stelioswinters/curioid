@@ -178,7 +178,7 @@ try{
   assert.ok(Number(await page.locator('[data-echo-vb-aliases]').textContent())>=15,'oto.ini aliases did not resolve to the selected WAV sample.');
   await page.locator('[data-echo-alias-overrides]').fill('DH = th\nK AE = kae');
   await page.locator('[data-echo-voicebank-save]').click();
-  assert.match(await page.locator('[data-echo-vb-status]').textContent(),/ALIAS MAP SAVED/);
+  await page.waitForFunction(()=>document.querySelector('[data-echo-vb-status]')?.textContent?.includes('ALIAS MAP SAVED'),null,{timeout:15000});
   await page.locator('[data-echo-vocal-generate]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-vocal-status]')?.textContent?.includes('syllables generated'),null,{timeout:30000});
   assert.ok(await page.locator('[data-echo-vocal-note]').count()>=8,'The phoneme synthesizer did not build a syllable melody from the shared lexicon.');
