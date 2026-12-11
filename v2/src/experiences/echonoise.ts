@@ -314,7 +314,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       let disposed=false,paused=false,playing=false,step=0,arrangementBar=0,stepTimer=0;
       let audioContext:AudioContext|null=null,master:GainNode|null=null,mixBus:GainNode|null=null;
       let delaySend:GainNode|null=null,delayNode:DelayNode|null=null,delayFeedback:GainNode|null=null;
-      let echoFilter:BiquadFilterNode|null=null,echoShaper:WaveShaperNode|null=null,echoWet:GainNode|null=null,dryGain:GainNode|null=null,compressor:DynamicsCompressorNode|null=null;
+      let echoFilter:BiquadFilterNode|null=null,echoShaper:WaveShaperNode|null=null,echoWet:GainNode|null=null,dryGain:GainNode|null=null;
       let activeNodes=new Set<OscillatorNode>();
       let saveQueue=Promise.resolve();
       let pendingSaveTimer=0;
@@ -478,7 +478,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           mix.connect(send);send.connect(delay);delay.connect(feedback);feedback.connect(delay);delay.connect(filter);filter.connect(shaper);shaper.connect(wet);wet.connect(output);
           output.connect(comp);comp.connect(ctx.destination);
           comp.threshold.value=-17;comp.knee.value=18;comp.ratio.value=4;comp.attack.value=.006;comp.release.value=.14;
-          audioContext=ctx;master=output;mixBus=mix;dryGain=dry;delaySend=send;delayNode=delay;delayFeedback=feedback;echoFilter=filter;echoShaper=shaper;echoWet=wet;compressor=comp;
+          audioContext=ctx;master=output;mixBus=mix;dryGain=dry;delaySend=send;delayNode=delay;delayFeedback=feedback;echoFilter=filter;echoShaper=shaper;echoWet=wet;
           master.gain.value=state.muted?0:state.masterVolume;
           applyEffects();
         }
