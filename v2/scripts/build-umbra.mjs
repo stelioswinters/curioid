@@ -195,7 +195,7 @@ function isolateNestedAppGroups(selector){
     if(depth!==0){output+=selector.slice(index);break;}
     const inner=selector.slice(open+1,close-1);
     const groups=splitSelectorList(inner);
-    const appScoped=groups.filter(group=>/\\.umbra(?:-[a-z0-9_-]+)?/i.test(group));
+    const appScoped=groups.filter(group=>/\.umbra(?:-[a-z0-9_-]+)?/i.test(group));
     const narrowed=appScoped.length>0&&appScoped.length<groups.length
       ?appScoped.map(isolateNestedAppGroups).join(', ')
       :inner;
