@@ -43,14 +43,14 @@ function readBestChain(value: unknown): number {
   return Number.isSafeInteger(candidate) && Number(candidate) >= 0 ? Number(candidate) : 0;
 }
 
-function readLegacyBestChain(): number {
+function readLegacyBestChain(): number | null {
   try {
     const legacy = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_BEST_KEY])[0]?.value;
-    if (legacy === null || legacy === undefined || legacy.trim() === '') return 0;
+    if (legacy === null || legacy === undefined || legacy.trim() === '') return null;
     const value = Number(legacy);
-    return Number.isSafeInteger(value) && value >= 0 && value <= 200 ? value : 0;
+    return Number.isSafeInteger(value) && value >= 0 && value <= 200 ? value : null;
   } catch {
-    return 0;
+    return null;
   }
 }
 
@@ -123,12 +123,11 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
             const previous = readBestChain(await storage.get('best-chain'));
             const next = Math.max(previous, candidate);
             if (next > previous) {
-              const record: BestChainRecord = {
+              await storage.put('best-chain', {
                 bestChain: next,
                 source: '2.0',
                 updatedAt: new Date().toISOString(),
-              };
-              await storage.put('best-chain', record);
+              });
             }
             best = Math.max(best, next);
             bestLabel.textContent = String(best);
@@ -149,15 +148,14 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
           return;
         }
         const legacyBest = readLegacyBestChain();
-        best = legacyBest;
+        best = legacyBest ?? 0;
         bestLabel.textContent = String(best);
-        if (legacyBest > 0 || window.localStorage.getItem(LEGACY_BEST_KEY) === '0') {
-          const record: BestChainRecord = {
+        if (legacyBest !== null) {
+          await storage.put('best-chain', {
             bestChain: legacyBest,
             source: 'legacy-read-only-migration',
             updatedAt: new Date().toISOString(),
-          };
-          await storage.put('best-chain', record);
+          });
           setStatus('Your original best chain was copied into 2.0. The original record was left untouched.', 'good');
         } else {
           setStatus('Ready. Your original edition and its saved data remain available.');
