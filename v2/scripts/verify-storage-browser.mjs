@@ -4,9 +4,13 @@ import { chromium } from 'playwright';
 
 const port = 4333;
 const baseUrl = `http://127.0.0.1:${port}/curioid/`;
-const command = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-const server = spawn(command, ['run', 'dev', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
-  cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'],
+// Launch Astro directly in its own process group. Killing only npm can leave
+// the Astro child alive and keep CI stdout pipes open after the test passes.
+const astroCli = 'node_modules/astro/astro.js';
+const server = spawn(process.execPath, [astroCli, 'dev', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+  cwd: process.cwd(),
+  stdio: ['ignore', 'pipe', 'pipe'],
+  detached: process.platform !== 'win32',
 });
 let serverOutput = '';
 server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
@@ -141,8 +145,20 @@ try {
   throw error;
 } finally {
   await browser?.close();
-  server.kill('SIGTERM');
   if (server.exitCode === null) {
-    await Promise.race([new Promise(resolve => server.once('exit', resolve)), delay(5000)]);
+    try {
+      if (process.platform !== 'win32' && server.pid) process.kill(-server.pid, 'SIGTERM');
+      else server.kill('SIGTERM');
+    } catch { /* the process group may already have exited */ }
+    const exited = await Promise.race([
+      new Promise(resolve => server.once('exit', () => resolve(true))),
+      delay(5000).then(() => false),
+    ]);
+    if (!exited && server.exitCode === null) {
+      try {
+        if (process.platform !== 'win32' && server.pid) process.kill(-server.pid, 'SIGKILL');
+        else server.kill('SIGKILL');
+      } catch { /* best-effort final cleanup */ }
+    }
   }
 }
