@@ -40,7 +40,7 @@ The listed database versions/stores are verified from the 0.1.628 source. They a
 | AURA | `aura-synthesis-standing-v2`, `aura-synthesis-palettes-v1`, `aura-synthesis-personas-v1`, `aura-synthesis-curioid-inbox-v1`, `aura-recreation-record-v1`, `aura-stratoladder-permanent-graveyard-v1` | Historical non-prefixed keys are explicitly included in current full backup |
 | DUO | `curioid:duo-profile-storage:v1`, `duo-ultra-v2` and additional game-specific keys | Requires per-game source mapping; do not infer ownership by prefix alone |
 | Visitor Toolbox | `curioid:visitor-toolbox:storage:v1`, app-generated `curioid-toolbox-backup-*` entries, which require an app-owned exact-key discovery/export flow and are not read by the initial static allowlist | User notes/tasks/bookmarks; preserve backup rotation |
-| Echonoise / Listen | `curioid-echonoise-state-v1` and lexicon-related owner keys | Lexicon/custom pronunciation has one owner; THROAT reads by reference |
+| Echonoise / Listen | `curioid-echonoise-state-v1`, `curioid-echonoise-songbook-v1`, `curioid-echonoise-lexicon-studies-v1`, `curioid-echonoise-arcade-stats-v1`, imported palettes and exact theme/audio preference keys | 2.0 copies session, songbook, lexicon studies, arcade stats and preferences into `echonoise-os/echonoise-os/workspace`. The original keys remain read-only. THROAT prefers the 2.0 session record by reference, then reads the legacy state key as fallback. Echonoise is the sole pronunciation-override write owner |
 | Shared site preferences | motion, sound, view, favorites, recents and update-state keys with explicit constants in `projects-core.js` | Keep non-project preferences distinct from app project payloads |
 
 ## Explicitly non-portable or excluded

@@ -1,0 +1,479 @@
+import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '../lib/app-contract.ts';
+import type { AppStorage } from '../lib/storage/app-storage.ts';
+import type { StoredRecord, JsonValue } from '../lib/storage/model.ts';
+import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
+
+const OWNER='echonoise-os';
+const NAMESPACE='echonoise-os/workspace';
+const SAVE_LOCK='curioid:echonoise:workspace:v2';
+const LEGACY={
+  session:'curioid-echonoise-state-v1',
+  songs:'curioid-echonoise-songbook-v1',
+  studies:'curioid-echonoise-lexicon-studies-v1',
+  arcade:'curioid-echonoise-arcade-stats-v1',
+  palettes:'curioid-echonoise-imported-sound-palettes-v1',
+  theme:'curioid-echonoise-theme-v1',
+  muted:'curioid-echonoise-master-muted-v1',
+  volume:'curioid-echonoise-master-volume-v1',
+  audioSet:'curioid-echonoise-audio-preference-set-v1',
+  oldEcho:'curioid-echo-cabinet-pattern-v1',
+  oldChoir:'curioid-noise-choir-voices-v2',
+} as const;
+const TRACKS=[
+  {name:'LUMA',role:'AIR / SPARK',wave:'triangle',color:'#9af7ee',semitone:12},
+  {name:'NYX',role:'VELVET / LOW',wave:'sawtooth',color:'#bd9cff',semitone:7},
+  {name:'KIRA',role:'LEAD / DIGITAL',wave:'square',color:'#ff76bd',semitone:0},
+  {name:'SOL',role:'WARM / MID',wave:'triangle',color:'#ffc77a',semitone:-5},
+  {name:'UMBRA',role:'SUB / SHADOW',wave:'sine',color:'#8bafff',semitone:-12},
+] as const;
+const SCALES:Record<string,number[]>={minor:[0,2,3,5,7,8,10],major:[0,2,4,5,7,9,11],dorian:[0,2,3,5,7,9,10],phrygian:[0,1,3,5,7,8,10],lydian:[0,2,4,6,7,9,11],pentatonic:[0,2,4,7,9]};
+const KEYS=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const TONES=['glass','wood','wire','hollow','brass','tape','radio','choir'];
+type BankId='A'|'B'|'C'|'D';
+type Pattern=boolean[][];
+interface EchoState {
+  version:2; bpm:number; key:number; scale:string; tone:string; selectedPattern:BankId;
+  patternBanks:Record<BankId,Pattern>; pattern:Pattern; lyrics:string;
+  vocalPronunciationOverrides:string; theme:string; masterVolume:number; muted:boolean;
+}
+const blankPattern=():Pattern=>Array.from({length:5},()=>Array(16).fill(false));
+const defaultPattern:Pattern=[
+  [1,0,0,0,1,0,0,1,0,0,1,0,0,0,1,0],
+  [0,0,1,0,0,0,1,0,0,1,0,0,0,1,0,0],
+  [1,0,0,1,0,0,1,0,1,0,0,1,0,0,1,0],
+  [0,0,1,0,0,1,0,0,0,0,1,0,0,1,0,0],
+  [0,1,0,0,0,0,0,1,0,0,0,1,0,0,0,1],
+].map(row=>row.map(Boolean));
+function copyPattern(value:unknown):Pattern{
+  const rows=Array.isArray(value)?value:[];
+  return Array.from({length:5},(_,row)=>Array.from({length:16},(_,step)=>Boolean((rows[row] as unknown[]|undefined)?.[step])));
+}
+function defaultState():EchoState{
+  const banks={A:copyPattern(defaultPattern),B:blankPattern(),C:blankPattern(),D:blankPattern()};
+  return {version:2,bpm:108,key:0,scale:'minor',tone:'glass',selectedPattern:'A',patternBanks:banks,pattern:copyPattern(banks.A),lyrics:'Neon rivers carry us home\nWhere the echoes learn to glow',vocalPronunciationOverrides:'',theme:'neon',masterVolume:.78,muted:false};
+}
+function isRecord(value:unknown):value is Record<string,unknown>{
+  return Boolean(value)&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
+}
+function boundedText(value:unknown,max:number):string{return typeof value==='string'?value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,'').slice(0,max):'';}
+function normalizeState(input:unknown):EchoState{
+  const state=defaultState();
+  if(!isRecord(input))return state;
+  const banks=isRecord(input.patternBanks)?input.patternBanks:{};
+  const selected=['A','B','C','D'].includes(String(input.selectedPattern))?String(input.selectedPattern) as BankId:'A';
+  state.patternBanks={
+    A:copyPattern(banks.A??(input.pattern&&selected==='A'?input.pattern:state.patternBanks.A)),
+    B:copyPattern(banks.B),C:copyPattern(banks.C),D:copyPattern(banks.D),
+  };
+  if(!isRecord(input.patternBanks))state.patternBanks.A=copyPattern(input.pattern??state.patternBanks.A);
+  state.selectedPattern=selected;
+  state.pattern=copyPattern(state.patternBanks[selected]);
+  state.bpm=Math.max(55,Math.min(180,Math.round(Number(input.bpm)||108)));
+  state.key=Math.max(0,Math.min(11,Math.round(Number(input.key)||0)));
+  state.scale=Object.hasOwn(SCALES,String(input.scale))?String(input.scale):'minor';
+  state.tone=TONES.includes(String(input.tone))?String(input.tone):'glass';
+  state.lyrics=boundedText(input.lyrics,2400)||state.lyrics;
+  state.vocalPronunciationOverrides=boundedText(input.vocalPronunciationOverrides,280000);
+  state.theme=['neon','violet','amber'].includes(String(input.theme))?String(input.theme):'neon';
+  state.masterVolume=Math.max(0,Math.min(1,Number.isFinite(Number(input.masterVolume))?Number(input.masterVolume):.78));
+  state.muted=input.muted===true;
+  return state;
+}
+function parseLegacy(raw:string|null):unknown{
+  if(!raw||raw.length>2*1024*1024)return null;
+  try{return JSON.parse(raw);}catch{return null;}
+}
+function readLegacy(key:string):string|null{
+  try{return readLegacyLocalStorageKeys(window.localStorage,[key])[0]?.value??null;}catch{return null;}
+}
+function sanitizeSongs(value:unknown):Record<string,unknown>[] {
+  if(!Array.isArray(value))return [];
+  return value.slice(0,80).filter(isRecord).map((song,index)=>({
+    id:boundedText(song.id,100)||'legacy-song-'+index,
+    version:1,
+    name:boundedText(song.name,64)||'Recovered song '+(index+1),
+    created:boundedText(song.created,40)||new Date().toISOString(),
+    bpm:Math.max(55,Math.min(180,Math.round(Number(song.bpm)||108))),
+    key:Math.max(0,Math.min(11,Math.round(Number(song.key)||0))),
+    scale:Object.hasOwn(SCALES,String(song.scale))?String(song.scale):'minor',
+    tone:TONES.includes(String(song.tone))?String(song.tone):'glass',
+    pattern:copyPattern(song.pattern),
+    patternBanks:isRecord(song.patternBanks)?{
+      A:copyPattern(song.patternBanks.A),B:copyPattern(song.patternBanks.B),C:copyPattern(song.patternBanks.C),D:copyPattern(song.patternBanks.D),
+    }:{A:copyPattern(song.pattern),B:blankPattern(),C:blankPattern(),D:blankPattern()},
+    selectedPattern:['A','B','C','D'].includes(String(song.selectedPattern))?String(song.selectedPattern):'A',
+    arrangement:Array.isArray(song.arrangement)?song.arrangement.slice(0,16).filter(x=>['A','B','C','D'].includes(String(x))):['A','A','A','A'],
+    lyrics:boundedText(song.lyrics,360),
+    pianoNotes:Array.isArray(song.pianoNotes)?song.pianoNotes.slice(0,256):[],
+    vocalNotes:Array.isArray(song.vocalNotes)?song.vocalNotes.slice(0,48):[],
+    vocalPronunciationOverrides:boundedText(song.vocalPronunciationOverrides,280000),
+  }));
+}
+function safeJson(value:unknown):JsonValue{return JSON.parse(JSON.stringify(value)) as JsonValue;}
+function markup():string{
+  const rows=TRACKS.map((track,index)=>{
+    const buttons=Array.from({length:16},(_,step)=>'<button type="button" class="echo-step'+(defaultPattern[index][step]?' is-on':'')+(step%4===0?' is-beat':'')+'" data-echo-track="'+index+'" data-echo-step="'+step+'" aria-label="'+track.name+' step '+(step+1)+'" aria-pressed="'+String(defaultPattern[index][step])+'"></button>').join('');
+    return '<div class="echo-track" data-echo-track-row="'+index+'"><div class="echo-track-name"><i style="--voice:'+track.color+'"></i><span><b>'+track.name+'</b><small>'+track.role+'</small></span></div><div class="echo-steps">'+buttons+'</div></div>';
+  }).join('');
+  return '<div class="echo-app" data-echonoise-app>'+
+    '<header class="echo-topbar"><a href="/curioid/" class="echo-wordmark">CURIOID<span>.</span></a><div class="echo-heading"><b>ECHONOISE STUDIO</b><small>LOCAL MUSIC WORKSTATION / BUILD 2.0</small></div><div class="echo-head-actions"><span class="echo-save-state" data-echo-status role="status" aria-live="polite">RECOVERING SESSION</span><button type="button" data-echo-export>EXPORT</button></div></header>'+
+    '<div class="echo-intro"><div><span class="echo-kicker">SOUND & MOTION / 01</span><h1>Make noise. Find a shape.</h1><p>Five synthetic voices, a living rhythm grid and a lyric lab. Your projects stay in this browser.</p></div><div class="echo-live-indicator"><i></i><span>LOCAL AUDIO ENGINE</span></div></div>'+
+    '<div class="echo-workspace">'+
+      '<section class="echo-panel echo-sequencer"><div class="echo-panel-head"><div><small>01 / RHYTHM ENGINE</small><h2>Sixteen-step sequencer</h2></div><div class="echo-bank-select" role="group" aria-label="Pattern banks">'+['A','B','C','D'].map(id=>'<button type="button" data-echo-bank="'+id+'" aria-pressed="'+String(id==='A')+'" class="'+(id==='A'?'is-active':'')+'">'+id+'</button>').join('')+'</div></div>'+
+      '<div class="echo-grid" data-echo-grid>'+rows+'</div>'+
+      '<div class="echo-transport"><button type="button" class="echo-play" data-echo-play>▶ PLAY</button><button type="button" data-echo-stop disabled>■ STOP</button><button type="button" data-echo-random>✦ GENERATE</button><button type="button" data-echo-clear>CLEAR</button><span data-echo-position>BAR 01 / STEP 01</span></div>'+
+      '<div class="echo-sequencer-note">Tap any cell to add or remove a note. Audio starts only after you press Play.</div></section>'+
+      '<aside class="echo-side">'+
+        '<section class="echo-panel echo-controls"><div class="echo-panel-head"><div><small>02 / SOUND DESIGN</small><h2>Shape the signal</h2></div></div>'+
+        '<label class="echo-control"><span>TEMPO <output data-echo-bpm-out>108 BPM</output></span><input type="range" min="55" max="180" value="108" data-echo-bpm></label>'+
+        '<div class="echo-control-pair"><label>KEY<select data-echo-key>'+KEYS.map((key,index)=>'<option value="'+index+'">'+key+'</option>').join('')+'</select></label><label>SCALE<select data-echo-scale>'+Object.keys(SCALES).map(key=>'<option value="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</option>').join('')+'</select></label></div>'+
+        '<label class="echo-control">VOICE TONE<select data-echo-tone>'+TONES.map(key=>'<option value="'+key+'">'+key[0].toUpperCase()+key.slice(1)+'</option>').join('')+'</select></label>'+
+        '<label class="echo-control"><span>MASTER OUTPUT <output data-echo-volume-out>78%</output></span><input type="range" min="0" max="100" value="78" data-echo-volume></label>'+
+        '<label class="echo-mute"><input type="checkbox" data-echo-mute><span>Mute output</span></label></section>'+
+        '<section class="echo-panel echo-library"><div class="echo-panel-head"><div><small>03 / SONGBOOK</small><h2>Keep a good idea</h2></div></div><label class="echo-control">SONG NAME<input type="text" maxlength="64" value="Untitled signal" data-echo-song-name></label><button type="button" class="echo-wide-button" data-echo-save-song>SAVE TO SONGBOOK</button><div class="echo-song-list" data-echo-song-list><p>No songs saved yet.</p></div></section>'+
+      '</aside>'+
+    '</div>'+
+    '<section class="echo-panel echo-lyric-lab"><div class="echo-panel-head"><div><small>04 / WORDS INTO SOUND</small><h2>Lyric & pronunciation lab</h2><p>Share one pronunciation dictionary and one custom-override owner with THROAT.</p></div><span class="echo-data-note">SHARED LEXICON / LOADED ON DEMAND</span></div>'+
+      '<div class="echo-lyric-grid"><label>LYRICS<textarea data-echo-lyrics rows="4" maxlength="2400" placeholder="Write a line, a chorus or a strange little thought."></textarea></label><label>CUSTOM PRONUNCIATIONS<textarea data-echo-overrides rows="4" maxlength="280000" placeholder="one word per line, for example:\nneon = N IY1 AA0 N"></textarea><small>Format: word = ARPABET phones. Echonoise owns these overrides; THROAT reads them without writing to them.</small></label></div>'+
+      '<div class="echo-lyric-actions"><button type="button" data-echo-analyze>ANALYZE LYRIC</button><button type="button" class="echo-throat-button" data-echo-throat>SEND PHRASE TO THROAT ↗</button><span data-echo-lex-status role="status" aria-live="polite">The shared pronunciation register loads only when requested.</span></div><pre class="echo-analysis" data-echo-analysis hidden></pre></section>'+
+    '<footer class="echo-footer"><span>ECHONOISE 2.0 / LOCAL SESSION</span><span>ORIGINAL ECHONOISE FEATURES REMAIN AVAILABLE THROUGH THE LEGACY ROUTE DURING MIGRATION</span><a href="/curioid/original.html#curioid=echonoise-os">OPEN ORIGINAL STUDIO ↗</a></footer>'+
+  '</div>';
+}
+
+export const ECHONoise_MANIFEST:ExperienceManifest=Object.freeze({
+  id:OWNER,title:'Echonoise Studio',summary:'A five-voice music workstation with sequencer, songbook and a shared pronunciation lab.',
+  version:'2.0.0',coreApiVersion:'2.0',category:'listen',entry:'echonoise-studio',
+  routeAliases:['echonoise-os','original.html#curioid=echonoise-os'],
+  capabilities:['storage','audio','files'] as const,presentations:['standalone'] as const,
+  storage:{
+    owner:OWNER,namespace:NAMESPACE,schemaVersion:1,
+    migrationIds:['echonoise-session-v1','echonoise-songbook-v1','echonoise-lexicon-v1','echonoise-arcade-v1','echonoise-preferences-v1'],
+    legacySources:[
+      {kind:'local-storage',name:LEGACY.session,access:'read-only'},
+      {kind:'local-storage',name:LEGACY.songs,access:'read-only'},
+      {kind:'local-storage',name:LEGACY.studies,access:'read-only'},
+      {kind:'local-storage',name:LEGACY.arcade,access:'read-only'},
+      {kind:'local-storage',name:LEGACY.palettes,access:'read-only'},
+      {kind:'local-storage',name:LEGACY.theme,access:'read-only'},
+      {kind:'local-storage',name:LEGACY.muted,access:'read-only'},
+      {kind:'local-storage',name:LEGACY.volume,access:'read-only'},
+      {kind:'local-storage',name:LEGACY.audioSet,access:'read-only'},
+      {kind:'local-storage',name:LEGACY.oldEcho,access:'read-only'},
+      {kind:'local-storage',name:LEGACY.oldChoir,access:'read-only'},
+    ],
+  },
+  nestedModeIds:[],
+});
+
+type WordIntelligence={analyzeText:(text:string)=>{tokenCount:number;knownCount:number;syllableCount:number;unknownWords:string[];lineProfiles:{syllables:number;stress:string}[];endRhymes:{words:string[]}[]}};
+declare global {
+  interface Window { CURIOID_PROJECT_ASSET_BASE_URL?:string; CURIOID_WORD_DATA_READY?:Promise<boolean>; CURIOID_WORD_INTELLIGENCE?:WordIntelligence; }
+}
+let dictionaryPromise:Promise<WordIntelligence>|null=null;
+async function loadWordIntelligence():Promise<WordIntelligence>{
+  if(window.CURIOID_WORD_DATA_READY){
+    await window.CURIOID_WORD_DATA_READY;
+    if(window.CURIOID_WORD_INTELLIGENCE)return window.CURIOID_WORD_INTELLIGENCE;
+  }
+  if(dictionaryPromise)return dictionaryPromise;
+  dictionaryPromise=new Promise<WordIntelligence>((resolve,reject)=>{
+    window.CURIOID_PROJECT_ASSET_BASE_URL=window.location.origin+'/curioid/';
+    let script=document.getElementById('curioid-echonoise-word-intelligence') as HTMLScriptElement|null;
+    if(!script){
+      script=document.createElement('script');script.id='curioid-echonoise-word-intelligence';
+      script.src='/curioid/apps/audio/vocal-lexicon.js';
+      script.integrity='sha384-ohMjaKyYZ6yM6IcwPEzTYnCnD12rRxoZkHhqAQ1ZYT7oa5jGgNL32N0l2jrhPR5o';
+      script.crossOrigin='anonymous';script.async=true;
+      script.onload=()=>{void (window.CURIOID_WORD_DATA_READY||Promise.reject(new Error('The shared pronunciation data service did not initialize.'))).then(()=>{if(!window.CURIOID_WORD_INTELLIGENCE)throw new Error('The shared pronunciation tools were not exposed.');resolve(window.CURIOID_WORD_INTELLIGENCE);}).catch(reject);};
+      script.onerror=()=>reject(new Error('The shared Echonoise dictionary failed its integrity or network check.'));
+      document.head.appendChild(script);
+    }else{
+      void (window.CURIOID_WORD_DATA_READY||Promise.reject(new Error('The shared pronunciation data service is not ready.'))).then(()=>{if(!window.CURIOID_WORD_INTELLIGENCE)throw new Error('The shared pronunciation tools were not exposed.');resolve(window.CURIOID_WORD_INTELLIGENCE);}).catch(reject);
+    }
+  }).catch(error=>{dictionaryPromise=null;throw error;});
+  return dictionaryPromise;
+}
+
+type SongRecord=Record<string,unknown>;
+export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
+  return {
+    async mount(context:ExperienceContext){
+      const root=context.root;
+      root.innerHTML=markup();
+      const $=<T extends HTMLElement=HTMLElement>(selector:string)=>root.querySelector<T>(selector);
+      const $$=(selector:string)=>Array.from(root.querySelectorAll<HTMLElement>(selector));
+      const status=$('[data-echo-status]')!;
+      const analysis=$('[data-echo-analysis]')!;
+      let state=defaultState();
+      let legacyArchive:unknown=null;
+      let sessionRecord:StoredRecord|null=null;
+      let songRecord:StoredRecord|null=null;
+      let lexiconRecord:StoredRecord|null=null;
+      let arcadeRecord:StoredRecord|null=null;
+      let preferenceRecord:StoredRecord|null=null;
+      let songs:SongRecord[]=[];
+      let studies:Record<string,unknown>[]=[];
+      let palettes:Record<string,unknown>[]=[];
+      let disposed=false,paused=false,playing=false,step=0,stepTimer=0;
+      let audioContext:AudioContext|null=null,master:GainNode|null=null;
+      let activeNodes=new Set<OscillatorNode>();
+      let saveQueue=Promise.resolve();
+      let pendingSaveTimer=0;
+      const controllers:AbortController[]=[];
+      const setStatus=(message:string,tone='normal')=>{if(status){status.textContent=message;status.dataset.tone=tone;}};
+      const readPayload=(raw:string|null)=>parseLegacy(raw);
+      const legacyState=readPayload(readLegacy(LEGACY.session));
+      const migrateSlot=async(id:string,payload:JsonValue|null):Promise<StoredRecord|null>=>{
+        const current=await storage.getRecord(id);
+        if(current)return current;
+        if(payload===null)return null;
+        const created=await storage.compareAndPut(id,null,payload);
+        return created??storage.getRecord(id);
+      };
+      const oldState=legacyState;
+      const oldSongbook=readPayload(readLegacy(LEGACY.songs));
+      const oldStudies=readPayload(readLegacy(LEGACY.studies));
+      const oldArcade=readPayload(readLegacy(LEGACY.arcade));
+      const oldPalettes=readPayload(readLegacy(LEGACY.palettes));
+      const oldTheme=readLegacy(LEGACY.theme);
+      const oldMuted=readLegacy(LEGACY.muted);
+      const oldVolume=readLegacy(LEGACY.volume);
+      const oldAudioSet=readLegacy(LEGACY.audioSet);
+      try{
+        sessionRecord=await migrateSlot('session',oldState!==null?{format:'curioid-echonoise-session-v2',state:normalizeState(oldState),legacyArchive:safeJson(oldState)}:null);
+        const currentState=sessionRecord?.payload;
+        if(isRecord(currentState)&&isRecord(currentState.state)){state=normalizeState(currentState.state);legacyArchive=currentState.legacyArchive??null;}
+        songRecord=await migrateSlot('songbook',Array.isArray(oldSongbook)?{format:'curioid-echonoise-songbook-v2',songs:safeJson(sanitizeSongs(oldSongbook)),legacyArchive:safeJson(oldSongbook)}:null);
+        const songPayload=songRecord?.payload;
+        if(isRecord(songPayload)&&Array.isArray(songPayload.songs))songs=sanitizeSongs(songPayload.songs);
+        lexiconRecord=await migrateSlot('lexicon',Array.isArray(oldStudies)||Array.isArray(oldPalettes)?{format:'curioid-echonoise-lexicon-v2',studies:safeJson(Array.isArray(oldStudies)?oldStudies.slice(0,40):[]),palettes:safeJson(Array.isArray(oldPalettes)?oldPalettes.slice(0,20):[]),legacyArchive:{studies:safeJson(oldStudies),palettes:safeJson(oldPalettes)}}:null);
+        const lexPayload=lexiconRecord?.payload;
+        if(isRecord(lexPayload)){studies=Array.isArray(lexPayload.studies)?lexPayload.studies.filter(isRecord).slice(0,40):[];palettes=Array.isArray(lexPayload.palettes)?lexPayload.palettes.filter(isRecord).slice(0,20):[];}
+        arcadeRecord=await migrateSlot('arcade',isRecord(oldArcade)?{format:'curioid-echonoise-arcade-v1',stats:safeJson(oldArcade),legacyArchive:safeJson(oldArcade)}:null);
+        preferenceRecord=await migrateSlot('preferences',oldTheme!==null||oldMuted!==null||oldVolume!==null||oldAudioSet!==null?{
+          format:'curioid-echonoise-preferences-v1',
+          theme:['neon','violet','amber'].includes(oldTheme||'')?oldTheme:'neon',
+          muted:oldAudioSet==='on'?oldMuted!=='0':true,
+          masterVolume:Math.max(0,Math.min(1,(Number(oldVolume)||78)/100)),
+        }:null);
+        if(isRecord(preferenceRecord?.payload)){
+          const preferences=preferenceRecord.payload;
+          state.theme=['neon','violet','amber'].includes(String(preferences.theme))?String(preferences.theme):state.theme;
+          state.muted=preferences.muted===true;
+          state.masterVolume=Math.max(0,Math.min(1,Number(preferences.masterVolume)||.78));
+        }
+      }catch(error){
+        setStatus('Recovery warning: '+String((error as Error)?.message||error).slice(0,180),'bad');
+      }
+      const recordRefs=()=>({session:sessionRecord,songbook:songRecord,lexicon:lexiconRecord,arcade:arcadeRecord,preferences:preferenceRecord});
+      const writeRecord=async(id:string,current:StoredRecord|null,payload:JsonValue):Promise<StoredRecord>=>{
+        const saved=await storage.compareAndPut(id,current?.updatedAt??null,payload);
+        if(!saved)throw new Error('A newer Echonoise copy was saved in another tab. This session is now read-only; reload before editing.');
+        return saved;
+      };
+      const queueRecord=(job:()=>Promise<void>)=>{
+        saveQueue=saveQueue.then(job).catch(error=>{setStatus('SAVE CONFLICT / '+String((error as Error)?.message||error).slice(0,160),'bad');});
+        return saveQueue;
+      };
+      const saveSession=()=>queueRecord(async()=>{
+        if(disposed)throw new Error('Echonoise is closing.');
+        sessionRecord=await writeRecord('session',sessionRecord,{format:'curioid-echonoise-session-v2',state:safeJson(state),legacyArchive:legacyArchive===null?null:safeJson(legacyArchive)});
+        setStatus('SAVED / LOCAL SESSION','good');
+      });
+      const scheduleSave=()=>{
+        if(disposed)return;
+        if(pendingSaveTimer)window.clearTimeout(pendingSaveTimer);
+        setStatus('CHANGES PENDING');
+        pendingSaveTimer=window.setTimeout(()=>{pendingSaveTimer=0;void saveSession();},450);
+      };
+      const persistSongbook=async()=>{
+        songRecord=await writeRecord('songbook',songRecord,{format:'curioid-echonoise-songbook-v2',songs:safeJson(songs)});
+      };
+      const persistPreferences=async()=>{
+        preferenceRecord=await writeRecord('preferences',preferenceRecord,{format:'curioid-echonoise-preferences-v2',theme:state.theme,muted:state.muted,masterVolume:state.masterVolume});
+      };
+      const persistLexicon=async()=>{
+        lexiconRecord=await writeRecord('lexicon',lexiconRecord,{format:'curioid-echonoise-lexicon-v2',studies:safeJson(studies),palettes:safeJson(palettes)});
+      };
+      const renderSongbook=()=>{
+        const list=$('[data-echo-song-list]');
+        if(!list)return;
+        list.replaceChildren();
+        if(!songs.length){const empty=document.createElement('p');empty.textContent='No songs saved yet. Your first saved idea will appear here.';list.append(empty);return;}
+        songs.forEach((song,index)=>{
+          const button=document.createElement('button');button.type='button';button.className='echo-song-item';button.textContent=String(song.name||'Untitled song');
+          button.addEventListener('click',()=>{state=normalizeState(song);syncControls();renderGrid();scheduleSave();setStatus('Loaded '+String(song.name||'song')+'.');});
+          list.append(button);
+        });
+      };
+      const syncControls=()=>{
+        const bpm=$('[data-echo-bpm]') as HTMLInputElement|null;if(bpm)bpm.value=String(state.bpm);
+        const bpmOut=$('[data-echo-bpm-out]');if(bpmOut)bpmOut.textContent=state.bpm+' BPM';
+        const key=$('[data-echo-key]') as HTMLSelectElement|null;if(key)key.value=String(state.key);
+        const scale=$('[data-echo-scale]') as HTMLSelectElement|null;if(scale)scale.value=state.scale;
+        const tone=$('[data-echo-tone]') as HTMLSelectElement|null;if(tone)tone.value=state.tone;
+        const lyric=$('[data-echo-lyrics]') as HTMLTextAreaElement|null;if(lyric)lyric.value=state.lyrics;
+        const overrides=$('[data-echo-overrides]') as HTMLTextAreaElement|null;if(overrides)overrides.value=state.vocalPronunciationOverrides;
+        const volume=$('[data-echo-volume]') as HTMLInputElement|null;if(volume)volume.value=String(Math.round(state.masterVolume*100));
+        const volumeOut=$('[data-echo-volume-out]');if(volumeOut)volumeOut.textContent=Math.round(state.masterVolume*100)+'%';
+        const mute=$('[data-echo-mute]') as HTMLInputElement|null;if(mute)mute.checked=state.muted;
+        const app=$('[data-echonoise-app]');if(app)app.dataset.theme=state.theme;
+        $$('[data-echo-bank]').forEach(button=>{const active=button.getAttribute('data-echo-bank')===state.selectedPattern;button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));});
+        const list=$('[data-echo-song-name]') as HTMLInputElement|null;if(list&&!list.value)list.value='Untitled signal';
+      };
+      const renderGrid=()=>{
+        $$('[data-echo-track]').forEach(button=>{
+          const row=Number(button.getAttribute('data-echo-track')),index=Number(button.getAttribute('data-echo-step'));
+          const active=Boolean(state.patternBanks[state.selectedPattern]?.[row]?.[index]);
+          button.classList.toggle('is-on',active);button.setAttribute('aria-pressed',String(active));
+        });
+      };
+      const captureSong=(name:string):SongRecord=>({
+        id:'song-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),version:1,
+        name:boundedText(name,64)||'Untitled signal',created:new Date().toISOString(),
+        bpm:state.bpm,key:state.key,scale:state.scale,tone:state.tone,
+        pattern:copyPattern(state.patternBanks[state.selectedPattern]),
+        patternBanks:safeJson(state.patternBanks),selectedPattern:state.selectedPattern,
+        lyrics:state.lyrics,vocalPronunciationOverrides:state.vocalPronunciationOverrides,
+      });
+      syncControls();renderGrid();renderSongbook();
+      const ensureAudio=async()=>{
+        if(!audioContext||audioContext.state==='closed'){
+          const AudioContextCtor=window.AudioContext;
+          if(!AudioContextCtor)throw new Error('Web Audio is not available in this browser.');
+          const ctx=new AudioContextCtor();
+          const gain=ctx.createGain();gain.gain.value=state.muted?0:state.masterVolume;gain.connect(ctx.destination);
+          audioContext=ctx;master=gain;
+        }
+        await audioContext.resume();
+        return audioContext;
+      };
+      const midiFrequency=(midi:number)=>440*Math.pow(2,(midi-69)/12);
+      const playNote=(track:number,at:number,duration:number)=>{
+        if(!audioContext||!master)return;
+        const ctx=audioContext,osc=ctx.createOscillator(),gain=ctx.createGain();
+        const voice=TRACKS[track];if(!voice)return;
+        const base=36+state.key,scale=SCALES[state.scale]||SCALES.minor;
+        const pitch=base+scale[(step+track*2)%scale.length]+voice.semitone;
+        osc.type=state.tone==='wood'||state.tone==='choir'?'triangle':state.tone==='wire'||state.tone==='brass'?'sawtooth':state.tone==='radio'?'square':'sine';
+        osc.frequency.setValueAtTime(midiFrequency(pitch),at);
+        gain.gain.setValueAtTime(0.0001,at);gain.gain.exponentialRampToValueAtTime(Math.max(.001,.075*state.masterVolume),at+.008);
+        gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+        osc.connect(gain);gain.connect(master);activeNodes.add(osc);
+        osc.onended=()=>{activeNodes.delete(osc);try{osc.disconnect();gain.disconnect();}catch{}};
+        osc.start(at);osc.stop(at+duration+.02);
+      };
+      const schedule=()=>{
+        if(!playing||disposed||paused||!audioContext)return;
+        const stepDuration=60/state.bpm/4;
+        while(stepTimer!==0&&nextAudioTime<audioContext.currentTime+.12){
+          const current=step;
+          const rowPattern=state.patternBanks[state.selectedPattern];
+          for(let track=0;track<5;track++)if(rowPattern[track]?.[current])playNote(track,nextAudioTime,Math.max(.06,stepDuration*.72));
+          const position=$('[data-echo-position]');if(position)position.textContent='BAR '+String(Math.floor(current/16)+1).padStart(2,'0')+' / STEP '+String(current+1).padStart(2,'0');
+          step=(step+1)%16;nextAudioTime+=stepDuration;
+          renderPlayhead(current);
+        }
+        stepTimer=window.setTimeout(schedule,25);
+      };
+      let nextAudioTime=0;
+      const renderPlayhead=(current:number)=>{
+        $$('[data-echo-track]').forEach(button=>button.classList.toggle('is-current',Number(button.getAttribute('data-echo-step'))===current));
+      };
+      const stop=()=>{
+        playing=false;if(stepTimer)window.clearTimeout(stepTimer);stepTimer=0;
+        activeNodes.forEach(node=>{try{node.stop();node.disconnect();}catch{}});activeNodes.clear();
+        const play=$('[data-echo-play]');if(play)play.textContent='▶ PLAY';
+        const stopButton=$('[data-echo-stop]') as HTMLButtonElement|null;if(stopButton)stopButton.disabled=true;
+        $$('[data-echo-track]').forEach(button=>button.classList.remove('is-current'));
+        const pos=$('[data-echo-position]');if(pos)pos.textContent='BAR 01 / STEP 01';
+      };
+      const start=async()=>{
+        await ensureAudio();if(playing)return;
+        playing=true;step=0;nextAudioTime=audioContext!.currentTime+.05;
+        const play=$('[data-echo-play]');if(play)play.textContent='Ⅱ PAUSE';
+        const stopButton=$('[data-echo-stop]') as HTMLButtonElement|null;if(stopButton)stopButton.disabled=false;
+        if(stepTimer)window.clearTimeout(stepTimer);
+        stepTimer=window.setTimeout(schedule,20);
+      };
+      const saveSong=async()=>{
+        const name=String(($('[data-echo-song-name]') as HTMLInputElement|null)?.value||'Untitled signal');
+        songs=[...songs,captureSong(name)].slice(-80);
+        await persistSongbook();renderSongbook();setStatus('SONG SAVED / '+songs.length+' IN THE SONGBOOK','good');
+      };
+      const savePreferences=async()=>{
+        if(master)master.gain.setTargetAtTime(state.muted?0:state.masterVolume,audioContext?.currentTime||0,.02);
+        await persistPreferences();
+      };
+      const onClick=async(event:Event)=>{
+        const target=event.target as HTMLElement|null;if(!target)return;
+        const stepButton=target.closest<HTMLButtonElement>('[data-echo-track][data-echo-step]');
+        if(stepButton){
+          const track=Number(stepButton.getAttribute('data-echo-track')),index=Number(stepButton.getAttribute('data-echo-step'));
+          state.patternBanks[state.selectedPattern][track][index]=!state.patternBanks[state.selectedPattern][track][index];
+          state.pattern=copyPattern(state.patternBanks[state.selectedPattern]);renderGrid();scheduleSave();return;
+        }
+        const bank=target.closest<HTMLButtonElement>('[data-echo-bank]');
+        if(bank){state.patternBanks[state.selectedPattern]=copyPattern(state.patternBanks[state.selectedPattern]);state.selectedPattern=bank.getAttribute('data-echo-bank') as BankId;state.pattern=copyPattern(state.patternBanks[state.selectedPattern]);syncControls();renderGrid();scheduleSave();return;}
+        if(target.closest('[data-echo-play]')){if(playing){stop();}else try{await start();}catch(error){setStatus('AUDIO UNAVAILABLE / '+String((error as Error)?.message||error).slice(0,130),'bad');}return;}
+        if(target.closest('[data-echo-stop]')){stop();return;}
+        if(target.closest('[data-echo-random]')){
+          state.patternBanks[state.selectedPattern]=Array.from({length:5},(_,track)=>Array.from({length:16},(_,index)=>Math.random()<[.24,.18,.32,.16,.12][track]&&(track!==4||index%4!==0)));
+          state.pattern=copyPattern(state.patternBanks[state.selectedPattern]);renderGrid();scheduleSave();setStatus('A NEW FIVE-VOICE PATTERN IS READY.');return;
+        }
+        if(target.closest('[data-echo-clear]')){state.patternBanks[state.selectedPattern]=blankPattern();state.pattern=copyPattern(blankPattern());renderGrid();scheduleSave();return;}
+        if(target.closest('[data-echo-save-song]')){try{await saveSong();}catch(error){setStatus('SONG NOT SAVED / '+String((error as Error)?.message||error).slice(0,150),'bad');}return;}
+        if(target.closest('[data-echo-analyze]')){
+          const button=target.closest<HTMLButtonElement>('[data-echo-analyze]')!,out=$('[data-echo-lex-status]')!;
+          const phrase=state.lyrics.trim();if(!phrase){out.textContent='Write a lyric first.';return;}
+          button.disabled=true;out.textContent='LOADING SHARED PRONUNCIATION DATA…';analysis.hidden=false;analysis.textContent='';
+          try{
+            const tools=await loadWordIntelligence(),report=tools.analyzeText(phrase);
+            const lines=['WORDS: '+report.tokenCount,'PRONUNCIATION MATCHES: '+report.knownCount,'KNOWN SYLLABLES: '+report.syllableCount,'', 'LINE RHYTHM',...report.lineProfiles.map((line,index)=>(index+1)+'. '+line.syllables+' syllables · '+(line.stress||'no stress data')),'','END RHYMES',...report.endRhymes.map(item=>item.words.join(' ↔ ')),'','UNMATCHED WORDS',...(report.unknownWords.length?report.unknownWords:['Every word matched the shared dictionary.']),'','Custom pronunciation overrides remain owned by Echonoise and are read by THROAT.'];
+            analysis.textContent=lines.join('\n');out.textContent='ANALYSIS COMPLETE / SHARED LOCAL DICTIONARY'; 
+          }catch(error){out.textContent='LEXICON UNAVAILABLE / '+String((error as Error)?.message||error).slice(0,140);analysis.textContent='Your lyric was not changed.';}
+          finally{button.disabled=false;}
+          return;
+        }
+        if(target.closest('[data-echo-throat]')){
+          const phrase=state.lyrics.trim().slice(0,240);if(!phrase){setStatus('WRITE A PHRASE BEFORE OPENING THROAT.');return;}
+          if(pendingSaveTimer){window.clearTimeout(pendingSaveTimer);pendingSaveTimer=0;}
+          await saveQueue;await saveSession();
+          context.navigate('/curioid/throat-lab.html?phrase='+encodeURIComponent(phrase));return;
+        }
+        if(target.closest('[data-echo-export]')){const backup={format:'curioid-echonoise-backup-v2',version:2,exportedAt:new Date().toISOString(),state:safeJson(state),songs:safeJson(songs),studies:safeJson(studies),palettes:safeJson(palettes)};downloadJson(backup,'echonoise-studio-backup.json');return;}
+      };
+      const downloadJson=(value:unknown,name:string)=>{
+        const blob=new Blob([JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download=name;link.rel='noopener';document.body.append(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),2000);
+      };
+      const onInput=(event:Event)=>{
+        const element=event.target as HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement;
+        if(element.matches('[data-echo-bpm]')){state.bpm=Math.max(55,Math.min(180,Number(element.value)||108));const out=$('[data-echo-bpm-out]');if(out)out.textContent=state.bpm+' BPM';scheduleSave();}
+        else if(element.matches('[data-echo-key]')){state.key=Number(element.value)||0;scheduleSave();}
+        else if(element.matches('[data-echo-scale]')){state.scale=element.value;scheduleSave();}
+        else if(element.matches('[data-echo-tone]')){state.tone=element.value;scheduleSave();}
+        else if(element.matches('[data-echo-lyrics]')){state.lyrics=boundedText(element.value,2400);scheduleSave();}
+        else if(element.matches('[data-echo-overrides]')){state.vocalPronunciationOverrides=boundedText(element.value,280000);scheduleSave();}
+        else if(element.matches('[data-echo-volume]')){state.masterVolume=Math.max(0,Math.min(1,(Number(element.value)||0)/100));const out=$('[data-echo-volume-out]');if(out)out.textContent=Math.round(state.masterVolume*100)+'%';void savePreferences().catch(error=>setStatus('PREFERENCE SAVE FAILED / '+String((error as Error)?.message||error).slice(0,120),'bad'));}
+      };
+      const onChange=(event:Event)=>{
+        const element=event.target as HTMLInputElement;
+        if(element.matches('[data-echo-mute]')){state.muted=element.checked;void savePreferences().catch(error=>setStatus('PREFERENCE SAVE FAILED / '+String((error as Error)?.message||error).slice(0,120),'bad'));}
+      };
+      root.addEventListener('click',onClick);
+      root.addEventListener('input',onInput);
+      root.addEventListener('change',onChange);
+      root.dataset.state='ready';
+      setStatus(sessionRecord?'RECOVERED / 2.0 WORKSPACE':'NEW / READY TO CREATE', 'good');
+      context.registerCleanup(()=>{root.removeEventListener('click',onClick);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);});
+      const flush=async()=>{if(pendingSaveTimer){window.clearTimeout(pendingSaveTimer);pendingSaveTimer=0;await saveSession();}await saveQueue;};
+      return {
+        async pause(){paused=true;stop();if(audioContext&&audioContext.state==='running')await audioContext.suspend();},
+        async resume(){paused=false;},
+        async save(){await flush();if(audioContext&&audioContext.state==='running')await audioContext.suspend();},
+        async dispose(){if(disposed)return;await flush();disposed=true;stop();if(audioContext&&audioContext.state!=='closed')await audioContext.close();audioContext=null;master=null;},
+      };
+    },
+  };
+}

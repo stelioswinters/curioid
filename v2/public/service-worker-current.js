@@ -19,6 +19,8 @@ self.addEventListener('install', event => {
       SCOPE_PATH + 'generated/one-button-ritual.js',
       SCOPE_PATH + 'apps/doors98/',
       SCOPE_PATH + 'generated/doors98.js',
+      SCOPE_PATH + 'apps/echonoise/',
+      SCOPE_PATH + 'generated/echonoise-page.js',
       SCOPE_PATH + 'apps/umbra/',
       SCOPE_PATH + 'generated/umbra-page.js',
       SCOPE_PATH + 'generated/umbra-runtime.js',

@@ -74,6 +74,10 @@ assert.match(lexicon, /credentials:\s*['"]omit['"][\s\S]*redirect:\s*['"]error['
 
 assert.match(app, /localStorage\.getItem\(['"]curioid-echonoise-state-v1['"]\)/,
   'THROAT must read the Echonoise-owned pronunciation overrides.');
+assert.match(app,/curioid-v2-storage-v1[\\s\\S]*?echonoise-os\\/workspace[\\s\\S]*?vocalPronunciationOverrides/,
+  'THROAT must read the active Echonoise 2.0 session record by reference.');
+assert.match(app,/async function personalOverrides[\\s\\S]*?readV2EchonoiseOverrides/,
+  'THROAT must prefer the active 2.0 pronunciation owner before its legacy fallback.');
 assert.doesNotMatch(app, /localStorage\s*\.\s*(?:setItem|removeItem|clear)\s*\(/,
   'THROAT must not write to or clear the Echonoise-owned storage key.');
 assert.doesNotMatch(app, /getUserMedia\s*\(/, 'THROAT recording must stay on the local synth output, not the microphone.');

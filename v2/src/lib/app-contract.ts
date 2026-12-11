@@ -17,6 +17,8 @@ export type AppCapability =
 
 export type AppPresentation = 'standalone' | 'doors98-hosted' | 'mobile-compact';
 
+import type { LegacyStorageSource } from './storage/model.ts';
+
 export interface ExperienceManifest {
   readonly id: string;
   readonly title: string;
@@ -35,6 +37,7 @@ export interface ExperienceManifest {
     readonly namespace: string;
     readonly schemaVersion: number;
     readonly migrationIds: readonly string[];
+    readonly legacySources?: readonly LegacyStorageSource[];
   };
   readonly nestedModeIds: readonly string[];
 }

@@ -14,7 +14,11 @@
     "description": "A sound-making world with five synthetic voices, lyric-born melodies and a phonetic songwriting lab",
     "category": "listen",
     "icon": "♫",
-    "featured": false
+    "featured": false,
+    "legacyPath": "original.html",
+    "legacyFragment": "curioid=echonoise-os",
+    "v2Path": "apps/echonoise/",
+    "migrationNote": "The standalone 2.0 studio is the new launch target. Keep the original Echonoise OS route and storage as a read-only migration source until complete feature parity is accepted."
   },
   {
     "id": "frequency-garden",

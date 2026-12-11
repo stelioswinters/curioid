@@ -7,11 +7,11 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "node scripts/build-one-button-ritual.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && astro dev",
-    "build": "node scripts/build-one-button-ritual.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && astro build",
+    "dev": "node scripts/build-one-button-ritual.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && astro dev",
+    "build": "node scripts/build-one-button-ritual.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && astro build",
     "preview": "astro preview",
     "check:registry": "node scripts/verify-registry.mjs",
-    "check": "npm run build:umbra && npm run check:registry && npm run check:host && npm run check:homepage && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run check:doors98 && npm run check:umbra && astro check",
+    "check": "npm run build:umbra && npm run build:echonoise && npm run check:registry && npm run check:host && npm run check:homepage && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run check:doors98 && npm run check:umbra && npm run check:echonoise && astro check",
     "check:host": "node --experimental-strip-types scripts/verify-app-host.mjs",
     "check:homepage": "tsc --noEmit --allowJs --checkJs --target ES2022 --module ESNext --lib ES2022,DOM --strict --noUncheckedIndexedAccess public/homepage.js",
     "capture:visual": "node scripts/capture-visual-comparison.mjs",
@@ -28,7 +28,10 @@
     "check:doors98-browser": "node scripts/verify-doors98-browser.mjs",
     "build:umbra": "node scripts/build-umbra.mjs",
     "check:umbra": "node --experimental-strip-types scripts/verify-umbra.mjs",
-    "check:umbra-browser": "node scripts/verify-umbra-browser.mjs"
+    "check:umbra-browser": "node scripts/verify-umbra-browser.mjs",
+    "build:echonoise": "node scripts/build-echonoise.mjs",
+    "check:echonoise": "node --experimental-strip-types scripts/verify-echonoise.mjs",
+    "check:echonoise-browser": "node scripts/verify-echonoise-browser.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",

@@ -138,20 +138,57 @@
     }).catch(error=>{lexiconPromise=null;throw error;});
     return lexiconPromise;
   }
-  function personalOverrides(){
+  async function readV2EchonoiseOverrides(){
     try{
-      const raw=localStorage.getItem('curioid-echonoise-state-v1');
-      if(!raw||raw.length>320000)return Object.create(null);
-      const state=JSON.parse(raw),text=typeof state.vocalPronunciationOverrides==='string'?state.vocalPronunciationOverrides:'';
-      const map=Object.create(null);
-      for(const line of text.split(/\r?\n/)){
-        const match=line.match(/^\s*([\p{L}'-]+)\s*=\s*(.+?)\s*$/u);
-        if(!match)continue;
-        const word=match[1].toLowerCase(),variants=match[2].split(/\s*\|\|\s*/).map(v=>v.trim().toUpperCase().split(/\s+/).slice(0,16)).filter(v=>v.length);
-        if(variants.length)map[word]=variants[0];
-      }
-      return map;
-    }catch(_){return Object.create(null);}
+      if(!window.indexedDB||typeof window.indexedDB.databases!=='function')return null;
+      const inventory=await window.indexedDB.databases();
+      if(!inventory.some(item=>item.name==='curioid-v2-storage-v1'))return null;
+      return await new Promise(resolve=>{
+        let settled=false,db=null;
+        const finish=value=>{if(settled)return;settled=true;try{db?.close();}catch(_){}resolve(typeof value==='string'&&value.length<=280000?value:null);};
+        let request;
+        try{request=window.indexedDB.open('curioid-v2-storage-v1');}catch(_){finish(null);return;}
+        request.onupgradeneeded=()=>{try{request.transaction?.abort();}catch(_){}finish(null);};
+        request.onerror=()=>finish(null);
+        request.onsuccess=()=>{
+          db=request.result;
+          if(!db.objectStoreNames.contains('records')){finish(null);return;}
+          try{
+            const transaction=db.transaction('records','readonly');
+            const read=transaction.objectStore('records').get(JSON.stringify(['echonoise-os','echonoise-os/workspace','session']));
+            read.onsuccess=()=>{
+              const payload=read.result?.payload?.state;
+              finish(typeof payload?.vocalPronunciationOverrides==='string'?payload.vocalPronunciationOverrides:null);
+            };
+            read.onerror=()=>finish(null);
+            transaction.onabort=()=>finish(null);
+          }catch(_){finish(null);}
+        };
+      });
+    }catch(_){return null;}
+  }
+  async function personalOverrides(){
+    let text='';
+    // 2.0 is the active write owner. The old localStorage value is a read-only
+    // fallback for legacy tabs and profiles that have not opened the new studio.
+    try{text=await readV2EchonoiseOverrides()||'';}catch(_){}
+    if(!text){
+      try{
+        const raw=localStorage.getItem('curioid-echonoise-state-v1');
+        if(raw&&raw.length<=320000){
+          const state=JSON.parse(raw);
+          text=typeof state.vocalPronunciationOverrides==='string'?state.vocalPronunciationOverrides:'';
+        }
+      }catch(_){}
+    }
+    const map=Object.create(null);
+    for(const line of text.split(/\r?\n/)){
+      const match=line.match(/^\s*([\p{L}'-]+)\s*=\s*(.+?)\s*$/u);
+      if(!match)continue;
+      const word=match[1].toLowerCase(),variants=match[2].split(/\s*\|\|\s*/).map(v=>v.trim().toUpperCase().split(/\s+/).slice(0,16)).filter(v=>v.length);
+      if(variants.length)map[word]=variants[0];
+    }
+    return map;
   }
   const vowelMap={AA:'a',AE:'a',AH:'a',AO:'o',AW:'a',AY:'a',EH:'e',ER:'e',EY:'e',IH:'i',IY:'i',OW:'o',OY:'o',UH:'u',UW:'u'};
   const phonesFor = (word,dict,overrides) => {
@@ -182,7 +219,7 @@
     $('#build-phrase').disabled=true;$('#play-words').disabled=true;
     $('#word-result').textContent='Loading the shared Echonoise pronunciation dictionary…';
     try{
-      const dict=await loadLexicon(),overrides=personalOverrides();
+      const dict=await loadLexicon(),overrides=await personalOverrides();
       const tokens=phrase.match(/[\p{L}]+(?:[’'][\p{L}]+)?/gu)||[];
       if(!tokens.length)throw new Error('No words found. Enter a short English phrase.');
       const rows=[],events=[];let total=0;

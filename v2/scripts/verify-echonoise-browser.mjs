@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const port=4337;
+const baseUrl='http://127.0.0.1:'+port+'/curioid/';
+const astroBin=process.platform==='win32'?'node_modules/.bin/astro.cmd':'node_modules/.bin/astro';
+const server=spawn(astroBin,['dev','--host','127.0.0.1','--port',String(port),'--strictPort'],{
+  cwd:process.cwd(),stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32',shell:process.platform==='win32'
+});
+let serverOutput='';
+server.stdout.on('data',chunk=>{serverOutput+=chunk.toString();});
+server.stderr.on('data',chunk=>{serverOutput+=chunk.toString();});
+let browserInstance,context;
+try{
+  let ready=false;
+  for(let attempt=0;attempt<60;attempt++){
+    if(server.exitCode!==null)throw new Error('Astro dev server exited early.\n'+serverOutput);
+    try{const response=await fetch(baseUrl+'apps/echonoise/',{signal:AbortSignal.timeout(1000)});if(response.ok){ready=true;break;}}catch{}
+    await delay(500);
+  }
+  if(!ready)throw new Error('Astro dev server did not become ready.\n'+serverOutput);
+  browserInstance=await chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+  context=await browserInstance.newContext({acceptDownloads:true,viewport:{width:1440,height:1000},serviceWorkers:'block'});
+  const legacySession=JSON.stringify({
+    version:2,bpm:123,key:2,scale:'dorian',tone:'wood',selectedPattern:'B',
+    pattern:[[0,1,0,0,1,0,0,0,1,0,0,0,1,0,0,0]],
+    patternBanks:{A:[[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],B:[[0,1,0,0,1,0,0,0,1,0,0,0,1,0,0,0]]},
+    lyrics:'the neon river carries us home',
+    vocalPronunciationOverrides:'neon = N IY1 AO0 N'
+  });
+  const legacySongs=JSON.stringify([{version:1,name:'Recovered draft',bpm:98,pattern:[[1,0,0,0]],lyrics:'old songbook line'}]);
+  const legacyStudies=JSON.stringify([{title:'Recovered lyric study',phrase:'neon river',words:[]}]);
+  const legacyStats=JSON.stringify({six:{best:12,plays:3},interval:{best:8,plays:2}});
+  await context.addInitScript(values=>{
+    for(const [key,value] of Object.entries(values))localStorage.setItem(key,value);
+  },{
+    'curioid-echonoise-state-v1':legacySession,
+    'curioid-echonoise-songbook-v1':legacySongs,
+    'curioid-echonoise-lexicon-studies-v1':legacyStudies,
+    'curioid-echonoise-arcade-stats-v1':legacyStats,
+    'curioid-echonoise-theme-v1':'violet',
+    'curioid-echonoise-audio-preference-set-v1':'on',
+    'curioid-echonoise-master-muted-v1':'0',
+    'curioid-echonoise-master-volume-v1':'64'
+  });
+  const page=await context.newPage();
+  page.setDefaultTimeout(20000);
+  const pageErrors=[];
+  const responses=[];
+  page.on('pageerror',error=>pageErrors.push(error.message));
+  page.on('response',response=>{if(response.url().includes('/apps/audio/')||response.url().includes('/data/audio/'))responses.push({url:response.url(),status:response.status()});});
+  const response=await page.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'});
+  assert.equal(response?.status(),200,'The Echonoise 2.0 route did not return HTTP 200.');
+  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+  await page.waitForFunction(()=>document.querySelector('[data-echo-status]')?.textContent?.includes('RECOVERED'));
+  assert.equal(await page.locator('[data-echo-bpm]').inputValue(),'123');
+  assert.equal(await page.locator('[data-echo-scale]').inputValue(),'dorian');
+  assert.equal(await page.locator('[data-echo-bank="B"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('[data-echo-lyrics]').inputValue(),'the neon river carries us home');
+  assert.match(await page.locator('[data-echo-song-list]').textContent(),/Recovered draft/);
+  assert.match(await page.locator('[data-echonoise-app]').getAttribute('data-theme'),/violet/);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),legacySession);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-songbook-v1')),legacySongs);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-lexicon-studies-v1')),legacyStudies);
+  const records=async()=>page.evaluate(async()=>{
+    const request=indexedDB.open('curioid-v2-storage-v1');
+    const db=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+    const ids=['session','songbook','lexicon','arcade','preferences'];
+    const values={};
+    for(const id of ids){
+      const tx=db.transaction('records','readonly');
+      const value=await new Promise((resolve,reject)=>{
+        const get=tx.objectStore('records').get(JSON.stringify(['echonoise-os','echonoise-os/workspace',id]));
+        get.onsuccess=()=>resolve(get.result||null);get.onerror=()=>reject(get.error);
+      });
+      values[id]=value;
+    }
+    db.close();return values;
+  });
+  let stored=await records();
+  assert.equal(stored.session?.payload?.state?.bpm,123,'Legacy session was not migrated to the app-owned session record.');
+  assert.equal(stored.session?.payload?.state?.vocalPronunciationOverrides,'neon = N IY1 AO0 N');
+  assert.equal(stored.songbook?.payload?.songs?.[0]?.name,'Recovered draft');
+  assert.equal(stored.lexicon?.payload?.studies?.[0]?.title,'Recovered lyric study');
+  assert.equal(stored.arcade?.payload?.stats?.six?.best,12);
+  assert.equal(stored.preferences?.payload?.theme,'violet');
+
+  await page.locator('[data-echo-bpm]').evaluate(element=>{element.value='126';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('[data-echo-overrides]').fill('neon = N IY1 EH0 N');
+  await page.locator('[data-echo-lyrics]').fill('the neon river carries us home');
+  await page.locator('[data-echo-track="0"][data-echo-step="2"]').click();
+  await page.waitForFunction(async()=>{
+    const request=indexedDB.open('curioid-v2-storage-v1');
+    const db=await new Promise(resolve=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>resolve(null);});
+    if(!db)return false;
+    const tx=db.transaction('records','readonly');
+    const record=await new Promise(resolve=>{const get=tx.objectStore('records').get(JSON.stringify(['echonoise-os','echonoise-os/workspace','session']));get.onsuccess=()=>resolve(get.result||null);get.onerror=()=>resolve(null);});
+    db.close();return record?.payload?.state?.bpm===126&&record?.payload?.state?.vocalPronunciationOverrides==='neon = N IY1 EH0 N'&&record?.payload?.state?.lyrics==='the neon river carries us home'&&record?.payload?.state?.patternBanks?.B?.[0]?.[2]===true;
+  },null,{timeout:10000});
+  await page.locator('[data-echo-save-song]').click();
+  await page.waitForFunction(async()=>{
+    const request=indexedDB.open('curioid-v2-storage-v1');
+    const db=await new Promise(resolve=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>resolve(null);});
+    if(!db)return false;
+    const tx=db.transaction('records','readonly');
+    const record=await new Promise(resolve=>{const get=tx.objectStore('records').get(JSON.stringify(['echonoise-os','echonoise-os/workspace','songbook']));get.onsuccess=()=>resolve(get.result||null);get.onerror=()=>resolve(null);});
+    db.close();return record?.payload?.songs?.length===2;
+  });
+  await page.locator('[data-echo-play]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-echo-stop]')?.disabled===false);
+  await page.locator('[data-echo-stop]').click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),legacySession,'The new studio modified its original legacy session key.');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-songbook-v1')),legacySongs,'The new studio modified its original legacy songbook.');
+  await page.locator('[data-echo-analyze]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-echo-lex-status]')?.textContent?.includes('ANALYSIS COMPLETE'),null,{timeout:60000});
+  assert.ok(responses.some(item=>item.url.includes('/data/audio/vocal-lexicon-data.json')&&item.status===200),'The shared dictionary data did not load for the lyric lab.');
+
+  const downloadWait=page.waitForEvent('download');
+  await page.locator('[data-echo-export]').click();
+  const download=await downloadWait;
+  assert.equal(download.suggestedFilename(),'echonoise-studio-backup.json');
+  await page.waitForFunction(()=>document.querySelector('[data-echonoise-app]')?.dataset.theme==='violet');
+  await page.locator('[data-echo-throat]').click();
+  await page.waitForURL(/throat-lab\.html/);
+  assert.equal(await page.locator('#word-input').inputValue(),'the neon river carries us home','Echonoise did not hand its lyric to THROAT.');
+  await page.locator('#build-phrase').click();
+  await page.waitForFunction(()=>document.querySelector('#word-status')?.textContent==='READY TO PERFORM',null,{timeout:60000});
+  const phones=await page.locator('.phoneme-chip[data-word="neon"] small').textContent();
+  assert.match(phones||'',/N IY1 EH0 N/,'THROAT did not read the latest Echonoise 2.0 pronunciation override by reference.');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),legacySession,'THROAT modified the legacy Echonoise state.');
+
+  await page.reload({waitUntil:'domcontentloaded'}).catch(()=>{});
+  assert.deepEqual(pageErrors,[],'Echonoise / THROAT raised uncaught browser errors.');
+  console.log('Echonoise/THROAT Chromium acceptance passed: 2.0 route, read-only session/songbook/lexicon/arcade/preference migration, 5-track sequencer save, songbook update, Web Audio start/stop, shared dictionary, custom override ownership and direct THROAT handoff.');
+}catch(error){
+  console.error('Echonoise/THROAT browser verification failed.\n'+serverOutput);
+  throw error;
+}finally{
+  await context?.close();await browserInstance?.close();
+  if(server.exitCode===null){
+    try{if(process.platform!=='win32'&&server.pid)process.kill(-server.pid,'SIGTERM');else server.kill('SIGTERM');}catch{}
+    const exited=await Promise.race([new Promise(resolve=>server.once('exit',()=>resolve(true))),delay(5000).then(()=>false)]);
+    if(!exited&&server.exitCode===null){try{if(process.platform!=='win32'&&server.pid)process.kill(-server.pid,'SIGKILL');else server.kill('SIGKILL');}catch{}}
+  }
+}
