@@ -157,6 +157,9 @@ try {
       const visibleGames = await page.locator('[data-experience-card]:visible').count();
       if (visibleGames !== 11) throw new Error(`Games category filter showed ${visibleGames} cards instead of 11.`);
 
+      // Search is intentionally combined with the active category filter. Reset
+      // the filter to All before asserting that a workspace outside Games appears.
+      await page.locator('[data-category-filter="all"]').click();
       await page.locator('#catalogue-search').fill('Espen Pro');
       const visibleEspen = await page.locator('[data-experience-card]:visible').count();
       if (visibleEspen !== 1) throw new Error(`Search for Espen Pro showed ${visibleEspen} cards instead of one.`);
@@ -164,7 +167,7 @@ try {
       summary.preview.interactionChecks = {
         featuredNextAndPrevious: 'passed',
         gamesFilter: 'passed',
-        espenProSearch: 'passed',
+        clearFilterAndEspenProSearch: 'passed',
       };
     }
     await context.close();
