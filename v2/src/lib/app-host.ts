@@ -17,6 +17,10 @@ export function validateExperienceManifest(manifest: ExperienceManifest): void {
   }
   if (!manifest.entry.trim()) throw new Error(`Experience ${manifest.id} has no entry module.`);
   if (manifest.presentations.length === 0) throw new Error(`Experience ${manifest.id} declares no supported presentation.`);
+  const hostedPresentation = manifest.presentations.includes('doors98-hosted');
+  if (hostedPresentation && !manifest.parentId) throw new Error(`Hosted experience ${manifest.id} must declare its parent app.`);
+  if (manifest.parentId && !hostedPresentation) throw new Error(`Experience ${manifest.id} declares a parent but not a hosted presentation.`);
+  if (manifest.parentId === manifest.id) throw new Error(`Experience ${manifest.id} cannot host itself.`);
   if (manifest.storage.owner !== manifest.id) throw new Error(`Experience ${manifest.id} must remain the owner of its saved records.`);
   if (!manifest.storage.namespace.trim() || !Number.isInteger(manifest.storage.schemaVersion) || manifest.storage.schemaVersion < 1) {
     throw new Error(`Experience ${manifest.id} has an invalid storage contract.`);
