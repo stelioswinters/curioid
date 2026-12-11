@@ -5,7 +5,6 @@ import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
 
 const OWNER='echonoise-os';
 const NAMESPACE='echonoise-os/workspace';
-const SAVE_LOCK='curioid:echonoise:workspace:v2';
 const LEGACY={
   session:'curioid-echonoise-state-v1',
   songs:'curioid-echonoise-songbook-v1',
@@ -160,7 +159,7 @@ export const ECHONoise_MANIFEST:ExperienceManifest=Object.freeze({
       {kind:'local-storage',name:LEGACY.audioSet,access:'read-only'},
       {kind:'local-storage',name:LEGACY.oldEcho,access:'read-only'},
       {kind:'local-storage',name:LEGACY.oldChoir,access:'read-only'},
-    ],
+    ] as const,
   },
   nestedModeIds:[],
 });
@@ -219,7 +218,6 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       let activeNodes=new Set<OscillatorNode>();
       let saveQueue=Promise.resolve();
       let pendingSaveTimer=0;
-      const controllers:AbortController[]=[];
       const setStatus=(message:string,tone='normal')=>{if(status){status.textContent=message;status.dataset.tone=tone;}};
       const readPayload=(raw:string|null)=>parseLegacy(raw);
       const legacyState=readPayload(readLegacy(LEGACY.session));
@@ -270,7 +268,6 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       }catch(error){
         setStatus('Recovery warning: '+String((error as Error)?.message||error).slice(0,180),'bad');
       }
-      const recordRefs=()=>({session:sessionRecord,songbook:songRecord,lexicon:lexiconRecord,arcade:arcadeRecord,preferences:preferenceRecord});
       const writeRecord=async(id:string,current:StoredRecord|null,payload:JsonValue):Promise<StoredRecord>=>{
         const saved=await storage.compareAndPut(id,current?.updatedAt??null,payload);
         if(!saved)throw new Error('A newer Echonoise copy was saved in another tab. This session is now read-only; reload before editing.');
@@ -300,16 +297,12 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const legacyArchive=isRecord(preferenceRecord?.payload)?preferenceRecord.payload.legacyArchive??null:null;
         preferenceRecord=await writeRecord('preferences',preferenceRecord,{format:'curioid-echonoise-preferences-v2',theme:state.theme,muted:state.muted,masterVolume:state.masterVolume,legacyArchive});
       };
-      const persistLexicon=async()=>{
-        const legacyArchive=isRecord(lexiconRecord?.payload)?lexiconRecord.payload.legacyArchive??null:null;
-        lexiconRecord=await writeRecord('lexicon',lexiconRecord,{format:'curioid-echonoise-lexicon-v2',studies:safeJson(studies),palettes:safeJson(palettes),legacyArchive});
-      };
       const renderSongbook=()=>{
         const list=$('[data-echo-song-list]');
         if(!list)return;
         list.replaceChildren();
         if(!songs.length){const empty=document.createElement('p');empty.textContent='No songs saved yet. Your first saved idea will appear here.';list.append(empty);return;}
-        songs.forEach((song,index)=>{
+        songs.forEach(song=>{
           const button=document.createElement('button');button.type='button';button.className='echo-song-item';button.textContent=String(song.name||'Untitled song');
           button.addEventListener('click',()=>{state=normalizeState(song);syncControls();renderGrid();scheduleSave();setStatus('Loaded '+String(song.name||'song')+'.');});
           list.append(button);
