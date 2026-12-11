@@ -192,7 +192,8 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
       };
 
       const configureRound = () => {
-        targetOrigin = targetAngle;
+        targetOrigin = Math.random() * Math.PI * 2;
+        targetAngle = targetOrigin;
         roundStartedAt = performance.now();
         paint();
       };
@@ -216,6 +217,7 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         stopFrame();
         if (nextRitual) totalRounds = Math.min(MAX_ROUNDS, totalRounds + 10);
         round = 1;
+        pointerAngle = Math.random() * Math.PI * 2;
         score = 0;
         chain = 0;
         misses = 0;
