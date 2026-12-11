@@ -387,8 +387,8 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       const renderArrangement=()=>{
         const host=$('[data-echo-arrangement-track]');if(!host)return;
         host.innerHTML=arrangementMarkup(state.arrangement);
-        $('[data-echo-arrangement-remove]').forEach(button=>{(button as HTMLButtonElement).disabled=state.arrangement.length<=1;});
-        $('[data-echo-arrangement-add]').forEach(button=>{(button as HTMLButtonElement).disabled=state.arrangement.length>=16;});
+        $$('[data-echo-arrangement-remove]').forEach(button=>{(button as HTMLButtonElement).disabled=state.arrangement.length<=1;});
+        $$('[data-echo-arrangement-add]').forEach(button=>{(button as HTMLButtonElement).disabled=state.arrangement.length>=16;});
       };
       const renderPianoRoll=()=>{
         const host=$('[data-echo-piano-grid]');if(host)host.innerHTML=pianoRollMarkup(state.pianoNotes);
@@ -455,8 +455,8 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       };
       let nextAudioTime=0;
       const renderPlayhead=(current:number)=>{
-        $('[data-echo-track]').forEach(button=>button.classList.toggle('is-current',Number(button.getAttribute('data-echo-step'))===current));
-        $('[data-echo-piano-step]').forEach(button=>button.classList.toggle('is-current',Number(button.getAttribute('data-echo-piano-step'))===current));
+        $$('[data-echo-track]').forEach(button=>button.classList.toggle('is-current',Number(button.getAttribute('data-echo-step'))===current));
+        $$('[data-echo-piano-step]').forEach(button=>button.classList.toggle('is-current',Number(button.getAttribute('data-echo-piano-step'))===current));
       };
       const stop=()=>{
         playing=false;if(stepTimer)window.clearTimeout(stepTimer);stepTimer=0;step=0;arrangementBar=0;
