@@ -1,3 +1,14 @@
+## 11 December 2026 — synchronized candidate CI acceptance
+
+- Candidate HEAD before this documentation checkpoint: `43b84aef114fe4d737ab034fef77daa668d757e8`; current `main` base is synchronized, **339 commits ahead / 0 behind**.
+- Exact-head push workflow [#48718149934](https://github.com/stelioswinters/curioid/actions/runs/48718149934): **success**. It passed all five Node suites, JavaScript helper syntax, release-integrity and compatibility verification, full source snapshot packaging, Chromium installation, and real-browser catalogue/offline acceptance. The production/Pages custom-domain probe was skipped by the workflow because the Cloudflare challenge remains an independent owner-side gate.
+- Exact-head PR workflow [#48718158140](https://github.com/stelioswinters/curioid/actions/runs/48718158140): remained in progress at the time of this checkpoint; the push workflow's exact same commit has passed the full browser gate.
+- GitHub Actions generated full-source artifacts on this exact v0.1.622 candidate commit: source snapshot artifact **16489760281** and verified package artifact **16489246207**. The verified source package is the v0.1.622 candidate, not the recovered v0.1.625 Library ZIP. Repository artifact retention is currently one day.
+- Workflow installer correction is verified: Playwright Chromium installed with `npx playwright install chromium`, avoiding the external apt repository failure previously observed with `--with-deps`.
+- **Release truth:** PR #55 still contains the v0.1.622 runtime/source tree. The v0.1.625 r1 archive remains a locally verified package, SHA-256 `eb0f1cb946879f4c5a8272f6252d1163ce233d4f6b328e4186167854b8cd9ddf`, but has not been committed to GitHub. Do not treat v0.1.622 CI as acceptance of Espen Pro or v0.1.625.
+- PR #55 remains draft/open and unmerged. Human gameplay review, physical-device accessibility, DUO two-device networking, real-profile backup/restore, field-device performance and custom-domain verification remain open owner-side gates. No production merge/deployment or Cloudflare setting change has been performed.
+
+---
 ## 11 December 2026 — CI/base synchronization update
 
 - Candidate base synchronization: commit `676e824b34b8c3c627b3cf192fd978857449fd72` has the current `main` commit `d99a4cbc17cd752b1c91f8e096f77be4b213dd19` as first parent and the previous candidate head as second parent. The recovered `CURIOID-v0.1.564-WEBSITE-DEPLOYMENT.zip` remains present in the candidate tree; its blob is unchanged. Current comparison: **338 commits ahead, 0 behind**.
