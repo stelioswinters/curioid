@@ -48,7 +48,7 @@ The foundation workflow checks out the protected `main` source snapshot at `4fb2
 ## First migrated app pilot: One-Button Ritual
 
 One-Button Ritual is the first 2.0 app pilot. It has a dedicated route at
-`/curioid/apps/one-button-ritual.html` and is launched directly from the canonical
+`/curioid/apps/one-button-ritual/` and is launched directly from the canonical
 Games catalogue. Its original route remains available from the app page.
 
 The pilot demonstrates the first-party `ExperienceHost` contract, pause/resume/save/dispose
