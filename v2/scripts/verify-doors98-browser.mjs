@@ -46,7 +46,13 @@ try {
 
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
-  await context.addInitScript(() => localStorage.setItem('curioid-doors98-legacy-sentinel', 'must-remain-unchanged'));
+  await context.addInitScript(() => {
+    // The test sentinel belongs to the top-level test page only. The Sandbox
+    // preview intentionally has an opaque origin and must not receive storage.
+    if (window.top === window) {
+      localStorage.setItem('curioid-doors98-legacy-sentinel', 'must-remain-unchanged');
+    }
+  });
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
