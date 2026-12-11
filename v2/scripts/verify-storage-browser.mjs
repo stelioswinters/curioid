@@ -1,0 +1,148 @@
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const port = 4333;
+const baseUrl = `http://127.0.0.1:${port}/curioid/`;
+const command = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const server = spawn(command, ['run', 'dev', '--', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+  cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'],
+});
+let serverOutput = '';
+server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
+server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+let browser;
+
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    if (server.exitCode !== null) throw new Error(`Astro dev server exited early.\n${serverOutput}`);
+    try {
+      const response = await fetch(baseUrl, { signal: AbortSignal.timeout(1000) });
+      if (response.ok) { ready = true; break; }
+    } catch { /* server is still starting */ }
+    await delay(500);
+  }
+  if (!ready) throw new Error(`Astro dev server did not become ready.\n${serverOutput}`);
+
+  browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const response = await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  if (!response?.ok()) throw new Error(`Storage browser test page returned HTTP ${response?.status() ?? 'no status'}.`);
+
+  const result = await page.evaluate(async () => {
+    const assert = (condition, message) => { if (!condition) throw new Error(message); };
+    const storage = await import('/curioid/src/lib/storage/driver.ts');
+    const app = await import('/curioid/src/lib/storage/app-storage.ts');
+    const model = await import('/curioid/src/lib/storage/model.ts');
+    const backup = await import('/curioid/src/lib/storage/backup.ts');
+    const legacy = await import('/curioid/src/lib/storage/legacy-readers.ts');
+    const opfs = await import('/curioid/src/lib/storage/opfs-assets.ts');
+    const driver = new storage.IndexedDbRecordStorageDriver(indexedDB);
+    const contract = { appId: 'browser-test-app', namespace: 'browser-test-app/projects', schemaVersion: 1 };
+    const store = app.createAppStorage(contract, driver);
+
+    const first = await store.put('project-1', { title: 'First save', revision: 1 });
+    const concurrent = await Promise.all([
+      store.put('project-1', { title: 'Concurrent A', revision: 2 }),
+      store.put('project-1', { title: 'Concurrent B', revision: 3 }),
+    ]);
+    const current = await store.getRecord('project-1');
+    assert(first.createdAt === current.createdAt, 'Concurrent IndexedDB saves changed createdAt.');
+    assert(concurrent.every(record => record.createdAt === first.createdAt), 'Concurrent saves did not preserve createdAt.');
+    assert((await store.list()).length === 1, 'Owner-scoped list returned an unexpected record count.');
+
+    const secondApp = app.createAppStorage(
+      { appId: 'browser-test-other', namespace: 'browser-test-other/projects', schemaVersion: 1 }, driver,
+    );
+    await secondApp.put('other-1', { title: 'Separate owner' });
+    assert((await store.list()).length === 1 && (await secondApp.list()).length === 1, 'App namespaces are not isolated.');
+
+    const before = await driver.listAll();
+    const archived = await backup.createBackup({ records: before });
+    const verified = await backup.parseAndValidateBackup(JSON.stringify(archived));
+    assert(verified.recordCount === before.length, 'Backup round-trip changed its record count.');
+    const tampered = structuredClone(verified);
+    tampered.records[0].payload.tampered = true;
+    let safetyCalled = false;
+    try {
+      await backup.restoreBackup(tampered, {
+        approved: true, driver,
+        createSafetyBackup: async records => { safetyCalled = true; return backup.createBackup({ records }); },
+        saveSafetyBackup: async () => {}, storeAsset: async () => {},
+      });
+      throw new Error('Restore accepted a payload changed after preview.');
+    } catch (error) {
+      assert(String(error).includes('manifest failed SHA-256'), 'Tampered restore failed for an unexpected reason.');
+    }
+    assert(!safetyCalled, 'Tampered archive requested a safety backup before validation.');
+
+    const bytes = new TextEncoder().encode('CURIOID OPFS browser test payload');
+    const binaryStore = new opfs.OpfsBinaryAssetStore();
+    assert(binaryStore.supported, 'Chromium did not expose OPFS in the local test context.');
+    const reference = await binaryStore.put(contract, 'asset-1', new Blob([bytes], { type: 'text/plain' }));
+    const archiveWithAsset = await backup.createBackup({ records: before, assets: [{ reference, bytes }] });
+    const checkedAssetArchive = await backup.parseAndValidateBackup(archiveWithAsset);
+    const readBack = await binaryStore.get(contract, checkedAssetArchive.assets[0].reference);
+    assert(await readBack.text() === new TextDecoder().decode(bytes), 'OPFS read-back returned different bytes.');
+
+    const incoming = model.createStoredRecord(contract, 'restored-project', { title: 'Restored project' });
+    const incomingBundle = await backup.createBackup({ records: [incoming] });
+    let safetyPersisted = false;
+    const restoreResult = await backup.restoreBackup(incomingBundle, {
+      approved: true, driver,
+      createSafetyBackup: async records => backup.createBackup({ records }),
+      saveSafetyBackup: async safety => {
+        assert(safety.records.length === before.length + 1, 'Pre-restore backup missed current records.');
+        safetyPersisted = true;
+      },
+      storeAsset: async () => {},
+    });
+    assert(safetyPersisted, 'Restore wrote before persisting its safety backup.');
+    assert(restoreResult.inserted === 1, 'Restore did not insert the new record.');
+    assert((await store.get('restored-project'))?.title === 'Restored project', 'Restored record could not be read back.');
+
+    const beforeProbe = await indexedDB.databases();
+    assert(!beforeProbe.some(item => item.name === 'curioid-kernel-v1'), 'A legacy Kernel database unexpectedly exists in the test origin.');
+    try {
+      await legacy.inspectLegacyDatabase(indexedDB, 'curioid-kernel-v1');
+      throw new Error('Preflight accepted a missing legacy database.');
+    } catch (error) {
+      assert(String(error).includes('does not exist'), 'Missing legacy database was rejected for an unexpected reason.');
+    }
+    const afterProbe = await indexedDB.databases();
+    assert(!afterProbe.some(item => item.name === 'curioid-kernel-v1'), 'Preflight created a missing legacy database.');
+
+    return {
+      indexedDb: 'passed',
+      concurrentWrites: 'passed',
+      ownerIsolation: 'passed',
+      backupTamperDetection: 'passed',
+      opfsReadWrite: 'passed',
+      restoreSafety: 'passed',
+      legacyPreflightNoCreate: 'passed',
+    };
+  });
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const afterReload = await page.evaluate(async () => {
+    const { IndexedDbRecordStorageDriver } = await import('/curioid/src/lib/storage/driver.ts');
+    const { createAppStorage } = await import('/curioid/src/lib/storage/app-storage.ts');
+    const driver = new IndexedDbRecordStorageDriver(indexedDB);
+    const store = createAppStorage({ appId: 'browser-test-app', namespace: 'browser-test-app/projects', schemaVersion: 1 }, driver);
+    if ((await store.get('restored-project'))?.title !== 'Restored project') throw new Error('Record did not persist across reload.');
+    return 'passed';
+  });
+  console.log('CURIOID 2.0 real-browser storage checks passed:', JSON.stringify({ ...result, browserRestart: afterReload }));
+  await context.close();
+} catch (error) {
+  console.error(`Storage browser verification failed.\n${serverOutput}`);
+  throw error;
+} finally {
+  await browser?.close();
+  server.kill('SIGTERM');
+  if (server.exitCode === null) {
+    await Promise.race([new Promise(resolve => server.once('exit', resolve)), delay(5000)]);
+  }
+}

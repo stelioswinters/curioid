@@ -251,27 +251,34 @@ export interface RestoreResult extends RestoreWriteResult {
 
 export async function restoreBackup(bundle: BackupBundle, options: RestoreOptions): Promise<RestoreResult> {
   if (!options.approved) throw new Error('Restore requires an explicit user-approved confirmation.');
+  // Revalidate at the commit boundary. A caller may have changed an archive after preview.
+  const validatedBundle = await parseAndValidateBackup(bundle);
   const current = await options.driver.listAll();
-  const plan = planRestore(bundle, current);
+  current.forEach(validateStoredRecord);
+  const plan = planRestore(validatedBundle, current);
   if (plan.schemaConflicts.length > 0) {
     throw new Error('Restore stopped because one or more records use a different schema version. Export or migrate those records before retrying.');
   }
-  const safetyBundle = await options.createSafetyBackup(current);
+  const safetyBundle = await options.createSafetyBackup(current.map(record => structuredClone(record)));
   const validatedSafetyBundle = await parseAndValidateBackup(safetyBundle);
-  const safetyKeys = new Set(validatedSafetyBundle.records.map(record => record.storageKey));
+  const safetyRecords = new Map(validatedSafetyBundle.records.map(record => [record.storageKey, record]));
+  if (safetyRecords.size !== current.length) {
+    throw new Error('The pre-restore safety backup must contain exactly the current structured records.');
+  }
   for (const record of current) {
-    if (!safetyKeys.has(record.storageKey)) {
-      throw new Error(`The pre-restore safety backup is missing current record ${record.storageKey}.`);
+    const saved = safetyRecords.get(record.storageKey);
+    if (!saved || JSON.stringify(saved) !== JSON.stringify(record)) {
+      throw new Error(`The pre-restore safety backup does not exactly preserve current record ${record.storageKey}.`);
     }
   }
   await options.saveSafetyBackup(validatedSafetyBundle);
-  for (const asset of bundle.assets) {
+  for (const asset of validatedBundle.assets) {
     const bytes = base64ToBytes(asset.dataBase64);
     const blob = new Blob([toOwnedArrayBuffer(bytes)], { type: asset.reference.mimeType });
     await options.storeAsset(asset.reference, blob);
   }
   const write = await options.driver.applyRestore(
-    bundle.records,
+    validatedBundle.records,
     plan.scopes,
     {
       replaceScopes: options.replaceScopes ?? false,

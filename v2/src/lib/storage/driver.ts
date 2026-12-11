@@ -14,7 +14,7 @@ export interface RestoreWriteResult {
 
 export interface RecordStorageDriver {
   get(storageKey: string): Promise<StoredRecord | null>;
-  put(record: StoredRecord): Promise<void>;
+  put(record: StoredRecord): Promise<StoredRecord>;
   delete(storageKey: string): Promise<boolean>;
   list(scope: StorageScope): Promise<StoredRecord[]>;
   listAll(): Promise<StoredRecord[]>;
@@ -132,11 +132,24 @@ export class IndexedDbRecordStorageDriver implements RecordStorageDriver {
     });
   }
 
-  async put(record: StoredRecord): Promise<void> {
+  async put(record: StoredRecord): Promise<StoredRecord> {
     validateStoredRecord(record);
-    await this.transact('readwrite', (store, _transaction, setResult) => {
-      store.put(record);
-      setResult(undefined);
+    return this.transact('readwrite', (store, transaction, setResult) => {
+      // Preserve createdAt atomically. A separate get-then-put can race across tabs.
+      const request = store.get(record.storageKey);
+      request.onsuccess = () => {
+        const previous = request.result as StoredRecord | undefined;
+        if (previous && (previous.ownerAppId !== record.ownerAppId || previous.namespace !== record.namespace)) {
+          try { transaction.abort(); } catch { /* transaction is already aborting */ }
+          return;
+        }
+        const saved = previous ? { ...record, createdAt: previous.createdAt } : record;
+        store.put(saved);
+        setResult(saved);
+      };
+      request.onerror = () => {
+        try { transaction.abort(); } catch { /* transaction is already aborting */ }
+      };
     });
   }
 
@@ -171,12 +184,27 @@ export class IndexedDbRecordStorageDriver implements RecordStorageDriver {
     options: { readonly replaceScopes: boolean; readonly conflictPolicy: RestoreConflictPolicy },
   ): Promise<RestoreWriteResult> {
     records.forEach(validateStoredRecord);
+    const incomingKeys = new Set<string>();
+    const incomingScopes = new Set<string>();
+    for (const record of records) {
+      if (incomingKeys.has(record.storageKey)) throw new Error(`Restore contains duplicate record key ${record.storageKey}.`);
+      incomingKeys.add(record.storageKey);
+      incomingScopes.add(JSON.stringify([record.ownerAppId, record.namespace]));
+    }
+    const scopeKeys = new Set<string>();
+    for (const scope of scopes) {
+      const key = JSON.stringify([scope.ownerAppId, scope.namespace]);
+      if (scopeKeys.has(key)) throw new Error('Restore contains a duplicate app namespace.');
+      scopeKeys.add(key);
+    }
+    if (scopeKeys.size !== incomingScopes.size || [...incomingScopes].some(key => !scopeKeys.has(key))) {
+      throw new Error('Restore scopes must exactly match the namespaces represented by the incoming records.');
+    }
     return this.transact('readwrite', (store, _transaction, setResult) => {
       const request = store.getAll();
       request.onsuccess = () => {
         try {
           const existing = request.result as StoredRecord[];
-          const scopeKeys = new Set(scopes.map(scope => JSON.stringify([scope.ownerAppId, scope.namespace])));
           const existingByKey = new Map(existing.map(record => [record.storageKey, record]));
           let removed = 0;
           if (options.replaceScopes) {

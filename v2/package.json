@@ -15,7 +15,8 @@
     "check:host": "node --experimental-strip-types scripts/verify-app-host.mjs",
     "check:homepage": "tsc --noEmit --allowJs --checkJs --target ES2022 --module ESNext --lib ES2022,DOM --strict --noUncheckedIndexedAccess public/homepage.js",
     "capture:visual": "node scripts/capture-visual-comparison.mjs",
-    "check:storage": "node --experimental-strip-types scripts/verify-storage.mjs"
+    "check:storage": "node --experimental-strip-types scripts/verify-storage.mjs",
+    "check:storage-browser": "node scripts/verify-storage-browser.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",

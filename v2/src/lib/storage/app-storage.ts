@@ -29,6 +29,7 @@ export function createAppStorage(contract: AppStorageContract, driver: RecordSto
     namespace: contract.namespace,
     schemaVersion: contract.schemaVersion,
     async get(id: string): Promise<JsonValue | null> {
+      validateRecordId(id);
       const record = await driver.get(makeStorageKey(contract.appId, contract.namespace, id));
       if (!record) return null;
       if (record.ownerAppId !== contract.appId || record.namespace !== contract.namespace) {
@@ -46,26 +47,29 @@ export function createAppStorage(contract: AppStorageContract, driver: RecordSto
       if (record.ownerAppId !== contract.appId || record.namespace !== contract.namespace) {
         throw new Error('Storage returned a record outside this app-owned namespace.');
       }
+      if (record.schemaVersion !== contract.schemaVersion) {
+        throw new Error(`Record ${id} uses schema ${record.schemaVersion}; this app currently expects ${contract.schemaVersion}.`);
+      }
       return record;
     },
     async put(id: string, payload: JsonValue): Promise<StoredRecord> {
-      const key = makeStorageKey(contract.appId, contract.namespace, id);
-      const previous = await driver.get(key);
-      if (previous && (previous.ownerAppId !== contract.appId || previous.namespace !== contract.namespace)) {
-        throw new Error('A storage key is already owned by a different app. The original record was not changed.');
-      }
-      const record = createStoredRecord(contract, id, payload, {
-        ...(previous ? { createdAt: previous.createdAt } : {}),
-      });
-      await driver.put(record);
-      return record;
+      return driver.put(createStoredRecord(contract, id, payload));
     },
     async delete(id: string): Promise<boolean> {
       validateRecordId(id);
       return driver.delete(makeStorageKey(contract.appId, contract.namespace, id));
     },
     async list(): Promise<StoredRecord[]> {
-      return driver.list(scope);
+      const records = await driver.list(scope);
+      for (const record of records) {
+        if (record.ownerAppId !== contract.appId || record.namespace !== contract.namespace) {
+          throw new Error('Storage returned a record outside this app-owned namespace.');
+        }
+        if (record.schemaVersion !== contract.schemaVersion) {
+          throw new Error(`A record in ${contract.namespace} needs migration from schema ${record.schemaVersion} to ${contract.schemaVersion}.`);
+        }
+      }
+      return records;
     },
   });
 }

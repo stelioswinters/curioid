@@ -49,6 +49,9 @@ jobs:
       - name: Install Chromium for responsive capture
         working-directory: v2
         run: npx playwright install --with-deps chromium
+      - name: Exercise real IndexedDB, OPFS, restore and browser-restart paths
+        working-directory: v2
+        run: npm run check:storage-browser
       - name: Start protected main source snapshot at the original /curioid/ path
         run: |
           mkdir -p /tmp/curioid-source-host

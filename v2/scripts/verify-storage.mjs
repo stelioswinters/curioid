@@ -18,7 +18,12 @@ import {
 class MemoryRecordDriver {
   records = new Map();
   async get(key) { return this.records.get(key) ?? null; }
-  async put(record) { this.records.set(record.storageKey, structuredClone(record)); }
+  async put(record) {
+    const previous = this.records.get(record.storageKey);
+    const saved = previous ? { ...record, createdAt: previous.createdAt } : record;
+    this.records.set(record.storageKey, structuredClone(saved));
+    return structuredClone(saved);
+  }
   async delete(key) { return this.records.delete(key); }
   async list(scope) {
     return [...this.records.values()].filter(item => item.ownerAppId === scope.ownerAppId && item.namespace === scope.namespace);
@@ -58,6 +63,12 @@ const umbraStorage = createAppStorage(umbra, driver);
 const first = await duoStorage.put('match-001', { rounds: [1, 2, 3], winner: 'left' });
 assert.equal(first.ownerAppId, 'duo');
 assert.equal((await duoStorage.get('match-001'))?.winner, 'left');
+const concurrentSaves = await Promise.all([
+  duoStorage.put('match-001', { rounds: [4], winner: 'right' }),
+  duoStorage.put('match-001', { rounds: [5], winner: 'left' }),
+]);
+assert.ok(concurrentSaves.every(record => record.createdAt === first.createdAt));
+assert.equal((await duoStorage.getRecord('match-001'))?.createdAt, first.createdAt);
 assert.equal((await duoStorage.list()).length, 1);
 await umbraStorage.put('document-001', { title: 'Untitled', layers: [] });
 assert.equal((await umbraStorage.list()).length, 1);
@@ -154,6 +165,35 @@ await assert.rejects(() => restoreBackup(decoded, {
 }), /safety backup is missing current record/);
 assert.equal(unsafeWriteAttempted, false);
 
+const alteredSafetyDriver = new MemoryRecordDriver();
+await alteredSafetyDriver.put(existing);
+let alteredSafetyWriteAttempted = false;
+await assert.rejects(() => restoreBackup(decoded, {
+  approved: true,
+  driver: alteredSafetyDriver,
+  createSafetyBackup: async records => createBackup({
+    records: records.map(record => ({ ...record, payload: { altered: true } })),
+  }),
+  saveSafetyBackup: async () => {},
+  storeAsset: async () => { alteredSafetyWriteAttempted = true; },
+}), /does not exactly preserve current record/);
+assert.equal(alteredSafetyWriteAttempted, false);
+
+const tamperedRestore = structuredClone(decoded);
+tamperedRestore.records[0].payload.score = 1234;
+let tamperedSafetyRequested = false;
+await assert.rejects(() => restoreBackup(tamperedRestore, {
+  approved: true,
+  driver: restoreDriver,
+  createSafetyBackup: async records => {
+    tamperedSafetyRequested = true;
+    return createBackup({ records });
+  },
+  saveSafetyBackup: async () => {},
+  storeAsset: async () => {},
+}), /manifest failed SHA-256/);
+assert.equal(tamperedSafetyRequested, false);
+
 
 const kernelDatabase = CURIOID_LEGACY_DATABASES.find(item => item.databaseName === 'curioid-kernel-v1');
 assert.ok(kernelDatabase);
@@ -176,6 +216,22 @@ const versionMismatchFactory = {
 await assert.rejects(
   () => inspectLegacyDatabase(versionMismatchFactory, 'curioid-kernel-v1'),
   /expected 6/,
+);
+const supportedExistingLegacyFactory = {
+  databases: async () => [{ name: 'curioid-kernel-v1', version: 6 }],
+  open: () => { throw new Error('open must not be called for duplicate keys or unknown stores'); },
+};
+await assert.rejects(
+  () => readLegacyDatabaseRecords(supportedExistingLegacyFactory, 'curioid-kernel-v1', [
+    { storeName: 'artifacts', keys: ['a', 'a'] },
+  ]),
+  /requested more than once/,
+);
+await assert.rejects(
+  () => readLegacyDatabaseRecords(supportedExistingLegacyFactory, 'curioid-kernel-v1', [
+    { storeName: 'not-a-real-store', keys: ['a'] },
+  ]),
+  /is not declared/,
 );
 const unsupportedLegacyFactory = { open: () => { throw new Error('open must not be called without safe enumeration'); } };
 await assert.rejects(
