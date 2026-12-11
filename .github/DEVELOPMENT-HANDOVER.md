@@ -46,3 +46,15 @@ One-Button Ritual is being moved from the legacy category bundle into a first-pa
 ## State distinctions
 
 Implemented code and CI tests are not the same as a passed browser run. A passed CI run is not human, physical-device or accessibility acceptance. The combined static artifact is not a public release. The PR remains unmerged and the production site remains unmodified.
+
+
+## Second migration batch: Doors98 and hosted Sandbox
+
+- Implemented 2.0 route `/curioid/apps/doors98/` for the single Doors98 desktop host.
+- `sandbox-os` now routes to the hosted view through `?workspace=sandbox-os`, never to a separate desktop shell.
+- Added hosted-parent identity to `ExperienceManifest` and host validation.
+- Desktop settings and Sandbox documents use distinct owners/namespaces: `dead-interface/desktop` and `sandbox-os/workspaces`.
+- Added the static HTML/CSS builder with opaque-origin, no-script/no-network preview; local 2.0 save/reopen, import and export.
+- Added separate Vite bundle build, service-worker precache and rules/Chromium acceptance scripts.
+- Legacy databases and existing desktop/file handles remain untouched and are not opened automatically.
+- This is a focused first slice. Full Doors98 legacy program parity, room/key system, Downloads/file handles and v86 Virtual PC remain pending.
