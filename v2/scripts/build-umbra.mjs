@@ -178,7 +178,21 @@ for(const node of root.nodes){
   const clone=filteredClone(node);
   if(clone)extracted.append(clone);
 }
-extracted.prepend(postcss.parse(`:root{--curioid-ui-copy:#e9eef4;--curioid-ui-line:rgba(177,196,215,.18);--curioid-ui-line-strong:rgba(177,196,215,.32);--curioid-control-accent:#d8ff4f}`));
+extracted.prepend(postcss.parse(`:root{
+  --curioid-ui-ink:#0b1018;
+  --curioid-ui-surface:#121a25;
+  --curioid-ui-surface-raised:#192433;
+  --curioid-ui-surface-high:#202d3d;
+  --curioid-ui-line:rgba(177,196,215,.18);
+  --curioid-ui-line-strong:rgba(177,196,215,.32);
+  --curioid-ui-copy:#e9eef4;
+  --curioid-ui-muted:#9ba9b9;
+  --curioid-ui-accent:var(--acid,#d6ff69);
+  --curioid-ui-cyan:var(--eno-cyan,var(--a-cyan,#8ddce8));
+  --curioid-ui-radius:12px;
+  --curioid-ui-shadow:0 12px 30px rgba(0,0,0,.2);
+  --curioid-control-accent:#d8ff4f;
+}`));
 extracted.append(postcss.parse(`
 html.curioid-os-fullscreen-page-lock,body.curioid-os-fullscreen-page-lock{overflow:hidden!important;overscroll-behavior:none!important}
 .umbra-os.curioid-os-fullscreen-fallback{position:fixed!important;inset:0!important;z-index:2147482000!important;width:100vw!important;height:var(--curioid-fullscreen-height,100dvh)!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;overflow:hidden!important;overscroll-behavior:contain!important;transform:none!important}
