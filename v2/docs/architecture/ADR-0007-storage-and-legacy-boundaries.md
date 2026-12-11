@@ -46,3 +46,10 @@ The legacy source also has app-specific localStorage keys for DUO, Echonoise, Sp
 - Binary files and structured metadata have separate lifecycle and quota behavior.
 - SHA-256 verifies content integrity but does not authenticate a backup file or its author.
 - The first implementation does not automatically migrate existing visitors. A later owner-controlled migration screen and per-app adapters must be tested with synthetic copies first.
+
+
+## Read-only legacy preflight
+
+The first legacy adapter release is intentionally narrow. It contains an explicit database allowlist and an exact-key localStorage reader. Before opening an IndexedDB source, it calls `IDBFactory.databases()` to prove the named database exists at the expected schema version. Browsers without database enumeration fail closed. It calls `open(name)` without a version, rejects and aborts any unexpected `upgradeneeded` event (including a database that disappeared between preflight and open), verifies the named stores, and reads only caller-selected primary keys in a `readonly` transaction. It does not expose a whole-store enumeration function.
+
+The localStorage adapter accepts only the verified key allowlist, reads keys explicitly supplied by the owning app, and caps each value and the total read. It does not enumerate, set, or remove keys. Browser-bound Downloads directory handles are explicitly excluded. These adapters are migration primitives only; no code runs them on page load and no app has switched to the new storage driver.

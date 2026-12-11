@@ -2,6 +2,13 @@ import assert from 'node:assert/strict';
 import { createStoredRecord, validateStorageContract } from '../src/lib/storage/model.ts';
 import { createAppStorage } from '../src/lib/storage/app-storage.ts';
 import {
+  CURIOID_LEGACY_DATABASES,
+  CURIOID_LEGACY_LOCAL_STORAGE_KEYS,
+  inspectLegacyDatabase,
+  readLegacyDatabaseRecords,
+  readLegacyLocalStorageKeys,
+} from '../src/lib/storage/legacy-readers.ts';
+import {
   createBackup,
   parseAndValidateBackup,
   planRestore,
@@ -147,4 +154,66 @@ await assert.rejects(() => restoreBackup(decoded, {
 }), /safety backup is missing current record/);
 assert.equal(unsafeWriteAttempted, false);
 
-console.log('Storage contract checks passed: owner boundaries, scoped records, checksummed backup, asset integrity, restore preview, safety-backup ordering and unrelated-data preservation.');
+
+const kernelDatabase = CURIOID_LEGACY_DATABASES.find(item => item.databaseName === 'curioid-kernel-v1');
+assert.ok(kernelDatabase);
+const absentLegacyFactory = {
+  databases: async () => [],
+  open: () => { throw new Error('open must not be called for a missing legacy database'); },
+};
+await assert.rejects(
+  () => inspectLegacyDatabase(absentLegacyFactory, 'curioid-kernel-v1'),
+  /does not exist.*Refusing to create/,
+);
+await assert.rejects(
+  () => readLegacyDatabaseRecords(absentLegacyFactory, 'curioid-kernel-v1', [{ storeName: 'artifacts', keys: ['a'] }]),
+  /does not exist.*Refusing to create/,
+);
+const versionMismatchFactory = {
+  databases: async () => [{ name: 'curioid-kernel-v1', version: 99 }],
+  open: () => { throw new Error('open must not be called for a schema mismatch'); },
+};
+await assert.rejects(
+  () => inspectLegacyDatabase(versionMismatchFactory, 'curioid-kernel-v1'),
+  /expected 6/,
+);
+const unsupportedLegacyFactory = { open: () => { throw new Error('open must not be called without safe enumeration'); } };
+await assert.rejects(
+  () => inspectLegacyDatabase(unsupportedLegacyFactory, 'curioid-kernel-v1'),
+  /cannot safely enumerate/,
+);
+assert.throws(
+  () => inspectLegacyDatabase(absentLegacyFactory, 'unlisted-user-database'),
+  /not in the CURIOID 2.0 read-only allowlist/,
+);
+await assert.rejects(
+  () => inspectLegacyDatabase(absentLegacyFactory, 'curioid-downloads-connection-v1'),
+  /non-portable/,
+);
+const storageReads = [];
+const sourceValues = new Map([
+  ['aura-synthesis-palettes-v1', '{"palette":["#000","#fff"]}'],
+  ['hypnograft.archive.v1', '{"archives":[]}'],
+]);
+const readonlyStorage = {
+  getItem(key) {
+    storageReads.push(key);
+    return sourceValues.get(key) ?? null;
+  },
+};
+const legacyValues = readLegacyLocalStorageKeys(
+  readonlyStorage,
+  ['aura-synthesis-palettes-v1', 'hypnograft.archive.v1'],
+);
+assert.deepEqual(storageReads, ['aura-synthesis-palettes-v1', 'hypnograft.archive.v1']);
+assert.equal(legacyValues.length, 2);
+assert.throws(
+  () => readLegacyLocalStorageKeys(readonlyStorage, ['unlisted-custom-key']),
+  /not in the CURIOID 2.0 read-only allowlist/,
+);
+assert.throws(
+  () => readLegacyLocalStorageKeys(readonlyStorage, ['aura-synthesis-palettes-v1', 'aura-synthesis-palettes-v1']),
+  /requested more than once/,
+);
+
+console.log('Storage contract checks passed: owner boundaries, scoped records, checksummed backup, asset integrity, restore preview, safety-backup ordering, legacy read-only preflight and unrelated-data preservation.');

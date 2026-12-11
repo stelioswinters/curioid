@@ -1,0 +1,259 @@
+import type { StorageScope } from './model.ts';
+
+export interface LegacyDatabaseDescriptor {
+  readonly ownerAppId: string;
+  readonly databaseName: string;
+  readonly version: number;
+  readonly stores: readonly string[];
+  readonly portable: boolean;
+  readonly note?: string;
+}
+
+export const CURIOID_LEGACY_DATABASES: readonly LegacyDatabaseDescriptor[] = Object.freeze([
+  { ownerAppId: 'curioid-kernel', databaseName: 'curioid-kernel-v1', version: 6, stores: ['artifacts', 'permissions', 'artifact-index', 'local-records', 'host-operations', 'local-data-transfers'], portable: true },
+  { ownerAppId: 'doors98', databaseName: 'Doors98_C_Memory', version: 2, stores: ['items', 'restoreJournal'], portable: true },
+  { ownerAppId: 'doors98', databaseName: 'curioid-user-desktops-v1', version: 1, stores: ['files'], portable: true, note: 'File handles inside records require explicit reconnection after restore.' },
+  { ownerAppId: 'sandbox', databaseName: 'curioid-user-worlds-v1', version: 1, stores: ['packages', 'kv'], portable: true },
+  { ownerAppId: 'sandbox', databaseName: 'curioid-os-studio-drafts-v1', version: 1, stores: ['drafts'], portable: true },
+  { ownerAppId: 'browser-vault', databaseName: 'curioid-browser-vault-v1', version: 2, stores: ['artifacts', 'quotas'], portable: true },
+  { ownerAppId: 'downloads-connection', databaseName: 'curioid-downloads-connection-v1', version: 1, stores: ['connections'], portable: false, note: 'Contains browser-bound directory handles. Never import or export these handles.' },
+  { ownerAppId: 'umbra-os', databaseName: 'curioid-umbra-studio-v1', version: 1, stores: ['documents'], portable: true },
+  { ownerAppId: 'aether-os', databaseName: 'aether-os-local-v1', version: 1, stores: ['workspaces', 'assets'], portable: true },
+  { ownerAppId: 'curioid-exchange', databaseName: 'curioid-exchange-v1', version: 3, stores: ['items'], portable: true },
+  { ownerAppId: 'hypnograft', databaseName: 'hypnograft.workspace', version: 1, stores: ['records', 'meta'], portable: true },
+  { ownerAppId: 'hypnograft', databaseName: 'dreamforger.workspace', version: 1, stores: ['records', 'meta'], portable: true, note: 'Historical fallback. Read only; never delete or upgrade.' },
+]);
+
+export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freeze([
+  'hypnograft.archive.v1',
+  'hypnograft.studio.v1',
+  'hypnograft.career-suite.v1',
+  'hypnograft.shell-preferences.v1',
+  'dreamforge.archive.v1',
+  'dreamforge.studio.v1',
+  'dreamforger.career-suite.v1',
+  'dreamforge.shell-preferences.v1',
+  'aether-os-workspace-index-v1',
+  'aura-synthesis-standing-v2',
+  'aura-synthesis-palettes-v1',
+  'aura-synthesis-personas-v1',
+  'aura-synthesis-curioid-inbox-v1',
+  'aura-recreation-record-v1',
+  'aura-stratoladder-permanent-graveyard-v1',
+  'curioid:duo-profile-storage:v1',
+  'duo-ultra-v2',
+  'curioid:visitor-toolbox:storage:v1',
+  'curioid-toolbox-backup-*',
+  'curioid-echonoise-state-v1',
+]);
+
+interface IndexedDbInfo {
+  readonly name?: string;
+  readonly version?: number;
+}
+
+export interface EnumeratingIdbFactory extends Pick<IDBFactory, 'open'> {
+  databases?: () => Promise<readonly IndexedDbInfo[]>;
+}
+
+export interface LegacyStoreRequest {
+  readonly storeName: string;
+  /** Exact primary keys requested by the owning app. Whole-store scans are not implicit. */
+  readonly keys: readonly (string | number)[];
+}
+
+export interface LegacyRecordValue {
+  readonly storeName: string;
+  readonly key: string | number;
+  readonly found: boolean;
+  readonly value?: unknown;
+}
+
+export interface LegacyDatabaseSnapshot {
+  readonly databaseName: string;
+  readonly databaseVersion: number;
+  readonly ownerAppId: string;
+  readonly readAt: string;
+  readonly records: readonly LegacyRecordValue[];
+}
+
+const MAX_REQUESTED_STORES = 12;
+const MAX_REQUESTED_KEYS = 500;
+const MAX_LOCAL_STORAGE_KEYS = 100;
+const MAX_LOCAL_STORAGE_VALUE_BYTES = 2 * 1024 * 1024;
+const MAX_LOCAL_STORAGE_TOTAL_BYTES = 4 * 1024 * 1024;
+
+function knownDescriptor(databaseName: string): LegacyDatabaseDescriptor {
+  const descriptor = CURIOID_LEGACY_DATABASES.find(item => item.databaseName === databaseName);
+  if (!descriptor) throw new Error(`Legacy database ${databaseName} is not in the CURIOID 2.0 read-only allowlist.`);
+  if (!descriptor.portable) {
+    throw new Error(`Legacy database ${databaseName} contains non-portable browser capabilities and is excluded from migration.`);
+  }
+  return descriptor;
+}
+
+/**
+ * Checks the browser's database inventory before calling open(). This prevents
+ * IndexedDB.open() from silently creating an empty database when a legacy DB is
+ * missing. Browsers without database enumeration fail closed.
+ */
+export async function inspectLegacyDatabase(
+  factory: EnumeratingIdbFactory | undefined,
+  databaseName: string,
+): Promise<LegacyDatabaseDescriptor> {
+  if (!factory || typeof factory.open !== 'function') throw new Error('IndexedDB is unavailable in this browser.');
+  const descriptor = knownDescriptor(databaseName);
+  if (typeof factory.databases !== 'function') {
+    throw new Error('This browser cannot safely enumerate existing IndexedDB databases. Export the legacy app data from its own interface instead.');
+  }
+  const inventory = await factory.databases();
+  const existing = inventory.find(item => item.name === descriptor.databaseName);
+  if (!existing) {
+    throw new Error(`Legacy database ${descriptor.databaseName} does not exist in this browser profile. Refusing to create it.`);
+  }
+  if (existing.version !== descriptor.version) {
+    throw new Error(`Legacy database ${descriptor.databaseName} has version ${String(existing.version)}; expected ${descriptor.version}. No upgrade or write was attempted.`);
+  }
+  return descriptor;
+}
+
+/**
+ * Reads only caller-selected primary keys, from explicitly allowlisted stores,
+ * inside one readonly transaction. Missing databases are never created and
+ * schema mismatches are never upgraded.
+ */
+export async function readLegacyDatabaseRecords(
+  factory: EnumeratingIdbFactory | undefined,
+  databaseName: string,
+  requests: readonly LegacyStoreRequest[],
+): Promise<LegacyDatabaseSnapshot> {
+  const descriptor = await inspectLegacyDatabase(factory, databaseName);
+  if (requests.length < 1 || requests.length > MAX_REQUESTED_STORES) {
+    throw new RangeError(`Request between 1 and ${MAX_REQUESTED_STORES} legacy stores.`);
+  }
+  const seenStores = new Set<string>();
+  let totalKeys = 0;
+  for (const request of requests) {
+    if (!descriptor.stores.includes(request.storeName)) {
+      throw new Error(`Store ${request.storeName} is not declared for legacy database ${databaseName}.`);
+    }
+    if (seenStores.has(request.storeName)) throw new Error(`Legacy store ${request.storeName} was requested more than once.`);
+    seenStores.add(request.storeName);
+    if (!Array.isArray(request.keys) || request.keys.length < 1) throw new Error('Legacy reads require exact primary keys.');
+    totalKeys += request.keys.length;
+    if (request.keys.some(key => typeof key === 'number' ? !Number.isFinite(key) : typeof key !== 'string' || key.length > 512)) {
+      throw new TypeError('Legacy record keys must be bounded strings or finite numbers.');
+    }
+  }
+  if (totalKeys > MAX_REQUESTED_KEYS) throw new RangeError(`Legacy reads are limited to ${MAX_REQUESTED_KEYS} exact keys per request.`);
+
+  return new Promise<LegacyDatabaseSnapshot>((resolve, reject) => {
+    let settled = false;
+    let database: IDBDatabase | undefined;
+    const finish = (error?: unknown, snapshot?: LegacyDatabaseSnapshot) => {
+      if (settled) return;
+      settled = true;
+      try { database?.close(); } catch { /* the browser may already have closed it */ }
+      if (error) reject(error instanceof Error ? error : new Error('Legacy read-only snapshot failed.'));
+      else resolve(snapshot!);
+    };
+    let openRequest: IDBOpenDBRequest;
+    try {
+      // No version argument: this can never request a schema upgrade.
+      openRequest = factory!.open(descriptor.databaseName);
+    } catch (error) {
+      finish(error);
+      return;
+    }
+    openRequest.onupgradeneeded = () => {
+      // The inventory may have changed between databases() and open(). Abort
+      // the initial version transaction rather than creating a replacement DB.
+      try { openRequest.transaction?.abort(); } catch { /* transaction is already aborting */ }
+      finish(new Error(`Legacy database ${descriptor.databaseName} changed after preflight. Refusing to create or upgrade it.`));
+    };
+    openRequest.onblocked = () => finish(new Error(`Legacy database ${descriptor.databaseName} is blocked by another tab. Close that tab and retry.`));
+    openRequest.onerror = () => finish(openRequest.error ?? new Error(`Could not open legacy database ${descriptor.databaseName}.`));
+    openRequest.onsuccess = () => {
+      database = openRequest.result;
+      if (settled) { finish(); return; }
+      if (database.version !== descriptor.version) {
+        finish(new Error(`Legacy database ${descriptor.databaseName} changed version after preflight. No data was read.`));
+        return;
+      }
+      const missing = requests.flatMap(request => database!.objectStoreNames.contains(request.storeName) ? [] : [request.storeName]);
+      if (missing.length) {
+        finish(new Error(`Legacy database ${descriptor.databaseName} is missing declared store(s): ${missing.join(', ')}.`));
+        return;
+      }
+      let transaction: IDBTransaction;
+      const records: LegacyRecordValue[] = [];
+      try {
+        transaction = database.transaction(requests.map(request => request.storeName), 'readonly');
+      } catch (error) {
+        finish(error);
+        return;
+      }
+      transaction.oncomplete = () => finish(undefined, Object.freeze({
+        databaseName: descriptor.databaseName,
+        databaseVersion: descriptor.version,
+        ownerAppId: descriptor.ownerAppId,
+        readAt: new Date().toISOString(),
+        records: Object.freeze(records),
+      }));
+      transaction.onerror = () => finish(transaction.error ?? new Error(`Legacy read of ${descriptor.databaseName} failed.`));
+      transaction.onabort = () => finish(transaction.error ?? new Error(`Legacy read of ${descriptor.databaseName} was aborted.`));
+      for (const request of requests) {
+        const store = transaction.objectStore(request.storeName);
+        for (const key of request.keys) {
+          const read = store.get(key);
+          read.onsuccess = () => records.push(Object.freeze({
+            storeName: request.storeName,
+            key,
+            found: read.result !== undefined,
+            ...(read.result !== undefined ? { value: read.result } : {}),
+          }));
+          read.onerror = () => {
+            try { transaction.abort(); } catch { /* transaction is already aborting */ }
+          };
+        }
+      }
+    };
+  });
+}
+
+export interface ReadOnlyStringStorage {
+  getItem(key: string): string | null;
+}
+
+export interface LegacyLocalStorageValue {
+  readonly key: string;
+  readonly value: string | null;
+}
+
+/** Reads only exact, source-verified localStorage keys. No key enumeration or writes are exposed. */
+export function readLegacyLocalStorageKeys(
+  storage: ReadOnlyStringStorage,
+  keys: readonly string[],
+): readonly LegacyLocalStorageValue[] {
+  if (!storage || typeof storage.getItem !== 'function') throw new Error('The caller did not provide a readable legacy storage object.');
+  if (keys.length < 1 || keys.length > MAX_LOCAL_STORAGE_KEYS) {
+    throw new RangeError(`Request between 1 and ${MAX_LOCAL_STORAGE_KEYS} exact localStorage keys.`);
+  }
+  const seen = new Set<string>();
+  let totalBytes = 0;
+  const results: LegacyLocalStorageValue[] = [];
+  for (const key of keys) {
+    if (!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes(key)) {
+      throw new Error(`localStorage key ${key} is not in the CURIOID 2.0 read-only allowlist.`);
+    }
+    if (seen.has(key)) throw new Error(`localStorage key ${key} was requested more than once.`);
+    seen.add(key);
+    const value = storage.getItem(key);
+    const bytes = new TextEncoder().encode(key).byteLength + (value === null ? 0 : new TextEncoder().encode(value).byteLength);
+    if (bytes > MAX_LOCAL_STORAGE_VALUE_BYTES) throw new RangeError(`localStorage key ${key} exceeds the 2 MiB per-value read limit.`);
+    totalBytes += bytes;
+    if (totalBytes > MAX_LOCAL_STORAGE_TOTAL_BYTES) throw new RangeError('The selected legacy localStorage values exceed the 4 MiB read limit.');
+    results.push(Object.freeze({ key, value }));
+  }
+  return Object.freeze(results);
+}

@@ -61,3 +61,10 @@ The listed database versions/stores are verified from the 0.1.628 source. They a
 - App-level schema downgrade/upgrade support in the new runtime.
 
 These are blockers to enabling automatic visitor migration, not blockers to building the isolated 2.0 storage contracts.
+
+
+## 2.0 read-only preflight policy
+
+The current allowlist is implemented in `src/lib/storage/legacy-readers.ts`. Every database is paired with an exact owner label, expected schema version and allowed object-store list. The Downloads connection database is catalogued but not portable and is refused by the reader. The source module requires IndexedDB database enumeration before it opens any legacy DB. It does not open a nonexistent DB, does not request a version upgrade, and aborts an unexpected creation/upgrade event. Each store read requires exact string/number primary keys supplied by the owning app. The localStorage adapter similarly reads only exact source-verified keys and has read-size limits.
+
+This is not yet a full migration runner. Per-app key discovery, bounded binary export, reference conversion, versioned transforms and read-back acceptance remain app-owned pilot work. The original databases and keys remain the only active legacy write owners.

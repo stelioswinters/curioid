@@ -153,3 +153,14 @@ The inventory was regenerated directly from `runtime/site-runtime-current.js` in
 - Fixed byte handling by copying incoming bytes into an owned `ArrayBuffer` before Web Crypto or Blob APIs. Preserved the integrity algorithm as a literal type. Transaction event handlers now close over the locally initialized transaction. Removed unused storage helpers/imports.
 - Tightened restore further: the caller must produce a complete pre-restore bundle (including app-collected OPFS bytes); the runtime validates its manifest and verifies every current structured record is represented before saving that bundle. Tests cover record payload tampering and reject incomplete safety backups before any write.
 - Prior failure runs are retained as evidence. Only a passing exact-head push and PR run can clear this gate.
+
+
+### Exact-head Phase 3 storage verification - 11 December 2026
+
+- Storage type/build corrections are committed in `76acbc7de6c5c1079046a4d4c49532f9725a0db1`.
+- Exact-head push run `48788750881` and PR run `48788757660` both completed successfully on that commit. The workflows passed the registry validator, app-host lifecycle test, storage contract runner, strict homepage TypeScript check, Astro diagnostics, static Astro build, Chromium setup, paired screenshots and browser interactions at desktop/laptop/tablet/phone.
+- Paired artifact ID `16524193074` contains source and preview captures plus `summary.json`. All local captures returned HTTP 200; no horizontal overflow; featured cards visible 4/4/2/1; previous/next, Games filter and Espen Pro search passed. The report still sets `pixelComparisonPerformed=false`.
+- Storage tests now check app namespace ownership, malformed/circular payload rejection, checksum mismatch for binary data and edited record payloads, duplicate backup keys, restore approval, safety-backup completeness and unrelated-data preservation. The test data is synthetic and in memory.
+- A restore now requires the app owner to build a complete pre-restore bundle including any referenced OPFS files, and the runtime verifies that every current structured record appears before persisting the safety bundle. Asset contents are immutable/content-addressed in OPFS; cleanup/ref-counting remains deferred.
+- Latest exact head at this point: `76acbc7de6c5c1079046a4d4c49532f9725a0db1`. PR #56 remains open and unmerged.
+- Next batch adds a read-only legacy preflight: exact source database allowlist, existing-database enumeration before open, expected schema/store checks, exact primary-key reads in readonly transactions, and a bounded allowlisted localStorage reader. It must remain dormant until an app migration pilot explicitly calls it.
