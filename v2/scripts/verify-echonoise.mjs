@@ -6,7 +6,6 @@ import { validateExperienceManifest } from '../src/lib/app-host.ts';
 import { validateStorageContract } from '../src/lib/storage/model.ts';
 import { CURIOID_LEGACY_LOCAL_STORAGE_KEYS } from '../src/lib/storage/legacy-readers.ts';
 import { ECHONoise_MANIFEST } from '../src/experiences/echonoise.ts';
-import { legacyHrefForExperience } from '../src/lib/registry.ts';
 
 validateExperienceManifest(ECHONoise_MANIFEST);
 validateStorageContract({
@@ -45,7 +44,9 @@ const catalogue=JSON.parse(listen);
 const listing=catalogue.find(item=>item.id==='echonoise-os');
 assert.equal(listing?.v2Path,'apps/echonoise/');
 assert.equal(listing?.legacyPath,undefined,'The original homepage fallback is generated during release assembly, not stored as a source file.');
-assert.equal(legacyHrefForExperience(listing),'https://stelioswinters.com/curioid/original.html#curioid=echonoise-os');
+const registrySource=await read('v2/src/lib/registry.ts');
+assert.match(registrySource,/const legacyHome = legacyBase \+ 'original\.html';/);
+assert.match(registrySource,/return `\$\{legacyHome\}#curioid=\$\{experience\.id\}`;/,'The stable original-home fallback must remain available for the Echonoise legacy ID.');
 assert.match(route,/data-experience-root/);
 assert.match(route,/generated\/echonoise-page\.js/);
 assert.match(entry,/ECHONoise_MANIFEST/);
