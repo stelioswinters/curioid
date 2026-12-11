@@ -110,6 +110,31 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     @media(max-width:900px){.echo-workspace{grid-template-columns:1fr}.echo-side{grid-template-columns:1fr 1fr}.echo-transport span{margin-left:0}}
     @media(max-width:650px){.echo-arrangement-track{grid-template-columns:repeat(2,minmax(0,1fr))}.echo-piano-tools{grid-template-columns:1fr}.echo-page{padding:5px}.echo-app{padding:9px;border-radius:10px}.echo-topbar{gap:7px}.echo-wordmark{font-size:15px}.echo-heading b{font-size:9px}.echo-heading small{font-size:6px}.echo-save-state{display:none}.echo-head-actions button{min-height:29px;font-size:8px}.echo-intro{align-items:flex-start}.echo-live-indicator{font-size:7px;padding:7px}.echo-side{grid-template-columns:1fr}.echo-track{grid-template-columns:74px minmax(0,1fr);gap:5px}.echo-track-name{gap:5px}.echo-track-name b{font-size:8px}.echo-track-name small{font-size:6px}.echo-steps{gap:2px}.echo-step{height:22px!important;min-height:22px!important;border-radius:3px!important}.echo-lyric-grid{grid-template-columns:1fr}.echo-data-note{display:none}.echo-transport span{width:100%}.echo-lyric-actions span{flex-basis:100%}}
     @media(prefers-reduced-motion:reduce){.echo-app *{scroll-behavior:auto!important;transition:none!important}}
+
+    .echo-voice-suite{margin-top:12px}
+    .echo-suite-actions,.echo-fx-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+    .echo-suite-actions button,.echo-fx-head button{padding:8px 10px;border:1px solid var(--echo-line);border-radius:7px;background:#0b131e;color:var(--echo-copy);font:8px ui-monospace,monospace}
+    .echo-mix-table{display:grid;gap:7px}
+    .echo-mix-row{display:grid;grid-template-columns:minmax(145px,1.15fr) minmax(100px,.8fr) minmax(120px,1fr) minmax(120px,1fr);align-items:center;gap:12px;padding:10px;border:1px solid var(--echo-line);border-radius:8px;background:#0a121d;min-width:0}
+    .echo-voice-toggle{display:flex;align-items:center;gap:9px;min-width:0;color:var(--echo-copy);font-size:10px}
+    .echo-voice-toggle input{width:15px;height:15px;accent-color:var(--echo-accent);flex:0 0 auto}
+    .echo-voice-toggle span{display:grid;gap:3px;min-width:0}
+    .echo-voice-toggle b{font-size:9px;letter-spacing:.08em}
+    .echo-voice-toggle small{font:7px ui-monospace,monospace;color:var(--echo-muted)}
+    .echo-mix-interval,.echo-mix-range{display:grid;gap:6px;color:var(--echo-muted);font:8px ui-monospace,monospace;letter-spacing:.07em;min-width:0}
+    .echo-mix-interval select{width:100%;min-width:0;min-height:32px;padding:6px;border:1px solid var(--echo-line);border-radius:6px;background:#0b131e;color:var(--echo-copy);font:8px ui-monospace,monospace}
+    .echo-mix-range span{display:flex;justify-content:space-between;gap:5px}
+    .echo-mix-range output,.echo-fx-grid output,.echo-room-controls output{color:var(--echo-accent)}
+    .echo-mix-range input,.echo-fx-grid input,.echo-room-controls input{width:100%;accent-color:var(--echo-accent)}
+    .echo-fx-head{justify-content:space-between;margin:19px 0 11px}
+    .echo-fx-head small{font:8px ui-monospace,monospace;letter-spacing:.15em;color:var(--echo-accent)}
+    .echo-fx-head h3{margin:5px 0 0;color:var(--echo-copy);font-size:14px}
+    .echo-fx-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px}
+    .echo-room-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+    .echo-room-controls select{width:100%;min-height:36px;padding:8px;border:1px solid var(--echo-line);border-radius:7px;background:#0b131e;color:var(--echo-copy);font-size:10px}
+    @media(max-width:850px){.echo-mix-row{grid-template-columns:1fr 1fr}.echo-fx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:520px){.echo-mix-row{grid-template-columns:1fr 1fr;gap:9px}.echo-voice-toggle{grid-column:1/-1}.echo-room-controls{grid-template-columns:1fr}.echo-suite-actions{width:100%}.echo-suite-actions button{flex:1}.echo-fx-grid{grid-template-columns:1fr 1fr}}
+
   </style>
   <script is:inline type="module" src="/curioid/generated/echonoise-page.js"></script>
 </SiteLayout>

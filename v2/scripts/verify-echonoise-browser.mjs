@@ -29,7 +29,10 @@ try{
     patternBanks:{A:[[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],B:[[0,1,0,0,1,0,0,0,1,0,0,0,1,0,0,0]]},
     arrangement:['A','B','B','A'],pianoNotes:[{step:3,midi:72,duration:4,velocity:.65}],pianoNoteLength:4,pianoVelocity:65,
     lyrics:'the neon river carries us home',
-    vocalPronunciationOverrides:'neon = N IY1 AO0 N'
+    vocalPronunciationOverrides:'neon = N IY1 AO0 N',
+    voices:[true,false,true,true,false],levels:[.6,.5,.9,.4,.3],pan:[-.6,-.2,0,.4,.7],
+    intervals:[-12,-7,0,5,12],mood:'glass',detuning:35,reverb:65,
+    fx:{echo:41,feedback:24,harmonics:52,filter:74,glitch:10,drive:18,stereo:80,decay:54}
   });
   const legacySongs=JSON.stringify([{version:1,name:'Recovered draft',bpm:98,pattern:[[1,0,0,0]],lyrics:'old songbook line'}]);
   const legacyStudies=JSON.stringify([{title:'Recovered lyric study',phrase:'neon river',words:[]}]);
@@ -65,6 +68,11 @@ try{
   assert.equal(await page.locator('[data-echo-lyrics]').inputValue(),'the neon river carries us home');
   assert.match(await page.locator('[data-echo-song-list]').textContent(),/Recovered draft/);
   assert.match(await page.locator('[data-echonoise-app]').getAttribute('data-theme'),/violet/);
+  assert.equal(await page.locator('[data-echo-voice="1"]').isChecked(),false);
+  assert.equal(await page.locator('[data-echo-level="2"]').inputValue(),'90');
+  assert.equal(await page.locator('[data-echo-pan="3"]').inputValue(),'40');
+  assert.equal(await page.locator('[data-echo-fx="echo"]').inputValue(),'41');
+  assert.equal(await page.locator('[data-echo-mood]').inputValue(),'glass');
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),legacySession);
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-songbook-v1')),legacySongs);
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-lexicon-studies-v1')),legacyStudies);
@@ -88,6 +96,13 @@ try{
   assert.equal(stored.session?.payload?.state?.vocalPronunciationOverrides,'neon = N IY1 AO0 N');
   assert.deepEqual(stored.session?.payload?.state?.arrangement,['A','B','B','A']);
   assert.equal(stored.session?.payload?.state?.pianoNotes?.[0]?.midi,72);
+  assert.deepEqual(stored.session?.payload?.state?.voices,[true,false,true,true,false]);
+  assert.deepEqual(stored.session?.payload?.state?.levels,[.6,.5,.9,.4,.3]);
+  assert.deepEqual(stored.session?.payload?.state?.pan,[-.6,-.2,0,.4,.7]);
+  assert.deepEqual(stored.session?.payload?.state?.intervals,[-12,-7,0,5,12]);
+  assert.equal(stored.session?.payload?.state?.mood,'glass');
+  assert.equal(stored.session?.payload?.state?.fx.echo,41);
+  assert.equal(stored.session?.payload?.state?.reverb,65);
   assert.equal(stored.songbook?.payload?.songs?.[0]?.name,'Recovered draft');
   assert.equal(stored.lexicon?.payload?.studies?.[0]?.title,'Recovered lyric study');
   assert.equal(stored.arcade?.payload?.stats?.six?.best,12);
@@ -100,6 +115,15 @@ try{
   await page.locator('[data-echo-arrangement="1"]').selectOption('C');
   await page.locator('[data-echo-piano-length]').evaluate(element=>{element.value='6';element.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.locator('[data-echo-piano-step="5"][data-echo-piano-midi="76"]').click();
+  await page.locator('[data-echo-voice="1"]').check();
+  await page.locator('[data-echo-interval="3"]').selectOption('7');
+  await page.locator('[data-echo-level="2"]').evaluate(element=>{element.value='74';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('[data-echo-pan="3"]').evaluate(element=>{element.value='-45';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('[data-echo-fx="echo"]').evaluate(element=>{element.value='58';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('[data-echo-mood]').selectOption('bright');
+  await page.locator('[data-echo-interval="3"]').selectOption('7');
+  await page.locator('[data-echo-detune]').evaluate(element=>{element.value='48';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('[data-echo-reverb]').evaluate(element=>{element.value='72';element.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.waitForFunction(async()=>{
     const request=indexedDB.open('curioid-v2-storage-v1');
     const db=await new Promise(resolve=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>resolve(null);});
@@ -107,7 +131,7 @@ try{
     const tx=db.transaction('records','readonly');
     const record=await new Promise(resolve=>{const get=tx.objectStore('records').get(JSON.stringify(['echonoise-os','echonoise-os/workspace','session']));get.onsuccess=()=>resolve(get.result||null);get.onerror=()=>resolve(null);});
     const state=record?.payload?.state;
-    db.close();return state?.bpm===126&&state?.vocalPronunciationOverrides==='neon = N IY1 EH0 N'&&state?.lyrics==='the neon river carries us home'&&state?.patternBanks?.B?.[0]?.[2]===true&&state?.arrangement?.[1]==='C'&&state?.pianoNoteLength===6&&state?.pianoNotes?.some(note=>note.step===5&&note.midi===76&&note.duration===6)&&state?.pianoNotes?.some(note=>note.step===3&&note.midi===72&&note.duration===4&&note.velocity===.65);
+    db.close();return state?.bpm===126&&state?.vocalPronunciationOverrides==='neon = N IY1 EH0 N'&&state?.lyrics==='the neon river carries us home'&&state?.patternBanks?.B?.[0]?.[2]===true&&state?.arrangement?.[1]==='C'&&state?.pianoNoteLength===6&&state?.pianoNotes?.some(note=>note.step===5&&note.midi===76&&note.duration===6)&&state?.pianoNotes?.some(note=>note.step===3&&note.midi===72&&note.duration===4&&note.velocity===.65)&&state?.voices?.[1]===true&&state?.levels?.[2]===.74&&state?.pan?.[3]===-.45&&state?.intervals?.[3]===7&&state?.fx?.echo===58&&state?.mood==='bright'&&state?.detuning===48&&state?.reverb===72;
   },null,{timeout:10000});
   await page.locator('[data-echo-save-song]').click();
   await page.waitForFunction(async()=>{
@@ -117,7 +141,7 @@ try{
     const tx=db.transaction('records','readonly');
     const record=await new Promise(resolve=>{const get=tx.objectStore('records').get(JSON.stringify(['echonoise-os','echonoise-os/workspace','songbook']));get.onsuccess=()=>resolve(get.result||null);get.onerror=()=>resolve(null);});
     const songs=record?.payload?.songs||[],saved=songs[1];
-    db.close();return songs.length===2&&saved?.arrangement?.[1]==='C'&&saved?.pianoNotes?.some(note=>note.step===5&&note.midi===76&&note.duration===6)&&saved?.pianoNotes?.some(note=>note.step===3&&note.midi===72&&note.duration===4);
+    db.close();return songs.length===2&&saved?.arrangement?.[1]==='C'&&saved?.pianoNotes?.some(note=>note.step===5&&note.midi===76&&note.duration===6)&&saved?.pianoNotes?.some(note=>note.step===3&&note.midi===72&&note.duration===4)&&saved?.voices?.[1]===true&&saved?.levels?.[2]===.74&&saved?.pan?.[3]===-.45&&saved?.fx?.echo===58&&saved?.mood==='bright';
   });
   await page.locator('[data-echo-play]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-stop]')?.disabled===false);
@@ -139,6 +163,10 @@ try{
   await page.waitForFunction(()=>document.querySelector('[data-echo-status]')?.textContent?.includes('RECOVERED'));
   assert.equal(await page.locator('[data-echo-arrangement="1"]').inputValue(),'C','Saved arrangement was not restored after browser reload.');
   assert.equal(await page.locator('[data-echo-piano-step="5"][data-echo-piano-midi="76"]').getAttribute('aria-pressed'),'true','Saved piano note was not restored after browser reload.');
+  assert.equal(await page.locator('[data-echo-voice="1"]').isChecked(),true,'Choir Matrix voice enable was not restored after reload.');
+  assert.equal(await page.locator('[data-echo-level="2"]').inputValue(),'74','Audio Console level was not restored after reload.');
+  assert.equal(await page.locator('[data-echo-pan="3"]').inputValue(),'-45','Audio Console pan was not restored after reload.');
+  assert.equal(await page.locator('[data-echo-fx="echo"]').inputValue(),'58','EchoWeave effect was not restored after reload.');
   await page.locator('[data-echo-throat]').click();
   await page.waitForURL(/throat-lab\.html/);
   assert.equal(await page.locator('#word-input').inputValue(),'the neon river carries us home','Echonoise did not hand its lyric to THROAT.');

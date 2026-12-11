@@ -31,12 +31,49 @@ const TONES=['glass','wood','wire','hollow','brass','tape','radio','choir'];
 type BankId='A'|'B'|'C'|'D';
 type Pattern=boolean[][];
 type PianoNote={step:number;midi:number;duration:number;velocity:number};
-interface EchoState {
+interface EchoState extends EchoAudioSettings {
   version:2; bpm:number; key:number; scale:string; tone:string; selectedPattern:BankId;
   patternBanks:Record<BankId,Pattern>; pattern:Pattern; arrangement:BankId[];
   pianoNotes:PianoNote[]; pianoNoteLength:number; pianoVelocity:number;
   lyrics:string; vocalPronunciationOverrides:string; theme:string; masterVolume:number; muted:boolean;
 }
+type FxKey='echo'|'feedback'|'harmonics'|'filter'|'glitch'|'drive'|'stereo'|'decay';
+interface EchoAudioSettings {
+  voices:boolean[]; levels:number[]; pan:number[]; intervals:number[];
+  mood:string; detuning:number; reverb:number; fx:Record<FxKey,number>;
+}
+const DEFAULT_VOICES=[true,true,true,true,false];
+const DEFAULT_LEVELS=[.72,.62,.78,.62,.58];
+const DEFAULT_PAN=[-.72,-.34,0,.34,.72];
+const DEFAULT_INTERVALS=[-12,-5,0,7,12];
+const DEFAULT_FX:Record<FxKey,number>={echo:38,feedback:28,harmonics:52,filter:68,glitch:12,drive:14,stereo:72,decay:48};
+const FX_CONTROLS:Array<[FxKey,string]>=[
+  ['echo','Echo send'],['feedback','Feedback'],['harmonics','Harmonics'],
+  ['filter','Filter brightness'],['glitch','Pitch instability'],['drive','Saturation'],
+  ['stereo','Stereo width'],['decay','Tail decay'],
+];
+const MOOD_INTERVALS:Record<string,number[]>={
+  warm:[-12,-5,0,7,12],glass:[0,12,19,24,28],low:[-12,-5,0,7,12],
+  uneasy:[0,6,3,10,13],bright:[0,7,12,16,19],
+};
+function normalizeAudioSettings(input:Record<string,unknown>):EchoAudioSettings{
+  const array=(value:unknown,fallback:number[],min:number,max:number)=>Array.from({length:5},(_,index)=>{
+    const raw=Array.isArray(value)?Number(value[index]):fallback[index]??0;
+    return Math.max(min,Math.min(max,Number.isFinite(raw)?raw:fallback[index]??0));
+  });
+  const rawFx=isRecord(input.fx)?input.fx:{};
+  const fx=Object.fromEntries(FX_CONTROLS.map(([key])=>[key,Math.max(0,Math.min(100,Number.isFinite(Number(rawFx[key]))?Number(rawFx[key]):DEFAULT_FX[key]))])) as Record<FxKey,number>;
+  const rawVoices=Array.isArray(input.voices)?input.voices:DEFAULT_VOICES;
+  return {
+    voices:Array.from({length:5},(_,index)=>rawVoices[index]===undefined?DEFAULT_VOICES[index]===true:rawVoices[index]===true),
+    levels:array(input.levels,DEFAULT_LEVELS,0,1),pan:array(input.pan,DEFAULT_PAN,-1,1),
+    intervals:array(input.intervals,DEFAULT_INTERVALS,-24,24).map(value=>Math.round(value)),
+    mood:Object.hasOwn(MOOD_INTERVALS,String(input.mood))?String(input.mood):'warm',
+    detuning:Math.max(0,Math.min(100,Number.isFinite(Number(input.detuning))?Number(input.detuning):22)),
+    reverb:Math.max(0,Math.min(100,Number.isFinite(Number(input.reverb))?Number(input.reverb):54)),fx,
+  };
+}
+
 const blankPattern=():Pattern=>Array.from({length:5},()=>Array(16).fill(false));
 const bankIds:BankId[]=['A','B','C','D'];
 function normalizeArrangement(value:unknown):BankId[]{
@@ -93,7 +130,7 @@ function copyPattern(value:unknown):Pattern{
 }
 function defaultState():EchoState{
   const banks={A:copyPattern(defaultPattern),B:blankPattern(),C:blankPattern(),D:blankPattern()};
-  return {version:2,bpm:108,key:0,scale:'minor',tone:'glass',selectedPattern:'A',patternBanks:banks,pattern:copyPattern(banks.A),arrangement:['A','A','A','A'],pianoNotes:[],pianoNoteLength:2,pianoVelocity:78,lyrics:'Neon rivers carry us home\nWhere the echoes learn to glow',vocalPronunciationOverrides:'',theme:'neon',masterVolume:.78,muted:false};
+  return {version:2,bpm:108,key:0,scale:'minor',tone:'glass',selectedPattern:'A',patternBanks:banks,pattern:copyPattern(banks.A),arrangement:['A','A','A','A'],pianoNotes:[],pianoNoteLength:2,pianoVelocity:78,lyrics:'Neon rivers carry us home\nWhere the echoes learn to glow',vocalPronunciationOverrides:'',theme:'neon',masterVolume:.78,muted:false,...normalizeAudioSettings({})};
 }
 function isRecord(value:unknown):value is Record<string,unknown>{
   return Boolean(value)&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
@@ -124,6 +161,7 @@ function normalizeState(input:unknown):EchoState{
   state.theme=['neon','violet','amber'].includes(String(input.theme))?String(input.theme):'neon';
   state.masterVolume=Math.max(0,Math.min(1,Number.isFinite(Number(input.masterVolume))?Number(input.masterVolume):.78));
   state.muted=input.muted===true;
+  Object.assign(state,normalizeAudioSettings(input));
   return state;
 }
 function parseLegacy(raw:string|null):unknown{
@@ -156,6 +194,7 @@ function sanitizeSongs(value:unknown):Record<string,unknown>[] {
     pianoVelocity:Math.max(10,Math.min(100,Math.round(Number(song.pianoVelocity)||78))),
     vocalNotes:Array.isArray(song.vocalNotes)?song.vocalNotes.slice(0,48):[],
     vocalPronunciationOverrides:boundedText(song.vocalPronunciationOverrides,280000),
+    ...normalizeAudioSettings(song),
   }));
 }
 function safeJson(value:unknown):JsonValue{return JSON.parse(JSON.stringify(value)) as JsonValue;}
@@ -182,6 +221,12 @@ function markup():string{
         '<section class="echo-panel echo-library"><div class="echo-panel-head"><div><small>03 / SONGBOOK</small><h2>Keep a good idea</h2></div></div><label class="echo-control">SONG NAME<input type="text" maxlength="64" value="Untitled signal" data-echo-song-name></label><button type="button" class="echo-wide-button" data-echo-save-song>SAVE TO SONGBOOK</button><div class="echo-song-list" data-echo-song-list><p>No songs saved yet.</p></div></section>'+
       '</aside>'+
     '</div>'+
+    '<section class="echo-panel echo-voice-suite"><div class="echo-panel-head"><div><small>06 / CHOIR MATRIX & AUDIO CONSOLE</small><h2>Arrange the voices</h2><p>Enable each part, choose its harmony, then balance level and stereo position. Changes feed the sequencer and piano playback.</p></div><div class="echo-suite-actions"><button type="button" data-echo-mixer-reset>RESET MIX</button><button type="button" data-echo-mixer-solo>SOLO KIRA</button></div></div>'+
+      '<div class="echo-mix-table">'+TRACKS.map((track,index)=>'<div class="echo-mix-row" style="--voice:'+track.color+'"><label class="echo-voice-toggle"><input type="checkbox" data-echo-voice="'+index+'" '+(DEFAULT_VOICES[index]?'checked':'')+'><i></i><span><b>'+track.name+'</b><small>'+track.role+'</small></span></label><label class="echo-mix-interval">HARMONY<select data-echo-interval="'+index+'">'+[[-12,'-1 OCT'],[-7,'-5TH'],[-5,'-4TH'],[-3,'-3RD'],[0,'UNISON'],[3,'+3RD'],[4,'+3RD MAJ'],[5,'+4TH'],[7,'+5TH'],[12,'+1 OCT'],[19,'+12TH'],[24,'+2 OCT']].map(([value,label])=>'<option value="'+value+'"'+(DEFAULT_INTERVALS[index]===value?' selected':'')+'>'+label+'</option>').join('')+'</select></label><label class="echo-mix-range"><span>LEVEL <output data-echo-level-out="'+index+'">'+Math.round(DEFAULT_LEVELS[index]*100)+'%</output></span><input type="range" min="0" max="100" value="'+Math.round(DEFAULT_LEVELS[index]*100)+'" data-echo-level="'+index+'"></label><label class="echo-mix-range"><span>PAN <output data-echo-pan-out="'+index+'">'+Math.round(DEFAULT_PAN[index]*100)+'%</output></span><input type="range" min="-100" max="100" value="'+Math.round(DEFAULT_PAN[index]*100)+'" data-echo-pan="'+index+'"></label></div>').join('')+'</div>'+
+      '<div class="echo-fx-head"><div><small>ECHOWEAVE / REFLECTION PROCESSOR</small><h3>Shape the room</h3></div><button type="button" data-echo-fx-dream>DREAM PRESET</button></div>'+
+      '<div class="echo-fx-grid">'+FX_CONTROLS.map(([key,label])=>'<label class="echo-control"><span>'+label.toUpperCase()+' <output data-echo-fx-out="'+key+'">'+DEFAULT_FX[key]+'%</output></span><input type="range" min="0" max="100" value="'+DEFAULT_FX[key]+'" data-echo-fx="'+key+'"></label>').join('')+'</div>'+
+      '<div class="echo-room-controls"><label class="echo-control">CHOIR MOOD<select data-echo-mood>'+Object.entries(MOOD_INTERVALS).map(([mood])=>'<option value="'+mood+'"'+(mood==='warm'?' selected':'')+'>'+mood.toUpperCase()+'</option>').join('')+'</select></label><label class="echo-control"><span>DETUNING <output data-echo-detune-out>22%</output></span><input type="range" min="0" max="100" value="22" data-echo-detune></label><label class="echo-control"><span>ROOM RETURN <output data-echo-reverb-out>54%</output></span><input type="range" min="0" max="100" value="54" data-echo-reverb></label></div>'+
+      '<p class="echo-sequencer-note">The feedback loop is bounded for safe, controlled playback. Voice balance, harmonies and EchoWeave settings are stored with the session and every Songbook save.</p></section>'+
     '<section class="echo-panel echo-arrangement"><div class="echo-panel-head"><div><small>03 / SONG STRUCTURE</small><h2>Arrange your patterns</h2><p>Each bar selects one of your four patterns. Playback follows this order and loops the arrangement.</p></div><div class="echo-arrangement-actions"><button type="button" data-echo-arrangement-add>+ ADD BAR</button><button type="button" data-echo-arrangement-remove>REMOVE BAR</button></div></div><div class="echo-arrangement-track" data-echo-arrangement-track>'+arrangementMarkup(['A','A','A','A'])+'</div><div class="echo-sequencer-note">Up to 16 bars per arrangement. Change a bar to A, B, C or D without overwriting the pattern itself.</div></section>'+
     '<section class="echo-panel echo-piano"><div class="echo-panel-head"><div><small>04 / NOTE EDITOR</small><h2>Piano roll</h2><p>Place individual notes over the pattern loop. Notes are saved with the session and every Songbook entry.</p></div><span class="echo-data-note" data-echo-piano-count>0 NOTES</span></div><div class="echo-piano-tools"><label class="echo-control"><span>NOTE LENGTH <output data-echo-piano-length-out>2 STEPS</output></span><input type="range" min="1" max="16" value="2" data-echo-piano-length></label><label class="echo-control"><span>VELOCITY <output data-echo-piano-velocity-out>78%</output></span><input type="range" min="10" max="100" value="78" data-echo-piano-velocity></label></div><div class="echo-piano-grid" data-echo-piano-grid>'+pianoRollMarkup([])+'</div><div class="echo-sequencer-note">Click a key cell to add or remove a note. The piano roll plays alongside the selected pattern bank and follows the same 16-step bar.</div></section>'+
     '<section class="echo-panel echo-lyric-lab"><div class="echo-panel-head"><div><small>05 / WORDS INTO SOUND</small><h2>Lyric & pronunciation lab</h2><p>Share one pronunciation dictionary and one custom-override owner with THROAT.</p></div><span class="echo-data-note">SHARED LEXICON / LOADED ON DEMAND</span></div>'+
@@ -192,7 +237,7 @@ function markup():string{
 }
 
 export const ECHONoise_MANIFEST:ExperienceManifest=Object.freeze({
-  id:OWNER,title:'Echonoise Studio',summary:'A five-voice music workstation with multi-pattern arrangement, editable piano roll, songbook and a shared pronunciation lab.',
+  id:OWNER,title:'Echonoise Studio',summary:'A five-voice music workstation with multi-pattern arrangement, editable piano roll, voice mixer, EchoWeave effects and a shared pronunciation lab.',
   version:'2.0.0',coreApiVersion:'2.0',category:'listen',entry:'echonoise-studio',
   routeAliases:['echonoise-os','original.html#curioid=echonoise-os'],
   capabilities:['storage','audio','files'] as const,presentations:['standalone'] as const,
@@ -267,7 +312,9 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       let studies:JsonRecord[]=[];
       let palettes:JsonRecord[]=[];
       let disposed=false,paused=false,playing=false,step=0,arrangementBar=0,stepTimer=0;
-      let audioContext:AudioContext|null=null,master:GainNode|null=null;
+      let audioContext:AudioContext|null=null,master:GainNode|null=null,mixBus:GainNode|null=null;
+      let delaySend:GainNode|null=null,delayNode:DelayNode|null=null,delayFeedback:GainNode|null=null;
+      let echoFilter:BiquadFilterNode|null=null,echoShaper:WaveShaperNode|null=null,echoWet:GainNode|null=null,dryGain:GainNode|null=null,compressor:DynamicsCompressorNode|null=null;
       let activeNodes=new Set<OscillatorNode>();
       let saveQueue=Promise.resolve();
       let pendingSaveTimer=0;
@@ -295,8 +342,10 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       try{
         const hasLegacySession=oldState!==null||oldEcho!==null||oldChoir!==null;
         const fallbackState=oldState!==null?oldState:(Array.isArray(oldEcho)?{pattern:oldEcho,patternBanks:{A:oldEcho},selectedPattern:'A'}:{});
+        const normalizedLegacyState=normalizeState(fallbackState);
+        if(Array.isArray(oldChoir)&&(!isRecord(fallbackState)||!Array.isArray(fallbackState.voices)))normalizedLegacyState.voices=Array.from({length:5},(_,index)=>oldChoir[index]===true);
         const sessionArchive=safeJson({session:oldState,legacyEchoPatterns:oldEcho,legacyChoirVoices:oldChoir});
-        sessionRecord=await migrateSlot('session',hasLegacySession?{format:'curioid-echonoise-session-v2',state:safeJson(normalizeState(fallbackState)),legacyArchive:sessionArchive}:null);
+        sessionRecord=await migrateSlot('session',hasLegacySession?{format:'curioid-echonoise-session-v2',state:safeJson(normalizedLegacyState),legacyArchive:sessionArchive}:null);
         const currentState=sessionRecord?.payload;
         if(isRecord(currentState)&&isRecord(currentState.state)){state=normalizeState(currentState.state);legacyArchive=currentState.legacyArchive??null;}
         songRecord=await migrateSlot('songbook',Array.isArray(oldSongbook)?{format:'curioid-echonoise-songbook-v2',songs:safeJson(sanitizeSongs(oldSongbook)),legacyArchive:safeJson(oldSongbook)}:null);
@@ -372,6 +421,16 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const volume=$('[data-echo-volume]') as HTMLInputElement|null;if(volume)volume.value=String(Math.round(state.masterVolume*100));
         const volumeOut=$('[data-echo-volume-out]');if(volumeOut)volumeOut.textContent=Math.round(state.masterVolume*100)+'%';
         const mute=$('[data-echo-mute]') as HTMLInputElement|null;if(mute)mute.checked=state.muted;
+        const mood=$('[data-echo-mood]') as HTMLSelectElement|null;if(mood)mood.value=state.mood;
+        const detune=$('[data-echo-detune]') as HTMLInputElement|null;if(detune)detune.value=String(state.detuning);
+        const detuneOut=$('[data-echo-detune-out]');if(detuneOut)detuneOut.textContent=Math.round(state.detuning)+'%';
+        const reverb=$('[data-echo-reverb]') as HTMLInputElement|null;if(reverb)reverb.value=String(state.reverb);
+        const reverbOut=$('[data-echo-reverb-out]');if(reverbOut)reverbOut.textContent=Math.round(state.reverb)+'%';
+        $('[data-echo-voice]').forEach(element=>{const index=Number(element.getAttribute('data-echo-voice'));(element as HTMLInputElement).checked=state.voices[index]===true;});
+        $('[data-echo-interval]').forEach(element=>{const index=Number(element.getAttribute('data-echo-interval'));(element as HTMLSelectElement).value=String(state.intervals[index]??0);});
+        $('[data-echo-level]').forEach(element=>{const index=Number(element.getAttribute('data-echo-level'));(element as HTMLInputElement).value=String(Math.round((state.levels[index]??0)*100));const out=$('[data-echo-level-out="'+index+'"]');if(out)out.textContent=Math.round((state.levels[index]??0)*100)+'%';});
+        $('[data-echo-pan]').forEach(element=>{const index=Number(element.getAttribute('data-echo-pan'));(element as HTMLInputElement).value=String(Math.round((state.pan[index]??0)*100));const out=$('[data-echo-pan-out="'+index+'"]');if(out)out.textContent=Math.round((state.pan[index]??0)*100)+'%';});
+        $('[data-echo-fx]').forEach(element=>{const key=element.getAttribute('data-echo-fx') as FxKey;if(key in state.fx){(element as HTMLInputElement).value=String(state.fx[key]);const out=$('[data-echo-fx-out="'+key+'"]');if(out)out.textContent=Math.round(state.fx[key])+'%';}});
         const app=$('[data-echonoise-app]');if(app)app.dataset.theme=state.theme;
         $$('[data-echo-bank]').forEach(button=>{const active=button.getAttribute('data-echo-bank')===state.selectedPattern;button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));});
         const list=$('[data-echo-song-name]') as HTMLInputElement|null;if(list&&!list.value)list.value='Untitled signal';
@@ -406,6 +465,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         patternBanks:safeJson(state.patternBanks),selectedPattern:state.selectedPattern,
         arrangement:state.arrangement.slice(),pianoNotes:safeJson(state.pianoNotes),pianoNoteLength:state.pianoNoteLength,pianoVelocity:state.pianoVelocity,
         lyrics:state.lyrics,vocalPronunciationOverrides:state.vocalPronunciationOverrides,
+        ...normalizeAudioSettings(state),
       });
       syncControls();renderGrid();renderArrangement();renderPianoRoll();renderSongbook();
       const ensureAudio=async()=>{
@@ -413,30 +473,61 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           const AudioContextCtor=window.AudioContext;
           if(!AudioContextCtor)throw new Error('Web Audio is not available in this browser.');
           const ctx=new AudioContextCtor();
-          const gain=ctx.createGain();gain.gain.value=state.muted?0:state.masterVolume;gain.connect(ctx.destination);
-          audioContext=ctx;master=gain;
+          const mix=ctx.createGain(),dry=ctx.createGain(),send=ctx.createGain(),delay=ctx.createDelay(1.6),feedback=ctx.createGain(),filter=ctx.createBiquadFilter(),shaper=ctx.createWaveShaper(),wet=ctx.createGain(),output=ctx.createGain(),comp=ctx.createDynamicsCompressor();
+          mix.connect(dry);dry.connect(output);
+          mix.connect(send);send.connect(delay);delay.connect(feedback);feedback.connect(delay);delay.connect(filter);filter.connect(shaper);shaper.connect(wet);wet.connect(output);
+          output.connect(comp);comp.connect(ctx.destination);
+          comp.threshold.value=-17;comp.knee.value=18;comp.ratio.value=4;comp.attack.value=.006;comp.release.value=.14;
+          audioContext=ctx;master=output;mixBus=mix;dryGain=dry;delaySend=send;delayNode=delay;delayFeedback=feedback;echoFilter=filter;echoShaper=shaper;echoWet=wet;compressor=comp;
+          master.gain.value=state.muted?0:state.masterVolume;
+          applyEffects();
         }
         await audioContext.resume();
         return audioContext;
       };
       const midiFrequency=(midi:number)=>440*Math.pow(2,(midi-69)/12);
-      const playMidi=(midi:number,at:number,duration:number,velocity=1)=>{
-        if(!audioContext||!master)return;
+      const makeDriveCurve=(amount:number)=>{
+        const length=512,curve=new Float32Array(length),strength=Math.max(0,Math.min(1,amount))*55;
+        for(let index=0;index<length;index++){const x=index*2/length-1;curve[index]=strength<.01?x:Math.tanh(x*(1+strength*.08));}
+        return curve;
+      };
+      const applyEffects=()=>{
+        if(!audioContext)return;
+        const now=audioContext.currentTime,fx=state.fx;
+        delaySend?.gain.setTargetAtTime(fx.echo/100*.72,now,.08);
+        delayFeedback?.gain.setTargetAtTime(fx.feedback/100*.65,now,.08);
+        echoWet?.gain.setTargetAtTime(fx.echo/100*.68*state.reverb/100,now,.08);
+        delayNode?.delayTime.setTargetAtTime(.085+fx.decay/100*.54,now,.08);
+        if(echoFilter){echoFilter.type='lowpass';echoFilter.frequency.setTargetAtTime(450+fx.filter/100*7800,now,.08);}
+        if(echoShaper){echoShaper.curve=makeDriveCurve(Math.max(fx.drive,fx.harmonics*.55)/100);echoShaper.oversample='2x';}
+        if(dryGain)dryGain.gain.setTargetAtTime(.95,now,.08);
+      };
+      const playMidi=(midi:number,at:number,duration:number,velocity=1,track=-1)=>{
+        if(!audioContext||!master||!mixBus)return;
+        if(track>=0&&!state.voices[track])return;
         const ctx=audioContext,osc=ctx.createOscillator(),gain=ctx.createGain();
+        const panner=typeof ctx.createStereoPanner==='function'?ctx.createStereoPanner():null;
         osc.type=state.tone==='wood'||state.tone==='choir'?'triangle':state.tone==='wire'||state.tone==='brass'?'sawtooth':state.tone==='radio'?'square':'sine';
         osc.frequency.setValueAtTime(midiFrequency(midi),at);
-        const level=Math.max(.001,.075*state.masterVolume*Math.max(.05,Math.min(1,velocity)));
+        const voiceLevel=track>=0?(state.levels[track]??.6):1;
+        const level=Math.max(.0005,.075*voiceLevel*Math.max(.05,Math.min(1,velocity)));
+        const jitter=track>=0?(Math.random()-.5)*(state.detuning*.7+state.fx.glitch*.9):0;
+        if(jitter)osc.detune.setValueAtTime(jitter,at);
         gain.gain.setValueAtTime(0.0001,at);gain.gain.exponentialRampToValueAtTime(level,at+.008);
-        gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
-        osc.connect(gain);gain.connect(master);activeNodes.add(osc);
-        osc.onended=()=>{activeNodes.delete(osc);try{osc.disconnect();gain.disconnect();}catch{}};
-        osc.start(at);osc.stop(at+duration+.02);
+        const noteDuration=Math.max(.04,duration*(track>=0?(.55+state.fx.decay/100*.9):1));
+        gain.gain.exponentialRampToValueAtTime(.0001,at+noteDuration);
+        osc.connect(gain);
+        if(panner){panner.pan.value=track>=0?Math.max(-1,Math.min(1,(state.pan[track]??0)*state.fx.stereo/100)):0;gain.connect(panner);panner.connect(mixBus);}
+        else gain.connect(mixBus);
+        activeNodes.add(osc);
+        osc.onended=()=>{activeNodes.delete(osc);try{osc.disconnect();gain.disconnect();panner?.disconnect();}catch{}};
+        osc.start(at);osc.stop(at+noteDuration+.02);
       };
       const playNote=(track:number,at:number,duration:number)=>{
-        const voice=TRACKS[track];if(!voice)return;
+        const voice=TRACKS[track];if(!voice||!state.voices[track])return;
         const base=36+state.key,scale=SCALES[state.scale]??[0,2,3,5,7,8,10];
-        const pitch=base+(scale[(step+track*2)%scale.length]??0)+voice.semitone;
-        playMidi(pitch,at,duration,1);
+        const pitch=base+(scale[(step+track*2)%scale.length]??0)+(state.intervals[track]??voice.semitone);
+        playMidi(pitch,at,duration,1,track);
       };
       const schedule=()=>{
         if(!playing||disposed||paused||!audioContext)return;
@@ -518,6 +609,9 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           else state.pianoNotes.push({step:pianoStep,midi,duration:state.pianoNoteLength,velocity:state.pianoVelocity/100});
           state.pianoNotes=normalizePianoNotes(state.pianoNotes);renderPianoRoll();scheduleSave();return;
         }
+        if(target.closest('[data-echo-mixer-reset]')){state.levels=DEFAULT_LEVELS.slice();state.pan=DEFAULT_PAN.slice();syncControls();scheduleSave();setStatus('MIXER RESET / DEFAULT VOICE BALANCE RESTORED.');return;}
+        if(target.closest('[data-echo-mixer-solo]')){state.levels=[0,0,.9,0,0];syncControls();scheduleSave();setStatus('KIRA SOLO / OTHER VOICES MUTED.');return;}
+        if(target.closest('[data-echo-fx-dream]')){state.fx={...DEFAULT_FX,echo:68,feedback:34,harmonics:72,filter:58,drive:24,stereo:96,decay:62};state.reverb=76;applyEffects();syncControls();scheduleSave();setStatus('DREAM PRESET / REFLECTIONS AND HARMONICS APPLIED.');return;}
         if(target.closest('[data-echo-save-song]')){try{await saveSong();}catch(error){setStatus('SONG NOT SAVED / '+String((error as Error)?.message||error).slice(0,150),'bad');}return;}
         if(target.closest('[data-echo-analyze]')){
           const button=target.closest<HTMLButtonElement>('[data-echo-analyze]')!,out=$('[data-echo-lex-status]')!;
@@ -554,11 +648,19 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         else if(element.matches('[data-echo-arrangement]')){const index=Number(element.getAttribute('data-echo-arrangement'));if(Number.isInteger(index)&&index>=0&&index<state.arrangement.length&&bankIds.includes(element.value as BankId)){state.arrangement[index]=element.value as BankId;scheduleSave();}}
         else if(element.matches('[data-echo-piano-length]')){state.pianoNoteLength=Math.max(1,Math.min(16,Math.round(Number(element.value)||2)));const out=$('[data-echo-piano-length-out]');if(out)out.textContent=state.pianoNoteLength+' STEPS';scheduleSave();}
         else if(element.matches('[data-echo-piano-velocity]')){state.pianoVelocity=Math.max(10,Math.min(100,Math.round(Number(element.value)||78)));const out=$('[data-echo-piano-velocity-out]');if(out)out.textContent=state.pianoVelocity+'%';scheduleSave();}
+        else if(element.matches('[data-echo-level]')){const index=Number(element.getAttribute('data-echo-level'));if(index>=0&&index<5){state.levels[index]=Math.max(0,Math.min(1,Number(element.value)/100));const out=$('[data-echo-level-out="'+index+'"]');if(out)out.textContent=Math.round(state.levels[index]*100)+'%';scheduleSave();}}
+        else if(element.matches('[data-echo-pan]')){const index=Number(element.getAttribute('data-echo-pan'));if(index>=0&&index<5){state.pan[index]=Math.max(-1,Math.min(1,Number(element.value)/100));const out=$('[data-echo-pan-out="'+index+'"]');if(out)out.textContent=Math.round(state.pan[index]*100)+'%';scheduleSave();}}
+        else if(element.matches('[data-echo-fx]')){const key=element.getAttribute('data-echo-fx') as FxKey;if(key in state.fx){state.fx[key]=Math.max(0,Math.min(100,Number(element.value)||0));const out=$('[data-echo-fx-out="'+key+'"]');if(out)out.textContent=Math.round(state.fx[key])+'%';applyEffects();scheduleSave();}}
+        else if(element.matches('[data-echo-detune]')){state.detuning=Math.max(0,Math.min(100,Number(element.value)||0));const out=$('[data-echo-detune-out]');if(out)out.textContent=Math.round(state.detuning)+'%';scheduleSave();}
+        else if(element.matches('[data-echo-reverb]')){state.reverb=Math.max(0,Math.min(100,Number(element.value)||0));const out=$('[data-echo-reverb-out]');if(out)out.textContent=Math.round(state.reverb)+'%';applyEffects();scheduleSave();}
         else if(element.matches('[data-echo-volume]')){state.masterVolume=Math.max(0,Math.min(1,(Number(element.value)||0)/100));const out=$('[data-echo-volume-out]');if(out)out.textContent=Math.round(state.masterVolume*100)+'%';if(master)master.gain.setTargetAtTime(state.muted?0:state.masterVolume,audioContext?.currentTime||0,.02);schedulePreferences();}
       };
       const onChange=(event:Event)=>{
-        const element=event.target as HTMLInputElement;
-        if(element.matches('[data-echo-mute]')){state.muted=element.checked;schedulePreferences();}
+        const element=event.target as HTMLInputElement|HTMLSelectElement;
+        if(element.matches('[data-echo-mute]')){state.muted=(element as HTMLInputElement).checked;schedulePreferences();}
+        else if(element.matches('[data-echo-voice]')){const index=Number(element.getAttribute('data-echo-voice'));if(index>=0&&index<5){state.voices[index]=(element as HTMLInputElement).checked;scheduleSave();}}
+        else if(element.matches('[data-echo-interval]')){const index=Number(element.getAttribute('data-echo-interval'));if(index>=0&&index<5){state.intervals[index]=Math.max(-24,Math.min(24,Number(element.value)||0));scheduleSave();}}
+        else if(element.matches('[data-echo-mood]')){state.mood=element.value;if(MOOD_INTERVALS[state.mood])state.intervals=MOOD_INTERVALS[state.mood].slice();syncControls();scheduleSave();}
       };
       root.addEventListener('click',onClick);
       root.addEventListener('input',onInput);
