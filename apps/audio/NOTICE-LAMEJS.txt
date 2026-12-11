@@ -1,0 +1,8 @@
+THROAT by Goaty optional MP3 encoder notice
+
+MP3 encoding uses lamejs 1.2.1, loaded from jsDelivr only when a visitor asks to export MP3:
+https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js
+Project source: https://github.com/zhuker/lamejs
+License: GNU Lesser General Public License, version 3.0 (LGPL-3.0).
+
+Only the encoder code is fetched. Recorded audio is processed in the browser's worker and is not uploaded. WAV export remains available without the optional MP3 download. The encoder is not part of the initial page load, so it does not add to first-load or initial offline-cache cost.
