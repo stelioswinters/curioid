@@ -8,7 +8,8 @@ import {
 } from './one-button-ritual-engine.ts';
 
 const LEGACY_BEST_KEY = 'curioid-ritual-best-chain-v4';
-const TOTAL_ROUNDS = 50;
+const INITIAL_ROUNDS = 50;
+const MAX_ROUNDS = 200;
 const SAVE_LOCK = 'curioid:one-button-ritual:best-chain:v1';
 
 export const ONE_BUTTON_RITUAL_MANIFEST: ExperienceManifest = Object.freeze({
@@ -59,13 +60,17 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
       const oppositeTarget = root.querySelector<HTMLElement>('[data-ritual-target-opposite]');
       const status = root.querySelector<HTMLElement>('[data-ritual-status]');
       const roundLabel = root.querySelector<HTMLElement>('[data-ritual-round]');
+      const roundReadout = root.querySelector<HTMLElement>('[data-ritual-round-readout]');
+      const missesLabel = root.querySelector<HTMLElement>('[data-ritual-misses]');
+      const precisionLabel = root.querySelector<HTMLElement>('[data-ritual-precision]');
+      const finalLabel = root.querySelector<HTMLElement>('[data-ritual-final]');
       const scoreLabel = root.querySelector<HTMLElement>('[data-ritual-score]');
       const chainLabel = root.querySelector<HTMLElement>('[data-ritual-chain]');
       const bestLabel = root.querySelector<HTMLElement>('[data-ritual-best]');
       const progress = root.querySelector<HTMLElement>('[data-ritual-progress]');
       const startButton = root.querySelector<HTMLButtonElement>('[data-ritual-start]');
       const hitButton = root.querySelector<HTMLButtonElement>('[data-ritual-hit]');
-      if (!game || !ring || !pointer || !target || !oppositeTarget || !status || !roundLabel || !scoreLabel || !chainLabel || !bestLabel || !progress || !startButton || !hitButton) {
+      if (!game || !ring || !pointer || !target || !oppositeTarget || !status || !roundLabel || !roundReadout || !missesLabel || !precisionLabel || !finalLabel || !scoreLabel || !chainLabel || !bestLabel || !progress || !startButton || !hitButton) {
         throw new Error('One-Button Ritual is missing a required interface element.');
       }
 
@@ -77,9 +82,13 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
       let lastFrame = 0;
       let roundStartedAt = 0;
       let lastHitAt = 0;
+      let totalRounds = INITIAL_ROUNDS;
       let round = 1;
       let score = 0;
       let chain = 0;
+      let misses = 0;
+      const precisionSamples: number[] = [];
+      let pausedAt = 0;
       let best = 0;
       let pointerAngle = Math.random() * Math.PI * 2;
       let targetAngle = Math.random() * Math.PI * 2;
@@ -91,7 +100,12 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         status.dataset.tone = tone;
       };
       const paint = () => {
-        const dynamics = ritualRoundDynamics(round, TOTAL_ROUNDS);
+        const dynamics = ritualRoundDynamics(round, totalRounds);
+        const spanDegrees = Math.max(8, dynamics.windowWidth * 180 / Math.PI);
+        const startDegrees = -spanDegrees / 2;
+        const arc = `conic-gradient(from ${startDegrees}deg,#d5ff64 0deg ${spanDegrees}deg,transparent ${spanDegrees}deg 360deg)`;
+        target.style.background = arc;
+        oppositeTarget.style.background = arc;
         pointer.style.transform = 'rotate(' + pointerAngle + 'rad)';
         target.style.transform = 'rotate(' + targetAngle + 'rad)';
         pointer.dataset.angle = String(pointerAngle);
@@ -99,11 +113,17 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         oppositeTarget.hidden = !dynamics.dualLock;
         oppositeTarget.style.transform = 'rotate(' + normalizeRitualAngle(targetAngle + Math.PI) + 'rad)';
         oppositeTarget.dataset.angle = String(normalizeRitualAngle(targetAngle + Math.PI));
-        roundLabel.textContent = String(round).padStart(2, '0') + ' / ' + String(TOTAL_ROUNDS);
+        roundLabel.textContent = String(round).padStart(2, '0') + ' / ' + String(totalRounds);
+        roundReadout.textContent = round + ' / ' + totalRounds;
         scoreLabel.textContent = String(score);
         chainLabel.textContent = String(chain);
         bestLabel.textContent = String(best);
-        progress.style.width = ((round - 1) / TOTAL_ROUNDS * 100) + '%';
+        missesLabel.textContent = String(misses);
+        precisionLabel.textContent = precisionSamples.length
+          ? Math.round(precisionSamples.reduce((sum, value) => sum + value, 0) / precisionSamples.length) + '%'
+          : 'N/A';
+        finalLabel.textContent = dynamics.dualLock ? 'DUAL LOCK ACTIVE' : (round >= Math.ceil(totalRounds * 0.36) ? 'TARGETS ACCELERATING' : 'SINGLE LOCK');
+        progress.style.width = (round / totalRounds * 100) + '%';
         ring.dataset.dualLock = dynamics.dualLock ? 'true' : 'false';
         game.dataset.round = String(round);
         game.dataset.dualLock = dynamics.dualLock ? 'true' : 'false';
@@ -182,8 +202,8 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         if (disposed || paused || !running) return;
         const elapsed = Math.min(0.04, Math.max(0.001, (now - lastFrame) / 1000));
         lastFrame = now;
-        const dynamics = ritualRoundDynamics(round, TOTAL_ROUNDS);
-        const direction = Math.sin(now * 0.00055 + round * 0.71) > 0.12 ? 1 : -1;
+        const dynamics = ritualRoundDynamics(round, totalRounds);
+        const direction = round < 20 ? 1 : (Math.sin(now * 0.00055 + round * 0.71) > 0.12 ? 1 : -1);
         pointerAngle = normalizeRitualAngle(pointerAngle + elapsed * dynamics.pointerSpeed * direction);
         const targetElapsed = (now - roundStartedAt) / 1000;
         const targetDirection = round % 2 === 1 ? 1 : -1;
@@ -192,11 +212,14 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         frameId = requestAnimationFrame(tick);
       };
 
-      const begin = () => {
+      const begin = (nextRitual = false) => {
         stopFrame();
+        if (nextRitual) totalRounds = Math.min(MAX_ROUNDS, totalRounds + 10);
         round = 1;
         score = 0;
         chain = 0;
+        misses = 0;
+        precisionSamples.length = 0;
         completed = false;
         running = true;
         lastHitAt = 0;
@@ -213,34 +236,37 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         const now = performance.now();
         if (now - lastHitAt < 120) return;
         lastHitAt = now;
-        const dynamics = ritualRoundDynamics(round, TOTAL_ROUNDS);
+        const dynamics = ritualRoundDynamics(round, totalRounds);
         const result = evaluateRitualHit(pointerAngle, targetAngle, dynamics.tolerance);
         if (result.success) {
           score += 1;
           chain += 1;
+          precisionSamples.push(Math.round(result.accuracy * 100));
           void saveBestChain(chain);
           setStatus(dynamics.dualLock
             ? (result.accuracy > 0.72 ? 'Both marks aligned. Clean dual lock.' : 'Dual lock confirmed.')
-            : (result.accuracy > 0.82 ? 'Clean. Too clean.' : 'Accepted. Keep the chain alive.'), 'good');
+            : (result.accuracy > 0.82 ? 'Clean. Too clean.' : result.accuracy > 0.42 ? 'Accepted.' : 'Barely accepted.'), 'good');
         } else {
           chain = 0;
-          setStatus(dynamics.dualLock ? 'The opposite marks missed together. Find the next opening.' : 'Missed. Follow the moving mark.', 'bad');
+          misses += 1;
+          setStatus(dynamics.dualLock ? 'The two marks missed together.' : 'Missed. Follow the moving mark.', 'bad');
         }
-        if (round >= TOTAL_ROUNDS) {
+        if (round >= totalRounds) {
           running = false;
           completed = true;
           hitButton.disabled = true;
           startButton.hidden = false;
-          startButton.textContent = 'Play another ritual';
+          startButton.textContent = totalRounds < MAX_ROUNDS ? 'Play again (+10 rounds)' : 'Restart at 200 rounds';
           progress.style.width = '100%';
-          setStatus('Ritual complete. ' + score + ' successful marks, ' + chain + ' in the final chain.', 'good');
+          setStatus('Ritual complete. ' + score + ' / ' + totalRounds + ' marks, ' + misses + ' misses, and ' + (precisionSamples.length ? Math.round(precisionSamples.reduce((sum, value) => sum + value, 0) / precisionSamples.length) + '% average precision.' : 'no precision score.'), 'good');
+          paint();
           return;
         }
         round += 1;
         configureRound();
       };
 
-      const onStart = () => begin();
+      const onStart = () => begin(completed);
       const onHit = () => hit();
       const onKeyDown = (event: KeyboardEvent) => {
         if (event.code !== 'Space' || event.repeat || !running || !game.contains(document.activeElement)) return;
@@ -267,12 +293,17 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         pause() {
           if (paused || disposed) return;
           paused = true;
+          pausedAt = performance.now();
           stopFrame();
           setStatus('Paused while this page is in the background.');
         },
         resume() {
           if (!paused || disposed) return;
           paused = false;
+          if (pausedAt > 0) {
+            roundStartedAt += performance.now() - pausedAt;
+            pausedAt = 0;
+          }
           if (running) scheduleFrame();
           setStatus('Back in the ritual. Find the moving mark.');
         },
