@@ -133,7 +133,7 @@ assert.ok(cssStat.size > 20_000 && cssStat.size < 120_000, 'Only the UMBRA-speci
 assert.match(runtime, /curioid-umbra-appearance-v1/);
 assert.match(runtime, /curioid-umbra-arcade-scores-v1/);
 assert.match(runtime, /UMBRA 2\.0 storage and lifecycle bridge/);
-assert.match(runtime, /const queueAutosave=\\(\\)=>\\{if\\(disposed\\)return;clearTimeout\\(autosaveTimer\\);autosaveTimer=setTimeout\\(\\(\\)=>saveAuto\\(\\),1500\\);\\}/, 'Debounced autosave must remain wired after the legacy persistence block is replaced.');
+assert.ok(runtime.includes('const queueAutosave=()=>{if(disposed)return;clearTimeout(autosaveTimer);autosaveTimer=setTimeout(()=>saveAuto(),1500);}'), 'Debounced autosave must remain wired after the legacy persistence block is replaced.');
 assert.doesNotMatch(runtime, /localStorage\./, 'The generated UMBRA runtime must not write through the legacy localStorage facade directly.');
 assert.doesNotMatch(runtime, /indexedDB\.open\(['"]curioid-umbra-studio-v1/, 'The generated UMBRA runtime must not open the legacy project database.');
 assert.doesNotMatch(runtime, /curioid-umbra-studio-v1/);
