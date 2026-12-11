@@ -44,7 +44,7 @@
     "title": "One-Button Ritual",
     "description": "A game controlled by one button and bad decisions",
     "category": "games",
-    "v2Path": "apps/one-button-ritual.html",
+    "v2Path": "apps/one-button-ritual/",
     "icon": "✦",
     "featured": false
   },
