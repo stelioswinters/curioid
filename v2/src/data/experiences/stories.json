@@ -1,0 +1,42 @@
+[
+  {
+    "id": "atlas-unclaimed",
+    "title": "Atlas of Unclaimed Names",
+    "description": "A registry of places that have names but no confirmed locations",
+    "category": "stories",
+    "icon": "▣",
+    "featured": false
+  },
+  {
+    "id": "museum-almost",
+    "title": "Museum of Almost Real Things",
+    "description": "A collection of objects with invented histories",
+    "category": "stories",
+    "icon": "▣",
+    "featured": true
+  },
+  {
+    "id": "missing-minutes",
+    "title": "The Office of Missing Minutes",
+    "description": "A public records office for time that went missing",
+    "category": "stories",
+    "icon": "▣",
+    "featured": false
+  },
+  {
+    "id": "unreturned-doors",
+    "title": "The Registry of Unreturned Doors",
+    "description": "A building directory where some rooms are not on the plan",
+    "category": "stories",
+    "icon": "▣",
+    "featured": false
+  },
+  {
+    "id": "unbuilt-tomorrow",
+    "title": "Unbuilt Tomorrow",
+    "description": "Futures imagined, designed, then forgotten",
+    "category": "stories",
+    "icon": "▣",
+    "featured": false
+  }
+]

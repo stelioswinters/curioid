@@ -1,0 +1,94 @@
+# CURIOID 2.0 recovery and foundation checkpoint
+
+**Recovery date:** 11 December 2026 (Europe/Athens)  
+**Repository:** `stelioswinters/curioid`  
+**Protected production branch:** `main`  
+**Rebuild branch:** `rebuild/curioid-2.0-foundation`
+
+## GitHub source of truth
+
+- Default branch is `main` at `4fb229efa31144272f51c03135b5de3475507421`.
+- That commit follows `208128b117f2610ba7dd0ae2955839ae1944a44f` and carries the repository root website marker v0.1.625.
+- The current `main` Pages build for that exact SHA completed successfully in Actions run `48730924341`. This verifies the root Pages deployment workflow, not the new 2.0 project.
+- Repository queries returned no open pull requests. PR #55 is historical and was closed without merge. It is not the vehicle for CURIOID 2.0.
+- The repository contains many historical branches. The isolated rebuild branch was created from the recovered `main` head. No production ref, historic branch, tag or PR was deleted or moved.
+- Tags and all historical Actions runs were not completely enumerated. This is a release-readiness audit item, not a blocker to the isolated foundation.
+
+## Recovered source archive
+
+- Archive: `CURIOID-v0.1.628-FINAL-GITHUB-SOURCE.zip`.
+- Verified SHA-256: `1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3`.
+- The matching Library sidecar contains the same digest, and `unzip -t` reports no errors. The archive has 135 entries.
+- The archive includes Espen Pro, THROAT by Goaty, the Echonoise pronunciation resource, project inventory, release checks, a handover, security notes and GitHub workflows.
+- The 0.1.628 REVIVAL audit mistakenly labels the 0.1.627 sidecar digest (`14ce481a...`) as the 0.1.628 archive digest. The actual 0.1.628 sidecar and locally computed digest both match `1e429737...`. Keep this as an audit documentation defect, not as the archive's checksum.
+- The v0.1.628 candidate was prepared locally from the recovered v0.1.627 source basis. It was not pushed, merged or deployed. Its handover records 113/113 Node tests, a 91-file JavaScript syntax pass and 730/730 static checks, while exact-head Actions/Playwright acceptance and physical-device tests were not completed for that candidate.
+- The latest GitHub default-branch source remains v0.1.625. The v0.1.628 ZIP is a later recovered candidate, not an accepted production release. No later complete source ZIP was surfaced by the Library recovery search.
+
+## Reconciled inventory and taxonomy
+
+The inventory was regenerated directly from `runtime/site-runtime-current.js` in the verified v0.1.628 archive. It has 49 unique primary IDs and 15 nested workspace-mode IDs with verified parents.
+
+| CURIOID 2.0 category | Primary experiences |
+|---|---:|
+| Stories | 5 |
+| Web Experiments | 7 |
+| Games | 11 |
+| Digital Art | 12 |
+| Listen | 4 |
+| Creative Workspaces | 10 |
+| **Total** | **49** |
+
+- All 49 primary IDs are retained. The 15 nested mode IDs are represented in a separate registry and are never counted as additional primary apps.
+- The four parent studios Color Lab, Composition Studio, Image Lab and Vector Workshop are primarily Digital Art and cross-listed in Creative Workspaces. Chroma Loom is primarily Digital Art and cross-listed in Games. Espen Pro is primarily Creative Workspaces and cross-listed in Digital Art. Pendulum Choir is primarily Web Experiments and cross-listed in Listen.
+- Doors98 is the only full desktop host. Sandbox remains its hosted builder. THROAT shares the Echonoise pronunciation resource by reference and does not become a duplicate lexicon owner.
+- Source categories such as Digital Worlds, Music & Audio and Creative Tools remain in the legacy source. The six new categories are discovery metadata, not permission to change IDs, routes or storage owners.
+- The full primary ID list, nested parent map, source category membership, new categories, cross-lists, route exceptions and checksums are recorded in `docs/app-inventory/source-reconciliation.json` and the JSON files under `src/data/`.
+
+## Legacy route preservation
+
+- Standard primary experiences continue to use the verified `#curioid=<stable-id>` route.
+- Espen Pro and THROAT retain `espen-pro.html` and `throat-lab.html` respectively.
+- D4RK L00P3R retains `music-audio-apps.html`.
+- GLITCHYARD and VANTA DECK both open `applications-tools-apps.html`, but their original bootstrap reads the hash to choose the exact embedded panel. The 2.0 launch bridge preserves `#devtoys` and `#vanta-deck` respectively.
+- Nested modes keep their exact IDs and open the mode within their parent studio. No user storage is copied or changed in this foundation.
+
+## Visual preservation reference
+
+- The exact v0.1.628 homepage source is identified by SHA-256 `4f5b6c3417d4cbf727e466179c3b735d5a79688edc6d617c4347373394d39f13`.
+- Recovered source styling uses a near-black canvas (`#101014`), acid-lime emphasis (`#d6ff69`), the CURIOID eye mark, compact sidebar/topbar, expressive typographic hero, monospaced micro-labels and framed project previews.
+- The original page sequence is recorded in `docs/architecture/visual-baseline.md`. The 2.0 homepage retains the featured section, intent discovery, time picks, connected workshops, five story worlds, catalogue and original personal-tool entry points.
+- The pixel screenshot set for desktop, laptop, tablet and phone remains outstanding. The isolated container's Chromium headless capture timed out. Source DOM and CSS were inspected, but this is not visual-regression acceptance.
+
+## Foundation implemented in the rebuild workspace
+
+- Static Astro shell configured for `/curioid/` and static hosting.
+- Responsive original-style homepage with eye brand, sidebar collections, search, intent choices, time picks, creative workshops, story spotlight, category catalogue and legacy personal-tool links.
+- Eight featured cards in two fixed groups of four. Arrows advance by four. Tablet shows two at once and phone one at once, with native horizontal swipe within the same four-item group. There is no autoplay.
+- Search includes the primary experience name, description, category and nested mode titles/descriptions. Category filters and intent buttons update the catalogue.
+- Six-category catalogue and category counts are computed from the source-derived registry. Cross-lists do not create duplicate cards.
+- Typed app contracts and a lifecycle host implement manifest/storage-owner checks, duplicate mount prevention, pause/resume/save, AbortSignal cancellation, reverse-order cleanup and failed-mount recovery.
+- `ADR-0001` through `ADR-0004` record the shell, taxonomy/legacy bridge, data-ownership and lifecycle decisions.
+
+## Focused local verification
+
+- `node scripts/verify-registry.mjs`: PASS, 6 categories, 49 primary IDs, 15 nested modes, expected category counts, featured order, cross-list rules and special legacy routes.
+- `node --experimental-strip-types scripts/verify-app-host.mjs`: PASS, manifest checks, duplicate mounts, lifecycle, cleanup order, abort signal, idempotent disposal and failed-mount cleanup.
+- Global TypeScript compiler on app contracts, registry and homepage script with strict options: PASS.
+- JSON parse of all project JSON and CSS syntax parse of all six app stylesheet files: PASS.
+- A local Astro check/build was not run. The available Node runtime is 22.16.0, below the configured 22.22.0 minimum, and Astro packages are not installed in the isolated container.
+- The 2.0 GitHub Actions workflow is configured to run registry/host checks, `astro check` and the static build on Node 22.22.0. It has not yet run on the new commit.
+
+## Exact state and remaining acceptance
+
+- The rebuild workspace files are prepared locally under `v2/`; the rebuild branch has so far remained at the base SHA until its first verified commit is pushed.
+- No 2.0 PR, merge, preview deployment or production deployment has been completed.
+- No root website files, DNS, production hosting, visitor data, service workers or browser storage were changed by this foundation work.
+- The old production marker in the v0.1.628 audit is v0.1.621, but the live custom-domain response was not independently verified. Do not conflate this with GitHub root v0.1.625.
+
+## Next actions
+
+1. Commit and push the focused foundation batch to `rebuild/curioid-2.0-foundation`; leave `main` unchanged.
+2. Open one 2.0 review PR and inspect exact-head CI. Fix any Astro type/build errors on that branch.
+3. Capture matching desktop/laptop/tablet/phone screenshots in a working browser environment and compare with the preserved v0.1.628 homepage. Do not mark visual acceptance before this passes.
+4. After the shell build is accepted, continue Phase 3 storage/backup contracts, then use representative app pilots. Do not mass-migrate all apps before the pilots prove lifecycle and data ownership.
+5. Keep all original routes and project data intact. No production cutover until the blueprint's complete acceptance gates and explicit authorization are met.

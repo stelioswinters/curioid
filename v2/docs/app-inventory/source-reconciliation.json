@@ -1,0 +1,253 @@
+{
+  "format": "curioid-2.0-source-reconciliation",
+  "source": {
+    "release": "v0.1.628",
+    "archive": "CURIOID-v0.1.628-FINAL-GITHUB-SOURCE.zip",
+    "sha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
+    "entries": 135,
+    "runtime": "runtime/site-runtime-current.js",
+    "sourceCategories": [
+      {
+        "id": "operating-systems",
+        "title": "Digital Worlds",
+        "ids": [
+          "dead-interface",
+          "food-alchemy",
+          "echonoise-os",
+          "umbra-os",
+          "aether-os",
+          "aura-synthesis",
+          "hypnograft",
+          "sandbox-os"
+        ]
+      },
+      {
+        "id": "strange-archives",
+        "title": "Stories",
+        "ids": [
+          "museum-almost",
+          "unbuilt-tomorrow",
+          "missing-minutes",
+          "unreturned-doors",
+          "atlas-unclaimed"
+        ]
+      },
+      {
+        "id": "web-experiments",
+        "title": "Web Experiments",
+        "ids": [
+          "kineta-hyperion",
+          "oddity-lab",
+          "gravity-garden",
+          "impossible-objects",
+          "dream-index",
+          "pendulum-choir"
+        ]
+      },
+      {
+        "id": "tiny-games",
+        "title": "Games",
+        "ids": [
+          "duo",
+          "spark-palace",
+          "curioids",
+          "pocket-universe",
+          "one-button-ritual",
+          "last-corridor",
+          "borrowed-gravity",
+          "room-remembers",
+          "unreliable-lift",
+          "moth-census"
+        ]
+      },
+      {
+        "id": "digital-art",
+        "title": "Digital Art",
+        "ids": [
+          "chroma-loom",
+          "chromatic-fossils",
+          "organic-errors",
+          "faultline-portrait",
+          "velvet-weather",
+          "motion-residue",
+          "negative-space"
+        ]
+      },
+      {
+        "id": "sound-motion",
+        "title": "Music & Audio",
+        "ids": [
+          "throat-lab",
+          "dark-looper",
+          "frequency-garden"
+        ]
+      },
+      {
+        "id": "creative-tools",
+        "title": "Creative Workspaces",
+        "ids": [
+          "vanta-deck",
+          "devtoys",
+          "color-alchemist",
+          "idea-tumbler",
+          "texture-press",
+          "sprite-sheet-studio",
+          "vector-mark-studio",
+          "layout-composer",
+          "contact-sheet",
+          "espen-pro"
+        ]
+      }
+    ]
+  },
+  "github": {
+    "repository": "stelioswinters/curioid",
+    "defaultBranch": "main",
+    "mainHead": "4fb229efa31144272f51c03135b5de3475507421",
+    "mainWebsiteMarker": "v0.1.625",
+    "rebuildBranch": "rebuild/curioid-2.0-foundation"
+  },
+  "counts": {
+    "primaryExperiences": 49,
+    "workspaceModes": 15,
+    "categories": {
+      "stories": 5,
+      "web-experiments": 7,
+      "games": 11,
+      "digital-art": 12,
+      "listen": 4,
+      "creative-workspaces": 10
+    }
+  },
+  "primaryIds": [
+    "aether-os",
+    "atlas-unclaimed",
+    "aura-synthesis",
+    "borrowed-gravity",
+    "chroma-loom",
+    "chromatic-fossils",
+    "color-alchemist",
+    "contact-sheet",
+    "curioids",
+    "dark-looper",
+    "dead-interface",
+    "devtoys",
+    "dream-index",
+    "duo",
+    "echonoise-os",
+    "espen-pro",
+    "faultline-portrait",
+    "food-alchemy",
+    "frequency-garden",
+    "gravity-garden",
+    "hypnograft",
+    "idea-tumbler",
+    "impossible-objects",
+    "kineta-hyperion",
+    "last-corridor",
+    "layout-composer",
+    "missing-minutes",
+    "moth-census",
+    "motion-residue",
+    "museum-almost",
+    "negative-space",
+    "oddity-lab",
+    "one-button-ritual",
+    "organic-errors",
+    "pendulum-choir",
+    "pocket-universe",
+    "room-remembers",
+    "sandbox-os",
+    "spark-palace",
+    "sprite-sheet-studio",
+    "texture-press",
+    "throat-lab",
+    "umbra-os",
+    "unbuilt-tomorrow",
+    "unreliable-lift",
+    "unreturned-doors",
+    "vanta-deck",
+    "vector-mark-studio",
+    "velvet-weather"
+  ],
+  "workspaceModeParents": {
+    "palette-extractor": "color-alchemist",
+    "gradient-atlas": "color-alchemist",
+    "type-foundry": "layout-composer",
+    "poster-press": "layout-composer",
+    "shape-composer": "vector-mark-studio",
+    "icon-set-studio": "vector-mark-studio",
+    "strata-loom": "texture-press",
+    "pattern-engine": "texture-press",
+    "afterimage-studio": "texture-press",
+    "pixel-sort-lab": "texture-press",
+    "print-room": "texture-press",
+    "pixel-weather": "velvet-weather",
+    "listening-room": "frequency-garden",
+    "orbit-choir": "frequency-garden",
+    "tide-signal": "frequency-garden"
+  },
+  "legacyRoutePolicy": "Preserve every legacy ID. Use the existing #curioid=<id> handler by default; dedicated documents are retained through legacyPath. The shared applications-tools page also requires legacyFragment to select the correct embedded workspace.",
+  "legacyDocumentRoutes": {
+    "espen-pro": {
+      "path": "espen-pro.html",
+      "fragment": null
+    },
+    "throat-lab": {
+      "path": "throat-lab.html",
+      "fragment": null
+    },
+    "dark-looper": {
+      "path": "music-audio-apps.html",
+      "fragment": null
+    },
+    "vanta-deck": {
+      "path": "applications-tools-apps.html",
+      "fragment": "vanta-deck"
+    },
+    "devtoys": {
+      "path": "applications-tools-apps.html",
+      "fragment": "devtoys"
+    }
+  },
+  "featureOrder": [
+    "duo",
+    "chroma-loom",
+    "dead-interface",
+    "spark-palace",
+    "kineta-hyperion",
+    "food-alchemy",
+    "museum-almost",
+    "throat-lab"
+  ],
+  "crossLists": {
+    "chroma-loom": [
+      "games"
+    ],
+    "pendulum-choir": [
+      "listen"
+    ],
+    "espen-pro": [
+      "digital-art"
+    ],
+    "color-alchemist": [
+      "creative-workspaces"
+    ],
+    "layout-composer": [
+      "creative-workspaces"
+    ],
+    "texture-press": [
+      "creative-workspaces"
+    ],
+    "vector-mark-studio": [
+      "creative-workspaces"
+    ]
+  },
+  "notes": [
+    "The v0.1.628 archive SHA-256 matches its sidecar and locally computed digest.",
+    "The digest 14ce481a... repeated inside the v0.1.628 REVIVAL audit belongs to the v0.1.627 sidecar and is a source-documentation error.",
+    "The six 2.0 discovery categories are metadata, not runtime bundles or data owners.",
+    "The four parent studios Color Lab, Composition Studio, Image Lab and Vector Workshop are primarily Digital Art and cross-listed under Creative Workspaces.",
+    "The 2.0 catalogue is an inventory and migration bridge, not evidence that the experiences have been ported."
+  ]
+}

@@ -1,0 +1,39 @@
+name: CURIOID 2.0 foundation
+
+on:
+  push:
+    branches:
+      - rebuild/curioid-2.0-foundation
+    paths:
+      - 'v2/**'
+      - '.github/workflows/curioid-v2-foundation.yml'
+  pull_request:
+    paths:
+      - 'v2/**'
+      - '.github/workflows/curioid-v2-foundation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curioid-v2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  registry-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out exact tested commit
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - name: Validate source-derived catalogue contracts
+        run: node v2/scripts/verify-registry.mjs
+      - name: Install foundation dependencies
+        working-directory: v2
+        run: npm install --no-audit --no-fund
+      - name: Type-check and build static site
+        working-directory: v2
+        run: npm run check && npm run build

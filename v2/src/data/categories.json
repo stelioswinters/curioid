@@ -1,0 +1,38 @@
+[
+  {
+    "id": "stories",
+    "title": "Stories",
+    "eyebrow": "01 / ARCHIVES",
+    "description": "Fictional archives, strange records and story worlds that keep their own lore and local memory."
+  },
+  {
+    "id": "web-experiments",
+    "title": "Web Experiments",
+    "eyebrow": "02 / INTERACTIVE",
+    "description": "Curious machines, unusual physics and browser-native experiences made to be explored."
+  },
+  {
+    "id": "games",
+    "title": "Games",
+    "eyebrow": "03 / PLAY",
+    "description": "Quick experiments, deep runs, board games and playful worlds with distinct mechanics."
+  },
+  {
+    "id": "digital-art",
+    "title": "Digital Art",
+    "eyebrow": "04 / MAKE",
+    "description": "Visual experiments, image-making, generative art and image editing."
+  },
+  {
+    "id": "listen",
+    "title": "Listen",
+    "eyebrow": "05 / SOUND",
+    "description": "Music creation, vocal synthesis, rhythm machines and immersive sound playgrounds."
+  },
+  {
+    "id": "creative-workspaces",
+    "title": "Creative Workspaces",
+    "eyebrow": "06 / BUILD",
+    "description": "Focused studios for video, knowledge, typography, colour, developer work and personal creativity."
+  }
+]

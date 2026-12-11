@@ -1,0 +1,259 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import {
+  categories,
+  experiences,
+  experienceById,
+  legacyHrefForExperience,
+  legacyHrefForId,
+  modesForExperience,
+} from '../lib/registry';
+
+const base = import.meta.env.BASE_URL;
+const legacyHome = 'https://stelioswinters.com/curioid/';
+const featuredOrder = [
+  ['duo', 'chroma-loom', 'dead-interface', 'spark-palace'],
+  ['kineta-hyperion', 'food-alchemy', 'museum-almost', 'throat-lab'],
+];
+const featuredTurns = featuredOrder.map((turn) => turn
+  .map((id) => experienceById(id))
+  .filter((item) => item !== undefined));
+const modesByParent = new Map(experiences.map((experience) => [experience.id, modesForExperience(experience.id)] as const));
+const categoryNames = Object.fromEntries(categories.map((category) => [category.id, category.title]));
+const categoryGlyphs: Record<string, string> = {
+  stories: '▣', 'web-experiments': '✳', games: '✦', 'digital-art': '◈', listen: '♫', 'creative-workspaces': '⌘',
+};
+const categoryCounts = Object.fromEntries(categories.map((category) => [
+  category.id,
+  experiences.filter((experience) => experience.category === category.id).length,
+]));
+const totalPrimary = experiences.length;
+const totalModes = workspaceModes.length;
+const stories = ['museum-almost', 'unbuilt-tomorrow', 'missing-minutes', 'unreturned-doors', 'atlas-unclaimed']
+  .map((id) => experienceById(id))
+  .filter((item) => item !== undefined);
+
+function categoryLabel(id: string) { return categoryNames[id] ?? id; }
+function itemTitle(id: string) { return experienceById(id)?.title ?? workspaceModes.find((mode) => mode.id === id)?.title ?? id; }
+
+const timePicks = [
+  { id: 'one-button-ritual', time: 'ABOUT 2 MINUTES', label: 'PLAY', note: 'A tiny timing challenge with one simple control.' },
+  { id: 'vanta-deck', time: 'ABOUT 5 MINUTES', label: 'USEFUL TOOLS', note: 'Check browser and device capabilities, display rendering and keyboard support.' },
+  { id: 'devtoys', time: 'ABOUT 5 MINUTES', label: 'WORK WITH TEXT', note: 'Clean up text, compare data, inspect a URL or transform JSON locally.' },
+  { id: 'chroma-loom', time: 'ABOUT 5 MINUTES', label: 'MAKE', note: 'Shape a colour-flood puzzle into a small composition.' },
+  { id: 'kineta-hyperion', time: 'ABOUT 15 MINUTES', label: 'EXPLORE', note: 'Change one condition and see what emerges from a living system.' },
+  { id: 'aether-os', time: 'ABOUT 15 MINUTES', label: 'ORGANISE IDEAS', note: 'Collect useful notes and links, then connect them into a map.' },
+  { id: 'color-alchemist', time: 'ABOUT 5 MINUTES', label: 'DESIGN', note: 'Build a useful five-colour palette and explore its relationships.' },
+  { id: 'umbra-os', time: 'ABOUT 15 MINUTES', label: 'EDIT AN IMAGE', note: 'Work with layers, selections, masks, filters and exports.' },
+  { id: 'espen-pro', time: 'ABOUT 10 MINUTES', label: 'EDIT VIDEO', note: 'Bring in footage or record your screen, then arrange clips, titles and audio.' },
+];
+
+const workshops = [
+  { title: 'Poster Workshop', eyebrow: 'TYPE, LAYOUT AND PRINT', description: 'Move from a phrase to a finished poster through typography, composition and print treatment.', items: ['type-foundry', 'layout-composer', 'poster-press', 'negative-space'] },
+  { title: 'Colour Workshop', eyebrow: 'HARMONIES, PALETTES AND GRADIENTS', description: 'Find a palette, explore relationships between colours and turn the result into a reusable gradient system.', items: ['color-alchemist', 'palette-extractor', 'gradient-atlas'] },
+  { title: 'Materials Workshop', eyebrow: 'TEXTURE, WEAVE AND SURFACE', description: 'Build repeatable surfaces, then experiment with layered bands, threads and imperfect material.', items: ['texture-press', 'strata-loom'] },
+  { title: 'Sound Workshop', eyebrow: 'SYNTHESIS, RHYTHM AND MOVING SOUND', description: 'Make a sound, shape its rhythm and explore several voices and listening environments.', items: ['dark-looper', 'echonoise-os', 'throat-lab', 'pendulum-choir', 'frequency-garden', 'listening-room', 'orbit-choir', 'tide-signal'] },
+  { title: 'Developer Workshop', eyebrow: 'INSPECT, TEST AND TRANSFORM', description: 'A local-first set of tools for code, text, data, browser and device diagnostics.', items: ['devtoys', 'vanta-deck'] },
+  { title: 'Image Workshop', eyebrow: 'MATERIALS, PIXELS AND VECTOR', description: 'Move between image textures, visual sorting, print experiments and vector work.', items: ['texture-press', 'afterimage-studio', 'pixel-sort-lab', 'print-room', 'vector-mark-studio'] },
+];
+---
+<SiteLayout title="CURIOID | Small experiments. Strange results." description="Experimental browser games, music, art, stories, unusual web experiences, and creative tools.">
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="CURIOID navigation">
+      <a class="sidebar-brand" href="/curioid/" aria-label="CURIOID home">
+        <img src={`${base}curioid-icon.svg`} width="35" height="35" alt="" />
+        <span>CURIOID<span class="brand-period">.</span></span>
+      </a>
+      <p class="sidebar-caption">AN EXPERIMENTAL PLAYGROUND</p>
+      <label class="sidebar-search-hint"><span aria-hidden="true">⌕</span><input id="sidebar-search" type="search" placeholder="Find a project" autocomplete="off" aria-label="Find a CURIOID project"/><kbd>/</kbd></label>
+      <div class="sidebar-rule"></div>
+      <p class="sidebar-heading">BROWSE COLLECTIONS</p>
+      <nav class="sidebar-categories" aria-label="Browse categories">
+        {categories.map((category) => (
+          <a href={`#category-${category.id}`}>
+            <span class="sidebar-category-icon" aria-hidden="true">{categoryGlyphs[category.id]}</span>
+            <span>{category.title}</span>
+            <small>{categoryCounts[category.id].toString().padStart(2, '0')}</small>
+          </a>
+        ))}
+      </nav>
+      <div class="sidebar-rule"></div>
+      <p class="sidebar-heading">YOUR CURIOID</p>
+      <div class="sidebar-personal-links">
+        <a href={legacyHome} target="_blank" rel="noopener noreferrer"><span>☆</span> Favorites &amp; recent (original)</a>
+        <a href={legacyHome} target="_blank" rel="noopener noreferrer"><span>✦</span> Daily Idea (original)</a>
+        <a href={legacyHome} target="_blank" rel="noopener noreferrer"><span>✧</span> Visitor Toolbox (original)</a>
+        <a href={legacyHome} target="_blank" rel="noopener noreferrer"><span>⇧</span> Backup &amp; restore (original)</a>
+        <a href={legacyHome} target="_blank" rel="noopener noreferrer"><span>⚙</span> Settings &amp; Health Check (original)</a>
+      </div>
+      <div class="sidebar-footer">
+        <span>49 EXPERIENCES / 15 MODES</span>
+        <a href={legacyHome} target="_blank" rel="noopener noreferrer">OPEN ORIGINAL EDITION ↗</a>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-identity"><span class="topbar-indicator"></span><span>CURIOID</span><span class="topbar-slash">/</span><span>{totalPrimary} EXPERIENCES</span></div>
+        <nav class="top-nav" aria-label="Main navigation">
+          <a href="#featured">Featured</a>
+          <a href="#discover">Discover</a>
+          <a href="#time-picks">Quick starts</a>
+          <a href="#catalogue">Catalogue</a>
+        </nav>
+        <a class="topbar-link" href={legacyHome} target="_blank" rel="noopener noreferrer">Original edition <span aria-hidden="true">↗</span></a>
+      </header>
+
+      <main class="page-content">
+        <section class="hero" aria-labelledby="hero-title">
+          <h1 id="hero-title">Small experiments.<br /><span class="hero-strange">Strange</span> results.</h1>
+          <p class="hero-assurance">NO DOWNLOADS · NO ACCOUNT · JUST EXPLORE</p>
+          <p class="hero-side-note">Experimental browser games, music, art, and creative tools. Play something unusual, create something original, or get a useful task done, right in your browser.</p>
+        </section>
+
+        <section class="featured-quickstart" id="featured" aria-labelledby="featured-title">
+          <div class="featured-quickstart-heading">
+            <div><p class="eyebrow">A FEW PLACES TO BEGIN</p><h2 id="featured-title">Featured</h2></div>
+            <div class="featured-controls">
+              <span id="featured-count" aria-live="polite" aria-atomic="true">01 / 02</span>
+              <button type="button" id="featured-prev" aria-label="Previous group of featured experiences" aria-controls="featured-track" disabled>‹</button>
+              <button type="button" id="featured-next" aria-label="Next group of featured experiences" aria-controls="featured-track">›</button>
+            </div>
+          </div>
+          <div class="featured-window" id="featured-window" role="region" aria-roledescription="carousel" aria-label="Featured experiences">
+            <div class="featured-track" id="featured-track" aria-label="Featured experiences">
+              {featuredTurns.map((turn, turnIndex) => (
+                <section class="featured-turn" id={`featured-turn-${turnIndex + 1}`} aria-label={`Featured group ${turnIndex + 1} of ${featuredTurns.length}`}>
+                  <div class="featured-turn-cards">
+                    {turn.map((experience, index) => (
+                      <a class={`featured-card featured-art-${(turnIndex * 4 + index) % 8}`} href={legacyHrefForExperience(experience)} target="_blank" rel="noopener noreferrer">
+                        <div class={`featured-card-art category-art-${experience.category}`} aria-hidden="true">
+                          <span class="featured-art-index">{String(turnIndex * 4 + index + 1).padStart(2, '0')} / CURIOID</span>
+                          <span class="featured-art-symbol">{experience.icon}</span>
+                          <span class="featured-art-category">{categoryLabel(experience.category)}</span>
+                          <span class="featured-art-description">{experience.description}</span>
+                          <span class="featured-art-shape shape-one"></span>
+                          <span class="featured-art-shape shape-two"></span>
+                        </div>
+                        <div class="featured-card-copy">
+                          <div><p>{categoryLabel(experience.category)}</p><h3>{experience.title}</h3></div>
+                          <span aria-hidden="true">↗</span>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </div>
+          <p class="section-note">Four larger previews in each turn. Swipe within a group on smaller screens to see all four.</p>
+        </section>
+
+        <section class="discovery-section" id="discover" aria-labelledby="discover-title">
+          <div class="section-kicker">START WITH YOUR INTENT</div>
+          <div class="discovery-heading"><div><h2 id="discover-title">What would you like to do?</h2><p>Start with a goal, or browse all projects. You can change direction any time.</p></div><span class="discovery-count">I WANT TO…</span></div>
+          <div class="intent-grid" role="group" aria-label="Choose what you would like to do">
+            <button type="button" class="intent-card" data-intent-category="games"><span class="intent-symbol">▣</span><strong>PLAY</strong><small>Quick puzzles, party games, board games and head-to-head matches.</small><span>GAMES <b>{categoryCounts.games.toString().padStart(2,'0')}</b></span></button>
+            <button type="button" class="intent-card" data-intent-category="digital-art"><span class="intent-symbol">✺</span><strong>MAKE</strong><small>Generative art, images and visual experiments.</small><span>DIGITAL ART <b>{categoryCounts['digital-art'].toString().padStart(2,'0')}</b></span></button>
+            <button type="button" class="intent-card" data-intent-category="listen"><span class="intent-symbol">〰</span><strong>LISTEN</strong><small>Play with sound, rhythm, voices and strange instruments.</small><span>LISTEN <b>{categoryCounts.listen.toString().padStart(2,'0')}</b></span></button>
+            <button type="button" class="intent-card" data-intent-category="web-experiments"><span class="intent-symbol">◉</span><strong>EXPLORE</strong><small>Try hands-on experiments, playful simulations and living systems.</small><span>WEB EXPERIMENTS <b>{categoryCounts['web-experiments'].toString().padStart(2,'0')}</b></span></button>
+            <button type="button" class="intent-card" data-intent-category="stories"><span class="intent-symbol">◈</span><strong>STORIES</strong><small>Unusual archives, impossible objects and lost fragments.</small><span>STORIES <b>{categoryCounts.stories.toString().padStart(2,'0')}</b></span></button>
+            <button type="button" class="intent-card" data-intent-category="creative-workspaces"><span class="intent-symbol">⌘</span><strong>BUILD</strong><small>Find useful tools, focused studios and connected creative workspaces.</small><span>CREATIVE WORKSPACES <b>{categoryCounts['creative-workspaces'].toString().padStart(2,'0')}</b></span></button>
+          </div>
+        </section>
+
+        <section class="time-picks" id="time-picks" aria-labelledby="time-picks-title">
+          <div class="section-heading compact-heading"><div><p class="eyebrow">A GOOD FIRST STEP</p><h2 id="time-picks-title">How much time have you got?</h2></div><p>Choose a tiny first task, solve something practical or settle into a longer creative session. These are suggestions, not limits.</p></div>
+          <div class="time-picks-grid">
+            {timePicks.map((pick, index) => (
+              <a class="time-pick" href={legacyHrefForId(pick.id)} target="_blank" rel="noopener noreferrer">
+                <span class="time-pick-index">{String(index + 1).padStart(2,'0')}</span>
+                <small>{pick.time} · {pick.label}</small>
+                <strong>{itemTitle(pick.id)}</strong>
+                <span>{pick.note}</span>
+                <b aria-hidden="true">↗</b>
+              </a>
+            ))}
+          </div>
+          <p class="section-note">A first step, not a time limit. Every original experience remains available from its own launch link.</p>
+        </section>
+
+        <section class="creative-workshops" aria-labelledby="workshops-title">
+          <div class="section-heading compact-heading"><div><p class="eyebrow">CONNECTED CREATIVE WORKSHOPS</p><h2 id="workshops-title">Make something, then take it further.</h2></div><p>Open a workshop to see the related CURIOID tools and experiences. Each one works on its own, but the path helps you connect them.</p></div>
+          <div class="workshops-grid">
+            {workshops.map((workshop) => (
+              <article class="workshop-card">
+                <p class="eyebrow">{workshop.eyebrow}</p>
+                <h3>{workshop.title}</h3>
+                <p class="workshop-description">{workshop.description}</p>
+                <div class="workshop-links">
+                  {workshop.items.map((id) => <a href={legacyHrefForId(id)} target="_blank" rel="noopener noreferrer">{itemTitle(id)} <span aria-hidden="true">↗</span></a>)}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section class="stories-spotlight" aria-labelledby="stories-title">
+          <div class="stories-spotlight-heading"><div><p class="eyebrow">THE STRANGE DISCOVERIES TRAIL</p><h2 id="stories-title">Records from places that should not exist.</h2></div><p>Five independent story-worlds. Search a fictional archive, inspect an impossible object, or keep a record that feels worth returning to.</p></div>
+          <div class="stories-trail-route" aria-label="Five story worlds">
+            {stories.map((story, index) => <a href={legacyHrefForExperience(story)} target="_blank" rel="noopener noreferrer"><span>{String(index + 1).padStart(2,'0')}</span>{story.title}<b aria-hidden="true">↗</b></a>)}
+          </div>
+          <div class="stories-spotlight-grid">
+            {stories.map((story, index) => (
+              <a class={`story-card story-card-${index + 1}`} href={legacyHrefForExperience(story)} target="_blank" rel="noopener noreferrer">
+                <p class="eyebrow">0{index + 1} / {['OBJECT ARCHIVE','SPECULATIVE DESIGN','PUBLIC RECORDS','BUILDING DIRECTORY','PLACE REGISTRY'][index]}</p>
+                <h3>{story.title}</h3>
+                <p>{story.description}</p>
+                <span>OPEN THE RECORD ↗</span>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <section class="catalogue-section" id="catalogue" aria-labelledby="catalogue-title">
+          <div class="section-heading catalogue-heading"><div><p class="eyebrow">THE WHOLE COLLECTION</p><h2 id="catalogue-title">Browse all experiences</h2></div><span>{totalPrimary} PRIMARY EXPERIENCES / {totalModes} STUDIO MODES</span></div>
+          <div class="catalogue-tools">
+            <label class="search-box"><span aria-hidden="true">⌕</span><input id="catalogue-search" type="search" placeholder="Search projects, ideas, tools…" autocomplete="off" aria-label="Search experiences and studio modes"/><kbd>SEARCH</kbd></label>
+            <div class="filter-list" role="group" aria-label="Filter by category"><button class="filter-chip is-active" type="button" data-category-filter="all" aria-pressed="true">All</button>{categories.map((category) => <button class="filter-chip" type="button" data-category-filter={category.id} aria-pressed="false">{category.title}</button>)}</div>
+          </div>
+          <p id="catalogue-status" class="catalogue-status" aria-live="polite">Showing all {totalPrimary} primary experiences.</p>
+          <div id="catalogue-groups">
+            {categories.map((category, categoryIndex) => {
+              const group = experiences.filter((experience) => experience.category === category.id);
+              return <section class="catalogue-group" id={`category-${category.id}`} data-category-section={category.id} aria-labelledby={`title-${category.id}`}>
+                <div class="catalogue-group-heading"><div><p class="eyebrow">{category.eyebrow}</p><h3 id={`title-${category.id}`}>{category.title}</h3></div><span>{group.length.toString().padStart(2,'0')} EXPERIENCES</span></div>
+                <div class="experience-grid">
+                  {group.map((experience, index) => {
+                    const childModes = modesByParent.get(experience.id) ?? [];
+                    const modeSearch = childModes.map((mode) => `${mode.title} ${mode.description}`).join(' ');
+                    return <article class={`catalogue-card catalogue-art-${(categoryIndex + index) % 8}`} data-experience-card data-category={experience.category} data-search={`${experience.id} ${experience.title} ${experience.description} ${category.title} ${modeSearch} ${(experience.crossListedCategories ?? []).join(' ')}`.toLowerCase()}>
+                      <a class="catalogue-card-main" href={legacyHrefForExperience(experience)} target="_blank" rel="noopener noreferrer">
+                        <div class="catalogue-card-art"><span>{experience.icon}</span><small>{experience.id.toUpperCase()}</small></div>
+                        <div class="catalogue-card-copy"><p>{category.title}{(experience.crossListedCategories?.length ?? 0) > 0 ? ` · ALSO ${experience.crossListedCategories?.map(categoryLabel).join(' / ')}` : ''}</p><h4>{experience.title}</h4><span>{experience.description}</span></div>
+                        <b aria-hidden="true">↗</b>
+                      </a>
+                      {experience.presentation === 'hosted' && <p class="ownership-note">Hosted inside Doors98</p>}
+                      {experience.migrationNote && <p class="ownership-note">{experience.migrationNote}</p>}
+                      {childModes.length > 0 && <div class="mode-list"><span class="mode-label">STUDIO MODES</span>{childModes.map((mode) => <a href={legacyHrefForId(mode.id)} target="_blank" rel="noopener noreferrer">{mode.title}</a>)}</div>}
+                      <span class="legacy-status">ORIGINAL EDITION ↗</span>
+                    </article>;
+                  })}
+                </div>
+              </section>;
+            })}
+          </div>
+        </section>
+
+        <section class="personal-tools" aria-labelledby="personal-tools-title">
+          <div><p class="eyebrow">MY CURIOID</p><h2 id="personal-tools-title">Your saved projects are still yours.</h2><p>Favorites, recent projects, backup and browser settings remain in the original edition while their storage migration is being built. Open it to manage existing work. Nothing is silently copied or cleared.</p></div>
+          <div class="personal-tools-links"><a href={legacyHome} target="_blank" rel="noopener noreferrer">Favorites &amp; recently opened <span>↗</span></a><a href={legacyHome} target="_blank" rel="noopener noreferrer">Daily Idea / Daily Spark <span>↗</span></a><a href={legacyHome} target="_blank" rel="noopener noreferrer">Visitor Toolbox <span>↗</span></a><a href={legacyHome} target="_blank" rel="noopener noreferrer">Backup &amp; restore <span>↗</span></a><a href={legacyHome} target="_blank" rel="noopener noreferrer">Settings &amp; Health Check <span>↗</span></a></div>
+        </section>
+
+        <section class="migration-note" aria-label="Migration status"><p class="eyebrow">A NEW FOUNDATION, THE SAME CURIOID</p><p>The 2.0 shell is a migration bridge. It preserves the catalogue and launches the original experiences while their new homes are built and accepted. No app is labelled migrated before its behaviour and data have passed the acceptance checks.</p><a href="https://github.com/stelioswinters/curioid/tree/rebuild/curioid-2.0-foundation" target="_blank" rel="noopener noreferrer">Build progress ↗</a></section>
+      </main>
+
+      <footer class="site-footer"><a href="/curioid/" class="footer-wordmark">CURIOID<span>.</span></a><p>Experimental browser games, music, art, and creative tools.</p><a href={legacyHome} target="_blank" rel="noopener noreferrer">Original edition ↗</a><span>2.0 FOUNDATION / IN PROGRESS</span></footer>
+    </div>
+  </div>
+</SiteLayout>

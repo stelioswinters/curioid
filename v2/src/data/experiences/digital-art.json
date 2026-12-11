@@ -1,0 +1,117 @@
+[
+  {
+    "id": "chroma-loom",
+    "title": "Chroma Loom",
+    "description": "A tactical colour-flood game with procedural woven patterns, special tiles and exportable artwork",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": true,
+    "crossListedCategories": [
+      "games"
+    ]
+  },
+  {
+    "id": "chromatic-fossils",
+    "title": "Chromatic Fossils",
+    "description": "Color studies that look excavated from another world",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": false
+  },
+  {
+    "id": "color-alchemist",
+    "title": "Color Lab",
+    "description": "A complete color workspace for harmonies, image palettes and expressive gradients",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": false,
+    "crossListedCategories": [
+      "creative-workspaces"
+    ],
+    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data."
+  },
+  {
+    "id": "layout-composer",
+    "title": "Composition Studio",
+    "description": "A complete graphic-design workspace for layouts, typography and posters",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": false,
+    "crossListedCategories": [
+      "creative-workspaces"
+    ],
+    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data."
+  },
+  {
+    "id": "faultline-portrait",
+    "title": "Faultline Portrait",
+    "description": "Portraits assembled from misaligned pieces of memory",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": false
+  },
+  {
+    "id": "texture-press",
+    "title": "Image Lab",
+    "description": "One local image workspace for materials, patterns, distortion and print finishing",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": false,
+    "crossListedCategories": [
+      "creative-workspaces"
+    ],
+    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data."
+  },
+  {
+    "id": "motion-residue",
+    "title": "Motion Residue",
+    "description": "Movement that leaves strange traces behind",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": false
+  },
+  {
+    "id": "negative-space",
+    "title": "Negative Space Department",
+    "description": "Make a composition from the parts that are missing",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": false
+  },
+  {
+    "id": "organic-errors",
+    "title": "Organic Errors",
+    "description": "Beautiful accidents, warped forms and digital growths",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": false
+  },
+  {
+    "id": "umbra-os",
+    "title": "UMBRA Studio",
+    "description": "A focused image studio for layers, light, texture and expressive visual composition",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": false
+  },
+  {
+    "id": "vector-mark-studio",
+    "title": "Vector Workshop",
+    "description": "One vector workspace for identity marks, modular graphics and icon families",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": false,
+    "crossListedCategories": [
+      "creative-workspaces"
+    ],
+    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data."
+  },
+  {
+    "id": "velvet-weather",
+    "title": "Weather Studio",
+    "description": "Two distinct ways to invent impossible climates: atmospheric landscapes and pixel forecasts",
+    "category": "digital-art",
+    "icon": "◈",
+    "featured": false
+  }
+]

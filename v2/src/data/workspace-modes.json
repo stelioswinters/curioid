@@ -1,0 +1,137 @@
+[
+  {
+    "id": "palette-extractor",
+    "title": "Palette Extractor",
+    "description": "Pull useful color systems from your own images",
+    "parentId": "color-alchemist",
+    "modeId": "palette-extractor",
+    "category": "digital-art",
+    "parentTitle": "Color Lab"
+  },
+  {
+    "id": "gradient-atlas",
+    "title": "Gradient Atlas",
+    "description": "Build expressive gradient systems and save CSS",
+    "parentId": "color-alchemist",
+    "modeId": "gradient-atlas",
+    "category": "digital-art",
+    "parentTitle": "Color Lab"
+  },
+  {
+    "id": "type-foundry",
+    "title": "Type Foundry",
+    "description": "A playground for letters, forms and tiny type tools",
+    "parentId": "layout-composer",
+    "modeId": "type-foundry",
+    "category": "digital-art",
+    "parentTitle": "Composition Studio"
+  },
+  {
+    "id": "poster-press",
+    "title": "Poster Press",
+    "description": "Build a finished poster from type, color and a few strong shapes",
+    "parentId": "layout-composer",
+    "modeId": "poster-press",
+    "category": "digital-art",
+    "parentTitle": "Composition Studio"
+  },
+  {
+    "id": "shape-composer",
+    "title": "Shape Composer",
+    "description": "Compose bold abstract graphics from modular geometry",
+    "parentId": "vector-mark-studio",
+    "modeId": "shape-composer",
+    "category": "digital-art",
+    "parentTitle": "Vector Workshop"
+  },
+  {
+    "id": "icon-set-studio",
+    "title": "Icon Set Studio",
+    "description": "Design a coherent family of tiny interface symbols",
+    "parentId": "vector-mark-studio",
+    "modeId": "icon-set-studio",
+    "category": "digital-art",
+    "parentTitle": "Vector Workshop"
+  },
+  {
+    "id": "strata-loom",
+    "title": "Strata Loom",
+    "description": "Weave a surface from bands, threads and imperfect tension",
+    "parentId": "texture-press",
+    "modeId": "strata-loom",
+    "category": "digital-art",
+    "parentTitle": "Image Lab"
+  },
+  {
+    "id": "pattern-engine",
+    "title": "Pattern Engine",
+    "description": "Repeating shapes, broken symmetry and visual noise",
+    "parentId": "texture-press",
+    "modeId": "pattern-engine",
+    "category": "digital-art",
+    "parentTitle": "Image Lab"
+  },
+  {
+    "id": "afterimage-studio",
+    "title": "Afterimage Studio",
+    "description": "Layered images, visual echoes and color ghosts",
+    "parentId": "texture-press",
+    "modeId": "afterimage-studio",
+    "category": "digital-art",
+    "parentTitle": "Image Lab"
+  },
+  {
+    "id": "pixel-sort-lab",
+    "title": "Pixel Sort Lab",
+    "description": "Reorder image pixels into controlled visual distortions",
+    "parentId": "texture-press",
+    "modeId": "pixel-sort-lab",
+    "category": "digital-art",
+    "parentTitle": "Image Lab"
+  },
+  {
+    "id": "print-room",
+    "title": "Print Room",
+    "description": "Turn ordinary images into strange print processes",
+    "parentId": "texture-press",
+    "modeId": "print-room",
+    "category": "digital-art",
+    "parentTitle": "Image Lab"
+  },
+  {
+    "id": "pixel-weather",
+    "title": "Pixel Weather",
+    "description": "Tiny digital climates from places off the map",
+    "parentId": "velvet-weather",
+    "modeId": "pixel-weather",
+    "category": "digital-art",
+    "parentTitle": "Weather Studio"
+  },
+  {
+    "id": "listening-room",
+    "title": "The Listening Room",
+    "description": "A room that turns synthetic signals into moving architecture",
+    "parentId": "frequency-garden",
+    "modeId": "listening-room",
+    "category": "listen",
+    "parentTitle": "Sound Garden"
+  },
+  {
+    "id": "orbit-choir",
+    "title": "Orbit Choir",
+    "description": "Three voices circling the same note without agreeing",
+    "parentId": "frequency-garden",
+    "modeId": "orbit-choir",
+    "category": "listen",
+    "parentTitle": "Sound Garden"
+  },
+  {
+    "id": "tide-signal",
+    "title": "Tide Signal",
+    "description": "A small radio that listens to a tide that is not on a map",
+    "parentId": "frequency-garden",
+    "modeId": "tide-signal",
+    "category": "listen",
+    "parentTitle": "Sound Garden"
+  }
+]

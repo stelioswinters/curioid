@@ -1,0 +1,37 @@
+# CURIOID 2.0 foundation
+
+This is the isolated CURIOID 2.0 rebuild workspace. The existing root website remains the legacy edition and is not changed by this foundation batch.
+
+## Local development
+
+Requirements: Node.js 22.22.0 or newer and npm. The Node version matches the Astro 7.4 support floor used by this project.
+
+```sh
+cd v2
+npm install
+npm run check
+npm run dev
+```
+
+Create the static output with `npm run build`, then review it with `npm run preview`.
+
+The site is configured for the existing `/curioid/` path and static hosting. It does not require a server runtime after build.
+
+## Current migration bridge
+
+- One registry supplies all six discovery categories, counts, 49 primary IDs and 15 nested workspace modes.
+- Stable legacy IDs remain intact. Dedicated top-level pages such as Espen Pro and THROAT keep their existing document paths.
+- Cross-discovery is metadata on the primary record. It does not duplicate an app or its storage owner.
+- Sandbox remains a hosted Doors98 builder, not another full desktop shell.
+- Original experiences continue to open from the existing edition until their 2.0 implementation passes acceptance.
+
+## Foundation implemented
+
+- Static Astro shell with the original near-black and acid-lime CURIOID visual language, left-hand collection navigation and compact top bar.
+- Homepage flow preserving the hero, featured discovery, intent choices, time picks, connected workshops, Strange Discoveries, catalogue and links to the existing personal tools.
+- Eight featured experiences in two four-card turns. The previous/next controls move by four, tablet displays two at once and phone displays one or two with native horizontal swipe within the same four-item turn.
+- Search across primary experiences and their nested-mode names, six category filters and functional intent-to-category navigation.
+- App manifest/context/lifecycle contracts plus a small host that blocks duplicate mounts, supports pause/resume/save, aborts on disposal and cleans resources in reverse registration order.
+- Source-derived inventory report, registry assertions and app-host lifecycle tests.
+
+The foundation is isolated from the root application. It has not been merged, preview-deployed or production-deployed. Existing local storage and project records are not accessed or migrated by this batch.

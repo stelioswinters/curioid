@@ -1,0 +1,61 @@
+[
+  {
+    "id": "dead-interface",
+    "title": "Doors98",
+    "description": "A working late-1990s personal computer from a neighbouring timeline",
+    "category": "web-experiments",
+    "icon": "✳",
+    "featured": true
+  },
+  {
+    "id": "dream-index",
+    "title": "Dream Index",
+    "description": "A visual index of places that never existed",
+    "category": "web-experiments",
+    "icon": "✳",
+    "featured": false
+  },
+  {
+    "id": "oddity-lab",
+    "title": "Face Machine",
+    "description": "Generate almost-human faces that feel quietly alive",
+    "category": "web-experiments",
+    "icon": "✳",
+    "featured": false
+  },
+  {
+    "id": "gravity-garden",
+    "title": "Gravity Garden",
+    "description": "A rotating flower-planet system with a rare singularity",
+    "category": "web-experiments",
+    "icon": "✳",
+    "featured": false
+  },
+  {
+    "id": "impossible-objects",
+    "title": "Impossible Objects",
+    "description": "Objects that should not exist, but somehow do",
+    "category": "web-experiments",
+    "icon": "✳",
+    "featured": false
+  },
+  {
+    "id": "kineta-hyperion",
+    "title": "KINETA // HYPERION",
+    "description": "Evolve creatures, play with ragdoll physics and master a wobbly walking challenge",
+    "category": "web-experiments",
+    "icon": "✳",
+    "featured": true
+  },
+  {
+    "id": "pendulum-choir",
+    "title": "Pendulum Choir",
+    "description": "A field of pendulums that gradually lose agreement",
+    "category": "web-experiments",
+    "icon": "✳",
+    "featured": false,
+    "crossListedCategories": [
+      "listen"
+    ]
+  }
+]

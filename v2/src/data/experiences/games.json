@@ -1,0 +1,90 @@
+[
+  {
+    "id": "borrowed-gravity",
+    "title": "Borrowed Gravity",
+    "description": "A courier game where the floor keeps changing sides",
+    "category": "games",
+    "icon": "✦",
+    "featured": false
+  },
+  {
+    "id": "curioids",
+    "title": "Curioids: The Oddity League",
+    "description": "A full-body creature battler, collection hunt and website-wide expedition",
+    "category": "games",
+    "icon": "✦",
+    "featured": false
+  },
+  {
+    "id": "duo",
+    "title": "DUO",
+    "description": "A 75-game collection for solo play, bots, same-screen sessions and optional online matches with friends",
+    "category": "games",
+    "icon": "✦",
+    "featured": true
+  },
+  {
+    "id": "food-alchemy",
+    "title": "Food Foundry",
+    "description": "An open-ended ingredient discovery game with optional six-service Expeditions.",
+    "category": "games",
+    "icon": "✦",
+    "featured": true
+  },
+  {
+    "id": "moth-census",
+    "title": "Moth Census",
+    "description": "Count the visitors that gather around a very strange lamp",
+    "category": "games",
+    "icon": "✦",
+    "featured": false
+  },
+  {
+    "id": "one-button-ritual",
+    "title": "One-Button Ritual",
+    "description": "A game controlled by one button and bad decisions",
+    "category": "games",
+    "icon": "✦",
+    "featured": false
+  },
+  {
+    "id": "pocket-universe",
+    "title": "Pocket Universe",
+    "description": "A tiny playable world with its own rules",
+    "category": "games",
+    "icon": "✦",
+    "featured": false
+  },
+  {
+    "id": "spark-palace",
+    "title": "Spark Palace",
+    "description": "A self-contained arcade of card, dice, wheel, scratch and cabinet games with its own free House Chips",
+    "category": "games",
+    "icon": "✦",
+    "featured": true
+  },
+  {
+    "id": "last-corridor",
+    "title": "The Last Corridor",
+    "description": "A strange little journey through one changing space",
+    "category": "games",
+    "icon": "✦",
+    "featured": false
+  },
+  {
+    "id": "room-remembers",
+    "title": "The Room Remembers",
+    "description": "A memory game where the pattern changes its mind",
+    "category": "games",
+    "icon": "✦",
+    "featured": false
+  },
+  {
+    "id": "unreliable-lift",
+    "title": "Unreliable Lift",
+    "description": "Deliver passengers through a building with uncertain floors",
+    "category": "games",
+    "icon": "✦",
+    "featured": false
+  }
+]
