@@ -93,7 +93,8 @@ assert.equal(await duoStorage.compareAndPut('cas-new-document', null, { revision
   'A null expected timestamp must assert that the record does not already exist.');
 await umbraStorage.put('document-001', { title: 'Untitled', layers: [] });
 assert.equal((await umbraStorage.list()).length, 1);
-assert.equal((await duoStorage.list()).length, 1);
+assert.equal((await duoStorage.list()).length, 3,
+  'The DUO owner should retain its match record plus the two CAS fixtures.');
 assert.equal(await duoStorage.delete('match-001'), true);
 assert.equal(await duoStorage.get('match-001'), null);
 
