@@ -69,6 +69,16 @@ assert.match(legacyStudio,/function pianoGridMarkup\(/,'The original studio pian
 assert.match(legacyStudio,/function arrangementMarkup\(/,'The original studio arrangement source must remain preserved.');
 
 assert.match(app,/data-echo-save-song/);
+assert.match(app,/function importVoicebank/,'Echonoise must expose the bounded local UTAU/OpenUtau voicebank importer.');
+assert.match(app,/oto\\.ini/i,'Voicebank import must identify oto.ini metadata.');
+assert.match(app,/128\*1024\*1024/,'Decoded voicebank memory must remain bounded to 128 MB.');
+assert.match(app,/512\*1024\*1024/,'Selected voicebank input must remain bounded to 512 MB.');
+assert.match(app,/25000/,'Voicebank alias parsing must have an explicit entry limit.');
+assert.match(app,/decodeAudioData\(await file\.arrayBuffer\(\)\)/,'Voicebank samples must decode locally on demand.');
+assert.match(app,/voicebankSampleNodes/,'Recorded sample playback must have an explicit cleanup registry.');
+assert.match(legacyStudio,/function parseVoicebankFiles/,'The original UTAU/OpenUtau import implementation must remain preserved.');
+assert.match(legacyStudio,/function resolveVoiceAlias/,'The legacy contextual alias-resolution reference must remain available.');
+
 assert.match(app,/data-echo-analyze/);
 assert.match(app,/throat-lab\.html\?phrase=/);
 assert.doesNotMatch(app,/localStorage\s*\.\s*(?:setItem|removeItem|clear)\s*\(/,'The new Echonoise experience must never write legacy localStorage keys directly.');

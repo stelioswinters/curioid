@@ -127,6 +127,26 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .echo-vocal-note small{color:var(--echo-accent);font-size:7px}
     @media(max-width:680px){.echo-vocal-controls{grid-template-columns:1fr}}
 
+    .echo-voicebank-suite{margin-top:12px}
+    .echo-voicebank-picker{display:grid;gap:6px;padding:17px;border:1px dashed rgba(154,247,238,.36);border-radius:9px;background:#0a141e;color:var(--echo-copy);cursor:pointer}
+    .echo-voicebank-picker input{max-width:100%;font-size:10px;color:var(--echo-muted)}
+    .echo-voicebank-picker span{font:9px ui-monospace,monospace;letter-spacing:.1em;color:var(--echo-accent)}
+    .echo-voicebank-picker small{font:8px/1.5 ui-monospace,monospace;color:var(--echo-muted)}
+    .echo-voicebank-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+    .echo-voicebank-stats>div{display:grid;gap:4px;padding:10px;border:1px solid var(--echo-line);border-radius:7px;background:#0a121d;min-width:0}
+    .echo-voicebank-stats b{font:17px ui-monospace,monospace;color:var(--echo-accent)}
+    .echo-voicebank-stats small{font:7px ui-monospace,monospace;letter-spacing:.09em;color:var(--echo-muted)}
+    .echo-alias-map{display:grid;gap:7px;margin-top:12px}
+    .echo-alias-map textarea{width:100%;min-height:84px;resize:vertical;padding:10px;border:1px solid var(--echo-line);border-radius:7px;background:#09121d;color:var(--echo-copy);font:10px/1.55 ui-monospace,monospace}
+    .echo-voicebank-actions{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0}
+    .echo-voicebank-actions button{flex:1 1 125px;min-height:34px;padding:8px;border:1px solid var(--echo-line);border-radius:7px;background:#0b131e;color:var(--echo-copy);font:8px ui-monospace,monospace;letter-spacing:.06em}
+    .echo-voicebank-actions button:first-child{border-color:var(--echo-accent);color:var(--echo-accent)}
+    .echo-voicebank-status{min-height:28px;color:var(--echo-muted);font:8px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+    .echo-voicebank-status[data-tone="good"]{color:var(--echo-accent)}
+    .echo-voicebank-status[data-tone="bad"]{color:#ff879c}
+    @media(max-width:520px){.echo-voicebank-stats b{font-size:14px}.echo-voicebank-actions button{flex-basis:100%}}
+
+
 
     .echo-voice-suite{margin-top:12px}
     .echo-suite-actions,.echo-fx-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}

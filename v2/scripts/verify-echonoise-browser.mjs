@@ -4,6 +4,16 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 const port=4337;
+function makeVoicebankWav(){
+  const sampleRate=22050,samples=Math.floor(sampleRate*.24),dataBytes=samples*2,buffer=Buffer.alloc(44+dataBytes);
+  buffer.write('RIFF',0);buffer.writeUInt32LE(36+dataBytes,4);buffer.write('WAVE',8);
+  buffer.write('fmt ',12);buffer.writeUInt32LE(16,16);buffer.writeUInt16LE(1,20);buffer.writeUInt16LE(1,22);
+  buffer.writeUInt32LE(sampleRate,24);buffer.writeUInt32LE(sampleRate*2,28);buffer.writeUInt16LE(2,32);buffer.writeUInt16LE(16,34);
+  buffer.write('data',36);buffer.writeUInt32LE(dataBytes,40);
+  for(let i=0;i<samples;i++)buffer.writeInt16LE(Math.round(Math.sin(2*Math.PI*220*i/sampleRate)*5000),44+i*2);
+  return buffer;
+}
+
 const baseUrl='http://127.0.0.1:'+port+'/curioid/';
 const astroBin=process.platform==='win32'?'node_modules/.bin/astro.cmd':'node_modules/.bin/astro';
 const server=spawn(astroBin,['preview','--host','127.0.0.1','--port',String(port),'--strictPort'],{
@@ -158,11 +168,27 @@ try{
   await page.locator('[data-echo-analyze]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-lex-status]')?.textContent?.includes('ANALYSIS COMPLETE'),null,{timeout:60000});
   assert.ok(responses.some(item=>item.url.includes('/data/audio/vocal-lexicon-data.json')&&item.status===200),'The shared dictionary data did not load for the lyric lab.');
+  const otoLines=['AA','AE','AH','AO','AW','AY','EH','ER','EY','IH','IY','OW','OY','UH','UW','TH','N','IY','EH'].map(alias=>'tone.wav='+alias+',0,90,-20,12,10').join('\\n')+'\\n'+'tone.wav=th,0,90,-20,12,10';
+  await page.locator('[data-echo-voicebank-files]').setInputFiles([
+    {name:'oto.ini',mimeType:'text/plain',buffer:Buffer.from(otoLines)},
+    {name:'tone.wav',mimeType:'audio/wav',buffer:makeVoicebankWav()}
+  ]);
+  await page.waitForFunction(()=>document.querySelector('[data-echo-vb-summary]')?.textContent?.includes('READY'));
+  assert.equal(await page.locator('[data-echo-vb-files]').textContent(),'1');
+  assert.ok(Number(await page.locator('[data-echo-vb-aliases]').textContent())>=15,'oto.ini aliases did not resolve to the selected WAV sample.');
+  await page.locator('[data-echo-alias-overrides]').fill('DH = th\\nK AE = kae');
+  await page.locator('[data-echo-voicebank-save]').click();
+  assert.match(await page.locator('[data-echo-vb-status]').textContent(),/ALIAS MAP SAVED/);
   await page.locator('[data-echo-vocal-generate]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-vocal-status]')?.textContent?.includes('syllables generated'),null,{timeout:30000});
   assert.ok(await page.locator('[data-echo-vocal-note]').count()>=8,'The phoneme synthesizer did not build a syllable melody from the shared lexicon.');
   await page.locator('[data-echo-vocal-play]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-vocal-stop]')?.disabled===false);
+  await page.locator('[data-echo-vocal-stop]').click();
+  assert.match(await page.locator('[data-echo-vocal-status]').textContent(),/VOICE STOPPED/);
+  await page.locator('[data-echo-vocal-play]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-echo-vocal-status]')?.textContent?.includes('VOICEBANK SINGING'),null,{timeout:15000});
+  assert.equal(await page.locator('[data-echo-vb-loaded]').textContent(),'1','The WAV sample was not decoded lazily on first recorded-voice playback.');
   await page.locator('[data-echo-vocal-stop]').click();
   assert.match(await page.locator('[data-echo-vocal-status]').textContent(),/VOICE STOPPED/);
 
@@ -183,6 +209,9 @@ try{
   assert.equal(await page.locator('[data-echo-vocal-root]').inputValue(),'64','Vocal Synth pitch was not restored after reload.');
   assert.equal(await page.locator('[data-echo-vocal-vibrato]').inputValue(),'42','Vocal Synth vibrato was not restored after reload.');
   assert.equal(await page.locator('[data-echo-vocal-articulation]').inputValue(),'76','Vocal Synth articulation was not restored after reload.');
+  assert.equal(await page.locator('[data-echo-alias-overrides]').inputValue(),'DH = th\\nK AE = kae','Voicebank alias mappings were not restored after reload.');
+  assert.match(await page.locator('[data-echo-vb-summary]').textContent(),/NO BANK LOADED/,'Recorded samples must remain session-local and require re-import after reload.');
+  assert.equal(await page.locator('[data-echo-vb-files]').textContent(),'0');
   await page.locator('[data-echo-throat]').click();
   await page.waitForURL(/throat-lab\.html/);
   assert.equal(await page.locator('#word-input').inputValue(),'the neon river carries us home','Echonoise did not hand its lyric to THROAT.');
@@ -194,7 +223,7 @@ try{
 
   await page.reload({waitUntil:'domcontentloaded'}).catch(()=>{});
   assert.deepEqual(pageErrors,[],'Echonoise / THROAT raised uncaught browser errors.');
-  console.log('Echonoise/THROAT Chromium acceptance passed: 2.0 route, read-only legacy migration, five-voice sequencer, ordered multi-bank arrangement playback, editable/persisted piano roll, Songbook arrangement/note round-trip, reload recovery, shared dictionary, custom override ownership and direct THROAT handoff.');
+  console.log('Echonoise/THROAT Chromium acceptance passed: bounded local UTAU/OpenUtau voicebank parsing, lazy WAV decode, recorded sample playback, custom alias save/reload and re-import boundary;  2.0 route, read-only legacy migration, five-voice sequencer, ordered multi-bank arrangement playback, editable/persisted piano roll, Songbook arrangement/note round-trip, reload recovery, shared dictionary, custom override ownership and direct THROAT handoff.');
 }catch(error){
   console.error('Echonoise/THROAT browser verification failed.\n'+serverOutput);
   throw error;

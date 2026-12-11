@@ -35,10 +35,12 @@ interface EchoState extends EchoAudioSettings,EchoVocalSettings {
   version:2; bpm:number; key:number; scale:string; tone:string; selectedPattern:BankId;
   patternBanks:Record<BankId,Pattern>; pattern:Pattern; arrangement:BankId[];
   pianoNotes:PianoNote[]; pianoNoteLength:number; pianoVelocity:number;
-  lyrics:string; vocalPronunciationOverrides:string; theme:string; masterVolume:number; muted:boolean;
+  lyrics:string; vocalPronunciationOverrides:string; vocalAliasOverrides:string; theme:string; masterVolume:number; muted:boolean;
 }
 type FxKey='echo'|'feedback'|'harmonics'|'filter'|'glitch'|'drive'|'stereo'|'decay';
 type VocalNote={word:string;phones:string[];vowel:string;stress:number;midi:number;duration:number;};
+type VoicebankAlias={alias:string;file:File;filename:string;offset:number;consonant:number;cutoff:number;preutterance:number;overlap:number;};
+type DecodedVoicebankSample={buffer:AudioBuffer;bytes:number;};
 interface EchoVocalSettings { vocalRootPitch:number; vocalVibrato:number; vocalArticulation:number; }
 const VOWEL_FORMANTS:Record<string,[number,number,number]>={
   AA:[730,1090,2440],AE:[660,1720,2410],AH:[520,1190,2390],AO:[570,840,2410],
@@ -147,7 +149,7 @@ function copyPattern(value:unknown):Pattern{
 }
 function defaultState():EchoState{
   const banks={A:copyPattern(defaultPattern),B:blankPattern(),C:blankPattern(),D:blankPattern()};
-  return {version:2,bpm:108,key:0,scale:'minor',tone:'glass',selectedPattern:'A',patternBanks:banks,pattern:copyPattern(banks.A),arrangement:['A','A','A','A'],pianoNotes:[],pianoNoteLength:2,pianoVelocity:78,lyrics:'Neon rivers carry us home\nWhere the echoes learn to glow',vocalPronunciationOverrides:'',theme:'neon',masterVolume:.78,muted:false,...normalizeAudioSettings({}),...normalizeVocalSettings({})};
+  return {version:2,bpm:108,key:0,scale:'minor',tone:'glass',selectedPattern:'A',patternBanks:banks,pattern:copyPattern(banks.A),arrangement:['A','A','A','A'],pianoNotes:[],pianoNoteLength:2,pianoVelocity:78,lyrics:'Neon rivers carry us home\nWhere the echoes learn to glow',vocalPronunciationOverrides:'',vocalAliasOverrides:'',theme:'neon',masterVolume:.78,muted:false,...normalizeAudioSettings({}),...normalizeVocalSettings({})};
 }
 function isRecord(value:unknown):value is Record<string,unknown>{
   return Boolean(value)&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
@@ -175,6 +177,7 @@ function normalizeState(input:unknown):EchoState{
   state.tone=TONES.includes(String(input.tone))?String(input.tone):'glass';
   state.lyrics=boundedText(input.lyrics,2400)||state.lyrics;
   state.vocalPronunciationOverrides=boundedText(input.vocalPronunciationOverrides,280000);
+  state.vocalAliasOverrides=boundedText(input.vocalAliasOverrides,60000);
   state.theme=['neon','violet','amber'].includes(String(input.theme))?String(input.theme):'neon';
   state.masterVolume=Math.max(0,Math.min(1,Number.isFinite(Number(input.masterVolume))?Number(input.masterVolume):.78));
   state.muted=input.muted===true;
@@ -211,6 +214,7 @@ function sanitizeSongs(value:unknown):Record<string,unknown>[] {
     pianoVelocity:Math.max(10,Math.min(100,Math.round(Number(song.pianoVelocity)||78))),
     vocalNotes:Array.isArray(song.vocalNotes)?song.vocalNotes.slice(0,48):[],
     vocalPronunciationOverrides:boundedText(song.vocalPronunciationOverrides,280000),
+    vocalAliasOverrides:boundedText(song.vocalAliasOverrides,60000),
     ...normalizeAudioSettings(song),...normalizeVocalSettings(song),
   }));
 }
@@ -252,6 +256,13 @@ function markup():string{
     '<section class="echo-panel echo-vocal-suite"><div class="echo-panel-head"><div><small>07 / PHONEME VOCAL SYNTH</small><h2>Give the lyric a voice</h2><p>Build a melody from real dictionary phonemes, then synthesize each vowel locally with formant filters. No voice recording or cloud service is used.</p></div><span class="echo-data-note">CMUDICT / ARPABET / LOCAL AUDIO</span></div>'+
       '<div class="echo-vocal-controls"><label class="echo-control"><span>ROOT PITCH <output data-echo-vocal-root-out>C4 / 60</output></span><input type="range" min="48" max="72" value="60" data-echo-vocal-root></label><label class="echo-control"><span>VIBRATO <output data-echo-vocal-vibrato-out>24%</output></span><input type="range" min="0" max="100" value="24" data-echo-vocal-vibrato></label><label class="echo-control"><span>ARTICULATION <output data-echo-vocal-articulation-out>62%</output></span><input type="range" min="0" max="100" value="62" data-echo-vocal-articulation></label></div>'+
       '<div class="echo-vocal-actions"><button type="button" data-echo-vocal-generate>GENERATE PHONEME MELODY</button><button type="button" data-echo-vocal-play disabled>▶ SING PHRASE</button><button type="button" data-echo-vocal-stop disabled>■ STOP VOICE</button><span data-echo-vocal-status role="status" aria-live="polite">Write lyrics above, then generate a local synthetic voice.</span></div><div class="echo-vocal-preview" data-echo-vocal-preview aria-live="polite"><span>Generated syllables will appear here.</span></div><p class="echo-sequencer-note">Pronunciations come from the shared lexicon. Custom lines in the pronunciation box take priority. Unmatched words are reported rather than silently guessed.</p></section>'+
+    '<section class="echo-panel echo-voicebank-suite"><div class="echo-panel-head"><div><small>08 / RECORDED VOICEBANK MANAGER</small><h2>Bring your own singer</h2><p>Import a compatible UTAU/OpenUtau-style <code>oto.ini</code> and its matching WAV samples. Files stay local in memory and are never uploaded.</p></div><span class="echo-data-note" data-echo-vb-summary>NO BANK LOADED</span></div>'+
+      '<label class="echo-voicebank-picker"><input type="file" data-echo-voicebank-files multiple accept=".ini,.wav,.wave"><span>SELECT OTO.INI + WAV FILES</span><small>Choose the oto.ini metadata and matching recordings together. No account or folder permission is required.</small></label>'+
+      '<div class="echo-voicebank-stats"><div><b data-echo-vb-files>0</b><small>WAV FILES</small></div><div><b data-echo-vb-aliases>0</b><small>VALID ALIASES</small></div><div><b data-echo-vb-loaded>0</b><small>DECODED SAMPLES</small></div></div>'+
+      '<label class="echo-control echo-alias-map"><span>CUSTOM PHONEME ALIASES <small>one mapping per line: ARPABET PHONEME or SEQUENCE = exact bank alias</small></span><textarea rows="4" maxlength="60000" data-echo-alias-overrides placeholder="DH = th&#10;K AE = kae&#10;SH = sh"></textarea></label>'+
+      '<div class="echo-voicebank-actions"><button type="button" data-echo-voicebank-save>SAVE ALIAS MAP</button><button type="button" data-echo-voicebank-export>EXPORT ALIAS MAP</button><button type="button" data-echo-voicebank-unload>UNLOAD BANK</button></div>'+
+      '<p class="echo-voicebank-status" data-echo-vb-status role="status" aria-live="polite">No recordings loaded. The local formant synthesizer remains available.</p>'+
+      '<p class="echo-sequencer-note">Import limits: 2,500 selected files, 512 MB total, 5 MB per oto.ini, 16 MB total metadata, 32 MB per WAV, and 25,000 aliases. Decoding is lazy and capped at 128 MB per active bank. Re-select files after reload. Voicebank samples are not written to CURIOID storage.</p></section>'+
     '<footer class="echo-footer"><span>ECHONOISE 2.0 / LOCAL SESSION</span><span>ORIGINAL ECHONOISE FEATURES REMAIN AVAILABLE THROUGH THE LEGACY ROUTE DURING MIGRATION</span><a href="/curioid/original.html#curioid=echonoise-os">OPEN ORIGINAL STUDIO ↗</a></footer>'+
   '</div>';
 }
@@ -333,7 +344,12 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       let palettes:JsonRecord[]=[];
       let disposed=false,paused=false,playing=false,step=0,arrangementBar=0,stepTimer=0;
       let audioContext:AudioContext|null=null,master:GainNode|null=null,mixBus:GainNode|null=null;
-      let vocalNotes:VocalNote[]=[],vocalNodes=new Set<OscillatorNode>(),vocalPlaybackTimer=0;
+      let vocalNotes:VocalNote[]=[],vocalNodes=new Set<OscillatorNode>(),voicebankSampleNodes=new Set<AudioBufferSourceNode>(),vocalPlaybackTimer=0;
+      const voicebank={
+        name:'',files:new Map<string,File>(),aliases:new Map<string,VoicebankAlias>(),
+        buffers:new Map<File,DecodedVoicebankSample>(),decodedBytes:0,stats:{files:0,aliases:0,loaded:0},
+      };
+      let voicebankImportGeneration=0;
       let delaySend:GainNode|null=null,delayNode:DelayNode|null=null,delayFeedback:GainNode|null=null;
       let echoFilter:BiquadFilterNode|null=null,echoShaper:WaveShaperNode|null=null,echoWet:GainNode|null=null,dryGain:GainNode|null=null;
       let activeNodes=new Set<OscillatorNode>();
@@ -345,8 +361,181 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(vocalPlaybackTimer){window.clearTimeout(vocalPlaybackTimer);vocalPlaybackTimer=0;}
         vocalNodes.forEach(node=>{activeNodes.delete(node);try{node.stop();node.disconnect();}catch{}});
         vocalNodes.clear();
+        voicebankSampleNodes.forEach(node=>{try{node.stop();node.disconnect();}catch{}});
+        voicebankSampleNodes.clear();
         const play=$('[data-echo-vocal-play]') as HTMLButtonElement|null;if(play)play.disabled=vocalNotes.length===0;
         const stop=$('[data-echo-vocal-stop]') as HTMLButtonElement|null;if(stop)stop.disabled=true;
+      };
+      const setVoicebankStatus=(message:string,tone='normal')=>{
+        const node=$('[data-echo-vb-status]');if(node){node.textContent=message;node.dataset.tone=tone;}
+      };
+      const syncVoicebankUI=()=>{
+        const summary=$('[data-echo-vb-summary]');if(summary)summary.textContent=voicebank.name?voicebank.name.toUpperCase()+' / READY':'NO BANK LOADED';
+        const files=$('[data-echo-vb-files]');if(files)files.textContent=String(voicebank.stats.files);
+        const aliases=$('[data-echo-vb-aliases]');if(aliases)aliases.textContent=String(voicebank.stats.aliases);
+        const loaded=$('[data-echo-vb-loaded]');if(loaded)loaded.textContent=String(voicebank.stats.loaded);
+      };
+      const normalizeVoicePath=(value:string)=>String(value||'').replace(/\\/g,'/').replace(/^\.\//,'').replace(/^\/+/, '').replace(/\/+/g,'/').toLowerCase();
+      const normalizeVoicePhone=(value:string)=>String(value||'').trim().toUpperCase().replace(/[012]$/,'');
+      const isArpabetVowel=(phone:string)=>Object.hasOwn(VOWEL_FORMANTS,normalizeVoicePhone(phone));
+      const parseVoicebankAliasOverrides=()=>{
+        const map=new Map<string,string>();
+        for(const line of state.vocalAliasOverrides.slice(0,60000).split(/\r?\n/)){
+          const separator=line.indexOf('=');if(separator<1)continue;
+          const key=line.slice(0,separator).trim().toLowerCase(),alias=line.slice(separator+1).trim().toLowerCase();
+          if(key&&alias&&key.length<=120&&alias.length<=120)map.set(key,alias);
+          if(map.size>=2000)break;
+        }
+        return map;
+      };
+      const importVoicebank=async(selected:FileList|File[])=>{
+        const generation=++voicebankImportGeneration;stopVocal();
+        const files=Array.from(selected||[]);
+        if(!files.length)throw new Error('Choose an oto.ini and its matching WAV samples.');
+        if(files.length>2500)throw new Error('The selection exceeds 2,500 files. Import one singer bank at a time.');
+        const totalBytes=files.reduce((sum,file)=>sum+Number(file.size||0),0);
+        if(totalBytes>512*1024*1024)throw new Error('The selected files exceed the 512 MB total import limit.');
+        const metadata=files.filter(file=>/(?:^|\/)oto\.ini$/i.test(normalizeVoicePath(file.webkitRelativePath||file.name)));
+        if(!metadata.length)throw new Error('No oto.ini was selected. Choose the UTAU/OpenUtau metadata file and matching WAV recordings together.');
+        if(metadata.length>32)throw new Error('The selection contains more than 32 oto.ini files. Import one bank or a smaller sub-bank set.');
+        const metadataBytes=metadata.reduce((sum,file)=>sum+Number(file.size||0),0);
+        if(metadata.some(file=>file.size>5*1024*1024)||metadataBytes>16*1024*1024)throw new Error('oto.ini metadata is limited to 5 MB per file and 16 MB combined.');
+        const audioFiles=files.filter(file=>/\.(?:wav|wave)$/i.test(file.name));
+        if(!audioFiles.length)throw new Error('No WAV recordings were selected with oto.ini.');
+        if(audioFiles.some(file=>file.size>32*1024*1024))throw new Error('A WAV sample exceeds the 32 MB per-file limit. Choose a smaller sample set.');
+        setVoicebankStatus('PARSING OTO.INI / PREVIOUS BANK PRESERVED');
+        const byPath=new Map<string,File>(),byBasename=new Map<string,File|null>();
+        for(const file of audioFiles){
+          const full=normalizeVoicePath(file.webkitRelativePath||file.name),base=normalizeVoicePath(file.name).split('/').pop()||file.name;
+          byPath.set(full,file);
+          if(byBasename.has(base))byBasename.set(base,null);else byBasename.set(base,file);
+        }
+        const nextAliases=new Map<string,VoicebankAlias>(),nextFiles=new Map<string,File>();
+        for(const file of audioFiles)nextFiles.set(normalizeVoicePath(file.webkitRelativePath||file.name),file);
+        let parsedLines=0;
+        for(const ini of metadata){
+          if(generation!==voicebankImportGeneration)throw new DOMException('Voicebank import was superseded.','AbortError');
+          const text=await ini.text(),iniPath=normalizeVoicePath(ini.webkitRelativePath||ini.name);
+          const parent=iniPath.includes('/')?iniPath.slice(0,iniPath.lastIndexOf('/')+1):'';
+          for(const line of text.split(/\r?\n/)){
+            parsedLines++;if(parsedLines>100000)throw new Error('The combined oto.ini files exceed 100,000 lines.');
+            if(line.length>1024)continue;
+            const separator=line.indexOf('=');if(separator<1)continue;
+            const filename=line.slice(0,separator).trim(),parts=line.slice(separator+1).split(',');
+            const alias=(parts[0]||'').trim();if(!filename||!alias||alias.length>120)continue;
+            const normalizedFilename=normalizeVoicePath(filename),basename=normalizedFilename.split('/').pop()||'';
+            const file=byPath.get(normalizeVoicePath(parent+filename))||byPath.get(normalizedFilename)||byBasename.get(basename)||null;
+            if(!file)continue;
+            const number=(index:number,min:number,max:number)=>{
+              const raw=Number.parseFloat(parts[index]||'0');return Math.max(min,Math.min(max,Number.isFinite(raw)?raw:0));
+            };
+            nextAliases.set(alias.toLowerCase(),{
+              alias,file,filename:boundedText(filename,256),offset:number(1,-60000,600000),
+              consonant:number(2,0,600000),cutoff:number(3,-600000,600000),
+              preutterance:number(4,0,1000),overlap:number(5,0,1000),
+            });
+            if(nextAliases.size>25000)throw new Error('The voicebank exceeds the 25,000 alias safety limit.');
+          }
+        }
+        if(generation!==voicebankImportGeneration)throw new DOMException('Voicebank import was superseded.','AbortError');
+        if(!nextAliases.size)throw new Error('No oto.ini aliases matched the selected WAV files. Select the matching recordings together with the metadata.');
+        const first=metadata[0],relative=normalizeVoicePath(first.webkitRelativePath||first.name);
+        const nextName=relative.includes('/')?relative.slice(0,relative.lastIndexOf('/')):audioFiles[0]?.name.replace(/\.(?:wav|wave)$/i,'')||'Imported singer';
+        voicebank.name=boundedText(nextName,64)||'Imported singer';
+        voicebank.files=nextFiles;voicebank.aliases=nextAliases;voicebank.buffers=new Map();voicebank.decodedBytes=0;
+        voicebank.stats={files:audioFiles.length,aliases:nextAliases.size,loaded:0};
+        syncVoicebankUI();setVoicebankStatus('BANK READY / '+voicebank.name+' / '+nextAliases.size+' ALIASES / LOCAL ONLY','good');
+      };
+      const unloadVoicebank=()=>{
+        voicebankImportGeneration++;stopVocal();voicebank.name='';voicebank.files.clear();voicebank.aliases.clear();
+        voicebank.buffers.clear();voicebank.decodedBytes=0;voicebank.stats={files:0,aliases:0,loaded:0};syncVoicebankUI();
+        const picker=$('[data-echo-voicebank-files]') as HTMLInputElement|null;if(picker)picker.value='';
+        setVoicebankStatus('VOICEBANK UNLOADED / LOCAL SAMPLE MEMORY RELEASED');
+      };
+      const decodeVoiceSample=async(file:File):Promise<AudioBuffer>=>{
+        const cached=voicebank.buffers.get(file);if(cached)return cached.buffer;
+        if(!audioContext)throw new Error('Web Audio is not available.');
+        if(file.size>32*1024*1024)throw new Error('This WAV exceeds the per-sample decode limit.');
+        if(voicebank.decodedBytes+file.size>128*1024*1024)throw new Error('This session has reached the 128 MB decoded-sample memory limit.');
+        const reserved=file.size;voicebank.decodedBytes+=reserved;
+        try{
+          const buffer=await audioContext.decodeAudioData(await file.arrayBuffer());
+          voicebank.buffers.set(file,{buffer,bytes:reserved});voicebank.stats.loaded=voicebank.buffers.size;syncVoicebankUI();return buffer;
+        }catch(error){voicebank.decodedBytes=Math.max(0,voicebank.decodedBytes-reserved);throw new Error('Could not decode '+file.name+': '+String((error as Error)?.message||error).slice(0,120));}
+      };
+      const resolveVoiceAlias=(phones:string[],previousVowel:string,custom:Map<string,string>)=>{
+        const aliases=voicebank.aliases,context=normalizeVoicePhone(previousVowel);
+        const lookup=(candidate:string)=>{
+          const key=candidate.trim().toLowerCase();if(!key)return null;
+          const mapped=custom.get(key);if(mapped&&aliases.has(mapped))return aliases.get(mapped)||null;
+          return aliases.get(key)||null;
+        };
+        for(let count=Math.min(3,phones.length);count>=1;count--){
+          const group=phones.slice(0,count).map(normalizeVoicePhone),spaced=group.join(' '),joined=group.join('');
+          const candidates:string[]=[];
+          if(context&&isArpabetVowel(context))candidates.push(context+' '+spaced,context+joined,context+' '+joined,context+' '+group[0]);
+          candidates.push(spaced,joined);
+          for(const candidate of candidates){const entry=lookup(candidate);if(entry)return{entry,count};}
+        }
+        const first=normalizeVoicePhone(phones[0]||'');
+        for(const candidate of [first,'-'+first.toLowerCase(),' '+first.toLowerCase()]){
+          const entry=lookup(candidate);if(entry)return{entry,count:1};
+        }
+        return null;
+      };
+      const playVoicebankSample=(entry:VoicebankAlias,midi:number,when:number,duration:number,isVowel:boolean)=>{
+        const ctx=audioContext,bus=mixBus,decoded=voicebank.buffers.get(entry.file);
+        if(!ctx||!bus||!decoded)return false;
+        const buffer=decoded.buffer,source=ctx.createBufferSource(),gain=ctx.createGain(),pan=typeof ctx.createStereoPanner==='function'?ctx.createStereoPanner():null;
+        source.buffer=buffer;
+        const offset=Math.max(0,Math.min(Math.max(0,buffer.duration-.025),entry.offset/1000));
+        const requestedEnd=entry.cutoff<0?buffer.duration+entry.cutoff/1000:entry.cutoff>0?entry.cutoff/1000:buffer.duration;
+        const end=Math.min(buffer.duration,Math.max(offset+.02,requestedEnd));
+        source.playbackRate.value=Math.max(.5,Math.min(2,Math.pow(2,(midi-state.vocalRootPitch)/12)));
+        const consonantEnd=Math.min(end-.01,offset+Math.max(0,entry.consonant)/1000);
+        if(isVowel&&end-offset>.08&&consonantEnd<end-.04){source.loop=true;source.loopStart=Math.max(offset+.01,consonantEnd);source.loopEnd=end;}
+        const preutterance=Math.max(0,Math.min(.25,entry.preutterance/1000)),scheduledAt=Math.max(ctx.currentTime+.004,when-preutterance);
+        gain.gain.setValueAtTime(.0001,scheduledAt);gain.gain.linearRampToValueAtTime(.095,scheduledAt+Math.min(.025,Math.max(.006,entry.overlap/1000||.012)));
+        gain.gain.setTargetAtTime(.0001,when+Math.max(.035,duration-.035),.025);
+        source.connect(gain);if(pan){pan.pan.value=0;gain.connect(pan);pan.connect(bus);}else gain.connect(bus);
+        source.onended=()=>{voicebankSampleNodes.delete(source);try{source.disconnect();gain.disconnect();pan?.disconnect();}catch{}};
+        source.start(scheduledAt,offset);source.stop(when+duration+.08);voicebankSampleNodes.add(source);return true;
+      };
+      const singVoicebank=async()=>{
+        const generation=voicebankImportGeneration,ctx=audioContext;if(!ctx||!mixBus||!voicebank.aliases.size)return false;
+        const custom=parseVoicebankAliasOverrides(),queue:Array<{entry:VoicebankAlias|null;note:VocalNote;at:number;duration:number;isVowel:boolean}>=[];
+        const requiredFiles=new Set<File>();let cursor=0,previousVowel='';let missing=0;
+        for(const note of vocalNotes){
+          const phones=note.phones.length?note.phones.slice():[note.vowel],weights=phones.map(phone=>isArpabetVowel(phone)?1.35:.62);
+          const total=weights.reduce((sum,value)=>sum+value,0)||1;let index=0,local=0;
+          while(index<phones.length){
+            const resolved=resolveVoiceAlias(phones.slice(index),previousVowel,custom),count=resolved?Math.max(1,Math.min(phones.length-index,resolved.count)):1;
+            const group=phones.slice(index,index+count),weight=weights.slice(index,index+count).reduce((sum,value)=>sum+value,0);
+            const duration=note.duration*weight/total,entry=resolved?.entry||null,isVowel=group.some(isArpabetVowel);
+            if(entry)requiredFiles.add(entry.file);else missing++;
+            queue.push({entry,note,at:cursor+local,duration,isVowel});
+            group.forEach(phone=>{if(isArpabetVowel(phone))previousVowel=normalizeVoicePhone(phone);});
+            local+=duration;index+=count;
+          }
+          cursor+=note.duration+.035;
+        }
+        const failedFiles=new Set<File>();
+        for(const file of requiredFiles){
+          if(generation!==voicebankImportGeneration)throw new Error('Voicebank changed while samples were loading. Play again.');
+          try{await decodeVoiceSample(file);}catch{failedFiles.add(file);}
+        }
+        if(generation!==voicebankImportGeneration)throw new Error('Voicebank changed while samples were loading. Play again.');
+        const started=ctx.currentTime+.06;let played=0;
+        for(const item of queue){
+          const when=started+item.at;
+          if(item.entry&&!failedFiles.has(item.entry.file)){if(playVoicebankSample(item.entry,item.note.midi,when,item.duration,item.isVowel))played++;}
+          else playMidi(item.note.midi,when,Math.max(.04,item.duration),.22);
+        }
+        const play=$('[data-echo-vocal-play]') as HTMLButtonElement|null;if(play)play.disabled=true;
+        const stop=$('[data-echo-vocal-stop]') as HTMLButtonElement|null;if(stop)stop.disabled=false;
+        setVocalStatus(played?'VOICEBANK SINGING / '+played+' SAMPLES'+(missing||failedFiles.size?' / '+(missing+failedFiles.size)+' SYNTHETIC FALLBACKS':''):'NO PLAYABLE SAMPLES / USING FORMANT FALLBACK');
+        vocalPlaybackTimer=window.setTimeout(()=>{vocalPlaybackTimer=0;stopVocal();setVocalStatus('VOICE COMPLETE / LOCAL VOICEBANK');},Math.max(250,(cursor+.15)*1000));
+        return played>0;
       };
       const readPayload=(raw:string|null)=>parseLegacy(raw);
       const legacyState=readPayload(readLegacy(LEGACY.session));
@@ -447,10 +636,12 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const tone=$('[data-echo-tone]') as HTMLSelectElement|null;if(tone)tone.value=state.tone;
         const lyric=$('[data-echo-lyrics]') as HTMLTextAreaElement|null;if(lyric)lyric.value=state.lyrics;
         const overrides=$('[data-echo-overrides]') as HTMLTextAreaElement|null;if(overrides)overrides.value=state.vocalPronunciationOverrides;
+        const aliasOverrides=$('[data-echo-alias-overrides]') as HTMLTextAreaElement|null;if(aliasOverrides)aliasOverrides.value=state.vocalAliasOverrides;
         const volume=$('[data-echo-volume]') as HTMLInputElement|null;if(volume)volume.value=String(Math.round(state.masterVolume*100));
         const volumeOut=$('[data-echo-volume-out]');if(volumeOut)volumeOut.textContent=Math.round(state.masterVolume*100)+'%';
         const mute=$('[data-echo-mute]') as HTMLInputElement|null;if(mute)mute.checked=state.muted;
         const vocalRoot=$('[data-echo-vocal-root]') as HTMLInputElement|null;if(vocalRoot)vocalRoot.value=String(state.vocalRootPitch);
+        const aliasOverrides=$('[data-echo-alias-overrides]') as HTMLTextAreaElement|null;if(aliasOverrides)aliasOverrides.value=state.vocalAliasOverrides;
         const vocalRootOut=$('[data-echo-vocal-root-out]');if(vocalRootOut)vocalRootOut.textContent=pianoNoteLabel(state.vocalRootPitch)+' / '+state.vocalRootPitch;
         const vocalVibrato=$('[data-echo-vocal-vibrato]') as HTMLInputElement|null;if(vocalVibrato)vocalVibrato.value=String(state.vocalVibrato);
         const vocalVibratoOut=$('[data-echo-vocal-vibrato-out]');if(vocalVibratoOut)vocalVibratoOut.textContent=Math.round(state.vocalVibrato)+'%';
@@ -499,7 +690,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         pattern:copyPattern(state.patternBanks[state.selectedPattern]),
         patternBanks:safeJson(state.patternBanks),selectedPattern:state.selectedPattern,
         arrangement:state.arrangement.slice(),pianoNotes:safeJson(state.pianoNotes),pianoNoteLength:state.pianoNoteLength,pianoVelocity:state.pianoVelocity,
-        lyrics:state.lyrics,vocalPronunciationOverrides:state.vocalPronunciationOverrides,
+        lyrics:state.lyrics,vocalPronunciationOverrides:state.vocalPronunciationOverrides,vocalAliasOverrides:state.vocalAliasOverrides,
         ...normalizeAudioSettings(state),...normalizeVocalSettings(state),
       });
       syncControls();renderGrid();renderArrangement();renderPianoRoll();renderSongbook();
@@ -569,6 +760,67 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         return result;
       };
       const generateVocal=async()=>{
+        const phrase=state.lyrics.trim();if(!phrase){setVocalStatus('Write a lyric in the lab above first.');return;}
+        setVocalStatus('LOADING SHARED PRONUNCIATIONS…');
+        const generateButton=$('[data-echo-vocal-generate]') as HTMLButtonElement|null;if(generateButton)generateButton.disabled=true;
+        try{
+          const tools=await loadWordIntelligence(),overrides=parseVocalOverrides(),words=(phrase.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g)||[]).slice(0,80);
+          const scale=SCALES[state.scale]??[0,2,3,5,7,8,10],notes:VocalNote[]=[],unmatched:string[]=[];
+          for(const word of words){
+            const entry=tools.lookup(word),phones=(overrides.get(word.toLowerCase())??entry?.phones??null)?.slice(0,64);
+            if(!phones){unmatched.push(word);continue;}
+            const vowels=phones.map((phone,index)=>({phone,index,vowel:phone.replace(/[012]$/,'')})).filter(item=>Object.hasOwn(VOWEL_FORMANTS,item.vowel));
+            if(!vowels.length){unmatched.push(word);continue;}
+            let segmentStart=0,wordStart=notes.length;
+            for(const vowel of vowels){
+              const segment=phones.slice(segmentStart,vowel.index+1);segmentStart=vowel.index+1;
+              const stress=Number(/[012]$/.exec(vowel.phone)?.[0]??0),degree=(notes.length*2+(stress===1?2:stress===2?1:0))%scale.length;
+              const octave=stress===1?12:stress===2?7:0,contour=notes.length%4===3?-5:0;
+              const midi=Math.max(48,Math.min(84,state.vocalRootPitch+(scale[degree]??0)+octave+contour));
+              const duration=Math.max(.15,(60/state.bpm)*(stress===1?1.08:stress===2?.84:.68));
+              notes.push({word,phones:segment,vowel:vowel.vowel,stress,midi,duration});
+              if(notes.length>=128)break;
+            }
+            if(notes.length>wordStart&&segmentStart<phones.length)notes[notes.length-1].phones.push(...phones.slice(segmentStart));
+            if(notes.length>=128)break;
+          }
+          vocalNotes=notes;stopVocal();
+          const preview=$('[data-echo-vocal-preview]');if(preview){preview.replaceChildren();if(!notes.length){const empty=document.createElement('span');empty.textContent='No recognized vowel phonemes were found. Add a custom pronunciation for unmatched words.';preview.append(empty);}else notes.forEach((note,index)=>{const chip=document.createElement('span');chip.className='echo-vocal-note';chip.dataset.echoVocalNote=String(index);chip.title=note.phones.join(' ');const word=document.createElement('b'),detail=document.createElement('small');word.textContent=note.word;detail.textContent=note.vowel+' / '+pianoNoteLabel(note.midi);chip.append(word,detail);preview.append(chip);});}
+          const play=$('[data-echo-vocal-play]') as HTMLButtonElement|null;if(play)play.disabled=!notes.length;
+          setVocalStatus(notes.length+' syllables generated from '+words.length+' words.'+(unmatched.length?' Unmatched: '+[...new Set(unmatched)].slice(0,8).join(', '):' All words matched.'));
+          scheduleSave();
+        }catch(error){setVocalStatus('SYNTH GENERATION FAILED / '+String((error as Error)?.message||error).slice(0,150));}
+        finally{if(generateButton)generateButton.disabled=false;}
+      };
+      const playVocal=async()=>{
+        if(!vocalNotes.length){setVocalStatus('Generate a phoneme melody first.');return;}
+        try{
+          await ensureAudio();stopVocal();
+          if(voicebank.aliases.size){if(await singVoicebank())return;}
+          const ctx=audioContext,bus=mixBus;if(!ctx||!bus)return;
+          const started=ctx.currentTime+.06;let cursor=started;
+          vocalNotes.forEach((note,index)=>{
+            const formants=VOWEL_FORMANTS[note.vowel]??[520,1190,2390];
+            const source=ctx.createOscillator(),envelope=ctx.createGain(),panner=typeof ctx.createStereoPanner==='function'?ctx.createStereoPanner():null;
+            const formantNodes:AudioNode[]=[];
+            source.type='sawtooth';source.frequency.setValueAtTime(midiFrequency(note.midi),cursor);
+            const peak=.075*(.72+(note.stress===1?.28:note.stress===2?.12:0));
+            envelope.gain.setValueAtTime(.0001,cursor);envelope.gain.exponentialRampToValueAtTime(peak,cursor+.018);envelope.gain.setTargetAtTime(.0001,cursor+Math.max(.06,note.duration-.045),.025);
+            formants.forEach((frequency,formantIndex)=>{const filter=ctx.createBiquadFilter(),branch=ctx.createGain();filter.type='bandpass';filter.frequency.setValueAtTime(frequency,cursor);filter.Q.value=formantIndex===0?7:formantIndex===1?9:5;branch.gain.value=[1,.72,.28][formantIndex]??.2;source.connect(filter);filter.connect(branch);branch.connect(envelope);formantNodes.push(filter,branch);});
+            if(panner){panner.pan.value=Math.sin(index*.72)*.22;envelope.connect(panner);panner.connect(bus);}else envelope.connect(bus);
+            const end=cursor+note.duration;
+            source.onended=()=>{activeNodes.delete(source);vocalNodes.delete(source);try{source.disconnect();envelope.disconnect();panner?.disconnect();formantNodes.forEach(node=>node.disconnect());}catch{}};
+            source.start(cursor);source.stop(end+.025);activeNodes.add(source);vocalNodes.add(source);
+            if(state.vocalVibrato>0){const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=4.8;depth.gain.value=state.vocalVibrato/100*13;lfo.connect(depth);depth.connect(source.detune);lfo.onended=()=>{activeNodes.delete(lfo);vocalNodes.delete(lfo);try{lfo.disconnect();depth.disconnect();}catch{}};lfo.start(cursor);lfo.stop(end+.025);activeNodes.add(lfo);vocalNodes.add(lfo);}
+            cursor=end+(index===vocalNotes.length-1?0:(vocalNotes[index+1]?.word===note.word?.035:.105)+(100-state.vocalArticulation)/100*.08);
+          });
+          const play=$('[data-echo-vocal-play]') as HTMLButtonElement|null;if(play)play.disabled=true;
+          const stop=$('[data-echo-vocal-stop]') as HTMLButtonElement|null;if(stop)stop.disabled=false;
+          setVocalStatus('SINGING / '+vocalNotes.length+' FORMANT SYLLABLES');
+          vocalPlaybackTimer=window.setTimeout(()=>{vocalPlaybackTimer=0;stopVocal();setVocalStatus('VOICE COMPLETE / LOCAL SYNTHESIS');},Math.max(250,(cursor-started)*1000+120));
+        }catch(error){stopVocal();setVocalStatus('AUDIO UNAVAILABLE / '+String((error as Error)?.message||error).slice(0,140));}
+      };
+      const playNote=(track:number,at:number,duration:number)=>{
         const phrase=state.lyrics.trim();if(!phrase){setVocalStatus('Write a lyric in the lab above first.');return;}
         setVocalStatus('LOADING SHARED PRONUNCIATIONS…');
         const generateButton=$('[data-echo-vocal-generate]') as HTMLButtonElement|null;if(generateButton)generateButton.disabled=true;
@@ -718,6 +970,16 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(target.closest('[data-echo-mixer-reset]')){state.levels=DEFAULT_LEVELS.slice();state.pan=DEFAULT_PAN.slice();syncControls();scheduleSave();setStatus('MIXER RESET / DEFAULT VOICE BALANCE RESTORED.');return;}
         if(target.closest('[data-echo-mixer-solo]')){state.levels=[0,0,.9,0,0];syncControls();scheduleSave();setStatus('KIRA SOLO / OTHER VOICES MUTED.');return;}
         if(target.closest('[data-echo-fx-dream]')){state.fx={...DEFAULT_FX,echo:68,feedback:34,harmonics:72,filter:58,drive:24,stereo:96,decay:62};state.reverb=76;applyEffects();syncControls();scheduleSave();setStatus('DREAM PRESET / REFLECTIONS AND HARMONICS APPLIED.');return;}
+        if(target.closest('[data-echo-voicebank-save]')){
+          state.vocalAliasOverrides=boundedText(($('[data-echo-alias-overrides]') as HTMLTextAreaElement|null)?.value,60000);
+          try{await saveSession();setVoicebankStatus('CUSTOM ALIAS MAP SAVED WITH THIS ECHONOISE SESSION.','good');}catch(error){setVoicebankStatus('ALIAS MAP SAVE FAILED / '+String((error as Error)?.message||error).slice(0,120),'bad');}
+          return;
+        }
+        if(target.closest('[data-echo-voicebank-export]')){
+          state.vocalAliasOverrides=boundedText(($('[data-echo-alias-overrides]') as HTMLTextAreaElement|null)?.value,60000);
+          downloadJson({format:'echonoise-voicebank-alias-map',version:1,entries:state.vocalAliasOverrides},'echonoise-voicebank-alias-map.json');return;
+        }
+        if(target.closest('[data-echo-voicebank-unload]')){unloadVoicebank();return;}
         if(target.closest('[data-echo-vocal-generate]')){await generateVocal();return;}
         if(target.closest('[data-echo-vocal-play]')){await playVocal();return;}
         if(target.closest('[data-echo-vocal-stop]')){stopVocal();setVocalStatus('VOICE STOPPED.');return;}
@@ -754,6 +1016,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         else if(element.matches('[data-echo-tone]')){state.tone=element.value;scheduleSave();}
         else if(element.matches('[data-echo-lyrics]')){state.lyrics=boundedText(element.value,2400);scheduleSave();}
         else if(element.matches('[data-echo-overrides]')){state.vocalPronunciationOverrides=boundedText(element.value,280000);scheduleSave();}
+        else if(element.matches('[data-echo-alias-overrides]')){state.vocalAliasOverrides=boundedText(element.value,60000);scheduleSave();}
         else if(element.matches('[data-echo-arrangement]')){const index=Number(element.getAttribute('data-echo-arrangement'));if(Number.isInteger(index)&&index>=0&&index<state.arrangement.length&&bankIds.includes(element.value as BankId)){state.arrangement[index]=element.value as BankId;scheduleSave();}}
         else if(element.matches('[data-echo-piano-length]')){state.pianoNoteLength=Math.max(1,Math.min(16,Math.round(Number(element.value)||2)));const out=$('[data-echo-piano-length-out]');if(out)out.textContent=state.pianoNoteLength+' STEPS';scheduleSave();}
         else if(element.matches('[data-echo-piano-velocity]')){state.pianoVelocity=Math.max(10,Math.min(100,Math.round(Number(element.value)||78)));const out=$('[data-echo-piano-velocity-out]');if(out)out.textContent=state.pianoVelocity+'%';scheduleSave();}
@@ -769,6 +1032,13 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       };
       const onChange=(event:Event)=>{
         const element=event.target as HTMLInputElement|HTMLSelectElement;
+        if(element.matches('[data-echo-voicebank-files]')){
+          const picker=element as HTMLInputElement,files=picker.files;
+          if(files?.length)void importVoicebank(files).catch(error=>{
+            if((error as Error)?.name!=='AbortError')setVoicebankStatus('IMPORT FAILED / '+String((error as Error)?.message||error).slice(0,180),'bad');
+          }).finally(()=>{if(picker.isConnected)picker.value='';});
+          return;
+        }
         if(element.matches('[data-echo-mute]')){state.muted=(element as HTMLInputElement).checked;schedulePreferences();}
         else if(element.matches('[data-echo-voice]')){const index=Number(element.getAttribute('data-echo-voice'));if(index>=0&&index<5){state.voices[index]=(element as HTMLInputElement).checked;scheduleSave();}}
         else if(element.matches('[data-echo-interval]')){const index=Number(element.getAttribute('data-echo-interval'));if(index>=0&&index<5){state.intervals[index]=Math.max(-24,Math.min(24,Number(element.value)||0));scheduleSave();}}
@@ -789,7 +1059,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         async pause(){paused=true;stop();if(audioContext&&audioContext.state==='running')await audioContext.suspend();},
         async resume(){paused=false;},
         async save(){await flush();if(audioContext&&audioContext.state==='running')await audioContext.suspend();},
-        async dispose(){if(disposed)return;try{await flush();}finally{disposed=true;if(pendingSaveTimer)window.clearTimeout(pendingSaveTimer);if(preferenceSaveTimer)window.clearTimeout(preferenceSaveTimer);stop();if(audioContext&&audioContext.state!=='closed')await audioContext.close();audioContext=null;master=null;}},
+        async dispose(){if(disposed)return;try{await flush();}finally{disposed=true;voicebankImportGeneration++;stopVocal();voicebank.files.clear();voicebank.aliases.clear();voicebank.buffers.clear();voicebank.decodedBytes=0;if(pendingSaveTimer)window.clearTimeout(pendingSaveTimer);if(preferenceSaveTimer)window.clearTimeout(preferenceSaveTimer);stop();if(audioContext&&audioContext.state!=='closed')await audioContext.close();audioContext=null;master=null;}},
       };
     },
   };
