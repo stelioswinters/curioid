@@ -63,4 +63,4 @@ jobs:
           name: curioid-2.0-visual-comparison-${{ github.sha }}
           path: v2/artifacts/visual-comparison/
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 1

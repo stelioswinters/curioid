@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const outputDir = path.resolve('artifacts/visual-comparison');
@@ -86,6 +86,7 @@ async function capturePage(page, url, filePrefix, source = false) {
     });
     const screenshot = path.join(outputDir, `${filePrefix}.png`);
     await page.screenshot({ path: screenshot, fullPage: true, animations: 'disabled' });
+    console.log(`${source ? 'Source' : 'Preview'} ${filePrefix}: HTTP ${response?.status() ?? 'no status'}, ${metrics.document.width}x${metrics.document.height}, horizontal overflow ${metrics.document.horizontalOverflow}`);
     return {
       screenshot: path.basename(screenshot),
       screenshotBytes: (await stat(screenshot)).size,
@@ -172,10 +173,10 @@ try {
   summary.review.pairedScreenshotsAvailable = summary.source.available && summary.preview.available;
 } finally {
   await browser.close();
+  console.log('Visual capture summary:', JSON.stringify(summary, null, 2));
   await writeFile(path.join(outputDir, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
 }
 
-console.log(JSON.stringify(summary, null, 2));
 if (!summary.preview.available) throw new Error('One or more 2.0 preview viewport captures are missing.');
 if (!summary.source.available) {
   console.warn('Visual comparison remains pending: the live source could not be captured at all four viewports. The 2.0 preview screenshots and metrics were still saved.');
