@@ -26,6 +26,8 @@ const base = import.meta.env.BASE_URL;
   </head>
   <body>
     <slot />
-    <script src="../scripts/homepage.ts"></script>
+    <script>
+      import '../scripts/homepage.ts';
+    </script>
   </body>
 </html>
