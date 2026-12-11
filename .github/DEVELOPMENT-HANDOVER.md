@@ -18,7 +18,7 @@
 
 One-Button Ritual is being moved from the legacy category bundle into a first-party 2.0 page and module.
 
-- Route: `/curioid/apps/one-button-ritual.html`.
+- Route: `/curioid/apps/one-button-ritual/`.
 - Catalogue entry: same stable ID `one-button-ritual`, direct 2.0 pilot link, original edition fallback retained.
 - Rules: source-derived 50-round timing game, accelerating pointer and target, tighter timing tolerance and dual-lock from round 25.
 - Lifecycle: mounted through `ExperienceHost`, with pause, resume, save and cleanup.
