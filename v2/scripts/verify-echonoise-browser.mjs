@@ -73,6 +73,9 @@ try{
   assert.equal(await page.locator('[data-echo-pan="3"]').inputValue(),'40');
   assert.equal(await page.locator('[data-echo-fx="echo"]').inputValue(),'41');
   assert.equal(await page.locator('[data-echo-mood]').inputValue(),'glass');
+  assert.equal(await page.locator('[data-echo-vocal-root]').inputValue(),'60');
+  assert.equal(await page.locator('[data-echo-vocal-vibrato]').inputValue(),'24');
+  assert.equal(await page.locator('[data-echo-vocal-articulation]').inputValue(),'62');
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),legacySession);
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-songbook-v1')),legacySongs);
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-lexicon-studies-v1')),legacyStudies);
@@ -124,6 +127,9 @@ try{
   await page.locator('[data-echo-interval="3"]').selectOption('7');
   await page.locator('[data-echo-detune]').evaluate(element=>{element.value='48';element.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.locator('[data-echo-reverb]').evaluate(element=>{element.value='72';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('[data-echo-vocal-root]').evaluate(element=>{element.value='64';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('[data-echo-vocal-vibrato]').evaluate(element=>{element.value='42';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('[data-echo-vocal-articulation]').evaluate(element=>{element.value='76';element.dispatchEvent(new Event('input',{bubbles:true}));});
   await page.waitForFunction(async()=>{
     const request=indexedDB.open('curioid-v2-storage-v1');
     const db=await new Promise(resolve=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>resolve(null);});
@@ -131,7 +137,7 @@ try{
     const tx=db.transaction('records','readonly');
     const record=await new Promise(resolve=>{const get=tx.objectStore('records').get(JSON.stringify(['echonoise-os','echonoise-os/workspace','session']));get.onsuccess=()=>resolve(get.result||null);get.onerror=()=>resolve(null);});
     const state=record?.payload?.state;
-    db.close();return state?.bpm===126&&state?.vocalPronunciationOverrides==='neon = N IY1 EH0 N'&&state?.lyrics==='the neon river carries us home'&&state?.patternBanks?.B?.[0]?.[2]===true&&state?.arrangement?.[1]==='C'&&state?.pianoNoteLength===6&&state?.pianoNotes?.some(note=>note.step===5&&note.midi===76&&note.duration===6)&&state?.pianoNotes?.some(note=>note.step===3&&note.midi===72&&note.duration===4&&note.velocity===.65)&&state?.voices?.[1]===true&&state?.levels?.[2]===.74&&state?.pan?.[3]===-.45&&state?.intervals?.[3]===7&&state?.fx?.echo===58&&state?.mood==='bright'&&state?.detuning===48&&state?.reverb===72;
+    db.close();return state?.bpm===126&&state?.vocalPronunciationOverrides==='neon = N IY1 EH0 N'&&state?.lyrics==='the neon river carries us home'&&state?.patternBanks?.B?.[0]?.[2]===true&&state?.arrangement?.[1]==='C'&&state?.pianoNoteLength===6&&state?.pianoNotes?.some(note=>note.step===5&&note.midi===76&&note.duration===6)&&state?.pianoNotes?.some(note=>note.step===3&&note.midi===72&&note.duration===4&&note.velocity===.65)&&state?.voices?.[1]===true&&state?.levels?.[2]===.74&&state?.pan?.[3]===-.45&&state?.intervals?.[3]===7&&state?.fx?.echo===58&&state?.mood==='bright'&&state?.detuning===48&&state?.reverb===72&&state?.vocalRootPitch===64&&state?.vocalVibrato===42&&state?.vocalArticulation===76;
   },null,{timeout:10000});
   await page.locator('[data-echo-save-song]').click();
   await page.waitForFunction(async()=>{
@@ -141,7 +147,7 @@ try{
     const tx=db.transaction('records','readonly');
     const record=await new Promise(resolve=>{const get=tx.objectStore('records').get(JSON.stringify(['echonoise-os','echonoise-os/workspace','songbook']));get.onsuccess=()=>resolve(get.result||null);get.onerror=()=>resolve(null);});
     const songs=record?.payload?.songs||[],saved=songs[1];
-    db.close();return songs.length===2&&saved?.arrangement?.[1]==='C'&&saved?.pianoNotes?.some(note=>note.step===5&&note.midi===76&&note.duration===6)&&saved?.pianoNotes?.some(note=>note.step===3&&note.midi===72&&note.duration===4)&&saved?.voices?.[1]===true&&saved?.levels?.[2]===.74&&saved?.pan?.[3]===-.45&&saved?.fx?.echo===58&&saved?.mood==='bright';
+    db.close();return songs.length===2&&saved?.arrangement?.[1]==='C'&&saved?.pianoNotes?.some(note=>note.step===5&&note.midi===76&&note.duration===6)&&saved?.pianoNotes?.some(note=>note.step===3&&note.midi===72&&note.duration===4)&&saved?.voices?.[1]===true&&saved?.levels?.[2]===.74&&saved?.pan?.[3]===-.45&&saved?.fx?.echo===58&&saved?.mood==='bright'&&saved?.vocalRootPitch===64&&saved?.vocalVibrato===42&&saved?.vocalArticulation===76;
   });
   await page.locator('[data-echo-play]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-stop]')?.disabled===false);
@@ -152,6 +158,13 @@ try{
   await page.locator('[data-echo-analyze]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-lex-status]')?.textContent?.includes('ANALYSIS COMPLETE'),null,{timeout:60000});
   assert.ok(responses.some(item=>item.url.includes('/data/audio/vocal-lexicon-data.json')&&item.status===200),'The shared dictionary data did not load for the lyric lab.');
+  await page.locator('[data-echo-vocal-generate]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-echo-vocal-status]')?.textContent?.includes('syllables generated'),null,{timeout:30000});
+  assert.ok(await page.locator('[data-echo-vocal-note]').count()>=8,'The phoneme synthesizer did not build a syllable melody from the shared lexicon.');
+  await page.locator('[data-echo-vocal-play]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-echo-vocal-stop]')?.disabled===false);
+  await page.locator('[data-echo-vocal-stop]').click();
+  assert.match(await page.locator('[data-echo-vocal-status]').textContent(),/VOICE STOPPED/);
 
   const downloadWait=page.waitForEvent('download');
   await page.locator('[data-echo-export]').click();
@@ -167,6 +180,9 @@ try{
   assert.equal(await page.locator('[data-echo-level="2"]').inputValue(),'74','Audio Console level was not restored after reload.');
   assert.equal(await page.locator('[data-echo-pan="3"]').inputValue(),'-45','Audio Console pan was not restored after reload.');
   assert.equal(await page.locator('[data-echo-fx="echo"]').inputValue(),'58','EchoWeave effect was not restored after reload.');
+  assert.equal(await page.locator('[data-echo-vocal-root]').inputValue(),'64','Vocal Synth pitch was not restored after reload.');
+  assert.equal(await page.locator('[data-echo-vocal-vibrato]').inputValue(),'42','Vocal Synth vibrato was not restored after reload.');
+  assert.equal(await page.locator('[data-echo-vocal-articulation]').inputValue(),'76','Vocal Synth articulation was not restored after reload.');
   await page.locator('[data-echo-throat]').click();
   await page.waitForURL(/throat-lab\.html/);
   assert.equal(await page.locator('#word-input').inputValue(),'the neon river carries us home','Echonoise did not hand its lyric to THROAT.');

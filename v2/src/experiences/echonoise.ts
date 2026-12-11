@@ -31,13 +31,30 @@ const TONES=['glass','wood','wire','hollow','brass','tape','radio','choir'];
 type BankId='A'|'B'|'C'|'D';
 type Pattern=boolean[][];
 type PianoNote={step:number;midi:number;duration:number;velocity:number};
-interface EchoState extends EchoAudioSettings {
+interface EchoState extends EchoAudioSettings,EchoVocalSettings {
   version:2; bpm:number; key:number; scale:string; tone:string; selectedPattern:BankId;
   patternBanks:Record<BankId,Pattern>; pattern:Pattern; arrangement:BankId[];
   pianoNotes:PianoNote[]; pianoNoteLength:number; pianoVelocity:number;
   lyrics:string; vocalPronunciationOverrides:string; theme:string; masterVolume:number; muted:boolean;
 }
 type FxKey='echo'|'feedback'|'harmonics'|'filter'|'glitch'|'drive'|'stereo'|'decay';
+type VocalNote={word:string;phones:string[];vowel:string;stress:number;midi:number;duration:number;};
+interface EchoVocalSettings { vocalRootPitch:number; vocalVibrato:number; vocalArticulation:number; }
+const VOWEL_FORMANTS:Record<string,[number,number,number]>={
+  AA:[730,1090,2440],AE:[660,1720,2410],AH:[520,1190,2390],AO:[570,840,2410],
+  AW:[730,1090,2440],AY:[730,1090,2440],EH:[530,1840,2480],ER:[490,1350,1690],
+  EY:[530,1840,2480],IH:[390,1990,2550],IY:[270,2290,3010],OW:[570,840,2410],
+  OY:[570,840,2410],UH:[440,1020,2240],UW:[300,870,2240],
+};
+function normalizeVocalSettings(input:Record<string,unknown>|EchoState):EchoVocalSettings{
+  const number=(value:unknown,fallback:number,min:number,max:number)=>Math.max(min,Math.min(max,Number.isFinite(Number(value))?Number(value):fallback));
+  return {
+    vocalRootPitch:Math.round(number(input.vocalRootPitch,60,48,72)),
+    vocalVibrato:number(input.vocalVibrato,24,0,100),
+    vocalArticulation:number(input.vocalArticulation,62,0,100),
+  };
+}
+
 interface EchoAudioSettings {
   voices:boolean[]; levels:number[]; pan:number[]; intervals:number[];
   mood:string; detuning:number; reverb:number; fx:Record<FxKey,number>;
@@ -130,7 +147,7 @@ function copyPattern(value:unknown):Pattern{
 }
 function defaultState():EchoState{
   const banks={A:copyPattern(defaultPattern),B:blankPattern(),C:blankPattern(),D:blankPattern()};
-  return {version:2,bpm:108,key:0,scale:'minor',tone:'glass',selectedPattern:'A',patternBanks:banks,pattern:copyPattern(banks.A),arrangement:['A','A','A','A'],pianoNotes:[],pianoNoteLength:2,pianoVelocity:78,lyrics:'Neon rivers carry us home\nWhere the echoes learn to glow',vocalPronunciationOverrides:'',theme:'neon',masterVolume:.78,muted:false,...normalizeAudioSettings({})};
+  return {version:2,bpm:108,key:0,scale:'minor',tone:'glass',selectedPattern:'A',patternBanks:banks,pattern:copyPattern(banks.A),arrangement:['A','A','A','A'],pianoNotes:[],pianoNoteLength:2,pianoVelocity:78,lyrics:'Neon rivers carry us home\nWhere the echoes learn to glow',vocalPronunciationOverrides:'',theme:'neon',masterVolume:.78,muted:false,...normalizeAudioSettings({}),...normalizeVocalSettings({})};
 }
 function isRecord(value:unknown):value is Record<string,unknown>{
   return Boolean(value)&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
@@ -161,7 +178,7 @@ function normalizeState(input:unknown):EchoState{
   state.theme=['neon','violet','amber'].includes(String(input.theme))?String(input.theme):'neon';
   state.masterVolume=Math.max(0,Math.min(1,Number.isFinite(Number(input.masterVolume))?Number(input.masterVolume):.78));
   state.muted=input.muted===true;
-  Object.assign(state,normalizeAudioSettings(input));
+  Object.assign(state,normalizeAudioSettings(input),normalizeVocalSettings(input));
   return state;
 }
 function parseLegacy(raw:string|null):unknown{
@@ -194,7 +211,7 @@ function sanitizeSongs(value:unknown):Record<string,unknown>[] {
     pianoVelocity:Math.max(10,Math.min(100,Math.round(Number(song.pianoVelocity)||78))),
     vocalNotes:Array.isArray(song.vocalNotes)?song.vocalNotes.slice(0,48):[],
     vocalPronunciationOverrides:boundedText(song.vocalPronunciationOverrides,280000),
-    ...normalizeAudioSettings(song),
+    ...normalizeAudioSettings(song),...normalizeVocalSettings(song),
   }));
 }
 function safeJson(value:unknown):JsonValue{return JSON.parse(JSON.stringify(value)) as JsonValue;}
@@ -232,6 +249,9 @@ function markup():string{
     '<section class="echo-panel echo-lyric-lab"><div class="echo-panel-head"><div><small>05 / WORDS INTO SOUND</small><h2>Lyric & pronunciation lab</h2><p>Share one pronunciation dictionary and one custom-override owner with THROAT.</p></div><span class="echo-data-note">SHARED LEXICON / LOADED ON DEMAND</span></div>'+
       '<div class="echo-lyric-grid"><label>LYRICS<textarea data-echo-lyrics rows="4" maxlength="2400" placeholder="Write a line, a chorus or a strange little thought."></textarea></label><label>CUSTOM PRONUNCIATIONS<textarea data-echo-overrides rows="4" maxlength="280000" placeholder="one word per line, for example:\nneon = N IY1 AA0 N"></textarea><small>Format: word = ARPABET phones. Echonoise owns these overrides; THROAT reads them without writing to them.</small></label></div>'+
       '<div class="echo-lyric-actions"><button type="button" data-echo-analyze>ANALYZE LYRIC</button><button type="button" class="echo-throat-button" data-echo-throat>SEND PHRASE TO THROAT ↗</button><span data-echo-lex-status role="status" aria-live="polite">The shared pronunciation register loads only when requested.</span></div><pre class="echo-analysis" data-echo-analysis hidden></pre></section>'+
+    '<section class="echo-panel echo-vocal-suite"><div class="echo-panel-head"><div><small>07 / PHONEME VOCAL SYNTH</small><h2>Give the lyric a voice</h2><p>Build a melody from real dictionary phonemes, then synthesize each vowel locally with formant filters. No voice recording or cloud service is used.</p></div><span class="echo-data-note">CMUDICT / ARPABET / LOCAL AUDIO</span></div>'+
+      '<div class="echo-vocal-controls"><label class="echo-control"><span>ROOT PITCH <output data-echo-vocal-root-out>C4 / 60</output></span><input type="range" min="48" max="72" value="60" data-echo-vocal-root></label><label class="echo-control"><span>VIBRATO <output data-echo-vocal-vibrato-out>24%</output></span><input type="range" min="0" max="100" value="24" data-echo-vocal-vibrato></label><label class="echo-control"><span>ARTICULATION <output data-echo-vocal-articulation-out>62%</output></span><input type="range" min="0" max="100" value="62" data-echo-vocal-articulation></label></div>'+
+      '<div class="echo-vocal-actions"><button type="button" data-echo-vocal-generate>GENERATE PHONEME MELODY</button><button type="button" data-echo-vocal-play disabled>▶ SING PHRASE</button><button type="button" data-echo-vocal-stop disabled>■ STOP VOICE</button><span data-echo-vocal-status role="status" aria-live="polite">Write lyrics above, then generate a local synthetic voice.</span></div><div class="echo-vocal-preview" data-echo-vocal-preview aria-live="polite"><span>Generated syllables will appear here.</span></div><p class="echo-sequencer-note">Pronunciations come from the shared lexicon. Custom lines in the pronunciation box take priority. Unmatched words are reported rather than silently guessed.</p></section>'+
     '<footer class="echo-footer"><span>ECHONOISE 2.0 / LOCAL SESSION</span><span>ORIGINAL ECHONOISE FEATURES REMAIN AVAILABLE THROUGH THE LEGACY ROUTE DURING MIGRATION</span><a href="/curioid/original.html#curioid=echonoise-os">OPEN ORIGINAL STUDIO ↗</a></footer>'+
   '</div>';
 }
@@ -261,7 +281,7 @@ export const ECHONoise_MANIFEST:ExperienceManifest=Object.freeze({
   nestedModeIds:[],
 });
 
-type WordIntelligence={analyzeText:(text:string)=>{tokenCount:number;knownCount:number;syllableCount:number;unknownWords:string[];lineProfiles:{syllables:number;stress:string}[];endRhymes:{words:string[]}[]}};
+type WordIntelligence={analyzeText:(text:string)=>{tokenCount:number;knownCount:number;syllableCount:number;unknownWords:string[];lineProfiles:{syllables:number;stress:string}[];endRhymes:{words:string[]}[]};lookup:(word:string)=>{word:string;phones:string[];syllables:number;stress:string;onset:string;rhymeKey:string;ipa:string;ipaDialect:string}|null};
 declare global {
   interface Window { CURIOID_PROJECT_ASSET_BASE_URL?:string; CURIOID_WORD_DATA_READY?:Promise<boolean>; CURIOID_WORD_INTELLIGENCE?:WordIntelligence; }
 }
@@ -313,12 +333,21 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       let palettes:JsonRecord[]=[];
       let disposed=false,paused=false,playing=false,step=0,arrangementBar=0,stepTimer=0;
       let audioContext:AudioContext|null=null,master:GainNode|null=null,mixBus:GainNode|null=null;
+      let vocalNotes:VocalNote[]=[],vocalNodes=new Set<OscillatorNode>(),vocalPlaybackTimer=0;
       let delaySend:GainNode|null=null,delayNode:DelayNode|null=null,delayFeedback:GainNode|null=null;
       let echoFilter:BiquadFilterNode|null=null,echoShaper:WaveShaperNode|null=null,echoWet:GainNode|null=null,dryGain:GainNode|null=null;
       let activeNodes=new Set<OscillatorNode>();
       let saveQueue=Promise.resolve();
       let pendingSaveTimer=0;
       const setStatus=(message:string,tone='normal')=>{if(status){status.textContent=message;status.dataset.tone=tone;}};
+      const setVocalStatus=(message:string)=>{const node=$('[data-echo-vocal-status]');if(node)node.textContent=message;};
+      const stopVocal=()=>{
+        if(vocalPlaybackTimer){window.clearTimeout(vocalPlaybackTimer);vocalPlaybackTimer=0;}
+        vocalNodes.forEach(node=>{activeNodes.delete(node);try{node.stop();node.disconnect();}catch{}});
+        vocalNodes.clear();
+        const play=$('[data-echo-vocal-play]') as HTMLButtonElement|null;if(play)play.disabled=vocalNotes.length===0;
+        const stop=$('[data-echo-vocal-stop]') as HTMLButtonElement|null;if(stop)stop.disabled=true;
+      };
       const readPayload=(raw:string|null)=>parseLegacy(raw);
       const legacyState=readPayload(readLegacy(LEGACY.session));
       const migrateSlot=async(id:string,payload:JsonValue|null):Promise<StoredRecord|null>=>{
@@ -421,6 +450,12 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const volume=$('[data-echo-volume]') as HTMLInputElement|null;if(volume)volume.value=String(Math.round(state.masterVolume*100));
         const volumeOut=$('[data-echo-volume-out]');if(volumeOut)volumeOut.textContent=Math.round(state.masterVolume*100)+'%';
         const mute=$('[data-echo-mute]') as HTMLInputElement|null;if(mute)mute.checked=state.muted;
+        const vocalRoot=$('[data-echo-vocal-root]') as HTMLInputElement|null;if(vocalRoot)vocalRoot.value=String(state.vocalRootPitch);
+        const vocalRootOut=$('[data-echo-vocal-root-out]');if(vocalRootOut)vocalRootOut.textContent=pianoNoteLabel(state.vocalRootPitch)+' / '+state.vocalRootPitch;
+        const vocalVibrato=$('[data-echo-vocal-vibrato]') as HTMLInputElement|null;if(vocalVibrato)vocalVibrato.value=String(state.vocalVibrato);
+        const vocalVibratoOut=$('[data-echo-vocal-vibrato-out]');if(vocalVibratoOut)vocalVibratoOut.textContent=Math.round(state.vocalVibrato)+'%';
+        const vocalArticulation=$('[data-echo-vocal-articulation]') as HTMLInputElement|null;if(vocalArticulation)vocalArticulation.value=String(state.vocalArticulation);
+        const vocalArticulationOut=$('[data-echo-vocal-articulation-out]');if(vocalArticulationOut)vocalArticulationOut.textContent=Math.round(state.vocalArticulation)+'%';
         const mood=$('[data-echo-mood]') as HTMLSelectElement|null;if(mood)mood.value=state.mood;
         const detune=$('[data-echo-detune]') as HTMLInputElement|null;if(detune)detune.value=String(state.detuning);
         const detuneOut=$('[data-echo-detune-out]');if(detuneOut)detuneOut.textContent=Math.round(state.detuning)+'%';
@@ -465,7 +500,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         patternBanks:safeJson(state.patternBanks),selectedPattern:state.selectedPattern,
         arrangement:state.arrangement.slice(),pianoNotes:safeJson(state.pianoNotes),pianoNoteLength:state.pianoNoteLength,pianoVelocity:state.pianoVelocity,
         lyrics:state.lyrics,vocalPronunciationOverrides:state.vocalPronunciationOverrides,
-        ...normalizeAudioSettings(state),
+        ...normalizeAudioSettings(state),...normalizeVocalSettings(state),
       });
       syncControls();renderGrid();renderArrangement();renderPianoRoll();renderSongbook();
       const ensureAudio=async()=>{
@@ -523,6 +558,77 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         osc.onended=()=>{activeNodes.delete(osc);try{osc.disconnect();gain.disconnect();panner?.disconnect();}catch{}};
         osc.start(at);osc.stop(at+noteDuration+.02);
       };
+      const parseVocalOverrides=()=>{
+        const result=new Map<string,string[]>();
+        for(const line of state.vocalPronunciationOverrides.split(/\r?\n/)){
+          const separator=line.indexOf('=');if(separator<1)continue;
+          const word=line.slice(0,separator).trim().toLowerCase();
+          const phones=line.slice(separator+1).trim().toUpperCase().split(/\s+/).filter(Boolean);
+          if(word&&phones.length&&phones.length<=64)result.set(word,phones);
+        }
+        return result;
+      };
+      const generateVocal=async()=>{
+        const phrase=state.lyrics.trim();if(!phrase){setVocalStatus('Write a lyric in the lab above first.');return;}
+        setVocalStatus('LOADING SHARED PRONUNCIATIONS…');
+        const generateButton=$('[data-echo-vocal-generate]') as HTMLButtonElement|null;if(generateButton)generateButton.disabled=true;
+        try{
+          const tools=await loadWordIntelligence(),overrides=parseVocalOverrides(),words=(phrase.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g)||[]).slice(0,80);
+          const scale=SCALES[state.scale]??SCALES.minor,notes:VocalNote[]=[],unmatched:string[]=[];
+          for(const word of words){
+            const entry=tools.lookup(word),phones=overrides.get(word.toLowerCase())??entry?.phones??null;
+            if(!phones){unmatched.push(word);continue;}
+            for(const phone of phones){
+              const vowel=phone.replace(/[012]$/,'');
+              if(!Object.hasOwn(VOWEL_FORMANTS,vowel))continue;
+              const stress=Number(/[012]$/.exec(phone)?.[0]??0);
+              const degree=(notes.length*2+(stress===1?2:stress===2?1:0))%scale.length;
+              const octave=stress===1?12:stress===2?7:0;
+              const contour=notes.length%4===3?-5:0;
+              const midi=Math.max(48,Math.min(84,state.vocalRootPitch+(scale[degree]??0)+octave+contour));
+              const duration=Math.max(.15,(60/state.bpm)*(stress===1?1.08:stress===2?.84:.68));
+              notes.push({word,phones,vowel,stress,midi,duration});
+              if(notes.length>=128)break;
+            }
+            if(notes.length>=128)break;
+          }
+          vocalNotes=notes;stopVocal();
+          const preview=$('[data-echo-vocal-preview]');if(preview){preview.replaceChildren();if(!notes.length){const empty=document.createElement('span');empty.textContent='No recognized vowel phonemes were found. Add a custom pronunciation for unmatched words.';preview.append(empty);}else notes.forEach((note,index)=>{const chip=document.createElement('span');chip.className='echo-vocal-note';chip.dataset.echoVocalNote=String(index);chip.title=note.phones.join(' ');const word=document.createElement('b'),detail=document.createElement('small');word.textContent=note.word;detail.textContent=note.vowel+' / '+pianoNoteLabel(note.midi);chip.append(word,detail);preview.append(chip);});}
+          const play=$('[data-echo-vocal-play]') as HTMLButtonElement|null;if(play)play.disabled=!notes.length;
+          setVocalStatus(notes.length+' syllables generated from '+words.length+' words.'+(unmatched.length?' Unmatched: '+[...new Set(unmatched)].slice(0,8).join(', '):' All words matched.'));
+          scheduleSave();
+        }catch(error){setVocalStatus('SYNTH GENERATION FAILED / '+String((error as Error)?.message||error).slice(0,150));}
+        finally{if(generateButton)generateButton.disabled=false;}
+      };
+      const playVocal=async()=>{
+        if(!vocalNotes.length){setVocalStatus('Generate a phoneme melody first.');return;}
+        try{
+          await ensureAudio();stopVocal();
+          if(!audioContext||!mixBus)return;
+          const ctx=audioContext,started=ctx.currentTime+.06;
+          let cursor=started;
+          vocalNotes.forEach((note,index)=>{
+            const formants=VOWEL_FORMANTS[note.vowel]??VOWEL_FORMANTS.AH;
+            const source=ctx.createOscillator(),envelope=ctx.createGain(),panner=typeof ctx.createStereoPanner==='function'?ctx.createStereoPanner():null;
+            const formantNodes:AudioNode[]=[];
+            source.type='sawtooth';source.frequency.setValueAtTime(midiFrequency(note.midi),cursor);
+            const peak=.075*(.72+(note.stress===1?.28:note.stress===2?.12:0));
+            envelope.gain.setValueAtTime(.0001,cursor);envelope.gain.exponentialRampToValueAtTime(peak,cursor+.018);envelope.gain.setTargetAtTime(.0001,cursor+Math.max(.06,note.duration-.045),.025);
+            formants.forEach((frequency,formantIndex)=>{const filter=ctx.createBiquadFilter(),branch=ctx.createGain();filter.type='bandpass';filter.frequency.setValueAtTime(frequency,cursor);filter.Q.value=formantIndex===0?7:formantIndex===1?9:5;branch.gain.value=[1,.72,.28][formantIndex]??.2;source.connect(filter);filter.connect(branch);branch.connect(envelope);formantNodes.push(filter,branch);});
+            if(panner){panner.pan.value=Math.sin(index*.72)*.22;envelope.connect(panner);panner.connect(mixBus);}else envelope.connect(mixBus);
+            const end=cursor+note.duration;
+            source.onended=()=>{activeNodes.delete(source);vocalNodes.delete(source);try{source.disconnect();envelope.disconnect();panner?.disconnect();formantNodes.forEach(node=>node.disconnect());}catch{}};
+            source.start(cursor);source.stop(end+.025);activeNodes.add(source);vocalNodes.add(source);
+            if(state.vocalVibrato>0){const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=4.8;depth.gain.value=state.vocalVibrato/100*13;lfo.connect(depth);depth.connect(source.detune);lfo.onended=()=>{activeNodes.delete(lfo);vocalNodes.delete(lfo);try{lfo.disconnect();depth.disconnect();}catch{}};lfo.start(cursor);lfo.stop(end+.025);activeNodes.add(lfo);vocalNodes.add(lfo);}
+            const gap=index===vocalNotes.length-1?0:(vocalNotes[index+1]?.word===note.word?.035:.105)+(100-state.vocalArticulation)/100*.08;
+            cursor=end+gap;
+          });
+          const play=$('[data-echo-vocal-play]') as HTMLButtonElement|null;if(play)play.disabled=true;
+          const stop=$('[data-echo-vocal-stop]') as HTMLButtonElement|null;if(stop)stop.disabled=false;
+          setVocalStatus('SINGING / '+vocalNotes.length+' FORMANT SYLLABLES');
+          vocalPlaybackTimer=window.setTimeout(()=>{vocalPlaybackTimer=0;stopVocal();setVocalStatus('VOICE COMPLETE / LOCAL SYNTHESIS');},Math.max(250,(cursor-started)*1000+120));
+        }catch(error){stopVocal();setVocalStatus('AUDIO UNAVAILABLE / '+String((error as Error)?.message||error).slice(0,140));}
+      };
       const playNote=(track:number,at:number,duration:number)=>{
         const voice=TRACKS[track];if(!voice||!state.voices[track])return;
         const base=36+state.key,scale=SCALES[state.scale]??[0,2,3,5,7,8,10];
@@ -551,7 +657,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       };
       const stop=()=>{
         playing=false;if(stepTimer)window.clearTimeout(stepTimer);stepTimer=0;step=0;arrangementBar=0;
-        activeNodes.forEach(node=>{try{node.stop();node.disconnect();}catch{}});activeNodes.clear();
+        stopVocal();activeNodes.forEach(node=>{try{node.stop();node.disconnect();}catch{}});activeNodes.clear();
         const play=$('[data-echo-play]');if(play)play.textContent='▶ PLAY';
         const stopButton=$('[data-echo-stop]') as HTMLButtonElement|null;if(stopButton)stopButton.disabled=true;
         $$('[data-echo-track]').forEach(button=>button.classList.remove('is-current'));
@@ -612,6 +718,9 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(target.closest('[data-echo-mixer-reset]')){state.levels=DEFAULT_LEVELS.slice();state.pan=DEFAULT_PAN.slice();syncControls();scheduleSave();setStatus('MIXER RESET / DEFAULT VOICE BALANCE RESTORED.');return;}
         if(target.closest('[data-echo-mixer-solo]')){state.levels=[0,0,.9,0,0];syncControls();scheduleSave();setStatus('KIRA SOLO / OTHER VOICES MUTED.');return;}
         if(target.closest('[data-echo-fx-dream]')){state.fx={...DEFAULT_FX,echo:68,feedback:34,harmonics:72,filter:58,drive:24,stereo:96,decay:62};state.reverb=76;applyEffects();syncControls();scheduleSave();setStatus('DREAM PRESET / REFLECTIONS AND HARMONICS APPLIED.');return;}
+        if(target.closest('[data-echo-vocal-generate]')){await generateVocal();return;}
+        if(target.closest('[data-echo-vocal-play]')){await playVocal();return;}
+        if(target.closest('[data-echo-vocal-stop]')){stopVocal();setVocalStatus('VOICE STOPPED.');return;}
         if(target.closest('[data-echo-save-song]')){try{await saveSong();}catch(error){setStatus('SONG NOT SAVED / '+String((error as Error)?.message||error).slice(0,150),'bad');}return;}
         if(target.closest('[data-echo-analyze]')){
           const button=target.closest<HTMLButtonElement>('[data-echo-analyze]')!,out=$('[data-echo-lex-status]')!;
@@ -653,6 +762,9 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         else if(element.matches('[data-echo-fx]')){const key=element.getAttribute('data-echo-fx') as FxKey;if(key in state.fx){state.fx[key]=Math.max(0,Math.min(100,Number(element.value)||0));const out=$('[data-echo-fx-out="'+key+'"]');if(out)out.textContent=Math.round(state.fx[key])+'%';applyEffects();scheduleSave();}}
         else if(element.matches('[data-echo-detune]')){state.detuning=Math.max(0,Math.min(100,Number(element.value)||0));const out=$('[data-echo-detune-out]');if(out)out.textContent=Math.round(state.detuning)+'%';scheduleSave();}
         else if(element.matches('[data-echo-reverb]')){state.reverb=Math.max(0,Math.min(100,Number(element.value)||0));const out=$('[data-echo-reverb-out]');if(out)out.textContent=Math.round(state.reverb)+'%';applyEffects();scheduleSave();}
+        else if(element.matches('[data-echo-vocal-root]')){state.vocalRootPitch=Math.max(48,Math.min(72,Number(element.value)||60));const out=$('[data-echo-vocal-root-out]');if(out)out.textContent=pianoNoteLabel(state.vocalRootPitch)+' / '+state.vocalRootPitch;scheduleSave();}
+        else if(element.matches('[data-echo-vocal-vibrato]')){state.vocalVibrato=Math.max(0,Math.min(100,Number(element.value)||0));const out=$('[data-echo-vocal-vibrato-out]');if(out)out.textContent=Math.round(state.vocalVibrato)+'%';scheduleSave();}
+        else if(element.matches('[data-echo-vocal-articulation]')){state.vocalArticulation=Math.max(0,Math.min(100,Number(element.value)||0));const out=$('[data-echo-vocal-articulation-out]');if(out)out.textContent=Math.round(state.vocalArticulation)+'%';scheduleSave();}
         else if(element.matches('[data-echo-volume]')){state.masterVolume=Math.max(0,Math.min(1,(Number(element.value)||0)/100));const out=$('[data-echo-volume-out]');if(out)out.textContent=Math.round(state.masterVolume*100)+'%';if(master)master.gain.setTargetAtTime(state.muted?0:state.masterVolume,audioContext?.currentTime||0,.02);schedulePreferences();}
       };
       const onChange=(event:Event)=>{
@@ -667,7 +779,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       root.addEventListener('change',onChange);
       root.dataset.state='ready';
       setStatus(sessionRecord?'RECOVERED / 2.0 WORKSPACE':'NEW / READY TO CREATE', 'good');
-      context.registerCleanup(()=>{root.removeEventListener('click',onClick);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);});
+      context.registerCleanup(()=>{root.removeEventListener('click',onClick);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);stopVocal();});
       const flush=async()=>{
         if(pendingSaveTimer){window.clearTimeout(pendingSaveTimer);pendingSaveTimer=0;await saveSession();}
         await saveQueue;
