@@ -439,7 +439,8 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         }
         if(generation!==voicebankImportGeneration)throw new DOMException('Voicebank import was superseded.','AbortError');
         if(!nextAliases.size)throw new Error('No oto.ini aliases matched the selected WAV files. Select the matching recordings together with the metadata.');
-        const first=metadata[0],relative=normalizeVoicePath(first.webkitRelativePath||first.name);
+        const first=metadata[0];if(!first)throw new Error('No oto.ini metadata file was selected.');
+        const relative=normalizeVoicePath(first.webkitRelativePath||first.name);
         const nextName=relative.includes('/')?relative.slice(0,relative.lastIndexOf('/')):audioFiles[0]?.name.replace(/\.(?:wav|wave)$/i,'')||'Imported singer';
         voicebank.name=boundedText(nextName,64)||'Imported singer';
         voicebank.files=nextFiles;voicebank.aliases=nextAliases;voicebank.buffers=new Map();voicebank.decodedBytes=0;
@@ -781,7 +782,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
               notes.push({word,phones:segment,vowel:vowel.vowel,stress,midi,duration});
               if(notes.length>=128)break;
             }
-            if(notes.length>wordStart&&segmentStart<phones.length)notes[notes.length-1].phones.push(...phones.slice(segmentStart));
+            const lastNote=notes[notes.length-1];if(lastNote&&notes.length>wordStart&&segmentStart<phones.length)lastNote.phones.push(...phones.slice(segmentStart));
             if(notes.length>=128)break;
           }
           vocalNotes=notes;stopVocal();
