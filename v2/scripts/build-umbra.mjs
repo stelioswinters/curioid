@@ -1,0 +1,208 @@
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import postcss from 'postcss';
+
+const projectRoot=process.cwd();
+const repositoryRoot=path.resolve(projectRoot,'..');
+const sourceScript=path.join(repositoryRoot,'runtime/projects/os/projects-os-umbra.js');
+const sourceStyles=path.join(repositoryRoot,'runtime/projects/projects-styles.css');
+const publicGenerated=path.join(projectRoot,'public/generated');
+const integrityModule=path.join(projectRoot,'src/lib/generated/umbra-integrity.ts');
+
+let runtime=await readFile(sourceScript,'utf8');
+const originalRuntimeBytes=Buffer.byteLength(runtime);
+
+function replaceExactly(input,search,replacement,label){
+  const count=input.split(search).length-1;
+  if(count!==1)throw new Error(`UMBRA build expected one ${label} marker, found ${count}.`);
+  return input.replace(search,replacement);
+}
+
+runtime=replaceExactly(
+  runtime,
+  '  const window = globalThis.window;',
+  `  const window = globalThis.window;
+  const bridge = window.CurioidUmbraV2Bridge;
+  if (!bridge) throw new Error('UMBRA 2.0 storage and lifecycle bridge is not ready.');
+  const CurioidKernel = bridge.kernel;
+  const kernelSaveAdapterSafetyBackup = bridge.saveAdapterSafetyBackup;`,
+  '2.0 compatibility bridge',
+);
+runtime=replaceExactly(
+  runtime,
+  "    const umbraAppSDK=window.CurioidAppSDK.forExperience('umbra-os');",
+  '    const umbraAppSDK=bridge.createAppSDK();',
+  'app SDK bridge',
+);
+runtime=runtime.replaceAll('localStorage.getItem(', 'bridge.preferences.getItem(');
+runtime=runtime.replaceAll('localStorage.setItem(', 'bridge.preferences.setItem(');
+if(runtime.includes('localStorage.'))throw new Error('UMBRA runtime still contains a direct localStorage access after migration.');
+
+runtime=replaceExactly(
+  runtime,
+  '    let umbraStorePresent=false,umbraStoreRevision=0,umbraEditEpoch=0,umbraSaveQueue=Promise.resolve();',
+  '    let umbraStorePresent=false,umbraStoreRevision=0,umbraStoreUpdatedAt=null,umbraEditEpoch=0,umbraSaveQueue=Promise.resolve();',
+  'owner storage revision state',
+);
+runtime=runtime.replace(',dbPromise=null,adjustmentCheckpointed=', ',adjustmentCheckpointed=');
+const persistenceStart=runtime.indexOf('    function openDb(){');
+const persistenceEnd=runtime.indexOf('    function handleAction(act){',persistenceStart);
+if(persistenceStart<0||persistenceEnd<0)throw new Error('Could not isolate the legacy IndexedDB persistence adapter for replacement.');
+
+const persistence=`    async function performAutoSave(requireDurable=false){
+      const fail=(message,error)=>{
+        if(!disposed){
+          const status=q('[data-u-save-status]');
+          if(status)status.textContent=umbraRecoveryBlocked?'RECOVERY / CONFLICT':'SAVE UNAVAILABLE';
+        }
+        if(requireDurable)throw new Error(message+(error?.message?` (${error.message})`:''));
+        return false;
+      };
+      if(umbraRecoveryPromise&&!umbraRecoveryReady)await umbraRecoveryPromise;
+      if(disposed)return fail('UMBRA closed before the document could be saved.');
+      if(!umbraRecoveryReady)return fail('UMBRA has not finished checking its saved document. No changes were written.');
+      if(umbraRecoveryBlocked)return fail('Automatic recovery is locked because another tab changed the saved document. Export the current document before continuing.');
+      try{
+        const editEpoch=umbraEditEpoch,expectedRevision=umbraStoreRevision,expectedUpdatedAt=umbraStoreUpdatedAt;
+        const payload=serialize();
+        const bytes=payload.layers.reduce((n,l)=>n+(l.canvas?.length||0)+(l.mask?.length||0),0);
+        if(bytes>48000000){
+          if(!disposed){const status=q('[data-u-save-status]');if(status)status.textContent='EXPORT TO SAVE';}
+          return fail('This document is too large for automatic local recovery. Export an editable .umbra copy.');
+        }
+        if(!Number.isSafeInteger(expectedRevision)||expectedRevision>=Number.MAX_SAFE_INTEGER)return fail('The UMBRA recovery revision is exhausted. Export an editable .umbra copy before continuing.');
+        const nextRevision=expectedRevision+1;
+        const saved=await bridge.documentStore.compareAndSwap(expectedUpdatedAt,{...payload,storeRevision:nextRevision});
+        if(!saved)throw new Error('The saved UMBRA document changed in another tab or session. This copy is now read-only to protect the newer work. Export it and reload UMBRA before continuing.');
+        if(disposed)return fail('UMBRA closed before the document could be saved.');
+        umbraStorePresent=true;
+        umbraStoreRevision=nextRevision;
+        umbraStoreUpdatedAt=saved.updatedAt;
+        if(editEpoch===umbraEditEpoch){
+          dirty=false;updateTitle();
+          const status=q('[data-u-save-status]');if(status)status.textContent='AUTOSAVED';
+        }else{
+          dirty=true;updateTitle();
+          const status=q('[data-u-save-status]');if(status)status.textContent='CHANGES PENDING';
+          queueAutosave();
+        }
+        return true;
+      }catch(error){
+        const message=String(error?.message||error);
+        if(/changed in another tab|newer document|revision conflict|compare-and-swap/i.test(message))umbraRecoveryBlocked=true;
+        if(!disposed){
+          note(message.slice(0,240));
+          const status=q('[data-u-save-status]');
+          if(status)status.textContent=umbraRecoveryBlocked?'CONFLICT / RELOAD':'SAVE UNAVAILABLE';
+          updateTitle();
+        }
+        if(requireDurable)throw new Error(`The document could not be saved to CURIOID 2.0 storage. ${message}`);
+        return false;
+      }
+    }
+    function saveAuto(requireDurable=false){
+      const task=umbraSaveQueue.catch(()=>{}).then(()=>performAutoSave(requireDurable));
+      umbraSaveQueue=task.then(()=>undefined,()=>undefined);
+      return task;
+    }
+    async function recoverAuto(){
+      const lockRecovery=message=>{
+        umbraRecoveryBlocked=true;umbraRecoveryReady=true;
+        if(!disposed){const status=q('[data-u-save-status]');if(status)status.textContent='RECOVERY LOCKED';note(message);}
+      };
+      try{
+        const stored=await bridge.documentStore.read();
+        if(disposed)return;
+        umbraStorePresent=Boolean(stored);
+        umbraStoreUpdatedAt=stored?.updatedAt??null;
+        const data=stored?.payload??null;
+        if(!umbraStorePresent){umbraStoreRevision=0;umbraRecoveryReady=true;return;}
+        if(!data||data.app!=='UMBRA_STUDIO'||data.version!==1||!data.doc||!Number.isFinite(Number(data.doc.width))||!Number.isFinite(Number(data.doc.height))||!Array.isArray(data.layers)||data.layers.length>MAX_LAYERS){
+          lockRecovery('The saved UMBRA document is malformed or unsupported. It was left untouched. Export the current canvas before replacing browser storage.');return;
+        }
+        const revision=data.storeRevision===undefined?0:data.storeRevision;
+        if(!Number.isSafeInteger(revision)||revision<0){lockRecovery('The saved UMBRA revision is invalid. The original recovery record was left untouched.');return;}
+        umbraStoreRevision=revision;
+        if(userTouched){lockRecovery('UMBRA was edited before its previous session finished loading. The stored document was not replaced. Export this canvas and reload to recover the latest saved version.');return;}
+        await restoreData(data);
+        if(disposed)return;
+        dirty=false;updateTitle();note('Recovered your last local session from CURIOID 2.0 storage.');
+        umbraRecoveryReady=true;
+      }catch(error){
+        if(!disposed)lockRecovery(`Could not safely inspect the previous UMBRA session (${String(error?.message||error).slice(0,140)}). The saved document was not overwritten.`);
+      }
+    }
+`;
+runtime=runtime.slice(0,persistenceStart)+persistence+runtime.slice(persistenceEnd);
+
+const cleanupMarker='    return()=>{umbraAppSDK.dispose();unregisterUmbraAdapter();uaDispose();disposed=true;';
+if(!runtime.includes(cleanupMarker))throw new Error('UMBRA cleanup hook marker was not found.');
+runtime=runtime.replace(cleanupMarker,`    bridge.attachLifecycle({
+      async pause(){clearTimeout(autosaveTimer);if(dirty)await saveAuto(true);uaPause();},
+      resume(){updateClock();if(dirty)queueAutosave();},
+      async save(){if(dirty)await saveAuto(true);await umbraSaveQueue;},
+    });
+    return()=>{bridge.detachLifecycle();umbraAppSDK.dispose();unregisterUmbraAdapter();uaDispose();disposed=true;`);
+if(runtime.includes("indexedDB.open('curioid-umbra-studio-v1'")||runtime.includes("transaction('documents'"))throw new Error('The generated UMBRA 2.0 runtime still opens the legacy document database.');
+if(runtime.includes('CurioidAppSDK.forExperience'))throw new Error('The generated UMBRA runtime still requests the legacy app SDK.');
+
+const cssText=await readFile(sourceStyles,'utf8');
+const root=postcss.parse(cssText,{from:sourceStyles});
+const allKeyframes=new Map();
+root.walkAtRules(/keyframes$/i,rule=>allKeyframes.set(rule.params.trim(),rule));
+const referencedKeyframes=new Set();
+root.walkRules(rule=>{
+  if(!rule.selector.includes('.umbra'))return;
+  rule.walkDecls(/^animation(?:-name)?$/i,decl=>{
+    for(const [name] of allKeyframes){
+      const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      if(new RegExp(`(^|[^\\w-])${escaped}([^\\w-]|$)`).test(decl.value))referencedKeyframes.add(name);
+    }
+  });
+});
+function filteredClone(node){
+  if(node.type==='rule')return node.selector.includes('.umbra')?node.clone():null;
+  if(node.type!=='atrule'||!node.nodes)return null;
+  if(/keyframes$/i.test(node.name))return referencedKeyframes.has(node.params.trim())?node.clone():null;
+  const children=node.nodes.map(filteredClone).filter(Boolean);
+  if(!children.length)return null;
+  const clone=node.clone();
+  clone.removeAll();
+  for(const child of children)clone.append(child);
+  return clone;
+}
+const extracted=postcss.root();
+for(const node of root.nodes){
+  const clone=filteredClone(node);
+  if(clone)extracted.append(clone);
+}
+extracted.prepend(postcss.parse(`:root{--curioid-ui-copy:#e9eef4;--curioid-ui-line:rgba(177,196,215,.18);--curioid-ui-line-strong:rgba(177,196,215,.32);--curioid-control-accent:#d8ff4f}`));
+extracted.append(postcss.parse(`
+html.curioid-os-fullscreen-page-lock,body.curioid-os-fullscreen-page-lock{overflow:hidden!important;overscroll-behavior:none!important}
+.umbra-os.curioid-os-fullscreen-fallback{position:fixed!important;inset:0!important;z-index:2147482000!important;width:100vw!important;height:var(--curioid-fullscreen-height,100dvh)!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;overflow:hidden!important;overscroll-behavior:contain!important;transform:none!important}
+`));
+const extractedCss=extracted.toString();
+const umbraRuleCount=(()=>{let count=0;extracted.walkRules(rule=>{if(rule.selector.includes('.umbra'))count++;});return count;})();
+if(umbraRuleCount<250)throw new Error(`UMBRA style extraction found only ${umbraRuleCount} editor rules.`);
+if(Buffer.byteLength(extractedCss)>120000)throw new Error('The isolated UMBRA stylesheet exceeded its 120 KB budget.');
+
+await mkdir(publicGenerated,{recursive:true});
+await mkdir(path.dirname(integrityModule),{recursive:true});
+const runtimePath=path.join(publicGenerated,'umbra-runtime.js');
+const cssPath=path.join(publicGenerated,'umbra-studio.css');
+await writeFile(runtimePath,runtime);
+await writeFile(cssPath,extractedCss);
+const digest=createHash('sha384').update(runtime).digest('base64');
+const integrity=`sha384-${digest}`;
+await writeFile(integrityModule,`/** Generated by scripts/build-umbra.mjs. Do not edit by hand. */\nexport const UMBRA_RUNTIME_INTEGRITY = ${JSON.stringify(integrity)} as const;\n`);
+console.log('UMBRA 2.0 lazy runtime prepared:',JSON.stringify({
+  originalRuntimeBytes,
+  generatedRuntimeBytes:Buffer.byteLength(runtime),
+  runtimeIntegrity:integrity,
+  isolatedStylesheetBytes:Buffer.byteLength(extractedCss),
+  editorStyleRules:umbraRuleCount,
+  retainedKeyframes:referencedKeyframes.size,
+  legacyIndexedDbAccess:'removed from generated runtime',
+  preferenceAccess:'routed through app-owned 2.0 storage bridge',
+},null,2));
