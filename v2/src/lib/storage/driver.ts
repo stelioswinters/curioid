@@ -182,7 +182,10 @@ export class IndexedDbRecordStorageDriver implements RecordStorageDriver {
           try { transaction.abort(); } catch { /* transaction is already aborting */ }
           return;
         }
-        const saved = previous ? { ...record, createdAt: previous.createdAt } : record;
+        const updatedAt = previous && Date.parse(record.updatedAt) <= Date.parse(previous.updatedAt)
+          ? new Date(Date.parse(previous.updatedAt) + 1).toISOString()
+          : record.updatedAt;
+        const saved = previous ? { ...record, createdAt: previous.createdAt, updatedAt } : record;
         const write = store.put(saved);
         write.onerror = () => {
           try { transaction.abort(); } catch { /* transaction is already aborting */ }
