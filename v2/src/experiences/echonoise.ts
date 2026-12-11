@@ -194,6 +194,7 @@ async function loadWordIntelligence():Promise<WordIntelligence>{
 }
 
 type SongRecord=Record<string,unknown>;
+type JsonRecord={ [key:string]:JsonValue };
 export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
   return {
     async mount(context:ExperienceContext){
@@ -211,8 +212,8 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       let arcadeRecord:StoredRecord|null=null;
       let preferenceRecord:StoredRecord|null=null;
       let songs:SongRecord[]=[];
-      let studies:Record<string,unknown>[]=[];
-      let palettes:Record<string,unknown>[]=[];
+      let studies:JsonRecord[]=[];
+      let palettes:JsonRecord[]=[];
       let disposed=false,paused=false,playing=false,step=0,stepTimer=0;
       let audioContext:AudioContext|null=null,master:GainNode|null=null;
       let activeNodes=new Set<OscillatorNode>();
@@ -251,7 +252,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(isRecord(songPayload)&&Array.isArray(songPayload.songs))songs=sanitizeSongs(songPayload.songs);
         lexiconRecord=await migrateSlot('lexicon',Array.isArray(oldStudies)||Array.isArray(oldPalettes)?{format:'curioid-echonoise-lexicon-v2',studies:safeJson(Array.isArray(oldStudies)?oldStudies.slice(0,40):[]),palettes:safeJson(Array.isArray(oldPalettes)?oldPalettes.slice(0,20):[]),legacyArchive:{studies:safeJson(oldStudies),palettes:safeJson(oldPalettes)}}:null);
         const lexPayload=lexiconRecord?.payload;
-        if(isRecord(lexPayload)){studies=Array.isArray(lexPayload.studies)?lexPayload.studies.filter((item):item is Record<string,unknown>=>isRecord(item)).slice(0,40):[];palettes=Array.isArray(lexPayload.palettes)?lexPayload.palettes.filter((item):item is Record<string,unknown>=>isRecord(item)).slice(0,20):[];}
+        if(isRecord(lexPayload)){studies=Array.isArray(lexPayload.studies)?lexPayload.studies.filter((item):item is JsonRecord=>item!==null&&typeof item==='object'&&!Array.isArray(item)).slice(0,40):[];palettes=Array.isArray(lexPayload.palettes)?lexPayload.palettes.filter((item):item is JsonRecord=>item!==null&&typeof item==='object'&&!Array.isArray(item)).slice(0,20):[];}
         arcadeRecord=await migrateSlot('arcade',isRecord(oldArcade)?{format:'curioid-echonoise-arcade-v1',stats:safeJson(oldArcade),legacyArchive:safeJson(oldArcade)}:null);
         preferenceRecord=await migrateSlot('preferences',oldTheme!==null||oldMuted!==null||oldVolume!==null||oldAudioSet!==null?{
           format:'curioid-echonoise-preferences-v1',
@@ -355,7 +356,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(!audioContext||!master)return;
         const ctx=audioContext,osc=ctx.createOscillator(),gain=ctx.createGain();
         const voice=TRACKS[track];if(!voice)return;
-        const base=36+state.key,scale=SCALES[state.scale]||SCALES.minor;
+        const base=36+state.key,scale:SCALES extends never?never:number[]=SCALES[state.scale]??[0,2,3,5,7,8,10];
         const pitch=base+(scale[(step+track*2)%scale.length]??0)+voice.semitone;
         osc.type=state.tone==='wood'||state.tone==='choir'?'triangle':state.tone==='wire'||state.tone==='brass'?'sawtooth':state.tone==='radio'?'square':'sine';
         osc.frequency.setValueAtTime(midiFrequency(pitch),at);
