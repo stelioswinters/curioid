@@ -16,17 +16,18 @@ let browserInstance,context;
 try{
   let ready=false;
   for(let attempt=0;attempt<60;attempt++){
-    if(server.exitCode!==null)throw new Error('Astro dev server exited early.\n'+serverOutput);
+    if(server.exitCode!==null)throw new Error('Astro preview server exited early.\n'+serverOutput);
     try{const response=await fetch(baseUrl+'apps/echonoise/',{signal:AbortSignal.timeout(1000)});if(response.ok){ready=true;break;}}catch{}
     await delay(500);
   }
-  if(!ready)throw new Error('Astro dev server did not become ready.\n'+serverOutput);
+  if(!ready)throw new Error('Astro preview server did not become ready.\n'+serverOutput);
   browserInstance=await chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
   context=await browserInstance.newContext({acceptDownloads:true,viewport:{width:1440,height:1000},serviceWorkers:'block'});
   const legacySession=JSON.stringify({
     version:2,bpm:123,key:2,scale:'dorian',tone:'wood',selectedPattern:'B',
     pattern:[[0,1,0,0,1,0,0,0,1,0,0,0,1,0,0,0]],
     patternBanks:{A:[[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],B:[[0,1,0,0,1,0,0,0,1,0,0,0,1,0,0,0]]},
+    arrangement:['A','B','B','A'],pianoNotes:[{step:3,midi:72,duration:4,velocity:.65}],pianoNoteLength:4,pianoVelocity:65,
     lyrics:'the neon river carries us home',
     vocalPronunciationOverrides:'neon = N IY1 AO0 N'
   });
@@ -58,6 +59,9 @@ try{
   assert.equal(await page.locator('[data-echo-bpm]').inputValue(),'123');
   assert.equal(await page.locator('[data-echo-scale]').inputValue(),'dorian');
   assert.equal(await page.locator('[data-echo-bank="B"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('[data-echo-arrangement="1"]').inputValue(),'B','Legacy arrangement bars were not restored.');
+  assert.equal(await page.locator('[data-echo-piano-step="3"][data-echo-piano-midi="72"]').getAttribute('aria-pressed'),'true','Legacy piano-roll notes were not restored.');
+  assert.equal(await page.locator('[data-echo-piano-count]').textContent(),'1 NOTES');
   assert.equal(await page.locator('[data-echo-lyrics]').inputValue(),'the neon river carries us home');
   assert.match(await page.locator('[data-echo-song-list]').textContent(),/Recovered draft/);
   assert.match(await page.locator('[data-echonoise-app]').getAttribute('data-theme'),/violet/);
@@ -82,6 +86,8 @@ try{
   let stored=await records();
   assert.equal(stored.session?.payload?.state?.bpm,123,'Legacy session was not migrated to the app-owned session record.');
   assert.equal(stored.session?.payload?.state?.vocalPronunciationOverrides,'neon = N IY1 AO0 N');
+  assert.deepEqual(stored.session?.payload?.state?.arrangement,['A','B','B','A']);
+  assert.equal(stored.session?.payload?.state?.pianoNotes?.[0]?.midi,72);
   assert.equal(stored.songbook?.payload?.songs?.[0]?.name,'Recovered draft');
   assert.equal(stored.lexicon?.payload?.studies?.[0]?.title,'Recovered lyric study');
   assert.equal(stored.arcade?.payload?.stats?.six?.best,12);
@@ -91,13 +97,17 @@ try{
   await page.locator('[data-echo-overrides]').fill('neon = N IY1 EH0 N');
   await page.locator('[data-echo-lyrics]').fill('the neon river carries us home');
   await page.locator('[data-echo-track="0"][data-echo-step="2"]').click();
+  await page.locator('[data-echo-arrangement="1"]').selectOption('C');
+  await page.locator('[data-echo-piano-length]').evaluate(element=>{element.value='6';element.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('[data-echo-piano-step="5"][data-echo-piano-midi="76"]').click();
   await page.waitForFunction(async()=>{
     const request=indexedDB.open('curioid-v2-storage-v1');
     const db=await new Promise(resolve=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>resolve(null);});
     if(!db)return false;
     const tx=db.transaction('records','readonly');
     const record=await new Promise(resolve=>{const get=tx.objectStore('records').get(JSON.stringify(['echonoise-os','echonoise-os/workspace','session']));get.onsuccess=()=>resolve(get.result||null);get.onerror=()=>resolve(null);});
-    db.close();return record?.payload?.state?.bpm===126&&record?.payload?.state?.vocalPronunciationOverrides==='neon = N IY1 EH0 N'&&record?.payload?.state?.lyrics==='the neon river carries us home'&&record?.payload?.state?.patternBanks?.B?.[0]?.[2]===true;
+    const state=record?.payload?.state;
+    db.close();return state?.bpm===126&&state?.vocalPronunciationOverrides==='neon = N IY1 EH0 N'&&state?.lyrics==='the neon river carries us home'&&state?.patternBanks?.B?.[0]?.[2]===true&&state?.arrangement?.[1]==='C'&&state?.pianoNoteLength===6&&state?.pianoNotes?.some(note=>note.step===5&&note.midi===76&&note.duration===6)&&state?.pianoNotes?.some(note=>note.step===3&&note.midi===72&&note.duration===4&&note.velocity===.65);
   },null,{timeout:10000});
   await page.locator('[data-echo-save-song]').click();
   await page.waitForFunction(async()=>{
@@ -106,10 +116,12 @@ try{
     if(!db)return false;
     const tx=db.transaction('records','readonly');
     const record=await new Promise(resolve=>{const get=tx.objectStore('records').get(JSON.stringify(['echonoise-os','echonoise-os/workspace','songbook']));get.onsuccess=()=>resolve(get.result||null);get.onerror=()=>resolve(null);});
-    db.close();return record?.payload?.songs?.length===2;
+    const songs=record?.payload?.songs||[],saved=songs[1];
+    db.close();return songs.length===2&&saved?.arrangement?.[1]==='C'&&saved?.pianoNotes?.some(note=>note.step===5&&note.midi===76&&note.duration===6)&&saved?.pianoNotes?.some(note=>note.step===3&&note.midi===72&&note.duration===4);
   });
   await page.locator('[data-echo-play]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-stop]')?.disabled===false);
+  await page.waitForFunction(()=>document.querySelector('[data-echo-position]')?.textContent?.includes('BAR 02 / PATTERN C'),null,{timeout:10000});
   await page.locator('[data-echo-stop]').click();
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),legacySession,'The new studio modified its original legacy session key.');
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-songbook-v1')),legacySongs,'The new studio modified its original legacy songbook.');
@@ -122,6 +134,11 @@ try{
   const download=await downloadWait;
   assert.equal(download.suggestedFilename(),'echonoise-studio-backup.json');
   await page.waitForFunction(()=>document.querySelector('[data-echonoise-app]')?.dataset.theme==='violet');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+  await page.waitForFunction(()=>document.querySelector('[data-echo-status]')?.textContent?.includes('RECOVERED'));
+  assert.equal(await page.locator('[data-echo-arrangement="1"]').inputValue(),'C','Saved arrangement was not restored after browser reload.');
+  assert.equal(await page.locator('[data-echo-piano-step="5"][data-echo-piano-midi="76"]').getAttribute('aria-pressed'),'true','Saved piano note was not restored after browser reload.');
   await page.locator('[data-echo-throat]').click();
   await page.waitForURL(/throat-lab\.html/);
   assert.equal(await page.locator('#word-input').inputValue(),'the neon river carries us home','Echonoise did not hand its lyric to THROAT.');
@@ -133,7 +150,7 @@ try{
 
   await page.reload({waitUntil:'domcontentloaded'}).catch(()=>{});
   assert.deepEqual(pageErrors,[],'Echonoise / THROAT raised uncaught browser errors.');
-  console.log('Echonoise/THROAT Chromium acceptance passed: 2.0 route, read-only session/songbook/lexicon/arcade/preference migration, 5-track sequencer save, songbook update, Web Audio start/stop, shared dictionary, custom override ownership and direct THROAT handoff.');
+  console.log('Echonoise/THROAT Chromium acceptance passed: 2.0 route, read-only legacy migration, five-voice sequencer, ordered multi-bank arrangement playback, editable/persisted piano roll, Songbook arrangement/note round-trip, reload recovery, shared dictionary, custom override ownership and direct THROAT handoff.');
 }catch(error){
   console.error('Echonoise/THROAT browser verification failed.\n'+serverOutput);
   throw error;

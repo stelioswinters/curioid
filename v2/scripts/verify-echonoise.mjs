@@ -31,14 +31,15 @@ for(const key of requiredKeys)assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includ
 
 const root=path.resolve('..');
 const read=relative=>readFile(path.join(root,relative),'utf8');
-const [listen,route,entry,app,throat,lexicon,worker]=await Promise.all([
+const [listen,route,entry,app,throat,lexicon,worker,legacyStudio]=await Promise.all([
  read('v2/src/data/experiences/listen.json'),
  read('v2/src/pages/apps/echonoise/index.astro'),
  read('v2/src/scripts/echonoise-page.ts'),
  read('v2/src/experiences/echonoise.ts'),
  read('apps/audio/vocal-tract-app.js'),
  read('apps/audio/vocal-lexicon.js'),
- read('v2/public/service-worker-current.js')
+ read('v2/public/service-worker-current.js'),
+ read('runtime/projects/os/projects-os-echonoise.js')
 ]);
 const catalogue=JSON.parse(listen);
 const listing=catalogue.find(item=>item.id==='echonoise-os');
@@ -57,6 +58,16 @@ assert.match(app,/curioid-echonoise-lexicon-studies-v1/);
 assert.match(app,/compareAndPut/);
 assert.match(app,/vocalPronunciationOverrides/);
 assert.match(app,/data-echo-play/);
+assert.match(app,/data-echo-arrangement-add/,'The 2.0 Studio must expose arrangement editing.');
+assert.match(app,/normalizeArrangement/,'Arrangement data must be normalized before persistence.');
+assert.match(app,/data-echo-piano-step/,'The 2.0 Studio must expose its note-level piano roll.');
+assert.match(app,/normalizePianoNotes/,'Piano notes must be normalized before persistence.');
+assert.match(app,/pianoNotes:safeJson\(state\.pianoNotes\)/,'Songbook entries must retain their piano-roll notes.');
+assert.match(app,/state\.arrangement\[arrangementBar\]/,'Sequencer playback must follow the ordered arrangement.');
+assert.match(app,/playMidi\(note\.midi/,'The local audio engine must play piano-roll MIDI notes.');
+assert.match(legacyStudio,/function pianoGridMarkup\(/,'The original studio piano-roll source must remain preserved.');
+assert.match(legacyStudio,/function arrangementMarkup\(/,'The original studio arrangement source must remain preserved.');
+
 assert.match(app,/data-echo-save-song/);
 assert.match(app,/data-echo-analyze/);
 assert.match(app,/throat-lab\.html\?phrase=/);

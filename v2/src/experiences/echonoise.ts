@@ -30,12 +30,56 @@ const KEYS=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 const TONES=['glass','wood','wire','hollow','brass','tape','radio','choir'];
 type BankId='A'|'B'|'C'|'D';
 type Pattern=boolean[][];
+type PianoNote={step:number;midi:number;duration:number;velocity:number};
 interface EchoState {
   version:2; bpm:number; key:number; scale:string; tone:string; selectedPattern:BankId;
-  patternBanks:Record<BankId,Pattern>; pattern:Pattern; lyrics:string;
-  vocalPronunciationOverrides:string; theme:string; masterVolume:number; muted:boolean;
+  patternBanks:Record<BankId,Pattern>; pattern:Pattern; arrangement:BankId[];
+  pianoNotes:PianoNote[]; pianoNoteLength:number; pianoVelocity:number;
+  lyrics:string; vocalPronunciationOverrides:string; theme:string; masterVolume:number; muted:boolean;
 }
 const blankPattern=():Pattern=>Array.from({length:5},()=>Array(16).fill(false));
+const bankIds:BankId[]=['A','B','C','D'];
+function normalizeArrangement(value:unknown):BankId[]{
+  const source=Array.isArray(value)?value.slice(0,16):['A','A','A','A'];
+  const result=source.map(item=>bankIds.includes(String(item) as BankId)?String(item) as BankId:'A');
+  return result.length?result:['A'];
+}
+function normalizePianoNotes(value:unknown):PianoNote[]{
+  if(!Array.isArray(value))return [];
+  const notes:PianoNote[]=[],seen=new Set<string>();
+  for(const raw of value.slice(0,512)){
+    if(!isRecord(raw))continue;
+    const step=Math.max(0,Math.min(15,Math.round(Number(raw.step)||0)));
+    const midi=Math.max(36,Math.min(96,Math.round(Number(raw.midi)||60)));
+    const key=step+':'+midi;
+    if(seen.has(key))continue;
+    seen.add(key);
+    notes.push({
+      step,midi,
+      duration:Math.max(1,Math.min(16,Math.round(Number(raw.duration)||2))),
+      velocity:Math.max(.05,Math.min(1,Number.isFinite(Number(raw.velocity))?Number(raw.velocity):.78)),
+    });
+    if(notes.length>=256)break;
+  }
+  return notes.sort((a,b)=>a.step-b.step||b.midi-a.midi);
+}
+function pianoNoteLabel(midi:number):string{
+  const names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+  return (names[((midi%12)+12)%12]??'C')+(Math.floor(midi/12)-1);
+}
+function pianoRollMarkup(notes:PianoNote[]):string{
+  return Array.from({length:24},(_,row)=>{
+    const midi=83-row,black=[1,3,6,8,10].includes(midi%12),label=pianoNoteLabel(midi);
+    const cells=Array.from({length:16},(_,step)=>{
+      const active=notes.some(note=>note.step===step&&note.midi===midi);
+      return '<button type="button" class="echo-piano-cell'+(active?' is-on':'')+(step%4===0?' is-beat':'')+'" data-echo-piano-step="'+step+'" data-echo-piano-midi="'+midi+'" aria-label="'+label+', step '+(step+1)+'" aria-pressed="'+String(active)+'"></button>';
+    }).join('');
+    return '<div class="echo-piano-row"><span class="echo-piano-key'+(black?' is-black':'')+'">'+label+'</span><div class="echo-piano-steps">'+cells+'</div></div>';
+  }).join('');
+}
+function arrangementMarkup(arrangement:BankId[]):string{
+  return arrangement.map((bank,index)=>'<label class="echo-arrangement-bar"><span>BAR '+String(index+1).padStart(2,'0')+'</span><select data-echo-arrangement="'+index+'" aria-label="Pattern for bar '+(index+1)+'">'+bankIds.map(id=>'<option value="'+id+'"'+(id===bank?' selected':'')+'>PATTERN '+id+'</option>').join('')+'</select><i class="echo-arr-dot echo-arr-'+bank.toLowerCase()+'"></i></label>').join('');
+}
 const defaultPattern:Pattern=[
   [1,0,0,0,1,0,0,1,0,0,1,0,0,0,1,0],
   [0,0,1,0,0,0,1,0,0,1,0,0,0,1,0,0],
@@ -49,7 +93,7 @@ function copyPattern(value:unknown):Pattern{
 }
 function defaultState():EchoState{
   const banks={A:copyPattern(defaultPattern),B:blankPattern(),C:blankPattern(),D:blankPattern()};
-  return {version:2,bpm:108,key:0,scale:'minor',tone:'glass',selectedPattern:'A',patternBanks:banks,pattern:copyPattern(banks.A),lyrics:'Neon rivers carry us home\nWhere the echoes learn to glow',vocalPronunciationOverrides:'',theme:'neon',masterVolume:.78,muted:false};
+  return {version:2,bpm:108,key:0,scale:'minor',tone:'glass',selectedPattern:'A',patternBanks:banks,pattern:copyPattern(banks.A),arrangement:['A','A','A','A'],pianoNotes:[],pianoNoteLength:2,pianoVelocity:78,lyrics:'Neon rivers carry us home\nWhere the echoes learn to glow',vocalPronunciationOverrides:'',theme:'neon',masterVolume:.78,muted:false};
 }
 function isRecord(value:unknown):value is Record<string,unknown>{
   return Boolean(value)&&typeof value==='object'&&!Array.isArray(value)&&(Object.getPrototypeOf(value)===Object.prototype||Object.getPrototypeOf(value)===null);
@@ -67,6 +111,10 @@ function normalizeState(input:unknown):EchoState{
   if(!isRecord(input.patternBanks))state.patternBanks.A=copyPattern(input.pattern??state.patternBanks.A);
   state.selectedPattern=selected;
   state.pattern=copyPattern(state.patternBanks[selected]);
+  state.arrangement=normalizeArrangement(input.arrangement);
+  state.pianoNotes=normalizePianoNotes(input.pianoNotes);
+  state.pianoNoteLength=Math.max(1,Math.min(16,Math.round(Number(input.pianoNoteLength)||2)));
+  state.pianoVelocity=Math.max(10,Math.min(100,Math.round(Number(input.pianoVelocity)||78)));
   state.bpm=Math.max(55,Math.min(180,Math.round(Number(input.bpm)||108)));
   state.key=Math.max(0,Math.min(11,Math.round(Number(input.key)||0)));
   state.scale=Object.hasOwn(SCALES,String(input.scale))?String(input.scale):'minor';
@@ -101,9 +149,11 @@ function sanitizeSongs(value:unknown):Record<string,unknown>[] {
       A:copyPattern(song.patternBanks.A),B:copyPattern(song.patternBanks.B),C:copyPattern(song.patternBanks.C),D:copyPattern(song.patternBanks.D),
     }:{A:copyPattern(song.pattern),B:blankPattern(),C:blankPattern(),D:blankPattern()},
     selectedPattern:['A','B','C','D'].includes(String(song.selectedPattern))?String(song.selectedPattern):'A',
-    arrangement:Array.isArray(song.arrangement)?song.arrangement.slice(0,16).filter(x=>['A','B','C','D'].includes(String(x))):['A','A','A','A'],
+    arrangement:normalizeArrangement(song.arrangement),
     lyrics:boundedText(song.lyrics,360),
-    pianoNotes:Array.isArray(song.pianoNotes)?song.pianoNotes.slice(0,256):[],
+    pianoNotes:normalizePianoNotes(song.pianoNotes),
+    pianoNoteLength:Math.max(1,Math.min(16,Math.round(Number(song.pianoNoteLength)||2))),
+    pianoVelocity:Math.max(10,Math.min(100,Math.round(Number(song.pianoVelocity)||78))),
     vocalNotes:Array.isArray(song.vocalNotes)?song.vocalNotes.slice(0,48):[],
     vocalPronunciationOverrides:boundedText(song.vocalPronunciationOverrides,280000),
   }));
@@ -116,7 +166,7 @@ function markup():string{
   }).join('');
   return '<div class="echo-app" data-echonoise-app>'+
     '<header class="echo-topbar"><a href="/curioid/" class="echo-wordmark">CURIOID<span>.</span></a><div class="echo-heading"><b>ECHONOISE STUDIO</b><small>LOCAL MUSIC WORKSTATION / BUILD 2.0</small></div><div class="echo-head-actions"><span class="echo-save-state" data-echo-status role="status" aria-live="polite">RECOVERING SESSION</span><button type="button" data-echo-export>EXPORT</button></div></header>'+
-    '<div class="echo-intro"><div><span class="echo-kicker">SOUND & MOTION / 01</span><h1>Make noise. Find a shape.</h1><p>Five synthetic voices, a living rhythm grid and a lyric lab. Your projects stay in this browser.</p></div><div class="echo-live-indicator"><i></i><span>LOCAL AUDIO ENGINE</span></div></div>'+
+    '<div class="echo-intro"><div><span class="echo-kicker">SOUND & MOTION / 01</span><h1>Make noise. Find a shape.</h1><p>Five synthetic voices, a multi-pattern arrangement, editable piano roll and a lyric lab. Your projects stay in this browser.</p></div><div class="echo-live-indicator"><i></i><span>LOCAL AUDIO ENGINE</span></div></div>'+
     '<div class="echo-workspace">'+
       '<section class="echo-panel echo-sequencer"><div class="echo-panel-head"><div><small>01 / RHYTHM ENGINE</small><h2>Sixteen-step sequencer</h2></div><div class="echo-bank-select" role="group" aria-label="Pattern banks">'+['A','B','C','D'].map(id=>'<button type="button" data-echo-bank="'+id+'" aria-pressed="'+String(id==='A')+'" class="'+(id==='A'?'is-active':'')+'">'+id+'</button>').join('')+'</div></div>'+
       '<div class="echo-grid" data-echo-grid>'+rows+'</div>'+
@@ -132,7 +182,9 @@ function markup():string{
         '<section class="echo-panel echo-library"><div class="echo-panel-head"><div><small>03 / SONGBOOK</small><h2>Keep a good idea</h2></div></div><label class="echo-control">SONG NAME<input type="text" maxlength="64" value="Untitled signal" data-echo-song-name></label><button type="button" class="echo-wide-button" data-echo-save-song>SAVE TO SONGBOOK</button><div class="echo-song-list" data-echo-song-list><p>No songs saved yet.</p></div></section>'+
       '</aside>'+
     '</div>'+
-    '<section class="echo-panel echo-lyric-lab"><div class="echo-panel-head"><div><small>04 / WORDS INTO SOUND</small><h2>Lyric & pronunciation lab</h2><p>Share one pronunciation dictionary and one custom-override owner with THROAT.</p></div><span class="echo-data-note">SHARED LEXICON / LOADED ON DEMAND</span></div>'+
+    '<section class="echo-panel echo-arrangement"><div class="echo-panel-head"><div><small>03 / SONG STRUCTURE</small><h2>Arrange your patterns</h2><p>Each bar selects one of your four patterns. Playback follows this order and loops the arrangement.</p></div><div class="echo-arrangement-actions"><button type="button" data-echo-arrangement-add>+ ADD BAR</button><button type="button" data-echo-arrangement-remove>REMOVE BAR</button></div></div><div class="echo-arrangement-track" data-echo-arrangement-track>'+arrangementMarkup(['A','A','A','A'])+'</div><div class="echo-sequencer-note">Up to 16 bars per arrangement. Change a bar to A, B, C or D without overwriting the pattern itself.</div></section>'+
+    '<section class="echo-panel echo-piano"><div class="echo-panel-head"><div><small>04 / NOTE EDITOR</small><h2>Piano roll</h2><p>Place individual notes over the pattern loop. Notes are saved with the session and every Songbook entry.</p></div><span class="echo-data-note" data-echo-piano-count>0 NOTES</span></div><div class="echo-piano-tools"><label class="echo-control"><span>NOTE LENGTH <output data-echo-piano-length-out>2 STEPS</output></span><input type="range" min="1" max="16" value="2" data-echo-piano-length></label><label class="echo-control"><span>VELOCITY <output data-echo-piano-velocity-out>78%</output></span><input type="range" min="10" max="100" value="78" data-echo-piano-velocity></label></div><div class="echo-piano-grid" data-echo-piano-grid>'+pianoRollMarkup([])+'</div><div class="echo-sequencer-note">Click a key cell to add or remove a note. The piano roll plays alongside the selected pattern bank and follows the same 16-step bar.</div></section>'+
+    '<section class="echo-panel echo-lyric-lab"><div class="echo-panel-head"><div><small>05 / WORDS INTO SOUND</small><h2>Lyric & pronunciation lab</h2><p>Share one pronunciation dictionary and one custom-override owner with THROAT.</p></div><span class="echo-data-note">SHARED LEXICON / LOADED ON DEMAND</span></div>'+
       '<div class="echo-lyric-grid"><label>LYRICS<textarea data-echo-lyrics rows="4" maxlength="2400" placeholder="Write a line, a chorus or a strange little thought."></textarea></label><label>CUSTOM PRONUNCIATIONS<textarea data-echo-overrides rows="4" maxlength="280000" placeholder="one word per line, for example:\nneon = N IY1 AA0 N"></textarea><small>Format: word = ARPABET phones. Echonoise owns these overrides; THROAT reads them without writing to them.</small></label></div>'+
       '<div class="echo-lyric-actions"><button type="button" data-echo-analyze>ANALYZE LYRIC</button><button type="button" class="echo-throat-button" data-echo-throat>SEND PHRASE TO THROAT ↗</button><span data-echo-lex-status role="status" aria-live="polite">The shared pronunciation register loads only when requested.</span></div><pre class="echo-analysis" data-echo-analysis hidden></pre></section>'+
     '<footer class="echo-footer"><span>ECHONOISE 2.0 / LOCAL SESSION</span><span>ORIGINAL ECHONOISE FEATURES REMAIN AVAILABLE THROUGH THE LEGACY ROUTE DURING MIGRATION</span><a href="/curioid/original.html#curioid=echonoise-os">OPEN ORIGINAL STUDIO ↗</a></footer>'+
@@ -140,7 +192,7 @@ function markup():string{
 }
 
 export const ECHONoise_MANIFEST:ExperienceManifest=Object.freeze({
-  id:OWNER,title:'Echonoise Studio',summary:'A five-voice music workstation with sequencer, songbook and a shared pronunciation lab.',
+  id:OWNER,title:'Echonoise Studio',summary:'A five-voice music workstation with multi-pattern arrangement, editable piano roll, songbook and a shared pronunciation lab.',
   version:'2.0.0',coreApiVersion:'2.0',category:'listen',entry:'echonoise-studio',
   routeAliases:['echonoise-os','original.html#curioid=echonoise-os'],
   capabilities:['storage','audio','files'] as const,presentations:['standalone'] as const,
@@ -214,7 +266,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       let songs:SongRecord[]=[];
       let studies:JsonRecord[]=[];
       let palettes:JsonRecord[]=[];
-      let disposed=false,paused=false,playing=false,step=0,stepTimer=0;
+      let disposed=false,paused=false,playing=false,step=0,arrangementBar=0,stepTimer=0;
       let audioContext:AudioContext|null=null,master:GainNode|null=null;
       let activeNodes=new Set<OscillatorNode>();
       let saveQueue=Promise.resolve();
@@ -305,7 +357,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(!songs.length){const empty=document.createElement('p');empty.textContent='No songs saved yet. Your first saved idea will appear here.';list.append(empty);return;}
         songs.forEach(song=>{
           const button=document.createElement('button');button.type='button';button.className='echo-song-item';button.textContent=String(song.name||'Untitled song');
-          button.addEventListener('click',()=>{state=normalizeState(song);syncControls();renderGrid();scheduleSave();setStatus('Loaded '+String(song.name||'song')+'.');});
+          button.addEventListener('click',()=>{state=normalizeState(song);syncControls();renderGrid();renderArrangement();renderPianoRoll();scheduleSave();setStatus('Loaded '+String(song.name||'song')+'.');});
           list.append(button);
         });
       };
@@ -323,6 +375,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const app=$('[data-echonoise-app]');if(app)app.dataset.theme=state.theme;
         $$('[data-echo-bank]').forEach(button=>{const active=button.getAttribute('data-echo-bank')===state.selectedPattern;button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));});
         const list=$('[data-echo-song-name]') as HTMLInputElement|null;if(list&&!list.value)list.value='Untitled signal';
+        renderArrangement();renderPianoRoll();
       };
       const renderGrid=()=>{
         $$('[data-echo-track]').forEach(button=>{
@@ -331,15 +384,30 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           button.classList.toggle('is-on',active);button.setAttribute('aria-pressed',String(active));
         });
       };
+      const renderArrangement=()=>{
+        const host=$('[data-echo-arrangement-track]');if(!host)return;
+        host.innerHTML=arrangementMarkup(state.arrangement);
+        $('[data-echo-arrangement-remove]').forEach(button=>{(button as HTMLButtonElement).disabled=state.arrangement.length<=1;});
+        $('[data-echo-arrangement-add]').forEach(button=>{(button as HTMLButtonElement).disabled=state.arrangement.length>=16;});
+      };
+      const renderPianoRoll=()=>{
+        const host=$('[data-echo-piano-grid]');if(host)host.innerHTML=pianoRollMarkup(state.pianoNotes);
+        const count=$('[data-echo-piano-count]');if(count)count.textContent=state.pianoNotes.length+' NOTES';
+        const length=$('[data-echo-piano-length]') as HTMLInputElement|null;if(length)length.value=String(state.pianoNoteLength);
+        const lengthOut=$('[data-echo-piano-length-out]');if(lengthOut)lengthOut.textContent=state.pianoNoteLength+' STEPS';
+        const velocity=$('[data-echo-piano-velocity]') as HTMLInputElement|null;if(velocity)velocity.value=String(state.pianoVelocity);
+        const velocityOut=$('[data-echo-piano-velocity-out]');if(velocityOut)velocityOut.textContent=state.pianoVelocity+'%';
+      };
       const captureSong=(name:string):SongRecord=>({
         id:'song-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),version:1,
         name:boundedText(name,64)||'Untitled signal',created:new Date().toISOString(),
         bpm:state.bpm,key:state.key,scale:state.scale,tone:state.tone,
         pattern:copyPattern(state.patternBanks[state.selectedPattern]),
         patternBanks:safeJson(state.patternBanks),selectedPattern:state.selectedPattern,
+        arrangement:state.arrangement.slice(),pianoNotes:safeJson(state.pianoNotes),pianoNoteLength:state.pianoNoteLength,pianoVelocity:state.pianoVelocity,
         lyrics:state.lyrics,vocalPronunciationOverrides:state.vocalPronunciationOverrides,
       });
-      syncControls();renderGrid();renderSongbook();
+      syncControls();renderGrid();renderArrangement();renderPianoRoll();renderSongbook();
       const ensureAudio=async()=>{
         if(!audioContext||audioContext.state==='closed'){
           const AudioContextCtor=window.AudioContext;
@@ -352,48 +420,55 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         return audioContext;
       };
       const midiFrequency=(midi:number)=>440*Math.pow(2,(midi-69)/12);
-      const playNote=(track:number,at:number,duration:number)=>{
+      const playMidi=(midi:number,at:number,duration:number,velocity=1)=>{
         if(!audioContext||!master)return;
         const ctx=audioContext,osc=ctx.createOscillator(),gain=ctx.createGain();
-        const voice=TRACKS[track];if(!voice)return;
-        const base=36+state.key,scale:number[]=SCALES[state.scale]??[0,2,3,5,7,8,10];
-        const pitch=base+(scale[(step+track*2)%scale.length]??0)+voice.semitone;
         osc.type=state.tone==='wood'||state.tone==='choir'?'triangle':state.tone==='wire'||state.tone==='brass'?'sawtooth':state.tone==='radio'?'square':'sine';
-        osc.frequency.setValueAtTime(midiFrequency(pitch),at);
-        gain.gain.setValueAtTime(0.0001,at);gain.gain.exponentialRampToValueAtTime(Math.max(.001,.075*state.masterVolume),at+.008);
+        osc.frequency.setValueAtTime(midiFrequency(midi),at);
+        const level=Math.max(.001,.075*state.masterVolume*Math.max(.05,Math.min(1,velocity)));
+        gain.gain.setValueAtTime(0.0001,at);gain.gain.exponentialRampToValueAtTime(level,at+.008);
         gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
         osc.connect(gain);gain.connect(master);activeNodes.add(osc);
         osc.onended=()=>{activeNodes.delete(osc);try{osc.disconnect();gain.disconnect();}catch{}};
         osc.start(at);osc.stop(at+duration+.02);
       };
+      const playNote=(track:number,at:number,duration:number)=>{
+        const voice=TRACKS[track];if(!voice)return;
+        const base=36+state.key,scale=SCALES[state.scale]??[0,2,3,5,7,8,10];
+        const pitch=base+(scale[(step+track*2)%scale.length]??0)+voice.semitone;
+        playMidi(pitch,at,duration,1);
+      };
       const schedule=()=>{
         if(!playing||disposed||paused||!audioContext)return;
         const stepDuration=60/state.bpm/4;
         while(stepTimer!==0&&nextAudioTime<audioContext.currentTime+.12){
-          const current=step;
-          const rowPattern=state.patternBanks[state.selectedPattern];
+          const current=step,bank=state.arrangement[arrangementBar]??state.selectedPattern;
+          const rowPattern=state.patternBanks[bank];
           for(let track=0;track<5;track++)if(rowPattern[track]?.[current])playNote(track,nextAudioTime,Math.max(.06,stepDuration*.72));
-          const position=$('[data-echo-position]');if(position)position.textContent='BAR '+String(Math.floor(current/16)+1).padStart(2,'0')+' / STEP '+String(current+1).padStart(2,'0');
-          step=(step+1)%16;nextAudioTime+=stepDuration;
+          for(const note of state.pianoNotes)if(note.step===current)playMidi(note.midi,nextAudioTime,Math.max(.05,stepDuration*note.duration*.92),note.velocity);
+          const position=$('[data-echo-position]');if(position)position.textContent='BAR '+String(arrangementBar+1).padStart(2,'0')+' / PATTERN '+bank+' / STEP '+String(current+1).padStart(2,'0');
+          step+=1;if(step>=16){step=0;arrangementBar=(arrangementBar+1)%Math.max(1,state.arrangement.length);}
+          nextAudioTime+=stepDuration;
           renderPlayhead(current);
         }
         stepTimer=window.setTimeout(schedule,25);
       };
       let nextAudioTime=0;
       const renderPlayhead=(current:number)=>{
-        $$('[data-echo-track]').forEach(button=>button.classList.toggle('is-current',Number(button.getAttribute('data-echo-step'))===current));
+        $('[data-echo-track]').forEach(button=>button.classList.toggle('is-current',Number(button.getAttribute('data-echo-step'))===current));
+        $('[data-echo-piano-step]').forEach(button=>button.classList.toggle('is-current',Number(button.getAttribute('data-echo-piano-step'))===current));
       };
       const stop=()=>{
-        playing=false;if(stepTimer)window.clearTimeout(stepTimer);stepTimer=0;
+        playing=false;if(stepTimer)window.clearTimeout(stepTimer);stepTimer=0;step=0;arrangementBar=0;
         activeNodes.forEach(node=>{try{node.stop();node.disconnect();}catch{}});activeNodes.clear();
         const play=$('[data-echo-play]');if(play)play.textContent='▶ PLAY';
         const stopButton=$('[data-echo-stop]') as HTMLButtonElement|null;if(stopButton)stopButton.disabled=true;
         $$('[data-echo-track]').forEach(button=>button.classList.remove('is-current'));
-        const pos=$('[data-echo-position]');if(pos)pos.textContent='BAR 01 / STEP 01';
+        const pos=$('[data-echo-position]');if(pos)pos.textContent='BAR 01 / PATTERN '+(state.arrangement[0]??'A')+' / STEP 01';
       };
       const start=async()=>{
         await ensureAudio();if(playing)return;
-        playing=true;step=0;nextAudioTime=audioContext!.currentTime+.05;
+        playing=true;step=0;arrangementBar=0;nextAudioTime=audioContext!.currentTime+.05;
         const play=$('[data-echo-play]');if(play)play.textContent='Ⅱ PAUSE';
         const stopButton=$('[data-echo-stop]') as HTMLButtonElement|null;if(stopButton)stopButton.disabled=false;
         if(stepTimer)window.clearTimeout(stepTimer);
@@ -432,6 +507,17 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           state.pattern=copyPattern(state.patternBanks[state.selectedPattern]);renderGrid();scheduleSave();setStatus('A NEW FIVE-VOICE PATTERN IS READY.');return;
         }
         if(target.closest('[data-echo-clear]')){state.patternBanks[state.selectedPattern]=blankPattern();state.pattern=copyPattern(blankPattern());renderGrid();scheduleSave();return;}
+        if(target.closest('[data-echo-arrangement-add]')){if(state.arrangement.length>=16){setStatus('ARRANGEMENT IS LIMITED TO 16 BARS.');return;}state.arrangement.push(state.arrangement[state.arrangement.length-1]??'A');renderArrangement();scheduleSave();return;}
+        if(target.closest('[data-echo-arrangement-remove]')){if(state.arrangement.length<=1){setStatus('AN ARRANGEMENT NEEDS AT LEAST ONE BAR.');return;}state.arrangement.pop();arrangementBar%=state.arrangement.length;renderArrangement();scheduleSave();return;}
+        const pianoButton=target.closest<HTMLButtonElement>('[data-echo-piano-step][data-echo-piano-midi]');
+        if(pianoButton){
+          const pianoStep=Number(pianoButton.getAttribute('data-echo-piano-step')),midi=Number(pianoButton.getAttribute('data-echo-piano-midi'));
+          const existing=state.pianoNotes.findIndex(note=>note.step===pianoStep&&note.midi===midi);
+          if(existing>=0)state.pianoNotes.splice(existing,1);
+          else if(state.pianoNotes.length>=256){setStatus('PIANO ROLL IS LIMITED TO 256 NOTES.','bad');return;}
+          else state.pianoNotes.push({step:pianoStep,midi,duration:state.pianoNoteLength,velocity:state.pianoVelocity/100});
+          state.pianoNotes=normalizePianoNotes(state.pianoNotes);renderPianoRoll();scheduleSave();return;
+        }
         if(target.closest('[data-echo-save-song]')){try{await saveSong();}catch(error){setStatus('SONG NOT SAVED / '+String((error as Error)?.message||error).slice(0,150),'bad');}return;}
         if(target.closest('[data-echo-analyze]')){
           const button=target.closest<HTMLButtonElement>('[data-echo-analyze]')!,out=$('[data-echo-lex-status]')!;
@@ -465,6 +551,9 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         else if(element.matches('[data-echo-tone]')){state.tone=element.value;scheduleSave();}
         else if(element.matches('[data-echo-lyrics]')){state.lyrics=boundedText(element.value,2400);scheduleSave();}
         else if(element.matches('[data-echo-overrides]')){state.vocalPronunciationOverrides=boundedText(element.value,280000);scheduleSave();}
+        else if(element.matches('[data-echo-arrangement]')){const index=Number(element.getAttribute('data-echo-arrangement'));if(Number.isInteger(index)&&index>=0&&index<state.arrangement.length&&bankIds.includes(element.value as BankId)){state.arrangement[index]=element.value as BankId;scheduleSave();}}
+        else if(element.matches('[data-echo-piano-length]')){state.pianoNoteLength=Math.max(1,Math.min(16,Math.round(Number(element.value)||2)));const out=$('[data-echo-piano-length-out]');if(out)out.textContent=state.pianoNoteLength+' STEPS';scheduleSave();}
+        else if(element.matches('[data-echo-piano-velocity]')){state.pianoVelocity=Math.max(10,Math.min(100,Math.round(Number(element.value)||78)));const out=$('[data-echo-piano-velocity-out]');if(out)out.textContent=state.pianoVelocity+'%';scheduleSave();}
         else if(element.matches('[data-echo-volume]')){state.masterVolume=Math.max(0,Math.min(1,(Number(element.value)||0)/100));const out=$('[data-echo-volume-out]');if(out)out.textContent=Math.round(state.masterVolume*100)+'%';if(master)master.gain.setTargetAtTime(state.muted?0:state.masterVolume,audioContext?.currentTime||0,.02);schedulePreferences();}
       };
       const onChange=(event:Event)=>{
