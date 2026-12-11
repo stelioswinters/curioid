@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify-website:
     name: Verify published website integrity
-    # Pin a known-supported LTS image; Playwright's dependency installer currently fails on ubuntu-latest (26.04) due to removed font packages.
+    # Pin a supported LTS image; install Chromium without refreshing unrelated third-party apt feeds.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -60,7 +60,7 @@ jobs:
       - name: Install Playwright and Chromium
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.65.2
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Run real-browser catalogue and offline acceptance
         run: node .github/scripts/test-curioid-browser.cjs
       - name: Package verified CURIOID source archive
