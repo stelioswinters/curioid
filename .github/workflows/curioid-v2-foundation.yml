@@ -70,6 +70,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:throat-browser
+      - name: Exercise the One-Button Ritual 2.0 app and owner-isolated score migration
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:ritual-browser
       - name: Verify same-path service-worker transition and offline preservation
         working-directory: v2
         timeout-minutes: 5
