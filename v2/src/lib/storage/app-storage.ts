@@ -16,6 +16,8 @@ export interface AppStorage {
   get(id: string): Promise<JsonValue | null>;
   getRecord(id: string): Promise<StoredRecord | null>;
   put(id: string, payload: JsonValue): Promise<StoredRecord>;
+  /** Atomically save only if the stored record still has the expected updatedAt. */
+  compareAndPut(id: string, expectedUpdatedAt: string | null, payload: JsonValue): Promise<StoredRecord | null>;
   delete(id: string): Promise<boolean>;
   list(): Promise<StoredRecord[]>;
 }
@@ -54,6 +56,16 @@ export function createAppStorage(contract: AppStorageContract, driver: RecordSto
     },
     async put(id: string, payload: JsonValue): Promise<StoredRecord> {
       return driver.put(createStoredRecord(contract, id, payload));
+    },
+    async compareAndPut(id: string, expectedUpdatedAt: string | null, payload: JsonValue): Promise<StoredRecord | null> {
+      validateRecordId(id);
+      const record = createStoredRecord(contract, id, payload);
+      const saved = await driver.compareAndPut(record, expectedUpdatedAt);
+      if (!saved) return null;
+      if (saved.ownerAppId !== contract.appId || saved.namespace !== contract.namespace || saved.schemaVersion !== contract.schemaVersion) {
+        throw new Error('Atomic storage save returned a record outside this app-owned schema.');
+      }
+      return saved;
     },
     async delete(id: string): Promise<boolean> {
       validateRecordId(id);
