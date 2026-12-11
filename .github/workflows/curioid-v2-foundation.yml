@@ -70,6 +70,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:throat-browser
+      - name: Verify same-path service-worker transition and offline preservation
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:service-worker-browser
       - name: Exercise real IndexedDB, OPFS, restore and browser-restart paths
         working-directory: v2
         timeout-minutes: 3

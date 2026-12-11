@@ -108,3 +108,13 @@ The historical gap above is now superseded by the source committed to the active
 - The exact combined output was not uploaded because the subsequent THROAT Chromium gate failed; artifact upload is success-gated. No release package is being marked accepted.
 - The same run confirmed why Playwright network routing is not a suitable way to simulate the AudioWorklet failure in this environment: Chromium does not expose the AudioWorklet module request to the page route handler. The browser test now wraps the first \`AudioWorklet.addModule\` call at the browser API boundary, returns one controlled rejection, and passes the second call through to the real browser AudioWorklet module. This continues to exercise the real production module and graph on retry.
 - The registry check now verifies the complete launch contract: every primary experience either resolves through the legacy runtime's \`ROOM_INFO\` or has a real declared standalone HTML route; every nested workspace mode resolves through \`ROOM_INFO\` or the stable workspace alias registry. This protects all 49 primary IDs and all 15 nested modes, not just the handful of direct routes.
+
+
+### Same-path service-worker transition browser acceptance - 11 December 2026
+
+- Added a real Chromium test against the actual assembled \`v2/dist\` output, not a mock worker or source-only assertion.
+- The test seeds synthetic entries into both the old versioned cache naming convention and the legacy scope-prefixed cache convention before registering the new worker at the exact \`/curioid/\` path.
+- It also seeds one synthetic localStorage value and one synthetic IndexedDB project record, then verifies that worker activation preserves both caches and their contents, both browser-storage sentinels and the exact scope.
+- The test confirms the new \`curioid-v2-runtime-shell\` cache precaches the new homepage and its homepage controller, then simulates a network outage and requires a successful offline navigation from the cached shell.
+- Only synthetic browser data is used. No real visitor database, cookies or application settings are opened or modified.
+- The workflow now runs this acceptance immediately after the THROAT Chromium test and after the combined release has been assembled.

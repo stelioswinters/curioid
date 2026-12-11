@@ -20,7 +20,8 @@
     "assemble:combined": "node scripts/assemble-combined-release.mjs",
     "check:release-assembler": "node scripts/verify-release-assembler.mjs",
     "check:throat": "node scripts/verify-throat-integration.mjs",
-    "check:throat-browser": "node scripts/verify-throat-browser.mjs"
+    "check:throat-browser": "node scripts/verify-throat-browser.mjs",
+    "check:service-worker-browser": "node scripts/verify-service-worker-browser.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",
