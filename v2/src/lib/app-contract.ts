@@ -24,6 +24,8 @@ export interface ExperienceManifest {
   readonly version: string;
   readonly coreApiVersion: string;
   readonly category: string;
+  /** Required when this experience is mounted as a child inside another app. */
+  readonly parentId?: string;
   readonly entry: string;
   readonly routeAliases: readonly string[];
   readonly capabilities: readonly AppCapability[];
