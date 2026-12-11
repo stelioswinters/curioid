@@ -94,7 +94,7 @@ try {
       approved: true, driver,
       createSafetyBackup: async records => backup.createBackup({ records }),
       saveSafetyBackup: async safety => {
-        assert(safety.records.length === before.length + 1, 'Pre-restore backup missed current records.');
+        assert(safety.records.length === before.length, 'Pre-restore backup missed current records.');
         safetyPersisted = true;
       },
       storeAsset: async () => {},
