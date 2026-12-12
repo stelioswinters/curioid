@@ -1,6 +1,6 @@
 # CURIOID 2.0 development handover
 
-**Updated:** 12 December 2026, 02:22 UTC  
+**Updated:** 12 December 2026, 03:04 UTC
 **Repository:** https://github.com/stelioswinters/curioid  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** https://github.com/stelioswinters/curioid/pull/56  
@@ -149,3 +149,28 @@ Implementation and dedicated browser acceptance are complete. Human visual revie
 ## Release boundary
 
 Implemented, CI-verified, human-accepted, merged and deployed are separate states. The combined build and responsive comparison are preview artifacts only. The imported games, bounded Voicebank Manager, four Music Arcade modes, Vocal Synth parity batch and Museum Story Archive pilot are CI/browser accepted. The rest of the Stories category and wider portfolio migration/release gates remain incomplete.
+
+
+## Latest homepage discovery and visual-preservation checkpoint
+
+- Current implementation branch: `rebuild/curioid-2.0-foundation`. PR #56 remains open and unmerged. `main` remains the empty-tree commit `3855c3527db6b5ea1d71f32cba907b728f1c86a5`; the protected v0.1.625 recovery source remains `4fb229efa31144272f51c03135b5de3475507421`.
+- The earlier exact-head candidate `e5cef885c508e165015a349d5a3fc7fcc6a1ee32` passed both push run [48922279943](https://github.com/stelioswinters/curioid/actions/runs/48922279943) and PR run [48922283982](https://github.com/stelioswinters/curioid/actions/runs/48922283982), including all source, strict build, functional browser, accessibility, offline/storage, imported-game and four-viewport release steps. Both temporary preview artifacts were uploaded. Those runs tested the earlier homepage state, not the current Basic/Advanced change.
+- The PR comparison artifact `16594277345` was downloaded and inspected. It confirmed the requested four-card desktop turns, two visible tablet cards and one phone card without horizontal overflow. It also exposed a preservation gap: the new homepage showed all 53 experience cards by default, stretching the preview to 7,384px on desktop and 14,577px on phone compared with the protected source capture at 2,044px and 3,730px respectively. The default catalogue was therefore too dominant even though every category and card was individually available.
+- The homepage now starts in **Basic** mode. The full catalogue remains intact and opens through the **Advanced** mode control, category shortcuts, intent cards, top Catalogue link or a non-empty search. Basic mode does not delete or unload any experience. The six connected workshop cards now use native expandable details, with their real app links revealed on demand.
+- New source contract: `v2/scripts/verify-homepage-progressive-disclosure.mjs`. New Chromium acceptance: `v2/scripts/verify-homepage-browser.mjs`, covering desktop and phone mode changes, catalogue preservation, Games filtering, intent navigation, category shortcuts, Espen Pro search, workshop keyboard expansion and horizontal overflow. Both checks are wired into the main `npm run check` and GitHub Actions workflow. The responsive screenshot summary now records homepage mode, catalogue visibility and expanded workshops.
+- The new Basic/Advanced change is not yet accepted until the exact current push and PR workflows pass. Record their run IDs and artifact IDs below after they finish.
+
+### Updated remaining work, highest priority first
+
+1. Review the refreshed Basic-mode homepage captures at desktop, laptop, tablet and phone, then complete visual, interaction and keyboard/screen-reader review for Museum of Almost Real Things, the four separate Strange Archive worlds, Field Notes and DUO Side Room. The screenshot review available to the assistant is not user human sign-off or physical-device acceptance. The custom-domain probe in the capture artifact returned HTTP 403, so owner-side production hosting remains unverified.
+2. Continue DUO online/game-state migration: real two-device 1v1, invite acceptance, reconnect and data recovery. Keep identity/signaling separate from IP discovery; a username is not a public IP address. Preserve the existing legacy peer implementation until feature parity is proven.
+3. Reconcile Espen Pro source and provenance, then migrate high-load media import, editing, codec capability and export using synthetic projects/media.
+4. Continue remaining app-family migration in blueprint order, exhaustive route/alias/feature parity across the 53 primary experiences and 15 nested modes, real-device memory/performance profiling, offline/update and backup/restore acceptance.
+5. Verify owner-side hosting response, custom-domain path, headers, cache/worker behavior and rollback. Do not change production, DNS, Pages settings, Cloudflare settings or visitor data during this phase.
+6. Create the final full-source GitHub ZIP and SHA-256 only from an exact accepted commit after all release gates, rollback preparation and explicit production cutover approval.
+
+### Release and migration boundary
+
+The DUO Side Room is now implemented as a separate Field Notes-backed 2.0 story destination at `/curioid/apps/duo-side-room/`. It requires Room 00-59 to be filed first and Curious or Deep Explorer mode to reveal an unfiled sign. Explicit filing writes only to the existing Field Notes owner. It creates no duplicate Side Room/DUO save and leaves the original DUO game storage and peer transport untouched. Its source contract, three-state browser test, reload recovery and lower-mode note retention passed on the earlier exact head `e5cef885c508e165015a349d5a3fc7fcc6a1ee32`.
+
+Human acceptance, merge and deployment remain separate states. Keep PR #56 open until the current exact-head push and PR workflows pass, review the new responsive artifacts, and finish the remaining migration/release gates. Production and the legacy fallback remain untouched.
