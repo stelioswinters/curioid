@@ -20,7 +20,7 @@ const espenProHostSource = await readFile(new URL('../src/experiences/espen-pro.
 const espenProPageSource = await readFile(new URL('../src/pages/apps/espen-pro/index.astro', import.meta.url), 'utf8');
 const espenProStyles = await readFile(new URL('../public/espen-pro/espen-pro.css', import.meta.url), 'utf8');
 const espenProEditorSource = await readFile(new URL('../public/espen-pro/espen-pro-app.js', import.meta.url), 'utf8');
-assert.doesNotMatch(espenProEditorSource, /drawRichText\\([^\\n]*,\\s*c,\\s*t\\s*,/,
+assert.doesNotMatch(espenProEditorSource, /drawRichText\([^\n]*,\s*c,\s*t\s*,/,
   'Overlay text rendering must not reference an undefined local playhead variable.');
 for (const call of [
   "drawRichText(c.text||'Callout',ox+14,oy+oh/2,ow-28,c,state.currentTime,'left');",
