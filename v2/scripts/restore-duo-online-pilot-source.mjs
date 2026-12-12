@@ -76,6 +76,23 @@ if (!bundle.files[sessionTestPath].includes(previousFakeClose)) {
   throw new Error('The DUO fake peer close fixture could not be located for asynchronous event delivery.');
 }
 bundle.files[sessionTestPath] = bundle.files[sessionTestPath].replace(previousFakeClose, asynchronousFakeClose);
+const testHarnessStart = "const completed = [];\nasync function test(name, run) {\n  await run();\n  completed.push(name);\n}\n";
+const diagnosticHarness = "const completed = [];\nlet activeTest = 'setup';\nconst pendingUnhandled = new Map();\nprocess.on('unhandledRejection', (reason, promise) => pendingUnhandled.set(promise, { test: activeTest, reason }));\nprocess.on('rejectionHandled', promise => pendingUnhandled.delete(promise));\nasync function test(name, run) {\n  activeTest = name;\n  try {\n    await run();\n    completed.push(name);\n  } finally {\n    activeTest = '';\n  }\n}\n";
+if (!bundle.files[sessionTestPath].includes(testHarnessStart)) {
+  throw new Error('The DUO session test harness could not be located for asynchronous failure diagnostics.');
+}
+bundle.files[sessionTestPath] = bundle.files[sessionTestPath].replace(testHarnessStart, diagnosticHarness);
+const reportMarker = "console.log('CURIOID DUO session checks passed:', JSON.stringify({";
+const diagnosticReport = "await new Promise(resolve => setImmediate(resolve));\n" +
+  "await new Promise(resolve => setImmediate(resolve));\n" +
+  "if (pendingUnhandled.size) {\n" +
+  "  const details = [...pendingUnhandled.values()].map(item => ({ test: item.test, reason: String(item.reason?.stack || item.reason) }));\n" +
+  "  throw new AggregateError(details.map(item => new Error(item.test + ': ' + item.reason)), 'The DUO session suite left unhandled asynchronous rejections.');\n" +
+  "}\n";
+if (!bundle.files[sessionTestPath].includes(reportMarker)) {
+  throw new Error('The DUO session test report marker could not be located.');
+}
+bundle.files[sessionTestPath] = bundle.files[sessionTestPath].replace(reportMarker, diagnosticReport + reportMarker);
 const previousNegativeInviteAssertion =
   "  await assert.rejects(() => guest.connectTo('zoe', wrongInvite), /invite|identity|verify|disconnected|timed out/i);\n" +
   "  assert.equal(owner.state.authenticated, false);\n";
