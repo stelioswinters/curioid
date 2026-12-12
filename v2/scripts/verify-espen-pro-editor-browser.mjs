@@ -342,6 +342,22 @@ try {
       && clips.some(clip => clip.id === 'welcome-callout');
   }, null, { timeout: 15000 });
 
+  // Keep the offline render bounded. The imported tone is 350 ms, so a one-second
+  // project proves a real mix without rendering the unused 20-second starter timeline.
+  const wavProjectDuration = await page.evaluate(async () => {
+    const editor = window.CurioidEspenProEditor;
+    const project = editor.getProject();
+    project.duration = 1;
+    project.clips = project.clips.map(clip => ({
+      ...clip,
+      start: Math.min(Number(clip.start) || 0, 0.5),
+      end: 1,
+    }));
+    await editor.loadProject(project, 'chromium-wav-export.json');
+    return editor.getProject().duration;
+  });
+  assert.equal(wavProjectDuration, 1, 'The WAV acceptance project should use a bounded one-second timeline.');
+
   await page.locator('#fileInput').setInputFiles({
     name: 'espen-export-tone.wav', mimeType: 'audio/wav', buffer: makeToneWav(),
   });
@@ -350,13 +366,18 @@ try {
     return clips.some(clip => clip.track === 'audio' && clip.mediaName === 'espen-export-tone.wav');
   }, null, { timeout: 15000 });
   const audioImportState = await page.evaluate(() => ({
+    duration: window.CurioidEspenProEditor.getProject().duration,
     clips: window.CurioidEspenProEditor.getProject().clips.filter(clip => clip.track === 'audio').map(clip => ({ kind: clip.kind, name: clip.mediaName })),
-    sources: window.CurioidEspenProEditor.getMediaSources().map(source => source.fileName),
+    sources: window.CurioidEspenProEditor.getMediaSources().map(source => ({
+      fileName: source.fileName, type: source.file.type, size: source.file.size, isBlob: source.file instanceof Blob,
+    })),
   }));
   assert.ok(audioImportState.clips.some(clip => clip.kind === 'audio' && clip.name === 'espen-export-tone.wav'),
     'The WAV source did not enter the audio timeline: ' + JSON.stringify(audioImportState));
-  assert.ok(audioImportState.sources.includes('espen-export-tone.wav'),
-    'The WAV source was not exposed to the project save adapter: ' + JSON.stringify(audioImportState));
+  assert.ok(audioImportState.sources.some(source => source.fileName === 'espen-export-tone.wav' && source.type === 'audio/wav' && source.size > 44 && source.isBlob),
+    'The decoded WAV file was not exposed as a real local Blob to the project/export adapters: ' + JSON.stringify(audioImportState));
+  assert.equal(audioImportState.duration, 1, 'WAV export must not render the unused 20-second starter timeline.');
+  assert.equal(await page.locator('#exportWavBtn').isVisible(), true, 'Full Studio must keep the WAV export action visible after a project reset.');
   const wavDownloadPromise = page.waitForEvent('download', { timeout: 30000 }).catch(async error => {
     const state = await page.evaluate(() => ({
       status: document.querySelector('#statusBar')?.textContent || '',
