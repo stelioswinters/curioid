@@ -92,6 +92,8 @@ async function capturePage(page, url, filePrefix, source = false) {
         primaryCatalogueCards: document.querySelectorAll('[data-experience-card]').length,
         visibleCatalogueCards: [...document.querySelectorAll('[data-experience-card]')].filter(element => element.getClientRects().length > 0).length,
         expandedWorkshops: document.querySelectorAll('.workshop-card[open]').length,
+        advancedSectionsVisible: document.querySelectorAll('[data-advanced-section]:not([hidden])').length,
+        basicOnlyVisible: [...document.querySelectorAll('[data-basic-only]')].filter(element => element.getClientRects().length > 0).length,
       };
     });
     const screenshot = path.join(outputDir, `${filePrefix}.png`);
@@ -167,10 +169,14 @@ try {
     if (viewport.id === 'desktop') {
       const catalogue = page.locator('#catalogue');
       if (!(await catalogue.isHidden())) throw new Error('The default homepage must capture in Basic mode with the full catalogue collapsed.');
+      if ((await page.locator('[data-advanced-section]:not([hidden])').count()) !== 0) throw new Error('Advanced content panels must remain closed in Basic mode.');
+      if ((await page.locator('[data-basic-only]').count()) !== 1) throw new Error('Basic mode must retain its compact Advanced prompt and personal shortcuts.');
+      if ((await page.locator('.basic-mode-shortcuts a[href="/curioid/apps/field-notes/"]').count()) !== 1) throw new Error('Field Notes shortcut is missing from Basic mode.');
       if ((await page.locator('.workshop-card[open]').count()) !== 0) throw new Error('Connected workshops must start collapsed.');
       if ((await page.locator('[data-experience-card]').count()) !== 53) throw new Error('The collapsed catalogue must still retain all 53 primary experience cards.');
       await page.locator('#homepage-mode-advanced').click();
       if (await catalogue.isHidden()) throw new Error('Advanced mode did not reveal the full catalogue.');
+      if ((await page.locator('[data-advanced-section]:not([hidden])').count()) !== 4) throw new Error('Advanced mode did not reveal all four additional homepage panels.');
       const featuredGroups = await page.locator('.featured-turn').count();
       if (featuredGroups !== 3) throw new Error(`Featured carousel should contain three four-card groups, found ${featuredGroups}.`);
       await page.locator('#featured-next').click();
@@ -206,9 +212,14 @@ try {
 
       await page.locator('#homepage-mode-basic').click();
       if (!(await catalogue.isHidden())) throw new Error('Basic mode did not collapse the full catalogue after interaction checks.');
+      if ((await page.locator('[data-advanced-section]:not([hidden])').count()) !== 0) throw new Error('Basic mode did not collapse the four advanced content panels.');
+      if ((await page.locator('[data-basic-only]').count()) !== 1) throw new Error('Basic-only prompt did not return after switching back.');
       summary.preview.interactionChecks = {
         basicModeDefault: 'passed',
         advancedCatalogueReveal: 'passed',
+        advancedPanelsReveal: 'passed',
+        basicPanelsCollapse: 'passed',
+        fieldNotesBasicShortcut: 'passed',
         expandableWorkshopsStartClosed: 'passed',
         featuredThreeFourCardTurns: 'passed',
         fourNewGamesOnThirdTurn: 'passed',
