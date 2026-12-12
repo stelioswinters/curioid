@@ -1,6 +1,6 @@
 # CURIOID 2.0 development handover
 
-**Updated:** 12 December 2026, 02:10 UTC  
+**Updated:** 12 December 2026, 02:22 UTC  
 **Repository:** https://github.com/stelioswinters/curioid  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** https://github.com/stelioswinters/curioid/pull/56  
@@ -9,10 +9,11 @@
 ## Current GitHub baseline
 
 - PR #56 is the only open rebuild PR. It remains open and unmerged.
-- Current code candidate head: `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b`.
+- Current code-tested candidate head: `54e7640338f2fa25d7dc140d3b0c02cc0379aa30`.
 - Current `main`: empty-tree commit `3855c3527db6b5ea1d71f32cba907b728f1c86a5`.
 - Preserve the last full v0.1.625 source snapshot `4fb229efa31144272f51c03135b5de3475507421` as rollback and recovery evidence. Do not merge this rebuild into the empty tree.
-- The prior accepted code head `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a` passed push workflow [48913033315](https://github.com/stelioswinters/curioid/actions/runs/48913033315) and PR workflow [48913038364](https://github.com/stelioswinters/curioid/actions/runs/48913038364), with all 28 steps successful. The current candidate adds the four remaining Strange Archive worlds. On code head `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b`, both push workflow [48916655141](https://github.com/stelioswinters/curioid/actions/runs/48916655141) and PR workflow [48916661315](https://github.com/stelioswinters/curioid/actions/runs/48916661315) completed successfully with all 26 steps, including all four Strange Archive browser checks. The final responsive layout patch is on candidate `5e9b9da4d0c1042a184ce29ef80b997097c7d8ec`. Its push workflow [48916968581](https://github.com/stelioswinters/curioid/actions/runs/48916968581) and PR workflow [48916971375](https://github.com/stelioswinters/curioid/actions/runs/48916971375) are still running. Both have passed source and storage prechecks, TypeScript/Astro/static build and combined route assembly. The Chromium suite is in progress. Do not mark the final responsive patch as fully accepted until both workflows finish successfully.
+- The earlier foundation and Museum pilot were accepted on code head `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a` (push [48913033315](https://github.com/stelioswinters/curioid/actions/runs/48913033315), PR [48913038364](https://github.com/stelioswinters/curioid/actions/runs/48913038364)). The four remaining Strange Archive worlds and their responsive door-grid correction were accepted on code head `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b` (push [48916655141](https://github.com/stelioswinters/curioid/actions/runs/48916655141), PR [48916661315](https://github.com/stelioswinters/curioid/actions/runs/48916661315)).
+- Current candidate `54e7640338f2fa25d7dc140d3b0c02cc0379aa30` adds the separate Field Notes app and its prerequisite-gated Room 00-59 connection. Exact-head push workflow [48918595644](https://github.com/stelioswinters/curioid/actions/runs/48918595644) (run 471) and PR workflow [48918600413](https://github.com/stelioswinters/curioid/actions/runs/48918600413) (run 472) both completed successfully. Both workflows passed strict TypeScript/Astro checks, static build, combined route assembly, all browser suites, Field Notes migration and event-chain acceptance, storage/offline recovery, imported games and four-viewport visual capture. PR #56 remains open and unmerged.
 
 ## Accepted 2.0 foundation
 
@@ -73,31 +74,35 @@
 - Chromium acceptance on exact code head `10eac42cb6ef726cbe8a849241824927831bc251` covers all previous Echonoise migration, sequencer, arrangement, Piano Roll, Songbook, Choir Matrix, EchoWeave, THROAT handoff, voicebank import, alias save/reload and four Arcade mode cases. The new singer checks verify punctuation-based phrase boundaries and ordered start times, stress/class-based phoneme timing, recorded sample playback, missing-alias phonetic fallback rather than MIDI placeholders, fallback vowel formants/diphthongs, fallback consonant synthesis, cross-syllable contextual alias state and cleanup through the existing audio-node lifecycle. `oto.ini` preutterance, overlap and sample playback rate are retained. The THROAT handoff retains the punctuated lyric and remains read-only.
 - The migrated 2.0 studio is an accepted substantial feature slice, not full legacy parity. The Voicebank Manager, four Music Arcade modes and current recorded/formant Vocal Synth paths are implemented and exact-head CI/browser accepted. The legacy Echonoise route remains available while any uncovered legacy studio workflows/settings and broader legacy parity are completed. Imported recordings remain session-local and require re-import after reload.
 
-## Latest exact PR workflow evidence
+## Latest exact PR and push workflow evidence
 
-Push workflow [48913033315](https://github.com/stelioswinters/curioid/actions/runs/48913033315) and PR workflow [48913038364](https://github.com/stelioswinters/curioid/actions/runs/48913038364) both completed successfully on exact code head `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a`. Both passed all 28 workflow steps.
+Current exact tested code head: `54e7640338f2fa25d7dc140d3b0c02cc0379aa30`.
 
-Accepted checks include:
-- Registry and storage ownership/backup contracts, strict TypeScript/Astro checks and static build.
-- Combined static release assembly and declared legacy route checks.
-- Chromium tests for THROAT, One-Button Ritual, Doors98/Sandbox, Echonoise/THROAT, Museum Story Archive, UMBRA and all four imported games.
-- Museum migration: all 54 recovered objects and original line-art drawings, searchable/filterable collection, standalone route, synthetic legacy favorites conversion, owner-scoped IndexedDB save, reload recovery, untouched legacy key and malformed-record protection.
-- Echonoise: sequencer, arrangement, Piano Roll, Songbook, Choir Matrix, EchoWeave, shared dictionary, Voicebank Manager, four Music Arcade modes and Voicebank Vocal Synth stress/phrase/VCV/phonetic fallback behaviour.
-- Same-path service-worker transition and offline preservation, IndexedDB, OPFS, restore and browser restart.
-- Four responsive homepage comparison captures and artifact uploads.
+- Push workflow [48918595644](https://github.com/stelioswinters/curioid/actions/runs/48918595644), run 471: completed successfully.
+- PR workflow [48918600413](https://github.com/stelioswinters/curioid/actions/runs/48918600413), run 472: completed successfully.
+- Both exact-head workflows completed all acceptance stages. The PR workflow completed 28 numbered steps; the push workflow completed its matching source, build, browser, release and responsive comparison pipeline.
+
+Field Notes and Room 00-59 acceptance on this exact head:
+- Strict TypeScript/Astro validation and static build passed with separate Field Notes and Strange Archive entries.
+- The combined static release assembled successfully and verified all declared legacy routes.
+- Field Notes source contracts passed for all five recovered original event definitions, typed prerequisites, mode thresholds, legacy parser validation, app owner and read-only localStorage source.
+- Chromium confirmed valid migration of synthetic original Field Notes state into the Field Notes-owned record, mode update, receipt prerequisite, Room 00-59 reveal only at Curious/Deep Explorer, filing into Field Notes, mark-read/archive/export/reload and unchanged original legacy key.
+- Chromium confirmed the missing receipt hides Room 00-59 even in Deep Explorer, Subtle mode hides it until the visitor chooses Curious, malformed legacy data is left unchanged and no replacement record is created, and Room 00-59 is not written to ordinary Missing Minutes claims.
+- The same runs retained successful browser coverage for THROAT, One-Button Ritual, Doors98/Sandbox, Echonoise, Museum, all four Strange Archive worlds, UMBRA, offline/service-worker preservation, IndexedDB/OPFS restore and browser restart, imported games and four responsive homepage viewports.
 
 Push workflow artifacts:
-- Combined static release: artifact `16589416768`, 8,220,559 bytes, SHA-256 `dd27f1d67a9ef3f93d04d76f1cf530a66394bb57cdd6b8208ebd7fe23d4a4238`.
-- Responsive comparison: artifact `16589038939`, 8,685,791 bytes, SHA-256 `c65e46f5d442d5ee524bae3d16f78125b13f4fabaceeb434e8e9a73e02e02a59`.
+- Combined static release candidate: artifact `16592276980`, 8,263,314 bytes. [Open exact release artifact](https://api.github.com/repos/stelioswinters/curioid/actions/artifacts/16592276980/zip).
+- Four-viewport visual comparison: artifact `16591992448`, 8,683,905 bytes. [Open responsive comparison artifact](https://api.github.com/repos/stelioswinters/curioid/actions/artifacts/16591992448/zip).
 
 PR workflow artifacts:
-- Combined static release: artifact `16589411231`, 8,220,559 bytes, SHA-256 `d7d3bea009c0565da39831a94b14617ac4357310ccfee6b787529bb082498969`.
-- Responsive comparison: artifact `16590325576`, 8,685,864 bytes, SHA-256 `18c7f25857e6b4f2d78b6927d1c595581b3266fcd519e9d8e186354cc2371f20`.
+- Combined static release candidate: artifact `16592378098`, 8,263,314 bytes. [Open PR release artifact](https://api.github.com/repos/stelioswinters/curioid/actions/artifacts/16592378098/zip).
+- Four-viewport visual comparison: artifact `16592650829`, 8,683,137 bytes. [Open PR comparison artifact](https://api.github.com/repos/stelioswinters/curioid/actions/artifacts/16592650829/zip).
 
-These are temporary Actions preview artifacts, not the final full-source GitHub ZIP and not a production release.
+These are temporary Actions preview artifacts, not the final full-source GitHub ZIP and not a production release. The Field Notes tests use synthetic data only. No visitor notebook is accessed, bulk-copied or altered.
+
 ## Remaining work, highest priority first
 
-1. Complete human visual, interaction and accessibility review for the four newly migrated story worlds. Migrate the Room 00-59 / Field Notes connection as its own capability slice without merging the story worlds. The Museum pilot and four separate archives now have dedicated source, storage and browser acceptance. Preserve their legacy sources as read-only.
+1. Complete human visual, interaction and accessibility review for the Museum, four separate Strange Archive worlds and Field Notes. The Field Notes notebook and prerequisite-gated Room 00-59 story connection now have dedicated source, migration, contract and Chromium acceptance. Preserve every legacy source as read-only.
 2. Continue DUO networking/game-state and separate-device 1v1 acceptance, then Espen Pro high-load media import/edit/export. Reconcile recovered Espen Pro source before claiming parity. Use synthetic data for migration and acceptance; do not bulk-migrate visitor data.
 3. Continue Phase 5 app-family migration in blueprint order: Stories and smaller Web Experiments, Games, Digital Art, Listen, Creative Workspaces, then final Doors98/Sandbox parity.
 4. Add exhaustive browser route, alias, app launch/return and feature parity across the full 49+15 inventory.
@@ -111,7 +116,7 @@ These are temporary Actions preview artifacts, not the final full-source GitHub 
 The four remaining story worlds are now separate CURIOID 2.0 experiences. Their content was recovered directly from the legacy source commit `4fb229efa31144272f51c03135b5de3475507421`, from `runtime/projects/categories/projects-category-strange-archives.js`. The source arrays were retained, not replaced with sample or generated story records.
 
 - Atlas of Unclaimed Names: 32 place records, route `/curioid/apps/atlas-unclaimed/`, app/storage owner `atlas-unclaimed`, namespace `atlas-unclaimed/claims`, legacy key `curioid-atlas-claims-v1`. Its interface supports search, claimed/unclaimed filtering, claim/release, random selection, copy and export.
-- The Office of Missing Minutes: 24 case records, route `/curioid/apps/missing-minutes/`, owner `missing-minutes`, namespace `missing-minutes/cabinet`, legacy key `curioid-missing-minutes`. Its interface supports case search, duration filters, claim/return and random case. The separate Room 00-59 / Field Notes feature is still reached through the original-edition link and is not claimed as ported.
+- The Office of Missing Minutes: 24 ordinary case records, route `/curioid/apps/missing-minutes/`, owner `missing-minutes`, namespace `missing-minutes/cabinet`, legacy key `curioid-missing-minutes`. It supports case search, duration filters, claim/return and random case. Room 00-59 is an unlisted clue, not case 25 in the claimable list. It appears only after Unclaimed Receipt has been filed in Field Notes and discovery mode is Curious or Deep Explorer. Filing Room 00-59 writes only to the separate Field Notes owner, not to Missing Minutes claims.
 - The Registry of Unreturned Doors: 18 door records, route `/curioid/apps/unreturned-doors/`, owner `unreturned-doors`, namespace `unreturned-doors/visits`, legacy key `curioid-unreturned-doors`. Its interface supports search, record inspection and persistent visits.
 - Unbuilt Tomorrow: 54 future-design proposals, route `/curioid/apps/unbuilt-tomorrow/`, owner `unbuilt-tomorrow`, namespace `unbuilt-tomorrow/reading`. It supports field filtering and previous/next/random navigation. The legacy archive had no save key, so no artificial persistence or migration was added.
 
@@ -119,20 +124,27 @@ The 128 original records stay in four data collections and four app manifests. T
 
 A shared Astro page component provides the common shell, while each world retains its own title, narrative framing, record structure, accent treatment and interactions. Routes are registered separately in the Stories catalogue. The common browser bundle is built as part of normal dev and production builds.
 
-Dedicated exact-head acceptance on candidate `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b`:
-- Source and migration contract checks passed for all 128 source records, four separate app/storage owners, route registrations, stable IDs and invalid legacy values.
-- Chromium checks passed for all four independent routes, source record counts, Atlas/Missing Minutes/Door search, legacy migration into app-owned IndexedDB records, original-key immutability, save changes and reload persistence, malformed-source read-only behavior, and Unbuilt Tomorrow navigation and filtering.
-- The PR workflow run is [48916661315](https://github.com/stelioswinters/curioid/actions/runs/48916661315). Its archive-specific browser and source-contract steps passed. The whole PR workflow is still completing its final combined game and responsive screenshot checks at this handover update. Push workflow [48916655141](https://github.com/stelioswinters/curioid/actions/runs/48916655141) is checking the same candidate. Record the final workflow conclusions separately when they finish.
+Dedicated exact-head acceptance on code head `54e7640338f2fa25d7dc140d3b0c02cc0379aa30` passed on both push run [48918595644](https://github.com/stelioswinters/curioid/actions/runs/48918595644) and PR run [48918600413](https://github.com/stelioswinters/curioid/actions/runs/48918600413). Both confirm all 128 source records, four independent routes and storage owners, validated read-only migrations, search, save/reload, malformed-source read-only protection, Unbuilt Tomorrow navigation, and the desktop/mobile door grid. The same workflows passed Field Notes and Room 00-59 acceptance described above.
 
-Implementation and dedicated archive acceptance are complete on the candidate. Human visual review, full keyboard/screen-reader review and special Room 00-59 / Field Notes migration are still open. These four story worlds have not been merged or deployed.
-
+Implementation and dedicated browser acceptance are complete. Human visual review, full keyboard/screen-reader review and human accessibility testing remain open. These story worlds have not been merged or deployed.
 
 ### Final door-grid responsive correction
 
 - Code commit `2703e364fc2d25cc4854f71c87d4bbfd110f0d15` corrects the Registry of Unreturned Doors list class so the existing two-column desktop grid and one-column mobile rule actually apply.
-- Browser contract commit and current code candidate: `5e9b9da4d0c1042a184ce29ef80b997097c7d8ec`.
-- The Strange Archive browser test now explicitly asserts two grid columns at desktop width and one at mobile width.
-- The previous exact-head candidate `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b` passed both full 26-step workflows. The new candidate has passed type-check/Astro/static build and combined route assembly in both new runs; its full Chromium results are still pending.
+- The browser contract explicitly asserts two grid columns at desktop width and one at mobile width.
+- The desktop/mobile assertion and all other Strange Archive browser checks passed on accepted code head `54e7640338f2fa25d7dc140d3b0c02cc0379aa30` in both exact-head workflows.
+
+### Field Notes 2.0 and Room 00-59, separate personal notebook and cross-world clue chain
+
+- Dedicated route: `/curioid/apps/field-notes/`. Stable app/storage owner: `field-notes`; namespace: `field-notes/notes`; schema version: 1. This is a separate personal notebook and does not change primary catalogue IDs or app-category counts.
+- The complete five-event definition set is recovered from the original shared anomaly engine at legacy commit `4fb229efa31144272f51c03135b5de3475507421`. Its source project, trigger, mode minimum, event ID, title, story fragment and prerequisites are preserved. The sequence includes Unclaimed Receipt, The Extra Room, The Unfinished Transmission, Room 00-59 and DUO Side Room / 00-59.
+- The original `curioid-anomaly-state-v1` localStorage key is an exact read-only migration source. The service validates mode, event IDs, status, source ownership, timestamps, duplicate notes and the maximum note count before copying to Field Notes IndexedDB. It does not clear or rewrite the old key. Malformed or unknown records remain untouched and put the notebook into read-only mode.
+- The personal notebook supports discovery-mode setting (Off, Subtle, Curious, Deep Explorer), listing notes, read/archive states, export and explicit clearing. The owner writes use the app storage contract and compare-and-put revision protection. BroadcastChannel/storage events refresh cross-tab readers without changing the owner.
+- Room 00-59 is an unlisted story clue inside Missing Minutes, not a 25th claimable case. It appears only after Unclaimed Receipt has been filed and discovery mode is Curious or Deep Explorer. The visitor explicitly files Room 00-59 into Field Notes; the Missing Minutes claims owner is not written. Turning discovery off or lowering the mode does not delete already filed notes.
+- The DUO Side Room / 00-59 definition requires Room 00-59 to be filed first. The discovery definition is preserved, but its eventual DUO bulletin-board trigger still requires the separate DUO 2.0 migration slice and browser acceptance.
+- Homepage personal tools expose the standalone Field Notes route. The standard development and production build creates both Field Notes and Strange Archive bundles as separate entries with a shared lazy chunk.
+- Exact-head push and PR workflows both passed Field Notes source-contract and Chromium suites. Browser coverage includes read-only migration, mode changes, receipt prerequisite, visibility gating, Room 00-59 filing, Field Notes ownership, ordinary Missing Minutes store separation, mark-read, archive, export, reload, malformed legacy data preservation and cross-app state refresh.
+- The new tests use synthetic state only. No visitor notebook is accessed, bulk-copied or altered. This implementation is CI/browser accepted on code head `54e7640338f2fa25d7dc140d3b0c02cc0379aa30` and has not been merged or deployed.
 
 ## Release boundary
 
