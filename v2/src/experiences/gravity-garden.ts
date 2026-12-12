@@ -335,6 +335,14 @@ export function createGravityGardenModule(): ExperienceModule {
         frameCount++;
         canvas.dataset.frameCount = String(frameCount);
         canvas.dataset.bodyCount = String(bodies.length);
+        canvas.dataset.trailCount = String(bodies.reduce((sum, body) => sum + body.trail.length, 0));
+        if (selected) {
+          canvas.dataset.selectedX = selected.x.toFixed(3);
+          canvas.dataset.selectedY = selected.y.toFixed(3);
+        } else {
+          canvas.dataset.selectedX = '';
+          canvas.dataset.selectedY = '';
+        }
         updateCount();
       };
 
@@ -456,7 +464,9 @@ export function createGravityGardenModule(): ExperienceModule {
           return;
         }
         const index = selected ? bodies.indexOf(selected) : 0;
-        selected = bodies[((index < 1 ? 1 : index + 1) % bodies.length)] || bodies[1];
+        const orbitingCount = bodies.length - 1;
+        const currentOrbitingIndex = index < 1 ? 0 : index - 1;
+        selected = bodies[1 + ((currentOrbitingIndex + 1) % orbitingCount)] || bodies[1];
         updateCount();
         draw();
         setMessage('Bloom selected. Drag it or use the arrow keys to nudge its orbit.', 'normal');
