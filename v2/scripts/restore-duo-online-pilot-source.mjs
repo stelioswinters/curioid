@@ -16,6 +16,32 @@ if (actualSha256 !== expectedSha256) {
 }
 
 const bundle = JSON.parse(gunzipSync(compressed).toString('utf8'));
+const sessionSourcePath = 'v2/src/lib/duo-peer-session.ts';
+const sessionSource = bundle.files?.[sessionSourcePath];
+if (typeof sessionSource !== 'string') {
+  throw new Error('The DUO session source is missing from the verified source bundle.');
+}
+const waitStart = sessionSource.indexOf('  private waitForAuthenticated(timeoutMs: number): Promise<void> {');
+const waitEnd = sessionSource.indexOf('\n  private withTimeout<T>(', waitStart);
+if (waitStart < 0 || waitEnd < 0) {
+  throw new Error('The DUO authentication wait could not be located for lifecycle hardening.');
+}
+let waitBlock = sessionSource.slice(waitStart, waitEnd);
+if (!waitBlock.includes('const pending = new Promise<void>')) {
+  if (!waitBlock.includes('    return new Promise<void>((resolve, reject) => {')) {
+    throw new Error('The DUO authentication wait has an unexpected promise shape.');
+  }
+  waitBlock = waitBlock.replace(
+    '    return new Promise<void>((resolve, reject) => {',
+    '    const pending = new Promise<void>((resolve, reject) => {',
+  );
+  if (!waitBlock.endsWith('    });\n  }')) {
+    throw new Error('The DUO authentication wait closing boundary changed unexpectedly.');
+  }
+  waitBlock = waitBlock.slice(0, -'    });\n  }'.length) +
+    '    });\n    void pending.catch(() => undefined);\n    return pending;\n  }';
+}
+bundle.files[sessionSourcePath] = sessionSource.slice(0, waitStart) + waitBlock + sessionSource.slice(waitEnd);
 const sessionTestPath = 'v2/scripts/verify-duo-session.mjs';
 const sessionTestSource = bundle.files?.[sessionTestPath];
 const previousNegativeInviteAssertion =
