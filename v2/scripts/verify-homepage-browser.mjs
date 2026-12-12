@@ -23,6 +23,12 @@ async function ready(url){
 async function waitForCatalogue(page,expanded){
  await page.waitForFunction(value=>document.querySelector('#catalogue')?.hidden===!value,expanded);
 }
+async function waitForAdvancedSections(page,visible){
+ await page.waitForFunction(value=>{
+  const sections=[...document.querySelectorAll('[data-advanced-section]')];
+  return sections.length===4&&sections.every(section=>section.hidden===!value);
+ },visible);
+}
 async function checkViewport(viewport){
  const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},serviceWorkers:'block'});
  const page=await context.newPage(),errors=[];
@@ -40,9 +46,24 @@ async function checkViewport(viewport){
   'The complete experience catalogue should be closed initially.');
  assert.equal(await page.locator('[data-experience-card]').count(),53,
   'All 53 primary experiences remain present and reachable in the hidden catalogue.');
+ assert.equal(await page.locator('[data-advanced-section]').count(),4,
+  'Workshops, stories, personal tools and migration detail should remain available in Advanced mode.');
+ await waitForAdvancedSections(page,false);
+ assert.equal(await page.locator('[data-basic-only]').isVisible(),true,
+  'Basic mode should provide a clear Advanced-mode prompt.');
+ assert.equal(await page.locator('.basic-mode-shortcuts a[href="/curioid/apps/field-notes/"]').isVisible(),true,
+  'Field Notes must remain directly reachable from Basic mode.');
  assert.equal(await page.locator('.workshop-card').count(),6);
  assert.equal(await page.locator('.workshop-card[open]').count(),0,
   'Connected workshops should start collapsed.');
+
+ await page.locator('#homepage-mode-advanced-more').focus();
+ await page.keyboard.press('Enter');
+ await waitForAdvancedSections(page,true);
+ assert.equal(await page.locator('#catalogue').isHidden(),true,
+  'The explore-more prompt should reveal the extra discovery panels before opening the complete catalogue.');
+ assert.equal(await page.locator('[data-basic-only]').count(),0,
+  'Basic-only prompts should hide in Advanced mode.');
 
  const firstWorkshop=page.locator('.workshop-card').first();
  await firstWorkshop.locator('summary').focus();
@@ -58,6 +79,7 @@ async function checkViewport(viewport){
  await page.locator('#homepage-mode-advanced').focus();
  await page.keyboard.press('Enter');
  await waitForCatalogue(page,true);
+ await waitForAdvancedSections(page,true);
  assert.equal(await page.locator('#homepage-mode-advanced').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('[data-experience-card]:visible').count(),53);
 
@@ -68,11 +90,14 @@ async function checkViewport(viewport){
 
  await page.locator('#homepage-mode-basic').click();
  await waitForCatalogue(page,false);
+ await waitForAdvancedSections(page,false);
+ assert.equal(await page.locator('[data-basic-only]').isVisible(),true);
  assert.equal(await page.locator('#homepage-mode-basic').getAttribute('aria-pressed'),'true');
 
  const categoryLink=page.locator('.sidebar-categories a[href="#category-games"]');
  await categoryLink.click();
  await waitForCatalogue(page,true);
+ await waitForAdvancedSections(page,true);
  assert.equal(new URL(page.url()).hash,'#category-games');
  assert.equal(await page.locator('#category-games').isVisible(),true);
 
@@ -80,6 +105,7 @@ async function checkViewport(viewport){
  await waitForCatalogue(page,false);
  await page.locator('[data-intent-category="digital-art"]').click();
  await waitForCatalogue(page,true);
+ await waitForAdvancedSections(page,true);
  assert.equal(await page.locator('[data-category-filter="digital-art"]').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('[data-experience-card]:visible').count(),12);
 
@@ -105,11 +131,15 @@ async function checkViewport(viewport){
   clientWidth:document.documentElement.clientWidth,
   mode:document.querySelector('.app-shell')?.getAttribute('data-homepage-mode'),
   catalogueHidden:document.querySelector('#catalogue')?.hidden,
-  closedWorkshops:document.querySelectorAll('.workshop-card:not([open])').length
+  closedWorkshops:document.querySelectorAll('.workshop-card:not([open])').length,
+  advancedSectionsVisible:document.querySelectorAll('[data-advanced-section]:not([hidden])').length,
+  basicOnlyVisible:[...document.querySelectorAll('[data-basic-only]')].filter(element=>element.getClientRects().length>0).length
  }));
  assert.ok(metrics.width<=metrics.clientWidth,viewport.name+' must not overflow horizontally.');
  assert.equal(metrics.mode,'advanced');
  assert.equal(metrics.catalogueHidden,false);
+ assert.equal(metrics.advancedSectionsVisible,4);
+ assert.equal(metrics.basicOnlyVisible,0);
  assert.deepEqual(errors,[],'The homepage must not emit uncaught browser errors at '+viewport.name+'.');
  console.log('Homepage disclosure passed / '+viewport.name+' / '+JSON.stringify(metrics));
  await context.close();
