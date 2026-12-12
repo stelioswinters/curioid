@@ -55,23 +55,44 @@ const waitBlock = [
 bundle.files[sessionSourcePath] = sessionSource.slice(0, waitStart) + waitBlock + sessionSource.slice(waitEnd);
 
 let tracedSessionSource = bundle.files[sessionSourcePath];
-const stateMarker = '    this.status = status;';
-if (!tracedSessionSource.includes("console.log('[DUO STATE]'")) {
-  if (!tracedSessionSource.includes(stateMarker)) throw new Error('DUO state transition trace point missing.');
-  tracedSessionSource = tracedSessionSource.replace(stateMarker,
-    "    console.log('[DUO STATE]', this.username, status, message, { role: this.role, peerOpen: this.peer?.open, connectionPeer: this.connection?.peer, connectionOpen: this.connection?.open, generation: this.connectionGeneration });\n" + stateMarker);
+const receiveHelloGuard =
+  "        if (this.connection !== connection || generation !== this.connectionGeneration || !this.handshake) return;";
+const receiveHelloPrepared =
+  "        if (this.connection !== connection || generation !== this.connectionGeneration || !this.handshake) return;\n" +
+  "        const handshake = this.handshake;\n" +
+  "        await handshake.createHello();\n" +
+  "        if (this.connection !== connection || generation !== this.connectionGeneration || this.handshake !== handshake) return;";
+if (tracedSessionSource.includes("await handshake.createHello();")) {
+  // The checked restore output already contains this protection.
+} else {
+  if (!tracedSessionSource.includes(receiveHelloGuard)) {
+    throw new Error('The DUO incoming handshake queue could not be located for local-hello ordering.');
+  }
+  tracedSessionSource = tracedSessionSource.replace(receiveHelloGuard, receiveHelloPrepared);
 }
-const acceptMarker = "    const remote = prefix ? this.auth.normalizeName(connection.peer.slice(prefix.length)) : '';"
-if (!tracedSessionSource.includes("console.log('[DUO ACCEPT]'")) {
-  if (!tracedSessionSource.includes(acceptMarker)) throw new Error('DUO incoming-accept trace point missing.');
-  tracedSessionSource = tracedSessionSource.replace(acceptMarker,
-    acceptMarker + "\n    console.log('[DUO ACCEPT]', this.username, { peerId: connection.peer, remote, expectedRemote: this.expectedRemote, alreadyConnected: !!this.connection });");
+const liveHelloCall = "const ack = await this.handshake.receiveHello(packet);";
+const safeHelloCall = "const ack = await handshake.receiveHello(packet);";
+const liveAckCall = "await this.handshake.receiveHelloAck(packet);";
+const safeAckCall = "await handshake.receiveHelloAck(packet);";
+if (tracedSessionSource.includes(liveHelloCall)) tracedSessionSource = tracedSessionSource.replace(liveHelloCall, safeHelloCall);
+if (tracedSessionSource.includes(liveAckCall)) tracedSessionSource = tracedSessionSource.replace(liveAckCall, safeAckCall);
+const oldHandshakeCatch =
+  "      }).catch(error => this.failAuthentication(error instanceof Error ? error.message : 'The invite code could not be verified.'));";
+const safeHandshakeCatch =
+  "      }).catch(error => {\n" +
+  "        const message = error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'\n" +
+  "          ? error.message\n" +
+  "          : error instanceof Error ? error.message : 'The invite code could not be verified.';\n" +
+  "        this.failAuthentication(message);\n" +
+  "      });";
+if (tracedSessionSource.includes(oldHandshakeCatch)) {
+  tracedSessionSource = tracedSessionSource.replace(oldHandshakeCatch, safeHandshakeCatch);
 }
-const failMarker = "    this.closeErrorMessage = message;"
-if (!tracedSessionSource.includes("console.log('[DUO AUTH FAILURE]'")) {
-  if (!tracedSessionSource.includes(failMarker)) throw new Error('DUO auth-failure trace point missing.');
-  tracedSessionSource = tracedSessionSource.replace(failMarker,
-    "    console.log('[DUO AUTH FAILURE]', this.username, message, { remote: this.remoteUsername, connectionPeer: connection.peer, generation: this.connectionGeneration });\n" + failMarker);
+if (!tracedSessionSource.includes("await handshake.createHello();") ||
+    !tracedSessionSource.includes("await handshake.receiveHello(packet);") ||
+    !tracedSessionSource.includes("await handshake.receiveHelloAck(packet);") ||
+    tracedSessionSource.includes(oldHandshakeCatch)) {
+  throw new Error('The DUO handshake ordering and cross-realm error propagation patch is incomplete.');
 }
 bundle.files[sessionSourcePath] = tracedSessionSource;
 const outgoingWaitOrder =
@@ -119,7 +140,8 @@ sessionTestSource = sessionTestSource.replace(
   sessionTestSetup,
   sessionTestSetup +
     "const sessionSource = await readFile(new URL('../src/lib/duo-peer-session.ts', import.meta.url), 'utf8');\n" +
-    "assert.ok(sessionSource.includes('Promise<string | null>') && sessionSource.includes('resolve(message || null)'), 'The restored DUO session waiter must resolve failures as values before public methods propagate them.');\n",
+    "assert.ok(sessionSource.includes('Promise<string | null>') && sessionSource.includes('resolve(message || null)'), 'The restored DUO session waiter must resolve failures as values before public methods propagate them.');\n" +
+    "assert.ok(sessionSource.includes('await handshake.createHello();') && sessionSource.includes('await handshake.receiveHello(packet);'), 'Incoming peer challenges must wait for the local HMAC hello to finish before verification.');\n",
 );
 
 const previousFakeClose =
@@ -193,38 +215,6 @@ const diagnosticReport =
   "}\n";
 if (sessionTestSource.includes(reportMarker) && !sessionTestSource.includes(diagnosticReport)) {
   sessionTestSource = sessionTestSource.replace(reportMarker, diagnosticReport + reportMarker);
-}
-
-console.log('DUO TRACE test around failure:\n' + sessionTestSource.split('\n').slice(245, 280).map((line, index) => String(index + 246).padStart(4) + ': ' + line).join('\n'));
-for (const method of [
-  'private setState(',
-  'subscribe(',
-  'private openOutgoingConnection(',
-  'private openIncomingConnection(',
-  'private bindConnection(',
-  'private handleIncomingConnection(',
-  'private attachConnection(',
-  'private handleConnectionClosed(',
-  'async connectTo(',
-  'private waitForAuthenticated(',
-]) {
-  const offset = sessionSource.indexOf(method);
-  if (offset >= 0) console.log('DUO TRACE ' + method + ':\n' + sessionSource.slice(offset, offset + 1900));
-}
-
-
-console.log('DUO TRACE fake peer setup:\n' + sessionTestSource.split('\n').slice(0, 130).map((line, index) => String(index + 1).padStart(4) + ': ' + line).join('\n'));
-for (const method of [
-  'acceptIncomingConnection(',
-  'bindConnection(',
-  'beginHandshake(',
-  'receivePacket(',
-  'finishAuthentication(',
-  'failAuthentication(',
-  'handleConnectionClosed(',
-]) {
-  const offset = sessionSource.indexOf(method);
-  if (offset >= 0) console.log('DUO TRACE FULL ' + method + ':\n' + sessionSource.slice(offset, offset + 3600));
 }
 
 bundle.files[sessionTestPath] = sessionTestSource;
