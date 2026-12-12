@@ -100,7 +100,7 @@ const actualCounts = Object.fromEntries(categories.map((category) => [
 assert.deepEqual(actualCounts, {
   stories: 5,
   'web-experiments': 7,
-  games: 15,
+  games: 16,
   'digital-art': 12,
   listen: 4,
   'creative-workspaces': 10,
