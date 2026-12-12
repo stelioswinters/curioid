@@ -19,6 +19,7 @@ const experience=await readFile(new URL('../src/experiences/duo-side-room.ts',im
 assert.ok(experience.includes("fieldNotes.apiObject.file(SIDE_EVENT"));
 assert.ok(experience.includes("sourceProjectId:'duo',trigger:'inspect-duo-bulletin'"));
 assert.ok(experience.includes("registry:room-00-59:001"));
+assert.ok(experience.includes("if(!hasSign&&rank[snapshot.mode]<rank.curious)"),'An already-filed discovery remains visible if the visitor later lowers the discovery level.');
 const page=await readFile(new URL('../src/pages/apps/duo-side-room/index.astro',import.meta.url),'utf8');
 assert.ok(page.includes('FieldNotesService'));
 assert.ok(page.includes('createDuoSideRoomModule'));
