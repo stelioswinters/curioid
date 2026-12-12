@@ -19,7 +19,7 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 ## Current migration bridge
 
-- One registry supplies all six discovery categories, counts, 49 primary IDs and 15 nested workspace modes.
+- One registry supplies all six discovery categories, counts, 53 primary experience IDs (49 original experiences plus four imported games) and 15 nested workspace modes.
 - Stable legacy IDs remain intact. Dedicated top-level pages such as Espen Pro and THROAT keep their existing document paths.
 - Cross-discovery is metadata on the primary record. It does not duplicate an app or its storage owner.
 - Sandbox remains a hosted Doors98 builder, not another full desktop shell.
@@ -29,6 +29,8 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 - Static Astro shell with the original near-black and acid-lime CURIOID visual language, left-hand collection navigation and compact top bar.
 - Homepage flow preserving the hero, featured discovery, intent choices, time picks, connected workshops, Strange Discoveries, catalogue and links to the existing personal tools.
+- Homepage starts in Basic mode. The full 53-card catalogue opens in Advanced mode, or automatically when a visitor uses search, an intent card or a category shortcut. All experiences remain reachable; the Basic view simply avoids presenting every catalogue card at once.
+- The six connected creative workshops use native expandable cards. Their related experience links remain available inside each expanded workshop without lengthening the default homepage.
 - Eight featured experiences in two four-card turns. The previous/next controls move by four, tablet displays two at once and phone displays one or two with native horizontal swipe within the same four-item turn.
 - Search across primary experiences and their nested-mode names, six category filters and functional intent-to-category navigation.
 - App manifest/context/lifecycle contracts plus a small host that blocks duplicate mounts, supports pause/resume/save, aborts on disposal and cleans resources in reverse registration order.
@@ -38,7 +40,7 @@ The foundation is isolated from the root application. It has not been merged, pr
 
 ## Responsive visual capture
 
-`npm run capture:visual` captures the current public homepage and the built 2.0 preview at 1440×900, 1280×800, 820×1180 and 390×844. It records layout metrics and checks the 2.0 four-card carousel grouping, responsive visible-card counts, horizontal overflow, group navigation, category filtering and Espen Pro search. CI uploads paired screenshots and metrics as a run artifact. The comparison remains pending when the source homepage cannot be captured, and the workflow never substitutes a mock source screenshot.
+`npm run capture:visual` captures the current public homepage and the built 2.0 preview at 1440×900, 1280×800, 820×1180 and 390×844. It records layout metrics and checks the Basic default, Advanced catalogue reveal, expandable workshops, four-card carousel grouping, responsive visible-card counts, horizontal overflow, group navigation, category filtering and Espen Pro search. `npm run check:homepage-browser` separately exercises the mode switch, search, category shortcuts and workshop keyboard behavior on desktop and phone. CI uploads paired screenshots and metrics as a run artifact. The comparison remains pending when the source homepage cannot be captured, and the workflow never substitutes a mock source screenshot.
 
 ## Responsive visual comparison
 
