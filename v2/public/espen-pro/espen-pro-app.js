@@ -219,7 +219,7 @@ const ENGINE = window.EspenProEngine;
       guide.style.opacity = "0.9";
     }
 
-    function snapTime(candidate, ignoreClipId) {
+    function snapTime(candidate, ignoreClipId, minAllowed = 0, maxAllowed = 3600) {
       const threshold = 0.18;
       const targets = [0, state.currentTime];
       for (const c of state.clips) {
@@ -230,14 +230,17 @@ const ENGINE = window.EspenProEngine;
       let snappedTo = null;
       let minDist = threshold;
       for (const t of targets) {
-        const d = Math.abs(candidate - t);
+        const target = Number(t);
+        if (!Number.isFinite(target) || target < minAllowed || target > maxAllowed) continue;
+        const d = Math.abs(candidate - target);
         if (d < minDist) {
           minDist = d;
-          best = t;
-          snappedTo = t;
+          best = target;
+          snappedTo = target;
         }
       }
-      return { value: Number(best.toFixed(2)), snappedTo };
+      const value = Math.min(maxAllowed, Math.max(minAllowed, Number(best.toFixed(2))));
+      return { value, snappedTo };
     }
 
     function computeFilter() {
@@ -541,34 +544,37 @@ const ENGINE = window.EspenProEngine;
         if (d.mode === "move") {
           const span = d.origEnd - d.origStart;
           const rawStart = Math.max(0, Math.min(3600-span, d.origStart + dt));
-          const snappedStart = snapTime(rawStart, d.clip.id);
-          const snappedEnd = snapTime(rawStart + span, d.clip.id);
-          if (snappedStart.snappedTo != null) {
+          const rawEnd = rawStart + span;
+          const snappedStart = snapTime(rawStart, d.clip.id, 0, 3600 - span);
+          const snappedEnd = snapTime(rawEnd, d.clip.id, span, 3600);
+          const startDistance = snappedStart.snappedTo == null ? Infinity : Math.abs(rawStart - snappedStart.snappedTo);
+          const endDistance = snappedEnd.snappedTo == null ? Infinity : Math.abs(rawEnd - snappedEnd.snappedTo);
+          if (Number.isFinite(startDistance) && startDistance <= endDistance) {
             d.clip.start = snappedStart.value;
             d.clip.end = Number((snappedStart.value + span).toFixed(2));
             showSnapGuide(snappedStart.snappedTo);
-          } else if (snappedEnd.snappedTo != null) {
+          } else if (Number.isFinite(endDistance)) {
             d.clip.end = snappedEnd.value;
             d.clip.start = Math.max(0, Number((snappedEnd.value - span).toFixed(2)));
             showSnapGuide(snappedEnd.snappedTo);
           } else {
             d.clip.start = Number(rawStart.toFixed(2));
-            d.clip.end = Number((rawStart + span).toFixed(2));
+            d.clip.end = Number(rawEnd.toFixed(2));
             showSnapGuide(null);
           }
           if (d.clip.end > state.duration) state.duration = Math.min(3600,Math.ceil(d.clip.end));
         } else if (d.mode === "trim-left") {
           const raw = Math.max(0, Math.min(d.origEnd - minLen, d.origStart + dt));
-          const snapped = snapTime(raw, d.clip.id);
-          d.clip.start = Math.min(d.origEnd - minLen, snapped.value);
+          const snapped = snapTime(raw, d.clip.id, 0, d.origEnd - minLen);
+          d.clip.start = snapped.value;
           const shift=d.clip.start-d.origStart;
           if(d.clip.track==='media'||d.clip.track==='audio')d.clip.sourceStart=Math.max(0,d.origSourceStart+shift);
           if(d.origKeyframes?.length)d.clip.keyframes=d.origKeyframes.filter(key=>key.time>=Math.max(0,shift)).map(key=>({...key,time:Math.max(0,key.time-shift)}));
           showSnapGuide(snapped.snappedTo);
         } else if (d.mode === "trim-right") {
           const raw = Math.min(3600,Math.max(d.origStart + minLen, d.origEnd + dt));
-          const snapped = snapTime(raw, d.clip.id);
-          d.clip.end = Math.max(d.origStart + minLen, snapped.value);
+          const snapped = snapTime(raw, d.clip.id, d.origStart + minLen, 3600);
+          d.clip.end = snapped.value;
           showSnapGuide(snapped.snappedTo);
           if (d.clip.end > state.duration) state.duration = Math.min(3600,Math.ceil(d.clip.end));
         }
@@ -1276,8 +1282,10 @@ const ENGINE = window.EspenProEngine;
       historyCheckpoint();
       state.clips.splice(idx, 1);
       releaseClipResource(target);
+      const targetLane = Math.round(Number(target.trackIndex) || 0);
       for (const c of state.clips) {
-        if (c.track === target.track && c.start >= target.end) {
+        const clipLane = Math.round(Number(c.trackIndex) || 0);
+        if (c.track === target.track && clipLane === targetLane && c.start >= target.end) {
           c.start = Math.max(0, c.start - delta);
           c.end = Math.max(c.start + 0.5, c.end - delta);
         }
