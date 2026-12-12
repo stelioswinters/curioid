@@ -67,6 +67,25 @@ if (!waitBlock.includes(deferredSubscription)) {
   waitBlock = waitBlock.replace(immediateSubscription, deferredSubscription);
 }
 bundle.files[sessionSourcePath] = sessionSource.slice(0, waitStart) + waitBlock + sessionSource.slice(waitEnd);
+const outgoingWaitOrder =
+  "    this.openOutgoingConnection();\n" +
+  "    await this.waitForAuthenticated(20_000);";
+const safeOutgoingWaitOrder =
+  "    const authentication = this.waitForAuthenticated(20_000);\n" +
+  "    this.openOutgoingConnection();\n" +
+  "    await authentication;";
+const outgoingWaitMatches = bundle.files[sessionSourcePath].split(outgoingWaitOrder).length - 1;
+if (outgoingWaitMatches !== 2) throw new Error(`Expected two DUO authentication call-order sites, found ${outgoingWaitMatches}.`);
+bundle.files[sessionSourcePath] = bundle.files[sessionSourcePath].replaceAll(outgoingWaitOrder, safeOutgoingWaitOrder);
+if ((bundle.files[sessionSourcePath].match(/const authentication = this\\.waitForAuthenticated\\(20_000\\);/g) || []).length !== 2) {
+  throw new Error('The DUO initial invitation and reconnect paths must arm authentication before opening the peer.');
+}
+const finalWaitStart = bundle.files[sessionSourcePath].indexOf('private waitForAuthenticated(');
+const finalWaitEnd = bundle.files[sessionSourcePath].indexOf('\n  private withTimeout', finalWaitStart);
+const finalWaitBlock = bundle.files[sessionSourcePath].slice(finalWaitStart, finalWaitEnd);
+if (!finalWaitBlock.includes('const pending = new Promise') || !finalWaitBlock.includes('queueMicrotask(() =>') || !finalWaitBlock.includes('void pending.catch(() => undefined)') || !finalWaitBlock.includes('return pending;')) {
+  throw new Error('The DUO authentication waiter did not receive the complete deferred-rejection lifecycle patch.');
+}
 const finalWaitStart = bundle.files[sessionSourcePath].indexOf('private waitForAuthenticated(');
 const finalWaitEnd = bundle.files[sessionSourcePath].indexOf('\n  private withTimeout', finalWaitStart);
 const finalWaitBlock = bundle.files[sessionSourcePath].slice(finalWaitStart, finalWaitEnd);
