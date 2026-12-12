@@ -41,6 +41,14 @@ type FxKey='echo'|'feedback'|'harmonics'|'filter'|'glitch'|'drive'|'stereo'|'dec
 type VocalNote={word:string;phones:string[];vowel:string;stress:number;midi:number;duration:number;};
 type VoicebankAlias={alias:string;file:File;filename:string;offset:number;consonant:number;cutoff:number;preutterance:number;overlap:number;};
 type DecodedVoicebankSample={buffer:AudioBuffer;bytes:number;};
+type ArcadeMode='six'|'center'|'interval'|'chord';
+type ArcadeNote={time:number;lane:number;midi:number;hit:boolean;missed:boolean;};
+type ArcadeGame={mode:'six'|'center';minutes:number;bpm:number;duration:number;travel:number;window:number;notes:ArcadeNote[];score:number;hits:number;misses:number;streak:number;bestStreak:number;start:number;elapsed:number;finished:boolean;};
+type ArcadeStatRecord={best:number;plays:number;bestScore:number;bestAccuracy:number;bestStreak:number;sessions:number;};
+type ArcadeStats=Partial<Record<ArcadeMode,ArcadeStatRecord>>;
+type ArcadeChoice={label:string;semitones?:number;offsets?:number[];};
+type ArcadeQuizState={mode:'interval'|'chord';attempts:number;correct:number;finished:boolean;current:(ArcadeChoice&{answered:boolean;choices:ArcadeChoice[]})|null;};
+
 interface EchoVocalSettings { vocalRootPitch:number; vocalVibrato:number; vocalArticulation:number; }
 const VOWEL_FORMANTS:Record<string,[number,number,number]>={
   AA:[730,1090,2440],AE:[660,1720,2410],AH:[520,1190,2390],AO:[570,840,2410],
@@ -263,6 +271,35 @@ function markup():string{
       '<div class="echo-voicebank-actions"><button type="button" data-echo-voicebank-save>SAVE ALIAS MAP</button><button type="button" data-echo-voicebank-export>EXPORT ALIAS MAP</button><button type="button" data-echo-voicebank-unload>UNLOAD BANK</button></div>'+
       '<p class="echo-voicebank-status" data-echo-vb-status role="status" aria-live="polite">No recordings loaded. The local formant synthesizer remains available.</p>'+
       '<p class="echo-sequencer-note">Import limits: 2,500 selected files, 512 MB total, 5 MB per oto.ini, 16 MB total metadata, 32 MB per WAV, and 25,000 aliases. Decoding is lazy and capped at 128 MB per active bank. Re-select files after reload. Voicebank samples are not written to CURIOID storage.</p></section>'+
+    '<section class="echo-panel echo-arcade-suite"><div class="echo-panel-head"><div><small>09 / MUSIC ARCADE</small><h2>Play your way into better ears</h2><p>Four original rhythm and ear-training challenges. Notes and scores stay in your Echonoise workspace.</p></div><span class="echo-data-note">LOCAL AUDIO / LOCAL RECORDS</span></div>'+
+      '<div class="echo-arcade-modes" role="group" aria-label="Choose a Music Arcade challenge">'+
+        '<button type="button" class="is-active" data-echo-arcade-mode="six" aria-pressed="true"><b>01 / RHYTHM GRID</b><small>Six lanes · A S D + arrows</small></button>'+
+        '<button type="button" data-echo-arcade-mode="center" aria-pressed="false"><b>02 / CENTER GUARD</b><small>Four directions · A S W D</small></button>'+
+        '<button type="button" data-echo-arcade-mode="interval" aria-pressed="false"><b>03 / INTERVAL EAR</b><small>Recognize the distance between notes</small></button>'+
+        '<button type="button" data-echo-arcade-mode="chord" aria-pressed="false"><b>04 / CHORD EAR</b><small>Identify chord colour and quality</small></button>'+
+      '</div>'+
+      '<div class="echo-arcade-setup" data-echo-arcade-setup>'+
+        '<div class="echo-arcade-settings">'+
+          '<label>SESSION LENGTH<select data-echo-arcade-minutes><option value="2">2 minutes</option><option value="3" selected>3 minutes</option><option value="4">4 minutes</option></select></label>'+
+          '<label>TEMPO <output data-echo-arcade-bpm-out>108 BPM</output><input type="range" min="70" max="180" value="108" data-echo-arcade-bpm></label>'+
+          '<label>DIFFICULTY<select data-echo-arcade-difficulty><option value="very-easy">Very Easy</option><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option><option value="expert">Expert</option><option value="impossible">Impossible</option></select></label>'+
+          '<label>KEY<select data-echo-arcade-key><option value="0">C</option><option value="1">C♯</option><option value="2">D</option><option value="3">D♯</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">G♯</option><option value="9">A</option><option value="10">A♯</option><option value="11">B</option></select></label>'+
+          '<label>SCALE<select data-echo-arcade-scale><option value="major">Major</option><option value="minor" selected>Minor</option><option value="dorian">Dorian</option><option value="mixolydian">Mixolydian</option><option value="pentatonic">Pentatonic</option></select></label>'+
+        '</div>'+
+        '<div class="echo-arcade-actions"><button type="button" data-echo-arcade-start>▶ START SESSION</button><span data-echo-arcade-instructions>Hit notes as they reach the target line. A/S/D use the first three lanes; arrow keys use the last three.</span></div>'+
+      '</div>'+
+      '<section class="echo-arcade-stage" data-echo-arcade-stage hidden><div class="echo-arcade-hud"><span>POINTS <b data-echo-arcade-score>0</b></span><span>ACCURACY <b data-echo-arcade-accuracy>100%</b></span><span>STREAK <b data-echo-arcade-streak>0</b></span><span>TIME <b data-echo-arcade-time>00:00</b></span></div>'+
+        '<canvas data-echo-arcade-canvas width="960" height="420" tabindex="0" role="img" aria-label="Music Arcade notes approaching their hit targets"></canvas>'+
+        '<div class="echo-arcade-touch" data-echo-arcade-touch aria-label="Touch lane controls"></div>'+
+        '<div class="echo-arcade-actions"><button type="button" data-echo-arcade-stop disabled>■ STOP SESSION</button></div>'+
+        '<p class="echo-sequencer-note">Tap a lane or focus the playfield and use its keyboard shortcut. Escape stops the session.</p></section>'+
+      '<section class="echo-arcade-quiz" data-echo-arcade-quiz hidden><div class="echo-arcade-quiz-head"><div><small data-echo-arcade-quiz-kind>EAR TRAINING</small><h3 data-echo-arcade-question>Which interval did you hear?</h3></div><button type="button" data-echo-arcade-replay>♫ REPLAY SOUND</button></div>'+
+        '<div class="echo-arcade-answer-grid" data-echo-arcade-answers></div><p data-echo-arcade-feedback role="status" aria-live="polite">Listen, then choose an answer.</p>'+
+        '<div class="echo-arcade-actions"><button type="button" data-echo-arcade-next disabled>NEXT QUESTION ↗</button><button type="button" data-echo-arcade-finish>FINISH PRACTICE</button><span data-echo-arcade-quiz-score>0 correct · 0 attempts</span></div></section>'+
+      '<section class="echo-arcade-result" data-echo-arcade-result hidden><b data-echo-arcade-result-title>Session complete</b><span data-echo-arcade-result-copy></span></section>'+
+      '<div class="echo-arcade-record-head"><b>PERSONAL RECORDS</b><small>STORED IN THIS ECHONOISE WORKSPACE</small></div><div class="echo-arcade-records" data-echo-arcade-records aria-live="polite"><span>Loading local records…</span></div>'+
+      '<div class="echo-arcade-actions"><button type="button" data-echo-arcade-export>EXPORT ARCADE RECOVERY</button><span data-echo-arcade-status role="status" aria-live="polite">Choose a challenge to begin. All four modes work locally.</span></div>'+
+    '</section>'+
     '<footer class="echo-footer"><span>ECHONOISE 2.0 / LOCAL SESSION</span><span>ORIGINAL ECHONOISE FEATURES REMAIN AVAILABLE THROUGH THE LEGACY ROUTE DURING MIGRATION</span><a href="/curioid/original.html#curioid=echonoise-os">OPEN ORIGINAL STUDIO ↗</a></footer>'+
   '</div>';
 }
@@ -863,6 +900,280 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(stepTimer)window.clearTimeout(stepTimer);
         stepTimer=window.setTimeout(schedule,20);
       };
+      const ARCADE_MODES:ArcadeMode[]=['six','center','interval','chord'];
+      const ARCADE_LABELS:Record<ArcadeMode,string>={six:'Rhythm Grid',center:'Center Guard',interval:'Interval Ear',chord:'Chord Ear'};
+      const ARCADE_DIFFICULTY={
+        'very-easy':{spacing:2,density:.48,window:.24,travel:2.1},
+        easy:{spacing:1,density:.62,window:.2,travel:1.85},
+        normal:{spacing:.5,density:.62,window:.16,travel:1.55},
+        hard:{spacing:.5,density:.82,window:.125,travel:1.35},
+        expert:{spacing:.25,density:.76,window:.105,travel:1.2},
+        impossible:{spacing:.25,density:.94,window:.07,travel:1.05},
+      };
+      const ARCADE_INTERVALS:ArcadeChoice[]=[
+        {label:'Minor 2nd',semitones:1},{label:'Major 2nd',semitones:2},{label:'Minor 3rd',semitones:3},
+        {label:'Major 3rd',semitones:4},{label:'Perfect 4th',semitones:5},{label:'Tritone',semitones:6},
+        {label:'Perfect 5th',semitones:7},{label:'Minor 6th',semitones:8},{label:'Major 6th',semitones:9},
+        {label:'Minor 7th',semitones:10},{label:'Major 7th',semitones:11},{label:'Octave',semitones:12},
+      ];
+      const ARCADE_CHORDS:ArcadeChoice[]=[
+        {label:'Major',offsets:[0,4,7]},{label:'Minor',offsets:[0,3,7]},{label:'Diminished',offsets:[0,3,6]},
+        {label:'Augmented',offsets:[0,4,8]},{label:'Suspended 2',offsets:[0,2,7]},{label:'Suspended 4',offsets:[0,5,7]},
+        {label:'Minor 7th',offsets:[0,3,7,10]},{label:'Major 7th',offsets:[0,4,7,11]},{label:'Dominant 7th',offsets:[0,4,7,10]},
+      ];
+      const safeArcadeNumber=(value:unknown,max=1e9)=>Math.max(0,Math.min(max,Number.isFinite(Number(value))?Number(value):0));
+      const parseArcadeStats=(raw:unknown):ArcadeStats=>{
+        const source=isRecord(raw)?raw:{},result:ArcadeStats={};
+        for(const mode of ARCADE_MODES){
+          const record=source[mode];if(!isRecord(record))continue;
+          const best=Math.max(safeArcadeNumber(record.best),safeArcadeNumber(record.bestScore));
+          const plays=Math.max(safeArcadeNumber(record.plays),safeArcadeNumber(record.sessions));
+          result[mode]={best,plays,bestScore:best,bestAccuracy:safeArcadeNumber(record.bestAccuracy,100),bestStreak:safeArcadeNumber(record.bestStreak),sessions:plays};
+        }
+        return result;
+      };
+      let arcadeStats:ArcadeStats=parseArcadeStats(isRecord(arcadeRecord?.payload)?arcadeRecord.payload.stats:null);
+      let arcadeSaveQueue:Promise<void>=Promise.resolve(),arcadeMode:ArcadeMode='six',arcadeGame:ArcadeGame|null=null,arcadeQuiz:ArcadeQuizState|null=null,arcadeFrameId=0;
+      const setArcadeStatus=(message:string,tone='normal')=>{
+        const node=$('[data-echo-arcade-status]');if(node){node.textContent=message;node.dataset.tone=tone;}
+      };
+      const renderArcadeRecords=()=>{
+        const host=$('[data-echo-arcade-records]');if(!host)return;host.replaceChildren();
+        for(const mode of ARCADE_MODES){
+          const record=arcadeStats[mode]||{best:0,plays:0,bestScore:0,bestAccuracy:0,bestStreak:0,sessions:0};
+          const card=document.createElement('div'),title=document.createElement('b'),score=document.createElement('strong'),meta=document.createElement('small');
+          card.className='echo-arcade-record';card.dataset.echoArcadeRecord=mode;
+          title.textContent=ARCADE_LABELS[mode];score.textContent=String(record.bestScore||record.best||0)+' pts';
+          meta.textContent=Number(record.bestAccuracy||0).toFixed(1)+'% accuracy · '+(record.sessions||record.plays||0)+' sessions';
+          card.append(title,score,meta);host.append(card);
+        }
+      };
+      const saveArcadeStats=(mode:ArcadeMode,score:number,accuracy:number,streak:number,sessionDelta=0):Promise<boolean>=>{
+        const operation=arcadeSaveQueue.then(async()=>{
+          const prior=arcadeStats[mode]||{best:0,plays:0,bestScore:0,bestAccuracy:0,bestStreak:0,sessions:0};
+          const bestScore=Math.max(prior.bestScore,prior.best,score),plays=prior.plays+sessionDelta;
+          const nextStats:ArcadeStats={...arcadeStats,[mode]:{
+            best:bestScore,plays,bestScore,bestAccuracy:Math.max(prior.bestAccuracy,Math.min(100,accuracy)),
+            bestStreak:Math.max(prior.bestStreak,streak),sessions:plays,
+          }};
+          const previousPayload=isRecord(arcadeRecord?.payload)?arcadeRecord.payload:{};
+          const saved=await writeRecord('arcade',arcadeRecord,{
+            format:'curioid-echonoise-arcade-v2',stats:safeJson(nextStats),
+            legacyArchive:safeJson(previousPayload.legacyArchive??null),
+          });
+          arcadeRecord=saved;arcadeStats=nextStats;renderArcadeRecords();return true;
+        }).catch(error=>{
+          setArcadeStatus('RECORD NOT SAVED / '+String((error as Error)?.message||error).slice(0,140),'bad');return false;
+        });
+        arcadeSaveQueue=operation.then(()=>undefined);
+        return operation;
+      };
+      const updateArcadeHud=(game:ArcadeGame)=>{
+        const accuracy=game.hits+game.misses?game.hits/(game.hits+game.misses)*100:100;
+        const set=(selector:string,value:string)=>{const node=$(selector);if(node)node.textContent=value;};
+        set('[data-echo-arcade-score]',game.score.toLocaleString());set('[data-echo-arcade-accuracy]',accuracy.toFixed(1)+'%');
+        set('[data-echo-arcade-streak]',String(game.streak));
+        const remaining=Math.max(0,game.duration-game.elapsed);
+        set('[data-echo-arcade-time]',String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(Math.floor(remaining%60)).padStart(2,'0'));
+      };
+      const setArcadeModeUI=(mode:ArcadeMode)=>{
+        arcadeMode=mode;
+        $$('[data-echo-arcade-mode]').forEach(button=>{
+          const active=button.getAttribute('data-echo-arcade-mode')===mode;
+          button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));
+        });
+        const rhythm=mode==='six'||mode==='center';
+        const setup=$('[data-echo-arcade-setup]');if(setup)setup.hidden=!rhythm;
+        const stage=$('[data-echo-arcade-stage]');if(stage)stage.hidden=true;
+        const quiz=$('[data-echo-arcade-quiz]');if(quiz)quiz.hidden=rhythm;
+        const result=$('[data-echo-arcade-result]');if(result)result.hidden=true;
+        const instructions=$('[data-echo-arcade-instructions]');
+        if(instructions)instructions.textContent=mode==='center'?'Four lanes converge on the centre. Press A (left), S (down), W (up) or D (right).':'Hit notes as they reach the target line. A/S/D use the first three lanes; arrow keys use the last three.';
+        const touch=$('[data-echo-arcade-touch]');if(touch){
+          touch.replaceChildren();
+          const keys=mode==='center'?['A','S','W','D']:['A','S','D','←','↓','→'];
+          keys.forEach((key,lane)=>{const button=document.createElement('button');button.type='button';button.dataset.echoArcadeLane=String(lane);button.textContent=key;button.setAttribute('aria-label','Hit lane '+key);touch.append(button);});
+        }
+      };
+      const makeArcadeChart=(minutes:number,bpm:number,difficulty:string,mode:'six'|'center',key:number,scaleName:string):ArcadeGame=>{
+        const cfg=ARCADE_DIFFICULTY[difficulty as keyof typeof ARCADE_DIFFICULTY]||ARCADE_DIFFICULTY.normal;
+        const duration=minutes*60,beat=60/bpm,spacing=beat*cfg.spacing,laneCount=mode==='center'?4:6;
+        const scale=SCALES[scaleName]??[0,2,3,5,7,8,10],notes:ArcadeNote[]=[];
+        const motifs=[[0,2,4,3,5,4,2,1],[0,3,2,5,4,1,3,2],[4,3,1,2,5,3,0,2],[0,4,2,3,1,5,4,2]];
+        const motif=motifs[Math.floor(Math.random()*motifs.length)]||motifs[0]||[0,2,4,3];
+        let priorLane=-1,phrase=0;
+        const total=Math.min(1200,Math.ceil(duration/spacing));
+        for(let index=0;index<total;index++){
+          if(Math.random()>cfg.density)continue;
+          const beatIndex=Math.floor(index*cfg.spacing),degree=motif[beatIndex%motif.length]+(phrase%2?1:0);
+          let lane=(degree+Math.floor(phrase/2))%laneCount;
+          if(Math.random()<.16)lane=Math.floor(Math.random()*laneCount);
+          if(lane===priorLane&&Math.random()<.55)lane=(lane+1+Math.floor(Math.random()*(laneCount-1)))%laneCount;
+          priorLane=lane;
+          const scaleDegree=scale[degree%scale.length]??0;
+          notes.push({time:index*spacing+1,lane,midi:48+key+scaleDegree+(Math.random()<.18?12:0),hit:false,missed:false});
+          if(index%8===7)phrase++;
+        }
+        return{mode,minutes,bpm,duration,travel:cfg.travel,window:cfg.window,notes,score:0,hits:0,misses:0,streak:0,bestStreak:0,start:0,elapsed:0,finished:false};
+      };
+      const drawArcadeGame=(game:ArcadeGame)=>{
+        const canvas=$('[data-echo-arcade-canvas]') as HTMLCanvasElement|null;if(!canvas?.isConnected)return;
+        const rect=canvas.getBoundingClientRect(),width=Math.max(320,Math.floor(rect.width||960)),height=Math.max(240,Math.floor(rect.height||420));
+        const dpr=Math.min(2,window.devicePixelRatio||1);
+        if(canvas.width!==Math.floor(width*dpr)||canvas.height!==Math.floor(height*dpr)){canvas.width=Math.floor(width*dpr);canvas.height=Math.floor(height*dpr);}
+        const ctx=canvas.getContext('2d');if(!ctx)return;
+        ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);ctx.fillStyle='#081321';ctx.fillRect(0,0,width,height);
+        ctx.strokeStyle='rgba(102,222,226,.12)';ctx.lineWidth=1;
+        for(let y=18;y<height;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(width,y);ctx.stroke();}
+        const colors=['#58e4dc','#ff72b9','#a78bfa','#ffc16f','#75baff','#b9ec8f'];
+        if(game.mode==='center'){
+          const cx=width/2,cy=height/2,radius=Math.min(width*.34,height*.37),starts=[[cx-radius,cy],[cx,cy+radius],[cx,cy-radius],[cx+radius,cy]],labels=['A','S','W','D'];
+          for(let lane=0;lane<4;lane++){
+            const start=starts[lane];ctx.strokeStyle=colors[lane]+'66';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(cx,cy);ctx.stroke();
+            ctx.fillStyle=colors[lane];ctx.beginPath();ctx.arc(start[0],start[1],15,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle='#07111a';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(labels[lane],start[0],start[1]+4);
+          }
+          ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,27,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 10px monospace';ctx.fillText('HIT',cx,cy+4);
+          for(const note of game.notes){if(note.hit||note.missed)continue;const remain=note.time-game.elapsed;if(remain>game.travel||remain<-.12)continue;const progress=1-Math.max(0,remain)/game.travel,start=starts[note.lane],x=start[0]+(cx-start[0])*progress,y=start[1]+(cy-start[1])*progress;ctx.fillStyle=colors[note.lane];ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fill();}
+        }else{
+          const lanes=6,gap=width/(lanes+1),top=height*.1,hitY=height*.8;
+          for(let lane=0;lane<lanes;lane++){
+            const x=gap*(lane+1);ctx.fillStyle='rgba(255,255,255,.025)';ctx.fillRect(x-gap*.42,top,gap*.84,hitY-top+18);
+            ctx.strokeStyle=colors[lane]+'88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,hitY+14);ctx.stroke();
+            ctx.fillStyle=colors[lane];ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(['A','S','D','←','↓','→'][lane],x,height-13);
+            ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(x,hitY,12,0,Math.PI*2);ctx.stroke();
+          }
+          for(const note of game.notes){if(note.hit||note.missed)continue;const remain=note.time-game.elapsed,y=hitY-(remain/game.travel)*(hitY-top);if(y<top-18||y>hitY+18)continue;const x=gap*(note.lane+1);ctx.fillStyle=colors[note.lane];ctx.shadowColor=colors[note.lane];ctx.shadowBlur=10;ctx.fillRect(x-12,y-6,24,12);ctx.shadowBlur=0;}
+        }
+      };
+      const finishArcadeGame=async(reason='SESSION COMPLETE')=>{
+        const game=arcadeGame;if(!game||game.finished)return;
+        game.finished=true;if(arcadeFrameId)cancelAnimationFrame(arcadeFrameId);arcadeFrameId=0;arcadeGame=null;
+        const accuracy=game.hits+game.misses?game.hits/(game.hits+game.misses)*100:0;
+        const saved=await saveArcadeStats(game.mode,game.score,accuracy,game.bestStreak,1);
+        const stage=$('[data-echo-arcade-stage]');if(stage)stage.hidden=true;
+        const setup=$('[data-echo-arcade-setup]');if(setup)setup.hidden=false;
+        const stop=$('[data-echo-arcade-stop]') as HTMLButtonElement|null;if(stop)stop.disabled=true;
+        const result=$('[data-echo-arcade-result]');if(result)result.hidden=false;
+        const title=$('[data-echo-arcade-result-title]');if(title)title.textContent=ARCADE_LABELS[game.mode]+' complete';
+        const copy=$('[data-echo-arcade-result-copy]');if(copy)copy.textContent=game.hits+' notes hit · '+game.misses+' misses · '+accuracy.toFixed(1)+'% accuracy · '+game.bestStreak+' best streak.';
+        const start=$('[data-echo-arcade-start]') as HTMLButtonElement|null;if(start)start.disabled=false;
+        setArcadeStatus(reason+' / '+(saved?'RECORD SAVED':'RECORD NOT SAVED'),'normal');
+      };
+      const arcadeFrame=(now:number)=>{
+        const game=arcadeGame;if(!game||game.finished||disposed)return;
+        game.elapsed=Math.min(game.duration,(now-game.start)/1000);
+        for(const note of game.notes){if(!note.hit&&!note.missed&&game.elapsed>note.time+game.window){note.missed=true;game.misses++;game.streak=0;}}
+        updateArcadeHud(game);drawArcadeGame(game);
+        if(game.elapsed>=game.duration){void finishArcadeGame('SESSION COMPLETE');return;}
+        arcadeFrameId=window.requestAnimationFrame(arcadeFrame);
+      };
+      const hitArcadeLane=(lane:number)=>{
+        const game=arcadeGame;if(!game||game.finished||!Number.isInteger(lane)||lane<0||lane>=(game.mode==='center'?4:6))return;
+        const elapsed=(performance.now()-game.start)/1000;let nearest:ArcadeNote|null=null,bestDelta=Infinity;
+        for(const note of game.notes){if(note.hit||note.missed||note.lane!==lane)continue;const delta=Math.abs(note.time-elapsed);if(delta<bestDelta){bestDelta=delta;nearest=note;}}
+        if(nearest&&bestDelta<=game.window){
+          nearest.hit=true;game.hits++;game.streak++;game.bestStreak=Math.max(game.bestStreak,game.streak);
+          game.score+=bestDelta<game.window*.28?300:bestDelta<game.window*.62?200:100;
+          if(audioContext)playMidi(nearest.midi,audioContext.currentTime+.006,.14,.6);
+        }else{game.misses++;game.streak=0;}
+        updateArcadeHud(game);
+      };
+      const startArcadeGame=async()=>{
+        if(arcadeMode!=='six'&&arcadeMode!=='center')return;
+        if(arcadeGame)await finishArcadeGame('PREVIOUS SESSION ENDED');
+        await ensureAudio();
+        const minutes=Math.max(2,Math.min(4,Number(($('[data-echo-arcade-minutes]') as HTMLSelectElement|null)?.value)||3));
+        const bpm=Math.max(70,Math.min(180,Number(($('[data-echo-arcade-bpm]') as HTMLInputElement|null)?.value)||108));
+        const difficulty=String(($('[data-echo-arcade-difficulty]') as HTMLSelectElement|null)?.value||'normal');
+        const key=Math.max(0,Math.min(11,Number(($('[data-echo-arcade-key]') as HTMLSelectElement|null)?.value)||0));
+        const scale=String(($('[data-echo-arcade-scale]') as HTMLSelectElement|null)?.value||'minor');
+        const game=makeArcadeChart(minutes,bpm,difficulty,arcadeMode,key,scale);
+        arcadeGame=game;game.start=performance.now();
+        const setup=$('[data-echo-arcade-setup]');if(setup)setup.hidden=true;
+        const stage=$('[data-echo-arcade-stage]');if(stage)stage.hidden=false;
+        const stop=$('[data-echo-arcade-stop]') as HTMLButtonElement|null;if(stop)stop.disabled=false;
+        const result=$('[data-echo-arcade-result]');if(result)result.hidden=true;
+        const start=$('[data-echo-arcade-start]') as HTMLButtonElement|null;if(start)start.disabled=true;
+        const canvas=$('[data-echo-arcade-canvas]') as HTMLCanvasElement|null;canvas?.focus({preventScroll:true});
+        updateArcadeHud(game);drawArcadeGame(game);setArcadeStatus(ARCADE_LABELS[game.mode]+' / '+minutes+' MIN / '+bpm+' BPM / '+difficulty.toUpperCase());
+        arcadeFrameId=window.requestAnimationFrame(arcadeFrame);
+      };
+      const playArcadeQuestion=async()=>{
+        const quiz=arcadeQuiz,question=quiz?.current;if(!quiz||!question)return;
+        try{
+          await ensureAudio();const now=(audioContext?.currentTime||0)+.07;
+          if(quiz.mode==='interval'){
+            const root=60+Math.floor(Math.random()*9),interval=question.semitones||1;
+            playMidi(root,now,.3,.72);playMidi(root+interval,now+.42,.35,.72);
+          }else{
+            const root=48+Math.floor(Math.random()*12),offsets=question.offsets||[0,4,7];
+            offsets.forEach(offset=>playMidi(root+offset,now,.82,.34));
+          }
+        }catch(error){setArcadeStatus('AUDIO UNAVAILABLE / '+String((error as Error)?.message||error).slice(0,120),'bad');}
+      };
+      const nextArcadeQuestion=async()=>{
+        const quiz=arcadeQuiz;if(!quiz||quiz.finished)return;
+        const source=quiz.mode==='interval'?ARCADE_INTERVALS:ARCADE_CHORDS;
+        const answer=source[Math.floor(Math.random()*source.length)]??source[0]??{label:'Major 2nd',semitones:2};
+        const distractors=source.filter(item=>item.label!==answer.label).sort(()=>Math.random()-.5).slice(0,3);
+        const choices=[answer,...distractors].sort(()=>Math.random()-.5);
+        quiz.current={...answer,answered:false,choices};
+        const host=$('[data-echo-arcade-answers]');if(host){
+          host.replaceChildren();
+          choices.forEach((item,index)=>{
+            const button=document.createElement('button');button.type='button';button.dataset.echoArcadeAnswer=item.label;
+            button.textContent=String.fromCharCode(65+index)+' · '+item.label;host.append(button);
+          });
+        }
+        const next=$('[data-echo-arcade-next]') as HTMLButtonElement|null;if(next)next.disabled=true;
+        const feedback=$('[data-echo-arcade-feedback]');if(feedback)feedback.textContent='Listen to the sound, then choose an answer.';
+        const score=$('[data-echo-arcade-quiz-score]');if(score)score.textContent=quiz.correct+' correct · '+quiz.attempts+' attempts';
+        await playArcadeQuestion();
+      };
+      const startArcadeQuiz=async(mode:'interval'|'chord')=>{
+        if(arcadeGame)await finishArcadeGame('PREVIOUS SESSION ENDED');
+        await ensureAudio();arcadeMode=mode;arcadeQuiz={mode,attempts:0,correct:0,finished:false,current:null};
+        const setup=$('[data-echo-arcade-setup]');if(setup)setup.hidden=true;
+        const stage=$('[data-echo-arcade-stage]');if(stage)stage.hidden=true;
+        const quiz=$('[data-echo-arcade-quiz]');if(quiz)quiz.hidden=false;
+        const result=$('[data-echo-arcade-result]');if(result)result.hidden=true;
+        const kind=$('[data-echo-arcade-quiz-kind]');if(kind)kind.textContent=mode==='interval'?'INTERVAL RECOGNITION':'CHORD RECOGNITION';
+        const title=$('[data-echo-arcade-question]');if(title)title.textContent=mode==='interval'?'Which interval did you hear?':'Which chord quality did you hear?';
+        setArcadeStatus(ARCADE_LABELS[mode]+' / LISTEN AND IDENTIFY');
+        await nextArcadeQuestion();
+      };
+      const answerArcadeQuestion=async(answer:string)=>{
+        const quiz=arcadeQuiz,question=quiz?.current;if(!quiz||!question||question.answered||quiz.finished)return;
+        question.answered=true;quiz.attempts++;
+        const correct=answer===question.label;if(correct)quiz.correct++;
+        $$('[data-echo-arcade-answer]').forEach(button=>{
+          const isChoice=button.getAttribute('data-echo-arcade-answer')===answer;
+          button.disabled=true;button.classList.toggle('is-selected',isChoice);
+        });
+        const feedback=$('[data-echo-arcade-feedback]');if(feedback)feedback.textContent=correct?'Correct: '+question.label+'.':'Not quite. The answer was '+question.label+'.';
+        const score=$('[data-echo-arcade-quiz-score]');if(score)score.textContent=quiz.correct+' correct · '+quiz.attempts+' attempts';
+        await saveArcadeStats(quiz.mode,quiz.correct,quiz.attempts?quiz.correct/quiz.attempts*100:0,0,0);
+        const next=$('[data-echo-arcade-next]') as HTMLButtonElement|null;if(next)next.disabled=false;
+      };
+      const finishArcadeQuiz=async()=>{
+        const quiz=arcadeQuiz;if(!quiz||quiz.finished)return;
+        quiz.finished=true;
+        const accuracy=quiz.attempts?quiz.correct/quiz.attempts*100:0;
+        const saved=await saveArcadeStats(quiz.mode,quiz.correct,accuracy,0,1);
+        const stage=$('[data-echo-arcade-quiz]');if(stage)stage.hidden=true;
+        const result=$('[data-echo-arcade-result]');if(result)result.hidden=false;
+        const title=$('[data-echo-arcade-result-title]');if(title)title.textContent=ARCADE_LABELS[quiz.mode]+' practice complete';
+        const copy=$('[data-echo-arcade-result-copy]');if(copy)copy.textContent=quiz.correct+' correct from '+quiz.attempts+' questions · '+accuracy.toFixed(1)+'% accuracy.';
+        setArcadeStatus('PRACTICE COMPLETE / '+(saved?'RECORD SAVED':'RECORD NOT SAVED'),'normal');
+      };
+      const selectArcadeMode=async(mode:ArcadeMode)=>{
+        if(!ARCADE_MODES.includes(mode))return;
+        if(arcadeGame)await finishArcadeGame('MODE CHANGED');
+        arcadeQuiz=null;setArcadeModeUI(mode);
+        if(mode==='interval'||mode==='chord')await startArcadeQuiz(mode);
+        else setArcadeStatus(ARCADE_LABELS[mode]+' / READY');
+      };
       const saveSong=async()=>{
         const name=String(($('[data-echo-song-name]') as HTMLInputElement|null)?.value||'Untitled signal');
         songs=[...songs,captureSong(name)].slice(-80);
@@ -879,6 +1190,21 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       };
       const onClick=async(event:Event)=>{
         const target=event.target as HTMLElement|null;if(!target)return;
+        const arcadeModeButton=target.closest<HTMLButtonElement>('[data-echo-arcade-mode]');
+        if(arcadeModeButton){await selectArcadeMode(arcadeModeButton.getAttribute('data-echo-arcade-mode') as ArcadeMode);return;}
+        if(target.closest('[data-echo-arcade-start]')){try{await startArcadeGame();}catch(error){setArcadeStatus('ARCADE START FAILED / '+String((error as Error)?.message||error).slice(0,120),'bad');}return;}
+        if(target.closest('[data-echo-arcade-stop]')){await finishArcadeGame('SESSION STOPPED');return;}
+        if(target.closest('[data-echo-arcade-replay]')){await playArcadeQuestion();return;}
+        const arcadeAnswer=target.closest<HTMLButtonElement>('[data-echo-arcade-answer]');
+        if(arcadeAnswer){await answerArcadeQuestion(arcadeAnswer.getAttribute('data-echo-arcade-answer')||'');return;}
+        if(target.closest('[data-echo-arcade-next]')){await nextArcadeQuestion();return;}
+        if(target.closest('[data-echo-arcade-finish]')){await finishArcadeQuiz();return;}
+        const arcadeLane=target.closest<HTMLButtonElement>('[data-echo-arcade-lane]');
+        if(arcadeLane){hitArcadeLane(Number(arcadeLane.getAttribute('data-echo-arcade-lane')));return;}
+        if(target.closest('[data-echo-arcade-export]')){
+          downloadJson({format:'echonoise-arcade-recovery-v2',version:2,createdAt:new Date().toISOString(),stats:safeJson(arcadeStats),legacyArchive:isRecord(arcadeRecord?.payload)?safeJson(arcadeRecord.payload.legacyArchive??null):null},'echonoise-arcade-recovery.json');return;
+        }
+
         const stepButton=target.closest<HTMLButtonElement>('[data-echo-track][data-echo-step]');
         if(stepButton){
           const track=Number(stepButton.getAttribute('data-echo-track')),index=Number(stepButton.getAttribute('data-echo-step'));
@@ -957,6 +1283,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       const onInput=(event:Event)=>{
         const element=event.target as HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement;
         if(element.matches('[data-echo-bpm]')){state.bpm=Math.max(55,Math.min(180,Number(element.value)||108));const out=$('[data-echo-bpm-out]');if(out)out.textContent=state.bpm+' BPM';scheduleSave();}
+        else if(element.matches('[data-echo-arcade-bpm]')){const out=$('[data-echo-arcade-bpm-out]');if(out)out.textContent=Number(element.value)+' BPM';}
         else if(element.matches('[data-echo-key]')){state.key=Number(element.value)||0;scheduleSave();}
         else if(element.matches('[data-echo-scale]')){state.scale=element.value;scheduleSave();}
         else if(element.matches('[data-echo-tone]')){state.tone=element.value;scheduleSave();}
@@ -990,19 +1317,31 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         else if(element.matches('[data-echo-interval]')){const index=Number(element.getAttribute('data-echo-interval'));if(index>=0&&index<5){state.intervals[index]=Math.max(-24,Math.min(24,Number(element.value)||0));scheduleSave();}}
         else if(element.matches('[data-echo-mood]')){state.mood=element.value;state.intervals=MOOD_INTERVALS[state.mood]?.slice()??DEFAULT_INTERVALS.slice();syncControls();scheduleSave();}
       };
+      const onArcadeKeydown=(event:KeyboardEvent)=>{
+        if(!arcadeGame||arcadeGame.finished)return;
+        const target=event.target as HTMLElement|null;
+        if(target&&['input','select','textarea','button'].includes(target.tagName.toLowerCase()))return;
+        if(event.key==='Escape'){event.preventDefault();void finishArcadeGame('SESSION STOPPED');return;}
+        const key=event.key.length===1?event.key.toLowerCase():event.key;
+        const lanes=arcadeGame.mode==='center'?{a:0,s:1,w:2,d:3}:{a:0,s:1,d:2,ArrowLeft:3,ArrowDown:4,ArrowRight:5};
+        if(!Object.prototype.hasOwnProperty.call(lanes,key))return;
+        event.preventDefault();hitArcadeLane((lanes as Record<string,number>)[key]??-1);
+      };
+      setArcadeModeUI('six');renderArcadeRecords();
+      root.addEventListener('keydown',onArcadeKeydown);
       root.addEventListener('click',onClick);
       root.addEventListener('input',onInput);
       root.addEventListener('change',onChange);
       root.dataset.state='ready';
       setStatus(sessionRecord?'RECOVERED / 2.0 WORKSPACE':'NEW / READY TO CREATE', 'good');
-      context.registerCleanup(()=>{root.removeEventListener('click',onClick);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);stopVocal();});
+      context.registerCleanup(()=>{root.removeEventListener('click',onClick);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);root.removeEventListener('keydown',onArcadeKeydown);if(arcadeFrameId)cancelAnimationFrame(arcadeFrameId);arcadeFrameId=0;arcadeGame=null;arcadeQuiz=null;stopVocal();});
       const flush=async()=>{
         if(pendingSaveTimer){window.clearTimeout(pendingSaveTimer);pendingSaveTimer=0;await saveSession();}
         await saveQueue;
         if(preferenceSaveTimer){window.clearTimeout(preferenceSaveTimer);preferenceSaveTimer=0;await savePreferences();}
       };
       return {
-        async pause(){paused=true;stop();if(audioContext&&audioContext.state==='running')await audioContext.suspend();},
+        async pause(){paused=true;stop();if(arcadeFrameId)cancelAnimationFrame(arcadeFrameId);arcadeFrameId=0;arcadeGame=null;arcadeQuiz=null;const arcadeStage=$('[data-echo-arcade-stage]');if(arcadeStage)arcadeStage.hidden=true;const arcadeSetup=$('[data-echo-arcade-setup]');if(arcadeSetup)arcadeSetup.hidden=arcadeMode==='interval'||arcadeMode==='chord';if(audioContext&&audioContext.state==='running')await audioContext.suspend();},
         async resume(){paused=false;},
         async save(){await flush();if(audioContext&&audioContext.state==='running')await audioContext.suspend();},
         async dispose(){if(disposed)return;try{await flush();}finally{disposed=true;voicebankImportGeneration++;stopVocal();voicebank.files.clear();voicebank.aliases.clear();voicebank.buffers.clear();voicebank.decodedBytes=0;if(pendingSaveTimer)window.clearTimeout(pendingSaveTimer);if(preferenceSaveTimer)window.clearTimeout(preferenceSaveTimer);stop();if(audioContext&&audioContext.state!=='closed')await audioContext.close();audioContext=null;master=null;}},

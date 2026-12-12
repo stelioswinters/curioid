@@ -69,6 +69,16 @@ assert.match(legacyStudio,/function pianoGridMarkup\(/,'The original studio pian
 assert.match(legacyStudio,/function arrangementMarkup\(/,'The original studio arrangement source must remain preserved.');
 
 assert.match(app,/data-echo-save-song/);
+assert.match(app,/data-echo-arcade-mode="six"/,'Music Arcade must expose the Rhythm Grid mode.');
+assert.match(app,/data-echo-arcade-mode="center"/,'Music Arcade must expose the Center Guard mode.');
+assert.match(app,/data-echo-arcade-mode="interval"/,'Music Arcade must expose the Interval Ear mode.');
+assert.match(app,/data-echo-arcade-mode="chord"/,'Music Arcade must expose the Chord Ear mode.');
+assert.match(app,/const makeArcadeChart/,'Rhythm games need a procedural note-chart generator.');
+assert.match(app,/ARCADE_INTERVALS/,'Interval Ear must have source-backed interval definitions.');
+assert.match(app,/ARCADE_CHORDS/,'Chord Ear must have source-backed chord definitions.');
+assert.match(app,/writeRecord\('arcade'/,'Arcade scores must be persisted in the Echonoise-owned arcade record.');
+assert.match(app,/data-echo-arcade-lane/,'Rhythm games must expose touch-friendly lane controls.');
+
 assert.equal((app.match(/const aliasOverrides=/g)||[]).length,1,'The alias-map textarea must be synchronized only once.');
 assert.match(app,/const importVoicebank=async/,'Echonoise must expose the bounded local UTAU/OpenUtau voicebank importer.');
 assert.match(app,/oto\.ini/i,'Voicebank import must identify oto.ini metadata.');
