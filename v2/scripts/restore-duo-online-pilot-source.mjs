@@ -135,6 +135,7 @@ const outdatedPreviewLauncher =
   "  detached: process.platform !== 'win32',\n" +
   "  stdio: ['ignore', 'pipe', 'pipe'],\n" +
   "});";
+console.log('DUO BROWSER HARNESS COMPLETE SOURCE:\n' + browserTestSource);
 const supportedPreviewLauncher =
   "const astroBin = process.platform === 'win32' ? 'node_modules/.bin/astro.cmd' : 'node_modules/.bin/astro';\n" +
   "const server = spawn(astroBin, ['preview', '--host', '127.0.0.1', '--port', '4337'], {\n" +
