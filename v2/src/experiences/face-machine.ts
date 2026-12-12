@@ -26,7 +26,7 @@ export const FACE_MACHINE_MANIFEST: ExperienceManifest = Object.freeze({
     legacySources: [
       { kind: 'local-storage', name: 'curioid-face-specimens-v2', access: 'read-only' },
       { kind: 'local-storage', name: 'curioid-face-settings-v1', access: 'read-only' },
-    ],
+    ] as const,
   },
   nestedModeIds: [] as const,
 });
@@ -567,7 +567,10 @@ export function createFaceMachineModule(storage: AppStorage): ExperienceModule {
         void persist();
       }, { signal });
       root.querySelector('[data-face-action="surprise"]')?.addEventListener('click', () => {
-        const randomValue = (set: ReadonlySet<string>) => [...set][Math.floor(Math.random() * set.size)];
+        const randomValue = (set: ReadonlySet<string>) => {
+          const values = [...set];
+          return values[Math.floor(Math.random() * values.length)] ?? values[0] ?? 'random';
+        };
         payload.settings.mood = randomValue(FACE_ENUMS.mood);
         payload.settings.anatomy = randomValue(FACE_ENUMS.anatomy);
         payload.settings.eyeStyle = randomValue(FACE_ENUMS.eyeStyle);
