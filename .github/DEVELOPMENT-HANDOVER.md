@@ -613,3 +613,57 @@ The editor browser suite uses synthetic local media fixtures and real Chromium b
 ### Preservation and release boundary
 
 PR #56 remains open and unmerged. `main`, production, the live site, Pages configuration, DNS, Cloudflare settings, custom-domain hosting, visitor browser storage and real visitor data remain untouched. CI preview artifacts are not a deployable release. Human acceptance, physical-device validation, merge and production deployment remain separate gates.
+
+
+
+## Current execution checkpoint, 12 December 2026: Espen Pro audio controls and stage manipulation acceptance
+
+### Exact source, PR and workflow state
+
+- Repository: `stelioswinters/curioid`.
+- Active branch: `rebuild/curioid-2.0-foundation`.
+- Exact application and browser-test head accepted by both workflows: `705732b4cce16c85c121ef95fb46fba07f6b4000`.
+- PR #56 remains open, unmerged and mergeable: https://github.com/stelioswinters/curioid/pull/56.
+- Push workflow [48998219402](https://github.com/stelioswinters/curioid/actions/runs/48998219402) and pull-request workflow [48998223637](https://github.com/stelioswinters/curioid/actions/runs/48998223637) both completed all 41 steps successfully on this exact head.
+- Both pipelines passed source/ownership and overlay timing contracts, exact editor/engine SHA-384 pin checks, type-check/Astro diagnostics, static build, app browser suites, accessibility, offline/service-worker preservation, IndexedDB/OPFS recovery and restart, DUO Online invitation/moves/reconnect, five imported games, real Espen Pro project storage, the top-level editor, four viewport capture and artifact cleanup.
+
+### New Espen Pro audio and stage browser acceptance
+
+The editor browser verifier `v2/scripts/verify-espen-pro-editor-browser.mjs` now extends the existing video, multi-track, effects, keyframe and export tests with:
+
+- Opens the real Audio pane and verifies Master Gain, Fade In/Out, Audio Offset and Voice Clarity EQ controls are visible.
+- Changes master gain from 100 percent to 127 percent and verifies the project setting and displayed label. Undo restores the original gain, and redo restores 127 percent.
+- Changes fade duration to 1.2 seconds, sync offset to -0.4 seconds, and disables Voice Clarity EQ. It verifies all four values in the actual project and the three visible labels.
+- Restores the starter audio settings after the assertions so the following export fixtures run independently.
+- Drags the selected overlay on the actual canvas. The test verifies its pinned keyframe's X and Y coordinates change by the requested amount.
+- Drags the overlay's visible bottom-right corner on the actual canvas and verifies its width and height increase. The accepted test result is X 110, Y 95, width 410, height approximately 88 pixels, with the keyframe retained.
+- Browser diagnostics remain empty through the accepted editor test; the existing overlay text timing contract and exact editor integrity pin also pass.
+
+Both exact-head logs printed:
+- Motion preset and keyframe history acceptance passed.
+- Audio/stage editing acceptance passed with original settings restored after the test.
+- Video 1/Video 2 movement and return-to-full-frame acceptance passed with timeline timing preserved.
+- WebM, WAV, SRT and PNG download acceptance passed.
+- Screen and webcam permission/capture lifecycle mocks passed.
+- Top-level editor save/reopen, owner-scoped media persistence and 390-pixel phone layout passed.
+
+### Duplicate-work closure
+
+- Accepted video import/decode/playback/pause/split/trim/relink, Video 1/Video 2 movement, WebM/WAV/SRT/PNG exports, screen/webcam lifecycle mocks, effect application, keyframe pinning, undo/redo, Audio pane state controls, master-gain history, overlay stage movement and resize are covered by exact-head Chromium acceptance. Do not list these as unfinished or repeat them without a specific new defect.
+- The Audio pane test verifies control bindings, project state and update behavior. It is not a substitute for listening tests, physical microphone/camera acceptance, or professional audio-quality review.
+- The screen/webcam path is still tested with deterministic Chromium API mocks. Real browser permission prompts, actual hardware and physical-device lifecycle remain separate gates.
+- Full legacy parity is still incomplete. The 61-effect library contract is checked, with one real effect interaction tested, not a visual review of all 61 effects.
+- Keep Espen Pro's registry `v2Path` unset and the original `espen-pro.html` launch/source as rollback until all remaining parity and physical-device gates pass.
+
+### Next work, highest priority first
+
+1. Continue Espen Pro parity with focused tests for caption editing/management beyond SRT output, ripple delete, magnetic snap edge cases and remaining multi-track combinations. Do not repeat the newly accepted video, audio-control or stage drag/resize paths.
+2. Run real screen capture and webcam permission/device lifecycle tests on supported physical browsers.
+3. Continue the remaining app-family migrations and portfolio route/feature parity.
+4. Complete human keyboard, screen-reader and visual review; real-device performance and memory profiling; offline/update; backup/restore; hosting and rollback verification.
+5. Validate DUO Online on two physically separate devices and at least one adverse network.
+6. Build a final full-source ZIP and checksum only from an exact accepted commit after release gates and explicit cutover approval.
+
+### Preservation and release boundary
+
+PR #56 remains open and unmerged. `main`, production, the live site, Pages configuration, DNS, Cloudflare settings, custom-domain hosting, visitor browser storage and real visitor data remain untouched. CI preview artifacts are not a deployable release. Human acceptance, physical-device validation, merge and production deployment remain separate gates.
