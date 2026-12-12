@@ -1,0 +1,69 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+<SiteLayout title="DUO / Side Room 00-59 | CURIOID" description="A quiet bulletin-board clue connected to the CURIOID Field Notes notebook.">
+<main class="duo-side-room-page" data-experience-root data-duo-side-room aria-labelledby="duo-side-room-title">
+ <a class="duo-side-room-skip" href="#duo-side-room-title">Skip to bulletin board</a>
+ <div class="duo-side-room-shell">
+  <header class="duo-side-room-topbar">
+   <a class="duo-side-room-wordmark" href="/curioid/">CURIOID<span>.</span></a>
+   <span class="duo-side-room-edition">DUO / UNLISTED NOTICE</span>
+   <a class="duo-side-room-back" href="/curioid/apps/field-notes/">Back to Field Notes</a>
+  </header>
+  <section class="duo-side-room-intro">
+   <p class="duo-side-room-eyebrow">THE ARCADE / STAFF BULLETIN BOARD</p>
+   <h1 id="duo-side-room-title" tabindex="-1">Side Room <em>00-59</em></h1>
+   <p>There is a small space beside the match listings. Nobody remembers putting a board there. Somebody keeps pinning the same notice to it.</p>
+  </section>
+  <section class="duo-side-room-board" data-side-room-board role="region" aria-label="DUO bulletin board" tabindex="-1">
+   <p class="duo-side-room-placeholder">Checking the room register...</p>
+  </section>
+  <p class="duo-side-room-status" data-side-room-status role="status" aria-live="polite" aria-atomic="true">Checking Field Notes...</p>
+  <nav class="duo-side-room-related" aria-label="Related CURIOID experiences">
+   <a href="/curioid/apps/field-notes/">Open Field Notes</a>
+   <a href="/curioid/apps/missing-minutes/">Visit The Office of Missing Minutes</a>
+   <a href="/curioid/duo.html">Open the original DUO games</a>
+  </nav>
+  <footer class="duo-side-room-footer">The bulletin board clue is stored only in your Field Notes notebook. DUO games and match data use their existing storage.</footer>
+ </div>
+</main>
+<script>
+ import {ExperienceHost} from '../../../lib/app-host';
+ import {createAppStorage} from '../../../lib/storage/app-storage';
+ import {IndexedDbRecordStorageDriver} from '../../../lib/storage/driver';
+ import {FIELD_NOTES_MANIFEST} from '../../../experiences/field-notes';
+ import {FieldNotesService} from '../../../lib/field-notes-service';
+ import {DUO_SIDE_ROOM_MANIFEST,createDuoSideRoomModule} from '../../../experiences/duo-side-room';
+ const root=document.querySelector<HTMLElement>('[data-duo-side-room]');
+ if(root){
+  const manifest=FIELD_NOTES_MANIFEST;
+  const notesStorage=createAppStorage({
+   appId:manifest.storage.owner,namespace:manifest.storage.namespace,schemaVersion:manifest.storage.schemaVersion,
+   ...(manifest.storage.legacySources?{legacySources:manifest.storage.legacySources}:{})
+  },new IndexedDbRecordStorageDriver());
+  const fieldNotes=new FieldNotesService(notesStorage),host=new ExperienceHost();
+  void (async()=>{
+   await fieldNotes.initialize();
+   const session=await host.mount(DUO_SIDE_ROOM_MANIFEST,root,createDuoSideRoomModule(fieldNotes),'standalone',href=>window.location.assign(href));
+   const visibility=()=>{if(document.hidden)void session.pause();else void session.resume();};
+   const pagehide=()=>{document.removeEventListener('visibilitychange',visibility);void session.save().finally(()=>session.dispose());fieldNotes.dispose();};
+   document.addEventListener('visibilitychange',visibility);
+   window.addEventListener('pagehide',pagehide,{once:true});
+  })().catch(error=>{
+   const status=root.querySelector<HTMLElement>('[data-side-room-status]');
+   if(status)status.textContent='The bulletin board could not be opened. Your original Field Notes data was left unchanged.';
+   console.error('[CURIOID] DUO Side Room could not mount:',error);
+  });
+ }
+</script>
+<style>
+:global(body){margin:0;background:#101014;color:#e9e9df}.duo-side-room-page{min-height:100vh;padding:18px 22px 64px;background:#101014;color:#e9e9df;font-family:Inter,ui-sans-serif,system-ui,sans-serif}.duo-side-room-shell{width:min(1040px,100%);margin:0 auto}
+.duo-side-room-skip{position:absolute;z-index:10;top:10px;left:12px;transform:translateY(-160%);padding:10px 13px;border:1px solid #d6ff69;border-radius:6px;background:#171a18;color:#f0f3df;font-size:12px;font-weight:750;text-decoration:none}.duo-side-room-skip:focus{transform:translateY(0);outline:2px solid #d6ff69;outline-offset:3px}
+.duo-side-room-topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 19px;border-bottom:1px solid rgba(220,226,194,.13)}.duo-side-room-wordmark{color:#f2f2e7;text-decoration:none;font-weight:900;letter-spacing:.18em;font-size:13px}.duo-side-room-wordmark span{color:#d6ff69}.duo-side-room-edition{color:#838b7d;font:9px ui-monospace,monospace;letter-spacing:.16em}.duo-side-room-back{color:#d9e7ae;text-decoration:underline;text-underline-offset:3px;font-size:12px}
+.duo-side-room-intro{padding:42px 0 31px;max-width:760px}.duo-side-room-eyebrow{margin:0 0 12px;color:#d0ea8b;font-size:10px;font-weight:800;letter-spacing:.2em}.duo-side-room-intro h1{margin:0;font-size:clamp(38px,6vw,68px);line-height:1;letter-spacing:-.055em;font-weight:800}.duo-side-room-intro h1 em{color:#d6ff69;font-style:normal}.duo-side-room-intro>p:last-child{max-width:650px;margin:17px 0 0;color:#b6b9aa;font-size:14px;line-height:1.75}
+.duo-side-room-board{min-height:250px;padding:clamp(20px,4vw,36px);border:1px solid rgba(214,255,105,.2);border-radius:11px;background:linear-gradient(145deg,rgba(214,255,105,.04),transparent 58%),#171a18}.duo-side-room-paper{max-width:680px;margin:0 auto;padding:clamp(24px,5vw,46px);border:1px solid rgba(231,221,186,.38);border-radius:3px;background:#ded7c0;color:#25251e;box-shadow:0 14px 40px #0005;transform:rotate(-.25deg)}.duo-side-room-paper-title{margin:0 0 18px;font-family:Georgia,serif;font-size:clamp(25px,4vw,38px);line-height:1.2;color:#292b21}.duo-side-room-paper .duo-side-room-eyebrow{color:#596044}.duo-side-room-paper .duo-side-room-copy{color:#414337}.duo-side-room-copy{max-width:700px;margin:12px 0;color:#c5c8b9;font-size:14px;line-height:1.8}.duo-side-room-filed{color:#d0ea8b;font:10px ui-monospace,monospace;letter-spacing:.15em}.duo-side-room-button{display:block;min-height:44px;margin:18px auto 0;padding:0 18px;border:1px solid #d6ff69;border-radius:7px;background:#d6ff69;color:#171a12;font:750 12px/1 ui-sans-serif,system-ui,sans-serif;cursor:pointer}.duo-side-room-link{display:inline-block;margin-top:12px;color:#efffc2;text-decoration:underline;text-underline-offset:3px;font-size:12px}.duo-side-room-status{margin:16px 0 0;color:#d0ea8b;font-size:11px;line-height:1.6}.duo-side-room-related{display:flex;flex-wrap:wrap;gap:16px;margin-top:24px}.duo-side-room-related a{color:#efffc2;text-decoration:underline;text-underline-offset:3px;font-size:12px}.duo-side-room-footer{margin-top:30px;padding-top:16px;border-top:1px solid rgba(220,226,194,.1);color:#909786;font-size:10px;letter-spacing:.04em}
+.duo-side-room-page a:focus-visible,.duo-side-room-page button:focus-visible,.duo-side-room-board:focus-visible{outline:2px solid #d6ff69;outline-offset:3px}
+@media(max-width:720px){.duo-side-room-page{padding:12px 15px 42px}.duo-side-room-edition{display:none}.duo-side-room-related{display:grid;gap:12px}}
+@media(prefers-reduced-motion:reduce){.duo-side-room-page *{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</SiteLayout>
