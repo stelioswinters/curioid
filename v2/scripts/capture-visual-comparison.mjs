@@ -173,35 +173,46 @@ try {
       if ((await page.locator('[data-basic-only]').count()) !== 1) throw new Error('Basic mode must retain its compact Advanced prompt and personal shortcuts.');
       if ((await page.locator('.basic-mode-shortcuts a[href="/curioid/apps/field-notes/"]').count()) !== 1) throw new Error('Field Notes shortcut is missing from Basic mode.');
       if ((await page.locator('.workshop-card[open]').count()) !== 0) throw new Error('Connected workshops must start collapsed.');
-      if ((await page.locator('[data-experience-card]').count()) !== 53) throw new Error('The collapsed catalogue must still retain all 53 primary experience cards.');
+      if ((await page.locator('[data-experience-card]').count()) !== 54) throw new Error('The collapsed catalogue must still retain all 54 primary experience cards.');
       await page.locator('#homepage-mode-advanced').click();
       if (await catalogue.isHidden()) throw new Error('Advanced mode did not reveal the full catalogue.');
       if ((await page.locator('[data-advanced-section]:not([hidden])').count()) !== 4) throw new Error('Advanced mode did not reveal all four additional homepage panels.');
       const featuredGroups = await page.locator('.featured-turn').count();
-      if (featuredGroups !== 3) throw new Error(`Featured carousel should contain three four-card groups, found ${featuredGroups}.`);
+      if (featuredGroups !== 4) throw new Error(`Featured carousel should contain four four-card groups, found ${featuredGroups}.`);
       await page.locator('#featured-next').click();
       const nextCount = await page.locator('#featured-count').textContent();
-      if (nextCount?.trim() !== '02 / 03') throw new Error(`Featured next control did not advance to the second four-card group: ${nextCount}`);
+      if (nextCount?.trim() !== '02 / 04') throw new Error(`Featured next control did not advance to the second four-card group: ${nextCount}`);
       await page.locator('#featured-next').click();
       const thirdCount = await page.locator('#featured-count').textContent();
-      if (thirdCount?.trim() !== '03 / 03') throw new Error(`Featured next control did not reach the third four-card group: ${thirdCount}`);
+      if (thirdCount?.trim() !== '03 / 04') throw new Error(`Featured next control did not reach the third four-card group: ${thirdCount}`);
       const thirdTurnTitles = (await page.locator('#featured-turn-3 .featured-card-copy h3').allTextContents()).map(title => title.trim());
       const expectedThirdTurn = ['The Liminal Vault', 'Resonance', 'Until 05:59', 'The Quiet Wing'];
       if (JSON.stringify(thirdTurnTitles) !== JSON.stringify(expectedThirdTurn)) {
         throw new Error(`Third featured turn does not contain the four new games in order: ${thirdTurnTitles.join(', ')}`);
       }
+      await page.locator('#featured-next').click();
+      const fourthCount = await page.locator('#featured-count').textContent();
+      if (fourthCount?.trim() !== '04 / 04') throw new Error(`Featured next control did not reach the fourth four-card group: ${fourthCount}`);
+      const fourthTurnTitles = (await page.locator('#featured-turn-4 .featured-card-copy h3').allTextContents()).map(title => title.trim());
+      const expectedFourthTurn = ['Tethered Void', 'The Liminal Vault', 'Resonance', 'Until 05:59'];
+      if (JSON.stringify(fourthTurnTitles) !== JSON.stringify(expectedFourthTurn)) {
+        throw new Error(`Fourth featured turn does not contain Tethered Void and its companion games in order: ${fourthTurnTitles.join(', ')}`);
+      }
+      await page.locator('#featured-prev').click();
+      const backToThirdCount = await page.locator('#featured-count').textContent();
+      if (backToThirdCount?.trim() !== '03 / 04') throw new Error(`Featured previous control did not return to the third group: ${backToThirdCount}`);
       await page.locator('#featured-prev').click();
       const middleCount = await page.locator('#featured-count').textContent();
-      if (middleCount?.trim() !== '02 / 03') throw new Error(`Featured previous control did not return to the second group: ${middleCount}`);
+      if (middleCount?.trim() !== '02 / 04') throw new Error(`Featured previous control did not return to the second group: ${middleCount}`);
       await page.locator('#featured-prev').click();
       const previousCount = await page.locator('#featured-count').textContent();
-      if (previousCount?.trim() !== '01 / 03') throw new Error(`Featured previous control did not return to the first group: ${previousCount}`);
+      if (previousCount?.trim() !== '01 / 04') throw new Error(`Featured previous control did not return to the first group: ${previousCount}`);
 
       await page.locator('[data-category-filter="games"]').click();
       const gamesStatus = await page.locator('#catalogue-status').textContent();
-      if (!gamesStatus?.includes('15')) throw new Error(`Games category count/filter did not report 15 experiences: ${gamesStatus}`);
+      if (!gamesStatus?.includes('16')) throw new Error(`Games category count/filter did not report 16 experiences: ${gamesStatus}`);
       const visibleGames = await page.locator('[data-experience-card]:visible').count();
-      if (visibleGames !== 15) throw new Error(`Games category filter showed ${visibleGames} cards instead of 15.`);
+      if (visibleGames !== 16) throw new Error(`Games category filter showed ${visibleGames} cards instead of 16.`);
 
       // Search is intentionally combined with the active category filter. Reset
       // the filter to All before asserting that a workspace outside Games appears.
@@ -221,8 +232,9 @@ try {
         basicPanelsCollapse: 'passed',
         fieldNotesBasicShortcut: 'passed',
         expandableWorkshopsStartClosed: 'passed',
-        featuredThreeFourCardTurns: 'passed',
-        fourNewGamesOnThirdTurn: 'passed',
+        featuredFourCardTurns: 'passed',
+        fourPreviousGamesOnThirdTurn: 'passed',
+        tetheredVoidOnFourthTurn: 'passed',
         gamesFilter: 'passed',
         clearFilterAndEspenProSearch: 'passed',
         returnToBasicMode: 'passed',
