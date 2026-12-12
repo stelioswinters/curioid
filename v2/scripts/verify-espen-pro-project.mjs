@@ -20,6 +20,19 @@ const espenProHostSource = await readFile(new URL('../src/experiences/espen-pro.
 const espenProPageSource = await readFile(new URL('../src/pages/apps/espen-pro/index.astro', import.meta.url), 'utf8');
 const espenProStyles = await readFile(new URL('../public/espen-pro/espen-pro.css', import.meta.url), 'utf8');
 const espenProEditorSource = await readFile(new URL('../public/espen-pro/espen-pro-app.js', import.meta.url), 'utf8');
+for (const contract of [
+  'function snapTime(candidate, ignoreClipId, minAllowed = 0, maxAllowed = 3600)',
+  'const snappedStart = snapTime(rawStart, d.clip.id, 0, 3600 - span);',
+  'const snappedEnd = snapTime(rawEnd, d.clip.id, span, 3600);',
+  'if (Number.isFinite(startDistance) && startDistance <= endDistance)',
+  'const targetLane = Math.round(Number(target.trackIndex) || 0);',
+  'const clipLane = Math.round(Number(c.trackIndex) || 0);',
+  'c.track === target.track && clipLane === targetLane && c.start >= target.end',
+]) {
+  assert.ok(espenProEditorSource.includes(contract),
+    'Espen Pro timeline behavior contract is missing: ' + contract);
+}
+console.log('Espen Pro bounded magnetic snap and lane-scoped ripple contracts passed.');
 assert.doesNotMatch(espenProEditorSource, /drawRichText\([^\n]*,\s*c,\s*t\s*,/,
   'Overlay text rendering must not reference an undefined local playhead variable.');
 for (const call of [
