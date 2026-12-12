@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {setTimeout as delay} from 'node:timers/promises';
+import {readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {chromium} from 'playwright';
+
+const port=4345,base='http://127.0.0.1:'+port+'/curioid/',bin=process.platform==='win32'?'node_modules/.bin/astro.cmd':'node_modules/.bin/astro';
+const server=spawn(bin,['dev','--host','127.0.0.1','--port',String(port),'--strictPort'],{cwd:process.cwd(),stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32',shell:process.platform==='win32'});
+let output='';server.stdout.on('data',x=>output+=x.toString());server.stderr.on('data',x=>output+=x.toString());let browser;
+async function ready(url){for(let i=0;i<60;i++){if(server.exitCode!==null)throw new Error('Astro exited early. '+output);try{const r=await fetch(url,{signal:AbortSignal.timeout(1000)});if(r.ok)return;}catch{}await delay(500);}throw new Error('Astro did not start. '+output);}
+async function stored(page){return page.evaluate(()=>new Promise((resolve,reject)=>{const r=indexedDB.open('curioid-v2-storage-v1');r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('records')){db.close();resolve([]);return;}const tx=db.transaction('records','readonly'),q=tx.objectStore('records').getAll();q.onsuccess=()=>{const values=q.result;db.close();resolve(values);};q.onerror=()=>{db.close();reject(q.error);};};}));}
+async function seed(context,{mode,receipt,rawOverride}){
+ const value=rawOverride!==undefined?rawOverride:JSON.stringify({version:1,mode,notes:receipt?[{eventId:'registry:unclaimed-receipt:001',sourceProjectId:'spark-palace',status:'discovered',discoveredAt:Date.now()-1000,updatedAt:Date.now()-500}]:[],updatedAt:Date.now()});
+ await context.addInitScript(({key,value})=>localStorage.setItem(key,value),{key:'curioid-anomaly-state-v1',value});
+}
+const oldKeys=['curioid-anomaly-state-v1'];
+try{
+ await ready(base+'apps/field-notes/');
+ browser=await chromium.launch({headless:true});
+
+ // Valid migration, discovery-level change, Room 00-59 filing, export and reload.
+ const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
+ await seed(context,{mode:'subtle',receipt:true});
+ const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+ assert.equal((await page.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'}))?.status(),200);
+ await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]')?.textContent?.includes('1'));
+ const initial=JSON.parse(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]));
+ assert.equal(initial.mode,'subtle');assert.equal(initial.notes[0].eventId,'registry:unclaimed-receipt:001');
+ let records=(await stored(page)).filter(record=>record.ownerAppId==='field-notes');
+ assert.equal(records.length,1);assert.equal(records[0].namespace,'field-notes/notes');
+ assert.equal(records[0].id,'state');assert.equal(records[0].payload.notes[0].eventId,'registry:unclaimed-receipt:001');
+
+ await page.locator('[data-field-notes-mode]').selectOption('curious');
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-status]')?.textContent?.includes('Discovery level saved'));
+ assert.equal((await stored(page)).find(record=>record.ownerAppId==='field-notes').payload.mode,'curious');
+
+ assert.equal((await page.goto(base+'apps/missing-minutes/',{waitUntil:'domcontentloaded'}))?.status(),200);
+ await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await page.waitForFunction(()=>document.querySelector('[data-archive-count]')?.textContent?.includes('UNLISTED')||document.querySelector('[data-archive-index="24"]'));
+ assert.equal(await page.locator('[data-archive-index="24"]').count(),1,'Room 00-59 appears only after receipt prerequisite plus Curious mode.');
+ await page.locator('[data-archive-index="24"]').click();
+ assert.equal(await page.locator('[data-archive-detail]').innerText().then(text=>text.includes('MM-0059')),true);
+ await page.locator('[data-archive-field-note]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-archive-detail]')?.textContent?.includes('Room 00-59 was filed in Field Notes'));
+ records=(await stored(page)).filter(record=>record.ownerAppId==='field-notes');
+ assert.equal(records.length,1);
+ assert.ok(records[0].payload.notes.some(note=>note.eventId==='registry:room-00-59:001'));
+ assert.deepEqual(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),JSON.stringify(initial));
+ assert.equal((await stored(page)).filter(record=>record.ownerAppId==='missing-minutes').length,1,'Ordinary Missing Minutes claims remain owned by Missing Minutes, not Field Notes.');
+
+ assert.equal((await page.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'}))?.status(),200);
+ await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]')?.textContent?.includes('2'));
+ assert.equal(await page.locator('[data-field-note-id="registry:room-00-59:001"]').count(),1);
+ await page.locator('[data-note-read="registry:room-00-59:001"]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-field-note-id="registry:room-00-59:001"] .field-note-state')?.textContent==='READ');
+ const downloadPromise=page.waitForEvent('download');
+ await page.locator('[data-field-notes-export]').click();
+ const download=await downloadPromise;
+ assert.ok(download.suggestedFilename().startsWith('curioid-field-notes-'));
+ const exportPath=path.join(tmpdir(),'curioid-field-notes-browser-test.json');
+ await download.saveAs(exportPath);
+ const exported=JSON.parse(await readFile(exportPath,'utf8'));
+ assert.ok(exported.notes.some(note=>note.eventId==='registry:room-00-59:001'&&note.status==='read'));
+ await rm(exportPath,{force:true});
+ await page.locator('[data-note-archive="registry:room-00-59:001"]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]')?.textContent?.includes('1'));
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]')?.textContent?.includes('1'));
+ assert.equal(await page.locator('[data-field-note-id="registry:room-00-59:001"]').count(),0);
+ assert.deepEqual(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),JSON.stringify(initial));
+ assert.deepEqual(errors,[]);
+ await context.close();
+
+ // No receipt prerequisite: high discovery mode alone must not reveal Room 00-59.
+ const noReceipt=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ await seed(noReceipt,{mode:'deep-explorer',receipt:false});
+ const noReceiptPage=await noReceipt.newPage();
+ await noReceiptPage.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'});
+ await noReceiptPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await noReceiptPage.goto(base+'apps/missing-minutes/',{waitUntil:'domcontentloaded'});
+ await noReceiptPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ assert.equal(await noReceiptPage.locator('[data-archive-index="24"]').count(),0);
+ assert.equal((await noReceiptPage.locator('[data-archive-count]').textContent())?.trim(),'24 CASES');
+ await noReceipt.close();
+
+ // Subtle mode with the prerequisite: it remains hidden until the user chooses Curious.
+ const subtle=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ await seed(subtle,{mode:'subtle',receipt:true});
+ const subtlePage=await subtle.newPage();
+ await subtlePage.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'});
+ await subtlePage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await subtlePage.goto(base+'apps/missing-minutes/',{waitUntil:'domcontentloaded'});
+ await subtlePage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ assert.equal(await subtlePage.locator('[data-archive-index="24"]').count(),0);
+ await subtlePage.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'});
+ await subtlePage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await subtlePage.locator('[data-field-notes-mode]').selectOption('curious');
+ await subtlePage.waitForFunction(()=>document.querySelector('[data-field-notes-status]')?.textContent?.includes('Discovery level saved'));
+ await subtlePage.goto(base+'apps/missing-minutes/',{waitUntil:'domcontentloaded'});
+ await subtlePage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ assert.equal(await subtlePage.locator('[data-archive-index="24"]').count(),1);
+ await subtle.close();
+
+ // Malformed legacy data remains byte-for-byte unchanged and is not migrated as an empty notebook.
+ const malformed=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ const malformedValue='{broken-field-notes';
+ await seed(malformed,{mode:'subtle',receipt:false,rawOverride:malformedValue});
+ const malformedPage=await malformed.newPage();
+ await malformedPage.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'});
+ await malformedPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await malformedPage.waitForFunction(()=>document.querySelector('[data-field-notes-list]')?.textContent?.includes('malformed'));
+ assert.equal(await malformedPage.locator('[data-field-notes-mode]').isDisabled(),false,'Read-only still lets the visitor inspect the current discovery level; saving remains disabled by service checks.');
+ assert.equal((await stored(malformedPage)).filter(record=>record.ownerAppId==='field-notes').length,0);
+ assert.equal(await malformedPage.evaluate(key=>localStorage.getItem(key),oldKeys[0]),malformedValue);
+ await malformed.close();
+
+ console.log('Field Notes browser checks passed: strict read-only migration, owner-scoped saves, mode/prerequisite-gated Room 00-59, export/read/archive/reload, no-prerequisite protection and malformed-source preservation.');
+}catch(error){console.error(error);process.exitCode=1;}
+finally{
+ if(browser)await browser.close();
+ if(server.pid&&server.exitCode===null){if(process.platform==='win32')server.kill();else{try{process.kill(-server.pid,'SIGTERM');}catch{server.kill('SIGTERM');}}}
+}
