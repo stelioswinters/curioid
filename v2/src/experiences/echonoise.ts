@@ -457,7 +457,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           return dispose;
         };
         if(isArpabetVowel(id)){
-          const source=ctx.createOscillator(),formants:[number,number,number]=VOWEL_FORMANTS[id]??VOWEL_FORMANTS.AH,filters:AudioNode[]=[];
+          const source=ctx.createOscillator(),formants:[number,number,number]=VOWEL_FORMANTS[id]??[520,1190,2390],filters:AudioNode[]=[];
           source.type='sawtooth';source.frequency.setValueAtTime(midiFrequency(midi),when);
           const target:[number,number,number]=VOWEL_FORMANTS[VOICEBANK_DIPHTHONG_TARGETS[id]??'']??formants;
           formants.forEach((frequency,index)=>{
