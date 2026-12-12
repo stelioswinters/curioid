@@ -10,6 +10,19 @@ let output='',browser;
 server.stdout.on('data',x=>output+=x.toString());server.stderr.on('data',x=>output+=x.toString());
 
 async function ready(url){for(let i=0;i<60;i++){if(server.exitCode!==null)throw new Error('Astro exited early. '+output);try{const r=await fetch(url,{signal:AbortSignal.timeout(1000)});if(r.ok)return;}catch{}await delay(500);}throw new Error('Astro did not start. '+output);}
+async function waitMounted(page,label,errors){
+ await page.waitForFunction(()=>{
+  const root=document.querySelector('[data-duo-side-room]');
+  const status=document.querySelector('[data-side-room-status]');
+  return root?.dataset.curioidAppActive==='true'||Boolean(status?.textContent?.includes('could not be opened'));
+ },{timeout:12000});
+ const state=await page.evaluate(()=>({
+  active:document.querySelector('[data-duo-side-room]')?.getAttribute('data-curioid-app-active'),
+  status:document.querySelector('[data-side-room-status]')?.textContent,
+  root:!!document.querySelector('[data-duo-side-room]'),
+ }));
+ assert.equal(state.active,'true',label+' failed to mount. status='+state.status+' console='+errors.join(' | '));
+}
 async function seed(context,{mode='curious',room=false}){
  const now=Date.now(),notes=[{eventId:'registry:unclaimed-receipt:001',sourceProjectId:'spark-palace',status:'discovered',discoveredAt:now-4000,updatedAt:now-4000}];
  if(room)notes.push({eventId:'registry:room-00-59:001',sourceProjectId:'missing-minutes',status:'read',discoveredAt:now-2000,updatedAt:now-2000});
@@ -24,9 +37,11 @@ try{
  // Missing prerequisite keeps the side-room content locked.
  const locked=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
  await seed(locked,{room:false,mode:'deep-explorer'});
- const lockedPage=await locked.newPage();
+ const lockedPage=await locked.newPage(),lockedErrors=[];
+ lockedPage.on('console',message=>{if(message.type()==='error')lockedErrors.push(message.text());});
+ lockedPage.on('pageerror',error=>lockedErrors.push(error.message));
  assert.equal((await lockedPage.goto(base+'apps/duo-side-room/',{waitUntil:'domcontentloaded'}))?.status(),200);
- await lockedPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await waitMounted(lockedPage,'Side Room missing-prerequisite state',lockedErrors);
  await lockedPage.waitForFunction(()=>document.querySelector('[data-side-room-status]')?.textContent?.includes('has not been filed'));
  assert.equal(await lockedPage.locator('[data-side-room-file]').count(),0);
  assert.equal(await lockedPage.locator('.duo-side-room-paper').count(),0);
@@ -35,9 +50,11 @@ try{
  // A filed Room 00-59 clue remains locked until the visitor chooses Curious mode.
  const subtle=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  await seed(subtle,{room:true,mode:'subtle'});
- const subtlePage=await subtle.newPage();
+ const subtlePage=await subtle.newPage(),subtleErrors=[];
+ subtlePage.on('console',message=>{if(message.type()==='error')subtleErrors.push(message.text());});
+ subtlePage.on('pageerror',error=>subtleErrors.push(error.message));
  await subtlePage.goto(base+'apps/duo-side-room/',{waitUntil:'domcontentloaded'});
- await subtlePage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await waitMounted(subtlePage,'Side Room subtle-mode state',subtleErrors);
  await subtlePage.waitForFunction(()=>document.querySelector('[data-side-room-status]')?.textContent?.includes('Curious'));
  assert.equal(await subtlePage.locator('[data-side-room-file]').count(),0);
  await subtle.close();
@@ -45,9 +62,11 @@ try{
  // Curious mode plus Room 00-59 reveals the actual original bulletin clue.
  const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
  await seed(context,{room:true,mode:'curious'});
- const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
  assert.equal((await page.goto(base+'apps/duo-side-room/',{waitUntil:'domcontentloaded'}))?.status(),200);
- await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await waitMounted(page,'Side Room Curious-mode state',errors);
  const originalLegacy=await page.evaluate(()=>localStorage.getItem('curioid-anomaly-state-v1'));
  await page.waitForSelector('[data-side-room-file]');
  assert.equal(await page.locator('.duo-side-room-paper-title').textContent(),'Room 00-59 · Please leave the light on.');
