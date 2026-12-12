@@ -25,6 +25,16 @@
 .workshops-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
 .workshop-card { min-width: 0; padding: 17px 16px 15px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); }
 .workshop-card h3 { margin: 0; font-size: 16px; font-weight: 820; letter-spacing: -.035em; }
+.workshop-card-summary { position: relative; display: grid; grid-template-columns: minmax(0,1fr) 24px; align-items: start; gap: 0 10px; cursor: pointer; list-style: none; }
+.workshop-card-summary::-webkit-details-marker { display: none; }
+.workshop-card-summary:focus-visible { outline: 2px solid var(--acid); outline-offset: 4px; border-radius: 4px; }
+.workshop-card-summary .eyebrow, .workshop-card-summary h3, .workshop-card-summary .workshop-description { grid-column: 1; }
+.workshop-card-summary .eyebrow { margin-bottom: 7px; }
+.workshop-card-summary .workshop-description { min-height: 48px; margin: 9px 0 0; }
+.workshop-toggle-mark { grid-column: 2; grid-row: 1 / span 3; display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid var(--line); border-radius: 5px; color: var(--acid); font-size: 16px; line-height: 1; transition: transform .16s ease,border-color .16s ease; }
+.workshop-card-summary:hover .workshop-toggle-mark { border-color: rgba(214,255,105,.55); }
+.workshop-card[open] .workshop-toggle-mark { transform: rotate(45deg); }
+.workshop-card[open] .workshop-links { margin-top: 12px; }
 .workshop-description { min-height: 48px; margin: 9px 0 13px; color: var(--ink-faint); font-size: 10px; line-height: 1.55; }
 .workshop-links { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 11px; border-top: 1px solid var(--line-soft); }
 .workshop-links a { padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; color: var(--ink-muted); font-size: 9px; line-height: 1.2; }
