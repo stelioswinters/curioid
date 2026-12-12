@@ -230,3 +230,25 @@ The separate route `/curioid/apps/duo-side-room/` is implemented as a Field Note
 
 The second Basic-mode compaction, DUO Side Room and the existing app acceptance suite are strict-build and exact-head CI/browser accepted on `327590dc27235954a38abb2055fa6572d63f01ad`. PR #56 remains open and unmerged. Human physical-device acceptance, merge and deployment remain separate states. Keep `main`, the live site and the legacy fallback untouched until all release gates and explicit production cutover approval are satisfied.
 
+
+
+## DUO online transport regression baseline, 12 December 2026
+
+### Scope and migration safety
+
+- The legacy DUO multiplayer implementation remains the current feature-complete online reference while its 2.0 app migration is unfinished. Its existing peer-auth and bounded transport modules are preserved in apps/duo; this batch does not replace the game engine, PeerJS signaling, game actions, profile storage, or peer protocol.
+- Added v2/scripts/verify-duo-peer-network.mjs and wired the check:duo-peer-network command into the normal v2 npm run check chain. The foundation workflow already runs that chain on every PR/push candidate, so the new contracts execute against the exact tested source.
+- The tests execute the actual committed legacy scripts in isolated Node VM browser-like globals. Coverage includes script SHA-384 integrity pins, opt-in PeerJS loading and offline-first startup, session-scoped invite-secret stability, mutual HMAC authentication, rejection of mismatched invite secrets and altered challenge nonces, secret non-disclosure, FIFO queue ordering, immutable queued packets, transient send retry, UTF-8 byte accounting, message limits, replaced-connection isolation and stale-queue expiry.
+- No fake peer, fake public IP lookup, persistent invite secret, or visitor-data migration is introduced. Test values are synthetic. The test does not claim that a real two-device session has passed.
+
+### Exact-head verification status
+
+- Implementation is committed on the active rebuild branch. The current commit's push and pull-request workflows are the acceptance gate for this addition. Record their exact run IDs and outcomes here after completion.
+- PR #56 remains the only open rebuild PR. Keep main, the production site, legacy game storage and real visitor data unchanged.
+
+### Next DUO migration work
+
+1. Build the first standalone DUO 2.0 session/transport slice around the preserved auth and message contracts, retaining bot and same-device modes and every legacy route.
+2. Add explicit game-state snapshot/recovery and invitation acceptance tests around the actual app integration.
+3. Verify invite/reconnect on two physically separate devices and at least one adverse network. Do not equate browser-tab tests with separate-device acceptance.
+4. Only replace or retire legacy online code after 2.0 feature parity, real-device network acceptance and a rollback path are demonstrated.
