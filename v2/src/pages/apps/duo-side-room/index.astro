@@ -27,36 +27,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   <footer class="duo-side-room-footer">The bulletin board clue is stored only in your Field Notes notebook. DUO games and match data use their existing storage.</footer>
  </div>
 </main>
-<script lang="ts">
- import {ExperienceHost} from '../../../lib/app-host';
- import {createAppStorage} from '../../../lib/storage/app-storage';
- import {IndexedDbRecordStorageDriver} from '../../../lib/storage/driver';
- import {FIELD_NOTES_MANIFEST} from '../../../experiences/field-notes';
- import {FieldNotesService} from '../../../lib/field-notes-service';
- import {DUO_SIDE_ROOM_MANIFEST,createDuoSideRoomModule} from '../../../experiences/duo-side-room';
- const root=document.querySelector<HTMLElement>('[data-duo-side-room]');
- if(root){
-  const manifest=FIELD_NOTES_MANIFEST;
-  const notesStorage=createAppStorage({
-   appId:manifest.storage.owner,namespace:manifest.storage.namespace,schemaVersion:manifest.storage.schemaVersion,
-   ...(manifest.storage.legacySources?{legacySources:manifest.storage.legacySources}:{})
-  },new IndexedDbRecordStorageDriver());
-  const fieldNotes=new FieldNotesService(notesStorage),host=new ExperienceHost();
-  void (async()=>{
-   await fieldNotes.initialize();
-   const session=await host.mount(DUO_SIDE_ROOM_MANIFEST,root,createDuoSideRoomModule(fieldNotes),'standalone',href=>window.location.assign(href));
-   const visibility=()=>{if(document.hidden)void session.pause();else void session.resume();};
-   const pagehide=()=>{document.removeEventListener('visibilitychange',visibility);void session.save().finally(()=>session.dispose());fieldNotes.dispose();};
-   document.addEventListener('visibilitychange',visibility);
-   window.addEventListener('pagehide',pagehide,{once:true});
-  })().catch(error=>{
-   const status=root.querySelector<HTMLElement>('[data-side-room-status]');
-   if(status)status.textContent='The bulletin board could not be opened. Your original Field Notes data was left unchanged.';
-   fieldNotes.dispose();
-   console.error('[CURIOID] DUO Side Room could not mount:',error);
-  });
- }
-</script>
+<script is:inline type="module" src="/curioid/generated/duo-side-room.js"></script>
 <style>
 :global(body){margin:0;background:#101014;color:#e9e9df}.duo-side-room-page{min-height:100vh;padding:18px 22px 64px;background:#101014;color:#e9e9df;font-family:Inter,ui-sans-serif,system-ui,sans-serif}.duo-side-room-shell{width:min(1040px,100%);margin:0 auto}
 .duo-side-room-skip{position:absolute;z-index:10;top:10px;left:12px;transform:translateY(-160%);padding:10px 13px;border:1px solid #d6ff69;border-radius:6px;background:#171a18;color:#f0f3df;font-size:12px;font-weight:750;text-decoration:none}.duo-side-room-skip:focus{transform:translateY(0);outline:2px solid #d6ff69;outline-offset:3px}
