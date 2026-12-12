@@ -1,6 +1,6 @@
 import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
-import type { FieldNotesApi, FieldNotesMode, FieldNotesNote } from '../lib/field-notes-service.ts';
+import type { FieldNotesMode } from '../lib/field-notes-service.ts';
 import { FieldNotesService } from '../lib/field-notes-service.ts';
 import { legacyHrefForId } from '../lib/registry.ts';
 
