@@ -22,6 +22,7 @@ function downloadExport(data:unknown):void {
 }
 function destinationHref(projectId:string):string {
  if(projectId==='missing-minutes')return '/curioid/apps/missing-minutes/';
+ if(projectId==='duo')return '/curioid/apps/duo-side-room/';
  return '/curioid/original.html#curioid='+encodeURIComponent(projectId);
 }
 
