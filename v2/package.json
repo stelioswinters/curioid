@@ -11,7 +11,7 @@
     "build": "node scripts/build-strange-archives.mjs && node scripts/build-one-button-ritual.mjs && node scripts/build-museum-almost.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && astro build",
     "preview": "astro preview",
     "check:registry": "node scripts/verify-registry.mjs",
-    "check": "npm run build:umbra && npm run build:echonoise && npm run check:registry && npm run build:strange-archives && npm run check:strange-archives && npm run check:field-notes && npm run check:duo-side-room && npm run check:host && npm run check:homepage && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run build:museum && npm run check:museum && npm run check:doors98 && npm run check:umbra && npm run check:echonoise && astro check && npm run check:games",
+    "check": "npm run build:umbra && npm run build:echonoise && npm run check:registry && npm run build:strange-archives && npm run check:strange-archives && npm run check:field-notes && npm run check:duo-side-room && npm run check:host && npm run check:homepage && npm run check:homepage-disclosure && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run build:museum && npm run check:museum && npm run check:doors98 && npm run check:umbra && npm run check:echonoise && astro check && npm run check:games",
     "check:host": "node --experimental-strip-types scripts/verify-app-host.mjs",
     "check:homepage": "tsc --noEmit --allowJs --checkJs --target ES2022 --module ESNext --lib ES2022,DOM --strict --noUncheckedIndexedAccess public/homepage.js",
     "capture:visual": "node scripts/capture-visual-comparison.mjs",
@@ -44,7 +44,9 @@
     "check:field-notes-browser": "node scripts/verify-field-notes-browser.mjs",
     "check:story-a11y-browser": "node scripts/verify-story-a11y-browser.mjs",
     "check:duo-side-room": "node --experimental-strip-types scripts/verify-duo-side-room.mjs",
-    "check:duo-side-room-browser": "node scripts/verify-duo-side-room-browser.mjs"
+    "check:duo-side-room-browser": "node scripts/verify-duo-side-room-browser.mjs",
+    "check:homepage-disclosure": "node scripts/verify-homepage-progressive-disclosure.mjs",
+    "check:homepage-browser": "node scripts/verify-homepage-browser.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",
