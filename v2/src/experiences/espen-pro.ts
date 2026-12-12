@@ -10,7 +10,7 @@ declare global { interface Window { CurioidEspenProEditor?: EditorApi } }
 const ENGINE_SRC = '/curioid/espen-pro/espen-pro-engine.js';
 const EDITOR_SRC = '/curioid/espen-pro/espen-pro-app.js';
 const ENGINE_SRI = 'sha384-kEt/hbchrPqzAFBB+XrXZqBry53Pkr0FBeKtrAZhL5+HHs0p0vFclwD5bkU1FvAu';
-const EDITOR_SRI = 'sha384-jK+r3mGuNHv7IkUcefkr7e3ka4+S74JoMLtKVjyvt9S3buvyqU68WfLQvFxeIEjz';
+const EDITOR_SRI = 'sha384-zFnq4WHV1k+WOXQx84A9rnQba215F3iMArsnqXHVNqvNeJdjsjPVO16OJG86esDH';
 function loadScript(id: string, src: string, integrity: string): Promise<void> {
   const existing = document.getElementById(id) as HTMLScriptElement | null;
   if (existing?.dataset.loaded === 'true') return Promise.resolve();

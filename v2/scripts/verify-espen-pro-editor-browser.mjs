@@ -29,7 +29,14 @@ try {
   assert.equal(effectLibrary.mapCount,61,'Espen Pro effect lookup map is incomplete.');
   assert.match(effectLibrary.shown,/61 FX/);
   const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz2sAAAAASUVORK5CYII=';
-  await page.locator('#fileInput').setInputFiles({name:'espen-fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')}); await page.waitForFunction(()=>document.querySelectorAll('.clip').length>=3);
+  await page.locator('#fileInput').setInputFiles({name:'espen-fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.waitForFunction(()=>{
+    const status=document.querySelector('#statusBar')?.textContent||'';
+    return status.includes('Imported 1 media item(s) locally.') || /could not be decoded|unsupported media|exceeds the 256 MiB/i.test(status);
+  },null,{timeout:15000});
+  const importStatus=await page.locator('#statusBar').textContent();
+  assert.ok((importStatus||'').includes('Imported 1 media item(s) locally.'),'Image import did not complete: '+String(importStatus));
+  assert.ok(await page.locator('.clip').count()>=3,'Imported image clip did not appear in the timeline.');
   await page.locator('[data-espen-project-title]').fill('Chromium Editor Round Trip'); await page.locator('[data-espen-project-save]').click();
   await page.waitForFunction(()=>document.querySelector('[data-espen-project-status]')?.textContent?.includes('Saved Chromium Editor Round Trip'));
   const saved=await page.evaluate(async()=>{

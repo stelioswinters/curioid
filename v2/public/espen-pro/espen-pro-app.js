@@ -1075,8 +1075,8 @@ const ENGINE = window.EspenProEngine;
         const url=createLocalObjectURL(file);
         try{
           let element;
-          if(first.kind==='image'){element=new Image();element.decoding='async';element.src=url;await new Promise((resolve,reject)=>{element.onload=resolve;element.onerror=()=>reject(new Error('image could not be decoded'));});}
-          else{element=document.createElement(first.kind==='audio'?'audio':'video');element.preload='metadata';element.playsInline=true;element.src=url;await new Promise((resolve,reject)=>{element.onloadedmetadata=resolve;element.onerror=()=>reject(new Error('media metadata could not be read'));});}
+          if(first.kind==='image'){element=new Image();element.decoding='async';const loaded=new Promise((resolve,reject)=>{element.onload=resolve;element.onerror=()=>reject(new Error('image could not be decoded'));});element.src=url;await loaded;}
+          else{element=document.createElement(first.kind==='audio'?'audio':'video');element.preload='metadata';element.playsInline=true;const loaded=new Promise((resolve,reject)=>{element.onloadedmetadata=resolve;element.onerror=()=>reject(new Error('media metadata could not be read'));});element.src=url;await loaded;}
           if(linked===0)historyCheckpoint();
           for(const clip of group){clip.el=element;clip.blobUrl=url;clip.file=file;clip.requiresMediaRelink=false;clip.mediaName=file.name;linked++;}
           state.ownedBlobUrls.add(url);
@@ -1199,12 +1199,14 @@ const ENGINE = window.EspenProEngine;
         try {
           let element,track,kind,duration;
           if(file.type.startsWith('image/')) {
-            element=new Image();element.decoding='async';element.src=url;
-            await new Promise((resolve,reject)=>{element.onload=resolve;element.onerror=()=>reject(new Error('image could not be decoded'));});
+            element=new Image();element.decoding='async';
+            const loaded=new Promise((resolve,reject)=>{element.onload=resolve;element.onerror=()=>reject(new Error('image could not be decoded'));});
+            element.src=url;await loaded;
             track='media';kind='image';duration=5;
           } else {
-            element=document.createElement(file.type.startsWith('audio/')?'audio':'video');element.preload='metadata';element.playsInline=true;element.src=url;element.muted=false;
-            await new Promise((resolve,reject)=>{element.onloadedmetadata=resolve;element.onerror=()=>reject(new Error('media metadata could not be read'));});
+            element=document.createElement(file.type.startsWith('audio/')?'audio':'video');element.preload='metadata';element.playsInline=true;element.muted=false;
+            const loaded=new Promise((resolve,reject)=>{element.onloadedmetadata=resolve;element.onerror=()=>reject(new Error('media metadata could not be read'));});
+            element.src=url;await loaded;
             duration=Number.isFinite(element.duration)&&element.duration>0?element.duration:10;
             track=file.type.startsWith('audio/')?'audio':'media';kind=track==='audio'?'audio':'video';
           }
