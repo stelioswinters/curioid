@@ -29,8 +29,8 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 - Static Astro shell with the original near-black and acid-lime CURIOID visual language, left-hand collection navigation and compact top bar.
 - Homepage flow preserving the hero, featured discovery, intent choices, time picks, connected workshops, Strange Discoveries, catalogue and links to the existing personal tools.
-- Homepage starts in Basic mode. The full 53-card catalogue opens in Advanced mode, or automatically when a visitor uses search, an intent card or a category shortcut. All experiences remain reachable; the Basic view simply avoids presenting every catalogue card at once.
-- The six connected creative workshops use native expandable cards. Their related experience links remain available inside each expanded workshop without lengthening the default homepage.
+- Homepage starts in Basic mode. It keeps the hero, featured carousel, intent choices and quick starts visible. The full 53-card catalogue, six connected workshops, five-world story gallery, personal tools and migration detail appear in Advanced mode. Search, intent cards and category shortcuts open Advanced mode automatically. All experiences remain reachable without presenting the full collection at once.
+- Basic mode includes a compact Advanced-mode prompt and direct Field Notes and saved-project shortcuts. The six connected creative workshops use native expandable cards when Advanced mode is open.
 - Eight featured experiences in two four-card turns. The previous/next controls move by four, tablet displays two at once and phone displays one or two with native horizontal swipe within the same four-item turn.
 - Search across primary experiences and their nested-mode names, six category filters and functional intent-to-category navigation.
 - App manifest/context/lifecycle contracts plus a small host that blocks duplicate mounts, supports pause/resume/save, aborts on disposal and cleans resources in reverse registration order.
