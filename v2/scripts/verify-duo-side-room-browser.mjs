@@ -46,6 +46,7 @@ try{
  const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
  await seed(context,{room:true,mode:'curious'});
  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const originalLegacy=await page.evaluate(()=>localStorage.getItem('curioid-anomaly-state-v1'));
  assert.equal((await page.goto(base+'apps/duo-side-room/',{waitUntil:'domcontentloaded'}))?.status(),200);
  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
  await page.waitForSelector('[data-side-room-file]');
@@ -62,6 +63,7 @@ try{
  assert.equal((await records(page,'field-notes')).length,1);
  assert.equal((await records(page,'duo-side-room')).length,0,'The story clue must not create a second owner or duplicate notebook.');
  assert.equal((await records(page,'duo')).length,0,'The board story must not change DUO game or match storage.');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-anomaly-state-v1')),originalLegacy,'The original notebook migration source must remain unchanged.');
  assert.deepEqual(errors,[]);
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
