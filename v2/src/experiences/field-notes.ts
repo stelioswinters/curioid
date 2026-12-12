@@ -31,6 +31,8 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
   const need=(selector:string)=>{const node=root.querySelector<HTMLElement>(selector);if(!node)throw new Error('Field Notes is missing '+selector);return node;};
   const list=need('[data-field-notes-list]'),mode=need('[data-field-notes-mode]') as HTMLSelectElement;
   const status=need('[data-field-notes-status]'),count=need('[data-field-notes-count]');
+  const exportButton=need('[data-field-notes-export]') as HTMLButtonElement;
+  const clearButton=need('[data-field-notes-clear]') as HTMLButtonElement;
   const render=()=>{
    const active=document.activeElement instanceof HTMLElement?document.activeElement:null;
    const focusedArticle=active?.closest<HTMLElement>('[data-field-note-id]');
@@ -39,12 +41,18 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
    const focusedPosition=focusedArticle?[...list.querySelectorAll<HTMLElement>('[data-field-note-id]')].indexOf(focusedArticle):-1;
    const snapshot=service.snapshot();
    mode.value=snapshot.mode;
-   count.textContent=String(snapshot.count)+' FILED';
+   mode.disabled=!snapshot.available;
+   exportButton.disabled=!snapshot.available;
+   clearButton.disabled=!snapshot.available;
+   count.textContent=snapshot.available?String(snapshot.count)+' FILED':'READ ONLY';
    list.replaceChildren();
-   if(!snapshot.available){list.appendChild(appendText('p','field-notes-empty',snapshot.reason||'Field Notes are read-only until their original data can be recovered.'));return;}
-   const active=snapshot.notes.filter(note=>note.status!=='archived').slice().sort((a,b)=>b.discoveredAt-a.discoveredAt);
-   if(!active.length){list.appendChild(appendText('p','field-notes-empty','Nothing has been filed yet. The notebook only fills when you choose to keep a clue.'));return;}
-   for(const note of active){
+   if(!snapshot.available){
+    const message=snapshot.reason||'Field Notes are read-only until their original data can be recovered.';
+    list.appendChild(appendText('p','field-notes-empty',message));status.textContent=message;
+   }else{
+    const active=snapshot.notes.filter(note=>note.status!=='archived').slice().sort((a,b)=>b.discoveredAt-a.discoveredAt);
+    if(!active.length)list.appendChild(appendText('p','field-notes-empty','Nothing has been filed yet. The notebook only fills when you choose to keep a clue.'));
+    for(const note of active){
     const article=document.createElement('article');article.className='field-note';article.tabIndex=-1;article.dataset.fieldNoteId=note.eventId;
     const titleId='field-note-title-'+note.eventId.replace(/[^a-z0-9-]/gi,'-');article.setAttribute('aria-labelledby',titleId);
     article.append(appendText('p','field-note-meta',note.worldId.toUpperCase()+' / '+new Date(note.discoveredAt).toLocaleDateString()),
@@ -57,6 +65,7 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
     if(note.status==='discovered'){const read=document.createElement('button');read.type='button';read.className='field-notes-button secondary';read.dataset.noteRead=note.eventId;read.textContent='Mark read';actions.appendChild(read);}
     const archive=document.createElement('button');archive.type='button';archive.className='field-notes-button secondary';archive.dataset.noteArchive=note.eventId;archive.textContent='Archive note';actions.appendChild(archive);
     article.appendChild(actions);list.appendChild(article);
+    }
    }
    if(focusedEventId){
     const sameNote=list.querySelector<HTMLElement>('[data-field-note-id="'+CSS.escape(focusedEventId)+'"]');
