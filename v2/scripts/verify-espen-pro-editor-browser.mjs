@@ -186,6 +186,9 @@ try {
     effect: effectChoice, undoRedo: 'passed', keyframe: pinnedKeyframe,
   }));
 
+  // The keyframe test seeks to two seconds. Reset before adding the SRT fixture so
+  // the existing zero-start timestamp assertion remains independent of that test.
+  await seekEditor(page, 0);
   await page.locator('#captionEditor').evaluate(element => { element.value = 'CURIOID export acceptance cue'; });
   await page.locator('#addCaption').click();
   const srtDownloadPromise = page.waitForEvent('download', { timeout: 15000 });
