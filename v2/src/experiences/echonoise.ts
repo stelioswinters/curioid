@@ -1005,7 +1005,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const total=Math.min(1200,Math.ceil(duration/spacing));
         for(let index=0;index<total;index++){
           if(Math.random()>cfg.density)continue;
-          const beatIndex=Math.floor(index*cfg.spacing),degree=motif[beatIndex%motif.length]+(phrase%2?1:0);
+          const beatIndex=Math.floor(index*cfg.spacing),degree=(motif[beatIndex%motif.length]??0)+(phrase%2?1:0);
           let lane=(degree+Math.floor(phrase/2))%laneCount;
           if(Math.random()<.16)lane=Math.floor(Math.random()*laneCount);
           if(lane===priorLane&&Math.random()<.55)lane=(lane+1+Math.floor(Math.random()*(laneCount-1)))%laneCount;
