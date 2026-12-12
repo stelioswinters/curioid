@@ -234,7 +234,7 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
       const selectRecord = (index: number) => {
         if (!Number.isInteger(index) || index < 0 || index >= MUSEUM_ARTIFACTS.length) return;
         selectedIndex = index;
-        const artifact = MUSEUM_ARTIFACTS[index];
+        const artifact = museumArtifactAt(index);
         detailArt.replaceChildren(svgArtwork(artifact[5]));
         detailCode.textContent = artifact[4];
         detailTitle.textContent = artifact[0];
@@ -263,7 +263,7 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
           grid.appendChild(empty);
         }
         for (const index of visibleIndices) {
-          const artifact = MUSEUM_ARTIFACTS[index];
+          const artifact = museumArtifactAt(index);
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'museum-card';
