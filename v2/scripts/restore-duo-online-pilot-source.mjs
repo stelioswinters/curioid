@@ -94,6 +94,85 @@ if (!tracedSessionSource.includes("await handshake.createHello();") ||
     tracedSessionSource.includes(oldHandshakeCatch)) {
   throw new Error('The DUO handshake ordering and cross-realm error propagation patch is incomplete.');
 }
+
+const pendingFieldMarker = '  private handshakeStartedGeneration = 0;';
+const pendingFields = [
+  '  private pendingApplicationPackets: Array<{',
+  '    packet: Record<string, unknown>;',
+  '    connection: DuoPeerConnection;',
+  '    generation: number;',
+  '    size: number;',
+  '  }> = [];',
+  '  private pendingApplicationBytes = 0;',
+].join('\n') + '\n';
+if (!tracedSessionSource.includes(pendingFieldMarker)) {
+  throw new Error('The DUO session connection-generation fields could not be located for the bounded pre-authentication packet queue.');
+}
+if (!tracedSessionSource.includes('private pendingApplicationPackets:')) {
+  tracedSessionSource = tracedSessionSource.replace(pendingFieldMarker, pendingFields + pendingFieldMarker);
+}
+
+const receiveApplicationTail =
+  "    if (!this.handshake?.isAuthenticated()) return;\n" +
+  "    if (packet.ch === 'sys') void this.handleSystemPacket(packet);\n" +
+  "    else if (packet.ch === 'game') this.handleGamePacket(packet);";
+const queueApplicationTail =
+  "    if (!this.handshake?.isAuthenticated()) {\n" +
+  "      if (this.connection !== connection || generation !== this.connectionGeneration) return;\n" +
+  "      const encoded = JSON.stringify(packet);\n" +
+  "      const size = encoded ? encoded.length : 0;\n" +
+  "      if (!size || size > 65_536 || this.pendingApplicationPackets.length >= 32 || this.pendingApplicationBytes + size > 262_144) {\n" +
+  "        this.failAuthentication('The peer sent too much data before secure authentication completed.');\n" +
+  "        return;\n" +
+  "      }\n" +
+  "      this.pendingApplicationPackets.push({ packet, connection, generation, size });\n" +
+  "      this.pendingApplicationBytes += size;\n" +
+  "      return;\n" +
+  "    }\n" +
+  "    if (packet.ch === 'sys') void this.handleSystemPacket(packet);\n" +
+  "    else if (packet.ch === 'game') this.handleGamePacket(packet);";
+if (tracedSessionSource.includes(receiveApplicationTail)) {
+  tracedSessionSource = tracedSessionSource.replace(receiveApplicationTail, queueApplicationTail);
+} else if (!tracedSessionSource.includes('this.pendingApplicationPackets.push({ packet, connection, generation, size });')) {
+  throw new Error('The DUO unauthenticated application-packet path could not be located.');
+}
+
+const finishAuthRequest = "    if (this.role === 2 && this.activeMatch) this.requestSnapshot();";
+const finishAuthReplay = [
+  '    const pendingPackets = this.pendingApplicationPackets.splice(0);',
+  '    this.pendingApplicationBytes = 0;',
+  '    for (const pending of pendingPackets) {',
+  '      if (this.connection !== connection || this.connectionGeneration !== generation || pending.connection !== connection || pending.generation !== generation || !this.handshake?.isAuthenticated()) continue;',
+  "      if (pending.packet.ch === 'sys') void this.handleSystemPacket(pending.packet);",
+  "      else if (pending.packet.ch === 'game') this.handleGamePacket(pending.packet);",
+  '    }',
+  finishAuthRequest,
+].join('\n');
+if (tracedSessionSource.includes(finishAuthRequest)) {
+  tracedSessionSource = tracedSessionSource.replace(finishAuthRequest, finishAuthReplay);
+} else if (!tracedSessionSource.includes('const pendingPackets = this.pendingApplicationPackets.splice(0);')) {
+  throw new Error('The DUO post-authentication packet replay point could not be located.');
+}
+
+const closeQueueMarker =
+  "    this.handshakeQueue = Promise.resolve();\n" +
+  "    this.handshakeStartedGeneration = 0;";
+const closeQueueReset =
+  "    this.handshakeQueue = Promise.resolve();\n" +
+  "    this.pendingApplicationPackets.length = 0;\n" +
+  "    this.pendingApplicationBytes = 0;\n" +
+  "    this.handshakeStartedGeneration = 0;";
+if (tracedSessionSource.includes(closeQueueMarker)) {
+  tracedSessionSource = tracedSessionSource.replace(closeQueueMarker, closeQueueReset);
+} else if (!tracedSessionSource.includes('this.pendingApplicationPackets.length = 0;')) {
+  throw new Error('The DUO disconnect cleanup point could not be located for pending application packets.');
+}
+if (!tracedSessionSource.includes('this.pendingApplicationBytes + size > 262_144') ||
+    !tracedSessionSource.includes('this.pendingApplicationPackets.splice(0)') ||
+    !tracedSessionSource.includes('pending.generation !== generation')) {
+  throw new Error('The DUO bounded application packet queue and connection-generation replay guard were not fully installed.');
+}
+
 bundle.files[sessionSourcePath] = tracedSessionSource;
 const outgoingWaitOrder =
   "    this.openOutgoingConnection();\n" +
@@ -169,7 +248,8 @@ sessionTestSource = sessionTestSource.replace(
   sessionTestSetup +
     "const sessionSource = await readFile(new URL('../src/lib/duo-peer-session.ts', import.meta.url), 'utf8');\n" +
     "assert.ok(sessionSource.includes('Promise<string | null>') && sessionSource.includes('resolve(message || null)'), 'The restored DUO session waiter must resolve failures as values before public methods propagate them.');\n" +
-    "assert.ok(sessionSource.includes('await handshake.createHello();') && sessionSource.includes('await handshake.receiveHello(packet);'), 'Incoming peer challenges must wait for the local HMAC hello to finish before verification.');\n",
+    "assert.ok(sessionSource.includes('await handshake.createHello();') && sessionSource.includes('await handshake.receiveHello(packet);'), 'Incoming peer challenges must wait for the local HMAC hello to finish before verification.');\n" +
+    "assert.ok(sessionSource.includes('pendingApplicationPackets.push({ packet, connection, generation, size })') && sessionSource.includes('pendingApplicationPackets.splice(0)') && sessionSource.includes('pendingApplicationBytes + size > 262_144'), 'Authenticated peers must replay bounded application packets received while the local handshake is still finishing.');\n",
 );
 
 const previousFakeClose =
@@ -245,20 +325,6 @@ if (sessionTestSource.includes(reportMarker) && !sessionTestSource.includes(diag
   sessionTestSource = sessionTestSource.replace(reportMarker, diagnosticReport + reportMarker);
 }
 
-
-console.log('DUO RECONNECT TEST SOURCE:\n' + sessionTestSource.split('\n').slice(305, 355).map((line, index) => String(index + 306).padStart(4) + ': ' + line).join('\n'));
-for (const method of [
-  'async reconnect(',
-  'private receivePacket(',
-  'private finishAuthentication(',
-  'private handleConnectionClosed(',
-  'private sendSnapshot(',
-  'private handleSystemPacket(',
-  'private handleGamePacket(',
-]) {
-  const offset = bundle.files[sessionSourcePath].indexOf(method);
-  if (offset >= 0) console.log('DUO RECONNECT TRACE ' + method + ':\n' + bundle.files[sessionSourcePath].slice(offset, offset + 3200));
-}
 
 bundle.files[sessionTestPath] = sessionTestSource;
 if (bundle.format !== 'curioid-duo-online-pilot-source' || bundle.version !== 1 ||
