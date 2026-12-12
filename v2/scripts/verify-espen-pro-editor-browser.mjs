@@ -115,6 +115,13 @@ try {
 
   // Export acceptance uses actual browser media APIs and real downloaded files, not
   // simulated success labels. Screen/camera permission prompts remain a separate device gate.
+  assert.equal(await page.locator('body').evaluate(element => element.classList.contains('minimal-mode')), true,
+    'Espen Pro should start in Minimal View.');
+  await page.locator('#minimalToggleBtn').click();
+  await page.waitForFunction(() => !document.body.classList.contains('minimal-mode'));
+  assert.equal(await page.locator('#exportSrtBtn').isVisible(), true,
+    'Full Studio should reveal advanced export controls.');
+
   await page.locator('#captionEditor').evaluate(element => { element.value = 'CURIOID export acceptance cue'; });
   await page.locator('#addCaption').click();
   const srtDownloadPromise = page.waitForEvent('download', { timeout: 15000 });
