@@ -48,10 +48,38 @@ try {
   await context.addInitScript(() => localStorage.setItem('curioid-museum-favorites-v2', '[2,5]'));
   const page = await context.newPage();
   const pageErrors = [];
+  const consoleErrors = [];
+  const failedRequests = [];
+  const museumBundleResponses = [];
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('requestfailed', request => failedRequests.push({ url:request.url(), error:request.failure()?.errorText || '' }));
+  page.on('response', response => {
+    if (response.url().includes('/generated/museum-almost.js')) {
+      museumBundleResponses.push({ url:response.url(), status:response.status() });
+    }
+  });
   const response = await page.goto(route, { waitUntil:'domcontentloaded' });
   assert.equal(response?.status(), 200, 'The Museum 2.0 route did not return HTTP 200.');
-  await page.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true');
+  try {
+    await page.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true', null, { timeout:12000 });
+  } catch (error) {
+    const diagnostic = await page.evaluate(() => {
+      const root = document.querySelector('[data-experience-root]');
+      return {
+        url:location.href,
+        title:document.title,
+        rootFound:Boolean(root),
+        appActive:root?.getAttribute('data-curioid-app-active') || null,
+        appId:root?.getAttribute('data-curioid-app-id') || null,
+        status:document.querySelector('[data-museum-status]')?.textContent || null,
+        bundle:[...document.scripts].map(script => script.src).filter(src => src.includes('museum-almost')),
+      };
+    });
+    throw new Error('Museum app did not activate: ' + JSON.stringify({
+      diagnostic, pageErrors, consoleErrors, failedRequests, museumBundleResponses, error:String(error),
+    }));
+  }
   await page.waitForFunction(() => (document.querySelector('[data-museum-status]')?.textContent || '').includes('copied into CURIOID 2.0'));
   assert.equal(await page.locator('[data-museum-card]').count(), 54);
   assert.equal(await page.locator('[data-museum-count]').textContent(), '54 / 54 OBJECTS');
