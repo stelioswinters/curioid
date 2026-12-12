@@ -170,6 +170,27 @@ try {
   assert.equal(recoveryRecord, null, 'A malformed active legacy record must not be overwritten by a blank 2.0 record.');
   await recoveryContext.close();
 
+  const fallbackRecoveryContext = await browser.newContext({ viewport: { width: 900, height: 800 }, serviceWorkers: 'block', acceptDownloads: true });
+  const emptyCurrentRaw = JSON.stringify({ kept: [], visited: [0], lastIndex: 0 });
+  const malformedPreviousRaw = '{"kept":';
+  await fallbackRecoveryContext.addInitScript(({ current, previous }) => {
+    localStorage.setItem('curioid-dream-index-fragments-v3', current);
+    localStorage.setItem('curioid-dream-index-fragments-v2', previous);
+  }, { current: emptyCurrentRaw, previous: malformedPreviousRaw });
+  const fallbackRecoveryPage = await startRoute(fallbackRecoveryContext);
+  await fallbackRecoveryPage.waitForFunction(() => (document.querySelector('[data-dream-state]')?.textContent || '').includes('previous notebook needs recovery'));
+  assert.equal(await fallbackRecoveryPage.evaluate(() => localStorage.getItem('curioid-dream-index-fragments-v3')), emptyCurrentRaw,
+    'The valid but empty current notebook must remain unchanged.');
+  assert.equal(await fallbackRecoveryPage.evaluate(() => localStorage.getItem('curioid-dream-index-fragments-v2')), malformedPreviousRaw,
+    'The malformed previous notebook must remain unchanged.');
+  assert.equal(await getNotebook(fallbackRecoveryPage), null,
+    'A malformed previous notebook must not be replaced by a new empty 2.0 record.');
+  const fallbackRawExport = fallbackRecoveryPage.waitForEvent('download');
+  await fallbackRecoveryPage.locator('[data-action="dream-export"]').click();
+  const fallbackDownload = await fallbackRawExport;
+  assert.match(fallbackDownload.suggestedFilename(), /^dream-index-raw-recovery-/);
+  await fallbackRecoveryContext.close();
+
   console.log('Dream Index Chromium acceptance passed: 28 locations, v3/v2 read-only migration, IndexedDB CAS save, reload persistence, phone layout, homepage launch and raw corrupt-record recovery.');
 } catch (error) {
   console.error('Dream Index browser verification failed.\n' + serverOutput);
