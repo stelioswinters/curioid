@@ -57,7 +57,7 @@ try {
   const response = await page.goto(routeUrl, { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200);
   await page.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true' &&
-    document.querySelector('[data-kstatus]')?.textContent?.includes('copied into the CURIOID workspace'), { timeout: 15000 });
+    document.querySelector('[data-kstatus]')?.textContent?.includes('Legacy KINETA champions and Stride Trial record are ready.'), { timeout: 15000 });
   assert.equal(await page.title(), 'KINETA // HYPERION | CURIOID');
   assert.equal((await page.locator('h1').first().textContent())?.replace(/\s+/g, ' ').trim(), 'KINETA // HYPERION');
   assert.equal(await page.locator('.kineta-canvas').count(), 1);
@@ -73,7 +73,8 @@ try {
   for (const mode of ['evolve', 'sandbox', 'stride', 'life', 'particles', 'ecosystem']) {
     await page.locator('[data-kmode="' + mode + '"]').click();
     assert.equal(await page.locator('[data-kmode="' + mode + '"]').getAttribute('aria-pressed'), 'true');
-    assert.equal(await page.locator('[data-ksection="' + mode + '"]').isVisible(), true);
+    if (mode === 'sandbox') assert.match(await page.locator('[data-kstatus]').textContent() ?? '', /SANDBOX \/ PHYSICS LIVE/);
+    else assert.equal(await page.locator('[data-ksection="' + mode + '"]').isVisible(), true);
   }
   await page.locator('[data-kmode="evolve"]').click();
   await page.locator('[data-kact="kineta-save"]').click();

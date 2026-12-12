@@ -208,6 +208,9 @@ export function createKinetaHyperionModule(storage: AppStorage): ExperienceModul
       };
       const runtime = bindKineta(root, api);
       if (!runtime || typeof runtime !== 'object') throw new Error('KINETA simulation did not return its lifecycle controller.');
+      if (!readOnly) setStatus(payload.migrationSource === 'legacy-read-only-migration-v1'
+        ? 'Legacy KINETA champions and Stride Trial record are ready.'
+        : 'Your KINETA workspace is ready.', 'good');
       let disposed = false;
       const dispose = () => { if (disposed) return; disposed = true; runtime.dispose?.(); };
       context.registerCleanup(dispose, 'KINETA simulation, observers and input listeners');
