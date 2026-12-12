@@ -146,6 +146,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:espen-pro-browser
+      - name: Exercise the Espen Pro top-level editor and local project persistence
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:espen-pro-editor-browser
       - name: Start exact-head static preview
         working-directory: v2
         run: |

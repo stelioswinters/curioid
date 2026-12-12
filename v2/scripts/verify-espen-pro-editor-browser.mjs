@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const port=4352, base='http://127.0.0.1:4352/curioid/';
+const astro=process.platform==='win32'?'node_modules/.bin/astro.cmd':'node_modules/.bin/astro';
+const server=spawn(astro,['dev','--host','127.0.0.1','--port',String(port),'--strictPort'],{cwd:process.cwd(),stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32',shell:process.platform==='win32'});
+let output=''; server.stdout.on('data',chunk=>{output+=chunk.toString();}); server.stderr.on('data',chunk=>{output+=chunk.toString();}); let browser;
+try {
+  let ready=false; for(let i=0;i<60;i++){if(server.exitCode!==null)throw new Error('Astro server exited early.\n'+output);try{const r=await fetch(base,{signal:AbortSignal.timeout(1000)});if(r.ok){ready=true;break;}}catch{}await delay(500);} if(!ready)throw new Error('Astro server did not start.\n'+output);
+  browser=await chromium.launch({headless:true}); const context=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:'block'}); const page=await context.newPage(); const errors=[]; page.on('pageerror',error=>errors.push(error.message));
+  const response=await page.goto(base+'apps/espen-pro/',{waitUntil:'domcontentloaded'}); assert.equal(response?.status(),200);
+  await page.waitForFunction(()=>window.CurioidEspenProEditor&&document.querySelector('[data-espen-project-save]')&&document.querySelector('#stage'));
+  assert.equal(await page.evaluate(()=>window.top===window.self),true); assert.equal(await page.locator('iframe').count(),0); assert.equal(await page.title(),'Espen Pro | CURIOID 2.0');
+  assert.equal(await page.locator('#stage').isVisible(),true); assert.equal(await page.locator('#recBtn').isVisible(),true); assert.equal(await page.locator('#exportWebmBtn').isVisible(),true);
+  const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz2sAAAAASUVORK5CYII=';
+  await page.locator('#fileInput').setInputFiles({name:'espen-fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')}); await page.waitForFunction(()=>document.querySelectorAll('.clip').length>=3);
+  await page.locator('[data-espen-project-title]').fill('Chromium Editor Round Trip'); await page.locator('[data-espen-project-save]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-espen-project-status]')?.textContent?.includes('Saved Chromium Editor Round Trip'));
+  const saved=await page.evaluate(async()=>{
+    const [model,driverModule,appModule,assetModule]=await Promise.all([import('/curioid/src/experiences/espen-pro-project.ts'),import('/curioid/src/lib/storage/driver.ts'),import('/curioid/src/lib/storage/app-storage.ts'),import('/curioid/src/lib/storage/opfs-assets.ts')]);
+    const driver=new driverModule.IndexedDbRecordStorageDriver(indexedDB); const storage=appModule.createAppStorage(model.ESPEN_PRO_PROJECT_CONTRACT,driver);
+    const record=(await storage.list()).filter(x=>model.validateEspenProProject(x.payload)).find(x=>x.payload.title==='Chromium Editor Round Trip');
+    if(!record)throw new Error('Editor project was not saved to its owner store.'); if(record.ownerAppId!=='espen-pro'||record.namespace!=='espen-pro/projects')throw new Error('Project owner boundary changed.');
+    if(record.payload.mediaAssets.length!==1)throw new Error('Selected image did not persist to OPFS.');
+    const assets=new assetModule.OpfsBinaryAssetStore(); const blob=await assets.get(model.ESPEN_PRO_MEDIA_CONTRACT,record.payload.mediaAssets[0].reference);
+    return {id:record.id,title:record.payload.title,clips:record.payload.project.clips.length,mediaType:blob.type,mediaBytes:blob.size,mediaAssets:record.payload.mediaAssets.length};
+  });
+  assert.equal(saved.title,'Chromium Editor Round Trip'); assert.equal(saved.mediaType,'image/png'); assert.ok(saved.mediaBytes>0);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.CurioidEspenProEditor&&[...document.querySelectorAll('[data-espen-project-picker] option')].some(option=>option.value.startsWith('project-')));
+  const savedOption=page.locator('[data-espen-project-picker] option').filter({hasText:'Chromium Editor Round Trip'}); assert.equal(await savedOption.count(),1);
+  await page.locator('[data-espen-project-picker]').selectOption(await savedOption.getAttribute('value')); await page.locator('[data-espen-project-open]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-espen-project-status]')?.textContent?.includes('Opened Chromium Editor Round Trip'));
+  const restored=await page.evaluate(()=>{const project=window.CurioidEspenProEditor.getProject(),sources=window.CurioidEspenProEditor.getMediaSources();return {clips:project.clips.length,sourceCount:sources.length,fileName:sources[0]?.fileName,exportRelinkFlag:project.clips.find(x=>x.mediaName==='espen-fixture.png')?.requiresMediaRelink,title:document.querySelector('[data-espen-project-title]')?.value};});
+  assert.ok(restored.clips>=3); assert.equal(restored.sourceCount,1); assert.equal(restored.fileName,'espen-fixture.png'); assert.equal(restored.exportRelinkFlag,true); assert.equal(restored.title,'Chromium Editor Round Trip');
+  await page.locator('[data-espen-project-new]').click(); assert.equal(await page.locator('[data-espen-project-title]').inputValue(),'Untitled project'); assert.equal(await page.locator('[data-espen-project-picker]').inputValue(),'');
+  await page.setViewportSize({width:390,height:844}); await page.waitForTimeout(100);
+  const mobile=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,page:document.documentElement.scrollWidth,controls:!!document.querySelector('[data-espen-project-save]')?.getClientRects().length,stage:!!document.querySelector('#stage')?.getClientRects().length}));
+  assert.equal(mobile.page,mobile.viewport,'Espen Pro page has horizontal overflow on phone.'); assert.equal(mobile.controls,true); assert.equal(mobile.stage,true); assert.deepEqual(errors,[]);
+  console.log('Espen Pro top-level editor acceptance passed:',JSON.stringify({saved,restored,mobile,topLevelCaptureContext:'passed'})); await context.close();
+} catch(error) { console.error('Espen Pro editor verification failed.\n'+output); throw error; }
+finally { await browser?.close(); if(server.exitCode===null){try{if(process.platform!=='win32'&&server.pid)process.kill(-server.pid,'SIGTERM');else server.kill('SIGTERM');}catch{} const done=await Promise.race([new Promise(resolve=>server.once('exit',()=>resolve(true))),delay(5000).then(()=>false)]); if(!done&&server.exitCode===null){try{if(process.platform!=='win32'&&server.pid)process.kill(-server.pid,'SIGKILL');else server.kill('SIGKILL');}catch{}}}}

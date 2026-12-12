@@ -56,7 +56,8 @@
     "prebuild": "node scripts/restore-duo-online-pilot-source.mjs",
     "predev": "node scripts/restore-duo-online-pilot-source.mjs",
     "check:espen-pro": "node --experimental-strip-types scripts/verify-espen-pro-project.mjs",
-    "check:espen-pro-browser": "node scripts/verify-espen-pro-project-browser.mjs"
+    "check:espen-pro-browser": "node scripts/verify-espen-pro-project-browser.mjs",
+    "check:espen-pro-editor-browser": "node scripts/verify-espen-pro-editor-browser.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",
