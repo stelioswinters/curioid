@@ -35,6 +35,18 @@ export function createEspenProModule(storage: AppStorage, assets: BinaryAssetSto
       if (window.top !== window.self) throw new Error('Espen Pro screen and webcam capture require a top-level first-party page.');
       document.body.classList.add('minimal-mode');
       await loadScript('curioid-espen-pro-engine', ENGINE_SRC, ENGINE_SRI);
+      const engine = (window as Window & {
+        EspenProEngine?: { EFFECTS: readonly { id: string; name: string; group: string; description: string }[] };
+      }).EspenProEngine;
+      if (!engine || !Array.isArray(engine.EFFECTS) || engine.EFFECTS.length !== 61) {
+        throw new Error('Espen Pro motion engine did not expose its complete 61-effect library.');
+      }
+      // The preserved editor expects these legacy globals. Rebuild them from the
+      // versioned engine API instead of relying on undeclared host-page variables.
+      Object.assign(window, {
+        FX: engine.EFFECTS,
+        FX_BY_ID: new Map(engine.EFFECTS.map(effect => [effect.id, effect])),
+      });
       await loadScript('curioid-espen-pro-editor', EDITOR_SRC, EDITOR_SRI);
       const editor = window.CurioidEspenProEditor;
       if (!editor) throw new Error('Espen Pro editor did not expose its CURIOID lifecycle adapter.');

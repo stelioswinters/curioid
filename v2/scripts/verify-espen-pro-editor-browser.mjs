@@ -23,6 +23,11 @@ try {
   await page.waitForFunction(()=>document.querySelector('[data-espen-project-save]')&&document.querySelector('#stage'));
   assert.equal(await page.evaluate(()=>window.top===window.self),true); assert.equal(await page.locator('iframe').count(),0); assert.equal(await page.title(),'Espen Pro | CURIOID 2.0');
   assert.equal(await page.locator('#stage').isVisible(),true); assert.equal(await page.locator('#recBtn').isVisible(),true); assert.equal(await page.locator('#exportWebmBtn').isVisible(),true);
+  const effectLibrary=await page.evaluate(()=>({count:window.FX?.length||0,map:window.FX_BY_ID instanceof Map,mapCount:window.FX_BY_ID?.size||0,shown:document.querySelector('#effectCount')?.textContent||''}));
+  assert.equal(effectLibrary.count,61,'Espen Pro did not restore the full effect library.');
+  assert.equal(effectLibrary.map,true,'Espen Pro legacy effect lookup map was not restored.');
+  assert.equal(effectLibrary.mapCount,61,'Espen Pro effect lookup map is incomplete.');
+  assert.match(effectLibrary.shown,/61 FX/);
   const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz2sAAAAASUVORK5CYII=';
   await page.locator('#fileInput').setInputFiles({name:'espen-fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')}); await page.waitForFunction(()=>document.querySelectorAll('.clip').length>=3);
   await page.locator('[data-espen-project-title]').fill('Chromium Editor Round Trip'); await page.locator('[data-espen-project-save]').click();
