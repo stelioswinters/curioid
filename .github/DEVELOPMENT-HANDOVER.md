@@ -1,6 +1,6 @@
 # CURIOID 2.0 development handover
 
-**Updated:** 12 December 2026, 03:04 UTC
+**Updated:** 12 December 2026, after exact-head workflows #588 and #589
 **Repository:** https://github.com/stelioswinters/curioid  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** https://github.com/stelioswinters/curioid/pull/56  
@@ -9,11 +9,11 @@
 ## Current GitHub baseline
 
 - PR #56 is the only open rebuild PR. It remains open and unmerged.
-- Current code-tested candidate head: `54e7640338f2fa25d7dc140d3b0c02cc0379aa30`.
+- Current code-tested candidate head: `327590dc27235954a38abb2055fa6572d63f01ad`.
 - Current `main`: empty-tree commit `3855c3527db6b5ea1d71f32cba907b728f1c86a5`.
 - Preserve the last full v0.1.625 source snapshot `4fb229efa31144272f51c03135b5de3475507421` as rollback and recovery evidence. Do not merge this rebuild into the empty tree.
 - The earlier foundation and Museum pilot were accepted on code head `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a` (push [48913033315](https://github.com/stelioswinters/curioid/actions/runs/48913033315), PR [48913038364](https://github.com/stelioswinters/curioid/actions/runs/48913038364)). The four remaining Strange Archive worlds and their responsive door-grid correction were accepted on code head `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b` (push [48916655141](https://github.com/stelioswinters/curioid/actions/runs/48916655141), PR [48916661315](https://github.com/stelioswinters/curioid/actions/runs/48916661315)).
-- Current candidate `54e7640338f2fa25d7dc140d3b0c02cc0379aa30` adds the separate Field Notes app and its prerequisite-gated Room 00-59 connection. Exact-head push workflow [48918595644](https://github.com/stelioswinters/curioid/actions/runs/48918595644) (run 471) and PR workflow [48918600413](https://github.com/stelioswinters/curioid/actions/runs/48918600413) (run 472) both completed successfully. Both workflows passed strict TypeScript/Astro checks, static build, combined route assembly, all browser suites, Field Notes migration and event-chain acceptance, storage/offline recovery, imported games and four-viewport visual capture. PR #56 remains open and unmerged.
+- Earlier candidate `54e7640338f2fa25d7dc140d3b0c02cc0379aa30` added the separate Field Notes app and its prerequisite-gated Room 00-59 connection; it is superseded by the accepted homepage/Side Room candidate recorded below. Exact-head push workflow [48918595644](https://github.com/stelioswinters/curioid/actions/runs/48918595644) (run 471) and PR workflow [48918600413](https://github.com/stelioswinters/curioid/actions/runs/48918600413) (run 472) both completed successfully. Both workflows passed strict TypeScript/Astro checks, static build, combined route assembly, all browser suites, Field Notes migration and event-chain acceptance, storage/offline recovery, imported games and four-viewport visual capture. PR #56 remains open and unmerged.
 
 ## Accepted 2.0 foundation
 
@@ -141,7 +141,7 @@ Implementation and dedicated browser acceptance are complete. Human visual revie
 - The original `curioid-anomaly-state-v1` localStorage key is an exact read-only migration source. The service validates mode, event IDs, status, source ownership, timestamps, duplicate notes and the maximum note count before copying to Field Notes IndexedDB. It does not clear or rewrite the old key. Malformed or unknown records remain untouched and put the notebook into read-only mode.
 - The personal notebook supports discovery-mode setting (Off, Subtle, Curious, Deep Explorer), listing notes, read/archive states, export and explicit clearing. The owner writes use the app storage contract and compare-and-put revision protection. BroadcastChannel/storage events refresh cross-tab readers without changing the owner.
 - Room 00-59 is an unlisted story clue inside Missing Minutes, not a 25th claimable case. It appears only after Unclaimed Receipt has been filed and discovery mode is Curious or Deep Explorer. The visitor explicitly files Room 00-59 into Field Notes; the Missing Minutes claims owner is not written. Turning discovery off or lowering the mode does not delete already filed notes.
-- The DUO Side Room / 00-59 definition requires Room 00-59 to be filed first. The discovery definition is preserved, but its eventual DUO bulletin-board trigger still requires the separate DUO 2.0 migration slice and browser acceptance.
+- The DUO Side Room / 00-59 definition requires Room 00-59 to be filed first. The separate 2.0 bulletin-board destination is implemented and accepted in the later checkpoint below; the wider DUO game/network migration remains separate and unfinished.
 - Homepage personal tools expose the standalone Field Notes route. The standard development and production build creates both Field Notes and Strange Archive bundles as separate entries with a shared lazy chunk.
 - Exact-head push and PR workflows both passed Field Notes source-contract and Chromium suites. Browser coverage includes read-only migration, mode changes, receipt prerequisite, visibility gating, Room 00-59 filing, Field Notes ownership, ordinary Missing Minutes store separation, mark-read, archive, export, reload, malformed legacy data preservation and cross-app state refresh.
 - The new tests use synthetic state only. No visitor notebook is accessed, bulk-copied or altered. This implementation is CI/browser accepted on code head `54e7640338f2fa25d7dc140d3b0c02cc0379aa30` and has not been merged or deployed.
@@ -158,7 +158,7 @@ Implemented, CI-verified, human-accepted, merged and deployed are separate state
 - The PR comparison artifact `16594277345` was downloaded and inspected. It confirmed the requested four-card desktop turns, two visible tablet cards and one phone card without horizontal overflow. It also exposed a preservation gap: the new homepage showed all 53 experience cards by default, stretching the preview to 7,384px on desktop and 14,577px on phone compared with the protected source capture at 2,044px and 3,730px respectively. The default catalogue was therefore too dominant even though every category and card was individually available.
 - The homepage now starts in **Basic** mode. The full catalogue remains intact and opens through the **Advanced** mode control, category shortcuts, intent cards, top Catalogue link or a non-empty search. Basic mode does not delete or unload any experience. The six connected workshop cards now use native expandable details, with their real app links revealed on demand.
 - New source contract: `v2/scripts/verify-homepage-progressive-disclosure.mjs`. New Chromium acceptance: `v2/scripts/verify-homepage-browser.mjs`, covering desktop and phone mode changes, catalogue preservation, Games filtering, intent navigation, category shortcuts, Espen Pro search, workshop keyboard expansion and horizontal overflow. Both checks are wired into the main `npm run check` and GitHub Actions workflow. The responsive screenshot summary now records homepage mode, catalogue visibility and expanded workshops.
-- The new Basic/Advanced change is not yet accepted until the exact current push and PR workflows pass. Record their run IDs and artifact IDs below after they finish.
+- The first Basic/Advanced version was accepted on exact head `460b3e13828c4f877b2f3b05c75561b4da8d45bc`; it has been superseded by the smaller Basic-mode version and exact-head acceptance in the checkpoint below.
 
 ### Updated remaining work, highest priority first
 
@@ -174,3 +174,59 @@ Implemented, CI-verified, human-accepted, merged and deployed are separate state
 The DUO Side Room is now implemented as a separate Field Notes-backed 2.0 story destination at `/curioid/apps/duo-side-room/`. It requires Room 00-59 to be filed first and Curious or Deep Explorer mode to reveal an unfiled sign. Explicit filing writes only to the existing Field Notes owner. It creates no duplicate Side Room/DUO save and leaves the original DUO game storage and peer transport untouched. Its source contract, three-state browser test, reload recovery and lower-mode note retention passed on the earlier exact head `e5cef885c508e165015a349d5a3fc7fcc6a1ee32`.
 
 Human acceptance, merge and deployment remain separate states. Keep PR #56 open until the current exact-head push and PR workflows pass, review the new responsive artifacts, and finish the remaining migration/release gates. Production and the legacy fallback remain untouched.
+
+## Latest accepted homepage and Side Room checkpoint, 12 December 2026
+
+### Exact source and GitHub state
+
+- Exact code-tested source head: `327590dc27235954a38abb2055fa6572d63f01ad` on `rebuild/curioid-2.0-foundation`.
+- PR #56: open, unmerged and mergeable. It is the active 2.0 rebuild PR: https://github.com/stelioswinters/curioid/pull/56.
+- Push workflow #588: [run 48924541742](https://github.com/stelioswinters/curioid/actions/runs/48924541742), completed successfully.
+- PR workflow #589: [run 48924547039](https://github.com/stelioswinters/curioid/actions/runs/48924547039), completed successfully.
+- Both exact-head workflows completed all source contracts, strict TypeScript/Astro validation, static builds, combined route assembly, desktop/phone homepage browser acceptance, all existing app browser suites, Field Notes and Room 00-59 migration, DUO Side Room, axe/keyboard accessibility, UMBRA, service-worker/offline preservation, IndexedDB/OPFS restore and browser restart, four imported games, four-viewport visual capture and artifact uploads. No failed workflow steps remained.
+- Push combined static release artifact: `16595570784`, 8,271,538 bytes, SHA-256 `e11b7401a0614eafd74ae0e44ecab01860a21d2a4162790042b25828f808a90b`.
+- Push visual comparison artifact: `16595031363`, 4,639,127 bytes, SHA-256 `8248850ba0081f370487be2ee59ef7cb112d2061fc8e9a74d5ef3e948d9ca1f0`.
+- PR combined static release artifact: `16593859979`, 8,271,538 bytes, SHA-256 `3bde26cd5d468b689566f8ddccf50a2e0018b0ee60a33b1a7c0e2bf9b0ae6f7a`.
+- PR visual comparison artifact: `16595556330`, 4,638,721 bytes, SHA-256 `5ab100e0bf597aca23799b7df718ea5d43b8677298515d1e7603c2604f0f0d62`.
+- These are temporary GitHub Actions preview artifacts, not the final full-source GitHub ZIP and not a production release. The protected `main` snapshot remains the empty-tree commit `3855c3527db6b5ea1d71f32cba907b728f1c86a5`; the v0.1.625 rollback source remains `4fb229efa31144272f51c03135b5de3475507421`. Production remains untouched.
+
+### Homepage progressive disclosure, second compact pass
+
+The default homepage now starts in Basic mode and remains recognisably CURIOID. Basic keeps the hero, four-card featured carousel, six intent choices and nine quick-start experiences visible. It also provides a compact Explore more prompt and direct Field Notes and saved-project shortcuts.
+
+Advanced mode reveals the entire 53-card catalogue, the six connected creative workshops, the five-world story gallery, personal tools and migration detail. The catalogue entries remain in the page and are not deleted or unloaded. The top-level Advanced switch, Explore more prompt, intent cards, category links and search all reveal the relevant Advanced content. Native expandable workshop cards remain keyboard accessible. Search and category filters retain their established combined-filter behavior.
+
+New checks: `v2/scripts/verify-homepage-progressive-disclosure.mjs`, `v2/scripts/verify-homepage-browser.mjs`, and the expanded `v2/scripts/capture-visual-comparison.mjs`. They are wired into the main `npm run check` and foundation GitHub Actions workflow. Browser acceptance covers desktop 1440×900 and phone 390×844, Basic/Advanced visibility, all 53 catalogue entries, intent/category/search, workshop keyboard expansion, Field Notes shortcut and horizontal overflow.
+
+### Measured visual result
+
+The exact push screenshot artifact was downloaded and inspected at all four viewports. The homepage contains no horizontal overflow. Basic mode retained all 53 primary catalogue cards in the hidden document and displayed zero of them until Advanced mode.
+
+| Viewport | Protected original | New Basic mode | Difference |
+|---|---:|---:|---:|
+| Desktop, 1440px | 2,044px | 1,912px | 132px shorter |
+| Laptop, 1280px | 2,025px | 1,943px | 82px shorter |
+| Tablet, 820px | 2,559px | 2,139px | 420px shorter |
+| Phone, 390px | 3,730px | 3,468px | 262px shorter |
+
+Compared with the first Basic-mode pass (3,302px desktop and 6,174px phone), the second compaction reduces the default homepage by about 42% on desktop and 44% on phone. The original and 2.0 homepage heights are now close at every measured viewport. The four-card carousel displays 4 desktop/laptop cards, 2 tablet cards and 1 phone card, without horizontal overflow.
+
+The visual artifact recorded the protected source reference as legacy commit `4fb229efa31144272f51c03135b5de3475507421`. Its live custom-domain probe still returned HTTP 403, so owner-side production hosting, headers, cache and worker behavior remain unverified. Automated capture and review do not replace physical-device or owner human sign-off.
+
+### DUO Side Room acceptance supersedes the earlier open item
+
+The separate route `/curioid/apps/duo-side-room/` is implemented as a Field Notes-backed bulletin board. It requires the Room 00-59 discovery to be filed first and Curious or Deep Explorer mode to reveal an unfiled sign. Explicit filing writes only to the existing Field Notes owner. It creates no duplicate Side Room/DUO save, leaves the original Field Notes localStorage migration source byte-for-byte unchanged, and does not touch original DUO game storage or peer transport. A saved sign stays visible if discovery mode is later lowered. Dedicated source-contract and Chromium browser checks passed on this exact head.
+
+### Next work, highest priority first
+
+1. Complete human visual, interaction and keyboard/screen-reader review across the homepage and all migrated story destinations: Museum of Almost Real Things, four separate Strange Archive worlds, Field Notes and DUO Side Room. Verify on physical desktop and mobile browsers. The screenshots are suitable for review but do not constitute user sign-off.
+2. Continue DUO online/game-state migration: real two-device 1v1, invite acceptance, reconnect and recovery. Preserve the existing peer-auth/transport until feature parity is proven. Keep identity/signaling separate from IP discovery; a username is not a public IP address.
+3. Reconcile Espen Pro source and provenance, then migrate high-load media import, editing, codec capability and export using synthetic projects/media.
+4. Continue remaining app-family migration in blueprint order, exhaustive route/alias/feature parity for all 53 primary experiences and 15 nested modes, real-device memory/performance profiling, offline/update and backup/restore acceptance.
+5. Verify owner-side hosting response, custom-domain path, headers, cache/worker behavior and rollback. Do not change production, DNS, Pages settings, Cloudflare settings or visitor data.
+6. Create the final full-source GitHub ZIP and SHA-256 only from an exact accepted commit after all release gates, rollback preparation and explicit production cutover approval.
+
+### Release and human acceptance boundary
+
+The second Basic-mode compaction, DUO Side Room and the existing app acceptance suite are strict-build and exact-head CI/browser accepted on `327590dc27235954a38abb2055fa6572d63f01ad`. PR #56 remains open and unmerged. Human physical-device acceptance, merge and deployment remain separate states. Keep `main`, the live site and the legacy fallback untouched until all release gates and explicit production cutover approval are satisfied.
+
