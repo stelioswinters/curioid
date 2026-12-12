@@ -1,7 +1,19 @@
 import {build} from 'vite';
 import {mkdir,rm,stat} from 'node:fs/promises';
 import path from 'node:path';
-const root=process.cwd(),out=path.resolve(root,'public/generated'),entry=path.resolve(root,'src/scripts/strange-archives-page.ts');
-await stat(entry);await mkdir(out,{recursive:true});const target=path.join(out,'strange-archives.js');await rm(target,{force:true});
-await build({configFile:false,root,base:'/curioid/',publicDir:false,logLevel:'info',build:{outDir:out,emptyOutDir:false,target:'es2022',minify:false,sourcemap:false,rollupOptions:{input:entry,output:{entryFileNames:'strange-archives.js',chunkFileNames:'chunks/[name]-[hash].js',assetFileNames:'assets/[name]-[hash][extname]'}}}});
-const result=await stat(target);if(result.size<1000)throw new Error('Story archive bundle is unexpectedly small.');console.log('Four story archives built:',result.size+' bytes');
+const root=process.cwd(),out=path.resolve(root,'public/generated');
+const archiveEntry=path.resolve(root,'src/scripts/strange-archives-page.ts');
+const notesEntry=path.resolve(root,'src/scripts/field-notes-page.ts');
+await Promise.all([stat(archiveEntry),stat(notesEntry)]);
+await mkdir(out,{recursive:true});
+const outputs=['strange-archives.js','field-notes.js'];
+await Promise.all(outputs.map(name=>rm(path.join(out,name),{force:true})));
+await build({
+ configFile:false,root,base:'/curioid/',publicDir:false,logLevel:'info',
+ build:{outDir:out,emptyOutDir:false,target:'es2022',minify:false,sourcemap:false,
+  rollupOptions:{input:{'strange-archives':archiveEntry,'field-notes':notesEntry},
+   output:{entryFileNames:'[name].js',chunkFileNames:'chunks/[name]-[hash].js',assetFileNames:'assets/[name]-[hash][extname]'}}},
+});
+const sizes=await Promise.all(outputs.map(async name=>(await stat(path.join(out,name))).size));
+if(sizes.some(size=>size<1000))throw new Error('A story or Field Notes bundle is unexpectedly small.');
+console.log('Story archives and Field Notes built:',outputs.map((name,index)=>name+' '+sizes[index]+' bytes').join(', '));
