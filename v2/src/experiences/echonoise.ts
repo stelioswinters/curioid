@@ -457,9 +457,9 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           return dispose;
         };
         if(isArpabetVowel(id)){
-          const source=ctx.createOscillator(),formants=VOWEL_FORMANTS[id]??VOWEL_FORMANTS.AH,filters:AudioNode[]=[];
+          const source=ctx.createOscillator(),formants:[number,number,number]=VOWEL_FORMANTS[id]??VOWEL_FORMANTS.AH,filters:AudioNode[]=[];
           source.type='sawtooth';source.frequency.setValueAtTime(midiFrequency(midi),when);
-          const target=VOICEBANK_DIPHTHONG_TARGETS[id]?VOWEL_FORMANTS[VOICEBANK_DIPHTHONG_TARGETS[id]]:formants;
+          const target:[number,number,number]=VOWEL_FORMANTS[VOICEBANK_DIPHTHONG_TARGETS[id]??'']??formants;
           formants.forEach((frequency,index)=>{
             const filter=ctx.createBiquadFilter(),branch=ctx.createGain();
             filter.type='bandpass';filter.Q.value=[4.2,5.1,4.1][index]??4;
@@ -936,7 +936,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
               const onset=VOICEBANK_STOPS.has(normalizeVoicePhone(firstConsonant))?2:VOICEBANK_FRICATIVES.has(normalizeVoicePhone(firstConsonant))?-2:0;
               const coda=VOICEBANK_SONORANTS.has(normalizeVoicePhone(lastConsonant))?1:VOICEBANK_STOPS.has(normalizeVoicePhone(lastConsonant))?-1:0;
               const hash=hashText(word+'|'+segment.join('.'));
-              const target=((home+contour[phrasePosition%contour.length]+(stress===1?2:stress===2?1:0)+onset+coda+(stress===0?(hash%3)-1:0))%scale.length+scale.length)%scale.length;
+              const target=((home+(contour[phrasePosition%contour.length]??0)+(stress===1?2:stress===2?1:0)+onset+coda+(stress===0?(hash%3)-1:0))%scale.length+scale.length)%scale.length;
               const distance=target-previousDegree,wrapped=distance>scale.length/2?distance-scale.length:distance< -scale.length/2?distance+scale.length:distance;
               const degree=((previousDegree+Math.round(Math.max(-5,Math.min(5,wrapped))))%scale.length+scale.length)%scale.length;previousDegree=degree;
               const longVowel=new Set(['AA','AO','AW','AY','ER','EY','IY','OW','OY','UW']).has(vowel.vowel);
