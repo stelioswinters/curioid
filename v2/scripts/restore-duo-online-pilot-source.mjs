@@ -191,6 +191,21 @@ for (const method of [
   if (offset >= 0) console.log('DUO TRACE ' + method + ':\n' + sessionSource.slice(offset, offset + 1900));
 }
 
+
+console.log('DUO TRACE fake peer setup:\n' + sessionTestSource.split('\n').slice(0, 130).map((line, index) => String(index + 1).padStart(4) + ': ' + line).join('\n'));
+for (const method of [
+  'acceptIncomingConnection(',
+  'bindConnection(',
+  'beginHandshake(',
+  'receivePacket(',
+  'finishAuthentication(',
+  'failAuthentication(',
+  'handleConnectionClosed(',
+]) {
+  const offset = sessionSource.indexOf(method);
+  if (offset >= 0) console.log('DUO TRACE FULL ' + method + ':\n' + sessionSource.slice(offset, offset + 3600));
+}
+
 bundle.files[sessionTestPath] = sessionTestSource;
 if (bundle.format !== 'curioid-duo-online-pilot-source' || bundle.version !== 1 ||
     !bundle.files || typeof bundle.files !== 'object' || Array.isArray(bundle.files)) {
