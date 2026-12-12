@@ -53,6 +53,27 @@ const waitBlock = [
   '  }',
 ].join('\n');
 bundle.files[sessionSourcePath] = sessionSource.slice(0, waitStart) + waitBlock + sessionSource.slice(waitEnd);
+
+let tracedSessionSource = bundle.files[sessionSourcePath];
+const stateMarker = '    this.status = status;';
+if (!tracedSessionSource.includes("console.log('[DUO STATE]'")) {
+  if (!tracedSessionSource.includes(stateMarker)) throw new Error('DUO state transition trace point missing.');
+  tracedSessionSource = tracedSessionSource.replace(stateMarker,
+    "    console.log('[DUO STATE]', this.username, status, message, { role: this.role, peerOpen: this.peer?.open, connectionPeer: this.connection?.peer, connectionOpen: this.connection?.open, generation: this.connectionGeneration });\n" + stateMarker);
+}
+const acceptMarker = "    const remote = prefix ? this.auth.normalizeName(connection.peer.slice(prefix.length)) : '';"
+if (!tracedSessionSource.includes("console.log('[DUO ACCEPT]'")) {
+  if (!tracedSessionSource.includes(acceptMarker)) throw new Error('DUO incoming-accept trace point missing.');
+  tracedSessionSource = tracedSessionSource.replace(acceptMarker,
+    acceptMarker + "\n    console.log('[DUO ACCEPT]', this.username, { peerId: connection.peer, remote, expectedRemote: this.expectedRemote, alreadyConnected: !!this.connection });");
+}
+const failMarker = "    this.closeErrorMessage = message;"
+if (!tracedSessionSource.includes("console.log('[DUO AUTH FAILURE]'")) {
+  if (!tracedSessionSource.includes(failMarker)) throw new Error('DUO auth-failure trace point missing.');
+  tracedSessionSource = tracedSessionSource.replace(failMarker,
+    "    console.log('[DUO AUTH FAILURE]', this.username, message, { remote: this.remoteUsername, connectionPeer: connection.peer, generation: this.connectionGeneration });\n" + failMarker);
+}
+bundle.files[sessionSourcePath] = tracedSessionSource;
 const outgoingWaitOrder =
   "    this.openOutgoingConnection();\n" +
   "    await this.waitForAuthenticated(20_000);";
