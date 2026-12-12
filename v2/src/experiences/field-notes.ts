@@ -50,9 +50,9 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
     const message=snapshot.reason||'Field Notes are read-only until their original data can be recovered.';
     list.appendChild(appendText('p','field-notes-empty',message));status.textContent=message;
    }else{
-    const active=snapshot.notes.filter(note=>note.status!=='archived').slice().sort((a,b)=>b.discoveredAt-a.discoveredAt);
-    if(!active.length)list.appendChild(appendText('p','field-notes-empty','Nothing has been filed yet. The notebook only fills when you choose to keep a clue.'));
-    for(const note of active){
+    const activeNotes=snapshot.notes.filter(note=>note.status!=='archived').slice().sort((a,b)=>b.discoveredAt-a.discoveredAt);
+    if(!activeNotes.length)list.appendChild(appendText('p','field-notes-empty','Nothing has been filed yet. The notebook only fills when you choose to keep a clue.'));
+    for(const note of activeNotes){
     const article=document.createElement('article');article.className='field-note';article.tabIndex=-1;article.dataset.fieldNoteId=note.eventId;
     const titleId='field-note-title-'+note.eventId.replace(/[^a-z0-9-]/gi,'-');article.setAttribute('aria-labelledby',titleId);
     article.append(appendText('p','field-note-meta',note.worldId.toUpperCase()+' / '+new Date(note.discoveredAt).toLocaleDateString()),
