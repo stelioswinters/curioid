@@ -135,7 +135,6 @@ const outdatedPreviewLauncher =
   "  detached: process.platform !== 'win32',\n" +
   "  stdio: ['ignore', 'pipe', 'pipe'],\n" +
   "});";
-console.log('DUO BROWSER HARNESS COMPLETE SOURCE:\n' + browserTestSource);
 const supportedPreviewLauncher =
   "const astroBin = process.platform === 'win32' ? 'node_modules/.bin/astro.cmd' : 'node_modules/.bin/astro';\n" +
   "const server = spawn(astroBin, ['preview', '--host', '127.0.0.1', '--port', '4337'], {\n" +
@@ -244,6 +243,21 @@ const diagnosticReport =
   "}\n";
 if (sessionTestSource.includes(reportMarker) && !sessionTestSource.includes(diagnosticReport)) {
   sessionTestSource = sessionTestSource.replace(reportMarker, diagnosticReport + reportMarker);
+}
+
+
+console.log('DUO RECONNECT TEST SOURCE:\n' + sessionTestSource.split('\n').slice(305, 355).map((line, index) => String(index + 306).padStart(4) + ': ' + line).join('\n'));
+for (const method of [
+  'async reconnect(',
+  'private receivePacket(',
+  'private finishAuthentication(',
+  'private handleConnectionClosed(',
+  'private sendSnapshot(',
+  'private handleSystemPacket(',
+  'private handleGamePacket(',
+]) {
+  const offset = bundle.files[sessionSourcePath].indexOf(method);
+  if (offset >= 0) console.log('DUO RECONNECT TRACE ' + method + ':\n' + bundle.files[sessionSourcePath].slice(offset, offset + 3200));
 }
 
 bundle.files[sessionTestPath] = sessionTestSource;
