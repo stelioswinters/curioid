@@ -32,8 +32,8 @@ const featuredTurns = featuredOrder.map((turn) => {
   });
 });
 const featuredIds = featuredTurns.flat().map((experience) => experience.id);
-if (featuredIds.length !== 20 || new Set(featuredIds).size !== 20) {
-  throw new Error('The featured carousel must contain 20 distinct canonical experiences.');
+if (featuredIds.length !== 16 || new Set(featuredIds).size !== 16) {
+  throw new Error('The featured carousel must contain 16 distinct canonical experiences.');
 }
 const modesByParent = new Map(experiences.map((experience) => [experience.id, modesForExperience(experience.id)] as const));
 const categoryNames = Object.fromEntries(categories.map((category) => [category.id, category.title]));
