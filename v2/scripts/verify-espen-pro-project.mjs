@@ -22,8 +22,11 @@ const espenProStyles = await readFile(new URL('../public/espen-pro/espen-pro.css
 const espenProEditorSource = await readFile(new URL('../public/espen-pro/espen-pro-app.js', import.meta.url), 'utf8');
 for (const contract of [
   'function snapTime(candidate, ignoreClipId, minAllowed = 0, maxAllowed = 3600)',
-  'const snappedStart = snapTime(rawStart, d.clip.id, 0, 3600 - span);',
-  'const snappedEnd = snapTime(rawEnd, d.clip.id, span, 3600);',
+  'const projectEnd = Math.min(3600, state.duration);',
+  'const latestSnapStart = Math.max(0, Math.min(3600 - span, projectEnd - span));',
+  'const snappedStart = snapTime(rawStart, d.clip.id, 0, latestSnapStart);',
+  'const snappedEnd = snapTime(rawEnd, d.clip.id, span, projectEnd);',
+  'const value = snappedTo == null',
   'if (Number.isFinite(startDistance) && startDistance <= endDistance)',
   'const targetLane = Math.round(Number(target.trackIndex) || 0);',
   'const clipLane = Math.round(Number(c.trackIndex) || 0);',
