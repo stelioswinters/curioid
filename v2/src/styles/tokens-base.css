@@ -63,6 +63,11 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .top-nav a:hover, .topbar-link:hover { color: var(--acid); }
 .topbar-link { padding: 8px 11px; border: 1px solid var(--line); border-radius: 999px; }
 .topbar-link span { margin-left: 4px; color: var(--acid); }
+.homepage-mode-switch { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-soft); }
+.homepage-mode-switch button { min-height: 25px; padding: 0 9px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ink-faint); font-size: 9px; font-weight: 750; cursor: pointer; transition: background .16s ease,color .16s ease,border-color .16s ease; }
+.homepage-mode-switch button:hover { color: var(--ink); }
+.homepage-mode-switch button[aria-pressed="true"] { border-color: rgba(214,255,105,.24); background: var(--acid-soft); color: var(--acid); }
+.homepage-mode-switch button:focus-visible { outline: 2px solid var(--acid); outline-offset: 3px; }
 
 .page-content { width: min(100%, var(--content-width)); margin-inline: auto; padding: 0 38px 25px; }
 .eyebrow { margin: 0 0 10px; color: var(--acid); font: 800 9px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .15em; text-transform: uppercase; }
