@@ -30,7 +30,8 @@
     "description": "A rotating flower-planet system with a rare singularity",
     "category": "web-experiments",
     "icon": "✳",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/gravity-garden/"
   },
   {
     "id": "impossible-objects",
