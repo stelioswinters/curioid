@@ -211,20 +211,25 @@ try {
     'Split video segments lost their shared source identity.');
 
   // Trim the right edge through the visible timeline handle.
-  const trimLane = await page.locator('#lane-media-0').boundingBox();
   const trimHandle = page.locator('#lane-media-0 .clip.media').last().locator('.trim-handle.right');
+  await trimHandle.scrollIntoViewIfNeeded();
+  await trimHandle.hover();
+  const trimLane = await page.locator('#lane-media-0').boundingBox();
   const trimBox = await trimHandle.boundingBox();
   assert.ok(trimLane && trimBox, 'The split video has no visible right trim handle.');
   const beforeTrim = splitVideo[1].end;
-  const trimDelta = Math.min(0.12, (splitVideo[1].end - splitVideo[1].start) * 0.2);
+  const trimDelta = Math.min(0.3, (splitVideo[1].end - splitVideo[1].start) * 0.3);
   const trimX = trimBox.x + trimBox.width / 2, trimY = trimBox.y + trimBox.height / 2;
+  assert.ok(trimY >= 0 && trimY < (await page.evaluate(() => innerHeight)), 'The trim handle must be scrolled into the visible viewport.');
   await page.mouse.move(trimX, trimY);
   await page.mouse.down();
-  await page.mouse.move(trimX - trimLane.width * trimDelta / videoTiming.duration, trimY, { steps: 4 });
+  await page.mouse.move(trimX - trimLane.width * trimDelta / videoTiming.duration, trimY, { steps: 6 });
   await page.mouse.up();
   const afterTrim = (await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video')))[1];
   assert.ok(afterTrim.end < beforeTrim - 0.06 && afterTrim.end > afterTrim.start + 0.25,
-    'Right-edge trimming did not shorten the video segment safely.');
+    'Right-edge trimming did not shorten the video segment safely: ' + JSON.stringify({
+      beforeTrim, afterTrim: afterTrim.end, trimDelta, laneWidth: trimLane.width, trimBox, trimY,
+    }));
 
   // Save both timeline segments and the shared source through CURIOID storage.
   await page.locator('[data-espen-project-title]').fill('Chromium Video Round Trip');
