@@ -22,8 +22,8 @@ assert.ok(page.includes('id="homepage-settings-panel"'));
 assert.match(page,/data-featured-id=\{experience\.id\}/);
 const featuredBlock=page.match(/const featuredOrder = \[([\s\S]*?)\n\];/)?.[1] ?? '';
 const featuredIds=[...featuredBlock.matchAll(/'([^']+)'/g)].map(match=>match[1]);
-assert.equal(featuredIds.length,20,'Featured must contain five groups of four.');
-assert.equal(new Set(featuredIds).size,20,'Featured experiences must not repeat across turns.');
+assert.equal(featuredIds.length,16,'Featured must contain four groups of four.');
+assert.equal(new Set(featuredIds).size,16,'Featured experiences must not repeat across turns.');
 assert.ok(featuredIds.includes('threshold'),'Threshold must be discoverable in the expanded featured pool.');
 assert.equal(categories.find(category=>category.id==='listen')?.title,'Audio & Music',
  'Audio & Music is the catalogue taxonomy label.');

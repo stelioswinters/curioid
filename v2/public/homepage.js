@@ -17,7 +17,7 @@ if (track && previous && next && count && groups.length > 0) {
   let activeTurn = 0;
 
   const renderTurn = () => {
-    track.style.transform = `translateX(-${activeTurn * 20}%)`;
+    track.style.transform = `translateX(-${activeTurn * 25}%)`;
     count.textContent = `${String(activeTurn + 1).padStart(2, '0')} / ${String(groups.length).padStart(2, '0')}`;
     previous.disabled = activeTurn === 0;
     next.disabled = activeTurn === groups.length - 1;
