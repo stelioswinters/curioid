@@ -83,6 +83,9 @@ async function checkViewport(viewport){
  assert.equal(await page.locator('[data-category-filter="digital-art"]').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('[data-experience-card]:visible').count(),12);
 
+ // Clear the previous category filter before testing a cross-category search.
+ await page.locator('[data-category-filter="all"]').click();
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),53);
  await page.locator('#homepage-mode-basic').click();
  await waitForCatalogue(page,false);
  const sidebarSearch=page.locator('#sidebar-search');
