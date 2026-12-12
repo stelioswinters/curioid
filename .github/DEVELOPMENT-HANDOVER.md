@@ -10,11 +10,11 @@ This is the sole active implementation checkpoint. Superseded status diaries and
 
 ## 1. Repository and release boundary
 
-- `main` remains the empty-tree commit `3855c3527db6b5ea1d71f32cba907b728f1c86a5`. Do not merge the rebuild into this empty tree.
+- `main` currently points to `8f141263aebb0f1571b0f8c90673138dd288fad3` (`Delete tethered void.html`, 12 December 2026 15:31 UTC). Its tree is still the canonical empty tree `4b825dc642cb6eb9a060e54bf8d69288fbee4904`. The earlier empty-tree checkpoint was `3855c3527db6b5ea1d71f32cba907b728f1c86a5`; existing main history advanced through `c1b8472720c0a273bb653736e512d1b423d05efa` before returning to an empty tree. This task did not modify or move `main`.
 - Preserve the last complete GitHub source snapshot at `4fb229efa31144272f51c03135b5de3475507421` (v0.1.625) as rollback/recovery source.
 - The recovered v0.1.628 Library archive contains 135 source files. Its ZIP and checksum sidecar agree at SHA-256 `1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3`. It is a local source candidate, not a pushed, merged or deployed release.
 - The historical REVIVAL audit expected a different digest. The independently verified ZIP and sidecar digest above is authoritative for the Library archive.
-- PR #56 is the sole active rebuild review. Keep it open and unmerged until all applicable acceptance gates pass.
+- PR #56 is the sole active rebuild review. Its current base ref is `main` (the PR API base SHA is `3855c3527db6b5ea1d71f32cba907b728f1c86a5`) and its current head is the synchronized rebuild branch. Keep it open and unmerged until all applicable acceptance gates pass.
 - No production merge/deployment, Pages configuration change, DNS/Cloudflare change, cache purge, visitor storage access or real visitor-data operation is part of this checkpoint.
 
 ## 2. Current exact-head acceptance
