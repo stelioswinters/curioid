@@ -1,0 +1,293 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import {
+  createEspenProProjectService,
+  ESPEN_PRO_EFFECT_IDS,
+  ESPEN_PRO_MANIFEST,
+  ESPEN_PRO_MEDIA_CONTRACT,
+  ESPEN_PRO_PROJECT_CONTRACT,
+  ESPEN_PRO_PROJECT_FORMAT,
+  importLegacyEspenProject,
+  keyframeAt,
+  validateEspenProProject,
+} from '../src/experiences/espen-pro-project.ts';
+import { validateExperienceManifest } from '../src/lib/app-host.ts';
+import { createAppStorage } from '../src/lib/storage/app-storage.ts';
+import { createStoredRecord } from '../src/lib/storage/model.ts';
+
+class MemoryRecordDriver {
+  records = new Map();
+  async get(key) { return this.records.get(key) ?? null; }
+  async put(record) {
+    const previous = this.records.get(record.storageKey);
+    const saved = previous ? { ...record, createdAt: previous.createdAt } : record;
+    this.records.set(record.storageKey, structuredClone(saved));
+    return structuredClone(saved);
+  }
+  async compareAndPut(record, expectedUpdatedAt) {
+    const previous = this.records.get(record.storageKey) ?? null;
+    if ((previous?.updatedAt ?? null) !== expectedUpdatedAt) return null;
+    const updatedAt = previous && Date.parse(record.updatedAt) <= Date.parse(previous.updatedAt)
+      ? new Date(Date.parse(previous.updatedAt) + 1).toISOString()
+      : record.updatedAt;
+    const saved = previous ? { ...record, createdAt: previous.createdAt, updatedAt } : record;
+    this.records.set(record.storageKey, structuredClone(saved));
+    return structuredClone(saved);
+  }
+  async delete(key) { return this.records.delete(key); }
+  async list(scope) {
+    return [...this.records.values()].filter(item =>
+      item.ownerAppId === scope.ownerAppId && item.namespace === scope.namespace
+    );
+  }
+  async listAll() { return [...this.records.values()]; }
+  async applyRestore() { throw new Error('Restore is outside this focused project test.'); }
+}
+
+class MemoryAssetStore {
+  supported = true;
+  files = new Map();
+  async put(contract, id, blob) {
+    const bytes = Buffer.from(await blob.arrayBuffer());
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    const reference = {
+      id,
+      ownerAppId: contract.appId,
+      namespace: contract.namespace,
+      mimeType: blob.type || 'application/octet-stream',
+      sizeBytes: blob.size,
+      sha256: digest,
+      storage: 'opfs',
+      createdAt: new Date().toISOString(),
+    };
+    this.files.set(digest, new Blob([bytes], { type: reference.mimeType }));
+    return reference;
+  }
+  async get(contract, reference) {
+    assert.equal(reference.ownerAppId, contract.appId);
+    assert.equal(reference.namespace, contract.namespace);
+    const blob = this.files.get(reference.sha256);
+    if (!blob) throw new Error('Synthetic local media asset is missing.');
+    const bytes = Buffer.from(await blob.arrayBuffer());
+    assert.equal(bytes.length, reference.sizeBytes);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), reference.sha256);
+    return blob;
+  }
+}
+
+function legacyProject(version = 4) {
+  return {
+    app: 'Espen Pro',
+    version,
+    duration: 30,
+    canvasSize: { width: 1280, height: 720 },
+    frame: { bg: 'slate', pad: 28, rad: 14, zoom: 1.15, panX: -4, panY: 7, audioOffset: 0.2 },
+    color: { lut: 'teal-cinema', exp: 104, con: 112, sat: 106 },
+    audio: { gain: 92, fade: 0.8, voiceEq: true },
+    clips: [
+      {
+        id: 'screen-main',
+        track: 'media',
+        kind: 'video',
+        title: 'Screen capture',
+        start: 0,
+        end: 12,
+        sourceStart: 1.5,
+        volume: 95,
+        behavior: 'kenBurns',
+        mediaName: 'screen-capture.webm',
+        mediaSourceId: 'screen-capture',
+        requiresMediaRelink: false,
+        keyframes: [
+          { time: 6, x: 90, y: 40, scale: 1.4, rotation: 8, opacity: 85, easing: 'easeOut' },
+          { time: 2, x: 0, y: 0, scale: 1, rotation: 0, opacity: 100, easing: 'linear' },
+        ],
+      },
+      {
+        id: 'voice-main',
+        track: 'audio',
+        kind: 'audio',
+        title: 'Voiceover',
+        start: 0,
+        end: 18,
+        mediaName: 'voice.wav',
+        mediaSourceId: 'voice-source',
+        requiresMediaRelink: true,
+      },
+      {
+        id: 'headline',
+        track: 'caption',
+        kind: 'title',
+        title: 'Opening title',
+        text: 'A new story, told in motion.',
+        start: 1,
+        end: 5,
+        behavior: 'wordCascade',
+        keyframes: [
+          { time: 0, x: 0, y: 0, scale: 1, rotation: 0, opacity: 0, easing: 'easeIn' },
+          { time: 3, x: 80, y: -12, scale: 1.2, rotation: 0, opacity: 100, easing: 'easeInOut' },
+        ],
+      },
+      {
+        id: 'callout',
+        track: 'overlay',
+        kind: 'callout',
+        title: 'A small detail',
+        text: 'Keep looking.',
+        start: 4,
+        end: 9,
+        behavior: 'bounceWobble',
+      },
+    ],
+  };
+}
+
+validateExperienceManifest(ESPEN_PRO_MANIFEST);
+assert.equal(ESPEN_PRO_MANIFEST.id, 'espen-pro');
+assert.equal(ESPEN_PRO_MANIFEST.storage.owner, 'espen-pro');
+assert.equal(ESPEN_PRO_MANIFEST.storage.namespace, 'espen-pro/projects');
+assert.equal(ESPEN_PRO_MEDIA_CONTRACT.namespace, 'espen-pro/media');
+assert.equal(ESPEN_PRO_PROJECT_FORMAT, 'curioid-espen-pro-project');
+assert.equal(ESPEN_PRO_EFFECT_IDS.length, 61);
+assert.equal(new Set(ESPEN_PRO_EFFECT_IDS).size, ESPEN_PRO_EFFECT_IDS.length);
+
+const v3 = importLegacyEspenProject(legacyProject(3), {
+  id: 'legacy-v3',
+  title: 'Legacy V3 Edit',
+  now: () => new Date('2026-12-01T10:00:00.000Z'),
+});
+const v4 = importLegacyEspenProject(legacyProject(4), {
+  id: 'legacy-v4',
+  title: 'Legacy V4 Edit',
+  now: () => new Date('2026-12-02T10:00:00.000Z'),
+});
+for (const project of [v3, v4]) {
+  assert.equal(validateEspenProProject(project), true);
+  assert.equal(project.project.version, 4, 'Both legacy schemas normalize to the current compatible v4 interchange shape.');
+  assert.equal(project.mediaAssets.length, 0, 'Legacy JSON contains no embedded binary media.');
+  assert.ok(project.project.clips.filter(clip => ['media', 'audio'].includes(clip.track)).every(clip => clip.requiresMediaRelink),
+    'Imported media stays explicitly marked for relinking until a local asset is attached.');
+  assert.deepEqual(project.project.clips[0].keyframes.map(key => key.time), [2, 6]);
+}
+assert.equal(v3.sourceVersion, 3);
+assert.equal(v4.sourceVersion, 4);
+assert.equal(v4.project.frame.bg, 'slate');
+assert.equal(v4.project.color.lut, 'teal-cinema');
+assert.equal(v4.project.clips.find(clip => clip.id === 'headline')?.text, 'A new story, told in motion.');
+assert.equal(v4.project.clips.find(clip => clip.id === 'headline')?.keyframes.length, 2);
+
+const badInputs = [
+  { ...legacyProject(), app: 'Another Editor' },
+  { ...legacyProject(), version: 2 },
+  { ...legacyProject(), duration: 0 },
+  { ...legacyProject(), duration: 3601 },
+  { ...legacyProject(), canvasSize: { width: 4096, height: 4096 } },
+  { ...legacyProject(), clips: Array.from({ length: 257 }, (_, index) => ({ id: 'clip-' + index, track: 'overlay', kind: 'callout', start: 0, end: 1 })) },
+  { ...legacyProject(), clips: [{ ...legacyProject().clips[0], id: 'bad-effect', behavior: 'made-up-effect' }] },
+  { ...legacyProject(), clips: [{ ...legacyProject().clips[0], id: 'wrong-track', track: 'audio', kind: 'video' }] },
+  { ...legacyProject(), clips: [{ ...legacyProject().clips[0], id: 'bad-keyframes', keyframes: Array.from({ length: 65 }, (_, index) => ({ time: index / 10 })) }] },
+  { ...legacyProject(), clips: [{ ...legacyProject().clips[0], id: 'duplicate-keyframes', keyframes: [
+    { time: 1, x: 0, y: 0, scale: 1, rotation: 0, opacity: 100 },
+    { time: 1.0001, x: 1, y: 1, scale: 1, rotation: 0, opacity: 100 },
+  ] }] },
+  { ...legacyProject(), clips: [{ ...legacyProject().clips[0], id: 'bad-media-id', mediaSourceId: '../outside' }] },
+];
+for (const bad of badInputs) {
+  assert.throws(() => importLegacyEspenProject(bad, { id: 'reject-me', title: 'Reject me' }));
+}
+assert.throws(
+  () => importLegacyEspenProject('{not json', { id: 'bad-json', title: 'Bad JSON' }),
+  /malformed/,
+);
+assert.throws(
+  () => importLegacyEspenProject(' '.repeat(2 * 1024 * 1024 + 1), { id: 'too-large', title: 'Oversized' }),
+  /2 MiB/,
+);
+assert.throws(
+  () => importLegacyEspenProject(legacyProject(), { id: '../bad', title: 'Unsafe ID' }),
+  /project ID/,
+);
+
+const keyframe = keyframeAt(v4.project.clips[0], 5);
+assert.ok(Math.abs(keyframe.scale - 1.2) < 0.0001);
+assert.ok(Math.abs(keyframe.opacity - 92.5) < 0.0001);
+
+const driver = new MemoryRecordDriver();
+const storage = createAppStorage(ESPEN_PRO_PROJECT_CONTRACT, driver);
+const assets = new MemoryAssetStore();
+const service = createEspenProProjectService(storage, assets);
+const record = await service.createFromLegacy(legacyProject(4), { id: 'project-alpha', title: 'Alpha Project' });
+assert.equal(record.ownerAppId, 'espen-pro');
+assert.equal(record.namespace, 'espen-pro/projects');
+assert.equal(record.schemaVersion, 1);
+assert.equal((await service.load('project-alpha'))?.project.id, 'project-alpha');
+await assert.rejects(
+  () => service.createFromLegacy(legacyProject(4), { id: 'project-alpha', title: 'Duplicate Project' }),
+  /already exists/,
+);
+
+const localVideo = new Blob([Buffer.from([0, 1, 2, 3, 4, 5, 6, 7])], { type: 'video/webm' });
+const attached = await service.attachMedia('project-alpha', 'screen-capture', 'screen capture.webm', localVideo, record.updatedAt);
+assert.ok(attached);
+assert.equal(attached.ownerAppId, 'espen-pro');
+const loaded = await service.load('project-alpha');
+assert.ok(loaded);
+assert.equal(loaded.project.mediaAssets.length, 1);
+assert.equal(loaded.project.project.clips.find(clip => clip.id === 'screen-main')?.requiresMediaRelink, false);
+const reopenedMedia = await service.readMedia('project-alpha', 'screen-capture');
+assert.equal(reopenedMedia.type, 'video/webm');
+assert.deepEqual(Buffer.from(await reopenedMedia.arrayBuffer()), Buffer.from(await localVideo.arrayBuffer()));
+
+const legacyExport = await service.exportLegacy('project-alpha');
+assert.equal(legacyExport.version, 4);
+assert.equal(legacyExport.clips.find(clip => clip.id === 'screen-main')?.requiresMediaRelink, true,
+  'Legacy JSON export must clearly request relinking because it does not embed binary media.');
+assert.equal(legacyExport.clips.find(clip => clip.id === 'screen-main')?.mediaName, 'screen-capture.webm');
+assert.equal(legacyExport.clips.find(clip => clip.id === 'headline')?.text, 'A new story, told in motion.');
+
+await assert.rejects(
+  () => service.attachMedia('project-alpha', 'screen-capture', 'wrong-image.png', new Blob([Buffer.from([1, 2])], { type: 'image/png' }), loaded.record.updatedAt),
+  /does not match/,
+);
+await assert.rejects(
+  () => service.attachMedia('project-alpha', 'unknown-source', 'unknown.webm', localVideo, loaded.record.updatedAt),
+  /not referenced/,
+);
+assert.equal(await storage.list().then(records => records.length), 1);
+
+const foreignStorage = createAppStorage({ appId: 'umbra-os', namespace: 'umbra-os/documents', schemaVersion: 1 }, driver);
+await foreignStorage.put('same-id', { note: 'different owner, different key' });
+assert.equal(await storage.list().then(records => records.length), 1,
+  'An Espen Pro query must never include another app owner, even when record IDs are equal.');
+assert.equal((await foreignStorage.list()).length, 1);
+assert.equal(await driver.listAll().then(records => records.length), 2);
+
+const stale = await service.save(loaded.project, record.updatedAt);
+assert.equal(stale, null, 'A stale project revision must not overwrite an attached media update.');
+
+const tampered = structuredClone(loaded.project);
+tampered.mediaAssets[0].reference.sha256 = 'f'.repeat(64);
+assert.equal(validateEspenProProject(tampered), true,
+  'The record schema validates reference shape; the asset driver verifies actual bytes on read.');
+await assert.rejects(
+  () => service.readMedia('project-alpha', 'screen-capture'),
+  /SHA-256/,
+);
+assert.equal(service ? true : false, true);
+
+const sourceFixtureRecord = createStoredRecord(
+  ESPEN_PRO_PROJECT_CONTRACT,
+  'synthetic-only',
+  { project: 'fixture' },
+  { now: () => new Date('2026-12-01T00:00:00.000Z') },
+);
+assert.equal(sourceFixtureRecord.ownerAppId, 'espen-pro');
+
+console.log('Espen Pro 2.0 project compatibility checks passed:');
+console.log('- Legacy schema v3 and v4 import into one versioned 2.0 project envelope.');
+console.log('- Project structure, clips, all 61 original effects, keyframes and relink metadata are validated.');
+console.log('- Project limits, unsafe IDs, invalid motion effects, malformed JSON and duplicate/oversized keyframes fail closed.');
+console.log('- App-owned IndexedDB record writes use compare-and-put revision protection.');
+console.log('- Media attachments remain local, are content-addressed and are verified on read.');
+console.log('- Legacy JSON export preserves project features while marking external media for explicit relinking.');
+console.log('- Synthetic media only. No visitor data or production storage is read.');
