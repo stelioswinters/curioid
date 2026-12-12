@@ -36,6 +36,6 @@ assert.match(controller,/basicOnlyElements\.forEach/);
 assert.match(controller,/advancedMoreButton\?\.addEventListener/);
 
 assert.equal(categories.length,6);
-assert.equal(experiences.length,53);
-assert.equal(new Set(experiences.map(item=>item.id)).size,53);
-console.log('Homepage disclosure contracts passed: Basic by default, full catalogue reveal paths, six categories, 53 stable experience IDs and six native expandable workshops.');
+assert.equal(experiences.length,54);
+assert.equal(new Set(experiences.map(item=>item.id)).size,54);
+console.log('Homepage disclosure contracts passed: Basic by default, full catalogue reveal paths, six categories, 54 stable experience IDs and six native expandable workshops.');
