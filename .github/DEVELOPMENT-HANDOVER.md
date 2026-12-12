@@ -1,6 +1,6 @@
 # CURIOID 2.0 development handover
 
-**Updated:** 12 December 2026, 02:05 UTC  
+**Updated:** 12 December 2026, 02:10 UTC  
 **Repository:** https://github.com/stelioswinters/curioid  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** https://github.com/stelioswinters/curioid/pull/56  
@@ -12,7 +12,7 @@
 - Current code candidate head: `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b`.
 - Current `main`: empty-tree commit `3855c3527db6b5ea1d71f32cba907b728f1c86a5`.
 - Preserve the last full v0.1.625 source snapshot `4fb229efa31144272f51c03135b5de3475507421` as rollback and recovery evidence. Do not merge this rebuild into the empty tree.
-- The prior accepted code head `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a` passed push workflow [48913033315](https://github.com/stelioswinters/curioid/actions/runs/48913033315) and PR workflow [48913038364](https://github.com/stelioswinters/curioid/actions/runs/48913038364), with all 28 steps successful. The current candidate adds the four remaining Strange Archive worlds. On current head `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b`, type-check/Astro/static build and combined legacy-route assembly passed. The PR workflow [48916661315](https://github.com/stelioswinters/curioid/actions/runs/48916661315) has also passed the Museum browser check and both new Strange Archive-specific checks. Full push and PR workflows are still completing their final shared preview and screenshot steps. Do not treat the whole run as complete until its final conclusion is successful.
+- The prior accepted code head `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a` passed push workflow [48913033315](https://github.com/stelioswinters/curioid/actions/runs/48913033315) and PR workflow [48913038364](https://github.com/stelioswinters/curioid/actions/runs/48913038364), with all 28 steps successful. The current candidate adds the four remaining Strange Archive worlds. On code head `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b`, both push workflow [48916655141](https://github.com/stelioswinters/curioid/actions/runs/48916655141) and PR workflow [48916661315](https://github.com/stelioswinters/curioid/actions/runs/48916661315) completed successfully with all 26 steps, including all four Strange Archive browser checks. The final responsive layout patch is on candidate `5e9b9da4d0c1042a184ce29ef80b997097c7d8ec`. Its push workflow [48916968581](https://github.com/stelioswinters/curioid/actions/runs/48916968581) and PR workflow [48916971375](https://github.com/stelioswinters/curioid/actions/runs/48916971375) are still running. Both have passed source and storage prechecks, TypeScript/Astro/static build and combined route assembly. The Chromium suite is in progress. Do not mark the final responsive patch as fully accepted until both workflows finish successfully.
 
 ## Accepted 2.0 foundation
 
@@ -125,6 +125,14 @@ Dedicated exact-head acceptance on candidate `0c50bb9b643ec1c54f42ff98673e018bc6
 - The PR workflow run is [48916661315](https://github.com/stelioswinters/curioid/actions/runs/48916661315). Its archive-specific browser and source-contract steps passed. The whole PR workflow is still completing its final combined game and responsive screenshot checks at this handover update. Push workflow [48916655141](https://github.com/stelioswinters/curioid/actions/runs/48916655141) is checking the same candidate. Record the final workflow conclusions separately when they finish.
 
 Implementation and dedicated archive acceptance are complete on the candidate. Human visual review, full keyboard/screen-reader review and special Room 00-59 / Field Notes migration are still open. These four story worlds have not been merged or deployed.
+
+
+### Final door-grid responsive correction
+
+- Code commit `2703e364fc2d25cc4854f71c87d4bbfd110f0d15` corrects the Registry of Unreturned Doors list class so the existing two-column desktop grid and one-column mobile rule actually apply.
+- Browser contract commit and current code candidate: `5e9b9da4d0c1042a184ce29ef80b997097c7d8ec`.
+- The Strange Archive browser test now explicitly asserts two grid columns at desktop width and one at mobile width.
+- The previous exact-head candidate `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b` passed both full 26-step workflows. The new candidate has passed type-check/Astro/static build and combined route assembly in both new runs; its full Chromium results are still pending.
 
 ## Release boundary
 
