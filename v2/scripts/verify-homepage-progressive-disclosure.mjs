@@ -12,6 +12,14 @@ assert.match(page,/id="homepage-mode-basic"[^>]*aria-pressed="true"/);
 assert.match(page,/id="homepage-mode-advanced"[^>]*aria-pressed="false"/);
 assert.match(page,/<section class="catalogue-section" id="catalogue"[^>]*hidden>/,
  'The full catalogue must not dominate the default homepage.');
+assert.equal((page.match(/data-advanced-section[^>]*hidden/g)||[]).length,4,
+ 'The creative workshops, story gallery, personal tools and migration details must be hidden in Basic mode.');
+assert.match(page,/<div class="basic-mode-more" data-basic-only>/,
+ 'Basic mode should offer a compact route into Advanced mode.');
+assert.ok(page.includes('id="homepage-mode-advanced-more"'));
+assert.ok(page.includes('href="/curioid/apps/field-notes/"'),
+ 'Field Notes must remain reachable without exposing the full advanced panels.');
+
 assert.ok(page.includes('data-open-catalogue'),'Category shortcuts and the Catalogue link must reveal the full catalogue.');
 assert.match(page,/<details class="workshop-card">/,'Connected workshops must use native expandable details.');
 assert.doesNotMatch(page,/<details class="workshop-card" open>/,'Workshop details must start collapsed.');
@@ -22,6 +30,11 @@ assert.match(controller,/if \(input\.value\.trim\(\) && homepageMode === 'basic'
  'A non-empty search must reveal the filtered catalogue.');
 assert.match(controller,/setHomepageMode\('advanced', \{ scrollToCatalogue: true \}\)/,
  'Intent cards must reveal and navigate to their matching catalogue results.');
+
+assert.match(controller,/advancedSections\.forEach/);
+assert.match(controller,/basicOnlyElements\.forEach/);
+assert.match(controller,/advancedMoreButton\?\.addEventListener/);
+
 assert.equal(categories.length,6);
 assert.equal(experiences.length,53);
 assert.equal(new Set(experiences.map(item=>item.id)).size,53);
