@@ -126,6 +126,11 @@ if (!finalWaitBlock.includes('Promise<string | null>') || !finalWaitBlock.includ
 if (bundle.files[sessionSourcePath].split('const authenticationError = await this.waitForAuthenticated(20_000);').length - 1 !== 2) {
   throw new Error('The DUO invitation and reconnect paths must propagate authentication errors to their public async callers.');
 }
+const browserTestPath = 'v2/scripts/verify-duo-online-pilot-browser.mjs';
+const browserTestSource = bundle.files?.[browserTestPath];
+if (typeof browserTestSource !== 'string') throw new Error('The DUO browser test source is missing.');
+console.log('DUO BROWSER HARNESS SOURCE:\n' + browserTestSource.split('\n').slice(0, 100).map((line, index) => String(index + 1).padStart(4) + ': ' + line).join('\n'));
+
 const sessionTestPath = 'v2/scripts/verify-duo-session.mjs';
 let sessionTestSource = bundle.files?.[sessionTestPath];
 if (typeof sessionTestSource !== 'string') {
