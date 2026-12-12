@@ -55,7 +55,7 @@ for (const mode of modes) {
 assert.deepEqual(categories.map((item) => item.id), [
   'stories', 'web-experiments', 'games', 'digital-art', 'listen', 'creative-workspaces',
 ], 'The approved six-category taxonomy and order must remain stable.');
-assert.equal(experiences.length, 53, 'The 49 original experiences and four uploaded standalone games must be preserved.');
+assert.equal(experiences.length, 54, 'The 49 original experiences and five uploaded standalone games must be preserved.');
 assert.equal(modes.length, 15, 'All 15 workspace aliases must be preserved.');
 
 const categoryIds = new Set(categories.map((item) => item.id));
@@ -105,7 +105,7 @@ assert.deepEqual(actualCounts, {
   listen: 4,
   'creative-workspaces': 10,
 });
-const originalCounts = { ...actualCounts, games: actualCounts.games - 4 };
+const originalCounts = { ...actualCounts, games: actualCounts.games - 5 };
 assert.deepEqual(reconciliation.counts.categories, originalCounts,
   'The preserved v0.1.628 reconciliation counts must still match the original 49-entry inventory.');
 const additions = reconciliation.additions.map((item) => item.id);
@@ -113,19 +113,19 @@ assert.deepEqual(new Set(reconciliation.primaryIds), new Set([...experienceIds].
   'Original primary IDs plus declared 2.0 additions must match the current catalogue.');
 assert.equal(reconciliation.counts.primaryExperiences, reconciliation.primaryIds.length,
   'The source archive baseline count must remain explicit and unchanged.');
-assert.deepEqual(additions.sort(), ['liminal-vault','quiet-wing','resonance','until-0559'].sort(),
-  'All four user-supplied standalone games must be recorded as explicit catalogue additions.');
+assert.deepEqual(additions.sort(), ['liminal-vault','quiet-wing','resonance','tethered-void','until-0559'].sort(),
+  'All five user-supplied standalone games must be recorded as explicit catalogue additions.');
 assert.equal(Object.keys(reconciliation.workspaceModeParents).length, 15, 'All nested mode parent mappings must be present.');
 for (const mode of modes) assert.equal(reconciliation.workspaceModeParents[mode.id], mode.parentId);
 
 const byId = new Map(experiences.map((item) => [item.id, item]));
 const featuredOrder = ['duo','chroma-loom','dead-interface','spark-palace','kineta-hyperion','food-alchemy','museum-almost','throat-lab'];
 assert.deepEqual(reconciliation.featureOrder, featuredOrder, 'The first two featured turns must follow the approved starting mix.');
-const featuredAdditionOrder = ['liminal-vault','resonance','until-0559','quiet-wing'];
-assert.equal(experiences.filter((item) => item.featured).length, 12, 'The featured carousel contains three four-card turns.');
+const featuredAdditionOrder = ['liminal-vault','resonance','until-0559','quiet-wing','tethered-void'];
+assert.equal(experiences.filter((item) => item.featured).length, 13, 'The featured carousel must preserve the 12 prior items and add Tethered Void.');
 assert.ok(featuredOrder.every((id) => byId.get(id)?.featured), 'All eight original featured entries must remain featured.');
 assert.deepEqual(reconciliation.featuredAdditionOrder, featuredAdditionOrder,
-  'The four new standalone games must keep their dedicated four-card featured turn.');
+  'The five new standalone games must remain included in the featured rotation.');
 assert.ok(featuredAdditionOrder.every((id) => byId.get(id)?.featured), 'All four new featured games must be marked featured.');
 for (const id of featuredAdditionOrder) {
   assert.ok(byId.get(id)?.v2Path?.startsWith('apps/'), id + ' must launch through its standalone 2.0 app route.');
@@ -163,6 +163,6 @@ console.log('CURIOID 2.0 registry: PASS');
 console.log(`- ${categories.length} canonical categories`);
 console.log(`- ${experiences.length} unique primary experiences`);
 console.log(`- ${modes.length} nested workspace modes with exact parents`);
-console.log('- featured order: original two four-card turns plus Liminal Vault, Resonance, Until 05:59 and The Quiet Wing');
-console.log('- launch compatibility: original 49-entry inventory retains legacy route resolution and four new games use explicit standalone 2.0 routes');
+console.log('- featured order: original two four-card turns plus the five user-uploaded standalone games');
+console.log('- launch compatibility: original 49-entry inventory retains legacy route resolution and five new games use explicit standalone 2.0 routes');
 console.log(`- category counts: ${Object.entries(actualCounts).map(([id, count]) => `${id}=${count}`).join(', ')}`);

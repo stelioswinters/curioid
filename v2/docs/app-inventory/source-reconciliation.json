@@ -278,25 +278,33 @@
       "source": "user-uploaded standalone HTML",
       "launch": "v2Path: apps/quiet-wing/",
       "asset": "v2/public/games/quiet-wing.html"
+    },
+    {
+      "id": "tethered-void",
+      "title": "Tethered Void",
+      "source": "user-uploaded standalone HTML on main, commit c1b8472720c0a273bb653736e512d1b423d05efa",
+      "launch": "v2Path: apps/tethered-void/",
+      "asset": "v2/public/games/tethered-void.html"
     }
   ],
   "featuredAdditionOrder": [
     "liminal-vault",
     "resonance",
     "until-0559",
-    "quiet-wing"
+    "quiet-wing",
+    "tethered-void"
   ],
   "currentInventory": {
-    "primaryExperiences": 53,
+    "primaryExperiences": 54,
     "workspaceModes": 15,
     "categories": {
       "stories": 5,
       "web-experiments": 7,
-      "games": 15,
+      "games": 16,
       "digital-art": 12,
       "listen": 4,
       "creative-workspaces": 10
     },
-    "note": "The original v0.1.628 counts and primaryIds above remain a preserved baseline. currentInventory adds the four user-supplied standalone games listed in additions."
+    "note": "The original v0.1.628 counts and primaryIds above remain a preserved baseline. currentInventory adds the five user-supplied standalone games listed in additions."
   }
 }
