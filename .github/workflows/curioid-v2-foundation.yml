@@ -57,6 +57,10 @@ jobs:
       - name: Install foundation dependencies
         working-directory: v2
         run: npm install --no-audit --no-fund
+      - name: Exercise the Espen Pro top-level editor and local project persistence
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:espen-pro-editor-browser
       - name: Type-check and build static site
         working-directory: v2
         run: npm run check && npm run build
@@ -146,10 +150,6 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:espen-pro-browser
-      - name: Exercise the Espen Pro top-level editor and local project persistence
-        working-directory: v2
-        timeout-minutes: 5
-        run: npm run check:espen-pro-editor-browser
       - name: Start exact-head static preview
         working-directory: v2
         run: |
