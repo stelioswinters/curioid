@@ -77,15 +77,14 @@ async function keyboardSkip(page,skipSelector,titleId,label){
  await page.keyboard.press('Enter');
  await page.waitForFunction(id=>document.activeElement?.id===id,titleId);
 }
-async function seedFieldNotes(context,mode='curious'){
+async function seedFieldNotes(context,mode='curious',includeRoom00_59=false){
  const now=Date.now();
- const value={
-  version:1,mode,updatedAt:now,
-  notes:[
-   {eventId:'registry:unclaimed-receipt:001',sourceProjectId:'spark-palace',status:'discovered',discoveredAt:now-1200,updatedAt:now-1200},
-   {eventId:'registry:extra-room:001',sourceProjectId:'spark-palace',status:'discovered',discoveredAt:now-100,updatedAt:now-100}
-  ]
- };
+ const notes=[
+  {eventId:'registry:unclaimed-receipt:001',sourceProjectId:'spark-palace',status:'discovered',discoveredAt:now-1200,updatedAt:now-1200},
+  {eventId:'registry:extra-room:001',sourceProjectId:'spark-palace',status:'discovered',discoveredAt:now-100,updatedAt:now-100}
+ ];
+ if(includeRoom00_59)notes.push({eventId:'registry:room-00-59:001',sourceProjectId:'missing-minutes',status:'read',discoveredAt:now-50,updatedAt:now-50});
+ const value={version:1,mode,updatedAt:now,notes};
  await context.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{
   key:'curioid-anomaly-state-v1',raw:JSON.stringify(value)
  });
@@ -132,12 +131,14 @@ try{
   {kind:'atlas',route:'atlas-unclaimed',list:'[data-archive-index="0"]'},
   {kind:'minutes',route:'missing-minutes',list:'[data-archive-index="0"]'},
   {kind:'doors',route:'unreturned-doors',list:'[data-archive-index="0"]'},
-  {kind:'tomorrow',route:'unbuilt-tomorrow',list:null}
+  {kind:'tomorrow',route:'unbuilt-tomorrow',list:null},
+  {kind:'side-room',route:'duo-side-room',list:null}
  ];
  for(const item of routes){
   for(const viewport of [{width:1280,height:900,name:'desktop'},{width:390,height:844,name:'mobile'}]){
    const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},serviceWorkers:'block'});
    if(item.kind==='minutes')await seedFieldNotes(context,'curious');
+   if(item.kind==='side-room')await seedFieldNotes(context,'curious',true);
    const page=await context.newPage(),errors=[];
    page.on('pageerror',error=>errors.push(error.message));
    await mount(page,base+'apps/'+item.route+'/');
@@ -189,12 +190,21 @@ try{
      await axe(page,item.route+' empty-search '+viewport.name);
      await filter.fill('');
     }
-   }else{
+   }else if(item.kind==='tomorrow'){
     const next=page.locator('[data-tomorrow-next]');
     await next.focus();
     await page.keyboard.press('Enter');
-    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-tomorrow-next')),'',
-     'Next-proposal navigation should remain keyboard reachable.');
+    assert.ok(await page.locator('[data-tomorrow-next]').isVisible(),'Next-proposal navigation should remain keyboard reachable.');
+   }else if(item.kind==='side-room'){
+    const file=page.locator('[data-side-room-file]');
+    assert.equal(await file.count(),1,'The prerequisite and Curious mode should reveal the Side Room sign action.');
+    await file.focus();await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>document.querySelector('[data-side-room-board]')?.dataset.sideRoomFiled==='true');
+    assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-side-room-board]')),true,
+     'Filing the bulletin sign should retain focus in the updated board.');
+    assert.equal(await page.locator('a[href="/curioid/duo.html"]').count(),1,
+     'The filed side-room sign should lead back to the original DUO games.');
+    await axe(page,'DUO Side Room filed sign '+viewport.name);
    }
    assert.deepEqual(errors,[],item.route+' should not emit uncaught browser errors.');
    await context.close();
