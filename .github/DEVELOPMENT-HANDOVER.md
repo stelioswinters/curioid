@@ -559,3 +559,57 @@ These are temporary GitHub Actions preview artifacts. They are not the final ful
 ### Preservation and release boundary
 
 PR #56 remains open and unmerged. Do not merge this rebuild into the empty-tree production baseline or treat preview artifacts as a deployable release. Production, Pages configuration, DNS, Cloudflare settings, custom-domain hosting, visitor browser storage and real visitor data remain untouched. Human acceptance, physical-device validation, merge and deployment remain separate gates.
+
+
+
+## Current execution checkpoint, 12 December 2026: Espen Pro timeline, motion, keyframe and overlay runtime acceptance
+
+### Exact source, PR and workflow state
+
+- Repository: `stelioswinters/curioid`.
+- Active branch: `rebuild/curioid-2.0-foundation`.
+- Exact application and test head accepted by both workflows: `b48167519f4aa71d0145ee03c3045dee50913ef6`.
+- PR #56 remains open, unmerged and mergeable: https://github.com/stelioswinters/curioid/pull/56.
+- Push workflow [48997066790](https://github.com/stelioswinters/curioid/actions/runs/48997066790) and pull-request workflow [48997074390](https://github.com/stelioswinters/curioid/actions/runs/48997074390) both completed all 41 steps successfully on this exact head.
+- Both workflows passed repository source and ownership contracts, strict TypeScript/Astro diagnostics, static build, combined route assembly, existing app browser suites, accessibility checks, offline/service-worker preservation, IndexedDB/OPFS recovery and browser restart, DUO Online invitation/moves/reconnect, five imported games, real Espen Pro project storage, the top-level editor, four viewport capture and artifact cleanup.
+
+### Espen Pro runtime correction
+
+- The first-party route `/curioid/apps/espen-pro/` now loads the original editor stylesheet `v2/public/espen-pro/espen-pro.css`. The source contract asserts the route loads it and that timeline, clip, trim-handle and Minimal View rules exist.
+- The editor bundle had two overlay text draw calls that passed an undefined local variable `t` instead of the actual playhead time. Applying a motion preset and seeking to the overlay caused repeated `t is not defined` browser errors. Both callout and title/lower-third rendering now receive `state.currentTime`.
+- The exact SHA-384 pin in `v2/src/experiences/espen-pro.ts` was refreshed after the bundle correction. Current editor pin: `sha384-GgXIBNG+GACeWnYhM+LgjT0j2MqicPpHsMdvJyh4dEMh5OnCcAcnbEfnD1HC4Nfn`.
+- `v2/scripts/verify-espen-pro-project.mjs` now guards the overlay text time arguments, the route stylesheet and timeline layout, and verifies the engine and editor SHA-384 pins against their exact committed bytes.
+
+### Accepted Espen Pro editor browser coverage
+
+The editor browser suite uses synthetic local media fixtures and real Chromium browser APIs. It now verifies:
+
+- A finite-duration VP8 WebM video is imported, decoded to its 160 by 90 frame size, placed on the timeline, played, paused, split and trimmed using the real visible timeline handle.
+- Split segments preserve their shared source identity and source-time offset. Project save/reopen restores the local media from owner-scoped OPFS. Legacy JSON loading followed by explicit filename-based relinking restores the same source across both split segments.
+- A split clip can be dragged from Video 1 to Video 2 and back. The test verifies the timeline start/end stay unchanged, Video 2 uses `trackIndex: 1` and `mediaLayout: "pip"`, and the return to Video 1 restores full-frame layout.
+- A real motion preset can be applied and undone/redone. A keyframe can be pinned with exact values: local time 1 second, X 24, Y -12, scale 1.4, rotation 15 degrees, opacity 85 percent and linear interpolation. The keyframe change also passes undo/redo.
+- The SRT fixture resets the playhead to zero before creating its caption so the zero-start timestamp assertion remains independent of keyframe testing.
+- Actual browser downloads are inspected for WebM, WAV, SRT and PNG output. Push output: WebM 27,791 bytes, WAV 176,444 bytes, SRT 142 bytes and PNG 152,786 bytes. PR output: WebM 27,762 bytes, WAV 176,444 bytes, SRT 142 bytes and PNG 152,786 bytes.
+- Screen capture checks cover permission denial, unsupported capability, successful local recording, clip import and track cleanup. Webcam checks cover permission denial, successful stream start and track cleanup. These are deterministic Chromium API mocks, not physical-device permission acceptance.
+- The first-party editor has no iframe, preserves owner-scoped local project save/reopen, and passed the 390-pixel phone layout assertion.
+
+### Duplicate-work closure and remaining gates
+
+- Tethered Void remains an accepted fifth imported game. Do not redo its import or replace the integrated 2.0 route with the raw uploaded source.
+- Espen Pro video import/decode/playback/pause/split/trim/relink, WebM/WAV/SRT/PNG export, screen/webcam lifecycle mocks, effect application, keyframe pinning, undo/redo and Video 1/Video 2 movement are covered by exact-head Chromium acceptance above. Do not list these as unfinished or rebuild them without a concrete new defect.
+- This acceptance does not complete all legacy Espen Pro parity. Continue with audio controls and processing, captions editing workflows beyond SRT output, stage drag/resize, ripple and snapping behavior, additional track arrangements and recovery edge cases. Keep any new tests focused on untested behavior.
+- Real screen/camera hardware permission flows, physical-device memory/performance, two-device DUO testing and owner human visual/keyboard/screen-reader review remain separate acceptance gates. MP4 is not claimed.
+- Keep Espen Pro's registry `v2Path` unset and keep the original `espen-pro.html` launch and source as the rollback path until all remaining parity and physical-browser gates pass.
+
+### Next work, highest priority first
+
+1. Continue Espen Pro feature parity with focused browser tests and fixes for audio gain/fade/offset/voice clarity, stage drag/resize, caption editing, ripple/snap behavior and remaining multi-track combinations. Do not redo the accepted Video 1/Video 2 movement and video import/export checks.
+2. Validate real screen capture and webcam permissions, device lifecycle and cleanup on supported physical browsers.
+3. Continue the remaining app-family migrations and portfolio route/feature parity.
+4. Complete human keyboard, screen-reader and visual review; real-device performance and memory profiling; offline/update; backup/restore; hosting and rollback verification.
+5. Validate DUO Online on two physically separate devices and at least one adverse network.
+6. Build a final full-source ZIP and checksum only from an exact accepted commit after release gates and explicit cutover approval.
+
+### Preservation and release boundary
+
+PR #56 remains open and unmerged. `main`, production, the live site, Pages configuration, DNS, Cloudflare settings, custom-domain hosting, visitor browser storage and real visitor data remain untouched. CI preview artifacts are not a deployable release. Human acceptance, physical-device validation, merge and production deployment remain separate gates.
