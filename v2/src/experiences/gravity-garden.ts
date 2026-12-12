@@ -34,6 +34,9 @@ export const GRAVITY_GARDEN_MANIFEST: ExperienceManifest = Object.freeze({
 function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
+function pickGardenColor(): string {
+  return MINERAL_COLORS[Math.floor(Math.random() * MINERAL_COLORS.length)] ?? '#d6ff69';
+}
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -208,11 +211,13 @@ export function createGravityGardenModule(): ExperienceModule {
         burns = burns.filter(burn => burn.age < burn.duration);
         for (let i = 1; i < bodies.length; i++) {
           const body = bodies[i];
+          if (!body) continue;
           let ax = 0;
           let ay = 0;
           for (let j = 0; j < bodies.length; j++) {
             if (i === j) continue;
             const attractor = bodies[j];
+            if (!attractor) continue;
             const dx = (attractor.x - body.x) * aspect;
             const dy = attractor.y - body.y;
             const d2 = dx * dx + dy * dy + softening * softening;
@@ -231,6 +236,7 @@ export function createGravityGardenModule(): ExperienceModule {
         }
         for (let i = 1; i < bodies.length; i++) {
           const body = bodies[i];
+          if (!body) continue;
           body.x += body.vx * step / aspect;
           body.y += body.vy * step;
           body.trail.push({ x: body.x * width, y: body.y * height });
@@ -244,7 +250,7 @@ export function createGravityGardenModule(): ExperienceModule {
         if (hole) {
           for (let j = bodies.length - 1; j > 0; j--) {
             const other = bodies[j];
-            if (other === hole || other.isBlackHole) continue;
+            if (!other || other === hole || other.isBlackHole) continue;
             const distance = Math.hypot((other.x - hole.x) * width, (other.y - hole.y) * height);
             if (distance < hole.r + other.r * 1.25 + 4) {
               hole.m = Math.min(22, hole.m + other.m * 0.22);
@@ -385,8 +391,12 @@ export function createGravityGardenModule(): ExperienceModule {
         context2d.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
         gridCanvas = null;
         if (bodies.length) {
-          bodies[0].trail = [];
-          for (let i = 1; i < bodies.length; i++) bodies[i].trail = [];
+          const central = bodies[0];
+          if (central) central.trail = [];
+          for (let i = 1; i < bodies.length; i++) {
+            const body = bodies[i];
+            if (body) body.trail = [];
+          }
         }
         draw();
       };
@@ -412,7 +422,7 @@ export function createGravityGardenModule(): ExperienceModule {
             vx: -Math.sin(angle) * velocity + spin * (y - 0.5),
             vy: Math.cos(angle) * velocity - spin * ((x - 0.5) * aspect),
             m: randomBetween(2, 8), r: randomBetween(4.8, 7.1),
-            c: MINERAL_COLORS[Math.floor(Math.random() * MINERAL_COLORS.length)],
+            c: pickGardenColor(),
             trail: [], petals: 6 + Math.floor(randomBetween(0, 7)),
             phase: randomBetween(0, Math.PI * 2), size: randomBetween(0.68, 0.9),
           });
@@ -443,7 +453,7 @@ export function createGravityGardenModule(): ExperienceModule {
           vy: Math.cos(angle) * orbitalSpeed - spin * dx,
           m: isBlackHole ? 12 : randomBetween(2, 8),
           r: isBlackHole ? 3.8 : randomBetween(4.8, 7.1),
-          c: isBlackHole ? '#51405f' : MINERAL_COLORS[Math.floor(Math.random() * MINERAL_COLORS.length)],
+          c: isBlackHole ? '#51405f' : pickGardenColor(),
           trail: [], petals: isBlackHole ? 7 : 6 + Math.floor(randomBetween(0, 7)),
           phase: randomBetween(0, Math.PI * 2), size: isBlackHole ? 0.78 : randomBetween(0.68, 0.9),
           isBlackHole,
@@ -466,7 +476,8 @@ export function createGravityGardenModule(): ExperienceModule {
         const index = selected ? bodies.indexOf(selected) : 0;
         const orbitingCount = bodies.length - 1;
         const currentOrbitingIndex = index < 1 ? 0 : index - 1;
-        selected = bodies[1 + ((currentOrbitingIndex + 1) % orbitingCount)] || bodies[1];
+        const next = bodies[1 + ((currentOrbitingIndex + 1) % orbitingCount)];
+        selected = next ?? bodies[1] ?? null;
         updateCount();
         draw();
         setMessage('Bloom selected. Drag it or use the arrow keys to nudge its orbit.', 'normal');
