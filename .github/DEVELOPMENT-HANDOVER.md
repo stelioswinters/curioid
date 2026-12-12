@@ -283,3 +283,46 @@ The legacy DUO multiplayer implementation remains the feature-complete online re
 - PR #56 remains open and unmerged. Passing workflows and preview artifacts do not authorize a merge, release or production cutover.
 - Production, Pages configuration, DNS, Cloudflare settings, custom-domain hosting, visitor browser storage and real visitor project data remain untouched. The earlier custom-domain probe returned HTTP 403 to the GitHub runner, so owner-side hosting behavior remains unverified.
 - Human acceptance, merge and deployment remain separate states.
+
+
+## DUO Online 2.0 session pilot implementation checkpoint, 12 December 2026
+
+### Current source and PR state
+
+- Repository: stelioswinters/curioid.
+- Active branch: rebuild/curioid-2.0-foundation.
+- Branch head at this documentation update: 6f864dfdcd0beddbfd40caf0247101c26ed27f72.
+- PR #56 remains open, unmerged, targeting main.
+- Main remains at 3855c3527db6b5ea1d71f32cba907b728f1c86a5. Preserve the v0.1.625 rollback snapshot 4fb229efa31144272f51c03135b5de3475507421.
+
+### Pilot implementation
+
+The DUO Online 2.0 implementation batch adds an independent first-party 1v1 pilot at /curioid/apps/duo-online-pilot/. It is a standalone Tic-Tac-Toe session app, not a replacement for the full legacy DUO collection and not a duplicate primary catalogue entry.
+
+The batch includes an app manifest and owner namespace duo-online-pilot/session, a session service for secure invitation acceptance, peer authentication, ordered actions, snapshot exchange, sequence-gap recovery and reconnect, and a lazy browser runtime that reuses the legacy HMAC auth and bounded transport helpers. PeerJS remains opt-in and lazy-loaded. A SHA-256 verified source archive restores nine ordinary editable project files under v2/ only.
+
+Source archive SHA-256: 2011fb38f5e17098099fe7d4a813785dd363c881dc56c8e5833c584119ec3ac4.
+
+### Verification status: not yet accepted
+
+Exact-head runs have repeatedly stopped in check:duo-session while exercising the mismatched-invitation scenario. The observed failure is an unhandled rejection from the authentication waiter during fake peer close. The legacy peer-auth and peer-transport contract tests passing does not prove that the new session integration is accepted.
+
+The latest corrective work:
+- Keeps a rejection observer on the internal authentication wait promise while preserving rejection for the caller.
+- Makes fake peer close events asynchronous to better match browser data-channel behavior.
+- Consolidates test transformations against one session-test source variable so a later restore step cannot overwrite earlier fixes.
+- Adds test-scoped unhandled-rejection diagnostics that identify the test responsible and still fail the test run if an unhandled rejection remains.
+
+These changes are diagnostic and stabilization work, not acceptance evidence. Verify the newest exact-head push and PR workflows before marking this checkpoint accepted.
+
+### Remaining work, highest priority first
+
+1. Inspect the newest exact-head workflow logs and fix the real promise ownership or peer-close lifecycle issue. Do not suppress unhandled rejections or weaken invalid-invitation assertions. Run the focused suite under Node 22.23.4, matching CI.
+2. Require check:duo-session, check:duo-online-pilot, the dedicated Chromium invitation/1v1/recovery/reconnect flow and the full CURIOID 2.0 push and PR workflows to pass on one exact head.
+3. Validate invitations, 1v1 play, recovery and reconnect on two physically separate devices and at least one adverse network. Browser automation and two tabs are not physical-device acceptance.
+4. Continue remaining DUO game-family parity after the session foundation is accepted. Keep legacy DUO and its stable routes available until feature parity and rollback are proven.
+5. Continue Espen Pro source/provenance recovery and high-load media import/edit/export migration using synthetic projects and media.
+
+### Preservation boundary
+
+PR #56 remains open and unmerged. Main, the live site, production hosting, DNS, Pages settings, Cloudflare settings, visitor browser storage and real visitor project data remain untouched. Human review, physical-device acceptance, merge and deployment remain separate gates.
