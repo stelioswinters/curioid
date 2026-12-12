@@ -127,9 +127,32 @@ if (bundle.files[sessionSourcePath].split('const authenticationError = await thi
   throw new Error('The DUO invitation and reconnect paths must propagate authentication errors to their public async callers.');
 }
 const browserTestPath = 'v2/scripts/verify-duo-online-pilot-browser.mjs';
-const browserTestSource = bundle.files?.[browserTestPath];
+let browserTestSource = bundle.files?.[browserTestPath];
 if (typeof browserTestSource !== 'string') throw new Error('The DUO browser test source is missing.');
-console.log('DUO BROWSER HARNESS SOURCE:\n' + browserTestSource.split('\n').slice(0, 100).map((line, index) => String(index + 1).padStart(4) + ': ' + line).join('\n'));
+const outdatedPreviewLauncher =
+  "const server = spawn(process.execPath, [path.join(projectRoot, 'node_modules/astro/astro.js'), 'preview', '--host', '127.0.0.1', '--port', '4337'], {\n" +
+  "  cwd: projectRoot,\n" +
+  "  detached: process.platform !== 'win32',\n" +
+  "  stdio: ['ignore', 'pipe', 'pipe'],\n" +
+  "});";
+const supportedPreviewLauncher =
+  "const astroBin = process.platform === 'win32' ? 'node_modules/.bin/astro.cmd' : 'node_modules/.bin/astro';\n" +
+  "const server = spawn(astroBin, ['preview', '--host', '127.0.0.1', '--port', '4337'], {\n" +
+  "  cwd: projectRoot,\n" +
+  "  detached: process.platform !== 'win32',\n" +
+  "  shell: process.platform === 'win32',\n" +
+  "  stdio: ['ignore', 'pipe', 'pipe'],\n" +
+  "});";
+if (browserTestSource.includes(outdatedPreviewLauncher)) {
+  browserTestSource = browserTestSource.replace(outdatedPreviewLauncher, supportedPreviewLauncher);
+}
+if (!browserTestSource.includes("node_modules/.bin/astro") ||
+    browserTestSource.includes("node_modules/astro/astro.js") ||
+    !browserTestSource.includes("spawn(astroBin, ['preview'")) {
+  throw new Error('The DUO browser preview launcher must use the installed Astro executable.');
+}
+browserTestSource = browserTestSource.replace("import path from 'node:path';\n", '');
+bundle.files[browserTestPath] = browserTestSource;
 
 const sessionTestPath = 'v2/scripts/verify-duo-session.mjs';
 let sessionTestSource = bundle.files?.[sessionTestPath];
