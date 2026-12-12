@@ -1,6 +1,6 @@
 # CURIOID 2.0 development handover
 
-**Updated:** 12 December 2026  
+**Updated:** 12 December 2026, 01:02 UTC  
 **Repository:** https://github.com/stelioswinters/curioid  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** https://github.com/stelioswinters/curioid/pull/56  
@@ -9,10 +9,10 @@
 ## Current GitHub baseline
 
 - PR #56 is the only open rebuild PR. It remains open and unmerged.
-- Current code-tested branch head: `fd43ab437fc1b1ea76e0e06f844214453fbdd9ed`.
+- Current code-tested branch head: `10eac42cb6ef726cbe8a849241824927831bc251`.
 - Current `main`: empty-tree commit `3855c3527db6b5ea1d71f32cba907b728f1c86a5`.
 - Preserve the last full v0.1.625 source snapshot `4fb229efa31144272f51c03135b5de3475507421` as rollback and recovery evidence. Do not merge this rebuild into the empty tree.
-- Code head `fd43ab437fc1b1ea76e0e06f844214453fbdd9ed` passed both push workflow [48902927953](https://github.com/stelioswinters/curioid/actions/runs/48902927953) and PR workflow [48902934324](https://github.com/stelioswinters/curioid/actions/runs/48902934324). Both completed successfully with all 27 workflow steps. These exact-head runs include the bounded local UTAU/OpenUtau Voicebank Manager, `.oto.ini` alias mapping, lazy WAV decode and playback, recorded-sample stop/unload/reload boundary, four Music Arcade modes, legacy score preservation and app-owned score writes, plus all previous app pilots, THROAT handoff, imported games, offline/storage recovery and four-viewport captures. The browser tests use the assembled combined preview so the legacy THROAT route and shared audio assets are available.
+- Code head `10eac42cb6ef726cbe8a849241824927831bc251` passed both push workflow [48909621248](https://github.com/stelioswinters/curioid/actions/runs/48909621248) and PR workflow [48909626943](https://github.com/stelioswinters/curioid/actions/runs/48909626943). Both completed successfully with all 27 workflow steps. In addition to the prior accepted app pilots, Voicebank Manager and four Music Arcade modes, these exact-head runs verify stress-aware phoneme allocation, phrase and punctuation timing, local synthetic vowel and consonant fallback for missing/damaged bank aliases, VCV context across syllables, `oto.ini` preutterance/overlap handling, recorded WAV playback, voice stop/cleanup, THROAT read-only handoff, imported games, offline/storage recovery and four-viewport captures.
 
 ## Accepted 2.0 foundation
 
@@ -56,43 +56,41 @@
 ### Echonoise Studio and THROAT handoff
 
 - Standalone Echonoise 2.0 route: `/curioid/apps/echonoise/`. Stable ID and storage owner: `echonoise-os`; namespace: `echonoise-os/workspace`; schema version: 1.
-- The current standalone studio includes the five-voice, 16-step sequencer, A-D pattern banks, full song arrangement, editable Piano Roll, Songbook save/load, lyric editing, pronunciation analysis and JSON backup export. It also includes the Choir Matrix, per-voice level/pan/harmony controls, the EchoWeave effects chain, room and detuning controls, a dictionary-driven formant Vocal Synth, and the Voicebank Manager for local UTAU/OpenUtau `oto.ini` metadata plus matching WAV recordings. The four-mode Music Arcade now includes Rhythm Grid, Center Guard, Interval Ear and Chord Ear, with keyboard/touch controls, local audio, and score history in Echonoise's app-owned `arcade` record.
+- The current standalone studio includes the five-voice, 16-step sequencer, A-D pattern banks, full song arrangement, editable Piano Roll, Songbook save/load, lyric editing, pronunciation analysis and JSON backup export. It also includes the Choir Matrix, per-voice level/pan/harmony controls, the EchoWeave effects chain, room and detuning controls, a dictionary-driven formant and consonant Vocal Synth, and the Voicebank Manager for local UTAU/OpenUtau `oto.ini` metadata plus matching WAV recordings. The recorded singer uses stress-aware phoneme durations, phrase/cadence timing, cross-syllable VCV alias context, diphthong-aware vowels, local phonetic fallbacks for missing or damaged aliases and `oto.ini` timing metadata. The four-mode Music Arcade includes Rhythm Grid, Center Guard, Interval Ear and Chord Ear.
 - Session, Songbook, Lexicon studies/imported palettes, arcade stats and theme/audio preferences are copied from exact source-verified legacy localStorage keys into separate owner records. Legacy keys remain read-only migration sources. Original values are not cleared or rewritten. Legacy Echo Cabinet and Choir patterns are included in the session recovery archive.
 - Echonoise remains the sole owner of custom pronunciation overrides. The existing `apps/audio/vocal-lexicon.js` and `data/audio/vocal-lexicon-data.json` are reused lazily; the 3 MB pronunciation dataset is not duplicated in the new app bundle.
 - THROAT's reader now checks the active Echonoise 2.0 session record at `echonoise-os/echonoise-os/workspace/session` first and only falls back to the original `curioid-echonoise-state-v1` key when the 2.0 record is absent. THROAT remains a read-only consumer. The Echonoise route sends the lyric to the preserved `/curioid/throat-lab.html?phrase=...` route.
-- Chromium acceptance on exact code head `fd43ab437fc1b1ea76e0e06f844214453fbdd9ed` proves the previous Echonoise migration, sequencer, arrangement, Piano Roll, Songbook, Choir Matrix, EchoWeave, Vocal Synth and THROAT handoff paths; bounded `.oto.ini` import and matching WAV discovery; local WAV lazy decoding and recorded-sample playback/stop; custom alias save/reload; sample files not persisted across browser reload; all four Arcade modes; touch-lane start/stop; interval/chord answer/replay/next/finish; legacy score retention; new owner-scoped arcade score writes; and unchanged legacy Arcade localStorage.
-- The migrated 2.0 studio is an accepted substantial feature slice, not full legacy parity. The legacy Echonoise route remains available while the remaining voicebank-backed Vocal Synth parity and any uncovered legacy studio workflows/settings are completed. Imported recordings remain session-local and require re-import after reload.
+- Chromium acceptance on exact code head `10eac42cb6ef726cbe8a849241824927831bc251` covers all previous Echonoise migration, sequencer, arrangement, Piano Roll, Songbook, Choir Matrix, EchoWeave, THROAT handoff, voicebank import, alias save/reload and four Arcade mode cases. The new singer checks verify punctuation-based phrase boundaries and ordered start times, stress/class-based phoneme timing, recorded sample playback, missing-alias phonetic fallback rather than MIDI placeholders, fallback vowel formants/diphthongs, fallback consonant synthesis, cross-syllable contextual alias state and cleanup through the existing audio-node lifecycle. `oto.ini` preutterance, overlap and sample playback rate are retained. The THROAT handoff retains the punctuated lyric and remains read-only.
+- The migrated 2.0 studio is an accepted substantial feature slice, not full legacy parity. The Voicebank Manager, four Music Arcade modes and current recorded/formant Vocal Synth paths are implemented and exact-head CI/browser accepted. The legacy Echonoise route remains available while any uncovered legacy studio workflows/settings and broader legacy parity are completed. Imported recordings remain session-local and require re-import after reload.
 
 ## Latest exact PR workflow evidence
 
-Push workflow [48902927953](https://github.com/stelioswinters/curioid/actions/runs/48902927953) and PR workflow [48902934324](https://github.com/stelioswinters/curioid/actions/runs/48902934324) both completed successfully on exact code head `fd43ab437fc1b1ea76e0e06f844214453fbdd9ed`. Both passed all 27 workflow steps.
+Push workflow [48909621248](https://github.com/stelioswinters/curioid/actions/runs/48909621248) and PR workflow [48909626943](https://github.com/stelioswinters/curioid/actions/runs/48909626943) both completed successfully on exact code head `10eac42cb6ef726cbe8a849241824927831bc251`. Both passed all 27 workflow steps.
 
 Accepted checks include:
-- Registry and storage ownership/backup contracts.
-- TypeScript checks, Astro checks and static build.
+- Registry and storage ownership/backup contracts, TypeScript, Astro checks and static build.
 - Combined static release assembly and declared legacy route checks.
-- Chromium tests for THROAT, One-Button Ritual, Doors98/Sandbox, Echonoise/THROAT and UMBRA.
-- Echonoise migration, sequencer, arrangement, Piano Roll, Songbook, Choir Matrix, EchoWeave, dictionary Vocal Synth and THROAT read-only handoff.
-- Voicebank Manager `.oto.ini` parsing, matched local WAV files, bounded lazy WAV decoding, recorded-sample playback/stop, alias map save/reload and non-persistence of recordings.
+- Chromium tests for THROAT, One-Button Ritual, Doors98/Sandbox, Echonoise/THROAT, UMBRA and all four imported games.
+- Echonoise session migration, sequencer, arrangement, Piano Roll, Songbook, Choir Matrix, EchoWeave, shared dictionary, voicebank import, alias persistence and THROAT read-only handoff.
+- Voicebank Vocal Synth: stress/class-aware phoneme duration, punctuation/phrase timing, VCV context across syllables, oto.ini preutterance/overlap and vowel looping, recorded-sample playback, local vowel/consonant fallbacks for missing/damaged aliases, stop and resource cleanup.
 - Music Arcade Rhythm Grid and Center Guard gameplay, Interval Ear and Chord Ear quizzes, touch/keyboard controls, app-owned score writes and preservation of legacy `best`/`plays` records.
-- Four imported games in the combined static release.
 - Same-path service-worker transition and offline preservation, IndexedDB, OPFS, restore and browser restart.
 - Four responsive homepage comparison captures and artifact uploads.
 
 Push workflow artifacts:
-- Combined static release: artifact `16583349113`, 8,194,043 bytes, SHA-256 `e4e36303e8e424ba1564a3ecbc9991062c78d69d42a4bdf2caa4738b4135ff71`.
-- Responsive comparison: artifact `16583019532`, 8,687,612 bytes, SHA-256 `015b07617160c94a6037357daea8eb2071e1274710b5b42548f9bb407cf3554a`.
+- Combined static release: artifact `16588632335`, 8,196,973 bytes, SHA-256 `c7404f72c543165d5e38679679e27dce33fb36fc1afb88780818ab8105225bf3`.
+- Responsive comparison: artifact `16588701989`, 8,688,657 bytes, SHA-256 `8f1a74afb2a6189777de1ee2e36622ed8fc08fc1be3a999d44b68a26a0e6e7df`.
 
 PR workflow artifacts:
-- Combined static release: artifact `16584980909`, 8,194,043 bytes, SHA-256 `28b56d50aed7cdc76717f6a178704e55ab1f808cc2b57eabccf4c7dfca78864e`.
-- Responsive comparison: artifact `16585145445`, 8,688,158 bytes, SHA-256 `5c4949a14454feb8a3d63b6a2d6bf063f37bc4d09baa0bfeaabf0359ff314609`.
+- Combined static release: artifact `16588571474`, 8,196,973 bytes, SHA-256 `19a9441ecb11ae69c3254a984c07a3ee9cc5b83df1326c87d5bbcc7036551ff3`.
+- Responsive comparison: artifact `16587664259`, 8,687,867 bytes, SHA-256 `9edbe6bf344c0cc6c3089835ea1038d8ed71d50b115fd68098f5b6deeaa30fb6`.
 
-These are short-lived Actions preview artifacts, not the final full-source GitHub ZIP and not a production release.
+These are temporary Actions preview artifacts, not the final full-source GitHub ZIP and not a production release.
 
 ## Remaining work, highest priority first
 
-1. Complete Echonoise's remaining parity: voicebank-backed Vocal Synth improvements and any remaining legacy studio workflows/settings not yet covered by the accepted browser contract. Keep voicebank recordings local-only and preserve the single pronunciation owner and THROAT read-only handoff. The bounded Voicebank Manager and all four Music Arcade modes are implemented and exact-head CI/browser accepted.
-2. Migrate a representative story archive, then DUO's networking/game-state path and Espen Pro's high-load video import/edit/export workflow. Use synthetic data for migration and acceptance; do not bulk-migrate visitor data.
+1. Migrate a representative Story Archive as the next app pilot. Recover its original story collection, stable IDs/routes, read/write storage keys, project state and asset references. Preserve each world's writing and distinctive presentation. Build the owner-scoped migration using synthetic legacy fixtures only, retain old sources read-only, and add route/launch/save/reload/export/recovery browser acceptance.
+2. Continue with DUO networking/game-state, followed by Espen Pro high-load video import/edit/export. Reconcile recovered Espen Pro source before claiming parity. Use synthetic data for migration and acceptance; do not bulk-migrate visitor data.
 3. Continue Phase 5 app-family migration in blueprint order: Stories and smaller Web Experiments, Games, Digital Art, Listen, Creative Workspaces, then final Doors98/Sandbox parity.
 4. Add exhaustive browser route, alias, app launch/return and feature parity across the full 49+15 inventory.
 5. Complete human visual review, pixel-level comparison where appropriate, physical-device review, keyboard/screen-reader accessibility, real-device performance/memory profiling, offline/update and backup/restore acceptance.
@@ -101,4 +99,4 @@ These are short-lived Actions preview artifacts, not the final full-source GitHu
 
 ## Release boundary
 
-Implemented, CI-verified, human-accepted, merged and deployed are separate states. The combined build and responsive comparison are preview artifacts only. The imported games, bounded Voicebank Manager, four Music Arcade modes and current Echonoise feature slice are CI/browser accepted. Full legacy app parity and wider portfolio release gates remain incomplete. Do not merge PR #56, change `main`, change hosting/DNS, purge caches, access real visitor storage or deploy the new homepage until the required gates and explicit release approval are satisfied.
+Implemented, CI-verified, human-accepted, merged and deployed are separate states. The combined build and responsive comparison are preview artifacts only. The imported games, bounded Voicebank Manager, four Music Arcade modes and Vocal Synth parity batch described above are CI/browser accepted. The Story Archive and wider portfolio migration/release gates remain incomplete. Do not merge PR #56, change `main`, change hosting/DNS, purge caches, access real visitor storage or deploy the new homepage until the required gates and explicit release approval are satisfied.
