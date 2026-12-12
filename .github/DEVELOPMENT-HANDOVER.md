@@ -367,3 +367,71 @@ The rollback-era branch contains the real Espen Pro implementation, not just a m
 - Espen Pro source recovery is confirmed in the preserved branch: `espen-pro.html` 18,719 bytes; `apps/video/espen-pro-app.js` 91,529 bytes; `apps/video/espen-pro-engine.js` 19,037 bytes; `apps/video/espen-pro.css` 18,699 bytes. The HTML has v0.1.625 metadata and SHA-384 asset pins. The app includes MediaRecorder, captureStream, keyframes, requestAnimationFrame, import/save/export, undo/redo; the engine includes project validation and keyframe interpolation. App/engine/style upload commit is `208128b117f2610ba7dd0ae2955839ae1944a44f`; matching HTML is in rollback snapshot `4fb229efa31144272f51c03135b5de3475507421`. This is recovered source, not a 2.0 migration.
 - After DUO session is accepted, fully inspect Espen Pro source/schema, create synthetic media fixtures and owner-scoped migration tests, preserve original files, and verify codecs/export in real browsers before claiming compatibility.
 - `main` remains `3855c3527db6b5ea1d71f32cba907b728f1c86a5`; v0.1.625 rollback snapshot remains `4fb229efa31144272f51c03135b5de3475507421`. Production, Pages, DNS, Cloudflare and visitor data remain untouched.
+
+
+## DUO Online browser workflow correction and accepted exact-head verification, 12 December 2026
+
+### Exact source and GitHub state
+
+- Repository: stelioswinters/curioid.
+- Active branch: rebuild/curioid-2.0-foundation.
+- Exact code-tested commit: ebb6d42a2bde65dab729a9ce682e7de9ef0beb4d.
+- PR #56 remains open, unmerged and mergeable: https://github.com/stelioswinters/curioid/pull/56.
+- Production main remains at 3855c3527db6b5ea1d71f32cba907b728f1c86a5.
+- Push workflow 48950696109 passed on the exact code-tested commit: https://github.com/stelioswinters/curioid/actions/runs/48950696109.
+- Pull-request workflow 48950700132 passed on the same branch commit: https://github.com/stelioswinters/curioid/actions/runs/48950700132.
+- Both workflows completed all 37 steps successfully. This includes strict source/build checks, all configured app browser suites, storage and offline checks, DUO Online, all four imported games, responsive screenshots and preview artifact uploads.
+- DUO peer-network contract checks passed 12/12. DUO session integration checks passed 12/12. The dedicated Chromium step "Exercise DUO Online 2.0 invitation, 1v1 moves and reconnect" passed in both workflows.
+- The code-tested commit changes workflow execution order only. It does not change application source, game protocol, invitation validation, authentication or storage.
+
+### Root cause and correction
+
+The previous CI failure was a browser-test harness lifecycle conflict, not a failing DUO session contract. The workflow started the shared static Astro preview on port 4321 before launching the dedicated DUO Online browser verifier. The verifier restores from the integrity-checked DUO source bundle and starts its own Astro preview on port 4337. Astro refused that second preview because a preview process for the same project was already running.
+
+The workflow now runs the DUO Online browser verifier before starting the shared static preview. The verifier completes and cleans up its own preview first. The workflow then starts the shared preview for the four imported-game browser checks and responsive visual capture. No browser tests were skipped, deleted or weakened.
+
+### Exact-head evidence and temporary artifacts
+
+Push workflow artifacts:
+- Combined static preview artifact 16606284466, 8,290,988 bytes.
+- Responsive comparison artifact 16606299464, 4,639,282 bytes.
+
+Pull-request workflow artifacts:
+- Combined static preview artifact 16607315808, 8,290,988 bytes.
+- Responsive comparison artifact 16606487508, 4,639,095 bytes.
+
+These are temporary GitHub Actions preview artifacts, not the final full-source GitHub ZIP and not a production deployment. They expire on 13 December 2026. Preserve the exact tested source commit separately; do not treat artifact availability as a release or cutover signal.
+
+### Espen Pro migration source audit
+
+The preserved v0.1.625 rollback snapshot at 4fb229efa31144272f51c03135b5de3475507421 contains the full original Espen Pro app:
+
+- espen-pro.html, Git blob 01a3cd0d52a2fde4599a566856f834763e700319.
+- apps/video/espen-pro-app.js, Git blob 8fe34c9cbc50f676fe7b5ba8fdf31f504589f953.
+- apps/video/espen-pro-engine.js, Git blob 7e7bff87ad397c4ab3bd412a5be02bbd59a5a5ae.
+- apps/video/espen-pro.css, Git blob 3b31f100e1ce144fd92ccd2342ebcfbcdbc1ee68.
+
+Source inspection confirms a canvas-based multi-track editor with video, audio, image, caption and overlay tracks; 50-plus motion effects; per-clip keyframes; magnetic timeline editing; undo/redo; screen and webcam recording; local media import; WebM, WAV, SRT and PNG output; and JSON project import/export.
+
+The project format is version 4 on export and the validator accepts versions 3 and 4. It has a 2 MiB project JSON limit, 256 clip limit, 60-minute timeline limit, safe canvas dimension bounds, unique clip IDs, compatible track/kind validation and up to 64 keyframes per clip. Imported media is not embedded in project JSON. Projects preserve media names and source identifiers and require explicit relinking when reopened.
+
+The legacy app uses browser-local Blob URLs and explicit download-based project JSON rather than an existing IndexedDB, OPFS or localStorage project owner. Video export is real-time canvas capture through MediaRecorder and supported WebM MIME types, not a promise of MP4 encoding. WAV export uses an OfflineAudioContext and is limited to five minutes and 64 MiB of source audio. SRT caption output and PNG frame export are also present.
+
+The current 2.0 creative-workspaces registry already contains Espen Pro as a primary Creative Workspaces entry, cross-listed in Digital Art, with legacyPath espen-pro.html. It has no v2Path and therefore still launches the original edition. The source audit is not a completed migration.
+
+### Next work, highest priority first
+
+1. Begin the Espen Pro 2.0 migration from the verified legacy v0.1.625 source. Preserve the original files and direct route until parity is proven.
+2. Keep the existing version 3/4 project JSON import path compatible. Design a versioned 2.0 owner-scoped project record and media ownership/relink model without silently uploading user media or losing projects.
+3. Preserve the top-level browsing context for screen and camera capture. Do not mount the capture app inside an iframe. Retain feature detection for MediaRecorder, WebM, AudioContext and OfflineAudioContext and report unsupported formats honestly.
+4. Add synthetic video, audio and image fixtures. Verify project validation, import, relink, timeline playback, keyframe interpolation, undo/redo, save/restore, WebM export, WAV export, SRT export and PNG output in supported browsers.
+5. Keep DUO physical two-device acceptance and owner visual/accessibility review as separate human gates. Browser CI does not establish real-device network acceptance.
+6. Continue the rest of the app migration and portfolio-wide release checks. Keep main, production hosting, DNS, Pages, Cloudflare and visitor data untouched.
+
+### Preservation and acceptance boundary
+
+- PR #56 remains open and unmerged.
+- Main remains at 3855c3527db6b5ea1d71f32cba907b728f1c86a5.
+- Preserve the rollback source snapshot 4fb229efa31144272f51c03135b5de3475507421.
+- The workflow correction is CI-accepted on exact code commit ebb6d42a2bde65dab729a9ce682e7de9ef0beb4d. Physical two-device validation, human visual and accessibility acceptance, merge and deployment remain separate.
+- Production, Pages configuration, DNS, Cloudflare settings, custom-domain hosting and real visitor data remain untouched.
