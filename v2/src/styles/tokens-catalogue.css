@@ -55,3 +55,12 @@
 .story-card h3 { margin: 0; font-size: 14px; letter-spacing: -.02em; }
 .story-card>p:not(.eyebrow) { margin: 8px 0 13px; color: var(--ink-faint); font-size: 10px; line-height: 1.5; }
 .story-card>span { margin-top: auto; color: var(--acid); font: 8px ui-monospace,monospace; letter-spacing: .12em; }
+.basic-mode-more { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 12px 18px; margin-top: 21px; padding: 14px 15px; border: 1px solid var(--line); border-radius: 7px; background: linear-gradient(110deg,rgba(214,255,105,.045),transparent 65%),var(--surface-soft); }
+.basic-mode-more>div:first-child>p { margin: 0; }
+.basic-mode-more>div:first-child>p:last-child { color: var(--ink-faint); font-size: 10px; line-height: 1.5; }
+.basic-mode-more>div:first-child .eyebrow { margin-bottom: 5px; }
+.basic-mode-more>button { min-height: 34px; padding: 0 12px; border: 1px solid rgba(214,255,105,.4); border-radius: 5px; background: var(--acid-soft); color: var(--acid); font-size: 10px; font-weight: 800; cursor: pointer; }
+.basic-mode-more>button:hover { border-color: var(--acid); background: rgba(214,255,105,.13); }
+.basic-mode-more>button span, .basic-mode-shortcuts a span { margin-left: 4px; color: var(--acid); }
+.basic-mode-shortcuts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; padding-top: 9px; border-top: 1px solid var(--line-soft); }
+.basic-mode-shortcuts a { color: var(--ink-muted); font-size: 9px; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
