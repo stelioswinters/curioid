@@ -238,7 +238,7 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
     (target??detail??list)?.focus({preventScroll:true});
    }else if(actionSelector){
     const target=detail?.querySelector<HTMLElement>(actionSelector);
-    const focusTarget=target&&!target.disabled?target:detail??list;
+    const focusTarget=target&&!target.matches(':disabled')?target:detail??list;
     focusTarget?.focus({preventScroll:true});
    }
   };
