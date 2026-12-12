@@ -1,0 +1,53 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import { kinetaMarkup } from '../../../experiences/kineta-hyperion-engine.js';
+---
+<SiteLayout title="KINETA // HYPERION | CURIOID" description="A six-mode artificial-life laboratory for evolving creatures, physics, cellular life, particles and ecosystems.">
+  <main class="kineta-page" data-experience-root aria-label="KINETA // HYPERION">
+    <header class="kineta-topbar">
+      <a class="kineta-brand" href="/curioid/" aria-label="Return to CURIOID">CURIOID<span>.</span></a>
+      <a class="kineta-original" href="/curioid/original.html#curioid=kineta-hyperion">Original edition ↗</a>
+    </header>
+    <section class="kineta-intro">
+      <p class="kineta-eyebrow">ARTIFICIAL LIFE LABORATORY / SIX WORLDS</p>
+      <h1>KINETA <span>// HYPERION</span></h1>
+      <p>One small universe, six ways to disturb it. Evolve strange creatures, bend physics, grow cellular patterns, tune particle forces and watch a living ecosystem find its balance.</p>
+    </section>
+    <section class="kineta-workspace" aria-label="KINETA simulation workspace">
+      <section class="kineta-recovery" data-kineta-recovery hidden aria-live="polite">
+        <h2>Workspace recovery</h2><p data-kineta-recovery-message></p>
+        <button type="button" data-kineta-recovery-download>Download recovery copy</button>
+        <small>Your original browser records remain unchanged. Saving is disabled until the issue is resolved.</small>
+      </section>
+      <div set:html={kinetaMarkup()} />
+    </section>
+    <footer class="kineta-footer"><span>CURIOID 2.1 / LOCAL PHYSICS PLAYGROUND</span><a href="/curioid/">Back to discovery ↗</a></footer>
+  </main>
+  <script is:inline src="/curioid/generated/kineta-hyperion.js"></script>
+  <style>
+    :global(html),:global(body){margin:0;min-height:100%;background:#070c14;color:#eaf3fb;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+    .kineta-page{width:min(1440px,calc(100% - 40px));min-height:100vh;margin:0 auto;padding:20px 0 28px;display:flex;flex-direction:column;box-sizing:border-box;overflow-x:clip}
+    .kineta-topbar,.kineta-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .kineta-brand{color:#eef8ff;text-decoration:none;font:900 15px ui-monospace,monospace;letter-spacing:.14em}.kineta-brand span{color:#52d5ef}
+    .kineta-original,.kineta-footer a{color:#91a9be;text-decoration:none;font:10px ui-monospace,monospace}.kineta-original:hover,.kineta-footer a:hover{text-decoration:underline;color:#d9f6ff}
+    .kineta-intro{max-width:780px;padding:35px 0 23px}.kineta-eyebrow{color:#70d9eb;font:10px ui-monospace,monospace;letter-spacing:.17em}
+    .kineta-intro h1{margin:8px 0;font-size:clamp(28px,5vw,47px);line-height:1.04;letter-spacing:-.055em;color:#f2f8ff}
+    .kineta-intro h1 span{color:#78cde9}.kineta-intro>p:last-child{max-width:690px;color:#a6bacb;font-size:13px;line-height:1.65}
+    .kineta-workspace{display:grid;gap:14px}.kineta-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.85fr);gap:14px;align-items:start}
+    .kineta-main-panel,.kineta-settings-panel{min-width:0;border:1px solid rgba(133,176,208,.2);border-radius:16px;background:linear-gradient(145deg,rgba(17,34,52,.96),rgba(8,18,31,.98));padding:14px;box-shadow:0 14px 36px #0003}
+    .kineta-stage{width:100%;min-height:300px;aspect-ratio:16/10}.kineta-stage .kineta-canvas{outline-offset:-4px}
+    .kineta-settings-panel{display:grid;gap:9px}.kineta-panel{border:1px solid rgba(135,180,210,.16);border-radius:11px;background:rgba(5,14,26,.58);padding:11px}
+    .kineta-panel h3{margin:0 0 9px;color:#d9f1ff;font:700 11px ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase}
+    .kineta-panel>div{min-width:0}.kineta-panel .kineta-help{margin-bottom:0}.kineta-mode-tabs button{min-width:0;overflow-wrap:anywhere}
+    .kineta-recovery{border:1px solid #d28a58;background:#2c2119;color:#f7e1d0;border-radius:12px;padding:14px}
+    .kineta-recovery[hidden]{display:none}.kineta-recovery h2{margin:0 0 7px;font-size:16px}.kineta-recovery p{font-size:12px;line-height:1.5}
+    .kineta-recovery small{display:block;color:#d8b99f;font-size:10px;margin-top:8px}
+    .kineta-recovery button{border:1px solid #ffc08e;border-radius:8px;background:#4a2e1d;color:#fff0e2;padding:9px 12px;font-weight:700;cursor:pointer}
+    .kineta-footer{margin-top:auto;padding-top:24px;color:#738ca1;font:9px ui-monospace,monospace}
+    @media(max-width:900px){.kineta-layout{grid-template-columns:minmax(0,1fr)}.kineta-stage{min-height:270px;aspect-ratio:16/9}}
+    @media(max-width:640px){.kineta-page{width:calc(100% - 24px);padding-top:14px}.kineta-intro{padding:28px 0 17px}
+      .kineta-main-panel,.kineta-settings-panel{padding:10px}.kineta-layout{gap:10px}.kineta-stage{min-height:235px;aspect-ratio:4/3}
+      .kineta-mode-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(prefers-reduced-motion:reduce){.kineta-page *,.kineta-page *::before,.kineta-page *::after{scroll-behavior:auto!important;transition:none!important}}
+  </style>
+</SiteLayout>

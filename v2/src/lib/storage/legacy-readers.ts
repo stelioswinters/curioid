@@ -66,6 +66,8 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-anomaly-state-v1',
   'curioid-face-specimens-v2',
   'curioid-face-settings-v1',
+  'kineta-hyperion-champions-v1',
+  'kineta-hyperion-stride-record',
 ]);
 
 interface IndexedDbInfo {

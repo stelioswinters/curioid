@@ -50,7 +50,8 @@
     "description": "Evolve creatures, play with ragdoll physics and master a wobbly walking challenge",
     "category": "web-experiments",
     "icon": "✳",
-    "featured": true
+    "featured": true,
+    "v2Path": "apps/kineta-hyperion/"
   },
   {
     "id": "pendulum-choir",
