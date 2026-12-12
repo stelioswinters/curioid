@@ -32,6 +32,11 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
   const list=need('[data-field-notes-list]'),mode=need('[data-field-notes-mode]') as HTMLSelectElement;
   const status=need('[data-field-notes-status]'),count=need('[data-field-notes-count]');
   const render=()=>{
+   const active=document.activeElement instanceof HTMLElement?document.activeElement:null;
+   const focusedArticle=active?.closest<HTMLElement>('[data-field-note-id]');
+   const focusedEventId=focusedArticle?.dataset.fieldNoteId;
+   const focusedAction=active?.dataset.noteRead!==undefined?'read':active?.dataset.noteArchive!==undefined?'archive':active?.dataset.noteOpen!==undefined?'open':null;
+   const focusedPosition=focusedArticle?[...list.querySelectorAll<HTMLElement>('[data-field-note-id]')].indexOf(focusedArticle):-1;
    const snapshot=service.snapshot();
    mode.value=snapshot.mode;
    count.textContent=String(snapshot.count)+' FILED';
@@ -40,16 +45,27 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
    const active=snapshot.notes.filter(note=>note.status!=='archived').slice().sort((a,b)=>b.discoveredAt-a.discoveredAt);
    if(!active.length){list.appendChild(appendText('p','field-notes-empty','Nothing has been filed yet. The notebook only fills when you choose to keep a clue.'));return;}
    for(const note of active){
-    const article=document.createElement('article');article.className='field-note';article.dataset.fieldNoteId=note.eventId;
+    const article=document.createElement('article');article.className='field-note';article.tabIndex=-1;article.dataset.fieldNoteId=note.eventId;
+    const titleId='field-note-title-'+note.eventId.replace(/[^a-z0-9-]/gi,'-');article.setAttribute('aria-labelledby',titleId);
     article.append(appendText('p','field-note-meta',note.worldId.toUpperCase()+' / '+new Date(note.discoveredAt).toLocaleDateString()),
       appendText('h2','field-note-title',note.title),
       appendText('p','field-note-copy',note.fragment),
       appendText('p','field-note-state',note.status==='read'?'READ':'NEW ENTRY'));
+    article.querySelector('h2')!.id=titleId;
     const actions=document.createElement('div');actions.className='field-note-actions';
     if(note.destinationProjectId){const open=document.createElement('button');open.type='button';open.className='field-notes-button secondary';open.dataset.noteOpen=note.destinationProjectId;open.textContent=note.nextLabel||'Open related experience';actions.appendChild(open);}
     if(note.status==='discovered'){const read=document.createElement('button');read.type='button';read.className='field-notes-button secondary';read.dataset.noteRead=note.eventId;read.textContent='Mark read';actions.appendChild(read);}
     const archive=document.createElement('button');archive.type='button';archive.className='field-notes-button secondary';archive.dataset.noteArchive=note.eventId;archive.textContent='Archive note';actions.appendChild(archive);
     article.appendChild(actions);list.appendChild(article);
+   }
+   if(focusedEventId){
+    const sameNote=list.querySelector<HTMLElement>('[data-field-note-id="'+CSS.escape(focusedEventId)+'"]');
+    const preferred=focusedAction==='read'?'[data-note-archive]':focusedAction==='archive'?'[data-note-open]':focusedAction==='open'?'[data-note-open]':null;
+    const sameAction=preferred?sameNote?.querySelector<HTMLElement>(preferred):null;
+    const cards=[...list.querySelectorAll<HTMLElement>('[data-field-note-id]')];
+    const nextCard=cards[Math.min(Math.max(focusedPosition,0),Math.max(cards.length-1,0))];
+    const fallback=nextCard?.querySelector<HTMLElement>('button')??list;
+    (sameAction??sameNote??fallback).focus({preventScroll:true});
    }
   };
   await service.initialize();service.installGlobal();render();
