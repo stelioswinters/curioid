@@ -60,7 +60,7 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
    }
    if(focusedEventId){
     const sameNote=list.querySelector<HTMLElement>('[data-field-note-id="'+CSS.escape(focusedEventId)+'"]');
-    const preferred=focusedAction==='read'?'[data-note-archive]':focusedAction==='archive'?'[data-note-open]':focusedAction==='open'?'[data-note-open]':null;
+    const preferred=focusedAction==='read'?'[data-note-archive]':focusedAction==='archive'?'[data-note-archive]':focusedAction==='open'?'[data-note-open]':null;
     const sameAction=preferred?sameNote?.querySelector<HTMLElement>(preferred):null;
     const cards=[...list.querySelectorAll<HTMLElement>('[data-field-note-id]')];
     const nextCard=cards[Math.min(Math.max(focusedPosition,0),Math.max(cards.length-1,0))];
