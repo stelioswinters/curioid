@@ -375,7 +375,7 @@ try {
       removed: !pick('caption-primary'),
       next: { start: pick('caption-next')?.start, end: pick('caption-next')?.end },
       later: { start: pick('caption-later')?.start, end: pick('caption-later')?.end },
-      added: { start: pick('Added transcript cue')?.start },
+      added: (() => { const clip = clips.find(item => item.track === 'caption' && item.text === 'Added transcript cue'); return { start: clip?.start, end: clip?.end }; })(),
       overlayStart: pick('overlay-ripple-keep')?.start,
       videoStart: pick('media-v1-follow')?.start,
       audioStart: pick('audio-v1-follow')?.start,
@@ -508,11 +508,19 @@ try {
     endPriority, startPriority, outsideThreshold, selfSnap, durationBound,
   }));
 
-  // The keyframe test seeks to two seconds. Reset before adding the SRT fixture so
-  // the existing zero-start timestamp assertion remains independent of that test.
+  // Reset to a clean project so the SRT test contains exactly one zero-start cue.
+  await page.locator('[data-espen-project-new]').click();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
+    .some(clip => clip.id === 'welcome-callout'));
+  if (await page.locator('body').evaluate(element => element.classList.contains('minimal-mode'))) {
+    await page.locator('#minimalToggleBtn').click();
+    await page.waitForFunction(() => !document.body.classList.contains('minimal-mode'));
+  }
   await seekEditor(page, 0);
-  await page.locator('#captionEditor').evaluate(element => { element.value = 'CURIOID export acceptance cue'; });
+  await page.locator('#captionEditor').fill('CURIOID export acceptance cue');
   await page.locator('#addCaption').click();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
+    .some(clip => clip.track === 'caption' && clip.text === 'CURIOID export acceptance cue' && clip.start === 0));
   const srtDownloadPromise = page.waitForEvent('download', { timeout: 15000 });
   await page.locator('#exportSrtBtn').click();
   const srtDownload = await srtDownloadPromise;
@@ -846,6 +854,52 @@ try {
   assert.ok(audioImportState.sources.some(source => source.fileName === 'espen-export-tone.wav' && source.type === 'audio/wav' && source.size > 44 && source.isBlob),
     'The decoded WAV file was not exposed as a real local Blob to the project/export adapters: ' + JSON.stringify(audioImportState));
   assert.equal(audioImportState.duration, 1, 'WAV export must not render the unused 20-second starter timeline.');
+
+  // The imported audio source must move between independent audio lanes without
+  // losing its file or changing its timeline range.
+  const importedAudioId = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.track === 'audio' && clip.mediaName === 'espen-export-tone.wav')?.id);
+  assert.ok(importedAudioId, 'The WAV source needs a stable audio clip before lane movement.');
+  const audioRangeBeforeMove = await page.evaluate(id => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === id);
+    return { start: clip.start, end: clip.end, trackIndex: clip.trackIndex };
+  }, importedAudioId);
+  await dragClipToLane(
+    page.locator('#lane-audio-0 .clip.audio').last(),
+    page.locator('#lane-audio-2'),
+  );
+  await page.waitForFunction(id => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === id);
+    return clip?.trackIndex === 2;
+  }, importedAudioId, { timeout: 5000 });
+  await dragClipToLane(
+    page.locator('#lane-audio-2 .clip.audio').last(),
+    page.locator('#lane-audio-0'),
+  );
+  await page.waitForFunction(id => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === id);
+    return clip?.trackIndex === 0;
+  }, importedAudioId, { timeout: 5000 });
+  const audioLaneRoundTrip = await page.evaluate(id => {
+    const project = window.CurioidEspenProEditor.getProject();
+    const clip = project.clips.find(item => item.id === id);
+    const source = window.CurioidEspenProEditor.getMediaSources().find(item => item.fileName === 'espen-export-tone.wav');
+    return {
+      start: clip?.start, end: clip?.end, trackIndex: clip?.trackIndex,
+      sourceName: source?.fileName, sourceType: source?.file?.type, sourceBytes: source?.file?.size,
+      laneZeroCount: document.querySelectorAll('#lane-audio-0 .clip.audio').length,
+      laneTwoCount: document.querySelectorAll('#lane-audio-2 .clip.audio').length,
+    };
+  }, importedAudioId);
+  assert.ok(Math.abs(audioLaneRoundTrip.start - audioRangeBeforeMove.start) < 0.02
+    && Math.abs(audioLaneRoundTrip.end - audioRangeBeforeMove.end) < 0.02,
+    'Moving audio between lanes must preserve its timeline range: ' + JSON.stringify({ audioRangeBeforeMove, audioLaneRoundTrip }));
+  assert.equal(audioLaneRoundTrip.trackIndex, 0);
+  assert.equal(audioLaneRoundTrip.sourceName, 'espen-export-tone.wav');
+  assert.equal(audioLaneRoundTrip.sourceType, 'audio/wav');
+  assert.ok(audioLaneRoundTrip.sourceBytes > 44);
+  assert.ok(audioLaneRoundTrip.laneZeroCount >= 1 && audioLaneRoundTrip.laneTwoCount === 0);
+  console.log('Espen Pro audio lane movement acceptance passed:', JSON.stringify(audioLaneRoundTrip));
   assert.equal(await page.locator('#exportWavBtn').isVisible(), true, 'Full Studio must expose the WAV export action.');
   const wavDownloadPromise = page.waitForEvent('download', { timeout: 30000 }).catch(async error => {
     const state = await page.evaluate(() => ({
