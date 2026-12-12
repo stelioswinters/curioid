@@ -206,7 +206,7 @@ export class FieldNotesService {
       definition:(eventId:string)=>Object.hasOwn(FIELD_NOTES_EVENT_REGISTRY,eventId)?FIELD_NOTES_EVENT_REGISTRY[eventId as FieldNotesEventId]:null,
       exportData:()=>this.exportData(),
     };
-    this.api=Object.freeze(api);;
+    this.api=Object.freeze(api);
   }
 
   get apiObject():FieldNotesApi{return this.api;}
