@@ -27,19 +27,17 @@ if (waitStart < 0 || waitEnd < 0) {
   throw new Error('The DUO authentication wait could not be located for lifecycle hardening.');
 }
 let waitBlock = sessionSource.slice(waitStart, waitEnd);
-if (!waitBlock.includes('const pending = new Promise<void>')) {
-  if (!waitBlock.includes('    return new Promise<void>((resolve, reject) => {')) {
+if (!waitBlock.includes('void pending.catch(() => undefined)')) {
+  const opening = '    return new Promise((resolve, reject) => {';
+  if (!waitBlock.includes(opening)) {
     throw new Error('The DUO authentication wait has an unexpected promise shape.');
   }
-  waitBlock = waitBlock.replace(
-    '    return new Promise<void>((resolve, reject) => {',
-    '    const pending = new Promise<void>((resolve, reject) => {',
-  );
-  if (!waitBlock.endsWith('    });\n  }')) {
+  waitBlock = waitBlock.replace(opening, '    const pending = new Promise((resolve, reject) => {');
+  const closing = /\n  \}\s*$/;
+  if (!closing.test(waitBlock)) {
     throw new Error('The DUO authentication wait closing boundary changed unexpectedly.');
   }
-  waitBlock = waitBlock.slice(0, -'    });\n  }'.length) +
-    '    });\n    void pending.catch(() => undefined);\n    return pending;\n  }';
+  waitBlock = waitBlock.replace(closing, '\n    void pending.catch(() => undefined);\n    return pending;\n  }');
 }
 bundle.files[sessionSourcePath] = sessionSource.slice(0, waitStart) + waitBlock + sessionSource.slice(waitEnd);
 const sessionTestPath = 'v2/scripts/verify-duo-session.mjs';
