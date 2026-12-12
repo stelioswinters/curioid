@@ -27,6 +27,7 @@ try {
   assert.equal(effectLibrary.count,61,'Espen Pro did not restore the full effect library.');
   assert.equal(effectLibrary.map,true,'Espen Pro legacy effect lookup map was not restored.');
   assert.equal(effectLibrary.mapCount,61,'Espen Pro effect lookup map is incomplete.');
+  assert.equal(await page.evaluate(()=>typeof window.clamp),'function','Espen Pro editor clamp helper was not restored.');
   assert.match(effectLibrary.shown,/61 FX/);
   const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz2sAAAAASUVORK5CYII=';
   const decoderProbe=await page.evaluate(async base64=>{
