@@ -49,7 +49,7 @@ try{
  assert.equal(records.length,1);
  assert.ok(records[0].payload.notes.some(note=>note.eventId==='registry:room-00-59:001'));
  assert.deepEqual(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),JSON.stringify(initial));
- assert.equal((await stored(page)).filter(record=>record.ownerAppId==='missing-minutes').length,1,'Ordinary Missing Minutes claims remain owned by Missing Minutes, not Field Notes.');
+ assert.equal((await stored(page)).filter(record=>record.ownerAppId==='missing-minutes').length,0,'The unlisted story clue is filed only in Field Notes, not the ordinary Missing Minutes claims store.');
 
  assert.equal((await page.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'}))?.status(),200);
  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
