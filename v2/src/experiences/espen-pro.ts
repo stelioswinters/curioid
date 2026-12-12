@@ -36,7 +36,7 @@ export function createEspenProModule(storage: AppStorage, assets: BinaryAssetSto
       document.body.classList.add('minimal-mode');
       await loadScript('curioid-espen-pro-engine', ENGINE_SRC, ENGINE_SRI);
       const engine = (window as Window & {
-        EspenProEngine?: { EFFECTS: readonly { id: string; name: string; group: string; description: string }[] };
+        EspenProEngine?: { EFFECTS: readonly { id: string; name: string; group: string; description: string }[]; clamp: (value: number, min?: number, max?: number) => number };
       }).EspenProEngine;
       if (!engine || !Array.isArray(engine.EFFECTS) || engine.EFFECTS.length !== 61) {
         throw new Error('Espen Pro motion engine did not expose its complete 61-effect library.');
