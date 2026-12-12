@@ -167,6 +167,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:gravity-garden-browser
+      - name: Exercise Impossible Objects 2.0 on desktop and phone
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:impossible-objects-browser
       - name: Exercise all five imported games in the combined static release
         working-directory: v2
         timeout-minutes: 5

@@ -248,7 +248,8 @@
     "The digest 14ce481a... repeated inside the v0.1.628 REVIVAL audit belongs to the v0.1.627 sidecar and is a source-documentation error.",
     "The six 2.0 discovery categories are metadata, not runtime bundles or data owners.",
     "The four parent studios Color Lab, Composition Studio, Image Lab and Vector Workshop are primarily Digital Art and cross-listed under Creative Workspaces.",
-    "The 2.0 catalogue is an inventory and migration bridge, not evidence that the experiences have been ported."
+    "The 2.0 catalogue is an inventory and migration bridge, not evidence that the experiences have been ported.",
+    "Impossible Objects is migrated from the exact v0.1.628 Web Experiments source bundle; its original 36 constructions and legacy route remain available for provenance and rollback."
   ],
   "additions": [
     {
@@ -319,6 +320,22 @@
         "The original 2D softened-Newtonian simulation is ported into an independent 2.0 lifecycle-managed module.",
         "Orbiting blooms, rotating-frame centrifugal/Coriolis terms, body dragging, planting, trails, resize, pause, mobile touch and reduced-motion startup are preserved.",
         "No legacy data is read or written because the source experience had no save contract."
+      ]
+    },
+    "impossible-objects": {
+      "status": "standalone-route-implemented-pending-exact-head-browser-acceptance",
+      "source": "v0.1.628",
+      "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
+      "sourceBundlePath": "runtime/projects/categories/projects-category-web-experiments.js",
+      "sourceBundleSha256": "98dd5e5fef317e039a977461d959480bf4cbec63625c5896740abc0e292257dc",
+      "route": "apps/impossible-objects/",
+      "owner": "impossible-objects",
+      "namespace": "impossible-objects/session",
+      "notes": [
+        "Ported from the verified v0.1.628 source archive. The source bundle SHA-256 is recorded above for provenance.",
+        "Preserves all 36 original structure IDs and their individual canvas drawing branches, the structure selector, perspective, edge thickness, reality warp, depth inversion, construction seams, pointer rotation and five scene actions.",
+        "The 2.0 route adds lifecycle-owned canvas sizing and cleanup, keyboard rotation, accessible control labels, a responsive phone layout and a real PNG download.",
+        "The original standalone legacy route remains available as rollback. The original app has no persistence contract; the 2.0 module does not read or write user data."
       ]
     }
   }

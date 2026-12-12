@@ -36,10 +36,11 @@
   {
     "id": "impossible-objects",
     "title": "Impossible Objects",
-    "description": "Objects that should not exist, but somehow do",
+    "description": "Rotate 36 impossible constructions, bend perspective, and export your own studies.",
     "category": "web-experiments",
     "icon": "✳",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/impossible-objects/"
   },
   {
     "id": "kineta-hyperion",
