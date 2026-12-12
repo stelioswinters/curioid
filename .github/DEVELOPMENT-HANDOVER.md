@@ -435,3 +435,72 @@ The current 2.0 creative-workspaces registry already contains Espen Pro as a pri
 - Preserve the rollback source snapshot 4fb229efa31144272f51c03135b5de3475507421.
 - The workflow correction is CI-accepted on exact code commit ebb6d42a2bde65dab729a9ce682e7de9ef0beb4d. Physical two-device validation, human visual and accessibility acceptance, merge and deployment remain separate.
 - Production, Pages configuration, DNS, Cloudflare settings, custom-domain hosting and real visitor data remain untouched.
+
+
+## Espen Pro 2.0 project compatibility foundation, 12 December 2026
+
+### Exact source, branch and acceptance state
+
+- Repository: `stelioswinters/curioid`.
+- Active branch: `rebuild/curioid-2.0-foundation`.
+- Exact application code head: `87191c46442dbfcc25b4b12cc3733221fff85bb8`.
+- PR #56 remains open, unmerged and mergeable: https://github.com/stelioswinters/curioid/pull/56.
+- Push workflow `48954326552` passed on the exact branch head: https://github.com/stelioswinters/curioid/actions/runs/48954326552.
+- Pull-request workflow `48954330142` passed on the exact branch head: https://github.com/stelioswinters/curioid/actions/runs/48954330142.
+- Both workflows completed all 36 steps successfully. The standard `npm run check` chain now includes `npm run check:espen-pro`, and the type/build workflow step passed in both runs.
+- The full pipeline also passed combined route assembly, configured Chromium app tests, homepage, THROAT, story and Field Notes, DUO Side Room, UMBRA, offline/service-worker, IndexedDB/OPFS restore and browser restart, DUO Online invitation/moves/reconnect, all four imported games, four-viewport capture and preview artifact uploads.
+- Production `main` remains `3855c3527db6b5ea1d71f32cba907b728f1c86a5`. The legacy v0.1.625 rollback snapshot remains `4fb229efa31144272f51c03135b5de3475507421`.
+
+### Implementation added
+
+New module: `v2/src/experiences/espen-pro-project.ts`, blob `4755caa1db990800b51d2e8959e85b4ccbeb760e`.
+
+New contract test: `v2/scripts/verify-espen-pro-project.mjs`, blob `53212a70df04caec9c2d64099439ed10982d9f05`.
+
+Standard check registration: `v2/package.json`, blob `00de83087ec6ed46f58b00229730e3bf22f8f36a`.
+
+Migration plan: `v2/docs/migration/espen-pro-migration.md`, blob `54417c163e6955d135f40ca43df11344bd0a864a`.
+
+The new standalone manifest uses stable app ID and owner `espen-pro`, a project namespace `espen-pro/projects` and a separate binary media namespace `espen-pro/media`. It declares the app as standalone with screen and camera capabilities. The catalogue has deliberately not gained a `v2Path`; the original page remains the current launch target until an actual editor page has passed browser acceptance.
+
+The project adapter:
+
+- Imports original Espen Pro JSON version 3 and version 4, retaining the source version in the new envelope while normalizing the editable interchange payload to version 4.
+- Uses a versioned `curioid-espen-pro-project` envelope, schema version 1.
+- Preserves the original 2 MiB JSON limit, 256 clip limit, 60-minute duration limit, safe canvas pixel bound, 64-keyframe clip limit, supported track/kind pairings, clip IDs, all 61 original effect IDs, and keyframe interpolation fields.
+- Preserves external media names and stable media source identifiers. Imported projects mark external media as requiring explicit relinking because legacy JSON never embedded media bytes.
+- Writes project records through the existing app-owned `AppStorage` contract and compare-and-put revision protection.
+- Stores explicitly selected media through the shared `BinaryAssetStore` interface using the Espen Pro media owner namespace. The asset reference is content-addressed by SHA-256 and verified by the shared store when read.
+- Validates the selected file's media type and 256 MiB size bound before attaching it. Media is not uploaded to a remote service.
+- Exports a legacy v4 JSON project with explicit relink markers. Binary media is not embedded in that legacy JSON format.
+
+The synthetic contract test verifies v3/v4 normalization, project bounds, malformed JSON rejection, safe IDs, unique clips and keyframes, all 61 original effect IDs, revision-protected app storage, local media attachment/retrieval, media type checks, ownership isolation and legacy JSON export. The test uses an in-memory record driver and synthetic local byte fixtures. It does not read visitor projects or real user files.
+
+### What passed and what remains unaccepted
+
+Exact-head CI and build acceptance is complete for this project-format and storage foundation. The existing general browser storage suite also passed its IndexedDB/OPFS, restore and browser-restart paths.
+
+This does not yet establish a migrated Espen Pro editor, nor does the synthetic test exercise this Espen Pro service directly against real Chromium IndexedDB and OPFS. The editor UI, top-level first-party page, timeline and capture integration, media relink UI, project gallery, codec capability display, and actual browser export paths remain unfinished. Do not mark the app migrated or add its `v2Path` yet.
+
+### Next implementation work, highest priority first
+
+1. Build the first-party top-level `/curioid/apps/espen-pro/` editor page and mount it with ExperienceHost. Screen and webcam capture must stay in the top-level page, never an iframe.
+2. Add Chromium tests that exercise the Espen Pro project service with real IndexedDB and OPFS using synthetic v3/v4 projects and synthetic video/audio/image blobs. Verify reload, content hash, relink, owner isolation, stale-write rejection and recovery.
+3. Port the original editor into an isolated app bundle. Preserve multi-track editing, all 61 effects, keyframes, timeline operations, undo/redo, captions, audio processing and export behavior. Keep the visual identity close to the legacy editor while improving touch usability and resource cleanup.
+4. Add explicit project create/open/save/export, media relink and missing-source recovery controls. Use the existing owner-scoped project and media services.
+5. Test top-level screen capture, webcam capture, MediaRecorder WebM MIME selection, WAV, SRT and PNG output in supported Chromium browsers. Do not promise MP4 support without a tested encoder.
+6. Only after the editor route and its critical flows pass browser tests should the registry gain `v2Path: "apps/espen-pro/"`. Preserve the original `espen-pro.html` path and source during the rollback period.
+
+### Preview artifacts and preservation boundary
+
+Push workflow artifacts:
+- Combined static release preview: `16608192229`, 8,290,988 bytes.
+- Responsive comparison: `16608411859`, 4,638,435 bytes.
+
+Pull-request workflow artifacts:
+- Combined static release preview: `16607927906`, 8,290,988 bytes.
+- Responsive comparison: `16608222141`, 4,638,666 bytes.
+
+These are temporary GitHub Actions preview artifacts, not the final full-source ZIP and not a production deployment.
+
+PR #56 remains open and unmerged. `main`, production, Pages configuration, DNS, Cloudflare settings, custom-domain hosting, visitor browser storage and real visitor project data remain untouched. Human review, device acceptance, merge and deployment remain separate gates.
