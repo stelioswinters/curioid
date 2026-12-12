@@ -3,6 +3,7 @@ import type { AppStorage } from '../lib/storage/app-storage';
 import type { StoredRecord } from '../lib/storage/model';
 import type { BinaryAssetStore } from '../lib/storage/opfs-assets';
 import { createEspenProProjectService, ESPEN_PRO_PROJECT_CONTRACT, importLegacyEspenProject, validateEspenProProject } from './espen-pro-project';
+import type { EspenProProjectV1 } from './espen-pro-project';
 interface LocalMedia { readonly sourceId: string; readonly fileName: string; readonly file: Blob }
 interface EditorApi { getProject(): Record<string, unknown>; getMediaSources(): LocalMedia[]; loadProject(payload: unknown, filename?: string): Promise<unknown>; relinkMedia(files: readonly File[]): Promise<unknown>; pause(): void; resume(): void; dispose(): void }
 declare global { interface Window { CurioidEspenProEditor?: EditorApi } }
@@ -45,11 +46,16 @@ export function createEspenProModule(storage: AppStorage, assets: BinaryAssetSto
       let currentId: string | null = null, busy = false, disposed = false;
       const refresh = async (selected = currentId) => {
         if (!picker) return;
-        const records = (await storage.list()).filter(record => validateEspenProProject(record.payload)).sort((a,b) => b.updatedAt.localeCompare(a.updatedAt));
+        const records: Array<{ record: StoredRecord; project: EspenProProjectV1 }> = [];
+        for (const record of await storage.list()) {
+          const payload = record.payload;
+          if (validateEspenProProject(payload)) records.push({ record, project: payload });
+        }
+        records.sort((a, b) => b.record.updatedAt.localeCompare(a.record.updatedAt));
         picker.replaceChildren();
         const empty = document.createElement('option'); empty.value = ''; empty.textContent = records.length ? 'Choose a saved project...' : 'No saved projects yet'; picker.append(empty);
-        for (const record of records) { const option = document.createElement('option'); option.value = record.id; option.textContent = record.payload.title; picker.append(option); }
-        picker.value = selected && records.some(record => record.id === selected) ? selected : '';
+        for (const { record, project } of records) { const option = document.createElement('option'); option.value = record.id; option.textContent = project.title; picker.append(option); }
+        picker.value = selected && records.some(({ record }) => record.id === selected) ? selected : '';
       };
       const save = async () => {
         if (busy || disposed) return; busy = true; if (saveButton) saveButton.disabled = true;
