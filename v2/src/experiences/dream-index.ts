@@ -198,8 +198,10 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
               try {
                 notebook = mergeLegacyDreamNotebooks(currentRaw, previousRaw, DREAM_LOCATIONS.length);
               } catch (error) {
+                canWrite = false;
                 recoveryRaw = previousRaw;
                 recoveryKey = LEGACY_PREVIOUS_KEY;
+                setState('The previous notebook needs recovery. Its original contents have not been changed. Export the raw record before editing.', 'bad');
                 console.warn('[CURIOID] Previous Dream Index notebook needs recovery:', error);
               }
             }
@@ -402,7 +404,7 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
         if (recoveryRaw !== null) {
           const recovery = JSON.stringify({ key: recoveryKey, raw: recoveryRaw, currentNotebook: snapshot() }, null, 2);
           download(new Blob([recovery], { type: 'application/json' }),
-            'dream-index-recovery-' + new Date().toISOString().slice(0, 10) + '.json');
+            'dream-index-raw-recovery-' + new Date().toISOString().slice(0, 10) + '.json');
           setState('The original raw record and any readable notes were exported without changing them.', 'good');
           return;
         }
@@ -477,8 +479,8 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
           await stopRoomTone();
           return;
         }
-        const AudioContextWithPrefix = window as Window & { webkitAudioContext?: typeof AudioContext };
-        const AC = window.AudioContext || AudioContextWithPrefix.webkitAudioContext;
+        const prefixedAudioContext = Reflect.get(window, 'webkitAudioContext') as typeof AudioContext | undefined;
+        const AC = window.AudioContext || prefixedAudioContext;
         if (!AC) {
           setAudioStatus('AUDIO UNAVAILABLE IN THIS BROWSER');
           setState('This browser does not support local room tone.', 'bad');
