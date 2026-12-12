@@ -15,7 +15,7 @@ async function waitMounted(page,label,errors){
   const root=document.querySelector('[data-duo-side-room]');
   const status=document.querySelector('[data-side-room-status]');
   return root?.dataset.curioidAppActive==='true'||Boolean(status?.textContent?.includes('could not be opened'));
- },{timeout:12000});
+ },undefined,{timeout:12000});
  const state=await page.evaluate(()=>({
   active:document.querySelector('[data-duo-side-room]')?.getAttribute('data-curioid-app-active'),
   status:document.querySelector('[data-side-room-status]')?.textContent,
