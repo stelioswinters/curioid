@@ -1,7 +1,7 @@
 import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { ExperienceHost, ExperienceSession } from '../lib/app-host.ts';
-import sandboxModulesData from '../data/sandbox-modules.json';
+import sandboxModulesData from '../data/sandbox-modules.json' with { type: 'json' };
 
 const DEFAULT_TITLE = 'A room with a window';
 const DEFAULT_HTML = '<main class="card"><p class="eyebrow">SANDBOX / 01</p><h1>A room with a window</h1><p>Change the HTML and CSS, then render a fresh preview.</p><button type="button">Example control</button></main>';
