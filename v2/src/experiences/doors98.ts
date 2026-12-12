@@ -81,6 +81,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const openSandbox = async () => {
         if (disposed) return;
+        const requestedModule = root.dataset.requestedModule || '';
+        if (requestedModule) sandboxRoot.dataset.requestedModule = requestedModule;
         startMenu.hidden = true;
         startButton.setAttribute('aria-expanded', 'false');
         setWindowVisible(true);
@@ -156,7 +158,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       wallpaper = saved.wallpaper;
       root.dataset.doors98Wallpaper = wallpaper;
       const requestedWorkspace = root.dataset.requestedWorkspace;
-      if (requestedWorkspace === 'sandbox-os') await openSandbox();
+      const requestedModule = root.dataset.requestedModule;
+      if (requestedWorkspace === 'sandbox-os' || requestedModule) await openSandbox();
       else setStatus('DESKTOP READY / OPEN SANDBOX FROM START OR THE DESKTOP SHORTCUT.');
 
       return {

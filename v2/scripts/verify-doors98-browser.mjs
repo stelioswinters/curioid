@@ -47,10 +47,19 @@ try {
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
   await context.addInitScript(() => {
-    // The test sentinel belongs to the top-level test page only. The Sandbox
-    // preview intentionally has an opaque origin and must not receive storage.
+    // Seed a synthetic legacy Field Notes receipt once. The opaque preview
+    // must not receive top-level local storage.
     if (window.top === window) {
-      localStorage.setItem('curioid-doors98-legacy-sentinel', 'must-remain-unchanged');
+      if (!localStorage.getItem('curioid-doors98-legacy-sentinel')) {
+        localStorage.setItem('curioid-doors98-legacy-sentinel', 'must-remain-unchanged');
+      }
+      if (!localStorage.getItem('curioid-anomaly-state-v1')) {
+        const now = Date.now();
+        localStorage.setItem('curioid-anomaly-state-v1', JSON.stringify({
+          version: 1, mode: 'curious', updatedAt: now,
+          notes: [{ eventId: 'registry:unclaimed-receipt:001', sourceProjectId: 'spark-palace', status: 'discovered', discoveredAt: now - 1000, updatedAt: now - 500 }],
+        }));
+      }
     }
   });
   const page = await context.newPage();
@@ -123,11 +132,49 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-sandbox-title]')?.value === 'Second saved workspace');
   assert.match(await page.locator('[data-sandbox-html]').inputValue(), /Second document/);
 
+  // Field Notes is optional. Install explicitly, open lazily and remove only
+  // the placement while preserving its existing owner record.
+  await page.locator('[data-sandbox-modules-toggle]').click();
+  assert.equal(await page.locator('[data-sandbox-module-shelf]').isVisible(), true);
+  assert.match(await page.locator('[data-sandbox-module-placement]').textContent() || '', /NOT INSTALLED/);
+  await page.locator('[data-sandbox-module-install]').click();
+  await page.waitForFunction(() => document.querySelector('[data-sandbox-module-placement]')?.textContent?.includes('INSTALLED'));
+  const placement = await readRecord(page, 'sandbox-os', 'sandbox-os/workspaces', 'module-shelf-state');
+  assert.equal(placement?.ownerAppId, 'sandbox-os');
+  assert.ok(placement?.payload?.installedModuleIds?.includes('field-notes'));
+  await page.locator('[data-sandbox-module-open]').click();
+  await page.waitForFunction(() => document.querySelector('[data-sandbox-module-mount]')?.dataset.curioidAppActive === 'true');
+  await page.waitForFunction(() => document.querySelector('[data-field-notes-count]')?.textContent?.includes('1'));
+  const notesBeforeRemoval = await readRecord(page, 'field-notes', 'field-notes/notes', 'state');
+  assert.equal(notesBeforeRemoval?.ownerAppId, 'field-notes');
+  assert.equal(notesBeforeRemoval?.payload?.notes?.[0]?.eventId, 'registry:unclaimed-receipt:001');
+  const notesExportWait = page.waitForEvent('download');
+  await page.locator('[data-field-notes-export]').click();
+  const notesExport = await notesExportWait;
+  assert.match(notesExport.suggestedFilename(), /curioid-field-notes-/);
+  await page.locator('[data-sandbox-module-back]').click();
+  await page.waitForFunction(() => document.querySelector('[data-sandbox-module-shelf]')?.hidden === false);
+  await page.locator('[data-sandbox-module-remove]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-sandbox-module-status]')?.textContent || '').includes('removed from this Sandbox'));
+  const notesAfterRemoval = await readRecord(page, 'field-notes', 'field-notes/notes', 'state');
+  assert.deepEqual(notesAfterRemoval?.payload, notesBeforeRemoval?.payload, 'Uninstall must preserve the Field Notes owner record.');
+  const placementAfterRemoval = await readRecord(page, 'sandbox-os', 'sandbox-os/workspaces', 'module-shelf-state');
+  assert.equal(placementAfterRemoval?.payload?.installedModuleIds?.includes('field-notes'), false);
+
+  // The old Field Notes URL now opens the optional install view, not a second app.
+  await page.goto(baseUrl + 'apps/field-notes/', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => location.pathname.endsWith('/apps/doors98/') && new URL(location.href).searchParams.get('module') === 'field-notes');
+  await page.waitForFunction(() => document.querySelector('[data-sandbox-module-shelf]')?.hidden === false);
+  assert.match(await page.locator('[data-sandbox-module-placement]').textContent() || '', /NOT INSTALLED/);
+  assert.notEqual(await page.locator('[data-sandbox-module-mount]').getAttribute('data-curioid-app-active'), 'true');
+
   const legacyState = await page.evaluate(async () => ({
     sentinel: localStorage.getItem('curioid-doors98-legacy-sentinel'),
+    fieldNotes: localStorage.getItem('curioid-anomaly-state-v1'),
     databases: (await indexedDB.databases()).map(item => item.name),
   }));
   assert.equal(legacyState.sentinel, 'must-remain-unchanged');
+  assert.ok(legacyState.fieldNotes?.includes('registry:unclaimed-receipt:001'), 'The original legacy Field Notes source remains unchanged after module removal.');
   const dbNames = legacyState.databases;
   for (const legacyName of ['Doors98_C_Memory', 'curioid-user-desktops-v1', 'curioid-user-worlds-v1', 'curioid-os-studio-drafts-v1']) {
     assert.equal(dbNames.includes(legacyName), false, `The pilot must not create/open legacy database ${legacyName}.`);
@@ -148,7 +195,7 @@ try {
     'The Sandbox catalogue entry must launch inside the Doors98 host rather than a second OS route.');
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque sandbox preview, distinct IndexedDB owners, save/reload, export, pause/resume, close/reopen, unchanged legacy sources and catalogue host routing.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes install/open/export/remove, preserved owner records and compatibility route.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);

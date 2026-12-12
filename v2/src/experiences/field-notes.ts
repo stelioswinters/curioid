@@ -7,7 +7,7 @@ export const FIELD_NOTES_MANIFEST:ExperienceManifest=Object.freeze({
  id:'field-notes',title:'Field Notes',summary:'A private notebook for the clues collected across CURIOID.',
  version:'2.0.0',coreApiVersion:'2.0',category:'creative-workspaces',entry:'field-notes',
  routeAliases:['field-notes','original.html#curioid=field-notes'],
- capabilities:['storage'] as const,presentations:['standalone'] as const,
+ capabilities:['storage'] as const,presentations:['doors98-hosted'] as const,presentationRole:'sandbox-module',parentId:'sandbox-os',
  storage:{owner:'field-notes',namespace:'field-notes/notes',schemaVersion:1,migrationIds:['field-notes-v1'],legacySources:[{kind:'local-storage' as const,name:'curioid-anomaly-state-v1',access:'read-only' as const,notes:'The original shared Field Notes state is validated and copied into the Field Notes owner record. The original key is never changed.'}] as const},
  nestedModeIds:[],
 });

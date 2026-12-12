@@ -5,7 +5,9 @@ import { createDoors98Module, DOORS98_MANIFEST } from '../experiences/doors98';
 
 const root = document.querySelector<HTMLElement>('[data-experience-root]');
 if (root) {
-  root.dataset.requestedWorkspace = new URL(window.location.href).searchParams.get('workspace') || '';
+  const requestedUrl = new URL(window.location.href);
+  root.dataset.requestedWorkspace = requestedUrl.searchParams.get('workspace') || '';
+  root.dataset.requestedModule = requestedUrl.searchParams.get('module') || '';
   const host = new ExperienceHost();
   const childHost = new ExperienceHost();
   const driver = new IndexedDbRecordStorageDriver();

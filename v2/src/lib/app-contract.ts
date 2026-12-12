@@ -16,6 +16,7 @@ export type AppCapability =
   | 'screen-capture';
 
 export type AppPresentation = 'standalone' | 'doors98-hosted' | 'mobile-compact';
+export type PresentationRole = 'standalone' | 'hosted' | 'sandbox-module' | 'studio-mode' | 'specialist-sidebar' | 'compatibility-only';
 
 import type { LegacyStorageSource } from './storage/model.ts';
 
@@ -26,6 +27,7 @@ export interface ExperienceManifest {
   readonly version: string;
   readonly coreApiVersion: string;
   readonly category: string;
+  readonly presentationRole?: PresentationRole;
   /** Required when this experience is mounted as a child inside another app. */
   readonly parentId?: string;
   readonly entry: string;

@@ -11,7 +11,7 @@
     "build": "node scripts/build-strange-archives.mjs && node scripts/build-one-button-ritual.mjs && node scripts/build-museum-almost.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && node scripts/build-duo-online-pilot.mjs && node scripts/build-gravity-garden.mjs && node scripts/build-impossible-objects.mjs && node scripts/build-pendulum-choir.mjs && node scripts/build-dream-index.mjs && node scripts/build-face-machine.mjs && node scripts/build-kineta-hyperion.mjs && node scripts/build-threshold.mjs && astro build",
     "preview": "astro preview",
     "check:registry": "node scripts/verify-registry.mjs",
-    "check": "npm run build:umbra && npm run build:echonoise && npm run build:duo-online-pilot && npm run check:registry && npm run build:strange-archives && npm run check:strange-archives && npm run check:field-notes && npm run check:duo-side-room && npm run check:duo-peer-network && npm run check:duo-session && npm run check:duo-online-pilot && npm run check:host && npm run check:homepage && npm run check:homepage-disclosure && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run build:museum && npm run check:museum && npm run check:doors98 && npm run check:umbra && npm run check:espen-pro && npm run check:echonoise && npm run check:impossible-objects && npm run build:pendulum-choir && npm run check:pendulum-choir && npm run build:dream-index && npm run check:dream-index && npm run build:face-machine && npm run check:face-machine && npm run build:kineta-hyperion && npm run check:kineta-hyperion && npm run build:threshold && npm run check:threshold && astro check && npm run check:games",
+    "check": "npm run build:umbra && npm run build:echonoise && npm run build:duo-online-pilot && npm run check:registry && npm run check:presentation-roles && npm run build:strange-archives && npm run check:strange-archives && npm run check:field-notes && npm run check:duo-side-room && npm run check:duo-peer-network && npm run check:duo-session && npm run check:duo-online-pilot && npm run check:host && npm run check:homepage && npm run check:homepage-disclosure && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run build:museum && npm run check:museum && npm run check:doors98 && npm run check:umbra && npm run check:espen-pro && npm run check:echonoise && npm run check:impossible-objects && npm run build:pendulum-choir && npm run check:pendulum-choir && npm run build:dream-index && npm run check:dream-index && npm run build:face-machine && npm run check:face-machine && npm run build:kineta-hyperion && npm run check:kineta-hyperion && npm run build:threshold && npm run check:threshold && astro check && npm run check:games",
     "check:host": "node --experimental-strip-types scripts/verify-app-host.mjs",
     "check:homepage": "tsc --noEmit --allowJs --checkJs --target ES2022 --module ESNext --lib ES2022,DOM --strict --noUncheckedIndexedAccess public/homepage.js",
     "capture:visual": "node scripts/capture-visual-comparison.mjs",
@@ -78,7 +78,8 @@
     "check:kineta-hyperion-browser": "node scripts/verify-kineta-hyperion-browser.mjs",
     "build:threshold": "node scripts/build-threshold.mjs",
     "check:threshold": "node --experimental-strip-types scripts/verify-threshold.mjs",
-    "check:threshold-browser": "node scripts/verify-threshold-browser.mjs"
+    "check:threshold-browser": "node scripts/verify-threshold-browser.mjs",
+    "check:presentation-roles": "node scripts/verify-presentation-roles.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",

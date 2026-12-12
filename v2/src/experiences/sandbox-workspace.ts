@@ -1,5 +1,9 @@
 import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
+import { createAppStorage } from '../lib/storage/app-storage.ts';
+import { IndexedDbRecordStorageDriver } from '../lib/storage/driver.ts';
+import { ExperienceHost, type ExperienceSession } from '../lib/app-host.ts';
+import sandboxModulesData from '../data/sandbox-modules.json';
 
 const DEFAULT_TITLE = 'A room with a window';
 const DEFAULT_HTML = '<main class="card"><p class="eyebrow">SANDBOX / 01</p><h1>A room with a window</h1><p>Change the HTML and CSS, then render a fresh preview.</p><button type="button">Example control</button></main>';
@@ -12,6 +16,7 @@ export const SANDBOX_MANIFEST: ExperienceManifest = Object.freeze({
   version: '2.0.0',
   coreApiVersion: '2.0',
   category: 'creative-workspaces',
+  presentationRole: 'hosted',
   entry: 'sandbox-workspace',
   routeAliases: ['sandbox-os', 'original.html#curioid=sandbox-os'],
   capabilities: ['storage', 'files'] as const,
@@ -35,6 +40,9 @@ interface SandboxDocument {
 const MAX_TITLE = 80;
 const MAX_HTML = 100_000;
 const MAX_CSS = 100_000;
+const MODULE_SHELF_RECORD_ID = 'module-shelf-state';
+const FIELD_NOTES_MODULE_ID = 'field-notes';
+const MODULE_SHELF_FORMAT = 'curioid-sandbox-module-placement';
 
 function parseDocument(value: unknown): SandboxDocument | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -42,6 +50,22 @@ function parseDocument(value: unknown): SandboxDocument | null {
   if (typeof record.title !== 'string' || typeof record.html !== 'string' || typeof record.css !== 'string') return null;
   if (record.title.length > MAX_TITLE || record.html.length > MAX_HTML || record.css.length > MAX_CSS) return null;
   return { title: record.title, html: record.html, css: record.css };
+}
+
+interface ModuleShelfState {
+  readonly format: typeof MODULE_SHELF_FORMAT;
+  readonly version: 1;
+  readonly installedModuleIds: readonly string[];
+}
+function parseModuleShelfState(value: unknown): ModuleShelfState | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (record.format !== MODULE_SHELF_FORMAT || record.version !== 1 ||
+      !Array.isArray(record.installedModuleIds) ||
+      record.installedModuleIds.length > 40 ||
+      record.installedModuleIds.some(id => typeof id !== 'string' || id !== FIELD_NOTES_MODULE_ID) ||
+      new Set(record.installedModuleIds).size !== record.installedModuleIds.length) return null;
+  return { format: MODULE_SHELF_FORMAT, version: 1, installedModuleIds: [...record.installedModuleIds] as string[] };
 }
 
 function makeDocumentId(): string {
@@ -64,7 +88,20 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
       const exportButton = root.querySelector<HTMLButtonElement>('[data-sandbox-export]');
       const importButton = root.querySelector<HTMLButtonElement>('[data-sandbox-import]');
       const importInput = root.querySelector<HTMLInputElement>('[data-sandbox-import-file]');
-      if (!titleInput || !htmlInput || !cssInput || !documentSelect || !preview || !status || !saveButton || !renderButton || !newButton || !exportButton || !importButton || !importInput) {
+      const builderPanel = root.querySelector<HTMLElement>('[data-sandbox-builder-panel]');
+      const moduleShelf = root.querySelector<HTMLElement>('[data-sandbox-module-shelf]');
+      const moduleView = root.querySelector<HTMLElement>('[data-sandbox-module-view]');
+      const moduleMount = root.querySelector<HTMLElement>('[data-sandbox-module-mount]');
+      const modulesToggle = root.querySelector<HTMLButtonElement>('[data-sandbox-modules-toggle]');
+      const moduleBuilder = root.querySelector<HTMLButtonElement>('[data-sandbox-module-builder]');
+      const moduleBack = root.querySelector<HTMLButtonElement>('[data-sandbox-module-back]');
+      const moduleInstall = root.querySelector<HTMLButtonElement>('[data-sandbox-module-install]');
+      const moduleOpen = root.querySelector<HTMLButtonElement>('[data-sandbox-module-open]');
+      const moduleRemove = root.querySelector<HTMLButtonElement>('[data-sandbox-module-remove]');
+      const modulePlacement = root.querySelector<HTMLElement>('[data-sandbox-module-placement]');
+      const moduleStatus = root.querySelector<HTMLElement>('[data-sandbox-module-status]');
+      const requestedModule = root.dataset.requestedModule || '';
+      if (!titleInput || !htmlInput || !cssInput || !documentSelect || !preview || !status || !saveButton || !renderButton || !newButton || !exportButton || !importButton || !importInput || !builderPanel || !moduleShelf || !moduleView || !moduleMount || !modulesToggle || !moduleBuilder || !moduleBack || !moduleInstall || !moduleOpen || !moduleRemove || !modulePlacement || !moduleStatus) {
         throw new Error('Sandbox workspace is missing a required control.');
       }
 
@@ -73,11 +110,164 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
       let disposed = false;
       let writeQueue = Promise.resolve();
       const objectUrls = new Set<string>();
+      const moduleHost = new ExperienceHost();
+      let fieldNotesSession: ExperienceSession | undefined;
+      let shelfRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
+      let installedModuleIds = new Set<string>();
+      let shelfReadOnly = false;
+      let currentView: 'builder' | 'modules' | 'module' = 'builder';
 
       const setStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
         status.textContent = message;
         status.dataset.tone = tone;
       };
+      const setModuleStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
+        moduleStatus.textContent = message;
+        moduleStatus.dataset.tone = tone;
+      };
+      const setView = (view: 'builder' | 'modules' | 'module') => {
+        currentView = view;
+        builderPanel.hidden = view !== 'builder';
+        moduleShelf.hidden = view !== 'modules';
+        moduleView.hidden = view !== 'module';
+        modulesToggle.hidden = view === 'module';
+        modulesToggle.textContent = view === 'builder' ? 'MODULES' : 'BACK TO BUILDER';
+        modulesToggle.setAttribute('aria-expanded', String(view !== 'builder'));
+        root.querySelectorAll<HTMLElement>('[data-sandbox-builder-control]').forEach(control => { control.hidden = view !== 'builder'; });
+      };
+      const renderModulePlacement = () => {
+        const installed = installedModuleIds.has(FIELD_NOTES_MODULE_ID);
+        modulePlacement.textContent = shelfReadOnly
+          ? 'PLACEMENT RECORD READ ONLY'
+          : installed ? 'INSTALLED IN THIS SANDBOX' : 'NOT INSTALLED';
+        moduleInstall.hidden = installed || shelfReadOnly;
+        moduleOpen.disabled = !installed || shelfReadOnly;
+        moduleRemove.hidden = !installed;
+        moduleRemove.disabled = shelfReadOnly;
+        moduleInstall.disabled = shelfReadOnly;
+      };
+      const loadModulePlacements = async () => {
+        shelfRecord = await storage.getRecord(MODULE_SHELF_RECORD_ID);
+        if (!shelfRecord) {
+          installedModuleIds = new Set();
+          shelfReadOnly = false;
+          renderModulePlacement();
+          return;
+        }
+        const parsed = parseModuleShelfState(shelfRecord.payload);
+        if (!parsed) {
+          shelfReadOnly = true;
+          installedModuleIds = new Set();
+          renderModulePlacement();
+          setModuleStatus('The Sandbox module placement record is invalid. It was preserved and opened read-only.', 'bad');
+          return;
+        }
+        installedModuleIds = new Set(parsed.installedModuleIds);
+        shelfReadOnly = false;
+        renderModulePlacement();
+      };
+      const persistModulePlacements = async (nextIds: readonly string[]): Promise<boolean> => {
+        if (shelfReadOnly) return false;
+        const payload: ModuleShelfState = {
+          format: MODULE_SHELF_FORMAT,
+          version: 1,
+          installedModuleIds: [...nextIds],
+        };
+        const saved = await storage.compareAndPut(
+          MODULE_SHELF_RECORD_ID,
+          shelfRecord?.updatedAt ?? null,
+          payload,
+        );
+        if (!saved) {
+          shelfReadOnly = true;
+          renderModulePlacement();
+          setModuleStatus('The module placement changed in another tab. The newer record was preserved; reload Sandbox before editing it.', 'bad');
+          return false;
+        }
+        shelfRecord = saved;
+        installedModuleIds = new Set(nextIds);
+        renderModulePlacement();
+        return true;
+      };
+      const installFieldNotes = async () => {
+        if (shelfReadOnly) return;
+        if (installedModuleIds.has(FIELD_NOTES_MODULE_ID)) {
+          setModuleStatus('Field Notes is already installed in this Sandbox.', 'normal');
+          renderModulePlacement();
+          return;
+        }
+        try {
+          const saved = await persistModulePlacements([...installedModuleIds, FIELD_NOTES_MODULE_ID]);
+          if (saved) setModuleStatus('Field Notes added. Its existing notebook and legacy source remain under the Field Notes owner.', 'good');
+        } catch (error) {
+          setModuleStatus('Could not install Field Notes: ' + String(error).slice(0, 140), 'bad');
+        }
+      };
+      const openFieldNotes = async () => {
+        if (!installedModuleIds.has(FIELD_NOTES_MODULE_ID)) {
+          setModuleStatus('Install Field Notes before opening it. Your notebook has not been changed.', 'normal');
+          setView('modules');
+          moduleInstall.focus();
+          return;
+        }
+        try {
+          if (!fieldNotesSession) {
+            const { FIELD_NOTES_MANIFEST, createFieldNotesModule } = await import('./field-notes.ts');
+            const moduleMetadata = sandboxModulesData.modules.find(item => item.id === FIELD_NOTES_MODULE_ID);
+            if (!moduleMetadata ||
+                FIELD_NOTES_MANIFEST.id !== moduleMetadata.ownerAppId ||
+                FIELD_NOTES_MANIFEST.storage.namespace !== moduleMetadata.ownerNamespace ||
+                FIELD_NOTES_MANIFEST.presentationRole !== 'sandbox-module' ||
+                FIELD_NOTES_MANIFEST.parentId !== SANDBOX_MANIFEST.id) {
+              throw new Error('Field Notes source ownership does not match the Sandbox module registry.');
+            }
+            const driver = new IndexedDbRecordStorageDriver();
+            const notesStorage = createAppStorage({
+              appId: FIELD_NOTES_MANIFEST.storage.owner,
+              namespace: FIELD_NOTES_MANIFEST.storage.namespace,
+              schemaVersion: FIELD_NOTES_MANIFEST.storage.schemaVersion,
+              ...(FIELD_NOTES_MANIFEST.storage.legacySources
+                ? { legacySources: FIELD_NOTES_MANIFEST.storage.legacySources }
+                : {}),
+            }, driver);
+            fieldNotesSession = await moduleHost.mount(
+              FIELD_NOTES_MANIFEST,
+              moduleMount,
+              createFieldNotesModule(notesStorage),
+              'doors98-hosted',
+              context.navigate,
+            );
+          } else if (fieldNotesSession.state === 'paused') {
+            await fieldNotesSession.resume();
+          }
+          setView('module');
+          setModuleStatus('Field Notes is open. Its records remain private to the Field Notes owner.', 'good');
+        } catch (error) {
+          setView('modules');
+          setModuleStatus('Field Notes could not open: ' + String(error).slice(0, 150), 'bad');
+        }
+      };
+      const backToModuleShelf = async () => {
+        if (fieldNotesSession?.state === 'active') await fieldNotesSession.pause();
+        setView('modules');
+      };
+      const removeFieldNotes = async () => {
+        if (!installedModuleIds.has(FIELD_NOTES_MODULE_ID) || shelfReadOnly) return;
+        try {
+          await fieldNotesSession?.save();
+          const saved = await persistModulePlacements(installedModuleIds.size > 1
+            ? [...installedModuleIds].filter(id => id !== FIELD_NOTES_MODULE_ID)
+            : []);
+          if (!saved) return;
+          await fieldNotesSession?.dispose();
+          fieldNotesSession = undefined;
+          setView('modules');
+          setModuleStatus('Field Notes was removed from this Sandbox. Its notebook records, exports and original source were preserved.', 'good');
+        } catch (error) {
+          setModuleStatus('Removal stopped. Field Notes data was not deleted: ' + String(error).slice(0, 140), 'bad');
+        }
+      };
+
       const currentDocument = (): SandboxDocument => ({
         title: titleInput.value.trim().slice(0, MAX_TITLE) || 'Untitled workspace',
         html: htmlInput.value,
@@ -230,6 +420,18 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
       importButton.addEventListener('click', onImport);
       importInput.addEventListener('change', onImportChange);
       documentSelect.addEventListener('change', onSelect);
+      const onModulesToggle = () => setView(currentView === 'builder' ? 'modules' : 'builder');
+      const onModuleBuilder = () => setView('builder');
+      const onModuleBack = () => { void backToModuleShelf(); };
+      const onModuleInstall = () => { void installFieldNotes(); };
+      const onModuleOpen = () => { void openFieldNotes(); };
+      const onModuleRemove = () => { void removeFieldNotes(); };
+      modulesToggle.addEventListener('click', onModulesToggle);
+      moduleBuilder.addEventListener('click', onModuleBuilder);
+      moduleBack.addEventListener('click', onModuleBack);
+      moduleInstall.addEventListener('click', onModuleInstall);
+      moduleOpen.addEventListener('click', onModuleOpen);
+      moduleRemove.addEventListener('click', onModuleRemove);
 
       const stored = await refreshDocuments();
       const firstStored = stored.find(record => parseDocument(record.payload));
@@ -242,21 +444,36 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
         setStatus('READY / SAVE YOUR FIRST SANDBOX WORKSPACE.');
       }
 
+      await loadModulePlacements();
+      setView('builder');
+      if (requestedModule === FIELD_NOTES_MODULE_ID) {
+        setView('modules');
+        if (installedModuleIds.has(FIELD_NOTES_MODULE_ID)) await openFieldNotes();
+        else setModuleStatus('Field Notes is available as an optional module. Install it to open your existing notebook.', 'normal');
+      }
+
       return {
-        pause() {
+        async pause() {
           root.dataset.paused = 'true';
+          if (fieldNotesSession?.state === 'active') await fieldNotesSession.pause();
         },
-        resume() {
+        async resume() {
           delete root.dataset.paused;
+          if (currentView === 'module' && fieldNotesSession?.state === 'paused') await fieldNotesSession.resume();
           setStatus(dirty ? 'UNSAVED CHANGES / SAVE TO SANDBOX' : 'SANDBOX READY.');
         },
         async save() {
           if (dirty) await saveDocument();
+          await fieldNotesSession?.save();
           await writeQueue;
         },
         async dispose() {
           disposed = true;
           await writeQueue;
+          await fieldNotesSession?.save();
+          await fieldNotesSession?.dispose();
+          fieldNotesSession = undefined;
+          await moduleHost.disposeAll();
           titleInput.removeEventListener('input', onInput);
           htmlInput.removeEventListener('input', onInput);
           cssInput.removeEventListener('input', onInput);
@@ -267,6 +484,12 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
           importButton.removeEventListener('click', onImport);
           importInput.removeEventListener('change', onImportChange);
           documentSelect.removeEventListener('change', onSelect);
+          modulesToggle.removeEventListener('click', onModulesToggle);
+          moduleBuilder.removeEventListener('click', onModuleBuilder);
+          moduleBack.removeEventListener('click', onModuleBack);
+          moduleInstall.removeEventListener('click', onModuleInstall);
+          moduleOpen.removeEventListener('click', onModuleOpen);
+          moduleRemove.removeEventListener('click', onModuleRemove);
           for (const url of objectUrls) URL.revokeObjectURL(url);
           objectUrls.clear();
         },

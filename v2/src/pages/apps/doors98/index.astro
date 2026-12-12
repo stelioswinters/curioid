@@ -75,16 +75,16 @@ button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; backg
 
         <section class="sandbox-workspace" data-sandbox-root aria-label="Sandbox HTML and CSS workspace">
           <div class="sandbox-toolbar">
-            <label class="sandbox-document-picker">WORKSPACE
+            <label class="sandbox-document-picker" data-sandbox-builder-control>WORKSPACE
               <select data-sandbox-documents aria-label="Open a saved Sandbox workspace">
                 <option value="">Current workspace</option>
               </select>
             </label>
-            <button type="button" data-sandbox-new>New</button>
-            <button type="button" data-sandbox-import>Import</button>
-            <input type="file" data-sandbox-import-file accept=".curioid-sandbox.json,application/json" hidden />
-            <button type="button" data-sandbox-export>Export</button>
-            <button type="button" class="sandbox-save" data-sandbox-save>Save workspace</button>
+            <button type="button" data-sandbox-new data-sandbox-builder-control>New</button>
+            <button type="button" data-sandbox-import data-sandbox-builder-control>Import</button>
+            <input type="file" data-sandbox-import-file data-sandbox-builder-control accept=".curioid-sandbox.json,application/json" hidden />
+            <button type="button" data-sandbox-export data-sandbox-builder-control>Export</button>
+            <button type="button" class="sandbox-save" data-sandbox-save data-sandbox-builder-control>Save workspace</button>
           </div>
 
           <label class="sandbox-title-field">DOCUMENT NAME

@@ -6,9 +6,11 @@ import { validateStorageContract, makeStorageKey } from '../src/lib/storage/mode
 import { CURIOID_LEGACY_DATABASES } from '../src/lib/storage/legacy-readers.ts';
 import { DOORS98_MANIFEST } from '../src/experiences/doors98.ts';
 import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
+import { FIELD_NOTES_MANIFEST } from '../src/experiences/field-notes.ts';
 
 validateExperienceManifest(DOORS98_MANIFEST);
 validateExperienceManifest(SANDBOX_MANIFEST);
+validateExperienceManifest(FIELD_NOTES_MANIFEST);
 
 assert.equal(DOORS98_MANIFEST.id, 'dead-interface');
 assert.deepEqual(DOORS98_MANIFEST.nestedModeIds, ['sandbox-os']);
@@ -20,6 +22,13 @@ assert.equal(SANDBOX_MANIFEST.parentId, DOORS98_MANIFEST.id);
 assert.deepEqual(SANDBOX_MANIFEST.presentations, ['doors98-hosted']);
 assert.equal(SANDBOX_MANIFEST.storage.owner, 'sandbox-os');
 assert.equal(SANDBOX_MANIFEST.storage.namespace, 'sandbox-os/workspaces');
+assert.equal(DOORS98_MANIFEST.presentationRole, 'standalone');
+assert.equal(SANDBOX_MANIFEST.presentationRole, 'hosted');
+assert.equal(FIELD_NOTES_MANIFEST.presentationRole, 'sandbox-module');
+assert.equal(FIELD_NOTES_MANIFEST.parentId, SANDBOX_MANIFEST.id);
+assert.deepEqual(FIELD_NOTES_MANIFEST.presentations, ['doors98-hosted']);
+assert.equal(FIELD_NOTES_MANIFEST.storage.owner, 'field-notes');
+assert.equal(FIELD_NOTES_MANIFEST.storage.namespace, 'field-notes/notes');
 
 const desktopContract = {
   appId: DOORS98_MANIFEST.storage.owner,
@@ -64,11 +73,22 @@ assert.match(registry, /workspace=\$\{encodeURIComponent\(experience\.id\)\}/);
 
 const page = await readFile(resolve('src/pages/apps/doors98/index.astro'), 'utf8');
 const moduleSource = await readFile(resolve('src/experiences/sandbox-workspace.ts'), 'utf8');
+const moduleRegistry=JSON.parse(await readFile(resolve('src/data/sandbox-modules.json'),'utf8'));
+const moduleCandidates=JSON.parse(await readFile(resolve('src/data/sandbox-module-candidates.json'),'utf8'));
+assert.equal(moduleRegistry.modules.length,1);
+assert.equal(moduleRegistry.modules[0].id,'field-notes');
+assert.equal(moduleRegistry.modules[0].ownerAppId,FIELD_NOTES_MANIFEST.storage.owner);
+assert.equal(moduleRegistry.modules[0].ownerNamespace,FIELD_NOTES_MANIFEST.storage.namespace);
+assert.ok(moduleCandidates.candidates.every(item=>item.status==='source-audit-pending'));
+
 assert.match(page, /data-sandbox-preview[\s\S]*?sandbox=""/);
 assert.match(moduleSource, /script-src 'none'/);
 assert.match(moduleSource, /connect-src 'none'/);
 assert.match(moduleSource, /frame-src 'none'/);
 assert.match(moduleSource, /storage\.put\(activeId, payload\)/);
+assert.match(moduleSource, /storage\.compareAndPut\(/);
+assert.match(moduleSource, /await import\('\.\/field-notes\.ts'\)/);
+assert.doesNotMatch(moduleSource, /storage\.delete\(/, 'Removing a Sandbox module must not delete its source owner data.');
 assert.doesNotMatch(moduleSource, /readLegacyDatabase\(|readLegacyLocalStorageKeys\(/,
   'The pilot must not read or upgrade legacy storage automatically.');
 

@@ -6,6 +6,9 @@ import digitalArtData from '../data/experiences/digital-art.json';
 import listenData from '../data/experiences/listen.json';
 import creativeWorkspacesData from '../data/experiences/creative-workspaces.json';
 import workspaceModesData from '../data/workspace-modes.json';
+import presentationRolesData from '../data/presentation-roles.json';
+import sandboxModulesData from '../data/sandbox-modules.json';
+import type { PresentationRole } from './app-contract';
 
 export interface Category {
   readonly id: string;
@@ -28,6 +31,7 @@ export interface Experience {
   readonly crossListedCategories?: readonly string[];
   readonly migrationNote?: string;
   readonly v2Path?: string;
+  readonly presentationRole: PresentationRole;
 }
 
 export interface WorkspaceMode {
@@ -38,18 +42,85 @@ export interface WorkspaceMode {
   readonly modeId: string;
   readonly category: string;
   readonly parentTitle: string;
+  readonly presentationRole: 'studio-mode';
 }
 
 export const categories = categoriesData as readonly Category[];
-export const experiences = [
+const sourceExperiences = [
   ...storiesData,
   ...webExperimentsData,
   ...gamesData,
   ...digitalArtData,
   ...listenData,
   ...creativeWorkspacesData,
-] as readonly Experience[];
-export const workspaceModes = workspaceModesData as readonly WorkspaceMode[];
+] as readonly Omit<Experience, 'presentationRole'>[];
+
+const experienceRoleMap = presentationRolesData.experienceRoles as Record<string, PresentationRole>;
+const sourceExperienceIds = new Set(sourceExperiences.map((experience) => experience.id));
+const roleExperienceIds = new Set(Object.keys(experienceRoleMap));
+if (sourceExperienceIds.size !== roleExperienceIds.size ||
+    [...sourceExperienceIds].some((id) => !roleExperienceIds.has(id)) ||
+    [...roleExperienceIds].some((id) => !sourceExperienceIds.has(id))) {
+  throw new Error('The canonical presentation-role registry must contain exactly one role for every primary experience ID.');
+}
+export const experiences = sourceExperiences.map((experience) => {
+  const presentationRole = experienceRoleMap[experience.id];
+  if (!presentationRole || presentationRole === 'studio-mode' || presentationRole === 'sandbox-module') {
+    throw new Error(`Invalid primary presentation role for ${experience.id}.`);
+  }
+  if ((experience.presentation === 'hosted') !== (presentationRole === 'hosted')) {
+    throw new Error(`Presentation role mismatch on ${experience.id}.`);
+  }
+  return { ...experience, presentationRole };
+}) as readonly Experience[];
+
+export const workspaceModes = workspaceModesData.map((mode) => ({
+  ...mode,
+  presentationRole: 'studio-mode' as const,
+})) as readonly WorkspaceMode[];
+
+export interface SandboxModule {
+  readonly id: string;
+  readonly sourceExperienceId: string;
+  readonly ownerAppId: string;
+  readonly ownerNamespace: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly icon: string;
+  readonly category: string;
+  readonly tags: readonly string[];
+  readonly accessibility: { readonly keyboard: boolean; readonly screenReaderAnnouncements: boolean; readonly reducedMotion: boolean };
+  readonly entry: string;
+  readonly version: string;
+  readonly coreApiVersion: string;
+  readonly capabilities: readonly string[];
+  readonly routeAliases: readonly string[];
+  readonly dataContract: {
+    readonly schemaVersion: number;
+    readonly namespace: string;
+    readonly migrationIds: readonly string[];
+    readonly legacySources: readonly string[];
+    readonly exportFormat: string;
+    readonly backupParticipation: string;
+  };
+  readonly uninstallBehavior: string;
+  readonly acceptanceStatus: string;
+}
+export const sandboxModules = sandboxModulesData.modules as readonly SandboxModule[];
+
+const roleNames: readonly PresentationRole[] = [
+  'standalone', 'hosted', 'sandbox-module', 'studio-mode', 'specialist-sidebar', 'compatibility-only',
+];
+export const presentationRoleCounts = Object.freeze(Object.fromEntries(roleNames.map((role) => [
+  role,
+  role === 'sandbox-module' ? sandboxModules.length :
+    role === 'studio-mode' ? workspaceModes.length :
+      experiences.filter((experience) => experience.presentationRole === role).length,
+])) as Record<PresentationRole, number>);
+
+export function presentationRoleForExperience(id: string): PresentationRole | undefined {
+  return experiences.find((experience) => experience.id === id)?.presentationRole;
+}
 
 const legacyBase = 'https://stelioswinters.com/curioid/';
 const legacyHome = legacyBase + 'original.html';
