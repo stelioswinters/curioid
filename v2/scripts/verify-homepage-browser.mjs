@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {setTimeout as delay} from 'node:timers/promises';
+import {chromium} from 'playwright';
+
+const port=4352,base='http://127.0.0.1:'+port+'/curioid/';
+const bin=process.platform==='win32'?'node_modules/.bin/astro.cmd':'node_modules/.bin/astro';
+const server=spawn(bin,['dev','--host','127.0.0.1','--port',String(port),'--strictPort'],{
+ cwd:process.cwd(),stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32',shell:process.platform==='win32'
+});
+let output='',browser;
+server.stdout.on('data',chunk=>output+=chunk.toString());
+server.stderr.on('data',chunk=>output+=chunk.toString());
+
+async function ready(url){
+ for(let attempt=0;attempt<60;attempt++){
+  if(server.exitCode!==null)throw new Error('Astro exited early. '+output);
+  try{const response=await fetch(url,{signal:AbortSignal.timeout(1000)});if(response.ok)return;}catch{}
+  await delay(500);
+ }
+ throw new Error('Astro did not start. '+output);
+}
+async function waitForCatalogue(page,expanded){
+ await page.waitForFunction(value=>document.querySelector('#catalogue')?.hidden===!value,expanded);
+}
+async function checkViewport(viewport){
+ const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},serviceWorkers:'block'});
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+ const response=await page.goto(base,{waitUntil:'domcontentloaded'});
+ assert.equal(response?.status(),200,'The homepage must return HTTP 200 at '+viewport.name+'.');
+ await page.waitForSelector('#homepage-mode-basic');
+ await waitForCatalogue(page,false);
+
+ assert.equal(await page.locator('#homepage-mode-basic').getAttribute('aria-pressed'),'true',
+  viewport.name+' must begin in Basic mode.');
+ assert.equal(await page.locator('#homepage-mode-advanced').getAttribute('aria-pressed'),'false');
+ assert.equal(await page.locator('#catalogue').isHidden(),true,
+  'The complete experience catalogue should be closed initially.');
+ assert.equal(await page.locator('[data-experience-card]').count(),53,
+  'All 53 primary experiences remain present and reachable in the hidden catalogue.');
+ assert.equal(await page.locator('.workshop-card').count(),6);
+ assert.equal(await page.locator('.workshop-card[open]').count(),0,
+  'Connected workshops should start collapsed.');
+
+ const firstWorkshop=page.locator('.workshop-card').first();
+ await firstWorkshop.locator('summary').focus();
+ await page.keyboard.press('Enter');
+ assert.equal(await firstWorkshop.evaluate(element=>element.open),true,
+  'A workshop must expand from the keyboard.');
+ assert.ok(await firstWorkshop.locator('.workshop-links a').count()>0,
+  'Opening a workshop must reveal its real destination links.');
+ await page.keyboard.press('Enter');
+ assert.equal(await firstWorkshop.evaluate(element=>element.open),false,
+  'A workshop must collapse from the keyboard.');
+
+ await page.locator('#homepage-mode-advanced').focus();
+ await page.keyboard.press('Enter');
+ await waitForCatalogue(page,true);
+ assert.equal(await page.locator('#homepage-mode-advanced').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),53);
+
+ await page.locator('[data-category-filter="games"]').click();
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),15);
+ await page.locator('[data-category-filter="all"]').click();
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),53);
+
+ await page.locator('#homepage-mode-basic').click();
+ await waitForCatalogue(page,false);
+ assert.equal(await page.locator('#homepage-mode-basic').getAttribute('aria-pressed'),'true');
+
+ const categoryLink=page.locator('.sidebar-categories a[href="#category-games"]');
+ await categoryLink.click();
+ await waitForCatalogue(page,true);
+ assert.equal(new URL(page.url()).hash,'#category-games');
+ assert.equal(await page.locator('#category-games').isVisible(),true);
+
+ await page.locator('#homepage-mode-basic').click();
+ await waitForCatalogue(page,false);
+ await page.locator('[data-intent-category="digital-art"]').click();
+ await waitForCatalogue(page,true);
+ assert.equal(await page.locator('[data-category-filter="digital-art"]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),12);
+
+ await page.locator('#homepage-mode-basic').click();
+ await waitForCatalogue(page,false);
+ const sidebarSearch=page.locator('#sidebar-search');
+ if(await sidebarSearch.isVisible()){
+  await sidebarSearch.fill('Espen Pro');
+ }else{
+  await page.locator('#homepage-mode-advanced').click();
+  await waitForCatalogue(page,true);
+  await page.locator('#catalogue-search').fill('Espen Pro');
+ }
+ await waitForCatalogue(page,true);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),1,
+  'Search from the visible search field must reveal and filter Espen Pro.');
+
+ const metrics=await page.evaluate(()=>({
+  width:document.documentElement.scrollWidth,
+  clientWidth:document.documentElement.clientWidth,
+  mode:document.querySelector('.app-shell')?.getAttribute('data-homepage-mode'),
+  catalogueHidden:document.querySelector('#catalogue')?.hidden,
+  closedWorkshops:document.querySelectorAll('.workshop-card:not([open])').length
+ }));
+ assert.ok(metrics.width<=metrics.clientWidth,viewport.name+' must not overflow horizontally.');
+ assert.equal(metrics.mode,'advanced');
+ assert.equal(metrics.catalogueHidden,false);
+ assert.deepEqual(errors,[],'The homepage must not emit uncaught browser errors at '+viewport.name+'.');
+ console.log('Homepage disclosure passed / '+viewport.name+' / '+JSON.stringify(metrics));
+ await context.close();
+}
+
+try{
+ await ready(base);
+ browser=await chromium.launch({headless:true});
+ await checkViewport({width:1440,height:900,name:'desktop'});
+ await checkViewport({width:390,height:844,name:'phone'});
+ console.log('Homepage progressive-disclosure acceptance passed: Basic default, Advanced keyboard toggle, catalogue preservation, category shortcuts, intent navigation, desktop/phone search and expandable workshops.');
+}catch(error){
+ console.error(error);
+ process.exitCode=1;
+}finally{
+ if(browser)await browser.close();
+ if(server.pid&&server.exitCode===null){
+  if(process.platform==='win32')server.kill();
+  else{try{process.kill(-server.pid,'SIGTERM');}catch{server.kill('SIGTERM');}}
+ }
+}
