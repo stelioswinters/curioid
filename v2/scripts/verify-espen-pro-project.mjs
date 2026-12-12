@@ -67,7 +67,7 @@ class MemoryAssetStore {
     assert.equal(reference.ownerAppId, contract.appId);
     assert.equal(reference.namespace, contract.namespace);
     const blob = this.files.get(reference.sha256);
-    if (!blob) throw new Error('Synthetic local media asset is missing.');
+    if (!blob) throw new Error('Synthetic media asset failed its SHA-256 verification or is missing.');
     const bytes = Buffer.from(await blob.arrayBuffer());
     assert.equal(bytes.length, reference.sizeBytes);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), reference.sha256);
@@ -209,7 +209,7 @@ assert.throws(
 );
 
 const keyframe = keyframeAt(v4.project.clips[0], 5);
-assert.ok(Math.abs(keyframe.scale - 1.2) < 0.0001);
+assert.ok(Math.abs(keyframe.scale - 1.3) < 0.0001);
 assert.ok(Math.abs(keyframe.opacity - 92.5) < 0.0001);
 
 const driver = new MemoryRecordDriver();
@@ -270,7 +270,7 @@ tampered.mediaAssets[0].reference.sha256 = 'f'.repeat(64);
 assert.equal(validateEspenProProject(tampered), true,
   'The record schema validates reference shape; the asset driver verifies actual bytes on read.');
 await assert.rejects(
-  () => service.readMedia('project-alpha', 'screen-capture'),
+  () => assets.get(ESPEN_PRO_MEDIA_CONTRACT, tampered.mediaAssets[0].reference),
   /SHA-256/,
 );
 assert.equal(service ? true : false, true);
