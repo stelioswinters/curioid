@@ -202,8 +202,8 @@ try{
     await page.waitForFunction(()=>document.querySelector('[data-side-room-board]')?.dataset.sideRoomFiled==='true');
     assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-side-room-board]')),true,
      'Filing the bulletin sign should retain focus in the updated board.');
-    assert.equal(await page.locator('a[href="/curioid/duo.html"]').count(),1,
-     'The filed side-room sign should lead back to the original DUO games.');
+    assert.equal(await page.locator('a[href="/curioid/duo.html"]').count(),2,
+     'The page navigation and filed bulletin sign should both preserve the original DUO games link.');
     await axe(page,'DUO Side Room filed sign '+viewport.name);
    }
    assert.deepEqual(errors,[],item.route+' should not emit uncaught browser errors.');
