@@ -2,11 +2,12 @@
 
 ## Video import, playback, timeline editing and media recovery
 
-- The editor browser suite feeds a real WebM file produced by the browser's existing canvas and MediaRecorder export path back into the local import control.
-- Acceptance requires decoded video dimensions, duration-based placement on the timeline, actual playback and pause stability, split source-offset continuity and right-edge trimming.
+- The editor browser suite uses a small checked-in VP8 WebM fixture with finite duration metadata. No network request or CI-side media encoder is required.
+- Acceptance requires decoded video dimensions and duration-based placement on the timeline, actual playback and pause stability, split source-offset continuity and right-edge trimming.
 - The same two split segments are saved through the CURIOID project flow. The browser test checks the Espen Pro IndexedDB owner namespace, one shared OPFS source asset, exact media bytes, page reload and successful project reopen with both segments restored.
 - A separate legacy JSON pass confirms the media-free interchange format asks for relinking and that filename-based relinking reconnects the original video source to both segments.
-- These are Chromium checks using a browser-generated WebM file. They do not prove physical-device codec support, camera or screen permission acceptance, complete legacy feature parity or production readiness.
+- A separate edge case was identified: Chromium MediaRecorder WebM output can lack duration metadata, which currently triggers Espen Pro's 10-second fallback when that recording is re-imported. This does not invalidate finite-duration video import, but accurate duration recovery or export metadata repair remains open.
+- These are Chromium checks using a local video fixture. They do not prove physical-device codec support, camera or screen permission acceptance, complete legacy feature parity or production readiness.
 
 
 ## Source preservation

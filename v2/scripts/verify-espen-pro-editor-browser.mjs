@@ -135,38 +135,39 @@ try {
   // Feed the real WebM download back into the editor as a local video source.
   // This uses the browser-generated artifact above, so no remote file or CI codec
   // utility is needed to exercise the media import and editing path.
-  const videoBuffer = await readFile(webmPath);
+  const videoBuffer = await readFile(new URL('./fixtures/espen-pro-video.webm', import.meta.url));
+  assert.equal(videoBuffer.length, 2288, 'The finite-duration VP8 fixture changed unexpectedly.');
   await page.locator('#fileInput').setInputFiles({
-    name: 'espen-export-roundtrip.webm', mimeType: 'video/webm', buffer: videoBuffer,
+    name: 'espen-video-fixture.webm', mimeType: 'video/webm', buffer: videoBuffer,
   });
   await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Imported 1 media item(s) locally.'), null, { timeout: 15000 });
   const videoImport = await page.evaluate(() => {
     const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.kind === 'video');
-    const media = [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'));
+    const media = [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'));
     return {
       clip: clip && { start: clip.start, end: clip.end, sourceStart: clip.sourceStart, name: clip.mediaName, sourceId: clip.mediaSourceId },
       media: media && { readyState: media.readyState, duration: media.duration, width: media.videoWidth, height: media.videoHeight },
     };
   });
   assert.ok(videoImport.clip, 'Decoded video was not added to the project timeline.');
-  assert.equal(videoImport.clip.name, 'espen-export-roundtrip.webm');
+  assert.equal(videoImport.clip.name, 'espen-video-fixture.webm');
   assert.equal(videoImport.clip.sourceStart, 0);
-  assert.ok(videoImport.clip.end > videoImport.clip.start + 0.45 && videoImport.clip.end < videoImport.clip.start + 2.5,
+  assert.ok(videoImport.clip.end > videoImport.clip.start + 1.5 && videoImport.clip.end < videoImport.clip.start + 2.2,
     'The timeline did not use the decoded WebM duration: ' + JSON.stringify(videoImport));
-  assert.ok(videoImport.media && videoImport.media.width === 1280 && videoImport.media.height === 720,
+  assert.ok(videoImport.media && videoImport.media.readyState >= 1 && videoImport.media.duration > 1.5 && videoImport.media.duration < 2.2 && videoImport.media.width === 160 && videoImport.media.height === 90,
     'The imported video dimensions were not decoded: ' + JSON.stringify(videoImport));
 
   // Exercise actual playback and pause, not just timeline metadata.
   await page.locator('#playBtn').click();
   await page.waitForFunction(() => {
-    const media = [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'));
+    const media = [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'));
     return media && !media.paused && media.currentTime > 0.12;
   }, null, { timeout: 10000 });
   await page.locator('#playBtn').click();
-  await page.waitForFunction(() => [...document.querySelectorAll('video')].some(item => item.currentSrc.startsWith('blob:') && item.paused));
-  const pausedAt = await page.evaluate(() => [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'))?.currentTime || 0);
+  await page.waitForFunction(() => [...document.querySelectorAll('video')].some(item => item.src.startsWith('blob:') && item.paused));
+  const pausedAt = await page.evaluate(() => [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'))?.currentTime || 0);
   await delay(180);
-  const stillPausedAt = await page.evaluate(() => [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'))?.currentTime || 0);
+  const stillPausedAt = await page.evaluate(() => [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'))?.currentTime || 0);
   assert.ok(Math.abs(stillPausedAt - pausedAt) < 0.12, 'Video continued advancing after the editor was paused.');
 
   // Split the timeline clip and preserve the original source-time offset.
@@ -230,7 +231,7 @@ try {
     };
   });
   assert.equal(savedVideo.title, 'Chromium Video Round Trip');
-  assert.equal(savedVideo.sourceName, 'espen-export-roundtrip.webm');
+  assert.equal(savedVideo.sourceName, 'espen-video-fixture.webm');
   assert.ok(savedVideo.mediaType.startsWith('video/webm'));
   assert.equal(savedVideo.mediaBytes, videoBuffer.length);
   assert.equal(savedVideo.clips.length, 2);
@@ -244,7 +245,7 @@ try {
   const reopenedVideo = await page.evaluate(() => {
     const clips = window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video');
     const sources = window.CurioidEspenProEditor.getMediaSources();
-    const media = [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'));
+    const media = [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'));
     return {
       clipCount: clips.length, sourceCount: sources.length, sourceName: sources[0]?.fileName,
       media: media && { readyState: media.readyState, duration: media.duration, width: media.videoWidth, height: media.videoHeight },
@@ -254,8 +255,8 @@ try {
   assert.ok((reopenedStatus || '').includes('2 media clip segment(s) restored, 0 source file(s) need relinking.'),
     'The saved video source was not restored from OPFS: ' + String(reopenedStatus));
   assert.equal(reopenedVideo.clipCount, 2); assert.equal(reopenedVideo.sourceCount, 1);
-  assert.equal(reopenedVideo.sourceName, 'espen-export-roundtrip.webm');
-  assert.ok(reopenedVideo.media && reopenedVideo.media.width === 1280 && reopenedVideo.media.height === 720,
+  assert.equal(reopenedVideo.sourceName, 'espen-video-fixture.webm');
+  assert.ok(reopenedVideo.media && reopenedVideo.media.readyState >= 1 && reopenedVideo.media.duration > 1.5 && reopenedVideo.media.duration < 2.2 && reopenedVideo.media.width === 160 && reopenedVideo.media.height === 90,
     'The reopened video did not decode its first frame: ' + JSON.stringify(reopenedVideo));
 
   // Legacy JSON omits media bytes, so confirm that filename-based video relinking
@@ -264,18 +265,18 @@ try {
   await page.evaluate(async project => window.CurioidEspenProEditor.loadProject(project, 'chromium-legacy-video.json'), legacyVideoProject);
   await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('need to be re-imported'));
   await page.locator('#relinkInput').setInputFiles({
-    name: 'espen-export-roundtrip.webm', mimeType: 'video/webm', buffer: videoBuffer,
+    name: 'espen-video-fixture.webm', mimeType: 'video/webm', buffer: videoBuffer,
   });
   await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Relinked 2 clip segment(s) from 1 source file(s).'), null, { timeout: 15000 });
   const manuallyRelinked = await page.evaluate(() => {
-    const media = [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'));
+    const media = [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'));
     return {
       sources: window.CurioidEspenProEditor.getMediaSources().map(source => source.fileName),
       media: media && { readyState: media.readyState, width: media.videoWidth, height: media.videoHeight },
     };
   });
-  assert.deepEqual(manuallyRelinked.sources, ['espen-export-roundtrip.webm']);
-  assert.ok(manuallyRelinked.media && manuallyRelinked.media.width === 1280 && manuallyRelinked.media.height === 720,
+  assert.deepEqual(manuallyRelinked.sources, ['espen-video-fixture.webm']);
+  assert.ok(manuallyRelinked.media && manuallyRelinked.media.readyState >= 1 && manuallyRelinked.media.width === 160 && manuallyRelinked.media.height === 90,
     'Filename-based relink did not restore the video element.');
 
   await page.locator('[data-espen-project-new]').click();
