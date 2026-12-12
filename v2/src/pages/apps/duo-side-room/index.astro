@@ -27,7 +27,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   <footer class="duo-side-room-footer">The bulletin board clue is stored only in your Field Notes notebook. DUO games and match data use their existing storage.</footer>
  </div>
 </main>
-<script>
+<script lang="ts">
  import {ExperienceHost} from '../../../lib/app-host';
  import {createAppStorage} from '../../../lib/storage/app-storage';
  import {IndexedDbRecordStorageDriver} from '../../../lib/storage/driver';
@@ -52,6 +52,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   })().catch(error=>{
    const status=root.querySelector<HTMLElement>('[data-side-room-status]');
    if(status)status.textContent='The bulletin board could not be opened. Your original Field Notes data was left unchanged.';
+   fieldNotes.dispose();
    console.error('[CURIOID] DUO Side Room could not mount:',error);
   });
  }
