@@ -1,6 +1,6 @@
 # CURIOID 2.0 development handover
 
-**Updated:** 12 December 2026, 01:02 UTC  
+**Updated:** 12 December 2026, 01:31 UTC  
 **Repository:** https://github.com/stelioswinters/curioid  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** https://github.com/stelioswinters/curioid/pull/56  
@@ -9,10 +9,10 @@
 ## Current GitHub baseline
 
 - PR #56 is the only open rebuild PR. It remains open and unmerged.
-- Current code-tested branch head: `10eac42cb6ef726cbe8a849241824927831bc251`.
+- Current code-tested branch head: `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a`.
 - Current `main`: empty-tree commit `3855c3527db6b5ea1d71f32cba907b728f1c86a5`.
 - Preserve the last full v0.1.625 source snapshot `4fb229efa31144272f51c03135b5de3475507421` as rollback and recovery evidence. Do not merge this rebuild into the empty tree.
-- Code head `10eac42cb6ef726cbe8a849241824927831bc251` passed both push workflow [48909621248](https://github.com/stelioswinters/curioid/actions/runs/48909621248) and PR workflow [48909626943](https://github.com/stelioswinters/curioid/actions/runs/48909626943). Both completed successfully with all 27 workflow steps. In addition to the prior accepted app pilots, Voicebank Manager and four Music Arcade modes, these exact-head runs verify stress-aware phoneme allocation, phrase and punctuation timing, local synthetic vowel and consonant fallback for missing/damaged bank aliases, VCV context across syllables, `oto.ini` preutterance/overlap handling, recorded WAV playback, voice stop/cleanup, THROAT read-only handoff, imported games, offline/storage recovery and four-viewport captures.
+- Code head `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a` passed both push workflow [48913033315](https://github.com/stelioswinters/curioid/actions/runs/48913033315) and PR workflow [48913038364](https://github.com/stelioswinters/curioid/actions/runs/48913038364). Both completed successfully with all 28 workflow steps. These exact-head runs additionally verify the first Museum Story Archive pilot: all 54 recovered object records and original line art, standalone 2.0 route, search/filter/random selection, read-only migration of synthetic legacy favorites into the Museum-owned IndexedDB record, save/reload persistence, unchanged legacy localStorage and malformed-source read-only protection. The same runs retain all previously accepted apps, games, offline/storage, service-worker and responsive checks.
 
 ## Accepted 2.0 foundation
 
@@ -53,6 +53,16 @@
 - The browser result confirms: synthetic legacy project/preferences migration, isolated app-owned save, add-layer autosave, higher stored revision, editable `.umbra` export, reload recovery with two layers, and unchanged original legacy database and preferences.
 
 
+### Museum of Almost Real Things, first Story Archive pilot
+
+- Dedicated route: `/curioid/apps/museum-almost/`. Stable app ID and storage owner: `museum-almost`; namespace: `museum-almost/collection`; schema version: 1.
+- The complete 54-object collection is recovered from the original `runtime/projects/projects-core.js` array. The migration preserves each title, metadata, description, curatorial note, catalogue code, collection label and original vector drawing. It does not replace the collection with a sample or generated records.
+- The standalone experience includes object search, collection filtering, random selection, a persistent object detail panel, saved artifacts and responsive layouts.
+- The legacy favorites key `curioid-museum-favorites-v2` remains read-only. Its numeric artifact indices are validated and converted to stable IDs `museum-object-001` through `museum-object-054` in the Museum-owned record. Favorites are saved using the app storage contract and compare-and-put conflict handling.
+- Malformed/out-of-range legacy favorites are not overwritten. The collection remains browsable, while favorite editing is disabled until the source can be recovered. The original key is never cleared or rewritten. Browser acceptance uses synthetic `[2,5]` and malformed `[99]` values only.
+- Chromium acceptance on exact head `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a` verifies all 54 cards, the recovered first object, search, collection filter, random selection, migration to stable object IDs, owner/namespace isolation, save/reload, unchanged source key and malformed-source read-only behavior.
+- This is the first accepted Story Archive migration pilot, not completion of the whole Stories category. Atlas of Unclaimed Names, The Office of Missing Minutes, The Registry of Unreturned Doors and Unbuilt Tomorrow remain distinct legacy experiences and are not folded into the Museum.
+
 ### Echonoise Studio and THROAT handoff
 
 - Standalone Echonoise 2.0 route: `/curioid/apps/echonoise/`. Stable ID and storage owner: `echonoise-os`; namespace: `echonoise-os/workspace`; schema version: 1.
@@ -65,32 +75,30 @@
 
 ## Latest exact PR workflow evidence
 
-Push workflow [48909621248](https://github.com/stelioswinters/curioid/actions/runs/48909621248) and PR workflow [48909626943](https://github.com/stelioswinters/curioid/actions/runs/48909626943) both completed successfully on exact code head `10eac42cb6ef726cbe8a849241824927831bc251`. Both passed all 27 workflow steps.
+Push workflow [48913033315](https://github.com/stelioswinters/curioid/actions/runs/48913033315) and PR workflow [48913038364](https://github.com/stelioswinters/curioid/actions/runs/48913038364) both completed successfully on exact code head `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a`. Both passed all 28 workflow steps.
 
 Accepted checks include:
-- Registry and storage ownership/backup contracts, TypeScript, Astro checks and static build.
+- Registry and storage ownership/backup contracts, strict TypeScript/Astro checks and static build.
 - Combined static release assembly and declared legacy route checks.
-- Chromium tests for THROAT, One-Button Ritual, Doors98/Sandbox, Echonoise/THROAT, UMBRA and all four imported games.
-- Echonoise session migration, sequencer, arrangement, Piano Roll, Songbook, Choir Matrix, EchoWeave, shared dictionary, voicebank import, alias persistence and THROAT read-only handoff.
-- Voicebank Vocal Synth: stress/class-aware phoneme duration, punctuation/phrase timing, VCV context across syllables, oto.ini preutterance/overlap and vowel looping, recorded-sample playback, local vowel/consonant fallbacks for missing/damaged aliases, stop and resource cleanup.
-- Music Arcade Rhythm Grid and Center Guard gameplay, Interval Ear and Chord Ear quizzes, touch/keyboard controls, app-owned score writes and preservation of legacy `best`/`plays` records.
+- Chromium tests for THROAT, One-Button Ritual, Doors98/Sandbox, Echonoise/THROAT, Museum Story Archive, UMBRA and all four imported games.
+- Museum migration: all 54 recovered objects and original line-art drawings, searchable/filterable collection, standalone route, synthetic legacy favorites conversion, owner-scoped IndexedDB save, reload recovery, untouched legacy key and malformed-record protection.
+- Echonoise: sequencer, arrangement, Piano Roll, Songbook, Choir Matrix, EchoWeave, shared dictionary, Voicebank Manager, four Music Arcade modes and Voicebank Vocal Synth stress/phrase/VCV/phonetic fallback behaviour.
 - Same-path service-worker transition and offline preservation, IndexedDB, OPFS, restore and browser restart.
 - Four responsive homepage comparison captures and artifact uploads.
 
 Push workflow artifacts:
-- Combined static release: artifact `16588632335`, 8,196,973 bytes, SHA-256 `c7404f72c543165d5e38679679e27dce33fb36fc1afb88780818ab8105225bf3`.
-- Responsive comparison: artifact `16588701989`, 8,688,657 bytes, SHA-256 `8f1a74afb2a6189777de1ee2e36622ed8fc08fc1be3a999d44b68a26a0e6e7df`.
+- Combined static release: artifact `16589416768`, 8,220,559 bytes, SHA-256 `dd27f1d67a9ef3f93d04d76f1cf530a66394bb57cdd6b8208ebd7fe23d4a4238`.
+- Responsive comparison: artifact `16589038939`, 8,685,791 bytes, SHA-256 `c65e46f5d442d5ee524bae3d16f78125b13f4fabaceeb434e8e9a73e02e02a59`.
 
 PR workflow artifacts:
-- Combined static release: artifact `16588571474`, 8,196,973 bytes, SHA-256 `19a9441ecb11ae69c3254a984c07a3ee9cc5b83df1326c87d5bbcc7036551ff3`.
-- Responsive comparison: artifact `16587664259`, 8,687,867 bytes, SHA-256 `9edbe6bf344c0cc6c3089835ea1038d8ed71d50b115fd68098f5b6deeaa30fb6`.
+- Combined static release: artifact `16589411231`, 8,220,559 bytes, SHA-256 `d7d3bea009c0565da39831a94b14617ac4357310ccfee6b787529bb082498969`.
+- Responsive comparison: artifact `16590325576`, 8,685,864 bytes, SHA-256 `18c7f25857e6b4f2d78b6927d1c595581b3266fcd519e9d8e186354cc2371f20`.
 
 These are temporary Actions preview artifacts, not the final full-source GitHub ZIP and not a production release.
-
 ## Remaining work, highest priority first
 
-1. Migrate a representative Story Archive as the next app pilot. Recover its original story collection, stable IDs/routes, read/write storage keys, project state and asset references. Preserve each world's writing and distinctive presentation. Build the owner-scoped migration using synthetic legacy fixtures only, retain old sources read-only, and add route/launch/save/reload/export/recovery browser acceptance.
-2. Continue with DUO networking/game-state, followed by Espen Pro high-load video import/edit/export. Reconcile recovered Espen Pro source before claiming parity. Use synthetic data for migration and acceptance; do not bulk-migrate visitor data.
+1. Continue the Stories category without merging its worlds: migrate Atlas of Unclaimed Names, The Office of Missing Minutes, The Registry of Unreturned Doors and Unbuilt Tomorrow as separate experiences, using their original IDs/routes, story text, local memory/progress and source assets. Preserve each legacy source read-only and add synthetic route/interaction/save/reload/recovery tests. The Museum is the accepted first pilot and its migration pattern should be reused where appropriate.
+2. Continue DUO networking/game-state and separate-device 1v1 acceptance, then Espen Pro high-load media import/edit/export. Reconcile recovered Espen Pro source before claiming parity. Use synthetic data for migration and acceptance; do not bulk-migrate visitor data.
 3. Continue Phase 5 app-family migration in blueprint order: Stories and smaller Web Experiments, Games, Digital Art, Listen, Creative Workspaces, then final Doors98/Sandbox parity.
 4. Add exhaustive browser route, alias, app launch/return and feature parity across the full 49+15 inventory.
 5. Complete human visual review, pixel-level comparison where appropriate, physical-device review, keyboard/screen-reader accessibility, real-device performance/memory profiling, offline/update and backup/restore acceptance.
@@ -99,4 +107,4 @@ These are temporary Actions preview artifacts, not the final full-source GitHub 
 
 ## Release boundary
 
-Implemented, CI-verified, human-accepted, merged and deployed are separate states. The combined build and responsive comparison are preview artifacts only. The imported games, bounded Voicebank Manager, four Music Arcade modes and Vocal Synth parity batch described above are CI/browser accepted. The Story Archive and wider portfolio migration/release gates remain incomplete. Do not merge PR #56, change `main`, change hosting/DNS, purge caches, access real visitor storage or deploy the new homepage until the required gates and explicit release approval are satisfied.
+Implemented, CI-verified, human-accepted, merged and deployed are separate states. The combined build and responsive comparison are preview artifacts only. The imported games, bounded Voicebank Manager, four Music Arcade modes, Vocal Synth parity batch and Museum Story Archive pilot are CI/browser accepted. The rest of the Stories category and wider portfolio migration/release gates remain incomplete.
