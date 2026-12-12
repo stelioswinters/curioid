@@ -21,11 +21,16 @@ const featuredOrder = [
   ['threshold', 'aether-os', 'umbra-os', 'espen-pro'],
 ];
 const featuredTurns = featuredOrder.map((turn) => {
-  const resolved = turn.map((id) => experienceById(id));
-  if (turn.length !== 4 || resolved.some((item) => item === undefined)) {
-    throw new Error('Each featured group must resolve to exactly four canonical experiences.');
+  if (turn.length !== 4) {
+    throw new Error('Each featured group must contain exactly four canonical experiences.');
   }
-  return resolved;
+  return turn.map((id) => {
+    const experience = experienceById(id);
+    if (!experience) {
+      throw new Error(`Featured experience not found in the canonical registry: ${id}`);
+    }
+    return experience;
+  });
 });
 const featuredIds = featuredTurns.flat().map((experience) => experience.id);
 if (featuredIds.length !== 20 || new Set(featuredIds).size !== 20) {
