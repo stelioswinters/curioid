@@ -1,8 +1,6 @@
 import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
-import { createAppStorage } from '../lib/storage/app-storage.ts';
-import { IndexedDbRecordStorageDriver } from '../lib/storage/driver.ts';
-import { ExperienceHost, type ExperienceSession } from '../lib/app-host.ts';
+import type { ExperienceHost, ExperienceSession } from '../lib/app-host.ts';
 import sandboxModulesData from '../data/sandbox-modules.json';
 
 const DEFAULT_TITLE = 'A room with a window';
@@ -110,7 +108,7 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
       let disposed = false;
       let writeQueue = Promise.resolve();
       const objectUrls = new Set<string>();
-      const moduleHost = new ExperienceHost();
+      let moduleHost: ExperienceHost | undefined;
       let fieldNotesSession: ExperienceSession | undefined;
       let shelfRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
       let installedModuleIds = new Set<string>();
@@ -212,6 +210,12 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
         }
         try {
           if (!fieldNotesSession) {
+            const [{ ExperienceHost }, { createAppStorage }, { IndexedDbRecordStorageDriver }] = await Promise.all([
+              import('../lib/app-host.ts'),
+              import('../lib/storage/app-storage.ts'),
+              import('../lib/storage/driver.ts'),
+            ]);
+            moduleHost ??= new ExperienceHost();
             const { FIELD_NOTES_MANIFEST, createFieldNotesModule } = await import('./field-notes.ts');
             const moduleMetadata = sandboxModulesData.modules.find(item => item.id === FIELD_NOTES_MODULE_ID);
             if (!moduleMetadata ||
@@ -473,7 +477,7 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
           await fieldNotesSession?.save();
           await fieldNotesSession?.dispose();
           fieldNotesSession = undefined;
-          await moduleHost.disposeAll();
+          await moduleHost?.disposeAll();
           titleInput.removeEventListener('input', onInput);
           htmlInput.removeEventListener('input', onInput);
           cssInput.removeEventListener('input', onInput);
