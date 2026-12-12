@@ -15,6 +15,7 @@ try {
     ['resonance', 'resonance.html', 'Resonance'],
     ['until-0559', 'until-0559.html', 'Until 05:59'],
     ['quiet-wing', 'quiet-wing.html', 'The Quiet Wing'],
+    ['tethered-void', 'tethered-void.html', 'Tethered Void'],
   ]) {
     const page = await context.newPage();
     page.on('pageerror', error => pageErrors.push(id + ': ' + error.message));
@@ -112,8 +113,62 @@ try {
   assert.equal(wingSave.w1, 100, 'The Quiet Wing did not save its first sealed wing.');
   await wingPage.close();
 
+  const voidPage = await context.newPage();
+  voidPage.on('pageerror', error => pageErrors.push('tethered-void: ' + error.message));
+  await voidPage.goto(base + 'apps/tethered-void/', { waitUntil: 'domcontentloaded' });
+  await voidPage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
+  const tetheredVoid = voidPage.frames().find(frame => frame.url().endsWith('/games/tethered-void.html'));
+  assert.ok(tetheredVoid, 'Tethered Void did not load its game asset.');
+  assert.equal((await tetheredVoid.title()), 'Tethered Void | Uncanny Grappling Platformer');
+  await tetheredVoid.locator('#ov-prompt').click();
+  await tetheredVoid.locator('#overlay').waitFor({ state: 'hidden' });
+  assert.equal((await tetheredVoid.locator('#hud-depth').textContent())?.trim(), 'DEPTH 01');
+  await tetheredVoid.locator('#hud-sound').click();
+  assert.equal(await tetheredVoid.locator('#hud-sound').getAttribute('aria-pressed'), 'true', 'Tethered Void did not mute audio.');
+  assert.equal((await tetheredVoid.locator('#hud-sound').textContent())?.trim(), 'SOUND OFF');
+  await tetheredVoid.locator('#hud-sound').click();
+  assert.equal(await tetheredVoid.locator('#hud-sound').getAttribute('aria-pressed'), 'false', 'Tethered Void did not restore audio.');
+  await tetheredVoid.locator('#shell').press('Enter');
+  await tetheredVoid.locator('#ov-title').waitFor({ state: 'visible' });
+  assert.equal((await tetheredVoid.locator('#ov-title').textContent())?.trim(), 'SUSPENDED IN THE VOID');
+  assert.match((await tetheredVoid.locator('#ov-sub').textContent()) || '', /Depth 01 \|/);
+  await tetheredVoid.locator('#shell').press('Enter');
+  await tetheredVoid.locator('#overlay').waitFor({ state: 'hidden' });
+  await voidPage.close();
+
+  const mobileContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: 'block',
+  });
+  const mobilePage = await mobileContext.newPage();
+  mobilePage.on('pageerror', error => pageErrors.push('tethered-void-mobile: ' + error.message));
+  await mobilePage.goto(base + 'apps/tethered-void/', { waitUntil: 'domcontentloaded' });
+  await mobilePage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
+  const mobileVoid = mobilePage.frames().find(frame => frame.url().endsWith('/games/tethered-void.html'));
+  assert.ok(mobileVoid, 'Tethered Void did not load on the mobile route.');
+  assert.equal(await mobileVoid.evaluate(() => matchMedia('(pointer: coarse)').matches), true, 'Mobile browser did not expose a coarse pointer.');
+  assert.ok(await mobileVoid.locator('#touch-controls').isVisible(), 'Tethered Void touch controls are not visible on mobile.');
+  await mobileVoid.locator('#ov-prompt').tap();
+  await mobileVoid.locator('#overlay').waitFor({ state: 'hidden' });
+  const leftTouch = mobileVoid.locator('[data-control="left"]');
+  await leftTouch.dispatchEvent('pointerdown', { pointerId: 71, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1, clientX: 20, clientY: 20 });
+  assert.equal(await leftTouch.getAttribute('aria-pressed'), 'true', 'Touch movement press was not reflected accessibly.');
+  await leftTouch.dispatchEvent('pointerup', { pointerId: 71, pointerType: 'touch', isPrimary: true, button: 0, buttons: 0, clientX: 20, clientY: 20 });
+  assert.equal(await leftTouch.getAttribute('aria-pressed'), 'false', 'Touch movement did not release.');
+  const touchCanvas = mobileVoid.locator('#game');
+  await touchCanvas.dispatchEvent('pointerdown', { pointerId: 72, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1, clientX: 190, clientY: 140 });
+  await touchCanvas.dispatchEvent('pointermove', { pointerId: 72, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1, clientX: 210, clientY: 130 });
+  await touchCanvas.dispatchEvent('pointerup', { pointerId: 72, pointerType: 'touch', isPrimary: true, button: 0, buttons: 0, clientX: 210, clientY: 130 });
+  await mobileVoid.locator('[data-control="pause"]').click();
+  await mobileVoid.locator('#ov-title').waitFor({ state: 'visible' });
+  assert.equal((await mobileVoid.locator('#ov-title').textContent())?.trim(), 'SUSPENDED IN THE VOID', 'Touch pause control did not pause the game.');
+  await mobileContext.close();
+
   assert.deepEqual(pageErrors, [], 'Imported games raised browser errors.');
-  console.log('Imported-games Chromium acceptance passed: all four CURIOID routes and frames load, the Liminal Vault accepts bids, Resonance saves and restores solved rooms, Until 05:59 preserves loop clues and pauses, and the Quiet Wing seals and saves a valid layout.');
+  console.log('Imported-games Chromium acceptance passed: all five CURIOID routes load; the four original games retain their existing progress behavior; Tethered Void starts, pauses, resumes, mutes and unmutes, exposes accessible touch controls, and accepts touch grapple input on mobile.');
 } finally {
   await context.close();
   await browser.close();

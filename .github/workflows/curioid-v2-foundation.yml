@@ -152,7 +152,7 @@ jobs:
           done
           cat /tmp/curioid-v2-preview.log
           exit 1
-      - name: Exercise all four imported games in the combined static release
+      - name: Exercise all five imported games in the combined static release
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:games-browser

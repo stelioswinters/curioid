@@ -8,6 +8,7 @@ const expected = [
   { id: 'resonance', file: 'resonance.html', title: 'Resonance', storage: 'curioid_resonance_progress_v1' },
   { id: 'until-0559', file: 'until-0559.html', title: 'Until 05:59', storage: 'until_0559_save_v2' },
   { id: 'quiet-wing', file: 'quiet-wing.html', title: 'The Quiet Wing', storage: 'quiet_wing_v2_save' },
+  { id: 'tethered-void', file: 'tethered-void.html', title: 'Tethered Void', storage: null },
 ];
 const inventory = JSON.parse(await readFile(path.join(root, 'src/data/experiences/games.json'), 'utf8'));
 const homepage = await readFile(path.join(root, 'src/pages/index.astro'), 'utf8');
@@ -34,8 +35,14 @@ for (const game of expected) {
   const html = await readFile(assetPath, 'utf8');
   assert.ok(!html.includes('\u2014'), 'Em dash remains in ' + game.file);
   assert.equal((html.match(/<script\b/gi) || []).length, 1, 'Expected one self-contained script in ' + game.file);
-  assert.ok(html.includes(game.storage), 'The original save owner changed in ' + game.file);
+  if (game.storage) {
+    assert.ok(html.includes(game.storage), 'The original save owner changed in ' + game.file);
+  } else {
+    assert.match(html, /id="touch-controls"/, 'Touch controls are missing in ' + game.file);
+    assert.match(html, /id="hud-sound"/, 'Audio control is missing in ' + game.file);
+    assert.match(html, /aria-label="Tethered Void platform game/, 'Canvas accessible label is missing in ' + game.file);
+  }
   assert.doesNotMatch(html, /(?:src|href)\s*=\s*["']https?:\/\//i, 'Imported game must not depend on remote assets: ' + game.file);
 }
-assert.equal(expected.length, 4);
-console.log('Imported-games contracts passed: 4 catalogue entries, 4-card featured turn, CURIOID frame routes, preserved local save keys, self-contained files and no em dashes.');
+assert.equal(expected.length, 5);
+console.log('Imported-games contracts passed: 5 catalogue entries, four-card featured turns, CURIOID frame routes, preserved local save keys, accessible touch controls, self-contained files and no em dashes.');

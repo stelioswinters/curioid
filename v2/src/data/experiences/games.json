@@ -123,5 +123,14 @@
     "v2Path": "apps/quiet-wing/",
     "icon": "▦",
     "featured": true
+  },
+  {
+    "id": "tethered-void",
+    "title": "Tethered Void",
+    "description": "Climb an endless shifting vault, grapple strange anchors, phase through changing floors and collect echo shards.",
+    "category": "games",
+    "v2Path": "apps/tethered-void/",
+    "icon": "⌁",
+    "featured": true
   }
 ]
