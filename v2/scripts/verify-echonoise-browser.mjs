@@ -168,7 +168,7 @@ try{
   await page.locator('[data-echo-analyze]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-lex-status]')?.textContent?.includes('ANALYSIS COMPLETE'),null,{timeout:60000});
   assert.ok(responses.some(item=>item.url.includes('/data/audio/vocal-lexicon-data.json')&&item.status===200),'The shared dictionary data did not load for the lyric lab.');
-  const otoLines=['AA','AE','AH','AO','AW','AY','EH','ER','EY','IH','IY','OW','OY','UH','UW','TH','N','IY','EH'].map(alias=>'tone.wav='+alias+',0,90,-20,12,10').join('\\n')+'\\n'+'tone.wav=th,0,90,-20,12,10\\n'+'tone.wav=kae,0,90,-20,12,10';
+  const otoLines=['AA','AE','AH','AO','AW','AY','EH','ER','EY','IH','IY','OW','OY','UH','UW','TH','N','IY','EH'].map(alias=>'tone.wav='+alias+',0,90,-20,12,10').join('\n')+'\n'+'tone.wav=th,0,90,-20,12,10\\n'+'tone.wav=kae,0,90,-20,12,10';
   await page.locator('[data-echo-voicebank-files]').setInputFiles([
     {name:'oto.ini',mimeType:'text/plain',buffer:Buffer.from(otoLines)},
     {name:'tone.wav',mimeType:'audio/wav',buffer:makeVoicebankWav()}
