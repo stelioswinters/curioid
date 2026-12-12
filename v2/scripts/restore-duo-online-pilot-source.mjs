@@ -81,7 +81,7 @@ const finalWaitBlock = bundle.files[sessionSourcePath].slice(finalWaitStart, fin
 if (!finalWaitBlock.includes('Promise<string | null>') || !finalWaitBlock.includes('resolve(message || null)') || finalWaitBlock.includes('reject(')) {
   throw new Error('The DUO authentication waiter must resolve an optional error instead of rejecting from an event callback.');
 }
-if (bundle.files[sessionSourcePath].split('const authenticationError = await authentication;').length - 1 !== 2) {
+if (bundle.files[sessionSourcePath].split('const authenticationError = await this.waitForAuthenticated(20_000);').length - 1 !== 2) {
   throw new Error('The DUO invitation and reconnect paths must propagate authentication errors to their public async callers.');
 }
 const sessionTestPath = 'v2/scripts/verify-duo-session.mjs';
