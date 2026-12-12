@@ -94,13 +94,19 @@ export const MUSEUM_MANIFEST: ExperienceManifest = Object.freeze({
       name: LEGACY_FAVORITES_KEY,
       access: 'read-only',
       notes: 'Legacy favorite indices are copied into stable museum-object IDs. The source key is never changed.',
-    }],
+    }] as const,
   },
   nestedModeIds: [] as const,
 });
 
 export function museumRecordId(index: number): string {
   return 'museum-object-' + String(index + 1).padStart(3, '0');
+}
+
+function museumArtifactAt(index: number): MuseumArtifact {
+  const artifact = MUSEUM_ARTIFACTS[index];
+  if (!artifact) throw new RangeError('Museum artifact index is outside the recovered collection.');
+  return artifact;
 }
 
 export interface MuseumFavoritesParse {
@@ -284,7 +290,8 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
           grid.appendChild(button);
         }
         count.textContent = visibleIndices.length + ' / ' + MUSEUM_ARTIFACTS.length + ' OBJECTS';
-        if (visibleIndices.length && !visibleIndices.includes(selectedIndex)) selectRecord(visibleIndices[0]);
+        const firstVisible = visibleIndices[0];
+        if (visibleIndices.length && !visibleIndices.includes(selectedIndex) && firstVisible !== undefined) selectRecord(firstVisible);
         else if (!visibleIndices.length) updateFavoriteControl();
       };
 
@@ -303,11 +310,13 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
           for (const id of favoriteIds) {
             const index = MUSEUM_ARTIFACTS.findIndex((_, itemIndex) => museumRecordId(itemIndex) === id);
             if (index < 0) continue;
+            const artifact = MUSEUM_ARTIFACTS[index];
+            if (!artifact) continue;
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'museum-favorite-link';
             button.dataset.museumFavoriteRecord = String(index);
-            button.textContent = MUSEUM_ARTIFACTS[index][0];
+            button.textContent = artifact[0];
             favoritesList.appendChild(button);
           }
         }
@@ -436,7 +445,10 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
         if (event.target.closest('[data-museum-random]')) {
           const pool = visibleIndices.length ? visibleIndices : MUSEUM_ARTIFACTS.map((_, index) => index);
           let index = pool[Math.floor(Math.random() * pool.length)] ?? 0;
-          if (pool.length > 1 && index === selectedIndex) index = pool[(pool.indexOf(index) + 1) % pool.length];
+          if (pool.length > 1 && index === selectedIndex) {
+            const nextIndex = pool[(pool.indexOf(index) + 1) % pool.length];
+            if (nextIndex !== undefined) index = nextIndex;
+          }
           selectRecord(index);
         }
       }, { signal: context.signal });

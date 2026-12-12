@@ -11,7 +11,7 @@ if (root) {
     appId: MUSEUM_MANIFEST.storage.owner,
     namespace: MUSEUM_MANIFEST.storage.namespace,
     schemaVersion: MUSEUM_MANIFEST.storage.schemaVersion,
-    legacySources: MUSEUM_MANIFEST.storage.legacySources,
+    ...(MUSEUM_MANIFEST.storage.legacySources ? { legacySources: MUSEUM_MANIFEST.storage.legacySources } : {}),
   }, driver);
 
   void host.mount(
