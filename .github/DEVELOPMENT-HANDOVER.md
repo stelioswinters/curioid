@@ -232,23 +232,54 @@ The second Basic-mode compaction, DUO Side Room and the existing app acceptance 
 
 
 
-## DUO online transport regression baseline, 12 December 2026
 
-### Scope and migration safety
+## DUO online transport regression acceptance, 12 December 2026
 
-- The legacy DUO multiplayer implementation remains the current feature-complete online reference while its 2.0 app migration is unfinished. Its existing peer-auth and bounded transport modules are preserved in apps/duo; this batch does not replace the game engine, PeerJS signaling, game actions, profile storage, or peer protocol.
-- Added v2/scripts/verify-duo-peer-network.mjs and wired the check:duo-peer-network command into the normal v2 npm run check chain. The foundation workflow already runs that chain on every PR/push candidate, so the new contracts execute against the exact tested source.
-- The tests execute the actual committed legacy scripts in isolated Node VM browser-like globals. Coverage includes script SHA-384 integrity pins, opt-in PeerJS loading and offline-first startup, session-scoped invite-secret stability, mutual HMAC authentication, rejection of mismatched invite secrets and altered challenge nonces, secret non-disclosure, FIFO queue ordering, immutable queued packets, transient send retry, UTF-8 byte accounting, message limits, replaced-connection isolation and stale-queue expiry.
-- No fake peer, fake public IP lookup, persistent invite secret, or visitor-data migration is introduced. Test values are synthetic. The test does not claim that a real two-device session has passed.
+### Exact source and GitHub state
 
-### Exact-head verification status
+- Repository: stelioswinters/curioid.
+- Active branch: rebuild/curioid-2.0-foundation.
+- Exact code-tested candidate: 628970378efef6ef1f6e6cd6b2af77353e6d5adc.
+- PR #56 remains open, unmerged and mergeable. It remains the only active rebuild PR.
+- Push workflow #597: run 48926528725, completed successfully on the exact code-tested candidate.
+- Pull-request workflow #598: run 48926533801, completed successfully on the same exact code-tested candidate.
+- Both workflows passed the complete source-contract and browser pipeline: DUO peer-network contracts, registry, strict TypeScript/Astro checks, production build, combined route assembly, homepage Basic/Advanced browser checks, THROAT audio and export, One-Button Ritual, Doors98/Sandbox, Echonoise, Museum, all four Strange Archive worlds, Field Notes and Room 00-59, DUO Side Room, axe/keyboard story accessibility, UMBRA, service-worker/offline preservation, IndexedDB/OPFS restore and browser restart, four imported games, and responsive capture at desktop, laptop, tablet and phone.
+- The new DUO peer-network test emitted passed 12 / total 12 in both workflows. It runs the actual committed legacy apps/duo/duo-peer-auth.js and apps/duo/duo-peer-transport.js in isolated Node VM browser-like contexts.
+- Push combined static release artifact: 16596242494, 8,271,538 bytes. Push responsive comparison artifact: 16594994787, 4,638,726 bytes.
+- PR combined static release artifact: 16595954670, 8,271,538 bytes. PR responsive comparison artifact: 16596310511, 4,638,747 bytes.
+- These are temporary GitHub Actions preview artifacts. They are not the final full-source GitHub ZIP and are not a production deployment.
 
-- Implementation is committed on the active rebuild branch. The current commit's push and pull-request workflows are the acceptance gate for this addition. Record their exact run IDs and outcomes here after completion.
-- PR #56 remains the only open rebuild PR. Keep main, the production site, legacy game storage and real visitor data unchanged.
+### DUO contract coverage and migration boundary
 
-### Next DUO migration work
+The normal v2 npm run check now includes npm run check:duo-peer-network, implemented by v2/scripts/verify-duo-peer-network.mjs. The 12 test groups verify:
 
-1. Build the first standalone DUO 2.0 session/transport slice around the preserved auth and message contracts, retaining bot and same-device modes and every legacy route.
-2. Add explicit game-state snapshot/recovery and invitation acceptance tests around the actual app integration.
-3. Verify invite/reconnect on two physically separate devices and at least one adverse network. Do not equate browser-tab tests with separate-device acceptance.
-4. Only replace or retire legacy online code after 2.0 feature parity, real-device network acceptance and a rollback path are demonstrated.
+1. SHA-384 integrity pins match the exact legacy auth and transport script bytes.
+2. PeerJS stays opt-in and absent from startup script resources.
+3. Invite secrets remain stable per normalized username in session storage.
+4. Both peers complete the mutual HMAC handshake without transmitting the secret.
+5. Wrong invite codes, altered challenge nonces and malformed identities are rejected.
+6. Queued packets remain immutable and drain in FIFO order after backpressure clears.
+7. Transient send failures retry without changing packet content.
+8. Oversize and cyclic packets are rejected without damaging the queue.
+9. Replaced peer connections cannot reuse or receive stale queued packets.
+10. Queue packet/byte limits fail closed and emit diagnostics.
+11. Expired queues fail closed instead of replaying stale game actions.
+12. UTF-8 byte accounting uses actual encoded size.
+
+The legacy DUO multiplayer implementation remains the feature-complete online reference while the 2.0 game migration is unfinished. This batch did not replace the game engine, PeerJS signaling, peer protocol, game actions, profile storage or legacy routes. No real user data was used. The tests do not establish a successful two-device session, real-world reconnect or adverse-network recovery. A username is an identity, not a public IP address.
+
+### Next work, highest priority first
+
+1. Build the first standalone DUO 2.0 session and transport slice around the preserved auth and message contracts. Retain bot and same-device modes, stable game IDs and all legacy routes. Add invitation acceptance, game-state snapshot/recovery and sequenced action tests around the real 2.0 app integration.
+2. Test invitation, 1v1 gameplay, reconnect and recovery on two physically separate devices and at least one adverse network. Do not equate browser automation or two tabs with separate-device acceptance.
+3. Complete human visual, interaction and keyboard/screen-reader review across the homepage and migrated experiences. Automation and screenshot captures do not replace physical-device or owner review.
+4. Reconcile Espen Pro source and provenance, then migrate high-load media import, editing, codec capability and export using synthetic projects and media.
+5. Continue remaining app-family migration in blueprint order, exhaustive route and feature parity, real-device memory/performance profiling, offline/update, backup/restore, owner-side hosting verification and rollback acceptance.
+6. Produce the final full-source GitHub ZIP and SHA-256 only from an exact accepted commit after all release gates, rollback preparation and explicit production cutover approval.
+
+### Release and preservation boundary
+
+- main remains at 3855c3527db6b5ea1d71f32cba907b728f1c86a5. Preserve the legacy v0.1.625 rollback source snapshot 4fb229efa31144272f51c03135b5de3475507421.
+- PR #56 remains open and unmerged. Passing workflows and preview artifacts do not authorize a merge, release or production cutover.
+- Production, Pages configuration, DNS, Cloudflare settings, custom-domain hosting, visitor browser storage and real visitor project data remain untouched. The earlier custom-domain probe returned HTTP 403 to the GitHub runner, so owner-side hosting behavior remains unverified.
+- Human acceptance, merge and deployment remain separate states.
