@@ -40,8 +40,22 @@ if (!waitBlock.includes('void pending.catch(() => undefined)')) {
   waitBlock = waitBlock.replace(closing, '\n    void pending.catch(() => undefined);\n    return pending;\n  }');
 }
 bundle.files[sessionSourcePath] = sessionSource.slice(0, waitStart) + waitBlock + sessionSource.slice(waitEnd);
+if (!bundle.files[sessionSourcePath].includes('void pending.catch(() => undefined)')) {
+  throw new Error('The DUO authentication wait cleanup guard was not restored.');
+}
 const sessionTestPath = 'v2/scripts/verify-duo-session.mjs';
-const sessionTestSource = bundle.files?.[sessionTestPath];
+let sessionTestSource = bundle.files?.[sessionTestPath];
+const sessionTestSetup = "const authSource = await readFile(new URL('../../apps/duo/duo-peer-auth.js', import.meta.url), 'utf8');\n";
+if (typeof sessionTestSource !== 'string' || !sessionTestSource.includes(sessionTestSetup)) {
+  throw new Error('The DUO session test setup could not be located for the lifecycle assertion.');
+}
+sessionTestSource = sessionTestSource.replace(
+  sessionTestSetup,
+  sessionTestSetup +
+    "const sessionSource = await readFile(new URL('../src/lib/duo-peer-session.ts', import.meta.url), 'utf8');\n" +
+    "assert.ok(sessionSource.includes('void pending.catch(() => undefined)'), 'The restored DUO session must observe its internal authentication waiter rejection.');\n",
+);
+bundle.files[sessionTestPath] = sessionTestSource;
 const previousNegativeInviteAssertion =
   "  await assert.rejects(() => guest.connectTo('zoe', wrongInvite), /invite|identity|verify|disconnected|timed out/i);\n" +
   "  assert.equal(owner.state.authenticated, false);\n";
