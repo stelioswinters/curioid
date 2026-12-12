@@ -42,7 +42,7 @@ async function checkViewport(viewport){
  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
  const response=await page.goto(base,{waitUntil:'domcontentloaded'});
  assert.equal(response?.status(),200,'The homepage must return HTTP 200 at '+viewport.name+'.');
- await page.waitForSelector('#homepage-mode-basic');
+ await page.waitForSelector('#homepage-mode-basic',{state:'attached'});
  await waitForCatalogue(page,false);
  assert.equal(await page.locator('.top-nav .homepage-mode-switch').count(),0,'The level selector must not appear in the main navigation.');
  assert.equal(await page.locator('#homepage-settings').evaluate(element=>element.open),false,'Settings should start closed.');
