@@ -20,7 +20,7 @@ async function test(name, run) {
 }
 
 function installBrowserGlobal(source, extra = {}) {
-  const sandbox = { crypto: webcrypto, TextEncoder, Uint8Array, ...extra };
+  const sandbox = { crypto: webcrypto, TextEncoder, Uint8Array, setTimeout, clearTimeout, ...extra };
   vm.runInNewContext(source, sandbox, { filename: 'legacy-duo-network-module.js' });
   return sandbox;
 }
