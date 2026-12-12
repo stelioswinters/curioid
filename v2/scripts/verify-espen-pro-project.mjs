@@ -19,6 +19,16 @@ import { createStoredRecord } from '../src/lib/storage/model.ts';
 const espenProHostSource = await readFile(new URL('../src/experiences/espen-pro.ts', import.meta.url), 'utf8');
 const espenProPageSource = await readFile(new URL('../src/pages/apps/espen-pro/index.astro', import.meta.url), 'utf8');
 const espenProStyles = await readFile(new URL('../public/espen-pro/espen-pro.css', import.meta.url), 'utf8');
+const espenProEditorSource = await readFile(new URL('../public/espen-pro/espen-pro-app.js', import.meta.url), 'utf8');
+assert.doesNotMatch(espenProEditorSource, /drawRichText\\([^\\n]*,\\s*c,\\s*t\\s*,/,
+  'Overlay text rendering must not reference an undefined local playhead variable.');
+for (const call of [
+  "drawRichText(c.text||'Callout',ox+14,oy+oh/2,ow-28,c,state.currentTime,'left');",
+  "drawRichText(c.text||c.title,ox+18,oy+oh/2,ow-34,c,state.currentTime,c.align||'left');",
+]) {
+  assert.ok(espenProEditorSource.includes(call), 'Overlay text renderer must receive state.currentTime explicitly: ' + call);
+}
+console.log('Espen Pro overlay text timing contract passed.');
 assert.match(espenProPageSource, /espen-pro\/espen-pro\.css/,
   'The first-party Espen Pro route must load its original editor stylesheet.');
 for (const selector of ['.lane {', '.clip {', '.trim-handle {', 'body.minimal-mode .advanced-only']) {
