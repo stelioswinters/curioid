@@ -115,7 +115,7 @@ await test('wrong invite codes, altered nonces, and malformed identities are rej
     () => first.receiveHello({ ...peerHello, nonce: 'ff'.repeat(16) }),
     /changed its challenge nonce/i,
   );
-  assert.throws(() => auth.createHandshake({ secret: 'bad', localName: 'alice', remoteName: 'bob' }), /64 hexadecimal/i);
+  assert.throws(() => auth.createHandshake({ secret: 'bad', localName: 'alice', remoteName: 'bob' }), /valid invite code/i);
   assert.throws(() => auth.createHandshake({ secret: '44'.repeat(32), localName: 'same', remoteName: 'same' }), /different valid usernames/i);
 });
 
