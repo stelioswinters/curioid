@@ -190,8 +190,10 @@ export class FieldNotesService {
     void this.refreshFromStore('remote-update');
   };
   private readonly instanceId=typeof crypto!=='undefined'&&'randomUUID'in crypto?crypto.randomUUID():String(Math.random()).slice(2);
+  private readonly storage:AppStorage;
 
-  constructor(private readonly storage:AppStorage) {
+  constructor(storage:AppStorage) {
+    this.storage=storage;
     this.api=Object.freeze({
       snapshot:()=>this.snapshot(),
       subscribe:(listener)=>this.subscribe(listener),
