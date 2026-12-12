@@ -11,11 +11,24 @@ server.stdout.on('data',x=>output+=x.toString());server.stderr.on('data',x=>outp
 
 async function ready(url){for(let i=0;i<60;i++){if(server.exitCode!==null)throw new Error('Astro exited early. '+output);try{const r=await fetch(url,{signal:AbortSignal.timeout(1000)});if(r.ok)return;}catch{}await delay(500);}throw new Error('Astro did not start. '+output);}
 async function waitMounted(page,label,errors){
- await page.waitForFunction(()=>{
-  const root=document.querySelector('[data-duo-side-room]');
-  const status=document.querySelector('[data-side-room-status]');
-  return root?.dataset.curioidAppActive==='true'||Boolean(status?.textContent?.includes('could not be opened'));
- },undefined,{timeout:12000});
+ try{
+  await page.waitForFunction(()=>{
+   const root=document.querySelector('[data-duo-side-room]');
+   const status=document.querySelector('[data-side-room-status]');
+   return root?.dataset.curioidAppActive==='true'||Boolean(status?.textContent?.includes('could not be opened'));
+  },undefined,{timeout:12000});
+ }catch(error){
+  const state=await page.evaluate(()=>({
+   url:location.href,title:document.title,
+   active:document.querySelector('[data-duo-side-room]')?.getAttribute('data-curioid-app-active'),
+   status:document.querySelector('[data-side-room-status]')?.textContent,
+   root:!!document.querySelector('[data-duo-side-room]'),
+   scripts:[...document.scripts].map(script=>({src:script.src,type:script.type,hasText:!!script.textContent.trim()})),
+   mainText:document.querySelector('main')?.textContent?.slice(0,300),
+   bodyText:document.body?.textContent?.slice(0,500),
+  }));
+  throw new Error(label+' did not mount within 12 seconds. '+String(error)+' DOM='+JSON.stringify(state)+' console='+errors.join(' | '));
+ }
  const state=await page.evaluate(()=>({
   active:document.querySelector('[data-duo-side-room]')?.getAttribute('data-curioid-app-active'),
   status:document.querySelector('[data-side-room-status]')?.textContent,
