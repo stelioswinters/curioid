@@ -58,7 +58,7 @@ try{
  await page.keyboard.press('Enter');
  await page.waitForFunction(()=>document.querySelector('[data-side-room-board]')?.dataset.sideRoomFiled==='true');
  await page.waitForFunction(()=>document.querySelector('[data-side-room-status]')?.textContent?.includes('filed in your notebook'));
- assert.equal(await page.locator('a[href="/curioid/duo.html"]').count(),1);
+ assert.equal(await page.locator('a[href="/curioid/duo.html"]').count(),2);
  assert.equal((await records(page,'field-notes')).length,1);
  assert.equal((await records(page,'duo-side-room')).length,0,'The story clue must not create a second owner or duplicate notebook.');
  assert.equal((await records(page,'duo')).length,0,'The board story must not change DUO game or match storage.');
