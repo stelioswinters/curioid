@@ -4,7 +4,7 @@
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
-**Latest accepted application and browser-test commit:** `640a775631775230a54eafa035054aa679a3d231`
+**Latest CI-verified application and browser-test commit:** `7fe558b00207b2f904ecfd19580855cb60663807`
 
 This is the sole active implementation checkpoint. Superseded status diaries and repeated test histories have been removed. Git retains source and commit history.
 
@@ -19,12 +19,14 @@ This is the sole active implementation checkpoint. Superseded status diaries and
 
 ## 2. Current exact-head acceptance
 
-Both exact-head workflows completed all **45 steps successfully** for application and browser-test commit `640a775631775230a54eafa035054aa679a3d231`:
+Both exact-head workflows completed all **47 steps successfully** for application and browser-test commit `7fe558b00207b2f904ecfd19580855cb60663807`:
 
-- Push workflow: [49017106377](https://github.com/stelioswinters/curioid/actions/runs/49017106377)
-- Pull-request workflow: [49017112208](https://github.com/stelioswinters/curioid/actions/runs/49017112208)
+- Push workflow: [49021755349](https://github.com/stelioswinters/curioid/actions/runs/49021755349)
+- Pull-request workflow: [49021760089](https://github.com/stelioswinters/curioid/actions/runs/49021760089)
 
-The complete workflow passed strict type and Astro checks, static build, registry and route contracts, all configured app browser suites, storage and restore, service-worker/offline preservation, DUO Online automated session tests, Espen Pro editor tests, all five imported games, Face Machine, and responsive captures at desktop, laptop, tablet and phone sizes.
+The complete workflow passed strict TypeScript and Astro checks, static build, canonical registry and route contracts, configured app browser suites, storage and restore, service-worker/offline preservation, automated DUO Online invitation/move/reconnect, Espen Pro project/editor tests, all five imported games, Face Machine, KINETA, and responsive captures at desktop, laptop, tablet and phone sizes. KINETA's dedicated Chromium test passed all six modes, read-only champion and Stride Trial migration, original browser-record preservation, champion save, malformed-data fail-closed recovery, and phone layout.
+
+The Face Machine browser verifier also received a test-only selector correction: it now targets the named page heading rather than an ambiguous generic `h1`. Its app implementation was not changed by that correction.
 
 ## 3. Implemented foundation
 
@@ -35,6 +37,7 @@ The complete workflow passed strict type and Astro checks, static build, registr
 - Typed app manifests and lifecycle host cover ownership checks, duplicate-mount prevention, pause/resume/save, abort handling, cleanup and failed-mount recovery.
 - IndexedDB and OPFS storage foundations, revision-protected app writes, content-addressed asset storage, versioned backup/restore and synthetic recovery tests are implemented.
 - Same-path service-worker transition and offline-preservation coverage is implemented.
+- KINETA // HYPERION is integrated as a standalone CURIOID 2.1 experience with its original six-mode simulation, generated app entry, dedicated route, owner-scoped IndexedDB workspace and read-only legacy migration. Its exact-head unit, build and Chromium checks passed in both 47-step workflows above.
 
 ## 4. Accepted app migration scopes
 
@@ -65,22 +68,24 @@ Do not reopen these accepted batches without a concrete new defect or requiremen
 - Saved specimens and settings migrate into the owner-scoped 2.0 workspace. The old localStorage keys remain byte-for-byte unchanged.
 - Corrupt legacy data fails closed into read-only recovery. It is not replaced with an empty workspace.
 - Chromium acceptance covered migration, generated SVG, sculpting, specimen saving, IndexedDB persistence, reload, PNG signature/export, malformed legacy recovery and phone layout.
-- Both exact-head 45-step workflows above passed on `640a775631775230a54eafa035054aa679a3d231`.
+- The original Face Machine scope remains accepted. Its browser verifier now locates the named page-level heading to avoid a strict-selector conflict with embedded inspector headings; the full 47-step workflows above passed on the updated source head.
+
+### KINETA // HYPERION 2.1 accepted automated scope
+
+- Route: `/curioid/apps/kineta-hyperion/`; stable experience ID remains `kineta-hyperion`.
+- One coherent app preserves all six original modes: Evolution, Sandbox, Stride Trial, Cellular Life, Particles and Ecosystem.
+- The original bounded fixed-step simulation, adaptive device/resource budgets, spatial indexing, visibility suspension and cleanup are retained.
+- Workspace owner: `kineta-hyperion`; namespace: `kineta-hyperion/workspace`; schema version: 1.
+- Read-only legacy inputs: `kineta-hyperion-champions-v1` and `kineta-hyperion-stride-record`. Migration does not remove or rewrite either original localStorage key.
+- Champion and Stride Trial updates use serialized, revision-protected writes. Invalid or conflicting data fails closed into read-only recovery, with a recovery JSON download where available.
+- The original route `original.html#curioid=kineta-hyperion` remains available as a compatibility fallback.
+- Both exact-head 47-step workflows passed on `7fe558b00207b2f904ecfd19580855cb60663807`. Chromium acceptance covered the six modes, legacy migration, original-record preservation, champion persistence, malformed-data recovery and phone layout.
 
 These accepted scopes do not mean every legacy app or feature has full parity. Human visual and physical-device acceptance remain separate gates.
 
 ## 5. Next implementation queue
 
-1. **KINETA // HYPERION** is the next migration. The verified source has six modes that must remain one coherent app:
-   - Evolution: genetic creature evolution and population simulation.
-   - Sandbox: user-controlled creatures, ragdoll physics and world tools.
-   - Stride Trial: wobbly walking challenge and best-distance record.
-   - Cellular Life: configurable cellular automata and PNG export.
-   - Particles: multi-species particle simulation and interaction rules.
-   - Ecosystem: plants, grazers, hunters, seasons and population dynamics.
-
-   Preserve the original bounded fixed-step simulation, adaptive device/resource budgets, spatially indexed ecosystem searches, visibility-based loop suspension, and cleanup. Keep legacy local data keys `kineta-hyperion-champions-v1` and `kineta-hyperion-stride-record` as read-only migration inputs. Use owner `kineta-hyperion`, namespace `kineta-hyperion/workspace`, synthetic fixtures, revision-protected saves and fail-closed recovery. Preserve the original route until parity is accepted.
-
+1. **Next: bounded CURIOID 2.1 foundation-alignment batch.** Implement Audio & Music as the catalogue category while preserving the LISTEN action; Basic/Expert Experience Level inside the settings cog with Basic default; preserve existing homepage intent buttons and time-based choices; expand the featured pool while showing four cards per desktop turn; simplify the homepage/sidebar/settings hierarchy; establish canonical presentation roles; and finish the Sandbox optional-module registry plus safe module hosting. Keep the approved homepage identity and existing useful functionality intact.
 2. Continue remaining portfolio migration and route/feature parity across the 54 primary experiences and 15 nested modes. Select each app family using its real source complexity and dependencies.
 3. Complete product-level human acceptance for Food Foundry, Spark Palace and DUO. Review Food Foundry's non-punitive Discovery Lab and deterministic roguelite Expedition; keep Spark Palace retention/currency clear and low-maintenance; finish DUO's complete catalogue and physical two-device online acceptance.
 4. Complete human visual, keyboard, screen-reader and touch review, real-device performance/memory profiling, offline/update, backup/restore, security and owner-side hosting verification.
