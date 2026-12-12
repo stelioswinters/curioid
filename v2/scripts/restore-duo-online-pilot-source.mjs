@@ -75,8 +75,18 @@ const safeOutgoingWaitOrder =
   "    this.openOutgoingConnection();\n" +
   "    await authentication;";
 const outgoingWaitMatches = bundle.files[sessionSourcePath].split(outgoingWaitOrder).length - 1;
-if (outgoingWaitMatches !== 2) throw new Error(`Expected two DUO authentication call-order sites, found ${outgoingWaitMatches}.`);
-bundle.files[sessionSourcePath] = bundle.files[sessionSourcePath].replaceAll(outgoingWaitOrder, safeOutgoingWaitOrder);
+if (outgoingWaitMatches !== 1) throw new Error(`Expected one initial DUO authentication call-order site, found ${outgoingWaitMatches}.`);
+bundle.files[sessionSourcePath] = bundle.files[sessionSourcePath].replace(outgoingWaitOrder, safeOutgoingWaitOrder);
+const reconnectWaitOrder =
+  "      this.openOutgoingConnection();\n" +
+  "      await this.waitForAuthenticated(20_000);";
+const safeReconnectWaitOrder =
+  "      const authentication = this.waitForAuthenticated(20_000);\n" +
+  "      this.openOutgoingConnection();\n" +
+  "      await authentication;";
+const reconnectWaitMatches = bundle.files[sessionSourcePath].split(reconnectWaitOrder).length - 1;
+if (reconnectWaitMatches !== 1) throw new Error(`Expected one DUO reconnect authentication call-order site, found ${reconnectWaitMatches}.`);
+bundle.files[sessionSourcePath] = bundle.files[sessionSourcePath].replace(reconnectWaitOrder, safeReconnectWaitOrder);
 if ((bundle.files[sessionSourcePath].match(/const authentication = this\\.waitForAuthenticated\\(20_000\\);/g) || []).length !== 2) {
   throw new Error('The DUO initial invitation and reconnect paths must arm authentication before opening the peer.');
 }
