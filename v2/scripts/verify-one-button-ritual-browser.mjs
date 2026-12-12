@@ -92,6 +92,7 @@ try {
     'Reload changed the original legacy score.');
 
   await page.goto(baseUrl, { waitUntil:'domcontentloaded' });
+  await page.locator('#homepage-settings').locator('summary').click();
   await page.locator('#homepage-mode-advanced').click();
   await page.locator('#catalogue-search').fill('One-Button Ritual');
   const pilotHref = await page.locator('[data-experience-card] .catalogue-card-main').filter({ hasText:'One-Button Ritual' }).getAttribute('href');
