@@ -616,54 +616,85 @@ PR #56 remains open and unmerged. `main`, production, the live site, Pages confi
 
 
 
-## Current execution checkpoint, 12 December 2026: Espen Pro audio controls and stage manipulation acceptance
+## Current execution checkpoint, 12 December 2026: Gravity Garden migration and Espen Pro timeline parity accepted
 
 ### Exact source, PR and workflow state
 
 - Repository: `stelioswinters/curioid`.
 - Active branch: `rebuild/curioid-2.0-foundation`.
-- Exact application and browser-test head accepted by both workflows: `705732b4cce16c85c121ef95fb46fba07f6b4000`.
-- PR #56 remains open, unmerged and mergeable: https://github.com/stelioswinters/curioid/pull/56.
-- Push workflow [48998219402](https://github.com/stelioswinters/curioid/actions/runs/48998219402) and pull-request workflow [48998223637](https://github.com/stelioswinters/curioid/actions/runs/48998223637) both completed all 41 steps successfully on this exact head.
-- Both pipelines passed source/ownership and overlay timing contracts, exact editor/engine SHA-384 pin checks, type-check/Astro diagnostics, static build, app browser suites, accessibility, offline/service-worker preservation, IndexedDB/OPFS recovery and restart, DUO Online invitation/moves/reconnect, five imported games, real Espen Pro project storage, the top-level editor, four viewport capture and artifact cleanup.
+- Exact application, tests and workflow code head accepted by both workflows: `9cd96968866a44986be62c186ef3d98d7c3a68ae`.
+- PR #56 remains open, unmerged and mergeable: https://github.com/stelioswinters/curioid/pull/56. Its current application head is the code head above, based on `main`.
+- Push workflow `49006429802` and pull-request workflow `49006433884` both completed all 42 steps successfully on this exact code head. The push workflow's failed-job retry passed the complete job; the PR workflow passed on its first attempt.
+- Both workflows passed source and ownership contracts, strict TypeScript/Astro diagnostics, static build, combined route assembly, existing app browser suites, accessibility, offline/service-worker preservation, IndexedDB/OPFS recovery and restart, DUO Online invitation/moves/reconnect, all five imported games, real Espen Pro project storage, Espen Pro editor acceptance, Gravity Garden browser acceptance, four-viewport source/preview capture and artifact upload.
+- The initial push attempt encountered a 10-second synthetic-video readiness timeout in the existing Espen Pro filename-relink browser step. The PR workflow passed it and the push failed-job retry passed it. Preserve this history as an intermittent media-fixture timing issue, not as a current failure. Do not remove the video relink assertion.
+- PR #56 and all production resources remain untouched. No merge, production deployment, Pages configuration change, DNS or Cloudflare change, custom-domain change, or visitor-data access has occurred.
 
-### New Espen Pro audio and stage browser acceptance
+### Verified source archive recovery
 
-The editor browser verifier `v2/scripts/verify-espen-pro-editor-browser.mjs` now extends the existing video, multi-track, effects, keyframe and export tests with:
+- Recovered Library file `CURIOID-v0.1.628-FINAL-GITHUB-SOURCE.zip` and its matching `.sha256` sidecar.
+- The actual archive digest and sidecar agree at SHA-256 `1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3`. The archive contains 135 files and identifies its root site as v0.1.628.
+- Treat it as a verified local candidate, not a pushed, merged or deployed release. Protected-main GitHub snapshot `4fb229efa31144272f51c03135b5de3475507421` identifies as v0.1.625. Do not claim the ZIP is an exact copy of main.
+- The older REVIVAL audit's expected digest `14ce481a...` conflicts with the independently verified ZIP and sidecar. Retain the discrepancy as provenance history and use the actual digest above.
+- THROAT and its Echonoise handoff are present in the current rebuild branch and have passed their source and browser suites. Older notes that THROAT is still missing are superseded.
 
-- Opens the real Audio pane and verifies Master Gain, Fade In/Out, Audio Offset and Voice Clarity EQ controls are visible.
-- Changes master gain from 100 percent to 127 percent and verifies the project setting and displayed label. Undo restores the original gain, and redo restores 127 percent.
-- Changes fade duration to 1.2 seconds, sync offset to -0.4 seconds, and disables Voice Clarity EQ. It verifies all four values in the actual project and the three visible labels.
-- Restores the starter audio settings after the assertions so the following export fixtures run independently.
-- Drags the selected overlay on the actual canvas. The test verifies its pinned keyframe's X and Y coordinates change by the requested amount.
-- Drags the overlay's visible bottom-right corner on the actual canvas and verifies its width and height increase. The accepted test result is X 110, Y 95, width 410, height approximately 88 pixels, with the keyframe retained.
-- Browser diagnostics remain empty through the accepted editor test; the existing overlay text timing contract and exact editor integrity pin also pass.
+### Espen Pro editor work accepted on this branch
 
-Both exact-head logs printed:
-- Motion preset and keyframe history acceptance passed.
-- Audio/stage editing acceptance passed with original settings restored after the test.
-- Video 1/Video 2 movement and return-to-full-frame acceptance passed with timeline timing preserved.
-- WebM, WAV, SRT and PNG download acceptance passed.
-- Screen and webcam permission/capture lifecycle mocks passed.
-- Top-level editor save/reopen, owner-scoped media persistence and 390-pixel phone layout passed.
+Both exact-head workflows passed:
+- Caption text editing, filler cleanup, Add Caption and undo/redo.
+- Ripple delete scoped to the selected track and lane. Captions do not shift unrelated overlays, video or audio. Video 1 ripple does not shift Video 2, and Audio 1 ripple does not shift Audio 2.
+- Undo/redo for ripple deletion.
+- Magnetic snap start/end nearest-edge arbitration, self-edge exclusion, 0.18-second threshold, and current-project-duration boundary.
+- Unsnapped manual dragging can still extend the project.
+- Imported WAV audio moves between Audio 1 and Audio 3 and back without changing its timeline range or losing its real local Blob.
+- Earlier accepted coverage remains green: video import/decode/playback/pause/split/trim/relink, Video 1/Video 2 movement, WebM/WAV/SRT/PNG export, effects/keyframes, undo/redo, audio gain/fade/offset/voice clarity, stage drag/resize, top-level save/reopen, OPFS media persistence, and phone layout.
+- Screen/webcam capture permissions and lifecycle are tested with deterministic Chromium mocks. Physical-device permission, hardware and listening acceptance remain open. The 61-effect library contract is checked, but not every effect has been visually reviewed.
+- Keep Espen Pro's registry `v2Path` unset and its original top-level `espen-pro.html` launch/source as rollback until all remaining parity and physical-browser gates pass.
 
-### Duplicate-work closure
+### Gravity Garden 2.0 migration accepted
 
-- Accepted video import/decode/playback/pause/split/trim/relink, Video 1/Video 2 movement, WebM/WAV/SRT/PNG exports, screen/webcam lifecycle mocks, effect application, keyframe pinning, undo/redo, Audio pane state controls, master-gain history, overlay stage movement and resize are covered by exact-head Chromium acceptance. Do not list these as unfinished or repeat them without a specific new defect.
-- The Audio pane test verifies control bindings, project state and update behavior. It is not a substitute for listening tests, physical microphone/camera acceptance, or professional audio-quality review.
-- The screen/webcam path is still tested with deterministic Chromium API mocks. Real browser permission prompts, actual hardware and physical-device lifecycle remain separate gates.
-- Full legacy parity is still incomplete. The 61-effect library contract is checked, with one real effect interaction tested, not a visual review of all 61 effects.
-- Keep Espen Pro's registry `v2Path` unset and the original `espen-pro.html` launch/source as rollback until all remaining parity and physical-device gates pass.
+The original source was recovered from the verified v0.1.628 archive's `runtime/projects/categories/projects-category-web-experiments.js`. Gravity Garden is a standalone softened-Newtonian flower-planet simulation with rotating-frame centrifugal and Coriolis effects, draggable bodies, planting, trails, pause/reset/clear-trails controls, gravity/speed/rotation/trail settings, a 20-body cap and a rare black-hole bloom that absorbs orbiting blooms. The original source has no save contract, so no legacy data is read or changed.
+
+Committed migration files:
+- `v2/src/experiences/gravity-garden.ts`: independent lifecycle-managed module, original physics behavior, local canvas renderer, cached flower sprites, grid, orbital trails, rare singularity, body cap, pointer interactions, keyboard nudge, reduced-motion startup, pause/resume and resize cleanup.
+- `v2/src/pages/apps/gravity-garden/index.astro`: standalone responsive page with accessible controls, original-edition fallback, phone layout and simulation help.
+- `v2/src/scripts/gravity-garden-page.ts`: first-party host mount and page lifecycle.
+- `v2/scripts/build-gravity-garden.mjs`: isolated Vite bundle build.
+- `v2/scripts/verify-gravity-garden-browser.mjs`: desktop, phone and reduced-motion browser acceptance.
+- `v2/src/data/experiences/web-experiments.json`: canonical route `apps/gravity-garden/`.
+- `v2/package.json`: Gravity Garden is included in dev/build and has a dedicated browser acceptance script.
+- `.github/workflows/curioid-v2-foundation.yml`: dedicated browser gate is part of the combined preview.
+- `v2/docs/app-inventory/source-reconciliation.json`: source archive digest, route, owner and no-legacy-storage decision recorded.
+
+The Gravity Garden browser suite passed in both workflows:
+- Desktop route and lifecycle mount, initial seven-body field, gravity and rotation control updates, body planting, selection, keyboard nudge and pointer movement.
+- Trail accumulation/clearing, pause with a stationary frame count, resume, 20-body cap and reset to seven bodies.
+- 390-pixel phone layout without horizontal overflow, touch planting and touch pause.
+- Reduced-motion preference starts paused and explicit user action resumes it.
+- Zero browser errors during acceptance.
+
+Strict TypeScript initially identified missing guards for bounded array access. Explicit guards and a safe palette fallback were added. The first browser run exposed a test expectation error after Add Bloom. The application correctly selected the new body; the test was reordered to verify next-bloom selection before adding, then verify the new body selection. Both final exact-head workflows passed.
+
+### Exact-head preview artifacts
+
+Push workflow artifacts:
+- Combined static release candidate: `16630364502`, 8,380,991 bytes.
+- Four-viewport visual comparison: `16630044562`, 4,636,603 bytes.
+
+Pull-request workflow artifacts:
+- Combined static release candidate: `16630407962`, 8,380,991 bytes.
+- Four-viewport visual comparison: `16630796633`, 4,637,324 bytes.
+
+These are temporary CI preview artifacts, not the final full-source GitHub ZIP and not a production deployment. They expire on 13 December 2026.
 
 ### Next work, highest priority first
 
-1. Continue Espen Pro parity with focused tests for caption editing/management beyond SRT output, ripple delete, magnetic snap edge cases and remaining multi-track combinations. Do not repeat the newly accepted video, audio-control or stage drag/resize paths.
-2. Run real screen capture and webcam permission/device lifecycle tests on supported physical browsers.
-3. Continue the remaining app-family migrations and portfolio route/feature parity.
-4. Complete human keyboard, screen-reader and visual review; real-device performance and memory profiling; offline/update; backup/restore; hosting and rollback verification.
-5. Validate DUO Online on two physically separate devices and at least one adverse network.
-6. Build a final full-source ZIP and checksum only from an exact accepted commit after release gates and explicit cutover approval.
+1. Migrate **Impossible Objects** as the next bounded canvas Web Experiment. Port its 36 constructions, structure selector, perspective/edge/warp/depth controls, seam toggle, pointer-driven rotation and PNG export. Preserve its stable ID and legacy route as rollback, and add strict source plus desktop/phone browser acceptance. Do not substitute a static illustration.
+2. Review Dream Index, Face Machine, KINETA // HYPERION and Pendulum Choir source before selecting their order. Dream Index has a 28-location notebook and locally generated sound; Face Machine has stateful face generation and a local record; KINETA has creature/physics mechanics; Pendulum Choir has audio/synchronization dependencies.
+3. Continue physical-browser screen/webcam acceptance for Espen Pro and two-device DUO Online testing.
+4. Complete portfolio-wide keyboard/screen-reader review, human visual/playtesting review, real-device memory/performance profiling, offline/update, backup/restore, hosting and rollback verification.
+5. Produce the final full-source ZIP and checksum only from an exact accepted commit after release gates, rollback preparation and explicit production cutover approval.
 
 ### Preservation and release boundary
 
-PR #56 remains open and unmerged. `main`, production, the live site, Pages configuration, DNS, Cloudflare settings, custom-domain hosting, visitor browser storage and real visitor data remain untouched. CI preview artifacts are not a deployable release. Human acceptance, physical-device validation, merge and production deployment remain separate gates.
+PR #56 remains open and unmerged. `main`, the live site and production hosting remain untouched. CI preview artifacts are temporary candidate builds, not production releases. Human acceptance, physical-device validation, merge and deployment remain separate gates.
+
