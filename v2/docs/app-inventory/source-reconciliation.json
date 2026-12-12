@@ -252,7 +252,8 @@
     "Impossible Objects is migrated from the exact v0.1.628 Web Experiments source bundle; its original 36 constructions and legacy route remain available for provenance and rollback.",
     "Pendulum Choir source inspection found a 4,149-byte canvas-only app block with no localStorage, AudioContext, fetch or microphone usage. Its primary category remains Web Experiments, cross-listed in Listen.",
     "Exact-head acceptance checkpoint 143ebe7a6d60b8e01875f28a6b25b8c62df8d309: both push workflow 49011015011 and PR workflow 49011019159 attempt 2 passed all 44 steps, including Gravity Garden, Impossible Objects and Pendulum Choir desktop/phone/reduced-motion gates. Human owner review and merge remain separate.",
-    "Dream Index 2.0 is a standalone Web Experiment migration from the verified v0.1.628 source. It preserves all 28 locations and uses read-only v3/v2 notebook imports into the Dream Index-owned 2.0 record."
+    "Dream Index 2.0 is a standalone Web Experiment migration from the verified v0.1.628 source. It preserves all 28 locations and uses read-only v3/v2 notebook imports into the Dream Index-owned 2.0 record.",
+    "Threshold is the sixth user-uploaded standalone game. Its original 12-sector ascending-card game is preserved as provenance at v2/src/experiences/threshold-original.html and integrated as the owner-scoped Threshold 2.1 app."
   ],
   "additions": [
     {
@@ -289,6 +290,13 @@
       "source": "user-uploaded standalone HTML on main, commit c1b8472720c0a273bb653736e512d1b423d05efa",
       "launch": "v2Path: apps/tethered-void/",
       "asset": "v2/public/games/tethered-void.html"
+    },
+    {
+      "id": "threshold",
+      "title": "Threshold",
+      "source": "user-uploaded standalone HTML, version 3",
+      "launch": "v2Path: apps/threshold/",
+      "asset": "v2/src/experiences/threshold-original.html"
     }
   ],
   "featuredAdditionOrder": [
@@ -299,17 +307,17 @@
     "tethered-void"
   ],
   "currentInventory": {
-    "primaryExperiences": 54,
+    "primaryExperiences": 55,
     "workspaceModes": 15,
     "categories": {
       "stories": 5,
       "web-experiments": 7,
-      "games": 16,
+      "games": 17,
       "digital-art": 12,
       "listen": 4,
       "creative-workspaces": 10
     },
-    "note": "The original v0.1.628 counts and primaryIds above remain a preserved baseline. currentInventory adds the five user-supplied standalone games listed in additions."
+    "note": "The original v0.1.628 counts and primaryIds above remain a preserved baseline. currentInventory adds the six user-supplied standalone games listed in additions."
   },
   "migrations": {
     "gravity-garden": {

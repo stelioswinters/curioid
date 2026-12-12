@@ -55,7 +55,7 @@ for (const mode of modes) {
 assert.deepEqual(categories.map((item) => item.id), [
   'stories', 'web-experiments', 'games', 'digital-art', 'listen', 'creative-workspaces',
 ], 'The approved six-category taxonomy and order must remain stable.');
-assert.equal(experiences.length, 54, 'The 49 original experiences and five uploaded standalone games must be preserved.');
+assert.equal(experiences.length, 55, 'The 49 original experiences and six uploaded standalone games must be preserved.');
 assert.equal(modes.length, 15, 'All 15 workspace aliases must be preserved.');
 
 const categoryIds = new Set(categories.map((item) => item.id));
@@ -100,12 +100,12 @@ const actualCounts = Object.fromEntries(categories.map((category) => [
 assert.deepEqual(actualCounts, {
   stories: 5,
   'web-experiments': 7,
-  games: 16,
+  games: 17,
   'digital-art': 12,
   listen: 4,
   'creative-workspaces': 10,
 });
-const originalCounts = { ...actualCounts, games: actualCounts.games - 5 };
+const originalCounts = { ...actualCounts, games: actualCounts.games - 6 };
 assert.deepEqual(reconciliation.counts.categories, originalCounts,
   'The preserved v0.1.628 reconciliation counts must still match the original 49-entry inventory.');
 const additions = reconciliation.additions.map((item) => item.id);
@@ -113,8 +113,8 @@ assert.deepEqual(new Set(reconciliation.primaryIds), new Set([...experienceIds].
   'Original primary IDs plus declared 2.0 additions must match the current catalogue.');
 assert.equal(reconciliation.counts.primaryExperiences, reconciliation.primaryIds.length,
   'The source archive baseline count must remain explicit and unchanged.');
-assert.deepEqual(additions.sort(), ['liminal-vault','quiet-wing','resonance','tethered-void','until-0559'].sort(),
-  'All five user-supplied standalone games must be recorded as explicit catalogue additions.');
+assert.deepEqual(additions.sort(), ['liminal-vault','quiet-wing','resonance','tethered-void','until-0559','threshold'].sort(),
+  'All six user-supplied standalone games must be recorded as explicit catalogue additions.');
 assert.equal(Object.keys(reconciliation.workspaceModeParents).length, 15, 'All nested mode parent mappings must be present.');
 for (const mode of modes) assert.equal(reconciliation.workspaceModeParents[mode.id], mode.parentId);
 
@@ -136,6 +136,11 @@ assert.equal(byId.get('umbra-os').v2Path, 'apps/umbra/');
 assert.equal('/curioid/' + byId.get('umbra-os').v2Path, '/curioid/apps/umbra/');
 assert.equal(byId.get('food-alchemy').category, 'games');
 assert.equal(byId.get('throat-lab').category, 'listen');
+assert.equal(byId.get('threshold').title, 'Threshold');
+assert.equal(byId.get('threshold').category, 'games');
+assert.equal(byId.get('threshold').v2Path, 'apps/threshold/');
+assert.equal(reconciliation.currentInventory.primaryExperiences, experiences.length);
+assert.equal(reconciliation.currentInventory.categories.games, 17);
 assert.equal(byId.get('sandbox-os').parentId, 'dead-interface');
 assert.equal(byId.get('dead-interface').v2Path, 'apps/doors98/');
 assert.equal('/curioid/' + byId.get('dead-interface').v2Path, '/curioid/apps/doors98/');
@@ -164,5 +169,5 @@ console.log(`- ${categories.length} canonical categories`);
 console.log(`- ${experiences.length} unique primary experiences`);
 console.log(`- ${modes.length} nested workspace modes with exact parents`);
 console.log('- featured order: original two four-card turns plus the five user-uploaded standalone games');
-console.log('- launch compatibility: original 49-entry inventory retains legacy route resolution and five new games use explicit standalone 2.0 routes');
+console.log('- launch compatibility: original 49-entry inventory retains legacy route resolution and six new games use explicit standalone 2.0 routes');
 console.log(`- category counts: ${Object.entries(actualCounts).map(([id, count]) => `${id}=${count}`).join(', ')}`);

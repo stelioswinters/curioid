@@ -187,6 +187,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 7
         run: npm run check:kineta-hyperion-browser
+      - name: Exercise Threshold strategy game, profile persistence and responsive controls in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:threshold-browser
       - name: Exercise all five imported games in the combined static release
         working-directory: v2
         timeout-minutes: 5

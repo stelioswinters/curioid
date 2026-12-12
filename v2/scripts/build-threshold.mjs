@@ -1,0 +1,4 @@
+import {build} from 'vite';import {mkdir,rm,stat} from 'node:fs/promises';import path from 'node:path';
+const root=process.cwd(),out=path.resolve(root,'public/generated'),entry=path.resolve(root,'src/scripts/threshold-page.ts');await stat(entry);await mkdir(out,{recursive:true});const output=path.join(out,'threshold.js');await rm(output,{force:true});
+await build({configFile:false,root,base:'/curioid/',publicDir:false,logLevel:'info',build:{outDir:out,emptyOutDir:false,target:'es2022',minify:false,sourcemap:false,rollupOptions:{input:entry,output:{entryFileNames:'threshold.js',chunkFileNames:'chunks/[name]-[hash].js',assetFileNames:'assets/[name]-[hash][extname]'}}}});
+const built=await stat(output);if(built.size<30000)throw new Error('Threshold simulation bundle is unexpectedly small.');console.log('Threshold app entry built:',output,built.size+' bytes');

@@ -132,5 +132,14 @@
     "v2Path": "apps/tethered-void/",
     "icon": "⌁",
     "featured": true
+  },
+  {
+    "id": "threshold",
+    "title": "Threshold",
+    "description": "Read two silent automata, manage Coherence and climb twelve sectors by releasing cards in strict ascending order.",
+    "category": "games",
+    "icon": "▱",
+    "featured": false,
+    "v2Path": "apps/threshold/"
   }
 ]
