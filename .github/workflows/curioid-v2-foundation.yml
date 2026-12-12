@@ -171,6 +171,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:impossible-objects-browser
+      - name: Exercise Pendulum Choir 2.0 on desktop, phone and reduced motion
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:pendulum-choir-browser
       - name: Exercise all five imported games in the combined static release
         working-directory: v2
         timeout-minutes: 5

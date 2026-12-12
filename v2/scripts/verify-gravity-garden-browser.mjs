@@ -96,7 +96,9 @@ try {
   await page.waitForFunction(previous => Number(document.querySelector('[data-gravity-canvas]')?.dataset.frameCount) > Number(previous), pausedFrame);
   assert.equal(await page.locator('[data-gravity-action="pause"]').getAttribute('aria-pressed'), 'false');
 
-  // The body cap is enforced even when Add Bloom is pressed repeatedly.
+  // Pause physics while testing the 20-body cap. A random singularity can absorb blooms during live simulation.
+  await page.locator('[data-gravity-action="pause"]').click();
+  assert.equal(await page.locator('[data-gravity-action="pause"]').getAttribute('aria-pressed'), 'true');
   const currentCount = Number((await page.locator('[data-gravity-count]').textContent()).split('/')[0].trim());
   for (let i = currentCount; i < 20; i++) await page.locator('[data-gravity-action="add"]').click();
   await page.waitForFunction(() => document.querySelector('[data-gravity-canvas]')?.dataset.bodyCount === '20');

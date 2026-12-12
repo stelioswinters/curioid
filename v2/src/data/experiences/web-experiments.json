@@ -53,12 +53,13 @@
   {
     "id": "pendulum-choir",
     "title": "Pendulum Choir",
-    "description": "A field of pendulums that gradually lose agreement",
+    "description": "Shape a field of pendulums as their phases fall in and out of agreement.",
     "category": "web-experiments",
     "icon": "✳",
     "featured": false,
     "crossListedCategories": [
       "listen"
-    ]
+    ],
+    "v2Path": "apps/pendulum-choir/"
   }
 ]

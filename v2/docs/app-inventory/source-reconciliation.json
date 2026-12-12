@@ -249,7 +249,8 @@
     "The six 2.0 discovery categories are metadata, not runtime bundles or data owners.",
     "The four parent studios Color Lab, Composition Studio, Image Lab and Vector Workshop are primarily Digital Art and cross-listed under Creative Workspaces.",
     "The 2.0 catalogue is an inventory and migration bridge, not evidence that the experiences have been ported.",
-    "Impossible Objects is migrated from the exact v0.1.628 Web Experiments source bundle; its original 36 constructions and legacy route remain available for provenance and rollback."
+    "Impossible Objects is migrated from the exact v0.1.628 Web Experiments source bundle; its original 36 constructions and legacy route remain available for provenance and rollback.",
+    "Pendulum Choir source inspection found a 4,149-byte canvas-only app block with no localStorage, AudioContext, fetch or microphone usage. Its primary category remains Web Experiments, cross-listed in Listen."
   ],
   "additions": [
     {
@@ -323,7 +324,7 @@
       ]
     },
     "impossible-objects": {
-      "status": "standalone-route-implemented-pending-exact-head-browser-acceptance",
+      "status": "standalone-route-implemented-pending-final-pull-request-acceptance",
       "source": "v0.1.628",
       "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
       "sourceBundlePath": "runtime/projects/categories/projects-category-web-experiments.js",
@@ -336,6 +337,28 @@
         "Preserves all 36 original structure IDs and their individual canvas drawing branches, the structure selector, perspective, edge thickness, reality warp, depth inversion, construction seams, pointer rotation and five scene actions.",
         "The 2.0 route adds lifecycle-owned canvas sizing and cleanup, keyboard rotation, accessible control labels, a responsive phone layout and a real PNG download.",
         "The original standalone legacy route remains available as rollback. The original app has no persistence contract; the 2.0 module does not read or write user data."
+      ]
+    },
+    "pendulum-choir": {
+      "status": "standalone-route-implemented-pending-exact-head-browser-acceptance",
+      "source": "v0.1.628",
+      "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
+      "sourceBundlePath": "runtime/projects/categories/projects-category-web-experiments.js",
+      "sourceBundleSha256": "98dd5e5fef317e039a977461d959480bf4cbec63625c5896740abc0e292257dc",
+      "sourceBlockSha256": "99d789229d538bb737349b74286d771e45bb99f1f2dfb3dec3d9564a4c2a3e0a",
+      "sourceBlockBytes": 4149,
+      "route": "apps/pendulum-choir/",
+      "owner": "pendulum-choir",
+      "namespace": "pendulum-choir/session",
+      "crossListedCategories": [
+        "listen"
+      ],
+      "notes": [
+        "Ported from the exact 4,149-byte Pendulum Choir block in the verified v0.1.628 source archive. The source bundle and source block SHA-256 values are recorded above.",
+        "Preserves the original 5 to 36 pendulum count, tempo, divergence, coupling, trail length, four trace palettes, collective phase display, pause, reset and PNG export.",
+        "The 2.0 route adds lifecycle-managed requestAnimationFrame scheduling, reduced-motion startup, document visibility suspension, device-pixel-ratio canvas sizing, keyboard pause/reset, accessible controls, phone layout and cleanup.",
+        "The source block has no localStorage, AudioContext, fetch or microphone usage. The 2.0 module does not introduce persistence or remote dependencies.",
+        "The original standalone legacy route remains available as rollback. Cross-listed in Listen through the canonical experience metadata without duplicating its primary catalogue ID."
       ]
     }
   }
