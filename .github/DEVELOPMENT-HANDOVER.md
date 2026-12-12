@@ -504,3 +504,58 @@ Pull-request workflow artifacts:
 These are temporary GitHub Actions preview artifacts, not the final full-source ZIP and not a production deployment.
 
 PR #56 remains open and unmerged. `main`, production, Pages configuration, DNS, Cloudflare settings, custom-domain hosting, visitor browser storage and real visitor project data remain untouched. Human review, device acceptance, merge and deployment remain separate gates.
+
+
+## Current execution checkpoint, 12 December 2026: Tethered Void and Espen Pro export acceptance
+
+### Exact source, PR and workflow state
+
+- Repository: `stelioswinters/curioid`.
+- Active branch: `rebuild/curioid-2.0-foundation`.
+- Exact current branch and PR head: `c8a1ea2a71560691c1912487ee3b1361010155e8`.
+- PR #56 remains open, unmerged and mergeable: https://github.com/stelioswinters/curioid/pull/56.
+- Push workflow [48984117563](https://github.com/stelioswinters/curioid/actions/runs/48984117563) and pull-request workflow [48984121373](https://github.com/stelioswinters/curioid/actions/runs/48984121373) both passed all 41 steps on this exact branch head. Neither run had a failed step.
+- The successful pipelines include the source and ownership contracts, strict TypeScript/Astro validation, static build, combined route assembly, all existing app browser suites, offline/service-worker preservation, IndexedDB/OPFS restore and browser restart, DUO Online invitation/moves/reconnect, all five imported games, the Espen Pro project service, editor browser acceptance, four-viewport source/preview capture and artifact uploads.
+
+### Tethered Void integration
+
+- The original upload is preserved on `main` as standalone source file `tethered void.html`, added by commit `c1b8472720c0a273bb653736e512d1b423d05efa`. Do not replace the integrated 2.0 port with the raw upload.
+- The 2.0 source is `v2/public/games/tethered-void.html`; its dedicated route is `v2/src/pages/apps/tethered-void/index.astro` and it uses the shared `GameFrame.astro`.
+- The Games registry and homepage featured rotation include Tethered Void as the fifth imported game, alongside The Liminal Vault, Resonance, Until 05:59 and The Quiet Wing.
+- The 2.0 port preserves the original core gameplay while adding accessible touch controls, mobile viewport handling, pause, sound mute and touch grapple input. The integrated file and route checks reject em dashes and external asset dependencies.
+- Both exact-head pipelines passed the five-game source/route checks, desktop and phone interaction checks, and combined-static-release browser checks. Tethered Void is closed as an import/integration task unless later human visual review identifies a specific defect.
+
+### Espen Pro integrity and editor export acceptance
+
+- The stale editor-bundle SHA-384 pin was corrected to the exact committed `v2/public/espen-pro/espen-pro-app.js` bytes. The current editor pin is `sha384-RP9AeO6sDkVb1u5j/oAGo+0gR3WsutD6xQDtPJWnJAAa6q4bi7bGAI3SL61kuASi`.
+- `v2/scripts/verify-espen-pro-project.mjs` now reads the committed editor and engine bundles and verifies both SHA-384 pins during the ordinary `check:espen-pro` source-contract stage. Both current workflows printed that the asset integrity pins match the committed bytes.
+- The dedicated project-service Chromium test passed against real IndexedDB and OPFS. It imported synthetic legacy v3/v4 project structures, attached synthetic video/audio/image assets to the Espen Pro OPFS namespace, verified content hashes and owner isolation, rejected stale revisions, and recovered project records and assets after browser reload.
+- The top-level editor remains a first-party page at `/curioid/apps/espen-pro/`, not an iframe. Chromium verified the 61-effect library, synthetic image import, owner-scoped save, OPFS persistence, reload/reopen and phone layout.
+- The expanded editor browser test now downloads and inspects actual browser-generated exports: WebM through canvas `captureStream` and `MediaRecorder`, WAV through `OfflineAudioContext` using a valid synthetic WAV source, SRT from a real caption cue, and PNG from the editor canvas. Both push and PR workflows passed the filename, file-content/signature and non-empty output assertions.
+- Push export output: WebM 28,048 bytes, WAV 273,460 bytes, SRT 142 bytes and PNG 152,786 bytes. Pull-request export output: WebM 27,347 bytes, WAV 273,460 bytes, SRT 142 bytes and PNG 152,786 bytes.
+- This is browser automation acceptance with synthetic fixtures, not a physical-device export review or proof of webcam/screen permission flows. MP4 is not claimed.
+
+### Exact-head preview artifacts
+
+Push workflow artifacts:
+- Combined static release preview: artifact `16619939663`, 8,367,875 bytes.
+- Four-viewport visual comparison: artifact `16620363973`, 4,637,034 bytes.
+
+Pull-request workflow artifacts:
+- Combined static release preview: artifact `16620438715`, 8,386,433 bytes.
+- Four-viewport visual comparison: artifact `16620279174`, 4,637,012 bytes.
+
+These are temporary GitHub Actions preview artifacts. They are not the final full-source ZIP and are not a production deployment.
+
+### Next work, highest priority first
+
+1. Test and complete real video-file import, decode, timeline playback, trim/split and media relinking in the Espen Pro top-level editor. Current editor import acceptance includes an actual image and a valid synthetic WAV fixture; the project service separately exercises typed synthetic video/audio/image blobs. Do not equate that with full legacy video-editing parity.
+2. Complete top-level screen and webcam capture capability checks and test real permission/device flows on supported physical browsers. Keep capture in the top-level page, never an iframe. Automated permission mocks do not replace device acceptance.
+3. Continue legacy editor feature parity for timeline operations, all 61 effects, keyframes, undo/redo, captions, audio processing and recovery. Keep the 2.0 registry `v2Path` unset until the remaining parity and physical-browser gates pass; continue launching legacy `espen-pro.html` from the catalogue.
+4. Continue remaining app-family migration, complete portfolio route/feature parity, human visual and keyboard/screen-reader review, real-device performance/memory testing, offline/update, backup/restore, owner-side hosting verification and rollback review.
+5. Validate DUO Online on two physically separate devices and at least one adverse network. Chromium automation remains distinct from this gate.
+6. Build a final full-source ZIP and checksum only from an exact accepted commit after release gates and explicit cutover approval.
+
+### Preservation and release boundary
+
+PR #56 remains open and unmerged. Do not merge this rebuild into the empty-tree production baseline or treat preview artifacts as a deployable release. Production, Pages configuration, DNS, Cloudflare settings, custom-domain hosting, visitor browser storage and real visitor data remain untouched. Human acceptance, physical-device validation, merge and deployment remain separate gates.
