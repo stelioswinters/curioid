@@ -2,6 +2,7 @@ import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '..
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { JsonValue } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
+import type { FieldNotesService } from '../lib/field-notes-service.ts';
 
 export type StrangeArchiveKind='atlas'|'minutes'|'doors'|'tomorrow';
 type Row=readonly string[];
@@ -110,6 +111,7 @@ const futureRecords=[
     ['The Municipal Doorway Forecast','2073 · Civic design','A city planning service that predicts which doorways will become important to residents before the buildings are occupied.','The highest-rated doorway is in the middle of an empty square.'],
     ['The Last Quiet Frequency','2140 · Communication','A protected civic radio channel reserved for messages that cannot be transmitted while anyone is listening.','The channel has a perfect signal and no recorded first transmission.']
   ] as const;
+const room0059:Row=['00:59','59 seconds','Room 00-59 / Unlisted','A room number on the Palace receipt, absent from the floor plan.','The register says 59 rooms are listed. The attached drawing contains 58. Case MM-0059 is marked “time discrepancy”, not “building access”.'];
 const legacyKeys:Partial<Record<StrangeArchiveKind,string>>={atlas:'curioid-atlas-claims-v1',minutes:'curioid-missing-minutes',doors:'curioid-unreturned-doors'};
 const appIds:Record<StrangeArchiveKind,string>={atlas:'atlas-unclaimed',minutes:'missing-minutes',doors:'unreturned-doors',tomorrow:'unbuilt-tomorrow'};
 const titles:Record<StrangeArchiveKind,string>={atlas:'Atlas of Unclaimed Names',minutes:'The Office of Missing Minutes',doors:'The Registry of Unreturned Doors',tomorrow:'Unbuilt Tomorrow'};
@@ -163,13 +165,16 @@ function downloadText(filename:string,value:string):void{
 function recordsFor(kind:StrangeArchiveKind):readonly Row[]{return kind==='atlas'?atlasRecords:kind==='minutes'?missingMinuteRecords:kind==='doors'?doorRegistry:futureRecords;}
 export function archiveRecordCount(kind:StrangeArchiveKind):number{return countFor(kind);}
 
-export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppStorage):ExperienceModule{
+export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppStorage,fieldNotes?:FieldNotesService):ExperienceModule{
  const appTitle=titles[kind];
  return{async mount(context:ExperienceContext){
   const root=context.root;
   const need=(selector:string)=>{const el=root.querySelector<HTMLElement>(selector);if(!el)throw new Error(appTitle+' is missing '+selector);return el;};
   const status=need('[data-archive-status]');
   let savedIds:string[]=[],revision:string|null=null,readOnly=false,saving=false,disposed=false,selected=0;
+  let fieldNotesSnapshot=fieldNotes?.snapshot()??null,roomFeedback='';
+  const roomAvailable=()=>kind==='minutes'&&fieldNotesSnapshot?.available===true&&['curious','deep-explorer'].includes(fieldNotesSnapshot.mode)&&fieldNotesSnapshot.notes.some(note=>note.eventId==='registry:unclaimed-receipt:001');
+  const minutesRows=():readonly Row[]=>roomAvailable()?[...missingMinuteRecords,room0059]:missingMinuteRecords;
   const setStatus=(message:string,tone:'normal'|'good'|'warning'='normal')=>{status.textContent=message;status.dataset.tone=tone;};
   const lock=(message:string)=>{readOnly=true;setStatus(message,'warning');};
   const has=(index:number)=>savedIds.includes(idFor(kind,index));
@@ -234,17 +239,28 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
    count!.textContent=atlasRecords.length+' PLACES';savedCount!.textContent=savedIds.length+' CLAIMED';
   }
   function renderMinutes(){
-   const query=search!.value.trim().toLowerCase(),mode=filter!.value;
-   const matches=missingMinuteRecords.map((record,index)=>({record,index})).filter(({record})=>{
+   const available=minutesRows(),query=search!.value.trim().toLowerCase(),mode=filter!.value;
+   if(selected>=available.length)selected=0;
+   const matches=available.map((record,index)=>({record,index,caseId:index===24?59:index+1})).filter(({record})=>{
     const duration=record[1]!.toLowerCase(),value=parseFloat(duration),type=duration.includes('second')||value<5?'short':value<=15?'medium':'long';
     return(!query||record.join(' ').toLowerCase().includes(query))&&(mode==='all'||mode===type);
    });
    list!.replaceChildren();if(!matches.length)showEmpty(list!,'No cases match this search.');
-   for(const {record,index} of matches){const button=document.createElement('button');button.type='button';button.className='archive-record minute-record';button.dataset.archiveIndex=String(index);button.setAttribute('aria-pressed',String(selected===index));
-    button.append(node('span','archive-record-code','MM-'+String(index+1).padStart(4,'0')+' / '+record[0]),node('strong','archive-record-title',record[2]),node('small','archive-record-state',record[1]+' · '+(has(index)?'CLAIMED':'OPEN')));list!.appendChild(button);}
-   const row=missingMinuteRecords[selected]!;detail!.replaceChildren(node('p','archive-eyebrow','CASE MM-'+String(selected+1).padStart(4,'0')+' / '+row[0]),node('h2','archive-detail-title',row[2]),node('p','archive-minute-subject',row[3]),node('p','archive-detail-copy',row[4]),node('p','archive-detail-state',has(selected)?'This record is in your personal cabinet.':'This case is unclaimed.'));
-   const claim=document.createElement('button');claim.type='button';claim.className='archive-action';claim.dataset.archiveClaim='';claim.disabled=readOnly||saving;claim.textContent=has(selected)?'Return this record':'Claim this record';detail!.append(claim);
-   count!.textContent=missingMinuteRecords.length+' CASES';savedCount!.textContent=savedIds.length+' IN YOUR CABINET';
+   for(const {record,index,caseId} of matches){
+    const unlisted=caseId===59,button=document.createElement('button');button.type='button';button.className='archive-record minute-record';button.dataset.archiveIndex=String(index);button.setAttribute('aria-pressed',String(selected===index));
+    button.append(node('span','archive-record-code','MM-'+String(caseId).padStart(4,'0')+' / '+record[0]),node('strong','archive-record-title',record[2]),node('small','archive-record-state',unlisted?'UNLISTED / FIELD NOTES':record[1]+' · '+(has(index)?'CLAIMED':'OPEN')));list!.appendChild(button);
+   }
+   const isRoom=selected===24&&available.length===25,row=isRoom?room0059:missingMinuteRecords[selected]!;
+   if(isRoom){
+    const filed=fieldNotes?.apiObject.hasNote('registry:room-00-59:001')??false;
+    detail!.replaceChildren(node('p','archive-eyebrow','CASE MM-0059 / '+row[0]),node('h2','archive-detail-title',row[2]),node('p','archive-minute-subject',row[3]),node('p','archive-detail-copy',row[4]),node('p','archive-detail-state','This is an unlisted story record. It is not part of the ordinary claimable case count.'));
+    const action=document.createElement('button');action.type='button';action.className='archive-action';action.dataset.archiveFieldNote='';action.disabled=readOnly||saving||!fieldNotesSnapshot?.available||filed;action.textContent=filed?'Already filed in Field Notes':'File this clue in Field Notes';detail!.append(action);
+    detail!.appendChild(node('p','archive-detail-state',roomFeedback|| (filed?'This clue is already in your notebook.':'The clue can be kept in Field Notes when the receipt has been found and discovery level is Curious or Deep Explorer.')));
+   }else{
+    detail!.replaceChildren(node('p','archive-eyebrow','CASE MM-'+String(selected+1).padStart(4,'0')+' / '+row[0]),node('h2','archive-detail-title',row[2]),node('p','archive-minute-subject',row[3]),node('p','archive-detail-copy',row[4]),node('p','archive-detail-state',has(selected)?'This record is in your personal cabinet.':'This case is unclaimed.'));
+    const claim=document.createElement('button');claim.type='button';claim.className='archive-action';claim.dataset.archiveClaim='';claim.disabled=readOnly||saving;claim.textContent=has(selected)?'Return this record':'Claim this record';detail!.append(claim);
+   }
+   count!.textContent=(isRoom?'24 CASES + 1 UNLISTED':'24 CASES');savedCount!.textContent=savedIds.length+' IN YOUR CABINET';
   }
   function renderDoors(){
    const query=search!.value.trim().toLowerCase();
@@ -275,10 +291,17 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
    root.querySelector('[data-tomorrow-random]')!.addEventListener('click',()=>{selected=Math.floor(Math.random()*filtered.length);renderTomorrow();},{signal:context.signal});
    renderTomorrow();
   }else{
-   list!.addEventListener('click',event=>{const target=event.target;if(!(target instanceof Element))return;const button=target.closest<HTMLElement>('[data-archive-index]');if(button){const index=Number(button.dataset.archiveIndex);if(Number.isInteger(index)&&index>=0&&index<rows.length){selected=index;render();}}},{signal:context.signal});
+   list!.addEventListener('click',event=>{const target=event.target;if(!(target instanceof Element))return;const button=target.closest<HTMLElement>('[data-archive-index]');if(button){const index=Number(button.dataset.archiveIndex),limit=kind==='minutes'?minutesRows().length:rows.length;if(Number.isInteger(index)&&index>=0&&index<limit){selected=index;roomFeedback='';render();}}},{signal:context.signal});
    search!.addEventListener('input',render,{signal:context.signal});filter?.addEventListener('change',render,{signal:context.signal});
    detail!.addEventListener('click',event=>{
     const target=event.target;if(!(target instanceof Element))return;
+    if(target.closest('[data-archive-field-note]')&&kind==='minutes'&&selected===24&&fieldNotes){
+     void fieldNotes.apiObject.file('registry:room-00-59:001',{explicit:true,sourceProjectId:'missing-minutes',trigger:'archive-opened'}).then(result=>{
+      roomFeedback=result.ok?(result.duplicate?'Room 00-59 is already filed in Field Notes.':'Room 00-59 was filed in Field Notes.'):(result.reason||'This clue could not be filed.');
+      fieldNotesSnapshot=fieldNotes.snapshot();render();
+     });return;
+    }
+    if(kind==='minutes'&&selected===24)return;
     if(target.closest('[data-archive-claim]')){const id=idFor(kind,selected);void persist(has(selected)?savedIds.filter(item=>item!==id):[...savedIds,id]);return;}
     if(target.closest('[data-archive-open]'))void persist([...savedIds,idFor(kind,selected)]);
     if(target.closest('[data-archive-copy]')){const row=atlasRecords[selected]!,value=row[0]+' - '+row[1]+' ('+row[2]+')';
@@ -286,15 +309,25 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
       else setStatus('Clipboard access is unavailable in this browser.','warning');}
    },{signal:context.signal});
    root.querySelector('[data-archive-random]')?.addEventListener('click',()=>{
-    const pool=kind==='atlas'?atlasRecords.map((_,index)=>index).filter(index=>!has(index)):rows.map((_,index)=>index);
-    const choices=pool.length?pool:rows.map((_,index)=>index);selected=choices[Math.floor(Math.random()*choices.length)]??0;render();
+    const available=kind==='minutes'?minutesRows():rows;
+    const pool=kind==='atlas'?atlasRecords.map((_,index)=>index).filter(index=>!has(index)):available.map((_,index)=>index);
+    const choices=pool.length?pool:available.map((_,index)=>index);selected=choices[Math.floor(Math.random()*choices.length)]??0;roomFeedback='';render();
    },{signal:context.signal});
    root.querySelector('[data-archive-export]')?.addEventListener('click',()=>{
     if(kind!=='atlas')return;
     const values=savedIds.map(id=>{const index=atlasRecords.findIndex((_,item)=>idFor('atlas',item)===id);const row=atlasRecords[index];return row?row.join(' - '):'';}).filter(Boolean);
     downloadText('curioid-atlas-claims.txt',values.join('\n')||'No places claimed yet.');setStatus('Your claimed list was exported.','good');
    },{signal:context.signal});
-   await init();render();
+   await init();
+   if(kind==='minutes'&&fieldNotes){
+    const unsubscribe=fieldNotes.subscribe(snapshot=>{
+     fieldNotesSnapshot=snapshot;
+     if(!roomAvailable()&&selected===24)selected=0;
+     render();
+    });
+    context.registerCleanup(unsubscribe,'Missing Minutes Field Notes subscription');
+   }
+   render();
   }
   return{async save(){},async dispose(){disposed=true;}};
  }};
