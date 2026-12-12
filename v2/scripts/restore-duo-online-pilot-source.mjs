@@ -141,6 +141,15 @@ for (const methodName of ['createInvitation', 'acceptInvitation', 'connectTo', '
   if (methodOffset >= 0) console.log('DUO DEBUG ' + methodName + ':\n' + sessionSource.slice(Math.max(0, methodOffset - 200), methodOffset + 1800));
 }
 console.log('DUO DEBUG negative-invite promise harness: ' + sessionTestSource.includes('process.on(\'unhandledRejection\''));
+const waitDeclaration = sessionSource.indexOf('private waitForAuthenticated(');
+if (waitDeclaration >= 0) { const waitEnd = sessionSource.indexOf('\n  private withTimeout', waitDeclaration); console.log('DUO DEBUG full waitForAuthenticated:\n' + sessionSource.slice(waitDeclaration, waitEnd)); }
+for (const declaration of ['async listenForFriend(', 'private handleConnectionClosed(', 'private failAuthentication(']) {
+  const offset = sessionSource.indexOf(declaration);
+  if (offset >= 0) console.log('DUO DEBUG full ' + declaration + ':\n' + sessionSource.slice(offset, offset + 2200));
+}
+const harnessOffset = sessionTestSource.indexOf("process.on('unhandledRejection'");
+if (harnessOffset >= 0) console.log('DUO DEBUG promise listeners:\n' + sessionTestSource.slice(harnessOffset - 200, harnessOffset + 900));
+
 bundle.files[sessionTestPath] = sessionTestSource;
 if (bundle.format !== 'curioid-duo-online-pilot-source' || bundle.version !== 1 ||
     !bundle.files || typeof bundle.files !== 'object' || Array.isArray(bundle.files)) {
