@@ -1027,23 +1027,24 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         for(let y=18;y<height;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(width,y);ctx.stroke();}
         const colors=['#58e4dc','#ff72b9','#a78bfa','#ffc16f','#75baff','#b9ec8f'];
         if(game.mode==='center'){
-          const cx=width/2,cy=height/2,radius=Math.min(width*.34,height*.37),starts=[[cx-radius,cy],[cx,cy+radius],[cx,cy-radius],[cx+radius,cy]],labels=['A','S','W','D'];
+          const cx=width/2,cy=height/2,radius=Math.min(width*.34,height*.37),starts:Array<[number,number]>=[[cx-radius,cy],[cx,cy+radius],[cx,cy-radius],[cx+radius,cy]],labels=['A','S','W','D'];
           for(let lane=0;lane<4;lane++){
-            const start=starts[lane];ctx.strokeStyle=colors[lane]+'66';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(cx,cy);ctx.stroke();
-            ctx.fillStyle=colors[lane];ctx.beginPath();ctx.arc(start[0],start[1],15,0,Math.PI*2);ctx.fill();
-            ctx.fillStyle='#07111a';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(labels[lane],start[0],start[1]+4);
+            const start=starts[lane];if(!start)continue;const color=colors[lane]??'#58e4dc';
+            ctx.strokeStyle=color+'66';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(cx,cy);ctx.stroke();
+            ctx.fillStyle=color;ctx.beginPath();ctx.arc(start[0],start[1],15,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle='#07111a';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(labels[lane]??'A',start[0],start[1]+4);
           }
           ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,27,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 10px monospace';ctx.fillText('HIT',cx,cy+4);
-          for(const note of game.notes){if(note.hit||note.missed)continue;const remain=note.time-game.elapsed;if(remain>game.travel||remain<-.12)continue;const progress=1-Math.max(0,remain)/game.travel,start=starts[note.lane],x=start[0]+(cx-start[0])*progress,y=start[1]+(cy-start[1])*progress;ctx.fillStyle=colors[note.lane];ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fill();}
+          for(const note of game.notes){if(note.hit||note.missed)continue;const remain=note.time-game.elapsed;if(remain>game.travel||remain<-.12)continue;const start=starts[note.lane];if(!start)continue;const progress=1-Math.max(0,remain)/game.travel,x=start[0]+(cx-start[0])*progress,y=start[1]+(cy-start[1])*progress;ctx.fillStyle=colors[note.lane]??'#58e4dc';ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fill();}
         }else{
           const lanes=6,gap=width/(lanes+1),top=height*.1,hitY=height*.8;
           for(let lane=0;lane<lanes;lane++){
             const x=gap*(lane+1);ctx.fillStyle='rgba(255,255,255,.025)';ctx.fillRect(x-gap*.42,top,gap*.84,hitY-top+18);
-            ctx.strokeStyle=colors[lane]+'88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,hitY+14);ctx.stroke();
-            ctx.fillStyle=colors[lane];ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(['A','S','D','←','↓','→'][lane],x,height-13);
+            const color=colors[lane]??'#58e4dc';ctx.strokeStyle=color+'88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,hitY+14);ctx.stroke();
+            ctx.fillStyle=color;ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText(['A','S','D','←','↓','→'][lane]??'',x,height-13);
             ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(x,hitY,12,0,Math.PI*2);ctx.stroke();
           }
-          for(const note of game.notes){if(note.hit||note.missed)continue;const remain=note.time-game.elapsed,y=hitY-(remain/game.travel)*(hitY-top);if(y<top-18||y>hitY+18)continue;const x=gap*(note.lane+1);ctx.fillStyle=colors[note.lane];ctx.shadowColor=colors[note.lane];ctx.shadowBlur=10;ctx.fillRect(x-12,y-6,24,12);ctx.shadowBlur=0;}
+          for(const note of game.notes){if(note.hit||note.missed)continue;const remain=note.time-game.elapsed,y=hitY-(remain/game.travel)*(hitY-top);if(y<top-18||y>hitY+18)continue;const x=gap*(note.lane+1),color=colors[note.lane]??'#58e4dc';ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=10;ctx.fillRect(x-12,y-6,24,12);ctx.shadowBlur=0;}
         }
       };
       const finishArcadeGame=async(reason='SESSION COMPLETE')=>{
@@ -1149,7 +1150,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const correct=answer===question.label;if(correct)quiz.correct++;
         $$('[data-echo-arcade-answer]').forEach(button=>{
           const isChoice=button.getAttribute('data-echo-arcade-answer')===answer;
-          button.disabled=true;button.classList.toggle('is-selected',isChoice);
+          (button as HTMLButtonElement).disabled=true;button.classList.toggle('is-selected',isChoice);
         });
         const feedback=$('[data-echo-arcade-feedback]');if(feedback)feedback.textContent=correct?'Correct: '+question.label+'.':'Not quite. The answer was '+question.label+'.';
         const score=$('[data-echo-arcade-quiz-score]');if(score)score.textContent=quiz.correct+' correct · '+quiz.attempts+' attempts';
