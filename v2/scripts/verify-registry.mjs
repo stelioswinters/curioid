@@ -126,7 +126,7 @@ assert.equal(experiences.filter((item) => item.featured).length, 13, 'The featur
 assert.ok(featuredOrder.every((id) => byId.get(id)?.featured), 'All eight original featured entries must remain featured.');
 assert.deepEqual(reconciliation.featuredAdditionOrder, featuredAdditionOrder,
   'The five new standalone games must remain included in the featured rotation.');
-assert.ok(featuredAdditionOrder.every((id) => byId.get(id)?.featured), 'All four new featured games must be marked featured.');
+assert.ok(featuredAdditionOrder.every((id) => byId.get(id)?.featured), 'All five new featured games must be marked featured.');
 for (const id of featuredAdditionOrder) {
   assert.ok(byId.get(id)?.v2Path?.startsWith('apps/'), id + ' must launch through its standalone 2.0 app route.');
 }

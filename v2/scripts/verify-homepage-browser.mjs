@@ -44,8 +44,8 @@ async function checkViewport(viewport){
  assert.equal(await page.locator('#homepage-mode-advanced').getAttribute('aria-pressed'),'false');
  assert.equal(await page.locator('#catalogue').isHidden(),true,
   'The complete experience catalogue should be closed initially.');
- assert.equal(await page.locator('[data-experience-card]').count(),53,
-  'All 53 primary experiences remain present and reachable in the hidden catalogue.');
+ assert.equal(await page.locator('[data-experience-card]').count(),54,
+  'All 54 primary experiences remain present and reachable in the hidden catalogue.');
  assert.equal(await page.locator('[data-advanced-section]').count(),4,
   'Workshops, stories, personal tools and migration detail should remain available in Advanced mode.');
  await waitForAdvancedSections(page,false);
@@ -62,7 +62,7 @@ async function checkViewport(viewport){
  await waitForAdvancedSections(page,true);
  assert.equal(await page.locator('#catalogue').isHidden(),false,
   'Explore more should reveal the full catalogue together with the extra discovery panels.');
- assert.equal(await page.locator('[data-experience-card]:visible').count(),53);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),54);
  assert.equal(await page.locator('[data-basic-only]').isVisible(),false,
   'Basic-only prompts should hide in Advanced mode.');
 
@@ -82,12 +82,12 @@ async function checkViewport(viewport){
  await waitForCatalogue(page,true);
  await waitForAdvancedSections(page,true);
  assert.equal(await page.locator('#homepage-mode-advanced').getAttribute('aria-pressed'),'true');
- assert.equal(await page.locator('[data-experience-card]:visible').count(),53);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),54);
 
  await page.locator('[data-category-filter="games"]').click();
- assert.equal(await page.locator('[data-experience-card]:visible').count(),15);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),16);
  await page.locator('[data-category-filter="all"]').click();
- assert.equal(await page.locator('[data-experience-card]:visible').count(),53);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),54);
 
  await page.locator('#homepage-mode-basic').click();
  await waitForCatalogue(page,false);
@@ -112,7 +112,7 @@ async function checkViewport(viewport){
 
  // Clear the previous category filter before testing a cross-category search.
  await page.locator('[data-category-filter="all"]').click();
- assert.equal(await page.locator('[data-experience-card]:visible').count(),53);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),54);
  await page.locator('#homepage-mode-basic').click();
  await waitForCatalogue(page,false);
  const sidebarSearch=page.locator('#sidebar-search');
