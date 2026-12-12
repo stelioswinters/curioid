@@ -1,5 +1,5 @@
 import type {ExperienceContext,ExperienceManifest,ExperienceModule} from '../lib/app-contract.ts';
-import {FieldNotesService} from '../lib/field-notes-service.ts';
+import {FieldNotesService,type FieldNotesMode} from '../lib/field-notes-service.ts';
 
 export const DUO_SIDE_ROOM_MANIFEST:ExperienceManifest=Object.freeze({
  id:'duo-side-room',title:'DUO / Side Room 00-59',summary:'A quiet bulletin-board clue connected to your Field Notes.',
@@ -14,7 +14,7 @@ const ROOM_EVENT='registry:room-00-59:001';
 const SIDE_EVENT='duo:side-room-sign:001';
 const SIGN='Room 00-59 · Please leave the light on.';
 const ATTENDANT='We do not have a room by that number. The sign is welcome to stay.';
-const rank:Readonly<Record<string,number>>={off:0,subtle:1,curious:2,'deep-explorer':3};
+const rank:Readonly<Record<FieldNotesMode,number>>={off:0,subtle:1,curious:2,'deep-explorer':3};
 
 function textNode<K extends keyof HTMLElementTagNameMap>(tag:K,className:string,text:string):HTMLElementTagNameMap[K]{
  const element=document.createElement(tag);element.className=className;element.textContent=text;return element;
