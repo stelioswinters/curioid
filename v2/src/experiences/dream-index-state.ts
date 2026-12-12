@@ -24,7 +24,7 @@ export function normalizeDreamNotebook(value: unknown, locationCount = 28): Drea
     || !item.slice(0, 3).every(value => typeof value === 'string'))) {
     throw new Error('The saved fragment list contains malformed entries.');
   }
-  if (entries.some(item => item.some(value => typeof value === 'string' && value.length > 8000))) {
+  if ((entries as unknown[][]).some(item => item.some((value: unknown) => typeof value === 'string' && value.length > 8000))) {
     throw new Error('A saved fragment is too large to open safely.');
   }
   const visited = (saved.visited ?? []) as unknown[];

@@ -5,8 +5,6 @@ import { chromium } from 'playwright';
 
 const port = 4337;
 const baseUrl = 'http://127.0.0.1:' + port + '/curioid/';
-const currentKey = 'curioid-dream-index-fragments-v3';
-const previousKey = 'curioid-dream-index-fragments-v2';
 const astroBin = process.platform === 'win32' ? 'node_modules/.bin/astro.cmd' : 'node_modules/.bin/astro';
 const server = spawn(astroBin, ['dev', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
   cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', shell: process.platform === 'win32',

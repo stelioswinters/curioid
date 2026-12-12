@@ -11,7 +11,9 @@ if (root) {
     appId: DREAM_INDEX_MANIFEST.storage.owner,
     namespace: DREAM_INDEX_MANIFEST.storage.namespace,
     schemaVersion: DREAM_INDEX_MANIFEST.storage.schemaVersion,
-    legacySources: DREAM_INDEX_MANIFEST.storage.legacySources,
+    ...(DREAM_INDEX_MANIFEST.storage.legacySources
+      ? { legacySources: DREAM_INDEX_MANIFEST.storage.legacySources }
+      : {}),
   }, driver);
 
   void host.mount(

@@ -34,10 +34,10 @@ export const DREAM_INDEX_MANIFEST: ExperienceManifest = Object.freeze({
     legacySources: [
       { kind: 'local-storage', name: LEGACY_CURRENT_KEY, access: 'read-only', notes: 'Current legacy notebook. Copy once into the Dream Index 2.0 owned store. Never overwrite or remove.' },
       { kind: 'local-storage', name: LEGACY_PREVIOUS_KEY, access: 'read-only', notes: 'Previous notebook fallback used only when the current legacy notebook has no saved fragments.' },
-    ],
+    ] as const,
   },
   nestedModeIds: [] as const,
-});
+} satisfies ExperienceManifest);
 
 interface DreamStoredPayload {
   readonly notebook: DreamNotebook;
@@ -477,8 +477,8 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
           await stopRoomTone();
           return;
         }
-        const AC = window.AudioContext
-          || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        const AudioContextWithPrefix = window as Window & { webkitAudioContext?: typeof AudioContext };
+        const AC = window.AudioContext || AudioContextWithPrefix.webkitAudioContext;
         if (!AC) {
           setAudioStatus('AUDIO UNAVAILABLE IN THIS BROWSER');
           setState('This browser does not support local room tone.', 'bad');
@@ -510,10 +510,11 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
           filter.Q.value = 0.6;
           filter.connect(master);
           const partials = [1, 1.498, 2.003, 2.97];
+          const oscillatorTypes: OscillatorType[] = ['sine', 'triangle', 'sine', 'triangle'];
           partials.forEach((ratio, index) => {
             const oscillator = ctx.createOscillator();
             const gain = ctx.createGain();
-            oscillator.type = ['sine', 'triangle', 'sine', 'triangle'][index] ?? 'sine';
+            oscillator.type = oscillatorTypes[index] ?? 'sine';
             oscillator.frequency.value = rootHz * ratio;
             oscillator.detune.value = [-4, 3, -7, 5][index] ?? 0;
             gain.gain.value = [0.095, 0.05, 0.025, 0.012][index] ?? 0.01;
