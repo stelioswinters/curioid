@@ -1,5 +1,14 @@
 # Espen Pro 2.0 editor route and project persistence
 
+## Video import, playback, timeline editing and media recovery
+
+- The editor browser suite feeds a real WebM file produced by the browser's existing canvas and MediaRecorder export path back into the local import control.
+- Acceptance requires decoded video dimensions, duration-based placement on the timeline, actual playback and pause stability, split source-offset continuity and right-edge trimming.
+- The same two split segments are saved through the CURIOID project flow. The browser test checks the Espen Pro IndexedDB owner namespace, one shared OPFS source asset, exact media bytes, page reload and successful project reopen with both segments restored.
+- A separate legacy JSON pass confirms the media-free interchange format asks for relinking and that filename-based relinking reconnects the original video source to both segments.
+- These are Chromium checks using a browser-generated WebM file. They do not prove physical-device codec support, camera or screen permission acceptance, complete legacy feature parity or production readiness.
+
+
 ## Source preservation
 
 - Original top-level source remains at `espen-pro.html`.

@@ -132,6 +132,154 @@ try {
   assert.ok((await stat(webmPath)).size > 1000, 'WebM export did not produce a non-empty recording.');
   await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Export complete'), null, { timeout: 10000 });
 
+  // Feed the real WebM download back into the editor as a local video source.
+  // This uses the browser-generated artifact above, so no remote file or CI codec
+  // utility is needed to exercise the media import and editing path.
+  const videoBuffer = await readFile(webmPath);
+  await page.locator('#fileInput').setInputFiles({
+    name: 'espen-export-roundtrip.webm', mimeType: 'video/webm', buffer: videoBuffer,
+  });
+  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Imported 1 media item(s) locally.'), null, { timeout: 15000 });
+  const videoImport = await page.evaluate(() => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.kind === 'video');
+    const media = [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'));
+    return {
+      clip: clip && { start: clip.start, end: clip.end, sourceStart: clip.sourceStart, name: clip.mediaName, sourceId: clip.mediaSourceId },
+      media: media && { readyState: media.readyState, duration: media.duration, width: media.videoWidth, height: media.videoHeight },
+    };
+  });
+  assert.ok(videoImport.clip, 'Decoded video was not added to the project timeline.');
+  assert.equal(videoImport.clip.name, 'espen-export-roundtrip.webm');
+  assert.equal(videoImport.clip.sourceStart, 0);
+  assert.ok(videoImport.clip.end > videoImport.clip.start + 0.45 && videoImport.clip.end < videoImport.clip.start + 2.5,
+    'The timeline did not use the decoded WebM duration: ' + JSON.stringify(videoImport));
+  assert.ok(videoImport.media && videoImport.media.width === 1280 && videoImport.media.height === 720,
+    'The imported video dimensions were not decoded: ' + JSON.stringify(videoImport));
+
+  // Exercise actual playback and pause, not just timeline metadata.
+  await page.locator('#playBtn').click();
+  await page.waitForFunction(() => {
+    const media = [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'));
+    return media && !media.paused && media.currentTime > 0.12;
+  }, null, { timeout: 10000 });
+  await page.locator('#playBtn').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('video')].some(item => item.currentSrc.startsWith('blob:') && item.paused));
+  const pausedAt = await page.evaluate(() => [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'))?.currentTime || 0);
+  await delay(180);
+  const stillPausedAt = await page.evaluate(() => [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'))?.currentTime || 0);
+  assert.ok(Math.abs(stillPausedAt - pausedAt) < 0.12, 'Video continued advancing after the editor was paused.');
+
+  // Split the timeline clip and preserve the original source-time offset.
+  const videoTiming = await page.evaluate(() => {
+    const project = window.CurioidEspenProEditor.getProject();
+    const clip = project.clips.find(item => item.kind === 'video');
+    return { start: clip.start, end: clip.end, duration: project.duration };
+  });
+  const splitOffset = (videoTiming.end - videoTiming.start) * 0.4;
+  const splitAt = videoTiming.start + splitOffset;
+  await page.locator('#scrubber').evaluate((element, value) => {
+    element.value = String(value); element.dispatchEvent(new Event('input', { bubbles: true }));
+  }, splitAt);
+  await page.locator('#bladeBtn').click();
+  const splitVideo = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video'));
+  assert.equal(splitVideo.length, 2, 'The blade tool did not split the imported video.');
+  assert.ok(Math.abs(splitVideo[0].end - splitAt) < 0.04 && Math.abs(splitVideo[1].start - splitAt) < 0.04,
+    'The split position was not preserved.');
+  assert.ok(Math.abs(splitVideo[1].sourceStart - splitOffset) < 0.04,
+    'The second segment did not continue from the correct source frame.');
+  assert.equal(splitVideo[0].mediaSourceId, splitVideo[1].mediaSourceId,
+    'Split video segments lost their shared source identity.');
+
+  // Trim the right edge through the visible timeline handle.
+  const trimLane = await page.locator('#lane-media-0').boundingBox();
+  const trimHandle = page.locator('#lane-media-0 .clip.media').last().locator('.trim-handle.right');
+  const trimBox = await trimHandle.boundingBox();
+  assert.ok(trimLane && trimBox, 'The split video has no visible right trim handle.');
+  const beforeTrim = splitVideo[1].end;
+  const trimDelta = Math.min(0.12, (splitVideo[1].end - splitVideo[1].start) * 0.2);
+  const trimX = trimBox.x + trimBox.width / 2, trimY = trimBox.y + trimBox.height / 2;
+  await page.mouse.move(trimX, trimY);
+  await page.mouse.down();
+  await page.mouse.move(trimX - trimLane.width * trimDelta / videoTiming.duration, trimY, { steps: 4 });
+  await page.mouse.up();
+  const afterTrim = (await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video')))[1];
+  assert.ok(afterTrim.end < beforeTrim - 0.06 && afterTrim.end > afterTrim.start + 0.25,
+    'Right-edge trimming did not shorten the video segment safely.');
+
+  // Save both timeline segments and the shared source through CURIOID storage.
+  await page.locator('[data-espen-project-title]').fill('Chromium Video Round Trip');
+  await page.locator('[data-espen-project-save]').click();
+  await page.waitForFunction(() => document.querySelector('[data-espen-project-status]')?.textContent?.includes('Saved Chromium Video Round Trip'));
+  const savedVideo = await page.evaluate(async () => {
+    const [model, driverModule, appModule, assetModule] = await Promise.all([
+      import('/curioid/src/experiences/espen-pro-project.ts'), import('/curioid/src/lib/storage/driver.ts'),
+      import('/curioid/src/lib/storage/app-storage.ts'), import('/curioid/src/lib/storage/opfs-assets.ts'),
+    ]);
+    const driver = new driverModule.IndexedDbRecordStorageDriver(indexedDB);
+    const storage = appModule.createAppStorage(model.ESPEN_PRO_PROJECT_CONTRACT, driver);
+    const record = (await storage.list()).filter(item => model.validateEspenProProject(item.payload)).find(item => item.payload.title === 'Chromium Video Round Trip');
+    if (!record) throw new Error('Video project was not saved to its owner store.');
+    if (record.ownerAppId !== 'espen-pro' || record.namespace !== 'espen-pro/projects') throw new Error('Video project crossed its owner boundary.');
+    if (record.payload.mediaAssets.length !== 1) throw new Error('Split clips did not reuse one stored source asset.');
+    const assets = new assetModule.OpfsBinaryAssetStore();
+    const blob = await assets.get(model.ESPEN_PRO_MEDIA_CONTRACT, record.payload.mediaAssets[0].reference);
+    return {
+      title: record.payload.title, sourceName: record.payload.mediaAssets[0].fileName,
+      mediaType: blob.type, mediaBytes: blob.size,
+      clips: record.payload.project.clips.filter(item => item.kind === 'video').map(item => ({ start: item.start, end: item.end, sourceStart: item.sourceStart })),
+    };
+  });
+  assert.equal(savedVideo.title, 'Chromium Video Round Trip');
+  assert.equal(savedVideo.sourceName, 'espen-export-roundtrip.webm');
+  assert.ok(savedVideo.mediaType.startsWith('video/webm'));
+  assert.equal(savedVideo.mediaBytes, videoBuffer.length);
+  assert.equal(savedVideo.clips.length, 2);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.CurioidEspenProEditor && [...document.querySelectorAll('[data-espen-project-picker] option')].some(option => option.textContent === 'Chromium Video Round Trip'));
+  const videoOption = page.locator('[data-espen-project-picker] option').filter({ hasText: 'Chromium Video Round Trip' });
+  await page.locator('[data-espen-project-picker]').selectOption(await videoOption.getAttribute('value'));
+  await page.locator('[data-espen-project-open]').click();
+  await page.waitForFunction(() => document.querySelector('[data-espen-project-status]')?.textContent?.includes('Opened Chromium Video Round Trip'));
+  const reopenedVideo = await page.evaluate(() => {
+    const clips = window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video');
+    const sources = window.CurioidEspenProEditor.getMediaSources();
+    const media = [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'));
+    return {
+      clipCount: clips.length, sourceCount: sources.length, sourceName: sources[0]?.fileName,
+      media: media && { readyState: media.readyState, duration: media.duration, width: media.videoWidth, height: media.videoHeight },
+    };
+  });
+  const reopenedStatus = await page.locator('[data-espen-project-status]').textContent();
+  assert.ok((reopenedStatus || '').includes('2 media clip segment(s) restored, 0 source file(s) need relinking.'),
+    'The saved video source was not restored from OPFS: ' + String(reopenedStatus));
+  assert.equal(reopenedVideo.clipCount, 2); assert.equal(reopenedVideo.sourceCount, 1);
+  assert.equal(reopenedVideo.sourceName, 'espen-export-roundtrip.webm');
+  assert.ok(reopenedVideo.media && reopenedVideo.media.width === 1280 && reopenedVideo.media.height === 720,
+    'The reopened video did not decode its first frame: ' + JSON.stringify(reopenedVideo));
+
+  // Legacy JSON omits media bytes, so confirm that filename-based video relinking
+  // restores one source file across both timeline segments.
+  const legacyVideoProject = await page.evaluate(() => window.CurioidEspenProEditor.getProject());
+  await page.evaluate(async project => window.CurioidEspenProEditor.loadProject(project, 'chromium-legacy-video.json'), legacyVideoProject);
+  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('need to be re-imported'));
+  await page.locator('#relinkInput').setInputFiles({
+    name: 'espen-export-roundtrip.webm', mimeType: 'video/webm', buffer: videoBuffer,
+  });
+  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Relinked 2 clip segment(s) from 1 source file(s).'), null, { timeout: 15000 });
+  const manuallyRelinked = await page.evaluate(() => {
+    const media = [...document.querySelectorAll('video')].find(item => item.currentSrc.startsWith('blob:'));
+    return {
+      sources: window.CurioidEspenProEditor.getMediaSources().map(source => source.fileName),
+      media: media && { readyState: media.readyState, width: media.videoWidth, height: media.videoHeight },
+    };
+  });
+  assert.deepEqual(manuallyRelinked.sources, ['espen-export-roundtrip.webm']);
+  assert.ok(manuallyRelinked.media && manuallyRelinked.media.width === 1280 && manuallyRelinked.media.height === 720,
+    'Filename-based relink did not restore the video element.');
+
+  await page.locator('[data-espen-project-new]').click();
+
   await page.locator('#fileInput').setInputFiles({
     name: 'espen-export-tone.wav', mimeType: 'audio/wav', buffer: makeToneWav(),
   });
