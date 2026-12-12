@@ -2,6 +2,8 @@ import type { AppStorage } from './storage/app-storage.ts';
 import type { JsonValue } from './storage/model.ts';
 import { readLegacyLocalStorageKeys } from './storage/legacy-readers.ts';
 
+declare global { interface Window { CurioidAnomalies?: FieldNotesApi } }
+
 export const FIELD_NOTES_LEGACY_KEY = 'curioid-anomaly-state-v1';
 export type FieldNotesMode = 'off' | 'subtle' | 'curious' | 'deep-explorer';
 export type FieldNotesStatus = 'discovered' | 'read' | 'archived';
