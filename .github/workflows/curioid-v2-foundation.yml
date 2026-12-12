@@ -138,6 +138,10 @@ jobs:
           done
           cat /tmp/curioid-source.log
           exit 1
+      - name: Exercise DUO Online 2.0 invitation, 1v1 moves and reconnect
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:duo-online-pilot-browser
       - name: Start exact-head static preview
         working-directory: v2
         run: |
@@ -152,10 +156,6 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:games-browser
-      - name: Exercise DUO Online 2.0 invitation, 1v1 moves and reconnect
-        working-directory: v2
-        timeout-minutes: 5
-        run: npm run check:duo-online-pilot-browser
       - name: Capture source and 2.0 preview at four responsive viewports
         working-directory: v2
         env:
