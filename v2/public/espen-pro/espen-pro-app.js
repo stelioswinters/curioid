@@ -831,12 +831,12 @@ const ENGINE = window.EspenProEngine;
             ctx.stroke();
 
             ctx.fillStyle = c.textColor || '#f8fafc';
-            drawRichText(c.text||'Callout',ox+14,oy+oh/2,ow-28,c,t,'left');
+            drawRichText(c.text||'Callout',ox+14,oy+oh/2,ow-28,c,state.currentTime,'left');
           } else if(c.kind==='title' || c.kind==='lower-third') {
             ctx.fillStyle='rgba(0,0,0,.78)';ctx.strokeStyle=c.accentColor||'#2dd4bf';ctx.lineWidth=2;
             roundPath(ox,oy,ow,oh,c.kind==='title'?12:5);ctx.fill();ctx.stroke();
             ctx.fillStyle=c.accentColor||'#2dd4bf';ctx.fillRect(ox,oy,5,oh);
-            drawRichText(c.text||c.title,ox+18,oy+oh/2,ow-34,c,t,c.align||'left');
+            drawRichText(c.text||c.title,ox+18,oy+oh/2,ow-34,c,state.currentTime,c.align||'left');
           } else if (c.kind === "blur") {
             ctx.fillStyle = "rgba(148, 163, 184, 0.34)";
             ctx.strokeStyle = "#f8fafc";
