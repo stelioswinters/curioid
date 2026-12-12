@@ -186,6 +186,131 @@ try {
     effect: effectChoice, undoRedo: 'passed', keyframe: pinnedKeyframe,
   }));
 
+  // Exercise the Audio pane controls and their project-state bindings.
+  await page.locator('.tab-btn[data-pane="audioPane"]').click();
+  assert.equal(await page.locator('#gainRange').isVisible(), true, 'The Audio pane should reveal master controls.');
+  const originalAudioSettings = await page.evaluate(() => {
+    const project = window.CurioidEspenProEditor.getProject();
+    return {
+      gain: project.audio.gain,
+      fade: project.audio.fade,
+      offset: project.frame.audioOffset,
+      voiceEq: project.audio.voiceEq,
+    };
+  });
+  const setAudioRange = async (selector, value) => {
+    const control = page.locator(selector);
+    await control.dispatchEvent('pointerdown');
+    await control.evaluate((element, nextValue) => {
+      element.value = String(nextValue);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    }, value);
+  };
+  await setAudioRange('#gainRange', 127);
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().audio.gain === 127, null, { timeout: 5000 });
+  assert.equal((await page.locator('#gainVal').textContent())?.trim(), '127%');
+  await page.locator('#undoBtn').click();
+  await page.waitForFunction(value => window.CurioidEspenProEditor.getProject().audio.gain === value, originalAudioSettings.gain, { timeout: 5000 });
+  await page.locator('#redoBtn').click();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().audio.gain === 127, null, { timeout: 5000 });
+
+  await setAudioRange('#fadeRange', 1.2);
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().audio.fade === 1.2, null, { timeout: 5000 });
+  await setAudioRange('#offsetRange', -0.4);
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().frame.audioOffset === -0.4, null, { timeout: 5000 });
+  await page.locator('#voiceEqCheck').uncheck();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().audio.voiceEq === false, null, { timeout: 5000 });
+  const editedAudioSettings = await page.evaluate(() => {
+    const project = window.CurioidEspenProEditor.getProject();
+    return {
+      gain: project.audio.gain, fade: project.audio.fade,
+      offset: project.frame.audioOffset, voiceEq: project.audio.voiceEq,
+      gainLabel: document.querySelector('#gainVal')?.textContent?.trim(),
+      fadeLabel: document.querySelector('#fadeVal')?.textContent?.trim(),
+      offsetLabel: document.querySelector('#offsetVal')?.textContent?.trim(),
+    };
+  });
+  assert.deepEqual({
+    gain: editedAudioSettings.gain, fade: editedAudioSettings.fade,
+    offset: editedAudioSettings.offset, voiceEq: editedAudioSettings.voiceEq,
+  }, { gain: 127, fade: 1.2, offset: -0.4, voiceEq: false });
+  assert.equal(editedAudioSettings.gainLabel, '127%');
+  assert.equal(editedAudioSettings.fadeLabel, '1.2s');
+  assert.equal(editedAudioSettings.offsetLabel, '-0.4s');
+
+  // Reset the controls so later media-export fixtures run with the starter mix.
+  await setAudioRange('#gainRange', originalAudioSettings.gain);
+  await setAudioRange('#fadeRange', originalAudioSettings.fade);
+  await setAudioRange('#offsetRange', originalAudioSettings.offset);
+  await page.locator('#voiceEqCheck').check();
+  await page.waitForFunction(settings => {
+    const project = window.CurioidEspenProEditor.getProject();
+    return project.audio.gain === settings.gain
+      && project.audio.fade === settings.fade
+      && project.frame.audioOffset === settings.offset
+      && project.audio.voiceEq === settings.voiceEq;
+  }, originalAudioSettings, { timeout: 5000 });
+
+  // Drag the selected overlay on the real canvas and resize it from its corner.
+  const readStageGeometry = async () => page.evaluate(clipId => {
+    const project = window.CurioidEspenProEditor.getProject();
+    const clip = project.clips.find(item => item.id === clipId);
+    const canvas = document.querySelector('#stage');
+    const rect = canvas.getBoundingClientRect();
+    const time = Number(document.querySelector('#scrubber').value);
+    const progress = Math.max(0, Math.min(1, (time - clip.start) / Math.max(0.2, clip.end - clip.start)));
+    const motion = window.EspenProEngine.transform(clip.behavior || 'none', progress);
+    const key = window.EspenProEngine.interpolateKeyframes(clip, time);
+    const pad = Number(project.frame.pad) || 0;
+    const ox = pad + clip.x + key.x + motion.dx;
+    const oy = pad + clip.y + key.y + motion.dy;
+    const toScreen = (x, y) => ({
+      x: rect.left + x / canvas.width * rect.width,
+      y: rect.top + y / canvas.height * rect.height,
+    });
+    return {
+      clip: { x: clip.x, y: clip.y, w: clip.w, h: clip.h, keyX: key.x, keyY: key.y },
+      scaleX: rect.width / canvas.width,
+      scaleY: rect.height / canvas.height,
+      center: toScreen(ox + clip.w / 2, oy + clip.h / 2),
+      resize: toScreen(ox + clip.w - 6, oy + clip.h - 6),
+    };
+  }, motionTargetId);
+  const stageBeforeMove = await readStageGeometry();
+  await page.mouse.move(stageBeforeMove.center.x, stageBeforeMove.center.y);
+  await page.mouse.down();
+  await page.mouse.move(
+    stageBeforeMove.center.x + 20 * stageBeforeMove.scaleX,
+    stageBeforeMove.center.y + 12 * stageBeforeMove.scaleY,
+    { steps: 8 },
+  );
+  await page.mouse.up();
+  await page.waitForFunction(({ clipId, x, y }) => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === clipId);
+    const key = clip?.keyframes?.find(item => Math.abs(item.time - 1) < 0.001);
+    return key && Math.abs(key.x - x - 20) < 2 && Math.abs(key.y - y - 12) < 2;
+  }, { clipId: motionTargetId, x: stageBeforeMove.clip.keyX, y: stageBeforeMove.clip.keyY }, { timeout: 5000 });
+  const stageAfterMove = await readStageGeometry();
+  await page.mouse.move(stageAfterMove.resize.x, stageAfterMove.resize.y);
+  await page.mouse.down();
+  await page.mouse.move(
+    stageAfterMove.resize.x + 20 * stageAfterMove.scaleX,
+    stageAfterMove.resize.y + 12 * stageAfterMove.scaleY,
+    { steps: 8 },
+  );
+  await page.mouse.up();
+  await page.waitForFunction(({ clipId, width, height }) => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === clipId);
+    return clip && clip.w >= width + 16 && clip.h >= height + 10;
+  }, { clipId: motionTargetId, width: stageAfterMove.clip.w, height: stageAfterMove.clip.h }, { timeout: 5000 });
+  const stageAfterResize = await page.evaluate(id => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === id);
+    return { x: clip.x, y: clip.y, w: clip.w, h: clip.h, keyframes: clip.keyframes.length };
+  }, motionTargetId);
+  console.log('Espen Pro audio and stage editing acceptance passed:', JSON.stringify({
+    originalAudioSettings, editedAudioSettings, stageAfterResize,
+  }));
+
   // The keyframe test seeks to two seconds. Reset before adding the SRT fixture so
   // the existing zero-start timestamp assertion remains independent of that test.
   await seekEditor(page, 0);
