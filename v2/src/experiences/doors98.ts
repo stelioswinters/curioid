@@ -10,6 +10,7 @@ export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   version: '2.0.0',
   coreApiVersion: '2.0',
   category: 'web-experiments',
+  presentationRole: 'standalone',
   entry: 'doors98',
   routeAliases: ['dead-interface', 'original.html#curioid=dead-interface'],
   capabilities: ['storage'] as const,
