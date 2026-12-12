@@ -89,10 +89,25 @@ function setHomepageMode(mode, options = {}) {
   }
 }
 
+/** @type {HTMLDetailsElement | null} */
+const settingsMenu = document.querySelector('#homepage-settings');
+/** @type {HTMLElement | null} */
+const settingsSummary = settingsMenu?.querySelector('summary') ?? null;
+
 setHomepageMode('basic');
-basicModeButton?.addEventListener('click', () => setHomepageMode('basic', { scrollToDiscover: true }));
-advancedModeButton?.addEventListener('click', () => setHomepageMode('advanced', { scrollToCatalogue: true }));
-advancedMoreButton?.addEventListener('click', () => setHomepageMode('advanced', { scrollToAdvanced: true }));
+basicModeButton?.addEventListener('click', () => {
+  setHomepageMode('basic', { scrollToDiscover: true });
+  if (settingsMenu) settingsMenu.open = false;
+});
+advancedModeButton?.addEventListener('click', () => {
+  setHomepageMode('advanced', { scrollToCatalogue: true });
+  if (settingsMenu) settingsMenu.open = false;
+});
+advancedMoreButton?.addEventListener('click', () => {
+  if (!settingsMenu) return;
+  settingsMenu.open = true;
+  settingsSummary?.focus();
+});
 
 /** @type {HTMLElement[]} */
 const catalogueOpeners = Array.from(document.querySelectorAll('[data-open-catalogue]'));

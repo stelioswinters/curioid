@@ -23,7 +23,13 @@ async function ready(url){
 async function waitForCatalogue(page,expanded){
  await page.waitForFunction(value=>document.querySelector('#catalogue')?.hidden===!value,expanded);
 }
-async function waitForAdvancedSections(page,visible){
+async function chooseLevel(page,mode){
+ const settings=page.locator('#homepage-settings');
+ if(!(await settings.evaluate(element=>element.open)))await settings.locator('summary').click();
+ await page.locator(mode==='basic'?'#homepage-mode-basic':'#homepage-mode-advanced').click();
+ assert.equal(await settings.evaluate(element=>element.open),false,'Selecting an experience level should close Settings.');
+}
+async function waitForExpertSections(page,visible){
  await page.waitForFunction(value=>{
   const sections=[...document.querySelectorAll('[data-advanced-section]')];
   return sections.length===4&&sections.every(section=>section.hidden===!value);
@@ -38,19 +44,39 @@ async function checkViewport(viewport){
  assert.equal(response?.status(),200,'The homepage must return HTTP 200 at '+viewport.name+'.');
  await page.waitForSelector('#homepage-mode-basic');
  await waitForCatalogue(page,false);
+ assert.equal(await page.locator('.top-nav .homepage-mode-switch').count(),0,'The level selector must not appear in the main navigation.');
+ assert.equal(await page.locator('#homepage-settings').evaluate(element=>element.open),false,'Settings should start closed.');
+ const featuredTurns=page.locator('.featured-turn');
+ assert.equal(await featuredTurns.count(),5,'Featured contains five groups.');
+ for(let index=0;index<5;index++)assert.equal(await featuredTurns.nth(index).locator('[data-featured-id]').count(),4,'Each featured group contains four cards.');
+ const featuredIds=await page.locator('[data-featured-id]').evaluateAll(elements=>elements.map(element=>element.getAttribute('data-featured-id')));
+ assert.equal(featuredIds.length,20);
+ assert.equal(new Set(featuredIds).size,20,'Featured cards must be distinct.');
+ assert.ok(featuredIds.includes('threshold'),'Threshold appears in Featured.');
+ assert.equal(await page.locator('#featured-count').textContent(),'01 / 05');
+ for(let turn=0;turn<4;turn++)await page.locator('#featured-next').click();
+ assert.equal(await page.locator('#featured-count').textContent(),'05 / 05');
+ assert.equal(await page.locator('#featured-next').isDisabled(),true);
+ await page.locator('#featured-prev').click();
+ assert.equal(await page.locator('#featured-count').textContent(),'04 / 05');
+ for(let turn=0;turn<3;turn++)await page.locator('#featured-prev').click();
+ assert.equal(await page.locator('#featured-count').textContent(),'01 / 05');
+
 
  assert.equal(await page.locator('#homepage-mode-basic').getAttribute('aria-pressed'),'true',
   viewport.name+' must begin in Basic mode.');
  assert.equal(await page.locator('#homepage-mode-advanced').getAttribute('aria-pressed'),'false');
+ assert.equal(await page.locator('#homepage-settings').locator('summary').getAttribute('aria-label'),'Settings');
+ assert.equal(await page.locator('#homepage-mode-advanced').textContent(),'Expert');
  assert.equal(await page.locator('#catalogue').isHidden(),true,
   'The complete experience catalogue should be closed initially.');
  assert.equal(await page.locator('[data-experience-card]').count(),55,
   'All 55 primary experiences remain present and reachable in the hidden catalogue.');
  assert.equal(await page.locator('[data-advanced-section]').count(),4,
-  'Workshops, stories, personal tools and migration detail should remain available in Advanced mode.');
- await waitForAdvancedSections(page,false);
+  'Workshops, stories, personal tools and migration detail should remain available in Expert mode.');
+ await waitForExpertSections(page,false);
  assert.equal(await page.locator('[data-basic-only]').isVisible(),true,
-  'Basic mode should provide a clear Advanced-mode prompt.');
+  'Basic mode should provide a clear Expert-mode prompt.');
  assert.equal(await page.locator('.basic-mode-shortcuts a[href="/curioid/apps/field-notes/"]').isVisible(),true,
   'Field Notes must remain directly reachable from Basic mode.');
  assert.equal(await page.locator('.workshop-card').count(),6);
@@ -59,12 +85,17 @@ async function checkViewport(viewport){
 
  await page.locator('#homepage-mode-advanced-more').focus();
  await page.keyboard.press('Enter');
- await waitForAdvancedSections(page,true);
+ assert.equal(await page.locator('#homepage-settings').evaluate(element=>element.open),true,'The Basic prompt opens the Settings cog.');
+ assert.equal(await page.locator('#homepage-mode-basic').getAttribute('aria-pressed'),'true','Opening Settings must not silently switch modes.');
+ await page.locator('#homepage-mode-advanced').focus();
+ await page.keyboard.press('Enter');
+ await waitForExpertSections(page,true);
+ assert.equal(await page.locator('#homepage-settings').evaluate(element=>element.open),false,'Choosing Expert closes Settings.');
  assert.equal(await page.locator('#catalogue').isHidden(),false,
   'Explore more should reveal the full catalogue together with the extra discovery panels.');
  assert.equal(await page.locator('[data-experience-card]:visible').count(),55);
  assert.equal(await page.locator('[data-basic-only]').isVisible(),false,
-  'Basic-only prompts should hide in Advanced mode.');
+  'Basic-only prompts should hide in Expert mode.');
 
  const firstWorkshop=page.locator('.workshop-card').first();
  await firstWorkshop.locator('summary').focus();
@@ -77,10 +108,11 @@ async function checkViewport(viewport){
  assert.equal(await firstWorkshop.evaluate(element=>element.open),false,
   'A workshop must collapse from the keyboard.');
 
+ await page.locator('#homepage-settings').locator('summary').click();
  await page.locator('#homepage-mode-advanced').focus();
  await page.keyboard.press('Enter');
  await waitForCatalogue(page,true);
- await waitForAdvancedSections(page,true);
+ await waitForExpertSections(page,true);
  assert.equal(await page.locator('#homepage-mode-advanced').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('[data-experience-card]:visible').count(),55);
 
@@ -89,37 +121,37 @@ async function checkViewport(viewport){
  await page.locator('[data-category-filter="all"]').click();
  assert.equal(await page.locator('[data-experience-card]:visible').count(),55);
 
- await page.locator('#homepage-mode-basic').click();
+ await chooseLevel(page,'basic');
  await waitForCatalogue(page,false);
- await waitForAdvancedSections(page,false);
+ await waitForExpertSections(page,false);
  assert.equal(await page.locator('[data-basic-only]').isVisible(),true);
  assert.equal(await page.locator('#homepage-mode-basic').getAttribute('aria-pressed'),'true');
 
  const categoryLink=page.locator('.sidebar-categories a[href="#category-games"]');
  await categoryLink.click();
  await waitForCatalogue(page,true);
- await waitForAdvancedSections(page,true);
+ await waitForExpertSections(page,true);
  assert.equal(new URL(page.url()).hash,'#category-games');
  assert.equal(await page.locator('#category-games').isVisible(),true);
 
- await page.locator('#homepage-mode-basic').click();
+ await chooseLevel(page,'basic');
  await waitForCatalogue(page,false);
  await page.locator('[data-intent-category="digital-art"]').click();
  await waitForCatalogue(page,true);
- await waitForAdvancedSections(page,true);
+ await waitForExpertSections(page,true);
  assert.equal(await page.locator('[data-category-filter="digital-art"]').getAttribute('aria-pressed'),'true');
  assert.equal(await page.locator('[data-experience-card]:visible').count(),12);
 
  // Clear the previous category filter before testing a cross-category search.
  await page.locator('[data-category-filter="all"]').click();
  assert.equal(await page.locator('[data-experience-card]:visible').count(),55);
- await page.locator('#homepage-mode-basic').click();
+ await chooseLevel(page,'basic');
  await waitForCatalogue(page,false);
  const sidebarSearch=page.locator('#sidebar-search');
  if(await sidebarSearch.isVisible()){
   await sidebarSearch.fill('Espen Pro');
  }else{
-  await page.locator('#homepage-mode-advanced').click();
+  await chooseLevel(page,'expert');
   await waitForCatalogue(page,true);
   await page.locator('#catalogue-search').fill('Espen Pro');
  }
@@ -151,7 +183,7 @@ try{
  browser=await chromium.launch({headless:true});
  await checkViewport({width:1440,height:900,name:'desktop'});
  await checkViewport({width:390,height:844,name:'phone'});
- console.log('Homepage progressive-disclosure acceptance passed: Basic default, Advanced keyboard toggle, catalogue preservation, category shortcuts, intent navigation, desktop/phone search and expandable workshops.');
+ console.log('Homepage progressive-disclosure acceptance passed: Basic default, Expert selection in Settings, catalogue preservation, category shortcuts, intent navigation, desktop/phone search and expandable workshops.');
 }catch(error){
  console.error(error);
  process.exitCode=1;

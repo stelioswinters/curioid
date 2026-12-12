@@ -10,12 +10,29 @@ const experiences=(await Promise.all(files.map(name=>readFile(new URL('../src/da
 assert.match(page,/data-homepage-mode="basic"/,'The homepage must start in Basic mode.');
 assert.match(page,/id="homepage-mode-basic"[^>]*aria-pressed="true"/);
 assert.match(page,/id="homepage-mode-advanced"[^>]*aria-pressed="false"/);
+assert.match(page,/<details class="settings-menu" id="homepage-settings">/,
+ 'The level selector must live inside the Settings cog.');
+assert.match(page,/id="homepage-mode-advanced"[^>]*>Expert</,
+ 'The advanced level is labelled Expert.');
+assert.doesNotMatch(page,/<nav class="top-nav"[\s\S]*?homepage-mode-switch/,
+ 'The experience-level selector must not remain in the main navigation.');
+assert.ok(page.includes('id="homepage-settings-panel"'));
+assert.match(page,/data-featured-id=\{experience\.id\}/);
+const featuredBlock=page.match(/const featuredOrder = \[([\s\S]*?)\n\];/)?.[1] ?? '';
+const featuredIds=[...featuredBlock.matchAll(/'([^']+)'/g)].map(match=>match[1]);
+assert.equal(featuredIds.length,20,'Featured must contain five groups of four.');
+assert.equal(new Set(featuredIds).size,20,'Featured experiences must not repeat across turns.');
+assert.ok(featuredIds.includes('threshold'),'Threshold must be discoverable in the expanded featured pool.');
+assert.equal(categories.find(category=>category.id==='listen')?.title,'Audio & Music',
+ 'Audio & Music is the catalogue taxonomy label.');
+assert.ok(page.includes('>LISTEN</strong>'),'The existing LISTEN action must remain unchanged.');
+
 assert.match(page,/<section class="catalogue-section" id="catalogue"[^>]*hidden>/,
  'The full catalogue must not dominate the default homepage.');
 assert.equal((page.match(/data-advanced-section[^>]*hidden/g)||[]).length,4,
  'The creative workshops, story gallery, personal tools and migration details must be hidden in Basic mode.');
 assert.match(page,/<div class="basic-mode-more" data-basic-only>/,
- 'Basic mode should offer a compact route into Advanced mode.');
+ 'Basic mode should offer a compact route into Settings.');
 assert.ok(page.includes('id="homepage-mode-advanced-more"'));
 assert.ok(page.includes('href="/curioid/apps/field-notes/"'),
  'Field Notes must remain reachable without exposing the full advanced panels.');
@@ -34,6 +51,8 @@ assert.match(controller,/setHomepageMode\('advanced', \{ scrollToCatalogue: true
 assert.match(controller,/advancedSections\.forEach/);
 assert.match(controller,/basicOnlyElements\.forEach/);
 assert.match(controller,/advancedMoreButton\?\.addEventListener/);
+assert.match(controller,/settingsMenu\.open = true/,'The Basic prompt opens Settings rather than changing the level directly.');
+assert.match(controller,/settingsMenu\.open = false/,'Selecting a level closes the Settings panel.');
 
 assert.equal(categories.length,6);
 assert.equal(experiences.length,55);

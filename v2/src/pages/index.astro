@@ -17,11 +17,20 @@ const featuredOrder = [
   ['duo', 'chroma-loom', 'dead-interface', 'spark-palace'],
   ['kineta-hyperion', 'food-alchemy', 'museum-almost', 'throat-lab'],
   ['liminal-vault', 'resonance', 'until-0559', 'quiet-wing'],
-  ['tethered-void', 'liminal-vault', 'resonance', 'until-0559'],
+  ['tethered-void', 'gravity-garden', 'impossible-objects', 'pendulum-choir'],
+  ['threshold', 'aether-os', 'umbra-os', 'espen-pro'],
 ];
-const featuredTurns = featuredOrder.map((turn) => turn
-  .map((id) => experienceById(id))
-  .filter((item) => item !== undefined));
+const featuredTurns = featuredOrder.map((turn) => {
+  const resolved = turn.map((id) => experienceById(id));
+  if (turn.length !== 4 || resolved.some((item) => item === undefined)) {
+    throw new Error('Each featured group must resolve to exactly four canonical experiences.');
+  }
+  return resolved;
+});
+const featuredIds = featuredTurns.flat().map((experience) => experience.id);
+if (featuredIds.length !== 20 || new Set(featuredIds).size !== 20) {
+  throw new Error('The featured carousel must contain 20 distinct canonical experiences.');
+}
 const modesByParent = new Map(experiences.map((experience) => [experience.id, modesForExperience(experience.id)] as const));
 const categoryNames = Object.fromEntries(categories.map((category) => [category.id, category.title]));
 const categoryGlyphs: Record<string, string> = {
@@ -105,11 +114,22 @@ const workshops = [
           <a href="#discover">Discover</a>
           <a href="#time-picks">Quick starts</a>
           <a href="#catalogue" data-open-catalogue>Catalogue</a>
-          <div class="homepage-mode-switch" role="group" aria-label="Homepage detail level">
-          <button type="button" id="homepage-mode-basic" aria-controls="catalogue" aria-pressed="true">Basic</button>
-          <button type="button" id="homepage-mode-advanced" aria-controls="catalogue" aria-pressed="false">Advanced</button>
-        </div>
         </nav>
+        <details class="settings-menu" id="homepage-settings">
+          <summary class="settings-cog" aria-label="Settings" title="Settings" aria-controls="homepage-settings-panel">
+            <span aria-hidden="true">⚙</span>
+          </summary>
+          <div class="settings-panel" id="homepage-settings-panel">
+            <p class="settings-panel-title">SETTINGS</p>
+            <p class="settings-panel-copy">Choose how much detail you want to see. Basic is the starting view; Expert reveals the full collection and connected workshops.</p>
+            <p class="settings-level-label">EXPERIENCE LEVEL</p>
+            <div class="homepage-mode-switch" role="group" aria-label="Experience level">
+              <button type="button" id="homepage-mode-basic" aria-controls="catalogue" aria-pressed="true">Basic</button>
+              <button type="button" id="homepage-mode-advanced" aria-controls="catalogue" aria-pressed="false">Expert</button>
+            </div>
+            <a class="settings-original-link" href={legacyHome} target="_blank" rel="noopener noreferrer">Original settings &amp; health check ↗</a>
+          </div>
+        </details>
         <a class="topbar-link" href={legacyHome} target="_blank" rel="noopener noreferrer">Original edition <span aria-hidden="true">↗</span></a>
       </header>
 
@@ -135,7 +155,7 @@ const workshops = [
                 <section class="featured-turn" id={`featured-turn-${turnIndex + 1}`} aria-label={`Featured group ${turnIndex + 1} of ${featuredTurns.length}`}>
                   <div class="featured-turn-cards">
                     {turn.map((experience, index) => (
-                      <a class={`featured-card featured-art-${(turnIndex * 4 + index) % 8}`} href={launchHrefForExperience(experience)} target="_blank" rel="noopener noreferrer">
+                      <a class={`featured-card featured-art-${(turnIndex * 4 + index) % 8}`} data-featured-id={experience.id} href={launchHrefForExperience(experience)} target="_blank" rel="noopener noreferrer">
                         <div class={`featured-card-art category-art-${experience.category}`} aria-hidden="true">
                           <FeaturedArtwork id={experience.id} />
                           <span class="featured-art-index">{String(turnIndex * 4 + index + 1).padStart(2, '0')} / CURIOID</span>
@@ -184,8 +204,8 @@ const workshops = [
           </div>
           <p class="section-note">A first step, not a time limit. Every original experience remains available from its own launch link.</p>
           <div class="basic-mode-more" data-basic-only>
-            <div><p class="eyebrow">WANT TO GO FURTHER?</p><p>Open the workshops, story worlds and full collection in Advanced mode.</p></div>
-            <button type="button" id="homepage-mode-advanced-more">Explore more <span aria-hidden="true">↗</span></button>
+            <div><p class="eyebrow">WANT TO GO FURTHER?</p><p>Open Settings to switch to Expert and see workshops, story worlds and the full collection.</p></div>
+            <button type="button" id="homepage-mode-advanced-more" aria-haspopup="true" aria-controls="homepage-settings-panel">Open Settings <span aria-hidden="true">↗</span></button>
             <div class="basic-mode-shortcuts">
               <a href="/curioid/apps/field-notes/">Open Field Notes <span aria-hidden="true">↗</span></a>
               <a href={legacyHome} target="_blank" rel="noopener noreferrer">Saved projects <span aria-hidden="true">↗</span></a>

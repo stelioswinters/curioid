@@ -46,8 +46,9 @@
   .sidebar-categories a small { display: none; }
   .topbar { flex-wrap: wrap; justify-content: space-between; gap: 7px 12px; padding: 9px 15px; }
   .topbar-identity { order: 1; }
-  .topbar-link { order: 2; padding: 6px 8px; font-size: 8px; }
-  .top-nav { order: 3; width: 100%; justify-content: space-between; gap: 8px; }
+  .settings-menu { order: 2; margin-left: auto; }
+  .topbar-link { order: 3; padding: 6px 8px; font-size: 8px; }
+  .top-nav { order: 4; width: 100%; justify-content: space-between; gap: 8px; }
   .page-content { padding-inline: 15px; }
   .hero { padding: 15px 0 18px; }
   .hero h1 { max-width: 790px; font-size: clamp(25px,2.8vw,31px); letter-spacing: -.065em; }
