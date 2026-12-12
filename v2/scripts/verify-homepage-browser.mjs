@@ -59,6 +59,10 @@ async function checkViewport(viewport){
  for(let turn=0;turn<3;turn++){
   await page.locator('#featured-next').click();
   const expectedOffset=featureOriginLeft-(turn+1)*featureWindowWidth;
+  await page.waitForFunction(expectedLeft=>{
+   const first=document.querySelector('.featured-turn');
+   return Boolean(first)&&Math.abs(first.getBoundingClientRect().left-expectedLeft)<3;
+  },expectedOffset,{timeout:1500});
   const firstGroupLeft=await featuredTurns.first().evaluate(element=>element.getBoundingClientRect().left);
   assert.ok(Math.abs(firstGroupLeft-expectedOffset)<3,'Each carousel step should move exactly one full featured group.');
  }
