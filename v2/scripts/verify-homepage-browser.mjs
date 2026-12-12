@@ -62,7 +62,7 @@ async function checkViewport(viewport){
  await waitForAdvancedSections(page,true);
  assert.equal(await page.locator('#catalogue').isHidden(),true,
   'The explore-more prompt should reveal the extra discovery panels before opening the complete catalogue.');
- assert.equal(await page.locator('[data-basic-only]').count(),0,
+ assert.equal(await page.locator('[data-basic-only]').isVisible(),false,
   'Basic-only prompts should hide in Advanced mode.');
 
  const firstWorkshop=page.locator('.workshop-card').first();
