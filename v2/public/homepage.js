@@ -46,6 +46,49 @@ if (track && previous && next && count && groups.length > 0) {
   renderTurn();
 }
 
+/** @type {HTMLElement | null} */
+const appShell = document.querySelector('.app-shell');
+/** @type {HTMLElement | null} */
+const catalogue = document.querySelector('#catalogue');
+/** @type {HTMLButtonElement | null} */
+const basicModeButton = document.querySelector('#homepage-mode-basic');
+/** @type {HTMLButtonElement | null} */
+const advancedModeButton = document.querySelector('#homepage-mode-advanced');
+let homepageMode = 'basic';
+
+/**
+ * @param {'basic' | 'advanced'} mode
+ * @param {{ scrollToCatalogue?: boolean, scrollToDiscover?: boolean }} [options]
+ */
+function setHomepageMode(mode, options = {}) {
+  homepageMode = mode;
+  const advanced = mode === 'advanced';
+  if (appShell) appShell.dataset.homepageMode = mode;
+  if (catalogue) catalogue.hidden = !advanced;
+  basicModeButton?.setAttribute('aria-pressed', String(!advanced));
+  advancedModeButton?.setAttribute('aria-pressed', String(advanced));
+
+  const target = options.scrollToCatalogue
+    ? catalogue
+    : options.scrollToDiscover
+      ? document.querySelector('#discover')
+      : null;
+  if (target) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+  }
+}
+
+setHomepageMode('basic');
+basicModeButton?.addEventListener('click', () => setHomepageMode('basic', { scrollToDiscover: true }));
+advancedModeButton?.addEventListener('click', () => setHomepageMode('advanced', { scrollToCatalogue: true }));
+
+/** @type {HTMLElement[]} */
+const catalogueOpeners = Array.from(document.querySelectorAll('[data-open-catalogue]'));
+catalogueOpeners.forEach((opener) => {
+  opener.addEventListener('click', () => setHomepageMode('advanced'));
+});
+
 /** @type {HTMLInputElement[]} */
 const searchInputs = Array.from(document.querySelectorAll('#catalogue-search, #sidebar-search'));
 /** @type {HTMLElement[]} */
@@ -92,6 +135,9 @@ function updateCatalogue() {
 
 searchInputs.forEach((input) => {
   input.addEventListener('input', () => {
+    if (input.value.trim() && homepageMode === 'basic') {
+      setHomepageMode('advanced', { scrollToCatalogue: true });
+    }
     activeQuery = input.value;
     searchInputs.forEach((other) => {
       if (other !== input) other.value = input.value;
@@ -111,10 +157,9 @@ filterButtons.forEach((button) => {
 const intentButtons = Array.from(document.querySelectorAll('[data-intent-category]'));
 intentButtons.forEach((button) => {
   button.addEventListener('click', () => {
+    setHomepageMode('advanced', { scrollToCatalogue: true });
     activeCategory = button.dataset.intentCategory ?? 'all';
     updateCatalogue();
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.querySelector('#catalogue')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
   });
 });
 
@@ -130,8 +175,8 @@ document.addEventListener('keydown', (event) => {
   /** @type {HTMLInputElement | null} */
   const sidebarInput = document.querySelector('#sidebar-search');
   /** @type {HTMLInputElement | null} */
-  const visibleSearch = sidebarInput?.getClientRects().length
-    ? sidebarInput
-    : /** @type {HTMLInputElement | null} */ (document.querySelector('#catalogue-search'));
+  const catalogueInput = /** @type {HTMLInputElement | null} */ (document.querySelector('#catalogue-search'));
+  const visibleSearch = sidebarInput?.getClientRects().length ? sidebarInput : catalogueInput;
+  if (visibleSearch === catalogueInput) setHomepageMode('advanced', { scrollToCatalogue: true });
   visibleSearch?.focus();
 });
