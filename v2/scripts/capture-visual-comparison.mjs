@@ -87,6 +87,11 @@ async function capturePage(page, url, filePrefix, source = false) {
         visibleFeaturedCards: featuredCards.length,
         firstFeaturedCard: rect(featuredCards[0]),
         collectionLinks: document.querySelectorAll('.sidebar-categories a, .collection-nav a').length,
+        homepageMode: document.querySelector('.app-shell')?.getAttribute('data-homepage-mode') ?? null,
+        catalogueExpanded: document.querySelector('#catalogue') ? !document.querySelector('#catalogue').hidden : null,
+        primaryCatalogueCards: document.querySelectorAll('[data-experience-card]').length,
+        visibleCatalogueCards: [...document.querySelectorAll('[data-experience-card]')].filter(element => element.getClientRects().length > 0).length,
+        expandedWorkshops: document.querySelectorAll('.workshop-card[open]').length,
       };
     });
     const screenshot = path.join(outputDir, `${filePrefix}.png`);
@@ -160,6 +165,12 @@ try {
 
     // Exercise the new four-item group navigation and the real catalogue controls.
     if (viewport.id === 'desktop') {
+      const catalogue = page.locator('#catalogue');
+      if (!(await catalogue.isHidden())) throw new Error('The default homepage must capture in Basic mode with the full catalogue collapsed.');
+      if ((await page.locator('.workshop-card[open]').count()) !== 0) throw new Error('Connected workshops must start collapsed.');
+      if ((await page.locator('[data-experience-card]').count()) !== 53) throw new Error('The collapsed catalogue must still retain all 53 primary experience cards.');
+      await page.locator('#homepage-mode-advanced').click();
+      if (await catalogue.isHidden()) throw new Error('Advanced mode did not reveal the full catalogue.');
       const featuredGroups = await page.locator('.featured-turn').count();
       if (featuredGroups !== 3) throw new Error(`Featured carousel should contain three four-card groups, found ${featuredGroups}.`);
       await page.locator('#featured-next').click();
@@ -193,11 +204,17 @@ try {
       const visibleEspen = await page.locator('[data-experience-card]:visible').count();
       if (visibleEspen !== 1) throw new Error(`Search for Espen Pro showed ${visibleEspen} cards instead of one.`);
 
+      await page.locator('#homepage-mode-basic').click();
+      if (!(await catalogue.isHidden())) throw new Error('Basic mode did not collapse the full catalogue after interaction checks.');
       summary.preview.interactionChecks = {
+        basicModeDefault: 'passed',
+        advancedCatalogueReveal: 'passed',
+        expandableWorkshopsStartClosed: 'passed',
         featuredThreeFourCardTurns: 'passed',
         fourNewGamesOnThirdTurn: 'passed',
         gamesFilter: 'passed',
         clearFilterAndEspenProSearch: 'passed',
+        returnToBasicMode: 'passed',
       };
     }
     await context.close();
