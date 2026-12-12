@@ -49,7 +49,7 @@ export function createDuoSideRoomModule(fieldNotes:FieldNotesService):Experience
     status.textContent='Room 00-59 has not been filed in Field Notes yet.';
     return;
    }
-   if(rank[snapshot.mode]<rank.curious){
+   if(!hasSign&&rank[snapshot.mode]<rank.curious){
     board.append(textNode('p','duo-side-room-eyebrow','NOTICE / DISCOVERY LEVEL'),
      textNode('h2','duo-side-room-card-title','The board is almost legible'),
      textNode('p','duo-side-room-copy','Your notebook contains the room number, but the smaller writing is still difficult to read. Set Field Notes to Curious or Deep Explorer to inspect this detail.'),
