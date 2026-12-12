@@ -511,8 +511,23 @@ try {
   });
   assert.ok(durationBound.start <= 10 && durationBound.end <= 12,
     'Snapping must not push a clip beyond the project duration: ' + JSON.stringify(durationBound));
+
+  // A move with no eligible snap target may still extend the project deliberately.
+  await loadTimelineFixture('chromium-unsnapped-timeline-extension.json', 12, [
+    snapClip('snap-moving', 2, 4),
+  ]);
+  await dragTimelineClip(page.locator('#lane-overlay .clip').first(), '#lane-overlay', 9, 12);
+  const unsnappedExtension = await page.evaluate(() => {
+    const project = window.CurioidEspenProEditor.getProject();
+    const clip = project.clips.find(item => item.id === 'snap-moving');
+    return { start: clip.start, end: clip.end, duration: project.duration };
+  });
+  assert.ok(Math.abs(unsnappedExtension.start - 11) < 0.04
+    && Math.abs(unsnappedExtension.end - 13) < 0.04
+    && unsnappedExtension.duration >= 13,
+    'An unsnapped drag should remain free to extend the project timeline: ' + JSON.stringify(unsnappedExtension));
   console.log('Espen Pro magnetic snapping acceptance passed:', JSON.stringify({
-    endPriority, startPriority, outsideThreshold, selfSnap, durationBound,
+    endPriority, startPriority, outsideThreshold, selfSnap, durationBound, unsnappedExtension,
   }));
 
   // Reset to a clean project so the SRT test contains exactly one zero-start cue.
