@@ -2,7 +2,6 @@ import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '..
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { FieldNotesMode } from '../lib/field-notes-service.ts';
 import { FieldNotesService } from '../lib/field-notes-service.ts';
-import { legacyHrefForId } from '../lib/registry.ts';
 
 export const FIELD_NOTES_MANIFEST:ExperienceManifest=Object.freeze({
  id:'field-notes',title:'Field Notes',summary:'A private notebook for the clues collected across CURIOID.',
@@ -23,7 +22,7 @@ function downloadExport(data:unknown):void {
 }
 function destinationHref(projectId:string):string {
  if(projectId==='missing-minutes')return '/curioid/apps/missing-minutes/';
- return legacyHrefForId(projectId);
+ return '/curioid/original.html#curioid='+encodeURIComponent(projectId);
 }
 
 export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
