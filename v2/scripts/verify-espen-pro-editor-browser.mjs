@@ -210,35 +210,39 @@ try {
   assert.equal(splitVideo[0].mediaSourceId, splitVideo[1].mediaSourceId,
     'Split video segments lost their shared source identity.');
 
-  // Trim the right edge through the visible timeline handle.
+  // The route must load the original editor stylesheet before timeline hit testing.
+  await page.waitForFunction(() => Array.from(document.styleSheets).some(sheet => sheet.href?.endsWith('/espen-pro.css')));
+  const editorLayout = await page.evaluate(() => {
+    const lane = document.querySelector('#lane-media-0');
+    const clip = lane?.querySelector('.clip.media');
+    const handle = clip?.querySelector('.trim-handle.right');
+    return {
+      laneHeight: lane?.getBoundingClientRect().height || 0,
+      clipHeight: clip?.getBoundingClientRect().height || 0,
+      handleWidth: handle?.getBoundingClientRect().width || 0,
+    };
+  });
+  assert.ok(editorLayout.laneHeight >= 30 && editorLayout.clipHeight >= 24 && editorLayout.handleWidth >= 6,
+    'Espen Pro editor styles did not produce visible timeline tracks and trim handles: ' + JSON.stringify(editorLayout));
+
+  // Trim the right edge with a real mouse pointer over the now-styled visible handle.
+  const trimHandle = page.locator('#lane-media-0 .clip.media').last().locator('.trim-handle.right');
+  await trimHandle.scrollIntoViewIfNeeded();
+  const trimLane = await page.locator('#lane-media-0').boundingBox();
+  const trimBox = await trimHandle.boundingBox();
+  assert.ok(trimLane && trimBox && trimBox.width >= 6 && trimBox.height >= 20,
+    'The split video has no visible right trim handle: ' + JSON.stringify({ trimLane, trimBox }));
   const beforeTrim = splitVideo[1].end;
   const trimDelta = Math.min(0.3, (splitVideo[1].end - splitVideo[1].start) * 0.3);
-  const trimProbe = await page.evaluate(({ trimDelta, duration }) => {
-    const clip = document.querySelectorAll('#lane-media-0 .clip.media').item(document.querySelectorAll('#lane-media-0 .clip.media').length - 1);
-    const handle = clip?.querySelector('.trim-handle.right');
-    const lane = clip?.parentElement;
-    if (!clip || !handle || !lane) throw new Error('The second video segment has no right trim handle.');
-    const laneWidth = lane.getBoundingClientRect().width;
-    if (!(laneWidth > 0)) throw new Error('The video timeline has no usable width.');
-    const previousCapture = lane.setPointerCapture;
-    lane.setPointerCapture = () => {};
-    try {
-      const startX = 600;
-      handle.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, clientX: startX }));
-      window.dispatchEvent(new PointerEvent('pointermove', {
-        bubbles: true, pointerId: 7, clientX: startX - laneWidth * trimDelta / duration,
-      }));
-      window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, clientX: startX }));
-    } finally {
-      lane.setPointerCapture = previousCapture;
-    }
-    return { laneWidth, handlePresent: true };
-  }, { trimDelta, duration: videoTiming.duration });
-  assert.ok(trimProbe.handlePresent && trimProbe.laneWidth > 0, 'The split video has no operable trim handle.');
+  const trimX = trimBox.x + trimBox.width / 2, trimY = trimBox.y + trimBox.height / 2;
+  await page.mouse.move(trimX, trimY);
+  await page.mouse.down();
+  await page.mouse.move(trimX - trimLane.width * trimDelta / videoTiming.duration, trimY, { steps: 6 });
+  await page.mouse.up();
   const afterTrim = (await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video')))[1];
   assert.ok(afterTrim.end < beforeTrim - 0.06 && afterTrim.end > afterTrim.start + 0.25,
     'Right-edge trimming did not shorten the video segment safely: ' + JSON.stringify({
-      beforeTrim, afterTrim: afterTrim.end, trimDelta, laneWidth: trimLane.width, trimBox, trimY,
+      beforeTrim, afterTrim: afterTrim.end, afterTrimStart: afterTrim.start, trimDelta, trimLane, trimBox, trimY,
     }));
 
   // Save both timeline segments and the shared source through CURIOID storage.
