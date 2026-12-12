@@ -182,9 +182,17 @@ const workshops = [
             ))}
           </div>
           <p class="section-note">A first step, not a time limit. Every original experience remains available from its own launch link.</p>
+          <div class="basic-mode-more" data-basic-only>
+            <div><p class="eyebrow">WANT TO GO FURTHER?</p><p>Open the workshops, story worlds and full collection in Advanced mode.</p></div>
+            <button type="button" id="homepage-mode-advanced-more">Explore more <span aria-hidden="true">↗</span></button>
+            <div class="basic-mode-shortcuts">
+              <a href="/curioid/apps/field-notes/">Open Field Notes <span aria-hidden="true">↗</span></a>
+              <a href={legacyHome} target="_blank" rel="noopener noreferrer">Saved projects <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
         </section>
 
-        <section class="creative-workshops" aria-labelledby="workshops-title">
+        <section class="creative-workshops" data-advanced-section aria-labelledby="workshops-title" hidden>
           <div class="section-heading compact-heading"><div><p class="eyebrow">CONNECTED CREATIVE WORKSHOPS</p><h2 id="workshops-title">Make something, then take it further.</h2></div><p>Open a workshop to see the related CURIOID tools and experiences. Each one works on its own, but the path helps you connect them.</p></div>
           <div class="workshops-grid">
             {workshops.map((workshop) => (
@@ -203,7 +211,7 @@ const workshops = [
           </div>
         </section>
 
-        <section class="stories-spotlight" aria-labelledby="stories-title">
+        <section class="stories-spotlight" data-advanced-section aria-labelledby="stories-title" hidden>
           <div class="stories-spotlight-heading"><div><p class="eyebrow">THE STRANGE DISCOVERIES TRAIL</p><h2 id="stories-title">Records from places that should not exist.</h2></div><p>Five independent story-worlds. Search a fictional archive, inspect an impossible object, or keep a record that feels worth returning to.</p></div>
           <div class="stories-trail-route" aria-label="Five story worlds">
             {stories.map((story, index) => <a href={launchHrefForExperience(story)} target="_blank" rel="noopener noreferrer"><span>{String(index + 1).padStart(2,'0')}</span>{story.title}<b aria-hidden="true">↗</b></a>)}
@@ -254,12 +262,12 @@ const workshops = [
           </div>
         </section>
 
-        <section class="personal-tools" aria-labelledby="personal-tools-title">
+        <section class="personal-tools" data-advanced-section aria-labelledby="personal-tools-title" hidden>
           <div><p class="eyebrow">MY CURIOID</p><h2 id="personal-tools-title">Your saved projects are still yours.</h2><p>Favorites, recent projects, backup and browser settings remain in the original edition while their storage migration is being built. Open it to manage existing work. Nothing is silently copied or cleared.</p></div>
           <div class="personal-tools-links"><a href={legacyHome} target="_blank" rel="noopener noreferrer">Favorites &amp; recently opened <span>↗</span></a><a href={legacyHome} target="_blank" rel="noopener noreferrer">Daily Idea / Daily Spark <span>↗</span></a><a href={legacyHome} target="_blank" rel="noopener noreferrer">Visitor Toolbox <span>↗</span></a><a href={legacyHome} target="_blank" rel="noopener noreferrer">Backup &amp; restore <span>↗</span></a><a href={legacyHome} target="_blank" rel="noopener noreferrer">Settings &amp; Health Check <span>↗</span></a><a href="/curioid/apps/field-notes/" target="_blank" rel="noopener noreferrer">Field Notes &amp; discoveries <span>↗</span></a></div>
         </section>
 
-        <section class="migration-note" aria-label="Migration status"><p class="eyebrow">A NEW FOUNDATION, THE SAME CURIOID</p><p>The 2.0 shell is a migration bridge. It preserves the catalogue and launches the original experiences while their new homes are built and accepted. No app is labelled migrated before its behaviour and data have passed the acceptance checks.</p><a href="https://github.com/stelioswinters/curioid/tree/rebuild/curioid-2.0-foundation" target="_blank" rel="noopener noreferrer">Build progress ↗</a></section>
+        <section class="migration-note" data-advanced-section aria-label="Migration status" hidden><p class="eyebrow">A NEW FOUNDATION, THE SAME CURIOID</p><p>The 2.0 shell is a migration bridge. It preserves the catalogue and launches the original experiences while their new homes are built and accepted. No app is labelled migrated before its behaviour and data have passed the acceptance checks.</p><a href="https://github.com/stelioswinters/curioid/tree/rebuild/curioid-2.0-foundation" target="_blank" rel="noopener noreferrer">Build progress ↗</a></section>
       </main>
 
       <footer class="site-footer"><a href="/curioid/" class="footer-wordmark">CURIOID<span>.</span></a><p>Experimental browser games, music, art, and creative tools.</p><a href={legacyHome} target="_blank" rel="noopener noreferrer">Original edition ↗</a><span>2.0 FOUNDATION / IN PROGRESS</span></footer>
