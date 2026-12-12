@@ -131,7 +131,7 @@ try {
   await tetheredVoid.locator('#shell').press('Enter');
   await tetheredVoid.locator('#ov-title').waitFor({ state: 'visible' });
   assert.equal((await tetheredVoid.locator('#ov-title').textContent())?.trim(), 'SUSPENDED IN THE VOID');
-  assert.match((await tetheredVoid.locator('#ov-sub').textContent()) || '', /Depth 01 \|/);
+  assert.match((await tetheredVoid.locator('#ov-sub').textContent()) || '', /Depth 01\s+\|\s+STILL FLUORESCENT/);
   await tetheredVoid.locator('#shell').press('Enter');
   await tetheredVoid.locator('#overlay').waitFor({ state: 'hidden' });
   await voidPage.close();
