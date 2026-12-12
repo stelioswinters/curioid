@@ -114,7 +114,9 @@ try{
  await malformedPage.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'});
  await malformedPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
  await malformedPage.waitForFunction(()=>document.querySelector('[data-field-notes-list]')?.textContent?.includes('malformed'));
- assert.equal(await malformedPage.locator('[data-field-notes-mode]').isDisabled(),false,'Read-only still lets the visitor inspect the current discovery level; saving remains disabled by service checks.');
+ assert.equal(await malformedPage.locator('[data-field-notes-mode]').isDisabled(),true,'Unreadable original records disable discovery-level changes.');
+ assert.equal(await malformedPage.locator('[data-field-notes-export]').isDisabled(),true,'An unreadable notebook must not export an empty replacement as if it were the original.');
+ assert.equal(await malformedPage.locator('[data-field-notes-clear]').isDisabled(),true,'A read-only notebook must not offer a destructive clear action.');
  assert.equal((await stored(malformedPage)).filter(record=>record.ownerAppId==='field-notes').length,0);
  assert.equal(await malformedPage.evaluate(key=>localStorage.getItem(key),oldKeys[0]),malformedValue);
  await malformed.close();
