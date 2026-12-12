@@ -132,6 +132,15 @@ const diagnosticReport =
 if (sessionTestSource.includes(reportMarker) && !sessionTestSource.includes(diagnosticReport)) {
   sessionTestSource = sessionTestSource.replace(reportMarker, diagnosticReport + reportMarker);
 }
+const negativeInviteOffset = sessionTestSource.indexOf('const connectionAttempt = guest.connectTo');
+if (negativeInviteOffset >= 0) {
+  console.log('DUO DEBUG negative-invite test context:\n' + sessionTestSource.slice(Math.max(0, negativeInviteOffset - 1800), negativeInviteOffset + 2200));
+}
+for (const methodName of ['createInvitation', 'acceptInvitation', 'connectTo', 'waitForAuthenticated', 'failAuthentication', 'handleConnectionClosed']) {
+  const methodOffset = sessionSource.indexOf(methodName + '(');
+  if (methodOffset >= 0) console.log('DUO DEBUG ' + methodName + ':\n' + sessionSource.slice(Math.max(0, methodOffset - 200), methodOffset + 1800));
+}
+console.log('DUO DEBUG negative-invite promise harness: ' + sessionTestSource.includes('process.on(\'unhandledRejection\''));
 bundle.files[sessionTestPath] = sessionTestSource;
 if (bundle.format !== 'curioid-duo-online-pilot-source' || bundle.version !== 1 ||
     !bundle.files || typeof bundle.files !== 'object' || Array.isArray(bundle.files)) {
