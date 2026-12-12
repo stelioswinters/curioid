@@ -221,17 +221,38 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
    finally{saving=false;render();}
   };
   const render=()=>{
+   const active=document.activeElement instanceof HTMLElement?document.activeElement:null;
+   const focusedRecord=active?.closest<HTMLElement>('[data-archive-index]');
+   const focusedIndex=focusedRecord?.dataset.archiveIndex??null;
+   const focusedAction=active?.closest<HTMLElement>('[data-archive-claim],[data-archive-open],[data-archive-field-note],[data-archive-copy]');
+   const actionSelector=focusedAction?.hasAttribute('data-archive-claim')?'[data-archive-claim]':
+    focusedAction?.hasAttribute('data-archive-open')?'[data-archive-open]':
+    focusedAction?.hasAttribute('data-archive-field-note')?'[data-archive-field-note]':
+    focusedAction?.hasAttribute('data-archive-copy')?'[data-archive-copy]':null;
    if(kind==='atlas')renderAtlas();
    else if(kind==='minutes')renderMinutes();
    else if(kind==='doors')renderDoors();
    else renderTomorrow();
+   if(focusedIndex!==null){
+    const target=list?.querySelector<HTMLElement>('[data-archive-index="'+focusedIndex+'"]');
+    (target??detail??list)?.focus({preventScroll:true});
+   }else if(actionSelector){
+    const target=detail?.querySelector<HTMLElement>(actionSelector);
+    (target??detail??list)?.focus({preventScroll:true});
+   }
   };
   const showEmpty=(target:HTMLElement,message:string)=>target.appendChild(node('p','archive-empty',message));
   function renderAtlas(){
    const query=search!.value.trim().toLowerCase(),mode=filter!.value;
    const matches=atlasRecords.map((record,index)=>({record,index})).filter(({record,index})=>
     (!query||record.join(' ').toLowerCase().includes(query))&&(mode==='all'||(mode==='claimed'?has(index):!has(index))));
-   list!.replaceChildren();if(!matches.length)showEmpty(list!,'No places match this search.');
+   if(matches.length&&!matches.some(match=>match.index===selected))selected=matches[0]!.index;
+   list!.replaceChildren();
+   if(!matches.length){
+    showEmpty(list!,'No places match this search.');
+    detail!.replaceChildren(node('h2','archive-detail-title','No place selected'),node('p','archive-detail-copy','Try another search or change the claim filter.'));
+    count!.textContent=atlasRecords.length+' PLACES';savedCount!.textContent=savedIds.length+' CLAIMED';return;
+   }
    for(const {record,index} of matches){const button=document.createElement('button');button.type='button';button.className='archive-record';button.dataset.archiveIndex=String(index);button.setAttribute('aria-pressed',String(selected===index));
     button.append(node('span','archive-record-code',String(index+1).padStart(2,'0')+' / '+record[2]),node('strong','archive-record-title',record[0]),node('small','archive-record-state',has(index)?'CLAIMED BY YOU':'UNCLAIMED'));list!.appendChild(button);}
    const row=atlasRecords[selected]!;detail!.replaceChildren(node('p','archive-eyebrow','ATLAS ENTRY / '+String(selected+1).padStart(3,'0')),node('h2','archive-detail-title',row[0]),node('p','archive-detail-copy',row[1]),node('p','archive-region',row[2]),node('p','archive-detail-state',has(selected)?'This place is in your personal register.':'This place has not been claimed.'));
@@ -246,7 +267,13 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
     const duration=record[1]!.toLowerCase(),value=parseFloat(duration),type=duration.includes('second')||value<5?'short':value<=15?'medium':'long';
     return(!query||record.join(' ').toLowerCase().includes(query))&&(mode==='all'||mode===type);
    });
-   list!.replaceChildren();if(!matches.length)showEmpty(list!,'No cases match this search.');
+   if(matches.length&&!matches.some(match=>match.index===selected))selected=matches[0]!.index;
+   list!.replaceChildren();
+   if(!matches.length){
+    showEmpty(list!,'No cases match this search.');
+    detail!.replaceChildren(node('h2','archive-detail-title','No case selected'),node('p','archive-detail-copy','Try another search or change the duration filter.'));
+    count!.textContent='24 CASES';savedCount!.textContent=savedIds.length+' IN YOUR CABINET';return;
+   }
    for(const {record,index,caseId} of matches){
     const unlisted=caseId===59,button=document.createElement('button');button.type='button';button.className='archive-record minute-record';button.dataset.archiveIndex=String(index);button.setAttribute('aria-pressed',String(selected===index));
     button.append(node('span','archive-record-code','MM-'+String(caseId).padStart(4,'0')+' / '+record[0]),node('strong','archive-record-title',record[2]),node('small','archive-record-state',unlisted?'UNLISTED / FIELD NOTES':record[1]+' · '+(has(index)?'CLAIMED':'OPEN')));list!.appendChild(button);
@@ -266,7 +293,13 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
   function renderDoors(){
    const query=search!.value.trim().toLowerCase();
    const matches=doorRegistry.map((record,index)=>({record,index})).filter(({record})=>!query||record.join(' ').toLowerCase().includes(query));
-   list!.replaceChildren();if(!matches.length)showEmpty(list!,'No doors match this search.');
+   if(matches.length&&!matches.some(match=>match.index===selected))selected=matches[0]!.index;
+   list!.replaceChildren();
+   if(!matches.length){
+    showEmpty(list!,'No doors match this search.');
+    detail!.replaceChildren(node('h2','archive-detail-title','No door selected'),node('p','archive-detail-copy','Try another search to inspect a registered door.'));
+    count!.textContent=doorRegistry.length+' DOORS';savedCount!.textContent=savedIds.length+' VISITED';return;
+   }
    for(const {record,index} of matches){const button=document.createElement('button');button.type='button';button.className='archive-door-card';button.dataset.archiveIndex=String(index);button.setAttribute('aria-pressed',String(selected===index));
     button.append(node('span','archive-door-mark',record[0]),node('strong','archive-door-title',record[1]),node('small','archive-record-state',has(index)?'VISITED':'UNOPENED'));list!.appendChild(button);}
    const row=doorRegistry[selected]!;detail!.replaceChildren(node('p','archive-eyebrow','REGISTER '+row[0]),node('h2','archive-detail-title',row[1]),node('p','archive-detail-copy',row[2]),node('blockquote','archive-door-note',row[3]),node('p','archive-detail-state',has(selected)?'Entry confirmed on this device.':'This door has not been opened.'));
