@@ -207,11 +207,23 @@ try {
       assert.equal(await mobileFrame.locator('[data-control="left"]').getAttribute('aria-pressed'), 'false');
     }
     await mobileGamePage.setViewportSize({ width: 844, height: 390 });
-    const landscape = await mobileGamePage.evaluate(() => ({
-      viewport: document.documentElement.clientWidth,
-      page: document.documentElement.scrollWidth,
-    }));
+    const landscape = await mobileGamePage.evaluate(() => {
+      const frame = document.querySelector('.game-frame-window');
+      return {
+        viewport: document.documentElement.clientWidth,
+        page: document.documentElement.scrollWidth,
+        viewportHeight: document.documentElement.clientHeight,
+        pageHeight: document.documentElement.scrollHeight,
+        frameHeight: Math.round(frame?.getBoundingClientRect().height || 0),
+      };
+    });
     assert.equal(landscape.page, landscape.viewport, id + ' host page overflows horizontally in phone landscape.');
+    assert.ok(landscape.pageHeight <= landscape.viewportHeight + 2, id + ' host page forces vertical scrolling in phone landscape.');
+    assert.ok(landscape.frameHeight >= 220, id + ' game viewport becomes too short in phone landscape.');
+    if (id === 'resonance') {
+      assert.equal(await mobileFrame.locator('#canvas').getAttribute('role'), 'group');
+      assert.ok(await mobileFrame.locator('#canvas').getAttribute('aria-label'));
+    }
     await mobileGamePage.close();
   }
   await importedMobileContext.close();
