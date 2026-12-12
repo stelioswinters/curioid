@@ -41,11 +41,13 @@ try {
   });
   assert.equal(await page.locator('[data-gravity-value="rotation"]').textContent(), '45%');
 
-  // Planting and selection are real simulation actions, not status-only controls.
-  await page.locator('[data-gravity-action="add"]').click();
-  await page.waitForFunction(() => document.querySelector('[data-gravity-count]')?.textContent?.startsWith('8 / 20'));
+  // Selection advances to the next existing bloom, then Add Bloom selects the
+  // new body. This order also checks that the final body wraps back to Bloom 1.
   await page.locator('[data-gravity-action="next"]').click();
   assert.equal(await page.locator('[data-gravity-selected]').textContent(), 'Bloom 2');
+  await page.locator('[data-gravity-action="add"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-gravity-count]')?.textContent?.startsWith('8 / 20'));
+  assert.equal(await page.locator('[data-gravity-selected]').textContent(), 'Bloom 7');
 
   const canvas = page.locator('[data-gravity-canvas]');
   await canvas.focus();
