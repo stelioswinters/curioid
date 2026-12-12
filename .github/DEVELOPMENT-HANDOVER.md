@@ -326,3 +326,34 @@ These changes are diagnostic and stabilization work, not acceptance evidence. Ve
 ### Preservation boundary
 
 PR #56 remains open and unmerged. Main, the live site, production hosting, DNS, Pages settings, Cloudflare settings, visitor browser storage and real visitor project data remain untouched. Human review, physical-device acceptance, merge and deployment remain separate gates.
+
+## DUO Online pilot recovery and Espen Pro source inventory, 12 December 2026
+
+### Exact current repository state
+
+- Branch: `rebuild/curioid-2.0-foundation`.
+- Exact head when this checkpoint was written: `11a34edd319886dc51b05f367fee2f14c222e473`.
+- PR #56 remains open and unmerged: https://github.com/stelioswinters/curioid/pull/56.
+- Exact-head push workflow [48946138093](https://github.com/stelioswinters/curioid/actions/runs/48946138093) and PR workflow [48946143119](https://github.com/stelioswinters/curioid/actions/runs/48946143119) both failed in `check:duo-session`. The source bundle restore, builds, registry, Strange Archives, Field Notes, DUO Side Room and legacy peer-network checks passed before the session integration step.
+- The most recent session failure occurred during the normal `connectTo` path at `verify-duo-session.mjs:267`, with the waiter receiving the stale disconnected state. The earlier invalid-invite failure was changed by making the waiter resolve an optional error value and letting the public async method throw it. That design is not accepted because the current happy-path integration test still fails.
+- Do not mark the DUO Online pilot accepted, do not claim the browser test passed, and do not proceed to physical-device acceptance. Do not weaken the wrong-invite assertion.
+- The latest experiment is in `v2/scripts/restore-duo-online-pilot-source.mjs`, which restores nine source files from the six-part source bundle with the original compressed SHA-256 integrity check. Treat the generated local files as derived output, not as the source of truth.
+- Next DUO action: inspect the full test source around line 267 and the exact `connectTo` / reconnect state transitions. Preserve the existing passing 12/12 peer-network contract checks. Make one lifecycle correction with focused tests for fresh invitation, bad invite, dropped connection and reconnect. Then require exact-head push and PR workflows, plus the Chromium pilot, to pass on the same SHA. Do not repeat assertion-only edits or suppress unhandled rejections.
+
+### Espen Pro source recovery evidence
+
+The rollback-era branch contains the real Espen Pro implementation, not just a missing placeholder:
+
+- `espen-pro.html`, 18,719 bytes, release metadata `v0.1.625`, Git blob `01a3cd0d52a2fde4599a566856f834763e700319`. It loads first-party assets with integrity pins and declares the standalone local-first video and motion studio.
+- `apps/video/espen-pro-app.js`, 91,529 bytes, Git blob `8fe34c9cbc50f676fe7b5ba8fdf31f504589f953`.
+- `apps/video/espen-pro-engine.js`, 19,037 bytes, Git blob `7e7bff87ad397c4ab3bd412a5be02bbd59a5a5ae`.
+- `apps/video/espen-pro.css`, 18,699 bytes, Git blob `3b31f100e1ce144fd92ccd2342ebcfbcdbc1ee68`.
+- The HTML references both JavaScript assets and the stylesheet using explicit SHA-384 integrity values. Source inspection confirms MediaRecorder, captureStream, keyframes, requestAnimationFrame, project import/export controls, undo/redo controls and an engine with project validation and keyframe interpolation.
+- Git history shows the app script, engine and stylesheet were added in commit `208128b117f2610ba7dd0ae2955839ae1944a44f` on 11 December 2026. The matching HTML entry was added in commit `4fb229efa31144272f51c03135b5de3475507421`, the preserved v0.1.625 rollback snapshot. The root HTML's current metadata still identifies v0.1.625.
+- This is verified source provenance and a recovered source inventory, not yet a completed 2.0 migration. Next Espen phase must read all three assets and the HTML in full, inventory actual project schema and feature behavior, pin migration tests and media fixtures, and preserve the original source untouched. Do not promise codec/export compatibility until tested.
+
+### Safety and release boundary
+
+- `main` remains the empty-tree baseline `3855c3527db6b5ea1d71f32cba907b728f1c86a5`.
+- Rollback snapshot `4fb229efa31144272f51c03135b5de3475507421` remains preserved.
+- Production, Pages, DNS, Cloudflare and visitor data remain untouched. PR #56 is not merged.
