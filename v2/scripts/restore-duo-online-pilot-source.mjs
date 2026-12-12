@@ -26,46 +26,32 @@ const waitEnd = sessionSource.indexOf('\n  private withTimeout<T>(', waitStart);
 if (waitStart < 0 || waitEnd < 0) {
   throw new Error('The DUO authentication wait could not be located for lifecycle hardening.');
 }
-let waitBlock = sessionSource.slice(waitStart, waitEnd);
-if (!waitBlock.includes('void pending.catch(() => undefined)')) {
-  const opening = '    return new Promise((resolve, reject) => {';
-  if (!waitBlock.includes(opening)) {
-    throw new Error('The DUO authentication wait has an unexpected promise shape.');
-  }
-  waitBlock = waitBlock.replace(opening, '    const pending = new Promise((resolve, reject) => {');
-  const closing = /\n  \}\s*$/;
-  if (!closing.test(waitBlock)) {
-    throw new Error('The DUO authentication wait closing boundary changed unexpectedly.');
-  }
-  waitBlock = waitBlock.replace(closing, '\n    void pending.catch(() => undefined);\n    return pending;\n  }');
-}
-
-const immediateSubscription =
-  "      unsubscribe = this.subscribe(state => {\n" +
-  "        if (state.status === 'connected' && state.authenticated) finish();\n" +
-  "        else if (state.status === 'error' || state.status === 'disconnected' || state.status === 'closed') finish(new Error(state.message));\n" +
-  "      });\n" +
-  "      if (settled) {\n" +
-  "        unsubscribe();\n" +
-  "        return;\n" +
-  "      }\n" +
-  "      timer = setTimeout(() => finish(new Error('Secure peer authentication did not complete before the timeout.')), timeoutMs);";
-const deferredSubscription =
-  "      queueMicrotask(() => {\n" +
-  "        if (settled) return;\n" +
-  "        unsubscribe = this.subscribe(state => {\n" +
-  "          if (state.status === 'connected' && state.authenticated) finish();\n" +
-  "          else if (state.status === 'error' || state.status === 'disconnected' || state.status === 'closed') finish(new Error(state.message));\n" +
-  "        });\n" +
-  "        if (settled) { unsubscribe(); return; }\n" +
-  "        timer = setTimeout(() => finish(new Error('Secure peer authentication did not complete before the timeout.')), timeoutMs);\n" +
-  "      });";
-if (!waitBlock.includes(deferredSubscription)) {
-  if (!waitBlock.includes(immediateSubscription)) {
-    throw new Error('The DUO authentication waiter state subscription changed unexpectedly.');
-  }
-  waitBlock = waitBlock.replace(immediateSubscription, deferredSubscription);
-}
+const waitBlock = [
+  '  private waitForAuthenticated(timeoutMs: number): Promise<string | null> {',
+  "    if (this.status === 'connected' && this.handshake?.isAuthenticated()) return Promise.resolve(null);",
+  '    return new Promise(resolve => {',
+  '      let timer: ReturnType<typeof setTimeout> | null = null;',
+  '      let settled = false;',
+  '      let unsubscribe = () => {};',
+  '      const finish = (message?: string) => {',
+  '        if (settled) return;',
+  '        settled = true;',
+  '        if (timer) clearTimeout(timer);',
+  '        unsubscribe();',
+  '        resolve(message || null);',
+  '      };',
+  '      queueMicrotask(() => {',
+  '        if (settled) return;',
+  '        unsubscribe = this.subscribe(state => {',
+  "          if (state.status === 'connected' && state.authenticated) finish();",
+  "          else if (state.status === 'error' || state.status === 'disconnected' || state.status === 'closed') finish(state.message);",
+  '        });',
+  '        if (settled) { unsubscribe(); return; }',
+  "        timer = setTimeout(() => finish('Secure peer authentication did not complete before the timeout.'), timeoutMs);",
+  '      });',
+  '    });',
+  '  }',
+].join('\n');
 bundle.files[sessionSourcePath] = sessionSource.slice(0, waitStart) + waitBlock + sessionSource.slice(waitEnd);
 const outgoingWaitOrder =
   "    this.openOutgoingConnection();\n" +
@@ -73,7 +59,8 @@ const outgoingWaitOrder =
 const safeOutgoingWaitOrder =
   "    const authentication = this.waitForAuthenticated(20_000);\n" +
   "    this.openOutgoingConnection();\n" +
-  "    await authentication;";
+  "    const authenticationError = await authentication;\n" +
+  "    if (authenticationError) throw new Error(authenticationError);";
 const outgoingWaitMatches = bundle.files[sessionSourcePath].split(outgoingWaitOrder).length - 1;
 if (outgoingWaitMatches !== 1) throw new Error(`Expected one initial DUO authentication call-order site, found ${outgoingWaitMatches}.`);
 bundle.files[sessionSourcePath] = bundle.files[sessionSourcePath].replace(outgoingWaitOrder, safeOutgoingWaitOrder);
@@ -83,7 +70,8 @@ const reconnectWaitOrder =
 const safeReconnectWaitOrder =
   "      const authentication = this.waitForAuthenticated(20_000);\n" +
   "      this.openOutgoingConnection();\n" +
-  "      await authentication;";
+  "      const authenticationError = await authentication;\n" +
+  "      if (authenticationError) throw new Error(authenticationError);";
 const reconnectWaitMatches = bundle.files[sessionSourcePath].split(reconnectWaitOrder).length - 1;
 if (reconnectWaitMatches !== 1) throw new Error(`Expected one DUO reconnect authentication call-order site, found ${reconnectWaitMatches}.`);
 bundle.files[sessionSourcePath] = bundle.files[sessionSourcePath].replace(reconnectWaitOrder, safeReconnectWaitOrder);
@@ -92,14 +80,11 @@ if (bundle.files[sessionSourcePath].split('const authentication = this.waitForAu
 }const finalWaitStart = bundle.files[sessionSourcePath].indexOf('private waitForAuthenticated(');
 const finalWaitEnd = bundle.files[sessionSourcePath].indexOf('\n  private withTimeout', finalWaitStart);
 const finalWaitBlock = bundle.files[sessionSourcePath].slice(finalWaitStart, finalWaitEnd);
-if (!finalWaitBlock.includes('const pending = new Promise') || !finalWaitBlock.includes('queueMicrotask(() =>') || !finalWaitBlock.includes('void pending.catch(() => undefined)') || !finalWaitBlock.includes('return pending;')) {
-  throw new Error('The DUO authentication waiter did not receive the complete deferred-rejection lifecycle patch.');
+if (!finalWaitBlock.includes('Promise<string | null>') || !finalWaitBlock.includes('resolve(message || null)') || finalWaitBlock.includes('reject(')) {
+  throw new Error('The DUO authentication waiter must resolve an optional error instead of rejecting from an event callback.');
 }
-if (bundle.files[sessionSourcePath].split('const authentication = this.waitForAuthenticated(20_000);').length - 1 !== 2) {
-  throw new Error('The DUO initial invitation and reconnect paths must arm authentication before opening the peer.');
-}
-if (!bundle.files[sessionSourcePath].includes('void pending.catch(() => undefined)')) {
-  throw new Error('The DUO authentication wait cleanup guard was not restored.');
+if (bundle.files[sessionSourcePath].split('const authenticationError = await authentication;').length - 1 !== 2) {
+  throw new Error('The DUO invitation and reconnect paths must propagate authentication errors to their public async callers.');
 }
 const sessionTestPath = 'v2/scripts/verify-duo-session.mjs';
 let sessionTestSource = bundle.files?.[sessionTestPath];
