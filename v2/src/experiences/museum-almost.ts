@@ -176,7 +176,7 @@ function svgArtwork(type: string): SVGSVGElement {
     for (const attribute of sourceNode.attributes) {
       const name = attribute.name, value = attribute.value;
       if (numeric.has(name)) {
-        if (!/^-?\\d+(?:\\.\\d+)?$/.test(value)) throw new Error('Museum artwork contains an invalid coordinate.');
+        if (!/^-?\d+(?:\.\d+)?$/.test(value)) throw new Error('Museum artwork contains an invalid coordinate.');
       } else if (name === 'd') {
         if (!/^[0-9MmLlHhVvCcQqSsTtAaZz ,.+-]+$/.test(value)) throw new Error('Museum artwork contains an invalid path.');
       } else if (name === 'text-anchor') {
