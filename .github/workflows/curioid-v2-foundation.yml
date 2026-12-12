@@ -163,6 +163,10 @@ jobs:
           done
           cat /tmp/curioid-v2-preview.log
           exit 1
+      - name: Exercise Gravity Garden 2.0 simulation on desktop, phone and reduced motion
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:gravity-garden-browser
       - name: Exercise all five imported games in the combined static release
         working-directory: v2
         timeout-minutes: 5
