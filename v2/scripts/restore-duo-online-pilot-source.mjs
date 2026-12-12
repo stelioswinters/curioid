@@ -57,9 +57,8 @@ const outgoingWaitOrder =
   "    this.openOutgoingConnection();\n" +
   "    await this.waitForAuthenticated(20_000);";
 const safeOutgoingWaitOrder =
-  "    const authentication = this.waitForAuthenticated(20_000);\n" +
   "    this.openOutgoingConnection();\n" +
-  "    const authenticationError = await authentication;\n" +
+  "    const authenticationError = await this.waitForAuthenticated(20_000);\n" +
   "    if (authenticationError) throw new Error(authenticationError);";
 const outgoingWaitMatches = bundle.files[sessionSourcePath].split(outgoingWaitOrder).length - 1;
 if (outgoingWaitMatches !== 1) throw new Error(`Expected one initial DUO authentication call-order site, found ${outgoingWaitMatches}.`);
@@ -68,15 +67,14 @@ const reconnectWaitOrder =
   "      this.openOutgoingConnection();\n" +
   "      await this.waitForAuthenticated(20_000);";
 const safeReconnectWaitOrder =
-  "      const authentication = this.waitForAuthenticated(20_000);\n" +
   "      this.openOutgoingConnection();\n" +
-  "      const authenticationError = await authentication;\n" +
+  "      const authenticationError = await this.waitForAuthenticated(20_000);\n" +
   "      if (authenticationError) throw new Error(authenticationError);";
 const reconnectWaitMatches = bundle.files[sessionSourcePath].split(reconnectWaitOrder).length - 1;
 if (reconnectWaitMatches !== 1) throw new Error(`Expected one DUO reconnect authentication call-order site, found ${reconnectWaitMatches}.`);
 bundle.files[sessionSourcePath] = bundle.files[sessionSourcePath].replace(reconnectWaitOrder, safeReconnectWaitOrder);
-if (bundle.files[sessionSourcePath].split('const authentication = this.waitForAuthenticated(20_000);').length - 1 !== 2) {
-  throw new Error('The DUO initial invitation and reconnect paths must arm authentication before opening the peer.');
+if (bundle.files[sessionSourcePath].split('const authenticationError = await this.waitForAuthenticated(20_000);').length - 1 !== 2) {
+  throw new Error('The DUO initial invitation and reconnect paths must propagate waiter errors to their public callers.');
 }const finalWaitStart = bundle.files[sessionSourcePath].indexOf('private waitForAuthenticated(');
 const finalWaitEnd = bundle.files[sessionSourcePath].indexOf('\n  private withTimeout', finalWaitStart);
 const finalWaitBlock = bundle.files[sessionSourcePath].slice(finalWaitStart, finalWaitEnd);
