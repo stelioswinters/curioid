@@ -47,6 +47,8 @@ async function checkViewport(viewport){
  assert.equal(await page.locator('.top-nav .homepage-mode-switch').count(),0,'The level selector must not appear in the main navigation.');
  assert.equal(await page.locator('#homepage-settings').evaluate(element=>element.open),false,'Settings should start closed.');
  const featuredTurns=page.locator('.featured-turn');
+ const featureOriginLeft=await featuredTurns.first().evaluate(element=>element.getBoundingClientRect().left);
+ const featureWindowWidth=await page.locator('#featured-window').evaluate(element=>element.getBoundingClientRect().width);
  assert.equal(await featuredTurns.count(),5,'Featured contains five groups.');
  for(let index=0;index<5;index++)assert.equal(await featuredTurns.nth(index).locator('[data-featured-id]').count(),4,'Each featured group contains four cards.');
  const featuredIds=await page.locator('[data-featured-id]').evaluateAll(elements=>elements.map(element=>element.getAttribute('data-featured-id')));
@@ -56,7 +58,7 @@ async function checkViewport(viewport){
  assert.equal(await page.locator('#featured-count').textContent(),'01 / 05');
  for(let turn=0;turn<4;turn++){
   await page.locator('#featured-next').click();
-  const expectedOffset=-(turn+1)*window.innerWidth;
+  const expectedOffset=featureOriginLeft-(turn+1)*featureWindowWidth;
   const firstGroupLeft=await featuredTurns.first().evaluate(element=>element.getBoundingClientRect().left);
   assert.ok(Math.abs(firstGroupLeft-expectedOffset)<3,'Each carousel step should move exactly one full featured group.');
  }
