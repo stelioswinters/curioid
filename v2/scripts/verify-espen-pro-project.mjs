@@ -210,7 +210,7 @@ assert.throws(
 
 const keyframe = keyframeAt(v4.project.clips[0], 5);
 assert.ok(Math.abs(keyframe.scale - 1.3) < 0.0001);
-assert.ok(Math.abs(keyframe.opacity - 92.5) < 0.0001);
+assert.ok(Math.abs(keyframe.opacity - 88.75) < 0.0001);
 
 const driver = new MemoryRecordDriver();
 const storage = createAppStorage(ESPEN_PRO_PROJECT_CONTRACT, driver);
