@@ -87,10 +87,9 @@ const safeReconnectWaitOrder =
 const reconnectWaitMatches = bundle.files[sessionSourcePath].split(reconnectWaitOrder).length - 1;
 if (reconnectWaitMatches !== 1) throw new Error(`Expected one DUO reconnect authentication call-order site, found ${reconnectWaitMatches}.`);
 bundle.files[sessionSourcePath] = bundle.files[sessionSourcePath].replace(reconnectWaitOrder, safeReconnectWaitOrder);
-if ((bundle.files[sessionSourcePath].match(/const authentication = this\\.waitForAuthenticated\\(20_000\\);/g) || []).length !== 2) {
+if (bundle.files[sessionSourcePath].split('const authentication = this.waitForAuthenticated(20_000);').length - 1 !== 2) {
   throw new Error('The DUO initial invitation and reconnect paths must arm authentication before opening the peer.');
-}
-const finalWaitStart = bundle.files[sessionSourcePath].indexOf('private waitForAuthenticated(');
+}const finalWaitStart = bundle.files[sessionSourcePath].indexOf('private waitForAuthenticated(');
 const finalWaitEnd = bundle.files[sessionSourcePath].indexOf('\n  private withTimeout', finalWaitStart);
 const finalWaitBlock = bundle.files[sessionSourcePath].slice(finalWaitStart, finalWaitEnd);
 if (!finalWaitBlock.includes('const pending = new Promise') || !finalWaitBlock.includes('queueMicrotask(() =>') || !finalWaitBlock.includes('void pending.catch(() => undefined)') || !finalWaitBlock.includes('return pending;')) {
