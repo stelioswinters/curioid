@@ -357,3 +357,13 @@ The rollback-era branch contains the real Espen Pro implementation, not just a m
 - `main` remains the empty-tree baseline `3855c3527db6b5ea1d71f32cba907b728f1c86a5`.
 - Rollback snapshot `4fb229efa31144272f51c03135b5de3475507421` remains preserved.
 - Production, Pages, DNS, Cloudflare and visitor data remain untouched. PR #56 is not merged.
+
+## CURIOID autonomous build checkpoint, 12 December 2026 (latest)
+
+- Current branch head: `59818c24d8ac4e6965b5248d40f89d93d3693692`.
+- PR #56 remains open and unmerged.
+- DUO Online 2.0 pilot is implemented as a standalone first-party 1v1 pilot, but is NOT accepted. Exact-head push workflow `48946138093` and PR workflow `48946143119` both fail at `check:duo-session`. The current failure is the normal `connectTo` path at test line 267 receiving a disconnected-state error. Do not mark the pilot accepted, do not claim the browser tests passed, and do not weaken invalid-invite coverage.
+- Next DUO action: inspect test source around line 267 and trace current connection generation, state status and close events for fresh invitation, bad invite, dropped connection and reconnect. Make one focused lifecycle correction, then require focused session/source checks, dedicated Chromium acceptance and full push/PR workflows on one exact SHA.
+- Espen Pro source recovery is confirmed in the preserved branch: `espen-pro.html` 18,719 bytes; `apps/video/espen-pro-app.js` 91,529 bytes; `apps/video/espen-pro-engine.js` 19,037 bytes; `apps/video/espen-pro.css` 18,699 bytes. The HTML has v0.1.625 metadata and SHA-384 asset pins. The app includes MediaRecorder, captureStream, keyframes, requestAnimationFrame, import/save/export, undo/redo; the engine includes project validation and keyframe interpolation. App/engine/style upload commit is `208128b117f2610ba7dd0ae2955839ae1944a44f`; matching HTML is in rollback snapshot `4fb229efa31144272f51c03135b5de3475507421`. This is recovered source, not a 2.0 migration.
+- After DUO session is accepted, fully inspect Espen Pro source/schema, create synthetic media fixtures and owner-scoped migration tests, preserve original files, and verify codecs/export in real browsers before claiming compatibility.
+- `main` remains `3855c3527db6b5ea1d71f32cba907b728f1c86a5`; v0.1.625 rollback snapshot remains `4fb229efa31144272f51c03135b5de3475507421`. Production, Pages, DNS, Cloudflare and visitor data remain untouched.
