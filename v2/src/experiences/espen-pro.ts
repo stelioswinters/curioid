@@ -43,10 +43,9 @@ export function createEspenProModule(storage: AppStorage, assets: BinaryAssetSto
       }
       // The preserved editor expects these legacy globals. Rebuild them from the
       // versioned engine API instead of relying on undeclared host-page variables.
-      Object.assign(window, {
-        FX: engine.EFFECTS,
-        FX_BY_ID: new Map(engine.EFFECTS.map(effect => [effect.id, effect])),
-      });
+      const effectById = new Map<string, (typeof engine.EFFECTS)[number]>();
+      for (const effect of engine.EFFECTS) effectById.set(effect.id, effect);
+      Object.assign(window, { FX: engine.EFFECTS, FX_BY_ID: effectById });
       await loadScript('curioid-espen-pro-editor', EDITOR_SRC, EDITOR_SRI);
       const editor = window.CurioidEspenProEditor;
       if (!editor) throw new Error('Espen Pro editor did not expose its CURIOID lifecycle adapter.');
