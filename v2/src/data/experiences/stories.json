@@ -5,7 +5,8 @@
     "description": "A registry of places that have names but no confirmed locations",
     "category": "stories",
     "icon": "▣",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/atlas-unclaimed/"
   },
   {
     "id": "museum-almost",
@@ -22,7 +23,8 @@
     "description": "A public records office for time that went missing",
     "category": "stories",
     "icon": "▣",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/missing-minutes/"
   },
   {
     "id": "unreturned-doors",
@@ -30,7 +32,8 @@
     "description": "A building directory where some rooms are not on the plan",
     "category": "stories",
     "icon": "▣",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/unreturned-doors/"
   },
   {
     "id": "unbuilt-tomorrow",
@@ -38,6 +41,7 @@
     "description": "Futures imagined, designed, then forgotten",
     "category": "stories",
     "icon": "▣",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/unbuilt-tomorrow/"
   }
 ]
