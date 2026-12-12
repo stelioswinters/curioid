@@ -70,6 +70,8 @@ try {
   const savedOption=page.locator('[data-espen-project-picker] option').filter({hasText:'Chromium Editor Round Trip'}); assert.equal(await savedOption.count(),1);
   await page.locator('[data-espen-project-picker]').selectOption(await savedOption.getAttribute('value')); await page.locator('[data-espen-project-open]').click();
   await page.waitForFunction(()=>document.querySelector('[data-espen-project-status]')?.textContent?.includes('Opened Chromium Editor Round Trip'));
+  const openStatus=await page.locator('[data-espen-project-status]').textContent();
+  assert.ok((openStatus||'').includes('1 media clip segment(s) restored, 0 source file(s) need relinking.'),'Saved image source was not restored on project open: '+String(openStatus));
   const restored=await page.evaluate(()=>{const project=window.CurioidEspenProEditor.getProject(),sources=window.CurioidEspenProEditor.getMediaSources();return {clips:project.clips.length,sourceCount:sources.length,fileName:sources[0]?.fileName,exportRelinkFlag:project.clips.find(x=>x.mediaName==='espen-fixture.png')?.requiresMediaRelink,title:document.querySelector('[data-espen-project-title]')?.value};});
   assert.ok(restored.clips>=3); assert.equal(restored.sourceCount,1); assert.equal(restored.fileName,'espen-fixture.png'); assert.equal(restored.exportRelinkFlag,true); assert.equal(restored.title,'Chromium Editor Round Trip');
   await page.locator('[data-espen-project-new]').click(); assert.equal(await page.locator('[data-espen-project-title]').inputValue(),'Untitled project'); assert.equal(await page.locator('[data-espen-project-picker]').inputValue(),'');

@@ -1085,6 +1085,7 @@ const ENGINE = window.EspenProEngine;
       if(linked) { syncUI();syncMediaPlayback(true);scheduleRender(); }
       setStatus(`Relinked ${linked} clip segment(s) from ${new Set(missing.filter(c=>c.el).map(c=>c.mediaSourceId||c.id)).size} source file(s). ${failed?`${failed} source group(s) were not matched uniquely or could not be decoded.`:'All matching source groups were restored.'}`);
       e.target.value='';
+      return { linked, failed };
     };
 
     // Tabs
