@@ -67,7 +67,7 @@ export const FIELD_NOTES_EVENT_REGISTRY: Readonly<Record<FieldNotesEventId, Fiel
     sourceProjectId:'missing-minutes',eventType:'archive-record-opened',severity:2,
     modeMin:'curious',trigger:'archive-opened',cooldownKey:'registry:room-00-59:001',
     maxOccurrences:1,ttlDays:0,presentation:'case-file-margin-note',
-    prerequisites:['registry:unclaimed-receipt:001'],
+    prerequisites:['registry:unclaimed-receipt:001'] as const,
     title:'Room 00-59',
     fragment:'Case MM-0059 is filed under “time discrepancy”, not “building access”. The witness statement says the room was empty. The inventory lists one warm ticket on the desk.',
     destinationProjectId:'duo',nextLabel:'Look at the DUO bulletin board',
@@ -77,7 +77,7 @@ export const FIELD_NOTES_EVENT_REGISTRY: Readonly<Record<FieldNotesEventId, Fiel
     sourceProjectId:'duo',eventType:'bulletin-note-discovered',severity:2,
     modeMin:'curious',trigger:'inspect-duo-bulletin',cooldownKey:'duo:side-room-sign:001',
     maxOccurrences:1,ttlDays:0,presentation:'bulletin-board-card',
-    prerequisites:['registry:room-00-59:001'],
+    prerequisites:['registry:room-00-59:001'] as const,
     title:'Side Room / 00-59',
     fragment:'A small paper sign has been pinned beside the match listings: “Room 00-59 · Please leave the light on.” The attendant has added: “We do not have a room by that number. The sign is welcome to stay.”',
     destinationProjectId:'hypnograft',nextLabel:'Return to HYPNOGRAFT',
@@ -194,18 +194,19 @@ export class FieldNotesService {
 
   constructor(storage:AppStorage) {
     this.storage=storage;
-    this.api=Object.freeze({
+    const api:FieldNotesApi={
       snapshot:()=>this.snapshot(),
-      subscribe:(listener)=>this.subscribe(listener),
-      setMode:(mode)=>this.setMode(mode),
-      file:(eventId,context)=>this.file(eventId,context),
-      markRead:(eventId)=>this.updateNote(eventId,'read'),
-      archive:(eventId)=>this.updateNote(eventId,'archived'),
+      subscribe:(listener:(snapshot:FieldNotesSnapshot,change?:{type?:string;eventId?:string})=>void)=>this.subscribe(listener),
+      setMode:(mode:FieldNotesMode)=>this.setMode(mode),
+      file:(eventId:string,context?:Record<string,unknown>)=>this.file(eventId,context),
+      markRead:(eventId:string)=>this.updateNote(eventId,'read'),
+      archive:(eventId:string)=>this.updateNote(eventId,'archived'),
       clearNotes:()=>this.clearNotes(),
-      hasNote:(eventId)=>this.snapshot().notes.some(note=>note.eventId===eventId),
-      definition:(eventId)=>Object.hasOwn(FIELD_NOTES_EVENT_REGISTRY,eventId)?FIELD_NOTES_EVENT_REGISTRY[eventId as FieldNotesEventId]:null,
+      hasNote:(eventId:string)=>this.snapshot().notes.some(note=>note.eventId===eventId),
+      definition:(eventId:string)=>Object.hasOwn(FIELD_NOTES_EVENT_REGISTRY,eventId)?FIELD_NOTES_EVENT_REGISTRY[eventId as FieldNotesEventId]:null,
       exportData:()=>this.exportData(),
-    });
+    };
+    this.api=Object.freeze(api);;
   }
 
   get apiObject():FieldNotesApi{return this.api;}
