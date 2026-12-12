@@ -1,6 +1,6 @@
 # CURIOID 2.0 development handover
 
-**Updated:** 12 December 2026, 01:31 UTC  
+**Updated:** 12 December 2026, 02:05 UTC  
 **Repository:** https://github.com/stelioswinters/curioid  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** https://github.com/stelioswinters/curioid/pull/56  
@@ -9,10 +9,10 @@
 ## Current GitHub baseline
 
 - PR #56 is the only open rebuild PR. It remains open and unmerged.
-- Current code-tested branch head: `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a`.
+- Current code candidate head: `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b`.
 - Current `main`: empty-tree commit `3855c3527db6b5ea1d71f32cba907b728f1c86a5`.
 - Preserve the last full v0.1.625 source snapshot `4fb229efa31144272f51c03135b5de3475507421` as rollback and recovery evidence. Do not merge this rebuild into the empty tree.
-- Code head `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a` passed both push workflow [48913033315](https://github.com/stelioswinters/curioid/actions/runs/48913033315) and PR workflow [48913038364](https://github.com/stelioswinters/curioid/actions/runs/48913038364). Both completed successfully with all 28 workflow steps. These exact-head runs additionally verify the first Museum Story Archive pilot: all 54 recovered object records and original line art, standalone 2.0 route, search/filter/random selection, read-only migration of synthetic legacy favorites into the Museum-owned IndexedDB record, save/reload persistence, unchanged legacy localStorage and malformed-source read-only protection. The same runs retain all previously accepted apps, games, offline/storage, service-worker and responsive checks.
+- The prior accepted code head `e3cccd4caa2931cfaa94f5ea89bbc0c24738b33a` passed push workflow [48913033315](https://github.com/stelioswinters/curioid/actions/runs/48913033315) and PR workflow [48913038364](https://github.com/stelioswinters/curioid/actions/runs/48913038364), with all 28 steps successful. The current candidate adds the four remaining Strange Archive worlds. On current head `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b`, type-check/Astro/static build and combined legacy-route assembly passed. The PR workflow [48916661315](https://github.com/stelioswinters/curioid/actions/runs/48916661315) has also passed the Museum browser check and both new Strange Archive-specific checks. Full push and PR workflows are still completing their final shared preview and screenshot steps. Do not treat the whole run as complete until its final conclusion is successful.
 
 ## Accepted 2.0 foundation
 
@@ -97,13 +97,34 @@ PR workflow artifacts:
 These are temporary Actions preview artifacts, not the final full-source GitHub ZIP and not a production release.
 ## Remaining work, highest priority first
 
-1. Continue the Stories category without merging its worlds: migrate Atlas of Unclaimed Names, The Office of Missing Minutes, The Registry of Unreturned Doors and Unbuilt Tomorrow as separate experiences, using their original IDs/routes, story text, local memory/progress and source assets. Preserve each legacy source read-only and add synthetic route/interaction/save/reload/recovery tests. The Museum is the accepted first pilot and its migration pattern should be reused where appropriate.
+1. Complete human visual, interaction and accessibility review for the four newly migrated story worlds. Migrate the Room 00-59 / Field Notes connection as its own capability slice without merging the story worlds. The Museum pilot and four separate archives now have dedicated source, storage and browser acceptance. Preserve their legacy sources as read-only.
 2. Continue DUO networking/game-state and separate-device 1v1 acceptance, then Espen Pro high-load media import/edit/export. Reconcile recovered Espen Pro source before claiming parity. Use synthetic data for migration and acceptance; do not bulk-migrate visitor data.
 3. Continue Phase 5 app-family migration in blueprint order: Stories and smaller Web Experiments, Games, Digital Art, Listen, Creative Workspaces, then final Doors98/Sandbox parity.
 4. Add exhaustive browser route, alias, app launch/return and feature parity across the full 49+15 inventory.
 5. Complete human visual review, pixel-level comparison where appropriate, physical-device review, keyboard/screen-reader accessibility, real-device performance/memory profiling, offline/update and backup/restore acceptance.
 6. Verify owner-side hosting response, custom-domain path, response headers, cache/worker behavior and rollback. The automation runner's custom-domain probe has previously returned HTTP 403, so production delivery remains unverified.
 7. Only after all release gates pass, build the full GitHub-source ZIP and SHA-256 from the exact accepted commit, confirm rollback, and obtain explicit production cutover approval.
+
+
+### Four remaining Strange Archive worlds, implementation and dedicated browser acceptance
+
+The four remaining story worlds are now separate CURIOID 2.0 experiences. Their content was recovered directly from the legacy source commit `4fb229efa31144272f51c03135b5de3475507421`, from `runtime/projects/categories/projects-category-strange-archives.js`. The source arrays were retained, not replaced with sample or generated story records.
+
+- Atlas of Unclaimed Names: 32 place records, route `/curioid/apps/atlas-unclaimed/`, app/storage owner `atlas-unclaimed`, namespace `atlas-unclaimed/claims`, legacy key `curioid-atlas-claims-v1`. Its interface supports search, claimed/unclaimed filtering, claim/release, random selection, copy and export.
+- The Office of Missing Minutes: 24 case records, route `/curioid/apps/missing-minutes/`, owner `missing-minutes`, namespace `missing-minutes/cabinet`, legacy key `curioid-missing-minutes`. Its interface supports case search, duration filters, claim/return and random case. The separate Room 00-59 / Field Notes feature is still reached through the original-edition link and is not claimed as ported.
+- The Registry of Unreturned Doors: 18 door records, route `/curioid/apps/unreturned-doors/`, owner `unreturned-doors`, namespace `unreturned-doors/visits`, legacy key `curioid-unreturned-doors`. Its interface supports search, record inspection and persistent visits.
+- Unbuilt Tomorrow: 54 future-design proposals, route `/curioid/apps/unbuilt-tomorrow/`, owner `unbuilt-tomorrow`, namespace `unbuilt-tomorrow/reading`. It supports field filtering and previous/next/random navigation. The legacy archive had no save key, so no artificial persistence or migration was added.
+
+The 128 original records stay in four data collections and four app manifests. Their stable app IDs and separate storage owners are preserved. Legacy numeric save lists are range-checked and mapped to stable IDs. The old localStorage keys remain allowlisted read-only sources. The migration never clears or rewrites them. Malformed or out-of-range values are preserved and make the relevant archive read-only. App-owned saves use the shared compare-and-put revision mechanism so a concurrent write cannot silently overwrite a newer record.
+
+A shared Astro page component provides the common shell, while each world retains its own title, narrative framing, record structure, accent treatment and interactions. Routes are registered separately in the Stories catalogue. The common browser bundle is built as part of normal dev and production builds.
+
+Dedicated exact-head acceptance on candidate `0c50bb9b643ec1c54f42ff98673e018bc6d63b6b`:
+- Source and migration contract checks passed for all 128 source records, four separate app/storage owners, route registrations, stable IDs and invalid legacy values.
+- Chromium checks passed for all four independent routes, source record counts, Atlas/Missing Minutes/Door search, legacy migration into app-owned IndexedDB records, original-key immutability, save changes and reload persistence, malformed-source read-only behavior, and Unbuilt Tomorrow navigation and filtering.
+- The PR workflow run is [48916661315](https://github.com/stelioswinters/curioid/actions/runs/48916661315). Its archive-specific browser and source-contract steps passed. The whole PR workflow is still completing its final combined game and responsive screenshot checks at this handover update. Push workflow [48916655141](https://github.com/stelioswinters/curioid/actions/runs/48916655141) is checking the same candidate. Record the final workflow conclusions separately when they finish.
+
+Implementation and dedicated archive acceptance are complete on the candidate. Human visual review, full keyboard/screen-reader review and special Room 00-59 / Field Notes migration are still open. These four story worlds have not been merged or deployed.
 
 ## Release boundary
 
