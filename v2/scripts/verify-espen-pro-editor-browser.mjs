@@ -316,14 +316,21 @@ try {
     id, track, kind, title: id, text: kind === 'caption' || kind === 'callout' ? id : undefined,
     start, end, behavior: 'none', ...extra,
   });
-  const loadTimelineFixture = async (filename, duration, clips) => page.evaluate(async ({ filename, duration, clips }) => {
-    const editor = window.CurioidEspenProEditor;
-    const project = editor.getProject();
-    project.duration = duration;
-    project.clips = clips;
-    await editor.loadProject(project, filename);
-    return editor.getProject();
-  }, { filename, duration, clips });
+  const loadTimelineFixture = async (filename, duration, clips) => {
+    const project = await page.evaluate(async ({ filename, duration, clips }) => {
+      const editor = window.CurioidEspenProEditor;
+      const next = editor.getProject();
+      next.duration = duration;
+      next.clips = clips;
+      await editor.loadProject(next, filename);
+      return editor.getProject();
+    }, { filename, duration, clips });
+    if (await page.locator('body').evaluate(element => element.classList.contains('minimal-mode'))) {
+      await page.locator('#minimalToggleBtn').click();
+      await page.waitForFunction(() => !document.body.classList.contains('minimal-mode'));
+    }
+    return project;
+  };
 
   const managementClips = [
     makeTimelineClip('caption-primary', 'caption', 'caption', 0, 2, { title: 'Opening cue', text: 'Welcome to the workshop.' }),
