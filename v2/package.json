@@ -7,11 +7,11 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "node scripts/build-one-button-ritual.mjs && node scripts/build-museum-almost.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && astro dev",
-    "build": "node scripts/build-one-button-ritual.mjs && node scripts/build-museum-almost.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && astro build",
+    "dev": "node scripts/build-strange-archives.mjs && node scripts/build-one-button-ritual.mjs && node scripts/build-museum-almost.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && astro dev",
+    "build": "node scripts/build-strange-archives.mjs && node scripts/build-one-button-ritual.mjs && node scripts/build-museum-almost.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && astro build",
     "preview": "astro preview",
     "check:registry": "node scripts/verify-registry.mjs",
-    "check": "npm run build:umbra && npm run build:echonoise && npm run check:registry && npm run check:host && npm run check:homepage && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run build:museum && npm run check:museum && npm run check:doors98 && npm run check:umbra && npm run check:echonoise && astro check && npm run check:games",
+    "check": "npm run build:umbra && npm run build:echonoise && npm run check:registry && npm run build:strange-archives && npm run check:strange-archives && npm run check:host && npm run check:homepage && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run build:museum && npm run check:museum && npm run check:doors98 && npm run check:umbra && npm run check:echonoise && astro check && npm run check:games",
     "check:host": "node --experimental-strip-types scripts/verify-app-host.mjs",
     "check:homepage": "tsc --noEmit --allowJs --checkJs --target ES2022 --module ESNext --lib ES2022,DOM --strict --noUncheckedIndexedAccess public/homepage.js",
     "capture:visual": "node scripts/capture-visual-comparison.mjs",
@@ -36,7 +36,10 @@
     "check:games-browser": "node scripts/verify-imported-games-browser.mjs",
     "check:museum": "node --experimental-strip-types scripts/verify-museum-almost.mjs",
     "check:museum-browser": "node scripts/verify-museum-almost-browser.mjs",
-    "build:museum": "node scripts/build-museum-almost.mjs"
+    "build:museum": "node scripts/build-museum-almost.mjs",
+    "build:strange-archives": "node scripts/build-strange-archives.mjs",
+    "check:strange-archives": "node --experimental-strip-types scripts/verify-strange-archives.mjs",
+    "check:strange-archives-browser": "node scripts/verify-strange-archives-browser.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",
