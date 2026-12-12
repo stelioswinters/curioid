@@ -67,6 +67,13 @@ if (!waitBlock.includes(deferredSubscription)) {
   waitBlock = waitBlock.replace(immediateSubscription, deferredSubscription);
 }
 bundle.files[sessionSourcePath] = sessionSource.slice(0, waitStart) + waitBlock + sessionSource.slice(waitEnd);
+const finalWaitStart = bundle.files[sessionSourcePath].indexOf('private waitForAuthenticated(');
+const finalWaitEnd = bundle.files[sessionSourcePath].indexOf('\n  private withTimeout', finalWaitStart);
+const finalWaitBlock = bundle.files[sessionSourcePath].slice(finalWaitStart, finalWaitEnd);
+if (!finalWaitBlock.includes('const pending = new Promise') || !finalWaitBlock.includes('queueMicrotask(() =>') || !finalWaitBlock.includes('void pending.catch(() => undefined)') || !finalWaitBlock.includes('return pending;')) {
+  throw new Error('The DUO authentication waiter did not receive the complete deferred-rejection lifecycle patch.');
+}
+console.log('DUO final waiter implementation:\n' + finalWaitBlock);
 if (!bundle.files[sessionSourcePath].includes('void pending.catch(() => undefined)')) {
   throw new Error('The DUO authentication wait cleanup guard was not restored.');
 }
