@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../../../layouts/SiteLayout.astro';
+import SandboxFieldNotes from '../../../components/SandboxFieldNotes.astro';
 
 const sandboxDefaultHtml = '<main class="card"><p class="eyebrow">SANDBOX / 01</p><h1>A room with a window</h1><p>Change the HTML and CSS, then render a fresh preview.</p><button type="button">Example control</button></main>';
 const sandboxDefaultCss = `body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 2rem; background: #e7e5d8; color: #23352e; font: 16px Georgia, serif; }
@@ -17,6 +18,7 @@ button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; backg
     class="doors98-page"
     data-experience-root
     data-requested-workspace=""
+    data-requested-module=""
     data-doors98-wallpaper="teal"
     aria-label="Doors98 desktop"
   >
@@ -85,8 +87,39 @@ button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; backg
             <input type="file" data-sandbox-import-file data-sandbox-builder-control accept=".curioid-sandbox.json,application/json" hidden />
             <button type="button" data-sandbox-export data-sandbox-builder-control>Export</button>
             <button type="button" class="sandbox-save" data-sandbox-save data-sandbox-builder-control>Save workspace</button>
+            <button type="button" data-sandbox-modules-toggle aria-expanded="false">Modules</button>
           </div>
 
+          <section class="sandbox-module-shelf" data-sandbox-module-shelf hidden aria-label="Optional Sandbox modules">
+            <header class="sandbox-module-shelf-heading">
+              <div><p>OPTIONAL DESKTOP MODULES</p><h2>Small tools for this workspace</h2><span>Installing changes only this Sandbox placement. Each module keeps its own data owner.</span></div>
+              <button type="button" data-sandbox-module-builder>Back to Builder</button>
+            </header>
+            <article class="sandbox-module-card" data-sandbox-module-card="field-notes">
+              <div class="sandbox-module-card-icon" aria-hidden="true">▤</div>
+              <div class="sandbox-module-card-copy">
+                <p>PERSONAL ARCHIVE / LOCAL ONLY</p><h3>Field Notes</h3>
+                <span>A private notebook for clues you choose to keep across CURIOID.</span>
+                <small data-sandbox-module-placement>NOT INSTALLED</small>
+              </div>
+              <div class="sandbox-module-card-actions">
+                <button type="button" data-sandbox-module-install>Install</button>
+                <button type="button" data-sandbox-module-open disabled>Open</button>
+                <button type="button" data-sandbox-module-remove hidden>Remove</button>
+              </div>
+            </article>
+            <p class="sandbox-module-status" data-sandbox-module-status role="status" aria-live="polite">No optional modules are installed automatically.</p>
+          </section>
+
+          <section class="sandbox-module-view" data-sandbox-module-view hidden aria-label="Sandbox module view">
+            <header class="sandbox-module-view-heading">
+              <div><p>OPTIONAL MODULE / FIELD NOTES</p><h2>Field Notes</h2></div>
+              <button type="button" data-sandbox-module-back>Back to modules</button>
+            </header>
+            <div class="sandbox-module-mount" data-sandbox-module-mount><SandboxFieldNotes /></div>
+          </section>
+
+          <div class="sandbox-builder-panel" data-sandbox-builder-panel>
           <label class="sandbox-title-field">DOCUMENT NAME
             <input type="text" data-sandbox-title maxlength="80" value="A room with a window" autocomplete="off" />
           </label>
@@ -113,6 +146,7 @@ button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; backg
           ></iframe>
           <p class="sandbox-safety-note">The preview has no script permission, same-origin access, network connection, form submission or nested frames. It cannot reach the Doors98 desktop or your saved workspaces.</p>
           <p class="sandbox-status" data-sandbox-status role="status" aria-live="polite">Starting local workspace…</p>
+          </div>
         </section>
       </section>
 
@@ -181,7 +215,31 @@ button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; backg
     .d98-window-titlebar nav button{width:28px;height:26px;border:1px solid #dce5d8;background:#d8dece;color:#263d33;font-weight:900;cursor:pointer}
     .d98-window-toolbar{display:flex;gap:18px;align-items:center;padding:8px 12px;background:#f4f3e8;border-bottom:1px solid #c1cabc;font-size:9px;color:#52675a}
     .d98-window-toolbar small{margin-left:auto;letter-spacing:.12em}
-    .sandbox-workspace{min-height:0;flex:1;overflow:auto;padding:12px;display:grid;grid-template-rows:auto auto minmax(180px,1fr) auto minmax(160px,.8fr) auto auto;gap:9px}
+    .sandbox-workspace{min-height:0;flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:9px}
+    .sandbox-builder-panel{min-height:0;flex:1;display:grid;grid-template-rows:auto minmax(190px,1fr) auto minmax(160px,.8fr) auto;gap:9px}
+    .sandbox-module-shelf{display:grid;gap:12px;align-content:start;padding:13px;border:1px solid #b8c5b7;border-radius:6px;background:#eff1e6;color:#253b30}
+    .sandbox-module-shelf[hidden],.sandbox-module-view[hidden],.sandbox-builder-panel[hidden]{display:none!important}
+    .sandbox-module-shelf-heading,.sandbox-module-view-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .sandbox-module-shelf-heading p,.sandbox-module-view-heading p{margin:0 0 4px;color:#57715f;font:800 8px ui-monospace,monospace;letter-spacing:.14em}
+    .sandbox-module-shelf-heading h2,.sandbox-module-view-heading h2{margin:0;color:#253b30;font-size:18px}
+    .sandbox-module-shelf-heading span{display:block;margin-top:5px;color:#687b6a;font-size:10px;line-height:1.5}
+    .sandbox-module-shelf-heading button,.sandbox-module-view-heading button{flex:none;padding:8px 10px;border:1px solid #87978a;border-radius:4px;background:#f9f8ee;color:#294032;font:700 10px system-ui;cursor:pointer}
+    .sandbox-module-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #c1ccbd;border-radius:6px;background:#fbfaf1}
+    .sandbox-module-card-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:7px;background:#dfe8d2;color:#42634f;font-size:22px}
+    .sandbox-module-card-copy{display:grid;gap:4px;min-width:0}
+    .sandbox-module-card-copy p{margin:0;color:#68806d;font:800 8px ui-monospace,monospace;letter-spacing:.1em}
+    .sandbox-module-card-copy h3{margin:0;color:#293d31;font-size:15px}
+    .sandbox-module-card-copy span{color:#697a6c;font-size:10px;line-height:1.45}
+    .sandbox-module-card-copy small{color:#527a56;font:800 8px ui-monospace,monospace;letter-spacing:.08em}
+    .sandbox-module-card-actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+    .sandbox-module-card-actions button{padding:8px 11px;border:1px solid #87978a;border-radius:4px;background:#f9f8ee;color:#294032;font:700 10px system-ui;cursor:pointer}
+    .sandbox-module-card-actions button:disabled{opacity:.45;cursor:not-allowed}
+    .sandbox-module-card-actions [data-sandbox-module-install]{background:#365d52;border-color:#365d52;color:#fff}
+    .sandbox-module-card-actions [data-sandbox-module-remove]{border-color:#bca29a;color:#82483d}
+    .sandbox-module-status{margin:0;color:#617267;font-size:10px;line-height:1.5}
+    .sandbox-module-status[data-tone="bad"]{color:#a03933}.sandbox-module-status[data-tone="good"]{color:#2b6547}
+    .sandbox-module-view{min-height:0;flex:1;overflow:auto;padding:12px;border:1px solid #aebba9;border-radius:6px;background:#f5f4e9}
+    .sandbox-module-view-heading{padding:0 0 12px;border-bottom:1px solid #cbd2c6;margin-bottom:12px}
     .sandbox-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
     .sandbox-toolbar button,.sandbox-preview-toolbar button{border:1px solid #87978a;background:#f9f8ee;color:#294032;padding:7px 10px;border-radius:4px;font:700 10px system-ui;cursor:pointer}
     .sandbox-toolbar button.sandbox-save{background:#365d52;border-color:#365d52;color:#fff}
@@ -207,7 +265,7 @@ button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; backg
     .d98-footnote{padding:3px 1px}
     .d98-footnote a{color:#bbc9be;text-decoration:none;font-size:10px}
     @media(max-width:820px){.doors98-page{padding:12px}.d98-desktop{min-height:760px;padding:22px}.d98-desktop-heading{padding:4px 0 30px}.d98-window{left:10px;right:10px;top:18px;bottom:55px;min-height:0}.sandbox-editors{grid-template-columns:1fr}.sandbox-editor textarea{min-height:130px}.d98-window-toolbar{gap:10px}.d98-window-toolbar small{font-size:7px}.d98-taskbar-status{max-width:25%}}
-    @media(max-width:520px){.d98-edition{display:none}.d98-desktop{min-height:820px}.d98-shortcut{width:calc(50% - 34px);min-height:105px}.d98-window-titlebar small{display:none}.d98-taskbar-app{display:none}.d98-taskbar-status{max-width:40%;font-size:9px}.d98-desktop-bottom{font-size:7px}.sandbox-toolbar{gap:5px}.sandbox-document-picker{width:100%;justify-content:space-between}.sandbox-document-picker select{flex:1}.d98-footnote{font-size:8px;letter-spacing:.08em}}
+    @media(max-width:520px){.sandbox-module-card{align-items:flex-start;flex-wrap:wrap}.sandbox-module-card-actions{width:100%;margin-left:50px}.sandbox-module-shelf-heading{align-items:flex-start;flex-direction:column}.d98-edition{display:none}.d98-desktop{min-height:820px}.d98-shortcut{width:calc(50% - 34px);min-height:105px}.d98-window-titlebar small{display:none}.d98-taskbar-app{display:none}.d98-taskbar-status{max-width:40%;font-size:9px}.d98-desktop-bottom{font-size:7px}.sandbox-toolbar{gap:5px}.sandbox-document-picker{width:100%;justify-content:space-between}.sandbox-document-picker select{flex:1}.d98-footnote{font-size:8px;letter-spacing:.08em}}
     @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
   </style>
 
