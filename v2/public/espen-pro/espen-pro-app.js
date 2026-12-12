@@ -239,7 +239,12 @@ const ENGINE = window.EspenProEngine;
           snappedTo = target;
         }
       }
-      const value = Math.min(maxAllowed, Math.max(minAllowed, Number(best.toFixed(2))));
+      // Bounds limit snap targets. A genuinely unsnapped drag may still extend
+      // the project timeline, but a magnetic snap must never push a clip past
+      // the boundary supplied by its caller.
+      const value = snappedTo == null
+        ? Number(candidate.toFixed(2))
+        : Math.min(maxAllowed, Math.max(minAllowed, Number(best.toFixed(2))));
       return { value, snappedTo };
     }
 
@@ -545,8 +550,10 @@ const ENGINE = window.EspenProEngine;
           const span = d.origEnd - d.origStart;
           const rawStart = Math.max(0, Math.min(3600-span, d.origStart + dt));
           const rawEnd = rawStart + span;
-          const snappedStart = snapTime(rawStart, d.clip.id, 0, 3600 - span);
-          const snappedEnd = snapTime(rawEnd, d.clip.id, span, 3600);
+          const projectEnd = Math.min(3600, state.duration);
+          const latestSnapStart = Math.max(0, Math.min(3600 - span, projectEnd - span));
+          const snappedStart = snapTime(rawStart, d.clip.id, 0, latestSnapStart);
+          const snappedEnd = snapTime(rawEnd, d.clip.id, span, projectEnd);
           const startDistance = snappedStart.snappedTo == null ? Infinity : Math.abs(rawStart - snappedStart.snappedTo);
           const endDistance = snappedEnd.snappedTo == null ? Infinity : Math.abs(rawEnd - snappedEnd.snappedTo);
           if (Number.isFinite(startDistance) && startDistance <= endDistance) {
