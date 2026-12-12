@@ -1,0 +1,123 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+
+<SiteLayout
+  title="Museum of Almost Real Things | CURIOID"
+  description="A growing catalogue of familiar objects with small, stubborn impossibilities."
+>
+  <main class="museum-page" data-experience-root>
+    <div class="museum-shell">
+      <header class="museum-topbar">
+        <a class="museum-wordmark" href="/curioid/">CURIOID<span>.</span></a>
+        <a class="museum-original" href="/curioid/original.html#curioid=museum-almost">Original edition ↗</a>
+      </header>
+      <section class="museum-intro">
+        <div>
+          <p class="museum-eyebrow">STRANGE ARCHIVE / 01</p>
+          <h1>Museum of <em>Almost</em> Real Things</h1>
+          <p class="museum-lede">A growing catalogue of familiar objects with small, stubborn impossibilities. Browse the collection; each record stays open beside it.</p>
+        </div>
+        <div class="museum-intro-count"><strong>54</strong><span>OBJECTS<br />CATALOGUED</span></div>
+      </section>
+      <section class="museum-tools" aria-label="Museum search and filters">
+        <label class="museum-search"><span>Find an object</span><input type="search" data-museum-search placeholder="Search title, detail or record..." autocomplete="off" /></label>
+        <label class="museum-filter"><span>Collection</span><select data-museum-collection>
+          <option value="all">All collections</option>
+          <option>Housewares</option><option>Instruments</option><option>Hospitality</option><option>Audio</option><option>Architecture</option><option>Correspondence</option><option>Paper records</option><option>Personal effects</option><option>Interface parts</option><option>Containers</option><option>Maintenance</option><option>Lighting</option><option>Timekeeping</option><option>Photography</option><option>Navigation</option><option>Furniture</option><option>Unclassified</option>
+        </select></label>
+        <p class="museum-result-count" data-museum-count>54 / 54 OBJECTS</p>
+        <button type="button" class="museum-random" data-museum-random>Select a random object</button>
+      </section>
+      <section class="museum-layout" aria-label="Museum collection">
+        <div class="museum-grid" data-museum-grid aria-label="Museum objects"></div>
+        <aside class="museum-detail" aria-label="Selected object record">
+          <div class="museum-detail-art" data-museum-detail-art></div>
+          <div class="museum-detail-body">
+            <p class="museum-detail-code" data-museum-detail-code>OBJECT / 054</p>
+            <h2 data-museum-detail-title>The Third-Tine Spoon</h2>
+            <p data-museum-detail-description></p>
+            <blockquote data-museum-detail-note></blockquote>
+            <button type="button" class="museum-favorite-toggle" data-museum-favorite-toggle aria-pressed="false">☆ Save artifact</button>
+          </div>
+        </aside>
+      </section>
+      <section class="museum-saved" aria-labelledby="museum-saved-heading">
+        <div class="museum-saved-head">
+          <div><p class="museum-eyebrow">YOUR LOCAL COLLECTION</p><h2 id="museum-saved-heading">Saved artifacts</h2></div>
+          <p><strong data-museum-saved-count>0</strong><span> SAVED</span></p>
+        </div>
+        <div class="museum-favorites" data-museum-favorites aria-live="polite"><p class="museum-favorites-empty">Your saved records will appear here.</p></div>
+      </section>
+      <p class="museum-status" data-museum-status data-tone="normal" aria-live="polite">Recovering your local Museum collection...</p>
+      <footer class="museum-footer">A fictional collection. Some objects have been catalogued more carefully than others.</footer>
+    </div>
+  </main>
+  <script is:inline type="module" src="/curioid/generated/museum-almost.js"></script>
+</SiteLayout>
+
+<style>
+  :global(body){background:#101014;color:#e9e9df}
+  .museum-page{min-height:100vh;padding:18px 22px 64px;background:radial-gradient(circle at 82% 7%,rgba(214,255,105,.075),transparent 30%),#101014;color:#e9e9df;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+  .museum-shell{width:min(1420px,100%);margin:0 auto}
+  .museum-topbar{display:flex;align-items:center;justify-content:space-between;padding:8px 0 24px;border-bottom:1px solid rgba(220,226,194,.13)}
+  .museum-wordmark{color:#f2f2e7;text-decoration:none;font-weight:900;letter-spacing:.18em;font-size:13px}
+  .museum-wordmark span{color:#d6ff69}
+  .museum-original{color:#b4bd9a;text-decoration:none;font-size:12px}
+  .museum-original:hover,.museum-original:focus-visible{color:#d6ff69}
+  .museum-intro{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:48px 0 36px}
+  .museum-eyebrow{margin:0 0 12px;color:#c7e77a;font-size:10px;font-weight:800;letter-spacing:.22em}
+  .museum-intro h1{max-width:760px;margin:0;font-size:clamp(34px,5.1vw,68px);line-height:.98;letter-spacing:-.055em;font-weight:780}
+  .museum-intro h1 em{color:#d6ff69;font-style:normal}
+  .museum-lede{max-width:650px;margin:18px 0 0;color:#a6a99a;font-size:14px;line-height:1.75}
+  .museum-intro-count{display:flex;align-items:center;gap:12px;flex-shrink:0;padding:13px 16px;border:1px solid rgba(214,255,105,.22);border-radius:8px}
+  .museum-intro-count strong{font-size:30px;color:#d6ff69;line-height:1}
+  .museum-intro-count span{font-size:9px;letter-spacing:.16em;color:#aeb39b;line-height:1.45}
+  .museum-tools{display:grid;grid-template-columns:minmax(220px,1fr) minmax(175px,220px) auto auto;gap:12px;align-items:end;padding:18px;background:#17191a;border:1px solid rgba(220,226,194,.12);border-radius:12px}
+  .museum-tools label{display:grid;gap:7px;min-width:0}
+  .museum-tools label span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#aeb39b}
+  .museum-tools input,.museum-tools select{width:100%;height:43px;padding:0 12px;border:1px solid rgba(220,226,194,.16);border-radius:7px;background:#101214;color:#f0f0e5;font:inherit;font-size:13px;min-width:0}
+  .museum-tools input:focus-visible,.museum-tools select:focus-visible,.museum-page button:focus-visible{outline:2px solid #d6ff69;outline-offset:3px}
+  .museum-result-count{align-self:center;white-space:nowrap;margin:0 4px;color:#bec6a7;font-size:10px;font-weight:800;letter-spacing:.1em}
+  .museum-random,.museum-favorite-toggle{min-height:42px;padding:0 15px;border:1px solid rgba(214,255,105,.34);border-radius:7px;background:rgba(214,255,105,.08);color:#e8f4c3;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+  .museum-random:hover,.museum-favorite-toggle:hover:not(:disabled){background:rgba(214,255,105,.16)}
+  .museum-random{white-space:nowrap}
+  .museum-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:18px;align-items:start;margin-top:18px}
+  .museum-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:0}
+  .museum-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:188px;padding:12px;text-align:left;border:1px solid rgba(220,226,194,.11);border-radius:10px;background:#17191a;color:#ededdf;cursor:pointer;transition:border-color .16s ease,background .16s ease}
+  .museum-card:hover,.museum-card.is-selected{border-color:rgba(214,255,105,.5);background:#1b201a}
+  .museum-card-art{display:grid;place-items:center;min-height:94px;margin-bottom:12px;background:radial-gradient(circle,rgba(214,255,105,.075),transparent 68%);border-radius:6px}
+  .museum-card-art svg{width:100%;max-width:140px;height:82px}
+  .museum-card-code{color:#c7e77a;font-size:9px;letter-spacing:.15em}
+  .museum-card strong{margin-top:7px;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+  .museum-card small{margin-top:5px;color:#8f9687;font-size:10px;line-height:1.4}
+  .museum-detail{position:sticky;top:18px;overflow:hidden;border:1px solid rgba(214,255,105,.22);border-radius:12px;background:#171a18}
+  .museum-detail-art{display:grid;place-items:center;min-height:220px;background:radial-gradient(circle at 50% 45%,rgba(214,255,105,.12),transparent 65%),#121513;border-bottom:1px solid rgba(214,255,105,.12)}
+  .museum-detail-art svg{width:82%;max-width:240px;height:190px}
+  .museum-detail-body{padding:20px}
+  .museum-detail-code{margin:0 0 10px;color:#c7e77a;font-size:10px;letter-spacing:.16em}
+  .museum-detail h2{margin:0 0 14px;font-size:22px;line-height:1.2;letter-spacing:-.025em}
+  .museum-detail-body>p:not(.museum-detail-code){color:#c3c6b8;font-size:13px;line-height:1.75}
+  .museum-detail blockquote{margin:18px 0;padding:12px 14px;border-left:2px solid #d6ff69;background:rgba(214,255,105,.055);color:#adb79a;font-size:12px;line-height:1.7}
+  .museum-favorite-toggle{width:100%;margin-top:6px}
+  .museum-favorite-toggle:disabled{opacity:.55;cursor:not-allowed}
+  .museum-saved{margin-top:24px;padding:22px;border:1px solid rgba(220,226,194,.12);border-radius:12px;background:#151717}
+  .museum-saved-head{display:flex;justify-content:space-between;align-items:center;gap:20px}
+  .museum-saved-head h2{margin:0;font-size:20px}
+  .museum-saved-head>p{margin:0;color:#a7ad97;font-size:10px;letter-spacing:.1em}
+  .museum-saved-head>p strong{color:#d6ff69;font-size:22px}
+  .museum-favorites{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .museum-favorite-link{min-height:36px;padding:7px 11px;border:1px solid rgba(214,255,105,.2);border-radius:7px;background:#20251d;color:#dce9bd;font:inherit;font-size:11px;cursor:pointer}
+  .museum-favorite-link:hover{border-color:#d6ff69}
+  .museum-favorites-empty{margin:0;color:#92988b;font-size:12px}
+  .museum-favorites-heading{flex-basis:100%;margin:0 0 3px;color:#98a287;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+  .museum-empty{grid-column:1/-1;padding:28px;border:1px dashed rgba(220,226,194,.2);border-radius:10px;color:#a8ac9f;font-size:13px}
+  .museum-status{margin:20px 0 0;color:#9fa68e;font-size:11px;line-height:1.6}
+  .museum-status[data-tone="good"]{color:#c9e78a}
+  .museum-status[data-tone="warning"]{color:#e9bf86}
+  .museum-footer{margin-top:28px;padding-top:16px;border-top:1px solid rgba(220,226,194,.1);color:#777f70;font-size:10px;letter-spacing:.04em}
+  @media(max-width:1120px){.museum-tools{grid-template-columns:minmax(220px,1fr) minmax(160px,210px) auto}.museum-random{grid-column:3;grid-row:1}.museum-result-count{grid-column:3;grid-row:2}.museum-layout{grid-template-columns:minmax(0,1fr) 300px}.museum-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:760px){.museum-page{padding:12px 12px 42px}.museum-intro{padding:34px 0 24px}.museum-intro-count{display:none}.museum-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:12px}.museum-search{grid-column:1/-1}.museum-layout{grid-template-columns:minmax(0,1fr)}.museum-detail{position:static;grid-row:1}.museum-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-row:2}.museum-card{min-height:172px;padding:10px}.museum-card-art{min-height:78px}.museum-card-art svg{height:68px}.museum-saved{padding:16px}}
+  @media(max-width:420px){.museum-tools{grid-template-columns:minmax(0,1fr)}.museum-search,.museum-filter,.museum-result-count,.museum-random{grid-column:1}.museum-grid{grid-template-columns:repeat(1,minmax(0,1fr))}.museum-card{display:grid;grid-template-columns:74px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:12px;min-height:92px}.museum-card-art{grid-column:1;grid-row:1/4;min-height:70px;margin:0}.museum-card-art svg{height:64px}.museum-card-code,.museum-card strong,.museum-card small{grid-column:2}}
+  @media(prefers-reduced-motion:reduce){.museum-card{transition:none}}
+</style>

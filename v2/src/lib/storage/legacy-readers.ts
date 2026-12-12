@@ -57,6 +57,7 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-noise-choir-voices-v2',
   'curioid-umbra-appearance-v1',
   'curioid-umbra-arcade-scores-v1',
+  'curioid-museum-favorites-v2',
 ]);
 
 interface IndexedDbInfo {

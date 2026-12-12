@@ -13,7 +13,8 @@
     "description": "A collection of objects with invented histories",
     "category": "stories",
     "icon": "▣",
-    "featured": true
+    "featured": true,
+    "v2Path": "apps/museum-almost/"
   },
   {
     "id": "missing-minutes",

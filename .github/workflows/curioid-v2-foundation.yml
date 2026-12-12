@@ -82,6 +82,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:echonoise-browser
+      - name: Exercise the Museum Story Archive and read-only favorites migration in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:museum-browser
       - name: Exercise standalone UMBRA image editing and read-only legacy project migration
         working-directory: v2
         timeout-minutes: 5
