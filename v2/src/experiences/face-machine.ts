@@ -249,18 +249,6 @@ export function createFaceMachineModule(storage: AppStorage): ExperienceModule {
         if (next.x || next.y || next.sx !== 1 || next.sy !== 1 || next.skewX || next.skewY || next.distort || next.rotation || next.flipX) edits.push(next);
         payload.settings.specimen.edits = sanitizeFaceConfig({ ...current(), edits })?.edits ?? edits;
       };
-      const settingsSnapshot = () => ({
-        ...payload.settings.specimen,
-        mood: payload.settings.mood,
-        anatomy: payload.settings.anatomy,
-        weirdness: payload.settings.weirdness,
-        eyeStyle: payload.settings.eyeStyle,
-        mouthStyle: payload.settings.mouthStyle,
-        eyeBehavior: payload.settings.eyeBehavior,
-        structure: payload.settings.structure,
-        motionPaused: payload.settings.motionPaused,
-        motionVersion: 4,
-      });
       const buildPayload = (): FacePayload => ({
         format: 'curioid-face-machine',
         version: 1,

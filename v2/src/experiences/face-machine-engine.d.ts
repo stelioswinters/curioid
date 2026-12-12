@@ -30,5 +30,20 @@ export function faceSummary(config: FaceConfig): { mood: string; anatomy: string
 export const PALETTES: readonly unknown[];
 export const MOODS: readonly string[];
 export const ANATOMIES: readonly string[];
-export const FACE_ENUMS: Record<string, ReadonlySet<string>>;
-export const FACE_DEFAULTS: Readonly<Record<string, unknown>>;
+export const FACE_ENUMS: {
+  readonly mood: ReadonlySet<string>;
+  readonly anatomy: ReadonlySet<string>;
+  readonly eyeStyle: ReadonlySet<string>;
+  readonly mouthStyle: ReadonlySet<string>;
+  readonly structure: ReadonlySet<string>;
+};
+export const FACE_DEFAULTS: {
+  readonly mood: string;
+  readonly anatomy: string;
+  readonly eyeStyle: string;
+  readonly mouthStyle: string;
+  readonly structure: string;
+  readonly weirdness: number;
+  readonly number: number;
+  readonly edits: readonly FaceEdit[];
+};

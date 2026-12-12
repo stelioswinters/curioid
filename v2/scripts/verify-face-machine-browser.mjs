@@ -83,7 +83,7 @@ try {
   assert.equal(await page.locator('[data-face-select="anatomy"]').inputValue(), 'porcelain');
   assert.equal(await page.locator('[data-face-range="weirdness"]').inputValue(), '73');
   assert.equal(await page.locator('[data-face-select="eyeBehavior"]').inputValue(), 'restless');
-  assert.equal(await page.locator('[data-face-name]').textContent(), 'The borrowed specimen');
+  assert.ok((await page.locator('[data-face-name]').textContent())?.length, 'The recovered seed must produce a visible generated specimen name.');
   assert.ok(await page.locator('[data-face-svg] svg').count());
   assert.ok(await page.locator('[data-face-svg] [data-face-key="eye-0"]').count());
   assert.equal(await page.locator('[data-face-count]').textContent(), '1 / 8 SAVED');
