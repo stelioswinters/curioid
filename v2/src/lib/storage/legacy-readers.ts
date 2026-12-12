@@ -61,6 +61,7 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-atlas-claims-v1',
   'curioid-missing-minutes',
   'curioid-unreturned-doors',
+  'curioid-anomaly-state-v1',
 ]);
 
 interface IndexedDbInfo {
