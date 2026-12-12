@@ -325,7 +325,7 @@
   </div>
 
   <div class="util">
-    <button class="ghost-btn" id="btnAudio">SFX: ON</button>
+    <button class="ghost-btn" id="btnAudio" aria-pressed="true" aria-label="Mute sound effects">SFX: ON</button>
     <button class="ghost-btn" id="btnReset">RESET</button>
   </div>
 </header>
@@ -361,12 +361,12 @@
           </div>
         </div>
 
-        <canvas id="bayCanvas" width="780" height="275"></canvas>
+        <canvas id="bayCanvas" width="780" height="275" role="img" aria-label="Animated preview of the current sealed containment auction bay."></canvas>
 
         <div class="bid-strip">
           <div>
             <div class="price" id="bidPrice">$50</div>
-            <div class="leader">High Bidder: <strong id="bidLeader">Opening Price</strong></div>
+            <div class="leader" aria-live="polite">High Bidder: <strong id="bidLeader">Opening Price</strong></div>
           </div>
           <div class="timer-box">
             <div class="timer-lbl" id="timerLabel">READY</div>
@@ -1341,7 +1341,10 @@ document.getElementById('btnHideTip').addEventListener('click', () => {
 });
 
 document.getElementById('btnAudio').addEventListener('click', e => {
-  e.target.textContent = `SFX: ${Sound.toggle() ? 'ON' : 'OFF'}`;
+  const enabled = Sound.toggle();
+  e.target.textContent = `SFX: ${enabled ? 'ON' : 'OFF'}`;
+  e.target.setAttribute('aria-pressed', String(enabled));
+  e.target.setAttribute('aria-label', enabled ? 'Mute sound effects' : 'Enable sound effects');
 });
 
 document.getElementById('btnReset').addEventListener('click', () => {

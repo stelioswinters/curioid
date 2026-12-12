@@ -157,6 +157,7 @@
       transition: border-color 0.15s, transform 0.08s, background 0.15s;
     }
     .slot:hover { border-color: var(--teal); transform: translateY(-1px); }
+    .slot:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
     .slot.held { border-color: var(--amber); background: rgba(234, 179, 8, 0.12); }
     .slot.drift { border-color: var(--rose); background: rgba(251, 113, 133, 0.09); }
     .slot.settled { border-color: rgba(52, 211, 153, 0.55); }
@@ -248,7 +249,7 @@
 
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="ghost-btn" id="btnUndo" disabled>UNDO [U]</button>
-        <button class="ghost-btn" id="btnSound">AUDIO: ON</button>
+        <button class="ghost-btn" id="btnSound" aria-pressed="true" aria-label="Mute sound">AUDIO: ON</button>
         <button class="ghost-btn" id="btnResetWing">CLEAR SHELVES</button>
       </div>
     </header>
@@ -263,7 +264,7 @@
             <span class="tag" id="wingStatusTag">STILL</span>
           </div>
 
-          <div class="wing-grid" id="wingGrid"></div>
+          <div class="wing-grid" id="wingGrid" role="group" aria-label="Nine archive shelf slots"></div>
 
           <div class="cart-box">
             <div class="cart-title" id="cartTitle">Loading cart...</div>
@@ -513,6 +514,7 @@
     }
 
     function render() {
+      const focusedSlotIndex = document.activeElement?.closest?.("#wingGrid .slot")?.dataset.slotIndex;
       const wing = currentWing();
       const ev = evaluateBoard();
       const sealedCount = WINGS.filter(w => progress[w.id]).length;
@@ -544,6 +546,9 @@
       grid.innerHTML = "";
       for (let i = 0; i < 9; i++) {
         const div = document.createElement("div");
+        div.setAttribute("role", "button");
+        div.setAttribute("tabindex", "0");
+        div.dataset.slotIndex = String(i);
         const objId = board[i];
         const obj = objId ? ev.objMap[objId] : null;
         const driftReason = ev.badSlots.get(i);
@@ -566,13 +571,24 @@
           color = "var(--mint)";
         }
 
+        div.setAttribute("aria-label", `Slot ${i + 1}, ${ZONES[i]}, ${obj ? obj.name : "empty"}. ${status}.`);
+        div.setAttribute("aria-pressed", String(heldFromSlot === i));
         div.innerHTML = `
           <div class="slot-zone"><span>SLOT ${i + 1}</span><span>${ZONES[i].toUpperCase()}</span></div>
           <div class="slot-item">${obj ? obj.name : "-"}</div>
           <div class="slot-status" style="color:${color}">${status}</div>
         `;
         div.addEventListener("click", () => onSlotClick(i));
+        div.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onSlotClick(i);
+          }
+        });
         grid.appendChild(div);
+      }
+      if (focusedSlotIndex !== undefined) {
+        grid.querySelector(`[data-slot-index="${focusedSlotIndex}"]`)?.focus({ preventScroll: true });
       }
 
       const cartObj = nextCartObject();
@@ -681,7 +697,10 @@
     document.getElementById("btnUndo").addEventListener("click", undoMove);
 
     document.getElementById("btnSound").addEventListener("click", e => {
-      e.target.textContent = `AUDIO: ${Sound.toggle() ? "ON" : "OFF"}`;
+      const enabled = Sound.toggle();
+      e.target.textContent = `AUDIO: ${enabled ? "ON" : "OFF"}`;
+      e.target.setAttribute("aria-pressed", String(enabled));
+      e.target.setAttribute("aria-label", enabled ? "Mute sound" : "Enable sound");
     });
 
     window.addEventListener("keydown", e => {

@@ -268,7 +268,7 @@
 
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="ghost-btn" id="btnPause">PAUSE</button>
-        <button class="ghost-btn" id="btnSound">AUDIO: ON</button>
+        <button class="ghost-btn" id="btnSound" aria-pressed="true" aria-label="Mute sound">AUDIO: ON</button>
         <button class="ghost-btn" id="btnResetLoop">RESET TO 00:00</button>
         <button class="ghost-btn" id="btnWipeAll">WIPE SAVE</button>
       </div>
@@ -282,7 +282,7 @@
             <span class="tag" id="phaseTag">QUIET HOURS</span>
           </div>
 
-          <canvas id="stationCanvas" width="740" height="245"></canvas>
+          <canvas id="stationCanvas" width="740" height="245" role="button" tabindex="0" aria-label="Platform Zero station view. Activate to cycle the arriving figure."></canvas>
 
           <div class="arrival-box">
             <div class="arrival-top">
@@ -764,6 +764,14 @@
       cycleFigure(false);
       renderAll();
     });
+    canvas.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        event.stopPropagation();
+        cycleFigure(false);
+        renderAll();
+      }
+    });
 
     const pauseButton = document.getElementById("btnPause");
     pauseButton.addEventListener("click", () => {
@@ -789,7 +797,10 @@
     });
 
     document.getElementById("btnSound").addEventListener("click", e => {
-      e.target.textContent = `AUDIO: ${AudioEngine.toggle() ? "ON" : "OFF"}`;
+      const enabled = AudioEngine.toggle();
+      e.target.textContent = `AUDIO: ${enabled ? "ON" : "OFF"}`;
+      e.target.setAttribute("aria-pressed", String(enabled));
+      e.target.setAttribute("aria-label", enabled ? "Mute sound" : "Enable sound");
     });
 
     document.getElementById("btnResetLoop").addEventListener("click", () => {

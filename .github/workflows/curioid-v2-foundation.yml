@@ -60,6 +60,13 @@ jobs:
       - name: Install Chromium for responsive capture
         working-directory: v2
         run: npx playwright install --with-deps chromium
+      - name: Verify the five imported game source and route contracts
+        working-directory: v2
+        run: npm run check:games
+      - name: Exercise all five imported games on desktop and phone before shared build gates
+        working-directory: v2
+        timeout-minutes: 7
+        run: npm run check:games-dev-browser
       - name: Exercise the Espen Pro top-level editor and local project persistence
         working-directory: v2
         timeout-minutes: 5

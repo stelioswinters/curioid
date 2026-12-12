@@ -42,6 +42,9 @@ try {
   await liminal.locator('#btnOpen').click();
   assert.equal(await liminal.locator('#btnBid50').isVisible(), true, 'Bid controls must appear when the auction opens.');
   assert.equal(await liminal.locator('#btnBid150').isVisible(), false, 'The advanced bid must remain locked until locker two.');
+  assert.equal(await liminal.locator('#bayCanvas').getAttribute('role'), 'img');
+  assert.ok(await liminal.locator('#bayCanvas').getAttribute('aria-label'));
+  assert.equal(await liminal.locator('#btnAudio').getAttribute('aria-pressed'), 'true');
   await liminal.locator('#btnBid50').click();
   assert.equal((await liminal.locator('#bidLeader').textContent())?.trim(), 'YOU', 'The Liminal Vault auction controls did not accept a bid.');
   await liminalPage.close();
@@ -52,6 +55,10 @@ try {
   await resonancePage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
   let resonance = resonancePage.frames().find(frame => frame.url().endsWith('/games/resonance.html'));
   await resonance.locator('#startBtn').click();
+  assert.equal(await resonance.locator('#pitchSlider').getAttribute('aria-labelledby'), 'pitchSliderLabel');
+  assert.equal(await resonance.locator('#blendSlider').getAttribute('aria-labelledby'), 'blendSliderLabel');
+  assert.equal(await resonance.locator('#phaseSlider').getAttribute('aria-labelledby'), 'phaseSliderLabel');
+  assert.equal(await resonance.locator('#statusBox').getAttribute('aria-live'), 'polite');
   await resonance.evaluate(() => {
     for (const [selector, value] of [['#pitchSlider', '220'], ['#blendSlider', '30'], ['#phaseSlider', '0.50']]) {
       const input = document.querySelector(selector);
@@ -93,6 +100,8 @@ try {
   assert.equal((await until.locator('#btnPause').textContent())?.trim(), 'PAUSE', 'Until 05:59 did not resume after the tab became visible.');
   await until.locator('#btnPause').click();
   assert.equal((await until.locator('#btnPause').textContent())?.trim(), 'RESUME', 'Manual pause did not remain available after automatic resume.');
+  assert.equal(await until.locator('#stationCanvas').getAttribute('role'), 'button');
+  assert.ok(await until.locator('#stationCanvas').getAttribute('aria-label'));
   await until.locator('#btnLog').click();
   const loopSave = await until.evaluate(() => JSON.parse(localStorage.getItem('until_0559_save_v2') || '{}'));
   assert.equal(loopSave.persistedClues?.length, 1, 'Until 05:59 did not save its persistent loop clue.');
@@ -104,6 +113,15 @@ try {
   await wingPage.goto(base + 'apps/quiet-wing/', { waitUntil: 'domcontentloaded' });
   await wingPage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
   const wing = wingPage.frames().find(frame => frame.url().endsWith('/games/quiet-wing.html'));
+  const keyboardSlot = wing.locator('#wingGrid .slot').first();
+  assert.equal(await keyboardSlot.getAttribute('role'), 'button');
+  assert.ok(await keyboardSlot.getAttribute('aria-label'));
+  await keyboardSlot.focus();
+  await keyboardSlot.press('Enter');
+  await keyboardSlot.press('Space');
+  assert.equal(await wing.locator('#wingGrid .slot').first().getAttribute('aria-pressed'), 'true', 'Keyboard slot pickup was not announced.');
+  await wing.locator('#wingGrid .slot').first().press('Enter');
+  await wing.locator('#btnResetWing').click();
   await wing.locator('#btnSound').click();
   for (const slot of [0, 8, 3, 5]) await wing.locator('#wingGrid .slot').nth(slot).click();
   assert.equal(await wing.locator('#btnNextWing').isDisabled(), false, 'The Quiet Wing valid first layout was not accepted.');
@@ -112,6 +130,90 @@ try {
   const wingSave = await wing.evaluate(() => JSON.parse(localStorage.getItem('quiet_wing_v2_save') || '{}'));
   assert.equal(wingSave.w1, 100, 'The Quiet Wing did not save its first sealed wing.');
   await wingPage.close();
+
+  const importedMobileContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: 'block',
+  });
+  for (const [id, file] of [
+    ['liminal-vault', 'liminal-vault.html'],
+    ['resonance', 'resonance.html'],
+    ['until-0559', 'until-0559.html'],
+    ['quiet-wing', 'quiet-wing.html'],
+    ['tethered-void', 'tethered-void.html'],
+  ]) {
+    const mobileGamePage = await importedMobileContext.newPage();
+    mobileGamePage.on('pageerror', error => pageErrors.push(id + '-mobile: ' + error.message));
+    await mobileGamePage.goto(base + 'apps/' + id + '/', { waitUntil: 'domcontentloaded' });
+    await mobileGamePage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
+    const mobileFrame = mobileGamePage.frames().find(frame => frame.url().endsWith('/games/' + file));
+    assert.ok(mobileFrame, id + ' did not load inside the mobile CURIOID route.');
+    const dimensions = await mobileGamePage.evaluate(() => {
+      const frame = document.querySelector('iframe');
+      const inner = frame?.contentDocument;
+      return {
+        viewport: document.documentElement.clientWidth,
+        page: document.documentElement.scrollWidth,
+        frameWidth: Math.round(frame?.getBoundingClientRect().width || 0),
+        innerViewport: inner?.documentElement?.clientWidth || 0,
+        innerPage: inner?.documentElement?.scrollWidth || 0,
+      };
+    });
+    assert.equal(dimensions.page, dimensions.viewport, id + ' host page overflows horizontally on phone.');
+    assert.ok(dimensions.frameWidth <= dimensions.viewport, id + ' game frame exceeds the phone width.');
+    assert.ok(dimensions.innerPage <= dimensions.innerViewport + 2, id + ' game content overflows horizontally inside its frame.');
+
+    if (id === 'liminal-vault') {
+      await mobileFrame.locator('#btnOpen').tap();
+      await mobileFrame.locator('#btnBid50').tap();
+      assert.equal((await mobileFrame.locator('#bidLeader').textContent())?.trim(), 'YOU');
+    } else if (id === 'resonance') {
+      await mobileFrame.locator('#startBtn').tap();
+      await mobileFrame.evaluate(() => {
+        for (const [selector, value] of [['#pitchSlider', '220'], ['#blendSlider', '30'], ['#phaseSlider', '0.50']]) {
+          const input = document.querySelector(selector);
+          input.value = value;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+      const stage = mobileFrame.locator('#canvas');
+      const size = await stage.boundingBox();
+      await stage.tap({ position: { x: size.width * 0.5, y: size.height * 0.22 } });
+      await mobileFrame.waitForFunction(() => document.querySelector('#stagePills .pill')?.classList.contains('solved'), null, { timeout: 10000 });
+      assert.equal(await mobileFrame.locator('#pitchSlider').getAttribute('aria-labelledby'), 'pitchSliderLabel');
+    } else if (id === 'until-0559') {
+      await mobileFrame.locator('#btnLog').tap();
+      const persistent = await mobileFrame.evaluate(() => JSON.parse(localStorage.getItem('until_0559_save_v2') || '{}'));
+      assert.equal(persistent.persistedClues?.length, 1, 'Until 05:59 touch action did not save its clue.');
+      await mobileFrame.locator('#stationCanvas').press('Enter');
+      assert.ok(await mobileFrame.locator('#arrName').textContent());
+    } else if (id === 'quiet-wing') {
+      const slot = mobileFrame.locator('#wingGrid .slot').first();
+      assert.equal(await slot.getAttribute('role'), 'button');
+      assert.ok(await slot.getAttribute('aria-label'));
+      await slot.tap();
+      await mobileFrame.locator('#btnReturnCart').tap();
+      for (const index of [0, 8, 3, 5]) await mobileFrame.locator('#wingGrid .slot').nth(index).tap();
+      await mobileFrame.locator('#btnNextWing').tap();
+      assert.equal((await mobileFrame.locator('#hudSealed').textContent())?.trim(), '1/4');
+    } else {
+      await mobileFrame.locator('#ov-prompt').tap();
+      await mobileFrame.locator('#overlay').waitFor({ state: 'hidden' });
+      await mobileFrame.locator('[data-control="left"]').tap();
+      assert.equal(await mobileFrame.locator('[data-control="left"]').getAttribute('aria-pressed'), 'false');
+    }
+    await mobileGamePage.setViewportSize({ width: 844, height: 390 });
+    const landscape = await mobileGamePage.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      page: document.documentElement.scrollWidth,
+    }));
+    assert.equal(landscape.page, landscape.viewport, id + ' host page overflows horizontally in phone landscape.');
+    await mobileGamePage.close();
+  }
+  await importedMobileContext.close();
 
   const voidPage = await context.newPage();
   voidPage.on('pageerror', error => pageErrors.push('tethered-void: ' + error.message));
