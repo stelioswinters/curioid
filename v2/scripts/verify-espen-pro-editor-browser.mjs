@@ -319,6 +319,62 @@ try {
       beforeTrim, afterTrim: afterTrim.end, afterTrimStart: afterTrim.start, trimDelta, trimLane, trimBox, trimY,
     }));
 
+  // Move the second segment between the visible video lanes and preserve its timing.
+  const movableVideoId = splitVideo[1].id;
+  const beforeLaneMove = await page.evaluate(id => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === id);
+    return { start: clip.start, end: clip.end, trackIndex: Number(clip.trackIndex) || 0 };
+  }, movableVideoId);
+  assert.equal(beforeLaneMove.trackIndex, 0, 'Newly imported video should begin on Video 1.');
+  const dragClipToLane = async (sourceClip, targetLane) => {
+    await targetLane.scrollIntoViewIfNeeded();
+    await sourceClip.scrollIntoViewIfNeeded();
+    let sourceBox = await sourceClip.boundingBox();
+    let targetBox = await targetLane.boundingBox();
+    if (!sourceBox || !targetBox) {
+      await page.locator('.tracks-scroll').evaluate(element => { element.scrollTop = element.scrollHeight; });
+      sourceBox = await sourceClip.boundingBox();
+      targetBox = await targetLane.boundingBox();
+    }
+    assert.ok(sourceBox && targetBox && sourceBox.width > 20 && targetBox.height >= 30,
+      'Both source clip and destination video lane must be visible for track movement.');
+    const x = sourceBox.x + sourceBox.width / 2;
+    const fromY = sourceBox.y + sourceBox.height / 2;
+    const toY = targetBox.y + targetBox.height / 2;
+    await page.mouse.move(x, fromY);
+    await page.mouse.down();
+    await page.mouse.move(x, toY, { steps: 8 });
+    await page.mouse.up();
+  };
+  await dragClipToLane(
+    page.locator('#lane-media-0 .clip.media').nth(1),
+    page.locator('#lane-media-1'),
+  );
+  await page.waitForFunction(({ id }) => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === id);
+    return Number(clip?.trackIndex) === 1 && clip?.mediaLayout === 'pip';
+  }, { id: movableVideoId }, { timeout: 5000 });
+  const video2State = await page.evaluate(id => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === id);
+    return { start: clip.start, end: clip.end, trackIndex: Number(clip.trackIndex), mediaLayout: clip.mediaLayout };
+  }, movableVideoId);
+  assert.ok(Math.abs(video2State.start - beforeLaneMove.start) < 0.04
+    && Math.abs(video2State.end - afterTrim.end) < 0.04,
+    'Moving a clip between video lanes must not change its timeline range: ' + JSON.stringify({ beforeLaneMove, video2State }));
+  assert.equal(video2State.mediaLayout, 'pip', 'Overlay video lanes should select picture-in-picture layout.');
+
+  await dragClipToLane(
+    page.locator('#lane-media-1 .clip.media').last(),
+    page.locator('#lane-media-0'),
+  );
+  await page.waitForFunction(({ id }) => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === id);
+    return Number(clip?.trackIndex || 0) === 0 && clip?.mediaLayout === 'full';
+  }, { id: movableVideoId }, { timeout: 5000 });
+  console.log('Espen Pro multi-track movement acceptance passed:', JSON.stringify({
+    clipId: movableVideoId, video2: video2State, video1LayoutAfterReturn: 'full', timelineRangePreserved: true,
+  }));
+
   // Save both timeline segments and the shared source through CURIOID storage.
   await page.locator('[data-espen-project-title]').fill('Chromium Video Round Trip');
   await page.locator('[data-espen-project-save]').click();
