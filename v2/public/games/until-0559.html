@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNTIL 05:59 // Platform Zero Night Shift</title>
+  <style>
+    :root {
+      --bg: #070a0f;
+      --panel: #0e141e;
+      --panel-2: #141d2b;
+      --border: #223147;
+      --text: #e7eff9;
+      --muted: #889ab3;
+      --amber: #eab308;
+      --teal: #38bdf8;
+      --mint: #34d399;
+      --violet: #a78bfa;
+      --rose: #fb7185;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      background: radial-gradient(circle at 60% 15%, #121d2e 0%, var(--bg) 74%);
+      color: var(--text);
+      font-family: var(--sans);
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-wrap { display: flex; align-items: center; gap: 12px; }
+
+    .clock-box {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--amber);
+      background: #080c13;
+      border: 1px solid rgba(234, 179, 8, 0.38);
+      padding: 6px 12px;
+      border-radius: 8px;
+      letter-spacing: 0.06em;
+    }
+
+    .clock-box.urgent {
+      color: var(--rose);
+      border-color: rgba(251, 113, 133, 0.55);
+    }
+
+    .sub-title h1 { font-size: 16px; letter-spacing: 0.08em; }
+    .sub-title p { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .stat {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .stat span { color: var(--muted); margin-right: 5px; }
+
+    .ghost-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .ghost-btn:hover { color: var(--text); border-color: var(--muted); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 940px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+    }
+    .card + .card { margin-top: 14px; }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .card-title { font-size: 14px; font-weight: 700; letter-spacing: 0.03em; }
+    .tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--teal);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    canvas#stationCanvas:focus-visible { outline: 3px solid #8ee4d2; outline-offset: 3px; }
+    canvas#stationCanvas {
+      width: 100%;
+      height: 245px;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #06090e;
+      cursor: pointer;
+    }
+
+    .arrival-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .arrival-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .arrival-name { font-size: 15px; font-weight: 700; }
+    .arrival-meta { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .arrival-clue { font-size: 13px; line-height: 1.5; color: var(--text); }
+    .arrival-ping {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--violet);
+      margin-top: 7px;
+      min-height: 16px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    @media (max-width: 720px) { .actions { grid-template-columns: repeat(2, 1fr); } }
+
+    .btn {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 10px 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.08s, border-color 0.15s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--amber); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .btn-primary { background: rgba(234, 179, 8, 0.15); border-color: var(--amber); color: var(--amber); }
+    .btn-ping { border-color: rgba(167, 139, 250, 0.48); color: var(--violet); }
+    .btn-route { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.5); color: var(--mint); }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .tab-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active { background: rgba(56, 189, 248, 0.15); border-color: var(--teal); color: var(--teal); }
+
+    .list { display: flex; flex-direction: column; gap: 8px; max-height: 270px; overflow-y: auto; }
+
+    .entry {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.44;
+    }
+    .entry.persisted { border-color: rgba(167, 139, 250, 0.45); }
+    .entry.insight { border-color: rgba(52, 211, 153, 0.45); }
+    .entry-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .log {
+      font-family: var(--mono);
+      font-size: 11px;
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #070a10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .c-mint { color: var(--mint); }
+    .c-amber { color: var(--amber); }
+    .c-violet { color: var(--violet); }
+    .c-rose { color: var(--rose); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-wrap">
+        <div class="clock-box" id="clockDisplay">00:00</div>
+        <div class="sub-title">
+          <h1>UNTIL 05:59</h1>
+          <p id="loopSubtitle">LOOP #1 · PLATFORM ZERO · ZERO JUMP SCARES</p>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="stat"><span>SIGNAL</span><strong id="hudSignal" style="color:var(--teal)">100%</strong></div>
+        <div class="stat"><span>RESOLVED</span><strong id="hudResolved" style="color:var(--mint)">0/5</strong></div>
+        <div class="stat"><span>LOOP CLUES</span><strong id="hudClues" style="color:var(--violet)">0</strong></div>
+      </div>
+
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="ghost-btn" id="btnPause">PAUSE</button>
+        <button class="ghost-btn" id="btnSound" aria-pressed="true" aria-label="Mute sound">AUDIO: ON</button>
+        <button class="ghost-btn" id="btnResetLoop">RESET TO 00:00</button>
+        <button class="ghost-btn" id="btnWipeAll">WIPE SAVE</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Platform Zero Feed</div>
+            <span class="tag" id="phaseTag">QUIET HOURS</span>
+          </div>
+
+          <canvas id="stationCanvas" width="740" height="245" role="button" tabindex="0" aria-label="Platform Zero station view. Activate to cycle the arriving figure."></canvas>
+
+          <div class="arrival-box">
+            <div class="arrival-top">
+              <div class="arrival-name" id="arrName">Awaiting arrival...</div>
+              <div class="arrival-meta" id="arrMeta">BENCH A · --:--</div>
+            </div>
+            <div class="arrival-clue" id="arrClue"></div>
+            <div class="arrival-ping" id="arrPing"></div>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="btnLog">LOG CLUE [L]</button>
+            <button class="btn btn-ping" id="btnPing">ECHO PING (-12%) [P]</button>
+            <button class="btn btn-route" id="btnRoute">RESOLVE [R]</button>
+            <button class="btn" id="btnCycle">NEXT FIGURE [N]</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Station Telemetry Log</div>
+            <span class="tag" style="color:var(--amber); border-color:rgba(234,179,8,0.35); background:rgba(234,179,8,0.08);">05:59 LOOP</span>
+          </div>
+          <div class="log" id="logFeed"></div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="clues">Loop Clues</button>
+            <button class="tab-btn" data-tab="insights">Station Truth</button>
+            <button class="tab-btn" data-tab="cases">Dossier</button>
+          </div>
+
+          <div id="tab-clues" class="list"></div>
+          <div id="tab-insights" class="list hidden"></div>
+          <div id="tab-cases" class="list hidden"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    /* ---------- PROCEDURAL SOUND ENGINE (NO JUMP SCARES) ---------- */
+    const AudioEngine = (() => {
+      let ctx = null, enabled = true;
+      function ensure() {
+        if (!enabled) return null;
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function tone(freq, type = "sine", dur = 0.25, peak = 0.045, endFreq = null) {
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.03);
+      }
+      return {
+        toggle() { enabled = !enabled; return enabled; },
+        log() { tone(523.25, "triangle", 0.15, 0.04); },
+        pingSolid() { tone(440, "sine", 0.32, 0.045, 330); },
+        pingEcho() { tone(293.66, "triangle", 0.4, 0.045, 220); setTimeout(() => tone(261.63, "sine", 0.3, 0.025), 130); },
+        resolve() { tone(392, "sine", 0.2, 0.045); setTimeout(() => tone(587.33, "sine", 0.28, 0.045), 105); },
+        chimeTick() { tone(660, "sine", 0.14, 0.02); },
+        loopReset() { tone(220, "sine", 0.45, 0.035, 110); }
+      };
+    })();
+
+    /* ---------- PLATFORM FIGURES & STATION TRUTH ---------- */
+    const FIGURES = [
+      {
+        id: "martha",
+        name: "Woman in Raincoat",
+        isEcho: false,
+        bench: "Bench A",
+        clue: "Holds a dry paper ticket stamped for the 00:15 Local; umbrella is folded.",
+        echoHint: "Solid step cadence; real passenger waiting for the early train.",
+        actionLabel: "ROUTE TO 00:15 LOCAL"
+      },
+      {
+        id: "echo_conductor",
+        name: "Conductor's Silhouette",
+        isEcho: true,
+        bench: "Bench B",
+        clue: "Checks a pocket watch frozen at 05:59 while humming a departing bell.",
+        echoHint: "Hollow, delayed return-an echo repeating the last minute of a loop.",
+        actionLabel: "ANCHOR MEMORY ECHO"
+      },
+      {
+        id: "tomas",
+        name: "Night Shift Porter",
+        isEcho: false,
+        bench: "Bench C",
+        clue: "Carries a warm thermos and asks which track the maintenance cart uses.",
+        echoHint: "Grounded double-echo; physical presence on Platform Zero.",
+        actionLabel: "ROUTE TO CREW BAY"
+      },
+      {
+        id: "echo_child",
+        name: "Figure by Clock Post",
+        isEcho: true,
+        bench: "Bench A",
+        clue: "Drops a coin that dissolves into pale light before hitting the stone.",
+        echoHint: "Phased shimmer-residual imprint rather than a living traveler.",
+        actionLabel: "ANCHOR MEMORY ECHO"
+      },
+      {
+        id: "clara",
+        name: "Archivist w/ Satchel",
+        isEcho: false,
+        bench: "Bench B",
+        clue: "Searches for Platform Zero's lost logbook; coat smells of cedar and rain.",
+        echoHint: "Clear, steady echo; genuine passenger seeking the waiting room.",
+        actionLabel: "ROUTE TO WAITING ROOM"
+      }
+    ];
+
+    const INSIGHTS = [
+      {
+        reqClues: 1,
+        title: "Why the Clock Stops at 05:59",
+        body: "Platform Zero never crosses into 06:00; the station bell folds time back to 00:00 whenever the night train passes unboarded."
+      },
+      {
+        reqClues: 3,
+        title: "Residual Echoes vs. Travelers",
+        body: "Echoes repeat moments from earlier loops. Anchoring them stabilizes your signal instead of costing extra effort."
+      },
+      {
+        reqClues: 5,
+        title: "The Platform Zero Pattern",
+        body: "Every figure you understand across loops makes the next shift sharper-mastery comes from pattern memory, not speed or shock."
+      }
+    ];
+
+    const STORAGE_KEY = "until_0559_save_v2";
+
+    let persistent = loadPersistent();
+    let shift = createShift(persistent.loopNum);
+    let paused = false;
+    let pausedByVisibility = false;
+    let pulseWaves = [];
+    let tickAccum = 0;
+
+    function loadPersistent() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (raw && typeof raw.loopNum === "number") {
+          return {
+            loopNum: Math.max(1, raw.loopNum),
+            persistedClues: Array.isArray(raw.persistedClues) ? raw.persistedClues : []
+          };
+        }
+      } catch {}
+      return { loopNum: 1, persistedClues: [] };
+    }
+
+    function savePersistent() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(persistent));
+      } catch {}
+    }
+
+    function createShift(loopNum) {
+      return {
+        loopNum,
+        minutes: 0, // 0 = 00:00, 359 = 05:59
+        signal: 100,
+        resolvedIds: [],
+        currentIdx: 0,
+        pinged: false,
+        lastPingText: ""
+      };
+    }
+
+    function formatClock(totalMins) {
+      const m = Math.max(0, Math.min(359, Math.floor(totalMins)));
+      return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    }
+
+    function addLog(text, cls = "") {
+      const el = document.getElementById("logFeed");
+      const line = document.createElement("div");
+      if (cls) line.className = cls;
+      line.textContent = `[${formatClock(shift.minutes)}] ${text}`;
+      el.prepend(line);
+      while (el.children.length > 60) el.removeChild(el.lastChild);
+    }
+
+    function currentFigure() {
+      return FIGURES[shift.currentIdx % FIGURES.length];
+    }
+
+    function renderAll() {
+      const clockEl = document.getElementById("clockDisplay");
+      clockEl.textContent = formatClock(shift.minutes);
+      clockEl.classList.toggle("urgent", shift.minutes >= 300);
+
+      document.getElementById("loopSubtitle").textContent =
+        `LOOP #${shift.loopNum} · PLATFORM ZERO · ZERO JUMP SCARES`;
+      document.getElementById("hudSignal").textContent = `${Math.max(0, Math.round(shift.signal))}%`;
+      document.getElementById("hudResolved").textContent = `${shift.resolvedIds.length}/${FIGURES.length}`;
+      document.getElementById("hudClues").textContent = String(persistent.persistedClues.length);
+
+      const phaseTag = document.getElementById("phaseTag");
+      if (shift.minutes < 120) phaseTag.textContent = "QUIET HOURS";
+      else if (shift.minutes < 285) phaseTag.textContent = "ECHO DRIFT";
+      else phaseTag.textContent = "APPROACHING 05:59";
+
+      const fig = currentFigure();
+      const isDone = shift.resolvedIds.includes(fig.id);
+      const isLogged = persistent.persistedClues.some(c => c.id === fig.id);
+
+      document.getElementById("arrName").textContent = fig.name + (isDone ? " · [RESOLVED]" : "");
+      document.getElementById("arrMeta").textContent =
+        `${fig.bench.toUpperCase()} · ${fig.isEcho ? "ECHO SIGNATURE" : "PASSENGER"}`;
+      document.getElementById("arrClue").textContent = fig.clue;
+      document.getElementById("arrPing").textContent = shift.lastPingText;
+
+      const btnLog = document.getElementById("btnLog");
+      const btnPing = document.getElementById("btnPing");
+      const btnRoute = document.getElementById("btnRoute");
+
+      btnLog.textContent = isLogged ? "CLUE SAVED ✓" : "LOG CLUE [L]";
+      btnPing.disabled = shift.signal < 12 || isDone;
+      btnRoute.textContent = fig.actionLabel;
+      btnRoute.disabled = isDone;
+
+      renderCluesTab();
+      renderInsightsTab();
+      renderCasesTab();
+    }
+
+    function renderCluesTab() {
+      const box = document.getElementById("tab-clues");
+      if (!persistent.persistedClues.length) {
+        box.innerHTML = `<div class="entry"><div class="entry-top"><span>LOOP MEMORY EMPTY</span><span>LOOP #${shift.loopNum}</span></div>Log clues from figures on Platform Zero-they persist across every 05:59 reset.</div>`;
+        return;
+      }
+      box.innerHTML = persistent.persistedClues.map(c => `
+        <div class="entry persisted">
+          <div class="entry-top"><span>${c.name}</span><span>LOOP #${c.loop}</span></div>
+          <div>${c.clue}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderInsightsTab() {
+      const box = document.getElementById("tab-insights");
+      const count = persistent.persistedClues.length;
+      box.innerHTML = INSIGHTS.map(ins => {
+        const unlocked = count >= ins.reqClues;
+        return `
+          <div class="entry ${unlocked ? "insight" : ""}">
+            <div class="entry-top"><span>${unlocked ? ins.title : "LOCKED INSIGHT"}</span><span>${unlocked ? "UNLOCKED" : `${count}/${ins.reqClues} CLUES`}</span></div>
+            <div>${unlocked ? ins.body : "Log more persisted clues across loops to decode this station note."}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderCasesTab() {
+      const box = document.getElementById("tab-cases");
+      box.innerHTML = FIGURES.map(f => {
+        const done = shift.resolvedIds.includes(f.id);
+        return `
+          <div class="entry">
+            <div class="entry-top"><span>${f.name}</span><span style="color:${done ? "var(--mint)" : "var(--muted)"}">${done ? "RESOLVED" : "ACTIVE"}</span></div>
+            <div>${f.bench} · ${f.isEcho ? "Echo" : "Passenger"}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* ---------- ACTIONS ---------- */
+    function handleLogClue() {
+      const fig = currentFigure();
+      if (!persistent.persistedClues.some(c => c.id === fig.id)) {
+        persistent.persistedClues.push({
+          id: fig.id,
+          name: fig.name,
+          clue: fig.clue,
+          loop: shift.loopNum
+        });
+        savePersistent();
+        AudioEngine.log();
+        addLog(`Persisted clue logged: ${fig.name}.`, "c-violet");
+      } else {
+        addLog(`Clue for ${fig.name} is already in Loop Memory.`);
+      }
+      renderAll();
+    }
+
+    function handlePing() {
+      const fig = currentFigure();
+      if (shift.signal < 12 || shift.resolvedIds.includes(fig.id)) return;
+      shift.signal = Math.max(0, shift.signal - 12);
+      shift.pinged = true;
+      shift.lastPingText = `Echo Readout: ${fig.echoHint}`;
+
+      const rect = canvas.getBoundingClientRect();
+      pulseWaves.push({
+        x: rect.width * 0.5,
+        y: rect.height * 0.62,
+        r: 10,
+        maxR: rect.width * 0.45,
+        alpha: 0.85,
+        color: fig.isEcho ? "#a78bfa" : "#38bdf8"
+      });
+
+      if (fig.isEcho) AudioEngine.pingEcho();
+      else AudioEngine.pingSolid();
+
+      addLog(`Pinged ${fig.name}: ${fig.isEcho ? "phased echo" : "solid return"}.`, fig.isEcho ? "c-violet" : "c-mint");
+      renderAll();
+    }
+
+    function handleRoute() {
+      const fig = currentFigure();
+      if (shift.resolvedIds.includes(fig.id)) return;
+
+      const hasMemory = persistent.persistedClues.some(c => c.id === fig.id);
+      const bonus = (shift.pinged ? 8 : 0) + (hasMemory ? 6 : 0);
+      shift.signal = Math.min(100, shift.signal + bonus);
+      shift.resolvedIds.push(fig.id);
+      AudioEngine.resolve();
+
+      addLog(`${fig.actionLabel} - ${fig.name} resolved${bonus ? ` (+${bonus}% signal)` : ""}.`, "c-mint");
+      cycleFigure(true);
+      renderAll();
+    }
+
+    function cycleFigure(preferUnresolved = false) {
+      if (preferUnresolved) {
+        for (let i = 1; i <= FIGURES.length; i++) {
+          const idx = (shift.currentIdx + i) % FIGURES.length;
+          if (!shift.resolvedIds.includes(FIGURES[idx].id)) {
+            shift.currentIdx = idx;
+            shift.pinged = false;
+            shift.lastPingText = "";
+            return;
+          }
+        }
+      }
+      shift.currentIdx = (shift.currentIdx + 1) % FIGURES.length;
+      shift.pinged = false;
+      shift.lastPingText = "";
+    }
+
+    function resetLoop(reason = "05:59 bell") {
+      AudioEngine.loopReset();
+      persistent.loopNum += 1;
+      savePersistent();
+      addLog(`${reason} - Loop snapped back to 00:00 (Loop #${persistent.loopNum}).`, "c-amber");
+      shift = createShift(persistent.loopNum);
+      renderAll();
+    }
+
+    /* ---------- CANVAS RENDERER ---------- */
+    const canvas = document.getElementById("stationCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function renderCanvas(now) {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const fig = currentFigure();
+      const done = shift.resolvedIds.includes(fig.id);
+
+      ctx.clearRect(0, 0, w, h);
+
+      const lampGlow = ctx.createRadialGradient(w * 0.5, 20, 8, w * 0.5, h * 0.55, w * 0.62);
+      lampGlow.addColorStop(0, "rgba(234, 179, 8, 0.11)");
+      lampGlow.addColorStop(1, "rgba(6, 9, 14, 0.96)");
+      ctx.fillStyle = lampGlow;
+      ctx.fillRect(0, 0, w, h);
+
+      const deckY = h * 0.74;
+      ctx.fillStyle = "#111824";
+      ctx.fillRect(0, deckY, w, h - deckY);
+
+      ctx.strokeStyle = "rgba(234, 179, 8, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, deckY);
+      ctx.lineTo(w, deckY);
+      ctx.stroke();
+
+      // Bench markers
+      ["BENCH A", "BENCH B", "BENCH C"].forEach((label, idx) => {
+        const bx = w * (0.22 + idx * 0.28);
+        ctx.fillStyle = fig.bench.endsWith(label.slice(-1)) ? "#38bdf8" : "#4b5d78";
+        ctx.font = "10px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(label, bx, deckY + 20);
+      });
+
+      // Figure silhouette
+      const fx = w * 0.5 + (fig.isEcho ? Math.sin(now * 0.0014) * 12 : 0);
+      const fy = deckY;
+      const alpha = done ? 0.35 : (fig.isEcho ? 0.52 + Math.sin(now * 0.004) * 0.2 : 0.92);
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.15, alpha);
+      ctx.fillStyle = fig.isEcho ? "#a78bfa" : "#e7eff9";
+      ctx.beginPath();
+      ctx.arc(fx, fy - 52, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(fx, fy - 40);
+      ctx.lineTo(fx - 16, fy);
+      ctx.lineTo(fx + 16, fy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      for (let i = pulseWaves.length - 1; i >= 0; i--) {
+        const p = pulseWaves[i];
+        p.r += 3.3;
+        p.alpha *= 0.968;
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        if (p.r > p.maxR || p.alpha < 0.02) pulseWaves.splice(i, 1);
+      }
+
+      requestAnimationFrame(renderCanvas);
+    }
+
+    /* ---------- CLOCK LOOP ---------- */
+    let lastTime = performance.now();
+    function tickClock(now) {
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      if (!paused) {
+        tickAccum += dt;
+        if (tickAccum >= 1.5) {
+          tickAccum -= 1.5;
+          shift.minutes += 1;
+          shift.signal = Math.min(100, shift.signal + 0.4);
+
+          if (shift.minutes >= 359) {
+            resetLoop("05:59 reached");
+          } else {
+            if (shift.minutes % 60 === 0) AudioEngine.chimeTick();
+            renderAll();
+          }
+        }
+      }
+      requestAnimationFrame(tickClock);
+    }
+
+    document.getElementById("btnLog").addEventListener("click", handleLogClue);
+    document.getElementById("btnPing").addEventListener("click", handlePing);
+    document.getElementById("btnRoute").addEventListener("click", handleRoute);
+    document.getElementById("btnCycle").addEventListener("click", () => {
+      cycleFigure(false);
+      renderAll();
+    });
+
+    canvas.addEventListener("click", () => {
+      cycleFigure(false);
+      renderAll();
+    });
+    canvas.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        event.stopPropagation();
+        cycleFigure(false);
+        renderAll();
+      }
+    });
+
+    const pauseButton = document.getElementById("btnPause");
+    pauseButton.addEventListener("click", () => {
+      paused = !paused;
+      pauseButton.textContent = paused ? "RESUME" : "PAUSE";
+      pauseButton.setAttribute("aria-pressed", String(paused));
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (!paused) {
+          paused = true;
+          pausedByVisibility = true;
+        }
+      } else if (pausedByVisibility) {
+        paused = false;
+        pausedByVisibility = false;
+      }
+      pauseButton.textContent = paused ? "RESUME" : "PAUSE";
+      pauseButton.setAttribute("aria-pressed", String(paused));
+      lastTime = performance.now();
+      tickAccum = 0;
+    });
+
+    document.getElementById("btnSound").addEventListener("click", e => {
+      const enabled = AudioEngine.toggle();
+      e.target.textContent = `AUDIO: ${enabled ? "ON" : "OFF"}`;
+      e.target.setAttribute("aria-pressed", String(enabled));
+      e.target.setAttribute("aria-label", enabled ? "Mute sound" : "Enable sound");
+    });
+
+    document.getElementById("btnResetLoop").addEventListener("click", () => {
+      resetLoop("Manual reset");
+    });
+
+    document.getElementById("btnWipeAll").addEventListener("click", () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      persistent = { loopNum: 1, persistedClues: [] };
+      shift = createShift(1);
+      document.getElementById("logFeed").innerHTML = "";
+      addLog("All saved loop data wiped. Starting fresh at 00:00.");
+      renderAll();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        ["clues", "insights", "cases"].forEach(name => {
+          document.getElementById(`tab-${name}`).classList.toggle("hidden", name !== tab);
+        });
+      });
+    });
+
+    window.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT") return;
+      const k = e.key.toLowerCase();
+      if (k === "l") handleLogClue();
+      else if (k === "p") handlePing();
+      else if (k === "r") handleRoute();
+      else if (k === "n") { cycleFigure(false); renderAll(); }
+    });
+
+    renderAll();
+    addLog("Platform Zero active at 00:00. Log clues, ping echoes, and resolve arrivals before 05:59.");
+    requestAnimationFrame(renderCanvas);
+    requestAnimationFrame(tickClock);
+  </script>
+</body>
+</html>

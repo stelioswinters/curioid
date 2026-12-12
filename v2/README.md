@@ -1,0 +1,94 @@
+# CURIOID 2.0 foundation
+
+This is the isolated CURIOID 2.0 rebuild workspace. The existing root website remains the legacy edition and is not changed by this foundation batch.
+
+## Local development
+
+Requirements: Node.js 22.23.4 or newer and npm. The Node version matches the engine requirement reported by the pinned Astro 7.4.14 package.
+
+```sh
+cd v2
+npm install
+npm run check
+npm run dev
+```
+
+Create the static output with `npm run build`, then review it with `npm run preview`.
+
+The site is configured for the existing `/curioid/` path and static hosting. It does not require a server runtime after build.
+
+## Current migration bridge
+
+- One registry supplies all six discovery categories, counts, 53 primary experience IDs (49 original experiences plus four imported games) and 15 nested workspace modes.
+- Stable legacy IDs remain intact. Dedicated top-level pages such as Espen Pro and THROAT keep their existing document paths.
+- Cross-discovery is metadata on the primary record. It does not duplicate an app or its storage owner.
+- Sandbox remains a hosted Doors98 builder, not another full desktop shell.
+- Original experiences continue to open from the existing edition until their 2.0 implementation passes acceptance.
+
+## Foundation implemented
+
+- Static Astro shell with the original near-black and acid-lime CURIOID visual language, left-hand collection navigation and compact top bar.
+- Homepage flow preserving the hero, featured discovery, intent choices, time picks, connected workshops, Strange Discoveries, catalogue and links to the existing personal tools.
+- Homepage starts in Basic mode. It keeps the hero, featured carousel, intent choices and quick starts visible. The full 53-card catalogue, six connected workshops, five-world story gallery, personal tools and migration detail appear in Advanced mode. Search, intent cards and category shortcuts open Advanced mode automatically. All experiences remain reachable without presenting the full collection at once.
+- Basic mode includes a compact Advanced-mode prompt and direct Field Notes and saved-project shortcuts. The six connected creative workshops use native expandable cards when Advanced mode is open.
+- Eight featured experiences in two four-card turns. The previous/next controls move by four, tablet displays two at once and phone displays one or two with native horizontal swipe within the same four-item turn.
+- Search across primary experiences and their nested-mode names, six category filters and functional intent-to-category navigation.
+- App manifest/context/lifecycle contracts plus a small host that blocks duplicate mounts, supports pause/resume/save, aborts on disposal and cleans resources in reverse registration order.
+- Source-derived inventory report, registry assertions and app-host lifecycle tests.
+
+The foundation is isolated from the root application. It has not been merged, preview-deployed or production-deployed. Existing local storage and project records are not accessed or migrated by this batch.
+
+## Responsive visual capture
+
+`npm run capture:visual` captures the current public homepage and the built 2.0 preview at 1440×900, 1280×800, 820×1180 and 390×844. It records layout metrics and checks the Basic default, Advanced catalogue reveal, expandable workshops, four-card carousel grouping, responsive visible-card counts, horizontal overflow, group navigation, category filtering and Espen Pro search. `npm run check:homepage-browser` separately exercises the mode switch, search, category shortcuts and workshop keyboard behavior on desktop and phone. CI uploads paired screenshots and metrics as a run artifact. The comparison remains pending when the source homepage cannot be captured, and the workflow never substitutes a mock source screenshot.
+
+## Responsive visual comparison
+
+The foundation workflow checks out the protected `main` source snapshot at `4fb229efa31144272f51c03135b5de3475507421` into `legacy-reference/`, serves it at `/curioid/`, and captures it beside the exact-head 2.0 preview at desktop, laptop, tablet and phone sizes. The checkout directory is ignored and is not included in the 2.0 build. The current custom-domain URL is probed separately because CI browser requests to it may be denied.
+
+
+## First migrated app pilot: One-Button Ritual
+
+One-Button Ritual is the first 2.0 app pilot. It has a dedicated route at
+`/curioid/apps/one-button-ritual/` and is launched directly from the canonical
+Games catalogue. Its original route remains available from the app page.
+
+The pilot demonstrates the first-party `ExperienceHost` contract, pause/resume/save/dispose
+lifecycle, and an app-owned IndexedDB namespace:
+`one-button-ritual/records`. Its best-chain value is migrated from the exact legacy
+localStorage key `curioid-ritual-best-chain-v4` through the read-only allowlist.
+The legacy key is never written, removed, or cleared. New best-chain updates use the
+2.0 storage adapter and a Web Lock so simultaneous tabs cannot replace a higher record
+with a lower score.
+
+The game retains the original 50-round single-mark / dual-lock rules, accelerating
+pointer and target, and tightening timing window. Rules are independently checked,
+and CI exercises a real browser launch, legacy-value migration, a live timing hit,
+IndexedDB persistence, reload recovery, and homepage launch routing.
+
+This is one accepted migration pilot only after its exact-head CI and browser step pass.
+It does not mean the remaining game catalogue has been migrated.
+
+
+## Doors98 and Sandbox 2.0 hosted migration pilot
+
+Doors98 is the single desktop host at `/curioid/apps/doors98/`. Sandbox is a hosted child
+workspace, opened at `/curioid/apps/doors98/?workspace=sandbox-os`; it does not create
+a second desktop shell. The hosted-child manifest declares `parentId: dead-interface`,
+and the app host rejects hosted apps without an explicit parent identity.
+
+The pilot gives Doors98 its own desktop-preference namespace
+`dead-interface/desktop`, while Sandbox owns its documents in
+`sandbox-os/workspaces`. The two records cannot overwrite one another through the
+app-storage adapter. Sandbox HTML/CSS previews run in an opaque-origin iframe with
+no scripts, same-origin access, external network, forms, nested frames or objects.
+Workspace save, import and export are scoped to Sandbox.
+
+Existing legacy databases `Doors98_C_Memory`, `curioid-user-desktops-v1`,
+`curioid-user-worlds-v1` and `curioid-os-studio-drafts-v1` remain catalogued as
+read-only migration sources. This pilot does not open, upgrade, migrate, clear or
+rewrite them. The 2.0 app uses only `curioid-v2-storage-v1`.
+
+This is a focused hosted lifecycle and storage-ownership pilot, not a claim that the
+full Doors98 feature catalogue or v86 Virtual PC has been migrated. The legacy
+operating-system bundle remains intact for capabilities not yet ported.

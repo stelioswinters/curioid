@@ -1,0 +1,522 @@
+import assert from 'node:assert/strict';
+import { readFile, stat } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const port=4352, base='http://127.0.0.1:4352/curioid/';
+function makeToneWav(durationSeconds = 0.35, sampleRate = 44100) {
+  const frames = Math.floor(durationSeconds * sampleRate);
+  const bytes = Buffer.alloc(44 + frames * 2);
+  bytes.write('RIFF', 0); bytes.writeUInt32LE(bytes.length - 8, 4); bytes.write('WAVE', 8);
+  bytes.write('fmt ', 12); bytes.writeUInt32LE(16, 16); bytes.writeUInt16LE(1, 20);
+  bytes.writeUInt16LE(1, 22); bytes.writeUInt32LE(sampleRate, 24);
+  bytes.writeUInt32LE(sampleRate * 2, 28); bytes.writeUInt16LE(2, 32);
+  bytes.writeUInt16LE(16, 34); bytes.write('data', 36); bytes.writeUInt32LE(frames * 2, 40);
+  for (let frame = 0; frame < frames; frame += 1) {
+    const sample = Math.sin(2 * Math.PI * 440 * frame / sampleRate) * 0.18;
+    bytes.writeInt16LE(Math.round(sample * 32767), 44 + frame * 2);
+  }
+  return bytes;
+}
+async function installEditorVideoProbe(page) {
+  await page.evaluate(() => {
+    const prototype = CanvasRenderingContext2D.prototype;
+    if (!window.__espenVideoProbeInstalled) {
+      const originalDrawImage = prototype.drawImage;
+      prototype.drawImage = function (source, ...args) {
+        if (source instanceof HTMLVideoElement && source.src.startsWith('blob:')) {
+          window.__espenVideoElement = source;
+        }
+        return originalDrawImage.call(this, source, ...args);
+      };
+      window.__espenVideoProbeInstalled = true;
+    }
+    window.__espenVideoElement = null;
+  });
+}
+async function seekEditor(page, seconds) {
+  await page.locator('#scrubber').evaluate((element, value) => {
+    element.value = String(value);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  }, seconds);
+}
+const astro=process.platform==='win32'?'node_modules/.bin/astro.cmd':'node_modules/.bin/astro';
+const server=spawn(astro,['dev','--host','127.0.0.1','--port',String(port),'--strictPort'],{cwd:process.cwd(),stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32',shell:process.platform==='win32'});
+let output=''; server.stdout.on('data',chunk=>{output+=chunk.toString();}); server.stderr.on('data',chunk=>{output+=chunk.toString();}); let browser;
+try {
+  let ready=false; for(let i=0;i<60;i++){if(server.exitCode!==null)throw new Error('Astro server exited early.\n'+output);try{const r=await fetch(base,{signal:AbortSignal.timeout(1000)});if(r.ok){ready=true;break;}}catch{}await delay(500);} if(!ready)throw new Error('Astro server did not start.\n'+output);
+  browser=await chromium.launch({headless:true}); const context=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:'block',acceptDownloads:true}); const page=await context.newPage(); const errors=[]; page.on('pageerror',error=>errors.push(error.message));
+  const diagnostics={pageErrors:[],consoleErrors:[],failedRequests:[],badResponses:[]};
+  page.on('console',message=>{if(message.type()==='error')diagnostics.consoleErrors.push(message.text());});
+  page.on('requestfailed',request=>diagnostics.failedRequests.push({url:request.url(),error:request.failure()?.errorText||'request failed'}));
+  page.on('response',response=>{if(response.status()>=400)diagnostics.badResponses.push({url:response.url(),status:response.status()});});
+  page.on('pageerror',error=>diagnostics.pageErrors.push(error.message));
+  const response=await page.goto(base+'apps/espen-pro/',{waitUntil:'domcontentloaded'}); assert.equal(response?.status(),200);
+  await page.waitForFunction(()=>window.CurioidEspenProEditor||document.querySelector('[data-experience-root]')?.dataset.state==='failed',null,{timeout:20000});
+  if(!await page.evaluate(()=>Boolean(window.CurioidEspenProEditor))){
+    const status=await page.locator('[data-espen-project-status]').textContent().catch(()=>null);
+    throw new Error('Espen Pro mount failed before editor readiness. Status: '+status+'. Browser diagnostics: '+JSON.stringify(diagnostics));
+  }
+  await page.waitForFunction(()=>document.querySelector('[data-espen-project-save]')&&document.querySelector('#stage'));
+  assert.equal(await page.evaluate(()=>window.top===window.self),true); assert.equal(await page.locator('iframe').count(),0); assert.equal(await page.title(),'Espen Pro | CURIOID 2.0');
+  assert.equal(await page.locator('#stage').isVisible(),true); assert.equal(await page.locator('#recBtn').isVisible(),true); assert.equal(await page.locator('#exportWebmBtn').isVisible(),true);
+  const effectLibrary=await page.evaluate(()=>({count:window.FX?.length||0,map:window.FX_BY_ID instanceof Map,mapCount:window.FX_BY_ID?.size||0,shown:document.querySelector('#effectCount')?.textContent||''}));
+  assert.equal(effectLibrary.count,61,'Espen Pro did not restore the full effect library.');
+  assert.equal(effectLibrary.map,true,'Espen Pro legacy effect lookup map was not restored.');
+  assert.equal(effectLibrary.mapCount,61,'Espen Pro effect lookup map is incomplete.');
+  assert.equal(await page.evaluate(()=>typeof window.clamp),'function','Espen Pro editor clamp helper was not restored.');
+  assert.match(effectLibrary.shown,/61 FX/);
+  const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz2sAAAAASUVORK5CYII=';
+  const decoderProbe=await page.evaluate(async base64=>{
+    try{const img=new Image();img.src='data:image/png;base64,'+base64;await img.decode();return {ok:true,width:img.naturalWidth,height:img.naturalHeight};}
+    catch(error){return {ok:false,error:String(error)};}
+  },png);
+  assert.equal(decoderProbe.ok,true,'Synthetic PNG did not decode in Chromium: '+JSON.stringify(decoderProbe));
+  await page.evaluate(()=>{
+    const input=document.querySelector('#fileInput');
+    window.__espenFileChangeProbe={attached:Boolean(input),seen:false,files:[]};
+    input?.addEventListener('change',event=>{
+      window.__espenFileChangeProbe={attached:true,seen:true,files:Array.from(event.target.files||[]).map(file=>({name:file.name,type:file.type,size:file.size}))};
+    },{once:true});
+  });
+  await page.locator('#fileInput').setInputFiles({name:'espen-fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+  await page.waitForTimeout(1200);
+  const importProbe=await page.evaluate(()=>({
+    fileChange:window.__espenFileChangeProbe,
+    status:document.querySelector('#statusBar')?.textContent||'',
+    clipCount:document.querySelectorAll('.clip').length,
+    mediaClips:Array.from(document.querySelectorAll('.clip.media')).map(el=>el.textContent?.trim()||'')
+  }));
+  console.log('Espen Pro image import probe:',JSON.stringify(importProbe));
+  assert.ok(importProbe.status.includes('Imported 1 media item(s) locally.'),'Image import did not complete: '+JSON.stringify(importProbe));
+  assert.ok(importProbe.clipCount>=3,'Imported image clip did not appear in the timeline: '+JSON.stringify(importProbe));
+  await page.locator('[data-espen-project-title]').fill('Chromium Editor Round Trip'); await page.locator('[data-espen-project-save]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-espen-project-status]')?.textContent?.includes('Saved Chromium Editor Round Trip'));
+  const saved=await page.evaluate(async()=>{
+    const [model,driverModule,appModule,assetModule]=await Promise.all([import('/curioid/src/experiences/espen-pro-project.ts'),import('/curioid/src/lib/storage/driver.ts'),import('/curioid/src/lib/storage/app-storage.ts'),import('/curioid/src/lib/storage/opfs-assets.ts')]);
+    const driver=new driverModule.IndexedDbRecordStorageDriver(indexedDB); const storage=appModule.createAppStorage(model.ESPEN_PRO_PROJECT_CONTRACT,driver);
+    const record=(await storage.list()).filter(x=>model.validateEspenProProject(x.payload)).find(x=>x.payload.title==='Chromium Editor Round Trip');
+    if(!record)throw new Error('Editor project was not saved to its owner store.'); if(record.ownerAppId!=='espen-pro'||record.namespace!=='espen-pro/projects')throw new Error('Project owner boundary changed.');
+    if(record.payload.mediaAssets.length!==1)throw new Error('Selected image did not persist to OPFS.');
+    const assets=new assetModule.OpfsBinaryAssetStore(); const blob=await assets.get(model.ESPEN_PRO_MEDIA_CONTRACT,record.payload.mediaAssets[0].reference);
+    return {id:record.id,title:record.payload.title,clips:record.payload.project.clips.length,mediaType:blob.type,mediaBytes:blob.size,mediaAssets:record.payload.mediaAssets.length};
+  });
+  assert.equal(saved.title,'Chromium Editor Round Trip'); assert.equal(saved.mediaType,'image/png'); assert.ok(saved.mediaBytes>0);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.CurioidEspenProEditor&&[...document.querySelectorAll('[data-espen-project-picker] option')].some(option=>option.value.startsWith('project-')));
+  const savedOption=page.locator('[data-espen-project-picker] option').filter({hasText:'Chromium Editor Round Trip'}); assert.equal(await savedOption.count(),1);
+  await page.locator('[data-espen-project-picker]').selectOption(await savedOption.getAttribute('value')); await page.locator('[data-espen-project-open]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-espen-project-status]')?.textContent?.includes('Opened Chromium Editor Round Trip'));
+  const openStatus=await page.locator('[data-espen-project-status]').textContent();
+  assert.ok((openStatus||'').includes('1 media clip segment(s) restored, 0 source file(s) need relinking.'),'Saved image source was not restored on project open: '+String(openStatus));
+  const restored=await page.evaluate(()=>{const project=window.CurioidEspenProEditor.getProject(),sources=window.CurioidEspenProEditor.getMediaSources();return {clips:project.clips.length,sourceCount:sources.length,fileName:sources[0]?.fileName,exportRelinkFlag:project.clips.find(x=>x.mediaName==='espen-fixture.png')?.requiresMediaRelink,title:document.querySelector('[data-espen-project-title]')?.value};});
+  assert.ok(restored.clips>=3); assert.equal(restored.sourceCount,1); assert.equal(restored.fileName,'espen-fixture.png'); assert.equal(restored.exportRelinkFlag,true); assert.equal(restored.title,'Chromium Editor Round Trip');
+  await page.locator('[data-espen-project-new]').click(); assert.equal(await page.locator('[data-espen-project-title]').inputValue(),'Untitled project'); assert.equal(await page.locator('[data-espen-project-picker]').inputValue(),'');
+
+  // Export acceptance uses actual browser media APIs and real downloaded files, not
+  // simulated success labels. Screen/camera permission prompts remain a separate device gate.
+  assert.equal(await page.locator('body').evaluate(element => element.classList.contains('minimal-mode')), true,
+    'Espen Pro should start in Minimal View.');
+  await page.locator('#minimalToggleBtn').click();
+  await page.waitForFunction(() => !document.body.classList.contains('minimal-mode'));
+  assert.equal(await page.locator('#exportSrtBtn').isVisible(), true,
+    'Full Studio should reveal advanced export controls.');
+
+  await page.locator('#captionEditor').evaluate(element => { element.value = 'CURIOID export acceptance cue'; });
+  await page.locator('#addCaption').click();
+  const srtDownloadPromise = page.waitForEvent('download', { timeout: 15000 });
+  await page.locator('#exportSrtBtn').click();
+  const srtDownload = await srtDownloadPromise;
+  assert.equal(srtDownload.suggestedFilename(), 'espen-pro-captions.srt');
+  const srtPath = await srtDownload.path(); assert.ok(srtPath);
+  const srtBytes = await readFile(srtPath);
+  assert.match(srtBytes.toString('utf8'), /CURIOID export acceptance cue/);
+  assert.match(srtBytes.toString('utf8'), /00:00:00,000 -->/);
+
+  const pngDownloadPromise = page.waitForEvent('download', { timeout: 15000 });
+  await page.locator('#exportFrameBtn').click();
+  const pngDownload = await pngDownloadPromise;
+  assert.equal(pngDownload.suggestedFilename(), 'espen-pro-frame-to-umbra.png');
+  const pngPath = await pngDownload.path(); assert.ok(pngPath);
+  const pngBytes = await readFile(pngPath);
+  assert.deepEqual([...pngBytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], 'PNG export did not create a real PNG file.');
+  assert.ok((await stat(pngPath)).size > 100, 'PNG export was unexpectedly empty.');
+
+  await page.evaluate(async () => {
+    const editor = window.CurioidEspenProEditor;
+    const project = editor.getProject();
+    const caption = project.clips.find(clip => clip.track === 'caption');
+    if (!caption) throw new Error('The export fixture needs a real caption timeline item.');
+    project.duration = 1.2;
+    project.clips = [{ ...caption, id: 'webm-export-caption', start: 0, end: 1.2, text: 'A real WebM export.' }];
+    await editor.loadProject(project, 'chromium-webm-export.json');
+  });
+  assert.equal(await page.evaluate(() => typeof HTMLCanvasElement.prototype.captureStream === 'function' && typeof MediaRecorder === 'function'), true,
+    'Chromium does not expose the real canvas and MediaRecorder APIs required for WebM export.');
+  const webmDownloadPromise = page.waitForEvent('download', { timeout: 45000 });
+  await page.locator('#exportWebmBtn').click();
+  const webmDownload = await webmDownloadPromise;
+  assert.equal(webmDownload.suggestedFilename(), 'espen-pro-video.webm');
+  const webmPath = await webmDownload.path(); assert.ok(webmPath);
+  assert.ok((await stat(webmPath)).size > 1000, 'WebM export did not produce a non-empty recording.');
+  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Export complete'), null, { timeout: 10000 });
+
+  // Use a checked-in, finite-duration VP8 WebM file for deterministic media acceptance.
+  const videoBuffer = await readFile(new URL('./fixtures/espen-pro-video.webm', import.meta.url));
+  assert.equal(videoBuffer.length, 2288, 'The finite-duration VP8 fixture changed unexpectedly.');
+  await installEditorVideoProbe(page);
+  await page.locator('#fileInput').setInputFiles({
+    name: 'espen-video-fixture.webm', mimeType: 'video/webm', buffer: videoBuffer,
+  });
+  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Imported 1 media item(s) locally.'), null, { timeout: 15000 });
+  await page.locator('#playBtn').click();
+  await page.waitForFunction(() => {
+    const media = window.__espenVideoElement;
+    return media && media.readyState >= 2 && !media.paused && media.currentTime > 0.12;
+  }, null, { timeout: 10000 });
+  const videoImport = await page.evaluate(() => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.kind === 'video');
+    const media = window.__espenVideoElement;
+    return {
+      clip: clip && { start: clip.start, end: clip.end, sourceStart: clip.sourceStart, name: clip.mediaName, sourceId: clip.mediaSourceId },
+      media: media && { readyState: media.readyState, duration: media.duration, width: media.videoWidth, height: media.videoHeight, currentTime: media.currentTime },
+    };
+  });
+  assert.ok(videoImport.clip, 'Decoded video was not added to the project timeline.');
+  assert.equal(videoImport.clip.name, 'espen-video-fixture.webm');
+  assert.equal(videoImport.clip.sourceStart, 0);
+  assert.ok(videoImport.clip.end > videoImport.clip.start + 1.5 && videoImport.clip.end < videoImport.clip.start + 2.2,
+    'The timeline did not use the decoded WebM duration: ' + JSON.stringify(videoImport));
+  assert.ok(videoImport.media && videoImport.media.readyState >= 1 && videoImport.media.duration > 1.5 && videoImport.media.duration < 2.2 && videoImport.media.width === 160 && videoImport.media.height === 90,
+    'The imported video dimensions were not decoded: ' + JSON.stringify(videoImport));
+
+  // Pause the same video element that the editor just rendered to its canvas.
+  await page.locator('#playBtn').click();
+  await page.waitForFunction(() => window.__espenVideoElement?.paused === true);
+  const pausedAt = await page.evaluate(() => window.__espenVideoElement?.currentTime || 0);
+  await delay(180);
+  const stillPausedAt = await page.evaluate(() => window.__espenVideoElement?.currentTime || 0);
+  assert.ok(Math.abs(stillPausedAt - pausedAt) < 0.12, 'Video continued advancing after the editor was paused.');
+
+  // Split the timeline clip and preserve the original source-time offset.
+  const videoTiming = await page.evaluate(() => {
+    const project = window.CurioidEspenProEditor.getProject();
+    const clip = project.clips.find(item => item.kind === 'video');
+    return { start: clip.start, end: clip.end, duration: project.duration };
+  });
+  const splitOffset = (videoTiming.end - videoTiming.start) * 0.4;
+  const splitAt = videoTiming.start + splitOffset;
+  await seekEditor(page, splitAt);
+  await page.locator('#bladeBtn').click();
+  const splitVideo = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video'));
+  assert.equal(splitVideo.length, 2, 'The blade tool did not split the imported video.');
+  assert.ok(Math.abs(splitVideo[0].end - splitAt) < 0.04 && Math.abs(splitVideo[1].start - splitAt) < 0.04,
+    'The split position was not preserved.');
+  assert.ok(Math.abs(splitVideo[1].sourceStart - splitOffset) < 0.04,
+    'The second segment did not continue from the correct source frame.');
+  assert.equal(splitVideo[0].mediaSourceId, splitVideo[1].mediaSourceId,
+    'Split video segments lost their shared source identity.');
+
+  // The route must load the original editor stylesheet before timeline hit testing.
+  await page.waitForFunction(() => Array.from(document.styleSheets).some(sheet => sheet.href?.endsWith('/espen-pro.css')));
+  const editorLayout = await page.evaluate(() => {
+    const lane = document.querySelector('#lane-media-0');
+    const clip = lane?.querySelector('.clip.media');
+    const handle = clip?.querySelector('.trim-handle.right');
+    return {
+      laneHeight: lane?.getBoundingClientRect().height || 0,
+      clipHeight: clip?.getBoundingClientRect().height || 0,
+      handleWidth: handle?.getBoundingClientRect().width || 0,
+    };
+  });
+  assert.ok(editorLayout.laneHeight >= 30 && editorLayout.clipHeight >= 24 && editorLayout.handleWidth >= 6,
+    'Espen Pro editor styles did not produce visible timeline tracks and trim handles: ' + JSON.stringify(editorLayout));
+
+  // Trim the right edge with a real mouse pointer over the now-styled visible handle.
+  const trimHandle = page.locator('#lane-media-0 .clip.media').last().locator('.trim-handle.right');
+  await trimHandle.scrollIntoViewIfNeeded();
+  const trimLane = await page.locator('#lane-media-0').boundingBox();
+  const trimBox = await trimHandle.boundingBox();
+  assert.ok(trimLane && trimBox && trimBox.width >= 6 && trimBox.height >= 20,
+    'The split video has no visible right trim handle: ' + JSON.stringify({ trimLane, trimBox }));
+  const beforeTrim = splitVideo[1].end;
+  const trimDelta = Math.min(0.3, (splitVideo[1].end - splitVideo[1].start) * 0.3);
+  const trimX = trimBox.x + trimBox.width / 2, trimY = trimBox.y + trimBox.height / 2;
+  await page.mouse.move(trimX, trimY);
+  await page.mouse.down();
+  await page.mouse.move(trimX - trimLane.width * trimDelta / videoTiming.duration, trimY, { steps: 6 });
+  await page.mouse.up();
+  const afterTrim = (await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video')))[1];
+  assert.ok(afterTrim.end < beforeTrim - 0.06 && afterTrim.end > afterTrim.start + 0.25,
+    'Right-edge trimming did not shorten the video segment safely: ' + JSON.stringify({
+      beforeTrim, afterTrim: afterTrim.end, afterTrimStart: afterTrim.start, trimDelta, trimLane, trimBox, trimY,
+    }));
+
+  // Save both timeline segments and the shared source through CURIOID storage.
+  await page.locator('[data-espen-project-title]').fill('Chromium Video Round Trip');
+  await page.locator('[data-espen-project-save]').click();
+  await page.waitForFunction(() => document.querySelector('[data-espen-project-status]')?.textContent?.includes('Saved Chromium Video Round Trip'));
+  const savedVideo = await page.evaluate(async () => {
+    const [model, driverModule, appModule, assetModule] = await Promise.all([
+      import('/curioid/src/experiences/espen-pro-project.ts'), import('/curioid/src/lib/storage/driver.ts'),
+      import('/curioid/src/lib/storage/app-storage.ts'), import('/curioid/src/lib/storage/opfs-assets.ts'),
+    ]);
+    const driver = new driverModule.IndexedDbRecordStorageDriver(indexedDB);
+    const storage = appModule.createAppStorage(model.ESPEN_PRO_PROJECT_CONTRACT, driver);
+    const record = (await storage.list()).filter(item => model.validateEspenProProject(item.payload)).find(item => item.payload.title === 'Chromium Video Round Trip');
+    if (!record) throw new Error('Video project was not saved to its owner store.');
+    if (record.ownerAppId !== 'espen-pro' || record.namespace !== 'espen-pro/projects') throw new Error('Video project crossed its owner boundary.');
+    if (record.payload.mediaAssets.length !== 1) throw new Error('Split clips did not reuse one stored source asset.');
+    const assets = new assetModule.OpfsBinaryAssetStore();
+    const blob = await assets.get(model.ESPEN_PRO_MEDIA_CONTRACT, record.payload.mediaAssets[0].reference);
+    return {
+      title: record.payload.title, sourceName: record.payload.mediaAssets[0].fileName,
+      mediaType: blob.type, mediaBytes: blob.size,
+      clips: record.payload.project.clips.filter(item => item.kind === 'video').map(item => ({ start: item.start, end: item.end, sourceStart: item.sourceStart })),
+    };
+  });
+  assert.equal(savedVideo.title, 'Chromium Video Round Trip');
+  assert.equal(savedVideo.sourceName, 'espen-video-fixture.webm');
+  assert.ok(savedVideo.mediaType.startsWith('video/webm'));
+  assert.equal(savedVideo.mediaBytes, videoBuffer.length);
+  assert.equal(savedVideo.clips.length, 2);
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.CurioidEspenProEditor && [...document.querySelectorAll('[data-espen-project-picker] option')].some(option => option.textContent === 'Chromium Video Round Trip'));
+  const videoOption = page.locator('[data-espen-project-picker] option').filter({ hasText: 'Chromium Video Round Trip' });
+  await installEditorVideoProbe(page);
+  await page.locator('[data-espen-project-picker]').selectOption(await videoOption.getAttribute('value'));
+  await page.locator('[data-espen-project-open]').click();
+  await page.waitForFunction(() => document.querySelector('[data-espen-project-status]')?.textContent?.includes('Opened Chromium Video Round Trip'));
+  const reopenedStart = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.find(item => item.kind === 'video')?.start || 0);
+  await seekEditor(page, reopenedStart + 0.1);
+  await page.waitForFunction(() => window.__espenVideoElement?.readyState >= 2 && window.__espenVideoElement?.videoWidth === 160, null, { timeout: 10000 });
+  const reopenedVideo = await page.evaluate(() => {
+    const clips = window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video');
+    const sources = window.CurioidEspenProEditor.getMediaSources();
+    const media = window.__espenVideoElement;
+    return {
+      clipCount: clips.length, sourceCount: sources.length, sourceName: sources[0]?.fileName,
+      media: media && { readyState: media.readyState, duration: media.duration, width: media.videoWidth, height: media.videoHeight },
+    };
+  });
+  const reopenedStatus = await page.locator('[data-espen-project-status]').textContent();
+  assert.ok((reopenedStatus || '').includes('2 media clip segment(s) restored, 0 source file(s) need relinking.'),
+    'The saved video source was not restored from OPFS: ' + String(reopenedStatus));
+  assert.equal(reopenedVideo.clipCount, 2); assert.equal(reopenedVideo.sourceCount, 1);
+  assert.equal(reopenedVideo.sourceName, 'espen-video-fixture.webm');
+  assert.ok(reopenedVideo.media && reopenedVideo.media.readyState >= 1 && reopenedVideo.media.duration > 1.5 && reopenedVideo.media.duration < 2.2 && reopenedVideo.media.width === 160 && reopenedVideo.media.height === 90,
+    'The reopened video did not decode its first frame: ' + JSON.stringify(reopenedVideo));
+
+  // Legacy JSON omits media bytes, so confirm that filename-based video relinking
+  // restores one source file across both timeline segments.
+  const legacyVideoProject = await page.evaluate(() => window.CurioidEspenProEditor.getProject());
+  await page.evaluate(async project => window.CurioidEspenProEditor.loadProject(project, 'chromium-legacy-video.json'), legacyVideoProject);
+  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('need to be re-imported'));
+  await page.evaluate(() => { window.__espenVideoElement = null; });
+  await page.locator('#relinkInput').setInputFiles({
+    name: 'espen-video-fixture.webm', mimeType: 'video/webm', buffer: videoBuffer,
+  });
+  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Relinked 2 clip segment(s) from 1 source file(s).'), null, { timeout: 15000 });
+  const relinkStart = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.find(item => item.kind === 'video')?.start || 0);
+  await seekEditor(page, relinkStart + 0.1);
+  await page.waitForFunction(() => window.__espenVideoElement?.readyState >= 2 && window.__espenVideoElement?.videoWidth === 160, null, { timeout: 10000 });
+  const manuallyRelinked = await page.evaluate(() => {
+    const media = window.__espenVideoElement;
+    return {
+      sources: window.CurioidEspenProEditor.getMediaSources().map(source => source.fileName),
+      media: media && { readyState: media.readyState, width: media.videoWidth, height: media.videoHeight },
+    };
+  });
+  assert.deepEqual(manuallyRelinked.sources, ['espen-video-fixture.webm']);
+  assert.ok(manuallyRelinked.media && manuallyRelinked.media.readyState >= 1 && manuallyRelinked.media.width === 160 && manuallyRelinked.media.height === 90,
+    'Filename-based relink did not restore the video element.');
+
+
+
+
+  await page.locator('[data-espen-project-new]').click();
+  await page.waitForFunction(() => {
+    const clips = window.CurioidEspenProEditor?.getProject().clips || [];
+    return document.querySelector('[data-espen-project-title]')?.value === 'Untitled project'
+      && clips.some(clip => clip.id === 'welcome-callout');
+  }, null, { timeout: 15000 });
+
+  await page.locator('#fileInput').setInputFiles({
+    name: 'espen-export-tone.wav', mimeType: 'audio/wav', buffer: makeToneWav(),
+  });
+  await page.waitForFunction(() => {
+    const clips = window.CurioidEspenProEditor?.getProject().clips || [];
+    return clips.some(clip => clip.track === 'audio' && clip.mediaName === 'espen-export-tone.wav');
+  }, null, { timeout: 15000 });
+  const audioImportState = await page.evaluate(() => ({
+    clips: window.CurioidEspenProEditor.getProject().clips.filter(clip => clip.track === 'audio').map(clip => ({ kind: clip.kind, name: clip.mediaName })),
+    sources: window.CurioidEspenProEditor.getMediaSources().map(source => source.fileName),
+  }));
+  assert.ok(audioImportState.clips.some(clip => clip.kind === 'audio' && clip.name === 'espen-export-tone.wav'),
+    'The WAV source did not enter the audio timeline: ' + JSON.stringify(audioImportState));
+  assert.ok(audioImportState.sources.includes('espen-export-tone.wav'),
+    'The WAV source was not exposed to the project save adapter: ' + JSON.stringify(audioImportState));
+  const wavDownloadPromise = page.waitForEvent('download', { timeout: 30000 }).catch(async error => {
+    const state = await page.evaluate(() => ({
+      status: document.querySelector('#statusBar')?.textContent || '',
+      duration: window.CurioidEspenProEditor?.getProject().duration,
+      audioClips: window.CurioidEspenProEditor?.getProject().clips.filter(clip => clip.track === 'audio').map(clip => clip.mediaName) || [],
+    }));
+    throw new Error('WAV export did not create a download. ' + JSON.stringify(state) + '. ' + error.message);
+  });
+  await page.locator('#exportWavBtn').click();
+  const wavDownload = await wavDownloadPromise;
+  assert.equal(wavDownload.suggestedFilename(), 'espen-pro-audio-mix.wav');
+  const wavPath = await wavDownload.path(); assert.ok(wavPath);
+  const wavBytes = await readFile(wavPath);
+  assert.equal(wavBytes.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(wavBytes.toString('ascii', 8, 12), 'WAVE');
+  assert.ok((await stat(wavPath)).size > 44, 'WAV export did not contain PCM audio frames.');
+  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Exported 1 imported audio track(s)'), null, { timeout: 10000 });
+  console.log('Espen Pro exports acceptance passed:', JSON.stringify({
+    webmBytes: (await stat(webmPath)).size, wavBytes: (await stat(wavPath)).size,
+    srtBytes: srtBytes.length, pngBytes: pngBytes.length,
+    exports: ['WebM/MediaRecorder', 'WAV/OfflineAudioContext', 'SRT captions', 'PNG frame'],
+  }));
+
+  // Capture acceptance covers unsupported APIs, permission denial, local recording,
+  // webcam startup and deterministic cleanup. Browser mocks do not replace device review.
+  const captureChecks = await page.evaluate(async (videoBase64) => {
+    const devices = navigator.mediaDevices;
+    const originalDisplayDescriptor = Object.getOwnPropertyDescriptor(devices, 'getDisplayMedia');
+    const originalUserDescriptor = Object.getOwnPropertyDescriptor(devices, 'getUserMedia');
+    const originalRecorderDescriptor = Object.getOwnPropertyDescriptor(window, 'MediaRecorder');
+    const defineDevice = (name, value) => Object.defineProperty(devices, name, {
+      configurable: true, enumerable: true, writable: true, value,
+    });
+    const restoreDevice = (name, descriptor) => {
+      if (descriptor) Object.defineProperty(devices, name, descriptor);
+      else delete devices[name];
+    };
+    const waitFor = async (predicate, label) => {
+      const deadline = Date.now() + 10000;
+      while (!predicate()) {
+        if (Date.now() > deadline) throw new Error('Timed out waiting for capture acceptance: ' + label);
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+    };
+    const status = () => document.querySelector('#statusBar')?.textContent || '';
+    const recordButton = document.querySelector('#recBtn');
+    const stopButton = document.querySelector('#stopBtn');
+    const micCheck = document.querySelector('#micCheck');
+    const camCheck = document.querySelector('#camCheck');
+    micCheck.checked = false;
+
+    try {
+      defineDevice('getDisplayMedia', async () => { throw new Error('Permission denied'); });
+      recordButton.click();
+      await waitFor(() => status().includes('Capture unavailable: Permission denied'), 'screen permission denial');
+      const screenDenied = !recordButton.disabled && stopButton.disabled;
+
+      defineDevice('getDisplayMedia', undefined);
+      recordButton.click();
+      await waitFor(() => status().includes('Capture unavailable: Screen recording is not supported'), 'unsupported screen capture');
+      const unsupported = !recordButton.disabled && stopButton.disabled;
+
+      const videoBytes = Uint8Array.from(atob(videoBase64), character => character.charCodeAt(0));
+      class MockMediaRecorder {
+        constructor(stream, options) {
+          this.stream = stream;
+          this.mimeType = options?.mimeType || 'video/webm';
+          this.state = 'inactive';
+          this.ondataavailable = null;
+          this.onstop = null;
+        }
+        static isTypeSupported(type) { return String(type).startsWith('video/webm'); }
+        start() { this.state = 'recording'; }
+        stop() {
+          if (this.state === 'inactive') return;
+          this.state = 'inactive';
+          queueMicrotask(() => {
+            this.ondataavailable?.({ data: new Blob([videoBytes], { type: 'video/webm' }) });
+            this.onstop?.();
+          });
+        }
+      }
+      Object.defineProperty(window, 'MediaRecorder', {
+        configurable: true, enumerable: true, writable: true, value: MockMediaRecorder,
+      });
+      const displayCanvas = document.createElement('canvas');
+      displayCanvas.width = 32; displayCanvas.height = 18;
+      const displayStream = displayCanvas.captureStream(2);
+      const screenTrack = displayStream.getVideoTracks()[0];
+      window.__espenCaptureScreenTrack = screenTrack;
+      let requestedConstraints = null;
+      defineDevice('getDisplayMedia', async constraints => {
+        requestedConstraints = constraints;
+        return displayStream;
+      });
+      recordButton.click();
+      await waitFor(() => status().includes('Recording screen locally'), 'screen recording start');
+      const started = recordButton.disabled && !stopButton.disabled
+        && screenTrack.readyState === 'live';
+      stopButton.click();
+      await waitFor(() => status().includes('Screen recording added'), 'recorded video import');
+      const captureClipImported = status().includes('Screen recording added');
+      await waitFor(() => screenTrack.readyState === 'ended', 'screen track cleanup');
+      const screenRecorded = !recordButton.disabled && stopButton.disabled
+        && requestedConstraints?.video?.frameRate?.ideal === 30
+        && requestedConstraints?.audio === true
+        && screenTrack.readyState === 'ended';
+
+      defineDevice('getUserMedia', async () => { throw new Error('Permission denied'); });
+      camCheck.checked = true;
+      camCheck.dispatchEvent(new Event('change', { bubbles: true }));
+      await waitFor(() => !camCheck.checked && status().includes('Webcam unavailable: Permission denied'), 'webcam permission denial');
+      const webcamDenied = !camCheck.checked;
+
+      let webcamStream = null;
+      defineDevice('getUserMedia', async constraints => {
+        if (constraints?.video !== true || constraints?.audio !== false) {
+          throw new Error('Unexpected webcam constraints.');
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = 16; canvas.height = 16;
+        webcamStream = canvas.captureStream(1);
+        window.__espenCaptureWebcamTrack = webcamStream.getVideoTracks()[0];
+        return webcamStream;
+      });
+      camCheck.checked = true;
+      camCheck.dispatchEvent(new Event('change', { bubbles: true }));
+      await waitFor(() => camCheck.checked && window.__espenCaptureWebcamTrack?.readyState === 'live', 'webcam stream start');
+      const webcamStarted = camCheck.checked && window.__espenCaptureWebcamTrack.readyState === 'live';
+      camCheck.checked = false;
+      camCheck.dispatchEvent(new Event('change', { bubbles: true }));
+      await waitFor(() => window.__espenCaptureWebcamTrack?.readyState === 'ended', 'webcam track cleanup');
+      const webcamCleaned = !camCheck.checked && window.__espenCaptureWebcamTrack.readyState === 'ended';
+
+      return {
+        screenDenied, unsupported, started, screenRecorded, webcamDenied,
+        webcamStarted, webcamCleaned,
+        captureClipImported,
+        constraints: requestedConstraints,
+      };
+    } finally {
+      try { if (camCheck.checked) { camCheck.checked = false; camCheck.dispatchEvent(new Event('change', { bubbles: true })); } } catch {}
+      restoreDevice('getDisplayMedia', originalDisplayDescriptor);
+      restoreDevice('getUserMedia', originalUserDescriptor);
+      if (originalRecorderDescriptor) Object.defineProperty(window, 'MediaRecorder', originalRecorderDescriptor);
+      else delete window.MediaRecorder;
+    }
+  }, videoBuffer.toString('base64'));
+  assert.equal(captureChecks.screenDenied, true, 'Screen-capture permission denial did not recover the controls.');
+  assert.equal(captureChecks.unsupported, true, 'Unsupported screen capture did not recover the controls.');
+  assert.equal(captureChecks.started, true, 'Screen recording did not enter its active state.');
+  assert.equal(captureChecks.screenRecorded, true, 'Screen recording did not import its clip and release capture tracks.');
+  assert.equal(captureChecks.webcamDenied, true, 'Webcam permission denial did not reset the toggle.');
+  assert.equal(captureChecks.webcamStarted, true, 'Webcam stream did not start.');
+  assert.equal(captureChecks.webcamCleaned, true, 'Webcam stream was not stopped when the toggle was cleared.');
+  console.log('Espen Pro screen and webcam capture acceptance passed:', JSON.stringify(captureChecks));
+
+  await page.setViewportSize({width:390,height:844}); await page.waitForTimeout(100);
+  const mobile=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,page:document.documentElement.scrollWidth,controls:!!document.querySelector('[data-espen-project-save]')?.getClientRects().length,stage:!!document.querySelector('#stage')?.getClientRects().length}));
+  assert.equal(mobile.page,mobile.viewport,'Espen Pro page has horizontal overflow on phone.'); assert.equal(mobile.controls,true); assert.equal(mobile.stage,true); assert.deepEqual(diagnostics.pageErrors,[]);
+  console.log('Espen Pro top-level editor acceptance passed:',JSON.stringify({saved,restored,mobile,topLevelCaptureContext:'passed'})); await context.close();
+} catch(error) { console.error('Espen Pro editor verification failed.\n'+output); throw error; }
+finally { await browser?.close(); if(server.exitCode===null){try{if(process.platform!=='win32'&&server.pid)process.kill(-server.pid,'SIGTERM');else server.kill('SIGTERM');}catch{} const done=await Promise.race([new Promise(resolve=>server.once('exit',()=>resolve(true))),delay(5000).then(()=>false)]); if(!done&&server.exitCode===null){try{if(process.platform!=='win32'&&server.pid)process.kill(-server.pid,'SIGKILL');else server.kill('SIGKILL');}catch{}}}}

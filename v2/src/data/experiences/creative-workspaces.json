@@ -1,0 +1,96 @@
+[
+  {
+    "id": "aether-os",
+    "title": "Aether",
+    "description": "A calm workspace to collect notes, links and files, then connect ideas into a visual map",
+    "category": "creative-workspaces",
+    "icon": "⌘",
+    "featured": false
+  },
+  {
+    "id": "aura-synthesis",
+    "title": "Aura Workbench",
+    "description": "An uncanny creative office for planning projects, exploring procedures and shaping unusual ideas",
+    "category": "creative-workspaces",
+    "icon": "⌘",
+    "featured": false,
+    "migrationNote": "Preserve legacy data and capabilities. Rehome individual capabilities only after feature and data parity is proven."
+  },
+  {
+    "id": "contact-sheet",
+    "title": "Contact Sheet",
+    "description": "Turn a folder of images into a clean visual index",
+    "category": "creative-workspaces",
+    "icon": "⌘",
+    "featured": false
+  },
+  {
+    "id": "espen-pro",
+    "title": "Espen Pro",
+    "description": "A local-first screen recorder, multi-track video editor and motion-graphics studio",
+    "category": "creative-workspaces",
+    "icon": "⌘",
+    "featured": false,
+    "legacyPath": "espen-pro.html",
+    "crossListedCategories": [
+      "digital-art"
+    ],
+    "migrationNote": "Keep a top-level browsing context for screen and camera capture."
+  },
+  {
+    "id": "devtoys",
+    "title": "GLITCHYARD",
+    "description": "A vivid local developer lab with 39 tools for formatting, conversion, inspection, testing and generation",
+    "category": "creative-workspaces",
+    "icon": "⌘",
+    "featured": false,
+    "legacyPath": "applications-tools-apps.html",
+    "legacyFragment": "devtoys"
+  },
+  {
+    "id": "hypnograft",
+    "title": "HYPNOGRAFT",
+    "description": "A specialist creative-development studio for turning research, visual work, sound and production into coherent projects",
+    "category": "creative-workspaces",
+    "icon": "⌘",
+    "featured": false
+  },
+  {
+    "id": "idea-tumbler",
+    "title": "Idea Tumbler",
+    "description": "Shake unrelated ideas together and see what sticks",
+    "category": "creative-workspaces",
+    "icon": "⌘",
+    "featured": false
+  },
+  {
+    "id": "sandbox-os",
+    "title": "Sandbox",
+    "description": "A configurable desktop builder and app hub hosted inside Doors98",
+    "category": "creative-workspaces",
+    "icon": "⌘",
+    "featured": false,
+    "parentId": "dead-interface",
+    "presentation": "hosted",
+    "migrationNote": "Hosted inside Doors98. Keep its direct route as a compatibility entry, not as a second desktop shell."
+  },
+  {
+    "id": "sprite-sheet-studio",
+    "title": "Sprite Sheet Studio",
+    "description": "Build small animated game characters and sprite sheets",
+    "category": "creative-workspaces",
+    "icon": "⌘",
+    "featured": false,
+    "migrationNote": "Keep as a primary experience until Image Lab mode parity is verified; retain the direct legacy route."
+  },
+  {
+    "id": "vanta-deck",
+    "title": "VANTA DECK",
+    "description": "Browser and device diagnostics, display and keyboard checks, and a private reset",
+    "category": "creative-workspaces",
+    "icon": "⌘",
+    "featured": false,
+    "legacyPath": "applications-tools-apps.html",
+    "legacyFragment": "vanta-deck"
+  }
+]

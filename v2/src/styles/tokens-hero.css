@@ -1,0 +1,40 @@
+.hero { padding: 15px 0 18px; }
+.hero h1 { max-width: 790px; margin: 0; color: var(--ink); font-size: clamp(25px,2.8vw,31px); font-weight: 820; letter-spacing: -.065em; line-height: .99; }
+.hero-strange { display: inline-block; padding-right: .04em; color: var(--acid); letter-spacing: .055em; }
+.hero-assurance { margin: 11px 0 0; color: #8f8d9a; font: 800 9px ui-monospace,monospace; letter-spacing: .13em; }
+.hero-side-note { max-width: 790px; margin: 9px 0 0; color: #a4a2af; font-size: 10px; line-height: 1.55; }
+
+.featured-quickstart { padding: 25px 0 22px; border-bottom: 1px solid var(--line-soft); }
+.featured-quickstart-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 9px; }
+.featured-quickstart-heading h2 { margin: 0; font-size: clamp(18px,2.1vw,22px); font-weight: 820; letter-spacing: -.04em; }
+.featured-quickstart-heading .eyebrow { margin-bottom: 3px; font-size: 8px; }
+.featured-controls { display: flex; align-items: center; gap: 7px; }
+.featured-controls>span { margin-right: 8px; color: var(--ink-faint); font: 9px ui-monospace,monospace; letter-spacing: .12em; }
+.featured-controls button { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 20px; cursor: pointer; transition: border-color .16s ease,color .16s ease,background .16s ease; }
+.featured-controls button:hover:not(:disabled) { border-color: var(--acid); background: var(--acid-soft); color: var(--acid); }
+.featured-controls button:disabled { opacity: .35; cursor: default; }
+.featured-window { overflow: hidden; }
+.featured-track { display: flex; width: 200%; transition: transform .42s cubic-bezier(.2,.7,.2,1); }
+.featured-turn { flex: 0 0 50%; width: 50%; min-width: 0; }
+.featured-turn-cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 13px; }
+.featured-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); transition: border-color .18s ease,transform .18s ease; }
+.featured-card:hover { border-color: rgba(214,255,105,.55); transform: translateY(-2px); }
+.featured-card-art { position: relative; display: block; min-height: 148px; aspect-ratio: 16 / 10; overflow: hidden; background: #1a1b22; isolation: isolate; }
+.featured-art-index, .featured-art-category { position: absolute; left: 13px; color: rgba(255,255,255,.58); font: 8px ui-monospace,monospace; letter-spacing: .13em; }
+.featured-art-index { top: 12px; }
+.featured-art-category { right: 12px; bottom: 11px; left: auto; }
+.shape-one { top: 20%; right: 14%; width: 45px; height: 45px; border-radius: 50%; }
+.shape-two { bottom: 19%; left: 13%; width: 27px; height: 27px; border-color: rgba(214,255,105,.55); }
+.featured-art-1 .featured-card-art { background: linear-gradient(135deg,#27251e,#19201b 62%,#24202c); }
+.featured-art-2 .featured-card-art { background: linear-gradient(145deg,#17211e,#24302a 56%,#191b25); }
+.featured-art-3 .featured-card-art { background: linear-gradient(145deg,#20202b,#17191e 55%,#29251c); }
+.featured-art-4 .featured-card-art { background: linear-gradient(145deg,#28221a,#1b1a25 58%,#232c25); }
+.featured-art-5 .featured-card-art { background: linear-gradient(145deg,#20221d,#191e29 58%,#2b1f26); }
+.featured-art-6 .featured-card-art { background: linear-gradient(145deg,#24212b,#1a2021 58%,#2c271e); }
+.featured-art-7 .featured-card-art { background: linear-gradient(145deg,#24271d,#1b1a27 58%,#26212b); }
+.featured-art-0 .featured-card-art { background: linear-gradient(145deg,#1d2027,#20261e 58%,#29231e); }
+.featured-card-copy { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 65px; padding: 10px 12px 11px; }
+.featured-card-copy>div { min-width: 0; }
+.featured-card-copy p { margin: 0 0 5px; color: var(--ink-faint); font: 8px ui-monospace,monospace; letter-spacing: .12em; text-transform: uppercase; }
+.featured-card-copy h3 { margin: 0; color: var(--ink); font-size: 13px; font-weight: 790; line-height: 1.28; letter-spacing: -.02em; }
+.featured-card-copy>b, .featured-card-copy>span { flex: 0 0 auto; display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 6px; color: var(--acid); font-size: 12px; }

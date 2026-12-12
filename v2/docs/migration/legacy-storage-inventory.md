@@ -1,0 +1,70 @@
+# Legacy storage inventory for CURIOID 2.0
+
+**Source:** verified `CURIOID-v0.1.628-FINAL-GITHUB-SOURCE.zip`  
+**SHA-256:** `1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3`  
+**Purpose:** migration planning only. This file does not authorise a live profile scan or migration.
+
+## Rules
+
+- Treat every existing database, object store, localStorage key and OPFS entry as user data until its owner is known.
+- Open legacy sources read-only during inventory and migration preflight. Never upgrade their schema, clear them, rename them or delete keys from a new 2.0 route.
+- Keep FileSystemDirectoryHandle, FileSystemFileHandle, permission grants, active session tokens and other browser-bound values out of portable backups. Ask users to reconnect non-portable capabilities after restore.
+- Copy first, verify the destination by read-back, and leave the original intact. Do not switch an app's active write owner until a separate acceptance decision.
+- Record app-level keys in owner modules, not a single guessed prefix allowlist. Preserve historical non-prefixed AURA/HYPNOGRAFT/Sandbox keys explicitly.
+
+## Confirmed IndexedDB databases
+
+| Database | Version | Object stores | Source location |
+|---|---:|---|---|
+| `curioid-kernel-v1` | 6 | `artifacts`, `permissions`, `artifact-index`, `local-records`, `host-operations`, `local-data-transfers` | `runtime/projects/projects-core.js` |
+| `curioid-user-desktops-v1` | 1 | `files` | `runtime/projects/projects-core.js` |
+| `curioid-user-worlds-v1` | 1 | `packages`, `kv` | `runtime/projects/projects-core.js` |
+| `curioid-os-studio-drafts-v1` | 1 | `drafts` | `runtime/projects/projects-core.js` |
+| `curioid-browser-vault-v1` | 2 | `artifacts`, `quotas` | `runtime/projects/projects-core.js` |
+| `curioid-downloads-connection-v1` | 1 | `connections` | `runtime/projects/projects-core.js` |
+| `curioid-umbra-studio-v1` | 1 | `documents` | `runtime/projects/os/projects-os-umbra.js` |
+| `aether-os-local-v1` | 1 | `workspaces`, `assets` | `runtime/projects/os/projects-os-aether.js` |
+| `Doors98_C_Memory` | 2 | `items`, `restoreJournal` | `runtime/categories/projects-category-operating-systems.js` |
+| `curioid-exchange-v1` | 3 | `items` | `runtime/projects/projects-core.js` |
+| `hypnograft.workspace` | 1 | `records`, `meta` | `hypnograft/indexeddb-store.mjs` |
+| `dreamforge.workspace` | 1 | `records`, `meta` | `hypnograft/indexeddb-store.mjs` (legacy fallback) |
+
+The listed database versions/stores are verified from the 0.1.628 source. They are not a full inventory of every browser profile database because some stores are created dynamically or by app modules not enumerated above. A real migration preflight must use the browser's database enumeration where available, compare it with this list, and ask the user before reading any unfamiliar database.
+
+## Important localStorage owners
+
+| Owner | Current keys | Historical keys / notes |
+|---|---|---|
+| HYPNOGRAFT | `hypnograft.archive.v1`, `hypnograft.studio.v1`, `hypnograft.career-suite.v1`, `hypnograft.shell-preferences.v1` | `dreamforge.archive.v1`, `dreamforge.studio.v1`, `dreamforger.career-suite.v1`, `dreamforge.shell-preferences.v1`; current module copies but retains source |
+| Aether | `aether-os-workspace-index-v1` | Separate IndexedDB payload owner |
+| AURA | `aura-synthesis-standing-v2`, `aura-synthesis-palettes-v1`, `aura-synthesis-personas-v1`, `aura-synthesis-curioid-inbox-v1`, `aura-recreation-record-v1`, `aura-stratoladder-permanent-graveyard-v1` | Historical non-prefixed keys are explicitly included in current full backup |
+| DUO | `curioid:duo-profile-storage:v1`, `duo-ultra-v2` and additional game-specific keys | Requires per-game source mapping; do not infer ownership by prefix alone |
+| Visitor Toolbox | `curioid:visitor-toolbox:storage:v1`, app-generated `curioid-toolbox-backup-*` entries, which require an app-owned exact-key discovery/export flow and are not read by the initial static allowlist | User notes/tasks/bookmarks; preserve backup rotation |
+| Echonoise / Listen | `curioid-echonoise-state-v1`, `curioid-echonoise-songbook-v1`, `curioid-echonoise-lexicon-studies-v1`, `curioid-echonoise-arcade-stats-v1`, imported palettes and exact theme/audio preference keys | 2.0 copies session, songbook, lexicon studies, arcade stats and preferences into `echonoise-os/echonoise-os/workspace`. The original keys remain read-only. THROAT prefers the 2.0 session record by reference, then reads the legacy state key as fallback. Echonoise is the sole pronunciation-override write owner |
+| Shared site preferences | motion, sound, view, favorites, recents and update-state keys with explicit constants in `projects-core.js` | Keep non-project preferences distinct from app project payloads |
+
+## Explicitly non-portable or excluded
+
+- `curioid-downloads-connection-v1.connections`: stores a browser directory handle. It is not a transferable filesystem path. A restored profile must ask the user to reconnect.
+- `curioid.doors98.curioapp-trusted-publishers.v1`: excluded from portable backup because it represents code-execution trust. Re-grant trust intentionally.
+- `curioid-system-restore-journal-v1`: operational recovery metadata, not content to import from another profile.
+- Service-worker caches and runtime update prompt/session keys: not project backups. Preserve the active cache and update protocol through versioned release migration instead.
+- OPFS files need their own owner-aware asset inventory and verified byte export. Do not assume IndexedDB records contain all media bytes.
+
+## Not yet audited
+
+- Dynamic database creators inside extension packages.
+- All game-specific localStorage keys for the full DUO catalogue.
+- Full OPFS directory/filename map for every app.
+- Exact file-handle/Blob content boundaries for Browser Vault, Desktop files, Exchange and UMBRA.
+- Full localStorage key migration matrix for every app.
+- App-level schema downgrade/upgrade support in the new runtime.
+
+These are blockers to enabling automatic visitor migration, not blockers to building the isolated 2.0 storage contracts.
+
+
+## 2.0 read-only preflight policy
+
+The current allowlist is implemented in `src/lib/storage/legacy-readers.ts`. Every database is paired with an exact owner label, expected schema version and allowed object-store list. The Downloads connection database is catalogued but not portable and is refused by the reader. The source module requires IndexedDB database enumeration before it opens any legacy DB. It does not open a nonexistent DB, does not request a version upgrade, and aborts an unexpected creation/upgrade event. Each store read requires exact string/number primary keys supplied by the owning app. The localStorage adapter similarly reads only exact source-verified keys and has read-size limits.
+
+This is not yet a full migration runner. Per-app key discovery, bounded binary export, reference conversion, versioned transforms and read-back acceptance remain app-owned pilot work. The original databases and keys remain the only active legacy write owners.

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "dark-looper",
+    "title": "D4RK L00P3R",
+    "description": "A dark, browser-native 16-step groove box with live synthesis and recording",
+    "category": "listen",
+    "icon": "♫",
+    "featured": false,
+    "legacyPath": "music-audio-apps.html"
+  },
+  {
+    "id": "echonoise-os",
+    "title": "Echonoise Studio",
+    "description": "A sound-making world with five synthetic voices, lyric-born melodies and a phonetic songwriting lab",
+    "category": "listen",
+    "icon": "♫",
+    "featured": false,
+    "v2Path": "apps/echonoise/",
+    "migrationNote": "The standalone 2.0 studio is the new launch target. Keep the original Echonoise OS route and storage as a read-only migration source until complete feature parity is accepted."
+  },
+  {
+    "id": "frequency-garden",
+    "title": "Sound Garden",
+    "description": "A shared home for four distinct ambient instruments and sound-responsive experiments",
+    "category": "listen",
+    "icon": "♫",
+    "featured": false,
+    "migrationNote": "Canonical parent for Sound Garden modes: Frequency Garden, The Listening Room, Orbit Choir and Tide Signal."
+  },
+  {
+    "id": "throat-lab",
+    "title": "THROAT â by Goaty",
+    "description": "Turn written words into experimental articulatory voice performances using Echonoiseâs shared pronunciation lexicon",
+    "category": "listen",
+    "icon": "♫",
+    "featured": true,
+    "legacyPath": "throat-lab.html",
+    "migrationNote": "Share Echonoise pronunciation data by reference. Do not duplicate its dictionary or custom-override write owner."
+  }
+]
