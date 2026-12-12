@@ -93,6 +93,13 @@ jobs:
       - name: Verify story archive source and migration contracts
         working-directory: v2
         run: npm run check:strange-archives
+      - name: Exercise Field Notes and Room 00-59 migration in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:field-notes-browser
+      - name: Verify Field Notes source and migration contracts
+        working-directory: v2
+        run: npm run check:field-notes
       - name: Exercise standalone UMBRA image editing and read-only legacy project migration
         working-directory: v2
         timeout-minutes: 5
