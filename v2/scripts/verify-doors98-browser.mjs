@@ -188,6 +188,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive === 'true');
 
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await page.locator('#homepage-settings').locator('summary').click();
   await page.locator('#homepage-mode-advanced').click();
   await page.locator('#catalogue-search').fill('Sandbox');
   const hostedHref = await page.locator('[data-experience-card]').filter({ hasText: 'Sandbox' }).locator('.catalogue-card-main').getAttribute('href');
