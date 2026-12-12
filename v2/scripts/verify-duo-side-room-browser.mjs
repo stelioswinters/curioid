@@ -46,9 +46,9 @@ try{
  const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
  await seed(context,{room:true,mode:'curious'});
  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
- const originalLegacy=await page.evaluate(()=>localStorage.getItem('curioid-anomaly-state-v1'));
  assert.equal((await page.goto(base+'apps/duo-side-room/',{waitUntil:'domcontentloaded'}))?.status(),200);
  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ const originalLegacy=await page.evaluate(()=>localStorage.getItem('curioid-anomaly-state-v1'));
  await page.waitForSelector('[data-side-room-file]');
  assert.equal(await page.locator('.duo-side-room-paper-title').textContent(),'Room 00-59 · Please leave the light on.');
  assert.equal(await page.locator('[data-side-room-file]').count(),1);
@@ -69,7 +69,18 @@ try{
  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
  await page.waitForFunction(()=>document.querySelector('[data-side-room-board]')?.dataset.sideRoomFiled==='true');
  assert.equal(await page.locator('[data-side-room-file]').count(),0);
- assert.equal(await page.locator('a[href="/curioid/duo.html"]').count(),1);
+ assert.equal(await page.locator('a[href="/curioid/duo.html"]').count(),2);
+ assert.deepEqual(errors,[]);
+ // The saved discovery remains visible after discovery mode is lowered.
+ await page.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await page.locator('[data-field-notes-mode]').selectOption('subtle');
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-status]')?.textContent?.includes('Discovery level saved'));
+ await page.goto(base+'apps/duo-side-room/',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await page.waitForFunction(()=>document.querySelector('[data-side-room-board]')?.dataset.sideRoomFiled==='true');
+ assert.equal(await page.locator('[data-side-room-file]').count(),0);
+ assert.equal(await page.locator('.duo-side-room-paper-title').textContent(),'Room 00-59 · Please leave the light on.');
  assert.deepEqual(errors,[]);
  await context.close();
 
