@@ -310,6 +310,140 @@ try {
   assert.ok(manuallyRelinked.media && manuallyRelinked.media.readyState >= 1 && manuallyRelinked.media.width === 160 && manuallyRelinked.media.height === 90,
     'Filename-based relink did not restore the video element.');
 
+
+  // Capture acceptance covers unsupported APIs, permission denial, local recording,
+  // webcam startup and deterministic cleanup. Browser mocks do not replace device review.
+  const captureChecks = await page.evaluate(async (videoBase64) => {
+    const devices = navigator.mediaDevices;
+    const originalDisplayDescriptor = Object.getOwnPropertyDescriptor(devices, 'getDisplayMedia');
+    const originalUserDescriptor = Object.getOwnPropertyDescriptor(devices, 'getUserMedia');
+    const originalRecorderDescriptor = Object.getOwnPropertyDescriptor(window, 'MediaRecorder');
+    const defineDevice = (name, value) => Object.defineProperty(devices, name, {
+      configurable: true, enumerable: true, writable: true, value,
+    });
+    const restoreDevice = (name, descriptor) => {
+      if (descriptor) Object.defineProperty(devices, name, descriptor);
+      else delete devices[name];
+    };
+    const waitFor = async (predicate, label) => {
+      const deadline = Date.now() + 10000;
+      while (!predicate()) {
+        if (Date.now() > deadline) throw new Error('Timed out waiting for capture acceptance: ' + label);
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+    };
+    const status = () => document.querySelector('#statusBar')?.textContent || '';
+    const recordButton = document.querySelector('#recBtn');
+    const stopButton = document.querySelector('#stopBtn');
+    const micCheck = document.querySelector('#micCheck');
+    const camCheck = document.querySelector('#camCheck');
+    micCheck.checked = false;
+
+    try {
+      defineDevice('getDisplayMedia', async () => { throw new Error('Permission denied'); });
+      recordButton.click();
+      await waitFor(() => status().includes('Capture unavailable: Permission denied'), 'screen permission denial');
+      const screenDenied = !recordButton.disabled && stopButton.disabled;
+
+      defineDevice('getDisplayMedia', undefined);
+      recordButton.click();
+      await waitFor(() => status().includes('Capture unavailable: Screen recording is not supported'), 'unsupported screen capture');
+      const unsupported = !recordButton.disabled && stopButton.disabled;
+
+      const videoBytes = Uint8Array.from(atob(videoBase64), character => character.charCodeAt(0));
+      class MockMediaRecorder {
+        constructor(stream, options) {
+          this.stream = stream;
+          this.mimeType = options?.mimeType || 'video/webm';
+          this.state = 'inactive';
+          this.ondataavailable = null;
+          this.onstop = null;
+        }
+        static isTypeSupported(type) { return String(type).startsWith('video/webm'); }
+        start() { this.state = 'recording'; }
+        stop() {
+          if (this.state === 'inactive') return;
+          this.state = 'inactive';
+          queueMicrotask(() => {
+            this.ondataavailable?.({ data: new Blob([videoBytes], { type: 'video/webm' }) });
+            this.onstop?.();
+          });
+        }
+      }
+      Object.defineProperty(window, 'MediaRecorder', {
+        configurable: true, enumerable: true, writable: true, value: MockMediaRecorder,
+      });
+      const displayCanvas = document.createElement('canvas');
+      displayCanvas.width = 32; displayCanvas.height = 18;
+      const displayStream = displayCanvas.captureStream(2);
+      const screenTrack = displayStream.getVideoTracks()[0];
+      window.__espenCaptureScreenTrack = screenTrack;
+      let requestedConstraints = null;
+      defineDevice('getDisplayMedia', async constraints => {
+        requestedConstraints = constraints;
+        return displayStream;
+      });
+      recordButton.click();
+      await waitFor(() => status().includes('Recording screen locally'), 'screen recording start');
+      const started = recordButton.disabled && !stopButton.disabled
+        && screenTrack.readyState === 'live';
+      stopButton.click();
+      await waitFor(() => status().includes('Screen recording added'), 'recorded video import');
+      await waitFor(() => screenTrack.readyState === 'ended', 'screen track cleanup');
+      const screenRecorded = !recordButton.disabled && stopButton.disabled
+        && requestedConstraints?.video?.frameRate?.ideal === 30
+        && requestedConstraints?.audio === true
+        && screenTrack.readyState === 'ended';
+
+      defineDevice('getUserMedia', async () => { throw new Error('Permission denied'); });
+      camCheck.checked = true;
+      camCheck.dispatchEvent(new Event('change', { bubbles: true }));
+      await waitFor(() => !camCheck.checked && status().includes('Webcam unavailable: Permission denied'), 'webcam permission denial');
+      const webcamDenied = !camCheck.checked;
+
+      let webcamStream = null;
+      defineDevice('getUserMedia', async constraints => {
+        if (constraints?.video !== true || constraints?.audio !== false) {
+          throw new Error('Unexpected webcam constraints.');
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = 16; canvas.height = 16;
+        webcamStream = canvas.captureStream(1);
+        window.__espenCaptureWebcamTrack = webcamStream.getVideoTracks()[0];
+        return webcamStream;
+      });
+      camCheck.checked = true;
+      camCheck.dispatchEvent(new Event('change', { bubbles: true }));
+      await waitFor(() => camCheck.checked && window.__espenCaptureWebcamTrack?.readyState === 'live', 'webcam stream start');
+      const webcamStarted = camCheck.checked && window.__espenCaptureWebcamTrack.readyState === 'live';
+      camCheck.checked = false;
+      camCheck.dispatchEvent(new Event('change', { bubbles: true }));
+      await waitFor(() => window.__espenCaptureWebcamTrack?.readyState === 'ended', 'webcam track cleanup');
+      const webcamCleaned = !camCheck.checked && window.__espenCaptureWebcamTrack.readyState === 'ended';
+
+      return {
+        screenDenied, unsupported, started, screenRecorded, webcamDenied,
+        webcamStarted, webcamCleaned,
+        captureClipImported: status().includes('Screen recording added'),
+        constraints: requestedConstraints,
+      };
+    } finally {
+      try { if (camCheck.checked) { camCheck.checked = false; camCheck.dispatchEvent(new Event('change', { bubbles: true })); } } catch {}
+      restoreDevice('getDisplayMedia', originalDisplayDescriptor);
+      restoreDevice('getUserMedia', originalUserDescriptor);
+      if (originalRecorderDescriptor) Object.defineProperty(window, 'MediaRecorder', originalRecorderDescriptor);
+      else delete window.MediaRecorder;
+    }
+  }, videoBuffer.toString('base64'));
+  assert.equal(captureChecks.screenDenied, true, 'Screen-capture permission denial did not recover the controls.');
+  assert.equal(captureChecks.unsupported, true, 'Unsupported screen capture did not recover the controls.');
+  assert.equal(captureChecks.started, true, 'Screen recording did not enter its active state.');
+  assert.equal(captureChecks.screenRecorded, true, 'Screen recording did not import its clip and release capture tracks.');
+  assert.equal(captureChecks.webcamDenied, true, 'Webcam permission denial did not reset the toggle.');
+  assert.equal(captureChecks.webcamStarted, true, 'Webcam stream did not start.');
+  assert.equal(captureChecks.webcamCleaned, true, 'Webcam stream was not stopped when the toggle was cleared.');
+  console.log('Espen Pro screen and webcam capture acceptance passed:', JSON.stringify(captureChecks));
+
   await page.locator('[data-espen-project-new]').click();
 
   await page.locator('#fileInput').setInputFiles({
