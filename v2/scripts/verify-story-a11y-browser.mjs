@@ -142,7 +142,7 @@ try{
    const page=await context.newPage(),errors=[];
    page.on('pageerror',error=>errors.push(error.message));
    await mount(page,base+'apps/'+item.route+'/');
-   await keyboardSkip(page,'.archive-skip','archive-title',item.route+' '+viewport.name);
+   await keyboardSkip(page,item.kind==='side-room'?'.duo-side-room-skip':'.archive-skip',item.kind==='side-room'?'duo-side-room-title':'archive-title',item.route+' '+viewport.name);
    await axe(page,item.route+' '+viewport.name);
 
    if(item.list){
