@@ -238,7 +238,8 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
     (target??detail??list)?.focus({preventScroll:true});
    }else if(actionSelector){
     const target=detail?.querySelector<HTMLElement>(actionSelector);
-    (target??detail??list)?.focus({preventScroll:true});
+    const focusTarget=target&&!target.disabled?target:detail??list;
+    focusTarget?.focus({preventScroll:true});
    }
   };
   const showEmpty=(target:HTMLElement,message:string)=>target.appendChild(node('p','archive-empty',message));
