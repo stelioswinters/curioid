@@ -7,11 +7,11 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dev": "node scripts/build-strange-archives.mjs && node scripts/build-one-button-ritual.mjs && node scripts/build-museum-almost.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && astro dev",
-    "build": "node scripts/build-strange-archives.mjs && node scripts/build-one-button-ritual.mjs && node scripts/build-museum-almost.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && astro build",
+    "dev": "node scripts/build-strange-archives.mjs && node scripts/build-one-button-ritual.mjs && node scripts/build-museum-almost.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && node scripts/build-duo-online-pilot.mjs && astro dev",
+    "build": "node scripts/build-strange-archives.mjs && node scripts/build-one-button-ritual.mjs && node scripts/build-museum-almost.mjs && node scripts/build-doors98.mjs && node scripts/build-umbra.mjs && node scripts/build-echonoise.mjs && node scripts/build-duo-online-pilot.mjs && astro build",
     "preview": "astro preview",
     "check:registry": "node scripts/verify-registry.mjs",
-    "check": "npm run build:umbra && npm run build:echonoise && npm run check:registry && npm run build:strange-archives && npm run check:strange-archives && npm run check:field-notes && npm run check:duo-side-room && npm run check:duo-peer-network && npm run check:host && npm run check:homepage && npm run check:homepage-disclosure && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run build:museum && npm run check:museum && npm run check:doors98 && npm run check:umbra && npm run check:echonoise && astro check && npm run check:games",
+    "check": "npm run build:umbra && npm run build:echonoise && npm run build:duo-online-pilot && npm run check:registry && npm run build:strange-archives && npm run check:strange-archives && npm run check:field-notes && npm run check:duo-side-room && npm run check:duo-peer-network && npm run check:duo-session && npm run check:duo-online-pilot && npm run check:host && npm run check:homepage && npm run check:homepage-disclosure && npm run check:storage && npm run check:release-assembler && npm run check:throat && npm run check:ritual && npm run build:museum && npm run check:museum && npm run check:doors98 && npm run check:umbra && npm run check:echonoise && astro check && npm run check:games",
     "check:host": "node --experimental-strip-types scripts/verify-app-host.mjs",
     "check:homepage": "tsc --noEmit --allowJs --checkJs --target ES2022 --module ESNext --lib ES2022,DOM --strict --noUncheckedIndexedAccess public/homepage.js",
     "capture:visual": "node scripts/capture-visual-comparison.mjs",
@@ -47,7 +47,14 @@
     "check:duo-side-room-browser": "node scripts/verify-duo-side-room-browser.mjs",
     "check:homepage-disclosure": "node scripts/verify-homepage-progressive-disclosure.mjs",
     "check:homepage-browser": "node scripts/verify-homepage-browser.mjs",
-    "check:duo-peer-network": "node scripts/verify-duo-peer-network.mjs"
+    "check:duo-peer-network": "node scripts/verify-duo-peer-network.mjs",
+    "build:duo-online-pilot": "node scripts/build-duo-online-pilot.mjs",
+    "check:duo-session": "node --experimental-strip-types scripts/verify-duo-session.mjs",
+    "check:duo-online-pilot": "node --experimental-strip-types scripts/verify-duo-online-pilot.mjs",
+    "check:duo-online-pilot-browser": "node scripts/verify-duo-online-pilot-browser.mjs",
+    "precheck": "node scripts/restore-duo-online-pilot-source.mjs",
+    "prebuild": "node scripts/restore-duo-online-pilot-source.mjs",
+    "predev": "node scripts/restore-duo-online-pilot-source.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",
