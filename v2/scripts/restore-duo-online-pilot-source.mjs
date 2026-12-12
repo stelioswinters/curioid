@@ -100,7 +100,7 @@ sessionTestSource = sessionTestSource.replace(
   sessionTestSetup,
   sessionTestSetup +
     "const sessionSource = await readFile(new URL('../src/lib/duo-peer-session.ts', import.meta.url), 'utf8');\n" +
-    "assert.ok(sessionSource.includes('void pending.catch(() => undefined)'), 'The restored DUO session must observe its internal authentication waiter rejection.');\n",
+    "assert.ok(sessionSource.includes('Promise<string | null>') && sessionSource.includes('resolve(message || null)'), 'The restored DUO session waiter must resolve failures as values before public methods propagate them.');\n",
 );
 
 const previousFakeClose =
