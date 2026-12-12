@@ -62,7 +62,7 @@ const workshops = [
 ];
 ---
 <SiteLayout title="CURIOID | Small experiments. Strange results." description="Experimental browser games, music, art, stories, unusual web experiences, and creative tools.">
-  <div class="app-shell">
+  <div class="app-shell" data-homepage-mode="basic">
     <aside class="sidebar" aria-label="CURIOID navigation">
       <a class="sidebar-brand" href="/curioid/" aria-label="CURIOID home">
         <img src={`${base}curioid-icon.svg`} width="35" height="35" alt="" />
@@ -74,7 +74,7 @@ const workshops = [
       <p class="sidebar-heading">BROWSE COLLECTIONS</p>
       <nav class="sidebar-categories" aria-label="Browse categories">
         {categories.map((category) => (
-          <a href={`#category-${category.id}`}>
+          <a href={`#category-${category.id}`} data-open-catalogue>
             <span class="sidebar-category-icon" aria-hidden="true">{categoryGlyphs[category.id]}</span>
             <span>{category.title}</span>
             <small>{categoryCount(category.id).toString().padStart(2, '0')}</small>
@@ -103,7 +103,11 @@ const workshops = [
           <a href="#featured">Featured</a>
           <a href="#discover">Discover</a>
           <a href="#time-picks">Quick starts</a>
-          <a href="#catalogue">Catalogue</a>
+          <a href="#catalogue" data-open-catalogue>Catalogue</a>
+          <div class="homepage-mode-switch" role="group" aria-label="Homepage detail level">
+          <button type="button" id="homepage-mode-basic" aria-controls="catalogue" aria-pressed="true">Basic</button>
+          <button type="button" id="homepage-mode-advanced" aria-controls="catalogue" aria-pressed="false">Advanced</button>
+        </div>
         </nav>
         <a class="topbar-link" href={legacyHome} target="_blank" rel="noopener noreferrer">Original edition <span aria-hidden="true">↗</span></a>
       </header>
@@ -184,14 +188,17 @@ const workshops = [
           <div class="section-heading compact-heading"><div><p class="eyebrow">CONNECTED CREATIVE WORKSHOPS</p><h2 id="workshops-title">Make something, then take it further.</h2></div><p>Open a workshop to see the related CURIOID tools and experiences. Each one works on its own, but the path helps you connect them.</p></div>
           <div class="workshops-grid">
             {workshops.map((workshop) => (
-              <article class="workshop-card">
-                <p class="eyebrow">{workshop.eyebrow}</p>
-                <h3>{workshop.title}</h3>
-                <p class="workshop-description">{workshop.description}</p>
+              <details class="workshop-card">
+                <summary class="workshop-card-summary">
+                  <p class="eyebrow">{workshop.eyebrow}</p>
+                  <h3>{workshop.title}</h3>
+                  <p class="workshop-description">{workshop.description}</p>
+                  <span class="workshop-toggle-mark" aria-hidden="true">+</span>
+                </summary>
                 <div class="workshop-links">
                   {workshop.items.map((id) => <a href={launchHrefForId(id)} target="_blank" rel="noopener noreferrer">{itemTitle(id)} <span aria-hidden="true">↗</span></a>)}
                 </div>
-              </article>
+              </details>
             ))}
           </div>
         </section>
@@ -213,7 +220,7 @@ const workshops = [
           </div>
         </section>
 
-        <section class="catalogue-section" id="catalogue" aria-labelledby="catalogue-title">
+        <section class="catalogue-section" id="catalogue" aria-labelledby="catalogue-title" hidden>
           <div class="section-heading catalogue-heading"><div><p class="eyebrow">THE WHOLE COLLECTION</p><h2 id="catalogue-title">Browse all experiences</h2></div><span>{totalPrimary} PRIMARY EXPERIENCES / {totalModes} STUDIO MODES</span></div>
           <div class="catalogue-tools">
             <label class="search-box"><span aria-hidden="true">⌕</span><input id="catalogue-search" type="search" placeholder="Search projects, ideas, tools…" autocomplete="off" aria-label="Search experiences and studio modes"/><kbd>SEARCH</kbd></label>
