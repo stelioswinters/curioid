@@ -311,6 +311,203 @@ try {
     originalAudioSettings, editedAudioSettings, stageAfterResize,
   }));
 
+  // Caption editing, cleanup, add, ripple deletion and independent timeline lanes.
+  const makeTimelineClip = (id, track, kind, start, end, extra = {}) => ({
+    id, track, kind, title: id, text: kind === 'caption' || kind === 'callout' ? id : undefined,
+    start, end, behavior: 'none', ...extra,
+  });
+  const loadTimelineFixture = async (filename, duration, clips) => page.evaluate(async ({ filename, duration, clips }) => {
+    const editor = window.CurioidEspenProEditor;
+    const project = editor.getProject();
+    project.duration = duration;
+    project.clips = clips;
+    await editor.loadProject(project, filename);
+    return editor.getProject();
+  }, { filename, duration, clips });
+
+  const managementClips = [
+    makeTimelineClip('caption-primary', 'caption', 'caption', 0, 2, { title: 'Opening cue', text: 'Welcome to the workshop.' }),
+    makeTimelineClip('caption-next', 'caption', 'caption', 2.2, 4, { title: 'Next cue', text: 'The next step begins.' }),
+    makeTimelineClip('caption-later', 'caption', 'caption', 6, 7.5, { title: 'Later cue', text: 'A later moment.' }),
+    makeTimelineClip('overlay-ripple-keep', 'overlay', 'callout', 6, 7.5, { text: 'Keep this overlay.' }),
+    makeTimelineClip('media-v1-ripple', 'media', 'image', 0, 2, { trackIndex: 0, mediaName: 'video-one-a.png', requiresMediaRelink: true }),
+    makeTimelineClip('media-v1-follow', 'media', 'image', 2.5, 4.5, { trackIndex: 0, mediaName: 'video-one-b.png', requiresMediaRelink: true }),
+    makeTimelineClip('media-v2-keep', 'media', 'image', 6, 8, { trackIndex: 1, mediaName: 'video-two.png', requiresMediaRelink: true }),
+    makeTimelineClip('audio-v1-ripple', 'audio', 'audio', 0, 2, { trackIndex: 0, mediaName: 'audio-one-a.wav', requiresMediaRelink: true }),
+    makeTimelineClip('audio-v1-follow', 'audio', 'audio', 2.5, 4.5, { trackIndex: 0, mediaName: 'audio-one-b.wav', requiresMediaRelink: true }),
+    makeTimelineClip('audio-v2-keep', 'audio', 'audio', 6, 8, { trackIndex: 1, mediaName: 'audio-two.wav', requiresMediaRelink: true }),
+  ];
+  await loadTimelineFixture('chromium-caption-ripple-fixture.json', 12, managementClips);
+  assert.equal(await page.locator('#captionEditor').inputValue(), 'Welcome to the workshop.');
+
+  await page.locator('#captionEditor').fill('um hello uh world basically strange');
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.id === 'caption-primary')?.text === 'um hello uh world basically strange');
+  await page.locator('#cleanFillersBtn').click();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.id === 'caption-primary')?.text === 'hello world strange');
+  await page.locator('#undoBtn').click();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.id === 'caption-primary')?.text === 'um hello uh world basically strange');
+  await page.locator('#redoBtn').click();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.id === 'caption-primary')?.text === 'hello world strange');
+
+  await page.locator('#lane-overlay .clip').first().click();
+  await seekEditor(page, 8);
+  await page.locator('#captionEditor').fill('Added transcript cue');
+  await page.locator('#addCaption').click();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
+    .some(clip => clip.track === 'caption' && clip.text === 'Added transcript cue' && Math.abs(clip.start - 8) < 0.02));
+  const addedCaption = await page.evaluate(() => {
+    const clip = window.CurioidEspenProEditor.getProject().clips
+      .find(item => item.track === 'caption' && item.text === 'Added transcript cue');
+    return clip && { id: clip.id, start: clip.start, end: clip.end };
+  });
+  assert.ok(addedCaption && addedCaption.end === 12, 'New caption cue should occupy the remaining four seconds: ' + JSON.stringify(addedCaption));
+
+  await page.locator('#lane-caption .clip.caption').first().click();
+  await page.locator('#rippleBtn').click();
+  const captionRipple = await page.evaluate(() => {
+    const clips = window.CurioidEspenProEditor.getProject().clips;
+    const pick = id => clips.find(clip => clip.id === id);
+    return {
+      removed: !pick('caption-primary'),
+      next: { start: pick('caption-next')?.start, end: pick('caption-next')?.end },
+      later: { start: pick('caption-later')?.start, end: pick('caption-later')?.end },
+      added: { start: pick('Added transcript cue')?.start },
+      overlayStart: pick('overlay-ripple-keep')?.start,
+      videoStart: pick('media-v1-follow')?.start,
+      audioStart: pick('audio-v1-follow')?.start,
+    };
+  });
+  assert.equal(captionRipple.removed, true);
+  assert.ok(Math.abs(captionRipple.next.start - 0.2) < 0.03 && Math.abs(captionRipple.next.end - 2) < 0.03);
+  assert.ok(Math.abs(captionRipple.later.start - 4) < 0.03 && Math.abs(captionRipple.later.end - 5.5) < 0.03);
+  assert.equal(captionRipple.added.start, 6);
+  assert.equal(captionRipple.overlayStart, 6, 'Caption ripple must not shift overlay clips.');
+  assert.equal(captionRipple.videoStart, 2.5, 'Caption ripple must not shift video clips.');
+  assert.equal(captionRipple.audioStart, 2.5, 'Caption ripple must not shift audio clips.');
+  await page.locator('#undoBtn').click();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
+    .some(clip => clip.id === 'caption-primary' && clip.start === 0 && clip.end === 2));
+  await page.locator('#redoBtn').click();
+  await page.waitForFunction(() => !window.CurioidEspenProEditor.getProject().clips
+    .some(clip => clip.id === 'caption-primary'));
+
+  // Ripple deletion is lane-scoped. Sibling video/audio lanes retain their timing.
+  await page.locator('#lane-media-0 .clip.media').first().click();
+  await page.locator('#rippleBtn').click();
+  const videoRipple = await page.evaluate(() => {
+    const clips = window.CurioidEspenProEditor.getProject().clips;
+    const pick = id => clips.find(clip => clip.id === id);
+    return { sameLaneStart: pick('media-v1-follow')?.start, otherLaneStart: pick('media-v2-keep')?.start };
+  });
+  assert.ok(Math.abs(videoRipple.sameLaneStart - 0.5) < 0.03);
+  assert.equal(videoRipple.otherLaneStart, 6, 'Video 1 ripple must not shift Video 2.');
+  await page.locator('#undoBtn').click();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
+    .some(clip => clip.id === 'media-v1-ripple'));
+  await page.locator('#redoBtn').click();
+  await page.waitForFunction(() => !window.CurioidEspenProEditor.getProject().clips
+    .some(clip => clip.id === 'media-v1-ripple'));
+
+  await page.locator('#lane-audio-0 .clip.audio').first().click();
+  await page.locator('#rippleBtn').click();
+  const audioRipple = await page.evaluate(() => {
+    const clips = window.CurioidEspenProEditor.getProject().clips;
+    const pick = id => clips.find(clip => clip.id === id);
+    return { sameLaneStart: pick('audio-v1-follow')?.start, otherLaneStart: pick('audio-v2-keep')?.start };
+  });
+  assert.ok(Math.abs(audioRipple.sameLaneStart - 0.5) < 0.03);
+  assert.equal(audioRipple.otherLaneStart, 6, 'Audio 1 ripple must not shift Audio 2.');
+  await page.locator('#undoBtn').click();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
+    .some(clip => clip.id === 'audio-v1-ripple'));
+  await page.locator('#redoBtn').click();
+  await page.waitForFunction(() => !window.CurioidEspenProEditor.getProject().clips
+    .some(clip => clip.id === 'audio-v1-ripple'));
+  console.log('Espen Pro caption and ripple acceptance passed:', JSON.stringify({
+    addedCaption, captionRipple, videoRipple, audioRipple, undoRedo: 'passed',
+  }));
+
+  // Exercise magnetic snapping when both clip edges are close to different targets.
+  const dragTimelineClip = async (sourceClip, laneSelector, deltaSeconds, durationSeconds) => {
+    await sourceClip.scrollIntoViewIfNeeded();
+    await page.locator(laneSelector).scrollIntoViewIfNeeded();
+    const sourceBox = await sourceClip.boundingBox();
+    const laneBox = await page.locator(laneSelector).boundingBox();
+    assert.ok(sourceBox && laneBox && laneBox.width > 100, 'Snap fixture lane must be visible.');
+    const x = sourceBox.x + sourceBox.width / 2;
+    const y = sourceBox.y + sourceBox.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + laneBox.width * deltaSeconds / durationSeconds, y, { steps: 8 });
+    await page.mouse.up();
+  };
+  const snapClip = (id, start, end) => makeTimelineClip(id, 'overlay', 'callout', start, end);
+  await loadTimelineFixture('chromium-snap-end-priority.json', 12, [
+    snapClip('snap-moving', 2, 4),
+    snapClip('snap-start-target', 4.15, 4.65),
+    snapClip('snap-end-target', 5.5, 6.05),
+  ]);
+  await dragTimelineClip(page.locator('#lane-overlay .clip').first(), '#lane-overlay', 2, 12);
+  const endPriority = await page.evaluate(() => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === 'snap-moving');
+    return { start: clip.start, end: clip.end };
+  });
+  assert.ok(Math.abs(endPriority.start - 4.05) < 0.04 && Math.abs(endPriority.end - 6.05) < 0.04,
+    'The nearer end-edge snap should win when both edges are within the snap threshold: ' + JSON.stringify(endPriority));
+
+  await loadTimelineFixture('chromium-snap-start-priority.json', 12, [
+    snapClip('snap-moving', 2, 4),
+    snapClip('snap-start-target', 4.05, 4.55),
+    snapClip('snap-end-target', 5.5, 6.15),
+  ]);
+  await dragTimelineClip(page.locator('#lane-overlay .clip').first(), '#lane-overlay', 2, 12);
+  const startPriority = await page.evaluate(() => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === 'snap-moving');
+    return { start: clip.start, end: clip.end };
+  });
+  assert.ok(Math.abs(startPriority.start - 4.05) < 0.04 && Math.abs(startPriority.end - 6.05) < 0.04,
+    'The nearer start-edge snap should win when both edges are within the snap threshold: ' + JSON.stringify(startPriority));
+
+  await loadTimelineFixture('chromium-snap-threshold.json', 12, [
+    snapClip('snap-moving', 2, 4),
+    snapClip('snap-near-but-outside', 4.52, 4.8),
+  ]);
+  await dragTimelineClip(page.locator('#lane-overlay .clip').first(), '#lane-overlay', 2.3, 12);
+  const outsideThreshold = await page.evaluate(() => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === 'snap-moving');
+    return { start: clip.start, end: clip.end };
+  });
+  assert.ok(Math.abs(outsideThreshold.start - 4.3) < 0.04 && Math.abs(outsideThreshold.end - 6.3) < 0.04,
+    'Magnetic snap should not pull a clip when the nearest edge is beyond 0.18 seconds: ' + JSON.stringify(outsideThreshold));
+
+  await loadTimelineFixture('chromium-snap-self-ignore.json', 12, [snapClip('snap-moving', 2, 4)]);
+  await dragTimelineClip(page.locator('#lane-overlay .clip').first(), '#lane-overlay', 0.1, 12);
+  const selfSnap = await page.evaluate(() => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === 'snap-moving');
+    return { start: clip.start, end: clip.end };
+  });
+  assert.ok(Math.abs(selfSnap.start - 2.1) < 0.04 && Math.abs(selfSnap.end - 4.1) < 0.04,
+    'A clip must not snap back to its own original edge: ' + JSON.stringify(selfSnap));
+
+  await loadTimelineFixture('chromium-snap-duration-bound.json', 12, [
+    snapClip('snap-moving', 2, 4),
+    snapClip('snap-bound-target', 10.1, 11.5),
+  ]);
+  await dragTimelineClip(page.locator('#lane-overlay .clip').first(), '#lane-overlay', 8, 12);
+  const durationBound = await page.evaluate(() => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === 'snap-moving');
+    return { start: clip.start, end: clip.end };
+  });
+  assert.ok(durationBound.start <= 10 && durationBound.end <= 12,
+    'Snapping must not push a clip beyond the project duration: ' + JSON.stringify(durationBound));
+  console.log('Espen Pro magnetic snapping acceptance passed:', JSON.stringify({
+    endPriority, startPriority, outsideThreshold, selfSnap, durationBound,
+  }));
+
   // The keyframe test seeks to two seconds. Reset before adding the SRT fixture so
   // the existing zero-start timestamp assertion remains independent of that test.
   await seekEditor(page, 0);
