@@ -66,6 +66,10 @@ jobs:
       - name: Install Chromium for responsive capture
         working-directory: v2
         run: npx playwright install --with-deps chromium
+      - name: Exercise homepage Basic and Advanced modes on desktop and phone
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:homepage-browser
       - name: Exercise THROAT audio, pronunciation, recording and WAV export in Chromium
         working-directory: v2
         timeout-minutes: 5
