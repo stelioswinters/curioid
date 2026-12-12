@@ -213,7 +213,7 @@ try {
       await page.locator('#homepage-mode-basic').click();
       if (!(await catalogue.isHidden())) throw new Error('Basic mode did not collapse the full catalogue after interaction checks.');
       if ((await page.locator('[data-advanced-section]:not([hidden])').count()) !== 0) throw new Error('Basic mode did not collapse the four advanced content panels.');
-      if ((await page.locator('[data-basic-only]').count()) !== 1) throw new Error('Basic-only prompt did not return after switching back.');
+      if (!(await page.locator('[data-basic-only]').isVisible())) throw new Error('Basic-only prompt did not return after switching back.');
       summary.preview.interactionChecks = {
         basicModeDefault: 'passed',
         advancedCatalogueReveal: 'passed',
