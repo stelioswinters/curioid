@@ -173,6 +173,24 @@ const diagnosticReport =
 if (sessionTestSource.includes(reportMarker) && !sessionTestSource.includes(diagnosticReport)) {
   sessionTestSource = sessionTestSource.replace(reportMarker, diagnosticReport + reportMarker);
 }
+
+console.log('DUO TRACE test around failure:\n' + sessionTestSource.split('\n').slice(245, 280).map((line, index) => String(index + 246).padStart(4) + ': ' + line).join('\n'));
+for (const method of [
+  'private setState(',
+  'subscribe(',
+  'private openOutgoingConnection(',
+  'private openIncomingConnection(',
+  'private bindConnection(',
+  'private handleIncomingConnection(',
+  'private attachConnection(',
+  'private handleConnectionClosed(',
+  'async connectTo(',
+  'private waitForAuthenticated(',
+]) {
+  const offset = sessionSource.indexOf(method);
+  if (offset >= 0) console.log('DUO TRACE ' + method + ':\n' + sessionSource.slice(offset, offset + 1900));
+}
+
 bundle.files[sessionTestPath] = sessionTestSource;
 if (bundle.format !== 'curioid-duo-online-pilot-source' || bundle.version !== 1 ||
     !bundle.files || typeof bundle.files !== 'object' || Array.isArray(bundle.files)) {
