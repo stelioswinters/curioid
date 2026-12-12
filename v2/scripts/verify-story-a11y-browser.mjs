@@ -153,6 +153,35 @@ try{
      item.route+' should keep the selected record exposed to keyboard users.');
     assert.ok(await page.locator('[data-archive-detail]').getAttribute('aria-live'),
      item.route+' selected record detail should be announced when it changes.');
+    if(item.kind==='atlas'||item.kind==='minutes'){
+     const claim=page.locator('[data-archive-claim]');
+     await claim.focus();await page.keyboard.press('Enter');
+     await page.waitForFunction(kind=>document.querySelector('[data-archive-claim]')?.textContent?.includes(kind==='atlas'?'Release this claim':'Return this record'),item.kind);
+     assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-archive-claim]')),true,
+      item.route+' should keep focus on the updated claim action.');
+    }
+    if(item.kind==='doors'){
+     const open=page.locator('[data-archive-open]');
+     await open.focus();await page.keyboard.press('Enter');
+     await page.waitForFunction(()=>document.querySelector('[data-archive-detail]')?.textContent?.includes('Entry confirmed'));
+     assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-archive-detail]')),true,
+      'Opening a door should move focus to its updated detail region when the action becomes disabled.');
+    }
+    if(item.kind==='minutes'){
+     const special=page.locator('[data-archive-index="24"]');
+     assert.equal(await special.count(),1,'The receipt prerequisite and Curious level should expose optional Room 00-59.');
+     await special.focus();await page.keyboard.press('Enter');
+     assert.equal(await special.getAttribute('aria-pressed'),'true','Room 00-59 should be selectable by keyboard.');
+     const file=page.locator('[data-archive-field-note]');
+     await file.focus();await page.keyboard.press('Enter');
+     await page.waitForFunction(()=>document.querySelector('[data-archive-detail]')?.textContent?.includes('Room 00-59 was filed in Field Notes'));
+     assert.match((await page.locator('[data-archive-count]').textContent())||'',/24 CASES \+ 1 UNLISTED/,
+      'Room 00-59 remains outside the ordinary 24-case claim count.');
+     assert.equal(await page.evaluate(()=>document.activeElement?.matches('[data-archive-detail]')),true,
+      'Filing Room 00-59 should keep keyboard focus within its updated detail region.');
+     await axe(page,item.route+' filed Room 00-59 '+viewport.name);
+    }
+    if(item.kind!=='minutes'&&item.kind!=='tomorrow'&&item.kind!=='doors')await axe(page,item.route+' updated selection '+viewport.name);
     const filter=page.locator('[data-archive-search]');
     if(await filter.count()){
      await filter.fill('zzzz-no-record-zzzz');
