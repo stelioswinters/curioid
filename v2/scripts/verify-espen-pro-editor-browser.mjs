@@ -122,6 +122,72 @@ try {
   assert.equal(await page.locator('#exportSrtBtn').isVisible(), true,
     'Full Studio should reveal advanced export controls.');
 
+  // Exercise an actual motion preset and the visible undo/redo history controls.
+  const motionTargetId = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.track === 'overlay')?.id);
+  assert.ok(motionTargetId, 'The starter project needs an overlay clip for motion editing.');
+  const beforeMotion = await page.evaluate(id => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.id === id)?.behavior, motionTargetId);
+  const effectChoice = await page.evaluate(id => {
+    const current = window.CurioidEspenProEditor.getProject().clips.find(clip => clip.id === id)?.behavior;
+    const button = [...document.querySelectorAll('.effect-chip')]
+      .find(element => element.dataset.behavior && element.dataset.behavior !== current);
+    if (!button) throw new Error('The effect deck has no alternate motion preset.');
+    return { id: button.dataset.behavior, label: button.textContent?.trim() || '' };
+  }, motionTargetId);
+  const effectButton = page.locator('.effect-chip').filter({ has: page.locator('small') })
+    .locator(`[data-behavior="${effectChoice.id}"]`).first();
+  await page.locator(`.effect-chip[data-behavior="${effectChoice.id}"]`).evaluate(element => {
+    const group = element.closest('details');
+    if (group) group.open = true;
+  });
+  await page.locator(`.effect-chip[data-behavior="${effectChoice.id}"]`).click();
+  await page.waitForFunction(({ clipId, effectId }) => window.CurioidEspenProEditor
+    .getProject().clips.find(clip => clip.id === clipId)?.behavior === effectId,
+  { clipId: motionTargetId, effectId: effectChoice.id }, { timeout: 5000 });
+  assert.equal(await page.locator('#undoBtn').isEnabled(), true,
+    'Applying a motion preset should create an undo step.');
+  await page.locator('#undoBtn').click();
+  await page.waitForFunction(({ clipId, behavior }) => window.CurioidEspenProEditor
+    .getProject().clips.find(clip => clip.id === clipId)?.behavior === behavior,
+  { clipId: motionTargetId, behavior: beforeMotion }, { timeout: 5000 });
+  assert.equal(await page.locator('#redoBtn').isEnabled(), true,
+    'Undoing a motion preset should enable redo.');
+  await page.locator('#redoBtn').click();
+  await page.waitForFunction(({ clipId, effectId }) => window.CurioidEspenProEditor
+    .getProject().clips.find(clip => clip.id === clipId)?.behavior === effectId,
+  { clipId: motionTargetId, effectId: effectChoice.id }, { timeout: 5000 });
+
+  // Pin a real keyframe at the playhead, then verify the same history round trip.
+  await seekEditor(page, 2);
+  await page.locator('#keyX').fill('24');
+  await page.locator('#keyY').fill('-12');
+  await page.locator('#keyScale').fill('1.4');
+  await page.locator('#keyRotation').fill('15');
+  await page.locator('#keyOpacity').fill('85');
+  await page.locator('#keyEase').selectOption('linear');
+  await page.locator('#addKeyframeBtn').click();
+  await page.waitForFunction(clipId => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === clipId);
+    return clip?.keyframes?.length === 1;
+  }, motionTargetId, { timeout: 5000 });
+  const pinnedKeyframe = await page.evaluate(id => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.id === id)?.keyframes?.[0], motionTargetId);
+  assert.deepEqual({
+    time: pinnedKeyframe.time, x: pinnedKeyframe.x, y: pinnedKeyframe.y,
+    scale: pinnedKeyframe.scale, rotation: pinnedKeyframe.rotation,
+    opacity: pinnedKeyframe.opacity, easing: pinnedKeyframe.easing,
+  }, { time: 1, x: 24, y: -12, scale: 1.4, rotation: 15, opacity: 85, easing: 'linear' });
+  await page.locator('#undoBtn').click();
+  await page.waitForFunction(clipId => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.id === clipId)?.keyframes?.length === 0, motionTargetId, { timeout: 5000 });
+  await page.locator('#redoBtn').click();
+  await page.waitForFunction(clipId => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.id === clipId)?.keyframes?.length === 1, motionTargetId, { timeout: 5000 });
+  console.log('Espen Pro motion editing acceptance passed:', JSON.stringify({
+    effect: effectChoice, undoRedo: 'passed', keyframe: pinnedKeyframe,
+  }));
+
   await page.locator('#captionEditor').evaluate(element => { element.value = 'CURIOID export acceptance cue'; });
   await page.locator('#addCaption').click();
   const srtDownloadPromise = page.waitForEvent('download', { timeout: 15000 });
