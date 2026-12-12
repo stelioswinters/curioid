@@ -195,6 +195,7 @@ try {
       assert.equal(await slot.getAttribute('role'), 'button');
       assert.ok(await slot.getAttribute('aria-label'));
       await slot.tap();
+      await mobileFrame.locator('#wingGrid .slot').first().tap();
       await mobileFrame.locator('#btnReturnCart').tap();
       for (const index of [0, 8, 3, 5]) await mobileFrame.locator('#wingGrid .slot').nth(index).tap();
       await mobileFrame.locator('#btnNextWing').tap();
