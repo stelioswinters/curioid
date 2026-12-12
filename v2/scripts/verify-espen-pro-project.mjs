@@ -21,7 +21,8 @@ for (const target of [
   { name: 'engine', pin: 'ENGINE_SRI', path: '../public/espen-pro/espen-pro-engine.js' },
   { name: 'editor', pin: 'EDITOR_SRI', path: '../public/espen-pro/espen-pro-app.js' },
 ]) {
-  const match = espenProHostSource.match(new RegExp('const\\s+' + target.pin + '\\s*=\\s*[\\'\\"]([^\\'\\"]+)[\\'\\"]'));
+  const pinLine = espenProHostSource.split(/\\r?\\n/).find(line => line.includes('const ' + target.pin + ' ='));
+  const match = pinLine?.match(/[\\'\"]([^\\'\"]+)[\\'\"]/);
   assert.ok(match?.[1], 'Espen Pro ' + target.name + ' SHA-384 integrity pin is missing.');
   const bytes = await readFile(new URL(target.path, import.meta.url));
   const actual = 'sha384-' + createHash('sha384').update(bytes).digest('base64');
