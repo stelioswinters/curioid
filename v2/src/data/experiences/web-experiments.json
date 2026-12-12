@@ -23,7 +23,8 @@
     "description": "Generate almost-human faces that feel quietly alive",
     "category": "web-experiments",
     "icon": "✳",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/face-machine/"
   },
   {
     "id": "gravity-garden",

@@ -179,6 +179,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 6
         run: npm run check:dream-index-browser
+      - name: Exercise Face Machine migration, sculpting, storage and PNG export in Chromium
+        working-directory: v2
+        timeout-minutes: 6
+        run: npm run check:face-machine-browser
       - name: Exercise all five imported games in the combined static release
         working-directory: v2
         timeout-minutes: 5
