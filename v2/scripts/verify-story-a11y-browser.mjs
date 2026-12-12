@@ -90,22 +90,6 @@ async function seedFieldNotes(context,mode='curious'){
   key:'curioid-anomaly-state-v1',raw:JSON.stringify(value)
  });
 }
-async function storageOwner(page,ownerId){
- return page.evaluate(async owner=>{
-  const request=indexedDB.open('curioid-v2-storage-v1');
-  return await new Promise((resolve,reject)=>{
-   request.onerror=()=>reject(request.error);
-   request.onsuccess=()=>{
-    const db=request.result;
-    if(!db.objectStoreNames.contains('records')){db.close();resolve([]);return;}
-    const tx=db.transaction('records','readonly'),get=tx.objectStore('records').getAll();
-    get.onerror=()=>{db.close();reject(get.error);};
-    get.onsuccess=>{};
-    get.onsuccess=()=>{const records=get.result.filter(record=>record.ownerAppId===owner);db.close();resolve(records);};
-   };
-  });
- },ownerId);
-}
 try{
  await ready(base+'apps/field-notes/');
  browser=await chromium.launch({headless:true});
