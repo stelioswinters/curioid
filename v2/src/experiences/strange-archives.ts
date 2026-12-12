@@ -123,10 +123,11 @@ function countFor(kind:StrangeArchiveKind):number{return kind==='atlas'?atlasRec
 const idsFor=(kind:StrangeArchiveKind)=>new Set(Array.from({length:countFor(kind)},(_,i)=>idFor(kind,i)));
 function manifest(kind:StrangeArchiveKind):ExperienceManifest{
  const key=legacyKeys[kind];
+ const capabilities:ExperienceManifest['capabilities']=key?['storage']:[];
  return Object.freeze({
   id:appIds[kind],title:titles[kind],summary:summaries[kind],version:'2.0.0',coreApiVersion:'2.0',category:'stories',
   entry:appIds[kind],routeAliases:[appIds[kind],'original.html#curioid='+appIds[kind]],
-  capabilities:key?['storage']:[],presentations:['standalone'],
+  capabilities,presentations:['standalone'],
   storage:{owner:appIds[kind],namespace:namespaces[kind],schemaVersion:1,migrationIds:key?[key+'-migration']:[],
    ...(key?{legacySources:[{kind:'local-storage' as const,name:key,access:'read-only' as const,notes:'Validated numeric indices are copied into stable app-owned IDs. The source key is never changed.'}]}:{})},
   nestedModeIds:[],
