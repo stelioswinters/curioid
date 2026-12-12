@@ -54,7 +54,12 @@ async function checkViewport(viewport){
  assert.equal(new Set(featuredIds).size,20,'Featured cards must be distinct.');
  assert.ok(featuredIds.includes('threshold'),'Threshold appears in Featured.');
  assert.equal(await page.locator('#featured-count').textContent(),'01 / 05');
- for(let turn=0;turn<4;turn++)await page.locator('#featured-next').click();
+ for(let turn=0;turn<4;turn++){
+  await page.locator('#featured-next').click();
+  const expectedOffset=-(turn+1)*window.innerWidth;
+  const firstGroupLeft=await featuredTurns.first().evaluate(element=>element.getBoundingClientRect().left);
+  assert.ok(Math.abs(firstGroupLeft-expectedOffset)<3,'Each carousel step should move exactly one full featured group.');
+ }
  assert.equal(await page.locator('#featured-count').textContent(),'05 / 05');
  assert.equal(await page.locator('#featured-next').isDisabled(),true);
  await page.locator('#featured-prev').click();

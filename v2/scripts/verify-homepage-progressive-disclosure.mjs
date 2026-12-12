@@ -14,7 +14,9 @@ assert.match(page,/<details class="settings-menu" id="homepage-settings">/,
  'The level selector must live inside the Settings cog.');
 assert.match(page,/id="homepage-mode-advanced"[^>]*>Expert</,
  'The advanced level is labelled Expert.');
-assert.doesNotMatch(page,/<nav class="top-nav"[\s\S]*?homepage-mode-switch/,
+const primaryNav = page.match(/<nav class="top-nav"[\s\S]*?<\/nav>/)?.[0] ?? '';
+assert.ok(primaryNav, 'The main navigation should remain present.');
+assert.doesNotMatch(primaryNav,/homepage-mode-switch/,
  'The experience-level selector must not remain in the main navigation.');
 assert.ok(page.includes('id="homepage-settings-panel"'));
 assert.match(page,/data-featured-id=\{experience\.id\}/);
