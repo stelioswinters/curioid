@@ -306,5 +306,20 @@
       "creative-workspaces": 10
     },
     "note": "The original v0.1.628 counts and primaryIds above remain a preserved baseline. currentInventory adds the five user-supplied standalone games listed in additions."
+  },
+  "migrations": {
+    "gravity-garden": {
+      "status": "standalone-route-implemented-pending-exact-head-browser-acceptance",
+      "source": "v0.1.628",
+      "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
+      "route": "apps/gravity-garden/",
+      "owner": "gravity-garden",
+      "namespace": "gravity-garden/session",
+      "notes": [
+        "The original 2D softened-Newtonian simulation is ported into an independent 2.0 lifecycle-managed module.",
+        "Orbiting blooms, rotating-frame centrifugal/Coriolis terms, body dragging, planting, trails, resize, pause, mobile touch and reduced-motion startup are preserved.",
+        "No legacy data is read or written because the source experience had no save contract."
+      ]
+    }
   }
 }
