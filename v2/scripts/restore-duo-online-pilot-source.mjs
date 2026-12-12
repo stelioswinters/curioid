@@ -39,6 +39,33 @@ if (!waitBlock.includes('void pending.catch(() => undefined)')) {
   }
   waitBlock = waitBlock.replace(closing, '\n    void pending.catch(() => undefined);\n    return pending;\n  }');
 }
+
+const immediateSubscription =
+  "      unsubscribe = this.subscribe(state => {\n" +
+  "        if (state.status === 'connected' && state.authenticated) finish();\n" +
+  "        else if (state.status === 'error' || state.status === 'disconnected' || state.status === 'closed') finish(new Error(state.message));\n" +
+  "      });\n" +
+  "      if (settled) {\n" +
+  "        unsubscribe();\n" +
+  "        return;\n" +
+  "      }\n" +
+  "      timer = setTimeout(() => finish(new Error('Secure peer authentication did not complete before the timeout.')), timeoutMs);";
+const deferredSubscription =
+  "      queueMicrotask(() => {\n" +
+  "        if (settled) return;\n" +
+  "        unsubscribe = this.subscribe(state => {\n" +
+  "          if (state.status === 'connected' && state.authenticated) finish();\n" +
+  "          else if (state.status === 'error' || state.status === 'disconnected' || state.status === 'closed') finish(new Error(state.message));\n" +
+  "        });\n" +
+  "        if (settled) { unsubscribe(); return; }\n" +
+  "        timer = setTimeout(() => finish(new Error('Secure peer authentication did not complete before the timeout.')), timeoutMs);\n" +
+  "      });";
+if (!waitBlock.includes(deferredSubscription)) {
+  if (!waitBlock.includes(immediateSubscription)) {
+    throw new Error('The DUO authentication waiter state subscription changed unexpectedly.');
+  }
+  waitBlock = waitBlock.replace(immediateSubscription, deferredSubscription);
+}
 bundle.files[sessionSourcePath] = sessionSource.slice(0, waitStart) + waitBlock + sessionSource.slice(waitEnd);
 if (!bundle.files[sessionSourcePath].includes('void pending.catch(() => undefined)')) {
   throw new Error('The DUO authentication wait cleanup guard was not restored.');
@@ -132,24 +159,6 @@ const diagnosticReport =
 if (sessionTestSource.includes(reportMarker) && !sessionTestSource.includes(diagnosticReport)) {
   sessionTestSource = sessionTestSource.replace(reportMarker, diagnosticReport + reportMarker);
 }
-const negativeInviteOffset = sessionTestSource.indexOf('const connectionAttempt = guest.connectTo');
-if (negativeInviteOffset >= 0) {
-  console.log('DUO DEBUG negative-invite test context:\n' + sessionTestSource.slice(Math.max(0, negativeInviteOffset - 1800), negativeInviteOffset + 2200));
-}
-for (const methodName of ['createInvitation', 'acceptInvitation', 'connectTo', 'waitForAuthenticated', 'failAuthentication', 'handleConnectionClosed']) {
-  const methodOffset = sessionSource.indexOf(methodName + '(');
-  if (methodOffset >= 0) console.log('DUO DEBUG ' + methodName + ':\n' + sessionSource.slice(Math.max(0, methodOffset - 200), methodOffset + 1800));
-}
-console.log('DUO DEBUG negative-invite promise harness: ' + sessionTestSource.includes('process.on(\'unhandledRejection\''));
-const waitDeclaration = sessionSource.indexOf('private waitForAuthenticated(');
-if (waitDeclaration >= 0) { const waitEnd = sessionSource.indexOf('\n  private withTimeout', waitDeclaration); console.log('DUO DEBUG full waitForAuthenticated:\n' + sessionSource.slice(waitDeclaration, waitEnd)); }
-for (const declaration of ['async listenForFriend(', 'private handleConnectionClosed(', 'private failAuthentication(']) {
-  const offset = sessionSource.indexOf(declaration);
-  if (offset >= 0) console.log('DUO DEBUG full ' + declaration + ':\n' + sessionSource.slice(offset, offset + 2200));
-}
-const harnessOffset = sessionTestSource.indexOf("process.on('unhandledRejection'");
-if (harnessOffset >= 0) console.log('DUO DEBUG promise listeners:\n' + sessionTestSource.slice(harnessOffset - 200, harnessOffset + 900));
-
 bundle.files[sessionTestPath] = sessionTestSource;
 if (bundle.format !== 'curioid-duo-online-pilot-source' || bundle.version !== 1 ||
     !bundle.files || typeof bundle.files !== 'object' || Array.isArray(bundle.files)) {
