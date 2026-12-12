@@ -29,7 +29,15 @@ try{
   await page.locator('[data-archive-search]').fill(item.needle);assert.ok(await page.locator('[data-archive-index]').count()>=1);
   await page.locator('[data-archive-search]').fill('');
   if(item.kind==='minutes')await page.locator('[data-archive-index="1"]').click();
-  if(item.kind==='doors'){await page.locator('[data-archive-index]').filter({hasText:'UNOPENED'}).first().click();await page.locator('[data-archive-open]').click();}
+  if(item.kind==='doors'){
+   const desktopColumns=await page.locator('[data-archive-list]').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+   assert.equal(desktopColumns,2,'The door register should use a two-column desktop grid.');
+   await page.setViewportSize({width:390,height:844});
+   const mobileColumns=await page.locator('[data-archive-list]').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+   assert.equal(mobileColumns,1,'The door register should collapse to one column on mobile.');
+   await page.setViewportSize({width:1365,height:900});
+   await page.locator('[data-archive-index]').filter({hasText:'UNOPENED'}).first().click();await page.locator('[data-archive-open]').click();
+  }
   else await page.locator('[data-archive-claim]').click();
   await page.waitForFunction(()=>document.querySelector('[data-archive-saved]')?.textContent?.includes('3'));
   assert.equal((await stored(page)).find(r=>r.ownerAppId===item.owner).payload.recordIds.length,3);
