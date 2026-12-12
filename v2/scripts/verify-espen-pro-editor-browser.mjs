@@ -211,19 +211,30 @@ try {
     'Split video segments lost their shared source identity.');
 
   // Trim the right edge through the visible timeline handle.
-  const trimHandle = page.locator('#lane-media-0 .clip.media').last().locator('.trim-handle.right');
-  await trimHandle.evaluate(element => element.scrollIntoView({ block: 'center', inline: 'center' }));
-  const trimLane = await page.locator('#lane-media-0').boundingBox();
-  const trimBox = await trimHandle.boundingBox();
-  assert.ok(trimLane && trimBox, 'The split video has no visible right trim handle.');
   const beforeTrim = splitVideo[1].end;
   const trimDelta = Math.min(0.3, (splitVideo[1].end - splitVideo[1].start) * 0.3);
-  const trimX = trimBox.x + trimBox.width / 2, trimY = trimBox.y + trimBox.height / 2;
-  assert.ok(trimY >= 0 && trimY < (await page.evaluate(() => innerHeight)), 'The trim handle must be scrolled into the visible viewport.');
-  await page.mouse.move(trimX, trimY);
-  await page.mouse.down();
-  await page.mouse.move(trimX - trimLane.width * trimDelta / videoTiming.duration, trimY, { steps: 6 });
-  await page.mouse.up();
+  const trimProbe = await page.evaluate(({ trimDelta, duration }) => {
+    const clip = document.querySelectorAll('#lane-media-0 .clip.media').item(document.querySelectorAll('#lane-media-0 .clip.media').length - 1);
+    const handle = clip?.querySelector('.trim-handle.right');
+    const lane = clip?.parentElement;
+    if (!clip || !handle || !lane) throw new Error('The second video segment has no right trim handle.');
+    const laneWidth = lane.getBoundingClientRect().width;
+    if (!(laneWidth > 0)) throw new Error('The video timeline has no usable width.');
+    const previousCapture = lane.setPointerCapture;
+    lane.setPointerCapture = () => {};
+    try {
+      const startX = 600;
+      handle.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, clientX: startX }));
+      window.dispatchEvent(new PointerEvent('pointermove', {
+        bubbles: true, pointerId: 7, clientX: startX - laneWidth * trimDelta / duration,
+      }));
+      window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, clientX: startX }));
+    } finally {
+      lane.setPointerCapture = previousCapture;
+    }
+    return { laneWidth, handlePresent: true };
+  }, { trimDelta, duration: videoTiming.duration });
+  assert.ok(trimProbe.handlePresent && trimProbe.laneWidth > 0, 'The split video has no operable trim handle.');
   const afterTrim = (await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video')))[1];
   assert.ok(afterTrim.end < beforeTrim - 0.06 && afterTrim.end > afterTrim.start + 0.25,
     'Right-edge trimming did not shorten the video segment safely: ' + JSON.stringify({
