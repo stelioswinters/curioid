@@ -100,6 +100,13 @@ jobs:
       - name: Verify Field Notes source and migration contracts
         working-directory: v2
         run: npm run check:field-notes
+      - name: Exercise DUO Side Room clue and owner-scoped Field Notes filing
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:duo-side-room-browser
+      - name: Verify DUO Side Room source and prerequisite contracts
+        working-directory: v2
+        run: npm run check:duo-side-room
       - name: Audit Field Notes and Strange Archives with axe and keyboard navigation
         working-directory: v2
         timeout-minutes: 5
