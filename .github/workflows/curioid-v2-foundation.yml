@@ -86,6 +86,13 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:museum-browser
+      - name: Exercise all four Strange Archive worlds in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:strange-archives-browser
+      - name: Verify story archive source and migration contracts
+        working-directory: v2
+        run: npm run check:strange-archives
       - name: Exercise standalone UMBRA image editing and read-only legacy project migration
         working-directory: v2
         timeout-minutes: 5
