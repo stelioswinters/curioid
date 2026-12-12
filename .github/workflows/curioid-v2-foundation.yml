@@ -100,6 +100,10 @@ jobs:
       - name: Verify Field Notes source and migration contracts
         working-directory: v2
         run: npm run check:field-notes
+      - name: Audit Field Notes and Strange Archives with axe and keyboard navigation
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:story-a11y-browser
       - name: Exercise standalone UMBRA image editing and read-only legacy project migration
         working-directory: v2
         timeout-minutes: 5
