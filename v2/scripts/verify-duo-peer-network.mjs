@@ -60,7 +60,7 @@ await test('PeerJS remains opt-in and absent from startup script resources', asy
     'The third-party PeerJS library must not be fetched during offline startup.');
   assert.match(duoHtml, /peerjs@1\.5\.5/i);
   assert.match(duoHtml, /connect-src[^>]*https:\/\/0\.peerjs\.com[^>]*wss:\/\/0\.peerjs\.com/i);
-  assert.match(duoHtml, /let playMode=profile\.mode==='local'?'local':'bot'/);
+  assert.ok(duoHtml.includes("let playMode=profile.mode==='local'?'local':'bot'"));
 });
 
 await test('invite secrets are stable per normalized username in session storage', async () => {
