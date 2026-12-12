@@ -46,16 +46,19 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return prototype === Object.prototype || prototype === null;
 }
 function validGenome(value: unknown): value is KinetaGenome {
-  if (!isPlainRecord(value) || !Array.isArray(value.nodes) || !Array.isArray(value.springs)) return false;
+  if (!isPlainRecord(value)) return false;
+  const nodes = value.nodes;
+  const springs = value.springs;
+  if (!Array.isArray(nodes) || !Array.isArray(springs)) return false;
   if (typeof value.hue !== 'number' || !Number.isFinite(value.hue) ||
-      value.nodes.length < 3 || value.nodes.length > 10 || value.springs.length < 2 || value.springs.length > 18) return false;
-  if (!value.nodes.every(node => isPlainRecord(node) &&
+      nodes.length < 3 || nodes.length > 10 || springs.length < 2 || springs.length > 18) return false;
+  if (!nodes.every(node => isPlainRecord(node) &&
     ['ox', 'oy', 'mass', 'r', 'grip'].every(key => Number.isFinite(Number(node[key]))) &&
     Number(node.mass) > 0 && Number(node.r) > 0)) return false;
-  return value.springs.every(spring => isPlainRecord(spring) &&
+  return springs.every(spring => isPlainRecord(spring) &&
     Number.isInteger(Number(spring.a)) && Number.isInteger(Number(spring.b)) &&
     Number(spring.a) >= 0 && Number(spring.b) >= 0 &&
-    Number(spring.a) < value.nodes.length && Number(spring.b) < value.nodes.length &&
+    Number(spring.a) < nodes.length && Number(spring.b) < nodes.length &&
     spring.a !== spring.b && Number.isFinite(Number(spring.rest)) && Number(spring.rest) > 0);
 }
 function cleanChampions(value: unknown): KinetaChampion[] | null {
