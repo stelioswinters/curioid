@@ -58,6 +58,8 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-umbra-appearance-v1',
   'curioid-umbra-arcade-scores-v1',
   'curioid-museum-favorites-v2',
+  'curioid-dream-index-fragments-v3',
+  'curioid-dream-index-fragments-v2',
   'curioid-atlas-claims-v1',
   'curioid-missing-minutes',
   'curioid-unreturned-doors',

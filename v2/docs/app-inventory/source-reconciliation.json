@@ -251,7 +251,8 @@
     "The 2.0 catalogue is an inventory and migration bridge, not evidence that the experiences have been ported.",
     "Impossible Objects is migrated from the exact v0.1.628 Web Experiments source bundle; its original 36 constructions and legacy route remain available for provenance and rollback.",
     "Pendulum Choir source inspection found a 4,149-byte canvas-only app block with no localStorage, AudioContext, fetch or microphone usage. Its primary category remains Web Experiments, cross-listed in Listen.",
-    "Exact-head acceptance checkpoint 143ebe7a6d60b8e01875f28a6b25b8c62df8d309: both push workflow 49011015011 and PR workflow 49011019159 attempt 2 passed all 44 steps, including Gravity Garden, Impossible Objects and Pendulum Choir desktop/phone/reduced-motion gates. Human owner review and merge remain separate."
+    "Exact-head acceptance checkpoint 143ebe7a6d60b8e01875f28a6b25b8c62df8d309: both push workflow 49011015011 and PR workflow 49011019159 attempt 2 passed all 44 steps, including Gravity Garden, Impossible Objects and Pendulum Choir desktop/phone/reduced-motion gates. Human owner review and merge remain separate.",
+    "Dream Index 2.0 is a standalone Web Experiment migration from the verified v0.1.628 source. It preserves all 28 locations and uses read-only v3/v2 notebook imports into the Dream Index-owned 2.0 record."
   ],
   "additions": [
     {
@@ -360,6 +361,31 @@
         "The 2.0 route adds lifecycle-managed requestAnimationFrame scheduling, reduced-motion startup, document visibility suspension, device-pixel-ratio canvas sizing, keyboard pause/reset, accessible controls, phone layout and cleanup.",
         "The source block has no localStorage, AudioContext, fetch or microphone usage. The 2.0 module does not introduce persistence or remote dependencies.",
         "The original standalone legacy route remains available as rollback. Cross-listed in Listen through the canonical experience metadata without duplicating its primary catalogue ID."
+      ]
+    },
+    "dream-index": {
+      "status": "standalone-route-implemented-pending-exact-head-browser-acceptance",
+      "source": "v0.1.628",
+      "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
+      "sourceBundlePath": "runtime/projects/categories/projects-category-web-experiments.js",
+      "sourceBundleSha256": "98dd5e5fef317e039a977461d959480bf4cbec63625c5896740abc0e292257dc",
+      "sourceDataBlock": "const dreams",
+      "originalLocations": 28,
+      "inspectionFragments": 84,
+      "legacyKeys": [
+        "curioid-dream-index-fragments-v3",
+        "curioid-dream-index-fragments-v2"
+      ],
+      "route": "apps/dream-index/",
+      "owner": "dream-index",
+      "namespace": "dream-index/notebook",
+      "notes": [
+        "Preserves all 28 original location records, their descriptions, remembered fragments, scene classes and all 84 three-per-location inspection details.",
+        "Copies the v3 current notebook into the Dream Index-owned IndexedDB record. When v3 contains no kept fragments, the v2 previous notebook fallback is merged as the legacy app did. The legacy keys are read-only and are never overwritten or removed.",
+        "The 2.0 store uses the owner dream-index and namespace dream-index/notebook. Writes use the existing curioid:dream-index:notebook:v1 exclusive Web Lock where available plus atomic IndexedDB compareAndPut revision checks.",
+        "Corrupt v3 records stay read-only and can be exported raw. If 2.0 storage is unavailable, the original notebook remains readable in memory and notes remain exportable.",
+        "Preserves local Web Audio room-tone synthesis, started only from a user click, and ties all audio nodes to app lifecycle cleanup. No network, microphone or remote audio dependency is introduced.",
+        "The original Dream Index route and legacy localStorage records remain available as rollback. Desktop, phone, current/previous notebook migration, conflict-safe storage and corrupt-record recovery are covered by browser acceptance."
       ]
     }
   }

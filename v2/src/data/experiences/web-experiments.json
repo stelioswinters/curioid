@@ -11,10 +11,11 @@
   {
     "id": "dream-index",
     "title": "Dream Index",
-    "description": "A visual index of places that never existed",
+    "description": "Explore 28 fictional locations, inspect three details in each, and keep fragments from places you almost remember.",
     "category": "web-experiments",
     "icon": "✳",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/dream-index/"
   },
   {
     "id": "oddity-lab",
