@@ -17,6 +17,14 @@ import { createAppStorage } from '../src/lib/storage/app-storage.ts';
 import { createStoredRecord } from '../src/lib/storage/model.ts';
 
 const espenProHostSource = await readFile(new URL('../src/experiences/espen-pro.ts', import.meta.url), 'utf8');
+const espenProPageSource = await readFile(new URL('../src/pages/apps/espen-pro/index.astro', import.meta.url), 'utf8');
+const espenProStyles = await readFile(new URL('../public/espen-pro/espen-pro.css', import.meta.url), 'utf8');
+assert.match(espenProPageSource, /espen-pro\/espen-pro\.css/,
+  'The first-party Espen Pro route must load its original editor stylesheet.');
+for (const selector of ['.lane {', '.clip {', '.trim-handle {', 'body.minimal-mode .advanced-only']) {
+  assert.ok(espenProStyles.includes(selector), 'Espen Pro stylesheet is missing required timeline or Minimal View rule: ' + selector);
+}
+console.log('Espen Pro route stylesheet and timeline layout contracts passed.');
 for (const target of [
   { name: 'engine', pin: 'ENGINE_SRI', path: '../public/espen-pro/espen-pro-engine.js' },
   { name: 'editor', pin: 'EDITOR_SRI', path: '../public/espen-pro/espen-pro-app.js' },
