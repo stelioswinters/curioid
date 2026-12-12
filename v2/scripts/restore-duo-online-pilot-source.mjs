@@ -16,6 +16,31 @@ if (actualSha256 !== expectedSha256) {
 }
 
 const bundle = JSON.parse(gunzipSync(compressed).toString('utf8'));
+const sessionTestPath = 'v2/scripts/verify-duo-session.mjs';
+const sessionTestSource = bundle.files?.[sessionTestPath];
+const previousNegativeInviteAssertion =
+  "  await assert.rejects(() => guest.connectTo('zoe', wrongInvite), /invite|identity|verify|disconnected|timed out/i);\n" +
+  "  assert.equal(owner.state.authenticated, false);\n";
+const stableNegativeInviteAssertion =
+  "  // Attach the rejection observer before the fake peer can deliver its first\n" +
+  "  // identity packet. The two close events can race, and the connecting side may\n" +
+  "  // report either the specific HMAC failure or the peer-close reason.\n" +
+  "  const connectionAttempt = guest.connectTo('zoe', wrongInvite);\n" +
+  "  const connectionFailure = connectionAttempt.then(\n" +
+  "    () => null,\n" +
+  "    error => error instanceof Error ? error : new Error(String(error)),\n" +
+  "  );\n" +
+  "  const failure = await connectionFailure;\n" +
+  "  assert.ok(failure, 'A mismatched invite code must never establish a session.');\n" +
+  "  assert.match(failure.message, /invite|identity|verify|disconnected|timed out/i);\n" +
+  "  assert.equal(owner.state.authenticated, false);\n";
+if (typeof sessionTestSource !== 'string' || !sessionTestSource.includes(previousNegativeInviteAssertion)) {
+  throw new Error('The DUO session source bundle did not contain the expected negative-invite assertion.');
+}
+bundle.files[sessionTestPath] = sessionTestSource.replace(previousNegativeInviteAssertion, stableNegativeInviteAssertion);
+if (bundle.files[sessionTestPath].includes(previousNegativeInviteAssertion)) {
+  throw new Error('The DUO negative-invite test stabilization did not apply.');
+}
 if (bundle.format !== 'curioid-duo-online-pilot-source' || bundle.version !== 1 ||
     !bundle.files || typeof bundle.files !== 'object' || Array.isArray(bundle.files)) {
   throw new Error('The DUO Online Pilot source bundle has an unsupported manifest.');
