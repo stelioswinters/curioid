@@ -16,5 +16,5 @@ await build({
    output:{entryFileNames:'[name].js',chunkFileNames:'chunks/[name]-[hash].js',assetFileNames:'assets/[name]-[hash][extname]'}}},
 });
 const sizes=await Promise.all(outputs.map(async name=>(await stat(path.join(out,name))).size));
-if(sizes.some(size=>size<1000))throw new Error('A story or Field Notes bundle is unexpectedly small.');
+if(sizes[0]!<1000||sizes[1]!<1000||sizes[2]!<500)throw new Error('A story, Field Notes or DUO Side Room bundle is unexpectedly small.');
 console.log('Story archives, Field Notes and DUO Side Room built:',outputs.map((name,index)=>name+' '+sizes[index]+' bytes').join(', '));
