@@ -135,8 +135,6 @@ try {
     if (!button) throw new Error('The effect deck has no alternate motion preset.');
     return { id: button.dataset.behavior, label: button.textContent?.trim() || '' };
   }, motionTargetId);
-  const effectButton = page.locator('.effect-chip').filter({ has: page.locator('small') })
-    .locator(`[data-behavior="${effectChoice.id}"]`).first();
   await page.locator(`.effect-chip[data-behavior="${effectChoice.id}"]`).evaluate(element => {
     const group = element.closest('details');
     if (group) group.open = true;
