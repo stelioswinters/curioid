@@ -29,14 +29,29 @@ try {
   assert.equal(effectLibrary.mapCount,61,'Espen Pro effect lookup map is incomplete.');
   assert.match(effectLibrary.shown,/61 FX/);
   const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz2sAAAAASUVORK5CYII=';
+  const decoderProbe=await page.evaluate(async base64=>{
+    try{const img=new Image();img.src='data:image/png;base64,'+base64;await img.decode();return {ok:true,width:img.naturalWidth,height:img.naturalHeight};}
+    catch(error){return {ok:false,error:String(error)};}
+  },png);
+  assert.equal(decoderProbe.ok,true,'Synthetic PNG did not decode in Chromium: '+JSON.stringify(decoderProbe));
+  await page.evaluate(()=>{
+    const input=document.querySelector('#fileInput');
+    window.__espenFileChangeProbe={attached:Boolean(input),seen:false,files:[]};
+    input?.addEventListener('change',event=>{
+      window.__espenFileChangeProbe={attached:true,seen:true,files:Array.from(event.target.files||[]).map(file=>({name:file.name,type:file.type,size:file.size}))};
+    },{once:true});
+  });
   await page.locator('#fileInput').setInputFiles({name:'espen-fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
-  await page.waitForFunction(()=>{
-    const status=document.querySelector('#statusBar')?.textContent||'';
-    return status.includes('Imported 1 media item(s) locally.') || /could not be decoded|unsupported media|exceeds the 256 MiB/i.test(status);
-  },null,{timeout:15000});
-  const importStatus=await page.locator('#statusBar').textContent();
-  assert.ok((importStatus||'').includes('Imported 1 media item(s) locally.'),'Image import did not complete: '+String(importStatus));
-  assert.ok(await page.locator('.clip').count()>=3,'Imported image clip did not appear in the timeline.');
+  await page.waitForTimeout(1200);
+  const importProbe=await page.evaluate(()=>({
+    fileChange:window.__espenFileChangeProbe,
+    status:document.querySelector('#statusBar')?.textContent||'',
+    clipCount:document.querySelectorAll('.clip').length,
+    mediaClips:Array.from(document.querySelectorAll('.clip.media')).map(el=>el.textContent?.trim()||'')
+  }));
+  console.log('Espen Pro image import probe:',JSON.stringify(importProbe));
+  assert.ok(importProbe.status.includes('Imported 1 media item(s) locally.'),'Image import did not complete: '+JSON.stringify(importProbe));
+  assert.ok(importProbe.clipCount>=3,'Imported image clip did not appear in the timeline: '+JSON.stringify(importProbe));
   await page.locator('[data-espen-project-title]').fill('Chromium Editor Round Trip'); await page.locator('[data-espen-project-save]').click();
   await page.waitForFunction(()=>document.querySelector('[data-espen-project-status]')?.textContent?.includes('Saved Chromium Editor Round Trip'));
   const saved=await page.evaluate(async()=>{
