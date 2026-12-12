@@ -38,7 +38,7 @@ interface EchoState extends EchoAudioSettings,EchoVocalSettings {
   lyrics:string; vocalPronunciationOverrides:string; vocalAliasOverrides:string; theme:string; masterVolume:number; muted:boolean;
 }
 type FxKey='echo'|'feedback'|'harmonics'|'filter'|'glitch'|'drive'|'stereo'|'decay';
-type VocalNote={word:string;phones:string[];vowel:string;stress:number;midi:number;duration:number;};
+type VocalNote={word:string;wordIndex:number;syllableIndex:number;syllableCount:number;punctuation:string;phraseBreak:boolean;softPause:boolean;start:number;phones:string[];vowel:string;stress:number;midi:number;duration:number;};
 type VoicebankAlias={alias:string;file:File;filename:string;offset:number;consonant:number;cutoff:number;preutterance:number;overlap:number;};
 type DecodedVoicebankSample={buffer:AudioBuffer;bytes:number;};
 type ArcadeMode='six'|'center'|'interval'|'chord';
@@ -415,6 +415,89 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       const normalizeVoicePath=(value:string)=>String(value||'').replace(/\\/g,'/').replace(/^\.\//,'').replace(/^\/+/, '').replace(/\/+/g,'/').toLowerCase();
       const normalizeVoicePhone=(value:string)=>String(value||'').trim().toUpperCase().replace(/[012]$/,'');
       const isArpabetVowel=(phone:string)=>Object.hasOwn(VOWEL_FORMANTS,normalizeVoicePhone(phone));
+      const VOICEBANK_STOPS=new Set(['P','B','T','D','K','G','CH','JH']);
+      const VOICEBANK_FRICATIVES=new Set(['F','V','TH','DH','S','Z','SH','ZH','HH']);
+      const VOICEBANK_SONORANTS=new Set(['M','N','NG','L','R','W','Y']);
+      const VOICEBANK_VOICED=new Set(['V','DH','Z','ZH','B','D','G','JH','M','N','NG','L','R','W','Y']);
+      const VOICEBANK_DIPHTHONG_TARGETS:Record<string,string>={AW:'UW',AY:'IY',EY:'IY',OW:'UW',OY:'IH'};
+      let vocalFallbackNoise:AudioBuffer|null=null;
+      const allocateVoicebankPhonemeDurations=(phones:string[],totalDuration:number,stress=0)=>{
+        if(!phones.length||totalDuration<=0)return [];
+        const weights=phones.map(phone=>{
+          const id=normalizeVoicePhone(phone);
+          if(isArpabetVowel(id))return /1$/.test(String(phone))?1.8:stress===1?1.7:1.55;
+          if(VOICEBANK_STOPS.has(id))return .45;
+          if(VOICEBANK_FRICATIVES.has(id))return .65;
+          if(VOICEBANK_SONORANTS.has(id))return .82;
+          return .55;
+        });
+        const minimum=Math.min(.024,Math.max(.009,totalDuration/(phones.length*2.5)));
+        const floors=phones.map(phone=>minimum*(isArpabetVowel(phone)?1.55:1));
+        const floorTotal=floors.reduce((sum,value)=>sum+value,0),weightTotal=weights.reduce((sum,value)=>sum+value,0)||phones.length;
+        if(floorTotal>=totalDuration)return floors.map(value=>value*totalDuration/floorTotal);
+        return floors.map((value,index)=>value+(totalDuration-floorTotal)*(weights[index]??1)/weightTotal);
+      };
+      const getVocalFallbackNoise=()=>{
+        if(vocalFallbackNoise)return vocalFallbackNoise;
+        if(!audioContext)throw new Error('Audio is not available.');
+        const length=Math.max(2048,Math.floor(audioContext.sampleRate*.35)),buffer=audioContext.createBuffer(1,length,audioContext.sampleRate),data=buffer.getChannelData(0);
+        let seed=0x6d2b79f5;
+        for(let index=0;index<length;index++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;data[index]=((seed>>>0)/2147483648)-1;}
+        vocalFallbackNoise=buffer;return buffer;
+      };
+      const playSyntheticVocalPhone=(phone:string,midi:number,when:number,duration:number,stress=0)=>{
+        const ctx=audioContext,bus=mixBus;if(!ctx||!bus||duration<=.006)return false;
+        const id=normalizeVoicePhone(phone),voiceIndex=2,level=state.levels[voiceIndex]??.78;
+        const articulation=Math.max(0,Math.min(100,state.vocalArticulation))/100;
+        const envelope=ctx.createGain(),panner=typeof ctx.createStereoPanner==='function'?ctx.createStereoPanner():null;
+        if(panner){panner.pan.value=state.pan[voiceIndex]??0;envelope.connect(panner);panner.connect(bus);}else envelope.connect(bus);
+        const peak=.095*level*(.72+articulation*.38)*(stress===1?1.08:stress===2?1:.88);
+        const cleanup=(sources:AudioScheduledSourceNode[],nodes:AudioNode[])=>{
+          const dispose=()=>{sources.forEach(source=>{activeNodes.delete(source);vocalNodes.delete(source);try{source.disconnect();}catch{}});nodes.forEach(node=>{try{node.disconnect();}catch{}});};
+          return dispose;
+        };
+        if(isArpabetVowel(id)){
+          const source=ctx.createOscillator(),formants=VOWEL_FORMANTS[id]??VOWEL_FORMANTS.AH,filters:AudioNode[]=[];
+          source.type='sawtooth';source.frequency.setValueAtTime(midiFrequency(midi),when);
+          const target=VOICEBANK_DIPHTHONG_TARGETS[id]?VOWEL_FORMANTS[VOICEBANK_DIPHTHONG_TARGETS[id]]:formants;
+          formants.forEach((frequency,index)=>{
+            const filter=ctx.createBiquadFilter(),branch=ctx.createGain();
+            filter.type='bandpass';filter.Q.value=[4.2,5.1,4.1][index]??4;
+            filter.frequency.setValueAtTime(Math.max(180,Math.min(ctx.sampleRate*.45,frequency)),when);
+            if(duration>.12&&target[index]!==frequency)filter.frequency.setTargetAtTime(Math.max(180,Math.min(ctx.sampleRate*.45,target[index]??frequency)),when+duration*.28,Math.max(.035,duration*.18));
+            branch.gain.value=[.88,.5,.26][index]??.2;source.connect(filter);filter.connect(branch);branch.connect(envelope);filters.push(filter,branch);
+          });
+          envelope.gain.setValueAtTime(.0001,when);envelope.gain.linearRampToValueAtTime(peak,when+Math.min(.035,duration*.16));
+          envelope.gain.setTargetAtTime(.0001,when+Math.max(.025,duration-.04),.035);
+          const sources:AudioScheduledSourceNode[]=[source],nodes:AudioNode[]=[envelope,...filters,...(panner?[panner]:[])],dispose=cleanup(sources,nodes);
+          source.onended=dispose;source.start(when);source.stop(when+duration+.04);activeNodes.add(source);vocalNodes.add(source);return true;
+        }
+        const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),noiseBuffer=getVocalFallbackNoise();
+        noise.buffer=noiseBuffer;noise.loop=true;
+        const isStop=VOICEBANK_STOPS.has(id),isFricative=VOICEBANK_FRICATIVES.has(id),isSonorant=VOICEBANK_SONORANTS.has(id);
+        const frequency=isFricative?({S:6900,Z:6500,SH:3900,ZH:3600,TH:3300,DH:2800,F:4700,V:4400,HH:2100}[id]??3900):
+          isStop?({P:1700,B:1250,T:2600,D:1900,K:2100,G:1600,CH:4700,JH:4300}[id]??1800):
+          ({M:540,N:920,NG:1080,L:1450,R:1650,W:980,Y:2200}[id]??1250);
+        filter.type=isFricative?'bandpass':isStop?'highpass':'lowpass';
+        filter.frequency.value=Math.max(250,Math.min(ctx.sampleRate*.44,frequency));
+        filter.Q.value=isFricative?1.65:isStop?1.1:2.6;noise.connect(filter);filter.connect(envelope);
+        let tone:OscillatorNode|null=null,toneFilter:BiquadFilterNode|null=null;
+        if(isSonorant||VOICEBANK_VOICED.has(id)){
+          tone=ctx.createOscillator();tone.type='triangle';tone.frequency.setValueAtTime(midiFrequency(midi),when);
+          toneFilter=ctx.createBiquadFilter();toneFilter.type='lowpass';toneFilter.frequency.value=isSonorant?({M:1050,N:1480,NG:1650,L:2400,R:2050,W:1400,Y:2600}[id]??1650):2450;
+          tone.connect(toneFilter);toneFilter.connect(envelope);
+        }
+        const actual=Math.max(.012,Math.min(duration,isStop?.054:duration));
+        const attack=isStop?.0015:isFricative?.006:.009;
+        envelope.gain.setValueAtTime(.0001,when);envelope.gain.linearRampToValueAtTime(peak*(isFricative?.78:1),when+Math.min(attack,actual*.35));
+        envelope.gain.setTargetAtTime(.0001,when+Math.max(.01,actual-.012),isStop?.009:.024);
+        const sources:AudioScheduledSourceNode[]=[noise,...(tone?[tone]:[])],nodes:AudioNode[]=[filter,envelope,...(toneFilter?[toneFilter]:[]),...(panner?[panner]:[])],dispose=cleanup(sources,nodes);
+        noise.onended=dispose;tone&&(tone.onended=()=>{activeNodes.delete(tone!);vocalNodes.delete(tone!);try{tone!.disconnect();}catch{}});
+        const offset=Math.random()*Math.max(.001,noiseBuffer.duration-.04);
+        noise.start(when,offset);noise.stop(when+actual+.02);
+        if(tone){tone.start(when);tone.stop(when+actual+.025);}
+        sources.forEach(source=>{activeNodes.add(source);vocalNodes.add(source);});return true;
+      };
       const parseVoicebankAliasOverrides=()=>{
         const map=new Map<string,string>();
         for(const line of state.vocalAliasOverrides.slice(0,60000).split(/\r?\n/)){
@@ -503,6 +586,8 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       };
       const resolveVoiceAlias=(phones:string[],previousVowel:string,custom:Map<string,string>)=>{
         const aliases=voicebank.aliases,context=normalizeVoicePhone(previousVowel);
+        const directPhones=phones.slice(0,Math.min(3,phones.length)).map(normalizeVoicePhone),directCandidates=[directPhones.join(' '),directPhones.join('')];
+        for(const candidate of directCandidates){const mapped=custom.get(candidate.toLowerCase()),entry=mapped?aliases.get(mapped):null;if(entry)return{entry,count:directPhones.length};}
         const lookup=(candidate:string)=>{
           const key=candidate.trim().toLowerCase();if(!key)return null;
           const mapped=custom.get(key);if(mapped&&aliases.has(mapped))return aliases.get(mapped)||null;
@@ -521,41 +606,59 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         }
         return null;
       };
-      const playVoicebankSample=(entry:VoicebankAlias,midi:number,when:number,duration:number,isVowel:boolean)=>{
+
+      const playVoicebankSample=(entry:VoicebankAlias,midi:number,when:number,duration:number,isVowel:boolean,velocity=1)=>{
         const ctx=audioContext,bus=mixBus,decoded=voicebank.buffers.get(entry.file);
-        if(!ctx||!bus||!decoded)return false;
+        if(!ctx||!bus||!decoded||duration<=.006)return false;
         const buffer=decoded.buffer,source=ctx.createBufferSource(),gain=ctx.createGain(),pan=typeof ctx.createStereoPanner==='function'?ctx.createStereoPanner():null;
         source.buffer=buffer;
         const offset=Math.max(0,Math.min(Math.max(0,buffer.duration-.025),entry.offset/1000));
         const requestedEnd=entry.cutoff<0?buffer.duration+entry.cutoff/1000:entry.cutoff>0?entry.cutoff/1000:buffer.duration;
         const end=Math.min(buffer.duration,Math.max(offset+.02,requestedEnd));
-        source.playbackRate.value=Math.max(.5,Math.min(2,Math.pow(2,(midi-state.vocalRootPitch)/12)));
-        const consonantEnd=Math.min(end-.01,offset+Math.max(0,entry.consonant)/1000);
-        if(isVowel&&end-offset>.08&&consonantEnd<end-.04){source.loop=true;source.loopStart=Math.max(offset+.01,consonantEnd);source.loopEnd=end;}
+        const rate=Math.max(.5,Math.min(2,Math.pow(2,(midi-state.vocalRootPitch)/12)));
         const preutterance=Math.max(0,Math.min(.25,entry.preutterance/1000)),scheduledAt=Math.max(ctx.currentTime+.004,when-preutterance);
-        gain.gain.setValueAtTime(.0001,scheduledAt);gain.gain.linearRampToValueAtTime(.095,scheduledAt+Math.min(.025,Math.max(.006,entry.overlap/1000||.012)));
-        gain.gain.setTargetAtTime(.0001,when+Math.max(.035,duration-.035),.025);
-        source.connect(gain);if(pan){pan.pan.value=0;gain.connect(pan);pan.connect(bus);}else gain.connect(bus);
+        source.playbackRate.setValueAtTime(rate,scheduledAt);
+        const consonantEnd=Math.min(end-.01,offset+Math.max(0,entry.consonant)/1000);
+        const availableDuration=Math.max(.01,(end-offset)/rate);
+        if(isVowel&&duration>availableDuration*.92&&end-offset>.08&&consonantEnd<end-.04){
+          source.loop=true;source.loopStart=Math.max(offset+.01,consonantEnd);source.loopEnd=end;
+        }
+        const voiceIndex=2,voiceLevel=state.levels[voiceIndex]??.78,articulation=Math.max(0,Math.min(100,state.vocalArticulation))/100;
+        const peak=.11*voiceLevel*velocity*Math.min(1.16,.72+articulation*.42);
+        const overlapFade=Math.max(.006,Math.min(.05,entry.overlap/1000||.012)),attackAt=Math.max(scheduledAt+.004,Math.min(when+.025,scheduledAt+overlapFade));
+        gain.gain.setValueAtTime(.0001,scheduledAt);gain.gain.linearRampToValueAtTime(Math.max(.001,peak),attackAt);
+        gain.gain.setTargetAtTime(.0001,when+Math.max(.035,duration-.045),Math.max(.018,.035+(100-state.vocalArticulation)/100*.035));
+        source.connect(gain);if(pan){pan.pan.value=state.pan[voiceIndex]??0;gain.connect(pan);pan.connect(bus);}else gain.connect(bus);
+        let vibrato:OscillatorNode|null=null,depth:GainNode|null=null;
+        if(isVowel&&duration>.25&&state.vocalVibrato>1){
+          vibrato=ctx.createOscillator();depth=ctx.createGain();vibrato.frequency.value=4.8;
+          depth.gain.value=rate*(state.vocalVibrato/100)*.012;
+          vibrato.connect(depth);depth.connect(source.playbackRate);
+          vibrato.onended=()=>{activeNodes.delete(vibrato!);vocalNodes.delete(vibrato!);try{vibrato!.disconnect();depth?.disconnect();}catch{}};
+          vibrato.start(scheduledAt+.04);vibrato.stop(when+duration+.06);activeNodes.add(vibrato);vocalNodes.add(vibrato);
+        }
         source.onended=()=>{voicebankSampleNodes.delete(source);try{source.disconnect();gain.disconnect();pan?.disconnect();}catch{}};
-        source.start(scheduledAt,offset);source.stop(when+duration+.08);voicebankSampleNodes.add(source);return true;
+        source.start(scheduledAt,offset);source.stop(when+duration+.09);voicebankSampleNodes.add(source);return true;
       };
       const singVoicebank=async()=>{
         const generation=voicebankImportGeneration,ctx=audioContext;if(!ctx||!mixBus||!voicebank.aliases.size)return false;
-        const custom=parseVoicebankAliasOverrides(),queue:Array<{entry:VoicebankAlias|null;note:VocalNote;at:number;duration:number;isVowel:boolean}>=[];
-        const requiredFiles=new Set<File>();let cursor=0,previousVowel='';let missing=0;
+        const custom=parseVoicebankAliasOverrides();
+        const queue:Array<{entry:VoicebankAlias|null;note:VocalNote;phones:string[];at:number;duration:number;isVowel:boolean}>=[];
+        const requiredFiles=new Set<File>();let totalDuration=0;
         for(const note of vocalNotes){
-          const phones=note.phones.length?note.phones.slice():[note.vowel],weights=phones.map(phone=>isArpabetVowel(phone)?1.35:.62);
-          const total=weights.reduce((sum,value)=>sum+value,0)||1;let index=0,local=0;
+          const phones=note.phones.length?note.phones.slice():[note.vowel],durations=allocateVoicebankPhonemeDurations(phones,note.duration,note.stress);
+          let index=0,local=0,previousVowel='';
           while(index<phones.length){
             const resolved=resolveVoiceAlias(phones.slice(index),previousVowel,custom),count=resolved?Math.max(1,Math.min(phones.length-index,resolved.count)):1;
-            const group=phones.slice(index,index+count),weight=weights.slice(index,index+count).reduce((sum,value)=>sum+value,0);
-            const duration=note.duration*weight/total,entry=resolved?.entry||null,isVowel=group.some(isArpabetVowel);
-            if(entry)requiredFiles.add(entry.file);else missing++;
-            queue.push({entry,note,at:cursor+local,duration,isVowel});
+            const group=phones.slice(index,index+count),duration=durations.slice(index,index+count).reduce((sum,value)=>sum+value,0);
+            const entry=resolved?.entry||null,isVowel=group.some(isArpabetVowel);
+            if(entry)requiredFiles.add(entry.file);
+            queue.push({entry,note,phones:group,at:note.start+local,duration,isVowel});
             group.forEach(phone=>{if(isArpabetVowel(phone))previousVowel=normalizeVoicePhone(phone);});
             local+=duration;index+=count;
           }
-          cursor+=note.duration+.035;
+          if(note.phraseBreak)previousVowel='';
+          totalDuration=Math.max(totalDuration,note.start+note.duration);
         }
         const failedFiles=new Set<File>();
         for(const file of requiredFiles){
@@ -563,17 +666,24 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           try{await decodeVoiceSample(file);}catch{failedFiles.add(file);}
         }
         if(generation!==voicebankImportGeneration)throw new Error('Voicebank changed while samples were loading. Play again.');
-        const started=ctx.currentTime+.06;let played=0;
+        const started=ctx.currentTime+.06;let played=0,synthetic=0;
         for(const item of queue){
           const when=started+item.at;
-          if(item.entry&&!failedFiles.has(item.entry.file)){if(playVoicebankSample(item.entry,item.note.midi,when,item.duration,item.isVowel))played++;}
-          else playMidi(item.note.midi,when,Math.max(.04,item.duration),.22);
+          if(item.entry&&!failedFiles.has(item.entry.file)){
+            if(playVoicebankSample(item.entry,item.note.midi,when,item.duration,item.isVowel,item.note.stress===1?1.1:item.note.stress===2?1:.94))played++;
+          }else{
+            const parts=allocateVoicebankPhonemeDurations(item.phones,item.duration,item.note.stress);let offset=0;
+            item.phones.forEach((phone,index)=>{
+              if(playSyntheticVocalPhone(phone,item.note.midi,when+offset,parts[index]??item.duration/Math.max(1,item.phones.length),item.note.stress))synthetic++;
+              offset+=parts[index]??0;
+            });
+          }
         }
         const play=$('[data-echo-vocal-play]') as HTMLButtonElement|null;if(play)play.disabled=true;
         const stop=$('[data-echo-vocal-stop]') as HTMLButtonElement|null;if(stop)stop.disabled=false;
-        setVocalStatus(played?'VOICEBANK SINGING / '+played+' SAMPLES'+(missing||failedFiles.size?' / '+(missing+failedFiles.size)+' SYNTHETIC FALLBACKS':''):'NO PLAYABLE SAMPLES / USING FORMANT FALLBACK');
-        vocalPlaybackTimer=window.setTimeout(()=>{vocalPlaybackTimer=0;stopVocal();setVocalStatus('VOICE COMPLETE / LOCAL VOICEBANK');},Math.max(250,(cursor+.15)*1000));
-        return played>0;
+        setVocalStatus(played?'VOICEBANK SINGING / '+played+' SAMPLES'+(synthetic?' / '+synthetic+' PHONETIC FALLBACKS':''):'VOICEBANK PHONETIC SYNTHESIS / '+synthetic+' FALLBACK PHONEMES');
+        vocalPlaybackTimer=window.setTimeout(()=>{vocalPlaybackTimer=0;stopVocal();setVocalStatus('VOICE COMPLETE / LOCAL VOICEBANK');},Math.max(250,(totalDuration+.22)*1000));
+        return queue.length>0;
       };
       const readPayload=(raw:string|null)=>parseLegacy(raw);
       const legacyState=readPayload(readLegacy(LEGACY.session));
@@ -797,35 +907,77 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         }
         return result;
       };
+
       const generateVocal=async()=>{
         const phrase=state.lyrics.trim();if(!phrase){setVocalStatus('Write a lyric in the lab above first.');return;}
         setVocalStatus('LOADING SHARED PRONUNCIATIONS…');
         const generateButton=$('[data-echo-vocal-generate]') as HTMLButtonElement|null;if(generateButton)generateButton.disabled=true;
         try{
-          const tools=await loadWordIntelligence(),overrides=parseVocalOverrides(),words=(phrase.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g)||[]).slice(0,80);
+          const tools=await loadWordIntelligence(),overrides=parseVocalOverrides();
+          const tokenMatches=Array.from(phrase.matchAll(/([A-Za-z]+(?:['’][A-Za-z]+)?)([,.!?;:…]*)/g)).slice(0,80);
           const scale=SCALES[state.scale]??[0,2,3,5,7,8,10],notes:VocalNote[]=[],unmatched:string[]=[];
-          for(const word of words){
+          const vowelHome:Record<string,number>={IY:5,AY:4,AW:3,EY:4,EH:3,AE:3,IH:2,AA:2,AH:1,ER:2,AO:1,OW:1,OY:3,UH:1,UW:0};
+          const contour=[0,4,-3,5,-4,3,-5,2];let previousDegree=2,phrasePosition=0,previousEnd=0;
+          const hashText=(value:string)=>{let hash=2166136261;for(const character of value){hash^=character.codePointAt(0)??0;hash=Math.imul(hash,16777619);}return hash>>>0;};
+          for(const [wordIndex,match] of tokenMatches.entries()){
+            const raw=match[0],word=match[1]??raw,punctuation=match[2]??'',matchStart=match.index??0;
+            const lineBreakBefore=phrase.slice(previousEnd,matchStart).includes('\n'),lineBreakAfter=phrase.slice(matchStart+raw.length,tokenMatches[wordIndex+1]?.index??phrase.length).includes('\n');
+            const phraseBreak=/[.!?…]/.test(punctuation)||lineBreakAfter,softPause=/[,;:]/.test(punctuation)||lineBreakBefore;
+            previousEnd=matchStart+raw.length;
             const entry=tools.lookup(word),phones=(overrides.get(word.toLowerCase())??entry?.phones??null)?.slice(0,64);
-            if(!phones){unmatched.push(word);continue;}
-            const vowels=phones.map((phone,index)=>({phone,index,vowel:phone.replace(/[012]$/,'')})).filter(item=>Object.hasOwn(VOWEL_FORMANTS,item.vowel));
-            if(!vowels.length){unmatched.push(word);continue;}
+            if(!phones){unmatched.push(word);if(phraseBreak)previousDegree=2;continue;}
+            const vowels=phones.map((phone,index)=>({phone,index,vowel:normalizeVoicePhone(phone)})).filter(item=>Object.hasOwn(VOWEL_FORMANTS,item.vowel));
+            if(!vowels.length){unmatched.push(word);if(phraseBreak)previousDegree=2;continue;}
             let segmentStart=0,wordStart=notes.length;
-            for(const vowel of vowels){
+            for(const [syllableIndex,vowel] of vowels.entries()){
               const segment=phones.slice(segmentStart,vowel.index+1);segmentStart=vowel.index+1;
-              const stress=Number(/[012]$/.exec(vowel.phone)?.[0]??0),degree=(notes.length*2+(stress===1?2:stress===2?1:0))%scale.length;
-              const octave=stress===1?12:stress===2?7:0,contour=notes.length%4===3?-5:0;
-              const midi=Math.max(48,Math.min(84,state.vocalRootPitch+(scale[degree]??0)+octave+contour));
-              const duration=Math.max(.15,(60/state.bpm)*(stress===1?1.08:stress===2?.84:.68));
-              notes.push({word,phones:segment,vowel:vowel.vowel,stress,midi,duration});
-              if(notes.length>=128)break;
+              const stress=Number(/[012]$/.exec(vowel.phone)?.[0]??0),home=vowelHome[vowel.vowel]??2;
+              const firstConsonant=segment.find(phone=>!isArpabetVowel(phone))??'',lastConsonant=[...segment].reverse().find(phone=>!isArpabetVowel(phone))??'';
+              const onset=VOICEBANK_STOPS.has(normalizeVoicePhone(firstConsonant))?2:VOICEBANK_FRICATIVES.has(normalizeVoicePhone(firstConsonant))?-2:0;
+              const coda=VOICEBANK_SONORANTS.has(normalizeVoicePhone(lastConsonant))?1:VOICEBANK_STOPS.has(normalizeVoicePhone(lastConsonant))?-1:0;
+              const hash=hashText(word+'|'+segment.join('.'));
+              const target=((home+contour[phrasePosition%contour.length]+(stress===1?2:stress===2?1:0)+onset+coda+(stress===0?(hash%3)-1:0))%scale.length+scale.length)%scale.length;
+              const distance=target-previousDegree,wrapped=distance>scale.length/2?distance-scale.length:distance< -scale.length/2?distance+scale.length:distance;
+              const degree=((previousDegree+Math.round(Math.max(-5,Math.min(5,wrapped))))%scale.length+scale.length)%scale.length;previousDegree=degree;
+              const longVowel=new Set(['AA','AO','AW','AY','ER','EY','IY','OW','OY','UW']).has(vowel.vowel);
+              const consonants=segment.filter(phone=>!isArpabetVowel(phone)).length,baseBeats=stress===1?.96:stress===2?.78:.62;
+              const duration=Math.max(.15,Math.min(1.22,(60/state.bpm)*baseBeats*(longVowel?1.16:.94)*(1+Math.min(.18,consonants*.035))));
+              notes.push({
+                word,wordIndex,syllableIndex,syllableCount:vowels.length,punctuation:syllableIndex===vowels.length-1?punctuation:'',
+                phraseBreak:syllableIndex===vowels.length-1&&phraseBreak,softPause:syllableIndex===vowels.length-1&&softPause,
+                start:0,phones:segment,vowel:vowel.vowel,stress,midi:Math.max(48,Math.min(84,state.vocalRootPitch+(scale[degree]??0))),duration,
+              });
+              phrasePosition++;if(notes.length>=128)break;
             }
             const lastNote=notes[notes.length-1];if(lastNote&&notes.length>wordStart&&segmentStart<phones.length)lastNote.phones.push(...phones.slice(segmentStart));
+            if(phraseBreak){previousDegree=2;phrasePosition=0;}
             if(notes.length>=128)break;
           }
+          let elapsed=0;const beat=60/state.bpm;
+          notes.forEach(note=>{
+            note.start=elapsed;elapsed+=note.duration;
+            if(note.phraseBreak)elapsed+=beat*.42;
+            else if(note.softPause)elapsed+=beat*.2;
+            else if(note.syllableIndex===note.syllableCount-1)elapsed+=beat*.055;
+            else elapsed+=beat*.012;
+          });
           vocalNotes=notes;stopVocal();
-          const preview=$('[data-echo-vocal-preview]');if(preview){preview.replaceChildren();if(!notes.length){const empty=document.createElement('span');empty.textContent='No recognized vowel phonemes were found. Add a custom pronunciation for unmatched words.';preview.append(empty);}else notes.forEach((note,index)=>{const chip=document.createElement('span');chip.className='echo-vocal-note';chip.dataset.echoVocalNote=String(index);chip.title=note.phones.join(' ');const word=document.createElement('b'),detail=document.createElement('small');word.textContent=note.word;detail.textContent=note.vowel+' / '+pianoNoteLabel(note.midi);chip.append(word,detail);preview.append(chip);});}
+          const preview=$('[data-echo-vocal-preview]');
+          if(preview){
+            preview.replaceChildren();
+            if(!notes.length){const empty=document.createElement('span');empty.textContent='No recognized vowel phonemes were found. Add a custom pronunciation for unmatched words.';preview.append(empty);}
+            else notes.forEach((note,index)=>{
+              const chip=document.createElement('span');chip.className='echo-vocal-note';chip.dataset.echoVocalNote=String(index);
+              chip.dataset.echoVocalWordIndex=String(note.wordIndex);chip.dataset.echoVocalSyllableIndex=String(note.syllableIndex);
+              chip.dataset.echoVocalStart=note.start.toFixed(3);if(note.phraseBreak)chip.dataset.echoVocalPhraseBreak='true';
+              chip.title=note.phones.join(' ');
+              const word=document.createElement('b'),detail=document.createElement('small');
+              word.textContent=note.word;detail.textContent=note.vowel+' / '+pianoNoteLabel(note.midi)+' / '+note.start.toFixed(2)+'s';
+              chip.append(word,detail);preview.append(chip);
+            });
+          }
           const play=$('[data-echo-vocal-play]') as HTMLButtonElement|null;if(play)play.disabled=!notes.length;
-          setVocalStatus(notes.length+' syllables generated from '+words.length+' words.'+(unmatched.length?' Unmatched: '+[...new Set(unmatched)].slice(0,8).join(', '):' All words matched.'));
+          setVocalStatus(notes.length+' syllables generated from '+tokenMatches.length+' words with stress and phrase timing.'+(unmatched.length?' Unmatched: '+[...new Set(unmatched)].slice(0,8).join(', '):' All words matched.'));
           scheduleSave();
         }catch(error){setVocalStatus('SYNTH GENERATION FAILED / '+String((error as Error)?.message||error).slice(0,150));}
         finally{if(generateButton)generateButton.disabled=false;}
@@ -834,28 +986,22 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         if(!vocalNotes.length){setVocalStatus('Generate a phoneme melody first.');return;}
         try{
           await ensureAudio();stopVocal();
-          if(voicebank.aliases.size){if(await singVoicebank())return;}
+          if(voicebank.aliases.size&&await singVoicebank())return;
           const ctx=audioContext,bus=mixBus;if(!ctx||!bus)return;
-          const started=ctx.currentTime+.06;let cursor=started;
-          vocalNotes.forEach((note,index)=>{
-            const formants=VOWEL_FORMANTS[note.vowel]??[520,1190,2390];
-            const source=ctx.createOscillator(),envelope=ctx.createGain(),panner=typeof ctx.createStereoPanner==='function'?ctx.createStereoPanner():null;
-            const formantNodes:AudioNode[]=[];
-            source.type='sawtooth';source.frequency.setValueAtTime(midiFrequency(note.midi),cursor);
-            const peak=.075*(.72+(note.stress===1?.28:note.stress===2?.12:0));
-            envelope.gain.setValueAtTime(.0001,cursor);envelope.gain.exponentialRampToValueAtTime(peak,cursor+.018);envelope.gain.setTargetAtTime(.0001,cursor+Math.max(.06,note.duration-.045),.025);
-            formants.forEach((frequency,formantIndex)=>{const filter=ctx.createBiquadFilter(),branch=ctx.createGain();filter.type='bandpass';filter.frequency.setValueAtTime(frequency,cursor);filter.Q.value=formantIndex===0?7:formantIndex===1?9:5;branch.gain.value=[1,.72,.28][formantIndex]??.2;source.connect(filter);filter.connect(branch);branch.connect(envelope);formantNodes.push(filter,branch);});
-            if(panner){panner.pan.value=Math.sin(index*.72)*.22;envelope.connect(panner);panner.connect(bus);}else envelope.connect(bus);
-            const end=cursor+note.duration;
-            source.onended=()=>{activeNodes.delete(source);vocalNodes.delete(source);try{source.disconnect();envelope.disconnect();panner?.disconnect();formantNodes.forEach(node=>node.disconnect());}catch{}};
-            source.start(cursor);source.stop(end+.025);activeNodes.add(source);vocalNodes.add(source);
-            if(state.vocalVibrato>0){const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=4.8;depth.gain.value=state.vocalVibrato/100*13;lfo.connect(depth);depth.connect(source.detune);lfo.onended=()=>{activeNodes.delete(lfo);vocalNodes.delete(lfo);try{lfo.disconnect();depth.disconnect();}catch{}};lfo.start(cursor);lfo.stop(end+.025);activeNodes.add(lfo);vocalNodes.add(lfo);}
-            cursor=end+(index===vocalNotes.length-1?0:(vocalNotes[index+1]?.word===note.word?.035:.105)+(100-state.vocalArticulation)/100*.08);
-          });
+          const started=ctx.currentTime+.06;let totalDuration=0,played=0;
+          for(const note of vocalNotes){
+            const phones=note.phones.length?note.phones:[note.vowel],segments=allocateVoicebankPhonemeDurations(phones,note.duration,note.stress);let local=0;
+            phones.forEach((phone,index)=>{
+              const duration=segments[index]??note.duration/Math.max(1,phones.length);
+              if(playSyntheticVocalPhone(phone,note.midi,started+note.start+local,duration,note.stress))played++;
+              local+=duration;
+            });
+            totalDuration=Math.max(totalDuration,note.start+note.duration);
+          }
           const play=$('[data-echo-vocal-play]') as HTMLButtonElement|null;if(play)play.disabled=true;
           const stop=$('[data-echo-vocal-stop]') as HTMLButtonElement|null;if(stop)stop.disabled=false;
-          setVocalStatus('SINGING / '+vocalNotes.length+' FORMANT SYLLABLES');
-          vocalPlaybackTimer=window.setTimeout(()=>{vocalPlaybackTimer=0;stopVocal();setVocalStatus('VOICE COMPLETE / LOCAL SYNTHESIS');},Math.max(250,(cursor-started)*1000+120));
+          setVocalStatus('SINGING / '+played+' PHONETIC UNITS / LOCAL SYNTHESIS');
+          vocalPlaybackTimer=window.setTimeout(()=>{vocalPlaybackTimer=0;stopVocal();setVocalStatus('VOICE COMPLETE / LOCAL SYNTHESIS');},Math.max(250,(totalDuration+.18)*1000));
         }catch(error){stopVocal();setVocalStatus('AUDIO UNAVAILABLE / '+String((error as Error)?.message||error).slice(0,140));}
       };
       const playNote=(track:number,at:number,duration:number)=>{

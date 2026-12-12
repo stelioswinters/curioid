@@ -168,7 +168,7 @@ try{
   await page.locator('[data-echo-analyze]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-lex-status]')?.textContent?.includes('ANALYSIS COMPLETE'),null,{timeout:60000});
   assert.ok(responses.some(item=>item.url.includes('/data/audio/vocal-lexicon-data.json')&&item.status===200),'The shared dictionary data did not load for the lyric lab.');
-  const otoLines=['AA','AE','AH','AO','AW','AY','EH','ER','EY','IH','IY','OW','OY','UH','UW','TH','N','IY','EH'].map(alias=>'tone.wav='+alias+',0,90,-20,12,10').join('\n')+'\n'+'tone.wav=th,0,90,-20,12,10';
+  const otoLines=['AA','AE','AH','AO','AW','AY','EH','ER','EY','IH','IY','OW','OY','UH','UW','TH','N','IY','EH'].map(alias=>'tone.wav='+alias+',0,90,-20,12,10').join('\\n')+'\\n'+'tone.wav=th,0,90,-20,12,10\\n'+'tone.wav=kae,0,90,-20,12,10';
   await page.locator('[data-echo-voicebank-files]').setInputFiles([
     {name:'oto.ini',mimeType:'text/plain',buffer:Buffer.from(otoLines)},
     {name:'tone.wav',mimeType:'audio/wav',buffer:makeVoicebankWav()}
@@ -179,9 +179,12 @@ try{
   await page.locator('[data-echo-alias-overrides]').fill('DH = th\nK AE = kae');
   await page.locator('[data-echo-voicebank-save]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-vb-status]')?.textContent?.includes('ALIAS MAP SAVED'),null,{timeout:15000});
+  await page.locator('[data-echo-lyrics]').fill('the neon river carries us home.');
   await page.locator('[data-echo-vocal-generate]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-vocal-status]')?.textContent?.includes('syllables generated'),null,{timeout:30000});
   assert.ok(await page.locator('[data-echo-vocal-note]').count()>=8,'The phoneme synthesizer did not build a syllable melody from the shared lexicon.');
+  assert.ok(await page.locator('[data-echo-vocal-phrase-break="true"]').count()>=1,'Vocal phrase generation must retain punctuation as phrase timing.');
+  assert.ok(Number(await page.locator('[data-echo-vocal-note]').last().getAttribute('data-echo-vocal-start'))>Number(await page.locator('[data-echo-vocal-note]').first().getAttribute('data-echo-vocal-start')),'Generated syllables must have an ordered performance timeline.');
   await page.locator('[data-echo-vocal-play]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-vocal-stop]')?.disabled===false);
   await page.locator('[data-echo-vocal-stop]').click();
@@ -189,6 +192,7 @@ try{
   await page.locator('[data-echo-vocal-play]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-vocal-status]')?.textContent?.includes('VOICEBANK SINGING'),null,{timeout:15000});
   assert.equal(await page.locator('[data-echo-vb-loaded]').textContent(),'1','The WAV sample was not decoded lazily on first recorded-voice playback.');
+  assert.match(await page.locator('[data-echo-vocal-status]').textContent(),/PHONETIC FALLBACKS/,'Missing voicebank consonants must use synthetic phoneme fallback, not plain MIDI substitution.');
   await page.locator('[data-echo-vocal-stop]').click();
   assert.match(await page.locator('[data-echo-vocal-status]').textContent(),/VOICE STOPPED/);
 
@@ -252,7 +256,7 @@ try{
   assert.match(await page.locator('[data-echo-arcade-records]').textContent(),/Rhythm Grid[\s\S]*Center Guard[\s\S]*Interval Ear[\s\S]*Chord Ear/,'All four Music Arcade records should be restored and visible after reload.');
   await page.locator('[data-echo-throat]').click();
   await page.waitForURL(/throat-lab\.html/);
-  assert.equal(await page.locator('#word-input').inputValue(),'the neon river carries us home','Echonoise did not hand its lyric to THROAT.');
+  assert.equal(await page.locator('#word-input').inputValue(),'the neon river carries us home.','Echonoise did not hand its punctuated lyric to THROAT.');
   await page.locator('#build-phrase').click();
   await page.waitForFunction(()=>document.querySelector('#word-status')?.textContent==='READY TO PERFORM',null,{timeout:60000});
   const phones=await page.locator('.phoneme-chip[data-word="neon"] small').textContent();

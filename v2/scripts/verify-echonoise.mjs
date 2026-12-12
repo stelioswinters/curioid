@@ -81,6 +81,13 @@ assert.match(app,/data-echo-arcade-lane/,'Rhythm games must expose touch-friendl
 
 assert.equal((app.match(/const aliasOverrides=/g)||[]).length,1,'The alias-map textarea must be synchronized only once.');
 assert.match(app,/const importVoicebank=async/,'Echonoise must expose the bounded local UTAU/OpenUtau voicebank importer.');
+assert.match(app,/allocateVoicebankPhonemeDurations/,'Recorded Vocal Synth must allocate duration by ARPABET phone class and stress.');
+assert.match(app,/VOICEBANK_DIPHTHONG_TARGETS/,'Recorded and fallback vowels must preserve diphthong motion.');
+assert.match(app,/playSyntheticVocalPhone/,'Missing aliases must use phonetic fallback instead of plain MIDI notes.');
+assert.match(app,/phraseBreak/,'Generated vocal phrases must preserve punctuation and phrase boundaries.');
+assert.match(app,/entry\.preutterance/,'Voicebank playback must honour oto.ini preutterance.');
+assert.match(app,/entry\.overlap/,'Voicebank playback must honour oto.ini overlap.');
+
 assert.match(app,/oto\.ini/i,'Voicebank import must identify oto.ini metadata.');
 assert.match(app,/128\*1024\*1024/,'Decoded voicebank memory must remain bounded to 128 MB.');
 assert.match(app,/512\*1024\*1024/,'Selected voicebank input must remain bounded to 512 MB.');
