@@ -54,25 +54,35 @@ const catalogue = document.querySelector('#catalogue');
 const basicModeButton = document.querySelector('#homepage-mode-basic');
 /** @type {HTMLButtonElement | null} */
 const advancedModeButton = document.querySelector('#homepage-mode-advanced');
+/** @type {HTMLButtonElement | null} */
+const advancedMoreButton = document.querySelector('#homepage-mode-advanced-more');
+/** @type {HTMLElement[]} */
+const advancedSections = Array.from(document.querySelectorAll('[data-advanced-section]'));
+/** @type {HTMLElement[]} */
+const basicOnlyElements = Array.from(document.querySelectorAll('[data-basic-only]'));
 let homepageMode = 'basic';
 
 /**
  * @param {'basic' | 'advanced'} mode
- * @param {{ scrollToCatalogue?: boolean, scrollToDiscover?: boolean }} [options]
+ * @param {{ scrollToCatalogue?: boolean, scrollToDiscover?: boolean, scrollToAdvanced?: boolean }} [options]
  */
 function setHomepageMode(mode, options = {}) {
   homepageMode = mode;
   const advanced = mode === 'advanced';
   if (appShell) appShell.dataset.homepageMode = mode;
   if (catalogue) catalogue.hidden = !advanced;
+  advancedSections.forEach((section) => { section.hidden = !advanced; });
+  basicOnlyElements.forEach((element) => { element.hidden = advanced; });
   basicModeButton?.setAttribute('aria-pressed', String(!advanced));
   advancedModeButton?.setAttribute('aria-pressed', String(advanced));
 
   const target = options.scrollToCatalogue
     ? catalogue
-    : options.scrollToDiscover
-      ? document.querySelector('#discover')
-      : null;
+    : options.scrollToAdvanced
+      ? advancedSections[0] ?? null
+      : options.scrollToDiscover
+        ? document.querySelector('#discover')
+        : null;
   if (target) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
@@ -82,6 +92,7 @@ function setHomepageMode(mode, options = {}) {
 setHomepageMode('basic');
 basicModeButton?.addEventListener('click', () => setHomepageMode('basic', { scrollToDiscover: true }));
 advancedModeButton?.addEventListener('click', () => setHomepageMode('advanced', { scrollToCatalogue: true }));
+advancedMoreButton?.addEventListener('click', () => setHomepageMode('advanced', { scrollToAdvanced: true }));
 
 /** @type {HTMLElement[]} */
 const catalogueOpeners = Array.from(document.querySelectorAll('[data-open-catalogue]'));
