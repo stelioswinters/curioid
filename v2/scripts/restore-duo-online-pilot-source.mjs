@@ -56,6 +56,26 @@ sessionTestSource = sessionTestSource.replace(
     "assert.ok(sessionSource.includes('void pending.catch(() => undefined)'), 'The restored DUO session must observe its internal authentication waiter rejection.');\n",
 );
 bundle.files[sessionTestPath] = sessionTestSource;
+const previousFakeClose =
+  "    this.open = false;\n" +
+  "    this.emit('close');\n" +
+  "    if (other && !other.closed) {\n" +
+  "      other.closed = true;\n" +
+  "      other.open = false;\n" +
+  "      other.emit('close');\n" +
+  "    }\n";
+const asynchronousFakeClose =
+  "    this.open = false;\n" +
+  "    queueMicrotask(() => this.emit('close'));\n" +
+  "    if (other && !other.closed) {\n" +
+  "      other.closed = true;\n" +
+  "      other.open = false;\n" +
+  "      queueMicrotask(() => other.emit('close'));\n" +
+  "    }\n";
+if (!bundle.files[sessionTestPath].includes(previousFakeClose)) {
+  throw new Error('The DUO fake peer close fixture could not be located for asynchronous event delivery.');
+}
+bundle.files[sessionTestPath] = bundle.files[sessionTestPath].replace(previousFakeClose, asynchronousFakeClose);
 const previousNegativeInviteAssertion =
   "  await assert.rejects(() => guest.connectTo('zoe', wrongInvite), /invite|identity|verify|disconnected|timed out/i);\n" +
   "  assert.equal(owner.state.authenticated, false);\n";
