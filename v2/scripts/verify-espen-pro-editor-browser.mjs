@@ -212,8 +212,7 @@ try {
 
   // Trim the right edge through the visible timeline handle.
   const trimHandle = page.locator('#lane-media-0 .clip.media').last().locator('.trim-handle.right');
-  await trimHandle.scrollIntoViewIfNeeded();
-  await trimHandle.hover();
+  await trimHandle.evaluate(element => element.scrollIntoView({ block: 'center', inline: 'center' }));
   const trimLane = await page.locator('#lane-media-0').boundingBox();
   const trimBox = await trimHandle.boundingBox();
   assert.ok(trimLane && trimBox, 'The split video has no visible right trim handle.');
