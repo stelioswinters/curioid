@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import {
   createEspenProProjectService,
   ESPEN_PRO_EFFECT_IDS,
@@ -14,6 +15,19 @@ import {
 import { validateExperienceManifest } from '../src/lib/app-host.ts';
 import { createAppStorage } from '../src/lib/storage/app-storage.ts';
 import { createStoredRecord } from '../src/lib/storage/model.ts';
+
+const espenProHostSource = await readFile(new URL('../src/experiences/espen-pro.ts', import.meta.url), 'utf8');
+for (const target of [
+  { name: 'engine', pin: 'ENGINE_SRI', path: '../public/espen-pro/espen-pro-engine.js' },
+  { name: 'editor', pin: 'EDITOR_SRI', path: '../public/espen-pro/espen-pro-app.js' },
+]) {
+  const match = espenProHostSource.match(new RegExp('const\\s+' + target.pin + '\\s*=\\s*[\\'\\"]([^\\'\\"]+)[\\'\\"]'));
+  assert.ok(match?.[1], 'Espen Pro ' + target.name + ' SHA-384 integrity pin is missing.');
+  const bytes = await readFile(new URL(target.path, import.meta.url));
+  const actual = 'sha384-' + createHash('sha384').update(bytes).digest('base64');
+  assert.equal(match[1], actual, 'Espen Pro ' + target.name + ' SHA-384 integrity pin does not match the exact committed asset bytes.');
+}
+console.log('Espen Pro asset integrity pins match the committed engine and editor bytes.');
 
 class MemoryRecordDriver {
   records = new Map();
