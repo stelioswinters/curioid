@@ -18,6 +18,28 @@ function makeToneWav(durationSeconds = 0.35, sampleRate = 44100) {
   }
   return bytes;
 }
+async function installEditorVideoProbe(page) {
+  await page.evaluate(() => {
+    const prototype = CanvasRenderingContext2D.prototype;
+    if (!window.__espenVideoProbeInstalled) {
+      const originalDrawImage = prototype.drawImage;
+      prototype.drawImage = function (source, ...args) {
+        if (source instanceof HTMLVideoElement && source.src.startsWith('blob:')) {
+          window.__espenVideoElement = source;
+        }
+        return originalDrawImage.call(this, source, ...args);
+      };
+      window.__espenVideoProbeInstalled = true;
+    }
+    window.__espenVideoElement = null;
+  });
+}
+async function seekEditor(page, seconds) {
+  await page.locator('#scrubber').evaluate((element, value) => {
+    element.value = String(value);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  }, seconds);
+}
 const astro=process.platform==='win32'?'node_modules/.bin/astro.cmd':'node_modules/.bin/astro';
 const server=spawn(astro,['dev','--host','127.0.0.1','--port',String(port),'--strictPort'],{cwd:process.cwd(),stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32',shell:process.platform==='win32'});
 let output=''; server.stdout.on('data',chunk=>{output+=chunk.toString();}); server.stderr.on('data',chunk=>{output+=chunk.toString();}); let browser;
@@ -132,21 +154,25 @@ try {
   assert.ok((await stat(webmPath)).size > 1000, 'WebM export did not produce a non-empty recording.');
   await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Export complete'), null, { timeout: 10000 });
 
-  // Feed the real WebM download back into the editor as a local video source.
-  // This uses the browser-generated artifact above, so no remote file or CI codec
-  // utility is needed to exercise the media import and editing path.
+  // Use a checked-in, finite-duration VP8 WebM file for deterministic media acceptance.
   const videoBuffer = await readFile(new URL('./fixtures/espen-pro-video.webm', import.meta.url));
   assert.equal(videoBuffer.length, 2288, 'The finite-duration VP8 fixture changed unexpectedly.');
+  await installEditorVideoProbe(page);
   await page.locator('#fileInput').setInputFiles({
     name: 'espen-video-fixture.webm', mimeType: 'video/webm', buffer: videoBuffer,
   });
   await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Imported 1 media item(s) locally.'), null, { timeout: 15000 });
+  await page.locator('#playBtn').click();
+  await page.waitForFunction(() => {
+    const media = window.__espenVideoElement;
+    return media && media.readyState >= 2 && !media.paused && media.currentTime > 0.12;
+  }, null, { timeout: 10000 });
   const videoImport = await page.evaluate(() => {
     const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.kind === 'video');
-    const media = [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'));
+    const media = window.__espenVideoElement;
     return {
       clip: clip && { start: clip.start, end: clip.end, sourceStart: clip.sourceStart, name: clip.mediaName, sourceId: clip.mediaSourceId },
-      media: media && { readyState: media.readyState, duration: media.duration, width: media.videoWidth, height: media.videoHeight },
+      media: media && { readyState: media.readyState, duration: media.duration, width: media.videoWidth, height: media.videoHeight, currentTime: media.currentTime },
     };
   });
   assert.ok(videoImport.clip, 'Decoded video was not added to the project timeline.');
@@ -157,17 +183,12 @@ try {
   assert.ok(videoImport.media && videoImport.media.readyState >= 1 && videoImport.media.duration > 1.5 && videoImport.media.duration < 2.2 && videoImport.media.width === 160 && videoImport.media.height === 90,
     'The imported video dimensions were not decoded: ' + JSON.stringify(videoImport));
 
-  // Exercise actual playback and pause, not just timeline metadata.
+  // Pause the same video element that the editor just rendered to its canvas.
   await page.locator('#playBtn').click();
-  await page.waitForFunction(() => {
-    const media = [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'));
-    return media && !media.paused && media.currentTime > 0.12;
-  }, null, { timeout: 10000 });
-  await page.locator('#playBtn').click();
-  await page.waitForFunction(() => [...document.querySelectorAll('video')].some(item => item.src.startsWith('blob:') && item.paused));
-  const pausedAt = await page.evaluate(() => [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'))?.currentTime || 0);
+  await page.waitForFunction(() => window.__espenVideoElement?.paused === true);
+  const pausedAt = await page.evaluate(() => window.__espenVideoElement?.currentTime || 0);
   await delay(180);
-  const stillPausedAt = await page.evaluate(() => [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'))?.currentTime || 0);
+  const stillPausedAt = await page.evaluate(() => window.__espenVideoElement?.currentTime || 0);
   assert.ok(Math.abs(stillPausedAt - pausedAt) < 0.12, 'Video continued advancing after the editor was paused.');
 
   // Split the timeline clip and preserve the original source-time offset.
@@ -178,9 +199,7 @@ try {
   });
   const splitOffset = (videoTiming.end - videoTiming.start) * 0.4;
   const splitAt = videoTiming.start + splitOffset;
-  await page.locator('#scrubber').evaluate((element, value) => {
-    element.value = String(value); element.dispatchEvent(new Event('input', { bubbles: true }));
-  }, splitAt);
+  await seekEditor(page, splitAt);
   await page.locator('#bladeBtn').click();
   const splitVideo = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video'));
   assert.equal(splitVideo.length, 2, 'The blade tool did not split the imported video.');
@@ -239,13 +258,17 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.CurioidEspenProEditor && [...document.querySelectorAll('[data-espen-project-picker] option')].some(option => option.textContent === 'Chromium Video Round Trip'));
   const videoOption = page.locator('[data-espen-project-picker] option').filter({ hasText: 'Chromium Video Round Trip' });
+  await installEditorVideoProbe(page);
   await page.locator('[data-espen-project-picker]').selectOption(await videoOption.getAttribute('value'));
   await page.locator('[data-espen-project-open]').click();
   await page.waitForFunction(() => document.querySelector('[data-espen-project-status]')?.textContent?.includes('Opened Chromium Video Round Trip'));
+  const reopenedStart = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.find(item => item.kind === 'video')?.start || 0);
+  await seekEditor(page, reopenedStart + 0.1);
+  await page.waitForFunction(() => window.__espenVideoElement?.readyState >= 2 && window.__espenVideoElement?.videoWidth === 160, null, { timeout: 10000 });
   const reopenedVideo = await page.evaluate(() => {
     const clips = window.CurioidEspenProEditor.getProject().clips.filter(item => item.kind === 'video');
     const sources = window.CurioidEspenProEditor.getMediaSources();
-    const media = [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'));
+    const media = window.__espenVideoElement;
     return {
       clipCount: clips.length, sourceCount: sources.length, sourceName: sources[0]?.fileName,
       media: media && { readyState: media.readyState, duration: media.duration, width: media.videoWidth, height: media.videoHeight },
@@ -264,12 +287,16 @@ try {
   const legacyVideoProject = await page.evaluate(() => window.CurioidEspenProEditor.getProject());
   await page.evaluate(async project => window.CurioidEspenProEditor.loadProject(project, 'chromium-legacy-video.json'), legacyVideoProject);
   await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('need to be re-imported'));
+  await page.evaluate(() => { window.__espenVideoElement = null; });
   await page.locator('#relinkInput').setInputFiles({
     name: 'espen-video-fixture.webm', mimeType: 'video/webm', buffer: videoBuffer,
   });
   await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Relinked 2 clip segment(s) from 1 source file(s).'), null, { timeout: 15000 });
+  const relinkStart = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.find(item => item.kind === 'video')?.start || 0);
+  await seekEditor(page, relinkStart + 0.1);
+  await page.waitForFunction(() => window.__espenVideoElement?.readyState >= 2 && window.__espenVideoElement?.videoWidth === 160, null, { timeout: 10000 });
   const manuallyRelinked = await page.evaluate(() => {
-    const media = [...document.querySelectorAll('video')].find(item => item.src.startsWith('blob:'));
+    const media = window.__espenVideoElement;
     return {
       sources: window.CurioidEspenProEditor.getMediaSources().map(source => source.fileName),
       media: media && { readyState: media.readyState, width: media.videoWidth, height: media.videoHeight },
