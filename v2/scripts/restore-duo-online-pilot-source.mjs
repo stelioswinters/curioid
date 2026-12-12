@@ -45,8 +45,12 @@ if (!bundle.files[sessionSourcePath].includes('void pending.catch(() => undefine
 }
 const sessionTestPath = 'v2/scripts/verify-duo-session.mjs';
 let sessionTestSource = bundle.files?.[sessionTestPath];
+if (typeof sessionTestSource !== 'string') {
+  throw new Error('The DUO session test source is missing from the source bundle.');
+}
+
 const sessionTestSetup = "const authSource = await readFile(new URL('../../apps/duo/duo-peer-auth.js', import.meta.url), 'utf8');\n";
-if (typeof sessionTestSource !== 'string' || !sessionTestSource.includes(sessionTestSetup)) {
+if (!sessionTestSource.includes(sessionTestSetup)) {
   throw new Error('The DUO session test setup could not be located for the lifecycle assertion.');
 }
 sessionTestSource = sessionTestSource.replace(
@@ -55,7 +59,7 @@ sessionTestSource = sessionTestSource.replace(
     "const sessionSource = await readFile(new URL('../src/lib/duo-peer-session.ts', import.meta.url), 'utf8');\n" +
     "assert.ok(sessionSource.includes('void pending.catch(() => undefined)'), 'The restored DUO session must observe its internal authentication waiter rejection.');\n",
 );
-bundle.files[sessionTestPath] = sessionTestSource;
+
 const previousFakeClose =
   "    this.open = false;\n" +
   "    this.emit('close');\n" +
@@ -72,34 +76,19 @@ const asynchronousFakeClose =
   "      other.open = false;\n" +
   "      queueMicrotask(() => other.emit('close'));\n" +
   "    }\n";
-if (!bundle.files[sessionTestPath].includes(previousFakeClose)) {
-  throw new Error('The DUO fake peer close fixture could not be located for asynchronous event delivery.');
+if (!sessionTestSource.includes(asynchronousFakeClose)) {
+  if (!sessionTestSource.includes(previousFakeClose)) {
+    throw new Error('The DUO fake peer close fixture could not be located for asynchronous event delivery.');
+  }
+  sessionTestSource = sessionTestSource.replace(previousFakeClose, asynchronousFakeClose);
 }
-bundle.files[sessionTestPath] = bundle.files[sessionTestPath].replace(previousFakeClose, asynchronousFakeClose);
-const testHarnessStart = "const completed = [];\nasync function test(name, run) {\n  await run();\n  completed.push(name);\n}\n";
-const diagnosticHarness = "const completed = [];\nlet activeTest = 'setup';\nconst pendingUnhandled = new Map();\nprocess.on('unhandledRejection', (reason, promise) => pendingUnhandled.set(promise, { test: activeTest, reason }));\nprocess.on('rejectionHandled', promise => pendingUnhandled.delete(promise));\nasync function test(name, run) {\n  activeTest = name;\n  try {\n    await run();\n    completed.push(name);\n  } finally {\n    activeTest = '';\n  }\n}\n";
-if (!bundle.files[sessionTestPath].includes(testHarnessStart)) {
-  throw new Error('The DUO session test harness could not be located for asynchronous failure diagnostics.');
-}
-bundle.files[sessionTestPath] = bundle.files[sessionTestPath].replace(testHarnessStart, diagnosticHarness);
-const reportMarker = "console.log('CURIOID DUO session checks passed:', JSON.stringify({";
-const diagnosticReport = "await new Promise(resolve => setImmediate(resolve));\n" +
-  "await new Promise(resolve => setImmediate(resolve));\n" +
-  "if (pendingUnhandled.size) {\n" +
-  "  const details = [...pendingUnhandled.values()].map(item => ({ test: item.test, reason: String(item.reason?.stack || item.reason) }));\n" +
-  "  throw new AggregateError(details.map(item => new Error(item.test + ': ' + item.reason)), 'The DUO session suite left unhandled asynchronous rejections.');\n" +
-  "}\n";
-if (!bundle.files[sessionTestPath].includes(reportMarker)) {
-  throw new Error('The DUO session test report marker could not be located.');
-}
-bundle.files[sessionTestPath] = bundle.files[sessionTestPath].replace(reportMarker, diagnosticReport + reportMarker);
+
 const previousNegativeInviteAssertion =
   "  await assert.rejects(() => guest.connectTo('zoe', wrongInvite), /invite|identity|verify|disconnected|timed out/i);\n" +
   "  assert.equal(owner.state.authenticated, false);\n";
 const stableNegativeInviteAssertion =
   "  // Attach the rejection observer before the fake peer can deliver its first\n" +
-  "  // identity packet. The two close events can race, and the connecting side may\n" +
-  "  // report either the specific HMAC failure or the peer-close reason.\n" +
+  "  // identity packet. Both close events are asynchronous, matching a browser peer channel.\n" +
   "  const connectionAttempt = guest.connectTo('zoe', wrongInvite);\n" +
   "  const connectionFailure = connectionAttempt.then(\n" +
   "    () => null,\n" +
@@ -109,13 +98,41 @@ const stableNegativeInviteAssertion =
   "  assert.ok(failure, 'A mismatched invite code must never establish a session.');\n" +
   "  assert.match(failure.message, /invite|identity|verify|disconnected|timed out/i);\n" +
   "  assert.equal(owner.state.authenticated, false);\n";
-if (typeof sessionTestSource !== 'string' || !sessionTestSource.includes(previousNegativeInviteAssertion)) {
-  throw new Error('The DUO session source bundle did not contain the expected negative-invite assertion.');
+if (sessionTestSource.includes(previousNegativeInviteAssertion)) {
+  sessionTestSource = sessionTestSource.replace(previousNegativeInviteAssertion, stableNegativeInviteAssertion);
 }
-bundle.files[sessionTestPath] = sessionTestSource.replace(previousNegativeInviteAssertion, stableNegativeInviteAssertion);
-if (bundle.files[sessionTestPath].includes(previousNegativeInviteAssertion)) {
-  throw new Error('The DUO negative-invite test stabilization did not apply.');
+
+const previousHarness = "const checks = [];\nasync function test(name, fn) { await fn(); checks.push(name); }\n";
+const diagnosticHarness =
+  "const checks = [];\n" +
+  "let activeTest = 'setup';\n" +
+  "const pendingUnhandled = new Map();\n" +
+  "process.on('unhandledRejection', (reason, promise) => pendingUnhandled.set(promise, { test: activeTest, reason }));\n" +
+  "process.on('rejectionHandled', promise => pendingUnhandled.delete(promise));\n" +
+  "async function test(name, fn) {\n" +
+  "  activeTest = name;\n" +
+  "  try { await fn(); checks.push(name); }\n" +
+  "  finally { activeTest = ''; }\n" +
+  "}\n";
+if (!sessionTestSource.includes(diagnosticHarness)) {
+  if (!sessionTestSource.includes(previousHarness)) {
+    throw new Error('The DUO session test helper could not be located for rejection diagnostics.');
+  }
+  sessionTestSource = sessionTestSource.replace(previousHarness, diagnosticHarness);
 }
+
+const reportMarker = "console.log('CURIOID DUO 2.0 session integration checks passed:', JSON.stringify({ passed: checks.length, total: checks.length, checks }));";
+const diagnosticReport =
+  "await new Promise(resolve => setImmediate(resolve));\n" +
+  "await new Promise(resolve => setImmediate(resolve));\n" +
+  "if (pendingUnhandled.size) {\n" +
+  "  const details = [...pendingUnhandled.values()].map(item => ({ test: item.test, reason: String(item.reason?.stack || item.reason) }));\n" +
+  "  throw new AggregateError(details.map(item => new Error(item.test + ': ' + item.reason)), 'The DUO session suite left unhandled asynchronous rejections.');\n" +
+  "}\n";
+if (sessionTestSource.includes(reportMarker) && !sessionTestSource.includes(diagnosticReport)) {
+  sessionTestSource = sessionTestSource.replace(reportMarker, diagnosticReport + reportMarker);
+}
+bundle.files[sessionTestPath] = sessionTestSource;
 if (bundle.format !== 'curioid-duo-online-pilot-source' || bundle.version !== 1 ||
     !bundle.files || typeof bundle.files !== 'object' || Array.isArray(bundle.files)) {
   throw new Error('The DUO Online Pilot source bundle has an unsupported manifest.');
