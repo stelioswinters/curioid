@@ -78,7 +78,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   assert.equal(await page.title(), 'Face Machine | CURIOID');
-  assert.equal((await page.locator('h1').textContent())?.replace(/\s+/g, ' ').trim(), 'Face Machine');
+  assert.equal((await page.getByRole('heading', { level: 1, name: 'Face Machine', exact: true }).textContent())?.replace(/\s+/g, ' ').trim(), 'Face Machine');
   assert.equal(await page.locator('[data-face-select="mood"]').inputValue(), 'terrified');
   assert.equal(await page.locator('[data-face-select="anatomy"]').inputValue(), 'porcelain');
   assert.equal(await page.locator('[data-face-range="weirdness"]').inputValue(), '73');
