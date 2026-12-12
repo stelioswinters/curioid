@@ -381,7 +381,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       let palettes:JsonRecord[]=[];
       let disposed=false,paused=false,playing=false,step=0,arrangementBar=0,stepTimer=0;
       let audioContext:AudioContext|null=null,master:GainNode|null=null,mixBus:GainNode|null=null;
-      let vocalNotes:VocalNote[]=[],vocalNodes=new Set<OscillatorNode>(),voicebankSampleNodes=new Set<AudioBufferSourceNode>(),vocalPlaybackTimer=0;
+      let vocalNotes:VocalNote[]=[],vocalNodes=new Set<AudioScheduledSourceNode>(),voicebankSampleNodes=new Set<AudioBufferSourceNode>(),vocalPlaybackTimer=0;
       const voicebank={
         name:'',files:new Map<string,File>(),aliases:new Map<string,VoicebankAlias>(),
         buffers:new Map<File,DecodedVoicebankSample>(),decodedBytes:0,stats:{files:0,aliases:0,loaded:0},
@@ -389,7 +389,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       let voicebankImportGeneration=0;
       let delaySend:GainNode|null=null,delayNode:DelayNode|null=null,delayFeedback:GainNode|null=null;
       let echoFilter:BiquadFilterNode|null=null,echoShaper:WaveShaperNode|null=null,echoWet:GainNode|null=null,dryGain:GainNode|null=null;
-      let activeNodes=new Set<OscillatorNode>();
+      let activeNodes=new Set<AudioScheduledSourceNode>();
       let saveQueue=Promise.resolve();
       let pendingSaveTimer=0;
       const setStatus=(message:string,tone='normal')=>{if(status){status.textContent=message;status.dataset.tone=tone;}};
@@ -644,10 +644,10 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         const generation=voicebankImportGeneration,ctx=audioContext;if(!ctx||!mixBus||!voicebank.aliases.size)return false;
         const custom=parseVoicebankAliasOverrides();
         const queue:Array<{entry:VoicebankAlias|null;note:VocalNote;phones:string[];at:number;duration:number;isVowel:boolean}>=[];
-        const requiredFiles=new Set<File>();let totalDuration=0;
+        const requiredFiles=new Set<File>();let totalDuration=0,previousVowel='';
         for(const note of vocalNotes){
           const phones=note.phones.length?note.phones.slice():[note.vowel],durations=allocateVoicebankPhonemeDurations(phones,note.duration,note.stress);
-          let index=0,local=0,previousVowel='';
+          let index=0,local=0;
           while(index<phones.length){
             const resolved=resolveVoiceAlias(phones.slice(index),previousVowel,custom),count=resolved?Math.max(1,Math.min(phones.length-index,resolved.count)):1;
             const group=phones.slice(index,index+count),duration=durations.slice(index,index+count).reduce((sum,value)=>sum+value,0);
