@@ -9,8 +9,18 @@ let output=''; server.stdout.on('data',chunk=>{output+=chunk.toString();}); serv
 try {
   let ready=false; for(let i=0;i<60;i++){if(server.exitCode!==null)throw new Error('Astro server exited early.\n'+output);try{const r=await fetch(base,{signal:AbortSignal.timeout(1000)});if(r.ok){ready=true;break;}}catch{}await delay(500);} if(!ready)throw new Error('Astro server did not start.\n'+output);
   browser=await chromium.launch({headless:true}); const context=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:'block'}); const page=await context.newPage(); const errors=[]; page.on('pageerror',error=>errors.push(error.message));
+  const diagnostics={pageErrors:[],consoleErrors:[],failedRequests:[],badResponses:[]};
+  page.on('console',message=>{if(message.type()==='error')diagnostics.consoleErrors.push(message.text());});
+  page.on('requestfailed',request=>diagnostics.failedRequests.push({url:request.url(),error:request.failure()?.errorText||'request failed'}));
+  page.on('response',response=>{if(response.status()>=400)diagnostics.badResponses.push({url:response.url(),status:response.status()});});
+  page.on('pageerror',error=>diagnostics.pageErrors.push(error.message));
   const response=await page.goto(base+'apps/espen-pro/',{waitUntil:'domcontentloaded'}); assert.equal(response?.status(),200);
-  await page.waitForFunction(()=>window.CurioidEspenProEditor&&document.querySelector('[data-espen-project-save]')&&document.querySelector('#stage'));
+  await page.waitForFunction(()=>window.CurioidEspenProEditor||document.querySelector('[data-experience-root]')?.dataset.state==='failed',null,{timeout:20000});
+  if(!await page.evaluate(()=>Boolean(window.CurioidEspenProEditor))){
+    const status=await page.locator('[data-espen-project-status]').textContent().catch(()=>null);
+    throw new Error('Espen Pro mount failed before editor readiness. Status: '+status+'. Browser diagnostics: '+JSON.stringify(diagnostics));
+  }
+  await page.waitForFunction(()=>document.querySelector('[data-espen-project-save]')&&document.querySelector('#stage'));
   assert.equal(await page.evaluate(()=>window.top===window.self),true); assert.equal(await page.locator('iframe').count(),0); assert.equal(await page.title(),'Espen Pro | CURIOID 2.0');
   assert.equal(await page.locator('#stage').isVisible(),true); assert.equal(await page.locator('#recBtn').isVisible(),true); assert.equal(await page.locator('#exportWebmBtn').isVisible(),true);
   const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz2sAAAAASUVORK5CYII=';
@@ -37,7 +47,7 @@ try {
   await page.locator('[data-espen-project-new]').click(); assert.equal(await page.locator('[data-espen-project-title]').inputValue(),'Untitled project'); assert.equal(await page.locator('[data-espen-project-picker]').inputValue(),'');
   await page.setViewportSize({width:390,height:844}); await page.waitForTimeout(100);
   const mobile=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,page:document.documentElement.scrollWidth,controls:!!document.querySelector('[data-espen-project-save]')?.getClientRects().length,stage:!!document.querySelector('#stage')?.getClientRects().length}));
-  assert.equal(mobile.page,mobile.viewport,'Espen Pro page has horizontal overflow on phone.'); assert.equal(mobile.controls,true); assert.equal(mobile.stage,true); assert.deepEqual(errors,[]);
+  assert.equal(mobile.page,mobile.viewport,'Espen Pro page has horizontal overflow on phone.'); assert.equal(mobile.controls,true); assert.equal(mobile.stage,true); assert.deepEqual(diagnostics.pageErrors,[]);
   console.log('Espen Pro top-level editor acceptance passed:',JSON.stringify({saved,restored,mobile,topLevelCaptureContext:'passed'})); await context.close();
 } catch(error) { console.error('Espen Pro editor verification failed.\n'+output); throw error; }
 finally { await browser?.close(); if(server.exitCode===null){try{if(process.platform!=='win32'&&server.pid)process.kill(-server.pid,'SIGTERM');else server.kill('SIGTERM');}catch{} const done=await Promise.race([new Promise(resolve=>server.once('exit',()=>resolve(true))),delay(5000).then(()=>false)]); if(!done&&server.exitCode===null){try{if(process.platform!=='win32'&&server.pid)process.kill(-server.pid,'SIGKILL');else server.kill('SIGKILL');}catch{}}}}
