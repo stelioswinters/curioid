@@ -698,3 +698,84 @@ These are temporary CI preview artifacts, not the final full-source GitHub ZIP a
 
 PR #56 remains open and unmerged. `main`, the live site and production hosting remain untouched. CI preview artifacts are temporary candidate builds, not production releases. Human acceptance, physical-device validation, merge and deployment remain separate gates.
 
+
+## Current execution checkpoint, 12 December 2026: Impossible Objects and Pendulum Choir 2.0 migrations
+
+### Exact source, branch and acceptance state
+
+- Repository: `stelioswinters/curioid`.
+- Active branch: `rebuild/curioid-2.0-foundation`.
+- Exact application and browser-test commit: `143ebe7a6d60b8e01875f28a6b25b8c62df8d309`.
+- PR #56: https://github.com/stelioswinters/curioid/pull/56. It remains open, unmerged and mergeable. Its base is `main` at `3855c3527db6b5ea1d71f32cba907b728f1c86a5`.
+- Push workflow `49011015011` passed all 44 steps on the exact commit: https://github.com/stelioswinters/curioid/actions/runs/49011015011.
+- Pull-request workflow `49011019159`, retry attempt 2, passed all 44 steps on the same exact commit: https://github.com/stelioswinters/curioid/actions/runs/49011019159.
+- Both workflows passed the registry/source/storage contracts, TypeScript and Astro checks, static build, all existing app and accessibility suites, offline/service-worker preservation, IndexedDB/OPFS recovery and restart, DUO Online invitation/moves/reconnect, the three Web Experiment browser gates, all five imported games, Espen Pro project storage and top-level editor, four-viewport source/preview capture, and both release-preview artifact uploads.
+- PR attempt 1 initially reproduced two intermittent test-only issues: Gravity Garden's live singularity could absorb blooms during the fill-to-20 assertion, and Espen Pro's synthetic WebM relink did not reach the decoded-frame condition within its 10-second test allowance. The Gravity Garden test now pauses physics only for the body-cap assertion. The actual simulation behavior is unchanged. The Espen Pro assertion remains strict and was not weakened; the exact same test passed in the push workflow and PR retry attempt 2.
+- These are CI preview results only. `main`, production hosting, the public site, DNS, Pages configuration, visitor browser storage and real visitor data have not been merged, deployed, modified or accessed.
+
+### Impossible Objects 2.0 migration
+
+The app was ported from the verified v0.1.628 archive and the original `runtime/projects/categories/projects-category-web-experiments.js` source. The migration preserves all 36 original structure IDs and their individual drawing branches:
+
+`triangle`, `stairs`, `fork`, `cube`, `bridge`, `arch`, `ladder`, `window`, `pillar`, `knot`, `helix`, `trident`, `frame`, `ring`, `fold`, `hourglass`, `spiral`, `orbit`, `nested`, `cantilever`, `stairbridge`, `levitate`, `tunnel`, `openring`, `mobius`, `infiniteframe`, `splitbridge`, `foldroom`, `stairwell`, `nesteddoors`, `suspendedcube`, `torsion`, `impossiblegate`, `looparch`, `offsettower`, `crossing`.
+
+It also preserves the selector, perspective, edge thickness, reality warp, depth inversion, construction seams, pointer-driven rotation and original scene actions. The 2.0 route adds lifecycle-managed canvas setup and cleanup, keyboard rotation, accessible controls, phone layout and PNG download.
+
+Key files:
+- `v2/src/experiences/impossible-objects.ts`
+- `v2/src/pages/apps/impossible-objects/index.astro`
+- `v2/src/scripts/impossible-objects-page.ts`
+- `v2/scripts/build-impossible-objects.mjs`
+- `v2/scripts/verify-impossible-objects.mjs`
+- `v2/scripts/verify-impossible-objects-browser.mjs`
+- `v2/src/data/experiences/web-experiments.json`
+- `v2/package.json`
+- `.github/workflows/curioid-v2-foundation.yml`
+- `v2/docs/app-inventory/source-reconciliation.json`
+
+The canonical ID remains `impossible-objects`, with route `apps/impossible-objects/`. No persistent-data contract existed in the original app, so the module does not introduce user-data writes. The original legacy route remains available as rollback. Strict source checks and desktop/phone Chromium acceptance passed in both workflows.
+
+### Pendulum Choir 2.0 migration
+
+The standalone route was ported from the exact 4,149-byte original source block in the same v0.1.628 archive. The source block SHA-256 is `99d789229d538bb737349b74286d771e45bb99f1f2dfb3dec3d9564a4c2a3e0`. It preserves the original 5 to 36 pendulum count, tempo, divergence, coupling, trail length, four palettes, collective phase display, pause, reset and PNG trace export.
+
+The 2.0 lifecycle-managed canvas adds reduced-motion startup, document-visibility suspension, device-pixel-ratio sizing, ResizeObserver cleanup, keyboard pause/reset, accessible controls and phone layout. The original block has no localStorage, AudioContext, fetch or microphone use. The 2.0 module adds no persistence or remote dependency.
+
+Key files:
+- `v2/src/experiences/pendulum-choir.ts`
+- `v2/src/pages/apps/pendulum-choir/index.astro`
+- `v2/src/scripts/pendulum-choir-page.ts`
+- `v2/scripts/build-pendulum-choir.mjs`
+- `v2/scripts/verify-pendulum-choir.mjs`
+- `v2/scripts/verify-pendulum-choir-browser.mjs`
+- `v2/src/data/experiences/web-experiments.json`
+- `v2/package.json`
+- `.github/workflows/curioid-v2-foundation.yml`
+- `v2/docs/app-inventory/source-reconciliation.json`
+
+The stable ID remains `pendulum-choir`, with primary category `web-experiments` and cross-list `listen`, not a duplicate primary entry. Its original route remains available as rollback. Strict TypeScript/source checks and desktop, phone and reduced-motion browser acceptance passed in both workflows.
+
+### Exact-head preview artifacts
+
+Push workflow `49011015011`:
+- Combined static release candidate: artifact `16631874916`, 8,404,876 bytes, SHA-256 `915e29500f5794908a768109be381c022f122c9cf74b16d274e97bb75c5dca0a`.
+- Four-viewport visual comparison: artifact `16632154751`, 4,636,661 bytes, SHA-256 `4ed19c1abe4948cea68c30c4aafa2aa5478cf2a61537958704b0e60f743f4ba9`.
+
+Pull-request workflow `49011019159`, retry attempt 2:
+- Combined static release candidate: artifact `16633075636`, 8,404,876 bytes, SHA-256 `fef785560dba73af431ddfa39e2d789bf8f47d0c4faebec875a607d431060cd5`.
+- Four-viewport visual comparison: artifact `16632651909`, 4,636,644 bytes, SHA-256 `08b47e7612fa921de38097ed18c19b925e3b6bbd5d0695a212c0575876b3b66`.
+
+The artifacts expire on 13 December 2026. They are temporary CI preview builds, not the final full-source GitHub ZIP and not a production deployment. Four-viewport capture is not a human visual review.
+
+### Next work, highest priority first
+
+1. Migrate **Dream Index** as the next Web Experiment. The recovered source contains 28 locations, a local notebook and visited-location state. Preserve the v3 notebook key `curioid-dream-index-fragments-v3`, perform a read-only migration from `curioid-dream-index-fragments-v2`, and retain the existing `curioid:dream-index:notebook:v1` Web Locks coordination and compare-and-set/read-back protection. Preserve corrupt/read-only storage recovery and JSON/text export. Reimplement the locally generated room-tone toggle without microphone access or remote audio dependencies. Inspect the complete source and concurrency behavior before modifying the app.
+2. Then migrate **Face Machine**, after auditing its 109 KB stateful face-generation source and local record.
+3. Then audit and migrate **KINETA // HYPERION**, whose source contains the larger creature and physics simulation.
+4. Continue two-device DUO Online validation, physical-device screen/webcam permission acceptance for Espen Pro, portfolio-wide keyboard/screen-reader review, real-device memory/performance profiling, offline/update and backup/restore acceptance, human visual/playtesting review, and owner-side hosting verification.
+5. Produce the final full-source ZIP and checksum only from an exact accepted commit after release gates, rollback preparation and explicit production cutover approval.
+
+### Preservation and release boundary
+
+PR #56 remains open and unmerged. `main`, the public site and production hosting remain untouched. CI preview artifacts are temporary candidate builds. Human acceptance, physical-device validation, merge and deployment remain separate gates.
+

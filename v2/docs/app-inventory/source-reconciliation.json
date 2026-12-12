@@ -250,7 +250,8 @@
     "The four parent studios Color Lab, Composition Studio, Image Lab and Vector Workshop are primarily Digital Art and cross-listed under Creative Workspaces.",
     "The 2.0 catalogue is an inventory and migration bridge, not evidence that the experiences have been ported.",
     "Impossible Objects is migrated from the exact v0.1.628 Web Experiments source bundle; its original 36 constructions and legacy route remain available for provenance and rollback.",
-    "Pendulum Choir source inspection found a 4,149-byte canvas-only app block with no localStorage, AudioContext, fetch or microphone usage. Its primary category remains Web Experiments, cross-listed in Listen."
+    "Pendulum Choir source inspection found a 4,149-byte canvas-only app block with no localStorage, AudioContext, fetch or microphone usage. Its primary category remains Web Experiments, cross-listed in Listen.",
+    "Exact-head acceptance checkpoint 143ebe7a6d60b8e01875f28a6b25b8c62df8d309: both push workflow 49011015011 and PR workflow 49011019159 attempt 2 passed all 44 steps, including Gravity Garden, Impossible Objects and Pendulum Choir desktop/phone/reduced-motion gates. Human owner review and merge remain separate."
   ],
   "additions": [
     {
@@ -311,7 +312,7 @@
   },
   "migrations": {
     "gravity-garden": {
-      "status": "standalone-route-implemented-pending-exact-head-browser-acceptance",
+      "status": "implemented-and-exact-head-automated-tests-passed; human-owner-review-pending",
       "source": "v0.1.628",
       "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
       "route": "apps/gravity-garden/",
@@ -324,7 +325,7 @@
       ]
     },
     "impossible-objects": {
-      "status": "standalone-route-implemented-pending-final-pull-request-acceptance",
+      "status": "implemented-and-exact-head-automated-tests-passed; human-owner-review-pending",
       "source": "v0.1.628",
       "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
       "sourceBundlePath": "runtime/projects/categories/projects-category-web-experiments.js",
@@ -340,7 +341,7 @@
       ]
     },
     "pendulum-choir": {
-      "status": "standalone-route-implemented-pending-exact-head-browser-acceptance",
+      "status": "implemented-and-exact-head-automated-tests-passed; human-owner-review-pending",
       "source": "v0.1.628",
       "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
       "sourceBundlePath": "runtime/projects/categories/projects-category-web-experiments.js",
