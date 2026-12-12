@@ -411,6 +411,7 @@ try {
         && screenTrack.readyState === 'live';
       stopButton.click();
       await waitFor(() => status().includes('Screen recording added'), 'recorded video import');
+      const captureClipImported = status().includes('Screen recording added');
       await waitFor(() => screenTrack.readyState === 'ended', 'screen track cleanup');
       const screenRecorded = !recordButton.disabled && stopButton.disabled
         && requestedConstraints?.video?.frameRate?.ideal === 30
@@ -446,7 +447,7 @@ try {
       return {
         screenDenied, unsupported, started, screenRecorded, webcamDenied,
         webcamStarted, webcamCleaned,
-        captureClipImported: status().includes('Screen recording added'),
+        captureClipImported,
         constraints: requestedConstraints,
       };
     } finally {
@@ -467,13 +468,35 @@ try {
   console.log('Espen Pro screen and webcam capture acceptance passed:', JSON.stringify(captureChecks));
 
   await page.locator('[data-espen-project-new]').click();
+  await page.waitForFunction(() => {
+    const clips = window.CurioidEspenProEditor?.getProject().clips || [];
+    return document.querySelector('[data-espen-project-title]')?.value === 'Untitled project'
+      && clips.some(clip => clip.id === 'welcome-callout');
+  }, null, { timeout: 15000 });
 
   await page.locator('#fileInput').setInputFiles({
     name: 'espen-export-tone.wav', mimeType: 'audio/wav', buffer: makeToneWav(),
   });
-  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Imported 1 media item(s) locally.'), null, { timeout: 15000 });
-  assert.ok(await page.locator('.clip').count() >= 2, 'The decoded audio file did not enter the real timeline.');
-  const wavDownloadPromise = page.waitForEvent('download', { timeout: 30000 });
+  await page.waitForFunction(() => {
+    const clips = window.CurioidEspenProEditor?.getProject().clips || [];
+    return clips.some(clip => clip.track === 'audio' && clip.mediaName === 'espen-export-tone.wav');
+  }, null, { timeout: 15000 });
+  const audioImportState = await page.evaluate(() => ({
+    clips: window.CurioidEspenProEditor.getProject().clips.filter(clip => clip.track === 'audio').map(clip => ({ kind: clip.kind, name: clip.mediaName })),
+    sources: window.CurioidEspenProEditor.getMediaSources().map(source => source.fileName),
+  }));
+  assert.ok(audioImportState.clips.some(clip => clip.kind === 'audio' && clip.name === 'espen-export-tone.wav'),
+    'The WAV source did not enter the audio timeline: ' + JSON.stringify(audioImportState));
+  assert.ok(audioImportState.sources.includes('espen-export-tone.wav'),
+    'The WAV source was not exposed to the project save adapter: ' + JSON.stringify(audioImportState));
+  const wavDownloadPromise = page.waitForEvent('download', { timeout: 30000 }).catch(async error => {
+    const state = await page.evaluate(() => ({
+      status: document.querySelector('#statusBar')?.textContent || '',
+      duration: window.CurioidEspenProEditor?.getProject().duration,
+      audioClips: window.CurioidEspenProEditor?.getProject().clips.filter(clip => clip.track === 'audio').map(clip => clip.mediaName) || [],
+    }));
+    throw new Error('WAV export did not create a download. ' + JSON.stringify(state) + '. ' + error.message);
+  });
   await page.locator('#exportWavBtn').click();
   const wavDownload = await wavDownloadPromise;
   assert.equal(wavDownload.suggestedFilename(), 'espen-pro-audio-mix.wav');
