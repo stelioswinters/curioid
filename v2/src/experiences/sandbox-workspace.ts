@@ -1,5 +1,6 @@
 import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
+import type { JsonValue } from '../lib/storage/model.ts';
 import type { ExperienceHost, ExperienceSession } from '../lib/app-host.ts';
 import sandboxModulesData from '../data/sandbox-modules.json' with { type: 'json' };
 
@@ -166,11 +167,11 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
       };
       const persistModulePlacements = async (nextIds: readonly string[]): Promise<boolean> => {
         if (shelfReadOnly) return false;
-        const payload: ModuleShelfState = {
+        const payload = JSON.parse(JSON.stringify({
           format: MODULE_SHELF_FORMAT,
           version: 1,
           installedModuleIds: [...nextIds],
-        };
+        })) as JsonValue;
         const saved = await storage.compareAndPut(
           MODULE_SHELF_RECORD_ID,
           shelfRecord?.updatedAt ?? null,
