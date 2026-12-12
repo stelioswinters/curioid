@@ -342,6 +342,30 @@ try {
       && clips.some(clip => clip.id === 'welcome-callout');
   }, null, { timeout: 15000 });
 
+  // A fresh project may return the editor to its Basic/Minimal presentation.
+  // Reopen Studio Panels through the real control before expecting advanced exports.
+  const viewAfterReset = await page.evaluate(() => ({
+    minimal: document.body.classList.contains('minimal-mode'),
+    buttonDisplay: getComputedStyle(document.querySelector('#exportWavBtn')).display,
+  }));
+  if (viewAfterReset.minimal) {
+    await page.locator('#minimalToggleBtn').click();
+    await page.waitForFunction(() => !document.body.classList.contains('minimal-mode'));
+  }
+  const wavControlState = await page.evaluate(() => {
+    const button = document.querySelector('#exportWavBtn');
+    const rect = button?.getBoundingClientRect();
+    return {
+      minimal: document.body.classList.contains('minimal-mode'),
+      display: button ? getComputedStyle(button).display : 'missing',
+      width: rect?.width || 0,
+      height: rect?.height || 0,
+    };
+  });
+  assert.ok(!wavControlState.minimal && wavControlState.display !== 'none'
+    && wavControlState.width > 0 && wavControlState.height > 0,
+    'Studio Panels did not reveal the WAV export action after project reset: ' + JSON.stringify({ viewAfterReset, wavControlState }));
+
   // Keep the offline render bounded. The imported tone is 350 ms, so a one-second
   // project proves a real mix without rendering the unused 20-second starter timeline.
   const wavProjectDuration = await page.evaluate(async () => {
@@ -377,7 +401,7 @@ try {
   assert.ok(audioImportState.sources.some(source => source.fileName === 'espen-export-tone.wav' && source.type === 'audio/wav' && source.size > 44 && source.isBlob),
     'The decoded WAV file was not exposed as a real local Blob to the project/export adapters: ' + JSON.stringify(audioImportState));
   assert.equal(audioImportState.duration, 1, 'WAV export must not render the unused 20-second starter timeline.');
-  assert.equal(await page.locator('#exportWavBtn').isVisible(), true, 'Full Studio must keep the WAV export action visible after a project reset.');
+  assert.equal(await page.locator('#exportWavBtn').isVisible(), true, 'Full Studio must expose the WAV export action.');
   const wavDownloadPromise = page.waitForEvent('download', { timeout: 30000 }).catch(async error => {
     const state = await page.evaluate(() => ({
       status: document.querySelector('#statusBar')?.textContent || '',
