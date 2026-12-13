@@ -6,7 +6,7 @@ const outputDir = path.resolve('dist');
 const inventoryDir = path.resolve('src/data/experiences');
 const EXCLUDED_ROOT_ENTRIES = new Set([
   '.git', '.github', 'v2', 'node_modules', 'dist', 'coverage', 'artifacts',
-  'README.md', '.gitignore', 'package.json', 'package-lock.json', 'release-audit.json',
+  'README.md', '.gitignore', 'package.json', 'package-lock.json', 'release-audit.json', 'legacy-reference',
 ]);
 const EXCLUDED_FILES = new Set(['service-worker-current.js']);
 
