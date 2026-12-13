@@ -68,6 +68,10 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-face-settings-v1',
   'kineta-hyperion-champions-v1',
   'kineta-hyperion-stride-record',
+  'curioid-food-foundry-v2',
+  'curioid-food-foundry-v1',
+  'curioid-nourish-os-theme-v1',
+  'curioid-nourish-icon-layout-v1',
 ]);
 
 interface IndexedDbInfo {
@@ -264,13 +268,28 @@ export interface LegacyLocalStorageValue {
 }
 
 /** Reads only exact, source-verified localStorage keys. No key enumeration or writes are exposed. */
+export interface LegacyLocalStorageReadLimits {
+  readonly maxValueBytes?: number;
+  readonly maxTotalBytes?: number;
+}
+
+const MAX_CONFIGURED_LOCAL_STORAGE_VALUE_BYTES = 8 * 1024 * 1024;
+const MAX_CONFIGURED_LOCAL_STORAGE_TOTAL_BYTES = 12 * 1024 * 1024;
+
 export function readLegacyLocalStorageKeys(
   storage: ReadOnlyStringStorage,
   keys: readonly string[],
+  limits: LegacyLocalStorageReadLimits = {},
 ): readonly LegacyLocalStorageValue[] {
   if (!storage || typeof storage.getItem !== 'function') throw new Error('The caller did not provide a readable legacy storage object.');
   if (keys.length < 1 || keys.length > MAX_LOCAL_STORAGE_KEYS) {
     throw new RangeError(`Request between 1 and ${MAX_LOCAL_STORAGE_KEYS} exact localStorage keys.`);
+  }
+  const maxValueBytes = limits.maxValueBytes ?? MAX_LOCAL_STORAGE_VALUE_BYTES;
+  const maxTotalBytes = limits.maxTotalBytes ?? MAX_LOCAL_STORAGE_TOTAL_BYTES;
+  if (!Number.isSafeInteger(maxValueBytes) || maxValueBytes < 1 || maxValueBytes > MAX_CONFIGURED_LOCAL_STORAGE_VALUE_BYTES ||
+      !Number.isSafeInteger(maxTotalBytes) || maxTotalBytes < 1 || maxTotalBytes > MAX_CONFIGURED_LOCAL_STORAGE_TOTAL_BYTES || maxValueBytes > maxTotalBytes) {
+    throw new RangeError('Legacy localStorage read limits are outside the approved safety bounds.');
   }
   const seen = new Set<string>();
   let totalBytes = 0;
@@ -283,9 +302,9 @@ export function readLegacyLocalStorageKeys(
     seen.add(key);
     const value = storage.getItem(key);
     const bytes = new TextEncoder().encode(key).byteLength + (value === null ? 0 : new TextEncoder().encode(value).byteLength);
-    if (bytes > MAX_LOCAL_STORAGE_VALUE_BYTES) throw new RangeError(`localStorage key ${key} exceeds the 2 MiB per-value read limit.`);
+    if (bytes > maxValueBytes) throw new RangeError(`localStorage key ${key} exceeds its ${Math.floor(maxValueBytes / 1048576)} MiB per-value read limit.`);
     totalBytes += bytes;
-    if (totalBytes > MAX_LOCAL_STORAGE_TOTAL_BYTES) throw new RangeError('The selected legacy localStorage values exceed the 4 MiB read limit.');
+    if (totalBytes > maxTotalBytes) throw new RangeError(`The selected legacy localStorage values exceed the ${Math.floor(maxTotalBytes / 1048576)} MiB read limit.`);
     results.push(Object.freeze({ key, value }));
   }
   return Object.freeze(results);
