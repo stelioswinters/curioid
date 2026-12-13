@@ -28,7 +28,7 @@ async function ownerRecords(page){
 }
 async function seed(context){
  const cookbook={
-  version:2,known:['bacon','apple','flour','water'],items:{},pairs:{},log:[],trash:[],xp:0,custom:[],pinned:[],shopping:[],workspace:[],
+  version:2,known:['bacon','apple','flour','water'],items:{},pairs:{},log:[],trash:[{id:'trash-seed-batch',removedAt:1700000000000,items:[{id:'recoverable-spread',item:{id:'recoverable-spread',name:'Recoverable Spread',family:'pantry',kind:'component',summary:'A saved recovery fixture.',method:'Mix gently.',recipeInputs:['apple','flour'],sourceIngredients:['apple','flour'],depth:1,rarity:'common'},known:true,custom:true,pinned:false,workspace:false,base:false}],pairs:[['apple::flour','recoverable-spread']],log:[{a:'apple',b:'flour',result:'recoverable-spread',at:1700000000000}]}],xp:0,custom:[],pinned:[],shopping:[],workspace:[],
   game:{schemaVersion:1,flavor:5000,lifetimeFlavor:5000,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:[],equippedRules:[],paidPairs:[],claimedMilestones:[],note:{families:['produce','spice'],complete:false},lastPayout:0},
   expedition:{schemaVersion:1,activeRun:null,lastResult:null,completedRuns:[],rewardLedger:[],lifetime:{runsStarted:0,runsCompleted:0,runsFailed:0,runsAbandoned:0,platesServed:0,bestScore:0}},
  };
@@ -64,6 +64,14 @@ try{
  const original=await page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(sources));
  assert.deepEqual(original,sources,'Legacy Food Foundry values must remain byte-for-byte unchanged after migration.');
  const records=await ownerRecords(page);
+ assert.equal(await page.locator('[data-food-trash-count]').textContent(),'1');
+ await page.locator('[data-food-trash-restore="trash-seed-batch"]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Restored 1 item'));
+ const restoredSeed=await ownerRecords(page);
+ const restoredSeedState=restoredSeed.find(record=>record.id==='cookbook').payload.state;
+ assert.ok(restoredSeedState.known.includes('recoverable-spread'));
+ assert.equal(restoredSeedState.pairs['apple::flour'],'recoverable-spread');
+ assert.equal(restoredSeedState.trash.length,0);
  assert.deepEqual(records.map(record=>record.id).sort(),['cookbook','expedition','migration','preferences']);
  for(const record of records){assert.equal(record.namespace,'food-alchemy/workspace');assert.equal(record.schemaVersion,1);}
  const migration=records.find(record=>record.id==='migration');
@@ -85,6 +93,20 @@ try{
  assert.equal(newCookbook.payload.state.items.dough.kind,'component');
  assert.ok(newCookbook.payload.state.known.includes('dough'));
  assert.equal(await page.locator('[data-food-known-count]').textContent(),'5');
+ page.on('dialog',dialog=>{void dialog.accept();});
+ await page.locator('[data-food-trash-item="dough"]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Moved Dough to Trash'));
+ const trashedDough=await ownerRecords(page);
+ const trashedState=trashedDough.find(record=>record.id==='cookbook').payload.state;
+ assert.equal(trashedState.known.includes('dough'),false);
+ assert.ok(trashedState.trash.some(batch=>batch.items.some(item=>item.id==='dough')));
+ await page.locator('[data-food-trash-restore]').first().click();
+ await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Restored 1 item'));
+ const restoredDough=await ownerRecords(page);
+ const restoredDoughState=restoredDough.find(record=>record.id==='cookbook').payload.state;
+ assert.ok(restoredDoughState.known.includes('dough'));
+ assert.equal(restoredDoughState.pairs['flour::water'],'dough');
+ assert.equal(restoredDoughState.trash.length,0);
  await page.locator('[data-food-expedition-seed]').fill('browser-expedition-seed');
  await page.locator('[data-food-expedition-start]').click();
  await page.waitForFunction(()=>document.querySelector('[data-food-expedition-summary]')?.textContent?.includes('Service 1 of 6'));
