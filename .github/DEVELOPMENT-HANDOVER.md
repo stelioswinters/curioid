@@ -210,3 +210,16 @@ Do not change production hosting, DNS, Pages settings, Cloudflare, caches or vis
 - Keep implemented, CI-verified, human-tested, physical-device-tested, merged, preview-deployed and production-deployed states distinct.
 - Preserve IDs, routes, saves, data, source history and rollback references. Never access or rewrite real visitor data as automated acceptance.
 - Before stopping, update this handover and the Library roadmap with the exact current commit, completed work, evidence, blockers and one next action. Do not create another status diary.
+
+
+## User-directed quality revamp and Aura retirement, 13 December 2026
+
+- The broad CURIOID 2.1 experience transfer was paused by the user for this quality batch. Continue from this batch before resuming the broad transfer.
+- Moth Census now has clearer first-use guidance, end-of-round feedback, accuracy, a best-score readout, and keyboard aiming/counting. Existing local best-score key remains unchanged.
+- Contact Sheet now appends multiple batches up to 36 images, allows individual removal, supports clearing the sheet, and reports processing/skipped-file status. Processing remains local.
+- Idea Tumbler now persists its first-prototype step, includes it in copied seeds, supports loading/removing saved seeds, and exports the saved seed collection as JSON. Existing storage key and older saved records remain compatible.
+- VANTA DECK is now focused on browser/device diagnostics and display/input checks. The unrelated personal check-in and duplicate text/JSON/developer utilities were removed from its UI and event handlers.
+- Aura Workbench was retired from the operating-system experience bundle, internal navigation, assistant routing, adapter publishing, desktop hosting, OS/world registries, catalogue registry, presentation roles, and Aura-only styles. Its dedicated storage transaction helpers and app-owned internal workspaces (including PersonaVault, CritiqueDaemon, Release Office, Creator Workbench, and its local inbox) were removed from the active app.
+- Old Aura-prefixed local-storage keys remain in the general backup/recovery allowlist only. They are not read by an active app and no visitor browser storage was accessed or deleted.
+- These source changes remain on the existing rebuild branch and PR #56. No merge, production deployment, hosting, DNS, or visitor-data changes were made.
+- CI, syntax, browser interaction, visual and device acceptance for this quality batch remain pending until the exact updated branch head is tested.

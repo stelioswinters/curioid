@@ -8,15 +8,6 @@
     "featured": false
   },
   {
-    "id": "aura-synthesis",
-    "title": "Aura Workbench",
-    "description": "An uncanny creative office for planning projects, exploring procedures and shaping unusual ideas",
-    "category": "creative-workspaces",
-    "icon": "⌘",
-    "featured": false,
-    "migrationNote": "Preserve legacy data and capabilities. Rehome individual capabilities only after feature and data parity is proven."
-  },
-  {
     "id": "contact-sheet",
     "title": "Contact Sheet",
     "description": "Turn a folder of images into a clean visual index",

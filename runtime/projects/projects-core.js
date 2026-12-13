@@ -447,7 +447,7 @@
   const uid = () => Math.random().toString(36).slice(2, 9);
 
   // One lazy, integrity-checked word-data loader shared by Echonoise Studio, Aether,
-  // AURA and any future environment that needs pronunciation or headword data.
+  // Any future environment that needs pronunciation or headword data.
   
   
 
@@ -851,7 +851,7 @@
       {id:'echonoise',name:'Echonoise Studio',pattern:/\b(?:music|song|songs|audio|sound design|recording|recordings|synth|synthesizer|chord|chords|lyrics|beat|beats|mixing|melody|soundtrack|podcast|voiceover|voice over|singing|vocals?|instrumental|sound effects?|mastering|arranging|composition|compose|composing)\b/,reason:'It is the music and audio environment.',note:' It focuses on creative audio workflows rather than replacing a heavyweight commercial DAW.'},
       {id:'nourish',name:'Food Foundry',pattern:/\b(?:food|foods|nutrition|ingredients|cooking|recipe|recipes|meal|meals|food game|food puzzles|ingredient game)\b/,reason:'It is the food-themed game, with learning and progression built around food.',note:' It is intentionally a game, not a medical nutrition or general meal-planning service.'},
       {id:'aether',name:'Aether',pattern:/\b(?:research|knowledge|linked notes|backlinks|notes|note-taking|reference|references|ideas|mind map|mindmaps|knowledge graph|writing|drafts|essay|article|citations?|sources|bibliography|literature review|study notes|research log|knowledge base|wiki|fact checking|fact checking)\b/,reason:'It is the research and connected-knowledge environment.',note:' Use it to organise source material and connections, not as a substitute for checking source accuracy.'},
-      {id:'aura',name:'AURA',pattern:/\b(?:project planning|project management|roadmap|milestones|production planning|creative brief|governance|deliverables|production tracking|production schedule|project schedule|creative production|release planning|campaign planning|production board)\b/,reason:'It is the creative-governance and production-management environment.',note:' Its intentionally authoritarian style is part of the experience.'},
+      {id:'hypnograft',name:'HYPNOGRAFT',pattern:/\b(?:project planning|project management|roadmap|milestones|production planning|creative brief|deliverables|production tracking|production schedule|project schedule|creative production|release planning|campaign planning|production board)\b/,reason:'It is the specialist project-development studio.',note:'Use it to develop and organise a creative project.'},
       {id:'sandbox',name:'Sandbox',pattern:/\b(?:personal desktop|custom desktop|my own desktop|build my own desktop|desktop themes|desktop theme|widgets|extensions|plugins|plugin|extension|own operating system|my own os|desktop environment|desktop layout|wallpaper theme|taskbar customisation|taskbar customization)\b/,reason:'It is where you build and customise your own local desktop.',note:' Its extensions are personal and local to that Sandbox.'},
       {id:'doors98',name:'Doors98',pattern:/\b(?:retro desktop|virtual files|virtual drive|file utilities|old computer|classic desktop|local utilities|c drive|c: memory|virtual folder|virtual room|classic computer|retro computing|legacy utility|language studio|text workshop|file management)\b/,reason:'It is the retro desktop with its own programs, Rooms and virtual C: memory.',note:''}
     ];
@@ -1006,13 +1006,13 @@
         ['music routes to Echonoise Studio', 'making music', 'echonoise'],
         ['food gameplay routes to Food Foundry', 'recipes and ingredients', 'nourish'],
         ['research routes to Aether', 'research and linked notes', 'aether'],
-        ['production planning routes to Aura', 'roadmap and production planning', 'aura'],
+        ['production planning routes to HYPNOGRAFT', 'roadmap and production planning', 'hypnograft'],
         ['personal desktop routes to Sandbox', 'custom desktop extensions', 'sandbox'],
         ['retro utilities route to Doors98', 'classic desktop utilities', 'doors98'],
         ['thumbnail and background work route to UMBRA', 'YouTube thumbnail and remove background', 'umbra'],
         ['podcast and voiceover route to Echonoise Studio', 'podcast voiceover and mastering', 'echonoise'],
         ['study source work routes to Aether', 'citations and bibliography for a literature review', 'aether'],
-        ['release planning routes to Aura', 'release planning and production schedule', 'aura'],
+        ['release planning routes to HYPNOGRAFT', 'release planning and production schedule', 'hypnograft'],
         ['local customisation routes to Sandbox', 'wallpaper theme and custom desktop layout', 'sandbox'],
         ['virtual C drive work routes to Doors98', 'virtual C drive and file management', 'doors98'],
         ['unknown tasks do not get a false recommendation', 'quantum aquarium calibration', null]
@@ -1035,11 +1035,10 @@
     nourish:{id:'nourish',name:'Miso',short:'MISO',tagline:'A friendly kitchen-side helper for Food Foundry.',tone:'gentle',greeting:'Hi there. Ready to stir something up?',voice:{lang:'en-US',rate:.98,pitch:1.12,volume:.64},accent:'#e5bd75'},
     umbra:{id:'umbra',name:'Shade',short:'SHADE',tagline:'A quiet creative studio companion.',tone:'quiet',greeting:'Hello. The canvas is yours. I will keep the noise down.',voice:{lang:'en-US',rate:.9,pitch:.88,volume:.58},accent:'#a99acb'},
     aeon:{id:'aeon',name:'Aeon',short:'AEON',tagline:'A curious guide to connected ideas.',tone:'curious',greeting:'Hello. What are we connecting today?',voice:{lang:'en-US',rate:.96,pitch:1.02,volume:.62},accent:'#8de9e4'},
-    aura:{id:'aura',name:'Compliance Clerk',short:'CLERK',tagline:'Your request has been received and filed.',tone:'bureaucratic',greeting:'Your presence has been recorded. Please state the purpose of this interruption.',voice:{lang:'en-US',rate:.82,pitch:.78,volume:.58},accent:'#a8a9ad'}
   });
   const CURIOID_ASSISTANT_OS_PERSONA = Object.freeze({
     'dead-interface':'bella','food-alchemy':'nourish','echonoise-os':'pip',
-    'umbra-os':'umbra','aether-os':'aeon','aura-synthesis':'aura'
+    'umbra-os':'umbra','aether-os':'aeon'
   });
   const CURIOID_ASSISTANT_REPLIES = Object.freeze({
     bella:{thanks:'You are very welcome. I am right here at the desk.',bored:'A little wander might help. Try a world you have not visited in a while.',unknown:'Hmm. I do not have a good answer for that yet, but I can help you find the right CURIOID world.'},
@@ -1047,7 +1046,6 @@
     nourish:{thanks:'You are welcome. Keep experimenting; the best discoveries are often unexpected.',bored:'Try a new ingredient combination in Food Foundry. There is always another recipe to uncover.',unknown:'I am not sure yet. Tell me what you are trying to make or discover.'},
     umbra:{thanks:'You are welcome. Enjoy making something.',bored:'A small sketch, a colour study or a strange shape could be a good starting point.',unknown:'I do not have a reliable answer for that. Tell me what you are making and I will point you to the right tool.'},
     aeon:{thanks:'Glad to help. Keep the useful connections and discard the rest.',bored:'Start with one question and connect three related notes. See where the structure leads.',unknown:'I cannot verify that from the local context yet. Add a source or a note and I can help organise it.'},
-    aura:{thanks:'Acknowledgement received. The matter is now considered concluded.',bored:'A period of recreational activity may be requested. Please select an approved application.',unknown:'The request cannot be actioned because the required information was not supplied in the prescribed format.'}
   });
   function curioidAssistantReply(message, personaId='bella', experienceId='', mode='desktop') {
     const persona=CURIOID_ASSISTANT_PERSONAS[personaId]||CURIOID_ASSISTANT_PERSONAS.bella;
@@ -1056,7 +1054,7 @@
     try{classified=engine?.classify?.(message,{})||classified;}catch(_){}
     const world=(()=>{try{return engine?.recommendWorld?.(message)||null;}catch(_){return null;}})();
     const n=String(message||'').trim().slice(0,500);
-    const names={umbra:'UMBRA',echonoise:'Echonoise Studio',nourish:'Food Foundry',aether:'Aether',aura:'AURA',sandbox:'Sandbox',doors98:'Doors98'};
+    const names={umbra:'UMBRA',echonoise:'Echonoise Studio',nourish:'Food Foundry',aether:'Aether',sandbox:'Sandbox',doors98:'Doors98'};
     let text='';
     switch(classified.intent){
       case 'empty': text='Type a message and I will do my best to help.';break;
@@ -1070,7 +1068,7 @@
       case 'mood-share': text=persona.tone==='bureaucratic'?'Your status has been entered into the personal record. No corrective action will be taken without a completed request.':persona.tone==='chaotic'?'OH NO! I AM DEPLOYING A COMPLIMENT AND A VERY SMALL CONFETTI CANNON. Want to make something?':'Thanks for telling me. No need to solve everything at once. A small, manageable next step is enough.';break;
       case 'local-time-question': text=`Your browser's local time is ${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}.`;break;
       case 'local-system-question': text='CURIOID is a collection of independent browser-based operating systems, creative tools and games. Their shared services help them exchange selected local data without erasing their individual identities.';break;
-      case 'world-overview': text='Doors98 is the retro desktop; Food Foundry is a playful ingredient-discovery world; Echonoise Studio is for music and voice creation; UMBRA is for image editing; Aether organises connected knowledge; Aura is an experimental administrative simulator for creative production, with fictional office procedures and in-world narrative meters; Sandbox lets you build a personal desktop.';break;
+      case 'world-overview': text='Doors98 is the retro desktop; Food Foundry is a playful ingredient-discovery world; Echonoise Studio is for music and voice creation; UMBRA is for image editing; Aether organises connected knowledge; HYPNOGRAFT is a specialist project-development studio; Sandbox lets you build a personal desktop.';break;
       case 'world-recommendation': {
         const target=world||engine?.recommendWorld?.(n);
         text=target?`Try ${names[target.id]||target.name}. ${target.reason||''}${target.note||''}`:'I could not confidently match that to a world. Try naming the kind of work you want to do.';
@@ -1114,7 +1112,7 @@
       return()=>{if(host.__curioidAssistantOpen===open)delete host.__curioidAssistantOpen;};
     }
     if(host.querySelector('[data-curioid-assistant-panel]'))return()=>{};
-    const taskbar=options.taskbar||host.querySelector('.retro-taskbar,.food-os-taskbar,.eno-taskbar,.umbra-taskbar,.aether-statusbar,.aura-taskbar,.cos-desktop-taskbar');
+    const taskbar=options.taskbar||host.querySelector('.retro-taskbar,.food-os-taskbar,.eno-taskbar,.umbra-taskbar,.aether-statusbar,.cos-desktop-taskbar');
     const personaId=options.personaId||CURIOID_ASSISTANT_OS_PERSONA[experienceId]||'bella';
     const savedSandbox=experienceId==='sandbox-os'?(()=>{try{return localStorage.getItem('curioid-sandbox-assistant-persona-v1')||'bella';}catch(_){return'bella';}})():personaId;
     let selectedPersona=CURIOID_ASSISTANT_PERSONAS[options.allowPersonaSelect?savedSandbox:personaId]? (options.allowPersonaSelect?savedSandbox:personaId):'bella';
@@ -1157,7 +1155,6 @@
         nourish:`<svg class="curioid-assistant-avatar-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 170" role="img" aria-label="Miso, a friendly kitchen companion"><path d="M90 18c-18-22-39-10-28 8 8 12 20 12 28 2 8 10 20 10 28-2 11-18-10-30-28-8Z" fill="#9fbd68" stroke="#607c43" stroke-width="3"/><path d="M30 82c0-34 25-55 60-55s60 21 60 55v20c0 31-24 51-60 51s-60-20-60-51Z" fill="#e5bd75" stroke="#a77b42" stroke-width="5"/><path d="M44 70c12-21 26-28 43-30" fill="none" stroke="#fff2cb" stroke-width="8" stroke-linecap="round" opacity=".8"/><ellipse cx="68" cy="91" rx="8" ry="11" fill="#fff"/><ellipse cx="112" cy="91" rx="8" ry="11" fill="#fff"/><circle cx="70" cy="93" r="4" fill="#67503a"/><circle cx="110" cy="93" r="4" fill="#67503a"/><ellipse cx="52" cy="111" rx="9" ry="5" fill="#e88d8b" opacity=".55"/><ellipse cx="128" cy="111" rx="9" ry="5" fill="#e88d8b" opacity=".55"/><path d="M78 120q12 13 24 0" fill="none" stroke="#84534a" stroke-width="4" stroke-linecap="round"/><path d="M35 126q-13 13-21 2m131-2q13 13 21 2" fill="none" stroke="#a77b42" stroke-width="6" stroke-linecap="round"/><path d="M71 151q19 9 38 0" fill="none" stroke="#a77b42" stroke-width="5" stroke-linecap="round"/></svg>`,
         umbra:`<svg class="curioid-assistant-avatar-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 170" role="img" aria-label="Shade, a quiet moonlit studio companion"><path d="M35 65Q18 20 61 39L78 54m67 11q17-45-26-26l-17 16" fill="#74678f" stroke="#51465f" stroke-width="4"/><path d="M31 88c0-40 23-62 59-62 34 0 59 22 59 62 0 38-25 62-59 62-36 0-59-24-59-62Z" fill="#a99acb" stroke="#625778" stroke-width="5"/><path d="M47 61q18-20 38-22" fill="none" stroke="#e6ddff" stroke-width="7" stroke-linecap="round" opacity=".8"/><ellipse cx="68" cy="91" rx="8" ry="11" fill="#fff"/><ellipse cx="112" cy="91" rx="8" ry="11" fill="#fff"/><ellipse cx="69" cy="94" rx="4" ry="6" fill="#51466d"/><ellipse cx="111" cy="94" rx="4" ry="6" fill="#51466d"/><path d="M78 121q12 9 24 0" fill="none" stroke="#5b4b73" stroke-width="3.5" stroke-linecap="round"/><path d="M146 34l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z" fill="#f0e9ff"/><path d="M25 111l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#d7c8fa"/></svg>`,
         aeon:`<svg class="curioid-assistant-avatar-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 170" role="img" aria-label="Aeon, a curious orbital companion"><ellipse cx="90" cy="87" rx="77" ry="30" transform="rotate(-24 90 87)" fill="none" stroke="#7bd4d2" stroke-width="5"/><path d="M90 26c-35 0-60 25-60 62 0 36 25 61 60 61s60-25 60-61c0-37-25-62-60-62Z" fill="#8de9e4" stroke="#3b989b" stroke-width="5"/><path d="M50 62q17-23 39-25" fill="none" stroke="#e6ffff" stroke-width="7" stroke-linecap="round"/><ellipse cx="68" cy="91" rx="8" ry="11" fill="#fff"/><ellipse cx="112" cy="91" rx="8" ry="11" fill="#fff"/><circle cx="70" cy="93" r="4" fill="#276f80"/><circle cx="110" cy="93" r="4" fill="#276f80"/><path d="M78 120q12 12 24 0" fill="none" stroke="#286e7b" stroke-width="3.5" stroke-linecap="round"/><circle cx="151" cy="42" r="9" fill="#f4ffff" stroke="#4eb8ba" stroke-width="3"/><circle cx="27" cy="118" r="6" fill="#d6fffc" stroke="#4eb8ba" stroke-width="2"/></svg>`,
-        aura:`<svg class="curioid-assistant-avatar-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 170" role="img" aria-label="Compliance Clerk, a courteous little office robot"><path d="M90 24V10m-9 0h18" fill="none" stroke="#9da8a2" stroke-width="5" stroke-linecap="round"/><circle cx="90" cy="10" r="6" fill="#d8ff69" stroke="#717d73" stroke-width="2"/><rect x="29" y="39" width="122" height="104" rx="29" fill="#a8a9ad" stroke="#666d70" stroke-width="5"/><rect x="40" y="51" width="100" height="70" rx="20" fill="#303b3c" stroke="#596463" stroke-width="3"/><ellipse cx="68" cy="83" rx="8" ry="10" fill="#d8ff69"/><ellipse cx="112" cy="83" rx="8" ry="10" fill="#d8ff69"/><path d="M78 105h24" fill="none" stroke="#d8e0d9" stroke-width="4" stroke-linecap="round"/><path d="M90 144v10m-18 6h36" fill="none" stroke="#707879" stroke-width="5" stroke-linecap="round"/><path d="M82 34l8-10 8 10" fill="none" stroke="#e6e9e4" stroke-width="4" stroke-linejoin="round"/><circle cx="22" cy="67" r="5" fill="#d8ff69"/><circle cx="158" cy="67" r="5" fill="#d8ff69"/></svg>`
       };
       const fillPersona=(target)=>{target.replaceChildren();const svg=p.id==='bella'?CURIOID_BELLA_CREATURE_SVG:p.id==='pip'?CURIOID_PIP_CREATURE_SVG:(assistantCreatureArt[p.id]||assistantCreatureArt.nourish);const image=document.createElement('img');image.alt='';image.setAttribute('aria-hidden','true');image.decoding='async';image.src=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;target.append(image);};
       fillPersona(avatar);fillPersona(companionFigure);
@@ -1202,7 +1199,6 @@
       'echonoise-os':{shell:'.echonoise-os',surface:'.eno-desktop',taskbar:'.eno-taskbar',persona:'pip'},
       'umbra-os':{shell:'.umbra-os',surface:'.umbra-desktop',taskbar:'.umbra-taskbar',persona:'umbra'},
       'aether-os':{shell:'.aether-os',surface:'.aether-stage',taskbar:'.aether-statusbar',persona:'aeon'},
-      'aura-synthesis':{shell:'.aura-synthesis',surface:'.aura-desktop',taskbar:'.aura-taskbar',persona:'aura'}
     }[experienceId];
     if(!map)return()=>{};
     const shell=host.querySelector(map.shell),surface=host.querySelector(map.surface),taskbar=host.querySelector(map.taskbar);
@@ -1303,7 +1299,6 @@
       'echonoise-os':'.eno-main-window,.eno-window',
       'umbra-os':'.umbra-editor-window,.umbra-window',
       'aether-os':'.aether-main',
-      'aura-synthesis':'.aura-desktop,.aura-window'
     }[experienceId]||'';
     const resizeBindings=new Map();
     const dispatchResize=element=>element.dispatchEvent(new CustomEvent('curioid-window-resized',{bubbles:true,detail:{width:element.getBoundingClientRect().width,height:element.getBoundingClientRect().height}}));
@@ -1321,9 +1316,7 @@
       }
       const left=Math.max(0,element.offsetLeft||0),top=Math.max(0,element.offsetTop||0);
       const viewportBottom=Math.max(100,window.innerHeight-Math.max(0,element.getBoundingClientRect().top)-40);
-      // AURA's flex workspace can shrink its parent when the child shrinks. Use
-      // the visible viewport as its vertical cap so the same handle can grow it back.
-      const maxWidth=Math.max(120,parent.clientWidth-left-6),maxHeight=Math.max(100,experienceId==='aura-synthesis'?viewportBottom:parent.clientHeight-top-6);
+      const maxWidth=Math.max(120,parent.clientWidth-left-6),maxHeight=Math.max(100,parent.clientHeight-top-6);
       const minWidth=Math.min(220,maxWidth),minHeight=Math.min(150,maxHeight);
       const nextWidth=clamp(width,minWidth,maxWidth),nextHeight=clamp(height,minHeight,maxHeight);
       element.style.setProperty('width',`${Math.round(nextWidth)}px`,'important');
@@ -1374,7 +1367,7 @@
     const assistantCleanup=bindCurioidAssistantHub(shell,{experienceId,personaId:map.persona,taskbar});
     const managementDock=shell.querySelector('.curioid-os-management-dock');
     if(managementDock)taskbar.append(managementDock);
-    // UMBRA's primary editor and the Aether/Aura central workspaces now expose
+    // UMBRA's primary editor and Aether's central workspace expose
     // the same taskbar restore + min/max/close semantics as floating app windows.
     let primaryTarget=null,primaryTask=null,primaryNote=null;
     if(experienceId==='umbra-os'){
@@ -1428,9 +1421,6 @@
     'food-alchemy': { consumes: { capabilities: [
       { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Food Foundry artifacts to Exchange.' }
     ] } },
-    'aura-synthesis': { consumes: { capabilities: [
-      { id:'exchange.receive-artifact', version:'1.0.0', ownerExperienceId:'curioid-exchange', description:'Optional, user-selected publication of Aura projects to Exchange.' }
-    ] } }
   });
   const kernelArtifactTypes = new Map();
   const kernelEventTypes = new Map();
@@ -6628,7 +6618,6 @@ connect.registerMessageType('create-summary', {
     { id: 'echonoise-os', name: 'Echonoise Studio' },
     { id: 'umbra-os', name: 'UMBRA' },
     { id: 'aether-os', name: 'Aether' },
-    { id: 'aura-synthesis', name: 'AURA' }
   ]);
   const CURIOID_WORKFLOW_ACTIONS = Object.freeze({
     'capability.call': { name: 'Run a shared capability', description: 'Invoke a registered public or already-granted Kernel capability with JSON input.' },
@@ -8375,7 +8364,7 @@ loadAll().catch(error=>setStatus('Storage error: '+error.message));if(MODULES.le
     if(!raw||typeof raw!=='object'||raw.format!==CURIOID_OS_PACKAGE_FORMAT||raw.schemaVersion!==CURIOID_OS_PACKAGE_SCHEMA)throw new Error('Unsupported OS package. Expected a .curioidos package using the current manifest schema.');
     const source=raw.source||{},manifest=raw.manifest||{},id=curioidOsSlug(manifest.id||manifest.name);
     if(!id||!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id))throw new Error('The OS ID must contain 2–40 lowercase letters, numbers or hyphens.');
-    if(['curioid','echonoise-os','aether-os','umbra-os','food-alchemy','dead-interface','aura-synthesis'].includes(id))throw new Error('That ID is reserved by the CURIOID core. Choose a unique local-world ID.');
+    if(['curioid','echonoise-os','aether-os','umbra-os','food-alchemy','dead-interface'].includes(id))throw new Error('That ID is reserved by the CURIOID core. Choose a unique local-world ID.');
     const name=String(manifest.name||'').trim().slice(0,80);if(name.length<2)throw new Error('Give your operating system a name (at least 2 characters).');
     const version=String(manifest.version||'1.0.0').trim().slice(0,32);if(!kernelConnectParseVersion(version))throw new Error('Version must use semantic versioning, for example 1.0.0.');
     const requiresKernel=String(manifest.requiresKernel||'1.3.0').trim();if(!kernelConnectParseVersion(requiresKernel))throw new Error('Required Kernel version must use semantic versioning, for example 1.3.0.');if(!kernelConnectSatisfies(CURIOID_KERNEL_VERSION,`>=${requiresKernel}`))throw new Error(`This OS requires CURIOID Kernel ${requiresKernel} or newer, but this website provides ${CURIOID_KERNEL_VERSION}.`);
@@ -10740,13 +10729,13 @@ try {
   // A consistent help + backup centre for the desktop operating systems.
   // Backups stay local and include CURIOID localStorage, OS databases and
   // shared Exchange and Kernel databases. External folder permissions are excluded.
-  const OS_PROJECT_IDS = new Set(['dead-interface','food-alchemy','echonoise-os','umbra-os','aether-os','aura-synthesis','hypnograft']);
+  const OS_PROJECT_IDS = new Set(['dead-interface','food-alchemy','echonoise-os','umbra-os','aether-os','hypnograft']);
   const OS_BACKUP_DATABASES = new Set(['Doors98_C_Memory','curioid-umbra-studio-v1','aether-os-local-v1','curioid-exchange-v1','curioid-kernel-v1','curioid-user-worlds-v1','curioid-os-studio-drafts-v1','curioid-browser-vault-v1','curioid-user-desktops-v1','hypnograft.workspace','dreamforger.workspace']);
   // Downloads stores a browser-bound FileSystemDirectoryHandle, not portable file data.
   // Its saved permission is deliberately excluded; the user reconnects it on the new profile.
   const OS_BACKUP_EXCLUDED_DATABASES = new Set(['curioid-downloads-connection-v1']);
   // These older, deliberately world-owned keys do not use the curioid- prefix.
-  // Keep them explicit so full backup/restore includes Aura and Sandbox desktop state.
+  // Preserve retired Aura records for user-controlled backup and recovery. No active app reads them.
   const OS_BACKUP_EXTRA_LOCALSTORAGE_KEYS = new Set([
     'aura-synthesis-standing-v2',
     'aura-synthesis-palettes-v1',
@@ -12290,7 +12279,7 @@ try {
       'echonoise-os': '.echonoise-os',
       'umbra-os': '.umbra-os',
       'aether-os': '.aether-os',
-      'aura-synthesis': '.aura-synthesis'
+      
     }[id];
     const shell = shellSelector ? $(shellSelector, root) : null;
     const taskbarSelector = {
@@ -12299,7 +12288,7 @@ try {
       'echonoise-os': '.eno-taskbar',
       'umbra-os': '.umbra-taskbar',
       'aether-os': '.aether-statusbar',
-      'aura-synthesis': '.aura-taskbar'
+      
     }[id];
     const taskbar = shell && taskbarSelector ? $(taskbarSelector, shell) : null;
     if (!shell || !taskbar) return () => {};
@@ -12416,7 +12405,7 @@ try {
       bar.append(dockToggleButton);
       syncDockToggle();
     }
-    const worldName = ({'dead-interface':'Doors98','food-alchemy':'Food Foundry','echonoise-os':'Echonoise Studio','umbra-os':'UMBRA Studio','aether-os':'Aether','aura-synthesis':'AURA'})[id] || 'Operating System';
+    const worldName = ({'dead-interface':'Doors98','food-alchemy':'Food Foundry','echonoise-os':'Echonoise Studio','umbra-os':'UMBRA Studio','aether-os':'Aether'})[id] || 'Operating System';
     const trigger = document.createElement('button');
     trigger.type = 'button'; trigger.className = 'os-system-center-trigger curioid-os-management-action';
     const triggerGlyph = document.createElement('span');
@@ -12460,14 +12449,6 @@ try {
       const networkLabel = document.createElement('span'); networkLabel.textContent = 'Internal service status'; networkInfo.append(networkLabel);
       managementAdd(networkInfo, 'Echonoise Studio internal service status', 'Read-only local connection status');
     }
-    const auraAmbientButton = id === 'aura-synthesis' ? $('[data-aura-action="ambient"]', taskbar) : null;
-    const auraHumControl = id === 'aura-synthesis' ? $('[data-aura-hum-control-wrap]', taskbar) : null;
-    if (auraAmbientButton || auraHumControl) {
-      const auraAudioGroup = document.createElement('div'); auraAudioGroup.className = 'curioid-os-management-audio aura-management-hum';
-      if (auraAmbientButton) auraAudioGroup.append(auraAmbientButton);
-      if (auraHumControl) auraAudioGroup.append(auraHumControl);
-      managementAdd(auraAudioGroup, 'Aura studio ambience', 'Toggle and adjust the low studio hum');
-    }
     const downloadsTaskButton = id === 'dead-interface' ? $('[data-retro-downloads-button]', taskbar) : null;
     if (downloadsTaskButton) managementAdd(downloadsTaskButton, 'Open Downloads connection', 'Connect or manage the host Downloads folder');
     const foodSettingsButton = id === 'food-alchemy' ? $('.food-os-clock-panel [data-food-open-settings]', shell) : null;
@@ -12495,7 +12476,6 @@ try {
       'echonoise-os': '[data-eno-launch]',
       'umbra-os': '[data-u-launch],[data-u-layer-select]',
       'aether-os': '[data-a-node-select]',
-      'aura-synthesis': '[data-aura-open],[data-aura-task]'
     };
     const searchDock = document.createElement('div'); searchDock.className = 'curioid-os-search-dock';
     const searchToggle = document.createElement('button'); searchToggle.type = 'button'; searchToggle.className = 'curioid-os-search-toggle';
@@ -12510,7 +12490,7 @@ try {
     searchHead.append(searchInput,bellaButton);
     const searchResults = document.createElement('div'); searchResults.className = 'curioid-os-search-results'; searchResults.setAttribute('role','region'); searchResults.setAttribute('aria-label','Search results');
     searchPanel.append(searchHead,searchResults); searchDock.append(searchToggle,searchPanel);
-    const nativeStart = id === 'dead-interface' ? $('[data-retro-start]', taskbar) : id === 'food-alchemy' ? $('[data-food-start-toggle]', taskbar) : id === 'echonoise-os' ? $('[data-eno-start-toggle]', taskbar) : id === 'umbra-os' ? $('[data-u-start-toggle]', taskbar) : id === 'aura-synthesis' ? $('[data-aura-start]', taskbar) : null;
+    const nativeStart = id === 'dead-interface' ? $('[data-retro-start]', taskbar) : id === 'food-alchemy' ? $('[data-food-start-toggle]', taskbar) : id === 'echonoise-os' ? $('[data-eno-start-toggle]', taskbar) : id === 'umbra-os' ? $('[data-u-start-toggle]', taskbar) : null;
     const startAnchor=nativeStart?.parentElement===taskbar?nativeStart:nativeStart?.parentElement?.parentElement===taskbar?nativeStart.parentElement:null;
     if(startAnchor)taskbar.insertBefore(searchDock,startAnchor.nextSibling);
     else taskbar.insertBefore(searchDock,taskbar.firstChild);
@@ -13027,7 +13007,6 @@ try {
           { id:'echonoise-os', name:'Echonoise Studio' },
           { id:'umbra-os', name:'UMBRA' },
           { id:'aether-os', name:'Aether' },
-          { id:'aura-synthesis', name:'AURA' }
         ];
         const adapters = new Map(CurioidKernel.getAdapters().map(adapter => [adapter.ownerExperienceId, adapter]));
         const activeCount = worlds.filter(world => adapters.has(world.id)).length;
@@ -13149,7 +13128,7 @@ try {
         const attachmentCount=Array.isArray(incomingAetherOpfs?.files)?incomingAetherOpfs.files.length:0;
         const attachmentSummary=attachmentCount?`${attachmentCount} Aether attachment${attachmentCount===1?'':'s'}`:'Aether attachment data, when present in the backup';
         if(willTouchAetherOpfs&&preflightRollbackAetherOpfs?.status!=='complete')throw new Error(`The current Aether attachment folder could not be backed up safely (${preflightRollbackAetherOpfs?.reason||'storage unavailable'}). Restore was stopped before changing any data.`);
-        const accepted=window.confirm(`Restore this CURIOID backup? Existing CURIOID settings, Exchange items, Kernel artifacts and permissions, Aura preferences, Sandbox desktop/window settings, personal Sandbox packages and drafts, Browser Vault artifacts, matching OS database records, and ${attachmentSummary} will be replaced. Other websites and non-CURIOID browser data will not be touched. The PC Downloads folder and its files will not be copied or changed. Its CURIOID connection must be re-established in another browser profile. Continue?`);
+        const accepted=window.confirm(`Restore this CURIOID backup? Existing CURIOID settings, Exchange items, Kernel artifacts and permissions, archived Aura data (recovery only), Sandbox desktop/window settings, personal Sandbox packages and drafts, Browser Vault artifacts, matching OS database records, and ${attachmentSummary} will be replaced. Other websites and non-CURIOID browser data will not be touched. The PC Downloads folder and its files will not be copied or changed. Its CURIOID connection must be re-established in another browser profile. Continue?`);
         if(!accepted){status.textContent='Restore cancelled. Nothing was changed.';return;}
         osBackupThrowIfAborted(controller.signal);
         if(willTouchAetherOpfs){
@@ -13350,7 +13329,7 @@ try {
     'echonoise-os': 'Echonoise Studio',
     'umbra-os': 'Umbra',
     'aether-os': 'Aether',
-    'aura-synthesis': 'AURA'
+     
   };
   const EXCHANGE_DB_NAME = 'curioid-exchange-v1';
   const EXCHANGE_DB_VERSION = 3;
@@ -13733,7 +13712,7 @@ try {
   function bindCurioidExchange(root, id, api = {}) {
     const shellSelector = {
       'dead-interface': '[data-retro-desktop]', 'food-alchemy': '.food-os', 'echonoise-os': '.echonoise-os',
-      'umbra-os': '.umbra-os', 'aether-os': '.aether-os', 'aura-synthesis': '.aura-synthesis'
+      'umbra-os': '.umbra-os', 'aether-os': '.aether-os'
     }[id];
     const shell = shellSelector ? $(shellSelector, root) : null;
     const bar = shell?.querySelector('.os-system-center-bar');
@@ -14072,7 +14051,7 @@ try {
       const shellRect = shell.getBoundingClientRect();
       const taskbarSelector = {
         'dead-interface': '.retro-taskbar', 'food-alchemy': '.food-os-taskbar', 'echonoise-os': '.eno-taskbar',
-        'umbra-os': '.umbra-taskbar', 'aether-os': '.aether-statusbar', 'aura-synthesis': '.aura-taskbar'
+        'umbra-os': '.umbra-taskbar', 'aether-os': '.aether-statusbar'
       }[id];
       const taskbar = taskbarSelector ? shell.querySelector(taskbarSelector) : null;
       const taskbarRect = taskbar?.getBoundingClientRect();
@@ -14102,7 +14081,7 @@ try {
     };
     const onDialogViewportChange = () => { if (dialog.open) positionDialog(); };
     const dialogResizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(onDialogViewportChange) : null;
-    if (dialogResizeObserver) { dialogResizeObserver.observe(shell); const observedTaskbar=shell.querySelector('.retro-taskbar,.food-os-taskbar,.eno-taskbar,.umbra-taskbar,.aether-statusbar,.aura-taskbar'); if(observedTaskbar)dialogResizeObserver.observe(observedTaskbar); }
+    if (dialogResizeObserver) { dialogResizeObserver.observe(shell); const observedTaskbar=shell.querySelector('.retro-taskbar,.food-os-taskbar,.eno-taskbar,.umbra-taskbar,.aether-statusbar'); if(observedTaskbar)dialogResizeObserver.observe(observedTaskbar); }
     const close = () => { if (dialog.open) dialog.close(); trigger.focus({ preventScroll: true }); };
     const open = () => {
       if (destroyed || dialog.open) return;
@@ -15932,7 +15911,7 @@ try {
   // Clicking empty desktop canvas clears icon targeting, like a conventional desktop shell.
   document.addEventListener('click',/** @param {CurioidDOMEvent} event */ event=>{
     if(Date.now()<curioidLastMarqueeAt)return;
-    const surfaces=['[data-retro-icon-area]','.food-os-desktop-items','.food-os-free-item-canvas','[data-food-free-icons]','.eno-desktop','.umbra-desktop','.aether-stage','.aura-desktop','.cos-desktop-stage'];
+    const surfaces=['[data-retro-icon-area]','.food-os-desktop-items','.food-os-free-item-canvas','[data-food-free-icons]','.eno-desktop','.umbra-desktop','.aether-stage','.cos-desktop-stage'];
     const surface=event.target instanceof Element?event.target.closest(surfaces.join(',')):null;
     if(!surface||event.target.closest('[data-retro-room-shortcut],[data-user-room-shortcut],[data-user-file-shortcut],[data-food-desktop-item],[data-food-free-icon],[data-food-free-item],[data-eno-launch],[data-u-launch],[data-a-node-select],.aether-node,[data-cos-shell-shortcut]'))return;
     surface.querySelectorAll('.selected,.is-selected').forEach(node=>{node.classList.remove('selected','is-selected');if(node.hasAttribute('aria-pressed'))node.setAttribute('aria-pressed','false');});
@@ -15948,7 +15927,6 @@ try {
     {surface:'[data-food-free-icons]',items:'.food-os-free-icon'},
     {surface:'.eno-desktop-icons',items:'.eno-desktop-icon'},
     {surface:'.aether-stage',items:'.aether-node'},
-    {surface:'.aura-window-layer',items:'[data-aura-window]'}
   ];
   let curioidMarqueeState=null,curioidGroupDragState=null,curioidLastMarqueeAt=0;
   const curioidMarqueeClear=()=>document.querySelectorAll('.curioid-marquee-selected').forEach(node=>{node.classList.remove('curioid-marquee-selected');node.removeAttribute('aria-selected');});
@@ -16486,7 +16464,6 @@ try {
   
 
 
-  // AURA - administrative creative environment with local narrative standing and creator records.
   
   
   
@@ -16509,7 +16486,7 @@ try {
   const CURIOID_ACTIVITY_DEFAULT={version:2,projects:[],categories:[],stats:{...CURIOID_ACTIVITY_DEFAULT_STATS}};
   const curioidFreshActivity=()=>({version:2,projects:[],categories:[],stats:{...CURIOID_ACTIVITY_DEFAULT_STATS}});
   const CURIOID_EGG_PROJECT_IDS=Object.freeze([
-    'dead-interface','food-alchemy','echonoise-os','umbra-os','aether-os','aura-synthesis','hypnograft','sandbox-os',
+    'dead-interface','food-alchemy','echonoise-os','umbra-os','aether-os','hypnograft','sandbox-os',
     'museum-almost','unbuilt-tomorrow','missing-minutes','unreturned-doors','atlas-unclaimed',
     'kineta-hyperion','oddity-lab','gravity-garden','pattern-engine','impossible-objects','pixel-weather','dream-index','pendulum-choir',
     'duo','spark-palace','curioids','pocket-universe','one-button-ritual','last-corridor','borrowed-gravity','room-remembers','unreliable-lift','moth-census',
@@ -16528,7 +16505,7 @@ try {
       const number=tasks.length+1,padded=String(number).padStart(3,'0');
       tasks.push({id,legacyId:`egg-${padded}`,creatureId:`c${String(number).padStart(2,'0')}`,kind,key,label});
     };
-    for(const id of CURIOID_EGG_PROJECT_IDS){const item=projectById.get(id);add(`egg-project-${id}`,'project',id,`Visit ${item?.title||id}`);}
+    for(const id of CURIOID_EGG_PROJECT_IDS){const item=projectById.get(id);if(item)add(`egg-project-${id}`,'project',id,`Visit ${item.title}`);}
     for(const id of CURIOID_EGG_CATEGORY_IDS){const item=categoryById.get(id);add(`egg-category-${id}`,'category',id,`Explore ${item?.title||id}`);}
     const milestones=[
       ['creates',[1,3,5,10,20,35]],['exports',[1,2,4,8,12]],['forms',[1,2,4,8,12]],
@@ -16907,10 +16884,10 @@ try {
   const darkLooperMarkup=()=>embeddedAppMarkup('D4RK L00P3R');
   const bindDarkLooper=(host,api={})=>bindEmbeddedApp(host,'music-audio-apps.html#dark-looper','D4RK L00P3R',api);
   
-  const CURIOID_ALL_MODULE_IDS = Object.freeze(["duo","spark-palace","chroma-loom","vanta-deck","dark-looper","devtoys","gravity-garden","pattern-engine","impossible-objects","pixel-weather","dream-index","umbra-os","chromatic-fossils","organic-errors","afterimage-studio","faultline-portrait","velvet-weather","curioids","pocket-universe","one-button-ritual","last-corridor","borrowed-gravity","room-remembers","echonoise-os","frequency-garden","motion-residue","listening-room","orbit-choir","museum-almost","dead-interface","unbuilt-tomorrow","missing-minutes","unreturned-doors","color-alchemist","type-foundry","idea-tumbler","texture-press","sprite-sheet-studio","vector-mark-studio","layout-composer","palette-extractor","gradient-atlas","contact-sheet","pixel-sort-lab","shape-composer","icon-set-studio","pendulum-choir","strata-loom","negative-space","unreliable-lift","moth-census","tide-signal","atlas-unclaimed","print-room","poster-press","food-alchemy","aether-os","oddity-lab","aura-synthesis","kineta-hyperion","hypnograft"]);
+  const CURIOID_ALL_MODULE_IDS = Object.freeze(["duo","spark-palace","chroma-loom","vanta-deck","dark-looper","devtoys","gravity-garden","pattern-engine","impossible-objects","pixel-weather","dream-index","umbra-os","chromatic-fossils","organic-errors","afterimage-studio","faultline-portrait","velvet-weather","curioids","pocket-universe","one-button-ritual","last-corridor","borrowed-gravity","room-remembers","echonoise-os","frequency-garden","motion-residue","listening-room","orbit-choir","museum-almost","dead-interface","unbuilt-tomorrow","missing-minutes","unreturned-doors","color-alchemist","type-foundry","idea-tumbler","texture-press","sprite-sheet-studio","vector-mark-studio","layout-composer","palette-extractor","gradient-atlas","contact-sheet","pixel-sort-lab","shape-composer","icon-set-studio","pendulum-choir","strata-loom","negative-space","unreliable-lift","moth-census","tide-signal","atlas-unclaimed","print-room","poster-press","food-alchemy","aether-os","oddity-lab","kineta-hyperion","hypnograft"]);
   const CURIOID_STANDALONE_IDS = new Set(["dark-looper","vanta-deck","devtoys"]);
-  const CURIOID_EXPECTED_CATEGORY_MODULES = Object.freeze({"operating-systems":["dead-interface","food-alchemy","echonoise-os","umbra-os","aether-os","aura-synthesis","hypnograft"],"strange-archives":["museum-almost","unbuilt-tomorrow","missing-minutes","unreturned-doors","atlas-unclaimed"],"web-experiments":["oddity-lab","gravity-garden","pattern-engine","impossible-objects","pixel-weather","dream-index","pendulum-choir","kineta-hyperion"],"tiny-games":["duo","spark-palace","curioids","pocket-universe","one-button-ritual","last-corridor","borrowed-gravity","room-remembers","unreliable-lift","moth-census"],"digital-art":["chroma-loom","chromatic-fossils","organic-errors","afterimage-studio","faultline-portrait","velvet-weather","strata-loom","motion-residue","negative-space"],"sound-motion":["dark-looper","frequency-garden","listening-room","orbit-choir","tide-signal"],"creative-tools":["vanta-deck","devtoys","color-alchemist","type-foundry","idea-tumbler","texture-press","sprite-sheet-studio","vector-mark-studio","layout-composer","palette-extractor","gradient-atlas","contact-sheet","pixel-sort-lab","shape-composer","icon-set-studio","print-room","poster-press"]});
-  const CURIOID_MODULE_CATEGORY = Object.freeze({"dead-interface":"operating-systems","food-alchemy":"operating-systems","echonoise-os":"operating-systems","umbra-os":"operating-systems","aura-synthesis":"operating-systems","aether-os":"operating-systems","hypnograft":"operating-systems","museum-almost":"strange-archives","unbuilt-tomorrow":"strange-archives","missing-minutes":"strange-archives","unreturned-doors":"strange-archives","atlas-unclaimed":"strange-archives","oddity-lab":"web-experiments","gravity-garden":"web-experiments","pattern-engine":"web-experiments","impossible-objects":"web-experiments","pixel-weather":"web-experiments","dream-index":"web-experiments","pendulum-choir":"web-experiments","kineta-hyperion":"web-experiments","duo":"tiny-games","spark-palace":"tiny-games","curioids":"tiny-games","pocket-universe":"tiny-games","one-button-ritual":"tiny-games","last-corridor":"tiny-games","borrowed-gravity":"tiny-games","room-remembers":"tiny-games","unreliable-lift":"tiny-games","moth-census":"tiny-games","chroma-loom":"digital-art","chromatic-fossils":"digital-art","organic-errors":"digital-art","afterimage-studio":"digital-art","faultline-portrait":"digital-art","velvet-weather":"digital-art","strata-loom":"digital-art","motion-residue":"digital-art","negative-space":"digital-art","dark-looper":"sound-motion","frequency-garden":"sound-motion","listening-room":"sound-motion","orbit-choir":"sound-motion","tide-signal":"sound-motion","vanta-deck":"creative-tools","devtoys":"creative-tools","color-alchemist":"creative-tools","type-foundry":"creative-tools","idea-tumbler":"creative-tools","texture-press":"creative-tools","sprite-sheet-studio":"creative-tools","vector-mark-studio":"creative-tools","layout-composer":"creative-tools","palette-extractor":"creative-tools","gradient-atlas":"creative-tools","contact-sheet":"creative-tools","pixel-sort-lab":"creative-tools","shape-composer":"creative-tools","icon-set-studio":"creative-tools","print-room":"creative-tools","poster-press":"creative-tools"});
+  const CURIOID_EXPECTED_CATEGORY_MODULES = Object.freeze({"operating-systems":["dead-interface","food-alchemy","echonoise-os","umbra-os","aether-os","hypnograft"],"strange-archives":["museum-almost","unbuilt-tomorrow","missing-minutes","unreturned-doors","atlas-unclaimed"],"web-experiments":["oddity-lab","gravity-garden","pattern-engine","impossible-objects","pixel-weather","dream-index","pendulum-choir","kineta-hyperion"],"tiny-games":["duo","spark-palace","curioids","pocket-universe","one-button-ritual","last-corridor","borrowed-gravity","room-remembers","unreliable-lift","moth-census"],"digital-art":["chroma-loom","chromatic-fossils","organic-errors","afterimage-studio","faultline-portrait","velvet-weather","strata-loom","motion-residue","negative-space"],"sound-motion":["dark-looper","frequency-garden","listening-room","orbit-choir","tide-signal"],"creative-tools":["vanta-deck","devtoys","color-alchemist","type-foundry","idea-tumbler","texture-press","sprite-sheet-studio","vector-mark-studio","layout-composer","palette-extractor","gradient-atlas","contact-sheet","pixel-sort-lab","shape-composer","icon-set-studio","print-room","poster-press"]});
+  const CURIOID_MODULE_CATEGORY = Object.freeze({"dead-interface":"operating-systems","food-alchemy":"operating-systems","echonoise-os":"operating-systems","umbra-os":"operating-systems","aether-os":"operating-systems","hypnograft":"operating-systems","museum-almost":"strange-archives","unbuilt-tomorrow":"strange-archives","missing-minutes":"strange-archives","unreturned-doors":"strange-archives","atlas-unclaimed":"strange-archives","oddity-lab":"web-experiments","gravity-garden":"web-experiments","pattern-engine":"web-experiments","impossible-objects":"web-experiments","pixel-weather":"web-experiments","dream-index":"web-experiments","pendulum-choir":"web-experiments","kineta-hyperion":"web-experiments","duo":"tiny-games","spark-palace":"tiny-games","curioids":"tiny-games","pocket-universe":"tiny-games","one-button-ritual":"tiny-games","last-corridor":"tiny-games","borrowed-gravity":"tiny-games","room-remembers":"tiny-games","unreliable-lift":"tiny-games","moth-census":"tiny-games","chroma-loom":"digital-art","chromatic-fossils":"digital-art","organic-errors":"digital-art","afterimage-studio":"digital-art","faultline-portrait":"digital-art","velvet-weather":"digital-art","strata-loom":"digital-art","motion-residue":"digital-art","negative-space":"digital-art","dark-looper":"sound-motion","frequency-garden":"sound-motion","listening-room":"sound-motion","orbit-choir":"sound-motion","tide-signal":"sound-motion","vanta-deck":"creative-tools","devtoys":"creative-tools","color-alchemist":"creative-tools","type-foundry":"creative-tools","idea-tumbler":"creative-tools","texture-press":"creative-tools","sprite-sheet-studio":"creative-tools","vector-mark-studio":"creative-tools","layout-composer":"creative-tools","palette-extractor":"creative-tools","gradient-atlas":"creative-tools","contact-sheet":"creative-tools","pixel-sort-lab":"creative-tools","shape-composer":"creative-tools","icon-set-studio":"creative-tools","print-room":"creative-tools","poster-press":"creative-tools"});
   const curioidLoadedCategories = new Set();
   const curioidCategoryLoadPromises = new Map();
   let curioidCategoryLoader = null;
