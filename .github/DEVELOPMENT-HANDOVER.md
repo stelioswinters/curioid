@@ -600,7 +600,7 @@ PR #56 remains open and unmerged. `main` remains
 `8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification
 or production deployment was performed.
 
-## 15. STRATUM V 2.1 and new-games cleanup, 13 December 2026
+## 15. STRATUM V 2.1 and eight-game integration, 13 December 2026
 
 Active branch: `rebuild/curioid-2.0-foundation`.
 Active PR: #56, open and unmerged.
@@ -614,39 +614,92 @@ pacing and lifecycle-managed audio/rendering. Tape data remains in memory; no
 microphone, network, account or persistent user-data storage is introduced.
 
 Its deterministic Brotli build adapter restores the source from four text
-chunks and checks the reviewed output SHA-256. The active catalogue increases
-to 56 primary experiences and 19 Games. STRATUM V remains outside the featured
-carousel.
+chunks and checks the reviewed SHA-256 plus UTF-8 byte-size invariant. The
+active catalogue contains 56 primary experiences and 19 Games. STRATUM V
+remains outside the featured carousel.
 
-The five earlier uploaded standalone imports now carry a shared
-reduced-motion and visibility/page-lifecycle support layer. Their source
-contract verifier now checks the lifecycle and CSS shims. Pale Canopy and
-Threshold retain their existing app-specific lifecycle and storage protections
-instead of receiving a duplicate generic shim.
+The eight imported standalone games are:
+`liminal-vault`, `resonance`, `until-0559`, `quiet-wing`,
+`tethered-void`, `threshold`, `pale-canopy`, and `stratum-v`.
+The five earlier imports now carry a shared reduced-motion and
+visibility/page-lifecycle support layer. Pale Canopy and Threshold retain their
+specialized lifecycle and storage protections instead of receiving a duplicate
+generic shim.
 
-Exact next verification: run both push and PR workflows on the exact current
-source head. STRATUM V remains CI-pending until both pass. If a browser test
-finds a genuine defect, fix the root cause without weakening the assertion.
-Then continue the general audit across all eight user-supplied standalone
-games, retaining each game's existing save key, owner namespace, route and
-specialized recovery behavior.
+Verification for STRATUM V and the eight-game integration:
+- Exact tested source commit: `444ca0bd40393e87a7f38a15f75a239ef9312a28`.
+- Push workflow `49166800913` and pull-request workflow
+  `49166796430` both passed all 63 steps on that exact source commit.
+- The presentation-role verifier now expects 55 standalone destinations and
+  one hosted Sandbox environment, while the canonical registry remains at 56
+  primary experiences and 19 Games.
+- STRATUM V browser acceptance passed in both workflows, including its five
+  voices, accessible controls, tape recording/loop, FX, phone layout and
+  reduced-motion rendering.
+
+## 16. SPARK PALACE 2.1 standalone migration and Daily Spark, 13 December 2026
+
+Spark Palace is retained as stable ID `spark-palace`, featured in the Games
+category, with dedicated route `/curioid/apps/spark-palace/`. The custom host
+route is required because the arcade uses a separate House Chips owner and a
+parent-controlled wallet bridge. The build adapter copies the existing
+`spark-palace.html`, run-cabinet adapter, vault artwork, Palace wallet service
+and shared Field Notes service into the 2.1 static build. The original root
+source HTML, run adapter, wallet service and discovery engine remain unchanged.
+
+The parent route hosts the arcade in an opaque-origin script sandbox. Its
+256-bit random host token and transferred MessageChannel port are accepted only
+when the child window, opaque origin, protocol, token and transferred port all
+match. The bridge preserves the existing wallet, profile and expedition owners:
+- `curioid-spark-palace-bankroll-v1`
+- `curioid-spark-palace-profile-v1`
+- `curioid-spark-palace-run-v1`
+
+The version 1 House Chips schema, initial balance, existing transactions and
+low-balance practice refill are preserved. Site Sparks remain independent and
+are not read or modified by the Palace reward.
+
+Daily Spark adds an optional +100 House Chips claim once per local calendar
+day. Its versioned marker and date-scoped idempotent transaction share the
+existing Palace wallet Web Lock. Both writes are verified, and the previous
+wallet and marker values are restored if persistence fails. There are no
+streaks, reminders, daily chores or site-wide engagement requirements.
+Optional approved discoveries continue to use the shared Field Notes registry
+with its original source project and explicit-trigger validation.
+
+The 2.1 builder recalculates the generated arcade's inline-script CSP hash and
+copies all required first-party assets. Source verification covers the stable
+route, owner keys, wallet-channel authentication, CSP, idempotency, Field Notes
+integration and Sparks isolation. Chromium acceptance covers the route and
+wallet handshake, initial 1,000-chip balance, one +100 claim, duplicate
+prevention after reload, untouched site Sparks and phone-width layout.
+
+Exact-head verification:
+- Tested application source commit:
+  `632bed40a1edad5e0565bd5558bb702e42f9cbb7`.
+- Push workflow `49168981259` passed all 64 steps.
+- Pull-request workflow `49168986844` passed all 64 steps.
+- Both workflows passed the STRATUM V and new Spark Palace Chromium acceptance
+  steps, the combined static release assembly and both release artifact uploads.
+- The route, source contracts and generated output are CI-verified on the exact
+  tested source head. Human balance and retention review remains open.
+
+Remaining human, device, platform and release gates include Spark Palace reward
+balance and retention playtesting, Food Foundry enjoyment/balance, physical
+two-device DUO acceptance, Espen Pro hardware capture, real phone/tablet and
+accessibility review, broader backup/restore and offline/update review,
+security and hosting validation, final ZIP/checksum, rollback and explicit
+production authorization.
+
+Exact next implementation priority: complete the bounded CURIOID 2.1
+foundation-alignment batch defined in Blueprint 2.4 section 21.4 and Roadmap
+6.3 section 9. Preserve the existing homepage intent/time choices, introduce
+the Audio & Music category label while retaining LISTEN, place Basic/Expert
+inside the settings cog, expand carousel movement to four experiences per
+turn, simplify the sidebar/settings hierarchy, and complete canonical
+presentation-role and safe optional Sandbox module hosting. Continue remaining
+portfolio migration only after that coherent alignment batch.
 
 PR #56 remains open and unmerged. `main` remains
-`8f141263aebb0f1571b0f8c90673138dd288fad3`. No live-site edit, production
-deployment or merge was performed.
-
-
-
-STRATUM V is now a standalone 2.1 Games experience at
-`/curioid/apps/stratum-v/`, stable ID `stratum-v`. It preserves its five
-relic voices, vowel formants, Shepard depth, spatial controls, Grain Freeze,
-hall space, Mimic, Scale Grid and in-memory tape recorder/loop. The integration
-adds keyboard and screen-reader access, responsive touch controls, reduced
-motion and lifecycle-managed audio/rendering. It does not persist tape data,
-request microphone access or load remote runtime assets.
-
-The active catalogue now contains 56 primary experiences and 19 Games.
-STRATUM V is not featured, preserving the existing featured turns.
-
-
-Verification: current exact-head push and pull-request workflows are pending. Do not mark STRATUM V CI-verified until both pass. PR #56 remains open and unmerged; main and the live site remain untouched.
+`8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification
+or production deployment was performed.
