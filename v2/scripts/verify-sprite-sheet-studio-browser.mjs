@@ -32,9 +32,9 @@ try {
   await page.locator('[data-sprite-body]').selectOption('moth');
   await page.locator('[data-sprite-motion]').selectOption('hover');
   await page.locator('[data-sprite-palette]').selectOption('ultraviolet');
-  await page.locator('[data-sprite-frames]').fill('12');
-  await page.locator('[data-sprite-speed]').fill('6');
-  await page.locator('[data-sprite-detail]').fill('42');
+  await page.locator('[data-sprite-frames]').evaluate(input => { input.value = '12'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.locator('[data-sprite-speed]').evaluate(input => { input.value = '6'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.locator('[data-sprite-detail]').evaluate(input => { input.value = '42'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   assert.equal(await canvas.getAttribute('data-frame-count'), '12');
   assert.equal(await page.locator('[data-sprite-frames-value]').textContent(), '12');
   assert.equal(await page.locator('[data-sprite-speed-value]').textContent(), '6 FPS');
