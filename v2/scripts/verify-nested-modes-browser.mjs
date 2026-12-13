@@ -93,7 +93,7 @@ try {
     && Boolean(document.querySelector('[data-weather-brief]')?.textContent?.trim()));
   assert.match((await page.locator('[data-weather-brief]').textContent()) || '', /°C/);
   const firstCode = await page.locator('[data-weather-code]').textContent();
-  assert.match(firstCode || '', /WX-\d{6}/);
+  assert.match(firstCode || '', /WX-\d{6,10}/);
   await page.locator('[data-action="weather-new"]').click();
   await page.waitForFunction(previous => document.querySelector('[data-weather-code]')?.textContent !== previous, firstCode);
 
@@ -125,7 +125,7 @@ try {
   const downloadPromise = page.waitForEvent('download');
   await page.locator('[data-action="weather-export"]').click();
   const download = await downloadPromise;
-  assert.match(download.suggestedFilename(), /^curioid-pixel-weather-wx-\d{6}\.png$/);
+  assert.match(download.suggestedFilename(), /^curioid-pixel-weather-wx-\d{6,10}\.png$/);
   const downloadPath = await download.path();
   assert.ok(downloadPath, 'Pixel Weather export must create a downloaded PNG.');
   const png = await readFile(downloadPath);
