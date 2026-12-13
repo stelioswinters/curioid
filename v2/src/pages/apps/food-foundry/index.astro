@@ -117,6 +117,8 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
             <span class="foundry-count" data-food-recipe-count>0 DISCOVERIES</span>
           </div>
           <p class="foundry-copy">Browse your saved recipe concepts, prepared components and experiments. Unverified pairings stay clearly labelled and can be moved to Trash without losing the option to restore them.</p>
+          <label class="foundry-search-label" for="food-recipe-search">Search saved discoveries</label>
+          <input id="food-recipe-search" data-food-recipe-search type="search" placeholder="Search names, ingredients or notes..." autocomplete="off">
           <div class="foundry-recipe-list" data-food-recipes-list aria-label="Saved recipe discoveries"></div>
         </section>
 
@@ -208,8 +210,16 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <p class="foundry-eyebrow">RECOVERY</p>
           <h2>Your saves stay yours</h2>
           <p class="foundry-copy">The migration reads the four exact legacy Cookbook and preference keys. It never writes to, deletes, or renames those original keys.</p>
-          <button type="button" class="foundry-secondary" data-food-export>Export 2.1 recovery copy</button>
-          <p class="foundry-help">The original catalogue route remains available while this preview is developed.</p>
+          <div class="foundry-recovery-actions">
+            <button type="button" class="foundry-secondary" data-food-export>Export recovery copy</button>
+            <label class="foundry-setting-field" for="food-import-file">Choose a Food Foundry recovery file
+              <input id="food-import-file" data-food-import-file type="file" accept=".json,application/json">
+              <small>Only a validated Food Foundry 2.1 export is accepted. Your current save is protected by a restore journal.</small>
+            </label>
+            <button type="button" class="foundry-primary" data-food-import disabled>Restore selected backup</button>
+          </div>
+          <p class="foundry-prefs-status" data-food-import-status role="status" aria-live="polite">No recovery file selected.</p>
+          <p class="foundry-help">The original legacy route and its source save keys remain unchanged.</p>
         </section>
       </aside>
     </section>
@@ -298,6 +308,10 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     [data-food-timer-minutes]{width:100%;box-sizing:border-box;padding:10px;border:1px solid #374a3b;border-radius:7px;background:#0d1510;color:#edf2e8}
     @media(max-width:700px){.food-journal-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.food-shopping-form>div{align-items:stretch}.food-shopping-form button{white-space:nowrap}}
     .foundry-recipe-list,.foundry-trash-list{display:grid;gap:8px;margin-top:12px}
+    .foundry-recovery-actions{display:grid;gap:9px;margin-top:12px}
+    .foundry-recovery-actions .foundry-setting-field{margin:0}
+    .foundry-recovery-actions input[type="file"]{width:100%;max-width:100%;box-sizing:border-box;padding:9px;border:1px solid #374a3b;border-radius:7px;background:#0d1510;color:#cbd9c8;font-size:10px}
+    .foundry-recovery-actions input[type="file"]::file-selector-button{margin-right:9px;padding:7px 9px;border:1px solid #526b4c;border-radius:6px;background:#1a271c;color:#cde2b5;font-size:10px;font-weight:800}
     .food-recipe-entry,.food-trash-batch{display:grid;gap:8px;padding:12px;border:1px solid #2d3e31;border-radius:9px;background:#151e18;min-width:0}
     .food-recipe-heading,.food-trash-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
     .food-recipe-heading b,.food-trash-heading b{color:#e8efe2;font-size:12px}
