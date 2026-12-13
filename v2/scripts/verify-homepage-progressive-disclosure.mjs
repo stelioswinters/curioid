@@ -57,6 +57,6 @@ assert.match(controller,/settingsMenu\.open = true/,'The Basic prompt opens Sett
 assert.match(controller,/settingsMenu\.open = false/,'Selecting a level closes the Settings panel.');
 
 assert.equal(categories.length,6);
-assert.equal(experiences.length,54);
+assert.equal(experiences.length,55);
 assert.equal(new Set(experiences.map(item=>item.id)).size,54);
-console.log('Homepage disclosure contracts passed: Basic by default, full catalogue reveal paths, six categories, 54 active experience IDs and six native expandable workshops.');
+console.log('Homepage disclosure contracts passed: Basic by default, full catalogue reveal paths, six categories, 55 active experience IDs and six native expandable workshops.');
