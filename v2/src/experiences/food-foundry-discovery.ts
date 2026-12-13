@@ -194,21 +194,64 @@ const marketRules = [
   { id:'hearth-touch',name:'Hearth Touch',type:'mult',value:1.2,match:(_families:Set<string>,_left:string,_right:string,ctx:PlainRecord)=>ctx.ids.has('heat') },
 ];
 const kitchenNotes = [['produce','spice'],['grain','dairy'],['fruit','dairy'],['protein','produce'],['legume','produce'],['grain','protein'],['pantry','spice'],['fruit','grain']];
+function createLegacyKitchenGame(pairMap: Record<string,string>, itemMap: Record<string,FoodFoundryItem>): FoodFoundryKitchenGame {
+  const eligible = Object.keys(pairMap).filter(pair => recipeByPair.get(pair)?.kind === 'dish').slice(0,50000);
+  let passiveBase = 0;
+  for (const pair of eligible) {
+    const item = itemMap[pairMap[pair]] || baseItems[pairMap[pair]];
+    if (item) passiveBase += foodBaseFlavor(item) * .006;
+  }
+  const welcome = Math.min(1800,eligible.length * 14);
+  return {
+    schemaVersion:1,flavor:welcome,lifetimeFlavor:welcome,passiveBase:Math.min(2500,passiveBase),
+    lineCookLevel:0,slots:2,ownedRules:[],equippedRules:[],paidPairs:eligible,
+    claimedMilestones:milestones.filter(value => eligible.length >= value.count).map(value => value.count),
+    note:{families:kitchenNotes[0].slice(),complete:false},lastPayout:0,
+  };
+}
+function normalizeKitchenGame(raw: unknown, pairMap: Record<string,string>, itemMap: Record<string,FoodFoundryItem>): FoodFoundryKitchenGame {
+  const fresh = createLegacyKitchenGame(pairMap,itemMap);
+  if (!isPlainRecord(raw)) return fresh;
+  const owned = [...new Set((Array.isArray(raw.ownedRules) ? raw.ownedRules : []).filter(id => marketRules.some(rule => rule.id === id)))].slice(0,marketRules.length);
+  const slots = Math.max(2,Math.min(5,Math.floor(Number(raw.slots)||2)));
+  const equipped = [...new Set((Array.isArray(raw.equippedRules) ? raw.equippedRules : []).filter(id => owned.includes(String(id))))].slice(0,slots);
+  const paid = [...new Set([
+    ...(Array.isArray(raw.paidPairs) ? raw.paidPairs.filter(pair => typeof pair === 'string' && pair.length <= 300 && recipeByPair.get(pair)?.kind === 'dish') : []),
+    ...Object.keys(pairMap).filter(pair => recipeByPair.get(pair)?.kind === 'dish'),
+  ])].slice(-50000);
+  const noteRaw = isPlainRecord(raw.note) ? raw.note : {};
+  const noteNames = new Set(['produce','spice','grain','dairy','fruit','protein','legume','pantry','liquid']);
+  const noteFamilies = Array.isArray(noteRaw.families) && noteRaw.families.length === 2 && noteRaw.families.every(family => typeof family === 'string' && noteNames.has(family))
+    ? noteRaw.families.slice() as string[] : kitchenNotes[0].slice();
+  const claimed = [...new Set((Array.isArray(raw.claimedMilestones) ? raw.claimedMilestones : [])
+    .filter(value => milestones.some(item => item.count === Number(value))).map(Number))];
+  const eligiblePassive = paid.reduce((sum,pair) => {
+    const item = itemMap[pairMap[pair]] || baseItems[pairMap[pair]];
+    return sum + (item ? foodBaseFlavor(item) * .006 : 0);
+  },0);
+  const finite = (value: unknown, max: number) => Math.max(0,Math.min(max,Number.isFinite(Number(value)) ? Number(value) : 0));
+  return {
+    schemaVersion:1,
+    flavor:finite(raw.flavor,1e12),
+    lifetimeFlavor:finite(raw.lifetimeFlavor,1e12),
+    passiveBase:Math.min(2500,eligiblePassive),
+    lineCookLevel:Math.max(0,Math.min(5,Math.floor(Number(raw.lineCookLevel)||0))),
+    slots,ownedRules:owned,equippedRules:equipped,paidPairs:paid,claimedMilestones:claimed,
+    note:{families:noteFamilies,complete:Boolean(noteRaw.complete)},
+    lastPayout:finite(raw.lastPayout,1e9),
+  };
+}
 export function createFoodFoundryDiscoveryState(migratedState?: Partial<FoodFoundryDiscoveryState>): FoodFoundryDiscoveryState {
   const defaults: FoodFoundryDiscoveryState = {
     version:2,known:['bacon','apple'],items:{},pairs:{},log:[],xp:0,
     game:{schemaVersion:1,flavor:0,lifetimeFlavor:0,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:[],equippedRules:[],paidPairs:[],claimedMilestones:[],note:{families:kitchenNotes[0].slice(),complete:false},lastPayout:0},
   };
-  const sourceGame = migratedState?.game || defaults.game!;
-  return { ...defaults, ...(migratedState || {}), items:{ ...defaults.items,...(migratedState?.items || {}) },
-    pairs:{ ...defaults.pairs,...(migratedState?.pairs || {}) },known:[...new Set(['bacon','apple',...(migratedState?.known || [])])],
-    log:[...(migratedState?.log || [])].slice(-250),
-    game:{
-      ...defaults.game!, ...sourceGame,
-      ownedRules:[...sourceGame.ownedRules],equippedRules:[...sourceGame.equippedRules],
-      paidPairs:[...sourceGame.paidPairs],claimedMilestones:[...sourceGame.claimedMilestones],
-      note:{ ...sourceGame.note, families:[...sourceGame.note.families] },
-    } };
+  const items = { ...defaults.items,...(migratedState?.items || {}) };
+  const pairs = { ...defaults.pairs,...(migratedState?.pairs || {}) };
+  const game = normalizeKitchenGame(migratedState?.game || null,pairs,items);
+  return { ...defaults, ...(migratedState || {}), items,pairs,
+    known:[...new Set(['bacon','apple',...(migratedState?.known || [])])],
+    log:[...(migratedState?.log || [])].slice(-250),game };
 }
 export function foodFoundryAuthoredRecipeForPair(a: string, b: string): FoodRecipeDefinition | null {
   return recipeByPair.get(foodFoundryPairKey(a,b)) || null;
