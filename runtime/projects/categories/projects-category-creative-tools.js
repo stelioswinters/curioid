@@ -445,7 +445,157 @@ function bindTypeSyntaxMuse(root){
   };
 }
 
-function tumblerMarkup(){return projectFrame('Creative tool / 03','Idea Tumbler','Turn an unexpected combination into a usable project starter. Each seed includes a first prototype step and can be saved, revisited, removed, copied, or exported.',`<div class="idea-output"><p class="tool-eyebrow">PROJECT SEED / <span data-idea-number>001</span></p><h4 data-idea-title>The place that keeps a record</h4><p data-idea-pitch>A closed aquarium keeps a record of visitors through a browser experience, using only one button. The result looks almost correct.</p><div class="idea-specs"><div><small>FORMAT</small><strong data-idea-format>Browser experience</strong></div><div><small>RULE</small><strong data-idea-limit>One button</strong></div><div><small>FIRST BUILD</small><strong data-idea-first>One screen, one action, one surprising result.</strong></div></div></div><div class="tool-button-row">${action('↻ Tumble ideas','idea-tumble',true)}${action('＋ Save this seed','idea-save')}${action('Copy project seed','idea-copy')}${action('Export saved seeds','idea-export')}${action('Find sound companions','idea-sound')}</div><p class="tool-small" data-idea-sound-report role="status" aria-live="polite">Optional phonetic naming help: discover local rhymes, alliterations and syllable patterns for the current subject. The pronunciation register loads only when requested; it is not a definitions dictionary.</p><div class="saved-ideas" data-idea-saved></div>`,panel('Tumbler settings',select('Creative direction','idea-direction',[['any','Anything goes'],['interactive','Interactive / web'],['game','Tiny game'],['visual','Visual art'],['sound','Sound & motion'],['archive','Archive / fiction'],['tool','Creative tool']])+range('Strangeness','idea-strange',0,100,100)+`<p class="tool-small">Saved seeds stay in this browser. Export or copy any result to continue developing it elsewhere.</p>`),'Idea combinations are generated from a curated local word bank. Optional sound companions use the shared local US-English pronunciation register; no prompt or text is sent to an AI service.');}
+
+function tumblerMarkup(){
+  const main =
+    '<div class="idea-output idea-workshop" aria-live="polite" aria-atomic="true">' +
+      '<p class="tool-eyebrow">PROJECT SPARK / <span data-idea-number>001</span> · <span data-idea-method-label>WILD COLLISION</span></p>' +
+      '<h4 data-idea-title>The place that keeps a record</h4>' +
+      '<p data-idea-pitch>A closed aquarium becomes a small browser experience with the logic of a tide pool. Every small action changes what appears next.</p>' +
+      '<div class="idea-specs">' +
+        '<div><small>FORMAT</small><strong data-idea-format>Browser experience</strong></div>' +
+        '<div><small>OPERATING RULE</small><strong data-idea-limit>One borrowed system, one clear action</strong></div>' +
+        '<div><small>FIRST PROTOTYPE</small><strong data-idea-first>Build one screen, one action and one visible consequence.</strong></div>' +
+      '</div>' +
+      '<div class="idea-lab-grid">' +
+        '<section class="idea-lab-card"><small>THE CONNECTION</small><p data-idea-bridge>Borrow a simple system from somewhere unexpected.</p></section>' +
+        '<section class="idea-lab-card"><small>THE FIRST TEST</small><p data-idea-test>Can someone understand the central action without an explanation?</p></section>' +
+        '<section class="idea-lab-card"><small>THE STRANGE DETAIL</small><p data-idea-twist>One detail should make the idea memorable, not harder to use.</p></section>' +
+      '</div>' +
+    '</div>' +
+    '<div class="tool-button-row">' +
+      action('↻ Tumble a new seed','idea-tumble',true) +
+      action('Remix this seed','idea-remix') +
+      action('＋ Save seed','idea-save') +
+      action('Copy full brief','idea-copy') +
+      action('Export saved seeds','idea-export') +
+      action('Find sound companions','idea-sound') +
+    '</div>' +
+    '<p class="tool-small" data-idea-sound-report role="status" aria-live="polite">Optional naming aid: explore local rhymes, alliterations and syllable patterns. The pronunciation register loads only when requested.</p>' +
+    '<div class="saved-ideas" data-idea-saved></div>';
+  const controls =
+    select('Generation method','idea-method',[
+      ['random','Surprise me'],
+      ['collision','Wild collision'],
+      ['scamper','Transform an existing idea'],
+      ['matrix','Combination matrix'],
+      ['analogy','Borrow a system'],
+      ['constraint','Impossible rule'],
+      ['blossom','Expand one idea']
+    ]) +
+    '<label class="tool-control"><span>Start from your own topic (optional)</span><input type="text" data-idea-anchor maxlength="120" placeholder="e.g. a museum, a waiting room, a tiny garden"></label>' +
+    select('Creative direction','idea-direction',[
+      ['any','Anything goes'],['interactive','Interactive / web'],['game','Tiny game'],
+      ['visual','Visual art'],['sound','Sound & motion'],['archive','Archive / fiction'],['tool','Creative tool']
+    ]) +
+    range('Strangeness','idea-strange',0,100,68) +
+    '<p class="tool-small">Choose a method, add a starting point, or let the Tumbler surprise you. Remix keeps the current seed and gives it a new angle.</p>';
+  return projectFrame(
+    'Creative tool / 03',
+    'Idea Tumbler',
+    'A small idea workshop. Generate unusual combinations, transform an existing concept, borrow logic from other systems, then turn the spark into a first test.',
+    main,
+    panel('Idea workshop',controls),
+    'Ideas are generated locally. Your seed library stays in this browser; copy or export anything you want to keep.'
+  );
+}
+
+const CURIOID_IDEA_TUMBLER_METHODS=[
+  {value:'collision',label:'Wild collision'},
+  {value:'scamper',label:'SCAMPER transformation'},
+  {value:'matrix',label:'Combination matrix'},
+  {value:'analogy',label:'System analogy'},
+  {value:'constraint',label:'Impossible rule'},
+  {value:'blossom',label:'Idea expansion'}
+];
+const CURIOID_IDEA_TUMBLER_SYSTEMS=[
+  {name:'a tide pool',logic:'every small change affects a connected little ecosystem'},
+  {name:'a postal sorting room',logic:'each item is routed by a few visible rules'},
+  {name:'a migrating flock',logic:'the group adapts through small local signals'},
+  {name:'a mycelium network',logic:'resources travel through hidden connections'},
+  {name:'an old elevator',logic:'each choice changes which choices become available next'},
+  {name:'an ant colony',logic:'tiny specialists coordinate without one central controller'},
+  {name:'a weather station',logic:'small measurements slowly form a larger story'},
+  {name:'a night market',logic:'brief encounters create a shifting temporary economy'},
+  {name:'a tide clock',logic:'the same place changes meaning as time passes'},
+  {name:'a seed bank',logic:'small dormant pieces can become many different futures'},
+  {name:'a railway switchyard',logic:'one small routing decision changes the whole journey'},
+  {name:'a coral reef',logic:'many independent inhabitants build a shared structure'}
+];
+const CURIOID_IDEA_TUMBLER_SCAMPER=[
+  {label:'Substitute',prompt:'replace its usual medium or material with something unexpected',question:'What can be replaced without losing the core promise?'},
+  {label:'Combine',prompt:'join two functions that normally live apart',question:'Which two separate actions become more interesting when combined?'},
+  {label:'Adapt',prompt:'borrow a rule from a different setting and make it fit',question:'What useful rule from another world could this idea borrow?'},
+  {label:'Modify',prompt:'make one element extremely small, oversized, slow or intense',question:'Which one property changes the experience most?'},
+  {label:'Repurpose',prompt:'give an ordinary part a completely different job',question:'What else could this object, space or action be used for?'},
+  {label:'Remove',prompt:'remove the most obvious feature and keep the experience understandable',question:'What is the smallest version that still feels complete?'},
+  {label:'Reverse',prompt:'reverse who acts first, what counts as progress, or what the user controls',question:'What happens when the expected direction is flipped?'},
+  {label:'Reorder',prompt:'change the sequence so the consequence appears before the cause',question:'What if the steps happened in a different order?'}
+];
+const CURIOID_IDEA_TUMBLER_MEDIA=[
+  'paper tokens','voice fragments','moving shadows','weather signals','found photographs',
+  'small collections','changing maps','light and colour','printed receipts','soft mechanical sounds',
+  'hand-drawn symbols','slowly shifting text'
+];
+const CURIOID_IDEA_TUMBLER_INTERACTIONS=[
+  'one button that changes its meaning','a short drag that reveals a hidden layer',
+  'a choice that cannot be undone','a sequence of tiny trades','a timer that reacts to the user',
+  'a collection that changes when something is removed','a map that only appears after exploration',
+  'a sound that becomes a visible pattern','a repeated action with a different result each time'
+];
+const CURIOID_IDEA_TUMBLER_MOODS=[
+  'quietly unsettling','warm and playful','strangely ceremonial','clinical but absurd',
+  'melancholic','bright and mischievous','calm and mysterious','tenderly chaotic'
+];
+const CURIOID_IDEA_TUMBLER_RULES=[
+  'there is no menu and only one action is available',
+  'the experience must make sense with the sound turned off',
+  'the user can only move something, never create or delete it',
+  'every action leaves behind a small trace',
+  'the whole experience lasts less than one minute',
+  'nothing can be explained with more than seven words',
+  'the user sees the consequence before making the choice',
+  'the interface changes, but the underlying rule never does',
+  'the user can only interact with things that are almost finished',
+  'the system remembers one tiny detail and forgets everything else'
+];
+const CURIOID_IDEA_TUMBLER_TWISTS=[
+  'A familiar action quietly changes its meaning near the end.',
+  'The interface remembers one detail the user thought was unimportant.',
+  'A tiny background element turns out to be the real control.',
+  'The final result is useful, but not in the way the user expected.',
+  'The user is not the only thing changing the system.',
+  'A mistake becomes a material the user can build with.',
+  'The experience gives something back when the user chooses to stop.',
+  'The empty space is part of the mechanism, not decoration.',
+  'A routine object behaves as though it has its own schedule.',
+  'The system is more honest when it refuses to explain itself.'
+];
+const CURIOID_IDEA_TUMBLER_TESTS=[
+  'Can a first-time visitor understand the main action in ten seconds?',
+  'Does the central interaction produce a visible consequence?',
+  'Would the idea still be interesting after the third repetition?',
+  'Can the prototype communicate its value without a long explanation?',
+  'Which single detail makes this feel different from a generic app?',
+  'Can the first version be tested with only one screen and one action?',
+  'Does the strange part improve the experience rather than obscure it?',
+  'What would make someone want to show this to another person?'
+];
+const CURIOID_IDEA_TUMBLER_PROTOTYPES=[
+  'Build one screen, one action and one visible consequence.',
+  'Make five sample inputs and show how the system reacts to each.',
+  'Prototype the central interaction with simple shapes before adding style.',
+  'Create one complete 30-second loop and test whether it makes sense.',
+  'Make a rough paper version, then translate only the best interaction.',
+  'Build the smallest working example that demonstrates the borrowed rule.',
+  'Record one short use case from first action to final result.',
+  'Show the idea to one person without explaining it and note where they hesitate.'
+];
+const CURIOID_IDEA_TUMBLER_BLOSSOMS=[
+  'a collection of small rituals','a set of connected rooms','a series of escalating choices',
+  'three different uses for the same object','a tiny world with three competing rules',
+  'a catalogue of things that almost happened','a tool with three modes that disagree'
+];
 
 function curioidIdeaSeedsByteLength(value){try{return new TextEncoder().encode(value).byteLength;}catch(_){return value.length*2;}}
 
@@ -455,6 +605,7 @@ function parseCurioidIdeaSeeds(raw){
   let parsed;try{parsed=JSON.parse(raw);}catch(_){throw new Error('Saved idea collection contains invalid JSON.');}
   if(!Array.isArray(parsed)||parsed.length>30)throw new Error('Saved idea collection has an invalid shape or too many entries.');
   for(const item of parsed){
+    for(const [field,maxLength] of [['bridge',1200],['test',600],['twist',900],['method',80],['methodLabel',80],['subject',120]])if(field in item&&(typeof item[field]!=='string'||item[field].length>maxLength))throw new Error('Saved idea collection contains an invalid '+field+' field. The original data was preserved.');
     if(!item||typeof item!=='object'||Array.isArray(item)||!Number.isSafeInteger(item.n)||item.n<0||typeof item.title!=='string'||!item.title.trim()||item.title.length>240||typeof item.pitch!=='string'||!item.pitch.trim()||item.pitch.length>2000||typeof item.format!=='string'||item.format.length>120||typeof item.limit!=='string'||item.limit.length>240||('detail'in item&&(typeof item.detail!=='string'||item.detail.length>1200)||('first'in item&&(typeof item.first!=='string'||item.first.length>300))))throw new Error('Saved idea collection contains an invalid entry. The original data was preserved.');
   }
   return parsed;
@@ -490,148 +641,245 @@ async function commitCurioidIdeaSeedRemoval(storage,locks,key,number,isStale=()=
   });
 }
 
+
 function bindTumbler(root){
-    const storageKey='curioid-idea-seeds-v1';
-    let n=1,current=null,saved=[],recent=[],readOnly=false,storageError='',disposed=false,saving=false,soundRevision=0;
-    const saveButton=$('[data-action="idea-save"]',root),soundButton=$('[data-action="idea-sound"]',root),exportButton=$('[data-action="idea-export"]',root),soundReport=$('[data-idea-sound-report]',root),savedHost=$('[data-idea-saved]',root);
-    const isStale=()=>disposed||Boolean(window.__CURIOID_STALE_RELEASE)||document.documentElement?.classList.contains('curioid-stale-release');
-    try{
-      const restored=parseCurioidIdeaSeeds(window.localStorage.getItem(storageKey));
-      saved=restored;
-      n=Math.max(1,...saved.map(item=>item.n+1));
-    }catch(error){readOnly=true;storageError=String(error?.message||error);}
-    function tumble(){
-      const direction=$('[data-select="idea-direction"]',root).value;
-      const strange=+$('[data-range="idea-strange"]',root).value/100;
-      let subject=pick(ideaSubjects),verb=pick(ideaActions);for(let tries=0;tries<8&&recent.includes(subject+'|'+verb);tries++){subject=pick(ideaSubjects);verb=pick(ideaActions);}recent.unshift(subject+'|'+verb);recent=recent.slice(0,10);
-      const format=direction==='any'?pick(ideaFormats):({interactive:'a browser experience',game:'a tiny game',visual:'a generative artwork',sound:'a sound experiment',archive:'a fictional archive',tool:'a useful creative tool'}[direction]);
-      const limit=pick(ideaLimits),detail=pick(strange>.82?ideaDetails.slice(7):ideaDetails);
-      if(strange<.35)subject=pick(['a kitchen timer','a small garden','a public bench','a paper map','a desk lamp']);
-      const title=subject.split(' ').slice(-2).map(x=>x[0].toUpperCase()+x.slice(1)).join(' ')+' / '+pick(['Index','Room','Protocol','Study','No. '+String(n).padStart(2,'0')]);
-      const pitch=`${subject} ${verb} through ${format}, ${limit}. ${strange>.82?detail+'.':strange>.5?detail+'.':'Keep the interaction clear and let one unusual detail emerge slowly.'}`;
-      $('[data-idea-number]',root).textContent=String(n).padStart(3,'0');
-      $('[data-idea-title]',root).textContent=title;
-      $('[data-idea-pitch]',root).textContent=pitch;
-      $('[data-idea-format]',root).textContent=format;
-      $('[data-idea-limit]',root).textContent=limit.replace(/^using /,'');
-      const first=pick(['Prototype one complete interaction before adding features.','Make the first version usable in under thirty seconds.','Build one screen, one action and one consequence.','Give the strange detail a practical reason to exist.','Let one control do something slightly more than expected.']);
-      $('[data-idea-first]',root).textContent=first;
-      current={n,title,pitch,format,limit,detail,subject,first};n++;
-      soundRevision++;soundButton.disabled=false;soundButton.removeAttribute('aria-busy');
-      if(soundReport)soundReport.textContent='New seed ready. Find sound companions when you want phonetic naming ideas.';
-    }
-    function subjectForSound(seed){
-      let subject=String(seed?.subject||'').slice(0,180);
-      if(!subject){
-        const prefix=(String(seed?.pitch||'').slice(0,240).match(/^(.+?)\s+through\s+/i)?.[1]||'');
-        const normalized=prefix.toLowerCase();
-        const verbs=[...(window.ideaActions||[])].sort((a,b)=>String(b).length-String(a).length);
-        const matched=verbs.find(verb=>normalized.endsWith(` ${String(verb).toLowerCase()}`));
-        subject=matched?prefix.slice(0,-String(matched).length).trim():prefix;
-      }
-      subject=subject.replace(/^(?:a|an|the)\s+/i,'');
-      const words=subject.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g)||[];
-      return words.slice(-1)[0]?.toLowerCase()||'';
-    }
-    async function findSoundCompanions(){
-      if(disposed||isStale()||!current)return;
-      const target=subjectForSound(current),revision=++soundRevision;
-      if(!target){soundReport.textContent='This seed has no usable subject word. Tumble a new idea and try again.';return;}
-      soundButton.disabled=true;soundButton.setAttribute('aria-busy','true');
-      soundReport.textContent=`Looking for local sound patterns around “${target}”…`;
-      try{
-        const ensure=window.CurioidWordServices?.ensure;
-        if(typeof ensure!=='function')throw new Error('The shared word service is unavailable.');
-        const service=await ensure();
-        if(disposed||isStale()||revision!==soundRevision)return;
-        const info=service.lookup(target);
-        if(!info){soundReport.textContent=`“${target}” is not in the US-English pronunciation register. This is not a spelling or meaning judgment.`;return;}
-        const [rhymes,alliterations]=await Promise.all([service.rhymes(target,6),service.alliterations(target,6)]);
-        if(disposed||isStale()||revision!==soundRevision)return;
-        const pieces=[`${target} · ${info.syllables} syllable${info.syllables===1?'':'s'} · stress ${info.stress||'not marked'}`];
-        if(rhymes.length)pieces.push(`Rhymes: ${rhymes.join(', ')}`);
-        if(alliterations.length)pieces.push(`Shared opening sound: ${alliterations.join(', ')}`);
-        if(!rhymes.length&&!alliterations.length)pieces.push('No close sound companions were found in this register.');
-        soundReport.textContent=pieces.join('  |  ');
-      }catch(error){if(revision===soundRevision)soundReport.textContent=`Sound companions unavailable: ${String(error?.message||error).slice(0,160)}`;}
-      finally{if(revision===soundRevision){soundButton.disabled=false;soundButton.removeAttribute('aria-busy');}}
-    }
-    function renderSaved(){
-      savedHost.replaceChildren();
-      if(saved.length){
-        const heading=document.createElement('strong');heading.textContent='Saved seeds / '+saved.length;savedHost.appendChild(heading);
-        saved.forEach(item=>{
-          const row=document.createElement('div');row.className='saved-idea-row';
-          const open=document.createElement('button');open.type='button';open.className='saved-idea-open';open.dataset.seedLoad=String(item.n);
-          open.textContent=item.title;open.setAttribute('aria-label','Open saved seed '+item.title);
-          const remove=document.createElement('button');remove.type='button';remove.className='saved-idea-delete';remove.dataset.seedDelete=String(item.n);
-          remove.textContent='Remove';remove.setAttribute('aria-label','Remove saved seed '+item.title);
-          row.append(open,remove);savedHost.appendChild(row);
-        });
-      }else{
-        const empty=document.createElement('span');empty.textContent='No saved seeds yet. Save a strong combination to build your own idea shelf.';savedHost.appendChild(empty);
-      }
-      if(readOnly){
-        const message=document.createElement('span');message.className='tool-small';
-        message.textContent='SAVED IDEAS READ-ONLY / '+storageError.slice(0,140)+'. Original data was preserved.';
-        savedHost.appendChild(message);
-      }
-      exportButton.disabled=!saved.length||readOnly;
-    }
-    async function removeSeed(number){
-      if(readOnly||isStale())return;
-      try{
-        const result=await commitCurioidIdeaSeedRemoval(window.localStorage,window.navigator?.locks,storageKey,number,isStale);
-        saved=result.records;renderSaved();toast(null,result.removed?'Saved seed removed.':'That seed was already removed in another tab.');
-      }catch(error){
-        storageError=String(error?.message||error);
-        if(/invalid|bounded|too many|shape/i.test(storageError))readOnly=true;
-        toast(null,'Seed was not removed: '+storageError.slice(0,140));renderSaved();
-      }
-    }
-    function openSeed(number){
-      const selected=saved.find(item=>item.n===number);if(!selected)return;
-      $('[data-idea-number]',root).textContent=String(selected.n||0).padStart(3,'0');
-      $('[data-idea-title]',root).textContent=selected.title;
-      $('[data-idea-pitch]',root).textContent=selected.pitch;
-      $('[data-idea-format]',root).textContent=selected.format||'Saved idea';
-      $('[data-idea-limit]',root).textContent=(selected.limit||'').replace(/^using /,'');
-      $('[data-idea-first]',root).textContent=selected.first||'Prototype one complete interaction before adding features.';
-      current=selected;soundRevision++;
-      if(soundReport)soundReport.textContent='Saved seed loaded. Find sound companions to explore its subject.';
-      soundButton.disabled=false;soundButton.removeAttribute('aria-busy');
-    }
-    function serialize(){return current?`${current.title}\n${current.pitch}\nFormat: ${current.format}\nConstraint: ${current.limit}\nFirst prototype: ${current.first||'Prototype one complete interaction before adding features.'}`:'';}
-    async function saveSeed(){
-      if(!current||saving)return;
-      if(readOnly){toast(null,'Saved ideas are read-only. Copy the current seed; the original stored data was preserved.');return;}
-      if(isStale()){toast(null,'This page is outdated. Reload before saving.');return;}
-      saving=true;saveButton.disabled=true;
-      try{
-        const stored={n:current.n,title:current.title,pitch:current.pitch,format:current.format,limit:current.limit,detail:current.detail,first:current.first||'Prototype one complete interaction before adding features.'};
-        const result=await commitCurioidIdeaSeed(window.localStorage,window.navigator?.locks,storageKey,stored,isStale);
-        saved=result.records;
-        if(result.item){current=result.item;n=Math.max(n,result.item.n+1);}
-        renderSaved();toast(null,result.saved?'Project seed saved and verified in this browser.':'This seed is already saved.');
-      }catch(error){storageError=String(error?.message||error);if(/invalid|bounded|too many|shape/i.test(storageError))readOnly=true;toast(null,`Project seed was not saved: ${storageError.slice(0,150)}`);renderSaved();}
-      finally{saving=false;saveButton.disabled=disposed||isStale();}
-    }
-    function onStorage(event){if(isStale()||(event.key!==storageKey&&event.key!==null))return;if(event.key===null){saved=[];readOnly=false;storageError='';renderSaved();return;}try{saved=parseCurioidIdeaSeeds(event.newValue);readOnly=false;storageError='';n=Math.max(n,1,...saved.map(item=>item.n+1));}catch(error){readOnly=true;storageError=String(error?.message||error);}renderSaved();}
-    window.addEventListener('storage',onStorage);
-    savedHost.addEventListener('click',event=>{const remove=event.target.closest('[data-seed-delete]');if(remove){void removeSeed(Number(remove.dataset.seedDelete));return;}const open=event.target.closest('[data-seed-load]');if(open)openSeed(Number(open.dataset.seedLoad));});
-    exportButton.addEventListener('click',()=>{if(!saved.length)return;downloadBlob(new Blob([JSON.stringify({format:'curioid-idea-seeds',version:1,exportedAt:new Date().toISOString(),seeds:saved},null,2)],{type:'application/json'}),'curioid-idea-seeds.json');toast(null,'Saved seed library exported.');});
-    $('[data-action="idea-tumble"]',root).addEventListener('click',tumble);
-    soundButton.addEventListener('click',findSoundCompanions);
-    saveButton.addEventListener('click',saveSeed);
-    $('[data-action="idea-copy"]',root).addEventListener('click',async()=>{
-      if(!current)return;
-      try{await curioidClipboard.writeText(serialize());toast(null,'Project seed copied.');}
-      catch(error){downloadBlob(new Blob([serialize()],{type:'text/plain'}),'curioid-project-seed.txt');}
-    });
-    $('[data-select="idea-direction"]',root).addEventListener('change',tumble);
-    $('[data-range="idea-strange"]',root).addEventListener('input',()=>{});
-    tumble();renderSaved();return()=>{disposed=true;soundRevision++;soundButton.disabled=true;exportButton.disabled=true;window.removeEventListener('storage',onStorage);};
+  const storageKey='curioid-idea-seeds-v1';
+  let n=1,current=null,saved=[],recent=[],readOnly=false,storageError='',disposed=false,saving=false,soundRevision=0;
+  const saveButton=$('[data-action="idea-save"]',root),soundButton=$('[data-action="idea-sound"]',root),exportButton=$('[data-action="idea-export"]',root),soundReport=$('[data-idea-sound-report]',root),savedHost=$('[data-idea-saved]',root);
+  const isStale=()=>disposed||Boolean(window.__CURIOID_STALE_RELEASE)||document.documentElement?.classList.contains('curioid-stale-release');
+  try{saved=parseCurioidIdeaSeeds(window.localStorage.getItem(storageKey));n=Math.max(1,...saved.map(item=>item.n+1));}
+  catch(error){readOnly=true;storageError=String(error?.message||error);}
+  function choose(list,fallback){return Array.isArray(list)&&list.length?pick(list):pick(fallback);}
+  function selectedFormat(direction){
+    const map={interactive:'a browser experience',game:'a tiny game',visual:'a generative artwork',sound:'a sound experiment',archive:'a fictional archive',tool:'a useful creative tool'};
+    if(direction!=='any')return map[direction]||map.interactive;
+    return choose(typeof ideaFormats!=='undefined'?ideaFormats:null,['a browser experiment','a tiny game','a generative artwork','a fictional archive','a creative tool']);
   }
+  function selectedSubject(){
+    const anchor=$('[data-idea-anchor]',root)?.value?.trim().replace(/\s+/g,' ').slice(0,120)||'';
+    if(anchor)return anchor;
+    return choose(typeof ideaSubjects!=='undefined'?ideaSubjects:null,['a public garden','an empty museum','a kitchen timer','a railway platform','a paper map','a forgotten message','a small machine','a waiting room','a pocket archive','a night market','a desk lamp','a lost collection']);
+  }
+  function renderCurrent(seed){
+    current=seed;
+    $('[data-idea-number]',root).textContent=String(seed.n||0).padStart(3,'0');
+    $('[data-idea-title]',root).textContent=String(seed.title||'Untitled idea');
+    $('[data-idea-pitch]',root).textContent=String(seed.pitch||'');
+    $('[data-idea-format]',root).textContent=String(seed.format||'Creative experiment');
+    $('[data-idea-limit]',root).textContent=String(seed.limit||'');
+    $('[data-idea-first]',root).textContent=String(seed.first||'Build one screen, one action and one visible consequence.');
+    $('[data-idea-method-label]',root).textContent=String(seed.methodLabel||seed.method||'Original seed').toUpperCase();
+    $('[data-idea-bridge]',root).textContent=String(seed.bridge||'Start with one surprising connection and make it useful.');
+    $('[data-idea-test]',root).textContent=String(seed.test||'Can someone understand the central action without an explanation?');
+    $('[data-idea-twist]',root).textContent=String(seed.twist||'Find one small detail that makes the experience memorable.');
+    soundRevision++;soundButton.disabled=false;soundButton.removeAttribute('aria-busy');
+    if(soundReport)soundReport.textContent='Seed ready. Find sound companions when you want phonetic naming ideas.';
+  }
+  function tumble(){
+    if(disposed||isStale())return;
+    const direction=$('[data-select="idea-direction"]',root).value;
+    const strange=Math.max(0,Math.min(1,(+$('[data-range="idea-strange"]',root).value||0)/100));
+    const requested=$('[data-select="idea-method"]',root).value;
+    const method=requested==='random'?pick(CURIOID_IDEA_TUMBLER_METHODS).value:requested;
+    const methodInfo=CURIOID_IDEA_TUMBLER_METHODS.find(item=>item.value===method)||CURIOID_IDEA_TUMBLER_METHODS[0];
+    const subject=selectedSubject(),format=selectedFormat(direction);
+    let system=pick(CURIOID_IDEA_TUMBLER_SYSTEMS);
+    const medium=pick(CURIOID_IDEA_TUMBLER_MEDIA),interaction=pick(CURIOID_IDEA_TUMBLER_INTERACTIONS);
+    const mood=pick(CURIOID_IDEA_TUMBLER_MOODS),operation=pick(CURIOID_IDEA_TUMBLER_SCAMPER);
+    const rule=pick(CURIOID_IDEA_TUMBLER_RULES),blossom=pick(CURIOID_IDEA_TUMBLER_BLOSSOMS);
+    let fingerprint=subject.toLowerCase()+'|'+method+'|'+format+'|'+system.name;
+    for(let attempt=0;attempt<8&&recent.includes(fingerprint);attempt++){system=pick(CURIOID_IDEA_TUMBLER_SYSTEMS);fingerprint=subject.toLowerCase()+'|'+method+'|'+format+'|'+system.name;}
+    recent.unshift(fingerprint);recent=recent.slice(0,12);
+    let pitch='',bridge='',limit='',test='';
+    if(method==='collision'){
+      pitch='Treat '+subject+' as '+format+' that borrows the behaviour of '+system.name+': '+system.logic+'.';
+      bridge='FORCE-FIT / '+system.name+' works by '+system.logic+'. Translate that rule into one visible interaction, not just a visual reference.';
+      limit='One borrowed system, one clear action';
+      test='Can a visitor discover the borrowed rule by using the experience once?';
+    }else if(method==='scamper'){
+      pitch='Rebuild '+subject+' as '+format+': '+operation.prompt+'.';
+      bridge=operation.label.toUpperCase()+' / '+operation.question+' Start with the existing idea, change only this one dimension, and keep the result that becomes more interesting.';
+      limit='Apply one transformation before adding features';test=operation.question;
+    }else if(method==='matrix'){
+      pitch='Combine '+subject+' with '+medium+', '+interaction+', and a '+mood+' tone. Make the mismatched parts work as one '+format+'.';
+      bridge='MORPHOLOGICAL MIX / Medium: '+medium+'. Interaction: '+interaction+'. Mood: '+mood+'. The unusual idea is the combination, not any one ingredient.';
+      limit='Keep the three ingredients visible in the prototype';test='Which combination creates the most surprising but understandable result?';
+    }else if(method==='analogy'){
+      pitch='Make '+subject+' behave like '+system.name+' inside '+format+'. The borrowed rule is simple: '+system.logic+'.';
+      bridge='SYSTEM ANALOGY / Borrow the mechanism of '+system.name+', then translate it into a rule the visitor can see, change or influence.';
+      limit='The analogy must change how the experience works';test='If the analogy were removed, would the interaction become less interesting?';
+    }else if(method==='constraint'){
+      pitch='Build '+subject+' as '+format+' while obeying one unusual rule: '+rule+'.';
+      bridge='SCHEMA BREAK / The rule removes a familiar shortcut. Use the restriction as the generator, then find a satisfying way around the missing feature.';
+      limit=rule;test='Does the restriction create a new possibility, or does it only make the idea harder to use?';
+    }else{
+      pitch='Treat '+subject+' as the centre of '+format+'. Expand it through '+blossom+', then choose one small branch to make real.';
+      bridge='LOTUS BLOSSOM / Start from the central idea, expand into nearby directions, then develop one unexpected branch instead of trying to build everything.';
+      limit='Grow one branch into a complete, small experience';test='Which branch could stand alone and still feel complete?';
+    }
+    const detail=choose(typeof ideaDetails!=='undefined'?ideaDetails:null,['a familiar rule begins to behave in an unfamiliar way','the system quietly remembers a detail the visitor missed','one ordinary action has an unexpected second purpose']);
+    const twist=strange<.3?'Keep the surface familiar. Let only one small behaviour break expectation.':strange<.72?pick(CURIOID_IDEA_TUMBLER_TWISTS.slice(0,6)):pick(CURIOID_IDEA_TUMBLER_TWISTS)+' '+detail.charAt(0).toUpperCase()+detail.slice(1)+'.';
+    const titlePart=String(subject).replace(/[.!?].*$/,'').split(/\s+/).slice(-2).map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ')||'Unknown Subject';
+    const title=titlePart+' / '+pick(['Field Test','Oddity','Protocol','Index','Afterimage','Unfinished System']);
+    const first=pick(CURIOID_IDEA_TUMBLER_PROTOTYPES);
+    test=pick([test,'Can the smallest version be tested in less than fifteen minutes?','What would a visitor do first, and what would make them do it again?']);
+    renderCurrent({n:n++,title,pitch,format,limit,detail,subject,first,method,methodLabel:methodInfo.label,bridge,test,twist});
+  }
+  function remix(){
+    if(disposed||isStale())return;if(!current){tumble();return;}
+    const source=String(current.pitch||current.title||current.subject||'the current idea').slice(0,900);
+    const operation=pick(CURIOID_IDEA_TUMBLER_SCAMPER),system=pick(CURIOID_IDEA_TUMBLER_SYSTEMS);
+    const subject=String(current.subject||current.title||'the current idea').slice(0,120);
+    renderCurrent({
+      ...current,n:n++,title:String(current.title||'Idea')+' / '+operation.label,
+      pitch:'Keep the core of '+subject+', but '+operation.prompt+'. Use '+system.name+' as a second reference: '+system.logic+'.',
+      method:'remix',methodLabel:'Remix / '+operation.label,
+      bridge:operation.label.toUpperCase()+' / '+operation.question+' The current concept was: '+source,
+      limit:'Change one dimension, then preserve what still works',
+      first:'Prototype only the changed part. Compare it with the previous version before adding anything else.',
+      test:'Does this version solve a different problem or create a more memorable experience?',
+      twist:pick(CURIOID_IDEA_TUMBLER_TWISTS)
+    });
+  }
+  function subjectForSound(seed){
+    let subject=String(seed?.subject||'').slice(0,180);
+    if(!subject)subject=String(seed?.pitch||'').slice(0,240).match(/^(.+?)\s+through\s+/i)?.[1]||'';
+    subject=subject.replace(/^(?:a|an|the)\s+/i,'');
+    const words=subject.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g)||[];
+    return words.slice(-1)[0]?.toLowerCase()||'';
+  }
+  async function findSoundCompanions(){
+    if(disposed||isStale()||!current)return;
+    const target=subjectForSound(current),revision=++soundRevision;
+    if(!target){soundReport.textContent='This seed has no usable subject word. Tumble a new idea and try again.';return;}
+    soundButton.disabled=true;soundButton.setAttribute('aria-busy','true');
+    soundReport.textContent='Looking for local sound patterns around "'+target+'"...';
+    try{
+      const ensure=window.CurioidWordServices?.ensure;
+      if(typeof ensure!=='function')throw new Error('The shared word service is unavailable.');
+      const service=await ensure();
+      if(disposed||isStale()||revision!==soundRevision)return;
+      const info=service.lookup(target);
+      if(!info){soundReport.textContent='"'+target+'" is not in the US-English pronunciation register. This is not a spelling or meaning judgment.';return;}
+      const [rhymes,alliterations]=await Promise.all([service.rhymes(target,6),service.alliterations(target,6)]);
+      if(disposed||isStale()||revision!==soundRevision)return;
+      const pieces=[target+' · '+info.syllables+' syllable'+(info.syllables===1?'':'s')+' · stress '+(info.stress||'not marked')];
+      if(rhymes.length)pieces.push('Rhymes: '+rhymes.join(', '));
+      if(alliterations.length)pieces.push('Shared opening sound: '+alliterations.join(', '));
+      if(!rhymes.length&&!alliterations.length)pieces.push('No close sound companions were found in this register.');
+      soundReport.textContent=pieces.join('  |  ');
+    }catch(error){if(revision===soundRevision)soundReport.textContent='Sound companions unavailable: '+String(error?.message||error).slice(0,160);}
+    finally{if(revision===soundRevision){soundButton.disabled=false;soundButton.removeAttribute('aria-busy');}}
+  }
+  function renderSaved(){
+    savedHost.replaceChildren();
+    if(saved.length){
+      const heading=document.createElement('strong');heading.textContent='Saved seeds / '+saved.length+' of 30';savedHost.appendChild(heading);
+      saved.forEach(item=>{
+        const row=document.createElement('div');row.className='saved-idea-row';
+        const open=document.createElement('button');open.type='button';open.className='saved-idea-open';open.dataset.seedLoad=String(item.n);
+        open.textContent=item.title;open.setAttribute('aria-label','Open saved seed '+item.title);
+        const remove=document.createElement('button');remove.type='button';remove.className='saved-idea-delete';remove.dataset.seedDelete=String(item.n);
+        remove.textContent='Remove';remove.setAttribute('aria-label','Remove saved seed '+item.title);
+        row.append(open,remove);savedHost.appendChild(row);
+      });
+    }else{
+      const empty=document.createElement('span');empty.textContent='No saved seeds yet. Save a strong combination to build your idea shelf.';savedHost.appendChild(empty);
+    }
+    if(readOnly){
+      const message=document.createElement('span');message.className='tool-small';
+      message.textContent='SAVED IDEAS READ-ONLY / '+storageError.slice(0,140)+'. Original data was preserved.';savedHost.appendChild(message);
+    }
+    exportButton.disabled=!saved.length||readOnly;saveButton.disabled=disposed||isStale()||readOnly;
+  }
+  async function removeSeed(number){
+    if(readOnly||isStale())return;
+    try{
+      const result=await commitCurioidIdeaSeedRemoval(window.localStorage,window.navigator?.locks,storageKey,number,isStale);
+      saved=result.records;renderSaved();toast(null,result.removed?'Saved seed removed.':'That seed was already removed in another tab.');
+    }catch(error){
+      storageError=String(error?.message||error);if(/invalid|bounded|too many|shape/i.test(storageError))readOnly=true;
+      toast(null,'Seed was not removed: '+storageError.slice(0,140));renderSaved();
+    }
+  }
+  function openSeed(number){
+    const selected=saved.find(item=>item.n===number);if(!selected)return;
+    n=Math.max(n,Number(selected.n||0)+1);
+    renderCurrent({
+      ...selected,method:selected.method||'saved',methodLabel:selected.methodLabel||'Saved idea',
+      bridge:selected.bridge||'An earlier saved seed. Create a new connection or remix this idea to develop it further.',
+      test:selected.test||'Can someone understand the central action without an explanation?',
+      twist:selected.twist||'Find one small detail that makes the experience memorable.'
+    });
+    soundReport.textContent='Saved seed loaded. Remix it to explore another direction.';
+  }
+  function serialize(){
+    if(!current)return '';
+    return [
+      current.title,current.pitch,'Method: '+(current.methodLabel||current.method||'Original seed'),
+      'Format: '+current.format,'Constraint: '+current.limit,'Connection: '+(current.bridge||''),
+      'First prototype: '+(current.first||'Build one screen, one action and one visible consequence.'),
+      'First test: '+(current.test||''),'Strange detail: '+(current.twist||'')
+    ].join('\n');
+  }
+  async function saveSeed(){
+    if(!current||saving)return;
+    if(readOnly){toast(null,'Saved ideas are read-only. Copy the current seed; the original stored data was preserved.');return;}
+    if(isStale()){toast(null,'This page is outdated. Reload before saving.');return;}
+    saving=true;saveButton.disabled=true;
+    try{
+      const stored={
+        n:current.n,title:current.title,pitch:current.pitch,format:current.format,limit:current.limit,
+        detail:current.detail,first:current.first||'Build one screen, one action and one visible consequence.',
+        subject:current.subject||'',method:current.method||'saved',methodLabel:current.methodLabel||'Saved idea',
+        bridge:current.bridge||'',test:current.test||'',twist:current.twist||''
+      };
+      const result=await commitCurioidIdeaSeed(window.localStorage,window.navigator?.locks,storageKey,stored,isStale);
+      saved=result.records;
+      if(result.item){current=result.item;n=Math.max(n,result.item.n+1);renderCurrent(current);}
+      renderSaved();toast(null,result.saved?'Project seed saved and verified in this browser.':'This seed is already saved.');
+    }catch(error){
+      storageError=String(error?.message||error);if(/invalid|bounded|too many|shape/i.test(storageError))readOnly=true;
+      toast(null,'Project seed was not saved: '+storageError.slice(0,150));renderSaved();
+    }finally{saving=false;saveButton.disabled=disposed||isStale()||readOnly;}
+  }
+  function onStorage(event){
+    if(isStale()||(event.key!==storageKey&&event.key!==null))return;
+    if(event.key===null){saved=[];readOnly=false;storageError='';renderSaved();return;}
+    try{saved=parseCurioidIdeaSeeds(event.newValue);readOnly=false;storageError='';n=Math.max(n,1,...saved.map(item=>item.n+1));}
+    catch(error){readOnly=true;storageError=String(error?.message||error);}
+    renderSaved();
+  }
+  const onSavedClick=event=>{
+    const remove=event.target.closest('[data-seed-delete]');
+    if(remove){void removeSeed(Number(remove.dataset.seedDelete));return;}
+    const open=event.target.closest('[data-seed-load]');if(open)openSeed(Number(open.dataset.seedLoad));
+  };
+  const onCopy=async()=>{
+    if(!current)return;
+    try{await curioidClipboard.writeText(serialize());toast(null,'Project brief copied.');}
+    catch(_){downloadBlob(new Blob([serialize()],{type:'text/plain'}),'curioid-project-brief.txt');}
+  };
+  const onExport=()=>{
+    if(!saved.length||readOnly)return;
+    downloadBlob(new Blob([JSON.stringify({format:'curioid-idea-seeds',version:1,exportedAt:new Date().toISOString(),seeds:saved},null,2)],{type:'application/json'}),'curioid-idea-seeds.json');
+    toast(null,'Saved seed library exported.');
+  };
+  window.addEventListener('storage',onStorage);savedHost.addEventListener('click',onSavedClick);
+  exportButton.addEventListener('click',onExport);
+  $('[data-action="idea-tumble"]',root).addEventListener('click',tumble);
+  $('[data-action="idea-remix"]',root).addEventListener('click',remix);
+  $('[data-action="idea-copy"]',root).addEventListener('click',onCopy);
+  soundButton.addEventListener('click',findSoundCompanions);saveButton.addEventListener('click',saveSeed);
+  $('[data-select="idea-direction"]',root).addEventListener('change',tumble);
+  $('[data-select="idea-method"]',root).addEventListener('change',tumble);
+  $('[data-idea-anchor]',root).addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();tumble();}});
+  tumble();renderSaved();
+  return()=>{
+    disposed=true;soundRevision++;soundButton.disabled=true;saveButton.disabled=true;exportButton.disabled=true;
+    window.removeEventListener('storage',onStorage);savedHost.removeEventListener('click',onSavedClick);
+  };
+}
 
 function textureMarkup(){return projectFrame('Creative tool / 04','Texture Press','Build a repeatable surface from a few rules. Use it for game backgrounds, poster fields, packaging or anything that needs a little material.',`<div class="tool-canvas-wrap"><canvas class="tool-canvas texture-canvas" aria-label="Procedurally generated texture tile"></canvas><div class="canvas-overlay"><span>SEAMLESS STUDY</span><span data-texture-seed>SEED 000001</span></div></div><div class="tool-button-row">${action('New surface','texture-new',true)}${action('Copy tile seed','texture-copy')}${action('Export 1024 PNG','texture-export')}</div>`,panel('Surface recipe',select('Material','texture-mode',[['terrazzo','Terrazzo'],['topographic','Topographic lines'],['woven','Woven fabric'],['halftone','Halftone'],['marble','Marble'],['circuit','Circuit board'],['fracture','Dry glaze']])+select('Palette','texture-palette',[['mineral','Mineral'],['signal','Signal'],['bruise','Bruise'],['dusk','Dusk'],['sterile','Ceramic'],['ultraviolet','Ultraviolet'],['toxic','Toxic'],['infrared','Infrared'],['archive','Archive'],['abyss','Abyss'],['candy','Candy glass'],['oxidized','Oxidized'],['lunar','Lunar'],['fever','Fever'],['sediment','Sediment']])+range('Scale','texture-scale',2,28,12)+range('Density','texture-density',4,90,48)+range('Irregularity','texture-irregular',0,100,72)+range('Contrast','texture-contrast',10,100,78)),'Each tile is generated locally and can be repeated seamlessly. Export is a 1024 × 1024 PNG.');}
 

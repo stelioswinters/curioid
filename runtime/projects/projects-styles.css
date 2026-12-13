@@ -1242,3 +1242,14 @@ html.curioid-performance-lite .cos-desktop-shell :where(.cos-desktop-app-window,
 .weather-brief{border-color:rgba(133,230,218,.22);color:#d5e5e3;}
 .weather-brief:empty,.listening-metrics:empty{display:none;}
 @media(max-width:620px){.listening-metrics,.weather-brief{gap:7px;padding:9px;font-size:10px;}}
+
+
+/* Idea Tumbler 2.1: structured prompts and a readable three-part development brief. */
+.idea-workshop{position:relative;}
+.idea-workshop .tool-eyebrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.idea-lab-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px;}
+.idea-lab-card{min-width:0;padding:11px;border:1px solid #3b3947;border-radius:8px;background:rgba(255,255,255,.025);}
+.idea-lab-card small{display:block;color:#a49bb9;font:8px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.13em;text-transform:uppercase;}
+.idea-lab-card p{margin:8px 0 0;color:#d0ccd9;font-size:10px;line-height:1.65;overflow-wrap:anywhere;}
+.idea-workshop .idea-specs strong{overflow-wrap:anywhere;}
+@media(max-width:650px){.idea-lab-grid{grid-template-columns:minmax(0,1fr);}.idea-lab-card{padding:10px;}.idea-workshop .idea-specs{grid-template-columns:minmax(0,1fr);}}

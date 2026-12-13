@@ -626,10 +626,7 @@
 
       window.addEventListener('curioid-app-dispose', () => {
         state.disposed = true;
-        state.inputRevision += 1;
         window.removeEventListener('keydown', onGlobalKeydown);
-        clearTimeout(state.breathTimeout);
-        clearInterval(state.countdownInterval);
         clearTimeout(state.toastTimeout);
         clearTimeout(state.cpuBenchTimeout);
         state.cpuBenchResolve?.();
@@ -638,6 +635,6 @@
         state.cpuBenchTimeout = null;
         state.cpuBenchResolve = null;
         state.pcScanRunning = false;
-        state.breathTimeout = state.countdownInterval = state.toastTimeout = null;
+        state.toastTimeout = null;
       }, { once: true });
     })();

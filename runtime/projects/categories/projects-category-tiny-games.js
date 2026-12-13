@@ -381,8 +381,8 @@ function bindMothCensus(root){
   }
   function inspect(x,y){
     if(!running)return;cursor={x:clamp(x,0,1),y:clamp(y,0,1)};
-    let nearest=null,distance=.055*.055;
-    moths.forEach(item=>{if(item.hit)return;const dx=item.x-cursor.x,dy=item.y-cursor.y,d=dx*dx+dy*dy;if(d<distance){distance=d;nearest=item;}});
+    const width=Math.max(1,canvas.width),height=Math.max(1,canvas.height),radius=Math.max(16,Math.min(width,height)*.045);let nearest=null,distance=radius*radius;
+    moths.forEach(item=>{if(item.hit)return;const dx=(item.x-cursor.x)*width,dy=(item.y-cursor.y)*height,d=dx*dx+dy*dy;if(d<distance){distance=d;nearest=item;}});
     if(nearest){nearest.hit=true;if(nearest.moth){score++;if(score>=targetCount)finish('ALL MOTHS COUNTED');}else misses++;}
     else misses++;
     if(running)status.textContent=score+' OF '+targetCount+' MOTHS / '+misses+' FALSE COUNTS';
@@ -394,13 +394,14 @@ function bindMothCensus(root){
     glow.addColorStop(0,'rgba(255,224,158,.27)');glow.addColorStop(1,'rgba(255,224,158,0)');
     c.fillStyle=glow;c.fillRect(0,0,w,h);c.fillStyle='#ecd9ad';c.beginPath();c.arc(w*.5,h*.42,13,0,Math.PI*2);c.fill();
     c.fillStyle='#b89a70';c.fillRect(w*.5-3,h*.42+12,6,h*.16);
-    if(running&&!initial){time=Math.max(0,time-Math.min(Math.max(0,dt||0),.08));if(time<=0)finish('TIME');update();}
+    const frameDelta=Math.min(Math.max(0,dt||0),.08);
+    if(running&&!initial){time=Math.max(0,time-frameDelta);if(time<=0)finish('TIME');update();}
     const movement=+$('[data-range="moth-movement"]',root).value/100,night=$('[data-select="moth-night"]',root).value;
     moths.forEach(m=>{
       if(running&&!m.hit){
-        m.x+=m.vx*dt*movement;m.y+=m.vy*dt*movement;
+        m.x+=m.vx*frameDelta*movement;m.y+=m.vy*frameDelta*movement;
         const wind=night==='wind' ? .08 : night==='wrong' ? .15 : 0;
-        m.vx+=Math.sin(t*.7+m.phase)*dt*.025+wind*dt*.02;m.vy+=Math.cos(t*.55+m.phase)*dt*.02;
+        m.vx+=Math.sin(t*.7+m.phase)*frameDelta*.025+wind*frameDelta*.02;m.vy+=Math.cos(t*.55+m.phase)*frameDelta*.02;
         if(m.x<.04||m.x>.96)m.vx*=-1;if(m.y<.08||m.y>.94)m.vy*=-1;
         m.x=clamp(m.x,.04,.96);m.y=clamp(m.y,.08,.94);
       }
