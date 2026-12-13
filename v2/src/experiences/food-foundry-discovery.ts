@@ -493,8 +493,8 @@ function rewardKitchenDiscovery(state: FoodFoundryDiscoveryState, a: FoodFoundry
   game.paidPairs.push(pair);
   game.passiveBase = Math.min(1e7,game.passiveBase + base * .006);
   let noteBonus = 0;
-  const requested = game.note?.families || kitchenNotes[0];
-  const noteMatch = !game.note?.complete && ((context.leftFamily === requested[0] && context.rightFamily === requested[1]) || (context.leftFamily === requested[1] && context.rightFamily === requested[0]));
+  const requested=game.note.families??defaultKitchenNote();
+  const noteMatch=!game.note.complete&&((leftFamily===requested[0]&&rightFamily===requested[1])||(leftFamily===requested[1]&&rightFamily===requested[0]));
   if (noteMatch) { noteBonus = Math.floor(base * .5); game.note = { families:[...requested],complete:true }; }
   let milestoneBonus = 0;
   const count = Object.keys(state.pairs).length;

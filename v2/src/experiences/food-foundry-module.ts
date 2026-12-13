@@ -265,7 +265,8 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       const batches=readTrashBatches();
       const records=[...remove].map(key=>{
         const item=getItem(state,key,baseItems);
-        return{id:key,item:item?{...item}:{id:key,name:key},known:state.known.includes(key),custom:(state.custom||[]).includes(key),pinned:(state.pinned||[]).includes(key),workspace:(state.workspace||[]).includes(key),base:Boolean(baseItems[key])};
+        if(!item)throw new Error('A dependent discovery disappeared before it could be archived.');
+        return{id:key,item:{...item},known:state.known.includes(key),custom:(state.custom||[]).includes(key),pinned:(state.pinned||[]).includes(key),workspace:(state.workspace||[]).includes(key),base:Boolean(baseItems[key])};
       });
       const total=batches.reduce((sum,batch)=>sum+(Array.isArray(batch.items)?batch.items.length:0),0);
       if(batches.length>=100||total+records.length>1500){setStatus('Trash is full. Restore or permanently delete an older batch before removing more items.','bad');return;}
