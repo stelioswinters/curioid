@@ -9,7 +9,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: curioid-v2-${{ github.ref }}
@@ -45,13 +45,20 @@ jobs:
       - name: Install foundation dependencies
         working-directory: v2
         run: npm install --no-audit --no-fund
-      - name: Export the resolved dependency lockfile for one-time repository pinning
-        uses: actions/upload-artifact@v4
-        with:
-          name: curioid-v2-generated-lock-${{ github.sha }}
-          path: v2/package-lock.json
-          if-no-files-found: error
-          retention-days: 1
+      - name: Pin the resolved dependency tree on the active rebuild branch
+        if: github.event_name == 'push'
+        run: |
+          if git ls-files --error-unmatch v2/package-lock.json >/dev/null 2>&1; then
+            echo 'Dependency lockfile is already tracked.'
+            exit 0
+          fi
+          test -s v2/package-lock.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add v2/package-lock.json
+          git commit -m 'Pin CURIOID 2.1 dependency tree'
+          git push origin HEAD:refs/heads/rebuild/curioid-2.0-foundation
+          npm --prefix v2 ci --no-audit --no-fund
       - name: Install Chromium for responsive capture
         working-directory: v2
         run: npx playwright install --with-deps chromium
