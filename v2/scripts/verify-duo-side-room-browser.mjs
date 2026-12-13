@@ -39,7 +39,26 @@ async function waitMounted(page,label,errors){
 async function seed(context,{mode='curious',room=false}){
  const now=Date.now(),notes=[{eventId:'registry:unclaimed-receipt:001',sourceProjectId:'spark-palace',status:'discovered',discoveredAt:now-4000,updatedAt:now-4000}];
  if(room)notes.push({eventId:'registry:room-00-59:001',sourceProjectId:'missing-minutes',status:'read',discoveredAt:now-2000,updatedAt:now-2000});
- await context.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:'curioid-anomaly-state-v1',raw:JSON.stringify({version:1,mode,notes,updatedAt:now})});
+ await context.addInitScript(({key,raw})=>{if(window.top!==window.self)return;try{window.localStorage.setItem(key,raw);}catch{}},{key:'curioid-anomaly-state-v1',raw:JSON.stringify({version:1,mode,notes,updatedAt:now})});
+}
+async function openFieldNotes(page){
+ const response=await page.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'});
+ assert.equal(response?.status(),200,'The stable Field Notes compatibility route must remain available.');
+ await page.waitForFunction(()=>location.pathname.endsWith('/apps/doors98/')&&new URL(location.href).searchParams.get('module')==='field-notes');
+ await page.waitForFunction(()=>document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive==='true');
+ const active=await page.locator('[data-sandbox-module-mount]').getAttribute('data-curioid-app-active');
+ if(active!=='true'){
+  await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-shelf]')?.hidden===false);
+  let placement=await page.locator('[data-sandbox-module-placement]').textContent();
+  if(placement!=='INSTALLED IN THIS SANDBOX'){
+   await page.locator('[data-sandbox-module-install]').click();
+   await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-placement]')?.textContent==='INSTALLED IN THIS SANDBOX');
+  }
+  assert.equal(await page.locator('[data-sandbox-module-open]').isEnabled(),true);
+  await page.locator('[data-sandbox-module-open]').click();
+ }
+ await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-mount]')?.dataset.curioidAppActive==='true');
+ await page.locator('[data-field-notes-mode]').waitFor({state:'visible'});
 }
 async function records(page,owner){return page.evaluate(async value=>await new Promise((resolve,reject)=>{const request=indexedDB.open('curioid-v2-storage-v1');request.onerror=()=>reject(request.error);request.onsuccess=()=>{const db=request.result;if(!db.objectStoreNames.contains('records')){db.close();resolve([]);return;}const tx=db.transaction('records','readonly'),get=tx.objectStore('records').getAll();get.onerror=()=>{db.close();reject(get.error)};get.onsuccess=()=>{const found=get.result.filter(record=>record.ownerAppId===value);db.close();resolve(found)}}}),owner);}
 
@@ -104,8 +123,7 @@ try{
  assert.equal(await page.locator('a[href="/curioid/duo.html"]').count(),2);
  assert.deepEqual(errors,[]);
  // The saved discovery remains visible after discovery mode is lowered.
- await page.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'});
- await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await openFieldNotes(page);
  await page.locator('[data-field-notes-mode]').selectOption('subtle');
  await page.waitForFunction(()=>document.querySelector('[data-field-notes-status]')?.textContent?.includes('Discovery level saved'));
  await page.goto(base+'apps/duo-side-room/',{waitUntil:'domcontentloaded'});
