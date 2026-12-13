@@ -84,8 +84,16 @@ async function axe(page,label){
  console.log('Axe passed / '+label+' / incomplete manual-review rules: '+result.incomplete.length);
 }
 async function keyboardSkip(page,skipSelector,titleId,label){
- await page.locator(skipSelector).evaluate(node=>node.blur());
- await page.evaluate(()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();});
+ const skip=page.locator(skipSelector);
+ await page.waitForFunction(([selector,id])=>{
+  const link=document.querySelector(selector);
+  return link instanceof HTMLAnchorElement&&!link.hidden&&link.getAttribute('href')==='#'+id;
+ },[skipSelector,titleId]);
+ assert.equal(await skip.isVisible(),true,label+' skip link must be visible to keyboard users.');
+ await page.evaluate(()=>{
+  document.body.setAttribute('tabindex','-1');
+  document.body.focus({preventScroll:true});
+ });
  await page.keyboard.press('Tab');
  const first=await page.evaluate(()=>({
   href:document.activeElement instanceof HTMLAnchorElement?document.activeElement.getAttribute('href'):null,
@@ -97,6 +105,7 @@ async function keyboardSkip(page,skipSelector,titleId,label){
  assert.notEqual(first.width,'0px',label+' skip link focus indicator must have a visible width.');
  await page.keyboard.press('Enter');
  await page.waitForFunction(id=>document.activeElement?.id===id,titleId);
+ await page.evaluate(()=>document.body.removeAttribute('tabindex'));
 }
 async function seedFieldNotes(context,mode='curious',includeRoom00_59=false){
  const now=Date.now();
