@@ -1,6 +1,6 @@
 import type { ExperienceManifest } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
-import { assertJsonValue, type JsonValue, type StoredRecord } from '../lib/storage/model.ts';
+import { assertJsonValue, type JsonValue } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys, type ReadOnlyStringStorage } from '../lib/storage/legacy-readers.ts';
 
 export const FOOD_FOUNDRY_LEGACY_KEYS = Object.freeze({
@@ -350,7 +350,7 @@ export interface FoodFoundryBackupImportPlan {
 }
 
 /** Validate a portable Food Foundry 2.1 recovery export before any stored record is changed. */
-export function prepareFoodFoundryBackupImport(input: unknown, now = Date.now()): FoodFoundryBackupImportPlan {
+export function prepareFoodFoundryBackupImport(input: unknown, _now = Date.now()): FoodFoundryBackupImportPlan {
   if (!isPlainRecord(input) || input.format !== 'curioid-food-foundry-workspace-export' ||
       input.version !== 1 || !isPlainRecord(input.cookbook) ||
       !isPlainRecord(input.expedition) || !isPlainRecord(input.preferences) ||
