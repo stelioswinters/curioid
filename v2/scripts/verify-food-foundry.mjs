@@ -6,7 +6,7 @@ import {
   prepareFoodFoundryMigration,
   readFoodFoundryLegacySources,
 } from '../src/experiences/food-foundry-core.ts';
-import { FOOD_FOUNDRY_INGREDIENT_COUNT, FOOD_FOUNDRY_RECIPE_COUNT, combineFoodFoundryItems, createFoodFoundryBaseItems, createFoodFoundryDiscoveryState, foodFoundryAuthoredRecipeForPair } from '../src/experiences/food-foundry-discovery.ts';
+import { FOOD_FOUNDRY_INGREDIENT_COUNT, FOOD_FOUNDRY_RECIPE_COUNT, addFoodFoundryCustomIngredient, buyFoodFoundryKitchenRule, buyFoodFoundryLineCookUpgrade, buyFoodFoundryRuleSlot, chooseNextFoodFoundryKitchenNote, combineFoodFoundryItems, createFoodFoundryBaseItems, createFoodFoundryDiscoveryState, equipFoodFoundryKitchenRule, foodFoundryAuthoredRecipeForPair, foodFoundryFlavorRate, foodFoundryPantryUnlockCost, tickFoodFoundryFlavor, unequipFoodFoundryKitchenRule, unlockFoodFoundryIngredient } from '../src/experiences/food-foundry-discovery.ts';
 
 const v2State = {
   version: 2,
@@ -233,6 +233,71 @@ assert.equal(experimentA.item.id, experimentB.item.id, 'Unknown pair IDs are det
 assert.equal(experimentA.xpGain, 2);
 assert.equal(experimentA.flavorReward.payout, 0, 'Unknown experiments never mint Kitchen Market Flavor.');
 assert.deepEqual(experimentStart.known, ['bacon','apple'], 'The pure engine does not mutate the source workspace.');
+
+
+const pantryStart = createFoodFoundryDiscoveryState();
+assert.equal(foodFoundryPantryUnlockCost(pantryStart), 25);
+const insufficient = unlockFoodFoundryIngredient(pantryStart, 'tomato');
+assert.equal(insufficient.status, 'insufficient-flavor');
+assert.equal(insufficient.state, pantryStart, 'An unaffordable unlock cannot mutate the pantry.');
+const pantryFunded = createFoodFoundryDiscoveryState({ game:{...pantryStart.game,flavor:25,lifetimeFlavor:100} });
+const tomatoUnlock = unlockFoodFoundryIngredient(pantryFunded, 'tomato');
+assert.equal(tomatoUnlock.status, 'unlocked');
+assert.equal(tomatoUnlock.cost, 25);
+assert.ok(tomatoUnlock.state.known.includes('tomato'));
+assert.equal(tomatoUnlock.state.game.flavor, 0);
+assert.equal(pantryFunded.game.flavor, 25, 'Pantry unlocks must leave the original workspace unchanged.');
+assert.equal(foodFoundryPantryUnlockCost(tomatoUnlock.state), 40);
+assert.equal(unlockFoodFoundryIngredient(tomatoUnlock.state, 'tomato').status, 'already-unlocked');
+assert.equal(unlockFoodFoundryIngredient(tomatoUnlock.state, 'heat').status, 'tool-item');
+
+const customStart = createFoodFoundryDiscoveryState();
+const customA = addFoodFoundryCustomIngredient(customStart, 'Blueberry leaves', 1700000010000);
+const customB = addFoodFoundryCustomIngredient(customStart, 'Blueberry leaves', 1700000010000);
+assert.equal(customA.status, 'added');
+assert.equal(customA.item.family, 'fruit');
+assert.equal(customA.item.kind, 'ingredient');
+assert.equal(customA.item.id, customB.item.id, 'Custom item identity is stable for the same operation input.');
+assert.equal(addFoodFoundryCustomIngredient(customA.state, 'Blueberry leaves').status, 'duplicate');
+assert.equal(addFoodFoundryCustomIngredient(customA.state, 'x').status, 'too-short');
+assert.deepEqual(customStart.known, ['bacon','apple']);
+
+let market = createFoodFoundryDiscoveryState({game:{...pantryStart.game,flavor:2000,lifetimeFlavor:2400}});
+const boughtRule = buyFoodFoundryKitchenRule(market, 'garden-glow');
+assert.equal(boughtRule.status, 'purchased');
+assert.equal(boughtRule.cost, 55);
+assert.ok(boughtRule.state.game.ownedRules.includes('garden-glow'));
+assert.equal(market.game.flavor, 2000, 'Market purchases must be immutable.');
+const equippedRule = equipFoodFoundryKitchenRule(boughtRule.state, 'garden-glow');
+assert.equal(equippedRule.status, 'equipped');
+assert.ok(equippedRule.state.game.equippedRules.includes('garden-glow'));
+assert.equal(equipFoodFoundryKitchenRule(equippedRule.state, 'garden-glow').status, 'already-equipped');
+const marketWithSlots = buyFoodFoundryRuleSlot(equippedRule.state);
+assert.equal(marketWithSlots.status, 'purchased');
+assert.equal(marketWithSlots.cost, 280);
+assert.equal(marketWithSlots.state.game.slots, 3);
+const lineCook = buyFoodFoundryLineCookUpgrade(marketWithSlots.state);
+assert.equal(lineCook.status, 'purchased');
+assert.equal(lineCook.cost, 125);
+assert.equal(lineCook.state.game.lineCookLevel, 1);
+assert.ok(foodFoundryFlavorRate(lineCook.state) >= 0);
+const nextNote = chooseNextFoodFoundryKitchenNote(lineCook.state);
+assert.deepEqual(nextNote.game.note.families, ['grain','dairy']);
+assert.equal(nextNote.game.note.complete, false);
+assert.deepEqual(lineCook.state.game.note.families, ['produce','spice']);
+
+const passiveState = createFoodFoundryDiscoveryState({
+  items:{ flatbread:{id:'flatbread',name:'Flatbread',family:'dish',kind:'dish',recipeInputs:['dough','heat'],sourceIngredients:['flour','water'],depth:2,rarity:'common'} },
+  known:['bacon','apple','flatbread'],
+  pairs:{ 'dough::heat':'flatbread' },
+  game:{...pantryStart.game,flavor:10,lifetimeFlavor:10,paidPairs:['dough::heat']},
+});
+const passiveRate = foodFoundryFlavorRate(passiveState);
+assert.ok(passiveRate > 0);
+const passiveTick = tickFoodFoundryFlavor(passiveState, 2);
+assert.ok(passiveTick.game.flavor > passiveState.game.flavor);
+assert.equal(passiveTick.game.flavor - passiveState.game.flavor, passiveRate * 2);
+assert.equal(passiveState.game.flavor, 10, 'Passive earnings must not mutate the caller state.');
 
 console.log('Food Foundry 2.1 Discovery Lab checks passed: 141 ingredients, 259 authored pairs, stable recipes, multi-step chains, idempotent discoveries, safe experiments and retained Kitchen Market rewards.');
 
