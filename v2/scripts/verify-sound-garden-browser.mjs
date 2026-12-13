@@ -94,6 +94,8 @@ try {
     await page.waitForFunction(id => document.querySelector('[data-sg-mode="' + id + '"][aria-selected="true"]'), mode);
     assert.equal(new URL(page.url()).searchParams.get('mode'), mode);
   }
+  await page.locator('[data-sg-mode="listening-room"]').click();
+  await page.waitForFunction(() => Boolean(document.querySelector('[data-sg-mode="listening-room"][aria-selected="true"]')));
 
   // Listening Room uses only a local oscillator, with no microphone permission.
   await page.locator('[data-action="listening-start"]').click();
