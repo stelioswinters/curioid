@@ -17,7 +17,7 @@ assert.ok(html.includes('pale_canopy_save_v10_backup'), 'Pre-import and pre-rese
 assert.ok(html.includes('preview.nextTrees') && !html.includes('preview.treesCount'), 'Prestige summary must use the actual next-tree property.');
 assert.ok(html.includes('function stopLoop') && html.includes('function startLoop'), 'The animation loop must pause when the document is hidden.');
 assert.ok(html.includes('activeTouches') && html.includes('pinchStartDistance'), 'Touch pan and pinch zoom support is missing.');
-assert.ok(html.includes('aria-pressed') && html.includes('role="button"'), 'Keyboard and screen-reader skill-tree controls are missing.');
+assert.ok(html.includes('aria-pressed') && html.includes('g.setAttribute("role", "button")'), 'Keyboard and screen-reader skill-tree controls are missing.');
 assert.ok(!html.includes('\u2014'), 'Em dashes must not be present in game source.');
 assert.equal(html.split('<script>').length - 1, 1, 'Pale Canopy should remain self-contained.');
 assert.ok(!html.includes('src="https://') && !html.includes('href="https://'), 'The game must not load remote dependencies.');
