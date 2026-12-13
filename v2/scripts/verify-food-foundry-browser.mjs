@@ -26,6 +26,20 @@ async function ownerRecords(page){
   db.close();return values.filter(record=>record.ownerAppId==='food-alchemy');
  });
 }
+async function clickFoodAction(page,selector){
+ await page.waitForFunction(()=>{
+  const root=document.querySelector('[data-experience-root]');
+  return Boolean(root)&&!root.inert&&!root.hasAttribute('aria-busy');
+ },{timeout:10000});
+ const action=page.locator(selector).first();
+ if(!await action.count())return false;
+ await action.click({timeout:10000});
+ await page.waitForFunction(()=>{
+  const root=document.querySelector('[data-experience-root]');
+  return Boolean(root)&&!root.inert&&!root.hasAttribute('aria-busy');
+ },{timeout:10000});
+ return true;
+}
 async function seed(context){
  const cookbook={
   version:2,known:['bacon','apple','flour','water'],items:{},pairs:{},log:[],trash:[{id:'trash-seed-batch',removedAt:1700000000000,items:[{id:'recoverable-spread',item:{id:'recoverable-spread',name:'Recoverable Spread',family:'pantry',kind:'component',summary:'A saved recovery fixture.',method:'Mix gently.',recipeInputs:['apple','flour'],sourceIngredients:['apple','flour'],depth:1,rarity:'common'},known:true,custom:true,pinned:false,workspace:false,base:false}],pairs:[['apple::flour','recoverable-spread']],log:[{a:'apple',b:'flour',result:'recoverable-spread',at:1700000000000}]}],xp:0,custom:[],pinned:[],shopping:[{id:'shopping-seed',text:'Fresh basil',done:false}],workspace:[],
@@ -135,14 +149,8 @@ try{
  await page.locator('[data-food-expedition-seed]').fill('browser-expedition-seed');
  await page.locator('[data-food-expedition-start]').click();
  await page.waitForFunction(()=>document.querySelector('[data-food-expedition-summary]')?.textContent?.includes('Service 1 of 6'));
- for(let i=0;i<3;i++){
-  const source=page.locator('[data-food-expedition-action="source"]');
-  if(await source.count())await source.first().click();
- }
- for(let i=0;i<3;i++){
-  const prepare=page.locator('[data-food-expedition-action="prepare"]');
-  if(await prepare.count())await prepare.first().click();
- }
+ for(let i=0;i<3;i++)await clickFoodAction(page,'[data-food-expedition-action="source"]');
+ for(let i=0;i<3;i++)await clickFoodAction(page,'[data-food-expedition-action="prepare"]');
  await page.locator('[data-food-expedition-action="cook"]').click();
  await page.waitForFunction(()=>document.querySelector('[data-food-expedition-summary]')?.textContent?.includes('Service 2 of 6'),{timeout:10000});
  const afterExpedition=await ownerRecords(page);
