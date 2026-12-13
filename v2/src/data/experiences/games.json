@@ -63,7 +63,8 @@
     "description": "A self-contained arcade of card, dice, wheel, scratch and cabinet games with its own free House Chips",
     "category": "games",
     "icon": "✦",
-    "featured": true
+    "featured": true,
+    "v2Path": "apps/spark-palace/"
   },
   {
     "id": "last-corridor",

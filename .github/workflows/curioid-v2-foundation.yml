@@ -244,6 +244,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:stratum-v-browser
+      - name: Exercise Spark Palace 2.1 wallet bridge, Daily Spark claim and phone layout in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:spark-palace-browser
       - name: Exercise the Espen Pro top-level editor and local project persistence
         working-directory: v2
         timeout-minutes: 5
