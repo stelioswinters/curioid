@@ -5,17 +5,21 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   title="Food Foundry 2.1 Preview | CURIOID"
   description="A private CURIOID 2.1 feature preview for Food Foundry's open-ended ingredient discovery and local Cookbook migration."
 >
-  <main class="foundry-page" data-experience-root aria-label="Food Foundry preview">
+  <main class="foundry-page" data-experience-root data-food-theme="aurora" aria-label="Food Foundry workspace">
     <header class="foundry-topbar">
       <a class="foundry-wordmark" href="/curioid/">CURIOID<span>.</span></a>
-      <a class="foundry-original" href="/curioid/original.html#curioid=food-alchemy">Open original Food Foundry ↗</a>
+      <div class="foundry-topbar-actions">
+        <button type="button" class="foundry-topbar-button" data-food-open-help>Help</button>
+        <button type="button" class="foundry-topbar-button" data-food-open-settings>Settings</button>
+        <a class="foundry-original" href="/curioid/original.html#curioid=food-alchemy">Open established edition ↗</a>
+      </div>
     </header>
 
     <section class="foundry-intro">
       <p class="foundry-eyebrow">CURIOID 2.1 / PRIVATE FEATURE PREVIEW</p>
       <h1>Food <span>Foundry</span></h1>
       <p>Combine ingredients freely, follow authored recipe chains, or experiment with new pairings. Your permanent Cookbook and Kitchen Market progress are stored separately from Expedition runs.</p>
-      <p class="foundry-preview-note">This 2.1 migration is still a feature preview. The established edition remains the compatibility route while the desktop workspace, Journal, Shopping List, kitchen timer, settings and help are completed.</p>
+      <p class="foundry-preview-note">Your discoveries, Kitchen Market, Expedition, Journal and personal tools live in one local workspace. The established edition remains available as a compatibility route while final parity work continues.</p>
     </section>
 
     <p class="foundry-status" data-food-status role="status" aria-live="polite">Preparing a read-only import of your existing Food Foundry saves...</p>
@@ -26,9 +30,61 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       <article><span>PASSIVE RATE</span><strong data-food-market-rate>+0/s</strong></article>
     </section>
 
+    <section class="foundry-desktop-shell" data-food-desktop-shell data-layout-mode="structured" aria-label="Food Foundry desktop workspace">
+      <div class="foundry-desktop-toolbar">
+        <div><span class="foundry-desktop-mark">✦</span><span><b>YOUR KITCHEN DESKTOP</b><small>PERSONAL WORKSPACE</small></span></div>
+        <div class="foundry-desktop-tools">
+          <button type="button" class="foundry-topbar-button" data-food-open-settings>Personalize</button>
+          <button type="button" class="foundry-topbar-button" data-food-open-help>How to play</button>
+        </div>
+      </div>
+      <div class="foundry-desktop-canvas" data-food-desktop-canvas>
+        <div class="foundry-desktop-icons" data-food-desktop-icons aria-label="Kitchen shortcuts">
+          <button type="button" class="foundry-desktop-icon" data-food-desktop-icon="discovery" data-food-desktop-target="food-panel-discovery"><span aria-hidden="true">🧪</span><b>Discovery Lab</b></button>
+          <button type="button" class="foundry-desktop-icon" data-food-desktop-icon="pantry" data-food-desktop-target="food-panel-pantry"><span aria-hidden="true">🧺</span><b>Pantry</b></button>
+          <button type="button" class="foundry-desktop-icon" data-food-desktop-icon="cookbook" data-food-desktop-target="food-panel-recipes"><span aria-hidden="true">📖</span><b>Cookbook</b></button>
+          <button type="button" class="foundry-desktop-icon" data-food-desktop-icon="expedition" data-food-desktop-target="food-panel-expedition"><span aria-hidden="true">🧭</span><b>Expedition</b></button>
+          <button type="button" class="foundry-desktop-icon" data-food-desktop-icon="journal" data-food-desktop-target="food-panel-journal"><span aria-hidden="true">📒</span><b>Journal</b></button>
+          <button type="button" class="foundry-desktop-icon" data-food-desktop-icon="market" data-food-desktop-target="food-panel-market"><span aria-hidden="true">✧</span><b>Kitchen Market</b></button>
+          <button type="button" class="foundry-desktop-icon" data-food-desktop-icon="shopping" data-food-desktop-target="food-panel-shopping"><span aria-hidden="true">🛒</span><b>Shopping List</b></button>
+          <button type="button" class="foundry-desktop-icon" data-food-desktop-icon="timer" data-food-desktop-target="food-panel-timer"><span aria-hidden="true">⏱️</span><b>Kitchen Timer</b></button>
+          <button type="button" class="foundry-desktop-icon" data-food-desktop-icon="trash" data-food-desktop-target="food-panel-trash"><span aria-hidden="true">🗑️</span><b>Trashcan</b></button>
+          <button type="button" class="foundry-desktop-icon" data-food-desktop-icon="settings" data-food-open-settings><span aria-hidden="true">⚙️</span><b>Settings</b></button>
+          <button type="button" class="foundry-desktop-icon" data-food-desktop-icon="help" data-food-open-help><span aria-hidden="true">❔</span><b>Help</b></button>
+        </div>
+        <div class="foundry-desktop-footer"><span>Drag shortcuts to arrange your desk.</span><span data-food-layout-label>STRUCTURED LAYOUT</span></div>
+      </div>
+    </section>
+
+    <dialog class="foundry-dialog" data-food-settings-dialog aria-labelledby="food-settings-title">
+      <div class="foundry-dialog-head"><div><p class="foundry-eyebrow">PERSONALIZE YOUR KITCHEN</p><h2 id="food-settings-title">Workspace Settings</h2></div><button type="button" class="foundry-dialog-close" data-food-close-dialog="settings" aria-label="Close settings">×</button></div>
+      <label class="foundry-setting-field">Colour theme
+        <select data-food-theme><option value="aurora">Aurora</option><option value="solar">Solar</option><option value="violet">Violet</option></select>
+        <small>Changes the appearance of this workspace only.</small>
+      </label>
+      <label class="foundry-setting-field">Desktop icon layout
+        <select data-food-icon-layout><option value="structured">Structured grid</option><option value="free">Free placement</option></select>
+        <small>In free placement, drag shortcuts or focus one and use the arrow keys to move it.</small>
+      </label>
+      <div class="foundry-dialog-actions"><button type="button" class="foundry-secondary" data-food-reset-icons>Reset icon positions</button><button type="button" class="foundry-primary" data-food-close-dialog="settings">Done</button></div>
+      <p class="foundry-prefs-status" data-food-prefs-status role="status" aria-live="polite">Workspace preferences save separately from Cookbook progress.</p>
+    </dialog>
+
+    <dialog class="foundry-dialog" data-food-help-dialog aria-labelledby="food-help-title">
+      <div class="foundry-dialog-head"><div><p class="foundry-eyebrow">A QUICK KITCHEN GUIDE</p><h2 id="food-help-title">Welcome to Food Foundry</h2></div><button type="button" class="foundry-dialog-close" data-food-close-dialog="help" aria-label="Close help">×</button></div>
+      <div class="foundry-help-content">
+        <section><h3>Discover freely</h3><p>Choose two items in Discovery Lab. Authored recipes keep their identities. Unknown combinations are clearly marked as experiments, not verified recipes.</p></section>
+        <section><h3>Grow your Cookbook</h3><p>Unlock Pantry ingredients, follow recipe chains, and keep your discoveries. The Trashcan lets you restore removed groups.</p></section>
+        <section><h3>Try an Expedition</h3><p>Six seeded services form a separate game mode. Temporary Service Coins never spend permanent Kitchen Market Flavor, and served rewards join your Cookbook.</p></section>
+        <section><h3>Keep your data safe</h3><p>Cookbook, Expedition and workspace preferences use separate records owned by Food Foundry. Original legacy save values are read-only migration sources. Export a recovery copy before major changes.</p></section>
+        <p class="foundry-help">Food Foundry is a virtual discovery game. Flavor profiles and generated experiments are not nutritional measurements or tested cooking advice. Check allergies and reliable food-safety guidance before preparing real food.</p>
+      </div>
+      <div class="foundry-dialog-actions"><button type="button" class="foundry-primary" data-food-close-dialog="help">Got it</button></div>
+    </dialog>
+
     <section class="foundry-layout">
       <div class="foundry-main">
-        <section class="foundry-panel">
+        <section class="foundry-panel" id="food-panel-discovery">
           <div class="foundry-section-heading">
             <div><p class="foundry-eyebrow">01 / OPEN-ENDED PLAY</p><h2>Discovery Lab</h2></div>
             <button type="button" class="foundry-secondary" data-food-surprise>Surprise me</button>
@@ -40,7 +96,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <div class="foundry-discovery-list" data-food-discovery-items aria-label="Known discoveries"></div>
         </section>
 
-        <section class="foundry-panel">
+        <section class="foundry-panel" id="food-panel-pantry">
           <div class="foundry-section-heading">
             <div><p class="foundry-eyebrow">02 / PERMANENT COLLECTION</p><h2>Pantry</h2></div>
             <span class="foundry-count">141 SOURCE INGREDIENTS</span>
@@ -55,7 +111,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <div class="foundry-pantry-list" data-food-pantry-list aria-label="Pantry ingredients"></div>
         </section>
 
-        <section class="foundry-panel">
+        <section class="foundry-panel" id="food-panel-recipes">
           <div class="foundry-section-heading">
             <div><p class="foundry-eyebrow">03 / SAVED DISCOVERIES</p><h2>Recipe Library</h2></div>
             <span class="foundry-count" data-food-recipe-count>0 DISCOVERIES</span>
@@ -64,7 +120,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <div class="foundry-recipe-list" data-food-recipes-list aria-label="Saved recipe discoveries"></div>
         </section>
 
-        <section class="foundry-panel">
+        <section class="foundry-panel" id="food-panel-trash">
           <div class="foundry-section-heading">
             <div><p class="foundry-eyebrow">04 / RECOVERY</p><h2>Trashcan</h2></div>
             <span class="foundry-count"><span data-food-trash-count>0</span> RECOVERABLE ITEMS</span>
@@ -74,7 +130,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <button type="button" class="foundry-secondary" data-food-trash-empty disabled>Empty Trash permanently</button>
         </section>
 
-        <section class="foundry-panel">
+        <section class="foundry-panel" id="food-panel-journal">
           <div class="foundry-section-heading">
             <div><p class="foundry-eyebrow">05 / YOUR HISTORY</p><h2>Kitchen Journal</h2></div>
           </div>
@@ -88,7 +144,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <div class="food-journal-list" data-food-journal-list aria-label="Recent discovery history"></div>
         </section>
 
-        <section class="foundry-panel">
+        <section class="foundry-panel" id="food-panel-shopping">
           <div class="foundry-section-heading">
             <div><p class="foundry-eyebrow">06 / PERSONAL CHECKLIST</p><h2>Shopping List</h2></div>
             <span class="foundry-count" data-food-shopping-count>0 TO BUY / 0 TOTAL</span>
@@ -102,7 +158,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <button type="button" class="foundry-secondary" data-food-shopping-clear disabled>Clear bought items</button>
         </section>
 
-        <section class="foundry-panel">
+        <section class="foundry-panel" id="food-panel-market">
           <div class="foundry-section-heading">
             <div><p class="foundry-eyebrow">07 / OPTIONAL META PROGRESSION</p><h2>Kitchen Market</h2></div>
             <span class="foundry-count">NO DISCOVERY DEADLINE</span>
@@ -119,7 +175,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       </div>
 
       <aside class="foundry-side">
-        <section class="foundry-panel foundry-expedition">
+        <section class="foundry-panel foundry-expedition" id="food-panel-expedition">
           <p class="foundry-eyebrow">04 / SEPARATE GAME MODE</p>
           <h2>Expedition</h2>
           <p class="foundry-copy">Play six seeded services independently from the open-ended Discovery Lab. Run-only Service Coins reset between runs. Successfully served dishes are added to your permanent Cookbook through a recoverable reward ledger.</p>
@@ -127,7 +183,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <div class="food-expedition-panel" data-food-expedition-panel aria-label="Six-service Expedition"></div>
           <span class="foundry-pending">SIX SERVICES / SEPARATE PROGRESSION</span>
         </section>
-        <section class="foundry-panel">
+        <section class="foundry-panel" id="food-panel-timer">
           <p class="foundry-eyebrow">KITCHEN UTILITY</p>
           <h2>Kitchen Timer</h2>
           <p class="foundry-copy">A simple timer for real-world cooking. It does not consume Flavor or affect game progress.</p>
@@ -258,6 +314,56 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     @media(max-width:900px){.foundry-layout{grid-template-columns:minmax(0,1fr) 250px}.foundry-pantry-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:700px){.foundry-page{width:calc(100% - 22px);padding-top:12px}.foundry-intro{padding:26px 0 2px}.foundry-layout{grid-template-columns:1fr}.foundry-discovery-list,.foundry-market-list{grid-template-columns:1fr}.foundry-stats{gap:7px}.foundry-stats article{padding:10px}.foundry-stats strong{font-size:16px}.foundry-section-heading{align-items:flex-start}.foundry-pantry-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(prefers-reduced-motion:reduce){.foundry-page *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+    .foundry-topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .foundry-topbar-button{min-height:34px;padding:7px 10px;border:1px solid #536a4b;border-radius:7px;background:#17231b;color:#d7e8c1;font-size:10px;font-weight:800}
+    .foundry-desktop-shell{overflow:hidden;border:1px solid #405943;border-radius:15px;background:#121b16;box-shadow:0 12px 38px #0005}
+    .foundry-desktop-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;border-bottom:1px solid #354837;background:linear-gradient(100deg,#1d2b20,#142018)}
+    .foundry-desktop-toolbar>div:first-child{display:flex;align-items:center;gap:10px;min-width:0}
+    .foundry-desktop-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid #739264;border-radius:9px;background:#293b28;color:#d8edaa;font-size:20px}
+    .foundry-desktop-toolbar b{display:block;color:#e9f1df;font:800 10px ui-monospace,monospace;letter-spacing:.13em}
+    .foundry-desktop-toolbar small{display:block;margin-top:3px;color:#91a58d;font:8px ui-monospace,monospace;letter-spacing:.1em}
+    .foundry-desktop-tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+    .foundry-desktop-canvas{position:relative;min-height:310px;padding:16px;background:radial-gradient(ellipse at 12% 18%,#324b3150,transparent 45%),linear-gradient(140deg,#17251a,#111b17 72%);overflow:hidden}
+    .foundry-desktop-icons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;min-height:246px;align-content:start}
+    .foundry-desktop-icon{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;min-width:0;min-height:84px;padding:9px 5px;border:1px solid transparent;border-radius:9px;background:transparent;color:#e8f0e2;text-align:center;touch-action:pan-y;user-select:none}
+    .foundry-desktop-icon:hover,.foundry-desktop-icon:focus-visible{border-color:#82996b;background:#b9df831c}
+    .foundry-desktop-icon>span{display:grid;place-items:center;width:38px;height:38px;border:1px solid #8da27580;border-radius:10px;background:#263a27;color:#edf4e0;font-size:20px;box-shadow:0 5px 12px #0003}
+    .foundry-desktop-icon>b{max-width:100%;font-size:10px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+    .foundry-desktop-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-top:1px solid #ffffff14;color:#9eb09b;font:9px ui-monospace,monospace}
+    .foundry-desktop-footer span:last-child{color:#c6d6ad}
+    .foundry-desktop-shell[data-layout-mode="free"] .foundry-desktop-icons{display:block;position:relative;min-height:280px}
+    .foundry-desktop-shell[data-layout-mode="free"] .foundry-desktop-icon{position:absolute;left:var(--food-x,0%);top:var(--food-y,0%);width:92px;min-height:82px;transform:translate(-5%,-5%);cursor:grab}
+    .foundry-desktop-shell[data-layout-mode="free"] .foundry-desktop-icon:active{cursor:grabbing}
+    .foundry-desktop-icon.is-moving{z-index:2;border-color:#b9df83;background:#b9df8329;box-shadow:0 8px 20px #0005}
+    .foundry-dialog{width:min(560px,calc(100% - 28px));max-width:560px;max-height:min(86vh,760px);padding:20px;border:1px solid #647b53;border-radius:14px;background:#131d16;color:#eaf1e4;box-shadow:0 25px 80px #000a}
+    .foundry-dialog::backdrop{background:#050a07c9;backdrop-filter:blur(5px)}
+    .foundry-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+    .foundry-dialog-head h2{color:#eef4e8}
+    .foundry-dialog-close{width:34px;height:34px;border:1px solid #536a4b;border-radius:8px;background:#1a281d;color:#dce9d3;font-size:22px;line-height:1}
+    .foundry-setting-field{display:grid;gap:7px;margin:12px 0;color:#e5efdc;font-size:12px;font-weight:750}
+    .foundry-setting-field select{width:100%;min-height:40px;padding:8px 10px;border:1px solid #465d42;border-radius:7px;background:#0d1510;color:#edf2e8}
+    .foundry-setting-field small{color:#91a392;font-size:10px;font-weight:400;line-height:1.45}
+    .foundry-dialog-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+    .foundry-prefs-status{min-height:16px;color:#9fb29c;font-size:10px;line-height:1.5}
+    .foundry-help-content{display:grid;gap:12px;max-height:58vh;overflow:auto}
+    .foundry-help-content section{padding:10px 12px;border:1px solid #2e4031;border-radius:8px;background:#172119}
+    .foundry-help-content h3{margin:0 0 5px;color:#d8e8c8;font-size:13px}
+    .foundry-help-content p{margin:0;color:#aabcae;font-size:11px;line-height:1.6}
+    .foundry-help-content>.foundry-help{margin:0}
+    .foundry-page[data-food-theme="solar"] .foundry-desktop-canvas{background:radial-gradient(ellipse at 12% 18%,#75603d4d,transparent 45%),linear-gradient(140deg,#29261a,#191b14 72%)}
+    .foundry-page[data-food-theme="solar"] .foundry-desktop-toolbar{background:linear-gradient(100deg,#342d1d,#211f16)}
+    .foundry-page[data-food-theme="solar"] .foundry-desktop-icon>span{border-color:#b69a5a80;background:#453821}
+    .foundry-page[data-food-theme="solar"] .foundry-panel,.foundry-page[data-food-theme="solar"] .foundry-stats article{border-color:#514932;background:#1c1b15}
+    .foundry-page[data-food-theme="solar"] .foundry-primary{border-color:#e4c274;background:#e4c274;color:#261f12}
+    .foundry-page[data-food-theme="solar"] .foundry-secondary{border-color:#827044;background:#282416;color:#e8d6a5}
+    .foundry-page[data-food-theme="violet"] .foundry-desktop-canvas{background:radial-gradient(ellipse at 12% 18%,#7854a54d,transparent 45%),linear-gradient(140deg,#211a30,#151320 72%)}
+    .foundry-page[data-food-theme="violet"] .foundry-desktop-toolbar{background:linear-gradient(100deg,#30233f,#1c1829)}
+    .foundry-page[data-food-theme="violet"] .foundry-desktop-icon>span{border-color:#a48ac980;background:#352644}
+    .foundry-page[data-food-theme="violet"] .foundry-panel,.foundry-page[data-food-theme="violet"] .foundry-stats article{border-color:#493958;background:#1c1725}
+    .foundry-page[data-food-theme="violet"] .foundry-primary{border-color:#c3a2eb;background:#c3a2eb;color:#21172c}
+    .foundry-page[data-food-theme="violet"] .foundry-secondary{border-color:#745a8d;background:#251d31;color:#dec8f6}
+    @media(max-width:980px){.foundry-desktop-icons{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    @media(max-width:700px){.foundry-desktop-toolbar{align-items:flex-start}.foundry-desktop-tools{max-width:45%}.foundry-desktop-canvas{min-height:300px;padding:10px}.foundry-desktop-icons{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.foundry-desktop-icon{min-height:74px;padding:7px 3px}.foundry-desktop-icon>span{width:34px;height:34px}.foundry-desktop-icon>b{font-size:9px}.foundry-desktop-shell[data-layout-mode="free"] .foundry-desktop-icons{display:grid;min-height:246px;grid-template-columns:repeat(3,minmax(0,1fr))}.foundry-desktop-shell[data-layout-mode="free"] .foundry-desktop-icon{position:relative;left:auto!important;top:auto!important;width:auto;min-height:74px;transform:none}.foundry-topbar-actions{justify-content:flex-end}.foundry-topbar-actions .foundry-original{width:100%;text-align:right}}
   </style>
 
   <script is:inline type="module" src="/curioid/generated/food-foundry.js"></script>
