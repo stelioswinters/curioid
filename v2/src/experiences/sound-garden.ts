@@ -144,7 +144,7 @@ export function createSoundGardenModule():ExperienceModule{
       const lifetime=new AbortController();
       const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
       const knownModes=new Set<string>(MODES.map(mode=>mode.id));
-      const requested=root.dataset.defaultMode||new URL(window.location.href).searchParams.get('mode')||'frequency-garden';
+      const requested=new URL(window.location.href).searchParams.get('mode')||root.dataset.defaultMode||'frequency-garden';
 
       const setAppStatus=(message:string,tone:'normal'|'good'|'warning'='normal')=>{
         appStatus.textContent=message;appStatus.dataset.tone=tone;
