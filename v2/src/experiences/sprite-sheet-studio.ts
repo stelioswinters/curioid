@@ -164,7 +164,7 @@ export function drawSpriteFrame(
   const detailCount = Math.floor(settings.detail / 100 * 8);
   for (let i = 0; i < detailCount; i += 1) {
     const angle = i * 2.4 + index * 0.2;
-    context.fillStyle = colors[(i + 1) % colors.length];
+    context.fillStyle = colors[(i + 1) % colors.length] ?? colors[0];
     context.beginPath(); context.arc(Math.cos(angle) * size * 0.42, Math.sin(angle) * size * 0.45, size * (0.02 + settings.detail / 100 * 0.018), 0, Math.PI * 2); context.fill();
   }
   if (walking) {
@@ -324,7 +324,11 @@ export function createSpriteSheetStudioModule(): ExperienceModule {
         }
       };
       const applySettings = () => { frame = 0; render(); };
-      const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
+      const pick = <T,>(items: readonly T[]): T => {
+        const selected = items[Math.floor(Math.random() * items.length)];
+        if (selected === undefined) throw new Error('Cannot remix an empty choice list.');
+        return selected;
+      };
       const onSettingsChange = () => { applySettings(); };
       [bodySelect, motionSelect, paletteSelect].forEach((control) => control.addEventListener('change', onSettingsChange, { signal: listeners.signal }));
       [framesInput, speedInput, detailInput].forEach((control) => control.addEventListener('input', onSettingsChange, { signal: listeners.signal }));
