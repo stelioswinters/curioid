@@ -40,7 +40,7 @@ try {
   const [collectionDownload] = await Promise.all([
     page.waitForEvent('download'), page.locator('[data-action="idea-export-all"]').click(),
   ]);
-  assert.equal(collectionDownload.suggestedFilename(), 'idea-tumbler-seeds.json');
+  assert.equal(collectionDownload.suggestedFilename(), 'curioid-idea-seeds.json');
   await page.locator('[data-seed-remove]').nth(1).click();
   await page.waitForFunction(() => document.querySelector('[data-idea-saved]')?.getAttribute('data-seed-count') === '1');
   assert.equal(await page.evaluate(() => localStorage.getItem('curioid-idea-seeds-v1')), JSON.stringify(legacy));
