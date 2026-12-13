@@ -6,6 +6,7 @@ import {
   prepareFoodFoundryMigration,
   readFoodFoundryLegacySources,
 } from '../src/experiences/food-foundry-core.ts';
+import { FOOD_FOUNDRY_INGREDIENT_COUNT, FOOD_FOUNDRY_RECIPE_COUNT, combineFoodFoundryItems, createFoodFoundryBaseItems, createFoodFoundryDiscoveryState, foodFoundryAuthoredRecipeForPair } from '../src/experiences/food-foundry-discovery.ts';
 
 const v2State = {
   version: 2,
@@ -166,5 +167,71 @@ assert.throws(() => prepareFoodFoundryMigration({
   [FOOD_FOUNDRY_LEGACY_KEYS.theme]: null,
   [FOOD_FOUNDRY_LEGACY_KEYS.iconLayout]: null,
 }), /unsupported or incomplete version 2 format/);
+
+
+assert.equal(FOOD_FOUNDRY_INGREDIENT_COUNT, 141);
+assert.equal(FOOD_FOUNDRY_RECIPE_COUNT, 259);
+assert.deepEqual(createFoodFoundryBaseItems().flour, {
+  id: 'flour', name: 'Flour', family: 'grain', kind: 'ingredient',
+  summary: 'A pantry ingredient in the grain family.', depth: 0, rarity: 'common',
+});
+assert.equal(foodFoundryAuthoredRecipeForPair('flour', 'water')?.id, 'dough');
+assert.equal(foodFoundryAuthoredRecipeForPair('water', 'flour')?.id, 'dough', 'Authored pair lookup is order-independent.');
+
+let discovery = createFoodFoundryDiscoveryState();
+const dough = combineFoodFoundryItems(discovery, 'flour', 'water', 1700000000000);
+assert.equal(dough.item.id, 'dough');
+assert.equal(dough.item.kind, 'component');
+assert.deepEqual(dough.item.recipeInputs, ['flour', 'water']);
+assert.equal(dough.xpGain, 10);
+discovery = dough.state;
+const doughRepeat = combineFoodFoundryItems(discovery, 'water', 'flour', 1700000001000);
+assert.equal(doughRepeat.fresh, false);
+assert.equal(doughRepeat.item.id, 'dough');
+assert.equal(doughRepeat.state, discovery, 'Repeating an authored pairing is idempotent.');
+
+const flatbread = combineFoodFoundryItems(discovery, 'dough', 'heat', 1700000002000);
+assert.equal(flatbread.item.id, 'flatbread');
+assert.equal(flatbread.item.kind, 'dish');
+assert.deepEqual(flatbread.item.sourceIngredients, ['flour', 'water']);
+assert.equal(flatbread.flavorReward.eligible, true);
+assert.ok(flatbread.state.game.passiveBase > 0);
+assert.ok(flatbread.state.game.paidPairs.includes('dough::heat'));
+discovery = flatbread.state;
+const yeastDough = combineFoodFoundryItems(discovery, 'yeast', 'dough', 1700000003000);
+assert.equal(yeastDough.item.id, 'risen-dough');
+const loaf = combineFoodFoundryItems(yeastDough.state, 'heat', 'risen-dough', 1700000004000);
+assert.equal(loaf.item.id, 'loaf-bread');
+assert.deepEqual(loaf.item.sourceIngredients, ['flour', 'water', 'yeast']);
+assert.ok(loaf.state.known.includes('loaf-bread'), 'Multi-step recipe chains become valid next-stage ingredients.');
+
+const marketStart = createFoodFoundryDiscoveryState({
+  items: { 'baked-potato': { id:'baked-potato', name:'Baked potato', family:'dish', kind:'dish', recipeInputs:['potato','heat'], sourceIngredients:['potato'], depth:1, rarity:'common' } },
+  known: ['bacon','apple','baked-potato'],
+  pairs: { 'heat::potato':'baked-potato' },
+  game: { schemaVersion:1,flavor:0,lifetimeFlavor:0,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:['garden-glow','balanced-pair','layered-pantry'],equippedRules:['garden-glow','balanced-pair','layered-pantry'],paidPairs:[],claimedMilestones:[],note:{families:['produce','spice'],complete:false},lastPayout:0 },
+});
+const cheesyPotato = combineFoodFoundryItems(marketStart, 'cheese', 'baked-potato', 1700000005000);
+assert.equal(cheesyPotato.item.id, 'cheese-baked-potato');
+assert.deepEqual(cheesyPotato.flavorReward.applied, ['Garden Glow','Balanced Pair','Layered Pantry']);
+assert.ok(cheesyPotato.flavorReward.payout > cheesyPotato.flavorReward.base);
+assert.ok(cheesyPotato.state.game.flavor > 0);
+assert.ok(cheesyPotato.state.game.lifetimeFlavor >= cheesyPotato.state.game.flavor);
+assert.ok(cheesyPotato.state.game.paidPairs.includes('baked-potato::cheese'));
+
+const experimentStart = createFoodFoundryDiscoveryState();
+const experimentA = combineFoodFoundryItems(experimentStart, 'blueberry', 'bacon', 1700000006000);
+const experimentB = combineFoodFoundryItems(experimentStart, 'bacon', 'blueberry', 1700000007000);
+assert.equal(experimentA.item.kind, 'experiment');
+assert.equal(experimentA.item.family, 'experiment');
+assert.match(experimentA.item.name, /^Experiment:/);
+assert.match(experimentA.item.summary, /unverified/i);
+assert.match(experimentA.item.method, /not.*cooking instructions/i);
+assert.equal(experimentA.item.id, experimentB.item.id, 'Unknown pair IDs are deterministic regardless of ingredient order.');
+assert.equal(experimentA.xpGain, 2);
+assert.equal(experimentA.flavorReward.payout, 0, 'Unknown experiments never mint Kitchen Market Flavor.');
+assert.deepEqual(experimentStart.known, ['bacon','apple'], 'The pure engine does not mutate the source workspace.');
+
+console.log('Food Foundry 2.1 Discovery Lab checks passed: 141 ingredients, 259 authored pairs, stable recipes, multi-step chains, idempotent discoveries, safe experiments and retained Kitchen Market rewards.');
 
 console.log('Food Foundry 2.1 migration contracts passed: canonical owner, read-only v2/v1 sources, bounded validation, separate Expedition and preferences records, resumable idempotent journal and fail-closed recovery.');
