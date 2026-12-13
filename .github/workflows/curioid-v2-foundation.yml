@@ -187,6 +187,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:vanta-deck-browser
+      - name: Exercise D4RK L00P3R pads, sequencer, sound library, tempo and live recording in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:dark-looper-browser
       - name: Exercise Listening Room and Pixel Weather nested studio modes
         working-directory: v2
         timeout-minutes: 5
