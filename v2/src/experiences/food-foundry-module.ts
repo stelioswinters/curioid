@@ -190,6 +190,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     const expedition=root.querySelector<HTMLElement>('[data-food-expedition-summary]');
     const expeditionPanel=root.querySelector<HTMLElement>('[data-food-expedition-panel]');
     const recipes=root.querySelector<HTMLElement>('[data-food-recipes-list]');
+    const recipeSearch=root.querySelector<HTMLInputElement>('[data-food-recipe-search]');
     const trash=root.querySelector<HTMLElement>('[data-food-trash-list]');
     const recipeCount=root.querySelector<HTMLElement>('[data-food-recipe-count]');
     const trashCount=root.querySelector<HTMLElement>('[data-food-trash-count]');
@@ -220,12 +221,19 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     const themeSelect=root.querySelector<HTMLSelectElement>('[data-food-theme]');
     const iconLayoutSelect=root.querySelector<HTMLSelectElement>('[data-food-icon-layout]');
     const preferencesStatus=root.querySelector<HTMLElement>('[data-food-prefs-status]');
+    const backupFileInput=root.querySelector<HTMLInputElement>('[data-food-import-file]');
+    const backupRestoreButton=root.querySelector<HTMLButtonElement>('[data-food-import]');
+    const backupStatus=root.querySelector<HTMLElement>('[data-food-import-status]');
     const baseItems=createFoodFoundryBaseItems();
-    if(!status||!selection||!discoveries||!pantry||!market||!recipes||!trash||!recipeCount||!trashCount||!trashEmpty||!journal||!journalDiscoveries||!journalDishes||!journalItems||!journalXp||!shopping||!shoppingInput||!shoppingCount||!shoppingClear||!timerDisplay||!timerStatus||!timerMinutes||!marketBalance||!marketRate||!note||!count||!expedition||!expeditionPanel||!combineButton||!selectedOutput||!search||!customInput||!customStatus||!desktopShell||!desktopCanvas||!desktopIcons||!desktopLayoutLabel||!settingsDialog||!helpDialog||!themeSelect||!iconLayoutSelect||!preferencesStatus){
+    if(!status||!selection||!discoveries||!pantry||!market||!recipes||!recipeSearch||!trash||!recipeCount||!trashCount||!trashEmpty||!journal||!journalDiscoveries||!journalDishes||!journalItems||!journalXp||!shopping||!shoppingInput||!shoppingCount||!shoppingClear||!timerDisplay||!timerStatus||!timerMinutes||!marketBalance||!marketRate||!note||!count||!expedition||!expeditionPanel||!combineButton||!selectedOutput||!search||!customInput||!customStatus||!desktopShell||!desktopCanvas||!desktopIcons||!desktopLayoutLabel||!settingsDialog||!helpDialog||!themeSelect||!iconLayoutSelect||!preferencesStatus||!backupFileInput||!backupRestoreButton||!backupStatus){
       throw new Error('Food Foundry 2.1 preview is missing a required interface element.');
+    }
+    if(storage.ownerAppId!==FOOD_FOUNDRY_MANIFEST.storage.owner||storage.namespace!==FOOD_FOUNDRY_MANIFEST.storage.namespace||storage.schemaVersion!==FOOD_FOUNDRY_MANIFEST.storage.schemaVersion){
+      throw new Error('Food Foundry storage owner or schema does not match its canonical manifest.');
     }
     let disposed=false,paused=false,readOnly=false,busy=false,preferencesReadOnly=false;
     let state=createFoodFoundryDiscoveryState(),cookbookRecord:StoredRecord|null=null,expeditionRecord:StoredRecord|null=null,preferencesRecord:StoredRecord|null=null,expeditionPayload:unknown=null,expeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.createStore(),preferencesPayload:unknown=null;
+    let pendingBackupPlan:FoodFoundryBackupImportPlan|null=null;
     let preferences:FoodFoundryWorkspacePreferences={...DEFAULT_FOOD_FOUNDRY_PREFERENCES,iconLayout:{...DEFAULT_FOOD_FOUNDRY_PREFERENCES.iconLayout,positions:{},itemPositions:{}}};
     let preferencesWriteQueue=Promise.resolve();
     let pendingWorkspacePreferences:FoodFoundryWorkspacePreferences|null=null;
