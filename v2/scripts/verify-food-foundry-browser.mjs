@@ -180,6 +180,13 @@ try{
  assert.equal(await page.locator('[data-food-known-count]').textContent(),'6');
  assert.equal(await page.locator('[data-food-journal-discoveries]').textContent(),'2');
  assert.match(await page.locator('[data-food-journal-list]').textContent(),/Dough/);
+ await page.locator('[data-food-recipe-search]').fill('dough');
+ await page.waitForFunction(()=>document.querySelector('[data-food-recipe-count]')?.textContent?.includes('MATCHES'));
+ assert.equal(await page.locator('[data-food-recipes-list] .food-recipe-entry').count(),1);
+ assert.match(await page.locator('[data-food-recipes-list]').textContent(),/Dough/);
+ await page.locator('[data-food-recipe-search]').fill('no-such-discovery');
+ assert.match(await page.locator('[data-food-recipes-list]').textContent(),/No saved discoveries match/);
+ await page.locator('[data-food-recipe-search]').fill('');
  page.on('dialog',dialog=>{void dialog.accept();});
  await page.locator('[data-food-trash-item="dough"]').click();
  await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Moved Dough to Trash'));
@@ -213,8 +220,86 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>{const status=document.querySelector('[data-food-status]');return status?.dataset.tone==='good'&&status.textContent.includes('Expedition');},{timeout:15000});
  await page.waitForFunction(()=>document.querySelector('[data-food-expedition-summary]')?.textContent?.includes('Service 2 of 6'));
- const reloadedRecords=await ownerRecords(page);
+ let reloadedRecords=await ownerRecords(page);
  assert.equal(reloadedRecords.find(record=>record.id==='expedition').payload.store.rewardLedger.length,1,'A reload must not duplicate the served order.');
+ const beforeImportCookbook=JSON.parse(JSON.stringify(reloadedRecords.find(record=>record.id==='cookbook').payload));
+ const beforeImportExpedition=JSON.parse(JSON.stringify(reloadedRecords.find(record=>record.id==='expedition').payload));
+ const beforeImportPreferences=JSON.parse(JSON.stringify(reloadedRecords.find(record=>record.id==='preferences').payload));
+ const invalidBackup={format:'another-app-export',version:1};
+ await page.locator('[data-food-import-file]').setInputFiles({name:'invalid-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(invalidBackup))});
+ await page.waitForFunction(()=>document.querySelector('[data-food-import-status]')?.textContent?.includes('not a supported Food Foundry'));
+ assert.equal(await page.locator('[data-food-import]').isDisabled(),true,'An invalid backup must never enable restore.');
+ assert.deepEqual((await ownerRecords(page)).find(record=>record.id==='cookbook').payload,beforeImportCookbook,'Invalid backup selection must not alter Cookbook data.');
+ const backupCookbookState=JSON.parse(JSON.stringify(beforeImportCookbook.state));
+ backupCookbookState.shopping=[...(backupCookbookState.shopping||[]),{id:'shop-backup-restore',text:'Backup restored',done:false}];
+ const backupPreferences=JSON.parse(JSON.stringify(beforeImportPreferences));
+ backupPreferences.preferences.theme='solar';
+ const portableBackup={
+   format:'curioid-food-foundry-workspace-export',
+   version:1,
+   exportedAt:new Date().toISOString(),
+   cookbook:backupCookbookState,
+   expedition:beforeImportExpedition,
+   preferences:backupPreferences,
+ };
+ await page.locator('[data-food-import-file]').setInputFiles({name:'food-foundry-valid-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(portableBackup))});
+ await page.waitForFunction(()=>document.querySelector('[data-food-import-status]')?.textContent?.includes('Validated recovery file'));
+ assert.equal(await page.locator('[data-food-import]').isEnabled(),true);
+ await page.locator('[data-food-import]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('backup restored'),{timeout:15000});
+ let restoredRecords=await ownerRecords(page);
+ assert.ok(restoredRecords.find(record=>record.id==='cookbook').payload.state.shopping.some(item=>item.text==='Backup restored'));
+ assert.equal(restoredRecords.find(record=>record.id==='preferences').payload.preferences.theme,'solar');
+ assert.equal(restoredRecords.find(record=>record.id==='restore-journal').payload.status,'committed');
+ assert.equal(restoredRecords.find(record=>record.id==='expedition').payload.store.activeRun.day,2,'The Expedition was restored from the backup without resetting its progress.');
+ assert.deepEqual(await page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(sources)),sources,'Backup restore must not write or delete legacy 1.0 keys.');
+ const interrupted=await page.evaluate(async()=>{
+   const [driverModule,appModule]=await Promise.all([
+     import('/curioid/src/lib/storage/driver.ts'),
+     import('/curioid/src/lib/storage/app-storage.ts'),
+   ]);
+   const driver=new driverModule.IndexedDbRecordStorageDriver(indexedDB);
+   const storage=appModule.createAppStorage({appId:'food-alchemy',namespace:'food-alchemy/workspace',schemaVersion:1},driver);
+   const records=await storage.list();
+   const previous={
+     cookbook:records.find(record=>record.id==='cookbook'),
+     expedition:records.find(record=>record.id==='expedition'),
+     preferences:records.find(record=>record.id==='preferences'),
+   };
+   if(!previous.cookbook||!previous.expedition||!previous.preferences)throw new Error('Restore recovery fixture is missing an owner record.');
+   const targetCookbook={...previous.cookbook.payload,state:{...previous.cookbook.payload.state,xp:(previous.cookbook.payload.state.xp||0)+1}};
+   const fingerprint=value=>{
+     let hash=0xcbf29ce484222325n;const mask=0xffffffffffffffffn;
+     for(const byte of new TextEncoder().encode(JSON.stringify(value))){hash^=BigInt(byte);hash=(hash*0x100000001b3n)&mask;}
+     return hash.toString(16).padStart(16,'0');
+   };
+   const journalRecord=records.find(record=>record.id==='restore-journal');
+   const journal={
+     format:'curioid-food-foundry-restore-journal',version:1,transactionId:'restore-interrupted-browser-test',
+     status:'pending',startedAt:new Date().toISOString(),
+     before:{
+       cookbook:{updatedAt:previous.cookbook.updatedAt,payload:previous.cookbook.payload},
+       expedition:{updatedAt:previous.expedition.updatedAt,payload:previous.expedition.payload},
+       preferences:{updatedAt:previous.preferences.updatedAt,payload:previous.preferences.payload},
+     },
+     targetHashes:{
+       cookbook:fingerprint(targetCookbook),
+       expedition:fingerprint(previous.expedition.payload),
+       preferences:fingerprint(previous.preferences.payload),
+     },
+   };
+   const savedJournal=await storage.compareAndPut('restore-journal',journalRecord?.updatedAt??null,journal);
+   if(!savedJournal)throw new Error('Could not create an interrupted restore journal fixture.');
+   const savedCookbook=await storage.compareAndPut('cookbook',previous.cookbook.updatedAt,targetCookbook);
+   if(!savedCookbook)throw new Error('Could not create a partially applied restore fixture.');
+   return {beforeXp:previous.cookbook.payload.state.xp,afterXp:targetCookbook.state.xp};
+ });
+ assert.equal(interrupted.afterXp,interrupted.beforeXp+1);
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.dataset.tone==='good'&&document.querySelector('[data-food-status]')?.textContent?.includes('Expedition'),{timeout:15000});
+ restoredRecords=await ownerRecords(page);
+ assert.equal(restoredRecords.find(record=>record.id==='cookbook').payload.state.xp,interrupted.beforeXp,'An interrupted restore must roll the Cookbook back to its saved payload.');
+ assert.equal(restoredRecords.find(record=>record.id==='restore-journal').payload.status,'rolled-back','An interrupted restore journal must be finalized as rolled back.');
  await page.locator('[data-food-export]').click();
  assert.deepEqual(await page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(sources)),sources);
  await page.setViewportSize({width:390,height:844});
