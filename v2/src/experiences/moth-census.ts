@@ -82,7 +82,7 @@ export const MOTH_CENSUS_MANIFEST: ExperienceManifest = Object.freeze({
   storage: {
     owner: 'moth-census', namespace: 'moth-census/records', schemaVersion: 1,
     migrationIds: ['moth-census-best-score-v1'],
-    legacySources: [{ kind: 'local-storage', name: LEGACY_BEST_KEY, access: 'read-only', notes: 'Best score only. Never write or remove the original key.' }],
+    legacySources: [{ kind: 'local-storage', name: LEGACY_BEST_KEY, access: 'read-only', notes: 'Best score only. Never write or remove the original key.' }] as const,
   },
   nestedModeIds: [] as const,
 });
@@ -99,7 +99,7 @@ function readLegacyBestScore(): number {
     return Number.isSafeInteger(score) && score >= 0 ? score : 0;
   } catch { return 0; }
 }
-function recoveryDownload(raw: string): void {
+function downloadRecovery(raw: string): void {
   const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
   const link = document.createElement('a'); link.href = url; link.download = 'moth-census-recovery.json';
   link.hidden = true; document.body.append(link); link.click(); link.remove();
@@ -147,7 +147,7 @@ export function createMothCensusModule(storage: AppStorage): ExperienceModule {
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
     const setStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
-      status.textContent = message; overlayStatus.textContent = message.split(' / ')[0].toUpperCase();
+      status.textContent = message; overlayStatus.textContent = (message.split(' / ')[0] ?? message).toUpperCase();
       status.dataset.tone = tone;
     };
     const setRecovery = (message: string, raw: string | null) => {
@@ -227,7 +227,7 @@ export function createMothCensusModule(storage: AppStorage): ExperienceModule {
 
     const population = () => Number(populationInput.value);
     const movement = () => Number(movementInput.value) / 100;
-    const condition = (): MothNightCondition => nightInput.value;
+    const condition = (): MothNightCondition => nightInput.value as MothNightCondition;
     const drawMoth = (context2d: CanvasRenderingContext2D, moth: CensusMoth) => {
       const size = moth.size * Math.max(0.7, Math.min(width, height) / 560);
       const wing = reducedMotion ? 0 : Math.sin(elapsed * 2 + moth.phase) * 0.12;
@@ -259,7 +259,7 @@ export function createMothCensusModule(storage: AppStorage): ExperienceModule {
       ctx.fillStyle = '#ecd9ad'; ctx.beginPath();
       ctx.arc(width * 0.5, height * 0.42, Math.max(6, Math.min(width, height) * 0.018), 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#b89a70'; ctx.fillRect(width * 0.5 - 2, height * 0.42 + 10, 4, height * 0.16);
-      moths.forEach(drawMoth);
+      moths.forEach(moth => drawMoth(ctx, moth));
       if (document.activeElement === canvas) {
         const x = cursor.x * width, y = cursor.y * height; ctx.save();
         ctx.strokeStyle = '#d6ff69'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2);

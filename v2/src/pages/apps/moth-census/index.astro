@@ -66,7 +66,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         appId: MOTH_CENSUS_MANIFEST.storage.owner,
         namespace: MOTH_CENSUS_MANIFEST.storage.namespace,
         schemaVersion: MOTH_CENSUS_MANIFEST.storage.schemaVersion,
-        legacySources: MOTH_CENSUS_MANIFEST.storage.legacySources,
+        legacySources: MOTH_CENSUS_MANIFEST.storage.legacySources ?? [],
       }, new IndexedDbRecordStorageDriver());
 
       void host.mount(
