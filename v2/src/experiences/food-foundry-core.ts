@@ -341,6 +341,73 @@ export function prepareFoodFoundryMigration(snapshot: FoodFoundryLegacySnapshot,
     preferences: preferencesPayload,
   });
 }
+
+export interface FoodFoundryBackupImportPlan {
+  readonly migrationId: string;
+  readonly cookbook: JsonValue;
+  readonly expedition: JsonValue;
+  readonly preferences: JsonValue;
+}
+
+/** Validate a portable Food Foundry 2.1 recovery export before any stored record is changed. */
+export function prepareFoodFoundryBackupImport(input: unknown, now = Date.now()): FoodFoundryBackupImportPlan {
+  if (!isPlainRecord(input) || input.format !== 'curioid-food-foundry-workspace-export' ||
+      input.version !== 1 || !isPlainRecord(input.cookbook) ||
+      !isPlainRecord(input.expedition) || !isPlainRecord(input.preferences) ||
+      input.expedition.format !== 'curioid-food-foundry-expedition' || input.expedition.version !== 1 ||
+      input.preferences.format !== 'curioid-food-foundry-preferences' || input.preferences.version !== 1 ||
+      !isPlainRecord(input.preferences.preferences)) {
+    throw new Error('This is not a supported Food Foundry 2.1 recovery file. No saved records were changed.');
+  }
+  if (input.exportedAt !== undefined && (typeof input.exportedAt !== 'string' || !Number.isFinite(Date.parse(input.exportedAt)))) {
+    throw new Error('The Food Foundry recovery file has an invalid export date.');
+  }
+  const cookbookState = validateV2State(input.cookbook);
+  if (Object.prototype.hasOwnProperty.call(cookbookState, 'expedition')) {
+    throw new Error('The recovery file mixes Cookbook and Expedition ownership. Its data was not imported.');
+  }
+  const expeditionStore = validateExpedition(input.expedition.store);
+  const preferenceSource = input.preferences.preferences;
+  if (typeof preferenceSource.theme !== 'string' || !isPlainRecord(preferenceSource.iconLayout)) {
+    throw new Error('The recovery file contains unsupported workspace preferences.');
+  }
+  const preferences = validatePreferences(preferenceSource.theme, JSON.stringify(preferenceSource.iconLayout));
+  const fingerprintInput = {
+    cookbook: JSON.stringify(cookbookState),
+    expedition: JSON.stringify(expeditionStore),
+    preferences: JSON.stringify(preferences),
+  };
+  const migrationId = 'food-foundry-backup-' + fingerprint(fingerprintInput);
+  const cookbookPayload = {
+    format: 'curioid-food-foundry-cookbook',
+    version: 1,
+    migrationId,
+    sourceFormat: 'v2',
+    state: cookbookState,
+  } as JsonValue;
+  const expeditionPayload = {
+    format: 'curioid-food-foundry-expedition',
+    version: 1,
+    migrationId,
+    store: expeditionStore,
+  } as JsonValue;
+  const preferencesPayload = {
+    format: 'curioid-food-foundry-preferences',
+    version: 1,
+    migrationId,
+    preferences,
+  } as JsonValue;
+  assertJsonValue(cookbookPayload, 'Imported Food Foundry Cookbook');
+  assertJsonValue(expeditionPayload, 'Imported Food Foundry Expedition');
+  assertJsonValue(preferencesPayload, 'Imported Food Foundry preferences');
+  return Object.freeze({
+    migrationId,
+    cookbook: cookbookPayload,
+    expedition: expeditionPayload,
+    preferences: preferencesPayload,
+  });
+}
+
 function samePayload(a: unknown, b: unknown): boolean {
   try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
 }
