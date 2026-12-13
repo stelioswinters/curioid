@@ -25,9 +25,26 @@ export interface FoodFoundryShoppingItem {
   readonly text: string;
   readonly done: boolean;
 }
+export interface FoodFoundryTrashItemRecord {
+  readonly id: string;
+  readonly item: FoodFoundryItem;
+  readonly known: boolean;
+  readonly custom: boolean;
+  readonly pinned: boolean;
+  readonly workspace: boolean;
+  readonly base: boolean;
+}
+export interface FoodFoundryTrashBatch {
+  readonly id: string;
+  readonly removedAt: number;
+  readonly items: FoodFoundryTrashItemRecord[];
+  readonly pairs: Array<[string,string]>;
+  readonly log: Array<Record<string,unknown>>;
+}
 export interface FoodFoundryDiscoveryState {
   version: 2; known: string[]; items: Record<string, FoodFoundryItem>; pairs: Record<string, string>;
-  log: Array<Record<string, unknown>>; xp: number; custom?: string[]; shopping?: FoodFoundryShoppingItem[];
+  log: Array<Record<string, unknown>>; xp: number; custom?: string[]; pinned?: string[];
+  workspace?: string[]; trash?: FoodFoundryTrashBatch[]; shopping?: FoodFoundryShoppingItem[];
   game?: FoodFoundryKitchenGame | null;
   [key: string]: unknown;
 }
@@ -150,32 +167,38 @@ const ingredientFlavor: Record<string, Record<string, number>> = {
   mushroom:{umami:48,savory:24,aromatic:20,bitter:5,sour:3},olive:{salty:26,savory:21,umami:17,aromatic:28,bitter:8},
 };
 function normalizeFlavorProfile(raw: Record<string, number>): Record<string, number> {
-  const values = flavorKeys.map(key => Math.max(0, Number(raw[key]) || 0));
-  const total = values.reduce((sum, value) => sum + value, 0) || 1;
-  const scaled = values.map(value => value / total * 100);
-  const floors = scaled.map(Math.floor);
-  let left = 100 - floors.reduce((sum, value) => sum + value, 0);
-  const order = scaled.map((value, index) => ({ index, fraction: value - floors[index] })).sort((a,b) => b.fraction - a.fraction || a.index - b.index);
-  for (let i = 0; i < left; i++) floors[order[i % order.length].index]++;
-  return Object.fromEntries(flavorKeys.map((key, index) => [key, floors[index]]));
+  const values=flavorKeys.map(key=>Math.max(0,Number(raw[key])||0));
+  const total=values.reduce((sum,value)=>sum+value,0)||1;
+  const scaled=values.map(value=>value/total*100);
+  const floors=scaled.map(Math.floor);
+  const left=100-floors.reduce((sum,value)=>sum+value,0);
+  const order=scaled.map((value,index)=>({index,fraction:value-(floors[index]??0)}))
+    .sort((a,b)=>b.fraction-a.fraction||a.index-b.index);
+  if(order.length){
+    for(let i=0;i<left;i++){
+      const target=order[i%order.length];
+      if(target)floors[target.index]=(floors[target.index]??0)+1;
+    }
+  }
+  return Object.fromEntries(flavorKeys.map((key,index)=>[key,floors[index]??0]));
 }
 function flavorProfileForItem(state: FoodFoundryDiscoveryState, item: FoodFoundryItem): Record<string, number> {
-  const ids = sourceIngredientIds(state, item);
-  const sum = Object.fromEntries(flavorKeys.map(key => [key, 0])) as Record<string, number>;
-  if (!ids.length) return normalizeFlavorProfile(familyFlavor.pantry);
-  const roleWeight: Record<string, number> = { protein:3,produce:3,grain:2.6,legume:2.7,fruit:2.3,dairy:1.8,liquid:1.5,pantry:.7,spice:.35 };
-  const ingredientWeight: Record<string, number> = { salt:.12,sugar:.35,honey:.55,'maple-syrup':.55,oil:.25,soy:.55,vinegar:.35,'balsamic-vinegar':.35,mustard:.4,chilli:.3,cinnamon:.3,cumin:.3,paprika:.35,ginger:.4,vanilla:.25,mint:.3,basil:.3,rosemary:.3,thyme:.25,oregano:.3,dill:.25,parsley:.3 };
-  let totalWeight = 0;
-  for (const id of ids) {
-    const ingredient = itemFor(state, id), family = ingredient?.family || 'pantry';
-    const base = familyFlavor[family] || familyFlavor.pantry;
-    const specific = ingredientFlavor[id];
-    const vector = specific ? normalizeFlavorProfile(specific) : base;
-    const weight = ingredientWeight[id] ?? roleWeight[family] ?? .7;
-    totalWeight += weight;
-    for (const key of flavorKeys) sum[key] += vector[key] * weight;
+  const ids=sourceIngredientIds(state,item);
+  const sum=Object.fromEntries(flavorKeys.map(key=>[key,0])) as Record<string,number>;
+  if(!ids.length)return normalizeFlavorProfile(familyFlavor.pantry??{});
+  const roleWeight:Record<string,number>={protein:3,produce:3,grain:2.6,legume:2.7,fruit:2.3,dairy:1.8,liquid:1.5,pantry:.7,spice:.35};
+  const ingredientWeight:Record<string,number>={salt:.12,sugar:.35,honey:.55,'maple-syrup':.55,oil:.25,soy:.55,vinegar:.35,'balsamic-vinegar':.35,mustard:.4,chilli:.3,cinnamon:.3,cumin:.3,paprika:.35,ginger:.4,vanilla:.25,mint:.3,basil:.3,rosemary:.3,thyme:.25,oregano:.3,dill:.25,parsley:.3};
+  let totalWeight=0;
+  for(const id of ids){
+    const ingredient=itemFor(state,id),family=ingredient?.family||'pantry';
+    const base=familyFlavor[family]??familyFlavor.pantry??{};
+    const specific=ingredientFlavor[id];
+    const vector=specific?normalizeFlavorProfile(specific):base;
+    const weight=ingredientWeight[id]??roleWeight[family]??.7;
+    totalWeight+=weight;
+    for(const key of flavorKeys)sum[key]=(sum[key]??0)+(vector[key]??0)*weight;
   }
-  for (const key of flavorKeys) sum[key] /= Math.max(.01, totalWeight);
+  for(const key of flavorKeys)sum[key]=(sum[key]??0)/Math.max(.01,totalWeight);
   return normalizeFlavorProfile(sum);
 }
 function foodBaseFlavor(item: FoodFoundryItem): number {
@@ -187,32 +210,44 @@ const milestones = [
   { count:5,reward:30 },{ count:15,reward:75 },{ count:35,reward:180 },{ count:75,reward:420 },
   { count:150,reward:900 },{ count:300,reward:1800 },{ count:600,reward:3600 },
 ] as const;
-const marketRules = [
-  { id:'garden-glow',name:'Garden Glow',type:'addRatio',value:.35,match:(families:Set<string>)=>families.has('produce')||families.has('fruit') },
-  { id:'spice-cabinet',name:'Spice Cabinet',type:'addRatio',value:.3,match:(families:Set<string>)=>families.has('spice') },
+interface FoodFoundryKitchenRuleContext {
+  readonly rarity:FoodRarity;
+  readonly output:Pick<FoodFoundryItem,'kind'>;
+  readonly depth:number;
+  readonly ids:ReadonlySet<string>;
+}
+const marketRules:Array<{
+  id:string;name:string;type:'addRatio'|'addDepth'|'mult';value:number;
+  match:(families:Set<string>,left:string,right:string,context:FoodFoundryKitchenRuleContext)=>boolean;
+}> = [
+  { id:'garden-glow',name:'Garden Glow',type:'addRatio',value:.35,match:families=>families.has('produce')||families.has('fruit') },
+  { id:'spice-cabinet',name:'Spice Cabinet',type:'addRatio',value:.3,match:families=>families.has('spice') },
   { id:'layered-pantry',name:'Layered Pantry',type:'addDepth',value:12,match:()=>true },
-  { id:'balanced-pair',name:'Balanced Pair',type:'mult',value:1.3,match:(_families:Set<string>,left:string,right:string)=>left!==right },
-  { id:'rare-table',name:'Rare Table',type:'mult',value:1.55,match:(_families:Set<string>,_left:string,_right:string,ctx:PlainRecord)=>ctx.rarity==='rare'||ctx.rarity==='legendary' },
-  { id:'finished-course',name:'Finished Course',type:'mult',value:1.25,match:(_families:Set<string>,_left:string,_right:string,ctx:PlainRecord)=>ctx.output.kind==='dish' },
-  { id:'prepared-layers',name:'Prepared Layers',type:'mult',value:1.2,match:(_families:Set<string>,_left:string,_right:string,ctx:PlainRecord)=>ctx.output.kind==='component' },
-  { id:'deep-discovery',name:'Deep Discovery',type:'mult',value:1.4,match:(_families:Set<string>,_left:string,_right:string,ctx:PlainRecord)=>Number(ctx.depth)>=4 },
-  { id:'bright-breakfast',name:'Bright Breakfast',type:'mult',value:1.25,match:(families:Set<string>)=>families.has('fruit')&&families.has('grain') },
-  { id:'hearth-touch',name:'Hearth Touch',type:'mult',value:1.2,match:(_families:Set<string>,_left:string,_right:string,ctx:PlainRecord)=>ctx.ids.has('heat') },
+  { id:'balanced-pair',name:'Balanced Pair',type:'mult',value:1.3,match:(_families,left,right)=>left!==right },
+  { id:'rare-table',name:'Rare Table',type:'mult',value:1.55,match:(_families,_left,_right,context)=>context.rarity==='rare'||context.rarity==='legendary' },
+  { id:'finished-course',name:'Finished Course',type:'mult',value:1.25,match:(_families,_left,_right,context)=>context.output.kind==='dish' },
+  { id:'prepared-layers',name:'Prepared Layers',type:'mult',value:1.2,match:(_families,_left,_right,context)=>context.output.kind==='component' },
+  { id:'deep-discovery',name:'Deep Discovery',type:'mult',value:1.4,match:(_families,_left,_right,context)=>context.depth>=4 },
+  { id:'bright-breakfast',name:'Bright Breakfast',type:'mult',value:1.25,match:families=>families.has('fruit')&&families.has('grain') },
+  { id:'hearth-touch',name:'Hearth Touch',type:'mult',value:1.2,match:(_families,_left,_right,context)=>context.ids.has('heat') },
 ];
-const kitchenNotes = [['produce','spice'],['grain','dairy'],['fruit','dairy'],['protein','produce'],['legume','produce'],['grain','protein'],['pantry','spice'],['fruit','grain']];
+const kitchenNotes = [['produce','spice'],['grain','dairy'],['fruit','dairy'],['protein','produce'],['legume','produce'],['grain','protein'],['pantry','spice'],['fruit','grain']] as const;
+const defaultKitchenNote=():string[]=>[...(kitchenNotes[0]??['produce','spice'])];
 function createLegacyKitchenGame(pairMap: Record<string,string>, itemMap: Record<string,FoodFoundryItem>): FoodFoundryKitchenGame {
   const eligible = Object.keys(pairMap).filter(pair => recipeByPair.get(pair)?.kind === 'dish').slice(0,50000);
   let passiveBase = 0;
-  for (const pair of eligible) {
-    const item = itemMap[pairMap[pair]] || baseItems[pairMap[pair]];
-    if (item) passiveBase += foodBaseFlavor(item) * .006;
+  for(const pair of eligible){
+    const outputId=pairMap[pair];
+    if(!outputId)continue;
+    const item=itemMap[outputId]??baseItems[outputId];
+    if(item)passiveBase+=foodBaseFlavor(item)*.006;
   }
   const welcome = Math.min(1800,eligible.length * 14);
   return {
     schemaVersion:1,flavor:welcome,lifetimeFlavor:welcome,passiveBase:Math.min(2500,passiveBase),
     lineCookLevel:0,slots:2,ownedRules:[],equippedRules:[],paidPairs:eligible,
     claimedMilestones:milestones.filter(value => eligible.length >= value.count).map(value => value.count),
-    note:{families:kitchenNotes[0].slice(),complete:false},lastPayout:0,
+    note:{families:defaultKitchenNote(),complete:false},lastPayout:0,
   };
 }
 function normalizeKitchenGame(raw: unknown, pairMap: Record<string,string>, itemMap: Record<string,FoodFoundryItem>): FoodFoundryKitchenGame {
@@ -228,12 +263,14 @@ function normalizeKitchenGame(raw: unknown, pairMap: Record<string,string>, item
   const noteRaw = isPlainRecord(raw.note) ? raw.note : {};
   const noteNames = new Set(['produce','spice','grain','dairy','fruit','protein','legume','pantry','liquid']);
   const noteFamilies = Array.isArray(noteRaw.families) && noteRaw.families.length === 2 && noteRaw.families.every(family => typeof family === 'string' && noteNames.has(family))
-    ? noteRaw.families.slice() as string[] : kitchenNotes[0].slice();
+    ? noteRaw.families.slice() as string[] : defaultKitchenNote();
   const claimed = [...new Set((Array.isArray(raw.claimedMilestones) ? raw.claimedMilestones : [])
     .filter(value => milestones.some(item => item.count === Number(value))).map(Number))];
-  const eligiblePassive = paid.reduce((sum,pair) => {
-    const item = itemMap[pairMap[pair]] || baseItems[pairMap[pair]];
-    return sum + (item ? foodBaseFlavor(item) * .006 : 0);
+  const eligiblePassive=paid.reduce((sum,pair)=>{
+    const outputId=pairMap[pair];
+    if(!outputId)return sum;
+    const item=itemMap[outputId]??baseItems[outputId];
+    return sum+(item?foodBaseFlavor(item)*.006:0);
   },0);
   const finite = (value: unknown, max: number) => Math.max(0,Math.min(max,Number.isFinite(Number(value)) ? Number(value) : 0));
   return {
@@ -250,7 +287,7 @@ function normalizeKitchenGame(raw: unknown, pairMap: Record<string,string>, item
 export function createFoodFoundryDiscoveryState(migratedState?: Partial<FoodFoundryDiscoveryState>): FoodFoundryDiscoveryState {
   const defaults: FoodFoundryDiscoveryState = {
     version:2,known:['bacon','apple'],items:{},pairs:{},log:[],xp:0,custom:[],shopping:[],
-    game:{schemaVersion:1,flavor:0,lifetimeFlavor:0,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:[],equippedRules:[],paidPairs:[],claimedMilestones:[],note:{families:kitchenNotes[0].slice(),complete:false},lastPayout:0},
+    game:{schemaVersion:1,flavor:0,lifetimeFlavor:0,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:[],equippedRules:[],paidPairs:[],claimedMilestones:[],note:{families:defaultKitchenNote(),complete:false},lastPayout:0},
   };
   const items = { ...defaults.items,...(migratedState?.items || {}) };
   const pairs = { ...defaults.pairs,...(migratedState?.pairs || {}) };
@@ -378,8 +415,9 @@ export function buyFoodFoundryRuleSlot(input: FoodFoundryDiscoveryState): {
   validateDiscoveryState(input);
   const game = cloneKitchenGame(input.game || createFoodFoundryDiscoveryState().game!);
   if (game.slots >= 5) return { state:input,status:'max-slots',cost:0 };
-  const cost = slotCosts[game.slots];
-  if (game.flavor < cost) return { state:input,status:'insufficient-flavor',cost };
+  const cost=slotCosts[game.slots];
+  if(cost===undefined)return {state:input,status:'max-slots',cost:0};
+  if(game.flavor<cost)return {state:input,status:'insufficient-flavor',cost};
   game.flavor -= cost;game.slots += 1;
   return { state:copyWithKitchenGame(input,game),status:'purchased',cost };
 }
@@ -389,8 +427,9 @@ export function buyFoodFoundryLineCookUpgrade(input: FoodFoundryDiscoveryState):
   validateDiscoveryState(input);
   const game = cloneKitchenGame(input.game || createFoodFoundryDiscoveryState().game!);
   if (game.lineCookLevel >= lineCookCosts.length) return { state:input,status:'max-level',cost:0 };
-  const cost = lineCookCosts[game.lineCookLevel];
-  if (game.flavor < cost) return { state:input,status:'insufficient-flavor',cost };
+  const cost=lineCookCosts[game.lineCookLevel];
+  if(cost===undefined)return {state:input,status:'max-level',cost:0};
+  if(game.flavor<cost)return {state:input,status:'insufficient-flavor',cost};
   game.flavor -= cost;game.lineCookLevel += 1;
   return { state:copyWithKitchenGame(input,game),status:'purchased',cost };
 }
@@ -398,8 +437,9 @@ export function chooseNextFoodFoundryKitchenNote(input: FoodFoundryDiscoveryStat
   validateDiscoveryState(input);
   const game = cloneKitchenGame(input.game || createFoodFoundryDiscoveryState().game!);
   const current = game.note.families.join('|');
-  const index = kitchenNotes.findIndex(pair => pair.join('|') === current || pair.slice().reverse().join('|') === current);
-  game.note = { families:[...kitchenNotes[(index + 1 + kitchenNotes.length) % kitchenNotes.length]],complete:false };
+  const index=kitchenNotes.findIndex(pair=>pair.join('|')===current||pair.slice().reverse().join('|')===current);
+  const nextNote=kitchenNotes[(index+1+kitchenNotes.length)%kitchenNotes.length]??defaultKitchenNote();
+  game.note={families:[...nextNote],complete:false};
   return copyWithKitchenGame(input,game);
 }
 export function foodFoundryFlavorRate(input: FoodFoundryDiscoveryState): number {
@@ -434,14 +474,15 @@ function rewardKitchenDiscovery(state: FoodFoundryDiscoveryState, a: FoodFoundry
   const families = new Set([sourceFamily(state,a),sourceFamily(state,b),...sources.map(id => itemFor(state,id)?.family).filter(Boolean) as string[]]);
   const ids = new Set([a.id,b.id,...sources]);
   const depth = Math.max(1,Number(output.depth)||1), rarity = output.rarity || 'common';
-  const context: PlainRecord = { a,b,output,depth,rarity,families,ids,leftFamily:sourceFamily(state,a),rightFamily:sourceFamily(state,b) };
+  const leftFamily=sourceFamily(state,a),rightFamily=sourceFamily(state,b);
+  const context:FoodFoundryKitchenRuleContext={output,depth,rarity,ids};
   let additive = base,multiplier = 1;
   const applied: string[] = [];
   for (const ruleId of game.equippedRules || []) {
     const rule = marketRules.find(value => value.id === ruleId);
     if (!rule) continue;
     let matches = false;
-    try { matches = Boolean(rule.match(families,context.leftFamily as string,context.rightFamily as string,context)); } catch { matches = false; }
+    try { matches=rule.match(families,leftFamily,rightFamily,context); } catch { matches=false; }
     if (!matches) continue;
     if (rule.type === 'addRatio') additive += Math.floor(base * rule.value);
     else if (rule.type === 'addDepth') additive += rule.value * depth;

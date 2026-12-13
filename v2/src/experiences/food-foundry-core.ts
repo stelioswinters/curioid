@@ -386,9 +386,9 @@ export async function initializeFoodFoundryMigration(storage: AppStorage, legacy
     }
   } else {
     const preparing = {
-      format: 'curioid-food-foundry-migration', version: 1, status: 'preparing', migrationId: plan.migrationId,
-      sourceFormat: plan.sourceFormat, sourceKeys: plan.sourceKeys, sourceBytes: plan.sourceBytes,
-    } as JsonValue;
+      format:'curioid-food-foundry-migration',version:1,status:'preparing',migrationId:plan.migrationId,
+      sourceFormat:plan.sourceFormat,sourceKeys:[...plan.sourceKeys],sourceBytes:{...plan.sourceBytes},
+    } satisfies JsonValue;
     markerRecord = await storage.compareAndPut('migration', null, preparing);
     if (!markerRecord) {
       markerRecord = await storage.getRecord('migration');
@@ -402,9 +402,9 @@ export async function initializeFoodFoundryMigration(storage: AppStorage, legacy
   await createIfAbsent(storage, 'expedition', plan.expedition, plan.migrationId);
   await createIfAbsent(storage, 'preferences', plan.preferences, plan.migrationId);
   const committed = {
-    format: 'curioid-food-foundry-migration', version: 1, status: 'committed', migrationId: plan.migrationId,
-    sourceFormat: plan.sourceFormat, sourceKeys: plan.sourceKeys, sourceBytes: plan.sourceBytes,
-  } as JsonValue;
+    format:'curioid-food-foundry-migration',version:1,status:'committed',migrationId:plan.migrationId,
+    sourceFormat:plan.sourceFormat,sourceKeys:[...plan.sourceKeys],sourceBytes:{...plan.sourceBytes},
+  } satisfies JsonValue;
   const finalized = await storage.compareAndPut('migration', markerRecord!.updatedAt, committed);
   if (!finalized) {
     const latest = await storage.getRecord('migration');

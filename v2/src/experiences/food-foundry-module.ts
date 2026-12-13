@@ -31,6 +31,7 @@ import {
 } from './food-foundry-discovery.ts';
 
 type PlainRecord = Record<string, unknown>;
+function errorMessage(error:unknown):string { return error instanceof Error ? error.message : String(error); }
 function isPlainRecord(value: unknown): value is PlainRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value);
@@ -133,7 +134,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
           }
           cookbookRecord=saved;state=next;render();setStatus('Cookbook saved on this device.','good');return true;
         }catch(error){
-          setReadOnly('Food Foundry could not confirm its save. The previous stored record was not replaced. '+String(error?.message||error).slice(0,140));
+          setReadOnly('Food Foundry could not confirm its save. The previous stored record was not replaced. '+errorMessage(error).slice(0,140));
           return false;
         }finally{if(!disposed&&!readOnly){setBusy(false);render();}}
       });
@@ -172,10 +173,10 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       const known=new Set(state.known);
       const extras=Object.values(state.items).filter(item=>item.kind==='ingredient'&&!baseItems[item.id]);
       const rows:FoodFoundryItem[]=[
-        ...FOOD_FOUNDRY_INGREDIENTS.map(definition=>baseItems[definition.id]).filter((item):item is FoodFoundryItem=>item!==null&&item.kind==='ingredient'),
+        ...FOOD_FOUNDRY_INGREDIENTS.map(definition=>baseItems[definition.id]).filter((item):item is FoodFoundryItem=>item!==undefined&&item.kind==='ingredient'),
         ...extras,
       ].filter(item=>!query||`${item.name} ${item.family}`.toLowerCase().includes(query))
-        .sort((a,b)=>{const order={bacon:0,apple:1};return (order[a.id]??2)-(order[b.id]??2)||a.name.localeCompare(b.name);});
+        .sort((a,b)=>{const order:Record<string,number>={bacon:0,apple:1};return (order[a.id]??2)-(order[b.id]??2)||a.name.localeCompare(b.name);});
       const cost=foodFoundryPantryUnlockCost(state);
       for(const item of rows){
         const article=node('article',`food-pantry-item${known.has(item.id)?' is-known':''}`);
@@ -194,7 +195,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       const footer=node('p','food-pantry-count',unlocked+' UNLOCKED / '+FOOD_FOUNDRY_INGREDIENTS.filter(item=>item.family!=='process').length+' AVAILABLE');
       pantry.append(footer);
     };
-    const readTrashBatches=():PlainRecord[]=>Array.isArray(state.trash)?state.trash.filter(isPlainRecord):[];
+    const readTrashBatches=():FoodFoundryTrashBatch[]=>state.trash??[];
     const renderRecipes=()=>{
       recipes.replaceChildren();
       const entries=state.known.map(id=>getItem(state,id,baseItems))
@@ -233,17 +234,15 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       if(!batches.length){trash.append(node('p','food-empty','Trash is empty. Removed items will appear here and can be restored.'));return;}
       for(const batch of batches){
         const id=typeof batch.id==='string'?batch.id:'';
-        const records=Array.isArray(batch.items)?batch.items.filter(isPlainRecord):[];
+        const records=batch.items;
+        const firstRecord=records[0];
         const article=node('article','food-trash-batch');
         const heading=node('div','food-trash-heading');
-        const title=node('b','',records.length===1&&isPlainRecord(records[0].item)?String(records[0].item.name||'Removed item'):records.length+' removed items');
-        const date=node('small','',Number.isFinite(Number(batch.removedAt))?new Date(Number(batch.removedAt)).toLocaleString():'Saved deletion batch');
+        const title=node('b','',records.length===1&&firstRecord?firstRecord.item.name:records.length+' removed items');
+        const date=node('small','',Number.isFinite(batch.removedAt)?new Date(batch.removedAt).toLocaleString():'Saved deletion batch');
         heading.append(title,date);article.append(heading);
         const list=node('ul','food-trash-items');
-        for(const record of records){
-          const item=isPlainRecord(record.item)?record.item:{};
-          list.append(node('li','',String(item.name||record.id||'Saved item')));
-        }
+        for(const record of records)list.append(node('li','',record.item.name||record.id||'Saved item'));
         article.append(list);
         const actions=node('div','food-trash-actions');
         const restore=node('button','food-small-button','Restore batch');restore.type='button';restore.dataset.foodTrashRestore=id;
@@ -416,11 +415,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     };
     const findTrashedExpeditionIds=(workspace:FoodFoundryDiscoveryState):Set<string>=>{
       const ids=new Set<string>();
-      const batches=Array.isArray(workspace.trash)?workspace.trash:[];
-      for(const batch of batches){
-        if(!isPlainRecord(batch)||!Array.isArray(batch.items))continue;
-        for(const entry of batch.items)if(isPlainRecord(entry)&&typeof entry.id==='string')ids.add(entry.id);
-      }
+      for(const batch of workspace.trash??[])for(const entry of batch.items)ids.add(entry.id);
       return ids;
     };
     const reconcileExpeditionRewards=(workspace:FoodFoundryDiscoveryState,store:FoodFoundryExpeditionStore)=>{
@@ -468,7 +463,9 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
           depth:1,rarity:'uncommon',origin:'food-foundry-expedition',createdAt:reward.createdAt||Date.now(),
         };
         item.flavorProfile=foodFoundryFlavorProfile(nextState,item);
-        nextState.items[id]=item;nextState.known.push(id);rewardLedger[index].cookbookAdded=true;
+        const rewardEntry=rewardLedger[index];
+        if(!rewardEntry)throw new Error('An Expedition reward ledger entry disappeared during reconciliation.');
+        nextState.items[id]=item;nextState.known.push(id);rewardEntry.cookbookAdded=true;
         const xpGain=10;nextState.xp=Math.max(0,Number(nextState.xp)||0)+xpGain;
         nextState.log.push({a:firstIngredient.id,b:secondIngredient.id,result:id,at:reward.createdAt||Date.now(),xp:xpGain,baseXp:xpGain,dailyBonus:0,flavor:0,rarity:'uncommon',expeditionRewardKey:reward.key});
         added++;
@@ -499,7 +496,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
         render();setStatus(reconciled.added?message+' '+reconciled.added+' permanent Cookbook dish'+(reconciled.added===1?' was':'es were')+' added.':message,'good');
         return true;
       }catch(error){
-        setReadOnly('Expedition progress could not be saved safely. Existing Cookbook and run records were preserved. '+String(error?.message||error).slice(0,160));
+        setReadOnly('Expedition progress could not be saved safely. Existing Cookbook and run records were preserved. '+errorMessage(error).slice(0,160));
         return false;
       }finally{if(!disposed&&!readOnly){setBusy(false);render();}}
     };
@@ -584,7 +581,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     };
     const render=()=>{
       renderSelection();renderDiscoveries();renderPantry();renderRecipes();renderTrash();renderJournal();renderShopping();renderMarket();renderTimer();
-      const result=selected.length===1?getItem(state,selected[0],baseItems):null;
+      const result=selected.length===1&&selected[0]?getItem(state,selected[0],baseItems):null;
       if(result)selectedOutput.textContent=result.name+' selected. Choose another item to combine.';
       else if(!selected.length)selectedOutput.textContent='No recent result selected.';
       const run=expeditionStore.activeRun;
@@ -594,8 +591,9 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       customStatus.textContent=customCount+' custom ingredient'+(customCount===1?'':'s')+' in your Pantry.';
     };
     const doCombine=async()=>{
-      if(selected.length!==2)return;
-      const result=combineFoodFoundryItems(state,selected[0],selected[1]);
+      const first=selected[0],second=selected[1];
+      if(!first||!second)return;
+      const result=combineFoodFoundryItems(state,first,second);
       if(!result.fresh){setStatus('You already discovered '+result.item.name+'. The saved Cookbook entry was kept.','notice');return;}
       if(await persistNext(result.state)){selected=[result.item.id];renderSelection();selectedOutput.textContent=result.item.name+' discovered. '+(result.item.kind==='experiment'?'This remains an unverified experiment.':'Added to your permanent Cookbook.');}
     };
@@ -704,22 +702,22 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       try{
         const result=FOOD_FOUNDRY_EXPEDITION_ENGINE.startRun(expeditionStore,{runId:'exp-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),seed,ingredients,createdAt:Date.now()});
         await saveExpeditionState(result.store,'Expedition started. Your six service days are ready.');
-      }catch(error){setStatus(String(error?.message||error).slice(0,180),'bad');}
+      }catch(error){setStatus(errorMessage(error).slice(0,180),'bad');}
     };
     const runFoodExpeditionAction=async(type:string,ingredientId?:string)=>{
       try{
         const action={type,...(ingredientId?{ingredientId}:{})} as import('./food-foundry-expedition-engine.js').FoodFoundryExpeditionAction;
         const result=FOOD_FOUNDRY_EXPEDITION_ENGINE.applyAction(expeditionStore,action);
         await saveExpeditionState(result.store,result.receipt?.message||'Expedition progress saved.');
-      }catch(error){setStatus(String(error?.message||error).slice(0,180),'bad');}
+      }catch(error){setStatus(errorMessage(error).slice(0,180),'bad');}
     };
     const buyFoodExpeditionUpgrade=async(id:FoodFoundryExpeditionUpgradeId)=>{
       try{const result=FOOD_FOUNDRY_EXPEDITION_ENGINE.buyUpgrade(expeditionStore,id);await saveExpeditionState(result.store,result.receipt.message);}
-      catch(error){setStatus(String(error?.message||error).slice(0,180),'bad');}
+      catch(error){setStatus(errorMessage(error).slice(0,180),'bad');}
     };
     const abandonFoodExpedition=async()=>{
       try{const result=FOOD_FOUNDRY_EXPEDITION_ENGINE.abandonRun(expeditionStore);await saveExpeditionState(result.store,result.receipt.message);}
-      catch(error){setStatus(String(error?.message||error).slice(0,180),'bad');}
+      catch(error){setStatus(errorMessage(error).slice(0,180),'bad');}
     };
     const onSearch=()=>renderPantry();
     const onCustomKey=(event:KeyboardEvent)=>{if(event.key==='Enter'){event.preventDefault();root.querySelector<HTMLButtonElement>('[data-food-custom-add]')?.click();}};
@@ -728,7 +726,8 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       if(!form?.matches('[data-food-shopping-form]'))return;
       event.preventDefault();
       const input=form.querySelector<HTMLInputElement>('[data-food-shopping-input]');
-      const text=input?.value.trim().slice(0,100)||'';
+      if(!input)return;
+      const text=input.value.trim().slice(0,100);
       if(!text){setStatus('Enter an item for your Shopping List.');return;}
       const items=readShoppingItems();
       if(items.length>=500){setStatus('Your Shopping List reached its 500 item limit. Remove completed items first.','bad');return;}
@@ -750,7 +749,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       state=next;economySeconds+=elapsed;renderMarket();
       if(economySeconds>=5){economySeconds=0;await persistEconomy(state);}
     };
-    const startEconomy=()=>{if(timer||disposed||paused||readOnly)return;lastEconomyTick=Date.now();timer=window.setInterval(()=>{void tick().catch(error=>setStatus('Passive Market update stopped safely: '+String(error?.message||error).slice(0,100),'bad'));},1000);};
+    const startEconomy=()=>{if(timer||disposed||paused||readOnly)return;lastEconomyTick=Date.now();timer=window.setInterval(()=>{void tick().catch(error=>setStatus('Passive Market update stopped safely: '+errorMessage(error).slice(0,100),'bad'));},1000);};
     const stopEconomy=()=>{if(timer){window.clearInterval(timer);timer=0;}};
     const flushEconomy=async()=>{if(economySeconds>0&&!readOnly&&!disposed){economySeconds=0;await persistEconomy(state);}};
     const initialize=async()=>{
@@ -774,12 +773,12 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       }catch(error){
         let recovery:unknown=null;
         try{recovery={format:'curioid-food-foundry-legacy-recovery',version:1,keys:readFoodFoundryLegacySources(window.localStorage)};}catch(_){}
-        setReadOnly('Food Foundry migration could not be verified. No legacy keys were changed and the 2.1 preview is read-only. '+String(error?.message||error).slice(0,180));
+        setReadOnly('Food Foundry migration could not be verified. No legacy keys were changed and the 2.1 preview is read-only. '+errorMessage(error).slice(0,180));
         if(recovery){const button=root.querySelector<HTMLButtonElement>('[data-food-export]');if(button){button.disabled=false;button.addEventListener('click',()=>downloadJson(recovery,'food-foundry-legacy-recovery.json'),{once:true});}}
       }
     };
     const save=async()=>{await queued;if(economySeconds>0)await flushEconomy();};
-    const onClickSafe=(event:Event)=>{void onClick(event).catch(error=>setStatus('Food Foundry action stopped safely: '+String(error?.message||error).slice(0,160),'bad'));};
+    const onClickSafe=(event:Event)=>{void onClick(event).catch(error=>setStatus('Food Foundry action stopped safely: '+errorMessage(error).slice(0,160),'bad'));};
     const dispose=()=>{if(disposed)return;disposed=true;paused=true;stopEconomy();stopKitchenTimer();document.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('click',onClickSafe);root.removeEventListener('submit',onShoppingSubmit);search.removeEventListener('input',onSearch);customInput.removeEventListener('keydown',onCustomKey);timerMinutes.removeEventListener('input',onTimerMinutes);};
     root.addEventListener('click',onClickSafe);
     root.addEventListener('submit',onShoppingSubmit);
