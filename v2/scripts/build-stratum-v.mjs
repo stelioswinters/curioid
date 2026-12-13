@@ -12,7 +12,7 @@ const encoded = (await Promise.all(chunks.map(name => readFile(path.join(sourceD
 assert.equal(encoded.length, 16504, 'STRATUM V source archive length changed.');
 const html = brotliDecompressSync(Buffer.from(encoded, 'base64')).toString('utf8');
 const digest = createHash('sha256').update(html).digest('hex');
-assert.equal(html.length, 54270, 'STRATUM V output size changed unexpectedly.');
+assert.equal(Buffer.byteLength(html, 'utf8'), 54270, 'STRATUM V UTF-8 output byte size changed unexpectedly.');
 assert.equal(digest, '793dab57377ff2fe95a2f10ccedd45e21edd55115269e88b0b49b994441399a2',
   'STRATUM V source checksum does not match the reviewed 2.1 source.');
 assert.ok(html.includes('STRATUM V'), 'STRATUM V source is incomplete.');
