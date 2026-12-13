@@ -844,8 +844,25 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
         iconLayout:{...base.iconLayout,mode:'free',positions:{...base.iconLayout.positions,[id]:nextPoint}},
       });
     };
-    const onPreferencesChange=(event:Event)=>{
+    const onPreferencesChange=async(event:Event)=>{
       const target=event.target;
+      if(target===backupFileInput){
+        pendingBackupPlan=null;backupRestoreButton.disabled=true;
+        const file=backupFileInput.files?.[0];
+        if(!file){backupStatus.textContent='No recovery file selected.';return;}
+        if(file.size>12*1024*1024){backupStatus.textContent='Recovery files must be 12 MB or smaller.';return;}
+        try{
+          const raw=await file.text();
+          if(raw.length>12*1024*1024)throw new Error('This recovery file exceeds the 12 MB safety limit.');
+          const parsed:unknown=JSON.parse(raw);
+          pendingBackupPlan=prepareFoodFoundryBackupImport(parsed);
+          backupRestoreButton.disabled=readOnly||busy;
+          backupStatus.textContent='Validated recovery file. Select Restore selected backup to replace the current three Food Foundry records.';
+        }catch(error){
+          pendingBackupPlan=null;backupStatus.textContent=errorMessage(error).slice(0,260);
+        }
+        return;
+      }
       if(!(target instanceof HTMLSelectElement))return;
       const base=pendingWorkspacePreferences||preferences;
       if(target===themeSelect){
@@ -860,6 +877,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     };
     const render=()=>{
       renderDesktopPreferences();
+      backupRestoreButton.disabled=!pendingBackupPlan||readOnly||busy;
       renderSelection();renderDiscoveries();renderPantry();renderRecipes();renderTrash();renderJournal();renderShopping();renderMarket();renderTimer();
       const result=selected.length===1&&selected[0]?getItem(state,selected[0],baseItems):null;
       if(result)selectedOutput.textContent=result.name+' selected. Choose another item to combine.';
@@ -877,9 +895,89 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       if(!result.fresh){setStatus('You already discovered '+result.item.name+'. The saved Cookbook entry was kept.','notice');return;}
       if(await persistNext(result.state)){selected=[result.item.id];renderSelection();selectedOutput.textContent=result.item.name+' discovered. '+(result.item.kind==='experiment'?'This remains an unverified experiment.':'Added to your permanent Cookbook.');}
     };
-    const doExport=()=>{
+    const doExport=async()=>{
+      await queued;await preferencesWriteQueue;
+      if(economySeconds>0)await flushEconomy();
       downloadJson({format:'curioid-food-foundry-workspace-export',version:1,exportedAt:new Date().toISOString(),cookbook:state,expedition:expeditionPayload,preferences:preferencesPayload},'food-foundry-2.1-recovery.json');
-      setStatus('Your current 2.1 Food Foundry workspace export is ready. The original legacy source keys remain unchanged.','good');
+      setStatus('Your 2.1 Cookbook, Expedition and workspace settings recovery copy is ready. Original legacy save keys remain unchanged.','good');
+    };
+    const doImportBackup=async()=>{
+      if(!pendingBackupPlan||readOnly||busy)return;
+      if(!window.confirm('Restore this Food Foundry backup? It will replace the current Cookbook, Expedition and workspace preferences on this device. A recovery journal will protect the existing records.'))return;
+      stopEconomy();
+      try{
+        await queued;await preferencesWriteQueue;
+        if(economySeconds>0)await flushEconomy();
+        setBusy(true);
+        await recoverPendingFoodFoundryRestore(storage);
+        const [oldCookbook,oldExpedition,oldPreferences,oldJournal]=await Promise.all([
+          storage.getRecord('cookbook'),storage.getRecord('expedition'),storage.getRecord('preferences'),storage.getRecord('restore-journal'),
+        ]);
+        if(!oldCookbook||!oldExpedition||!oldPreferences)throw new Error('Food Foundry cannot restore because one of the three current records is missing.');
+        const plan=pendingBackupPlan;
+        const target={
+          cookbook:plan.cookbook,
+          expedition:plan.expedition,
+          preferences:plan.preferences,
+        };
+        const before={
+          cookbook:{updatedAt:oldCookbook.updatedAt,payload:oldCookbook.payload},
+          expedition:{updatedAt:oldExpedition.updatedAt,payload:oldExpedition.payload},
+          preferences:{updatedAt:oldPreferences.updatedAt,payload:oldPreferences.payload},
+        };
+        const transactionId='restore-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
+        const journal:FoodFoundryRestoreJournal={
+          format:'curioid-food-foundry-restore-journal',version:1,transactionId,status:'pending',
+          startedAt:new Date().toISOString(),before,
+          targetHashes:{
+            cookbook:foodFoundryPayloadFingerprint(target.cookbook),
+            expedition:foodFoundryPayloadFingerprint(target.expedition),
+            preferences:foodFoundryPayloadFingerprint(target.preferences),
+          },
+        };
+        assertJsonValue(journal,'Food Foundry restore journal');
+        const journalSaved=await storage.compareAndPut('restore-journal',oldJournal?.updatedAt??null,journal as unknown as JsonValue);
+        if(!journalSaved)throw new Error('Another Food Foundry restore changed the journal. Reload before trying again.');
+        try{
+          const nextCookbook=await storage.compareAndPut('cookbook',oldCookbook.updatedAt,target.cookbook);
+          if(!nextCookbook)throw new Error('The Cookbook changed in another tab. The newer record was preserved.');
+          const nextExpedition=await storage.compareAndPut('expedition',oldExpedition.updatedAt,target.expedition);
+          if(!nextExpedition)throw new Error('The Expedition changed in another tab. The newer record was preserved.');
+          const nextPreferences=await storage.compareAndPut('preferences',oldPreferences.updatedAt,target.preferences);
+          if(!nextPreferences)throw new Error('Workspace preferences changed in another tab. The newer record was preserved.');
+          const journalCommitted=await storage.compareAndPut('restore-journal',journalSaved.updatedAt,{
+            format:'curioid-food-foundry-restore-journal',version:1,transactionId,status:'committed',committedAt:new Date().toISOString(),
+          });
+          if(!journalCommitted)throw new Error('The restore journal could not be committed after the three records were saved.');
+          cookbookRecord=nextCookbook;state=getPayloadState(nextCookbook);
+          expeditionRecord=nextExpedition;expeditionPayload=nextExpedition.payload;
+          expeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.normalizeStore((nextExpedition.payload as Record<string,unknown>).store);
+          preferencesRecord=nextPreferences;preferencesPayload=nextPreferences.payload;
+          const restored=readFoodFoundryWorkspacePreferences(preferencesPayload);
+          if(!restored)throw new Error('The restored preferences failed their final validation.');
+          preferences=restored;preferencesReadOnly=false;pendingWorkspacePreferences=null;selected=[];
+          pendingBackupPlan=null;backupFileInput.value='';backupRestoreButton.disabled=true;
+          backupStatus.textContent='Backup restored successfully. Cookbook, Expedition and preferences now match the selected recovery file.';
+          render();setStatus('Food Foundry backup restored. All three owner-scoped records were saved and the restore journal was committed.','good');
+        }catch(error){
+          try{
+            await recoverPendingFoodFoundryRestore(storage);
+          }catch(rollbackError){
+            setReadOnly('Backup restore could not finish and automatic rollback needs attention. No legacy keys were changed. '+errorMessage(rollbackError).slice(0,160));
+            throw new Error(errorMessage(error)+' Rollback also reported: '+errorMessage(rollbackError));
+          }
+          throw new Error('Backup restore was not applied. The previous Cookbook, Expedition and preferences were safely restored. '+errorMessage(error));
+        }
+      }catch(error){
+        backupStatus.textContent=errorMessage(error).slice(0,260);
+        setStatus('Food Foundry backup restore stopped safely. '+errorMessage(error).slice(0,180),'bad');
+      }finally{
+        if(!disposed){
+          if(!readOnly)setBusy(false);
+          render();
+          if(!readOnly)startEconomy();
+        }
+      }
     };
     const onClick=async(event:Event)=>{
       const target=event.target instanceof Element?event.target:null;if(!target)return;
@@ -891,6 +989,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       if(closeDialog?.dataset.foodCloseDialog==='help'){helpDialog.close();return;}
       if(target.closest('[data-food-open-settings]')){openFoodDialog(settingsDialog);return;}
       if(target.closest('[data-food-open-help]')){openFoodDialog(helpDialog);return;}
+      if(target.closest('[data-food-import]')){await doImportBackup();return;}
       if(target.closest('[data-food-reset-icons]')){
         const base=pendingWorkspacePreferences||preferences;
         await saveWorkspacePreferences({...base,iconLayout:{...base.iconLayout,mode:'structured',positions:{}}});
@@ -998,7 +1097,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
         await persistNext(result.state);return;
       }
       if(target.closest('[data-food-note-next]')){await persistNext(chooseNextFoodFoundryKitchenNote(state));return;}
-      if(target.closest('[data-food-export]')){doExport();return;}
+      if(target.closest('[data-food-export]')){await doExport();return;}
     };
     const startFoodExpedition=async()=>{
       if(!hasExpeditionRewardCapacity()){setStatus('Your Cookbook needs six free item slots before another Expedition can begin. Export a backup and free space first.','bad');return;}
@@ -1026,6 +1125,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       catch(error){setStatus(errorMessage(error).slice(0,180),'bad');}
     };
     const onSearch=()=>renderPantry();
+    const onRecipeSearch=()=>renderRecipes();
     const onCustomKey=(event:KeyboardEvent)=>{if(event.key==='Enter'){event.preventDefault();root.querySelector<HTMLButtonElement>('[data-food-custom-add]')?.click();}};
     const onShoppingSubmit=(event:Event)=>{
       const form=event.target instanceof HTMLFormElement?event.target:null;
@@ -1061,6 +1161,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     const initialize=async()=>{
       try{
         const migration=await initializeFoodFoundryMigration(storage,window.localStorage);
+        await recoverPendingFoodFoundryRestore(storage);
         const [cookbook,storedExpeditionRecord,storedPreferencesRecord]=await Promise.all([
           storage.getRecord('cookbook'),storage.getRecord('expedition'),storage.getRecord('preferences'),
         ]);
@@ -1093,7 +1194,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     };
     const save=async()=>{await queued;await preferencesWriteQueue;if(economySeconds>0)await flushEconomy();};
     const onClickSafe=(event:Event)=>{void onClick(event).catch(error=>setStatus('Food Foundry action stopped safely: '+errorMessage(error).slice(0,160),'bad'));};
-    const dispose=()=>{if(disposed)return;disposed=true;paused=true;stopEconomy();stopKitchenTimer();document.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('click',onClickSafe);root.removeEventListener('submit',onShoppingSubmit);root.removeEventListener('change',onPreferencesChange);root.removeEventListener('pointerdown',onDesktopPointerDown);root.removeEventListener('pointermove',onDesktopPointerMove);root.removeEventListener('pointerup',onDesktopPointerEnd);root.removeEventListener('pointercancel',onDesktopPointerEnd);root.removeEventListener('keydown',onDesktopKeyDown);search.removeEventListener('input',onSearch);customInput.removeEventListener('keydown',onCustomKey);timerMinutes.removeEventListener('input',onTimerMinutes);};
+    const dispose=()=>{if(disposed)return;disposed=true;paused=true;stopEconomy();stopKitchenTimer();document.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('click',onClickSafe);root.removeEventListener('submit',onShoppingSubmit);root.removeEventListener('change',onPreferencesChange);recipeSearch.removeEventListener('input',onRecipeSearch);root.removeEventListener('pointerdown',onDesktopPointerDown);root.removeEventListener('pointermove',onDesktopPointerMove);root.removeEventListener('pointerup',onDesktopPointerEnd);root.removeEventListener('pointercancel',onDesktopPointerEnd);root.removeEventListener('keydown',onDesktopKeyDown);search.removeEventListener('input',onSearch);customInput.removeEventListener('keydown',onCustomKey);timerMinutes.removeEventListener('input',onTimerMinutes);};
     root.addEventListener('click',onClickSafe);
     root.addEventListener('submit',onShoppingSubmit);
     root.addEventListener('change',onPreferencesChange);
@@ -1102,7 +1203,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     root.addEventListener('pointerup',onDesktopPointerEnd);
     root.addEventListener('pointercancel',onDesktopPointerEnd);
     root.addEventListener('keydown',onDesktopKeyDown);
-    search.addEventListener('input',onSearch);customInput.addEventListener('keydown',onCustomKey);timerMinutes.addEventListener('input',onTimerMinutes);
+    search.addEventListener('input',onSearch);recipeSearch.addEventListener('input',onRecipeSearch);customInput.addEventListener('keydown',onCustomKey);timerMinutes.addEventListener('input',onTimerMinutes);
     document.addEventListener('visibilitychange',onVisibility);
     context.registerCleanup(dispose,'Food Foundry preview listeners and passive Market timer');
     context.signal.addEventListener('abort',dispose,{once:true});
