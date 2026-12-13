@@ -13,7 +13,8 @@
     "description": "Turn a folder of images into a clean visual index",
     "category": "creative-workspaces",
     "icon": "⌘",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/contact-sheet/"
   },
   {
     "id": "espen-pro",

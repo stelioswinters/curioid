@@ -97,3 +97,8 @@ operating-system bundle remains intact for capabilities not yet ported.
 ## Moth Census 2.1 migration pilot
 
 Moth Census now has a standalone 2.1 route at `/curioid/apps/moth-census/`. The migration retains the 30-second survey, population and movement controls, all three night conditions, decoy aid, pointer and touch counting, keyboard aiming, accuracy feedback and best score. Its original localStorage score key is read-only. New scores are saved under the `moth-census` owner and `moth-census/records` namespace. The original route remains available as a compatibility fallback.
+
+
+## Contact Sheet 2.1 migration
+
+Contact Sheet has a standalone route at `/curioid/apps/contact-sheet/`. It retains multi-batch selection, up to 36 images, individual removal, clear and cancel, 2 to 6 columns, spacing and inset controls, filename labels, numbering and PNG export. Image decoding stays local, previews are capped at 480 px on the longest edge, and at most three images decode concurrently. The app does not upload or persist the original files. The original route remains available as a compatibility fallback.

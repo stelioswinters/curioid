@@ -397,7 +397,7 @@
       ]
     },
     "moth-census": {
-      "status": "implemented-pending-exact-head-ci",
+      "status": "implemented-and-exact-head-ci-verified",
       "source": "v0.1.628",
       "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
       "sourceBundlePath": "runtime/projects/categories/projects-category-tiny-games.js",
@@ -413,6 +413,29 @@
         "Includes end-of-round feedback, counted and false-count totals, accuracy, saved best score, keyboard focus feedback, responsive canvas sizing and lifecycle-managed animation and listener cleanup.",
         "The exact legacy localStorage key curioid-moth-census-best is read through the allowlisted read-only reader and never modified or removed. New scores use owner moth-census and namespace moth-census/records with compare-and-save revision protection.",
         "The original /curioid/original.html#curioid=moth-census compatibility route remains available."
+      ],
+      "verifiedCommit": "b256cbd804d8e1e6d6833d8fd0987d448876b767",
+      "verification": {
+        "pushWorkflow": 49117080993,
+        "pullRequestWorkflow": 49117086868,
+        "each": "53/53 steps passed"
+      }
+    },
+    "contact-sheet": {
+      "status": "implemented-pending-exact-head-ci",
+      "source": "v0.1.628",
+      "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
+      "sourceBundlePath": "runtime/projects/categories/projects-category-creative-tools.js",
+      "route": "apps/contact-sheet/",
+      "owner": "contact-sheet",
+      "namespace": "contact-sheet/session",
+      "legacyRoute": "original.html#curioid=contact-sheet",
+      "legacyStorage": "none; the original tool holds image previews only for the current browser session",
+      "notes": [
+        "Migrates the multi-batch Contact Sheet tool to a standalone lifecycle-managed 2.1 app while retaining the original legacy route.",
+        "Keeps the 36-image cap, multi-batch append, per-image removal, clear and cancel behavior, 2 to 6 columns, cell gap, image inset, filename labels, numbering and PNG export.",
+        "All file decoding and canvas processing remain local. Images are downscaled to a maximum 480 pixel longest edge, at most three files decode concurrently, input batches retain their order, and 24 MB source files are skipped before decoding.",
+        "No user project or file is persisted. Preview canvases are released on remove, clear and app disposal. The original source image files are never modified or uploaded."
       ]
     }
   },

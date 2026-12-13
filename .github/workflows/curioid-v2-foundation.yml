@@ -171,6 +171,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:moth-census-browser
+      - name: Exercise Contact Sheet 2.1 batches, local processing, export and phone layout in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:contact-sheet-browser
       - name: Exercise Listening Room and Pixel Weather nested studio modes
         working-directory: v2
         timeout-minutes: 5
