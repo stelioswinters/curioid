@@ -199,9 +199,9 @@ try {
       const fourthCount = await page.locator('#featured-count').textContent();
       if (fourthCount?.trim() !== '04 / 04') throw new Error(`Featured next control did not reach the fourth four-card group: ${fourthCount}`);
       const fourthTurnTitles = (await page.locator('#featured-turn-4 .featured-card-copy h3').allTextContents()).map(title => title.trim());
-      const expectedFourthTurn = ['Tethered Void', 'The Liminal Vault', 'Resonance', 'Until 05:59'];
+      const expectedFourthTurn = ['Tethered Void', 'Threshold', 'Gravity Garden', 'Impossible Objects'];
       if (JSON.stringify(fourthTurnTitles) !== JSON.stringify(expectedFourthTurn)) {
-        throw new Error(`Fourth featured turn does not contain Tethered Void and its companion games in order: ${fourthTurnTitles.join(', ')}`);
+        throw new Error(`Fourth featured turn does not match the canonical game group: ${fourthTurnTitles.join(', ')}`);
       }
       await page.locator('#featured-prev').click();
       const backToThirdCount = await page.locator('#featured-count').textContent();
