@@ -3596,7 +3596,7 @@ function readCurioidFooterRelease() {
         "tiny-games": { file: "runtime/projects/categories/projects-category-tiny-games.js", hash: "fb36547f56c04ed77fbb033c1d958fe5a55a264c31b8f0aba20f7c4bfe0e53b6", integrity: "sha384-QUnFnDpXo4geELA4Qcvl5GecN8btNID9H9Xr8KKHL/Pim6i3Kg5YF37kYPnD5stL" },
         "digital-art": { file: "runtime/projects/categories/projects-category-digital-art.js", hash: "cbfe5c6299e92b7b605fcfad16d7834794dcb18e791bcf5b0b4ff6200d84554a", integrity: "sha384-1pkudz01hki1sRL9y+40D3aLbGyC/2BOqOuG58s3ezOnTOtXGnDnE7BMbcyhdZP+" },
         "sound-motion": { file: "runtime/projects/categories/projects-category-sound-motion.js", hash: "fdc181f250db240be5890788bb4305cdfb4d559463f33b9384b4db1e03353dca", integrity: "sha384-1agDKRQc8tJRcQCowYE/dhx6uaC99UDwfFOKFkQPlrPXcT5aN/Ac/+WgSSJuBdNZ" },
-        "creative-tools": { file: "runtime/projects/categories/projects-category-creative-tools.js", hash: "646c57cc8e9c4a4b21e4764ec4864c945ca60fd1743405632b6afa82007c4e34", integrity: "sha256-ZGxXzI6cSksh5HZOxIZMlFymD9F0NAVjK2r6ggB8TjQ=" }
+        "creative-tools": { file: "runtime/projects/categories/projects-category-creative-tools.js", hash: "e516ab9d44174472a3880a09572d93a08766558121fe87ea1927999147d9fdab", integrity: "sha256-5RarnUQXRHKjiAoJVy2ToIdmVYEh/ofqGSeZkUfZ/as=" }
       });
       function ensureProjectAssets() {
         // A file:// page has an opaque origin in modern browsers. Do not try to
@@ -3857,8 +3857,8 @@ function readCurioidFooterRelease() {
         };
 
         const PROJECT_STYLES_FILE = "runtime/projects/projects-styles.css";
-        const PROJECT_STYLES_SHA256 = 'cebf56b5c02b3b1ac72a0c5045e628db6750da31309ec1b8ffecfbe6bd321ed8';
-        const PROJECT_STYLES_SRI = 'sha384-WL54jxWia11GbqSsh6XCrZ8n+WcB7c+inITCVkh1zkw86CUhF/CsdjFMja3w2L/g';
+        const PROJECT_STYLES_SHA256 = 'a30969d85923c49e972139b0327187c609d5760725cac9ad18757739c5bf585d';
+        const PROJECT_STYLES_SRI = 'sha384-N10CkVIslb/vrR8jQiORyZXEcGbyhZ/Jf45J3OJP5R9HaPvTJ5aiLfs8oakjYojk';
         const loadProjectCss = ({ retry = false } = {}) => {
           if (document.querySelector('[data-curioid-project-css][data-loaded="true"]')) {
             projectCssError = null;
