@@ -59,8 +59,9 @@ if (coreDeclaration[1] !== coreHash || coreDeclaration[2] !== coreIntegrity || c
 
 
 const toolsBootstrap = await read('apps/tools/applications-tools-bootstrap.js');
+const toolsHtml = await read('applications-tools-apps.html');
 const toolsBootstrapIntegrity = sri('sha384', toolsBootstrap);
-const toolsBootstrapTag = index.match(/<script[^>]+src="apps\/tools\/applications-tools-bootstrap\.js"[^>]+integrity="(sha384-[^"]+)"/);
+const toolsBootstrapTag = toolsHtml.match(/<script[^>]+src="apps\/tools\/applications-tools-bootstrap\.js"[^>]+integrity="(sha384-[^"]+)"/);
 assert.ok(toolsBootstrapTag, 'Applications & Tools page must pin its bootstrap script integrity.');
 console.log('Applications & Tools bootstrap SRI actual: ' + toolsBootstrapIntegrity);
 if (toolsBootstrapTag[1] !== toolsBootstrapIntegrity) {
