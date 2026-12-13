@@ -446,7 +446,8 @@ export async function initializeFoodFoundryMigration(storage: AppStorage, legacy
           isPlainRecord(expedition.payload) && expedition.payload.format === 'curioid-food-foundry-expedition' &&
           expedition.payload.version === 1 && isPlainRecord(expedition.payload.store) &&
           isPlainRecord(preferences.payload) && preferences.payload.format === 'curioid-food-foundry-preferences' &&
-          preferences.payload.version === 1 && isPlainRecord(preferences.payload.preferences)) {
+          preferences.payload.version === 1 && isPlainRecord(preferences.payload.preferences) &&
+          isPlainRecord(preferences.payload.preferences.iconLayout)) {
         const recordMigrationIds = [
           cookbook.payload.migrationId,
           expedition.payload.migrationId,
@@ -457,7 +458,7 @@ export async function initializeFoodFoundryMigration(storage: AppStorage, legacy
           validateExpedition(expedition.payload.store);
           validatePreferences(
             String(preferences.payload.preferences.theme),
-            JSON.stringify(preferences.payload.preferences.iconLayout),
+            JSON.stringify(preferences.payload.preferences.iconLayout) ?? '',
           );
           return { status: 'committed', migrationId: marker.migrationId, sourceFormat: marker.sourceFormat as FoodFoundryMigrationPlan['sourceFormat'], alreadyMigrated: true };
         }
@@ -472,7 +473,7 @@ export async function initializeFoodFoundryMigration(storage: AppStorage, legacy
           validateExpedition(expedition.payload.store);
           validatePreferences(
             String(preferences.payload.preferences.theme),
-            JSON.stringify(preferences.payload.preferences.iconLayout),
+            JSON.stringify(preferences.payload.preferences.iconLayout) ?? '',
           );
           return { status: 'committed', migrationId: backupMigrationId, sourceFormat: 'v2', alreadyMigrated: true };
         }
