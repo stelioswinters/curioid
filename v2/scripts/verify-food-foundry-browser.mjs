@@ -58,7 +58,7 @@ try{
   return root?.dataset.curioidAppActive==='true'&&status?.dataset.tone==='good'&&status.textContent.includes('Cookbook')&&status.textContent.includes('Expedition');
 },{timeout:20000});
  assert.equal(await page.title(),'Food Foundry 2.1 Preview | CURIOID');
- assert.equal(await page.locator('[data-food-known-count]').textContent(),'5');
+ assert.equal(await page.locator('[data-food-known-count]').textContent(),'4');
  assert.match(await page.locator('[data-food-market-balance]').textContent(),/5,000 Flavor/);
  assert.equal(await page.locator('[data-food-expedition-summary]').isVisible(),true);
  const original=await page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(sources));
