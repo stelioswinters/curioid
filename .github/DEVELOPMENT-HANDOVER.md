@@ -398,3 +398,100 @@ PR #56 remains open and unmerged. `main` remains
 `8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification,
 production deployment or visitor-data operation was performed.
 
+## 14. D4RK L00P3R 2.1 standalone migration and exact-head verification
+
+Checkpoint: 13 December 2026, Europe/Athens.
+Product target: CURIOID 2.1.
+Active branch: `rebuild/curioid-2.0-foundation`.
+Active PR: #56, open and unmerged.
+Exact application source head: `a9ec686f35fe1d00be00592e0837e64b7463ad02`.
+
+### Implementation completed
+
+- D4RK L00P3R is now a standalone 2.1 experience at
+  `/curioid/apps/dark-looper/`. Stable ID `dark-looper`, the original
+  `music-audio-apps.html#studio-looper` compatibility route, original 12
+  instrument pads, 16-step sequencer, 36-sound library, tempo control,
+  overdubbing and browser-local recording/download are preserved.
+- The standalone adapter generates its engine from the canonical
+  `apps/audio/dark-looper-app.js` source. The original source file remains
+  intact. The sound picker now uses a true multi-element query for selection.
+- All 19 app-owned event listeners are registered through a local
+  AbortController-backed helper and removed on disposal. The previous
+  page-wide EventTarget prototype patch has been removed. Disposal stops
+  playback and recording, releases the audio context and stream tracks, clears
+  temporary recording data and revokes temporary object URLs.
+- Pause/resume controls the app audio context. The app does not persist
+  session content, access localStorage/sessionStorage/IndexedDB, call remote
+  services, upload audio, or request microphone, camera or screen-capture
+  permissions.
+- The sound picker and recording-finished dialog now set explicit visible and
+  hidden display states. Browser acceptance asserts that the search input and
+  recording dialog are actually visible before interaction.
+- The build adapter contains no em dash characters. The CI runner is pinned
+  to Ubuntu 24.04 rather than the moving ubuntu-latest image. This avoids the
+  observed Ubuntu 26.04 Microsoft apt repository HTTP 403 that previously
+  blocked Playwright dependency installation.
+
+### Exact-head verification: VERIFIED
+
+Both required full workflows tested the same exact source head
+`a9ec686f35fe1d00be00592e0837e64b7463ad02`:
+
+- Push workflow
+  [49144137192](https://github.com/stelioswinters/curioid/actions/runs/49144137192):
+  SUCCESS, 59/59 steps.
+- Pull-request workflow
+  [49144142991](https://github.com/stelioswinters/curioid/actions/runs/49144142991):
+  SUCCESS, 59/59 steps.
+
+The exact-head gates passed dependency installation, source and registry
+contracts, strict Astro type checking, static build, the complete app/game
+browser suite, D4RK L00P3R sequencer and sound-library acceptance, local
+recording/download, reduced motion, phone/tablet layout, storage recovery,
+accessibility checks, four-viewport visual capture, combined static release
+assembly and artifact uploads. The combined release candidate and visual
+comparison were uploaded as CI artifacts. They are not deployed releases.
+
+### Verification labels and remaining gates
+
+- Implemented: D4RK L00P3R standalone 2.1 scope above.
+- Code and exact-head CI verified: complete on `a9ec686f35fe1d00be00592e0837e64b7463ad02`.
+- Human visual review, physical-device and real-world accessibility checks:
+  pending.
+- Production hosting, rollback, release ZIP/checksum, merge and deployment:
+  pending and separately authorized. No real visitor data was accessed or
+  changed.
+
+### Exact next implementation priority: Sound Garden 2.1
+
+Restore Sound Garden as a standalone 2.1 experience with its four original
+modes: Frequency Garden, The Listening Room, Orbit Choir and Tide Signal.
+Use the retained source in
+`runtime/projects/categories/projects-category-sound-motion.js` as the
+feature reference. Preserve the existing stable parent/mode IDs and any
+existing compatibility destinations. In particular:
+
+- Preserve Frequency Garden's existing `curioid-frequency-garden-v2` saved
+  data, Web Locks compare-before-write behavior, bounded payload validation,
+  conflict/read-only state and user-controlled recovery export. Do not clear,
+  rewrite or silently migrate its legacy storage.
+- Preserve local-only synthesized audio and explicit user-gesture start.
+  Listening Room must not request microphone input.
+- Keep the four modes distinct while sharing one accessible, lifecycle-managed
+  Sound Garden workspace. Avoid loading the monolithic legacy Core or global
+  stylesheet as a hidden homepage dependency.
+- Add source-contract, owner/data migration and focused Chromium acceptance
+  for each mode, including phone widths, reduced motion and resource disposal.
+
+After Sound Garden, continue remaining portfolio parity from the active
+registry. Human Food Foundry balance/enjoyment review, Spark Palace retention
+review, DUO two-device/adverse-network acceptance, Espen Pro hardware capture,
+physical-device/accessibility/performance checks, broader backup/restore and
+offline/update review, security/CSP/SRI, owner-side hosting/path/cache/header
+validation, rollback and explicit production authorization remain pending.
+
+PR #56 remains open and unmerged. `main` remains at
+`8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification,
+production deployment, hosting, DNS, Pages, Cloudflare, cache or visitor-data
+operation was performed.
