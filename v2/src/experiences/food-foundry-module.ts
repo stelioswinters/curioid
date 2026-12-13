@@ -28,6 +28,7 @@ import {
   type FoodFoundryDiscoveryState,
   type FoodFoundryItem,
   type FoodFoundryShoppingItem,
+  type FoodFoundryTrashBatch,
 } from './food-foundry-discovery.ts';
 
 type PlainRecord = Record<string, unknown>;
