@@ -252,7 +252,6 @@
         return;
       }
       const result = await anomalies.file(message.eventId, { explicit: true, sourceProjectId: 'spark-palace', trigger: message.trigger });
-      const snapshot = anomalies.snapshot();
       safePost({ type: 'anomaly-filed', requestId: message.requestId, eventId: message.eventId, ok: result.ok === true, duplicate: result.duplicate === true, reason: result.reason || '' });
     }
   }

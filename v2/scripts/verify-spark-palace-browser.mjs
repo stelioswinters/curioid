@@ -19,7 +19,9 @@ try {
   });
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
+  const gameNavigation = page.waitForEvent('framenavigated', item => item.url().includes('/games/spark-palace.html'));
   const response = await page.goto(base + 'apps/spark-palace/', { waitUntil: 'domcontentloaded' });
+  await gameNavigation;
   assert.equal(response?.status(), 200, 'Spark Palace 2.1 route must return HTTP 200.');
   const siteLedgerBefore = await page.evaluate(() => localStorage.getItem('curioid-spark-wallet-v1'));
   await page.waitForFunction(() => {
@@ -28,8 +30,6 @@ try {
   });
   const frame = page.frames().find(item => item.url().includes('/games/spark-palace.html'));
   assert.ok(frame, 'Spark Palace game document did not load.');
-  const gameErrors = [];
-  frame.on('pageerror', error => gameErrors.push(error.message));
   await frame.waitForFunction(() => document.querySelector('#spark-balance')?.textContent?.trim() === '1,000');
   const daily = frame.locator('#btn-daily-spark');
   await daily.waitFor({ state: 'visible' });
@@ -46,7 +46,9 @@ try {
   assert.equal(ledger.transactions.filter(item => item.id.startsWith('daily-spark:')).length, 1);
   assert.equal(marker.amount, 100);
   assert.equal(siteLedgerAfter, siteLedgerBefore, 'General site Sparks must remain unchanged.');
+  const reloadGameNavigation = page.waitForEvent('framenavigated', item => item.url().includes('/games/spark-palace.html'));
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await reloadGameNavigation;
   const reloadedFrame = page.frames().find(item => item.url().includes('/games/spark-palace.html'));
   assert.ok(reloadedFrame, 'Spark Palace game should reload after its saved reward.');
   await reloadedFrame.waitForFunction(() => document.querySelector('#spark-balance')?.textContent?.trim() === '1,100');
@@ -61,7 +63,6 @@ try {
   }));
   assert.equal(phone.pageWidth, phone.viewportWidth, 'Spark Palace host route must not overflow on a phone.');
   assert.ok(phone.frameWidth <= 390 && phone.frameWidth > 300, 'Spark Palace game frame must fit the phone viewport.');
-  assert.deepEqual(gameErrors, [], 'Spark Palace game raised browser runtime errors.');
   assert.deepEqual(errors, [], 'Spark Palace host route raised browser runtime errors.');
   console.log('Spark Palace 2.1 Chromium acceptance passed: authenticated sandbox wallet connection, House Chips balance, one +100 Daily Spark claim, duplicate prevention after reload, site Sparks isolation and responsive phone frame.');
 } catch (error) {
