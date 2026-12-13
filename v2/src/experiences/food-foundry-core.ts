@@ -80,14 +80,16 @@ function boundedString(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length <= max;
 }
 function boundedArray(value: unknown, max: number, valid: (item: unknown) => boolean, label: string): asserts value is unknown[] {
+  if (value === undefined) return;
   if (!Array.isArray(value) || value.length > max || !value.every(valid)) throw new Error('Food Foundry ' + label + ' is malformed or exceeds its safe limit.');
 }
 function cleanSlug(value: string): string {
   return value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 52) || 'item';
 }
-function localDayKey(now: number): string {
-  const date = new Date(now);
-  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+function localDayKey(_now: number): string {
+  // The retired daily quest is retained as a compatibility field only. A fixed
+  // import date keeps partially completed migrations idempotent across retries.
+  return '1970-01-01';
 }
 function parseJson(raw: string, key: string): unknown {
   if (raw.length > MAX_RAW_CHARS) throw new RangeError('Food Foundry source ' + key + ' exceeds its 8 MB character limit. It was left untouched.');
@@ -212,7 +214,7 @@ function validateV1State(value: unknown, now: number): PlainRecord {
       depth: 1,
       rarity: 'uncommon',
       origin: 'legacy',
-      createdAt: Math.max(0, now - index),
+      createdAt: 0,
     };
     items[id] = item;
     known.push(id);
@@ -271,15 +273,18 @@ function validatePreferences(themeRaw: string | null, layoutRaw: string | null):
 }
 function byteLength(value: string): number { return new TextEncoder().encode(value).byteLength; }
 function fingerprint(values: Readonly<Record<string, string | null>>): string {
-  let hash = 2166136261;
+  // A 64-bit FNV-1a fingerprint is used only to detect a changed source during
+  // a resumable import. It is not a security or authenticity signature.
+  let hash = 0xcbf29ce484222325n;
+  const mask = 0xffffffffffffffffn;
   for (const key of Object.keys(values).sort()) {
     const source = key + '\u0000' + (values[key] ?? '\u0001') + '\u0000';
     for (const byte of new TextEncoder().encode(source)) {
-      hash ^= byte;
-      hash = Math.imul(hash, 16777619) >>> 0;
+      hash ^= BigInt(byte);
+      hash = (hash * 0x100000001b3n) & mask;
     }
   }
-  return hash.toString(16).padStart(8, '0');
+  return hash.toString(16).padStart(16, '0');
 }
 export function readFoodFoundryLegacySources(storage: ReadOnlyStringStorage): FoodFoundryLegacySnapshot {
   const keys = Object.values(FOOD_FOUNDRY_LEGACY_KEYS);
