@@ -305,6 +305,137 @@
   .chip.ok { border-color: var(--green); color: var(--green); background: rgba(16,185,129,0.1); }
   .hidden { display: none !important; }
 </style>
+<style id="curioid-reduced-motion">
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+<script id="curioid-game-lifecycle">
+(() => {
+  "use strict";
+  if (window.__curioidGameLifecycle) return;
+  window.__curioidGameLifecycle = true;
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const nativeRequest = window.requestAnimationFrame.bind(window);
+  const nativeCancel = window.cancelAnimationFrame.bind(window);
+  const pending = new Map();
+  const audioContexts = new Set();
+  const activeMedia = new Set();
+  let nextId = 0x40000000;
+  let nativeFrame = 0;
+  let lastFrameTime = 0;
+  let contextsToResume = new Set();
+  let mediaToResume = new Set();
+
+  const schedule = () => {
+    if (document.hidden || nativeFrame || !pending.size) return;
+    nativeFrame = nativeRequest((time) => {
+      nativeFrame = 0;
+      if (document.hidden) return;
+      if (motion.matches && time - lastFrameTime < 1000 / 30) {
+        schedule();
+        return;
+      }
+      lastFrameTime = time;
+      const callbacks = [...pending.entries()];
+      pending.clear();
+      for (const [, callback] of callbacks) {
+        try { callback(time); } catch (error) { setTimeout(() => { throw error; }, 0); }
+      }
+      schedule();
+    });
+  };
+
+  window.requestAnimationFrame = (callback) => {
+    const id = nextId++;
+    pending.set(id, callback);
+    schedule();
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => {
+    if (pending.delete(id)) return;
+    nativeCancel(id);
+  };
+
+  const NativeAudioContext = window.AudioContext || window.webkitAudioContext;
+  if (NativeAudioContext && !NativeAudioContext.__curioidTracked) {
+    const TrackedAudioContext = new Proxy(NativeAudioContext, {
+      construct(target, args, newTarget) {
+        const context = Reflect.construct(target, args, newTarget === TrackedAudioContext ? target : newTarget);
+        audioContexts.add(context);
+        context.addEventListener?.("statechange", () => {
+          if (context.state === "closed") {
+            audioContexts.delete(context);
+            contextsToResume.delete(context);
+          }
+        });
+        return context;
+      }
+    });
+    Object.defineProperty(TrackedAudioContext, "__curioidTracked", { value: true });
+    if (window.AudioContext) window.AudioContext = TrackedAudioContext;
+    if (window.webkitAudioContext) window.webkitAudioContext = TrackedAudioContext;
+  }
+
+  const mediaPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (...args) {
+    activeMedia.add(this);
+    return mediaPlay.apply(this, args);
+  };
+
+  const pauseWork = () => {
+    if (nativeFrame) nativeCancel(nativeFrame);
+    nativeFrame = 0;
+    for (const callback of [...pending.values()]) {
+      // Retain the one-shot callbacks so the game resumes on the next visible frame.
+      if (typeof callback !== "function") pending.clear();
+    }
+    contextsToResume.clear();
+    for (const context of audioContexts) {
+      if (context.state === "running") {
+        contextsToResume.add(context);
+        context.suspend().catch(() => {});
+      }
+    }
+    mediaToResume.clear();
+    for (const media of activeMedia) {
+      if (!media.paused && !media.ended) {
+        mediaToResume.add(media);
+        media.pause();
+      }
+    }
+  };
+
+  const resumeWork = () => {
+    lastFrameTime = 0;
+    for (const context of contextsToResume) {
+      if (context.state === "suspended") context.resume().catch(() => {});
+    }
+    for (const media of mediaToResume) media.play().catch(() => {});
+    contextsToResume.clear();
+    mediaToResume.clear();
+    schedule();
+  };
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pauseWork();
+    else resumeWork();
+  });
+  window.addEventListener("pagehide", (event) => {
+    pauseWork();
+    if (event.persisted) return;
+    for (const context of audioContexts) context.close().catch(() => {});
+    for (const media of activeMedia) { try { media.pause(); media.removeAttribute("src"); media.load(); } catch {} }
+    audioContexts.clear();
+    activeMedia.clear();
+    pending.clear();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && !document.hidden) resumeWork();
+  });
+  motion.addEventListener?.("change", () => schedule());
+})();
+</script>
 </head>
 <body>
 
