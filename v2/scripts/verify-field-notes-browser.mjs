@@ -13,7 +13,7 @@ async function ready(url){for(let i=0;i<60;i++){if(server.exitCode!==null)throw 
 async function stored(page){return page.evaluate(()=>new Promise((resolve,reject)=>{const r=indexedDB.open('curioid-v2-storage-v1');r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('records')){db.close();resolve([]);return;}const tx=db.transaction('records','readonly'),q=tx.objectStore('records').getAll();q.onsuccess=()=>{const values=q.result;db.close();resolve(values);};q.onerror=()=>{db.close();reject(q.error);};};}));}
 async function seed(context,{mode,receipt,rawOverride}){
  const value=rawOverride!==undefined?rawOverride:JSON.stringify({version:1,mode,notes:receipt?[{eventId:'registry:unclaimed-receipt:001',sourceProjectId:'spark-palace',status:'discovered',discoveredAt:Date.now()-1000,updatedAt:Date.now()-500}]:[],updatedAt:Date.now()});
- await context.addInitScript(({key,value})=>localStorage.setItem(key,value),{key:'curioid-anomaly-state-v1',value});
+ await context.addInitScript(({key,value})=>{if(window.top!==window.self)return;try{window.localStorage.setItem(key,value);}catch{}},{key:'curioid-anomaly-state-v1',value});
 }
 async function openFieldNotes(page){
  const response=await page.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'});
