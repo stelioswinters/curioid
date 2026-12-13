@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { Script } from 'node:vm';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const readJson = async (relativePath) => JSON.parse(await readFile(resolve(here, '..', relativePath), 'utf8'));
@@ -103,7 +104,7 @@ assert.deepEqual(actualCounts, {
   games: 17,
   'digital-art': 12,
   listen: 4,
-  'creative-workspaces': 10,
+  'creative-workspaces': 9,
 });
 const originalCounts = { ...actualCounts, games: actualCounts.games - 6 };
 const expectedActiveOriginalCounts = { ...reconciliation.counts.categories };
@@ -130,6 +131,8 @@ assert.equal(reconciliation.workspaceModeParents['listening-room'], 'frequency-g
 assert.equal(reconciliation.workspaceModeParents['pixel-weather'], 'velvet-weather');
 const listeningSource = await readFile(resolve(repositoryRoot, 'runtime/projects/categories/projects-category-sound-motion.js'), 'utf8');
 const weatherSource = await readFile(resolve(repositoryRoot, 'runtime/projects/categories/projects-category-web-experiments.js'), 'utf8');
+new Script(listeningSource, { filename: 'projects-category-sound-motion.js' });
+new Script(weatherSource, { filename: 'projects-category-web-experiments.js' });
 assert.ok(listeningSource.includes('createOscillator') && listeningSource.includes('createAnalyser') && listeningSource.includes('renderer?.stop()'),
   'Listening Room must generate local audio, visualize analyser data and release resources on close.');
 assert.ok(!listeningSource.includes('getUserMedia'),

@@ -148,15 +148,18 @@ function bindListeningRoom(root){
   }
 
   function updateAudioSettings(){
-    if(!audioContext)return;
-    const now=audioContext.currentTime;
-    if(oscillator)oscillator.frequency.setTargetAtTime(currentPitch(),now,.06);
-    if(oscillator)oscillator.type=currentTone();
-    if(filter)filter.frequency.setTargetAtTime(clamp(currentPitch()*8,900,6200),now,.1);
-    if(analyser)analyser.smoothingTimeConstant=currentSmoothing();
-    if(output)output.gain.setTargetAtTime(signalActive?currentVolume()*.18:0,now,.08);
-    if(panner)panner.pan.setTargetAtTime(0,now,.12);
-    readout.textContent=currentPitch()+' Hz · '+currentTone().toUpperCase()+' · '+(signalActive?'SIGNAL ACTIVE':'SIGNAL RESTING');
+    const pitch=currentPitch();
+    const tone=currentTone();
+    if(audioContext){
+      const now=audioContext.currentTime;
+      if(oscillator)oscillator.frequency.setTargetAtTime(pitch,now,.06);
+      if(oscillator)oscillator.type=tone;
+      if(filter)filter.frequency.setTargetAtTime(clamp(pitch*8,900,6200),now,.1);
+      if(analyser)analyser.smoothingTimeConstant=currentSmoothing();
+      if(output)output.gain.setTargetAtTime(signalActive?currentVolume()*.18:0,now,.08);
+      if(panner)panner.pan.setTargetAtTime(0,now,.12);
+    }
+    readout.textContent=pitch+' Hz · '+tone.toUpperCase()+' · '+(signalActive?'SIGNAL ACTIVE':'SIGNAL RESTING');
   }
 
   async function start(){
