@@ -87,7 +87,7 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
       let record: StoredRecord | null = null;
       let current: IdeaSeed | null = null;
       let readOnly = false, disposed = false, savePending = false, soundPending = false;
-      let recoveryRaw: string | null = null, counter = 1, soundRevision = 0;
+      let recoveryRaw: string | null = null, recoverySource = LEGACY_KEY, counter = 1, soundRevision = 0;
       const listeners = new AbortController();
       const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('curioid:idea-tumbler:seeds:v1') : null;
       const stale = () => disposed || context.signal.aborted;
@@ -149,7 +149,7 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
       };
       const recoveryExport = () => {
         if (recoveryRaw === null) return;
-        downloadJson({ source: LEGACY_KEY, recoveredAt: new Date().toISOString(), raw: recoveryRaw }, 'idea-tumbler-recovery.json');
+        downloadJson({ source: recoverySource, recoveredAt: new Date().toISOString(), raw: recoveryRaw }, 'idea-tumbler-recovery.json');
       };
       const readCollection = async (): Promise<IdeaCollection> => {
         const latest = await storage.getRecord(RECORD_ID);
@@ -160,22 +160,31 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
       const commitCollection = async (next: IdeaCollection): Promise<void> => {
         if (readOnly) throw new Error('The saved collection is read-only. Export its recovery copy before editing.');
         if (ideaByteLength(JSON.stringify(next)) > MAX_BYTES) throw new RangeError('The saved collection would exceed 64 KB.');
-        for (let attempt = 0; attempt < 4; attempt += 1) {
-          const latest = await storage.getRecord(RECORD_ID);
-          const saved = await storage.compareAndPut(RECORD_ID, latest?.updatedAt ?? null, next as unknown as JsonValue);
-          if (saved) {
-            record = saved; collection = next;
-            try { channel?.postMessage({ type: 'updated', collection: next }); } catch { /* IndexedDB is authoritative. */ }
-            return;
+        const latest = await storage.getRecord(RECORD_ID);
+        const expectedRevision = record?.updatedAt ?? null;
+        if ((latest?.updatedAt ?? null) !== expectedRevision) {
+          if (latest) {
+            record = latest;
+            collection = validateIdeaCollection(latest.payload);
+            renderSaved();
           }
-          if (attempt < 3) collection = latest ? validateIdeaCollection(latest.payload) : createIdeaCollection();
+          throw new Error('The collection changed in another tab. Its newer version was loaded. Review it and retry your change.');
         }
-        throw new Error('The collection changed in another tab. Reload and retry. No newer data was overwritten.');
+        const saved = await storage.compareAndPut(RECORD_ID, expectedRevision, next as unknown as JsonValue);
+        if (!saved) throw new Error('The collection changed while saving. No newer data was overwritten. Reload and retry.');
+        record = saved; collection = next;
+        try { channel?.postMessage({ type: 'updated', collection: next }); } catch { /* IndexedDB is authoritative. */ }
       };
       const migrate = async (): Promise<void> => {
         const existing = await storage.getRecord(RECORD_ID);
         if (existing) {
-          record = existing; collection = validateIdeaCollection(existing.payload);
+          record = existing;
+          try { collection = validateIdeaCollection(existing.payload); }
+          catch (error) {
+            recoverySource = 'idea-tumbler/saved-seeds';
+            setReadOnly('The new saved collection needs recovery. Its contents were preserved and no write was attempted: ' + safeError(error), JSON.stringify(existing.payload));
+            return;
+          }
           counter = currentNumber();
           setStatus('Your saved ideas are ready on this device.', 'good');
           return;

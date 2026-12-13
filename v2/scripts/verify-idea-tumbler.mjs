@@ -10,8 +10,8 @@ const legacy = [
 ];
 const parsed = parseLegacyIdeaSeeds(JSON.stringify(legacy));
 assert.equal(parsed.length, 1);
-assert.equal(parsed[0]?.first.length! > 8, true);
-assert.equal(parsed[0]?.test.length! > 8, true);
+assert.ok((parsed[0]?.first.length ?? 0) > 8);
+assert.ok((parsed[0]?.test.length ?? 0) > 8);
 assert.equal(parsed[0]?.method, 'collision');
 assert.equal(parseLegacyIdeaSeeds(null).length, 0);
 assert.throws(() => parseLegacyIdeaSeeds('{bad'), /invalid JSON/);
