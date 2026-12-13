@@ -16,6 +16,10 @@ assert.ok(html.includes('pale_canopy_save_v10'), 'The original Pale Canopy save 
 assert.ok(html.includes('pale_canopy_save_v10_backup'), 'Pre-import and pre-reset recovery backups are missing.');
 assert.ok(html.includes('preview.nextTrees') && !html.includes('preview.treesCount'), 'Prestige summary must use the actual next-tree property.');
 assert.ok(html.includes('function stopLoop') && html.includes('function startLoop'), 'The animation loop must pause when the document is hidden.');
+assert.ok(html.includes('collectGrowthAt(viewW * 0.5, viewH * 0.5)'), 'Canvas keyboard collection must work with Enter.');
+assert.ok(html.includes('prefers-reduced-motion:reduce'), 'Reduced-motion CSS support is missing.');
+assert.ok(html.includes('const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;') &&
+  html.includes('reducedMotion ? 1000 / 30'), 'Reduced-motion rendering must reduce the canvas frame rate.');
 assert.ok(html.includes('activeTouches') && html.includes('pinchStartDistance'), 'Touch pan and pinch zoom support is missing.');
 assert.ok(html.includes('aria-pressed') && html.includes('g.setAttribute("role", "button")'), 'Keyboard and screen-reader skill-tree controls are missing.');
 assert.ok(!html.includes('\u2014'), 'Em dashes must not be present in game source.');
