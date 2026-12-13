@@ -1,5 +1,5 @@
-import ingredientData from '../data/food-foundry-ingredients.json';
-import recipeData from '../data/food-foundry-recipes.json';
+import ingredientData from '../data/food-foundry-ingredients.json' with { type: 'json' };
+import recipeData from '../data/food-foundry-recipes.json' with { type: 'json' };
 
 export type FoodFamily = 'produce' | 'fruit' | 'grain' | 'legume' | 'protein' | 'dairy' | 'pantry' | 'spice' | 'liquid' | 'process';
 export type FoodItemKind = 'ingredient' | 'tool' | 'component' | 'dish' | 'experiment';
