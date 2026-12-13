@@ -60,7 +60,7 @@ function makeStorage() {
     namespace: 'food-alchemy/workspace',
     schemaVersion: 1,
     async getRecord(id) { return records.get(id) ?? null; },
-    async get(id: string) { return records.get(id)?.payload ?? null; },
+    async get(id) { return records.get(id)?.payload ?? null; },
     async compareAndPut(id, expectedUpdatedAt, payload) {
       const current = records.get(id) ?? null;
       if ((current?.updatedAt ?? null) !== expectedUpdatedAt) return null;
@@ -157,7 +157,7 @@ assert.equal(empty.sourceFormat, 'empty');
 assert.deepEqual(empty.cookbook.state.known, ['bacon', 'apple']);
 
 const damagedStorage = makeStorage();
-const damagedSource = { getItem(key: string) { return key === FOOD_FOUNDRY_LEGACY_KEYS.current ? '{broken-food-foundry' : null; } };
+const damagedSource = { getItem(key) { return key === FOOD_FOUNDRY_LEGACY_KEYS.current ? '{broken-food-foundry' : null; } };
 await assert.rejects(() => initializeFoodFoundryMigration(damagedStorage.storage, damagedSource), /malformed JSON/);
 assert.equal(damagedStorage.writes.length, 0, 'Malformed legacy data must fail closed before creating new records.');
 
