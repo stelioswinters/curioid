@@ -3,6 +3,8 @@ import { createDefaultThresholdWorkspace, dealThresholdLevel, getThresholdMaxVal
 import { THRESHOLD_MANIFEST } from "../src/experiences/threshold.ts";
 assert.equal(THRESHOLD_MANIFEST.id,"threshold");
 assert.equal(THRESHOLD_MANIFEST.title,"Threshold");
+assert.match(THRESHOLD_MANIFEST.summary,/endless levels/i);
+assert.match(THRESHOLD_MANIFEST.summary,/increases by 10/i);
 assert.equal(THRESHOLD_MANIFEST.category,"games");
 assert.equal(THRESHOLD_MANIFEST.storage.owner,"threshold");
 assert.equal(THRESHOLD_MANIFEST.storage.namespace,"threshold/workspace");
