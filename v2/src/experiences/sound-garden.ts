@@ -4,7 +4,7 @@ type Plant = { x:number; y:number; color:string; phase:number; petals?:number; s
 type GardenOutcome =
   | { ok:true; serialized:string; next:Plant[] }
   | { ok:false; reason:'disposed'|'conflict'|'verify-failed'|'lock-unavailable'|'too-large'|'no-change'; current?:string|null };
-type Runtime = { dispose():void|Promise<void>; redraw?():void };
+type Runtime = { dispose():void|Promise<void>; pause?():void; resume?():void; redraw?():void };
 type SoundGardenWindow = Window & {
   webkitAudioContext?: typeof AudioContext;
   CURIOID_PROJECT_ASSET_BASE_URL?: string;
@@ -139,11 +139,9 @@ export function createSoundGardenModule():ExperienceModule{
 
       let disposed=false;
       let paused=false;
-      let activeMode:ModeId='frequency-garden';
       let activeRuntime:Runtime|null=null;
       let activeAudio:AudioContext|null=null;
       let modeAbort:AbortController|null=null;
-      let renderPaused=false;
       const lifetime=new AbortController();
       const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
       const knownModes=new Set<string>(MODES.map(mode=>mode.id));
@@ -192,7 +190,7 @@ export function createSoundGardenModule():ExperienceModule{
           ctx.setTransform(dpr,0,0,dpr,0,0);drawNow();
         };
         const loop=(now:number)=>{
-          if(!running||renderPaused||disposed)return;
+          if(!running||disposed)return;
           const interval=reducedMotion.matches?1000/15:1000/30;
           if(!last||now-last>=interval){
             const delta=last?Math.min(.08,(now-last)/1000):0;
@@ -628,6 +626,7 @@ export function createSoundGardenModule():ExperienceModule{
           panel.querySelector<HTMLOutputElement>('[data-value="resonance"]')!.value=value+'%';
         },{signal});
         return{
+          pause:renderer.pause,resume:renderer.resume,
           dispose:()=>{
             phraseRevision++;abort.abort();renderer.dispose();
             if(gardenAudio){const previous=gardenAudio;gardenAudio=null;gardenMaster=null;void previous.close().catch(()=>{});if(activeAudio===previous)activeAudio=null;}
@@ -786,6 +785,7 @@ export function createSoundGardenModule():ExperienceModule{
         });
         updateLabels();
         return{
+          pause:renderer.pause,resume:renderer.resume,
           dispose:()=>{
             abort.abort();renderer.dispose();stop();
             if(audio){const previous=audio;audio=null;void previous.close().catch(()=>{});if(activeAudio===previous)activeAudio=null;}
@@ -838,7 +838,7 @@ export function createSoundGardenModule():ExperienceModule{
           });
         };
         const renderer=makeRenderer(canvas,(ctx,width,height,_time,delta)=>{
-          const value=values();phase+=delta*value.speed*1.35;
+          const value=values();phase+=reducedMotion.matches?0:delta*value.speed*1.35;
           ctx.fillStyle='#11141d';ctx.fillRect(0,0,width,height);
           ctx.strokeStyle='rgba(186,167,255,.15)';
           for(let radius=50;radius<Math.min(width,height)*.48;radius+=36){
@@ -864,6 +864,8 @@ export function createSoundGardenModule():ExperienceModule{
             if(!audio){
               audio=await makeAudio();if(!audio||disposed||paused)return;
               master=audio.createGain();master.gain.value=1;master.connect(audio.destination);
+            }
+            if(!voices.length){
               voices=[0,1,2].map(index=>{
                 const oscillator=audio!.createOscillator(),gain=audio!.createGain();
                 const pan=typeof audio!.createStereoPanner==='function'?audio!.createStereoPanner():null;
@@ -883,7 +885,9 @@ export function createSoundGardenModule():ExperienceModule{
           renderer.redraw();
         };
         const stop=()=>{
-          playing=false;updateAudio();status.textContent='CHOIR RESTING';message.textContent='Silence. The arrangement is kept.';renderer.redraw();
+          playing=false;updateAudio();
+          voices.forEach(voice=>{try{voice.oscillator.stop();}catch{}try{voice.oscillator.disconnect();}catch{}try{voice.gain.disconnect();}catch{}try{voice.pan?.disconnect();}catch{}});
+          voices=[];status.textContent='CHOIR RESTING';message.textContent='Silence. The arrangement is kept.';renderer.redraw();
         };
         panel.querySelector<HTMLButtonElement>('[data-action="orbit-start"]')!.addEventListener('click',()=>{void start();},{signal:abort.signal});
         panel.querySelector<HTMLButtonElement>('[data-action="orbit-stop"]')!.addEventListener('click',stop,{signal:abort.signal});
@@ -899,6 +903,7 @@ export function createSoundGardenModule():ExperienceModule{
         });
         updateLabels();
         return{
+          pause:renderer.pause,resume:renderer.resume,
           dispose:()=>{abort.abort();renderer.dispose();voices.forEach(voice=>{try{voice.oscillator.stop();}catch{/* Already stopped. */}});voices=[];},
           redraw:renderer.redraw
         };
@@ -950,7 +955,7 @@ export function createSoundGardenModule():ExperienceModule{
           filter.frequency.setTargetAtTime(900+value.undertow*2800,audio.currentTime,.12);
         };
         const renderer=makeRenderer(canvas,(ctx,width,height,time,delta)=>{
-          const value=values();phase+=delta*value.drift*(playing?1.8:.34);
+          const value=values();phase+=delta*value.drift*(playing?1.8:.34)*(reducedMotion.matches?.12:1);
           ctx.fillStyle='#10131a';ctx.fillRect(0,0,width,height);
           ctx.strokeStyle='rgba(255,255,255,.07)';ctx.beginPath();ctx.moveTo(0,height*.5);ctx.lineTo(width,height*.5);ctx.stroke();
           ctx.beginPath();
@@ -1024,14 +1029,14 @@ export function createSoundGardenModule():ExperienceModule{
           control.addEventListener('change',()=>{updateLabels();updateAudio();renderer.redraw();},{signal:abort.signal});
         });
         updateLabels();
-        return{dispose:()=>{abort.abort();renderer.dispose();stop();},redraw:renderer.redraw};
+        return{pause:renderer.pause,resume:renderer.resume,dispose:()=>{abort.abort();renderer.dispose();stop();},redraw:renderer.redraw};
       };
 
       const switchMode=async(modeId:ModeId)=>{
         if(disposed||!knownModes.has(modeId))return;
         await stopCurrentMode();
         if(disposed)return;
-        activeMode=modeId;renderTabs(modeId);setModeAddress(modeId);
+        renderTabs(modeId);setModeAddress(modeId);
         if(modeId==='frequency-garden')activeRuntime=mountFrequencyGarden();
         else if(modeId==='listening-room')activeRuntime=mountListeningRoom();
         else if(modeId==='orbit-choir')activeRuntime=mountOrbitChoir();
@@ -1040,14 +1045,14 @@ export function createSoundGardenModule():ExperienceModule{
       };
       const pause=async()=>{
         if(disposed||paused)return;
-        paused=true;renderPaused=true;activeRuntime?.redraw?.();
+        paused=true;activeRuntime?.pause?.();activeRuntime?.redraw?.();
         if(activeAudio&&activeAudio.state!=='closed')try{await activeAudio.suspend();}catch{}
       };
       const resume=async()=>{
         if(disposed||!paused)return;
-        paused=false;renderPaused=false;
+        paused=false;
         if(activeAudio?.state==='suspended')try{await activeAudio.resume();}catch{}
-        activeRuntime?.redraw?.();
+        activeRuntime?.resume?.();activeRuntime?.redraw?.();
       };
       const dispose=async()=>{
         if(disposed)return;
