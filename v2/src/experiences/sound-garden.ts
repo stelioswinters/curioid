@@ -889,7 +889,7 @@ export function createSoundGardenModule():ExperienceModule{
           if(playing||disposed||paused)return;
           try{
             if(!audio){
-              audio=await makeAudio();if(!audio||disposed||paused)return;
+              audio=await makeAudio(abort.signal);if(!audio||disposed||paused)return;
               master=audio.createGain();master.gain.value=1;master.connect(audio.destination);
             }
             if(!voices.length){
@@ -1020,7 +1020,7 @@ export function createSoundGardenModule():ExperienceModule{
           const AudioContextClass=audioConstructor();
           if(!AudioContextClass){message.textContent='Web Audio is not available in this browser. The visual receiver remains usable.';return;}
           try{
-            audio=await makeAudio();if(!audio||disposed||paused)return;
+            audio=await makeAudio(abort.signal);if(!audio||disposed||paused)return;
             master=audio.createGain();master.gain.value=.22;
             filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=1800;filter.Q.value=1.2;
             filter.connect(master);master.connect(audio.destination);
