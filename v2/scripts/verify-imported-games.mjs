@@ -34,7 +34,7 @@ for (const game of expected) {
   assert.ok(assetStat.isFile() && assetStat.size > 5000, 'Missing or unexpectedly small imported game: ' + game.file);
   const html = await readFile(assetPath, 'utf8');
   assert.ok(!html.includes('\u2014'), 'Em dash remains in ' + game.file);
-  assert.equal((html.match(/<script\\b/gi) || []).length, 2, 'Expected the app script plus CURIOID lifecycle shim in ' + game.file);
+  assert.equal((html.match(/<script\b/gi) || []).length, 2, 'Expected the app script plus CURIOID lifecycle shim in ' + game.file);
   assert.match(html, /id="curioid-game-lifecycle"/, 'Reduced-motion and background lifecycle support is missing in ' + game.file);
   assert.match(html, /id="curioid-reduced-motion"/, 'Reduced-motion stylesheet is missing in ' + game.file);
   assert.match(html, /requestAnimationFrame/, 'Animation loop contract is missing in ' + game.file);
