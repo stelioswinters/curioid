@@ -8,7 +8,7 @@ const publicPath = resolve(process.cwd(), 'public/dark-looper-app.js');
 let source = (await readFile(sourcePath, 'utf8')).replaceAll('—', '-');
 const singleElementQuery = "$('.sound-item-row', soundListContainer).forEach";
 if (!source.includes(singleElementQuery)) throw new Error('D4RK L00P3R sound-list selection contract changed.');
-source = source.replace(singleElementQuery, "$$('.sound-item-row', soundListContainer).forEach");
+source = source.replace(singleElementQuery, () => "$$('.sound-item-row', soundListContainer).forEach");
 const brokenSingleElementQuery = /(^|[^$])\$\('\.sound-item-row',\s*soundListContainer\)\.forEach/;
 if (brokenSingleElementQuery.test(source)) throw new Error('D4RK L00P3R sound list still uses a single-element query as an array.');
 
