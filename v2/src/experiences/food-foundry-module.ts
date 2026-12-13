@@ -146,12 +146,25 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     const search=root.querySelector<HTMLInputElement>('[data-food-pantry-search]');
     const customInput=root.querySelector<HTMLInputElement>('[data-food-custom-name]');
     const customStatus=root.querySelector<HTMLElement>('[data-food-custom-status]');
+    const desktopShell=root.querySelector<HTMLElement>('[data-food-desktop-shell]');
+    const desktopCanvas=root.querySelector<HTMLElement>('[data-food-desktop-canvas]');
+    const desktopIcons=root.querySelector<HTMLElement>('[data-food-desktop-icons]');
+    const desktopLayoutLabel=root.querySelector<HTMLElement>('[data-food-layout-label]');
+    const settingsDialog=root.querySelector<HTMLDialogElement>('[data-food-settings-dialog]');
+    const helpDialog=root.querySelector<HTMLDialogElement>('[data-food-help-dialog]');
+    const themeSelect=root.querySelector<HTMLSelectElement>('[data-food-theme]');
+    const iconLayoutSelect=root.querySelector<HTMLSelectElement>('[data-food-icon-layout]');
+    const preferencesStatus=root.querySelector<HTMLElement>('[data-food-prefs-status]');
     const baseItems=createFoodFoundryBaseItems();
-    if(!status||!selection||!discoveries||!pantry||!market||!recipes||!trash||!recipeCount||!trashCount||!trashEmpty||!journal||!journalDiscoveries||!journalDishes||!journalItems||!journalXp||!shopping||!shoppingInput||!shoppingCount||!shoppingClear||!timerDisplay||!timerStatus||!timerMinutes||!marketBalance||!marketRate||!note||!count||!expedition||!expeditionPanel||!combineButton||!selectedOutput||!search||!customInput||!customStatus){
+    if(!status||!selection||!discoveries||!pantry||!market||!recipes||!trash||!recipeCount||!trashCount||!trashEmpty||!journal||!journalDiscoveries||!journalDishes||!journalItems||!journalXp||!shopping||!shoppingInput||!shoppingCount||!shoppingClear||!timerDisplay||!timerStatus||!timerMinutes||!marketBalance||!marketRate||!note||!count||!expedition||!expeditionPanel||!combineButton||!selectedOutput||!search||!customInput||!customStatus||!desktopShell||!desktopCanvas||!desktopIcons||!desktopLayoutLabel||!settingsDialog||!helpDialog||!themeSelect||!iconLayoutSelect||!preferencesStatus){
       throw new Error('Food Foundry 2.1 preview is missing a required interface element.');
     }
-    let disposed=false,paused=false,readOnly=false,busy=false;
-    let state=createFoodFoundryDiscoveryState(),cookbookRecord:StoredRecord|null=null,expeditionRecord:StoredRecord|null=null,expeditionPayload:unknown=null,expeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.createStore(),preferencesPayload:unknown=null;
+    let disposed=false,paused=false,readOnly=false,busy=false,preferencesReadOnly=false;
+    let state=createFoodFoundryDiscoveryState(),cookbookRecord:StoredRecord|null=null,expeditionRecord:StoredRecord|null=null,preferencesRecord:StoredRecord|null=null,expeditionPayload:unknown=null,expeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.createStore(),preferencesPayload:unknown=null;
+    let preferences:FoodFoundryWorkspacePreferences={...DEFAULT_FOOD_FOUNDRY_PREFERENCES,iconLayout:{...DEFAULT_FOOD_FOUNDRY_PREFERENCES.iconLayout,positions:{},itemPositions:{}}};
+    let preferencesWriteQueue=Promise.resolve();
+    let activeDesktopDrag:{id:string;pointerId:number;startX:number;startY:number;startPoint:{x:number;y:number};rect:DOMRect;dragged:boolean}|null=null;
+    let suppressDesktopClickId:string|null=null;
     let selected:string[]=[];
     let lastEconomyTick=Date.now(),economySeconds=0,timer=0;
     let kitchenTimerInterval=0,kitchenTimerRemaining=300,kitchenTimerEndsAt=0,kitchenTimerRunning=false;
