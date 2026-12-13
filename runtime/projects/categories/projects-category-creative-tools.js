@@ -605,8 +605,8 @@ function parseCurioidIdeaSeeds(raw){
   let parsed;try{parsed=JSON.parse(raw);}catch(_){throw new Error('Saved idea collection contains invalid JSON.');}
   if(!Array.isArray(parsed)||parsed.length>30)throw new Error('Saved idea collection has an invalid shape or too many entries.');
   for(const item of parsed){
-    for(const [field,maxLength] of [['bridge',1200],['test',600],['twist',900],['method',80],['methodLabel',80],['subject',120]])if(field in item&&(typeof item[field]!=='string'||item[field].length>maxLength))throw new Error('Saved idea collection contains an invalid '+field+' field. The original data was preserved.');
     if(!item||typeof item!=='object'||Array.isArray(item)||!Number.isSafeInteger(item.n)||item.n<0||typeof item.title!=='string'||!item.title.trim()||item.title.length>240||typeof item.pitch!=='string'||!item.pitch.trim()||item.pitch.length>2000||typeof item.format!=='string'||item.format.length>120||typeof item.limit!=='string'||item.limit.length>240||('detail'in item&&(typeof item.detail!=='string'||item.detail.length>1200)||('first'in item&&(typeof item.first!=='string'||item.first.length>300))))throw new Error('Saved idea collection contains an invalid entry. The original data was preserved.');
+    for(const [field,maxLength] of [['bridge',1200],['test',600],['twist',900],['method',80],['methodLabel',80],['subject',120]])if(field in item&&(typeof item[field]!=='string'||item[field].length>maxLength))throw new Error('Saved idea collection contains an invalid '+field+' field. The original data was preserved.');
   }
   return parsed;
 }
