@@ -50,6 +50,8 @@ try {
   assert.equal(await page.locator('#editModeToggle').getAttribute('aria-pressed'), 'true');
   await page.locator('.pad[data-index="0"]').click();
   await page.waitForFunction(() => document.querySelector('#soundModal')?.classList.contains('is-open'));
+  assert.ok(await page.locator('#soundModal').isVisible(), 'The sound selection dialog must be visibly presented.');
+  assert.ok(await page.locator('#soundSearch').isVisible(), 'The sound-library search input must be visible and usable.');
   await page.locator('#soundSearch').fill('mystic temple bell');
   const bell = page.locator('#soundListContainer .sound-item-row').filter({ hasText: 'Mystic Temple Bell' });
   assert.equal(await bell.count(), 1);
@@ -74,6 +76,7 @@ try {
       await page.waitForTimeout(350);
       await page.locator('#liveRecordBtn').click();
       await page.waitForFunction(() => document.querySelector('#recPopup')?.classList.contains('is-open'), null, { timeout: 8000 });
+      assert.ok(await page.locator('#recPopup').isVisible(), 'The recording-finished dialog must be visibly presented.');
       const [download] = await Promise.all([
         page.waitForEvent('download'),
         page.locator('#recDownloadBtn').click(),

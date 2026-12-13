@@ -31,6 +31,14 @@ assert.match(page, /id="loopToggle"/);
 assert.match(page, /Original edition/);
 assert.match(page, /Back to discovery/);
 assert.match(page, /prefers-reduced-motion/);
+assert.match(source, /soundModal\.style\.setProperty\('display', 'grid', 'important'\)/,
+  'The sound picker must explicitly become visible when opened.');
+assert.match(source, /soundModal\.style\.setProperty\('display', 'none', 'important'\)/,
+  'The sound picker must become hidden when closed.');
+assert.match(source, /recPopup\.style\.setProperty\('display', 'grid', 'important'\)/,
+  'The recording-finished dialog must explicitly become visible.');
+assert.match(source, /recPopup\.style\.setProperty\('display', 'none', 'important'\)/,
+  'The recording-finished dialog must become hidden after its action.');
 assert.equal((page.match(/\bid="/g) || []).length, new Set([...page.matchAll(/\bid="([^"]+)"/g)].map(match => match[1])).size,
   'D4RK L00P3R route IDs must be unique.');
 

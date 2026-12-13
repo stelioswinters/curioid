@@ -443,11 +443,13 @@
     renderSoundList('');
     soundModal.classList.add('is-open');
     soundModal.setAttribute('aria-hidden', 'false');
+    soundModal.style.setProperty('display', 'grid', 'important');
   };
 
   const closeSoundModal = () => {
     soundModal.classList.remove('is-open');
     soundModal.setAttribute('aria-hidden', 'true');
+    soundModal.style.setProperty('display', 'none', 'important');
     activePadIndexForEditing = null;
     selectedSoundIdInModal = null;
   };
@@ -626,6 +628,7 @@
         if (recordedChunks === chunks) recordedChunks = [];
         recPopup.classList.add('is-open');
         recPopup.setAttribute('aria-hidden', 'false');
+        recPopup.style.setProperty('display', 'grid', 'important');
         setSamplerStatus('RECORDING STOPPED - CHOOSE ACTION');
       };
 
@@ -680,6 +683,7 @@
     pendingRecordingExtension = 'webm';
     recPopup.classList.remove('is-open');
     recPopup.setAttribute('aria-hidden', 'true');
+    recPopup.style.setProperty('display', 'none', 'important');
   });
 
   recDiscardBtn?.addEventListener('click', () => {
@@ -687,6 +691,7 @@
     pendingRecordingExtension = 'webm';
     recPopup.classList.remove('is-open');
     recPopup.setAttribute('aria-hidden', 'true');
+    recPopup.style.setProperty('display', 'none', 'important');
     setSamplerStatus('RECORDING DISCARDED');
   });
 
