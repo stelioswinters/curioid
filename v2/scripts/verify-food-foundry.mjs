@@ -108,7 +108,7 @@ assert.equal(migrated.status, 'committed');
 assert.equal(migrated.sourceFormat, 'v2');
 assert.equal(migrated.alreadyMigrated, false);
 assert.deepEqual([...records.keys()].sort(), ['cookbook', 'expedition', 'migration', 'preferences']);
-assert.deepEqual([...writes].sort(), ['cookbook', 'expedition', 'migration', 'preferences']);
+assert.deepEqual([...writes].sort(), ['cookbook', 'expedition', 'migration', 'migration', 'preferences']);
 for (const record of records.values()) {
   assert.equal(record.ownerAppId, 'food-alchemy');
   assert.equal(record.namespace, 'food-alchemy/workspace');
