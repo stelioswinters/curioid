@@ -515,6 +515,11 @@ export function createSoundGardenModule():ExperienceModule{
           gain.gain.exponentialRampToValueAtTime(.22,audio.currentTime+.025);
           gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.65);
           oscillator.connect(filter);filter.connect(gain);gain.connect(gardenMaster!);
+          oscillator.addEventListener('ended',()=>{
+            try{oscillator.disconnect();}catch{}
+            try{filter.disconnect();}catch{}
+            try{gain.disconnect();}catch{}
+          },{once:true});
           oscillator.start();oscillator.stop(audio.currentTime+.7);
         };
         const addPlant=(x:number,y:number)=>{
@@ -610,7 +615,18 @@ export function createSoundGardenModule():ExperienceModule{
 
         canvas.addEventListener('pointerdown',event=>{
           const rect=canvas.getBoundingClientRect();
-          if(rect.width>0&&rect.height>0)addPlant((event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height);
+          if(rect.width<=0||rect.height<=0)return;
+          const x=(event.clientX-rect.left)/rect.width;
+          const y=(event.clientY-rect.top)/rect.height;
+          const touched=plants.find(plant=>{
+            const size=plant.size??1;
+            const bloomX=plant.x*rect.width;
+            const bloomY=plant.y*rect.height-42*size;
+            const radius=Math.max(23,18*size);
+            return Math.hypot(event.clientX-rect.left-bloomX,event.clientY-rect.top-bloomY)<=radius;
+          });
+          if(touched)void playTone(touched);
+          else addPlant(x,y);
         },{signal});
         canvas.addEventListener('keydown',event=>{
           if(event.key!=='Enter'&&event.key!==' ')return;
