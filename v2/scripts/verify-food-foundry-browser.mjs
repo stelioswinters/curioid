@@ -185,8 +185,9 @@ try{
  assert.equal(await page.locator('[data-food-recipes-list] .food-recipe-entry').count(),1,'The seeded Cookbook has one saved discovery at this point.');
  assert.match(await page.locator('[data-food-recipes-list]').textContent(),/Dough/);
  await page.locator('[data-food-recipe-search]').fill('flour');
- assert.equal(await page.locator('[data-food-recipes-list] .food-recipe-entry').count(),1,'Search should also match a saved recipe by its ingredient name.');
+ assert.equal(await page.locator('[data-food-recipes-list] .food-recipe-entry').count(),2,'Ingredient search should match both saved recipes that use Flour.');
  assert.match(await page.locator('[data-food-recipes-list]').textContent(),/Dough/);
+ assert.match(await page.locator('[data-food-recipes-list]').textContent(),/Recoverable Spread/);
  await page.locator('[data-food-recipe-search]').fill('no-such-discovery');
  assert.match(await page.locator('[data-food-recipes-list]').textContent(),/No saved discoveries match/);
  await page.locator('[data-food-recipe-search]').fill('');
