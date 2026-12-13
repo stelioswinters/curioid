@@ -23,6 +23,18 @@ try {
     if (devices && typeof devices.getUserMedia === 'function') {
       devices.getUserMedia = () => Promise.reject(new Error('Sound Garden must not request microphone access.'));
     }
+    const key = 'curioid-frequency-garden-v2';
+    if (!localStorage.getItem(key)) {
+      const initial = [
+        { x: .22, y: .58, color: '#d6ff69', phase: .2, petals: 8, size: 1.05, legacyExtension: { sourceVersion: 10, note: 'preserve-me' } },
+        { x: .43, y: .34, color: '#baa7ff', phase: 1.8, petals: 11, size: .82 },
+        { x: .68, y: .57, color: '#85e6da', phase: 3.1, petals: 7, size: 1.18 },
+        { x: .84, y: .3, color: '#ff9cba', phase: 4.6, petals: 9, size: .76 },
+      ];
+      localStorage.setItem(key, JSON.stringify(initial));
+    }
+    window.__sgInitialSave = localStorage.getItem(key);
+    window.__sgMicrophoneRequests = 0;
   });
 
   const response = await page.goto(base + 'apps/sound-garden/', { waitUntil: 'domcontentloaded' });
@@ -41,13 +53,17 @@ try {
   // Existing raw Frequency Garden save key and incremental plant writes.
   assert.equal(await page.locator('[data-garden-plant-count]').textContent(), '4 PLANTS');
   const firstStored = await page.evaluate(() => localStorage.getItem('curioid-frequency-garden-v2'));
-  assert.equal(firstStored, null, 'Opening a new garden must not silently write a new legacy save.');
+  const originalStored = await page.evaluate(() => window.__sgInitialSave);
+  assert.equal(firstStored, originalStored, 'Opening a garden must not rewrite the original Frequency Garden save.');
+  assert.equal(JSON.parse(firstStored || '[]')[0].legacyExtension.note, 'preserve-me');
   await page.locator('.sg-garden-canvas').click({ position: { x: 470, y: 180 } });
   await page.waitForFunction(() => document.querySelector('[data-garden-plant-count]')?.textContent === '5 PLANTS');
   let savedPlants = await page.evaluate(() => JSON.parse(localStorage.getItem('curioid-frequency-garden-v2') || 'null'));
   assert.equal(savedPlants.length, 5);
   assert.ok(savedPlants.every(plant => Number.isFinite(plant.x) && Number.isFinite(plant.y)
     && /^#[0-9a-f]{6}$/i.test(plant.color)));
+  assert.deepEqual(savedPlants[0].legacyExtension, { sourceVersion: 10, note: 'preserve-me' },
+    'A save update must retain unknown fields from original Frequency Garden records.');
   const [backup] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('[data-action="garden-json"]').click(),
@@ -139,8 +155,9 @@ try {
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), true);
+  assert.equal(await page.evaluate(() => window.__sgMicrophoneRequests), 0);
   assert.deepEqual(errors, [], 'Sound Garden browser errors: ' + errors.join('\n'));
-  console.log('Sound Garden Chromium acceptance passed: four instrument modes, Frequency Garden legacy save and guarded recovery, lazy shared pronunciation lexicon, local audio and no microphone, direct mode links, responsive layout, reduced motion and zero page errors.');
+  console.log('Sound Garden Chromium acceptance passed: four instrument modes, preserved Frequency Garden save extensions and guarded recovery, lazy shared pronunciation lexicon, local audio and no microphone, direct mode links, responsive layout, reduced motion and zero page errors.');
 } catch (error) {
   console.error(error);
   process.exitCode = 1;
