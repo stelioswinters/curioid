@@ -6,8 +6,6 @@ import {
   prepareFoodFoundryMigration,
   readFoodFoundryLegacySources,
 } from '../src/experiences/food-foundry-core.ts';
-import type { AppStorage } from '../src/lib/storage/app-storage.ts';
-import type { JsonValue, StoredRecord } from '../src/lib/storage/model.ts';
 
 const v2State = {
   version: 2,
@@ -44,16 +42,16 @@ const sources = new Map([
   [FOOD_FOUNDRY_LEGACY_KEYS.iconLayout, layout],
 ]);
 const originalSources = [...sources.entries()];
-const reads: string[] = [];
+const reads = [];
 const readonlyStorage = {
-  getItem(key: string) {
+  getItem(key) {
     reads.push(key);
     return sources.get(key) ?? null;
   },
 };
 function makeStorage() {
-  const records = new Map<string, StoredRecord>();
-  const writes: string[] = [];
+  const records = new Map();
+  const writes = [];
   let tick = 0;
   const storage = {
     ownerAppId: 'food-alchemy',
@@ -61,11 +59,11 @@ function makeStorage() {
     schemaVersion: 1,
     async getRecord(id: string) { return records.get(id) ?? null; },
     async get(id: string) { return records.get(id)?.payload ?? null; },
-    async compareAndPut(id: string, expectedUpdatedAt: string | null, payload: JsonValue) {
+    async compareAndPut(id, expectedUpdatedAt, payload) {
       const current = records.get(id) ?? null;
       if ((current?.updatedAt ?? null) !== expectedUpdatedAt) return null;
       const timestamp = new Date(1700000000000 + ++tick).toISOString();
-      const record: StoredRecord = {
+      const record = {
         storageKey: JSON.stringify(['food-alchemy', 'food-alchemy/workspace', id]),
         ownerAppId: 'food-alchemy',
         namespace: 'food-alchemy/workspace',
@@ -73,14 +71,14 @@ function makeStorage() {
         schemaVersion: 1,
         createdAt: current?.createdAt ?? timestamp,
         updatedAt: timestamp,
-        payload: JSON.parse(JSON.stringify(payload)) as JsonValue,
+        payload: JSON.parse(JSON.stringify(payload)),
       };
       records.set(id, record);
       writes.push(id);
       return record;
     },
   };
-  return { storage: storage as AppStorage, records, writes };
+  return { storage, records, writes };
 }
 
 assert.equal(FOOD_FOUNDRY_MANIFEST.id, 'food-alchemy');
@@ -94,12 +92,12 @@ assert.deepEqual([...sources.entries()], originalSources, 'The original legacy v
 const plan = prepareFoodFoundryMigration(snapshot, 1700000000000);
 assert.equal(plan.sourceFormat, 'v2', 'The current v2 save takes precedence when both legacy generations exist.');
 assert.ok(plan.migrationId.startsWith('food-foundry-readonly-'));
-assert.deepEqual((plan.cookbook as {state:{known:string[]}}).state.known, v2State.known);
-assert.equal((plan.cookbook as {state:{expedition?:unknown}}).state.expedition, undefined, 'Expedition is stored as a separate owner-scoped record.');
-assert.deepEqual((plan.expedition as {store:{completedRuns:string[]}}).store.completedRuns, ['service-001']);
-assert.deepEqual((plan.expedition as {store:{rewardLedger:unknown[]}}).store.rewardLedger, v2State.expedition.rewardLedger);
-assert.equal((plan.preferences as {preferences:{theme:string}}).preferences.theme, 'solar');
-assert.deepEqual((plan.preferences as {preferences:{iconLayout:{mode:string}}}).preferences.iconLayout.mode, 'free');
+assert.deepEqual(plan.cookbook.state.known, v2State.known);
+assert.equal(plan.cookbook.state.expedition, undefined, 'Expedition is stored as a separate owner-scoped record.');
+assert.deepEqual(plan.expedition.store.completedRuns, ['service-001']);
+assert.deepEqual(plan.expedition.store.rewardLedger, v2State.expedition.rewardLedger);
+assert.equal(plan.preferences.preferences.theme, 'solar');
+assert.deepEqual(plan.preferences.preferences.iconLayout.mode, 'free');
 
 const {storage, records, writes} = makeStorage();
 const migrated = await initializeFoodFoundryMigration(storage, readonlyStorage, 1700000000000);
@@ -113,7 +111,7 @@ for (const record of records.values()) {
   assert.equal(record.namespace, 'food-alchemy/workspace');
   assert.equal(record.schemaVersion, 1);
 }
-assert.equal((records.get('migration')?.payload as {status:string}).status, 'committed');
+assert.equal(records.get('migration')?.payload.status, 'committed');
 assert.equal(sources.get(FOOD_FOUNDRY_LEGACY_KEYS.current), rawV2);
 assert.equal(sources.get(FOOD_FOUNDRY_LEGACY_KEYS.previous), rawV1);
 assert.equal(sources.get(FOOD_FOUNDRY_LEGACY_KEYS.theme), 'solar');
@@ -131,7 +129,7 @@ const previousOnly = prepareFoodFoundryMigration({
   [FOOD_FOUNDRY_LEGACY_KEYS.iconLayout]: null,
 }, 1700000000000);
 assert.equal(previousOnly.sourceFormat, 'v1');
-const previousCookbook = (previousOnly.cookbook as {state:{known:string[];items:Record<string,{recipeInputs:string[];name:string}>}}).state;
+const previousCookbook = previousOnly.cookbook.state;
 assert.ok(previousCookbook.known.includes('legacy-0-apple-pie'));
 assert.deepEqual(previousCookbook.items['legacy-0-apple-pie'].recipeInputs, ['apple', 'flour']);
 assert.equal(prepareFoodFoundryMigration({
@@ -148,7 +146,7 @@ const empty = prepareFoodFoundryMigration({
   [FOOD_FOUNDRY_LEGACY_KEYS.iconLayout]: null,
 });
 assert.equal(empty.sourceFormat, 'empty');
-assert.deepEqual((empty.cookbook as {state:{known:string[]}}).state.known, ['bacon', 'apple']);
+assert.deepEqual(empty.cookbook.state.known, ['bacon', 'apple']);
 
 const damagedStorage = makeStorage();
 const damagedSource = { getItem(key: string) { return key === FOOD_FOUNDRY_LEGACY_KEYS.current ? '{broken-food-foundry' : null; } };
