@@ -392,7 +392,7 @@ const MAX_LIVES = 4;
             renderAll();
           }
         } else {
-          // Sequence broken: lose 1 Coherence and return to Sector 1
+          // Sequence broken: lose 1 Coherence and return to Level 1 at range 100
           game.lives -= 1;
           void api.recordEvent?.("card", { level: game.level, coherence: game.lives });
           pulseThreshold(false);
