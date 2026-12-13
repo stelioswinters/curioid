@@ -395,11 +395,19 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     const readTrashBatches=():FoodFoundryTrashBatch[]=>state.trash??[];
     const renderRecipes=()=>{
       recipes.replaceChildren();
-      const entries=state.known.map(id=>getItem(state,id,baseItems))
+      const allEntries=state.known.map(id=>getItem(state,id,baseItems))
         .filter((item):item is FoodFoundryItem=>Boolean(item&&Array.isArray(item.recipeInputs)&&item.recipeInputs.length>=2))
         .sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
-      recipeCount.textContent=entries.length+' DISCOVERIES';
-      if(!entries.length){recipes.append(node('p','food-empty','No saved recipe discoveries yet. Combine two items in the Discovery Lab to start your library.'));return;}
+      const query=recipeSearch.value.trim().toLowerCase();
+      const entries=query?allEntries.filter(item=>{
+        const ingredients=item.recipeInputs!.map(id=>getItem(state,id,baseItems)?.name||id).join(' ');
+        return [item.name,item.summary,item.method||'',item.family,item.kind,ingredients].join(' ').toLowerCase().includes(query);
+      }):allEntries;
+      recipeCount.textContent=query?entries.length+' / '+allEntries.length+' MATCHES':allEntries.length+' DISCOVERIES';
+      if(!entries.length){
+        recipes.append(node('p','food-empty',query?'No saved discoveries match "'+query+'".':'No saved recipe discoveries yet. Combine two items in the Discovery Lab to start your library.'));
+        return;
+      }
       for(const item of entries.slice(0,100)){
         const article=node('article','food-recipe-entry');
         const heading=node('div','food-recipe-heading');
