@@ -226,6 +226,10 @@ try {
       const visibleEspen = await page.locator('[data-experience-card]:visible').count();
       if (visibleEspen !== 1) throw new Error(`Search for Espen Pro showed ${visibleEspen} cards instead of one.`);
 
+      const settings = page.locator('#homepage-settings');
+      if (!(await settings.evaluate(element => element.open))) {
+        await settings.locator('summary').click();
+      }
       await page.locator('#homepage-mode-basic').click();
       if (!(await catalogue.isHidden())) throw new Error('Basic mode did not collapse the full catalogue after interaction checks.');
       if ((await page.locator('[data-advanced-section]:not([hidden])').count()) !== 0) throw new Error('Basic mode did not collapse the four advanced content panels.');
