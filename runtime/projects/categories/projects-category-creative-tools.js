@@ -1012,7 +1012,7 @@ function bindContactSheet(root){
     const canvas=$('.contact-sheet-canvas',root),ctx=canvas.getContext('2d');
     const fileInput=$('[data-contact-files]',root),drop=$('.contact-drop',root),listHost=$('[data-contact-list]',root),status=$('[data-contact-status]',root);
     const buildButton=$('[data-action="contact-build"]',root),exportButton=$('[data-action="contact-export"]',root),clearButton=$('[data-contact-clear]',root);
-    let images=[],loadToken=0,disposed=false;
+    let images=[],loadToken=0,disposed=false,importQueue=Promise.resolve();
     function updateButtons(){const empty=images.length===0;buildButton.disabled=empty;exportButton.disabled=empty;clearButton.disabled=empty;}
     function renderList(){
       const fragment=document.createDocumentFragment();
@@ -1047,31 +1047,53 @@ function bindContactSheet(root){
       });
       ctx.fillStyle='#817e77';ctx.font='9px ui-monospace,monospace';ctx.fillText('CONTACT SHEET / LOCAL FILES ONLY',34,h-14);updateButtons();
     }
-    async function loadFiles(fileList){
-      const token=++loadToken,remaining=Math.max(0,36-images.length),incoming=Array.from(fileList||[]);
-      const supported=incoming.filter(file=>/^image\/(png|jpeg|webp|gif|bmp|avif)$/i.test(file.type||'')),list=supported.slice(0,remaining);
-      if(!remaining){status.textContent='The sheet is full. Remove an image or clear the sheet before adding more.';return;}
-      if(!list.length){status.textContent=incoming.length?'No supported images found. Choose PNG, JPEG, WebP, GIF, BMP or AVIF.':'No files selected.';return;}
-      status.textContent='Preparing '+list.length+' new image(s). Existing images will stay in the sheet.';
-      const results=new Array(list.length);let cursor=0,failed=0,done=0;
-      async function worker(){
-        while(!disposed&&token===loadToken){
-          const index=cursor++;if(index>=list.length)return;
-          try{const result=await decodeLocalImage(list[index],480);if(disposed||token!==loadToken)return;
-            results[index]={img:result.canvas,name:String(list[index].name||'Image').slice(0,240),animated:result.animated===true,exifOrientation:result.exifOrientation,note:formatImageImportNote(result)};
-          }catch(_){failed++;}
-          done++;status.textContent='Preparing '+done+' / '+list.length+' new image(s)…';
+    function loadFiles(fileList){
+      const incoming=Array.from(fileList||[]),token=loadToken;
+      const run=async()=>{
+        if(disposed||token!==loadToken)return;
+        const remaining=Math.max(0,36-images.length);
+        const supported=incoming.filter(file=>/^image\/(png|jpeg|webp|gif|bmp|avif)$/i.test(file.type||''));
+        const list=supported.slice(0,remaining);
+        if(!remaining){status.textContent='The sheet is full. Remove an image or clear the sheet before adding more.';return;}
+        if(!list.length){status.textContent=incoming.length?'No supported images found. Choose PNG, JPEG, WebP, GIF, BMP or AVIF.':'No files selected.';return;}
+        status.textContent='Preparing '+list.length+' new image(s). Existing images will stay in the sheet.';
+        const results=new Array(list.length);let cursor=0,failed=0,done=0;
+        async function worker(){
+          while(!disposed&&token===loadToken){
+            const index=cursor++;if(index>=list.length)return;
+            try{
+              const result=await decodeLocalImage(list[index],480);
+              if(disposed||token!==loadToken)return;
+              results[index]={
+                img:result.canvas,
+                name:String(list[index].name||'Image').slice(0,240),
+                animated:result.animated===true,
+                exifOrientation:result.exifOrientation,
+                note:formatImageImportNote(result)
+              };
+            }catch(_){failed++;}
+            done++;
+            if(!disposed&&token===loadToken)status.textContent='Preparing '+done+' / '+list.length+' new image(s)…';
+          }
         }
-      }
-      await Promise.all(Array.from({length:Math.min(3,list.length)},()=>worker()));
-      if(disposed||token!==loadToken)return;
-      const added=results.filter(Boolean);images.push(...added);renderList();draw();
-      const animated=added.filter(item=>item.animated).length,oriented=added.filter(item=>Number(item.exifOrientation)>1).length,ignored=incoming.length-list.length;
-      status.textContent=images.length+' / 36 images in sheet · '+added.length+' added · '+failed+' failed · previews optimized to 480 px.'
-        +(animated?' · '+animated+' animated source(s) shown as still previews':'')
-        +(oriented?' · '+oriented+' EXIF-oriented source(s) normalized':'')
-        +(ignored?' · '+ignored+' unsupported or over-limit file(s) skipped':'');
-      if(ignored)toast(null,'Some files were skipped. The sheet can contain up to 36 supported images.');
+        await Promise.all(Array.from({length:Math.min(3,list.length)},()=>worker()));
+        if(disposed||token!==loadToken)return;
+        const added=results.filter(Boolean);
+        images.push(...added);
+        renderList();draw();
+        const animated=added.filter(item=>item.animated).length;
+        const oriented=added.filter(item=>Number(item.exifOrientation)>1).length;
+        const ignored=incoming.length-list.length;
+        status.textContent=images.length+' / 36 images in sheet · '+added.length+' added · '+failed+' failed · previews optimized to 480 px.'
+          +(animated?' · '+animated+' animated source(s) shown as still previews':'')
+          +(oriented?' · '+oriented+' EXIF-oriented source(s) normalized':'')
+          +(ignored?' · '+ignored+' unsupported or over-limit file(s) skipped':'');
+        if(ignored)toast(null,'Some files were skipped. The sheet can contain up to 36 supported images.');
+      };
+      // Keep selection order deterministic. A second batch waits for the first
+      // rather than invalidating its in-flight decodes.
+      importQueue=importQueue.then(run,run);
+      return importQueue;
     }
     const onFiles=event=>{const files=Array.from(event.target.files||[]);fileInput.value='';if(files.length)void loadFiles(files);};
     const onListClick=event=>{
@@ -1083,7 +1105,7 @@ function bindContactSheet(root){
     const onDragOver=event=>{event.preventDefault();drop.classList.add('drag-over');},onDragLeave=()=>drop.classList.remove('drag-over');
     fileInput.addEventListener('change',onFiles);drop.addEventListener('dragover',onDragOver);drop.addEventListener('dragleave',onDragLeave);drop.addEventListener('drop',onDrop);
     listHost.addEventListener('click',onListClick);
-    clearButton.addEventListener('click',()=>{loadToken++;images=[];renderList();draw();status.textContent='Sheet cleared. Your source files were not changed.';});
+    clearButton.addEventListener('click',()=>{loadToken++;images=[];renderList();draw();status.textContent='Sheet cleared. Pending imports cancelled. Your source files were not changed.';});
     ['contact-columns','contact-gap','contact-inset'].forEach(key=>$('[data-range="'+key+'"]',root).addEventListener('input',draw));
     ['data-contact-labels','data-contact-number'].forEach(key=>$('['+key+']',root).addEventListener('change',draw));
     buildButton.addEventListener('click',draw);exportButton.addEventListener('click',()=>{if(images.length)saveCanvas(canvas,'curioid-contact-sheet.png');});
