@@ -163,6 +163,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     let state=createFoodFoundryDiscoveryState(),cookbookRecord:StoredRecord|null=null,expeditionRecord:StoredRecord|null=null,preferencesRecord:StoredRecord|null=null,expeditionPayload:unknown=null,expeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.createStore(),preferencesPayload:unknown=null;
     let preferences:FoodFoundryWorkspacePreferences={...DEFAULT_FOOD_FOUNDRY_PREFERENCES,iconLayout:{...DEFAULT_FOOD_FOUNDRY_PREFERENCES.iconLayout,positions:{},itemPositions:{}}};
     let preferencesWriteQueue=Promise.resolve();
+    let pendingWorkspacePreferences:FoodFoundryWorkspacePreferences|null=null;
     let activeDesktopDrag:{id:string;pointerId:number;startX:number;startY:number;startPoint:{x:number;y:number};currentPoint:{x:number;y:number};rect:DOMRect;dragged:boolean}|null=null;
     let suppressDesktopClickId:string|null=null;
     let selected:string[]=[];
@@ -194,6 +195,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       });
     };
     const saveWorkspacePreferences=(next:FoodFoundryWorkspacePreferences):Promise<boolean>=>{
+      if(!preferencesReadOnly)pendingWorkspacePreferences=next;
       const operation=preferencesWriteQueue.then(async()=>{
         if(disposed||preferencesReadOnly)return false;
         if(!preferencesRecord||!isPlainRecord(preferencesRecord.payload)||
@@ -216,11 +218,14 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
             return false;
           }
           preferencesRecord=saved;preferencesPayload=saved.payload;preferences=next;
+          if(pendingWorkspacePreferences===next)pendingWorkspacePreferences=null;
           renderDesktopPreferences();
           setPreferencesStatus('Workspace preferences saved separately from your Cookbook.');
           return true;
         }catch(error){
+          if(pendingWorkspacePreferences===next)pendingWorkspacePreferences=null;
           setPreferencesStatus('Preferences could not be saved safely. '+errorMessage(error).slice(0,120));
+          renderDesktopPreferences();
           return false;
         }
       });
@@ -732,9 +737,10 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       desktopIcons.querySelector<HTMLButtonElement>('[data-food-desktop-icon="'+drag.id+'"]')?.classList.remove('is-moving');
       if(!drag.dragged)return;
       suppressDesktopClickId=drag.id;
+      const base=pendingWorkspacePreferences||preferences;
       const next:FoodFoundryWorkspacePreferences={
-        ...preferences,
-        iconLayout:{...preferences.iconLayout,mode:'free',positions:{...preferences.iconLayout.positions,[drag.id]:drag.currentPoint}},
+        ...base,
+        iconLayout:{...base.iconLayout,mode:'free',positions:{...base.iconLayout.positions,[drag.id]:drag.currentPoint}},
       };
       void saveWorkspacePreferences(next).then(saved=>{if(!saved)renderDesktopPreferences();});
     };
@@ -751,22 +757,24 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       else if(event.key==='ArrowDown')nextPoint={x:point.x,y:Math.min(72,point.y+delta)};
       if(!nextPoint)return;
       event.preventDefault();
+      const base=pendingWorkspacePreferences||preferences;
       void saveWorkspacePreferences({
-        ...preferences,
-        iconLayout:{...preferences.iconLayout,mode:'free',positions:{...preferences.iconLayout.positions,[id]:nextPoint}},
+        ...base,
+        iconLayout:{...base.iconLayout,mode:'free',positions:{...base.iconLayout.positions,[id]:nextPoint}},
       });
     };
     const onPreferencesChange=(event:Event)=>{
       const target=event.target;
       if(!(target instanceof HTMLSelectElement))return;
+      const base=pendingWorkspacePreferences||preferences;
       if(target===themeSelect){
         const theme=target.value as FoodFoundryTheme;
         if(!['aurora','solar','violet'].includes(theme)){renderDesktopPreferences();return;}
-        void saveWorkspacePreferences({...preferences,theme});
+        void saveWorkspacePreferences({...base,theme});
       }else if(target===iconLayoutSelect){
         const mode=target.value;
         if(mode!=='free'&&mode!=='structured'){renderDesktopPreferences();return;}
-        void saveWorkspacePreferences({...preferences,iconLayout:{...preferences.iconLayout,mode}});
+        void saveWorkspacePreferences({...base,iconLayout:{...base.iconLayout,mode}});
       }
     };
     const render=()=>{
@@ -794,19 +802,21 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     };
     const onClick=async(event:Event)=>{
       const target=event.target instanceof Element?event.target:null;if(!target)return;
+      const clickedDesktopIcon=target.closest<HTMLButtonElement>('[data-food-desktop-icon]');
+      const clickedDesktopIconId=clickedDesktopIcon?.dataset.foodDesktopIcon||'';
+      if(clickedDesktopIcon&&suppressDesktopClickId===clickedDesktopIconId){suppressDesktopClickId=null;return;}
       const closeDialog=target.closest<HTMLElement>('[data-food-close-dialog]');
       if(closeDialog?.dataset.foodCloseDialog==='settings'){settingsDialog.close();return;}
       if(closeDialog?.dataset.foodCloseDialog==='help'){helpDialog.close();return;}
       if(target.closest('[data-food-open-settings]')){openFoodDialog(settingsDialog);return;}
       if(target.closest('[data-food-open-help]')){openFoodDialog(helpDialog);return;}
       if(target.closest('[data-food-reset-icons]')){
-        await saveWorkspacePreferences({...preferences,iconLayout:{...preferences.iconLayout,mode:'structured',positions:{}}});
+        const base=pendingWorkspacePreferences||preferences;
+        await saveWorkspacePreferences({...base,iconLayout:{...base.iconLayout,mode:'structured',positions:{}}});
         return;
       }
-      const desktopIcon=target.closest<HTMLButtonElement>('[data-food-desktop-icon]');
+      const desktopIcon=clickedDesktopIcon;
       if(desktopIcon){
-        const iconId=desktopIcon.dataset.foodDesktopIcon||'';
-        if(suppressDesktopClickId===iconId){suppressDesktopClickId=null;return;}
         const destination=desktopIcon.dataset.foodDesktopTarget;
         if(destination){
           const panel=root.querySelector<HTMLElement>('#'+destination);
