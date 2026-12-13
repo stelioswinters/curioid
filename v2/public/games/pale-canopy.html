@@ -1767,9 +1767,10 @@
         dom.whisperBanner.textContent = "The forest needs a 2D canvas to grow. Try a current browser with graphics acceleration enabled.";
         return;
       }
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const lowPowerDevice = window.matchMedia("(pointer: coarse)").matches ||
         (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4);
-      const frameInterval = lowPowerDevice ? 1000 / 45 : 1000 / 60;
+      const frameInterval = reducedMotion ? 1000 / 30 : lowPowerDevice ? 1000 / 45 : 1000 / 60;
 
       let viewW = window.innerWidth;
       let viewH = window.innerHeight;
