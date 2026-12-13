@@ -183,6 +183,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:sprite-sheet-studio-browser
+      - name: Exercise standalone VANTA DECK system, browser, display and keyboard diagnostics
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:vanta-deck-browser
       - name: Exercise Listening Room and Pixel Weather nested studio modes
         working-directory: v2
         timeout-minutes: 5
