@@ -123,9 +123,16 @@ try {
   await page.locator('[data-seed-load]').first().click();
   assert.equal(await page.locator('[data-idea-title]').textContent(), savedTitle);
   assert.ok((await page.locator('[data-idea-bridge]').textContent())?.length > 8);
-  const seedDownload = page.waitForEvent('download');
+  await page.evaluate(() => {
+    window.__curioidVaultNotices = [];
+    window.addEventListener('curioid:vault-notice', event => {
+      window.__curioidVaultNotices.push(String(event.detail?.message || ''));
+    });
+  });
   await page.locator('[data-action="idea-export"]').click();
-  assert.match((await seedDownload).suggestedFilename(), /curioid-idea-seeds\.json/);
+  await page.waitForFunction(() => window.__curioidVaultNotices?.some(message =>
+    /curioid-idea-seeds\.json/i.test(message) && /(saved in Browser Vault|saved for this tab only)/i.test(message)
+  ), null, { timeout: 15000 });
   console.log('Idea Tumbler browser checks passed: SCAMPER, custom topic, remix, expanded save/load and JSON export.');
 
   // Contact Sheet: immediately selected batches must queue, preserve both batches and cap at 36.
@@ -149,9 +156,16 @@ try {
   assert.match(names || '', /batch-a-01\.png/);
   assert.match(names || '', /batch-b-11\.png/);
   assert.match((await page.locator('[data-contact-status]').textContent()) || '', /36 \/ 36 images/);
-  const sheetDownload = page.waitForEvent('download');
+  await page.evaluate(() => {
+    window.__curioidVaultNotices = [];
+    window.addEventListener('curioid:vault-notice', event => {
+      window.__curioidVaultNotices.push(String(event.detail?.message || ''));
+    });
+  });
   await page.locator('[data-action="contact-export"]').click();
-  assert.match((await sheetDownload).suggestedFilename(), /curioid-contact-sheet\.png/);
+  await page.waitForFunction(() => window.__curioidVaultNotices?.some(message =>
+    /curioid-contact-sheet\.png/i.test(message) && /(saved in Browser Vault|saved for this tab only)/i.test(message)
+  ), null, { timeout: 15000 });
   await page.locator('[data-contact-clear]').click();
   assert.equal(await page.locator('[data-contact-list] .contact-sheet-file-row').count(), 0);
   await page.setViewportSize({ width: 390, height: 844 });
