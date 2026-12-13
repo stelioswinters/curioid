@@ -48,7 +48,16 @@ async function openLegacyStudio(page, parentId, modeId) {
   await dismissFirstVisitDialog(page);
   const tab = page.locator('[data-workspace-mode="' + modeId + '"]');
   await tab.waitFor({ state: 'visible', timeout: 20000 });
-  await tab.click();
+  await dismissFirstVisitDialog(page);
+  try {
+    await tab.click({ timeout: 2000 });
+  } catch (error) {
+    const blocker = page.locator('dialog[open]').first();
+    if (!(await blocker.count())) throw error;
+    await dismissFirstVisitDialog(page);
+    await tab.click({ timeout: 10000 });
+  }
+  await dismissFirstVisitDialog(page);
   return tab;
 }
 
