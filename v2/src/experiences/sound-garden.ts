@@ -1,3 +1,4 @@
+/* CURIOID Sound Garden 2.1: four lazy, abortable instrument modes. */
 import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '../lib/app-contract.ts';
 
 type Plant = { x:number; y:number; color:string; phase?:number; petals?:number; size?:number; [key:string]:unknown };
