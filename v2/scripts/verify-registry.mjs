@@ -131,6 +131,12 @@ for (const mode of modes) assert.equal(reconciliation.workspaceModeParents[mode.
 assert.equal(reconciliation.workspaceModeParents['listening-room'], 'frequency-garden');
 assert.equal(reconciliation.workspaceModeParents['pixel-weather'], 'velvet-weather');
 const listeningSource = await readFile(resolve(repositoryRoot, 'runtime/projects/categories/projects-category-sound-motion.js'), 'utf8');
+const activeRuntime = await readFile(resolve(repositoryRoot, 'runtime/site-runtime-current.js'), 'utf8');
+const coreRuntime = await readFile(resolve(repositoryRoot, 'runtime/projects/projects-core.js'), 'utf8');
+assert.ok(!activeRuntime.includes('aura-synthesis') && !activeRuntime.includes('CurioidAuraOpenApp') && !activeRuntime.includes('openCreatorWorkshop'),
+  'Aura Workbench must have no active catalogue, adapter, launch or Creator Workbench integration.');
+assert.ok(coreRuntime.includes('aura-synthesis-standing-v2') && !coreRuntime.includes('data-aura-open') && !coreRuntime.includes('value="aura-synthesis"'),
+  'Retired Aura keys may remain in backup recovery, but active Aura controls and publish destinations must be absent.');
 const weatherSource = await readFile(resolve(repositoryRoot, 'runtime/projects/categories/projects-category-web-experiments.js'), 'utf8');
 new Script(listeningSource, { filename: 'projects-category-sound-motion.js' });
 new Script(weatherSource, { filename: 'projects-category-web-experiments.js' });

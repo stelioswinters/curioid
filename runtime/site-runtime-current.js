@@ -1099,7 +1099,7 @@ function readCurioidFooterRelease() {
         }
       }
       const CATEGORIES = [
-        { id: "operating-systems", title: "Digital Worlds", kicker: "00 / CREATIVE ENVIRONMENTS", description: "One nostalgic retro computer, one hosted desktop builder and a set of focused creative studios and workspaces. Open the experience that fits what you want to do.", featured: ["dead-interface", "hypnograft"], rooms: ["dead-interface", "food-alchemy", "echonoise-os", "umbra-os", "aether-os", "aura-synthesis", "hypnograft", "sandbox-os"] },
+        { id: "operating-systems", title: "Digital Worlds", kicker: "00 / CREATIVE ENVIRONMENTS", description: "One nostalgic retro computer, one hosted desktop builder and a set of focused creative studios and workspaces. Open the experience that fits what you want to do.", featured: ["dead-interface", "hypnograft"], rooms: ["dead-interface", "food-alchemy", "echonoise-os", "umbra-os", "aether-os", "hypnograft", "sandbox-os"] },
         { id: "strange-archives", title: "Stories", kicker: "01 / THE UNUSUAL", description: "Unusual archives, impossible objects and fragments from other timelines.", featured: ["museum-almost", "unbuilt-tomorrow"], rooms: ["museum-almost", "unbuilt-tomorrow", "missing-minutes", "unreturned-doors", "atlas-unclaimed"] },
         { id: "web-experiments", title: "Web Experiments", kicker: "02 / INTERACTIVE", description: "Curious machines, strange physics and interactive systems that are best explored on their own.", featured: ["kineta-hyperion", "gravity-garden"], rooms: ["kineta-hyperion", "oddity-lab", "gravity-garden", "impossible-objects", "dream-index", "pendulum-choir"] },
         { id: "tiny-games", title: "Games", kicker: "03 / PLAY", description: "Board, card, arcade, puzzle, word, co-op and experimental games, from quick rounds to deeper sessions.", featured: ["duo", "spark-palace"], crossListed: ["chroma-loom"], rooms: ["duo", "spark-palace", "curioids", "pocket-universe", "one-button-ritual", "last-corridor", "borrowed-gravity", "room-remembers", "unreliable-lift", "moth-census"] },
@@ -1136,7 +1136,6 @@ function readCurioidFooterRelease() {
         "aether-os": { title: "Aether", mark: "06", icon: "✧", description: "A calm workspace to collect notes, links and files, then connect ideas into a visual map", copy: "Start with something practical: save a note, collect a useful link or add a file. Aether helps you connect related material, make a traceable brief from your own sources and see how ideas change over time. Its suggested connections are explainable prompts, not facts or claims of sentience. Work stays on this device; no cloud model or remote service is required.", category: "operating-systems" },
         "kineta-hyperion": { title: "KINETA // HYPERION", mark: "01", icon: "⚙", description: "Evolve creatures, play with ragdoll physics and master a wobbly walking challenge", copy: "A six-mode artificial-life laboratory: evolve creatures, manipulate ragdoll physics, master Stride Trial, design cellular automata, tune inter-species particle forces and intervene in a living micro-biosphere. Start with one creature, edit genetic and simulation rules, save champion DNA and experiment locally without an account or external engine.", category: "web-experiments" },
         "oddity-lab": { title: "Face Machine", mark: "02", icon: "◉", description: "Generate almost-human faces that feel quietly alive", copy: "Generate uncanny faces from adjustable visual rules. Change the expression, anatomy, eye arrangement, mouth and overall weirdness, then create new specimens, save variations in a local archive or export a face as an image.", category: "web-experiments" },
-        "aura-synthesis": { title: "Aura Workbench", mark: "01", icon: "◈", description: "An uncanny creative office for planning projects, exploring procedures and shaping unusual ideas", copy: "Aura Workbench is a self-contained creative-production experience with fictional departments, unusual briefs and playful project rituals. Explore its visual, audio and language experiments; keep project notes, palettes, inbox references and release dossiers together. Its in-world meters are narrative elements, not real permissions, finances or behaviour tracking. Aura works only with records inside its own local workspace.", category: "operating-systems" },
         "gravity-garden": { title: "Gravity Garden", mark: "03", icon: "◌", description: "A rotating flower-planet system with a rare singularity", copy: "Build a miniature solar system, drag planets into place, change the speed and watch gravity pull their paths into unexpected orbits." },
         "pattern-engine": { title: "Pattern Engine", mark: "04", icon: "▦", description: "Repeating shapes, broken symmetry and visual noise", copy: "Create repeating geometry, broken symmetry and intricate visual systems. Change the rules, randomize the composition and export a clean image." },
         "impossible-objects": { title: "Impossible Objects", mark: "05", icon: "◇", description: "Objects that should not exist, but somehow do", copy: "Rotate and inspect impossible structures, change their perspective and discover where a convincing object stops making physical sense." },
@@ -1267,7 +1266,7 @@ function readCurioidFooterRelease() {
       }
 
       function projectDisplayTitle(id, title = ROOM_INFO[id]?.title || id) {
-        return String(title || id).replace(/^(?:DOORS98(?:\s+OS)?|FOOD\s+FOUNDRY|FOOD\s+FOUNDRY|NOURISH(?:\s+OS)?|ECHONOISE(?:\s+OS)?|UMBRA|AETHER|AURA)\s*-\s*/i, '').trim();
+        return String(title || id).replace(/^(?:DOORS98(?:\s+OS)?|FOOD\s+FOUNDRY|FOOD\s+FOUNDRY|NOURISH(?:\s+OS)?|ECHONOISE(?:\s+OS)?|UMBRA|AETHER)\s*-\s*/i, '').trim();
       }
 
       // The landing strip starts small, while every other featured project remains one click away.
@@ -1283,7 +1282,7 @@ function readCurioidFooterRelease() {
         "duo":"🎮", "spark-palace":"✦", "curioids":"✹", "pocket-universe":"◎", "one-button-ritual":"⦿", "last-corridor":"▭", "borrowed-gravity":"↕", "room-remembers":"▧", "unreliable-lift":"⇅", "moth-census":"✦", "food-alchemy":"♨",
         "echonoise-os":"♫", "dark-looper":"♫", "vanta-deck":"⬡", "frequency-garden":"〰", "motion-residue":"⇢", "listening-room":"◖", "orbit-choir":"◉", "tide-signal":"≈",
         "museum-almost":"▣", "dead-interface":"▤", "unbuilt-tomorrow":"⌂", "missing-minutes":"◷", "unreturned-doors":"▯", "atlas-unclaimed":"⌖",
-        "espen-pro":"▶", "aura-synthesis":"◈", "vanta-deck":"⬡", "devtoys":"⌘", "color-alchemist":"◍", "type-foundry":"Aa", "idea-tumbler":"✳", "texture-press":"▨", "sprite-sheet-studio":"▦", "vector-mark-studio":"◇", "layout-composer":"▤", "palette-extractor":"◒", "gradient-atlas":"◓", "contact-sheet":"▩", "pixel-sort-lab":"▥", "shape-composer":"△", "icon-set-studio":"⌘", "print-room":"▱", "poster-press":"▣"
+        "espen-pro":"▶", "vanta-deck":"⬡", "devtoys":"⌘", "color-alchemist":"◍", "type-foundry":"Aa", "idea-tumbler":"✳", "texture-press":"▨", "sprite-sheet-studio":"▦", "vector-mark-studio":"◇", "layout-composer":"▤", "palette-extractor":"◒", "gradient-atlas":"◓", "contact-sheet":"▩", "pixel-sort-lab":"▥", "shape-composer":"△", "icon-set-studio":"⌘", "print-room":"▱", "poster-press":"▣"
       };
 
       // CSS-built previews communicate each project's visual family without opening it,
@@ -1671,13 +1670,13 @@ function readCurioidFooterRelease() {
       };
       const CURIOID_SHARED_RESOURCES = Object.freeze([
         makeSharedResource({ id:'browser-speech', name:'Coordinated Device-Local Speech Queue', api:'CurioidSpeech.createQueue(onState)', kind:'shared-runtime', load:'core', privacy:'manual-user-action', capabilities:['chunked-text-to-speech','single-active-queue','cancel','teardown','device-local-voice-filter'], limitations:['no microphone or speech recognition','requires a browser-exposed localService voice','playback starts only after a deliberate user action'], consumers:['Doors98 read-aloud and companions','Visitor Toolbox Text Lab','Type Foundry'] }),
-        makeSharedResource({ id:'word-intelligence', name:'English Word & Sound Intelligence', api:'CurioidWordServices.ensure()', kind:'lazy-local-data', estimatedBytes:3040907, load:'on-demand', privacy:'local-only', capabilities:['pronunciation','IPA','syllables','stress','phonetic-rhyme','alliteration','common-headword-index','anagram-index'], limitations:['US-English pronunciation register','not a dictionary of definitions or meanings'], consumers:['Echonoise Studio','Aether','AURA word games','Visitor Toolbox Text Lab','Type Foundry','Idea Tumbler','Frequency Garden'] }),
+        makeSharedResource({ id:'word-intelligence', name:'English Word & Sound Intelligence', api:'CurioidWordServices.ensure()', kind:'lazy-local-data', estimatedBytes:3040907, load:'on-demand', privacy:'local-only', capabilities:['pronunciation','IPA','syllables','stress','phonetic-rhyme','alliteration','common-headword-index','anagram-index'], limitations:['US-English pronunciation register','not a dictionary of definitions or meanings'], consumers:['Echonoise Studio','Aether','Visitor Toolbox Text Lab','Type Foundry','Idea Tumbler','Frequency Garden'] }),
         makeSharedResource({ id:'perceptual-colour', name:'Perceptual Colour Science', api:'CurioidColor', kind:'shared-core-api', load:'core', privacy:'local-only', capabilities:['RGB↔OKLab','perceptual-distance','bounded-canvas-pixel-sampling','bounded-palette-clustering','HSL','relative-luminance','WCAG-contrast'], consumers:['Color Lab','Palette Extractor','Doors98 image and palette tools','Umbra artifact exports','future Image Lab tools'] }),
         makeSharedResource({ id:'format-bench', name:'Local Format Bench', api:'CurioidWorkshop.convert() / CurioidWorkshop.run()', kind:'kernel-capability', load:'when-requested', privacy:'local-only', capabilities:['JSON-format/minify','JSON↔CSV','CSV↔TSV'], limits:{inputCharacters:1000000,outputBytes:3670016}, consumers:['GLITCHYARD','Visitor Toolbox Text Lab','Image Lab metadata tools','future data utilities'] }),
         makeSharedResource({ id:'thumbnail-forge', name:'Local Thumbnail Forge', api:"CurioidWorkshop.run('workshop.image-thumbnail', input, experienceId)", kind:'kernel-capability', load:'when-requested', privacy:'local-only', capabilities:['decode-image-artifact','resize','WebP-thumbnail'], limits:{sourceBytes:33554432,maxDimension:2048}, consumers:['Image Lab','Poster Press','asset-library workflows'] }),
         makeSharedResource({ id:'artifact-inspector', name:'Artifact Inspector', api:"CurioidWorkshop.run('workshop.inspect-artifact', input, experienceId)", kind:'kernel-capability', load:'when-requested', privacy:'local-only', capabilities:['artifact-metadata','provenance','bounded-text-preview'], consumers:['GLITCHYARD','creative workspaces','Sandbox'] }),
         makeSharedResource({ id:'approved-workflows', name:'Approval-Driven Workflow Engine', api:'CurioidWorkflowEngine', kind:'shared-local-engine', load:'on-demand', privacy:'local-only', capabilities:['validated-steps','manual-approval','history','import-export'], limitations:['never silently runs destructive or unapproved steps'], consumers:['GLITCHYARD','creative workspaces','Sandbox'] }),
-        makeSharedResource({ id:'local-data-services', name:'Owner-Scoped Local Data Services', api:'CurioidLocalServices.forExperience(experienceId)', kind:'shared-local-storage', load:'core', privacy:'owner-scoped-local-only', capabilities:['private-records','collections','schedule','asset-metadata','notifications','search','backup-and-restore','change-subscriptions'], limits:{recordsPerOwner:2000,bytesPerOwner:33554432}, limitations:['each client is bound to an active owner runtime and version','data is not automatically shared across experiences'], consumers:['Doors98','HYPNOGRAFT','Aether','Umbra','AURA','food workspace','future local-first apps'] }),
+        makeSharedResource({ id:'local-data-services', name:'Owner-Scoped Local Data Services', api:'CurioidLocalServices.forExperience(experienceId)', kind:'shared-local-storage', load:'core', privacy:'owner-scoped-local-only', capabilities:['private-records','collections','schedule','asset-metadata','notifications','search','backup-and-restore','change-subscriptions'], limits:{recordsPerOwner:2000,bytesPerOwner:33554432}, limitations:['each client is bound to an active owner runtime and version','data is not automatically shared across experiences'], consumers:['Doors98','HYPNOGRAFT','Aether','Umbra','food workspace','future local-first apps'] }),
         makeSharedResource({ id:'kernel-artifact-exchange', name:'Kernel Artifact & Approved Exchange', api:'CurioidKernel.createArtifact() / CurioidExchange.getHandoffPlan() / executeHandoff()', kind:'consent-driven-artifact-platform', load:'core', privacy:'explicit-local-handoff', capabilities:['typed-artifacts','provenance','source-and-recipient-tracking','compatibility-plans','idempotent-import','approved-transfer'], limitations:['a receiving app must support the artifact type','cross-app imports require compatible routes and explicit approval','destructive imports require an additional confirmation'], consumers:['creative workspaces','Echonoise Studio','Umbra','Aether','HYPNOGRAFT','Sandbox'] }),
         makeSharedResource({ id:'motion-governor', name:'Shared Motion & Performance Governor', api:'CurioidMotion / CurioidPerformance', kind:'shared-runtime', load:'core', privacy:'local-only', capabilities:['reduced-motion','frame-rate-governor','visibility-aware-scheduling','canvas-lifecycle'], consumers:['canvas-based creative tools','music visualizers','operating-system desktops','games'] }),
         makeSharedResource({ id:'spark-wallet', name:'Persistent Sparks Wallet', api:'CurioidSparks', kind:'shared-economy-bridge', load:'core', privacy:'local-only', capabilities:['wallet-read','approved-reward-bridge'], limitations:['Sparks are persistent platform currency; Run Chits and Stability remain separate and must never be substituted'], consumers:['explicitly approved platform reward surfaces'] })
@@ -1688,19 +1687,17 @@ function readCurioidFooterRelease() {
         Object.freeze({ id: 'echonoise-os', name: 'Echonoise Studio', summary: 'A music-making environment for songs, sessions and voice experiments.', mark: '♫' }),
         Object.freeze({ id: 'umbra-os', name: 'Umbra', summary: 'A sovereign photographic editor for layers, light and texture.', mark: '◐' }),
         Object.freeze({ id: 'aether-os', name: 'Aether', summary: 'A spatial canvas for notes, links, files and connected ideas.', mark: '✧' }),
-        Object.freeze({ id: 'aura-synthesis', name: 'AURA', summary: 'A managed creative administration environment with structured tasking and local standing records.', mark: '◈' }),
         Object.freeze({ id: 'hypnograft', name: 'HYPNOGRAFT', summary: 'A specialist creative development environment connecting research, visual, sound and production work.', mark: '✧' })
       ]);
       const CURIOID_WORLD_BY_ID = new Map(CURIOID_WORLD_DEFINITIONS.map(world => [world.id, world]));
       const CURIOID_RELATED_PROJECTS = Object.freeze({
-        'dead-interface': ["sandbox-os", "hypnograft", "aura-synthesis"],
+        'dead-interface': ["sandbox-os", "hypnograft"],
         'food-alchemy': ["aether-os", "color-alchemist", "echonoise-os"],
         'echonoise-os': ["frequency-garden", "dark-looper", "orbit-choir", "hypnograft"],
         'umbra-os': ["chroma-loom", "afterimage-studio", "poster-press", "hypnograft"],
         'aether-os': ["dream-index", "idea-tumbler", "hypnograft"],
-        'aura-synthesis': ["idea-tumbler", "type-foundry", "hypnograft"],
         'hypnograft': ["aether-os", "umbra-os", "echonoise-os", "sandbox-os"],
-        'sandbox-os': ["dead-interface", "hypnograft", "aura-synthesis"],
+        'sandbox-os': ["dead-interface", "hypnograft"],
         'museum-almost': ["impossible-objects", "dream-index", "atlas-unclaimed"],
         'unbuilt-tomorrow': ["idea-tumbler", "hypnograft", "pattern-engine"],
         'missing-minutes': ["room-remembers", "pendulum-choir", "dream-index"],
@@ -1762,8 +1759,7 @@ function readCurioidFooterRelease() {
         'echonoise-os': Object.freeze({ id:'echonoise-native', name:'Echonoise Native Adapter', artifactTypes:Object.freeze(['echonoise/songbook','echonoise/session','echonoise/lyric-study','echonoise/sound-palette','aether/knowledge-collection','nourish/collection','umbra/palette','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['echonoise/session', 'echonoise/songbook', 'echonoise/lyric-study', 'echonoise/sound-palette']) }),
         'umbra-os': Object.freeze({ id:'umbra-native', name:'UMBRA Native Adapter', artifactTypes:Object.freeze(['umbra/project','umbra/palette','echonoise/lyric-study','echonoise/sound-palette','aether/knowledge-collection','nourish/collection','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['umbra/project', 'umbra/palette']) }),
         'aether-os': Object.freeze({ id:'aether-native', name:'Aether Native Adapter', artifactTypes:Object.freeze(['aether/knowledge-collection','echonoise/lyric-study','echonoise/sound-palette','echonoise/songbook','echonoise/session','nourish/collection','umbra/project','umbra/palette','doors98/keys','aura/creative-output']), exportArtifactTypes:Object.freeze(['aether/knowledge-collection']) }),
-        'aura-synthesis': Object.freeze({ id:'aura-native', name:'AURA Native Adapter', artifactTypes:Object.freeze(['aura/creative-output','aura/release-dossier','echonoise/lyric-study','echonoise/sound-palette','echonoise/songbook','echonoise/session','nourish/collection','umbra/project','umbra/palette','aether/knowledge-collection','doors98/keys']), exportArtifactTypes:Object.freeze(['aura/creative-output', 'aura/release-dossier']) }),
-        'hypnograft': Object.freeze({ id:'hypnograft-native', name:'HYPNOGRAFT Native Adapter', artifactTypes:Object.freeze(['hypnograft/project','doors98/keys','nourish/collection','echonoise/session','echonoise/songbook','echonoise/lyric-study','echonoise/sound-palette','umbra/project','umbra/palette','aether/knowledge-collection','aura/creative-output','aura/release-dossier']), exportArtifactTypes:Object.freeze(['hypnograft/project']) })
+        'hypnograft': Object.freeze({ id:'hypnograft-native', name:'HYPNOGRAFT Native Adapter', artifactTypes:Object.freeze(['hypnograft/project','doors98/keys','nourish/collection','echonoise/session','echonoise/songbook','echonoise/lyric-study','echonoise/sound-palette','umbra/project','umbra/palette','aether/knowledge-collection','aura/release-dossier']), exportArtifactTypes:Object.freeze(['hypnograft/project']) })
       });
       const CURIOID_PROJECT_PROFILES = new Map();
       for (const category of CATEGORIES) {
@@ -3216,7 +3212,7 @@ function readCurioidFooterRelease() {
         const cardHead = document.createElement('div'); cardHead.className = 'room-card-head';
         const favorite = document.createElement('button'); favorite.type = 'button'; favorite.className = 'room-favorite'; favorite.dataset.roomFavorite = roomId; favorite.textContent = '☆'; favorite.setAttribute('aria-pressed', 'false'); favorite.title = 'Add to favorites'; favorite.setAttribute('aria-label', `Add ${info.title} to favorites`);
         const share = document.createElement('button'); share.type = 'button'; share.className = 'room-share'; share.dataset.roomShare = roomId; share.textContent = '↗'; share.title = `Copy a direct link to ${info.title}`; share.setAttribute('aria-label', `Copy a direct link to ${info.title}`);
-        const nativeOsWindow = ['dead-interface', 'aura-synthesis', 'aether-os'].includes(roomId);
+        const nativeOsWindow = ['dead-interface', 'aether-os'].includes(roomId);
         let expand = null;
         if (nativeOsWindow) {
           expand = document.createElement('button');
@@ -4904,34 +4900,6 @@ function readCurioidFooterRelease() {
         } catch (error) { showToast(`Browser Vault could not open: ${error.message}`); }
         finally { if (button) { button.disabled = false; button.removeAttribute('aria-busy'); } }
       });
-      $('#openCreatorWorkshop')?.addEventListener('click', async () => {
-        const button = $('#openCreatorWorkshop');
-        if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
-        let roomListener = null, timeoutId = 0;
-        try {
-          await ensureProjectAssets();
-          if (typeof window.CurioidNavigateToProject !== 'function') throw new Error('The project launcher is not ready.');
-          let opened = false;
-          const openWorkbench = () => {
-            if (opened) return true;
-            if (typeof window.CurioidAuraOpenApp !== 'function') return false;
-            opened = window.CurioidAuraOpenApp('creator-workbench') === true;
-            if (opened) {
-              if (roomListener) window.removeEventListener('curioid:room-mounted', roomListener);
-              clearTimeout(timeoutId);
-            }
-            return opened;
-          };
-          roomListener = event => { if (event.detail?.id === 'aura-synthesis') openWorkbench(); };
-          window.addEventListener('curioid:room-mounted', roomListener);
-          window.CurioidNavigateToProject('aura-synthesis');
-          if (!openWorkbench()) timeoutId = setTimeout(() => {
-            if (roomListener) window.removeEventListener('curioid:room-mounted', roomListener);
-            if (!opened) showToast('AURA is still initializing. Open its Start menu and choose Creator Workbench.');
-          }, 15000);
-        } catch (error) { showToast(`Creator Workshop could not open: ${error.message}`); }
-        finally { if (button) { button.disabled = false; button.removeAttribute('aria-busy'); } }
-      });
       $('#openWorkflowStudio')?.addEventListener('click', async () => {
         const button = $('#openWorkflowStudio');
         if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
@@ -5240,7 +5208,6 @@ function readCurioidFooterRelease() {
 
       const commandActions = [
         {id:'workflow',title:'Workflow Studio',description:'Build local workflows with explicit approvals.',icon:'⇄',keywords:'automation connections flow graph',target:'openWorkflowStudio'},
-        {id:'creator',title:'Creator Workshop',description:'Open the AURA project planning and creation workspace.',icon:'＋',keywords:'create plan project workbench',target:'openCreatorWorkshop'},
         {id:'sandbox',title:'Sandbox Builder',description:'Design and manage your own browser desktop.',icon:'▣',keywords:'custom desktop personal workspace builder',target:'openUniverseWorkshop'},
         {id:'my-sandbox',title:'My Sandbox',description:'Open your saved custom worlds.',icon:'▦',keywords:'saved worlds custom desktop',target:'openMySandboxWorlds'},
         {id:'connect',title:'Connect Console',description:'Review local components, permissions and connections.',icon:'⌘',keywords:'kernel capabilities grants events components',target:'openConnectConsole'},
@@ -5686,7 +5653,7 @@ function readCurioidFooterRelease() {
       paintUISoundToggle();
       const nativeAudioProjectIds = new Set([
         "frequency-garden", "listening-room", "orbit-choir", "tide-signal", "dream-index",
-        "echonoise-os", "aether-os", "aura-synthesis", "dead-interface"
+        "echonoise-os", "aether-os", "dead-interface"
       ]);
       document.addEventListener("click", event => {
         if (!event.isTrusted || !(event.target instanceof Element)) return;
