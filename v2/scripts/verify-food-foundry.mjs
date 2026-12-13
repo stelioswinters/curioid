@@ -211,6 +211,7 @@ const marketStart = createFoodFoundryDiscoveryState({
   pairs: { 'heat::potato':'baked-potato' },
   game: { schemaVersion:1,flavor:0,lifetimeFlavor:0,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:['garden-glow','balanced-pair','layered-pantry'],equippedRules:['garden-glow','balanced-pair','layered-pantry'],paidPairs:[],claimedMilestones:[],note:{families:['produce','spice'],complete:false},lastPayout:0 },
 });
+const originalMarket = JSON.parse(JSON.stringify(marketStart.game));
 const cheesyPotato = combineFoodFoundryItems(marketStart, 'cheese', 'baked-potato', 1700000005000);
 assert.equal(cheesyPotato.item.id, 'cheese-baked-potato');
 assert.deepEqual(cheesyPotato.flavorReward.applied, ['Garden Glow','Balanced Pair','Layered Pantry']);
@@ -218,6 +219,7 @@ assert.ok(cheesyPotato.flavorReward.payout > cheesyPotato.flavorReward.base);
 assert.ok(cheesyPotato.state.game.flavor > 0);
 assert.ok(cheesyPotato.state.game.lifetimeFlavor >= cheesyPotato.state.game.flavor);
 assert.ok(cheesyPotato.state.game.paidPairs.includes('baked-potato::cheese'));
+assert.deepEqual(marketStart.game, originalMarket, 'The pure Discovery engine never mutates the caller’s existing Kitchen Market state.');
 
 const experimentStart = createFoodFoundryDiscoveryState();
 const experimentA = combineFoodFoundryItems(experimentStart, 'blueberry', 'bacon', 1700000006000);
