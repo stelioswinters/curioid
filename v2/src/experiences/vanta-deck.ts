@@ -38,6 +38,7 @@ export function createVantaDeckModule(): ExperienceModule {
       const dispose = () => {
         if (disposed) return;
         disposed = true;
+        delete root.dataset.vantaDeckReady;
         window.dispatchEvent(new Event('curioid-app-dispose'));
         script.remove();
       };
@@ -57,6 +58,7 @@ export function createVantaDeckModule(): ExperienceModule {
           if (context.signal.aborted || disposed) {
             reject(new Error('VANTA DECK was disposed while its diagnostic engine was loading.'));
           } else {
+            root.dataset.vantaDeckReady = 'true';
             resolve();
           }
         };
