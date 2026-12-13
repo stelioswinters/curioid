@@ -320,3 +320,20 @@ Do not change production hosting, DNS, Pages settings, Cloudflare, caches or vis
   display and input diagnostic features. Then continue remaining portfolio
   parity work.
 
+
+## 12. 2.1 stability pass and exact-head verification, 13 December 2026
+
+- Exact tested source head: `8116810082554e8e9ef82ccbc4fa428b7cf3b163`.
+- Push workflow [49133568054](https://github.com/stelioswinters/curioid/actions/runs/49133568054): SUCCESS, 57/57 steps.
+- Pull-request workflow [49133572989](https://github.com/stelioswinters/curioid/actions/runs/49133572989): SUCCESS, 57/57 steps.
+- The recurring Espen Pro editor browser failure was a test-harness false negative. Its old probe only captured an HTML video element when a canvas draw happened. The app successfully completed the explicit relink, but the verifier could time out before a draw exposed the element.
+- The verifier now captures the local HTMLVideoElement when its Blob URL is assigned through the media `src` property, then retains the real metadata and decoded-frame assertions. A failure now reports source URL, readyState, networkState, dimensions and editor status. No Espen Pro application runtime behavior was altered.
+- The exact-head workflows passed the Espen Pro v3/v4 storage and OPFS recovery tests and the complete Espen Pro editor acceptance, including filename-based relink, decoded video, editor actions and local project persistence.
+- Both workflows also passed reproducible dependency installation, strict type checks, static build, registry and presentation-role checks, storage recovery, the entire app/game/studio browser suite, four-viewport visual capture, combined release assembly and artifact upload.
+- The combined release artifact was downloaded and inspected. It contains 198 entries, zero `legacy-reference/` entries, and all four migrated creative-tool routes (Moth Census, Contact Sheet, Idea Tumbler and Sprite Sheet Studio). ZIP size: 4,590,353 bytes. SHA-256: `a9346e894bad5b7270fdb1d37c79a01a75775bbe77e2ce4e804a2a2bfd4a4005`. It remains an un-deployed CI release candidate.
+- Idea Tumbler 2.1 and Sprite Sheet Studio 2.1 remain implemented and exact-head CI-verified. Their app/browser acceptance passed again in both workflows.
+- PR #56 remains open and unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3` with the empty tree `4b825dc642cb6eb9a060e54bf8d69288fbee4904`. The PR API reports base SHA `3855c3527db6b5ea1d71f32cba907b728f1c86a5`, which has the same empty tree. No merge or production/live-site action was taken.
+- Exact next implementation priority: VANTA DECK standalone 2.1 migration. Preserve its stable ID, original diagnostic route, browser/device checks, display/input diagnostics and the narrowed utility scope established by the quality revamp.
+- Remaining human/platform/release gates: Food Foundry balance/enjoyment review; Spark Palace retention review; real two-device DUO invitation, gameplay and adverse-network reconnect; Espen Pro physical screen/webcam capture; physical-device/accessibility/performance checks; broader backup/restore and offline/update review; CSP/SRI/security; owner-side hosting/path/cache/header validation; source ZIP/checksum and rollback acceptance.
+- No merge, live-site change, production deployment, hosting, Pages, DNS, Cloudflare, cache or visitor-data operation was made.
+

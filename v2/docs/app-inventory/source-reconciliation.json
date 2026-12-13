@@ -462,12 +462,12 @@
         "New saved seeds belong to owner idea-tumbler, namespace idea-tumbler/seeds. Saves use compare-and-put revision checks and cross-tab notifications.",
         "Includes save/load/remove, current seed JSON export, collection JSON export, copyable project brief with first prototype and first-test question, responsive layout and optional lazy local sound companions."
       ],
-      "verifiedCommit": "147b670066c21426e9e195b49c4280fa3551a008",
+      "verifiedCommit": "8116810082554e8e9ef82ccbc4fa428b7cf3b163",
       "verification": {
-        "pushWorkflow": 49128605898,
-        "pushStatus": "success, 57/57 steps on the exact application source head",
-        "pullRequestWorkflow": 49128612058,
-        "pullRequestStatus": "success, 57/57 steps on the exact application source head",
+        "pushWorkflow": 49133568054,
+        "pushStatus": "success, 57/57 steps on the exact source head",
+        "pullRequestWorkflow": 49133572989,
+        "pullRequestStatus": "success, 57/57 steps on the exact source head",
         "focusedBrowserAcceptance": "passed in both exact-head workflows; nine local methods, saved-seed management, original read-only legacy migration and JSON export"
       }
     },
@@ -487,12 +487,12 @@
         "Adds manual frame navigation, visible control values, reduced-motion startup, visibility-aware animation suspension, and responsive phone layout.",
         "All drawing, frame rendering and PNG export are local. No upload, remote dependency, user-data migration or persistent storage is introduced."
       ],
-      "verifiedCommit": "147b670066c21426e9e195b49c4280fa3551a008",
+      "verifiedCommit": "8116810082554e8e9ef82ccbc4fa428b7cf3b163",
       "verification": {
-        "pushWorkflow": 49128605898,
-        "pushStatus": "success, 57/57 steps on the exact application source head",
-        "pullRequestWorkflow": 49128612058,
-        "pullRequestStatus": "success, 57/57 steps on the exact application source head",
+        "pushWorkflow": 49133568054,
+        "pushStatus": "success, 57/57 steps on the exact source head",
+        "pullRequestWorkflow": 49133572989,
+        "pullRequestStatus": "success, 57/57 steps on the exact source head",
         "unitAcceptance": "passed in both exact-head workflows",
         "browserAcceptance": "passed in both exact-head workflows; route mounting, controls, animation, frame navigation, CSS output, transparent PNG dimensions, phone layout and reduced motion"
       },
@@ -514,6 +514,22 @@
       "category": "creative-workspaces",
       "status": "retired-from-active-catalogue",
       "reason": "User-directed retirement. The archived source identity and historical recovery records remain in provenance; no active experience or route is published."
+    }
+  ],
+  "stabilityRepairs": [
+    {
+      "id": "espen-pro-editor-video-probe",
+      "status": "fixed-and-exact-head-ci-verified",
+      "file": "v2/scripts/verify-espen-pro-editor-browser.mjs",
+      "commit": "8116810082554e8e9ef82ccbc4fa428b7cf3b163",
+      "issue": "Canvas drawImage-only instrumentation could miss a successfully relinked video element before the renderer drew it, causing a false readyState wait timeout.",
+      "correction": "Capture the HTMLVideoElement when its local Blob URL is assigned to HTMLMediaElement.src, and retain metadata and decoded-frame assertions with richer timeout diagnostics.",
+      "verification": {
+        "pushWorkflow": 49133568054,
+        "push": "success 57/57",
+        "pullRequestWorkflow": 49133572989,
+        "pullRequest": "success 57/57"
+      }
     }
   ]
 }
