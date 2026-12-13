@@ -138,11 +138,11 @@ These accepted scopes do not mean every legacy app or feature has full parity. H
 
 ## 5. Next implementation queue
 
-1. **Idea Tumbler 2.1 standalone migration.** This is the next code priority.
-   Preserve stable ID `idea-tumbler`, the original route, the existing owner and
-   saved-seed contract. Inspect the actual source first. Carry over the first
-   prototype step persistence, copying seeds, saved seed load/remove and JSON
-   export, including compatibility with older records.
+1. **VANTA DECK standalone 2.1 migration.** Preserve stable ID
+   `vanta-deck`, its original diagnostic route, browser/device checks,
+   display and input diagnostics, and the focused utility scope established by
+   the 13 December quality revamp. Add the standalone 2.1 route and browser
+   acceptance before changing catalogue fallback behavior.
 2. **Human Food Foundry balance and enjoyment review.** CI verifies its feature
    and recovery implementation, but human playtesting is still needed for
    discovery pacing, Market rewards, Expedition difficulty, interface clarity
@@ -256,4 +256,67 @@ Do not change production hosting, DNS, Pages settings, Cloudflare, caches or vis
   Human Food Foundry playtesting, physical-device/accessibility review,
   Spark Palace retention, DUO two-device acceptance, Espen Pro hardware
   capture and broader release gates remain pending.
+
+
+## 11. Latest portfolio migration checkpoint, 13 December 2026
+
+- Accepted application source head:
+  `147b670066c21426e9e195b49c4280fa3551a008`.
+- Exact push workflow [49128605898](https://github.com/stelioswinters/curioid/actions/runs/49128605898):
+  SUCCESS, 57/57 steps.
+- Exact pull-request workflow [49128612058](https://github.com/stelioswinters/curioid/actions/runs/49128612058):
+  SUCCESS, 57/57 steps.
+- Both workflows tested the same source commit. Reproducible `npm ci`,
+  strict type checking, static compilation, combined release assembly, the
+  complete browser suite, four-viewport visual capture and artifact uploads
+  all passed.
+- The combined release artifact was downloaded and inspected. It contains
+  198 entries, zero `legacy-reference/` entries, and the standalone app
+  documents for Moth Census, Contact Sheet, Idea Tumbler and Sprite Sheet
+  Studio. Its size is 4,590,353 bytes. Downloaded ZIP SHA-256:
+  `e40a11df43d2eddabf2e62babb5ab31dc8c95c87d5e9a5d3baa88b685883ab2e`.
+  It remains a release candidate and has not been deployed.
+
+### Idea Tumbler 2.1: implemented and exact-head CI-verified
+
+- Stable ID `idea-tumbler`, standalone route
+  `/curioid/apps/idea-tumbler/`, original compatibility route retained.
+- Nine local ideation methods, first-prototype and first-test steps, saved-seed
+  load/remove, current seed and collection JSON export, and copyable project
+  briefs are implemented.
+- Original `curioid-idea-seeds-v1` remains an allowlisted read-only source.
+  Older records remain compatible. New records belong to owner
+  `idea-tumbler`, namespace `idea-tumbler/seeds`, with revision checks and
+  cross-tab updates.
+- Its focused Chromium acceptance passed in both exact-head workflows.
+
+### Sprite Sheet Studio 2.1: implemented and exact-head CI-verified
+
+- Stable ID `sprite-sheet-studio`, standalone route
+  `/curioid/apps/sprite-sheet-studio/`, original compatibility route retained.
+- Preserves six character shapes, five motion styles, fourteen palettes,
+  4 to 12 frames, 2 to 18 FPS, detail control, random remix, transparent PNG
+  sprite-sheet export and CSS animation output.
+- Adds manual frame navigation, visible control values, mobile layout,
+  reduced-motion handling, visibility-aware animation suspension and lifecycle
+  cleanup.
+- Drawing and export remain local. The original app has no saved-project
+  contract, so no user-data migration or persistent storage was introduced.
+- Unit and Chromium acceptance passed in both exact-head workflows, including
+  PNG dimensions, frame controls, CSS generation, phone layout and reduced
+  motion. The checks are part of `npm run check` and the full CI workflow.
+
+### Release and next priority
+
+- PR #56 remains open and unmerged. `main` remains
+  `8f141263aebb0f1571b0f8c90673138dd288fad3`.
+- No production website, hosting, Pages settings, DNS, Cloudflare, cache or
+  visitor data was changed.
+- Human Food Foundry and Spark Palace evaluation, DUO two-device acceptance,
+  Espen Pro hardware capture, physical-device and accessibility review, and
+  owner-side hosting and rollback checks remain pending.
+- Exact next implementation priority: VANTA DECK standalone 2.1 migration.
+  Preserve its stable identity, original diagnostic route and browser/device,
+  display and input diagnostic features. Then continue remaining portfolio
+  parity work.
 

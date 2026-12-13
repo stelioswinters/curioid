@@ -446,7 +446,7 @@
       }
     },
     "idea-tumbler": {
-      "status": "implemented-and-focused-browser-acceptance-passed; full-PR-workflow-passed; push-workflow-failed-later-in-Espen-Pro",
+      "status": "implemented-and-exact-head-ci-verified",
       "source": "v0.1.628",
       "route": "apps/idea-tumbler/",
       "legacyRoute": "original.html#curioid=idea-tumbler",
@@ -462,17 +462,17 @@
         "New saved seeds belong to owner idea-tumbler, namespace idea-tumbler/seeds. Saves use compare-and-put revision checks and cross-tab notifications.",
         "Includes save/load/remove, current seed JSON export, collection JSON export, copyable project brief with first prototype and first-test question, responsive layout and optional lazy local sound companions."
       ],
-      "verifiedCommit": "77bdc09035fca816f52cd1d3e50e9a8f17420997",
+      "verifiedCommit": "147b670066c21426e9e195b49c4280fa3551a008",
       "verification": {
-        "pullRequestWorkflow": 49124292322,
-        "pullRequestStatus": "success on exact source head 77bdc09035fca816f52cd1d3e50e9a8f17420997",
-        "focusedBrowserAcceptance": "passed",
-        "pushWorkflow": 49124287939,
-        "pushStatus": "workflow failed later in the separate Espen Pro editor test at its 15-second legacy-media relink status wait; the Idea Tumbler tests had already passed"
+        "pushWorkflow": 49128605898,
+        "pushStatus": "success, 57/57 steps on the exact application source head",
+        "pullRequestWorkflow": 49128612058,
+        "pullRequestStatus": "success, 57/57 steps on the exact application source head",
+        "focusedBrowserAcceptance": "passed in both exact-head workflows; nine local methods, saved-seed management, original read-only legacy migration and JSON export"
       }
     },
     "sprite-sheet-studio": {
-      "status": "implemented-awaiting-exact-head-acceptance",
+      "status": "implemented-and-exact-head-ci-verified",
       "source": "v0.1.625 legacy creative-tools bundle at 4fb229efa31144272f51c03135b5de3475507421",
       "sourceBundlePath": "runtime/projects/categories/projects-category-creative-tools.js",
       "sourceBundleSha256": "404caa43ef1152e5c87c1465c41b1857b0f56aef",
@@ -486,7 +486,25 @@
         "Preserves six character shapes, five motion styles, fourteen palettes, 4 to 12 frames, 2 to 18 FPS, detail control, random character remix, transparent PNG sprite-sheet export and CSS animation output.",
         "Adds manual frame navigation, visible control values, reduced-motion startup, visibility-aware animation suspension, and responsive phone layout.",
         "All drawing, frame rendering and PNG export are local. No upload, remote dependency, user-data migration or persistent storage is introduced."
-      ]
+      ],
+      "verifiedCommit": "147b670066c21426e9e195b49c4280fa3551a008",
+      "verification": {
+        "pushWorkflow": 49128605898,
+        "pushStatus": "success, 57/57 steps on the exact application source head",
+        "pullRequestWorkflow": 49128612058,
+        "pullRequestStatus": "success, 57/57 steps on the exact application source head",
+        "unitAcceptance": "passed in both exact-head workflows",
+        "browserAcceptance": "passed in both exact-head workflows; route mounting, controls, animation, frame navigation, CSS output, transparent PNG dimensions, phone layout and reduced motion"
+      },
+      "releaseArtifact": {
+        "workflowRun": 49128605898,
+        "artifactId": 16682526891,
+        "artifactName": "curioid-2.0-combined-release-147b670066c21426f52cd1d3e50e9a8f17420997",
+        "zipSizeBytes": 4590353,
+        "entryCount": 198,
+        "legacyReferenceEntries": 0,
+        "downloadedZipSha256": "e40a11df43d2eddabf2e62babb5ab31dc8c95c87d5e9a5d3baa88b685883ab2e"
+      }
     }
   },
   "retiredFromActiveCatalogue": [
