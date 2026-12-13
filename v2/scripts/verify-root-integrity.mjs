@@ -41,13 +41,16 @@ const styleSource = await read('runtime/projects/projects-styles.css');
 const styleHash = hex(digest('sha256', styleSource));
 const styleIntegrity = sri('sha384', styleSource);
 const styleHashTag = runtime.match(/const PROJECT_STYLES_SHA256 = '([a-f0-9]{64})'/);
+const stylePrefetchHash = runtime.match(/file: "runtime\/projects\/projects-styles\.css", hash: "([a-f0-9]{64})", as: "style"/);
+  assert.ok(stylePrefetchHash, 'The shared stylesheet prefetch hint must have an explicit SHA-256 digest.');
 const styleSriTag = runtime.match(/const PROJECT_STYLES_SRI = '(sha384-[^']+)'/);
 assert.ok(styleHashTag && styleSriTag, 'The shared project stylesheet must have SHA-256 and SHA-384 declarations.');
 console.log('projects-styles.css SHA-256 actual: ' + styleHash);
 console.log('projects-styles.css SRI actual: ' + styleIntegrity);
-if (styleHashTag[1] !== styleHash || styleSriTag[1] !== styleIntegrity) {
+if (styleHashTag[1] !== styleHash || styleSriTag[1] !== styleIntegrity || stylePrefetchHash[1] !== styleHash) {
   failures.push('Project stylesheet manifest mismatch. Declared hash=' + styleHashTag[1] + ', actual=' + styleHash +
-    '; declared integrity=' + styleSriTag[1] + ', actual=' + styleIntegrity);
+    '; declared integrity=' + styleSriTag[1] + ', actual=' + styleIntegrity +
+    '; prefetch hash=' + stylePrefetchHash[1] + ', actual=' + styleHash);
 }
 
 const vantaSource = await read('apps/creative/vanta-deck-app.js');

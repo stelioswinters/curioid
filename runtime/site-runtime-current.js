@@ -4123,7 +4123,7 @@ function readCurioidFooterRelease() {
       // The real app-open path still performs SHA-256/SRI verification before use.
       const SHARED_PREFETCH_ASSETS = Object.freeze([
         { file: "runtime/projects/projects-core.js", hash: "0001e02b2739331c064859404473712dd3c93c6ff6adc460f15f0d5fed33b4d6", as: "script" },
-        { file: "runtime/projects/projects-styles.css", hash: "cebf56b5c02b3b1ac72a0c5045e628db6750da31309ec1b8ffecfbe6bd321ed8", as: "style" }
+        { file: "runtime/projects/projects-styles.css", hash: "a30969d85923c49e972139b0327187c609d5760725cac9ad18757739c5bf585d", as: "style" }
       ]);
       let projectPrefetchScheduled = false;
       const projectPrefetchHints = new Set();
