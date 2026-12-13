@@ -341,12 +341,101 @@ function bindUnreliableLift(root){const floors=$('[data-lift-floors]',root),curr
     function start(){clearInterval(clockTimer);clearInterval(moveTimer);clearTimeout(arrivalTimer);arrivalTimer=0;current=0;score=0;time=+$('[data-select="lift-duration"]',root).value;running=true;moving=false;newRequest();message.textContent='Shift started. Collect the waiting passenger.';render();clockTimer=setInterval(()=>{if(!running)return;time--;render();if(time<=0){running=false;clearInterval(clockTimer);message.textContent=`Shift ended. ${score} passenger${score===1?'':'s'} delivered.`;stateOut.textContent='SHIFT COMPLETE';render();}},1000);}
     $('[data-action="lift-start"]',root).addEventListener('click',start);$('[data-action="lift-reset"]',root).addEventListener('click',()=>{running=false;clearInterval(clockTimer);clearInterval(moveTimer);clearTimeout(arrivalTimer);current=0;score=0;time=90;request=null;onboard=false;moving=false;message.textContent='The shift has been reset.';requestOut.textContent='-';render();});$('[data-action="lift-doors"]',root).addEventListener('click',()=>{if(!running||moving)return;if(request&&!onboard&&current===request.from){onboard=true;message.textContent=`Passenger aboard. Destination: ${floorNames[request.to]}.`;requestOut.textContent=`DESTINATION ${String(request.to).padStart(2,'0')}`;}else if(request&&onboard&&current===request.to){score++;newRequest();}else message.textContent='The doors open. The car is empty.';render();});$('[data-select="lift-duration"]',root).addEventListener('change',()=>{if(!running)time=+$('[data-select="lift-duration"]',root).value;render();});render();return()=>{clearInterval(clockTimer);clearInterval(moveTimer);clearTimeout(arrivalTimer);};}
 
-function mothCensusMarkup(){return projectFrame('Game / 07','Moth Census','Count the visitors around a lamp. Some are moths. Some are folded scraps of something that learned the shape from a distance.',`<div class="tool-canvas-wrap"><canvas class="tool-canvas moth-census-canvas" aria-label="Moving moths and decoys"></canvas><div class="canvas-overlay"><span data-moth-status>THE LAMP IS WARM</span><span>SIGNAL / NIGHT 01</span></div></div><div class="moth-stats"><span>COUNTED <b data-moth-score>0</b></span><span>FALSE COUNTS <b data-moth-misses>0</b></span><span>TIME <b data-moth-time>30</b></span></div><div class="tool-button-row">${action('Begin census','moth-start',true)}${action('Reset','moth-reset')}${action('Show decoys','moth-hint')}</div>`,panel('Observation settings',select('Night conditions','moth-night',[['calm','Calm'],['wind','Side wind'],['wrong','Unusual migration']])+range('Population','moth-population',8,36,22)+range('Movement','moth-movement',10,100,62,'%')+`<p class="tool-small">Click the winged visitors. Avoid the decoys. The lamp changes its brightness near the end of the census.</p>`),'A short local observation game. Your best count is saved in this browser.');}
+function mothCensusMarkup(){
+  const stage='<div class="tool-canvas-wrap"><canvas class="tool-canvas moth-census-canvas" role="application" tabindex="0" aria-label="Moth census game. Use arrow keys to aim and Enter or Space to count." aria-describedby="moth-census-help"></canvas><div class="canvas-overlay"><span data-moth-status>THE LAMP IS WARM</span><span data-moth-best>BEST / 0</span></div></div>';
+  const stats='<div class="moth-stats"><span>COUNTED <b data-moth-score>0</b></span><span>FALSE COUNTS <b data-moth-misses>0</b></span><span>ACCURACY <b data-moth-accuracy>--</b></span><span>TIME <b data-moth-time>30</b></span></div>';
+  const controls='<div class="tool-button-row">'+action('Begin census','moth-start',true)+action('Reset','moth-reset')+action('Show decoys','moth-hint')+'</div>';
+  return projectFrame('Game / 07','Moth Census','A tiny night survey. Count the moths around the lamp, avoid the convincing decoys, and try to beat your best result.',stage+stats+controls+'<p class="tool-small" id="moth-census-help">Click or tap a visitor to count it. For keyboard play, focus the scene, use the arrow keys to aim, then press Enter or Space. Showing decoys is a free observation aid.</p>',panel('Observation settings',select('Night conditions','moth-night',[['calm','Calm'],['wind','Side wind'],['wrong','Unusual migration']])+range('Population','moth-population',8,36,22)+range('Movement','moth-movement',10,100,62,'%')+'<p class="tool-small">The census ends after 30 seconds or when every real moth has been counted. Your best score stays in this browser.</p>'),'Local score only. No account, upload, or daily streak.');
+}
 
-function bindMothCensus(root){const canvas=$('.moth-census-canvas',root);let moths=[],running=false,score=0,misses=0,time=30,renderer=null,showDecoys=false,best=0;best=readTinyGameBest('curioid-moth-census-best',0);const scoreOut=$('[data-moth-score]',root),missOut=$('[data-moth-misses]',root),timeOut=$('[data-moth-time]',root),status=$('[data-moth-status]',root);function reset(){const pop=+$('[data-range="moth-population"]',root).value;moths=Array.from({length:pop+Math.round(pop*.45)},(_,i)=>({x:rand(.08,.92),y:rand(.12,.88),vx:rand(-.12,.12),vy:rand(-.12,.12),size:rand(5,12),phase:rand(0,6.28),moth:i<pop,hit:false}));score=0;misses=0;time=30;running=false;update();renderer?.redraw();}
-    function update(){scoreOut.textContent=score;missOut.textContent=misses;timeOut.textContent=Math.max(0,Math.ceil(time));}
-    function paint(c,w,h,t,dt,initial){c.fillStyle='#10141d';c.fillRect(0,0,w,h);const g=c.createRadialGradient(w*.5,h*.42,3,w*.5,h*.42,Math.min(w,h)*.46);g.addColorStop(0,'rgba(255,224,158,.24)');g.addColorStop(1,'rgba(255,224,158,0)');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#ecd9ad';c.beginPath();c.arc(w*.5,h*.42,13,0,Math.PI*2);c.fill();c.fillStyle='#b89a70';c.fillRect(w*.5-3,h*.42+12,6,h*.16);if(running&&!initial){time-=dt;if(time<=0){time=0;running=false;status.textContent='CENSUS CLOSED';if(score>best){const achieved=score;void commitTinyGameBest('curioid-moth-census-best',achieved,'max').then(value=>{if(root.isConnected&&Number.isFinite(value))best=value;}).catch(reportTinyGameStorageFailure);}}update();}const move=+$('[data-range="moth-movement"]',root).value/100,night=$('[data-select="moth-night"]',root).value; moths.forEach((m,i)=>{if(running&&!m.hit){m.x+=m.vx*dt*move;m.y+=m.vy*dt*move;const wind=night==='wind'?.08:night==='wrong'?.15:0;m.vx+=Math.sin(t*.7+m.phase)*dt*.025+wind*dt*.02;m.vy+=Math.cos(t*.55+m.phase)*dt*.02;if(m.x<.04||m.x>.96)m.vx*=-1;if(m.y<.08||m.y>.94)m.vy*=-1;m.x=clamp(m.x,.04,.96);m.y=clamp(m.y,.08,.94);}const x=m.x*w,y=m.y*h,a=Math.sin(t*2+m.phase)*.5,sz=m.size; c.save();c.translate(x,y);c.rotate(a);if(m.moth){c.fillStyle=m.hit?'#6c6870':'#d6c6a7';c.beginPath();c.ellipse(-sz*.55,0,sz*.72,sz*.42,-.5,0,Math.PI*2);c.ellipse(sz*.55,0,sz*.72,sz*.42,.5,0,Math.PI*2);c.fill();c.strokeStyle='#e9ddc7';c.lineWidth=1;c.beginPath();c.moveTo(0,-2);c.lineTo(0,sz*.7);c.stroke();}else{c.fillStyle=showDecoys?'#ff9cba':'#6f7781';c.beginPath();c.moveTo(0,-sz);c.lineTo(sz*.85,sz*.4);c.lineTo(-sz*.8,sz*.3);c.closePath();c.fill();}c.restore();});if(time<8&&running){c.fillStyle=`rgba(255,156,186,${.08+Math.sin(t*4)*.04})`;c.fillRect(0,0,w,h);}}
-    renderer=fitCanvas(canvas,paint,true);canvas.addEventListener('click',/** @param {CurioidDOMEvent} e */ e=>{if(!running)return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;let nearest=null,dmin=.04;for(const m of moths){if(m.hit)continue;const d=Math.hypot(m.x-x,m.y-y);if(d<dmin){dmin=d;nearest=m;}}if(nearest){nearest.hit=true;if(nearest.moth)score++;else misses++;}else misses++;update();renderer.redraw();});$('[data-action="moth-start"]',root).addEventListener('click',()=>{reset();running=true;status.textContent='COUNT THE VISITORS';});$('[data-action="moth-reset"]',root).addEventListener('click',reset);$('[data-action="moth-hint"]',root).addEventListener('click',()=>{showDecoys=!showDecoys;status.textContent=showDecoys?'DECOYS HIGHLIGHTED':'THE LAMP IS WARM';renderer.redraw();});$('[data-range="moth-population"]',root).addEventListener('change',reset);reset();return()=>renderer.stop();}
+function bindMothCensus(root){
+  const canvas=$('.moth-census-canvas',root),scoreOut=$('[data-moth-score]',root),missOut=$('[data-moth-misses]',root);
+  const accuracyOut=$('[data-moth-accuracy]',root),timeOut=$('[data-moth-time]',root),bestOut=$('[data-moth-best]',root),status=$('[data-moth-status]',root);
+  let moths=[],running=false,score=0,misses=0,time=30,renderer=null,showDecoys=false;
+  let best=readTinyGameBest('curioid-moth-census-best',0),targetCount=0,cursor={x:.5,y:.5};
+  function update(){
+    scoreOut.textContent=String(score);missOut.textContent=String(misses);timeOut.textContent=String(Math.max(0,Math.ceil(time)));
+    const attempts=score+misses;accuracyOut.textContent=attempts?Math.round(score/attempts*100)+'%':'--';bestOut.textContent='BEST / '+String(best);
+  }
+  function finish(reason){
+    if(!running)return;running=false;
+    const accuracy=score+misses?Math.round(score/(score+misses)*100):0;
+    status.textContent=reason+' / '+score+'/'+targetCount+' / '+accuracy+'% ACCURACY';
+    if(score>best){
+      best=score;update();
+      void commitTinyGameBest('curioid-moth-census-best',score,'max').then(value=>{
+        if(root.isConnected&&Number.isFinite(value)){best=value;update();}
+      }).catch(reportTinyGameStorageFailure);
+    }
+    update();
+  }
+  function reset(){
+    const population=+$('[data-range="moth-population"]',root).value;targetCount=population;
+    moths=Array.from({length:population+Math.round(population*.45)},(_,i)=>({
+      x:rand(.08,.92),y:rand(.12,.88),vx:rand(-.12,.12),vy:rand(-.12,.12),
+      size:rand(5,12),phase:rand(0,6.28),moth:i<population,hit:false
+    }));
+    score=0;misses=0;time=30;running=false;showDecoys=false;cursor={x:.5,y:.5};
+    $('[data-action="moth-hint"]',root).textContent='Show decoys';
+    status.textContent='LAMP READY / FOCUS THE SCENE';update();renderer?.redraw();
+  }
+  function inspect(x,y){
+    if(!running)return;cursor={x:clamp(x,0,1),y:clamp(y,0,1)};
+    let nearest=null,distance=.055*.055;
+    moths.forEach(item=>{if(item.hit)return;const dx=item.x-cursor.x,dy=item.y-cursor.y,d=dx*dx+dy*dy;if(d<distance){distance=d;nearest=item;}});
+    if(nearest){nearest.hit=true;if(nearest.moth){score++;if(score>=targetCount)finish('ALL MOTHS COUNTED');}else misses++;}
+    else misses++;
+    if(running)status.textContent=score+' OF '+targetCount+' MOTHS / '+misses+' FALSE COUNTS';
+    update();renderer?.redraw();
+  }
+  function paint(c,w,h,t,dt,initial){
+    c.fillStyle='#10141d';c.fillRect(0,0,w,h);
+    const glow=c.createRadialGradient(w*.5,h*.42,3,w*.5,h*.42,Math.min(w,h)*.46);
+    glow.addColorStop(0,'rgba(255,224,158,.27)');glow.addColorStop(1,'rgba(255,224,158,0)');
+    c.fillStyle=glow;c.fillRect(0,0,w,h);c.fillStyle='#ecd9ad';c.beginPath();c.arc(w*.5,h*.42,13,0,Math.PI*2);c.fill();
+    c.fillStyle='#b89a70';c.fillRect(w*.5-3,h*.42+12,6,h*.16);
+    if(running&&!initial){time=Math.max(0,time-Math.min(Math.max(0,dt||0),.08));if(time<=0)finish('TIME');update();}
+    const movement=+$('[data-range="moth-movement"]',root).value/100,night=$('[data-select="moth-night"]',root).value;
+    moths.forEach(m=>{
+      if(running&&!m.hit){
+        m.x+=m.vx*dt*movement;m.y+=m.vy*dt*movement;
+        const wind=night==='wind' ? .08 : night==='wrong' ? .15 : 0;
+        m.vx+=Math.sin(t*.7+m.phase)*dt*.025+wind*dt*.02;m.vy+=Math.cos(t*.55+m.phase)*dt*.02;
+        if(m.x<.04||m.x>.96)m.vx*=-1;if(m.y<.08||m.y>.94)m.vy*=-1;
+        m.x=clamp(m.x,.04,.96);m.y=clamp(m.y,.08,.94);
+      }
+      const x=m.x*w,y=m.y*h,a=Math.sin(t*2+m.phase)*.5,size=m.size;
+      c.save();c.translate(x,y);c.rotate(a*.28);c.globalAlpha=m.hit?.22:1;c.fillStyle=m.moth?'#d8c6a0':'#b8a8a0';c.beginPath();
+      c.ellipse(-size*.62,-1,size*.72,size*(.48+a*.12),-.35,0,Math.PI*2);c.ellipse(size*.62,-1,size*.72,size*(.48-a*.12),.35,0,Math.PI*2);c.fill();
+      c.strokeStyle=m.moth?'#f4e3bf':'#8e7770';c.lineWidth=1;c.beginPath();c.moveTo(0,-size*.65);c.lineTo(0,size*.9);c.stroke();
+      if(m.moth){c.fillStyle='rgba(69,58,47,.45)';c.beginPath();c.arc(-size*.55,-1,1.3,0,Math.PI*2);c.arc(size*.55,-1,1.3,0,Math.PI*2);c.fill();}
+      else if(showDecoys){c.strokeStyle='#e2a36f';c.setLineDash([2,2]);c.strokeRect(-size*.9,-size*.75,size*1.8,size*1.5);c.setLineDash([]);}
+      c.restore();
+    });
+    if(document.activeElement===canvas){
+      const x=cursor.x*w,y=cursor.y*h;c.save();c.strokeStyle='#d6ff69';c.lineWidth=2;c.beginPath();c.arc(x,y,13,0,Math.PI*2);
+      c.moveTo(x-20,y);c.lineTo(x-8,y);c.moveTo(x+8,y);c.lineTo(x+20,y);c.moveTo(x,y-20);c.lineTo(x,y-8);c.moveTo(x,y+8);c.lineTo(x,y+20);c.stroke();c.restore();
+    }
+  }
+  const onClick=event=>{const rect=canvas.getBoundingClientRect();if(rect.width&&rect.height)inspect((event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height);};
+  const onKeyDown=event=>{
+    const step=.045;
+    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){
+      event.preventDefault();cursor.x=clamp(cursor.x+(event.key==='ArrowLeft'?-step:event.key==='ArrowRight'?step:0),0,1);
+      cursor.y=clamp(cursor.y+(event.key==='ArrowUp'?-step:event.key==='ArrowDown'?step:0),0,1);renderer?.redraw();return;
+    }
+    if(event.key==='Enter'||event.key===' '||event.key==='Spacebar'){event.preventDefault();inspect(cursor.x,cursor.y);}
+  };
+  const onFocus=()=>renderer?.redraw(),onBlur=()=>renderer?.redraw();
+  const onStart=()=>{reset();running=true;status.textContent='SURVEY ACTIVE / COUNT THE MOTHS';canvas.focus();renderer?.redraw();};
+  const onHint=()=>{showDecoys=!showDecoys;$('[data-action="moth-hint"]',root).textContent=showDecoys?'Hide decoys':'Show decoys';status.textContent=showDecoys?'OBSERVATION AID / DECOYS MARKED':'OBSERVATION AID OFF';renderer?.redraw();};
+  canvas.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown ArrowLeft ArrowRight Enter Space');
+  canvas.addEventListener('click',onClick);canvas.addEventListener('keydown',onKeyDown);canvas.addEventListener('focus',onFocus);canvas.addEventListener('blur',onBlur);
+  $('[data-action="moth-start"]',root).addEventListener('click',onStart);$('[data-action="moth-reset"]',root).addEventListener('click',reset);
+  $('[data-action="moth-hint"]',root).addEventListener('click',onHint);$('[data-range="moth-population"]',root).addEventListener('change',reset);
+  renderer=fitCanvas(canvas,paint,true);reset();
+  return()=>{canvas.removeEventListener('click',onClick);canvas.removeEventListener('keydown',onKeyDown);canvas.removeEventListener('focus',onFocus);canvas.removeEventListener('blur',onBlur);renderer?.stop();};
+}
 
   function duoMarkup(){
     return `<section class="curioid-embedded-app curioid-duo-shell" data-curioid-embedded-shell aria-label="DUO games">

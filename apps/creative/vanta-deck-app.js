@@ -4,36 +4,14 @@
       if (!app) return;
 
       const state = {
-        focus: 'overwhelm',
-        style: 'calm',
-        mins: '2',
         pcReport: '',
-        lifeReport: '',
-        breathTimeout: null,
-        countdownInterval: null,
-        remainingSec: 120,
         toastTimeout: null,
         cpuBenchWorker: null,
         cpuBenchTimeout: null,
         cpuBenchResolve: null,
         pcScanRunning: false,
-        inputRevision: 0,
         disposed: false
       };
-
-      const trackingKeys = new Set([
-        'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id',
-        'fbclid', 'gclid', 'dclid', 'gbraid', 'wbraid', 'msclkid', 'mc_cid', 'mc_eid',
-        'ref', 'ref_src'
-      ]);
-
-      const words = [
-        'amber', 'anchor', 'atlas', 'beacon', 'breeze', 'canyon', 'cedar', 'cobalt',
-        'comet', 'coral', 'crest', 'delta', 'ember', 'falcon', 'fjord', 'glacier',
-        'harbor', 'horizon', 'indigo', 'kestrel', 'lantern', 'lotus', 'meadow', 'monolith',
-        'nebula', 'north', 'obsidian', 'orbit', 'pebble', 'prism', 'quartz', 'raven',
-        'ridge', 'river', 'saffron', 'summit', 'timber', 'valley', 'velvet', 'zenith'
-      ];
 
       function byId(id) {
         return document.getElementById(id);
@@ -89,15 +67,6 @@
         el.classList.add('zt-visible');
         clearTimeout(state.toastTimeout);
         state.toastTimeout = setTimeout(() => el.classList.remove('zt-visible'), 2100);
-      }
-
-      function switchTab(tabName) {
-        ['pc', 'life', 'tools'].forEach(name => {
-          const panel = byId('zt-panel-' + name);
-          const tabBtn = app.querySelector('[data-zt-tab="' + name + '"]');
-          if (panel) panel.classList.toggle('zt-hidden', name !== tabName);
-          if (tabBtn) tabBtn.classList.toggle('is-active', name === tabName);
-        });
       }
 
       function setTestBg(bg, fg) {
@@ -577,304 +546,6 @@
         }
       }
 
-      function generateLifePlan() {
-        const energy = Number(byId('zt-q-energy').value);
-        const load = Number(byId('zt-q-load').value);
-        const mins = Number(state.mins);
-        const focus = state.focus;
-        const style = state.style;
-
-        const recs = [];
-        let headline = 'Focused Reset Plan';
-
-        if (load >= 7 && energy <= 4) {
-          headline = 'Low-Energy High-Load Recovery';
-          recs.push({
-            level: 'bad',
-            title: 'Defer High-Stakes Choices First',
-            body: 'High load and low energy narrow perspective. Park big decisions until after a physical reset.'
-          });
-        } else if (energy >= 7 && load <= 4) {
-          headline = 'High-Readiness Momentum Window';
-          recs.push({
-            level: 'good',
-            title: 'Lock In One High-Value Task',
-            body: 'Readiness is strong - pick one clear outcome and run the timer without tab-hopping.'
-          });
-        }
-
-        if (load >= 6) {
-          recs.push({
-            level: 'warn',
-            title: '20-20-20 Eye & Shoulder Unwind',
-            body: 'Look ~20 ft (6 m) away for 20 seconds, blink slowly, and drop your shoulders away from your ears.'
-          });
-        }
-
-        const protocols = {
-          overwhelm: {
-            title: 'Pick One 5-Minute Starter Step',
-            body: 'Write down open loops in one place, choose a single tiny first action, and close extra tabs.'
-          },
-          fatigue: {
-            title: 'Water, Daylight & Paced Breath',
-            body: 'Drink a glass of water, step toward natural light or fresh air, and run 4 cycles of the pacer below.'
-          },
-          decision: {
-            title: '10-10-10 & Reversibility Check',
-            body: 'Ask if this will matter in 10 months. If reversible, take a low-risk step instead of over-analyzing.'
-          },
-          posture: {
-            title: 'Neck, Shoulder & Stand-Up Reset',
-            body: 'Do slow shoulder rolls, gentle chin tucks, and stand up to stretch for 60-90 seconds.'
-          },
-          sleep: {
-            title: 'Dim Lights & Offload Tomorrow',
-            body: 'Lower room lights, warm your screen tone, and jot down tomorrow\'s first small step.'
-          },
-          creative: {
-            title: 'Permission for a Rough Draft',
-            body: 'Build a rough, imperfect sketch or prototype first - polish comes after momentum.'
-          },
-          money: {
-            title: 'Spot Leaks & Pause Impulse Buys',
-            body: 'Check recurring charges you rarely use and put non-essential buys on a 24-hour pause.'
-          }
-        };
-
-        const chosen = protocols[focus] || protocols.overwhelm;
-        const prefix =
-          style === 'action' ? 'Do now: ' :
-          style === 'structured' ? 'Step (' + mins + 'm): ' :
-          '';
-
-        recs.push({ level: 'good', title: chosen.title, body: prefix + chosen.body });
-        recs.push({
-          level: 'good',
-          title: mins + '-Minute Timer Boundary',
-          body: 'Use the countdown timer below as a clean start/stop block.'
-        });
-
-        state.remainingSec = mins * 60;
-        updateTimerText();
-
-        byId('zt-life-headline').textContent = headline;
-        byId('zt-life-sub').textContent =
-          'Energy ' + energy + '/10 | Load ' + load + '/10 | ' + mins + 'm window';
-
-        renderRecommendations(byId('zt-life-recs'), recs);
-
-        state.lifeReport =
-          headline + ' (Energy ' + energy + '/10, Load ' + load + '/10, ' + mins + 'm, Tone: ' + style + ')\n' +
-          recs.map(r => '* ' + r.title + ': ' + r.body).join('\n');
-
-        byId('zt-life-form').classList.add('zt-hidden');
-        byId('zt-life-results').classList.remove('zt-hidden');
-        toast('Plan generated.');
-      }
-
-      function stopBreath() {
-        clearTimeout(state.breathTimeout);
-        state.breathTimeout = null;
-        const btn = byId('zt-breath-btn');
-        if (btn) btn.textContent = 'Start Pacer';
-      }
-
-      function toggleBreath() {
-        if (state.breathTimeout) {
-          stopBreath();
-          return;
-        }
-        const phases = [
-          { text: 'Inhale gently (4s)', ms: 4000 },
-          { text: 'Hold softly (4s)', ms: 4000 },
-          { text: 'Exhale slowly (6s)', ms: 6000 }
-        ];
-        let idx = 0;
-        let cycles = 0;
-        const btn = byId('zt-breath-btn');
-        const txt = byId('zt-breath-text');
-        if (btn) btn.textContent = 'Stop';
-
-        function next() {
-          if (cycles >= 4) {
-            stopBreath();
-            if (txt) txt.textContent = '4 cycles complete';
-            return;
-          }
-          const p = phases[idx];
-          if (txt) txt.textContent = p.text;
-          idx = (idx + 1) % phases.length;
-          if (idx === 0) cycles += 1;
-          state.breathTimeout = setTimeout(next, p.ms);
-        }
-        next();
-      }
-
-      function updateTimerText() {
-        const el = byId('zt-timer-display');
-        if (!el) return;
-        const m = String(Math.floor(state.remainingSec / 60)).padStart(2, '0');
-        const s = String(state.remainingSec % 60).padStart(2, '0');
-        el.textContent = m + ':' + s;
-      }
-
-      function stopTimer() {
-        clearInterval(state.countdownInterval);
-        state.countdownInterval = null;
-        const btn = byId('zt-timer-btn');
-        if (btn) btn.textContent = 'Start';
-      }
-
-      function toggleTimer() {
-        if (state.countdownInterval) {
-          stopTimer();
-          return;
-        }
-        if (state.remainingSec <= 0) state.remainingSec = Number(state.mins) * 60;
-        const btn = byId('zt-timer-btn');
-        if (btn) btn.textContent = 'Pause';
-        state.countdownInterval = setInterval(() => {
-          state.remainingSec -= 1;
-          updateTimerText();
-          if (state.remainingSec <= 0) {
-            stopTimer();
-            const disp = byId('zt-timer-display');
-            if (disp) disp.textContent = '00:00 - Done';
-            toast('Timer complete.');
-          }
-        }, 1000);
-      }
-
-      function resetTimer() {
-        stopTimer();
-        state.remainingSec = Number(state.mins) * 60;
-        updateTimerText();
-      }
-
-      function cleanUrls() {
-        const lines = byId('zt-url-input').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-        const seen = new Set();
-        const out = [];
-        for (const line of lines) {
-          try {
-            const u = new URL(line);
-            for (const key of [...u.searchParams.keys()]) {
-              const lower = key.toLowerCase();
-              if (lower.startsWith('utm_') || trackingKeys.has(lower)) {
-                u.searchParams.delete(key);
-              }
-            }
-            const clean = u.toString();
-            if (!seen.has(clean)) { seen.add(clean); out.push(clean); }
-          } catch {
-            if (!seen.has(line)) { seen.add(line); out.push(line); }
-          }
-        }
-        byId('zt-url-output').value = out.join('\n');
-        toast('Cleaned ' + out.length + ' link(s).');
-      }
-
-      function runBase64(mode) {
-        const raw = byId('zt-url-input').value;
-        try {
-          if (mode === 'encode') {
-            const bytes = new TextEncoder().encode(raw);
-            let bin = '';
-            for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
-            byId('zt-url-output').value = btoa(bin);
-          } else {
-            const bin = atob(raw.trim());
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-            byId('zt-url-output').value = new TextDecoder().decode(bytes);
-          }
-          toast(mode === 'encode' ? 'Encoded to Base64.' : 'Decoded from Base64.');
-        } catch {
-          byId('zt-url-output').value = 'Invalid input for Base64 operation.';
-        }
-      }
-
-      function textStats() {
-        const raw = byId('zt-text-input').value;
-        let wordCount = 0, inWord = false;
-        for (const character of raw) {
-          if (/\s/u.test(character)) inWord = false;
-          else if (!inWord) { wordCount += 1; inWord = true; }
-        }
-        const charCount = raw.length;
-        const minRead = Math.max(1, Math.ceil(wordCount / 220));
-        const cleaned = raw.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
-        byId('zt-text-output').value =
-          'Words: ' + wordCount + ' | Chars: ' + charCount + ' | ~' + minRead + ' min read\n---\n' + cleaned;
-      }
-
-      function formatJson() {
-        const raw = byId('zt-text-input').value.trim();
-        try {
-          byId('zt-text-output').value = JSON.stringify(JSON.parse(raw), null, 2);
-          toast('Formatted JSON.');
-        } catch (err) {
-          byId('zt-text-output').value = 'Invalid JSON: ' + err.message;
-        }
-      }
-
-      async function sha256Input() {
-        const input = byId('zt-text-input');
-        const output = byId('zt-text-output');
-        if (!input || !output || state.disposed) return;
-        const raw = String(input.value || '');
-        if (raw.length > 2000000) {
-          output.value = 'Input is too large. The maximum supported size is 2,000,000 characters.';
-          return;
-        }
-        const revision = state.inputRevision;
-        if (!window.crypto || !window.crypto.subtle) {
-          output.value = 'crypto.subtle requires a secure context (HTTPS or localhost).';
-          return;
-        }
-        const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
-        if (state.disposed || revision !== state.inputRevision || !output.isConnected) return;
-        const hex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
-        output.value = 'SHA-256:\n' + hex;
-        toast('Computed SHA-256 hash.');
-      }
-
-      function randInt(max) {
-        if (!Number.isSafeInteger(max) || max < 1 || max > 0x100000000) throw new Error('Invalid random range.');
-        const limit = Math.floor(0x100000000 / max) * max;
-        const arr = new Uint32Array(1);
-        do { window.crypto.getRandomValues(arr); } while (arr[0] >= limit);
-        return arr[0] % max;
-      }
-
-      function makePassword(len) {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*_-+=';
-        let out = '';
-        for (let i = 0; i < len; i += 1) out += chars[randInt(chars.length)];
-        byId('zt-pw-output').value = out;
-        toast('Generated ' + len + '-character password.');
-      }
-
-      function makePassphrase(count) {
-        const parts = [];
-        for (let i = 0; i < count; i += 1) parts.push(words[randInt(words.length)]);
-        parts.push(String(10 + randInt(90)));
-        byId('zt-pw-output').value = parts.join('-');
-        toast('Generated passphrase.');
-      }
-
-      function scoreOptions() {
-        const a = byId('zt-opt-a-name').value.trim() || 'Option A';
-        const b = byId('zt-opt-b-name').value.trim() || 'Option B';
-        const sa = Number(byId('zt-a-up').value) + Number(byId('zt-a-ea').value) + Number(byId('zt-a-co').value);
-        const sb = Number(byId('zt-b-up').value) + Number(byId('zt-b-ea').value) + Number(byId('zt-b-co').value);
-        const out = byId('zt-decision-verdict');
-        if (sa > sb) out.textContent = a + ' leads (' + sa + '/30 vs ' + sb + '/30)';
-        else if (sb > sa) out.textContent = b + ' leads (' + sb + '/30 vs ' + sa + '/30)';
-        else out.textContent = 'Tie (' + sa + '/30) - pick lower friction';
-      }
-
       async function copyText(str) {
         if (!str) return;
         try {
@@ -912,111 +583,35 @@
       }
 
       function wipeAll() {
-        const accepted = window.confirm('Clear VANTA DECK session results and reset its inputs? This affects only the current session.');
+        const accepted = window.confirm('Clear VANTA DECK diagnostic results and reset the display test? This affects only the current session.');
         if (!accepted) return;
-        stopBreath();
-        stopTimer();
         state.pcReport = '';
-        state.lifeReport = '';
         setTestBg('', '');
-        byId('zt-key-readout').textContent = 'Press any key on your keyboard while focused...';
-        byId('zt-pc-results').classList.add('zt-hidden');
-        byId('zt-pc-intro').classList.remove('zt-hidden');
-        byId('zt-life-results').classList.add('zt-hidden');
-        byId('zt-life-form').classList.remove('zt-hidden');
-        byId('zt-q-energy').value = 5;
-        byId('zt-q-load').value = 5;
-        byId('zt-val-energy').textContent = '5 / 10';
-        byId('zt-val-load').textContent = '5 / 10';
-        ['zt-url-input', 'zt-url-output', 'zt-text-input', 'zt-text-output', 'zt-pw-output'].forEach(id => {
-          byId(id).value = '';
-        });
-        byId('zt-decision-verdict').textContent = '';
-        toast('Session data wiped.');
+        const readout = byId('zt-key-readout');
+        if (readout) readout.textContent = 'Focus this test pad, then press keys to inspect keyboard events.';
+        byId('zt-pc-results')?.classList.add('zt-hidden');
+        byId('zt-pc-intro')?.classList.remove('zt-hidden');
+        toast('Diagnostic session cleared.');
       }
 
       app.addEventListener('click', e => {
-        const tabBtn = e.target.closest('[data-zt-tab]');
-        if (tabBtn) {
-          switchTab(tabBtn.getAttribute('data-zt-tab'));
-          return;
-        }
-
-        const chip = e.target.closest('.zt-chip');
-        if (chip) {
-          const group = chip.closest('[data-zt-group]');
-          if (group) {
-            group.querySelectorAll('.zt-chip').forEach(c => c.classList.remove('is-selected'));
-            chip.classList.add('is-selected');
-            state[group.getAttribute('data-zt-group')] = chip.getAttribute('data-val');
-          }
-          return;
-        }
-
         const bgBtn = e.target.closest('[data-zt-bg]');
-        if (bgBtn) {
-          setTestBg(bgBtn.getAttribute('data-zt-bg'), bgBtn.getAttribute('data-zt-fg'));
-          return;
-        }
-
-        const copyBtn = e.target.closest('[data-zt-copy]');
-        if (copyBtn) {
-          const target = byId(copyBtn.getAttribute('data-zt-copy'));
-          if (target) copyText(target.value);
-          return;
-        }
-
+        if (bgBtn) { setTestBg(bgBtn.getAttribute('data-zt-bg'), bgBtn.getAttribute('data-zt-fg')); return; }
         const actBtn = e.target.closest('[data-zt-action]');
         if (!actBtn) return;
-
-        const action = actBtn.getAttribute('data-zt-action');
-        switch (action) {
+        switch (actBtn.getAttribute('data-zt-action')) {
           case 'scan-pc': runPcScan(); break;
           case 'copy-pc': copyText(state.pcReport); break;
           case 'dl-pc': downloadText('system-security-report.txt', state.pcReport); break;
-          case 'plan-life': generateLifePlan(); break;
-          case 'edit-life':
-            stopBreath();
-            stopTimer();
-            byId('zt-life-results').classList.add('zt-hidden');
-            byId('zt-life-form').classList.remove('zt-hidden');
-            break;
-          case 'copy-life': copyText(state.lifeReport); break;
-          case 'dl-life': downloadText('personal-plan.txt', state.lifeReport); break;
-          case 'toggle-breath': toggleBreath(); break;
-          case 'toggle-timer': toggleTimer(); break;
-          case 'reset-timer': resetTimer(); break;
-          case 'clean-urls': cleanUrls(); break;
-          case 'b64-enc': runBase64('encode'); break;
-          case 'b64-dec': runBase64('decode'); break;
-          case 'text-stats': textStats(); break;
-          case 'fmt-json': formatJson(); break;
-          case 'sha256': sha256Input(); break;
-          case 'pw-18': makePassword(18); break;
-          case 'pw-28': makePassword(28); break;
-          case 'passphrase': makePassphrase(4); break;
-          case 'score-opts': scoreOptions(); break;
           case 'wipe': wipeAll(); break;
         }
-      });
-
-      app.addEventListener('input', e => {
-        const id = e.target.id;
-        if (id === 'zt-text-input') state.inputRevision += 1;
-        if (id === 'zt-q-energy') byId('zt-val-energy').textContent = e.target.value + ' / 10';
-        else if (id === 'zt-q-load') byId('zt-val-load').textContent = e.target.value + ' / 10';
-        else if (id === 'zt-a-up') byId('zt-a-up-lbl').textContent = e.target.value;
-        else if (id === 'zt-a-ea') byId('zt-a-ea-lbl').textContent = e.target.value;
-        else if (id === 'zt-a-co') byId('zt-a-co-lbl').textContent = e.target.value;
-        else if (id === 'zt-b-up') byId('zt-b-up-lbl').textContent = e.target.value;
-        else if (id === 'zt-b-ea') byId('zt-b-ea-lbl').textContent = e.target.value;
-        else if (id === 'zt-b-co') byId('zt-b-co-lbl').textContent = e.target.value;
       });
 
       const onGlobalKeydown = e => {
         if (state.disposed) return;
         const readout = byId('zt-key-readout');
-        if (!readout) return;
+        const pad = byId('zt-test-pad');
+        if (!readout || !pad || (e.target !== pad && !pad.contains(e.target))) return;
         const mods = [
           e.ctrlKey ? 'Ctrl' : '',
           e.altKey ? 'Alt' : '',
@@ -1024,6 +619,7 @@
           e.metaKey ? 'Meta' : ''
         ].filter(Boolean);
         const combo = mods.length ? mods.join(' + ') + ' + ' + e.key : e.key;
+        if (e.key === ' ') e.preventDefault();
         readout.textContent = 'Key: "' + combo + '" (code: ' + e.code + ')';
       };
       window.addEventListener('keydown', onGlobalKeydown);

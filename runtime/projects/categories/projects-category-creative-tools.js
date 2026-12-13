@@ -445,7 +445,7 @@ function bindTypeSyntaxMuse(root){
   };
 }
 
-function tumblerMarkup(){return projectFrame('Creative tool / 03','Idea Tumbler','Combine a subject, a behavior and a constraint. The result is a starting point, not a brief you have to obey.',`<div class="idea-output"><p class="tool-eyebrow">PROJECT SEED / <span data-idea-number>001</span></p><h4 data-idea-title>The place that keeps a record</h4><p data-idea-pitch>A closed aquarium keeps a record of visitors through a browser experience, using only one button. The result looks almost correct.</p><div class="idea-specs"><div><small>FORMAT</small><strong data-idea-format>Browser experience</strong></div><div><small>RULE</small><strong data-idea-limit>One button</strong></div><div><small>FIRST BUILD</small><strong data-idea-first>One screen, one action, one surprising result.</strong></div></div></div><div class="tool-button-row">${action('↻ Tumble ideas','idea-tumble',true)}${action('＋ Save this seed','idea-save')}${action('Copy project seed','idea-copy')}${action('Find sound companions','idea-sound')}</div><p class="tool-small" data-idea-sound-report role="status" aria-live="polite">Optional phonetic naming help: discover local rhymes, alliterations and syllable patterns for the current subject. The pronunciation register loads only when requested; it is not a definitions dictionary.</p><div class="saved-ideas" data-idea-saved></div>`,panel('Tumbler settings',select('Creative direction','idea-direction',[['any','Anything goes'],['interactive','Interactive / web'],['game','Tiny game'],['visual','Visual art'],['sound','Sound & motion'],['archive','Archive / fiction'],['tool','Creative tool']])+range('Strangeness','idea-strange',0,100,100)+`<p class="tool-small">Saved seeds stay in this browser. Export or copy any result to continue developing it elsewhere.</p>`),'Idea combinations are generated from a curated local word bank. Optional sound companions use the shared local US-English pronunciation register; no prompt or text is sent to an AI service.');}
+function tumblerMarkup(){return projectFrame('Creative tool / 03','Idea Tumbler','Turn an unexpected combination into a usable project starter. Each seed includes a first prototype step and can be saved, revisited, removed, copied, or exported.',`<div class="idea-output"><p class="tool-eyebrow">PROJECT SEED / <span data-idea-number>001</span></p><h4 data-idea-title>The place that keeps a record</h4><p data-idea-pitch>A closed aquarium keeps a record of visitors through a browser experience, using only one button. The result looks almost correct.</p><div class="idea-specs"><div><small>FORMAT</small><strong data-idea-format>Browser experience</strong></div><div><small>RULE</small><strong data-idea-limit>One button</strong></div><div><small>FIRST BUILD</small><strong data-idea-first>One screen, one action, one surprising result.</strong></div></div></div><div class="tool-button-row">${action('↻ Tumble ideas','idea-tumble',true)}${action('＋ Save this seed','idea-save')}${action('Copy project seed','idea-copy')}${action('Export saved seeds','idea-export')}${action('Find sound companions','idea-sound')}</div><p class="tool-small" data-idea-sound-report role="status" aria-live="polite">Optional phonetic naming help: discover local rhymes, alliterations and syllable patterns for the current subject. The pronunciation register loads only when requested; it is not a definitions dictionary.</p><div class="saved-ideas" data-idea-saved></div>`,panel('Tumbler settings',select('Creative direction','idea-direction',[['any','Anything goes'],['interactive','Interactive / web'],['game','Tiny game'],['visual','Visual art'],['sound','Sound & motion'],['archive','Archive / fiction'],['tool','Creative tool']])+range('Strangeness','idea-strange',0,100,100)+`<p class="tool-small">Saved seeds stay in this browser. Export or copy any result to continue developing it elsewhere.</p>`),'Idea combinations are generated from a curated local word bank. Optional sound companions use the shared local US-English pronunciation register; no prompt or text is sent to an AI service.');}
 
 function curioidIdeaSeedsByteLength(value){try{return new TextEncoder().encode(value).byteLength;}catch(_){return value.length*2;}}
 
@@ -455,7 +455,7 @@ function parseCurioidIdeaSeeds(raw){
   let parsed;try{parsed=JSON.parse(raw);}catch(_){throw new Error('Saved idea collection contains invalid JSON.');}
   if(!Array.isArray(parsed)||parsed.length>30)throw new Error('Saved idea collection has an invalid shape or too many entries.');
   for(const item of parsed){
-    if(!item||typeof item!=='object'||Array.isArray(item)||!Number.isSafeInteger(item.n)||item.n<0||typeof item.title!=='string'||!item.title.trim()||item.title.length>240||typeof item.pitch!=='string'||!item.pitch.trim()||item.pitch.length>2000||typeof item.format!=='string'||item.format.length>120||typeof item.limit!=='string'||item.limit.length>240||('detail'in item&&(typeof item.detail!=='string'||item.detail.length>1200)))throw new Error('Saved idea collection contains an invalid entry. The original data was preserved.');
+    if(!item||typeof item!=='object'||Array.isArray(item)||!Number.isSafeInteger(item.n)||item.n<0||typeof item.title!=='string'||!item.title.trim()||item.title.length>240||typeof item.pitch!=='string'||!item.pitch.trim()||item.pitch.length>2000||typeof item.format!=='string'||item.format.length>120||typeof item.limit!=='string'||item.limit.length>240||('detail'in item&&(typeof item.detail!=='string'||item.detail.length>1200)||('first'in item&&(typeof item.first!=='string'||item.first.length>300))))throw new Error('Saved idea collection contains an invalid entry. The original data was preserved.');
   }
   return parsed;
 }
@@ -476,10 +476,24 @@ async function commitCurioidIdeaSeed(storage,locks,key,item,isStale=()=>false){
   });
 }
 
+async function commitCurioidIdeaSeedRemoval(storage,locks,key,number,isStale=()=>false){
+  if(!locks||typeof locks.request!=='function')throw new Error('Cross-tab storage locking is unavailable. Export your saved seeds before closing.');
+  return locks.request('curioid:idea-tumbler:saved-seeds:v1',{mode:'exclusive'},async()=>{
+    if(isStale())throw new Error('This page belongs to an older release. Reload before removing a seed.');
+    const currentRaw=storage.getItem(key),current=parseCurioidIdeaSeeds(currentRaw),next=current.filter(seed=>seed.n!==number);
+    if(next.length===current.length)return{removed:false,records:current};
+    const serialized=JSON.stringify(next);
+    if(curioidIdeaSeedsByteLength(serialized)>65536)throw new Error('Saved idea collection exceeds the 64 KB limit.');
+    storage.setItem(key,serialized);
+    if(storage.getItem(key)!==serialized)throw new Error('Saved seed removal failed read-back verification.');
+    return{removed:true,records:next};
+  });
+}
+
 function bindTumbler(root){
     const storageKey='curioid-idea-seeds-v1';
     let n=1,current=null,saved=[],recent=[],readOnly=false,storageError='',disposed=false,saving=false,soundRevision=0;
-    const saveButton=$('[data-action="idea-save"]',root),soundButton=$('[data-action="idea-sound"]',root),soundReport=$('[data-idea-sound-report]',root);
+    const saveButton=$('[data-action="idea-save"]',root),soundButton=$('[data-action="idea-sound"]',root),exportButton=$('[data-action="idea-export"]',root),soundReport=$('[data-idea-sound-report]',root),savedHost=$('[data-idea-saved]',root);
     const isStale=()=>disposed||Boolean(window.__CURIOID_STALE_RELEASE)||document.documentElement?.classList.contains('curioid-stale-release');
     try{
       const restored=parseCurioidIdeaSeeds(window.localStorage.getItem(storageKey));
@@ -500,8 +514,9 @@ function bindTumbler(root){
       $('[data-idea-pitch]',root).textContent=pitch;
       $('[data-idea-format]',root).textContent=format;
       $('[data-idea-limit]',root).textContent=limit.replace(/^using /,'');
-      $('[data-idea-first]',root).textContent=pick(['Prototype one complete interaction before adding features.','Make the first version usable in under thirty seconds.','Build one screen, one action and one consequence.','Give the strange detail a practical reason to exist.','Let one control do something slightly more than expected.']);
-      current={n,title,pitch,format,limit,detail,subject};n++;
+      const first=pick(['Prototype one complete interaction before adding features.','Make the first version usable in under thirty seconds.','Build one screen, one action and one consequence.','Give the strange detail a practical reason to exist.','Let one control do something slightly more than expected.']);
+      $('[data-idea-first]',root).textContent=first;
+      current={n,title,pitch,format,limit,detail,subject,first};n++;
       soundRevision++;soundButton.disabled=false;soundButton.removeAttribute('aria-busy');
       if(soundReport)soundReport.textContent='New seed ready. Find sound companions when you want phonetic naming ideas.';
     }
@@ -542,28 +557,58 @@ function bindTumbler(root){
       finally{if(revision===soundRevision){soundButton.disabled=false;soundButton.removeAttribute('aria-busy');}}
     }
     function renderSaved(){
-      const box=$('[data-idea-saved]',root);box.replaceChildren();
+      savedHost.replaceChildren();
       if(saved.length){
-        const heading=document.createElement('strong');heading.textContent='Saved seeds';box.appendChild(heading);
-        saved.forEach((item,index)=>{const button=document.createElement('button');button.type='button';button.dataset.seed=String(index);button.textContent=item.title;button.addEventListener('click',()=>{
-          const selected=saved[index];if(!selected)return;
-          $('[data-idea-number]',root).textContent=String(selected.n||0).padStart(3,'0');
-          $('[data-idea-title]',root).textContent=selected.title;
-          $('[data-idea-pitch]',root).textContent=selected.pitch;
-          $('[data-idea-format]',root).textContent=selected.format||'Saved idea';
-          $('[data-idea-limit]',root).textContent=(selected.limit||'').replace(/^using /,'');current=selected;soundRevision++;if(soundReport)soundReport.textContent='Saved seed loaded. Find sound companions to explore its subject.';soundButton.disabled=false;soundButton.removeAttribute('aria-busy');
-        });box.appendChild(button);});
-      }else{const empty=document.createElement('span');empty.textContent='No saved seeds yet.';box.appendChild(empty);}
-      if(readOnly){const message=document.createElement('span');message.className='tool-small';message.textContent=`SAVED IDEAS READ-ONLY / ${storageError.slice(0,140)}. Original data was preserved.`;box.appendChild(message);}
+        const heading=document.createElement('strong');heading.textContent='Saved seeds / '+saved.length;savedHost.appendChild(heading);
+        saved.forEach(item=>{
+          const row=document.createElement('div');row.className='saved-idea-row';
+          const open=document.createElement('button');open.type='button';open.className='saved-idea-open';open.dataset.seedLoad=String(item.n);
+          open.textContent=item.title;open.setAttribute('aria-label','Open saved seed '+item.title);
+          const remove=document.createElement('button');remove.type='button';remove.className='saved-idea-delete';remove.dataset.seedDelete=String(item.n);
+          remove.textContent='Remove';remove.setAttribute('aria-label','Remove saved seed '+item.title);
+          row.append(open,remove);savedHost.appendChild(row);
+        });
+      }else{
+        const empty=document.createElement('span');empty.textContent='No saved seeds yet. Save a strong combination to build your own idea shelf.';savedHost.appendChild(empty);
+      }
+      if(readOnly){
+        const message=document.createElement('span');message.className='tool-small';
+        message.textContent='SAVED IDEAS READ-ONLY / '+storageError.slice(0,140)+'. Original data was preserved.';
+        savedHost.appendChild(message);
+      }
+      exportButton.disabled=!saved.length||readOnly;
     }
-    function serialize(){return current?`${current.title}\n${current.pitch}\nFormat: ${current.format}\nConstraint: ${current.limit}`:'';}
+    async function removeSeed(number){
+      if(readOnly||isStale())return;
+      try{
+        const result=await commitCurioidIdeaSeedRemoval(window.localStorage,window.navigator?.locks,storageKey,number,isStale);
+        saved=result.records;renderSaved();toast(null,result.removed?'Saved seed removed.':'That seed was already removed in another tab.');
+      }catch(error){
+        storageError=String(error?.message||error);
+        if(/invalid|bounded|too many|shape/i.test(storageError))readOnly=true;
+        toast(null,'Seed was not removed: '+storageError.slice(0,140));renderSaved();
+      }
+    }
+    function openSeed(number){
+      const selected=saved.find(item=>item.n===number);if(!selected)return;
+      $('[data-idea-number]',root).textContent=String(selected.n||0).padStart(3,'0');
+      $('[data-idea-title]',root).textContent=selected.title;
+      $('[data-idea-pitch]',root).textContent=selected.pitch;
+      $('[data-idea-format]',root).textContent=selected.format||'Saved idea';
+      $('[data-idea-limit]',root).textContent=(selected.limit||'').replace(/^using /,'');
+      $('[data-idea-first]',root).textContent=selected.first||'Prototype one complete interaction before adding features.';
+      current=selected;soundRevision++;
+      if(soundReport)soundReport.textContent='Saved seed loaded. Find sound companions to explore its subject.';
+      soundButton.disabled=false;soundButton.removeAttribute('aria-busy');
+    }
+    function serialize(){return current?`${current.title}\n${current.pitch}\nFormat: ${current.format}\nConstraint: ${current.limit}\nFirst prototype: ${current.first||'Prototype one complete interaction before adding features.'}`:'';}
     async function saveSeed(){
       if(!current||saving)return;
       if(readOnly){toast(null,'Saved ideas are read-only. Copy the current seed; the original stored data was preserved.');return;}
       if(isStale()){toast(null,'This page is outdated. Reload before saving.');return;}
       saving=true;saveButton.disabled=true;
       try{
-        const stored={n:current.n,title:current.title,pitch:current.pitch,format:current.format,limit:current.limit,detail:current.detail};
+        const stored={n:current.n,title:current.title,pitch:current.pitch,format:current.format,limit:current.limit,detail:current.detail,first:current.first||'Prototype one complete interaction before adding features.'};
         const result=await commitCurioidIdeaSeed(window.localStorage,window.navigator?.locks,storageKey,stored,isStale);
         saved=result.records;
         if(result.item){current=result.item;n=Math.max(n,result.item.n+1);}
@@ -573,6 +618,8 @@ function bindTumbler(root){
     }
     function onStorage(event){if(isStale()||(event.key!==storageKey&&event.key!==null))return;if(event.key===null){saved=[];readOnly=false;storageError='';renderSaved();return;}try{saved=parseCurioidIdeaSeeds(event.newValue);readOnly=false;storageError='';n=Math.max(n,1,...saved.map(item=>item.n+1));}catch(error){readOnly=true;storageError=String(error?.message||error);}renderSaved();}
     window.addEventListener('storage',onStorage);
+    savedHost.addEventListener('click',event=>{const remove=event.target.closest('[data-seed-delete]');if(remove){void removeSeed(Number(remove.dataset.seedDelete));return;}const open=event.target.closest('[data-seed-load]');if(open)openSeed(Number(open.dataset.seedLoad));});
+    exportButton.addEventListener('click',()=>{if(!saved.length)return;downloadBlob(new Blob([JSON.stringify({format:'curioid-idea-seeds',version:1,exportedAt:new Date().toISOString(),seeds:saved},null,2)],{type:'application/json'}),'curioid-idea-seeds.json');toast(null,'Saved seed library exported.');});
     $('[data-action="idea-tumble"]',root).addEventListener('click',tumble);
     soundButton.addEventListener('click',findSoundCompanions);
     saveButton.addEventListener('click',saveSeed);
@@ -583,7 +630,7 @@ function bindTumbler(root){
     });
     $('[data-select="idea-direction"]',root).addEventListener('change',tumble);
     $('[data-range="idea-strange"]',root).addEventListener('input',()=>{});
-    tumble();renderSaved();return()=>{disposed=true;soundRevision++;soundButton.disabled=true;window.removeEventListener('storage',onStorage);};
+    tumble();renderSaved();return()=>{disposed=true;soundRevision++;soundButton.disabled=true;exportButton.disabled=true;window.removeEventListener('storage',onStorage);};
   }
 
 function textureMarkup(){return projectFrame('Creative tool / 04','Texture Press','Build a repeatable surface from a few rules. Use it for game backgrounds, poster fields, packaging or anything that needs a little material.',`<div class="tool-canvas-wrap"><canvas class="tool-canvas texture-canvas" aria-label="Procedurally generated texture tile"></canvas><div class="canvas-overlay"><span>SEAMLESS STUDY</span><span data-texture-seed>SEED 000001</span></div></div><div class="tool-button-row">${action('New surface','texture-new',true)}${action('Copy tile seed','texture-copy')}${action('Export 1024 PNG','texture-export')}</div>`,panel('Surface recipe',select('Material','texture-mode',[['terrazzo','Terrazzo'],['topographic','Topographic lines'],['woven','Woven fabric'],['halftone','Halftone'],['marble','Marble'],['circuit','Circuit board'],['fracture','Dry glaze']])+select('Palette','texture-palette',[['mineral','Mineral'],['signal','Signal'],['bruise','Bruise'],['dusk','Dusk'],['sterile','Ceramic'],['ultraviolet','Ultraviolet'],['toxic','Toxic'],['infrared','Infrared'],['archive','Archive'],['abyss','Abyss'],['candy','Candy glass'],['oxidized','Oxidized'],['lunar','Lunar'],['fever','Fever'],['sediment','Sediment']])+range('Scale','texture-scale',2,28,12)+range('Density','texture-density',4,90,48)+range('Irregularity','texture-irregular',0,100,72)+range('Contrast','texture-contrast',10,100,78)),'Each tile is generated locally and can be repeated seamlessly. Export is a 1024 × 1024 PNG.');}
@@ -711,16 +758,89 @@ function contactSheetGeometry(itemCount,columns,width=1200,baseHeight=820,gap=16
     return{count,columns:cols,rows,width,height,gap:safeGap,top,bottom,cellWidth,cellHeight};
 }
 
-function contactSheetMarkup(){return projectFrame('Creative tool / 10','Contact Sheet','Select a batch of images and turn them into a single, labelled index. Useful for references, game assets, artwork reviews and visual research.',`<label class="tool-dropzone contact-drop"><strong>Drop images here or choose files</strong><span>PNG · JPG · WEBP · GIF · BMP · AVIF · up to 36 images · files stay on this device</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" data-contact-files multiple></label><div class="contact-sheet-files" data-contact-list></div><canvas class="contact-sheet-canvas" width="1200" height="820" aria-label="Generated image contact sheet"></canvas><div class="tool-button-row">${action('Build contact sheet','contact-build',true)}${action('Save PNG to Vault','contact-export')}</div><p class="tool-small" data-contact-status>No images selected.</p>`,panel('Sheet layout',range('Columns','contact-columns',2,6,4)+range('Cell gap','contact-gap',4,42,16,' px')+range('Image inset','contact-inset',0,22,8,' px')+`<label class="tool-check"><input type="checkbox" data-contact-labels checked> Show filenames</label><label class="tool-check"><input type="checkbox" data-contact-number checked> Number each item</label>`),'The contact sheet is rendered locally. Files are read only for this session and are never uploaded.');}
+function contactSheetMarkup(){return projectFrame('Creative tool / 10','Contact Sheet','Select a batch of images and turn them into a single, labelled index. Useful for references, game assets, artwork reviews and visual research.',`<label class="tool-dropzone contact-drop"><strong>Drop images or add another batch</strong><span>PNG · JPG · WEBP · GIF · BMP · AVIF · up to 36 images total · local processing only</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" data-contact-files multiple></label><div class="contact-sheet-files" data-contact-list></div><canvas class="contact-sheet-canvas" width="1200" height="820" aria-label="Generated image contact sheet"></canvas><div class="tool-button-row">${action('Build contact sheet','contact-build',true)}${action('Save PNG to Vault','contact-export')}<button class="tool-button" type="button" data-contact-clear>Clear sheet</button></div><p class="tool-small" data-contact-status role="status" aria-live="polite">No images selected.</p>`,panel('Sheet layout',range('Columns','contact-columns',2,6,4)+range('Cell gap','contact-gap',4,42,16,' px')+range('Image inset','contact-inset',0,22,8,' px')+`<label class="tool-check"><input type="checkbox" data-contact-labels checked> Show filenames</label><label class="tool-check"><input type="checkbox" data-contact-number checked> Number each item</label>`),'The contact sheet is rendered locally. Files are read only for this session and are never uploaded.');}
 
 function bindContactSheet(root){
-    const canvas=$('.contact-sheet-canvas',root),ctx=canvas.getContext('2d'),fileInput=$('[data-contact-files]',root),drop=$('.contact-drop',root);
+    const canvas=$('.contact-sheet-canvas',root),ctx=canvas.getContext('2d');
+    const fileInput=$('[data-contact-files]',root),drop=$('.contact-drop',root),listHost=$('[data-contact-list]',root),status=$('[data-contact-status]',root);
+    const buildButton=$('[data-action="contact-build"]',root),exportButton=$('[data-action="contact-export"]',root),clearButton=$('[data-contact-clear]',root);
     let images=[],loadToken=0,disposed=false;
-    function draw(){if(disposed)return;const cols=+$('[data-range="contact-columns"]',root).value,gap=+$('[data-range="contact-gap"]',root).value,inset=+$('[data-range="contact-inset"]',root).value,labels=$('[data-contact-labels]',root).checked,number=$('[data-contact-number]',root).checked,layout=contactSheetGeometry(images.length,cols,canvas.width,820,gap);if(canvas.height!==layout.height)canvas.height=layout.height;const w=canvas.width,h=canvas.height,rows=layout.rows,cellW=layout.cellWidth,cellH=layout.cellHeight;ctx.fillStyle='#ede9df';ctx.fillRect(0,0,w,h);ctx.fillStyle='#22252a';ctx.font='bold 24px ui-monospace,monospace';ctx.fillText('CURIOID / IMAGE INDEX',34,38);ctx.font='12px ui-monospace,monospace';ctx.fillStyle='#77736c';ctx.textAlign='right';ctx.fillText(`${images.length} ITEMS · ${new Date().toLocaleDateString()}`,w-34,38);ctx.textAlign='left';ctx.strokeStyle='#c3beb3';ctx.beginPath();ctx.moveTo(34,54);ctx.lineTo(w-34,54);ctx.stroke();if(!images.length){ctx.fillStyle='#88837a';ctx.textAlign='center';ctx.font='20px Georgia,serif';ctx.fillText('Your images will be arranged here.',w/2,h/2);ctx.textAlign='left';return;}const margin=34,top=layout.top;images.forEach((item,i)=>{const col=i%cols,row=Math.floor(i/cols),x=margin+col*(cellW+gap),y=top+row*(cellH+gap),imageH=cellH-(labels?30:8);ctx.fillStyle='#fff';ctx.fillRect(x,y,cellW,cellH);ctx.fillStyle='#d8d2c7';ctx.fillRect(x+inset,y+inset,cellW-inset*2,imageH-inset*2);const maxW=cellW-inset*2,maxH=imageH-inset*2,scale=Math.min(maxW/item.img.width,maxH/item.img.height),iw=item.img.width*scale,ih=item.img.height*scale;ctx.drawImage(item.img,x+(cellW-iw)/2,y+inset+(maxH-ih)/2,iw,ih);if(number){ctx.fillStyle='#222';ctx.fillRect(x+7,y+7,28,19);ctx.fillStyle='#d6ff69';ctx.font='11px ui-monospace,monospace';ctx.fillText(String(i+1).padStart(2,'0'),x+11,y+21);}if(labels){ctx.fillStyle='#282a2d';ctx.font='11px ui-monospace,monospace';ctx.fillText(item.name.slice(0,Math.floor(cellW/7)),x+inset,y+cellH-9);}});ctx.fillStyle='#817e77';ctx.font='9px ui-monospace,monospace';ctx.fillText('CONTACT SHEET / LOCAL FILES ONLY',34,h-14);}
-    async function loadFiles(fileList){const token=++loadToken;images=[];draw();const list=[...fileList].filter(f=>/^image\/(png|jpeg|webp|gif|bmp|avif)$/i.test(f.type||'')).slice(0,36);const status=$('[data-contact-status]',root);if(!list.length){status.textContent='Choose PNG, JPEG, WebP, GIF, BMP or AVIF images.';return;}status.textContent=`Preparing 0 / ${list.length} images…`;const results=new Array(list.length);let cursor=0,failed=0,done=0;async function worker(){while(!disposed&&token===loadToken){const index=cursor++;if(index>=list.length)return;try{const result=await decodeLocalImage(list[index],480);if(disposed||token!==loadToken)return;results[index]={img:result.canvas,name:String(list[index].name||'Image').slice(0,240),animated:result.animated===true,exifOrientation:result.exifOrientation,note:formatImageImportNote(result)};}catch(_){failed++;}done++;status.textContent=`Preparing ${done} / ${list.length} images…`;}}await Promise.all(Array.from({length:Math.min(3,list.length)},()=>worker()));if(disposed||token!==loadToken)return;images=results.filter(Boolean);const listHost=$('[data-contact-list]',root),fragment=document.createDocumentFragment();images.forEach((item,index)=>{const label=document.createElement('span');label.textContent=`${String(index+1).padStart(2,'0')} · ${item.name}`;fragment.appendChild(label);});listHost.replaceChildren(fragment);const animatedCount=images.filter(item=>item.animated).length,orientedCount=images.filter(item=>Number(item.exifOrientation)>1).length;status.textContent=`${images.length} images ready · ${failed} skipped · previews optimized to 480 px.${animatedCount?` · ${animatedCount} animated source(s) shown as default still frame(s)`:''}${orientedCount?` · ${orientedCount} EXIF-oriented source(s) normalized`:''}`;draw();if(fileList.length>36)toast(null,'The sheet is limited to the first 36 images.');}
-    fileInput.addEventListener('change',/** @param {CurioidDOMEvent} e */ e=>{const files=Array.from(e.target.files||[]);fileInput.value='';if(files.length)loadFiles(files);});drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag-over');});drop.addEventListener('dragleave',()=>drop.classList.remove('drag-over'));drop.addEventListener('drop',/** @param {CurioidDOMEvent} e */ e=>{e.preventDefault();drop.classList.remove('drag-over');if(e.dataTransfer?.files?.length)loadFiles(e.dataTransfer.files);});
-    ['contact-columns','contact-gap','contact-inset'].forEach(k=>$(`[data-range="${k}"]`,root).addEventListener('input',draw));['data-contact-labels','data-contact-number'].forEach(k=>$(`[${k}]`,root).addEventListener('change',draw));$('[data-action="contact-build"]',root).addEventListener('click',draw);$('[data-action="contact-export"]',root).addEventListener('click',()=>saveCanvas(canvas,'curioid-contact-sheet.png'));draw();
-    return()=>{disposed=true;loadToken++;images=[];};
+    function updateButtons(){const empty=images.length===0;buildButton.disabled=empty;exportButton.disabled=empty;clearButton.disabled=empty;}
+    function renderList(){
+      const fragment=document.createDocumentFragment();
+      images.forEach((item,index)=>{
+        const row=document.createElement('div');row.className='contact-sheet-file-row';
+        const label=document.createElement('span');label.textContent=String(index+1).padStart(2,'0')+' · '+item.name;
+        const remove=document.createElement('button');remove.type='button';remove.className='contact-sheet-remove';remove.dataset.contactRemove=String(index);
+        remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+item.name+' from the contact sheet');
+        row.append(label,remove);fragment.appendChild(row);
+      });
+      listHost.replaceChildren(fragment);updateButtons();
+    }
+    function draw(){
+      if(disposed)return;
+      const cols=+$('[data-range="contact-columns"]',root).value,gap=+$('[data-range="contact-gap"]',root).value,inset=+$('[data-range="contact-inset"]',root).value;
+      const labels=$('[data-contact-labels]',root).checked,number=$('[data-contact-number]',root).checked;
+      const layout=contactSheetGeometry(images.length,cols,canvas.width,820,gap);
+      if(canvas.height!==layout.height)canvas.height=layout.height;
+      const w=canvas.width,h=canvas.height,cellW=layout.cellWidth,cellH=layout.cellHeight;
+      ctx.fillStyle='#ede9df';ctx.fillRect(0,0,w,h);ctx.fillStyle='#22252a';ctx.font='bold 24px ui-monospace,monospace';ctx.fillText('CURIOID / CONTACT SHEET',34,38);
+      ctx.font='12px ui-monospace,monospace';ctx.fillStyle='#77736c';ctx.textAlign='right';ctx.fillText(images.length+' / 36 ITEMS · '+new Date().toLocaleDateString(),w-34,38);
+      ctx.textAlign='left';ctx.strokeStyle='#c3beb3';ctx.beginPath();ctx.moveTo(34,54);ctx.lineTo(w-34,54);ctx.stroke();
+      if(!images.length){ctx.fillStyle='#88837a';ctx.textAlign='center';ctx.font='20px Georgia,serif';ctx.fillText('Add images to build your visual index.',w/2,h/2);ctx.textAlign='left';updateButtons();return;}
+      const margin=34,top=layout.top;
+      images.forEach((item,i)=>{
+        const col=i%cols,row=Math.floor(i/cols),x=margin+col*(cellW+gap),y=top+row*(cellH+gap),imageH=cellH-(labels?30:8);
+        ctx.fillStyle='#fff';ctx.fillRect(x,y,cellW,cellH);ctx.fillStyle='#d8d2c7';ctx.fillRect(x+inset,y+inset,cellW-inset*2,imageH-inset*2);
+        const maxW=Math.max(1,cellW-inset*2),maxH=Math.max(1,imageH-inset*2),scale=Math.min(maxW/item.img.width,maxH/item.img.height);
+        const iw=item.img.width*scale,ih=item.img.height*scale;ctx.drawImage(item.img,x+(cellW-iw)/2,y+inset+(maxH-ih)/2,iw,ih);
+        if(number){ctx.fillStyle='#222';ctx.fillRect(x+7,y+7,28,19);ctx.fillStyle='#d6ff69';ctx.font='11px ui-monospace,monospace';ctx.fillText(String(i+1).padStart(2,'0'),x+11,y+21);}
+        if(labels){ctx.save();ctx.beginPath();ctx.rect(x+inset,y+imageH-2,cellW-inset*2,28);ctx.clip();ctx.fillStyle='#282a2d';ctx.font='11px ui-monospace,monospace';ctx.fillText(item.name,x+inset,y+cellH-9);ctx.restore();}
+      });
+      ctx.fillStyle='#817e77';ctx.font='9px ui-monospace,monospace';ctx.fillText('CONTACT SHEET / LOCAL FILES ONLY',34,h-14);updateButtons();
+    }
+    async function loadFiles(fileList){
+      const token=++loadToken,remaining=Math.max(0,36-images.length),incoming=Array.from(fileList||[]);
+      const supported=incoming.filter(file=>/^image\/(png|jpeg|webp|gif|bmp|avif)$/i.test(file.type||'')),list=supported.slice(0,remaining);
+      if(!remaining){status.textContent='The sheet is full. Remove an image or clear the sheet before adding more.';return;}
+      if(!list.length){status.textContent=incoming.length?'No supported images found. Choose PNG, JPEG, WebP, GIF, BMP or AVIF.':'No files selected.';return;}
+      status.textContent='Preparing '+list.length+' new image(s). Existing images will stay in the sheet.';
+      const results=new Array(list.length);let cursor=0,failed=0,done=0;
+      async function worker(){
+        while(!disposed&&token===loadToken){
+          const index=cursor++;if(index>=list.length)return;
+          try{const result=await decodeLocalImage(list[index],480);if(disposed||token!==loadToken)return;
+            results[index]={img:result.canvas,name:String(list[index].name||'Image').slice(0,240),animated:result.animated===true,exifOrientation:result.exifOrientation,note:formatImageImportNote(result)};
+          }catch(_){failed++;}
+          done++;status.textContent='Preparing '+done+' / '+list.length+' new image(s)…';
+        }
+      }
+      await Promise.all(Array.from({length:Math.min(3,list.length)},()=>worker()));
+      if(disposed||token!==loadToken)return;
+      const added=results.filter(Boolean);images.push(...added);renderList();draw();
+      const animated=added.filter(item=>item.animated).length,oriented=added.filter(item=>Number(item.exifOrientation)>1).length,ignored=incoming.length-list.length;
+      status.textContent=images.length+' / 36 images in sheet · '+added.length+' added · '+failed+' failed · previews optimized to 480 px.'
+        +(animated?' · '+animated+' animated source(s) shown as still previews':'')
+        +(oriented?' · '+oriented+' EXIF-oriented source(s) normalized':'')
+        +(ignored?' · '+ignored+' unsupported or over-limit file(s) skipped':'');
+      if(ignored)toast(null,'Some files were skipped. The sheet can contain up to 36 supported images.');
+    }
+    const onFiles=event=>{const files=Array.from(event.target.files||[]);fileInput.value='';if(files.length)void loadFiles(files);};
+    const onListClick=event=>{
+      const button=event.target.closest('[data-contact-remove]');if(!button)return;
+      const index=Number(button.dataset.contactRemove);if(!Number.isInteger(index)||index<0||index>=images.length)return;
+      images.splice(index,1);renderList();draw();status.textContent='Image removed. '+images.length+' / 36 images remain in the sheet.';
+    };
+    const onDrop=event=>{event.preventDefault();drop.classList.remove('drag-over');if(event.dataTransfer?.files?.length)void loadFiles(event.dataTransfer.files);};
+    const onDragOver=event=>{event.preventDefault();drop.classList.add('drag-over');},onDragLeave=()=>drop.classList.remove('drag-over');
+    fileInput.addEventListener('change',onFiles);drop.addEventListener('dragover',onDragOver);drop.addEventListener('dragleave',onDragLeave);drop.addEventListener('drop',onDrop);
+    listHost.addEventListener('click',onListClick);
+    clearButton.addEventListener('click',()=>{loadToken++;images=[];renderList();draw();status.textContent='Sheet cleared. Your source files were not changed.';});
+    ['contact-columns','contact-gap','contact-inset'].forEach(key=>$('[data-range="'+key+'"]',root).addEventListener('input',draw));
+    ['data-contact-labels','data-contact-number'].forEach(key=>$('['+key+']',root).addEventListener('change',draw));
+    buildButton.addEventListener('click',draw);exportButton.addEventListener('click',()=>{if(images.length)saveCanvas(canvas,'curioid-contact-sheet.png');});
+    renderList();draw();
+    return()=>{disposed=true;loadToken++;images=[];fileInput.removeEventListener('change',onFiles);drop.removeEventListener('dragover',onDragOver);drop.removeEventListener('dragleave',onDragLeave);drop.removeEventListener('drop',onDrop);listHost.removeEventListener('click',onListClick);};
   }
 
 function pixelSortMarkup(){return projectFrame('Creative tool / 11','Pixel Sort Lab','Break an image into long color movements, digital scars and misregistered channels. The original stays available so the experiment is reversible.',`<label class="tool-dropzone"><strong>Choose an image to sort</strong><span>PNG · JPG · WEBP · GIF · BMP · AVIF · processed locally</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" data-pixel-file></label><canvas class="pixel-sort-canvas" width="720" height="480" aria-label="Pixel sorting preview"></canvas><div class="tool-button-row">${action('Sort image','pixel-run',true)}${action('Glitch harder','pixel-extreme')}${action('Restore original','pixel-restore')}${action('Random treatment','pixel-random')}${action('Save PNG to Vault','pixel-export')}</div><p class="tool-small" data-pixel-status>Sample field loaded · try Sort image or import your own source.</p>`,panel('Sorting controls',select('Direction','pixel-direction',[['horizontal','Horizontal streaks'],['vertical','Vertical streaks'],['diagonal','Alternating diagonals']])+select('Sort by','pixel-mode',[['luminance','Luminance'],['hue','Hue'],['saturation','Saturation'],['red','Red channel'],['green','Green channel'],['blue','Blue channel']])+select('Order','pixel-order',[['ascending','Low to high'],['descending','High to low'],['alternate','Alternating']])+range('Threshold','pixel-threshold',0,255,28)+range('Disruption','pixel-disruption',0,100,100,'%')+range('Line density','pixel-density',1,100,98,'%')+range('Maximum run length','pixel-run-length',20,100,100,'%')+range('Channel displacement','pixel-chroma',0,100,72,'%')+range('Smear length','pixel-smear',0,100,66,'%')+select('Glitch mode','pixel-glitch',[['sort','Pixel sort'],['smear','Color smear'],['slice','Horizontal slices'],['scan','Scanline displacement'],['mixed','Mixed signal']])),'Pixel sorting is CPU-based and divided into small batches. Preview size is capped and image processing never leaves the browser.');}
