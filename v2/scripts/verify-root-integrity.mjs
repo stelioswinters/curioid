@@ -43,7 +43,6 @@ async function verifyHtmlAssetPins(htmlPath) {
   for (const tag of tags) {
     const tagName = tag.match(/^<([a-z]+)/i)?.[1]?.toLowerCase();
     const attribute = name => tag.match(new RegExp('\\b' + name + '="([^"]*)"', 'i'))?.[1] || '';
-    };
     const url = attribute(tagName === 'script' ? 'src' : 'href');
     const integrity = attribute('integrity');
     if (!url || !integrity || /^(?:[a-z]+:)?\/\//i.test(url) || /^(?:data|blob):/i.test(url)) continue;
