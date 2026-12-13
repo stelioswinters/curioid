@@ -1038,17 +1038,23 @@ export function createSoundGardenModule():ExperienceModule{
       };
 
       let switchRevision=0;
-      const switchMode=async(modeId:ModeId)=>{
-        if(disposed||!knownModes.has(modeId))return;
+      let switchQueue=Promise.resolve();
+      const switchMode=(modeId:ModeId):Promise<void>=>{
+        if(disposed||!knownModes.has(modeId))return Promise.resolve();
         const revision=++switchRevision;
-        await stopCurrentMode();
-        if(disposed||revision!==switchRevision)return;
-        renderTabs(modeId);setModeAddress(modeId);
-        if(modeId==='frequency-garden')activeRuntime=mountFrequencyGarden();
-        else if(modeId==='listening-room')activeRuntime=mountListeningRoom();
-        else if(modeId==='orbit-choir')activeRuntime=mountOrbitChoir();
-        else activeRuntime=mountTideSignal();
-        setAppStatus('Sound Garden is ready. Audio begins only after you start an instrument.','good');
+        const task=switchQueue.then(async()=>{
+          if(disposed||revision!==switchRevision)return;
+          await stopCurrentMode();
+          if(disposed||revision!==switchRevision)return;
+          renderTabs(modeId);setModeAddress(modeId);
+          if(modeId==='frequency-garden')activeRuntime=mountFrequencyGarden();
+          else if(modeId==='listening-room')activeRuntime=mountListeningRoom();
+          else if(modeId==='orbit-choir')activeRuntime=mountOrbitChoir();
+          else activeRuntime=mountTideSignal();
+          setAppStatus('Sound Garden is ready. Audio begins only after you start an instrument.','good');
+        });
+        switchQueue=task.then(()=>undefined,()=>undefined);
+        return task;
       };
       const pause=async()=>{
         if(disposed||paused)return;
