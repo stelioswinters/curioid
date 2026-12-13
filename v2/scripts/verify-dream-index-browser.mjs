@@ -143,6 +143,7 @@ try {
   assert.equal(phoneFit.mapColumns, 7, 'The 28-place atlas remains a compact seven-column map on phones.');
 
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator('#homepage-mode-advanced').click();
   await page.locator('#catalogue-search').fill('Dream Index');
   const launch = await page.locator('[data-experience-card] .catalogue-card-main')
