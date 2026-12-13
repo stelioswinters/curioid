@@ -198,6 +198,7 @@ try {
   await page.keyboard.press('A');
   assert.match((await page.locator('#zt-key-readout').textContent()) || '', /Key:/);
   await page.locator('[data-zt-bg="#000000"]').click();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#zt-test-pad')).backgroundColor === 'rgb(0, 0, 0)', null, { timeout: 3000 });
   assert.equal(await page.locator('#zt-test-pad').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(0, 0, 0)');
   const reportDownload = page.waitForEvent('download');
   await page.locator('[data-zt-action="dl-pc"]').click();
