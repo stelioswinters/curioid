@@ -102,3 +102,25 @@ Moth Census now has a standalone 2.1 route at `/curioid/apps/moth-census/`. The 
 ## Contact Sheet 2.1 migration
 
 Contact Sheet has a standalone route at `/curioid/apps/contact-sheet/`. It retains multi-batch selection, up to 36 images, individual removal, clear and cancel, 2 to 6 columns, spacing and inset controls, filename labels, numbering and PNG export. Image decoding stays local, previews are capped at 480 px on the longest edge, and at most three images decode concurrently. The app does not upload or persist the original files. The original route remains available as a compatibility fallback.
+
+## Sound Garden 2.1 migration
+
+Sound Garden launches at `/curioid/apps/sound-garden/` with the original
+stable parent ID `frequency-garden` and child IDs `listening-room`,
+`orbit-choir`, and `tide-signal`. All four modes share one standalone
+lifecycle-managed workspace. Existing direct child-mode URLs remain supported.
+
+Frequency Garden preserves `curioid-frequency-garden-v2` and its original
+raw-array save format. Web Locks compare-before-write, bounded validation,
+conflict/read-only state, recovery export and explicit replacement are retained.
+Existing blooms play when touched; tapping soil plants a new bloom. The local
+pronunciation dictionary is pinned and loaded only when phrase planting is used.
+
+Listening Room synthesizes audio locally and never requests microphone access.
+Orbit Choir and Tide Signal retain separate instruments. Audio contexts and
+rendering resources are disposed when modes change. Reduced motion, responsive
+layout, keyboard tabs and live status labels are included.
+
+Current application/test source: `ee38fe5de67c4b6d938439492d5edccec5947b26`.
+Exact-head CI is pending. See the latest development handover for the active
+workflow IDs and the precise verification status.
