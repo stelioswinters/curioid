@@ -30,7 +30,7 @@ async function openProject(page, id, selector) {
   await page.locator(selector).waitFor({ state: 'visible', timeout: 30000 });
 }
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 980 }, serviceWorkers: 'block', acceptDownloads: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 980 }, serviceWorkers: 'block', acceptDownloads: true, ignoreHTTPSErrors: true });
   const page = await context.newPage();
   watch(page, 'core-apps');
 

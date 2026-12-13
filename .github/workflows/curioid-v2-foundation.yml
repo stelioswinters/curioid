@@ -66,11 +66,12 @@ jobs:
       - name: Install Chromium for responsive capture
         working-directory: v2
         run: npx playwright install --with-deps chromium
-      - name: Start exact-head CURIOID source for legacy creative app checks
+      - name: Start HTTPS exact-head source for legacy creative app checks
         run: |
-          python3 -m http.server 4311 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE" > /tmp/curioid-root-source.log 2>&1 &
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$RUNNER_TEMP/curioid-test-key.pem" -out "$RUNNER_TEMP/curioid-test-cert.pem" -days 1 -subj "/CN=127.0.0.1" -addext "subjectAltName=IP:127.0.0.1"
+          python3 -c 'import http.server, ssl, sys; server = http.server.ThreadingHTTPServer(("127.0.0.1", 4311), http.server.SimpleHTTPRequestHandler); context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); context.load_cert_chain(sys.argv[1], sys.argv[2]); server.socket = context.wrap_socket(server.socket, server_side=True); server.serve_forever()' "$RUNNER_TEMP/curioid-test-cert.pem" "$RUNNER_TEMP/curioid-test-key.pem" > /tmp/curioid-root-source.log 2>&1 &
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:4311/index.html >/dev/null; then exit 0; fi
+            if curl --fail --silent --insecure https://127.0.0.1:4311/index.html >/dev/null; then exit 0; fi
             sleep 1
           done
           cat /tmp/curioid-root-source.log
@@ -79,7 +80,7 @@ jobs:
         working-directory: v2
         timeout-minutes: 7
         env:
-          CURIOID_ROOT_URL: http://127.0.0.1:4311/
+          CURIOID_ROOT_URL: https://127.0.0.1:4311/
         run: npm run check:core-apps-browser
       - name: Verify the five imported game source and route contracts
         working-directory: v2
