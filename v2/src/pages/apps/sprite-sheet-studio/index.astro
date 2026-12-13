@@ -72,16 +72,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         'standalone',
         (href) => { window.location.assign(href); },
       ).then((session) => {
-        const onVisibilityChange = () => {
-          if (document.hidden) void session.pause();
-          else void session.resume();
-        };
-        const onPageHide = () => {
-          document.removeEventListener('visibilitychange', onVisibilityChange);
-          void session.save().finally(() => session.dispose());
-        };
-        document.addEventListener('visibilitychange', onVisibilityChange);
-        window.addEventListener('pagehide', onPageHide, { once: true });
+        window.addEventListener('pagehide', () => { void session.dispose(); }, { once: true });
       }).catch((error: unknown) => {
         const status = root.querySelector<HTMLElement>('[data-sprite-status]');
         if (status) {
