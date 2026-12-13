@@ -297,7 +297,7 @@ const passiveRate = foodFoundryFlavorRate(passiveState);
 assert.ok(passiveRate > 0);
 const passiveTick = tickFoodFoundryFlavor(passiveState, 2);
 assert.ok(passiveTick.game.flavor > passiveState.game.flavor);
-assert.equal(passiveTick.game.flavor - passiveState.game.flavor, passiveRate * 2);
+assert.ok(Math.abs((passiveTick.game.flavor - passiveState.game.flavor) - (passiveRate * 2)) < 1e-9, 'Passive earnings should match the calculated two-second rate within floating-point precision.');
 assert.equal(passiveState.game.flavor, 10, 'Passive earnings must not mutate the caller state.');
 
 console.log('Food Foundry 2.1 Discovery Lab checks passed: 141 ingredients, 259 authored pairs, stable recipes, multi-step chains, idempotent discoveries, safe experiments and retained Kitchen Market rewards.');
