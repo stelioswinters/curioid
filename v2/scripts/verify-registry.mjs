@@ -94,6 +94,8 @@ for (const mode of modes) {
   modeIds.add(mode.id);
 }
 
+const retiredRecords = reconciliation.retiredFromActiveCatalogue ?? [];
+
 const actualCounts = Object.fromEntries(categories.map((category) => [
   category.id,
   experiences.filter((experience) => experience.category === category.id).length,
@@ -115,7 +117,6 @@ for (const retired of retiredRecords) {
 assert.deepEqual(expectedActiveOriginalCounts, originalCounts,
   'Active original category counts must equal the preserved archive counts less explicitly retired catalogue entries.');
 const additions = reconciliation.additions.map((item) => item.id);
-const retiredRecords = reconciliation.retiredFromActiveCatalogue ?? [];
 const retiredIds = retiredRecords.map((item) => item.id);
 assert.deepEqual(retiredIds, ['aura-synthesis'], 'Aura Workbench must remain in archive provenance but not in the active catalogue.');
 assert.ok(!experienceIds.has('aura-synthesis'), 'Aura Workbench must not be registered as an active experience.');
