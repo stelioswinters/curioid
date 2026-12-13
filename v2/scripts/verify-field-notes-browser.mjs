@@ -24,10 +24,11 @@ async function openFieldNotes(page){
  const active=await page.locator('[data-sandbox-module-mount]').getAttribute('data-curioid-app-active');
  if(active!=='true'){
   const placement=await page.locator('[data-sandbox-module-placement]').textContent();
-  if(!placement?.includes('INSTALLED')){
+  if(placement!=='INSTALLED IN THIS SANDBOX'){
    await page.locator('[data-sandbox-module-install]').click();
-   await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-placement]')?.textContent?.includes('INSTALLED'));
+   await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-placement]')?.textContent==='INSTALLED IN THIS SANDBOX');
   }
+  assert.equal(await page.locator('[data-sandbox-module-open]').isEnabled(),true,'Installing Field Notes must enable its Open action.');
   await page.locator('[data-sandbox-module-open]').click();
  }
  await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-mount]')?.dataset.curioidAppActive==='true');
