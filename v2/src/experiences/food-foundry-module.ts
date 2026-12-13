@@ -77,13 +77,18 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     const count=root.querySelector<HTMLElement>('[data-food-known-count]');
     const expedition=root.querySelector<HTMLElement>('[data-food-expedition-summary]');
     const expeditionPanel=root.querySelector<HTMLElement>('[data-food-expedition-panel]');
+    const recipes=root.querySelector<HTMLElement>('[data-food-recipes-list]');
+    const trash=root.querySelector<HTMLElement>('[data-food-trash-list]');
+    const recipeCount=root.querySelector<HTMLElement>('[data-food-recipe-count]');
+    const trashCount=root.querySelector<HTMLElement>('[data-food-trash-count]');
+    const trashEmpty=root.querySelector<HTMLButtonElement>('[data-food-trash-empty]');
     const combineButton=root.querySelector<HTMLButtonElement>('[data-food-combine]');
     const selectedOutput=root.querySelector<HTMLElement>('[data-food-result]');
     const search=root.querySelector<HTMLInputElement>('[data-food-pantry-search]');
     const customInput=root.querySelector<HTMLInputElement>('[data-food-custom-name]');
     const customStatus=root.querySelector<HTMLElement>('[data-food-custom-status]');
     const baseItems=createFoodFoundryBaseItems();
-    if(!status||!selection||!discoveries||!pantry||!market||!marketBalance||!marketRate||!note||!count||!expedition||!expeditionPanel||!combineButton||!selectedOutput||!search||!customInput||!customStatus){
+    if(!status||!selection||!discoveries||!pantry||!market||!recipes||!trash||!recipeCount||!trashCount||!trashEmpty||!marketBalance||!marketRate||!note||!count||!expedition||!expeditionPanel||!combineButton||!selectedOutput||!search||!customInput||!customStatus){
       throw new Error('Food Foundry 2.1 preview is missing a required interface element.');
     }
     let disposed=false,paused=false,readOnly=false,busy=false;
@@ -174,6 +179,144 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       const unlocked=state.known.filter(id=>baseItems[id]?.kind==='ingredient').length;
       const footer=node('p','food-pantry-count',unlocked+' UNLOCKED / '+FOOD_FOUNDRY_INGREDIENTS.filter(item=>item.family!=='process').length+' AVAILABLE');
       pantry.append(footer);
+    };
+    const readTrashBatches=():PlainRecord[]=>Array.isArray(state.trash)?state.trash.filter(isPlainRecord):[];
+    const renderRecipes=()=>{
+      recipes.replaceChildren();
+      const entries=state.known.map(id=>getItem(state,id,baseItems))
+        .filter((item):item is FoodFoundryItem=>Boolean(item&&Array.isArray(item.recipeInputs)&&item.recipeInputs.length>=2))
+        .sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+      recipeCount.textContent=entries.length+' DISCOVERIES';
+      if(!entries.length){recipes.append(node('p','food-empty','No saved recipe discoveries yet. Combine two items in the Discovery Lab to start your library.'));return;}
+      for(const item of entries.slice(0,100)){
+        const article=node('article','food-recipe-entry');
+        const heading=node('div','food-recipe-heading');
+        const title=node('b','',item.name);
+        const kind=node('small','',item.kind==='experiment'?'UNVERIFIED EXPERIMENT':item.kind==='dish'?'RECIPE CONCEPT':'PREPARED COMPONENT');
+        heading.append(title,kind);
+        const summary=node('p','food-recipe-copy',item.summary||'A saved Food Foundry discovery.');
+        const inputs=node('p','food-recipe-inputs','Made from '+item.recipeInputs!.map(id=>getItem(state,id,baseItems)?.name||id).join(' + '));
+        article.append(heading,summary,inputs);
+        if(item.method){
+          const details=node('details','food-recipe-details');
+          details.append(node('summary','','Method / idea'),node('p','food-recipe-copy',item.method));
+          article.append(details);
+        }
+        const actions=node('div','food-recipe-actions');
+        const use=node('button','food-small-button','Use in Discovery Lab');
+        use.type='button';use.dataset.foodSelect=item.id;use.setAttribute('aria-label','Select '+item.name+' in Discovery Lab');
+        const remove=node('button','food-small-button','Move to Trash');
+        remove.type='button';remove.dataset.foodTrashItem=item.id;remove.setAttribute('aria-label','Move '+item.name+' to Trash');
+        actions.append(use,remove);article.append(actions);recipes.append(article);
+      }
+    };
+    const renderTrash=()=>{
+      trash.replaceChildren();
+      const batches=readTrashBatches().sort((a,b)=>Number(b.removedAt||0)-Number(a.removedAt||0));
+      const total=batches.reduce((sum,batch)=>sum+(Array.isArray(batch.items)?batch.items.length:0),0);
+      trashCount.textContent=String(total);
+      trashEmpty.disabled=total===0||busy||readOnly;
+      if(!batches.length){trash.append(node('p','food-empty','Trash is empty. Removed items will appear here and can be restored.'));return;}
+      for(const batch of batches){
+        const id=typeof batch.id==='string'?batch.id:'';
+        const records=Array.isArray(batch.items)?batch.items.filter(isPlainRecord):[];
+        const article=node('article','food-trash-batch');
+        const heading=node('div','food-trash-heading');
+        const title=node('b','',records.length===1&&isPlainRecord(records[0].item)?String(records[0].item.name||'Removed item'):records.length+' removed items');
+        const date=node('small','',Number.isFinite(Number(batch.removedAt))?new Date(Number(batch.removedAt)).toLocaleString():'Saved deletion batch');
+        heading.append(title,date);article.append(heading);
+        const list=node('ul','food-trash-items');
+        for(const record of records){
+          const item=isPlainRecord(record.item)?record.item:{};
+          list.append(node('li','',String(item.name||record.id||'Saved item')));
+        }
+        article.append(list);
+        const actions=node('div','food-trash-actions');
+        const restore=node('button','food-small-button','Restore batch');restore.type='button';restore.dataset.foodTrashRestore=id;
+        const remove=node('button','food-small-button','Delete permanently');remove.type='button';remove.dataset.foodTrashDelete=id;
+        actions.append(restore,remove);article.append(actions);trash.append(article);
+      }
+    };
+    const moveItemToTrash=async(id:string)=>{
+      const rootItem=getItem(state,id,baseItems);
+      if(!rootItem||!state.known.includes(id)){setStatus('That item is no longer in your active Cookbook.');return;}
+      const remove=new Set<string>([id]);let changed=true;
+      while(changed){
+        changed=false;
+        for(const [candidate,item] of Object.entries(state.items)){
+          if(remove.has(candidate)||baseItems[candidate])continue;
+          if(Array.isArray(item.recipeInputs)&&item.recipeInputs.some(input=>remove.has(input))){remove.add(candidate);changed=true;}
+        }
+      }
+      const batches=readTrashBatches();
+      const records=[...remove].map(key=>{
+        const item=getItem(state,key,baseItems);
+        return{id:key,item:item?{...item}:{id:key,name:key},known:state.known.includes(key),custom:(state.custom||[]).includes(key),pinned:(state.pinned||[]).includes(key),workspace:(state.workspace||[]).includes(key),base:Boolean(baseItems[key])};
+      });
+      const total=batches.reduce((sum,batch)=>sum+(Array.isArray(batch.items)?batch.items.length:0),0);
+      if(batches.length>=100||total+records.length>1500){setStatus('Trash is full. Restore or permanently delete an older batch before removing more items.','bad');return;}
+      const batch={id:'trash-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),removedAt:Date.now(),items:records,
+        pairs:Object.entries(state.pairs).filter(([pair,result])=>remove.has(result)||pair.split('::').some(key=>remove.has(key))),
+        log:state.log.filter(entry=>remove.has(String(entry.a||''))||remove.has(String(entry.b||''))||remove.has(String(entry.result||'')))};
+      const next:FoodFoundryDiscoveryState={
+        ...state,
+        items:Object.fromEntries(Object.entries(state.items).filter(([key])=>!remove.has(key))),
+        known:state.known.filter(key=>!remove.has(key)),
+        custom:(state.custom||[]).filter(key=>!remove.has(key)),
+        pinned:(state.pinned||[]).filter(key=>!remove.has(key)),
+        workspace:(state.workspace||[]).filter(key=>!remove.has(key)),
+        pairs:Object.fromEntries(Object.entries(state.pairs).filter(([pair,result])=>!remove.has(result)&&!pair.split('::').some(key=>remove.has(key)))),
+        log:state.log.filter(entry=>!remove.has(String(entry.a||''))&&!remove.has(String(entry.b||''))&&!remove.has(String(entry.result||''))),
+        trash:[...batches,batch],
+      };
+      if(await persistNext(next)){
+        selected=selected.filter(key=>!remove.has(key));
+        setStatus('Moved '+rootItem.name+(remove.size>1?' and '+(remove.size-1)+' dependent discoveries':'')+' to Trash. Restore the batch any time.','good');
+      }
+    };
+    const restoreTrashBatch=async(batchId:string)=>{
+      const batches=readTrashBatches(),batch=batches.find(item=>item.id===batchId);
+      if(!batch)return;
+      const next:FoodFoundryDiscoveryState={...state,items:{...state.items},known:[...state.known],custom:[...(state.custom||[])],pinned:[...(state.pinned||[])],workspace:[...(state.workspace||[])],pairs:{...state.pairs},log:[...state.log],trash:batches.filter(item=>item.id!==batchId)};
+      let restored=0,skipped=0;
+      for(const value of (Array.isArray(batch.items)?batch.items:[])){
+        if(!isPlainRecord(value)||typeof value.id!=='string'||!isPlainRecord(value.item))continue;
+        const id=value.id,base=value.base===true;
+        if(next.known.includes(id)||(!base&&next.items[id])){skipped++;continue;}
+        if(base&&!baseItems[id]){skipped++;continue;}
+        if(!base)next.items[id]=value.item as unknown as FoodFoundryItem;
+        if(value.known===true&&!next.known.includes(id))next.known.push(id);
+        if(value.custom===true&&!next.custom!.includes(id))next.custom!.push(id);
+        if(value.pinned===true&&!next.pinned!.includes(id))next.pinned!.push(id);
+        if(value.workspace===true&&!next.workspace!.includes(id))next.workspace!.push(id);
+        restored++;
+      }
+      const active=new Set(next.known);
+      for(const pair of (Array.isArray(batch.pairs)?batch.pairs:[])){
+        if(!Array.isArray(pair)||typeof pair[0]!=='string'||typeof pair[1]!=='string')continue;
+        const ids=pair[0].split('::');
+        if(ids.length===2&&ids.every(id=>active.has(id))&&active.has(pair[1])&&!Object.prototype.hasOwnProperty.call(next.pairs,pair[0]))next.pairs[pair[0]]=pair[1];
+      }
+      for(const entry of (Array.isArray(batch.log)?batch.log:[])){
+        if(!isPlainRecord(entry)||typeof entry.a!=='string'||typeof entry.b!=='string'||typeof entry.result!=='string')continue;
+        if(next.log.length<250&&!next.log.some(item=>item.at===entry.at&&item.a===entry.a&&item.b===entry.b&&item.result===entry.result))next.log.push(entry);
+      }
+      if(await persistNext(next))setStatus('Restored '+restored+' item'+(restored===1?'':'s')+' from Trash'+(skipped?'; '+skipped+' existing item'+(skipped===1?' was':'s were')+' left unchanged':'')+'.','good');
+    };
+    const deleteTrashBatch=async(batchId:string)=>{
+      const batch=readTrashBatches().find(item=>item.id===batchId);
+      if(!batch)return;
+      const count=Array.isArray(batch.items)?batch.items.length:0;
+      if(!window.confirm('Permanently delete '+count+' trashed item'+(count===1?'':'s')+'? This cannot be undone.'))return;
+      const next:FoodFoundryDiscoveryState={...state,trash:readTrashBatches().filter(item=>item.id!==batchId)};
+      if(await persistNext(next))setStatus('Trash batch permanently deleted.','good');
+    };
+    const emptyTrash=async()=>{
+      const count=readTrashBatches().reduce((sum,batch)=>sum+(Array.isArray(batch.items)?batch.items.length:0),0);
+      if(!count){setStatus('Trash is already empty.');return;}
+      if(!window.confirm('Permanently delete all '+count+' trashed item'+(count===1?'':'s')+'? This cannot be undone.'))return;
+      const next:FoodFoundryDiscoveryState={...state,trash:[]};
+      if(await persistNext(next))setStatus('Trash emptied. '+count+' recoverable item'+(count===1?' was':'s were')+' permanently removed.','good');
     };
     const findTrashedExpeditionIds=(workspace:FoodFoundryDiscoveryState):Set<string>=>{
       const ids=new Set<string>();
@@ -344,7 +487,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       const abandon=node('button','foundry-secondary','Abandon Expedition');abandon.type='button';abandon.dataset.foodExpeditionAbandon='';abandon.disabled=busy||readOnly;expeditionPanel.append(abandon);
     };
     const render=()=>{
-      renderSelection();renderDiscoveries();renderPantry();renderMarket();
+      renderSelection();renderDiscoveries();renderPantry();renderRecipes();renderTrash();renderMarket();
       const result=selected.length===1?getItem(state,selected[0],baseItems):null;
       if(result)selectedOutput.textContent=result.name+' selected. Choose another item to combine.';
       else if(!selected.length)selectedOutput.textContent='No recent result selected.';
@@ -366,6 +509,17 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     };
     const onClick=async(event:Event)=>{
       const target=event.target instanceof Element?event.target:null;if(!target)return;
+      const restore=target.closest<HTMLElement>('[data-food-trash-restore]');
+      if(restore?.dataset.foodTrashRestore){await restoreTrashBatch(restore.dataset.foodTrashRestore);return;}
+      const removeBatch=target.closest<HTMLElement>('[data-food-trash-delete]');
+      if(removeBatch?.dataset.foodTrashDelete){await deleteTrashBatch(removeBatch.dataset.foodTrashDelete);return;}
+      if(target.closest('[data-food-trash-empty]')){await emptyTrash();return;}
+      const removeItem=target.closest<HTMLElement>('[data-food-trash-item]');
+      if(removeItem?.dataset.foodTrashItem){
+        const item=getItem(state,removeItem.dataset.foodTrashItem,baseItems);
+        if(item&&window.confirm('Move '+item.name+' and any dependent discoveries to Trash? You can restore the batch later.'))await moveItemToTrash(removeItem.dataset.foodTrashItem);
+        return;
+      }
       const item=target.closest<HTMLElement>('[data-food-select]');
       if(item){
         const id=item.dataset.foodSelect;if(!id)return;
