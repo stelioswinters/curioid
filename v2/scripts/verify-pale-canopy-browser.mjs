@@ -24,6 +24,11 @@ try {
   assert.equal((await frame.locator('#stat-trees').textContent())?.trim(), '1');
   await canvas.click({ position: { x: 720, y: 540 } });
   await frame.waitForFunction(() => Number(document.querySelector('#stat-sap')?.textContent || '0') > 0);
+  const sapAfterPointer = Number((await frame.locator('#stat-sap').textContent()) || '0');
+  await canvas.focus();
+  await canvas.press('Enter');
+  await frame.waitForFunction((previous) =>
+    Number(document.querySelector('#stat-sap')?.textContent || '0') > previous, sapAfterPointer);
   const [firstExport] = await Promise.all([
     page.waitForEvent('download'),
     frame.locator('#export-btn').click(),
@@ -109,6 +114,14 @@ try {
   }));
   assert.equal(landscape.page, landscape.viewport, 'Pale Canopy wrapper overflows horizontally in phone landscape.');
   assert.ok(landscape.pageHeight <= landscape.height + 2, 'Pale Canopy wrapper forces vertical scrolling in phone landscape.');
+  await mobilePage.emulateMedia({ reducedMotion: 'reduce' });
+  const motion = await mobileFrame.evaluate(() => ({
+    preference: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    transitionDuration: getComputedStyle(document.querySelector('.progress-fill')).transitionDuration,
+  }));
+  assert.equal(motion.preference, true, 'Pale Canopy did not receive the reduced-motion preference.');
+  assert.ok(parseFloat(motion.transitionDuration) <= 0.00002,
+    'Pale Canopy decorative transitions must be minimized for reduced-motion users.');
   await mobile.close();
   assert.deepEqual(errors, [], 'Pale Canopy raised browser runtime errors.');
   console.log('Pale Canopy Chromium acceptance passed: CURIOID route, harvesting, save persistence, import/reset backups, corrupt-save recovery, keyboard skill access and phone portrait/landscape interaction.');
