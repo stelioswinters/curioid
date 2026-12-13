@@ -21,7 +21,7 @@ try {
   await page.addInitScript(() => {
     const devices = navigator.mediaDevices;
     if (devices && typeof devices.getUserMedia === 'function') {
-      devices.getUserMedia = () => Promise.reject(new Error('Sound Garden must not request microphone access.'));
+      devices.getUserMedia = () => { window.__sgMicrophoneRequests++; return Promise.reject(new Error('Sound Garden must not request microphone access.')); };
     }
     const key = 'curioid-frequency-garden-v2';
     if (!localStorage.getItem(key)) {
