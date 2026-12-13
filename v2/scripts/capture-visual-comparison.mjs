@@ -226,7 +226,6 @@ try {
       const visibleEspen = await page.locator('[data-experience-card]:visible').count();
       if (visibleEspen !== 1) throw new Error(`Search for Espen Pro showed ${visibleEspen} cards instead of one.`);
 
-      const settings = page.locator('#homepage-settings');
       if (!(await settings.evaluate(element => element.open))) {
         await settings.locator('summary').click();
       }
