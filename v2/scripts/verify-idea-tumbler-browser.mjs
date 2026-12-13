@@ -31,7 +31,7 @@ try {
   await page.locator('[data-action="idea-save"]').click();
   await page.waitForFunction(() => document.querySelector('[data-idea-saved]')?.getAttribute('data-seed-count') === '2');
   const savedTitle = await page.locator('[data-idea-title]').textContent();
-  await page.locator('[data-seed-load]').nth(1).click();
+  await page.locator('[data-seed-load]').first().click();
   assert.equal(await page.locator('[data-idea-title]').textContent(), savedTitle);
   const [seedDownload] = await Promise.all([
     page.waitForEvent('download'), page.locator('[data-action="idea-export"]').click(),
