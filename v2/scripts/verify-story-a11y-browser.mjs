@@ -29,6 +29,27 @@ async function mount(page,url){
  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
  await page.addScriptTag({path:axePath});
 }
+async function mountFieldNotes(page){
+ const response=await page.goto(base+'apps/field-notes/',{waitUntil:'domcontentloaded'});
+ assert.equal(response?.status(),200,'The stable Field Notes compatibility route must remain available.');
+ await page.waitForFunction(()=>location.pathname.endsWith('/apps/doors98/')&&new URL(location.href).searchParams.get('module')==='field-notes');
+ await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+ await page.waitForFunction(()=>document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive==='true');
+ const active=await page.locator('[data-sandbox-module-mount]').getAttribute('data-curioid-app-active');
+ if(active!=='true'){
+  await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-shelf]')?.hidden===false);
+  const placement=await page.locator('[data-sandbox-module-placement]').textContent();
+  if(placement!=='INSTALLED IN THIS SANDBOX'){
+   await page.locator('[data-sandbox-module-install]').click();
+   await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-placement]')?.textContent==='INSTALLED IN THIS SANDBOX');
+  }
+  assert.equal(await page.locator('[data-sandbox-module-open]').isEnabled(),true,'Installing Field Notes must enable its Open action.');
+  await page.locator('[data-sandbox-module-open]').click();
+ }
+ await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-mount]')?.dataset.curioidAppActive==='true');
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]'));
+ await page.addScriptTag({path:axePath});
+}
 async function axe(page,label){
  const result=await page.evaluate(async()=>{
   const report=await window.axe.run(document,{
@@ -85,7 +106,7 @@ async function seedFieldNotes(context,mode='curious',includeRoom00_59=false){
  ];
  if(includeRoom00_59)notes.push({eventId:'registry:room-00-59:001',sourceProjectId:'missing-minutes',status:'read',discoveredAt:now-50,updatedAt:now-50});
  const value={version:1,mode,updatedAt:now,notes};
- await context.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{
+ await context.addInitScript(({key,raw})=>{if(window.top!==window.self)return;try{window.localStorage.setItem(key,raw);}catch{}},{
   key:'curioid-anomaly-state-v1',raw:JSON.stringify(value)
  });
 }
@@ -99,7 +120,7 @@ try{
   await seedFieldNotes(context,'curious');
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await mount(page,base+'apps/field-notes/');
+  await mountFieldNotes(page);
   await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]')?.textContent?.includes('2'));
   await keyboardSkip(page,'.field-notes-skip','field-notes-title','Field Notes '+viewport.name);
   await axe(page,'Field Notes '+viewport.name);
