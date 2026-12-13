@@ -59,7 +59,7 @@ function makeStorage() {
     ownerAppId: 'food-alchemy',
     namespace: 'food-alchemy/workspace',
     schemaVersion: 1,
-    async getRecord(id: string) { return records.get(id) ?? null; },
+    async getRecord(id) { return records.get(id) ?? null; },
     async get(id: string) { return records.get(id)?.payload ?? null; },
     async compareAndPut(id, expectedUpdatedAt, payload) {
       const current = records.get(id) ?? null;
