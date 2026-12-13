@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 const root = resolve(process.cwd(), '..');
 const sourcePath = resolve(root, 'apps/audio/dark-looper-app.js');
 const publicPath = resolve(process.cwd(), 'public/dark-looper-app.js');
-let source = (await readFile(sourcePath, 'utf8')).replaceAll('—', '-');
+let source = (await readFile(sourcePath, 'utf8')).replaceAll(String.fromCodePoint(0x2014), '-');
 const singleElementQuery = "$('.sound-item-row', soundListContainer).forEach";
 if (!source.includes(singleElementQuery)) throw new Error('D4RK L00P3R sound-list selection contract changed.');
 source = source.replace(singleElementQuery, () => "$$('.sound-item-row', soundListContainer).forEach");
@@ -50,7 +50,7 @@ source = source.replace('    window.setTimeout(() => {\n      padEl.classList.ad
       padEl.classList.add('hit');
       window.setTimeout(() => { if (!appDisposed) padEl.classList.remove('hit'); }, 120);`);
 const remainingSingleElementQuery = /(^|[^$])\$\('\.sound-item-row',\s*soundListContainer\)\.forEach/;
-if (source.includes('—')
+if (source.includes(String.fromCodePoint(0x2014))
     || !source.includes('appListenerController.abort()')
     || !source.includes("$$('.sound-item-row', soundListContainer).forEach")
     || remainingSingleElementQuery.test(source)
