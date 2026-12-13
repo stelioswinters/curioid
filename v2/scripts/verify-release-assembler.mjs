@@ -28,6 +28,11 @@ try {
   assert.equal(await readFile(path.join(dist, 'original.html'), 'utf8'), '<h1>Original CURIOID</h1>');
   assert.equal(await readFile(path.join(dist, 'service-worker-current.js'), 'utf8'), 'new-transitional-worker');
   assert.equal(await readFile(path.join(dist, 'duo.html'), 'utf8'), '<h1>DUO</h1>');
+  await assert.rejects(
+    () => readFile(path.join(dist, 'legacy-reference', 'nested', 'ci-only-source.html')),
+    /ENOENT/,
+    'The protected CI comparison checkout must never enter the deployable release.',
+  );
 
   const missingRoot = path.join(root, 'missing');
   const missingDist = path.join(root, 'missing-dist');
