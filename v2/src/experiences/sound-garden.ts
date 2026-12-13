@@ -156,12 +156,12 @@ export function createSoundGardenModule():ExperienceModule{
           try{await previous.close();}catch{/* Audio resources are already being released. */}
         }
       };
-      const makeAudio=async():Promise<AudioContext|null>=>{
+      const makeAudio=async(signal?:AbortSignal):Promise<AudioContext|null>=>{
         const AudioContextClass=audioConstructor();
         if(!AudioContextClass)return null;
         const audio=new AudioContextClass();activeAudio=audio;
         try{await audio.resume();}catch{/* Explicit controls remain available if resume is denied. */}
-        if(disposed||paused||audio.state==='closed'){
+        if(disposed||paused||signal?.aborted||audio.state==='closed'){
           try{await audio.close();}catch{/* Closed during lifecycle transition. */}
           if(activeAudio===audio)activeAudio=null;
           return null;
@@ -174,6 +174,7 @@ export function createSoundGardenModule():ExperienceModule{
         if(!ctx)throw new Error('This browser could not create a 2D canvas for Sound Garden.');
         let frame=0,last=0,width=0,height=0,running=false;
         let observer:ResizeObserver|null=null;
+        const resizeAbort=new AbortController();
         const drawNow=()=>{
           if(disposed||!width||!height)return;
           paint(ctx,width,height,performance.now()/1000,0);
@@ -200,7 +201,7 @@ export function createSoundGardenModule():ExperienceModule{
         };
         observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(resize);
         observer?.observe(canvas);
-        window.addEventListener('resize',resize,{signal:lifetime.signal});
+        window.addEventListener('resize',resize,{signal:resizeAbort.signal});
         resize();
         const resume=()=>{
           if(running||disposed)return;
@@ -213,7 +214,7 @@ export function createSoundGardenModule():ExperienceModule{
         };
         resume();
         return{pause:stop,resume,redraw:drawNow,dispose:()=>{
-          stop();observer?.disconnect();observer=null;
+          stop();observer?.disconnect();observer=null;resizeAbort.abort();
         }};
       };
 
@@ -502,7 +503,7 @@ export function createSoundGardenModule():ExperienceModule{
         const playTone=async(plant:Plant)=>{
           if(disposed||paused||signal.aborted)return;
           if(!gardenAudio){
-            gardenAudio=await makeAudio();if(!gardenAudio)return;
+            gardenAudio=await makeAudio(abort.signal);if(!gardenAudio)return;
             gardenMaster=gardenAudio.createGain();gardenMaster.gain.value=.3;gardenMaster.connect(gardenAudio.destination);
           }
           const audio=gardenAudio;
@@ -534,8 +535,12 @@ export function createSoundGardenModule():ExperienceModule{
             script.src='/curioid/generated/audio/vocal-lexicon.js';
             script.async=true;script.dataset.curioidSoundGardenLexicon='true';
             await new Promise<void>((resolve,reject)=>{
-              script!.addEventListener('load',()=>resolve(),{once:true,signal});
-              script!.addEventListener('error',()=>reject(new Error('The local pronunciation index could not be loaded.')),{once:true,signal});
+              const onAbort=()=>reject(new Error('The garden closed before the word index finished loading.'));
+              const onLoad=()=>{signal.removeEventListener('abort',onAbort);resolve();};
+              const onError=()=>{signal.removeEventListener('abort',onAbort);reject(new Error('The local pronunciation index could not be loaded.'));};
+              signal.addEventListener('abort',onAbort,{once:true});
+              script!.addEventListener('load',onLoad,{once:true,signal});
+              script!.addEventListener('error',onError,{once:true,signal});
               document.head.append(script!);
             });
           }
@@ -749,7 +754,7 @@ export function createSoundGardenModule():ExperienceModule{
           if(disposed||paused||active)return;
           try{
             if(!audio){
-              audio=await makeAudio();
+              audio=await makeAudio(abort.signal);
               if(!audio||disposed||paused)return;
               filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=clamp(pitch()*8,900,6200);
               analyser=audio.createAnalyser();analyser.fftSize=512;analyser.smoothingTimeConstant=smooth();
@@ -1032,10 +1037,12 @@ export function createSoundGardenModule():ExperienceModule{
         return{pause:renderer.pause,resume:renderer.resume,dispose:()=>{abort.abort();renderer.dispose();stop();},redraw:renderer.redraw};
       };
 
+      let switchRevision=0;
       const switchMode=async(modeId:ModeId)=>{
         if(disposed||!knownModes.has(modeId))return;
+        const revision=++switchRevision;
         await stopCurrentMode();
-        if(disposed)return;
+        if(disposed||revision!==switchRevision)return;
         renderTabs(modeId);setModeAddress(modeId);
         if(modeId==='frequency-garden')activeRuntime=mountFrequencyGarden();
         else if(modeId==='listening-room')activeRuntime=mountListeningRoom();
