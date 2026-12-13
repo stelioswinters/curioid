@@ -3,7 +3,6 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
 import SandboxFieldNotes from '../../../components/SandboxFieldNotes.astro';
 
 const sandboxDefaultHtml = '<main class="card"><p class="eyebrow">SANDBOX / 01</p><h1>A room with a window</h1><p>Change the HTML and CSS, then render a fresh preview.</p><button type="button">Example control</button></main>';
-const showFieldNotesSkip = Astro.url.searchParams.get('module') === 'field-notes';
 const sandboxDefaultCss = `body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 2rem; background: #e7e5d8; color: #23352e; font: 16px Georgia, serif; }
 .card { width: min(100%, 34rem); box-sizing: border-box; padding: 2.5rem; background: #f8f6ec; border: 1px solid #aeb8a9; box-shadow: 9px 9px 0 #c5c6b7; }
 h1 { margin: .4rem 0 1rem; font-size: clamp(2rem, 7vw, 4rem); line-height: 1; }
@@ -23,7 +22,7 @@ button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; backg
     data-doors98-wallpaper="teal"
     aria-label="Doors98 desktop"
   >
-    {showFieldNotesSkip && <a class="field-notes-skip" href="#field-notes-title">Skip to Field Notes notebook</a>}
+    <a class="field-notes-skip" href="#field-notes-title" data-field-notes-skip hidden>Skip to Field Notes notebook</a>
     <header class="d98-topbar">
       <a class="d98-brand" href="/curioid/" aria-label="Return to CURIOID">CURIOID<span>.</span></a>
       <span class="d98-edition">MINITENDER / PERSONAL SYSTEM 04.98</span>
@@ -273,4 +272,11 @@ button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; backg
   </style>
 
   <script is:inline type="module" src="/curioid/generated/doors98.js"></script>
+<script is:inline>
+  const fieldNotesSkip = document.querySelector('[data-field-notes-skip]');
+  if (new URLSearchParams(window.location.search).get('module') === 'field-notes') {
+    fieldNotesSkip?.removeAttribute('hidden');
+  }
+</script>
+
 </SiteLayout>
