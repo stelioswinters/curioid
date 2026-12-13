@@ -39,7 +39,7 @@ source = source.replace('    window.setTimeout(() => {\n      padEl.classList.ad
       padEl.classList.add('hit');
       window.setTimeout(() => { if (!appDisposed) padEl.classList.remove('hit'); }, 120);`);
 if (source.includes('—') || !source.includes('appListenerController.abort()')
-    || !source.includes('$$('.sound-item-row', soundListContainer).forEach')) {
+    || !source.includes("$('.sound-item-row', soundListContainer).forEach")) {
   throw new Error('D4RK L00P3R standalone engine failed its final source checks.');
 }
 await mkdir(resolve(process.cwd(), 'public'), { recursive: true });
