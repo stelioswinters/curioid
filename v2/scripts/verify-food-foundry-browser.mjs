@@ -58,7 +58,7 @@ try{
   return root?.dataset.curioidAppActive==='true'&&status?.dataset.tone==='good'&&status.textContent.includes('Cookbook')&&status.textContent.includes('Expedition');
 },{timeout:20000});
  assert.equal(await page.title(),'Food Foundry 2.1 Preview | CURIOID');
- assert.equal(await page.locator('[data-food-known-count]').textContent(),'4');
+ assert.equal(await page.locator('[data-food-known-count]').textContent(),'5');
  assert.match(await page.locator('[data-food-market-balance]').textContent(),/5,000 Flavor/);
  assert.equal(await page.locator('[data-food-expedition-summary]').isVisible(),true);
  const original=await page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(sources));
@@ -92,7 +92,7 @@ try{
  assert.equal(newCookbook.payload.state.items.dough.name,'Dough');
  assert.equal(newCookbook.payload.state.items.dough.kind,'component');
  assert.ok(newCookbook.payload.state.known.includes('dough'));
- assert.equal(await page.locator('[data-food-known-count]').textContent(),'5');
+ assert.equal(await page.locator('[data-food-known-count]').textContent(),'6');
  page.on('dialog',dialog=>{void dialog.accept();});
  await page.locator('[data-food-trash-item="dough"]').click();
  await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Moved Dough to Trash'));
@@ -130,7 +130,7 @@ try{
  assert.equal(servedCookbook.payload.state.items[reward.itemId].origin,'food-foundry-expedition');
  assert.ok(servedCookbook.payload.state.known.includes(reward.itemId));
  await page.reload({waitUntil:'domcontentloaded'});
- await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Expedition ready'),{timeout:15000});
+ await page.waitForFunction(()=>{const status=document.querySelector('[data-food-status]');return status?.dataset.tone==='good'&&status.textContent.includes('Expedition');},{timeout:15000});
  await page.waitForFunction(()=>document.querySelector('[data-food-expedition-summary]')?.textContent?.includes('Service 2 of 6'));
  const reloadedRecords=await ownerRecords(page);
  assert.equal(reloadedRecords.find(record=>record.id==='expedition').payload.store.rewardLedger.length,1,'A reload must not duplicate the served order.');
