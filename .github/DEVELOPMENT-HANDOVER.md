@@ -635,3 +635,18 @@ PR #56 remains open and unmerged. `main` remains
 `8f141263aebb0f1571b0f8c90673138dd288fad3`. No live-site edit, production
 deployment or merge was performed.
 
+
+
+STRATUM V is now a standalone 2.1 Games experience at
+`/curioid/apps/stratum-v/`, stable ID `stratum-v`. It preserves its five
+relic voices, vowel formants, Shepard depth, spatial controls, Grain Freeze,
+hall space, Mimic, Scale Grid and in-memory tape recorder/loop. The integration
+adds keyboard and screen-reader access, responsive touch controls, reduced
+motion and lifecycle-managed audio/rendering. It does not persist tape data,
+request microphone access or load remote runtime assets.
+
+The active catalogue now contains 56 primary experiences and 19 Games.
+STRATUM V is not featured, preserving the existing featured turns.
+
+
+Verification: current exact-head push and pull-request workflows are pending. Do not mark STRATUM V CI-verified until both pass. PR #56 remains open and unmerged; main and the live site remain untouched.

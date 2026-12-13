@@ -74,3 +74,15 @@ contains 56 experiences. STRATUM V is not featured and does not displace
 existing featured-card turns. Exact-head browser and full CI status must be
 confirmed in the latest GitHub handover before marking it verified.
 
+
+
+STRATUM V is now a standalone 2.1 Games experience at
+`/curioid/apps/stratum-v/`, stable ID `stratum-v`. It preserves its five
+relic voices, vowel formants, Shepard depth, spatial controls, Grain Freeze,
+hall space, Mimic, Scale Grid and in-memory tape recorder/loop. The integration
+adds keyboard and screen-reader access, responsive touch controls, reduced
+motion and lifecycle-managed audio/rendering. It does not persist tape data,
+request microphone access or load remote runtime assets.
+
+The active catalogue now contains 56 primary experiences and 19 Games.
+STRATUM V is not featured, preserving the existing featured turns.
