@@ -108,6 +108,8 @@ try{
  preferenceRecords=await ownerRecords(page);
  preferenceRecord=preferenceRecords.find(record=>record.id==='preferences');
  assert.ok(preferenceRecord.payload.preferences.iconLayout.positions.pantry.x>draggedPantry.x,'Keyboard placement should persist an additional move.');
+  await page.locator('[data-food-open-settings]').first().click();
+  assert.equal(await page.locator('[data-food-settings-dialog]').evaluate(dialog=>dialog.open),true,'Open Settings before resetting desktop icon positions.');
  await page.locator('[data-food-reset-icons]').click();
  await page.waitForFunction(()=>document.querySelector('[data-food-prefs-status]')?.textContent?.includes('saved separately'));
  preferenceRecords=await ownerRecords(page);
@@ -115,6 +117,8 @@ try{
  assert.equal(preferenceRecord.payload.preferences.iconLayout.mode,'structured');
  assert.deepEqual(preferenceRecord.payload.preferences.iconLayout.positions,{});
  assert.equal(preferenceRecord.payload.preferences.iconLayout.itemPositions.flour.x,40,'Resetting shortcuts must preserve imported item positions.');
+  await page.locator('[data-food-close-dialog="settings"]').first().click();
+  assert.equal(await page.locator('[data-food-settings-dialog]').evaluate(dialog=>dialog.open),false,'Close Settings after verifying the reset.');
  assert.equal(await page.locator('[data-food-known-count]').textContent(),'4');
  assert.equal(await page.locator('[data-food-known-count]').textContent(),'4');
  assert.match(await page.locator('[data-food-market-balance]').textContent(),/5,000 Flavor/);
