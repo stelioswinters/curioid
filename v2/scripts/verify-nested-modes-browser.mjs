@@ -43,8 +43,19 @@ async function dismissFirstVisitDialog(page) {
 }
 
 async function openLegacyStudio(page, parentId, modeId) {
-  const response = await page.goto(base + 'original.html#curioid=' + encodeURIComponent(parentId), { waitUntil: 'domcontentloaded' });
-  assert.equal(response?.status(), 200, parentId + ' legacy route must return HTTP 200.');
+  const destination = base + 'original.html#curioid=' + encodeURIComponent(parentId);
+  const target = new URL(destination);
+  const current = new URL(page.url());
+  const sameDocument = current.origin === target.origin &&
+    current.pathname === target.pathname && current.search === target.search;
+  if (sameDocument) {
+    await page.evaluate(hash => {
+      if (window.location.hash !== hash) window.location.hash = hash;
+    }, target.hash);
+  } else {
+    const response = await page.goto(destination, { waitUntil: 'domcontentloaded' });
+    assert.equal(response?.status(), 200, parentId + ' legacy route must return HTTP 200.');
+  }
   await dismissFirstVisitDialog(page);
   const tab = page.locator('[data-workspace-mode="' + modeId + '"]');
   await tab.waitFor({ state: 'visible', timeout: 20000 });
@@ -60,7 +71,6 @@ async function openLegacyStudio(page, parentId, modeId) {
   await dismissFirstVisitDialog(page);
   return tab;
 }
-
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 980 }, serviceWorkers: 'block' });
   const page = await context.newPage();
