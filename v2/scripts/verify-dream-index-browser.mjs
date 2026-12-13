@@ -113,6 +113,23 @@ try {
   await page.locator('[data-dream-go="27"]').click();
   await page.waitForFunction(() => document.querySelector('[data-dream-title]')?.textContent === 'Waiting Room for Weather');
   assert.equal(await page.locator('[data-dream-visited]').textContent(), '4 / 28');
+  await page.waitForFunction(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('records', 'readonly');
+    const record = await new Promise((resolve, reject) => {
+      const get = transaction.objectStore('records').get(JSON.stringify(['dream-index', 'dream-index/notebook', 'notebook']));
+      get.onsuccess = () => resolve(get.result || null);
+      get.onerror = () => reject(get.error);
+    });
+    db.close();
+    return record?.ownerAppId === 'dream-index'
+      && record?.payload?.notebook?.lastIndex === 27
+      && record?.payload?.notebook?.visited?.includes(27);
+  }, null, { timeout: 10000 });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('[data-dream-title]')?.textContent === 'Waiting Room for Weather');
   await page.waitForFunction(() => document.querySelector('[data-dream-kept]')?.textContent === '2');
