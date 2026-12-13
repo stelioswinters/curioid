@@ -8,6 +8,10 @@ if (root) {
   const requestedUrl = new URL(window.location.href);
   root.dataset.requestedWorkspace = requestedUrl.searchParams.get('workspace') || '';
   root.dataset.requestedModule = requestedUrl.searchParams.get('module') || '';
+  if (root.dataset.requestedModule === 'field-notes') {
+    const fieldNotesSkip = root.querySelector<HTMLAnchorElement>('[data-field-notes-skip]');
+    if (fieldNotesSkip) fieldNotesSkip.hidden = false;
+  }
   const host = new ExperienceHost();
   const childHost = new ExperienceHost();
   const driver = new IndexedDbRecordStorageDriver();
