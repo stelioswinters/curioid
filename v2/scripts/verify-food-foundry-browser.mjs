@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const port=4352,base='http://127.0.0.1:'+port+'/curioid/';
+const bin=process.platform==='win32'?'node_modules/.bin/astro.cmd':'node_modules/.bin/astro';
+const server=spawn(bin,['dev','--host','127.0.0.1','--port',String(port),'--strictPort'],{cwd:process.cwd(),stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32',shell:process.platform==='win32'});
+let output='',browser;
+server.stdout.on('data',chunk=>output+=chunk.toString());
+server.stderr.on('data',chunk=>output+=chunk.toString());
+async function ready(url){
+ for(let i=0;i<60;i++){
+  if(server.exitCode!==null)throw new Error('Astro exited early. '+output);
+  try{const response=await fetch(url,{signal:AbortSignal.timeout(1000)});if(response.ok)return;}catch{}
+  await delay(500);
+ }
+ throw new Error('Astro did not start. '+output);
+}
+async function ownerRecords(page){
+ return page.evaluate(async()=>{
+  const request=indexedDB.open('curioid-v2-storage-v1');
+  const db=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+  const tx=db.transaction('records','readonly'),get=tx.objectStore('records').getAll();
+  const values=await new Promise((resolve,reject)=>{get.onsuccess=()=>resolve(get.result);get.onerror=()=>reject(get.error);});
+  db.close();return values.filter(record=>record.ownerAppId==='food-alchemy');
+ });
+}
+async function seed(context){
+ const cookbook={
+  version:2,known:['bacon','apple','flour','water'],items:{},pairs:{},log:[],trash:[],xp:0,custom:[],pinned:[],shopping:[],workspace:[],
+  game:{schemaVersion:1,flavor:5000,lifetimeFlavor:5000,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:[],equippedRules:[],paidPairs:[],claimedMilestones:[],note:{families:['produce','spice'],complete:false},lastPayout:0},
+  expedition:{schemaVersion:1,activeRun:null,lastResult:null,completedRuns:[],rewardLedger:[],lifetime:{runsStarted:0,runsCompleted:0,runsFailed:0,runsAbandoned:0,platesServed:0,bestScore:0}},
+ };
+ const layout={mode:'free',positions:{pantry:{x:12,y:18}},itemPositions:{flour:{x:40,y:50}}};
+ const sources={
+  'curioid-food-foundry-v2':JSON.stringify(cookbook),
+  'curioid-food-foundry-v1':JSON.stringify({recipes:[{id:'found-apple-pie',name:'Apple Pie',ingredients:['apple','flour'],summary:'Earlier cookbook record.'}]}),
+  'curioid-nourish-os-theme-v1':'solar',
+  'curioid-nourish-icon-layout-v1':JSON.stringify(layout),
+ };
+ await context.addInitScript(values=>{if(window.top!==window.self)return;for(const [key,value] of Object.entries(values))localStorage.setItem(key,value);},sources);
+ return sources;
+}
+try{
+ await ready(base+'apps/food-foundry/');
+ browser=await chromium.launch({headless:true});
+ const context=await browser.newContext({viewport:{width:1365,height:1000},serviceWorkers:'block'});
+ const sources=await seed(context);
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+ const response=await page.goto(base+'apps/food-foundry/',{waitUntil:'domcontentloaded'});
+ assert.equal(response?.status(),200);
+ await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true'&&document.querySelector('[data-food-status]')?.textContent?.includes('Cookbook ready'),{timeout:20000});
+ assert.equal(await page.title(),'Food Foundry 2.1 Preview | CURIOID');
+ assert.equal(await page.locator('[data-food-known-count]').textContent(),'4');
+ assert.match(await page.locator('[data-food-market-balance]').textContent(),/5,000 Flavor/);
+ assert.equal(await page.locator('[data-food-expedition-summary]').isVisible(),true);
+ const original=await page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(sources));
+ assert.deepEqual(original,sources,'Legacy Food Foundry values must remain byte-for-byte unchanged after migration.');
+ const records=await ownerRecords(page);
+ assert.deepEqual(records.map(record=>record.id).sort(),['cookbook','expedition','migration','preferences']);
+ for(const record of records){assert.equal(record.namespace,'food-alchemy/workspace');assert.equal(record.schemaVersion,1);}
+ const migration=records.find(record=>record.id==='migration');
+ assert.equal(migration.payload.status,'committed');
+ const cookbook=records.find(record=>record.id==='cookbook');
+ assert.equal(cookbook.payload.state.game.flavor,5000);
+ assert.equal(cookbook.payload.state.known.includes('flour'),true);
+ assert.equal(cookbook.payload.state.pairs['dough::heat'],undefined);
+ await page.locator('[data-food-discovery-items] [data-food-select="flour"]').click();
+ await page.locator('[data-food-discovery-items] [data-food-select="water"]').click();
+ assert.equal(await page.locator('[data-food-combine]').isEnabled(),true);
+ await page.locator('[data-food-combine]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('saved on this device'));
+ await page.waitForFunction(()=>document.querySelector('[data-food-result]')?.textContent?.includes('Dough discovered'),{timeout:5000});
+ const after=await ownerRecords(page);
+ const newCookbook=after.find(record=>record.id==='cookbook');
+ assert.equal(newCookbook.payload.state.pairs['flour::water'],'dough');
+ assert.equal(newCookbook.payload.state.items.dough.name,'Dough');
+ assert.equal(newCookbook.payload.state.items.dough.kind,'component');
+ assert.ok(newCookbook.payload.state.known.includes('dough'));
+ assert.equal(await page.locator('[data-food-known-count]').textContent(),'5');
+ await page.locator('[data-food-export]').click();
+ assert.deepEqual(await page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(sources)),sources);
+ await page.setViewportSize({width:390,height:844});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Food Foundry preview must fit a phone viewport without horizontal scrolling.');
+ assert.ok(await page.locator('[data-food-discovery-items]').isVisible());
+ assert.deepEqual(errors,[],'Food Foundry browser errors: '+errors.join('\n'));
+ await context.close();
+ console.log('Food Foundry Chromium acceptance passed: read-only migration, owner-scoped records, authored discovery, preserved source bytes, separate Expedition data and phone layout.');
+}catch(error){console.error(error);process.exitCode=1;}
+finally{
+ if(browser)await browser.close();
+ if(server.pid&&server.exitCode===null){if(process.platform==='win32')server.kill();else{try{process.kill(-server.pid,'SIGTERM');}catch{server.kill('SIGTERM');}}}
+}
