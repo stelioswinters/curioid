@@ -4,7 +4,7 @@
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
-**Latest application source head:** `22a0a42c3ab000c09beebb376662fc95b2b89250` (full exact-head CI pending)
+**Latest application source head:** `27020939a3843d06dd28076a8b21beef6da982ba` (push and PR acceptance both passed, 53/53 steps each)
 
 This is the sole active implementation checkpoint. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
@@ -20,34 +20,15 @@ This is the sole active implementation checkpoint. The 12 December checkpoint an
 ## 2. Latest exact-head acceptance
 
 The latest application source head is
-`22a0a42c3ab000c09beebb376662fc95b2b89250`.
+`27020939a3843d06dd28076a8b21beef6da982ba`.
 
-- Push workflow [49053734711](https://github.com/stelioswinters/curioid/actions/runs/49053734711)
-  and PR workflow
-  [49053738048](https://github.com/stelioswinters/curioid/actions/runs/49053738048)
-  are running on this exact source head. Full exact-head acceptance is
-  PENDING. Do not mark the current source CI-verified until both workflows pass.
-- The previous exact-head Food Foundry workflows failed in Chromium because
-  the test attempted to reuse an Expedition action button while the app was
-  saving and rebuilding the action panel. Commit
-  `22a0a42c3ab000c09beebb376662fc95b2b89250` updates the browser verifier to
-  wait for the experience root to leave its busy state and reacquire each
-  control. Product behavior and progression assertions remain intact.
-- The shared save lifecycle fix refreshes the UI after the owner-scoped save
-  clears its busy state, preventing valid actions from remaining disabled.
-- Food Foundry ingredient/recipe graph and migration contracts passed on
-  earlier source head
-  `3b8ade7e814a53a8e2bf67321f25d7e10aca06aa`. That focused result does not
-  imply full exact-head application acceptance.
-- Earlier Field Notes browser-harness corrections remain in the active branch.
-  They wait for the real installed state, seed only the top-level test page
-  and handle a requested-module route when Field Notes is already mounted.
-- KINETA's scoped 47-step acceptance remains verified on its earlier source
-  head `7fe558b00207b2f904ecfd19580855cb60663807`, workflows
-  [49021755349](https://github.com/stelioswinters/curioid/actions/runs/49021755349)
-  and
-  [49021760089](https://github.com/stelioswinters/curioid/actions/runs/49021760089).
-  This is evidence for the KINETA batch only.
+- Push workflow [49102049503](https://github.com/stelioswinters/curioid/actions/runs/49102049503) and PR workflow [49102054237](https://github.com/stelioswinters/curioid/actions/runs/49102054237) both completed successfully on this exact source head. Each workflow passed all 53 steps.
+- Acceptance includes source contracts, ownership and migration checks, strict Astro validation, static build, app browser suites, imported legacy app preservation, responsive visual captures at four viewport sizes and combined static release candidate assembly.
+- Food Foundry 2.1 unit and Chromium checks passed on this exact head. Coverage includes legacy read-only migration, 141 ingredients, 259 authored pairs, stable discovery chains, market and Expedition separation, desktop shortcuts, icon layout, theme and Help, Recipe Library search, owner-scoped backup export/import, full restore, reload after backup restore, and rollback of an interrupted restore.
+- The backup-generation migration fix keeps the original read-only migration marker and source keys intact while accepting three mutually consistent, validated backup records after restore.
+- The homepage capture harness and Espen Pro browser wait are corrected and covered by the final successful workflows.
+- Workflow success establishes CI acceptance for this source head. Human balance and enjoyment review, physical-device review and owner-side hosting/release checks remain separate pending gates.
+- The previous `22a0a42c3ab000c09beebb376662fc95b2b89250` checkpoint and earlier failed runs are historical evidence only. Do not carry their pending status forward.
 
 ## 3. Implemented foundation
 
@@ -108,33 +89,19 @@ Do not reopen these accepted batches without a concrete new defect or requiremen
 
 These accepted scopes do not mean every legacy app or feature has full parity. Human visual and physical-device acceptance remain separate gates.
 
-### Food Foundry / Nourish 2.1: implemented, exact-head CI pending
+### Food Foundry / Nourish 2.1: implemented, exact-head CI verified
 
-- Canonical ID remains `food-alchemy`; the original route remains available.
-  The catalogue does not switch to the new preview until parity is accepted.
-- Migration reads the exact legacy v2/v1 Cookbook and theme/layout inputs
-  without deleting or rewriting their source bytes.
-- The 2.1 preview includes Discovery Lab, Pantry, 141 ingredients, 259
-  authored recipe pairs, custom ingredients, Kitchen Market and an independent
-  deterministic six-service Expedition. Expedition rewards are added to the
-  permanent Cookbook through a separate idempotent ledger.
-- Recipe Library and recoverable Trash support dependent-discovery removal
-  and restoration of saved items, pair links and Journal history.
-- Kitchen Journal, persistent Shopping List and a standalone cooking timer
-  are implemented. The timer does not affect Market or Expedition progression.
-- Browser acceptance now covers read-only migration, local storage
-  preservation, discovery, Trash restoration, Shopping List completion and
-  editing, timer controls, separate Expedition saves and phone width.
-- Prior exact-head CI exposed a stale disabled Expedition button after
-  save. The shared save lifecycle fix is included in source head
-  `d25aeac1c614eb6eb740f77d2e344a00566c4a7b`. The latest test-harness
-  synchronization is `22a0a42c3ab000c09beebb376662fc95b2b89250`; its exact-head
-  push and PR workflows are pending.
-- Remaining feature parity: desktop workspace and icon placement,
-  Settings/theme and Help, remaining recipe search/detail, full backup/import
-  parity and human balance/enjoyment review.
+- Canonical ID remains `food-alchemy`; the original route remains available as the compatibility path. The catalogue does not switch to the new preview until human feature and data parity is accepted.
+- Migration reads the exact legacy v2/v1 Cookbook and theme/layout inputs without deleting or rewriting their source bytes.
+- The 2.1 preview includes Discovery Lab, Pantry, 141 ingredients, 259 authored recipe pairs, custom ingredients, Kitchen Market and an independent deterministic six-service Expedition. Expedition rewards are added to the permanent Cookbook through a separate idempotent ledger.
+- Recipe Library and recoverable Trash support dependent-discovery removal, saved discovery search and restoration of items, pair links and Journal history.
+- Kitchen Journal, persistent Shopping List and a standalone cooking timer are implemented. The timer does not affect Market or Expedition progression.
+- Desktop workspace provides shortcuts for the existing tools, structured or free icon placement, pointer drag and keyboard movement, three appearance themes, Settings and Help. Layout and appearance preferences stay in their own owner-scoped record.
+- Recovery export contains Cookbook, Expedition and preferences. Import validates the whole file before writing. Restore uses revision-checked writes and a durable journal. Interrupted restores roll back before the next migration validation, and restored backup generations remain valid on reload.
+- The original legacy source keys remain read-only. Cookbook, Expedition, preferences and restore journal records remain in the canonical `food-alchemy/workspace` owner namespace.
+- Exact-head push and PR workflows [49102049503](https://github.com/stelioswinters/curioid/actions/runs/49102049503) and [49102054237](https://github.com/stelioswinters/curioid/actions/runs/49102054237) passed 53/53 steps each on source head `27020939a3843d06dd28076a8b21beef6da982ba`. Human balance and enjoyment playtesting remains pending.
 
-### Threshold infinite progression: implemented, CI pending
+### Threshold infinite progression: implemented, exact-head CI verified
 
 - Stable app ID and route remain `threshold` and
   `/curioid/apps/threshold/`. Storage owner and namespace remain
@@ -152,34 +119,17 @@ These accepted scopes do not mean every legacy app or feature has full parity. H
 - The original standalone edition remains available as fallback.
 - Focused assertions cover levels beyond the former limit, +10 progression,
   range validation, unique dealing, legacy-profile migration and reset HUD
-  state. Threshold focused checks passed in the full pipeline on earlier
-  source head `3b8ade7e814a53a8e2bf67321f25d7e10aca06aa`. Full exact-head
-  CI on `22a0a42c3ab000c09beebb376662fc95b2b89250` remains pending.
+  state. Threshold focused checks and its full browser acceptance passed in
+  the exact-head 53-step push and PR workflows on
+  `27020939a3843d06dd28076a8b21beef6da982ba`.
 
 ## 5. Next implementation queue
 
-1. **Finish exact-head acceptance for application source**
-   `22a0a42c3ab000c09beebb376662fc95b2b89250`. Push and PR workflows
-   `49053734711` and `49053738048` are pending. If both pass, record the
-   current implementation as CI-verified. If a failure remains, fix its root
-   cause in one bounded batch and require fresh exact-head runs.
-2. **Continue Food Foundry / Nourish 2.1 parity.** Implemented: read-only
-   legacy save migration, Discovery Lab, 141 ingredients, 259 authored pairs,
-   custom ingredients, Kitchen Market, separate six-service Expedition,
-   permanent idempotent rewards, Recipe Library, recoverable Trash, Kitchen
-   Journal, persistent Shopping List and independent timer. Remaining:
-   original desktop workspace and icon placement, Settings/theme, Help,
-   remaining recipe search/detail and full backup/import parity. Keep the
-   established edition as fallback until feature and data parity is accepted.
-3. Continue remaining portfolio route and feature parity across the 54
-   canonical primary IDs and 15 nested modes, selecting apps by their actual
-   source dependencies and migration complexity.
-4. Complete Spark Palace's simple, low-maintenance retention loop and DUO's
-   game catalogue/mobile presentation. Physical two-device DUO testing and
-   human balance/enjoyment testing remain separate acceptance gates.
-5. Complete accessibility, visual, real-device performance, offline/update,
-   backup/restore, security, hosting and rollback gates. Generate the final
-   source ZIP and checksum only from an accepted release commit.
+1. **Human Food Foundry balance and enjoyment review.** The feature and migration suite is code and CI verified. Human playtesting is still needed for discovery pacing, Market rewards, Expedition difficulty, interface clarity and replay value before promoting the new preview over the established edition.
+2. **Continue CURIOID 2.1 parity from the active Roadmap.** Select the next unfinished item by source dependency and user value. Preserve the stable IDs, routes, saves and useful history. Do not reopen accepted work without new evidence.
+3. **Complete physical-device and accessibility review.** Check actual phone and tablet interaction, touch targets, keyboard and screen-reader behavior, zoom, contrast, reduced motion, real-device memory and low-end performance. Chromium viewport checks are not a substitute for physical devices.
+4. **Finish remaining portfolio experience parity.** Continue across the 54 canonical primary IDs and 15 nested modes, then complete Spark Palace's simple low-maintenance retention loop and DUO's real two-device invitation, gameplay and reconnect acceptance.
+5. **Complete release gates.** Verify offline/update behavior, backup/restore across the broader site, security, hosting, path, headers and rollback. Generate the final source ZIP and checksum only from an accepted release commit.
 
 ## 6. Open human and release gates
 
@@ -222,4 +172,16 @@ Do not change production hosting, DNS, Pages settings, Cloudflare, caches or vis
 - Aura Workbench was retired from the operating-system experience bundle, internal navigation, assistant routing, adapter publishing, desktop hosting, OS/world registries, catalogue registry, presentation roles, and Aura-only styles. Its dedicated storage transaction helpers and app-owned internal workspaces (including PersonaVault, CritiqueDaemon, Release Office, Creator Workbench, and its local inbox) were removed from the active app.
 - Old Aura-prefixed local-storage keys remain in the general backup/recovery allowlist only. They are not read by an active app and no visitor browser storage was accessed or deleted.
 - These source changes remain on the existing rebuild branch and PR #56. No merge, production deployment, hosting, DNS, or visitor-data changes were made.
-- CI, syntax, browser interaction, visual and device acceptance for this quality batch remain pending until the exact updated branch head is tested.
+- CI, syntax, browser interaction, visual captures and static release candidate assembly passed on exact source head `27020939a3843d06dd28076a8b21beef6da982ba` in both 53-step workflows. Human visual review and physical-device acceptance remain pending.
+
+## 8. Latest verified handover checkpoint, 13 December 2026
+
+- Exact application source head: `27020939a3843d06dd28076a8b21beef6da982ba`.
+- Exact push workflow: `49102049503`, success, 53/53 steps.
+- Exact PR workflow: `49102054237`, success, 53/53 steps.
+- Food Foundry 2.1 desktop workspace, preferences, recipe search and journaled backup restore are implemented and covered by passing unit and Chromium acceptance.
+- The interrupted restore test confirms that a partially written backup is rolled back on app restart. Backup import after a restore also passes the next-start migration validation while retaining the original legacy-source marker and localStorage keys.
+- The screenshot harness passed all four responsive viewport captures. The combined static release candidate and screenshot comparison were uploaded as CI artifacts, not deployed.
+- PR #56 remains open and unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3`. No live website, hosting, DNS, Pages settings, Cloudflare, cache or visitor data was changed.
+- Current application source is CI-verified. Human Food Foundry balance and enjoyment testing, physical-device/accessibility review and owner-side release checks remain pending.
+- Exact next priority: human Food Foundry balance and enjoyment review, then continue the next unfinished Roadmap 6.3 item.
