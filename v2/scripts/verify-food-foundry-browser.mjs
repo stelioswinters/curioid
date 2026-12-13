@@ -300,7 +300,14 @@ try{
  });
  assert.equal(interrupted.afterXp,interrupted.beforeXp+1);
  await page.reload({waitUntil:'domcontentloaded'});
- await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.dataset.tone==='good'&&document.querySelector('[data-food-status]')?.textContent?.includes('Expedition'),{timeout:15000});
+ await page.waitForFunction(()=>{
+   const status=document.querySelector('[data-food-status]');
+   return status?.dataset.tone==='good'||status?.dataset.tone==='bad';
+ },{timeout:20000});
+ const recoveryStatus=await page.locator('[data-food-status]').textContent();
+ const recoveryTone=await page.locator('[data-food-status]').getAttribute('data-tone');
+ assert.equal(recoveryTone,'good','Food Foundry startup after interrupted restore failed: '+recoveryStatus+' Browser errors: '+errors.join(' | '));
+ assert.match(recoveryStatus||'',/Expedition/);
  restoredRecords=await ownerRecords(page);
  assert.equal(restoredRecords.find(record=>record.id==='cookbook').payload.state.xp,interrupted.beforeXp,'An interrupted restore must roll the Cookbook back to its saved payload.');
  assert.equal(restoredRecords.find(record=>record.id==='restore-journal').payload.status,'rolled-back','An interrupted restore journal must be finalized as rolled back.');
