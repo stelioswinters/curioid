@@ -7,6 +7,7 @@ import {
   readFoodFoundryLegacySources,
 } from '../src/experiences/food-foundry-core.ts';
 import { FOOD_FOUNDRY_INGREDIENT_COUNT, FOOD_FOUNDRY_RECIPE_COUNT, addFoodFoundryCustomIngredient, buyFoodFoundryKitchenRule, buyFoodFoundryLineCookUpgrade, buyFoodFoundryRuleSlot, chooseNextFoodFoundryKitchenNote, combineFoodFoundryItems, createFoodFoundryBaseItems, createFoodFoundryDiscoveryState, equipFoodFoundryKitchenRule, foodFoundryAuthoredRecipeForPair, foodFoundryFlavorRate, foodFoundryPantryUnlockCost, tickFoodFoundryFlavor, unequipFoodFoundryKitchenRule, unlockFoodFoundryIngredient } from '../src/experiences/food-foundry-discovery.ts';
+import { FOOD_FOUNDRY_EXPEDITION_ENGINE } from '../src/experiences/food-foundry-expedition-engine.js';
 
 const v2State = {
   version: 2,
@@ -300,5 +301,59 @@ assert.equal(passiveTick.game.flavor - passiveState.game.flavor, passiveRate * 2
 assert.equal(passiveState.game.flavor, 10, 'Passive earnings must not mutate the caller state.');
 
 console.log('Food Foundry 2.1 Discovery Lab checks passed: 141 ingredients, 259 authored pairs, stable recipes, multi-step chains, idempotent discoveries, safe experiments and retained Kitchen Market rewards.');
+
+
+const expeditionIngredients = [
+  {id:'tomato',name:'Tomato',family:'produce'},
+  {id:'basil',name:'Basil',family:'spice'},
+  {id:'flour',name:'Flour',family:'grain'},
+  {id:'cheese',name:'Cheese',family:'dairy'},
+  {id:'apple',name:'Apple',family:'fruit'},
+  {id:'lentil',name:'Lentils',family:'legume'},
+];
+const expeditionA = FOOD_FOUNDRY_EXPEDITION_ENGINE.startRun(
+  FOOD_FOUNDRY_EXPEDITION_ENGINE.createStore(),
+  {runId:'exp-food-test-001',seed:'curioid-six-day-regression',ingredients:expeditionIngredients,createdAt:1700000100000},
+);
+const expeditionB = FOOD_FOUNDRY_EXPEDITION_ENGINE.startRun(
+  FOOD_FOUNDRY_EXPEDITION_ENGINE.createStore(),
+  {runId:'exp-food-test-001',seed:'curioid-six-day-regression',ingredients:expeditionIngredients,createdAt:1700000100000},
+);
+assert.deepEqual(expeditionA.run.orders,expeditionB.run.orders,'The same seed and pantry must generate identical six-service orders.');
+assert.equal(expeditionA.run.orders.length,6);
+assert.equal(expeditionA.run.day,1);
+assert.ok(expeditionA.run.actionsRemaining>0);
+let completedExpedition = expeditionA.store;
+for(let day=1;day<=6;day++){
+  const order=FOOD_FOUNDRY_EXPEDITION_ENGINE.currentOrder(completedExpedition);
+  assert.ok(order,'Every seeded service day must have an order.');
+  for(const id of order.required){
+    const active=completedExpedition.activeRun;
+    assert.ok(active);
+    if(active.prepared[id])continue;
+    if((active.stock[id]||0)<1){
+      completedExpedition=FOOD_FOUNDRY_EXPEDITION_ENGINE.applyAction(completedExpedition,{type:'source',ingredientId:id},1700000100000+day*100).store;
+    }
+    completedExpedition=FOOD_FOUNDRY_EXPEDITION_ENGINE.applyAction(completedExpedition,{type:'prepare',ingredientId:id},1700000100000+day*100+10).store;
+  }
+  completedExpedition=FOOD_FOUNDRY_EXPEDITION_ENGINE.applyAction(completedExpedition,{type:'cook'},1700000100000+day*100+20).store;
+}
+assert.equal(completedExpedition.activeRun,null);
+assert.equal(completedExpedition.lastResult.status,'completed');
+assert.equal(completedExpedition.lastResult.days,6);
+assert.equal(completedExpedition.lastResult.plates,6);
+assert.equal(completedExpedition.rewardLedger.length,6);
+assert.equal(completedExpedition.rewardLedger.every(reward=>reward.cookbookAdded===false),true,'Served dishes begin as uncommitted permanent rewards.');
+assert.deepEqual(completedExpedition.completedRuns,['exp-food-test-001']);
+assert.equal(completedExpedition.lifetime.runsCompleted,1);
+const exportedExpeditionMeta=FOOD_FOUNDRY_EXPEDITION_ENGINE.exportMeta(completedExpedition);
+const mergedExpeditionMeta=FOOD_FOUNDRY_EXPEDITION_ENGINE.mergeMeta(FOOD_FOUNDRY_EXPEDITION_ENGINE.createStore(),exportedExpeditionMeta);
+const mergedAgain=FOOD_FOUNDRY_EXPEDITION_ENGINE.mergeMeta(mergedExpeditionMeta,exportedExpeditionMeta);
+assert.deepEqual(mergedAgain,mergedExpeditionMeta,'Expedition permanent meta merge must be idempotent.');
+let upgradeRun=FOOD_FOUNDRY_EXPEDITION_ENGINE.startRun(FOOD_FOUNDRY_EXPEDITION_ENGINE.createStore(),{runId:'exp-upgrade-test',seed:'upgrade-seed',ingredients:expeditionIngredients,createdAt:1700000200000}).store;
+upgradeRun={...upgradeRun,activeRun:{...upgradeRun.activeRun,coins:20}};
+const upgrade=FOOD_FOUNDRY_EXPEDITION_ENGINE.buyUpgrade(upgradeRun,'pantry-rack');
+assert.equal(upgrade.store.activeRun.upgrades['pantry-rack'],true);
+assert.equal(FOOD_FOUNDRY_EXPEDITION_ENGINE.normalizeStore(upgrade.store).activeRun.upgrades['pantry-rack'],true);
 
 console.log('Food Foundry 2.1 migration contracts passed: canonical owner, read-only v2/v1 sources, bounded validation, separate Expedition and preferences records, resumable idempotent journal and fail-closed recovery.');
