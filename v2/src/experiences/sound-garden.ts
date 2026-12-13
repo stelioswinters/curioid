@@ -1,6 +1,6 @@
 import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '../lib/app-contract.ts';
 
-type Plant = { x:number; y:number; color:string; phase:number; petals?:number; size?:number };
+type Plant = { x:number; y:number; color:string; phase?:number; petals?:number; size?:number; [key:string]:unknown };
 type GardenOutcome =
   | { ok:true; serialized:string; next:Plant[] }
   | { ok:false; reason:'disposed'|'conflict'|'verify-failed'|'lock-unavailable'|'too-large'|'no-change'; current?:string|null };
@@ -73,11 +73,9 @@ function validatePlants(value:unknown):Plant[]{
       ||(item.size!==undefined&&(!Number.isFinite(item.size)||(item.size as number)<.4||(item.size as number)>1.6))){
       throw new Error('Plant '+(index+1)+' contains values outside the accepted garden limits.');
     }
-    return {
-      x:item.x as number,y:item.y as number,color:item.color,phase:typeof item.phase==='number'?item.phase:0,
-      ...(typeof item.petals==='number'?{petals:item.petals}:{}),
-      ...(typeof item.size==='number'?{size:item.size}:{})
-    };
+    // Preserve every legacy extension field so new saves never strip data
+    // written by the original Frequency Garden implementation.
+    return {...item,x:item.x as number,y:item.y as number,color:item.color} as Plant;
   });
 }
 
