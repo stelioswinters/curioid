@@ -298,7 +298,9 @@ export function createSpriteSheetStudioModule(): ExperienceModule {
           const sheetContext = sheet.getContext('2d');
           if (!sheetContext) throw new Error('The export canvas is unavailable.');
           for (let index = 0; index < current.frames; index += 1) {
+            sheetContext.save(); sheetContext.translate(index * size, 0);
             drawSpriteFrame(sheetContext, size, size, current, index, true);
+            sheetContext.restore();
           }
           const blob = await new Promise<Blob>((resolve, reject) => {
             sheet.toBlob((value) => value ? resolve(value) : reject(new Error('PNG encoding failed.')), 'image/png');
