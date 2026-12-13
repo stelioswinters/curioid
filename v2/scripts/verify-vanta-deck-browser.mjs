@@ -59,11 +59,13 @@ try {
   ]);
   assert.match(download.suggestedFilename(), /system-security-report\.txt/);
 
-  const dialogPromise = page.waitForEvent('dialog');
+  const dialogPromise = page.waitForEvent('dialog').then(async dialog => {
+    assert.equal(dialog.type(), 'confirm');
+    await dialog.accept();
+    return dialog;
+  });
   await page.locator('[data-zt-action="wipe"]').click();
-  const dialog = await dialogPromise;
-  assert.equal(dialog.type(), 'confirm');
-  await dialog.accept();
+  await dialogPromise;
   await page.waitForFunction(() => document.querySelector('#zt-pc-results')?.classList.contains('zt-hidden')
     && !document.querySelector('#zt-pc-intro')?.classList.contains('zt-hidden'));
   assert.match((await page.locator('#zt-key-readout').textContent()) || '', /Focus this test pad/);
