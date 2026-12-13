@@ -7,7 +7,7 @@ const root = resolve(process.cwd(), '..');
 const read = path => readFile(resolve(root, path), 'utf8');
 const digest = (algorithm, value) => createHash(algorithm).update(value).digest();
 const hex = value => value.toString('hex');
-const sri = (algorithm, value) => algorithm + '-' + digest(algorithm.replace('sha', 'sha'), value).toString('base64');
+const sri = (algorithm, value) => algorithm + '-' + digest(algorithm, value).toString('base64');
 const failures = [];
 const runtime = await read('runtime/site-runtime-current.js');
 const index = await read('index.html');
@@ -17,9 +17,10 @@ const categoryAssets = [
   { id: 'creative-tools', path: 'runtime/projects/categories/projects-category-creative-tools.js', algorithm: 'sha256' },
 ];
 for (const item of categoryAssets) {
-  const pattern = new RegExp('"' + item.id + '"\\\\s*:\\\\s*\\\\{\\\\s*file:\\\\s*"' + item.path.replace(/[.*+?^\${}()|[\\]\\\\]/g, '\\\\$&') + '"\\\\s*,\\\\s*hash:\\\\s*"([a-f0-9]+)"\\\\s*,\\\\s*integrity:\\\\s*"(sha(?:256|384)-[^"]+)"');
-  const match = runtime.match(pattern);
-  assert.ok(match, 'Missing ' + item.id + ' source integrity declaration in runtime manifest.');
+  const declaration = runtime.split(/\r?\n/).find(line => line.includes('"' + item.id + '"') && line.includes(item.path));
+  assert.ok(declaration, 'Missing ' + item.id + ' source integrity declaration in runtime manifest.');
+  const match = declaration.match(/hash:\s*"([a-f0-9]+)"\s*,\s*integrity:\s*"(sha(?:256|384)-[^"]+)"/);
+  assert.ok(match, 'Malformed ' + item.id + ' integrity declaration.');
   const source = await read(item.path);
   const actualHash = hex(digest('sha256', source));
   const actualIntegrity = sri(item.algorithm, source);
@@ -31,14 +32,14 @@ for (const item of categoryAssets) {
   }
 }
 const runtimeHash = hex(digest('sha256', runtime));
-const cacheTag = index.match(/runtime\\/site-runtime-current\\.js\\?v=sha256-([a-f0-9]{64})/);
+const cacheTag = index.match(/runtime\/site-runtime-current\.js\?v=sha256-([a-f0-9]{64})/);
 assert.ok(cacheTag, 'index.html must pin the current runtime with a SHA-256 cache version.');
 console.log('site-runtime-current.js SHA-256 actual: ' + runtimeHash);
 if (cacheTag[1] !== runtimeHash) failures.push('index.html runtime cache version mismatch. Declared=' + cacheTag[1] + ', actual=' + runtimeHash);
 
 const vantaSource = await read('apps/creative/vanta-deck-app.js');
 const vantaHash = sri('sha384', vantaSource);
-const vantaTag = bootstrap.match(/['"]apps\\/creative\\/vanta-deck-app\\.js['"]\\s*:\\s*['"](sha384-[^'"]+)['"]/);
+const vantaTag = bootstrap.match(/['"]apps\/creative\/vanta-deck-app\.js['"]\s*:\s*['"](sha384-[^'"]+)['"]/);
 assert.ok(vantaTag, 'VANTA DECK must have an explicit SHA-384 source integrity declaration.');
 console.log('VANTA DECK SRI actual: ' + vantaHash);
 if (vantaTag[1] !== vantaHash) failures.push('VANTA DECK bootstrap integrity mismatch. Declared=' + vantaTag[1] + ', actual=' + vantaHash);
