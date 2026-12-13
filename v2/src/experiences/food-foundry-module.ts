@@ -1,6 +1,7 @@
 import type { ExperienceContext, ExperienceModule } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
+import { FOOD_FOUNDRY_EXPEDITION_ENGINE, type FoodFoundryExpeditionStore, type FoodFoundryExpeditionUpgradeId } from './food-foundry-expedition-engine.js';
 import {
   FOOD_FOUNDRY_MANIFEST,
   initializeFoodFoundryMigration,
@@ -19,6 +20,7 @@ import {
   createFoodFoundryDiscoveryState,
   equipFoodFoundryKitchenRule,
   foodFoundryFlavorRate,
+  foodFoundryFlavorProfile,
   foodFoundryPantryUnlockCost,
   tickFoodFoundryFlavor,
   unequipFoodFoundryKitchenRule,
@@ -74,17 +76,18 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     const note=root.querySelector<HTMLElement>('[data-food-kitchen-note]');
     const count=root.querySelector<HTMLElement>('[data-food-known-count]');
     const expedition=root.querySelector<HTMLElement>('[data-food-expedition-summary]');
+    const expeditionPanel=root.querySelector<HTMLElement>('[data-food-expedition-panel]');
     const combineButton=root.querySelector<HTMLButtonElement>('[data-food-combine]');
     const selectedOutput=root.querySelector<HTMLElement>('[data-food-result]');
     const search=root.querySelector<HTMLInputElement>('[data-food-pantry-search]');
     const customInput=root.querySelector<HTMLInputElement>('[data-food-custom-name]');
     const customStatus=root.querySelector<HTMLElement>('[data-food-custom-status]');
     const baseItems=createFoodFoundryBaseItems();
-    if(!status||!selection||!discoveries||!pantry||!market||!marketBalance||!marketRate||!note||!count||!expedition||!combineButton||!selectedOutput||!search||!customInput||!customStatus){
+    if(!status||!selection||!discoveries||!pantry||!market||!marketBalance||!marketRate||!note||!count||!expedition||!expeditionPanel||!combineButton||!selectedOutput||!search||!customInput||!customStatus){
       throw new Error('Food Foundry 2.1 preview is missing a required interface element.');
     }
     let disposed=false,paused=false,readOnly=false,busy=false;
-    let state=createFoodFoundryDiscoveryState(),cookbookRecord:StoredRecord|null=null,expeditionPayload:unknown=null,preferencesPayload:unknown=null;
+    let state=createFoodFoundryDiscoveryState(),cookbookRecord:StoredRecord|null=null,expeditionRecord:StoredRecord|null=null,expeditionPayload:unknown=null,expeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.createStore(),preferencesPayload:unknown=null;
     let selected:string[]=[];
     let lastEconomyTick=Date.now(),economySeconds=0,timer=0;
     let queued=Promise.resolve();
@@ -172,6 +175,92 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       const footer=node('p','food-pantry-count',unlocked+' UNLOCKED / '+FOOD_FOUNDRY_INGREDIENTS.filter(item=>item.family!=='process').length+' AVAILABLE');
       pantry.append(footer);
     };
+    const findTrashedExpeditionIds=(workspace:FoodFoundryDiscoveryState):Set<string>=>{
+      const ids=new Set<string>();
+      const batches=Array.isArray(workspace.trash)?workspace.trash:[];
+      for(const batch of batches){
+        if(!isPlainRecord(batch)||!Array.isArray(batch.items))continue;
+        for(const entry of batch.items)if(isPlainRecord(entry)&&typeof entry.id==='string')ids.add(entry.id);
+      }
+      return ids;
+    };
+    const reconcileExpeditionRewards=(workspace:FoodFoundryDiscoveryState,store:FoodFoundryExpeditionStore)=>{
+      const nextState:FoodFoundryDiscoveryState={...workspace,items:{...workspace.items},known:[...workspace.known],log:[...workspace.log]};
+      const rewardLedger=store.rewardLedger.map(reward=>({...reward}));
+      const trashed=findTrashedExpeditionIds(workspace);
+      const pending:Array<{index:number;reward:typeof rewardLedger[number];ingredients:Array<{id:string;name:string;family:string}>}>=[];
+      let added=0;
+      for(let index=0;index<rewardLedger.length;index++){
+        const reward=rewardLedger[index];
+        if(reward.cookbookAdded===true)continue;
+        if(!reward.key||!reward.itemId||!Array.isArray(reward.ingredientIds)||reward.ingredientIds.length<2||reward.ingredientIds.length>3)
+          throw new Error('An Expedition Cookbook reward is malformed.');
+        if(trashed.has(reward.itemId)){reward.cookbookAdded=true;continue;}
+        const existing=nextState.items[reward.itemId]||baseItems[reward.itemId]||null;
+        if(existing){
+          if(existing.origin!=='food-foundry-expedition'||existing.id!==reward.itemId)
+            throw new Error('An Expedition reward ID conflicts with an existing Cookbook item. Existing data was preserved.');
+          reward.cookbookAdded=true;continue;
+        }
+        const ingredients=reward.ingredientIds.map((id,position)=>{
+          const snapshot=reward.ingredients[position];
+          const fallback=getItem(workspace,id,baseItems);
+          const item=snapshot&&snapshot.id===id
+            ?{id,name:snapshot.name||id,family:snapshot.family||'pantry'}
+            :fallback?{id,name:fallback.name,family:fallback.family}:{id,name:id,family:'pantry'};
+          if(!/^[a-z0-9][a-z0-9-]{0,47}$/.test(item.id)||!item.name||!item.family)throw new Error('An Expedition reward contains an invalid ingredient snapshot.');
+          return item;
+        });
+        pending.push({index,reward,ingredients});
+      }
+      if(nextState.known.length+pending.length>1500||Object.keys(nextState.items).length+pending.length>1500)
+        throw new Error('The Cookbook does not have enough room for every served Expedition dish. Export a backup and clear space before this run can be finalized.');
+      for(const entry of pending){
+        const {reward,ingredients,index}=entry;
+        const id=reward.itemId,ingredientNames=ingredients.map(item=>item.name),day=Number(reward.orderId.slice(-2));
+        const item:FoodFoundryItem={
+          id,name:reward.name||'Expedition Dish',family:'dish',kind:'dish',
+          summary:'A permanent Cookbook discovery earned on Service '+day+' of a Food Foundry Expedition. Ingredients: '+ingredientNames.join(', ')+'. This is a virtual game result, not a tested recipe.',
+          method:'Expedition menu concept only. This entry is not a tested recipe or cooking instruction. Use reliable recipes, check allergens and follow food-safety guidance before preparing real food.',
+          recipeInputs:ingredients.map(entry=>entry.id).slice(0,8),sourceIngredients:ingredients.map(entry=>entry.id).slice(0,30),
+          depth:1,rarity:'uncommon',origin:'food-foundry-expedition',createdAt:reward.createdAt||Date.now(),
+        };
+        item.flavorProfile=foodFoundryFlavorProfile(nextState,item);
+        nextState.items[id]=item;nextState.known.push(id);rewardLedger[index].cookbookAdded=true;
+        const xpGain=10;nextState.xp=Math.max(0,Number(nextState.xp)||0)+xpGain;
+        nextState.log.push({a:ingredients[0].id,b:ingredients[1].id,result:id,at:reward.createdAt||Date.now(),xp:xpGain,baseXp:xpGain,dailyBonus:0,flavor:0,rarity:'uncommon',expeditionRewardKey:reward.key});
+        added++;
+      }
+      if(added){nextState.known=[...new Set(nextState.known)];nextState.log=nextState.log.slice(-250);}
+      return {state:nextState,store:{...store,rewardLedger},added};
+    };
+    const persistExpeditionRecord=async(nextStore:FoodFoundryExpeditionStore):Promise<boolean>=>{
+      if(!expeditionRecord||!isPlainRecord(expeditionRecord.payload))throw new Error('The separate Expedition save record is unavailable.');
+      const current=expeditionRecord.payload;
+      const saved=await storage.compareAndPut('expedition',expeditionRecord.updatedAt,asJson({...current,store:nextStore}));
+      if(!saved){
+        const latest=await storage.getRecord('expedition').catch(()=>null);
+        if(latest)expeditionRecord=latest;
+        setReadOnly('The Expedition record changed in another tab. The newer run and reward ledger were preserved.');
+        return false;
+      }
+      expeditionRecord=saved;expeditionPayload=saved.payload;expeditionStore=nextStore;return true;
+    };
+    const hasExpeditionRewardCapacity=()=>state.known.length+6<=1500&&Object.keys(state.items).length+6<=1500;
+    const saveExpeditionState=async(nextStore:FoodFoundryExpeditionStore,message:string):Promise<boolean>=>{
+      if(readOnly||disposed)return false;
+      setBusy(true);
+      try{
+        const reconciled=reconcileExpeditionRewards(state,nextStore);
+        if(reconciled.added>0&&!await persistNext(reconciled.state))return false;
+        if(!await persistExpeditionRecord(reconciled.store))return false;
+        render();setStatus(reconciled.added?message+' '+reconciled.added+' permanent Cookbook dish'+(reconciled.added===1?' was':'es were')+' added.':message,'good');
+        return true;
+      }catch(error){
+        setReadOnly('Expedition progress could not be saved safely. Existing Cookbook and run records were preserved. '+String(error?.message||error).slice(0,160));
+        return false;
+      }finally{if(!disposed&&!readOnly)setBusy(false);}
+    };
     const renderMarket=()=>{
       const game=state.game!;
       marketBalance.textContent=formatFlavor(game.flavor)+' Flavor';
@@ -191,16 +280,74 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       const slots=node('p','food-market-slots','Rule slots '+game.equippedRules.length+'/'+game.slots+' · NEXT SLOT '+formatFlavor([0,0,280,1200,4200][game.slots]||0));
       market.append(slots);
     };
+    const renderExpedition=()=>{
+      expeditionPanel.replaceChildren();
+      const store=expeditionStore,run=store.activeRun;
+      if(!run){
+        if(store.lastResult){
+          const result=store.lastResult;
+          expedition.textContent='Last Expedition: '+result.status.toUpperCase()+' · '+result.plates+' dishes served · '+result.score+' score. Served Cookbook rewards remain permanent.';
+        }else expedition.textContent='Six seeded services. Prepare every required ingredient and serve each order to build permanent Cookbook discoveries.';
+        const seedLabel=node('label','food-expedition-label','Optional run seed');
+        const seedInput=node('input');seedInput.type='text';seedInput.maxLength=64;seedInput.autocomplete='off';seedInput.placeholder='Leave blank for a new run';seedInput.setAttribute('aria-label','Optional Expedition seed');seedInput.dataset.foodExpeditionSeed='';
+        seedLabel.append(seedInput);expeditionPanel.append(seedLabel);
+        const start=node('button','foundry-primary','Start six-service Expedition');start.type='button';start.dataset.foodExpeditionStart='';start.disabled=!hasExpeditionRewardCapacity()||busy||readOnly;expeditionPanel.append(start);
+        const ingredientCount=state.known.map(id=>getItem(state,id,baseItems)).filter((item):item is FoodFoundryItem=>item!==null&&item.kind==='ingredient').length;
+        expeditionPanel.append(node('p','foundry-help',ingredientCount+' known ingredients available. This run uses temporary Service Coins and never spends permanent Kitchen Market Flavor.'));
+        if(store.lastResult)expeditionPanel.append(node('p','foundry-help',store.lifetime.runsCompleted+' completed · '+store.lifetime.runsFailed+' failed · '+store.lifetime.runsAbandoned+' abandoned'));
+        return;
+      }
+      const order=FOOD_FOUNDRY_EXPEDITION_ENGINE.currentOrder(store);
+      if(!order){expeditionPanel.append(node('p','food-empty','The active run has no valid order. Existing saved data is preserved.'));return;}
+      const hero=node('div','food-expedition-order');
+      hero.append(node('small','foundry-eyebrow','SERVICE '+run.day+' OF 6'),node('h3','',order.title),node('p','',order.event.name+' · '+order.event.description));
+      expeditionPanel.append(hero);
+      const stats=node('div','food-expedition-stats');
+      for(const [label,value] of [['ACTIONS',run.actionsRemaining+'/'+run.actionsMax],['ENERGY',run.energy+'/'+run.energyMax],['MORALE',run.morale+'/3'],['SERVICE COINS',String(run.coins)],['REPUTATION',String(run.reputation)],['SCORE',String(run.score)]] as Array<[string,string]>){
+        const stat=node('div','',value);stat.append(node('small','',label));stats.append(stat);
+      }
+      expeditionPanel.append(stats);
+      const required=node('div','food-expedition-required');
+      required.append(node('h3','','Today’s ingredients'),node('p','foundry-help','Collect each requested item, prepare it, then serve the order.'));
+      let missing=0;
+      for(const id of order.required){
+        const item=run.ingredientCatalog.find(entry=>entry.id===id);
+        if(!item)continue;
+        const prepared=run.prepared[id]===true,stock=Number(run.stock[id]||0);
+        const row=node('article','food-expedition-ingredient');
+        row.append(node('b','',item.name),node('small','',prepared?'PREPARED':stock>0?'IN PANTRY':'NEEDS COLLECTING'));
+        if(!prepared){
+          missing++;
+          const action=stock>0?'prepare':'source',button=node('button','foundry-secondary',stock>0?'Prepare '+item.name:'Collect '+item.name);
+          button.type='button';button.dataset.foodExpeditionAction=action;button.dataset.foodIngredientId=id;button.disabled=run.actionsRemaining<1||(action==='prepare'&&run.energy<1)||busy||readOnly;row.append(button);
+        }
+        required.append(row);
+      }
+      expeditionPanel.append(required);
+      const controls=node('div','food-expedition-controls');
+      const cook=node('button','foundry-primary','Cook and serve order');cook.type='button';cook.dataset.foodExpeditionAction='cook';cook.disabled=missing>0||run.energy<1||run.actionsRemaining<1||busy||readOnly;controls.append(cook);
+      const rest=node('button','foundry-secondary','Rest · +1 energy');rest.type='button';rest.dataset.foodExpeditionAction='rest';rest.disabled=run.energy>=run.energyMax||run.actionsRemaining<1||busy||readOnly;controls.append(rest);
+      const skip=node('button','foundry-secondary','Skip service');skip.type='button';skip.dataset.foodExpeditionAction='skip';skip.disabled=run.actionsRemaining<1||busy||readOnly;controls.append(skip);
+      expeditionPanel.append(controls);
+      if(run.lastAction)expeditionPanel.append(node('p','foundry-help',run.lastAction.message));
+      const upgrades=node('div','food-expedition-upgrades');
+      upgrades.append(node('h3','','Run upgrades'),node('p','foundry-help','Temporary upgrades use Service Coins only.'));
+      for(const [id,upgrade] of Object.entries(FOOD_FOUNDRY_EXPEDITION_ENGINE.upgrades) as Array<[FoodFoundryExpeditionUpgradeId,{cost:number;label:string;description:string}]>){
+        const card=node('article','food-expedition-ingredient');card.append(node('b','',upgrade.label),node('small','',upgrade.description));
+        const bought=run.upgrades[id]===true,button=node('button','foundry-secondary',bought?'Equipped':'Buy · '+upgrade.cost+' coins');
+        button.type='button';button.dataset.foodExpeditionUpgrade=id;button.disabled=bought||run.coins<upgrade.cost||busy||readOnly;card.append(button);upgrades.append(card);
+      }
+      expeditionPanel.append(upgrades);
+      const abandon=node('button','foundry-secondary','Abandon Expedition');abandon.type='button';abandon.dataset.foodExpeditionAbandon='';abandon.disabled=busy||readOnly;expeditionPanel.append(abandon);
+    };
     const render=()=>{
       renderSelection();renderDiscoveries();renderPantry();renderMarket();
       const result=selected.length===1?getItem(state,selected[0],baseItems):null;
       if(result)selectedOutput.textContent=result.name+' selected. Choose another item to combine.';
       else if(!selected.length)selectedOutput.textContent='No recent result selected.';
-      if(expeditionPayload&&isPlainRecord(expeditionPayload)&&isPlainRecord(expeditionPayload.store)){
-        const store=expeditionPayload.store;
-        const run=store.activeRun;
-        expedition.textContent=run?'Expedition in progress. Your six-service run remains stored separately.':(Array.isArray(store.completedRuns)?store.completedRuns.length:0)+' completed Expedition runs remain in their separate save record.';
-      }else expedition.textContent='Expedition progress remains in its separate, preserved save record.';
+      const run=expeditionStore.activeRun;
+      expedition.textContent=run?'Service '+run.day+' of 6 is in progress. '+run.actionsRemaining+' actions remain today.':expeditionStore.completedRuns.length+' completed Expedition runs are saved separately.';
+      renderExpedition();
       const customCount=state.custom?.length||0;
       customStatus.textContent=customCount+' custom ingredient'+(customCount===1?'':'s')+' in your Pantry.';
     };
@@ -224,6 +371,12 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
         render();return;
       }
       if(target.closest('[data-food-combine]')){await doCombine();return;}
+      if(target.closest('[data-food-expedition-start]')){await startFoodExpedition();return;}
+      const expeditionAction=target.closest<HTMLElement>('[data-food-expedition-action]');
+      if(expeditionAction?.dataset.foodExpeditionAction){await runFoodExpeditionAction(expeditionAction.dataset.foodExpeditionAction,expeditionAction.dataset.foodIngredientId);return;}
+      const expeditionUpgrade=target.closest<HTMLElement>('[data-food-expedition-upgrade]');
+      if(expeditionUpgrade?.dataset.foodExpeditionUpgrade){await buyFoodExpeditionUpgrade(expeditionUpgrade.dataset.foodExpeditionUpgrade as FoodFoundryExpeditionUpgradeId);return;}
+      if(target.closest('[data-food-expedition-abandon]')){if(window.confirm('Abandon this Expedition? Previously served Cookbook dishes remain permanent.'))await abandonFoodExpedition();return;}
       if(target.closest('[data-food-surprise]')){
         const options=state.known.filter(id=>Boolean(getItem(state,id,baseItems)));
         if(options.length<2){setStatus('Add or unlock another ingredient before making a surprise pairing.');return;}
@@ -264,6 +417,31 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       if(target.closest('[data-food-note-next]')){await persistNext(chooseNextFoodFoundryKitchenNote(state));return;}
       if(target.closest('[data-food-export]')){doExport();return;}
     };
+    const startFoodExpedition=async()=>{
+      if(!hasExpeditionRewardCapacity()){setStatus('Your Cookbook needs six free item slots before another Expedition can begin. Export a backup and free space first.','bad');return;}
+      const input=root.querySelector<HTMLInputElement>('[data-food-expedition-seed]');
+      const seed=input?.value.trim().slice(0,64)||('kitchen-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8));
+      const ingredients=[...new Map(state.known.map(id=>getItem(state,id,baseItems)).filter((item):item is FoodFoundryItem=>item!==null&&item.kind==='ingredient').slice(0,150).map(item=>[item.id,{id:item.id,name:item.name,family:item.family}])).values()];
+      try{
+        const result=FOOD_FOUNDRY_EXPEDITION_ENGINE.startRun(expeditionStore,{runId:'exp-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),seed,ingredients,createdAt:Date.now()});
+        await saveExpeditionState(result.store,'Expedition started. Your six service days are ready.');
+      }catch(error){setStatus(String(error?.message||error).slice(0,180),'bad');}
+    };
+    const runFoodExpeditionAction=async(type:string,ingredientId?:string)=>{
+      try{
+        const action={type,...(ingredientId?{ingredientId}:{})} as import('./food-foundry-expedition-engine.js').FoodFoundryExpeditionAction;
+        const result=FOOD_FOUNDRY_EXPEDITION_ENGINE.applyAction(expeditionStore,action);
+        await saveExpeditionState(result.store,result.receipt?.message||'Expedition progress saved.');
+      }catch(error){setStatus(String(error?.message||error).slice(0,180),'bad');}
+    };
+    const buyFoodExpeditionUpgrade=async(id:FoodFoundryExpeditionUpgradeId)=>{
+      try{const result=FOOD_FOUNDRY_EXPEDITION_ENGINE.buyUpgrade(expeditionStore,id);await saveExpeditionState(result.store,result.receipt.message);}
+      catch(error){setStatus(String(error?.message||error).slice(0,180),'bad');}
+    };
+    const abandonFoodExpedition=async()=>{
+      try{const result=FOOD_FOUNDRY_EXPEDITION_ENGINE.abandonRun(expeditionStore);await saveExpeditionState(result.store,result.receipt.message);}
+      catch(error){setStatus(String(error?.message||error).slice(0,180),'bad');}
+    };
     const onSearch=()=>renderPantry();
     const onCustomKey=(event:KeyboardEvent)=>{if(event.key==='Enter'){event.preventDefault();root.querySelector<HTMLButtonElement>('[data-food-custom-add]')?.click();}};
     const onVisibility=()=>{if(document.hidden){void flushEconomy();stopEconomy();}else startEconomy();};
@@ -285,13 +463,19 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     const initialize=async()=>{
       try{
         const migration=await initializeFoodFoundryMigration(storage,window.localStorage);
-        const [cookbook,expeditionRecord,preferencesRecord]=await Promise.all([
+        const [cookbook,storedExpeditionRecord,preferencesRecord]=await Promise.all([
           storage.getRecord('cookbook'),storage.getRecord('expedition'),storage.getRecord('preferences'),
         ]);
         if(!cookbook)throw new Error('Food Foundry migration committed without its Cookbook record.');
+        if(!storedExpeditionRecord)throw new Error('Food Foundry migration committed without its separate Expedition record.');
         cookbookRecord=cookbook;state=getPayloadState(cookbook);
-        expeditionPayload=expeditionRecord?.payload||null;preferencesPayload=preferencesRecord?.payload||null;
-        render();setStatus('Food Foundry local Cookbook ready. Read-only import '+migration.sourceFormat.toUpperCase()+' has been verified.','good');
+        expeditionRecord=storedExpeditionRecord;expeditionPayload=storedExpeditionRecord.payload;preferencesPayload=preferencesRecord?.payload||null;
+        if(!isPlainRecord(expeditionPayload)||expeditionPayload.format!=='curioid-food-foundry-expedition'||expeditionPayload.version!==1)throw new Error('The saved Food Foundry Expedition record has an unsupported format.');
+        expeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.normalizeStore(expeditionPayload.store);
+        const recovered=reconcileExpeditionRewards(state,expeditionStore);
+        if(recovered.added>0&&!await persistNext(recovered.state))throw new Error('Previously served Expedition dishes could not be restored to the Cookbook.');
+        if(JSON.stringify(recovered.store.rewardLedger)!==JSON.stringify(expeditionStore.rewardLedger)&&!await persistExpeditionRecord(recovered.store))throw new Error('The Expedition reward ledger could not be reconciled with its Cookbook records.');
+        expeditionStore=recovered.store;render();setStatus('Food Foundry local Cookbook and six-service Expedition ready. Read-only import '+migration.sourceFormat.toUpperCase()+' has been verified.','good');
         if(migration.alreadyMigrated)setStatus('Food Foundry Cookbook and separate Expedition records restored.','good');
         startEconomy();
       }catch(error){
