@@ -4,7 +4,7 @@
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
-**Latest accepted application and release-package source head:** `5916f5c680932fc60f57516f32093929c21fe6ce` (push workflow [49111571354](https://github.com/stelioswinters/curioid/actions/runs/49111571354) and PR workflow [49111573028](https://github.com/stelioswinters/curioid/actions/runs/49111573028) both passed 53/53 steps)
+**Latest accepted application and combined-release source head:** `85d5268749d189693e1306f414ea053acfd7b688` (push workflow [49118541007](https://github.com/stelioswinters/curioid/actions/runs/49118541007) and PR workflow [49118548254](https://github.com/stelioswinters/curioid/actions/runs/49118548254) both passed 55/55 steps)
 
 This is the sole active implementation checkpoint. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
@@ -19,16 +19,29 @@ This is the sole active implementation checkpoint. The 12 December checkpoint an
 
 ## 2. Latest exact-head acceptance
 
-The latest accepted application and release-package source head is
-`5916f5c680932fc60f57516f32093929c21fe6ce`.
+The latest accepted application and combined-release source head is
+`85d5268749d189693e1306f414ea053acfd7b688`.
 
-- Push workflow [49111571354](https://github.com/stelioswinters/curioid/actions/runs/49111571354) and PR workflow [49111573028](https://github.com/stelioswinters/curioid/actions/runs/49111573028) both completed successfully on this exact head. Each workflow passed all 53 steps.
-- Acceptance includes source contracts, dependency installation from the committed npm lockfile with `npm ci`, ownership and migration checks, strict Astro validation, static build, app browser suites, imported legacy app preservation, responsive visual captures at four viewport sizes and combined static release candidate assembly.
-- Food Foundry 2.1 unit and Chromium checks passed on this exact head. Coverage includes legacy read-only migration, 141 ingredients, 259 authored pairs, stable discovery chains, market and Expedition separation, desktop shortcuts, icon layout, theme and Help, Recipe Library search, owner-scoped backup export/import, full restore, reload after backup restore, and rollback of an interrupted restore.
-- The backup-generation migration fix keeps the original read-only migration marker and source keys intact while accepting three mutually consistent, validated backup records after restore.
-- The homepage capture harness and Espen Pro browser wait are corrected and covered by the final successful workflows.
-- Workflow success establishes CI acceptance for this source head. Human balance and enjoyment review, physical-device review and owner-side hosting/release checks remain separate pending gates.
-- The previous `22a0a42c3ab000c09beebb376662fc95b2b89250` checkpoint and earlier failed runs are historical evidence only. Do not carry their pending status forward.
+- Push workflow [49118541007](https://github.com/stelioswinters/curioid/actions/runs/49118541007): success, 55/55 steps.
+- Pull-request workflow [49118548254](https://github.com/stelioswinters/curioid/actions/runs/49118548254): success, 55/55 steps.
+- Both workflows tested the same exact source commit. The two new migration-specific
+  Chromium suites passed alongside the full existing app/browser suite, homepage
+  checks, strict Astro type-check, static build, storage recovery, responsive
+  captures and combined release assembly.
+- Moth Census and Contact Sheet are implemented and exact-head CI verified.
+  Stable IDs and original fallback routes remain preserved. The Moth Census
+  legacy best-score key remains read-only. Contact Sheet image processing
+  remains local and does not persist or upload source files.
+- The combined static release artifact from push run 49118541007 was
+  downloaded and inspected. It contains 192 entries, zero
+  `legacy-reference/` entries, and includes
+  `apps/moth-census/index.html` and `apps/contact-sheet/index.html`.
+  ZIP size is 4,566,806 bytes. SHA-256:
+  `780dca45b3c826697493880df3057211471a9f813a2bfd794514465464f7c2ff`.
+- The current committed lockfile remains npm lockfile v3 with 401 package
+  entries. CI installs using `npm ci --no-audit --no-fund`.
+- Human playtesting, physical-device review, broader accessibility review and
+  owner-side hosting/release gates remain separate pending requirements.
 
 ## 3. Implemented foundation
 
@@ -42,7 +55,7 @@ The latest accepted application and release-package source head is
 - The active branch includes recent CURIOID 2.1 foundation-alignment work for
   the canonical presentation-role map, four-card featured turns, Doors98
   settings acceptance and the safe Sandbox Field Notes module placement flow.
-  The full combined batch remains provisional until exact-head CI passes.
+  The foundation-alignment batch now has exact-head CI verification on the active source checkpoint.
 - KINETA // HYPERION is integrated as a standalone CURIOID 2.1 experience with its original six-mode simulation, generated app entry, dedicated route, owner-scoped IndexedDB workspace and read-only legacy migration. Its exact-head unit, build and Chromium checks passed in both 47-step workflows above.
 
 ## 4. Accepted app migration scopes
@@ -125,11 +138,24 @@ These accepted scopes do not mean every legacy app or feature has full parity. H
 
 ## 5. Next implementation queue
 
-1. **Human Food Foundry balance and enjoyment review.** The feature and migration suite is code and CI verified. Human playtesting is still needed for discovery pacing, Market rewards, Expedition difficulty, interface clarity and replay value before promoting the new preview over the established edition.
-2. **Continue CURIOID 2.1 parity from the active Roadmap.** Select the next unfinished item by source dependency and user value. Preserve the stable IDs, routes, saves and useful history. Do not reopen accepted work without new evidence.
-3. **Complete physical-device and accessibility review.** Check actual phone and tablet interaction, touch targets, keyboard and screen-reader behavior, zoom, contrast, reduced motion, real-device memory and low-end performance. Chromium viewport checks are not a substitute for physical devices.
-4. **Finish remaining portfolio experience parity.** Continue across the 54 canonical primary IDs and 15 nested modes, then complete Spark Palace's simple low-maintenance retention loop and DUO's real two-device invitation, gameplay and reconnect acceptance.
-5. **Complete release gates.** Verify offline/update behavior, backup/restore across the broader site, security, hosting, path, headers and rollback. Generate the final source ZIP and checksum only from an accepted release commit.
+1. **Idea Tumbler 2.1 standalone migration.** This is the next code priority.
+   Preserve stable ID `idea-tumbler`, the original route, the existing owner and
+   saved-seed contract. Inspect the actual source first. Carry over the first
+   prototype step persistence, copying seeds, saved seed load/remove and JSON
+   export, including compatibility with older records.
+2. **Human Food Foundry balance and enjoyment review.** CI verifies its feature
+   and recovery implementation, but human playtesting is still needed for
+   discovery pacing, Market rewards, Expedition difficulty, interface clarity
+   and replay value before promoting the new preview over the established edition.
+3. **Physical-device and accessibility review.** Check actual phone and tablet
+   interaction, touch targets, keyboard and screen-reader behavior, zoom,
+   contrast, reduced motion, real-device memory and low-end performance.
+4. **Remaining portfolio parity and game acceptance.** Continue across the
+   54 canonical primary IDs and 15 nested modes. Then address Spark Palace's
+   low-maintenance retention loop and DUO real two-device acceptance.
+5. **Release gates.** Verify offline/update behavior, backup/restore across the
+   broader site, security, hosting, path, headers and rollback. Generate the
+   final source ZIP and checksum only from an accepted release commit.
 
 ## 6. Open human and release gates
 
@@ -197,3 +223,37 @@ Do not change production hosting, DNS, Pages settings, Cloudflare, caches or vis
 - `v2/README.md` now uses `npm ci`, reflects the 54 primary experiences and 15 nested studio modes, describes 16 featured experiences in four four-card turns, and documents the explicit release exclusion.
 - The quality-revamp and legacy migration state is unchanged. This batch only tightens release assembly, regression coverage, CI triggers, dependency reproducibility and project records.
 - PR #56 remains the only active rebuild review, open and unmerged. `main` and the live website remain untouched.
+
+
+## 10. Latest portfolio migration checkpoint, 13 December 2026
+
+- Accepted source and combined-release commit:
+  `85d5268749d189693e1306f414ea053acfd7b688`.
+- Moth Census 2.1: stable ID `moth-census`, route
+  `/curioid/apps/moth-census/`, owner `moth-census`, namespace
+  `moth-census/records`. The original `curioid-moth-census-best` key is an
+  exact allowlisted read-only source. The old route remains the compatibility
+  fallback. Gameplay, keyboard/touch, reduced-motion, lifecycle cleanup,
+  persistence, reload and phone layout passed its dedicated browser test.
+- Contact Sheet 2.1: stable ID `contact-sheet`, route
+  `/curioid/apps/contact-sheet/`. The original route remains the fallback.
+  Multi-batch import, 36-image maximum, individual removal, layout controls,
+  filename labels, numbering and PNG export are preserved. Image processing
+  remains local, with 480 px preview edge, three concurrent decodes and a
+  24 MB source limit. No file persistence, upload or source modification was
+  introduced. Preview canvases are released on remove, clear and disposal.
+- Both exact-head workflows passed 55/55 steps:
+  push [49118541007](https://github.com/stelioswinters/curioid/actions/runs/49118541007)
+  and PR [49118548254](https://github.com/stelioswinters/curioid/actions/runs/49118548254).
+- The combined release artifact has 192 entries, zero
+  `legacy-reference/` entries and contains both new route documents. ZIP
+  size 4,566,806 bytes; SHA-256
+  `780dca45b3c826697493880df3057211471a9f813a2bfd794514465464f7c2ff`.
+- PR #56 remains open and unmerged. `main` remains
+  `8f141263aebb0f1571b0f8c90673138dd288fad3`. No production, hosting,
+  Pages, DNS, Cloudflare, cache or visitor-data changes were made.
+- Exact next implementation priority: Idea Tumbler standalone 2.1 migration.
+  Human Food Foundry playtesting, physical-device/accessibility review,
+  Spark Palace retention, DUO two-device acceptance, Espen Pro hardware
+  capture and broader release gates remain pending.
+

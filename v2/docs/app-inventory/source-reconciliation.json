@@ -253,7 +253,8 @@
     "Pendulum Choir source inspection found a 4,149-byte canvas-only app block with no localStorage, AudioContext, fetch or microphone usage. Its primary category remains Web Experiments, cross-listed in Listen.",
     "Exact-head acceptance checkpoint 143ebe7a6d60b8e01875f28a6b25b8c62df8d309: both push workflow 49011015011 and PR workflow 49011019159 attempt 2 passed all 44 steps, including Gravity Garden, Impossible Objects and Pendulum Choir desktop/phone/reduced-motion gates. Human owner review and merge remain separate.",
     "Dream Index 2.0 is a standalone Web Experiment migration from the verified v0.1.628 source. It preserves all 28 locations and uses read-only v3/v2 notebook imports into the Dream Index-owned 2.0 record.",
-    "Threshold is the sixth user-uploaded standalone game. Its original 12-sector ascending-card game is preserved as provenance at v2/src/experiences/threshold-original.html and integrated as the owner-scoped Threshold 2.1 app."
+    "Threshold is the sixth user-uploaded standalone game. Its original 12-sector ascending-card game is preserved as provenance at v2/src/experiences/threshold-original.html and integrated as the owner-scoped Threshold 2.1 app.",
+    "Moth Census 2.1 standalone route and Contact Sheet 2.1 standalone route are implemented and verified in exact-head 55-step push and PR workflows on 85d5268749d189693e1306f414ea053acfd7b688. Original IDs/routes remain preserved; Moth's legacy score is read-only and Contact Sheet files remain local-only."
   ],
   "additions": [
     {
@@ -414,15 +415,15 @@
         "The exact legacy localStorage key curioid-moth-census-best is read through the allowlisted read-only reader and never modified or removed. New scores use owner moth-census and namespace moth-census/records with compare-and-save revision protection.",
         "The original /curioid/original.html#curioid=moth-census compatibility route remains available."
       ],
-      "verifiedCommit": "b256cbd804d8e1e6d6833d8fd0987d448876b767",
+      "verifiedCommit": "85d5268749d189693e1306f414ea053acfd7b688",
       "verification": {
-        "pushWorkflow": 49117080993,
-        "pullRequestWorkflow": 49117086868,
-        "each": "53/53 steps passed"
+        "pushWorkflow": 49118541007,
+        "pullRequestWorkflow": 49118548254,
+        "each": "55/55 steps passed"
       }
     },
     "contact-sheet": {
-      "status": "implemented-pending-exact-head-ci",
+      "status": "implemented-and-exact-head-ci-verified",
       "source": "v0.1.628",
       "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
       "sourceBundlePath": "runtime/projects/categories/projects-category-creative-tools.js",
@@ -436,7 +437,13 @@
         "Keeps the 36-image cap, multi-batch append, per-image removal, clear and cancel behavior, 2 to 6 columns, cell gap, image inset, filename labels, numbering and PNG export.",
         "All file decoding and canvas processing remain local. Images are downscaled to a maximum 480 pixel longest edge, at most three files decode concurrently, input batches retain their order, and 24 MB source files are skipped before decoding.",
         "No user project or file is persisted. Preview canvases are released on remove, clear and app disposal. The original source image files are never modified or uploaded."
-      ]
+      ],
+      "verifiedCommit": "85d5268749d189693e1306f414ea053acfd7b688",
+      "verification": {
+        "pushWorkflow": 49118541007,
+        "pullRequestWorkflow": 49118548254,
+        "each": "55/55 steps passed"
+      }
     }
   },
   "retiredFromActiveCatalogue": [
