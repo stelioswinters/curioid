@@ -171,16 +171,41 @@ try {
   await pauseButton.click();
   assert.equal(await pauseButton.textContent(), 'Ⅱ Pause sky');
 
-  const downloadPromise = page.waitForEvent('download');
+  const expectedFilename = await page.locator('[data-weather-code]').textContent().then(value =>
+    'curioid-pixel-weather-wx-' + String(value || '').match(/WX-(\d{6,10})/)?.[1] + '.png'
+  );
+  const vaultSaved = page.evaluate(expected => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      window.removeEventListener('curioid:vault-saved', onSaved);
+      reject(new Error('Pixel Weather PNG was not committed to Browser Vault within 10 seconds.'));
+    }, 10000);
+    function onSaved(event) {
+      if (event.detail?.name !== expected) return;
+      clearTimeout(timer);
+      window.removeEventListener('curioid:vault-saved', onSaved);
+      resolve({ id: event.detail.id, name: event.detail.name, size: event.detail.size });
+    }
+    window.addEventListener('curioid:vault-saved', onSaved);
+  }), expectedFilename);
   await page.locator('[data-action="weather-export"]').click();
-  const download = await downloadPromise;
-  assert.match(download.suggestedFilename(), /^curioid-pixel-weather-wx-\d{6,10}\.png$/);
-  const downloadPath = await download.path();
-  assert.ok(downloadPath, 'Pixel Weather export must create a downloaded PNG.');
-  const png = await readFile(downloadPath);
-  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10],
-    'Pixel Weather export must have a valid PNG signature.');
-  assert.ok(png.length > 500, 'Pixel Weather export must contain an image.');
+  const savedArtifact = await vaultSaved;
+  assert.equal(savedArtifact.name, expectedFilename, 'Pixel Weather export must retain its forecast-specific filename.');
+  assert.ok(savedArtifact.size > 500, 'Pixel Weather export must save a non-empty image in Browser Vault.');
+  const vaultPng = await page.evaluate(async id => {
+    const record = await window.curioidVault.get(id);
+    if (!record?.blob || typeof record.blob.arrayBuffer !== 'function') throw new Error('Saved Browser Vault PNG record is missing its image bytes.');
+    return {
+      name: record.name,
+      type: record.type,
+      bytes: Array.from(new Uint8Array(await record.blob.arrayBuffer()).subarray(0, 8)),
+      size: record.size
+    };
+  }, savedArtifact.id);
+  assert.equal(vaultPng.name, expectedFilename);
+  assert.match(vaultPng.type, /^image\/png(?:;|$)/i);
+  assert.deepEqual(vaultPng.bytes, [137, 80, 78, 71, 13, 10, 26, 10],
+    'Pixel Weather Browser Vault export must contain a valid PNG signature.');
+  assert.ok(vaultPng.size > 500, 'Pixel Weather Browser Vault record must contain image data.');
 
   await page.locator('[data-workspace-mode="velvet-weather"]').click();
   await page.waitForFunction(() => !document.querySelector('canvas.weather-canvas'));
@@ -214,7 +239,7 @@ try {
   await phoneContext.close();
 
   assert.deepEqual(errors, [], 'Nested studio browser checks must have no JavaScript or console errors: ' + errors.join('; '));
-  console.log('Listening Room and Pixel Weather browser acceptance passed: parent studio launches, audio start/stop and oscillator cleanup, waveform/pitch controls, seeded forecast updates, five weather climates, condition readouts, pause/resume, valid PNG export, phone layout and zero browser errors.');
+  console.log('Listening Room and Pixel Weather browser acceptance passed: parent studio launches, audio start/stop and oscillator cleanup, waveform/pitch controls, seeded forecast updates, five weather climates, condition readouts, pause/resume, verified Browser Vault PNG export, phone layout and zero browser errors.');
 } finally {
   await browser.close();
 }
