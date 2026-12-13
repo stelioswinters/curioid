@@ -56,7 +56,7 @@ for (const mode of modes) {
 assert.deepEqual(categories.map((item) => item.id), [
   'stories', 'web-experiments', 'games', 'digital-art', 'listen', 'creative-workspaces',
 ], 'The approved six-category taxonomy and order must remain stable.');
-assert.equal(experiences.length, 55, 'The 48 active original experiences and seven uploaded standalone games must be preserved after the approved Aura Workbench retirement.');
+assert.equal(experiences.length, 56, 'The 48 active original experiences and eight uploaded standalone games must be preserved after the approved Aura Workbench retirement.');
 assert.equal(modes.length, 15, 'All 15 workspace aliases must be preserved.');
 
 const categoryIds = new Set(categories.map((item) => item.id));
@@ -103,12 +103,12 @@ const actualCounts = Object.fromEntries(categories.map((category) => [
 assert.deepEqual(actualCounts, {
   stories: 5,
   'web-experiments': 7,
-  games: 18,
+  games: 19,
   'digital-art': 12,
   listen: 4,
   'creative-workspaces': 9,
 });
-const originalCounts = { ...actualCounts, games: actualCounts.games - 7 };
+const originalCounts = { ...actualCounts, games: actualCounts.games - 8 };
 const expectedActiveOriginalCounts = { ...reconciliation.counts.categories };
 for (const retired of retiredRecords) {
   assert.ok(Object.hasOwn(expectedActiveOriginalCounts, retired.category), `Retired ${retired.id} has an unknown archive category.`);
@@ -124,8 +124,8 @@ assert.deepEqual(new Set(reconciliation.primaryIds.filter((id) => !retiredIds.in
   'Archived original IDs, less explicitly retired entries, plus declared 2.0 additions must match the active catalogue.');
 assert.equal(reconciliation.counts.primaryExperiences, reconciliation.primaryIds.length,
   'The source archive baseline count must remain explicit and unchanged.');
-assert.deepEqual(additions.sort(), ['liminal-vault','quiet-wing','resonance','tethered-void','until-0559','threshold','pale-canopy'].sort(),
-  'All seven user-supplied standalone games must be recorded as explicit catalogue additions.');
+assert.deepEqual(additions.sort(), ['liminal-vault','quiet-wing','resonance','tethered-void','until-0559','threshold','pale-canopy','stratum-v'].sort(),
+  'All eight user-supplied standalone games must be recorded as explicit catalogue additions.');
 assert.equal(Object.keys(reconciliation.workspaceModeParents).length, 15, 'All nested mode parent mappings must be present.');
 for (const mode of modes) assert.equal(reconciliation.workspaceModeParents[mode.id], mode.parentId);
 assert.equal(reconciliation.workspaceModeParents['listening-room'], 'frequency-garden');
@@ -188,9 +188,13 @@ assert.equal(byId.get('threshold').v2Path, 'apps/threshold/');
 assert.equal(byId.get('pale-canopy').title, 'Pale Canopy');
 assert.equal(byId.get('pale-canopy').v2Path, 'apps/pale-canopy/');
 assert.equal(byId.get('pale-canopy').featured, false);
+assert.equal(byId.get('stratum-v').title, 'STRATUM V');
+assert.equal(byId.get('stratum-v').category, 'games');
+assert.equal(byId.get('stratum-v').v2Path, 'apps/stratum-v/');
+assert.equal(byId.get('stratum-v').featured, false);
 assert.equal(reconciliation.currentInventory.primaryExperiences, experiences.length);
 assert.deepEqual(reconciliation.currentInventory.categories, actualCounts, 'Current inventory category counts must match the active registry.');
-assert.equal(reconciliation.currentInventory.categories.games, 18);
+assert.equal(reconciliation.currentInventory.categories.games, 19);
 assert.equal(byId.get('sandbox-os').parentId, 'dead-interface');
 assert.equal(byId.get('dead-interface').v2Path, 'apps/doors98/');
 assert.equal('/curioid/' + byId.get('dead-interface').v2Path, '/curioid/apps/doors98/');
@@ -220,5 +224,5 @@ console.log(`- ${experiences.length} unique primary experiences`);
 console.log(`- ${modes.length} nested workspace modes with exact parents`);
 console.log('- featured order: original two four-card turns plus the five user-uploaded standalone games');
 console.log('- retired AURA entry remains in archive provenance only; active route and category counts exclude it');
-console.log('- launch compatibility: original 49-entry inventory retains legacy route resolution and seven new games use explicit standalone 2.0 routes');
+console.log('- launch compatibility: original 49-entry inventory retains legacy route resolution and eight new games use explicit standalone 2.1 routes');
 console.log(`- category counts: ${Object.entries(actualCounts).map(([id, count]) => `${id}=${count}`).join(', ')}`);

@@ -173,7 +173,7 @@ try {
       if ((await page.locator('[data-basic-only]').count()) !== 1) throw new Error('Basic mode must retain its compact Advanced prompt and personal shortcuts.');
       if ((await page.locator('.basic-mode-shortcuts a[href="/curioid/apps/field-notes/"]').count()) !== 1) throw new Error('Field Notes shortcut is missing from Basic mode.');
       if ((await page.locator('.workshop-card[open]').count()) !== 0) throw new Error('Connected workshops must start collapsed.');
-      if ((await page.locator('[data-experience-card]').count()) !== 55) throw new Error('The collapsed catalogue must still retain all 55 primary experience cards.');
+      if ((await page.locator('[data-experience-card]').count()) !== 56) throw new Error('The collapsed catalogue must still retain all 56 primary experience cards.');
       const settings = page.locator('#homepage-settings');
       if (!(await settings.evaluate(element => element.open))) {
         await settings.locator('summary').click();
@@ -215,9 +215,9 @@ try {
 
       await page.locator('[data-category-filter="games"]').click();
       const gamesStatus = await page.locator('#catalogue-status').textContent();
-      if (!gamesStatus?.includes('18')) throw new Error(`Games category count/filter did not report 18 experiences: ${gamesStatus}`);
+      if (!gamesStatus?.includes('19')) throw new Error(`Games category count/filter did not report 19 experiences: ${gamesStatus}`);
       const visibleGames = await page.locator('[data-experience-card]:visible').count();
-      if (visibleGames !== 18) throw new Error(`Games category filter showed ${visibleGames} cards instead of 18.`);
+      if (visibleGames !== 19) throw new Error(`Games category filter showed ${visibleGames} cards instead of 19.`);
 
       // Search is intentionally combined with the active category filter. Reset
       // the filter to All before asserting that a workspace outside Games appears.
