@@ -220,5 +220,11 @@ export function launchHrefForExperience(experience: Experience): string {
 export function launchHrefForId(id: string): string {
   const experience = experienceIndex.get(id);
   if (experience) return launchHrefForExperience(experience);
+  const mode = modeIndex.get(id);
+  if (mode) {
+    const parent = experienceIndex.get(mode.parentId);
+    if (parent?.v2Path) return `/curioid/${parent.v2Path}?mode=${encodeURIComponent(mode.id)}`;
+    return legacyHrefForMode(mode);
+  }
   return legacyHrefForId(id);
 }
