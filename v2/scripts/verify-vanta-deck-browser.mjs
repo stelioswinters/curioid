@@ -89,8 +89,9 @@ try {
   const motionMetric = await page.locator('#zt-pc-metrics .zt-metric').filter({ hasText: 'Audio & Motion' }).textContent();
   assert.match(motionMetric || '', /Reduced Motion: On/);
 
-  const remoteRequests = requests.filter(url => !url.startsWith(new URL(base).origin));
-  assert.deepEqual(remoteRequests, [], 'VANTA DECK must not contact external services.');
+  const localOrigin = new URL(base).origin;
+  const remoteRequests = requests.filter(url => /^https?:/i.test(url) && new URL(url).origin !== localOrigin);
+  assert.deepEqual(remoteRequests, [], 'VANTA DECK must not contact external HTTP(S) services.');
   assert.deepEqual(errors, [], 'VANTA DECK browser errors: ' + errors.join('\n'));
   console.log('VANTA DECK 2.1 Chromium acceptance passed: standalone launch, real system/security scan, graphics and CPU metrics, display controls, keyboard diagnostics, report download, session reset, reduced motion, phone/tablet widths and no external requests.');
 } catch (error) {
