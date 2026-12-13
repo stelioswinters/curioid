@@ -26,7 +26,8 @@
     "category": "listen",
     "icon": "♫",
     "featured": false,
-    "migrationNote": "Canonical parent for Sound Garden modes: Frequency Garden, The Listening Room, Orbit Choir and Tide Signal."
+    "migrationNote": "Canonical parent for Sound Garden modes: Frequency Garden, The Listening Room, Orbit Choir and Tide Signal.",
+    "v2Path": "apps/sound-garden/"
   },
   {
     "id": "throat-lab",
