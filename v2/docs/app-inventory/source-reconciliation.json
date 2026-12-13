@@ -540,6 +540,24 @@
         "legacyReferenceEntries": 0,
         "sha256": "89cdb6035ebec880b18c6f89114db1693852586e80d4d62f29388701c5367d5a"
       }
+    },
+    "dark-looper": {
+      "status": "standalone-2.1-implemented-awaiting-exact-head-ci",
+      "source": "v0.1.625",
+      "sourcePath": "apps/audio/dark-looper-app.js",
+      "route": "apps/dark-looper/",
+      "owner": "dark-looper",
+      "namespace": "dark-looper/session",
+      "legacyRoute": "music-audio-apps.html#studio-looper",
+      "legacyStorage": "none; user sound assignments, loop grid and tempo are session-only. The original source has no persistence or upload.",
+      "notes": [
+        "Standalone lifecycle-managed 2.1 route preserving stable ID dark-looper and original music-audio-apps.html compatibility entry.",
+        "Preserves local Web Audio synthesis, 12 instrument pads, expanded 36-sound library, 16-step sequencer, live playback, quantized overdub, sound assignment/search modal and 40-200 BPM control.",
+        "Preserves local MediaRecorder capture of the app audio mix, download/discard flow and responsive/mobile controls. This does not request microphone or capture permissions.",
+        "The standalone build adapter fixes a legacy sound-picker bug that called forEach on querySelector's single-element result. It uses querySelectorAll for the list selection.",
+        "The generated engine binds all app event listeners to an AbortController and aborts them on lifecycle disposal, stops the scheduler and recorder, releases audio tracks/voices, clears timers and closes the AudioContext.",
+        "No localStorage, sessionStorage, IndexedDB, remote fetch, account or telemetry dependency is introduced. No user-data migration is needed."
+      ]
     }
   },
   "retiredFromActiveCatalogue": [
