@@ -183,8 +183,9 @@ export function createSoundGardenModule():ExperienceModule{
           const rect=canvas.getBoundingClientRect();
           if(rect.width<=0||rect.height<=0)return;
           width=rect.width;height=rect.height;
+          const deviceMemory=(navigator as Navigator & {deviceMemory?:number}).deviceMemory;
           const lowPower=window.matchMedia('(pointer: coarse)').matches
-            ||(typeof navigator.deviceMemory==='number'&&navigator.deviceMemory<=4);
+            ||(typeof deviceMemory==='number'&&deviceMemory<=4);
           const dpr=Math.min(lowPower?1.35:1.8,window.devicePixelRatio||1);
           canvas.width=Math.max(1,Math.round(width*dpr));
           canvas.height=Math.max(1,Math.round(height*dpr));
@@ -311,7 +312,7 @@ export function createSoundGardenModule():ExperienceModule{
         let gardenMaster:GainNode|null=null;
         let phraseRevision=0;
         let phraseBusy=false;
-        const locks=navigator.locks;
+        const locks=(navigator as Navigator & {locks?:LockManager}).locks;
 
         const setStatus=(message:string,tone:'normal'|'good'|'warning'='normal')=>{
           storageStatus.textContent=message;storageStatus.dataset.tone=tone;
