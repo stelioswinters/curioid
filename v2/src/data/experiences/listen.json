@@ -6,7 +6,8 @@
     "category": "listen",
     "icon": "♫",
     "featured": false,
-    "legacyPath": "music-audio-apps.html"
+    "legacyPath": "music-audio-apps.html",
+    "v2Path": "apps/dark-looper/"
   },
   {
     "id": "echonoise-os",
