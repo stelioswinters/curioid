@@ -20,19 +20,52 @@ function makeToneWav(durationSeconds = 0.35, sampleRate = 44100) {
 }
 async function installEditorVideoProbe(page) {
   await page.evaluate(() => {
-    const prototype = CanvasRenderingContext2D.prototype;
-    if (!window.__espenVideoProbeInstalled) {
-      const originalDrawImage = prototype.drawImage;
-      prototype.drawImage = function (source, ...args) {
-        if (source instanceof HTMLVideoElement && source.src.startsWith('blob:')) {
-          window.__espenVideoElement = source;
-        }
-        return originalDrawImage.call(this, source, ...args);
-      };
-      window.__espenVideoProbeInstalled = true;
+    const prototype = HTMLMediaElement.prototype;
+    if (!window.__espenVideoSourceProbeInstalled) {
+      const descriptor = Object.getOwnPropertyDescriptor(prototype, 'src');
+      if (!descriptor?.get || !descriptor?.set) {
+        throw new Error('The browser does not expose a patchable media source property.');
+      }
+      Object.defineProperty(prototype, 'src', {
+        configurable: descriptor.configurable,
+        enumerable: descriptor.enumerable,
+        get: descriptor.get,
+        set(value) {
+          descriptor.set.call(this, value);
+          if (this instanceof HTMLVideoElement && typeof value === 'string' && value.startsWith('blob:')) {
+            window.__espenVideoElement = this;
+          }
+        },
+      });
+      window.__espenVideoSourceProbeInstalled = true;
     }
     window.__espenVideoElement = null;
   });
+}
+async function waitForEditorVideo(page, minimumReadyState, expectedWidth, timeout) {
+  try {
+    await page.waitForFunction(({ minimumReadyState, expectedWidth }) => {
+      const video = window.__espenVideoElement;
+      return video instanceof HTMLVideoElement
+        && video.readyState >= minimumReadyState
+        && (!expectedWidth || video.videoWidth === expectedWidth);
+    }, { minimumReadyState, expectedWidth }, { timeout });
+  } catch (error) {
+    const state = await page.evaluate(() => {
+      const video = window.__espenVideoElement;
+      return {
+        videoCaptured: video instanceof HTMLVideoElement,
+        src: video?.src || '',
+        readyState: video?.readyState ?? null,
+        networkState: video?.networkState ?? null,
+        width: video?.videoWidth ?? 0,
+        height: video?.videoHeight ?? 0,
+        status: document.querySelector('#statusBar')?.textContent || '',
+      };
+    });
+    throw new Error('Espen Pro relinked video did not reach the expected decoded state: '
+      + JSON.stringify(state) + '. ' + String(error instanceof Error ? error.message : error));
+  }
 }
 async function seekEditor(page, seconds) {
   await page.locator('#scrubber').evaluate((element, value) => {
@@ -795,8 +828,8 @@ try {
   await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Relinked 2 clip segment(s) from 1 source file(s).'), null, { timeout: 15000 });
   const relinkStart = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.find(item => item.kind === 'video')?.start || 0);
   await seekEditor(page, relinkStart + 0.1);
-  await page.waitForFunction(() => window.__espenVideoElement?.readyState >= 1, null, { timeout: 15000 });
-  await page.waitForFunction(() => window.__espenVideoElement?.readyState >= 2 && window.__espenVideoElement?.videoWidth === 160, null, { timeout: 20000 });
+  await waitForEditorVideo(page, 1, 0, 15000);
+  await waitForEditorVideo(page, 2, 160, 20000);
   const manuallyRelinked = await page.evaluate(() => {
     const media = window.__espenVideoElement;
     return {
