@@ -4,7 +4,7 @@
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
-**Latest application source head:** `27020939a3843d06dd28076a8b21beef6da982ba` (push and PR acceptance both passed, 53/53 steps each)
+**Latest accepted application and release-package source head:** `5916f5c680932fc60f57516f32093929c21fe6ce` (push workflow [49111571354](https://github.com/stelioswinters/curioid/actions/runs/49111571354) and PR workflow [49111573028](https://github.com/stelioswinters/curioid/actions/runs/49111573028) both passed 53/53 steps)
 
 This is the sole active implementation checkpoint. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
@@ -19,11 +19,11 @@ This is the sole active implementation checkpoint. The 12 December checkpoint an
 
 ## 2. Latest exact-head acceptance
 
-The latest application source head is
-`27020939a3843d06dd28076a8b21beef6da982ba`.
+The latest accepted application and release-package source head is
+`5916f5c680932fc60f57516f32093929c21fe6ce`.
 
-- Push workflow [49102049503](https://github.com/stelioswinters/curioid/actions/runs/49102049503) and PR workflow [49102054237](https://github.com/stelioswinters/curioid/actions/runs/49102054237) both completed successfully on this exact source head. Each workflow passed all 53 steps.
-- Acceptance includes source contracts, ownership and migration checks, strict Astro validation, static build, app browser suites, imported legacy app preservation, responsive visual captures at four viewport sizes and combined static release candidate assembly.
+- Push workflow [49111571354](https://github.com/stelioswinters/curioid/actions/runs/49111571354) and PR workflow [49111573028](https://github.com/stelioswinters/curioid/actions/runs/49111573028) both completed successfully on this exact head. Each workflow passed all 53 steps.
+- Acceptance includes source contracts, dependency installation from the committed npm lockfile with `npm ci`, ownership and migration checks, strict Astro validation, static build, app browser suites, imported legacy app preservation, responsive visual captures at four viewport sizes and combined static release candidate assembly.
 - Food Foundry 2.1 unit and Chromium checks passed on this exact head. Coverage includes legacy read-only migration, 141 ingredients, 259 authored pairs, stable discovery chains, market and Expedition separation, desktop shortcuts, icon layout, theme and Help, Recipe Library search, owner-scoped backup export/import, full restore, reload after backup restore, and rollback of an interrupted restore.
 - The backup-generation migration fix keeps the original read-only migration marker and source keys intact while accepting three mutually consistent, validated backup records after restore.
 - The homepage capture harness and Espen Pro browser wait are corrected and covered by the final successful workflows.
@@ -176,12 +176,24 @@ Do not change production hosting, DNS, Pages settings, Cloudflare, caches or vis
 
 ## 8. Latest verified handover checkpoint, 13 December 2026
 
-- Exact application source head: `27020939a3843d06dd28076a8b21beef6da982ba`.
-- Exact push workflow: `49102049503`, success, 53/53 steps.
-- Exact PR workflow: `49102054237`, success, 53/53 steps.
-- Food Foundry 2.1 desktop workspace, preferences, recipe search and journaled backup restore are implemented and covered by passing unit and Chromium acceptance.
-- The interrupted restore test confirms that a partially written backup is rolled back on app restart. Backup import after a restore also passes the next-start migration validation while retaining the original legacy-source marker and localStorage keys.
-- The screenshot harness passed all four responsive viewport captures. The combined static release candidate and screenshot comparison were uploaded as CI artifacts, not deployed.
+- Accepted application and release-package source head: `5916f5c680932fc60f57516f32093929c21fe6ce`.
+- Exact push workflow: [49111571354](https://github.com/stelioswinters/curioid/actions/runs/49111571354), success, 53/53 steps.
+- Exact PR workflow: [49111573028](https://github.com/stelioswinters/curioid/actions/runs/49111573028), success, 53/53 steps.
+- Both workflows installed the 401-package lockfile with `npm ci --no-audit --no-fund`.
+- The full static build, combined release assembly, all migrated app browser checks, storage recovery tests, responsive visual captures and final artifact uploads passed.
+- The combined release artifact contains 184 entries. Its ZIP was downloaded and inspected directly: zero entries are under `legacy-reference/`. The corrected artifact is 4,548,566 bytes, compared with 8,546,299 bytes for the previous package that contained the protected comparison checkout.
 - PR #56 remains open and unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3`. No live website, hosting, DNS, Pages settings, Cloudflare, cache or visitor data was changed.
 - Current application source is CI-verified. Human Food Foundry balance and enjoyment testing, physical-device/accessibility review and owner-side release checks remain pending.
 - Exact next priority: human Food Foundry balance and enjoyment review, then continue the next unfinished Roadmap 6.3 item.
+
+## 9. Release packaging and dependency determinism fixes, 13 December 2026
+
+- The combined-release assembler now excludes the root `legacy-reference/` checkout used only for protected-source visual comparison.
+- The release-assembler verifier creates a nested CI-only file under that directory and asserts it cannot appear in the deployable output. The regression test passes.
+- The exact combined release artifact from source head `5916f5c680932fc60f57516f32093929c21fe6ce` was downloaded and inspected. It contains 184 entries and zero `legacy-reference/` entries.
+- The incomplete workflow path filters were removed. Pushes to the active rebuild branch and pull requests targeting `main` now trigger the full workflow, including changes to root-level metadata, manifests, icons, sitemap, robots and other static assets.
+- `v2/package-lock.json` is committed. It uses npm lockfile version 3 and pins 401 packages with resolved package locations and integrity hashes. Its root dependency versions match `v2/package.json`.
+- The lockfile was generated using the workflow's pinned Node.js 22.23.4 environment. The one-time branch bootstrap committed it and successfully ran `npm ci`. The permanent workflow now uses `npm ci --no-audit --no-fund` and has read-only `contents: read` permissions. No persistent write-enabled dependency bootstrap remains.
+- `v2/README.md` now uses `npm ci`, reflects the 54 primary experiences and 15 nested studio modes, describes 16 featured experiences in four four-card turns, and documents the explicit release exclusion.
+- The quality-revamp and legacy migration state is unchanged. This batch only tightens release assembly, regression coverage, CI triggers, dependency reproducibility and project records.
+- PR #56 remains the only active rebuild review, open and unmerged. `main` and the live website remain untouched.
