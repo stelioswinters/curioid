@@ -435,13 +435,49 @@ export async function initializeFoodFoundryMigration(storage: AppStorage, legacy
       throw new Error('Food Foundry has an unsupported migration journal. Existing records were left untouched.');
     }
     if (marker.status === 'committed') {
-      for (const id of ['cookbook', 'expedition', 'preferences']) {
-        const record = await storage.getRecord(id);
-        if (!record || !isPlainRecord(record.payload) || record.payload.migrationId !== marker.migrationId) {
-          throw new Error('Food Foundry migration journal is committed but ' + id + ' is missing or belongs to another import. Recovery is required.');
+      const [cookbook, expedition, preferences] = await Promise.all([
+        storage.getRecord('cookbook'),
+        storage.getRecord('expedition'),
+        storage.getRecord('preferences'),
+      ]);
+      if (cookbook && expedition && preferences &&
+          isPlainRecord(cookbook.payload) && cookbook.payload.format === 'curioid-food-foundry-cookbook' &&
+          cookbook.payload.version === 1 && isPlainRecord(cookbook.payload.state) &&
+          isPlainRecord(expedition.payload) && expedition.payload.format === 'curioid-food-foundry-expedition' &&
+          expedition.payload.version === 1 && isPlainRecord(expedition.payload.store) &&
+          isPlainRecord(preferences.payload) && preferences.payload.format === 'curioid-food-foundry-preferences' &&
+          preferences.payload.version === 1 && isPlainRecord(preferences.payload.preferences)) {
+        const recordMigrationIds = [
+          cookbook.payload.migrationId,
+          expedition.payload.migrationId,
+          preferences.payload.migrationId,
+        ];
+        if (recordMigrationIds.every(id => id === marker.migrationId)) {
+          validateV2State(cookbook.payload.state);
+          validateExpedition(expedition.payload.store);
+          validatePreferences(
+            String(preferences.payload.preferences.theme),
+            JSON.stringify(preferences.payload.preferences.iconLayout),
+          );
+          return { status: 'committed', migrationId: marker.migrationId, sourceFormat: marker.sourceFormat as FoodFoundryMigrationPlan['sourceFormat'], alreadyMigrated: true };
+        }
+        // A validated 2.1 recovery import replaces these three owner records
+        // together but deliberately leaves the original legacy-source marker
+        // and its read-only source keys intact.
+        const backupMigrationId = recordMigrationIds[0];
+        if (typeof backupMigrationId === 'string' &&
+            /^food-foundry-backup-[a-f0-9]{16}$/.test(backupMigrationId) &&
+            recordMigrationIds.every(id => id === backupMigrationId)) {
+          validateV2State(cookbook.payload.state);
+          validateExpedition(expedition.payload.store);
+          validatePreferences(
+            String(preferences.payload.preferences.theme),
+            JSON.stringify(preferences.payload.preferences.iconLayout),
+          );
+          return { status: 'committed', migrationId: backupMigrationId, sourceFormat: 'v2', alreadyMigrated: true };
         }
       }
-      return { status: 'committed', migrationId: marker.migrationId, sourceFormat: marker.sourceFormat as FoodFoundryMigrationPlan['sourceFormat'], alreadyMigrated: true };
+      throw new Error('Food Foundry migration journal is committed but the Cookbook, Expedition or preferences belong to an unsupported import. Existing records were preserved.');
     }
   }
   const snapshot = readFoodFoundryLegacySources(legacyStorage);
