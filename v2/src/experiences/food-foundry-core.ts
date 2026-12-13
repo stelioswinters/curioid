@@ -79,7 +79,7 @@ function isPlainRecord(value: unknown): value is PlainRecord {
 function boundedString(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.length <= max;
 }
-function boundedArray(value: unknown, max: number, valid: (item: unknown) => boolean, label: string): asserts value is unknown[] {
+function boundedArray(value: unknown, max: number, valid: (item: unknown) => boolean, label: string): void {
   if (value === undefined) return;
   if (!Array.isArray(value) || value.length > max || !value.every(valid)) throw new Error('Food Foundry ' + label + ' is malformed or exceeds its safe limit.');
 }
@@ -182,10 +182,10 @@ function validateV2State(value: unknown): PlainRecord {
   if (value.game !== undefined && value.game !== null) {
     const game = value.game;
     if (!isPlainRecord(game) || game.schemaVersion !== 1 ||
-        !Number.isFinite(Number(game.flavor)) || !Number.isFinite(Number(game.lifetimeFlavor)) ||
-        !Number.isFinite(Number(game.passiveBase)) || !Array.isArray(game.paidPairs) || game.paidPairs.length > MAX_PAIRS ||
-        !Array.isArray(game.ownedRules) || game.ownedRules.length > 50 ||
-        !Array.isArray(game.equippedRules) || game.equippedRules.length > 5) {
+        !Number.isFinite(Number(game.flavor)) || Number(game.flavor) < 0 || !Number.isFinite(Number(game.lifetimeFlavor)) || Number(game.lifetimeFlavor) < 0 ||
+        !Number.isFinite(Number(game.passiveBase)) || Number(game.passiveBase) < 0 || !Array.isArray(game.paidPairs) || game.paidPairs.length > MAX_PAIRS || game.paidPairs.some(pair => !boundedString(pair, 260)) ||
+        !Array.isArray(game.ownedRules) || game.ownedRules.length > 50 || game.ownedRules.some(rule => !boundedString(rule, 80)) ||
+        !Array.isArray(game.equippedRules) || game.equippedRules.length > 5 || game.equippedRules.some(rule => !boundedString(rule, 80))) {
       throw new Error('The saved Food Foundry Kitchen Market progress is malformed.');
     }
   }
@@ -195,8 +195,9 @@ function validateV2State(value: unknown): PlainRecord {
 }
 function validateV1State(value: unknown, now: number): PlainRecord {
   if (!isPlainRecord(value) || !Array.isArray(value.recipes) || value.recipes.length > 200 ||
-      !value.recipes.every(recipe => isPlainRecord(recipe) && typeof recipe.name === 'string' &&
-        Array.isArray(recipe.ingredients) && recipe.ingredients.length <= 8 && String(recipe.id || '').startsWith('found-'))) {
+      !value.recipes.every(recipe => isPlainRecord(recipe) && typeof recipe.name === 'string' && recipe.name.trim().length > 0 && recipe.name.length <= 500 &&
+        Array.isArray(recipe.ingredients) && recipe.ingredients.length <= 8 && recipe.ingredients.every(id => typeof id === 'string' && id.length > 0 && id.length <= 128) &&
+        String(recipe.id || '').startsWith('found-'))) {
     throw new Error('The earlier Food Foundry cookbook uses an unsupported or damaged recipe format. Its original bytes were left untouched.');
   }
   const items: Record<string, JsonValue> = {};
@@ -210,7 +211,7 @@ function validateV1State(value: unknown, now: number): PlainRecord {
       kind: 'dish',
       summary: typeof recipe.summary === 'string' ? recipe.summary.replace(/[<>\u0000-\u001f]/g, '').slice(0, 1000) : 'A recipe carried forward from your earlier cookbook.',
       method: typeof recipe.method === 'string' ? recipe.method.replace(/[<>\u0000-\u001f]/g, '').slice(0, 500) : 'Prepare the ingredients using the method in your earlier discovery.',
-      recipeInputs: (recipe.ingredients as unknown[]).filter((entry): entry is string => typeof entry === 'string').slice(0, 8),
+      recipeInputs: (recipe.ingredients as string[]).slice(0, 8),
       depth: 1,
       rarity: 'uncommon',
       origin: 'legacy',
@@ -360,7 +361,10 @@ export async function initializeFoodFoundryMigration(storage: AppStorage, legacy
   if (existingMarker) {
     const marker = existingMarker.payload;
     if (!isPlainRecord(marker) || marker.format !== 'curioid-food-foundry-migration' || marker.version !== 1 ||
-        typeof marker.migrationId !== 'string' || !['preparing', 'committed'].includes(String(marker.status))) {
+        typeof marker.migrationId !== 'string' || !/^food-foundry-readonly-[a-f0-9]{16}$/.test(marker.migrationId) ||
+        !['v2', 'v1', 'empty'].includes(String(marker.sourceFormat)) || !Array.isArray(marker.sourceKeys) || marker.sourceKeys.length > 4 ||
+        marker.sourceKeys.some(key => typeof key !== 'string' || !Object.values(FOOD_FOUNDRY_LEGACY_KEYS).includes(key as typeof FOOD_FOUNDRY_LEGACY_KEYS[keyof typeof FOOD_FOUNDRY_LEGACY_KEYS])) ||
+        !isPlainRecord(marker.sourceBytes) || !['preparing', 'committed'].includes(String(marker.status))) {
       throw new Error('Food Foundry has an unsupported migration journal. Existing records were left untouched.');
     }
     if (marker.status === 'committed') {
