@@ -43,6 +43,20 @@ for (const [index, tag] of cacheTags.entries()) {
   if (tag[1] !== runtimeHash) failures.push('index.html runtime cache version ' + (index + 1) + ' mismatch. Declared=' + tag[1] + ', actual=' + runtimeHash);
 }
 
+
+const coreSource = await read('runtime/projects/projects-core.js');
+const coreHash = hex(digest('sha256', coreSource));
+const coreIntegrity = sri('sha384', coreSource);
+const coreDeclaration = runtime.match(/file: "runtime\/projects\/projects-core\.js", hash: "([a-f0-9]{64})", integrity: "(sha384-[^"]+)"/);
+const corePrefetchHash = runtime.match(/file: "runtime\/projects\/projects-core\.js", hash: "([a-f0-9]{64})", as: "script"/);
+assert.ok(coreDeclaration && corePrefetchHash, 'Project core must have script and prefetch integrity declarations.');
+console.log('projects-core.js SHA-256 actual: ' + coreHash);
+console.log('projects-core.js SRI actual: ' + coreIntegrity);
+if (coreDeclaration[1] !== coreHash || coreDeclaration[2] !== coreIntegrity || corePrefetchHash[1] !== coreHash) {
+  failures.push('Project core manifest mismatch. Loader hash=' + coreDeclaration[1] + ', actual=' + coreHash +
+    '; loader SRI=' + coreDeclaration[2] + ', actual=' + coreIntegrity + '; prefetch hash=' + corePrefetchHash[1]);
+}
+
 const styleSource = await read('runtime/projects/projects-styles.css');
 const styleHash = hex(digest('sha256', styleSource));
 const styleIntegrity = sri('sha384', styleSource);
