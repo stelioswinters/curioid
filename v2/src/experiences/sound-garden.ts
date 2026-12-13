@@ -527,7 +527,7 @@ export function createSoundGardenModule():ExperienceModule{
         const ensureLexicon=async()=>{
           const lexWindow=window as SoundGardenWindow;
           if(lexWindow.CURIOID_WORD_INTELLIGENCE?.lookup)return lexWindow.CURIOID_WORD_INTELLIGENCE;
-          lexWindow.CURIOID_PROJECT_ASSET_BASE_URL='/curioid/generated/';
+          lexWindow.CURIOID_PROJECT_ASSET_BASE_URL=new URL('/curioid/generated/',window.location.href).href;
           let script=document.querySelector<HTMLScriptElement>('script[data-curioid-sound-garden-lexicon]');
           if(!script){
             script=document.createElement('script');
