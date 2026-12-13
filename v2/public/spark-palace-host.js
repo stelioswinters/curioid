@@ -3,6 +3,7 @@
   const frame = document.getElementById('spark-palace-game');
   const status = document.getElementById('spark-palace-host-status');
   const wallet = window.CurioidPalaceWallet;
+  const anomalies = window.CurioidAnomalies;
   const DAILY_KEY = 'curioid-spark-palace-daily-spark-v1';
   const WALLET_KEY = 'curioid-spark-palace-bankroll-v1';
   const LOCK_KEY = 'curioid:spark-palace-wallet:v1';
@@ -177,14 +178,15 @@
     }
     initialized = true;
     const daily = dailySnapshot();
+    const anomalySnapshot = anomalies?.snapshot ? anomalies.snapshot() : { available: false, mode: 'off', notes: [] };
     safePost({
       type: 'wallet-ready',
       balance: snapshot.balance,
       practiceRefillAvailable: snapshot.practiceRefillAvailable === true,
       profile: wallet.getGameProfile(),
       palaceRun: wallet.getPalaceRun(),
-      anomalyMode: 'off',
-      anomalyIds: [],
+      anomalyMode: anomalySnapshot.available ? anomalySnapshot.mode : 'off',
+      anomalyIds: anomalySnapshot.available ? anomalySnapshot.notes.filter(note => note.sourceProjectId === 'spark-palace').map(note => note.eventId).slice(0, 20) : [],
       dailySparkAvailable: daily.available,
       dailySparkClaimedToday: daily.claimedToday,
       dailySparkReason: daily.reason,
@@ -254,7 +256,14 @@
       return;
     }
     if (message.type === 'anomaly-file') {
-      safePost({ type: 'anomaly-filed', requestId: message.requestId, eventId: message.eventId, ok: false, reason: 'Field Notes filing is not connected in the standalone Spark Palace route.' });
+      if (!anomalies?.file || typeof message.requestId !== 'string' || typeof message.eventId !== 'string' || typeof message.trigger !== 'string') {
+        safePost({ type: 'anomaly-filed', requestId: message.requestId, eventId: message.eventId, ok: false, reason: 'The Field Notes service is unavailable.' });
+        return;
+      }
+      const result = await anomalies.file(message.eventId, { explicit: true, sourceProjectId: 'spark-palace', trigger: message.trigger });
+      const snapshot = anomalies.snapshot();
+      safePost({ type: 'anomaly-filed', requestId: message.requestId, eventId: message.eventId, ok: result.ok === true, duplicate: result.duplicate === true, reason: result.reason || '' });
+      if (result.ok === true && !result.duplicate) safePost({ type: 'wallet-balance', balance: (await wallet.snapshot()).balance, practiceRefillAvailable: false, dailySparkAvailable: dailySnapshot().available, dailySparkClaimedToday: dailySnapshot().claimedToday, dailySparkReason: dailySnapshot().reason, dailySparkAmount: DAILY_AMOUNT, anomalyMode: snapshot.mode, anomalyIds: snapshot.notes.filter(note => note.sourceProjectId === 'spark-palace').map(note => note.eventId).slice(0, 20) });
     }
   }
   function onReady(event) {

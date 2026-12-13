@@ -11,6 +11,7 @@ const run = spawnSync(process.execPath, ['scripts/build-spark-palace.mjs'], { cw
 assert.equal(run.status, 0, run.stderr || run.stdout || 'Spark Palace builder failed.');
 const html = await readFile(path.join(root, 'public/games/spark-palace.html'), 'utf8');
 const wallet = await readFile(path.join(root, 'public/runtime/services/spark-wallet.js'), 'utf8');
+const anomalies = await readFile(path.join(root, 'public/runtime/services/curioid-anomaly-engine.js'), 'utf8');
 const adapter = await readFile(path.join(root, 'public/games/apps/spark-palace/spark-palace-run-adapters.js'), 'utf8');
 const artwork = await readFile(path.join(root, 'public/games/apps/spark-palace/spark-palace-bankroll-vault.webp'));
 const host = await readFile(path.join(root, 'public/spark-palace-host.js'), 'utf8');
@@ -32,12 +33,14 @@ assert.ok(host.includes('curioid:spark-palace-wallet:v1'), 'Daily claims must se
 assert.equal(host.includes('curioid-spark-wallet-v1'), false, 'The Palace host must not modify the general site Sparks ledger.');
 assert.ok(host.includes("event.origin !== 'null'") && host.includes("message.hostToken !== hostToken") && host.includes("event.source !== frame?.contentWindow"), 'The wallet channel must verify its sandbox origin, host token and source window.');
 assert.ok(host.includes('daily-spark:'), 'The daily reward must use an idempotent transaction record.');
+assert.ok(host.includes('anomalies.file') && anomalies.includes('CurioidAnomalies'), 'Optional Spark Palace discoveries must retain their shared Field Notes integration.');
+assert.ok(route.includes('apps/field-notes/'), 'The standalone Palace host should link back to Field Notes.');
 assert.ok(route.includes('sandbox="allow-scripts allow-downloads"'), 'The Palace game must stay in an opaque-origin script sandbox.');
 assert.ok(route.includes('referrerpolicy="strict-origin"'), 'The child-to-host handshake must receive only the parent origin.');
 assert.ok(games.some(item => item.id === 'spark-palace' && item.v2Path === 'apps/spark-palace/'), 'The canonical Games registry must point to the 2.1 route.');
 assert.ok(packageJson.scripts['build:spark-palace'] && packageJson.scripts['check:spark-palace'] && packageJson.scripts['check:spark-palace-browser'], 'Spark Palace build and acceptance scripts must be registered.');
 assert.ok(artwork.length > 10000, 'Spark Palace vault artwork was not copied.');
-for (const [label, value] of [['HTML', html], ['wallet', wallet], ['adapter', adapter], ['host', host], ['route', route]]) {
+for (const [label, value] of [['HTML', html], ['wallet', wallet], ['adapter', adapter], ['anomalies', anomalies], ['host', host], ['route', route]]) {
   assert.equal(value.includes(String.fromCharCode(8212)), false, label + ' contains an em dash.');
 }
 assert.ok(!/streak|reminder|daily-maintenance/i.test(host), 'The Palace retention reward must not introduce streaks or reminders.');

@@ -28,6 +28,7 @@ function replaceAllRequired(source, before, after, label) {
 let html = await read('spark-palace.html');
 const adapter = await read('apps/spark-palace/spark-palace-run-adapters.js');
 const wallet = await read('runtime/services/spark-wallet.js');
+const anomaly = await read('runtime/services/curioid-anomaly-engine.js');
 const artwork = await readFile(path.join(repoRoot, 'apps/spark-palace/spark-palace-bankroll-vault.webp'));
 
 assert.ok(html.includes('id="spark-balance"'), 'Original House Chips display is missing.');
@@ -37,6 +38,7 @@ assert.ok(adapter.includes('API_VERSION = 2'), 'Original Spark Palace run adapte
 assert.ok(wallet.includes('curioid-spark-palace-bankroll-v1'), 'Original House Chips ledger key is missing.');
 assert.ok(wallet.includes('curioid-spark-palace-profile-v1'), 'Original Palace profile key is missing.');
 assert.ok(wallet.includes('curioid-spark-palace-run-v1'), 'Original expedition key is missing.');
+assert.ok(anomaly.includes('curioid-anomaly-state-v1') && anomaly.includes('CurioidAnomalies'), 'The shared Field Notes service contract is missing.');
 
 const dailyButton = '      <button class="btn daily-spark-button" id="btn-daily-spark" type="button" aria-live="polite" aria-label="Daily Spark, claim 100 House Chips">✦ Daily Spark +100</button>\n';
 html = replaceOnce(
@@ -92,10 +94,12 @@ html = html.replace(cspMatch[0], cspMatch[1] + updatedCsp + cspMatch[3]);
 assert.equal(html.includes(String.fromCharCode(8212)), false, 'The generated Spark Palace page contains an em dash.');
 assert.equal(adapter.includes(String.fromCharCode(8212)), false, 'The Spark Palace adapter contains an em dash.');
 assert.equal(wallet.includes(String.fromCharCode(8212)), false, 'The House Chips service contains an em dash.');
+assert.equal(anomaly.includes(String.fromCharCode(8212)), false, 'The Field Notes service contains an em dash.');
 
 await write('games/spark-palace.html', html);
 await write('games/apps/spark-palace/spark-palace-run-adapters.js', adapter);
 await write('runtime/services/spark-wallet.js', wallet);
+await write('runtime/services/curioid-anomaly-engine.js', anomaly);
 const artworkTarget = path.join(v2Root, 'public/games/apps/spark-palace/spark-palace-bankroll-vault.webp');
 await mkdir(path.dirname(artworkTarget), { recursive: true });
 await writeFile(artworkTarget, artwork);
