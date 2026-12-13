@@ -144,7 +144,13 @@ try {
 
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
   await page.setViewportSize({ width: 1280, height: 900 });
+  const settings = page.locator('#homepage-settings');
+  if (!(await settings.evaluate(element => element.open))) {
+    await settings.locator('summary').click();
+  }
   await page.locator('#homepage-mode-advanced').click();
+  assert.equal(await settings.evaluate(element => element.open), false,
+    'Selecting Expert mode through Settings should close the menu.');
   await page.locator('#catalogue-search').fill('Dream Index');
   const launch = await page.locator('[data-experience-card] .catalogue-card-main')
     .filter({ hasText: 'Dream Index' }).getAttribute('href');
