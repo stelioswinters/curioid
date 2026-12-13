@@ -45,6 +45,11 @@ jobs:
       - name: Install foundation dependencies
         working-directory: v2
         run: npm ci --no-audit --no-fund
+      - name: Disable unrelated Microsoft apt feed on the ephemeral runner
+        run: |
+          while IFS= read -r source; do
+            sudo rm -f "$source"
+          done < <(grep -rl 'packages.microsoft.com' /etc/apt/sources.list.d 2>/dev/null || true)
       - name: Install Chromium for responsive capture
         working-directory: v2
         run: npx playwright install --with-deps chromium
