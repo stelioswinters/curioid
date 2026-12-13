@@ -26,6 +26,8 @@ try {
   assert.match((await page.locator('[data-idea-method-label]').textContent()) || '', /scamper/i);
   assert.ok((await page.locator('[data-idea-first]').textContent())!.length > 8);
   assert.ok((await page.locator('[data-idea-test]').textContent())!.length > 8);
+  await page.locator('[data-action="idea-sound"]').click();
+  assert.match((await page.locator('[data-idea-status]').textContent()) || '', /Sound echoes for/);
   await page.locator('[data-action="idea-save"]').click();
   await page.waitForFunction(() => document.querySelector('[data-idea-saved]')?.getAttribute('data-seed-count') === '2');
   const savedTitle = await page.locator('[data-idea-title]').textContent();

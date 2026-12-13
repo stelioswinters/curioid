@@ -193,6 +193,41 @@ export function validateIdeaCollection(value: unknown): IdeaCollection {
 export function createIdeaCollection(seeds: readonly IdeaSeed[] = []): IdeaCollection {
   return validateIdeaCollection({ version: 2, legacyReviewed: true, seeds: [...seeds] });
 }
+
+const LOCAL_SOUND_WORDS = [
+  'amber','anchor','apple','archive','ash','atlas','awake','bell','bloom','blue',
+  'bloom','book','brass','bright','brook','button','candle','canyon','catalogue','change',
+  'chime','cinder','circle','clay','clock','cloud','compass','copper','coral','cradle',
+  'crane','creak','cricket','crystal','current','day','drift','drum','dust','echo',
+  'ember','engine','feather','field','flower','frame','glass','glow','gold','grain',
+  'green','grove','hall','hollow','home','hush','ink','island','ivory','june',
+  'key','kindle','lace','lamp','lantern','leaf','letter','light','little','lumen',
+  'map','marble','memory','metal','midnight','mirror','mist','museum','murmur','needle',
+  'night','north','note','ocean','olive','orbit','paper','petal','picture','plum',
+  'pocket','quiet','ribbon','river','room','rust','salt','shadow','signal','silver',
+  'small','snow','soft','sound','space','static','stone','story','summer','thread',
+  'time','tide','tin','velvet','violet','warm','water','weather','window','wire',
+  'wish','wood','yellow','zinc',
+];
+export interface IdeaSoundCompanions {
+  readonly target: string;
+  readonly syllables: number;
+  readonly nearRhymes: readonly string[];
+  readonly alliterations: readonly string[];
+}
+export function findIdeaSoundCompanions(subject: string): IdeaSoundCompanions | null {
+  const tokens = subject.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) ?? [];
+  const target = tokens.at(-1)?.toLowerCase() ?? '';
+  if (!target) return null;
+  const vowelGroups = target.match(/[aeiouy]+/g);
+  const syllables = Math.max(1, vowelGroups?.length ?? 1);
+  const ending = target.length >= 4 ? target.slice(-2) : target.slice(-1);
+  const nearRhymes = LOCAL_SOUND_WORDS.filter(word => word !== target && word.length > 2 && word.slice(-ending.length) === ending).slice(0, 6);
+  const first = target[0];
+  const alliterations = LOCAL_SOUND_WORDS.filter(word => word !== target && word[0] === first && word.length > 2).slice(0, 6);
+  return { target, syllables, nearRhymes, alliterations };
+}
+
 export function createIdeaSeed(options: IdeaSeedOptions, random: () => number = Math.random): IdeaSeed {
   if (!Number.isSafeInteger(options.number) || options.number < 1) throw new RangeError('Idea numbers must be positive safe integers.');
   const anchor = bounded(options.anchor, 180);

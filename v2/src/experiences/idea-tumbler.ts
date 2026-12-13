@@ -4,7 +4,7 @@ import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
 import {
   createIdeaCollection, createIdeaSeed, ideaByteLength, ideaSeedCopyText,
-  parseLegacyIdeaSeeds, validateIdeaCollection, IDEA_METHODS,
+  parseLegacyIdeaSeeds, validateIdeaCollection, findIdeaSoundCompanions,
   type IdeaCollection, type IdeaMethod, type IdeaSeed,
 } from './idea-tumbler-engine.ts';
 
@@ -86,8 +86,8 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
       let collection = createIdeaCollection();
       let record: StoredRecord | null = null;
       let current: IdeaSeed | null = null;
-      let readOnly = false, disposed = false, savePending = false, soundPending = false;
-      let recoveryRaw: string | null = null, recoverySource = LEGACY_KEY, counter = 1, soundRevision = 0;
+      let readOnly = false, disposed = false, savePending = false;
+      let recoveryRaw: string | null = null, recoverySource = LEGACY_KEY, counter = 1;
       const listeners = new AbortController();
       const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('curioid:idea-tumbler:seeds:v1') : null;
       const stale = () => disposed || context.signal.aborted;
@@ -272,34 +272,15 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
         downloadJson({ format: 'curioid-idea-tumbler', version: 2, exportedAt: new Date().toISOString(), collection }, 'curioid-idea-seeds.json');
         setStatus('Your saved seed collection was exported as JSON.', 'good');
       };
-      const findSound = async () => {
-        if (!current || soundPending) return;
-        const revision = ++soundRevision;
-        const target = (current.subject.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) ?? []).at(-1)?.toLowerCase();
-        if (!target) { setStatus('This seed has no usable subject word for sound discovery.', 'bad'); return; }
-        soundPending = true; soundButton!.disabled = true; setStatus('Looking for local sound companions…');
-        try {
-          const services = (window as unknown as { CurioidWordServices?: { ensure?: () => Promise<{
-            lookup: (word: string) => { syllables: number; stress?: string } | null;
-            rhymes: (word: string, count: number) => Promise<string[]>;
-            alliterations: (word: string, count: number) => Promise<string[]>;
-          }> } }).CurioidWordServices;
-          if (!services?.ensure) throw new Error('The local word service is not available on this route.');
-          const service = await services.ensure();
-          if (stale() || revision !== soundRevision) return;
-          const info = service.lookup(target);
-          if (!info) throw new Error('That word is not in the local pronunciation register.');
-          const values = await Promise.all([service.rhymes(target, 6), service.alliterations(target, 6)]);
-          if (stale() || revision !== soundRevision) return;
-          const parts = [target + ' · ' + info.syllables + ' syllable(s)'];
-          if (values[0].length) parts.push('Rhymes: ' + values[0].join(', '));
-          if (values[1].length) parts.push('Shared opening sound: ' + values[1].join(', '));
-          setStatus(parts.join('  |  '), 'good');
-        } catch (error) {
-          if (!stale() && revision === soundRevision) setStatus('Sound companions unavailable: ' + safeError(error), 'bad');
-        } finally {
-          if (!stale() && revision === soundRevision) { soundPending = false; soundButton!.disabled = false; }
-        }
+      const findSound = () => {
+        if (!current) return;
+        const result = findIdeaSoundCompanions(current.subject);
+        if (!result) { setStatus('This seed has no usable subject word for sound discovery.', 'bad'); return; }
+        const parts = ['Sound echoes for ' + result.target + ' · about ' + result.syllables + ' syllable(s)'];
+        if (result.nearRhymes.length) parts.push('Near-rhymes: ' + result.nearRhymes.join(', '));
+        else parts.push('No close ending match in the local word set.');
+        if (result.alliterations.length) parts.push('Alliterations: ' + result.alliterations.join(', '));
+        setStatus(parts.join('  |  ') + '  |  Approximate creative prompts, not pronunciation results.', 'good');
       };
       try { await migrate(); }
       catch (error) {
@@ -321,7 +302,7 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
       copyButton!.addEventListener('click', () => { void copyCurrent(); }, { signal: listeners.signal });
       exportButton!.addEventListener('click', exportCurrent, { signal: listeners.signal });
       exportAllButton!.addEventListener('click', exportAll, { signal: listeners.signal });
-      soundButton!.addEventListener('click', () => { void findSound(); }, { signal: listeners.signal });
+      soundButton!.addEventListener('click', findSound, { signal: listeners.signal });
       channel?.addEventListener('message', event => {
         const data = event.data as { type?: string; collection?: unknown } | null;
         if (!data || data.type !== 'updated' || savePending) return;
@@ -333,11 +314,11 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
       context.signal.addEventListener('abort', () => listeners.abort(), { once: true });
       root.dataset.ideaReady = 'true';
       return {
-        pause() { soundRevision += 1; },
+        pause() { /* Sound suggestions are synchronous and local. */ },
         resume() { /* No timers or audio run in the background. */ },
         async save() { /* Every mutation commits immediately. */ },
         dispose() {
-          disposed = true; soundRevision += 1; listeners.abort(); channel?.close();
+          disposed = true; listeners.abort(); channel?.close();
           delete root.dataset.ideaReady;
         },
       };
