@@ -1,11 +1,13 @@
 import type { ExperienceContext, ExperienceModule } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
-import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
+import { assertJsonValue, type JsonValue, type StoredRecord } from '../lib/storage/model.ts';
 import { FOOD_FOUNDRY_EXPEDITION_ENGINE, type FoodFoundryExpeditionStore, type FoodFoundryExpeditionUpgradeId } from './food-foundry-expedition-engine.js';
 import {
   FOOD_FOUNDRY_MANIFEST,
   initializeFoodFoundryMigration,
+  prepareFoodFoundryBackupImport,
   readFoodFoundryLegacySources,
+  type FoodFoundryBackupImportPlan,
 } from './food-foundry-core.ts';
 import {
   FOOD_FOUNDRY_INGREDIENTS,
@@ -108,6 +110,69 @@ function readFoodFoundryWorkspacePreferences(payload:unknown):FoodFoundryWorkspa
     isPlainRecord(layout.itemPositions)?readPositions(layout.itemPositions,1500,8000,50000):null;
   if(!positions||!itemPositions)return null;
   return {theme:source.theme,iconLayout:{mode:layout.mode,positions,itemPositions}};
+}
+
+
+type FoodFoundryRestoreRecordId = 'cookbook' | 'expedition' | 'preferences';
+const FOOD_FOUNDRY_RESTORE_RECORD_IDS: readonly FoodFoundryRestoreRecordId[] = ['cookbook','expedition','preferences'];
+interface FoodFoundryRestoreJournal {
+  format: 'curioid-food-foundry-restore-journal';
+  version: 1;
+  transactionId: string;
+  status: 'pending';
+  startedAt: string;
+  before: Record<FoodFoundryRestoreRecordId,{updatedAt:string;payload:JsonValue}>;
+  targetHashes: Record<FoodFoundryRestoreRecordId,string>;
+}
+function foodFoundryPayloadJson(value:unknown):string {
+  const serialized=JSON.stringify(value);
+  if(typeof serialized!=='string')throw new Error('Food Foundry recovery data could not be serialized safely.');
+  return serialized;
+}
+function foodFoundrySamePayload(a:unknown,b:unknown):boolean {
+  try{return foodFoundryPayloadJson(a)===foodFoundryPayloadJson(b);}catch{return false;}
+}
+function foodFoundryPayloadFingerprint(value:unknown):string {
+  let hash=0xcbf29ce484222325n;
+  const mask=0xffffffffffffffffn;
+  for(const byte of new TextEncoder().encode(foodFoundryPayloadJson(value))){
+    hash^=BigInt(byte);
+    hash=(hash*0x100000001b3n)&mask;
+  }
+  return hash.toString(16).padStart(16,'0');
+}
+async function recoverPendingFoodFoundryRestore(storage:AppStorage):Promise<void> {
+  const journalRecord=await storage.getRecord('restore-journal');
+  if(!journalRecord)return;
+  const journal=journalRecord.payload;
+  if(!isPlainRecord(journal)||journal.format!=='curioid-food-foundry-restore-journal'||journal.version!==1||
+     typeof journal.transactionId!=='string'||!['pending','committed','rolled-back'].includes(String(journal.status))){
+    throw new Error('Food Foundry has an unsupported backup restore journal. Existing records were preserved.');
+  }
+  if(journal.status!=='pending')return;
+  if(!isPlainRecord(journal.before)||!isPlainRecord(journal.targetHashes)){
+    throw new Error('Food Foundry has an incomplete backup restore journal. Existing records were preserved.');
+  }
+  for(const id of FOOD_FOUNDRY_RESTORE_RECORD_IDS){
+    const previous=journal.before[id],targetHash=journal.targetHashes[id];
+    if(!isPlainRecord(previous)||typeof previous.updatedAt!=='string'||
+       typeof targetHash!=='string'||!/^[a-f0-9]{16}$/.test(targetHash)){
+      throw new Error('Food Foundry backup restore journal failed validation. Existing records were preserved.');
+    }
+    const current=await storage.getRecord(id);
+    if(!current)throw new Error('Food Foundry cannot recover an interrupted restore because '+id+' is missing.');
+    if(foodFoundrySamePayload(current.payload,previous.payload))continue;
+    if(foodFoundryPayloadFingerprint(current.payload)!==targetHash){
+      throw new Error('Food Foundry found a newer conflicting '+id+' record during restore recovery. It was not overwritten.');
+    }
+    const restored=await storage.compareAndPut(id,current.updatedAt,previous.payload as JsonValue);
+    if(!restored)throw new Error('Food Foundry could not safely roll back '+id+' after an interrupted restore.');
+  }
+  const finished=await storage.compareAndPut('restore-journal',journalRecord.updatedAt,{
+    format:'curioid-food-foundry-restore-journal',version:1,
+    transactionId:journal.transactionId,status:'rolled-back',rolledBackAt:new Date().toISOString(),
+  });
+  if(!finished)throw new Error('Food Foundry restored the previous records but could not finalize its recovery journal.');
 }
 
 export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
