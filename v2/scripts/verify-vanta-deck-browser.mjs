@@ -26,7 +26,8 @@ try {
   assert.equal(await page.locator('#zt-run-pc-btn').isVisible(), true);
   assert.equal(await page.locator('#zt-test-pad').getAttribute('role'), 'group');
   assert.equal(await page.locator('#zt-test-pad').getAttribute('tabindex'), '0');
-  assert.ok(await page.getByRole('link', { name: 'Original edition' }).getAttribute('href')?.includes('applications-tools-apps.html#vanta-deck'));
+  const originalHref = await page.getByRole('link', { name: 'Original edition' }).getAttribute('href');
+  assert.ok(originalHref?.includes('applications-tools-apps.html#vanta-deck'));
 
   await page.locator('#zt-run-pc-btn').click();
   await page.waitForFunction(() => {
