@@ -599,3 +599,39 @@ production authorization.
 PR #56 remains open and unmerged. `main` remains
 `8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification
 or production deployment was performed.
+
+## 15. STRATUM V 2.1 and new-games cleanup, 13 December 2026
+
+Active branch: `rebuild/curioid-2.0-foundation`.
+Active PR: #56, open and unmerged.
+STRATUM V is registered as stable ID `stratum-v`, Games category and standalone
+route `/curioid/apps/stratum-v/`. It is an experimental sound instrument, not
+a score-and-level game. It preserves five relic voices, vowel formants,
+Shepard/Risset depth, spatial controls, phase stages, Grain Freeze, hall space,
+Mimic, Scale Grid, master gain and a four-second tape loop. The app adds
+keyboard and screen-reader access, responsive touch layout, reduced-motion
+pacing and lifecycle-managed audio/rendering. Tape data remains in memory; no
+microphone, network, account or persistent user-data storage is introduced.
+
+Its deterministic Brotli build adapter restores the source from four text
+chunks and checks the reviewed output SHA-256. The active catalogue increases
+to 56 primary experiences and 19 Games. STRATUM V remains outside the featured
+carousel.
+
+The five earlier uploaded standalone imports now carry a shared
+reduced-motion and visibility/page-lifecycle support layer. Their source
+contract verifier now checks the lifecycle and CSS shims. Pale Canopy and
+Threshold retain their existing app-specific lifecycle and storage protections
+instead of receiving a duplicate generic shim.
+
+Exact next verification: run both push and PR workflows on the exact current
+source head. STRATUM V remains CI-pending until both pass. If a browser test
+finds a genuine defect, fix the root cause without weakening the assertion.
+Then continue the general audit across all eight user-supplied standalone
+games, retaining each game's existing save key, owner namespace, route and
+specialized recovery behavior.
+
+PR #56 remains open and unmerged. `main` remains
+`8f141263aebb0f1571b0f8c90673138dd288fad3`. No live-site edit, production
+deployment or merge was performed.
+

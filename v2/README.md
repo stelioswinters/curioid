@@ -19,7 +19,7 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 ## Current migration bridge
 
-- One registry supplies all six discovery categories, 55 primary experience IDs and 15 nested workspace modes.
+- One registry supplies all six discovery categories, 56 primary experience IDs and 15 nested workspace modes.
 - Stable legacy IDs remain intact. Dedicated top-level pages such as Espen Pro and THROAT keep their existing document paths.
 - Cross-discovery is metadata on the primary record. It does not duplicate an app or its storage owner.
 - Sandbox remains a hosted Doors98 builder, not another full desktop shell.
@@ -29,7 +29,7 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 - Static Astro shell with the original near-black and acid-lime CURIOID visual language, left-hand collection navigation and compact top bar.
 - Homepage flow preserving the hero, featured discovery, intent choices, time picks, connected workshops, Strange Discoveries, catalogue and links to the existing personal tools.
-- Homepage starts in Basic mode. It keeps the hero, featured carousel, intent choices and quick starts visible. The full 55-card catalogue, connected workshops, five-world story gallery, personal tools and migration detail appear in Expert mode. Search, intent cards and category shortcuts open Advanced mode automatically. All experiences remain reachable without presenting the full collection at once.
+- Homepage starts in Basic mode. It keeps the hero, featured carousel, intent choices and quick starts visible. The full 56-card catalogue, connected workshops, five-world story gallery, personal tools and migration detail appear in Expert mode. Search, intent cards and category shortcuts open Advanced mode automatically. All experiences remain reachable without presenting the full collection at once.
 - Basic mode includes a compact Expert-mode prompt and direct Field Notes and saved-project shortcuts. The six connected creative workshops use native expandable cards when Advanced mode is open.
 - Sixteen featured experiences in four four-card turns. The previous/next controls move by four, tablet displays two at once and phone displays one or two with native horizontal swipe within the same four-item turn.
 - Search across primary experiences and their nested-mode names, six category filters and functional intent-to-category navigation.
@@ -124,3 +124,33 @@ layout, keyboard tabs and live status labels are included.
 Current application/test source: `ee38fe5de67c4b6d938439492d5edccec5947b26`.
 Exact-head CI is pending. See the latest development handover for the active
 workflow IDs and the precise verification status.
+
+## STRATUM V 2.1 standalone game/instrument
+
+STRATUM V is included as a dedicated Games catalogue entry at
+`/curioid/apps/stratum-v/`, with stable ID `stratum-v`. It remains an
+experimental sound/visual instrument rather than a score/level game.
+
+The upgraded source retains its five relic voices, vowel formant interpolation,
+eerie semitone scale, Morph and Shepard/Risset depth, spatial voice movement,
+phase stages, Mimic, Scale Grid, Grain Freeze, hall space, master gain and
+four-second tape recording/loop playback. It adds accessible canvas instructions
+and application semantics, voice labels and pressed states, keyboard voice
+movement/mute, responsive phone controls, visible keyboard focus, touch-safe
+canvas interaction, reduced-motion pacing and lower-cost 2D rendering.
+
+Rendering and audio now pause when the document is hidden. BFCache page
+transitions suspend and resume safely; permanent page disposal aborts app-owned
+listeners, cancels rendering, closes the AudioContext and releases
+AudioWorklet resources. Tape data is in-memory only. The game adds no
+microphone permission, remote dependency, user-data persistence or account
+requirement.
+
+A deterministic Brotli build adapter reconstructs the exact asset at
+`public/games/stratum-v.html` and verifies the reviewed source checksum.
+
+The Games inventory now contains 19 entries and the active primary catalogue
+contains 56 experiences. STRATUM V is not featured and does not displace
+existing featured-card turns. Exact-head browser and full CI status must be
+confirmed in the latest GitHub handover before marking it verified.
+

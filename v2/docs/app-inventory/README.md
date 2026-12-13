@@ -2,7 +2,7 @@
 
 `src/data/experiences/*.json` is the canonical primary catalogue for the 2.0 shell. `src/data/workspace-modes.json` is the canonical nested-mode registry. `src/data/categories.json` defines the six discovery categories.
 
-The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus seven uploaded standalone games, for 55 primary experiences, alongside 15 nested workspace modes. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
+The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
 
 Do not rename an ID, change an old route, duplicate an experience or remove a nested mode without reviewing route compatibility, storage ownership and the source application. Category placement is discovery metadata only. Primary apps are counted once. Nested modes are counted separately.
 
@@ -44,3 +44,33 @@ layout, keyboard tabs and live status labels are included.
 Current application/test source: `ee38fe5de67c4b6d938439492d5edccec5947b26`.
 Exact-head CI is pending. See the latest development handover for the active
 workflow IDs and the precise verification status.
+
+## STRATUM V 2.1 standalone game/instrument
+
+STRATUM V is included as a dedicated Games catalogue entry at
+`/curioid/apps/stratum-v/`, with stable ID `stratum-v`. It remains an
+experimental sound/visual instrument rather than a score/level game.
+
+The upgraded source retains its five relic voices, vowel formant interpolation,
+eerie semitone scale, Morph and Shepard/Risset depth, spatial voice movement,
+phase stages, Mimic, Scale Grid, Grain Freeze, hall space, master gain and
+four-second tape recording/loop playback. It adds accessible canvas instructions
+and application semantics, voice labels and pressed states, keyboard voice
+movement/mute, responsive phone controls, visible keyboard focus, touch-safe
+canvas interaction, reduced-motion pacing and lower-cost 2D rendering.
+
+Rendering and audio now pause when the document is hidden. BFCache page
+transitions suspend and resume safely; permanent page disposal aborts app-owned
+listeners, cancels rendering, closes the AudioContext and releases
+AudioWorklet resources. Tape data is in-memory only. The game adds no
+microphone permission, remote dependency, user-data persistence or account
+requirement.
+
+A deterministic Brotli build adapter reconstructs the exact asset at
+`public/games/stratum-v.html` and verifies the reviewed source checksum.
+
+The Games inventory now contains 19 entries and the active primary catalogue
+contains 56 experiences. STRATUM V is not featured and does not displace
+existing featured-card turns. Exact-head browser and full CI status must be
+confirmed in the latest GitHub handover before marking it verified.
+

@@ -307,6 +307,15 @@
       "launch": "v2Path: apps/pale-canopy/",
       "asset": "v2/public/games/pale-canopy.html",
       "legacySaveKey": "pale_canopy_save_v10"
+    },
+    {
+      "id": "stratum-v",
+      "title": "STRATUM V",
+      "source": "user-uploaded standalone HTML",
+      "launch": "v2Path: apps/stratum-v/",
+      "asset": "Brotli source chunks under v2/src/assets/stratum-v, rebuilt as v2/public/games/stratum-v.html",
+      "category": "games",
+      "featured": false
     }
   ],
   "featuredAdditionOrder": [
@@ -317,17 +326,17 @@
     "tethered-void"
   ],
   "currentInventory": {
-    "primaryExperiences": 55,
+    "primaryExperiences": 56,
     "workspaceModes": 15,
     "categories": {
       "stories": 5,
       "web-experiments": 7,
-      "games": 18,
+      "games": 19,
       "digital-art": 12,
       "listen": 4,
       "creative-workspaces": 9
     },
-    "note": "The original v0.1.628 counts and primaryIds above remain a preserved archive baseline. The active catalogue contains 48 original experiences after the user-directed Aura Workbench retirement, plus the seven user-supplied standalone games. Retired IDs remain documented here for provenance and are not active catalogue entries."
+    "note": "The original v0.1.628 counts and primaryIds above remain a preserved archive baseline. The active catalogue contains 48 original experiences after the user-directed Aura Workbench retirement, plus eight user-supplied standalone games. Retired IDs remain documented here for provenance and are not active catalogue entries."
   },
   "migrations": {
     "gravity-garden": {
@@ -599,6 +608,22 @@
         "Local pronunciation data is pinned and loaded only for phrase planting. Listening Room uses local synthesis and never requests microphone access.",
         "Existing blooms play when touched; soil taps plant. Audio contexts, tone nodes, event listeners, render loops and resize observers are disposed with their mode.",
         "Current source/test head ee38fe5de67c4b6d938439492d5edccec5947b26. Exact-head full CI pending."
+      ]
+    },
+    "stratum-v": {
+      "status": "implemented; exact-head-ci-pending",
+      "source": "user-uploaded stratum v.html",
+      "upgradedSourceSha256": "793dab57377ff2fe95a2f10ccedd45e21edd55115269e88b0b49b994441399a2",
+      "route": "apps/stratum-v/",
+      "owner": "stratum-v",
+      "namespace": "none; tape buffer remains in memory",
+      "notes": [
+        "Standalone creative instrument, not a score/level game. Retains the five relic voices, vowel formant interpolation, eerie semitone scale, Morph, Shepard/Risset depth, spatial dragging, Grain Freeze, reverb, master gain, Mimic, Scale Snap and four-second tape recording/loop playback.",
+        "Accessible canvas application role and instructions, labeled/pressed-state controls, keyboard movement, voice mute and keyboard operation, touch-safe layout, phone-specific HUD and visible focus are included.",
+        "Reduced-motion mode caps the animation rate, lowers pixel ratio and uses the 2D renderer instead of the WebGL post-processing path.",
+        "Explicit visibility, pagehide and pageshow handling pauses rendering/audio, closes audio contexts on permanent disposal and releases AudioWorklet resources.",
+        "No user data persistence, microphone access, remote runtime assets or account/network service is introduced. Tape data stays in memory.",
+        "A deterministic build adapter restores the self-contained HTML from four Brotli text chunks and verifies its checksum before packaging."
       ]
     }
   },

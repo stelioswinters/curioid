@@ -240,6 +240,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:pale-canopy-browser
+      - name: Exercise STRATUM V 2.1 five-voice instrument, tape gestures and mobile controls in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:stratum-v-browser
       - name: Exercise the Espen Pro top-level editor and local project persistence
         working-directory: v2
         timeout-minutes: 5
