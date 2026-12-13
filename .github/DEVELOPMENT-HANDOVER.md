@@ -4,7 +4,7 @@
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
-**Latest application source head:** `d25aeac1c614eb6eb740f77d2e344a00566c4a7b` (full exact-head CI pending)
+**Latest application source head:** `22a0a42c3ab000c09beebb376662fc95b2b89250` (full exact-head CI pending)
 
 This is the sole active implementation checkpoint. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
@@ -20,33 +20,34 @@ This is the sole active implementation checkpoint. The 12 December checkpoint an
 ## 2. Latest exact-head acceptance
 
 The latest application source head is
-`d25aeac1c614eb6eb740f77d2e344a00566c4a7b`.
+`22a0a42c3ab000c09beebb376662fc95b2b89250`.
 
-- Push workflow [49053401205](https://github.com/stelioswinters/curioid/actions/runs/49053401205)
+- Push workflow [49053734711](https://github.com/stelioswinters/curioid/actions/runs/49053734711)
   and PR workflow
-  [49053406823](https://github.com/stelioswinters/curioid/actions/runs/49053406823)
+  [49053738048](https://github.com/stelioswinters/curioid/actions/runs/49053738048)
   are running on this exact source head. Full exact-head acceptance is
   PENDING. Do not mark the current source CI-verified until both workflows pass.
-- Food Foundry ingredient/recipe graph and migration contract checks passed on
+- The previous exact-head Food Foundry workflows failed in Chromium because
+  the test attempted to reuse an Expedition action button while the app was
+  saving and rebuilding the action panel. Commit
+  `22a0a42c3ab000c09beebb376662fc95b2b89250` updates the browser verifier to
+  wait for the experience root to leave its busy state and reacquire each
+  control. Product behavior and progression assertions remain intact.
+- The shared save lifecycle fix refreshes the UI after the owner-scoped save
+  clears its busy state, preventing valid actions from remaining disabled.
+- Food Foundry ingredient/recipe graph and migration contracts passed on
   earlier source head
-  `3b8ade7e814a53a8e2bf67321f25d7e10aca06aa`.
-- The full workflows on that previous head failed in the Food Foundry browser
-  suite because the Expedition launch control remained disabled after a
-  successful save. The shared owner-scoped save lifecycle now refreshes
-  controls after the busy state clears. The current head also adds browser
-  coverage for the persistent Shopping List, timer controls, Journal and
-  Trash restoration.
-- Earlier workflows on head
-  `685f7459871c426d09f273a6a89b1c65cea7e80b` had Field Notes test-harness
-  failures. The fixes wait for the real installed state, seed only the
-  top-level test page and handle the requested-module route when Field Notes
-  is already mounted. Those corrections remain in the active branch.
+  `3b8ade7e814a53a8e2bf67321f25d7e10aca06aa`. That focused result does not
+  imply full exact-head application acceptance.
+- Earlier Field Notes browser-harness corrections remain in the active branch.
+  They wait for the real installed state, seed only the top-level test page
+  and handle a requested-module route when Field Notes is already mounted.
 - KINETA's scoped 47-step acceptance remains verified on its earlier source
   head `7fe558b00207b2f904ecfd19580855cb60663807`, workflows
   [49021755349](https://github.com/stelioswinters/curioid/actions/runs/49021755349)
   and
   [49021760089](https://github.com/stelioswinters/curioid/actions/runs/49021760089).
-  This is evidence for the KINETA batch only, not for the latest branch head.
+  This is evidence for the KINETA batch only.
 
 ## 3. Implemented foundation
 
@@ -125,9 +126,10 @@ These accepted scopes do not mean every legacy app or feature has full parity. H
   preservation, discovery, Trash restoration, Shopping List completion and
   editing, timer controls, separate Expedition saves and phone width.
 - Prior exact-head CI exposed a stale disabled Expedition button after
-  save. The shared save lifecycle fix is included in current source head
-  `d25aeac1c614eb6eb740f77d2e344a00566c4a7b`. Both exact-head workflows
-  are pending. Do not label the full batch CI-verified yet.
+  save. The shared save lifecycle fix is included in source head
+  `d25aeac1c614eb6eb740f77d2e344a00566c4a7b`. The latest test-harness
+  synchronization is `22a0a42c3ab000c09beebb376662fc95b2b89250`; its exact-head
+  push and PR workflows are pending.
 - Remaining feature parity: desktop workspace and icon placement,
   Settings/theme and Help, remaining recipe search/detail, full backup/import
   parity and human balance/enjoyment review.
@@ -152,13 +154,13 @@ These accepted scopes do not mean every legacy app or feature has full parity. H
   range validation, unique dealing, legacy-profile migration and reset HUD
   state. Threshold focused checks passed in the full pipeline on earlier
   source head `3b8ade7e814a53a8e2bf67321f25d7e10aca06aa`. Full exact-head
-  CI on `d25aeac1c614eb6eb740f77d2e344a00566c4a7b` remains pending.
+  CI on `22a0a42c3ab000c09beebb376662fc95b2b89250` remains pending.
 
 ## 5. Next implementation queue
 
 1. **Finish exact-head acceptance for application source**
-   `d25aeac1c614eb6eb740f77d2e344a00566c4a7b`. Push and PR workflows
-   `49053401205` and `49053406823` are pending. If both pass, record the
+   `22a0a42c3ab000c09beebb376662fc95b2b89250`. Push and PR workflows
+   `49053734711` and `49053738048` are pending. If both pass, record the
    current implementation as CI-verified. If a failure remains, fix its root
    cause in one bounded batch and require fresh exact-head runs.
 2. **Continue Food Foundry / Nourish 2.1 parity.** Implemented: read-only
