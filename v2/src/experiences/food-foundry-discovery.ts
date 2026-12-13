@@ -22,7 +22,7 @@ export interface FoodFoundryKitchenGame {
 }
 export interface FoodFoundryDiscoveryState {
   version: 2; known: string[]; items: Record<string, FoodFoundryItem>; pairs: Record<string, string>;
-  log: Array<Record<string, unknown>>; xp: number; game?: FoodFoundryKitchenGame | null;
+  log: Array<Record<string, unknown>>; xp: number; custom?: string[]; game?: FoodFoundryKitchenGame | null;
   [key: string]: unknown;
 }
 export interface FoodFoundryDiscoveryResult {
@@ -243,7 +243,7 @@ function normalizeKitchenGame(raw: unknown, pairMap: Record<string,string>, item
 }
 export function createFoodFoundryDiscoveryState(migratedState?: Partial<FoodFoundryDiscoveryState>): FoodFoundryDiscoveryState {
   const defaults: FoodFoundryDiscoveryState = {
-    version:2,known:['bacon','apple'],items:{},pairs:{},log:[],xp:0,
+    version:2,known:['bacon','apple'],items:{},pairs:{},log:[],xp:0,custom:[],
     game:{schemaVersion:1,flavor:0,lifetimeFlavor:0,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:[],equippedRules:[],paidPairs:[],claimedMilestones:[],note:{families:kitchenNotes[0].slice(),complete:false},lastPayout:0},
   };
   const items = { ...defaults.items,...(migratedState?.items || {}) };
@@ -251,8 +251,166 @@ export function createFoodFoundryDiscoveryState(migratedState?: Partial<FoodFoun
   const game = normalizeKitchenGame(migratedState?.game || null,pairs,items);
   return { ...defaults, ...(migratedState || {}), items,pairs,
     known:[...new Set(['bacon','apple',...(migratedState?.known || [])])],
-    log:[...(migratedState?.log || [])].slice(-250),game };
+    log:[...(migratedState?.log || [])].slice(-250),custom:[...new Set(migratedState?.custom || [])],game };
 }
+
+const marketRuleDetails = [
+  { id:'garden-glow',name:'Garden Glow',cost:55,description:'Add 35% of the base payout when Produce or Fruit is involved.' },
+  { id:'spice-cabinet',name:'Spice Cabinet',cost:70,description:'Add 30% of the base payout when a Spice ingredient is involved.' },
+  { id:'layered-pantry',name:'Layered Pantry',cost:95,description:'Add 12 Flavor for each level of recipe depth.' },
+  { id:'balanced-pair',name:'Balanced Pair',cost:150,description:'1.30× when the two ingredients come from different families.' },
+  { id:'rare-table',name:'Rare Table',cost:240,description:'1.55× for Rare or Legendary discoveries.' },
+  { id:'finished-course',name:'Finished Course',cost:300,description:'1.25× when the new discovery is a finished dish.' },
+  { id:'prepared-layers',name:'Prepared Layers',cost:260,description:'1.20× when the new discovery is a prepared component.' },
+  { id:'deep-discovery',name:'Deep Discovery',cost:420,description:'1.40× when a discovery reaches depth 4 or higher.' },
+  { id:'bright-breakfast',name:'Bright Breakfast',cost:180,description:'1.25× when Fruit and Grain meet.' },
+  { id:'hearth-touch',name:'Hearth Touch',cost:210,description:'1.20× when Heat is part of the combination.' },
+] as const;
+const slotCosts = [0,0,280,1200,4200] as const;
+const lineCookCosts = [125,300,650,1300,2600] as const;
+export const FOOD_FOUNDRY_KITCHEN_RULES = Object.freeze(marketRuleDetails.map(rule => Object.freeze({ ...rule })));
+export const FOOD_FOUNDRY_NOTE_PAIRS: readonly (readonly string[])[] = Object.freeze(kitchenNotes.map(pair => Object.freeze(pair.slice())));
+function cloneKitchenGame(game: FoodFoundryKitchenGame): FoodFoundryKitchenGame {
+  return {
+    ...game,ownedRules:[...game.ownedRules],equippedRules:[...game.equippedRules],
+    paidPairs:[...game.paidPairs],claimedMilestones:[...game.claimedMilestones],
+    note:{ ...game.note,families:[...game.note.families] },
+  };
+}
+function copyWithKitchenGame(state: FoodFoundryDiscoveryState, game: FoodFoundryKitchenGame): FoodFoundryDiscoveryState {
+  return { ...state,game:cloneKitchenGame(game) };
+}
+export function foodFoundryPantryUnlockCost(state: FoodFoundryDiscoveryState): number {
+  const unlocked = Math.max(0,state.known.filter(id => baseItems[id]?.kind === 'ingredient').length - 2);
+  return 25 + unlocked * 15;
+}
+export function unlockFoodFoundryIngredient(input: FoodFoundryDiscoveryState, ingredientId: string): {
+  readonly state: FoodFoundryDiscoveryState; readonly status: 'unlocked'|'already-unlocked'|'not-found'|'tool-item'|'insufficient-flavor';
+  readonly cost: number;
+} {
+  validateDiscoveryState(input);
+  const item = baseItems[ingredientId];
+  const cost = foodFoundryPantryUnlockCost(input);
+  if (!item) return { state:input,status:'not-found',cost };
+  if (item.kind === 'tool') return { state:input,status:'tool-item',cost };
+  if (input.known.includes(ingredientId)) return { state:input,status:'already-unlocked',cost:0 };
+  const game = cloneKitchenGame(input.game || createFoodFoundryDiscoveryState().game!);
+  if (game.flavor < cost) return { state:input,status:'insufficient-flavor',cost };
+  game.flavor -= cost;
+  return { state:copyWithKitchenGame({ ...input,known:[...input.known,ingredientId] },game),status:'unlocked',cost };
+}
+function inferCustomFamily(name: string): FoodFamily | 'pantry' {
+  const value = name.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
+  const patterns: Array<[FoodFamily,RegExp]> = [
+    ['protein',/\b(egg|eggs|chicken|beef|pork|lamb|turkey|fish|salmon|tuna|sardine|shrimp|prawn|tofu|meat|sausage|bacon|ham)\b/],
+    ['dairy',/\b(milk|yogurt|yoghurt|cheese|butter|cream|feta|mozzarella|parmesan|ricotta|halloumi)\b/],
+    ['fruit',/\b(apple|pear|banana|orange|lemon|lime|mango|peach|plum|grape|melon|berry|berries|strawberry|blueberry|pineapple|kiwi|date|fig|coconut)\b/],
+    ['grain',/\b(rice|pasta|flour|bread|oat|oats|quinoa|couscous|bulgur|barley|wheat|cornmeal|semolina|noodle|noodles|grain)\b/],
+    ['legume',/\b(bean|beans|lentil|lentils|chickpea|chickpeas|pea|peas|pulse)\b/],
+    ['produce',/\b(tomato|potato|onion|garlic|carrot|spinach|mushroom|eggplant|aubergine|zucchini|courgette|pepper|cabbage|corn|broccoli|pumpkin|beet|cucumber|olive|celery|leek|avocado|kale|lettuce|radish|asparagus|vegetable|vegetables)\b/],
+    ['spice',/\b(spice|black pepper|chilli|chili|cinnamon|cumin|paprika|ginger|nutmeg|herb|herbs|basil|mint|thyme|oregano|rosemary|coriander|turmeric|curry|dill|parsley)\b/],
+    ['liquid',/\b(water|stock|broth|juice|tea|coffee|vinegar)\b/],
+  ];
+  for (const [family,pattern] of patterns) if (pattern.test(value)) return family;
+  return 'pantry';
+}
+export function addFoodFoundryCustomIngredient(input: FoodFoundryDiscoveryState, rawName: string, now = Date.now()): {
+  readonly state: FoodFoundryDiscoveryState; readonly status: 'added'|'too-short'|'duplicate'|'capacity';
+  readonly item?: FoodFoundryItem;
+} {
+  validateDiscoveryState(input);
+  const name = cleanText(rawName,40);
+  if (name.length < 2) return { state:input,status:'too-short' };
+  const available = [...input.known.map(id => itemFor(input,id)).filter((item): item is FoodFoundryItem => Boolean(item)),...Object.values(input.items)];
+  if (available.some(item => item.name.toLowerCase() === name.toLowerCase())) return { state:input,status:'duplicate' };
+  if (input.known.length >= 1500 || Object.keys(input.items).length >= 1500) return { state:input,status:'capacity' };
+  const family = inferCustomFamily(name);
+  const seed = name.toLowerCase().normalize('NFKD') + ':' + now;
+  const id = 'custom-' + slug(name) + '-' + hashPair(seed);
+  const item: FoodFoundryItem = {
+    id,name,family,kind:'ingredient',summary:'A custom ' + family + ' ingredient added by the player.',
+    depth:0,rarity:'common',createdAt:now,origin:'player',
+  };
+  return {
+    state:{ ...input,items:{ ...input.items,[id]:item },known:[...input.known,id],custom:[...new Set([...(input.custom || []),id])].slice(-1500) },
+    status:'added',item,
+  };
+}
+export function buyFoodFoundryKitchenRule(input: FoodFoundryDiscoveryState, ruleId: string): {
+  readonly state: FoodFoundryDiscoveryState; readonly status: 'purchased'|'already-owned'|'not-found'|'insufficient-flavor'; readonly cost: number;
+} {
+  validateDiscoveryState(input);
+  const detail = marketRuleDetails.find(rule => rule.id === ruleId);
+  if (!detail) return { state:input,status:'not-found',cost:0 };
+  const game = cloneKitchenGame(input.game || createFoodFoundryDiscoveryState().game!);
+  if (game.ownedRules.includes(ruleId)) return { state:input,status:'already-owned',cost:detail.cost };
+  if (game.flavor < detail.cost) return { state:input,status:'insufficient-flavor',cost:detail.cost };
+  game.flavor -= detail.cost;
+  game.ownedRules.push(ruleId);
+  return { state:copyWithKitchenGame(input,game),status:'purchased',cost:detail.cost };
+}
+export function equipFoodFoundryKitchenRule(input: FoodFoundryDiscoveryState, ruleId: string): {
+  readonly state: FoodFoundryDiscoveryState; readonly status: 'equipped'|'already-equipped'|'not-owned'|'slots-full';
+} {
+  validateDiscoveryState(input);
+  const game = input.game || createFoodFoundryDiscoveryState().game!;
+  if (!game.ownedRules.includes(ruleId)) return { state:input,status:'not-owned' };
+  if (game.equippedRules.includes(ruleId)) return { state:input,status:'already-equipped' };
+  if (game.equippedRules.length >= game.slots) return { state:input,status:'slots-full' };
+  const next = cloneKitchenGame(game);next.equippedRules.push(ruleId);
+  return { state:copyWithKitchenGame(input,next),status:'equipped' };
+}
+export function unequipFoodFoundryKitchenRule(input: FoodFoundryDiscoveryState, ruleId: string): FoodFoundryDiscoveryState {
+  validateDiscoveryState(input);
+  const game = cloneKitchenGame(input.game || createFoodFoundryDiscoveryState().game!);
+  game.equippedRules = game.equippedRules.filter(id => id !== ruleId);
+  return copyWithKitchenGame(input,game);
+}
+export function buyFoodFoundryRuleSlot(input: FoodFoundryDiscoveryState): {
+  readonly state: FoodFoundryDiscoveryState; readonly status: 'purchased'|'max-slots'|'insufficient-flavor'; readonly cost: number;
+} {
+  validateDiscoveryState(input);
+  const game = cloneKitchenGame(input.game || createFoodFoundryDiscoveryState().game!);
+  if (game.slots >= 5) return { state:input,status:'max-slots',cost:0 };
+  const cost = slotCosts[game.slots];
+  if (game.flavor < cost) return { state:input,status:'insufficient-flavor',cost };
+  game.flavor -= cost;game.slots += 1;
+  return { state:copyWithKitchenGame(input,game),status:'purchased',cost };
+}
+export function buyFoodFoundryLineCookUpgrade(input: FoodFoundryDiscoveryState): {
+  readonly state: FoodFoundryDiscoveryState; readonly status: 'purchased'|'max-level'|'insufficient-flavor'; readonly cost: number;
+} {
+  validateDiscoveryState(input);
+  const game = cloneKitchenGame(input.game || createFoodFoundryDiscoveryState().game!);
+  if (game.lineCookLevel >= lineCookCosts.length) return { state:input,status:'max-level',cost:0 };
+  const cost = lineCookCosts[game.lineCookLevel];
+  if (game.flavor < cost) return { state:input,status:'insufficient-flavor',cost };
+  game.flavor -= cost;game.lineCookLevel += 1;
+  return { state:copyWithKitchenGame(input,game),status:'purchased',cost };
+}
+export function chooseNextFoodFoundryKitchenNote(input: FoodFoundryDiscoveryState): FoodFoundryDiscoveryState {
+  validateDiscoveryState(input);
+  const game = cloneKitchenGame(input.game || createFoodFoundryDiscoveryState().game!);
+  const current = game.note.families.join('|');
+  const index = kitchenNotes.findIndex(pair => pair.join('|') === current || pair.slice().reverse().join('|') === current);
+  game.note = { families:[...kitchenNotes[(index + 1 + kitchenNotes.length) % kitchenNotes.length]],complete:false };
+  return copyWithKitchenGame(input,game);
+}
+export function foodFoundryFlavorRate(input: FoodFoundryDiscoveryState): number {
+  const game = input.game || createFoodFoundryDiscoveryState().game!;
+  return Math.max(0,Math.min(1e7,game.passiveBase * (1 + .15 * game.lineCookLevel)));
+}
+export function tickFoodFoundryFlavor(input: FoodFoundryDiscoveryState, elapsedSeconds: number): FoodFoundryDiscoveryState {
+  validateDiscoveryState(input);
+  const elapsed = Math.max(0,Math.min(2,Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0));
+  const earned = foodFoundryFlavorRate(input) * elapsed;
+  if (earned <= 0) return input;
+  const game = cloneKitchenGame(input.game || createFoodFoundryDiscoveryState().game!);
+  game.flavor = Math.min(1e12,game.flavor + earned);
+  game.lifetimeFlavor = Math.min(1e12,game.lifetimeFlavor + earned);
+  return copyWithKitchenGame(input,game);
+}
+
 export function foodFoundryAuthoredRecipeForPair(a: string, b: string): FoodRecipeDefinition | null {
   return recipeByPair.get(foodFoundryPairKey(a,b)) || null;
 }
