@@ -214,6 +214,9 @@ export function createSpriteSheetStudioModule(): ExperienceModule {
       const framesInput = root.querySelector<HTMLInputElement>('[data-sprite-frames]');
       const speedInput = root.querySelector<HTMLInputElement>('[data-sprite-speed]');
       const detailInput = root.querySelector<HTMLInputElement>('[data-sprite-detail]');
+      const framesValue = root.querySelector<HTMLOutputElement>('[data-sprite-frames-value]');
+      const speedValue = root.querySelector<HTMLOutputElement>('[data-sprite-speed-value]');
+      const detailValue = root.querySelector<HTMLOutputElement>('[data-sprite-detail-value]');
       const playButton = root.querySelector<HTMLButtonElement>('[data-sprite-play]');
       const previousButton = root.querySelector<HTMLButtonElement>('[data-sprite-previous]');
       const nextButton = root.querySelector<HTMLButtonElement>('[data-sprite-next]');
@@ -229,7 +232,7 @@ export function createSpriteSheetStudioModule(): ExperienceModule {
         detail: Number(detailInput?.value),
       });
       if (!canvas || !frameOut || !status || !cssOut || !bodySelect || !motionSelect || !paletteSelect
-        || !framesInput || !speedInput || !detailInput || !playButton || !previousButton || !nextButton
+        || !framesInput || !speedInput || !detailInput || !framesValue || !speedValue || !detailValue || !playButton || !previousButton || !nextButton
         || !randomButton || !exportButton || !copyButton) {
         throw new Error('Sprite Sheet Studio is missing a required interface element.');
       }
@@ -237,7 +240,7 @@ export function createSpriteSheetStudioModule(): ExperienceModule {
       if (!drawContext) throw new Error('Sprite Sheet Studio could not create its preview canvas.');
       const listeners = new AbortController();
       let frame = 0, playing = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      let animationFrame = 0, lastTick = 0, disposed = false;
+      let animationFrame = 0, lastTick = 0, disposed = false, lifecyclePaused = false;
       const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
       const setStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
         status.textContent = message; status.dataset.tone = tone;
@@ -250,6 +253,7 @@ export function createSpriteSheetStudioModule(): ExperienceModule {
       const render = () => {
         if (disposed) return;
         const current = settings();
+        framesValue.value = String(current.frames); speedValue.value = current.speed + ' FPS'; detailValue.value = current.detail + '%';
         frame %= current.frames;
         drawSpriteFrame(drawContext, canvas.width, canvas.height, current, frame, false);
         frameOut.textContent = spriteFrameLabel(frame, current.frames);
@@ -264,7 +268,7 @@ export function createSpriteSheetStudioModule(): ExperienceModule {
         animationFrame = 0;
       };
       const animate = (now: number) => {
-        if (disposed || !playing || document.hidden || reducedMotion) { animationFrame = 0; return; }
+        if (disposed || lifecyclePaused || !playing || document.hidden || reducedMotion) { animationFrame = 0; return; }
         const current = settings();
         if (now - lastTick >= 1000 / current.speed) {
           frame = (frame + 1) % current.frames;
@@ -274,7 +278,7 @@ export function createSpriteSheetStudioModule(): ExperienceModule {
         animationFrame = window.requestAnimationFrame(animate);
       };
       const startAnimation = () => {
-        if (disposed || !playing || document.hidden || reducedMotion || animationFrame) return;
+        if (disposed || lifecyclePaused || !playing || document.hidden || reducedMotion || animationFrame) return;
         lastTick = performance.now();
         animationFrame = window.requestAnimationFrame(animate);
       };
@@ -350,9 +354,9 @@ export function createSpriteSheetStudioModule(): ExperienceModule {
       render(); updatePlayButton();
       if (playing && !reducedMotion) startAnimation();
       return {
-        pause() { playing = false; stopAnimation(); updatePlayButton(); },
-        resume() { if (!reducedMotion) { playing = true; updatePlayButton(); startAnimation(); } },
-        dispose() { disposed = true; playing = false; stopAnimation(); listeners.abort(); delete root.dataset.spriteReady; },
+        pause() { lifecyclePaused = true; stopAnimation(); },
+        resume() { lifecyclePaused = false; startAnimation(); },
+        dispose() { disposed = true; playing = false; lifecyclePaused = true; stopAnimation(); listeners.abort(); delete root.dataset.spriteReady; },
       };
     },
   };
