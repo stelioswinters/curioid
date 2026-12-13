@@ -536,3 +536,66 @@ Remaining human and release gates:
 - Final release ZIP/checksum, rollback acceptance and explicit authorization to merge PR #56 or deploy to production.
 
 PR #56 remains open and unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification, hosting change or production deployment was performed.
+
+## 15. Sound Garden 2.1 standalone migration and current verification, 13 December 2026
+
+Active branch: `rebuild/curioid-2.0-foundation`.
+Active PR: #56, open and unmerged.
+Current application/test source: `ee38fe5de67c4b6d938439492d5edccec5947b26`.
+Push workflow: 49156958098 (in progress at this checkpoint).
+
+Sound Garden now has one standalone 2.1 route and four distinct instrument modes.
+The existing parent ID `frequency-garden` and child IDs `listening-room`,
+`orbit-choir`, and `tide-signal` are unchanged. Existing child-mode URLs
+continue to work through the direct `mode` query.
+
+Frequency Garden preserves `curioid-frequency-garden-v2`, the raw-array format,
+unknown plant extension fields, the original Web Locks lock name and
+compare-before-write contract. Payload size, plant count and field validation
+remain bounded. Conflicts and corrupt values fail closed, and recovery requires
+export before explicit replacement. Existing blooms play when touched; soil
+plants new blooms. Tone audio nodes are disconnected when finished.
+
+The local pronunciation dictionary is pinned and staged by the Sound Garden
+build adapter, then loaded only when phrase planting is requested. Listening
+Room uses only locally synthesized audio and never requests microphone access.
+Orbit Choir and Tide Signal retain independent three-voice and layered receiver
+instruments. Audio startup is abortable across instrument changes. Event
+listeners, render loops, resize observers and audio contexts are disposed with
+the mode lifecycle. Hidden-tab pause, reduced-motion pacing, capped pixel
+ratio, responsive layout and keyboard-operable tabs are implemented.
+
+A packaged browser run on the prior source reached Sound Garden after the
+broader suite passed and exposed one real status-readout defect: Listening
+Room's status label updated to active but its frequency/tone readout remained
+at SIGNAL RESTING. The runtime now refreshes that readout on both successful
+audio startup and visual-only fallback. The prior failures are not counted as
+current verification.
+
+Current verification:
+- Source head `ee38fe5de67c4b6d938439492d5edccec5947b26` includes the readout fix.
+- Push workflow 49156958098 is running. Exact-head full CI is pending.
+- The previous exact-head runs 49156319156 and 49156323130 both passed 47/62
+  steps, including source contracts, dependency installation, type checking,
+  static build, app and game checks, accessibility audit, storage recovery and
+  other migrated-app browser checks. Both failed only in Sound Garden browser
+  acceptance at the Listening Room readout assertion.
+- Do not mark the new source CI-verified until its current push and a matching
+  pull-request workflow both pass. If a further failure appears, repair the
+  actual runtime or test issue and rerun on the exact new head.
+
+Exact next implementation priority after Sound Garden passes: Spark Palace 2.1
+standalone migration and retention redesign. Give it a separate local currency
+and a low-maintenance Daily Spark loop, independent of unrelated site
+interactions. Avoid daily chores, intrusive streak pressure and reminders.
+
+Remaining human/release gates: Food Foundry enjoyment/balance, Spark Palace
+retention review, physical two-device DUO and adverse-network tests, Espen Pro
+hardware capture, real phone/tablet and accessibility/performance review,
+broader backup/restore, offline/update, CSP/SRI/security, owner-side hosting,
+path/cache/header validation, final ZIP/checksum, rollback and explicit
+production authorization.
+
+PR #56 remains open and unmerged. `main` remains
+`8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification
+or production deployment was performed.
