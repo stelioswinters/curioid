@@ -153,7 +153,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       const known=new Set(state.known);
       const extras=Object.values(state.items).filter(item=>item.kind==='ingredient'&&!baseItems[item.id]);
       const rows:FoodFoundryItem[]=[
-        ...FOOD_FOUNDRY_INGREDIENTS.map(definition=>baseItems[definition.id]).filter((item):item is FoodFoundryItem=>Boolean(item)&&item.kind==='ingredient'),
+        ...FOOD_FOUNDRY_INGREDIENTS.map(definition=>baseItems[definition.id]).filter((item):item is FoodFoundryItem=>item!==null&&item.kind==='ingredient'),
         ...extras,
       ].filter(item=>!query||`${item.name} ${item.family}`.toLowerCase().includes(query))
         .sort((a,b)=>{const order={bacon:0,apple:1};return (order[a.id]??2)-(order[b.id]??2)||a.name.localeCompare(b.name);});
@@ -192,6 +192,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       let added=0;
       for(let index=0;index<rewardLedger.length;index++){
         const reward=rewardLedger[index];
+        if(!reward)continue;
         if(reward.cookbookAdded===true)continue;
         if(!reward.key||!reward.itemId||!Array.isArray(reward.ingredientIds)||reward.ingredientIds.length<2||reward.ingredientIds.length>3)
           throw new Error('An Expedition Cookbook reward is malformed.');
@@ -218,6 +219,8 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       for(const entry of pending){
         const {reward,ingredients,index}=entry;
         const id=reward.itemId,ingredientNames=ingredients.map(item=>item.name),day=Number(reward.orderId.slice(-2));
+        const firstIngredient=ingredients[0],secondIngredient=ingredients[1];
+        if(!firstIngredient||!secondIngredient)throw new Error('An Expedition dish needs at least two verified ingredient snapshots.');
         const item:FoodFoundryItem={
           id,name:reward.name||'Expedition Dish',family:'dish',kind:'dish',
           summary:'A permanent Cookbook discovery earned on Service '+day+' of a Food Foundry Expedition. Ingredients: '+ingredientNames.join(', ')+'. This is a virtual game result, not a tested recipe.',
@@ -228,7 +231,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
         item.flavorProfile=foodFoundryFlavorProfile(nextState,item);
         nextState.items[id]=item;nextState.known.push(id);rewardLedger[index].cookbookAdded=true;
         const xpGain=10;nextState.xp=Math.max(0,Number(nextState.xp)||0)+xpGain;
-        nextState.log.push({a:ingredients[0].id,b:ingredients[1].id,result:id,at:reward.createdAt||Date.now(),xp:xpGain,baseXp:xpGain,dailyBonus:0,flavor:0,rarity:'uncommon',expeditionRewardKey:reward.key});
+        nextState.log.push({a:firstIngredient.id,b:secondIngredient.id,result:id,at:reward.createdAt||Date.now(),xp:xpGain,baseXp:xpGain,dailyBonus:0,flavor:0,rarity:'uncommon',expeditionRewardKey:reward.key});
         added++;
       }
       if(added){nextState.known=[...new Set(nextState.known)];nextState.log=nextState.log.slice(-250);}
@@ -252,7 +255,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       setBusy(true);
       try{
         const reconciled=reconcileExpeditionRewards(state,nextStore);
-        if(reconciled.added>0&&!await persistNext(reconciled.state))return false;
+        if(reconciled.added>0){if(!await persistNext(reconciled.state))return false;setBusy(true);}
         if(!await persistExpeditionRecord(reconciled.store))return false;
         render();setStatus(reconciled.added?message+' '+reconciled.added+' permanent Cookbook dish'+(reconciled.added===1?' was':'es were')+' added.':message,'good');
         return true;
@@ -355,7 +358,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       if(selected.length!==2)return;
       const result=combineFoodFoundryItems(state,selected[0],selected[1]);
       if(!result.fresh){setStatus('You already discovered '+result.item.name+'. The saved Cookbook entry was kept.','notice');return;}
-      if(await persistNext(result.state)){selected=[result.item.id];selectedOutput.textContent=result.item.name+' discovered. '+(result.item.kind==='experiment'?'This remains an unverified experiment.':'Added to your permanent Cookbook.');}
+      if(await persistNext(result.state)){selected=[result.item.id];renderSelection();selectedOutput.textContent=result.item.name+' discovered. '+(result.item.kind==='experiment'?'This remains an unverified experiment.':'Added to your permanent Cookbook.');}
     };
     const doExport=()=>{
       downloadJson({format:'curioid-food-foundry-workspace-export',version:1,exportedAt:new Date().toISOString(),cookbook:state,expedition:expeditionPayload,preferences:preferencesPayload},'food-foundry-2.1-recovery.json');
@@ -395,7 +398,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       if(addCustom){
         const result=addFoodFoundryCustomIngredient(state,customInput.value);
         if(result.status!=='added'){setStatus(result.status==='duplicate'?'That ingredient is already in your Pantry.':result.status==='too-short'?'Use at least two characters.':'The Pantry is at its safe item limit.');return;}
-        if(await persistNext(result.state)){customInput.value='';selected=[result.item!.id];setStatus(result.item!.name+' added to your Pantry.');}
+        if(await persistNext(result.state)){customInput.value='';selected=[result.item!.id];renderSelection();setStatus(result.item!.name+' added to your Pantry.');}
         return;
       }
       const buy=target.closest<HTMLElement>('[data-food-market-buy]');
