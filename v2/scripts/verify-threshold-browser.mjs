@@ -7,7 +7,7 @@ const card=app.locator('.card-btn').first(),value=Number(await card.locator('.c-
 const levelOneClear=page.getByRole('dialog',{name:'LEVEL 1 STABILIZED'});
 await levelOneClear.waitFor({state:'visible',timeout:15000});
 assert.match(await levelOneClear.locator('#modalBody').textContent(),/Level 2.*1-110/);
-await levelOneClear.getByRole('button',{name:'ENTER LEVEL 2'}).click();
+await levelOneClear.locator('#modalAction').click();
 assert.equal(await app.locator('#hudSector').textContent(),'2');
 assert.equal(await app.getAttribute('data-level'),'2');
 assert.equal(await app.getAttribute('data-max-value'),'110');
@@ -20,7 +20,7 @@ await app.locator('.card-btn').first().click();
 const broken=page.getByRole('dialog',{name:'SEQUENCE BROKEN // RETURN TO LEVEL 1'});
 await broken.waitFor({state:'visible'});
 assert.match(await broken.locator('#modalBody').textContent(),/Level 2.*1-100/);
-await broken.getByRole('button',{name:'RETURN TO LEVEL 1'}).click();
+await broken.locator('#modalAction').click();
 assert.equal(await app.locator('#hudSector').textContent(),'1');
 assert.equal(await app.getAttribute('data-level'),'1');
 assert.equal(await app.getAttribute('data-max-value'),'100');
