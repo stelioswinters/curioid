@@ -1236,3 +1236,9 @@ html.curioid-performance-lite .cos-desktop-shell :where(.cos-desktop-app-window,
 .chromaforge-archive-entry .chromaforge-delete{border-color:rgba(255,156,186,.35);color:#ffc2d3;}
 .chromaforge-empty,.chromaforge-status{margin:0;color:#929bad;font-size:8px;line-height:1.6;overflow-wrap:anywhere;}
 @media(max-width:520px){.chromaforge-swatches{gap:5px;}.chromaforge-swatch{padding:6px;}.chromaforge-swatch-chip{height:28px;}.chromaforge-swatch b,.chromaforge-swatch code{font-size:7px;}.chromaforge-archive-entry{grid-template-columns:minmax(0,1fr) auto;}.chromaforge-archive-entry .chromaforge-delete{grid-column:2;}}
+
+/* Refined nested listening and weather mode readouts. */
+.listening-metrics,.weather-brief{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0;padding:10px 12px;border:1px solid rgba(214,255,105,.18);border-radius:9px;background:rgba(17,21,27,.82);color:#c8c6c1;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.015em;}
+.weather-brief{border-color:rgba(133,230,218,.22);color:#d5e5e3;}
+.weather-brief:empty,.listening-metrics:empty{display:none;}
+@media(max-width:620px){.listening-metrics,.weather-brief{gap:7px;padding:9px;font-size:10px;}}

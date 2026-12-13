@@ -187,7 +187,7 @@
     "orbit-choir": "frequency-garden",
     "tide-signal": "frequency-garden"
   },
-  "legacyRoutePolicy": "Preserve every legacy ID. Use the existing #curioid=<id> handler by default; dedicated documents are retained through legacyPath. The shared applications-tools page also requires legacyFragment to select the correct embedded workspace.",
+  "legacyRoutePolicy": "Preserve every non-retired legacy ID and direct route. Entries in retiredFromActiveCatalogue remain in archive provenance only and must not be registered or routed as active experiences. Dedicated surviving documents continue to use legacyPath.",
   "legacyDocumentRoutes": {
     "espen-pro": {
       "path": "espen-pro.html",
@@ -307,7 +307,7 @@
     "tethered-void"
   ],
   "currentInventory": {
-    "primaryExperiences": 55,
+    "primaryExperiences": 54,
     "workspaceModes": 15,
     "categories": {
       "stories": 5,
@@ -315,9 +315,9 @@
       "games": 17,
       "digital-art": 12,
       "listen": 4,
-      "creative-workspaces": 10
+      "creative-workspaces": 9
     },
-    "note": "The original v0.1.628 counts and primaryIds above remain a preserved baseline. currentInventory adds the six user-supplied standalone games listed in additions."
+    "note": "The original v0.1.628 counts and primaryIds above remain a preserved archive baseline. The active catalogue contains 48 original experiences after the user-directed Aura Workbench retirement, plus the six user-supplied standalone games. Retired IDs remain documented here for provenance and are not active catalogue entries."
   },
   "migrations": {
     "gravity-garden": {
@@ -396,5 +396,14 @@
         "The original Dream Index route and legacy localStorage records remain available as rollback. Desktop, phone, current/previous notebook migration, conflict-safe storage and corrupt-record recovery are covered by browser acceptance."
       ]
     }
-  }
+  },
+  "retiredFromActiveCatalogue": [
+    {
+      "id": "aura-synthesis",
+      "title": "Aura Workbench",
+      "category": "creative-workspaces",
+      "status": "retired-from-active-catalogue",
+      "reason": "User-directed retirement. The archived source identity and historical recovery records remain in provenance; no active experience or route is published."
+    }
+  ]
 }

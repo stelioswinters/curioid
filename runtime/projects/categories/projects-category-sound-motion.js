@@ -83,14 +83,250 @@ function bindFrequency(root){const canvas=$('.frequency-canvas',root);const stor
     const growPhrase=async()=>{if(disposed||phraseBusy||!phraseInput||!phraseButton)return;const phrase=String(phraseInput.value||'').trim().slice(0,160);if(!phrase){setPhraseStatus('Enter a short phrase first.');return;}const tokens=(phrase.toLowerCase().match(/[a-z]+(?:'[a-z]+)?/g)||[]).slice(0,12);if(!tokens.length){setPhraseStatus('Use a phrase containing English letters.');return;}if(plants.length>=20){setPhraseStatus('The garden is full. Clear a few blooms before growing a phrase.');return;}const revision=++phraseRevision;phraseBusy=true;phraseButton.disabled=true;phraseButton.setAttribute('aria-busy','true');phraseInput.disabled=true;setPhraseStatus('Listening to the shape of the words…');try{const tools=await window.CurioidWordServices?.ensure?.();if(disposed||revision!==phraseRevision)return;if(!tools?.lookup){setPhraseStatus('The local pronunciation resource is unavailable. Try again when it can be loaded.');return;}const unique=[...new Set(tokens)],entries=unique.map(word=>tools.lookup(word)).filter(info=>info&&Number.isFinite(info.syllables)&&info.syllables>0);if(!entries.length){setPhraseStatus('No words in that phrase matched the local pronunciation register. Try a simpler phrase.');return;}const available=Math.max(0,20-plants.length),chosen=entries.slice(0,available);if(!chosen.length){setPhraseStatus('The garden is full. Clear a few blooms before growing a phrase.');return;}let added=0;const palette=['#d6ff69','#85e6da','#baa7ff','#ff9cba','#ffc56b','#91b8ff'];const hashWord=value=>{let hash=2166136261;for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}return hash>>>0;};const result=await queueGardenUpdate(current=>{const room=Math.max(0,20-current.length);const selected=chosen.slice(0,room);added=selected.length;if(!added)return null;const additions=selected.map((info,index)=>{const hash=hashWord(info.word),syllables=clamp(info.syllables,1,8),stress=String(info.stress||''),primary=stress.indexOf('/'),secondary=stress.indexOf('\\'),stressLift=primary>=0?.07:secondary>=0?.035:0;const x=selected.length===1?.5:.12+(index/(selected.length-1))*.76;const jitter=((hash%1000)/1000-.5)*.045;const y=clamp(.69-syllables*.045-stressLift+jitter,.19,.78);return{x,y,color:palette[hash%palette.length],phase:(hash%6283)/1000,petals:clamp(4+syllables*2,4,16),size:clamp(.55+syllables*.1,.4,1.6)};});return[...current,...additions];},saved=>{if(disposed||revision!==phraseRevision)return;setPhraseStatus(`${added} bloom${added===1?'':'s'} grown from ${chosen.length} known word${chosen.length===1?'':'s'}. Touch a bloom whenever you want to hear it.`);});if(disposed||revision!==phraseRevision)return;if(!result)setPhraseStatus('The phrase could not be saved. Your existing garden was left unchanged.');else if(added<entries.length)setPhraseStatus(`${added} blooms grown; ${entries.length-added} known words did not fit the remaining garden space.`);}catch(error){if(!disposed&&revision===phraseRevision)setPhraseStatus(`The local word resource could not be used: ${String(error?.message||error).slice(0,100)}`);}finally{if(!disposed&&revision===phraseRevision){phraseBusy=false;phraseButton.disabled=false;phraseButton.removeAttribute('aria-busy');phraseInput.disabled=false;}}};phraseInput?.addEventListener('input',()=>{phraseRevision++;if(!phraseBusy)setPhraseStatus('Known English syllables shape petals and placement. No sound plays until you touch a bloom.');});phraseButton?.addEventListener('click',growPhrase);
     canvas.addEventListener('pointerdown',/** @param {CurioidDOMEvent} e */ e=>{const r=canvas.getBoundingClientRect();plant(clamp((e.clientX-r.left)/r.width,.05,.95),clamp((e.clientY-r.top)/r.height,.12,.85));});$('[data-action="plant-tone"]',root).addEventListener('click',()=>plant(rand(.12,.88),rand(.2,.8)));$('[data-action="clear-garden"]',root).addEventListener('click',()=>{void queueGardenUpdate(()=>[],null);});$('[data-action="garden-export"]',root).addEventListener('click',()=>saveCanvas(canvas,'frequency-garden.png'));$('[data-plant-count]',root).textContent=`${plants.length} PLANTS`;return()=>{disposed=true;phraseRevision++;if(phraseButton){phraseButton.disabled=true;phraseButton.removeAttribute('aria-busy');}sim.stop();if(ac)ac.close().catch(()=>{});};}
 
-function listeningRoomSyntheticSample(index,time,active){return active?Math.sin(index*.025+time*2)*.06:0;}
+function listeningRoomSyntheticSample(index,time,active,frequency){
+  if(!active)return 0;
+  const phase=index*.035+time*(1.2+frequency/150);
+  return Math.sin(phase)*.24+Math.sin(phase*.47+1.4)*.08;
+}
 
-function listeningRoomMarkup(){return projectFrame('Sound & motion / 04','The Listening Room','Turn a generated signal into a moving structure. This instrument is self-contained and does not use microphone input or any external device.',`<div class="tool-canvas-wrap"><canvas class="tool-canvas" data-listening-canvas width="900" height="500" aria-label="Synthetic signal visualizer"></canvas></div><div class="tool-button-row">${action('Start signal','listening-start',true)}${action('Stop signal','listening-stop')}${action('New signal','listening-demo')}</div><p class="tool-small" data-listening-status>Ready. The display uses an internally generated signal.</p>`,panel('Response',range('Sensitivity','listening-sensitivity',1,100,55)+range('Smoothing','listening-smoothing',0,100,72)+select('Form','listening-form',[['ribbon','Ribbon'],['radial','Radial field'],['bars','Frequency bars'],['rings','Concentric rings']])),'All waveforms are generated inside this project. No microphone permission or external device is used.');}
+function listeningRoomMarkup(){
+  const content =
+    '<div class="tool-canvas-wrap"><canvas class="tool-canvas" data-listening-canvas width="900" height="500" aria-label="Audio-reactive visual instrument"></canvas><div class="canvas-overlay"><span data-listening-signal>SIGNAL RESTING</span><span data-listening-level>LEVEL 0%</span></div></div>'+
+    '<div class="tool-button-row">'+action('Start sound','listening-start',true)+action('Stop','listening-stop')+action('New signal','listening-demo')+'</div>'+
+    '<p class="tool-small" data-listening-status role="status" aria-live="polite">Ready. Start sound to hear a quiet synthetic tone and animate the visualizer.</p>'+
+    '<p class="tool-small" data-listening-readout>220 Hz · SINE · STEREO CENTER</p>';
+  const controls =
+    select('Tone shape','listening-tone',[['sine','Soft sine'],['triangle','Glass triangle'],['sawtooth','Warm reed'],['square','Digital pulse']])+
+    range('Pitch','listening-pitch',80,880,220,' Hz')+
+    range('Output level','listening-volume',0,30,10,'%')+
+    select('Visual form','listening-form',[['ribbon','Signal ribbon'],['radial','Radial field'],['bars','Frequency bars'],['rings','Concentric rings']])+
+    range('Sensitivity','listening-sensitivity',1,100,55)+
+    range('Smoothing','listening-smoothing',0,100,72);
+  return projectFrame('Sound & motion / 04','The Listening Room','A small sound laboratory where a generated tone becomes a moving signal. Shape the voice, tune its pitch and watch the room respond. No microphone or external input is used.',content,panel('Signal design',controls),'Audio is created locally after you press Start sound. The instrument never requests microphone access. Stop disconnects the active oscillator; closing the room releases the audio graph.');
+}
 
-function bindListeningRoom(root){const canvas=$('[data-listening-canvas]',root);let demo=false,renderer=null,level=0,disposed=false;const analyser=null;const startButton=$('[data-action="listening-start"]',root);function paint(c,w,h,t){c.fillStyle='#11151b';c.fillRect(0,0,w,h);const form=$('[data-select="listening-form"]',root).value,sensitivity=+$('[data-range="listening-sensitivity"]',root).value/55,smooth=+$('[data-range="listening-smoothing"]',root).value/100;let data=new Uint8Array(analyser?analyser.fftSize:512);if(analyser){analyser.getByteTimeDomainData(data);let total=0;for(const v of data)total+=Math.abs(v-128);level=level*(smooth*.92)+(total/data.length/128)*(1-smooth*.7);}else if(demo)level=level*.96+.018+Math.sin(t*1.8)*.009;else level*=.82;const amp=clamp(level*sensitivity,0,1);c.strokeStyle='#d6ff69';c.fillStyle='rgba(214,255,105,.14)';c.lineWidth=2;if(form==='bars'){const count=64;for(let i=0;i<count;i++){const v=analyser?Math.abs(data[Math.floor(i*data.length/count)]-128)/128:demo?Math.abs(Math.sin(i*.42+t))*0.2:0;const bh=(12+v*amp*h*1.3);c.fillStyle=`rgba(214,255,105,${.15+v*.6})`;c.fillRect(i*w/count+2,h*.5-bh/2,w/count-4,bh);}}else if(form==='radial'){c.save();c.translate(w/2,h/2);for(let i=0;i<140;i++){const a=i/140*Math.PI*2,v=analyser?Math.abs(data[Math.floor(i*data.length/140)]-128)/128:demo?Math.abs(Math.sin(i*.14+t))*.12:0,r=h*.13+v*amp*h*.55;c.beginPath();c.moveTo(Math.cos(a)*r,Math.sin(a)*r);c.lineTo(Math.cos(a)*(r+8+v*25),Math.sin(a)*(r+8+v*25));c.strokeStyle=`rgba(186,167,255,${.18+v*.6})`;c.stroke();}c.restore();}else if(form==='rings'){for(let i=0;i<8;i++){c.beginPath();c.ellipse(w/2,h/2,h*.12+i*h*.045,h*.12+i*h*.045*(.6+amp),Math.sin(t*.1+i)*.2,0,Math.PI*2);c.strokeStyle=`rgba(133,230,218,${.16+i*.06})`;c.lineWidth=1+i*.2;c.stroke();}}else{c.beginPath();for(let i=0;i<Math.max(2,data.length);i++){const x=i/(data.length-1)*w;const v=analyser?(data[i]-128)/128:listeningRoomSyntheticSample(i,t,demo);const y=h/2+v*amp*h*.95;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();}c.fillStyle='#8c8995';c.font='10px monospace';c.fillText(demo?'SYNTHETIC SIGNAL / LOCAL':'SIGNAL IDLE / NO INPUT',18,24);c.fillStyle='#d6ff69';c.fillText(`LEVEL ${(amp*100).toFixed(0)}%`,w-115,24);}
-    renderer=fitCanvas(canvas,paint,true);function start(){demo=true;level=.16;$('[data-listening-status]',root).textContent='Synthetic signal active. All sound is generated inside CURIOID.';renderer.redraw();}
-    function stop(){demo=false;if(!disposed){$('[data-listening-status]',root).textContent='Synthetic signal stopped. The display is idle; no external input was used.';renderer.redraw();}}function useDemo(){demo=true;level=.08;$('[data-listening-status]',root).textContent='New synthetic signal generated locally.';renderer.redraw();}
-    startButton.addEventListener('click',start);$('[data-action="listening-stop"]',root).addEventListener('click',stop);$('[data-action="listening-demo"]',root).addEventListener('click',useDemo);['listening-sensitivity','listening-smoothing'].forEach(k=>$(`[data-range="${k}"]`,root).addEventListener('input',()=>renderer.redraw()));$('[data-select="listening-form"]',root).addEventListener('change',()=>renderer.redraw());return()=>{disposed=true;renderer.stop();};}
+function bindListeningRoom(root){
+  const canvas=$('[data-listening-canvas]',root);
+  const status=$('[data-listening-status]',root);
+  const signalLabel=$('[data-listening-signal]',root);
+  const levelLabel=$('[data-listening-level]',root);
+  const readout=$('[data-listening-readout]',root);
+  const startButton=$('[data-action="listening-start"]',root);
+  const stopButton=$('[data-action="listening-stop"]',root);
+  const toneSelect=$('[data-select="listening-tone"]',root);
+  const pitchInput=$('[data-range="listening-pitch"]',root);
+  const volumeInput=$('[data-range="listening-volume"]',root);
+  let audioContext=null,oscillator=null,filter=null,analyser=null,output=null,panner=null;
+  let waveformData=new Uint8Array(512),frequencyData=new Uint8Array(256);
+  let signalActive=false,disposed=false,level=0,renderer=null;
+
+  function currentTone(){return toneSelect.value;}
+  function currentPitch(){return clamp(+$('[data-range="listening-pitch"]',root).value,80,880);}
+  function currentVolume(){return clamp(+$('[data-range="listening-volume"]',root).value,0,30)/100;}
+  function currentSmoothing(){return clamp(+$('[data-range="listening-smoothing"]',root).value,0,100)/100;}
+
+  function buildAudioGraph(){
+    const AudioContextCtor=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextCtor)return false;
+    audioContext=new AudioContextCtor();
+    filter=audioContext.createBiquadFilter();
+    filter.type='lowpass';
+    filter.frequency.value=2400;
+    analyser=audioContext.createAnalyser();
+    analyser.fftSize=512;
+    analyser.smoothingTimeConstant=currentSmoothing();
+    waveformData=new Uint8Array(analyser.fftSize);
+    frequencyData=new Uint8Array(analyser.frequencyBinCount);
+    output=audioContext.createGain();
+    output.gain.value=0;
+    panner=typeof audioContext.createStereoPanner==='function'?audioContext.createStereoPanner():null;
+    filter.connect(analyser);
+    analyser.connect(output);
+    if(panner){output.connect(panner);panner.connect(audioContext.destination);}
+    else output.connect(audioContext.destination);
+    return true;
+  }
+
+  function updateAudioSettings(){
+    if(!audioContext)return;
+    const now=audioContext.currentTime;
+    if(oscillator)oscillator.frequency.setTargetAtTime(currentPitch(),now,.06);
+    if(oscillator)oscillator.type=currentTone();
+    if(filter)filter.frequency.setTargetAtTime(clamp(currentPitch()*8,900,6200),now,.1);
+    if(analyser)analyser.smoothingTimeConstant=currentSmoothing();
+    if(output)output.gain.setTargetAtTime(signalActive?currentVolume()*.18:0,now,.08);
+    if(panner)panner.pan.setTargetAtTime(0,now,.12);
+    readout.textContent=currentPitch()+' Hz · '+currentTone().toUpperCase()+' · '+(signalActive?'SIGNAL ACTIVE':'SIGNAL RESTING');
+  }
+
+  async function start(){
+    if(disposed||signalActive)return;
+    try{
+      if(!audioContext)buildAudioGraph();
+      if(audioContext){
+        await audioContext.resume();
+        if(disposed)return;
+        oscillator=audioContext.createOscillator();
+        oscillator.type=currentTone();
+        oscillator.frequency.value=currentPitch();
+        oscillator.connect(filter);
+        oscillator.start();
+      }
+      signalActive=true;
+      updateAudioSettings();
+      status.textContent=audioContext?'Sound is on. A quiet local oscillator is driving the visual signal.':'Web Audio is unavailable. The synthetic visual signal is running without sound.';
+      signalLabel.textContent=audioContext?'SYNTHETIC AUDIO ACTIVE':'VISUAL SIGNAL ACTIVE';
+    }catch(error){
+      signalActive=true;
+      status.textContent='Audio could not start ('+String(error?.message||error).slice(0,120)+'). The visual signal remains available.';
+      signalLabel.textContent='VISUAL SIGNAL ACTIVE';
+    }
+    renderer?.redraw();
+  }
+
+  function stop(){
+    signalActive=false;
+    if(audioContext&&output)output.gain.setTargetAtTime(0,audioContext.currentTime,.045);
+    const oldOscillator=oscillator;
+    oscillator=null;
+    if(oldOscillator){
+      try{oldOscillator.stop();}catch(_){}
+      try{oldOscillator.disconnect();}catch(_){}
+    }
+    if(!disposed){
+      status.textContent='Signal stopped. The visualizer is resting and the oscillator is disconnected.';
+      signalLabel.textContent='SIGNAL RESTING';
+      readout.textContent=currentPitch()+' Hz · '+currentTone().toUpperCase()+' · SIGNAL RESTING';
+      renderer?.redraw();
+    }
+  }
+
+  function newSignal(){
+    const pitches=[110,146,174,220,261,330,392,440,523,659];
+    pitchInput.value=String(pitches[Math.floor(Math.random()*pitches.length)]);
+    toneSelect.selectedIndex=(toneSelect.selectedIndex+1)%toneSelect.options.length;
+    updateAudioSettings();
+    if(signalActive){
+      stop();
+      void start();
+    }else{
+      status.textContent='New signal prepared. Press Start sound to hear it.';
+      readout.textContent=currentPitch()+' Hz · '+currentTone().toUpperCase()+' · READY';
+      renderer?.redraw();
+    }
+  }
+
+  function paint(ctx,w,h,time){
+    ctx.fillStyle='#11151b';
+    ctx.fillRect(0,0,w,h);
+    const form=$('[data-select="listening-form"]',root).value;
+    const sensitivity=+$('[data-range="listening-sensitivity"]',root).value/55;
+    const smoothing=currentSmoothing();
+    if(analyser&&signalActive){
+      analyser.getByteTimeDomainData(waveformData);
+      analyser.getByteFrequencyData(frequencyData);
+      let energy=0;
+      for(let i=0;i<waveformData.length;i++){
+        const sample=(waveformData[i]-128)/128;
+        energy+=sample*sample;
+      }
+      const measured=Math.sqrt(energy/waveformData.length);
+      level=level*(smoothing*.91)+measured*(1-smoothing*.75);
+    }else if(signalActive){
+      level=level*.94+.025+Math.sin(time*1.8)*.008;
+    }else{
+      level*=.82;
+    }
+    const amplitude=clamp(level*sensitivity,0,1.25);
+    const pitch=currentPitch();
+    if(form==='bars'){
+      const count=64;
+      for(let i=0;i<count;i++){
+        const bin=Math.min(frequencyData.length-1,Math.floor(i*frequencyData.length/count));
+        const spectral=analyser&&signalActive?frequencyData[bin]/255:signalActive?Math.abs(Math.sin(i*.42+time))*.22:0;
+        const barHeight=8+spectral*amplitude*h*1.55;
+        ctx.fillStyle='rgba(214,255,105,'+(.12+spectral*.7)+')';
+        ctx.fillRect(i*w/count+2,h*.5-barHeight/2,w/count-4,barHeight);
+      }
+    }else if(form==='radial'){
+      ctx.save();
+      ctx.translate(w/2,h/2);
+      for(let i=0;i<144;i++){
+        const angle=i/144*Math.PI*2;
+        const bin=Math.min(frequencyData.length-1,Math.floor(i*frequencyData.length/144));
+        const spectral=analyser&&signalActive?frequencyData[bin]/255:signalActive?Math.abs(Math.sin(i*.14+time))*.14:0;
+        const radius=h*.12+spectral*amplitude*h*.62;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(angle)*radius,Math.sin(angle)*radius);
+        ctx.lineTo(Math.cos(angle)*(radius+7+spectral*28),Math.sin(angle)*(radius+7+spectral*28));
+        ctx.strokeStyle='rgba(186,167,255,'+(.18+spectral*.65)+')';
+        ctx.stroke();
+      }
+      ctx.restore();
+    }else if(form==='rings'){
+      for(let i=0;i<9;i++){
+        const radius=h*(.1+i*.047)+Math.sin(time*1.4+i*.7)*amplitude*11;
+        ctx.beginPath();
+        ctx.ellipse(w/2,h/2,radius,radius*(.62+amplitude*.2),Math.sin(time*.12+i)*.18,0,Math.PI*2);
+        ctx.strokeStyle='rgba(133,230,218,'+(.14+i*.055)+')';
+        ctx.lineWidth=1+i*.18;
+        ctx.stroke();
+      }
+    }else{
+      ctx.beginPath();
+      const count=512;
+      for(let i=0;i<count;i++){
+        const x=i/(count-1)*w;
+        const sample=analyser&&signalActive?(waveformData[i]-128)/128:listeningRoomSyntheticSample(i,time,signalActive,pitch);
+        const y=h/2+sample*amplitude*h*1.55;
+        if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+      }
+      ctx.strokeStyle='#d6ff69';
+      ctx.lineWidth=2;
+      ctx.stroke();
+    }
+    ctx.fillStyle='#8c8995';
+    ctx.font='10px monospace';
+    ctx.textAlign='left';
+    ctx.fillText(signalActive?'LOCAL SYNTH / NO MICROPHONE':'SIGNAL IDLE / NO INPUT',18,24);
+    ctx.fillStyle='#d6ff69';
+    ctx.textAlign='right';
+    ctx.fillText(pitch+' HZ  ·  '+(amplitude*100).toFixed(0)+'%',w-18,24);
+    ctx.textAlign='left';
+    levelLabel.textContent='LEVEL '+Math.round(amplitude*100)+'%';
+  }
+
+  renderer=fitCanvas(canvas,paint,true);
+  startButton.addEventListener('click',()=>{void start();});
+  stopButton.addEventListener('click',stop);
+  $('[data-action="listening-demo"]',root).addEventListener('click',newSignal);
+  [toneSelect,pitchInput,volumeInput,$('[data-range="listening-sensitivity"]',root),$('[data-range="listening-smoothing"]',root),$('[data-select="listening-form"]',root)].forEach(control=>{
+    control.addEventListener('input',updateAudioSettings);
+    control.addEventListener('change',updateAudioSettings);
+  });
+  updateAudioSettings();
+
+  return()=>{
+    disposed=true;
+    signalActive=false;
+    const oldOscillator=oscillator;
+    oscillator=null;
+    if(oldOscillator){
+      try{oldOscillator.stop();}catch(_){}
+      try{oldOscillator.disconnect();}catch(_){}
+    }
+    renderer?.stop();
+    try{filter?.disconnect();}catch(_){}
+    try{analyser?.disconnect();}catch(_){}
+    try{output?.disconnect();}catch(_){}
+    try{panner?.disconnect();}catch(_){}
+    if(audioContext){
+      const oldContext=audioContext;
+      audioContext=null;
+      void oldContext.close().catch(()=>{});
+    }
+  };
+}
 
 function orbitChoirMarkup(){return projectFrame('Sound & motion / 05','Orbit Choir','Three voices travel around one centre without quite arriving together. Build a slow, shifting chord and let the visual orbit follow the tuning.',`<div class="tool-canvas-wrap"><canvas class="tool-canvas" data-orbitchoir-canvas width="900" height="500" aria-label="Three-voice orbit visualization"></canvas></div><div class="tool-button-row">${action('Start choir','orbitchoir-start',true)}${action('Silence','orbitchoir-stop')}${action('New arrangement','orbitchoir-new')}</div><p class="tool-small" data-orbitchoir-status>Silent arrangement. Start choir to hear it.</p>`,panel('Tuning',range('Root frequency','orbitchoir-root',55,220,110,' Hz')+range('Interval drift','orbitchoir-drift',0,100,48)+range('Orbit speed','orbitchoir-speed',1,100,32)+range('Voice level','orbitchoir-volume',0,100,24,'%')+select('Voice texture','orbitchoir-wave',[['sine','Soft sine'],['triangle','Glass triangle'],['sawtooth','Bent reed'],['square','Digital pulse']])),'Audio begins only after Start choir. The site-wide master volume controls the final output; this setting balances the three voices.');}
 

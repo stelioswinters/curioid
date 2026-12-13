@@ -55,7 +55,7 @@ for (const mode of modes) {
 assert.deepEqual(categories.map((item) => item.id), [
   'stories', 'web-experiments', 'games', 'digital-art', 'listen', 'creative-workspaces',
 ], 'The approved six-category taxonomy and order must remain stable.');
-assert.equal(experiences.length, 55, 'The 49 original experiences and six uploaded standalone games must be preserved.');
+assert.equal(experiences.length, 54, 'The 48 active original experiences and six uploaded standalone games must be preserved after the approved Aura Workbench retirement.');
 assert.equal(modes.length, 15, 'All 15 workspace aliases must be preserved.');
 
 const categoryIds = new Set(categories.map((item) => item.id));
@@ -106,17 +106,36 @@ assert.deepEqual(actualCounts, {
   'creative-workspaces': 10,
 });
 const originalCounts = { ...actualCounts, games: actualCounts.games - 6 };
-assert.deepEqual(reconciliation.counts.categories, originalCounts,
-  'The preserved v0.1.628 reconciliation counts must still match the original 49-entry inventory.');
+const expectedActiveOriginalCounts = { ...reconciliation.counts.categories };
+for (const retired of retiredRecords) {
+  assert.ok(Object.hasOwn(expectedActiveOriginalCounts, retired.category), `Retired ${retired.id} has an unknown archive category.`);
+  expectedActiveOriginalCounts[retired.category] -= 1;
+}
+assert.deepEqual(expectedActiveOriginalCounts, originalCounts,
+  'Active original category counts must equal the preserved archive counts less explicitly retired catalogue entries.');
 const additions = reconciliation.additions.map((item) => item.id);
-assert.deepEqual(new Set(reconciliation.primaryIds), new Set([...experienceIds].filter((id) => !additions.includes(id))),
-  'Original primary IDs plus declared 2.0 additions must match the current catalogue.');
+const retiredRecords = reconciliation.retiredFromActiveCatalogue ?? [];
+const retiredIds = retiredRecords.map((item) => item.id);
+assert.deepEqual(retiredIds, ['aura-synthesis'], 'Aura Workbench must remain in archive provenance but not in the active catalogue.');
+assert.ok(!experienceIds.has('aura-synthesis'), 'Aura Workbench must not be registered as an active experience.');
+assert.deepEqual(new Set(reconciliation.primaryIds.filter((id) => !retiredIds.includes(id))), new Set([...experienceIds].filter((id) => !additions.includes(id))),
+  'Archived original IDs, less explicitly retired entries, plus declared 2.0 additions must match the active catalogue.');
 assert.equal(reconciliation.counts.primaryExperiences, reconciliation.primaryIds.length,
   'The source archive baseline count must remain explicit and unchanged.');
 assert.deepEqual(additions.sort(), ['liminal-vault','quiet-wing','resonance','tethered-void','until-0559','threshold'].sort(),
   'All six user-supplied standalone games must be recorded as explicit catalogue additions.');
 assert.equal(Object.keys(reconciliation.workspaceModeParents).length, 15, 'All nested mode parent mappings must be present.');
 for (const mode of modes) assert.equal(reconciliation.workspaceModeParents[mode.id], mode.parentId);
+assert.equal(reconciliation.workspaceModeParents['listening-room'], 'frequency-garden');
+assert.equal(reconciliation.workspaceModeParents['pixel-weather'], 'velvet-weather');
+const listeningSource = await readFile(resolve(repositoryRoot, 'runtime/projects/categories/projects-category-sound-motion.js'), 'utf8');
+const weatherSource = await readFile(resolve(repositoryRoot, 'runtime/projects/categories/projects-category-web-experiments.js'), 'utf8');
+assert.ok(listeningSource.includes('createOscillator') && listeningSource.includes('createAnalyser') && listeningSource.includes('renderer?.stop()'),
+  'Listening Room must generate local audio, visualize analyser data and release resources on close.');
+assert.ok(!listeningSource.includes('getUserMedia'),
+  'Listening Room must not request microphone access.');
+assert.ok(weatherSource.includes('randomState=(Math.imul(randomState,1664525)+1013904223)>>>0') && weatherSource.includes('FORECAST CODE') && weatherSource.includes('exportCanvasSnapshot'),
+  'Pixel Weather must expose seeded forecasts, readable conditions and local PNG export.');
 
 const byId = new Map(experiences.map((item) => [item.id, item]));
 const featuredOrder = ['duo','chroma-loom','dead-interface','spark-palace','kineta-hyperion','food-alchemy','museum-almost','throat-lab'];
@@ -140,6 +159,7 @@ assert.equal(byId.get('threshold').title, 'Threshold');
 assert.equal(byId.get('threshold').category, 'games');
 assert.equal(byId.get('threshold').v2Path, 'apps/threshold/');
 assert.equal(reconciliation.currentInventory.primaryExperiences, experiences.length);
+assert.deepEqual(reconciliation.currentInventory.categories, actualCounts, 'Current inventory category counts must match the active registry.');
 assert.equal(reconciliation.currentInventory.categories.games, 17);
 assert.equal(byId.get('sandbox-os').parentId, 'dead-interface');
 assert.equal(byId.get('dead-interface').v2Path, 'apps/doors98/');
@@ -169,5 +189,6 @@ console.log(`- ${categories.length} canonical categories`);
 console.log(`- ${experiences.length} unique primary experiences`);
 console.log(`- ${modes.length} nested workspace modes with exact parents`);
 console.log('- featured order: original two four-card turns plus the five user-uploaded standalone games');
+console.log('- retired AURA entry remains in archive provenance only; active route and category counts exclude it');
 console.log('- launch compatibility: original 49-entry inventory retains legacy route resolution and six new games use explicit standalone 2.0 routes');
 console.log(`- category counts: ${Object.entries(actualCounts).map(([id, count]) => `${id}=${count}`).join(', ')}`);

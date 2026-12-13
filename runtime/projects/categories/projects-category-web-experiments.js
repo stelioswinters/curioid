@@ -283,59 +283,230 @@ function bindImpossible(root){
     $('[data-action="paradox-view"]',root).addEventListener('click',()=>{angle+=Math.PI/6;redraw();});$('[data-action="paradox-next"]',root).addEventListener('click',()=>{const s=$('[data-select="paradox-shape"]',root);s.selectedIndex=(s.selectedIndex+1)%paradoxOptions.length;angle=0;redraw();});$('[data-action="paradox-random"]',root).addEventListener('click',()=>{const s=$('[data-select="paradox-shape"]',root);s.selectedIndex=Math.floor(Math.random()*paradoxOptions.length);angle=rand(-1,1);redraw();});$('[data-action="paradox-export"]',root).addEventListener('click',()=>saveCanvas(canvas,'impossible-object.png'));$('[data-select="paradox-shape"]',root).addEventListener('change',redraw);['perspective','paradox-edge','paradox-warp','paradox-depth'].forEach(k=>$(`[data-range="${k}"]`,root).addEventListener('input',redraw));$('[data-action="paradox-extreme"]',root).addEventListener('click',()=>{$('[data-range="perspective"]',root).value='100';$('[data-range="paradox-edge"]',root).value='30';$('[data-range="paradox-warp"]',root).value='100';$('[data-range="paradox-depth"]',root).value='100';angle+=Math.PI*.71;redraw();});$('[data-paradox-seams]',root).addEventListener('change',redraw);redraw();return()=>sim.stop();
   }
 
-function weatherMarkup(){return projectFrame('Web experiment / 06','Pixel Weather','Forecasts from places that do not appear on maps. Change the atmosphere, wait for it to move, and watch the climate settle into its own habits.',`<div class="tool-canvas-wrap"><canvas class="tool-canvas weather-canvas" aria-label="Animated fictional weather"></canvas><div class="canvas-overlay"><span data-weather-place>THE GLASS COAST</span><span data-weather-state>LOCAL CONDITIONS</span></div></div><div class="tool-button-row">${action('↻ New forecast','weather-new',true)}${action('Ⅱ Pause sky','weather-pause')}${action('↓ Save forecast','weather-export')}</div>`,panel('Atmosphere',select('Climate','climate',[['glass','Glass rain'],['ember','Emberfall'],['violet','Violet heat'],['quiet','Quiet snow'],['dust','Dust tide']])+range('Wind','wind',0,100,48)+range('Cloud cover','cloud',0,100,55)+range('Oddness','weather-odd',0,100,62)+`<p class="tool-small">Every forecast is generated locally. The climate may look calm, but it is not necessarily stable.</p>`),'Canvas animation pauses when the project closes; it does not continue running in the background.');}
+function weatherMarkup(){
+  const content =
+    '<div class="tool-canvas-wrap"><canvas class="tool-canvas weather-canvas" aria-label="Animated fictional weather forecast"></canvas><div class="canvas-overlay"><span data-weather-place>THE GLASS COAST</span><span data-weather-state>LOCAL CONDITIONS</span></div></div>'+
+    '<div class="weather-brief" data-weather-brief role="status" aria-live="polite">Preparing a local forecast...</div>'+
+    '<div class="tool-button-row">'+action('New forecast','weather-new',true)+action('Ⅱ Pause sky','weather-pause')+action('↓ Save PNG','weather-export')+'</div>'+
+    '<p class="tool-small" data-weather-code>FORECAST CODE / WX-000000</p>';
+  const controls =
+    select('Climate','climate',[['glass','Glass rain'],['ember','Emberfall'],['violet','Violet heat'],['quiet','Quiet snow'],['dust','Dust tide']])+
+    range('Wind strength','wind',0,100,48)+
+    range('Cloud cover','cloud',0,100,55)+
+    range('Oddness','weather-odd',0,100,62)+
+    '<p class="tool-small">The forecast is generated locally from a visible seed. Controls update the conditions immediately. Save a high-resolution still when the sky feels right.</p>';
+  return projectFrame('Web experiment / 06','Pixel Weather','A tiny living forecast from a place that does not appear on any map. Choose a climate, shape the atmosphere and read the conditions as the pixel sky changes.',content,panel('Atmosphere',controls),'Each forecast is deterministic for its seed. No location, weather service, account or network request is used. Animation stops when the project closes.');
+}
 
 function bindWeather(root){
-    const canvas=$('.weather-canvas',root);
-    let particles=[],paused=false,climate='glass',wind=48,cloud=55,odd=62,seed=0,lightning=0,lightningPath=[],lightningSequence=0,nextLightning=.6,simulationTime=0;
-    const placeNames=['THE GLASS COAST','NORTH OF THE LAST HOUR','THE QUIET EQUATOR','LOWER BLUE DISTRICT','THE WARMING ROOM','SALT ORCHARD'];
-    const pauseButton=$('[data-action="weather-pause"]',root);
-    function makeLightningPath(){
-      let state=(Math.imul(seed||1,1664525)+Math.imul(++lightningSequence,1013904223))>>>0;
-      const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
-      let x=.3+random()*.4;const points=[[x,0]];
-      for(let i=0;i<5;i++){x=clamp(x+(random()-.5)*.11,.05,.95);points.push([x,(i+1)*.12]);}
-      return points;
+  const canvas=$('.weather-canvas',root);
+  const brief=$('[data-weather-brief]',root);
+  const placeOutput=$('[data-weather-place]',root);
+  const stateOutput=$('[data-weather-state]',root);
+  const codeOutput=$('[data-weather-code]',root);
+  const pauseButton=$('[data-action="weather-pause"]',root);
+  const themes={
+    glass:{colors:['#14273a','#547d91','#b6dcdb'],label:'GLASS RAIN',baseTemp:14,baseHumidity:78},
+    ember:{colors:['#221921','#6b3c47','#e0a06e'],label:'EMBERFALL',baseTemp:27,baseHumidity:34},
+    violet:{colors:['#28213d','#76618e','#efa0b2'],label:'VIOLET HEAT',baseTemp:32,baseHumidity:48},
+    quiet:{colors:['#222c36','#667a8e','#d8e7e8'],label:'QUIET SNOW',baseTemp:-2,baseHumidity:66},
+    dust:{colors:['#302923','#8b6d53','#d5bd8c'],label:'DUST TIDE',baseTemp:22,baseHumidity:23}
+  };
+  const placeNames=['THE GLASS COAST','NORTH OF THE LAST HOUR','THE QUIET EQUATOR','LOWER BLUE DISTRICT','THE WARMING ROOM','SALT ORCHARD','THE PALE OBSERVATORY','EAST OF THE SLEEPING SEA'];
+  const windDirections=['NORTH','NORTH-EAST','EAST','SOUTH-EAST','SOUTH','SOUTH-WEST','WEST','NORTH-WEST'];
+  let particles=[],paused=false,climate='glass',wind=48,cloud=55,odd=62,seed=0,randomState=1;
+  let lightning=0,lightningPath=[],nextLightning=.6,simulationTime=0,temperature=14,humidity=78,windDirection='EAST',place='THE GLASS COAST';
+  const random=()=>{
+    randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;
+    return randomState/4294967296;
+  };
+  function makeLightningPath(){
+    let x=.3+random()*.4;
+    const points=[[x,0]];
+    for(let i=0;i<6;i++){
+      x=clamp(x+(random()-.5)*.11,.05,.95);
+      points.push([x,(i+1)*.115]);
     }
-    function paintWeather(ctx,w,h){
-      const themes={glass:['#14273a','#547d91','#b6dcdb'],ember:['#221921','#6b3c47','#e0a06e'],violet:['#28213d','#76618e','#efa0b2'],quiet:['#222c36','#667a8e','#d8e7e8'],dust:['#302923','#8b6d53','#d5bd8c']},c=themes[climate]||themes.glass;
-      const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,c[0]);g.addColorStop(.7,c[1]);g.addColorStop(1,'#11141b');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-      const sunX=w*(climate==='violet'?.72:.2),sunY=h*.3,sunR=Math.min(w,h)*.09;const halo=ctx.createRadialGradient(sunX,sunY,2,sunX,sunY,sunR*3);halo.addColorStop(0,c[2]+'77');halo.addColorStop(1,c[2]+'00');ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);ctx.fillStyle=c[2];ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(sunX,sunY,sunR,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-      const cloudN=Math.round(cloud/9);for(let i=0;i<cloudN;i++){const x=((i*137+Math.sin(simulationTime*.05+i)*30+simulationTime*(wind*.015+.01))%w+w)%w,y=h*(.12+(i%4)*.1);ctx.fillStyle=`rgba(12,17,27,${.12+cloud/260})`;ctx.beginPath();ctx.ellipse(x,y,50+(i%3)*22,10+(i%4)*5,0,0,Math.PI*2);ctx.fill();}
-      ctx.fillStyle='#10141a';ctx.beginPath();ctx.moveTo(-3,h*.78);for(let x=0;x<=w+18;x+=14)ctx.lineTo(x,h*(.7+Math.sin(x*.012+seed)*.025+Math.sin(x*.03)*.012));const rightGround=h*(.7+Math.sin((w+18)*.012+seed)*.025+Math.sin((w+18)*.03)*.012);ctx.lineTo(w+4,rightGround);ctx.lineTo(w+4,h+3);ctx.lineTo(-3,h+3);ctx.closePath();ctx.fill();ctx.fillRect(-2,h*.79,w+4,h*.23);ctx.fillStyle='rgba(255,255,255,.035)';ctx.fillRect(-2,h*.79,w+4,Math.max(2,h*.012));
-      particles.forEach(p=>{const x=p.x*w,y=p.y*h;ctx.strokeStyle=c[2];ctx.fillStyle=c[2];ctx.globalAlpha=.25+p.v*.45;ctx.lineWidth=p.s;if(climate==='glass'){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-wind*.00035,y+8+p.v*12);ctx.stroke();}else if(climate==='quiet'){ctx.beginPath();ctx.arc(x,y,p.s*1.3,0,Math.PI*2);ctx.fill();}else if(climate==='ember'){ctx.beginPath();ctx.ellipse(x,y,p.s*.65,p.s*2,Math.sin(simulationTime+p.phase),0,Math.PI*2);ctx.fill();}else{ctx.fillRect(x,y,p.s*2,p.s*2);}});ctx.globalAlpha=1;
-      if(lightning>0&&lightningPath.length){ctx.fillStyle=`rgba(221,226,255,${lightning*1.2})`;ctx.fillRect(0,0,w,h);ctx.strokeStyle='#e9eaff';ctx.lineWidth=2;ctx.beginPath();lightningPath.forEach((point,index)=>{const x=point[0]*w,y=point[1]*h;if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();}
-      ctx.fillStyle=c[2]+'99';ctx.font='9px ui-monospace,monospace';ctx.fillText('ATMOSPHERIC MODEL / '+String(seed).padStart(3,'0'),14,h-14);
+    return points;
+  }
+  function windDescription(){
+    return wind<15?'still air':wind<38?'a light breeze':wind<68?'steady wind':'strong gusts';
+  }
+  function updateBrief(){
+    const details=themes[climate]||themes.glass;
+    const cloudWord=cloud<24?'clear':cloud<58?'broken-cloud':'overcast';
+    const oddWord=odd<20?'stable':odd<60?'unusual':'anomalous';
+    humidity=clamp(Math.round(details.baseHumidity+(cloud-50)*.55+(wind-50)*.12),4,100);
+    const temperatureValue=Math.round(temperature+(odd-50)*.035+(wind-50)*.018);
+    stateOutput.textContent=details.label+' / '+temperatureValue+'°C';
+    brief.textContent=place+'  ·  '+details.label.toLowerCase()+'  ·  '+temperatureValue+'°C  ·  '+windDescription()+' from the '+windDirection.toLowerCase()+'  ·  '+humidity+'% humidity  ·  '+cloudWord+' sky  ·  '+oddWord+' pattern';
+    codeOutput.textContent='FORECAST CODE / WX-'+String(seed).padStart(6,'0')+'  ·  LOCAL SEED';
+  }
+  function paintWeather(ctx,w,h){
+    const details=themes[climate]||themes.glass;
+    const c=details.colors;
+    const gradient=ctx.createLinearGradient(0,0,0,h);
+    gradient.addColorStop(0,c[0]);
+    gradient.addColorStop(.7,c[1]);
+    gradient.addColorStop(1,'#11141b');
+    ctx.fillStyle=gradient;
+    ctx.fillRect(0,0,w,h);
+
+    const sunX=w*(climate==='violet'?.72:climate==='quiet'?.24:.2);
+    const sunY=h*(climate==='quiet'?.26:.3);
+    const sunR=Math.min(w,h)*.085;
+    const halo=ctx.createRadialGradient(sunX,sunY,2,sunX,sunY,sunR*3);
+    halo.addColorStop(0,c[2]+'77');
+    halo.addColorStop(1,c[2]+'00');
+    ctx.fillStyle=halo;
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle=c[2];
+    ctx.globalAlpha=.72;
+    ctx.beginPath();
+    ctx.arc(sunX,sunY,sunR,0,Math.PI*2);
+    ctx.fill();
+    ctx.globalAlpha=1;
+
+    const cloudN=Math.round(cloud/8);
+    for(let i=0;i<cloudN;i++){
+      const drift=simulationTime*(wind*.015+.01);
+      const x=((i*137+Math.sin(simulationTime*.05+i)*30+drift*18)%w+w)%w;
+      const y=h*(.12+(i%4)*.1);
+      const width=42+(i%3)*20;
+      ctx.fillStyle='rgba(12,17,27,'+(.1+cloud/260)+')';
+      ctx.beginPath();
+      ctx.ellipse(x,y,width,9+(i%4)*5,0,0,Math.PI*2);
+      ctx.fill();
     }
-    function forecast(){
-      seed++;simulationTime=0;lightning=0;lightningPath=[];lightningSequence=0;nextLightning=.6;paused=false;
-      particles=Array.from({length:150},()=>({x:Math.random(),y:Math.random(),v:rand(.12,.8),s:rand(1,4),phase:rand(0,8)}));
-      climate=$('[data-select="climate"]',root).value;wind=+$('[data-range="wind"]',root).value;cloud=+$('[data-range="cloud"]',root).value;odd=+$('[data-range="weather-odd"]',root).value;
-      $('[data-weather-place]',root).textContent=pick(placeNames);$('[data-weather-state]',root).textContent=climate.toUpperCase()+' / '+Math.round(rand(3,27))+'°';
-      if(pauseButton)pauseButton.textContent='Ⅱ Pause sky';sim.redraw();
-    }
-    const sim=fitCanvas(canvas,(ctx,w,h,_wallClock,dt,initial)=>{
-      if(!paused&&!initial){
-        const elapsed=Math.max(0,Math.min(.05,Number(dt)||0));simulationTime+=elapsed;
-        particles.forEach(p=>{p.y+=p.v*(climate==='glass'?1.4:.55)*elapsed;p.x+=Math.sin(simulationTime+p.phase)*elapsed*(wind/100)*.14;if(p.y>1.05){p.y=-.04;p.x=Math.random();}if(p.x>1)p.x=0;if(p.x<0)p.x=1;});
-        if(odd>0){
-          lightning=Math.max(0,lightning-elapsed);nextLightning-=elapsed;
-          if(nextLightning<=0){lightning=.12;lightningPath=makeLightningPath();nextLightning=rand(.3,.9)*(1.12-odd/180);}
-        }else{lightning=0;lightningPath=[];}
+
+    ctx.fillStyle='#10141a';
+    ctx.beginPath();
+    ctx.moveTo(-3,h*.78);
+    for(let x=0;x<=w+18;x+=14)ctx.lineTo(x,h*(.7+Math.sin(x*.012+seed*.0001)*.025+Math.sin(x*.03)*.012));
+    const rightGround=h*(.7+Math.sin((w+18)*.012+seed*.0001)*.025+Math.sin((w+18)*.03)*.012);
+    ctx.lineTo(w+4,rightGround);
+    ctx.lineTo(w+4,h+3);
+    ctx.lineTo(-3,h+3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(-2,h*.79,w+4,h*.23);
+    ctx.fillStyle='rgba(255,255,255,.035)';
+    ctx.fillRect(-2,h*.79,w+4,Math.max(2,h*.012));
+
+    particles.forEach(p=>{
+      const x=p.x*w,y=p.y*h;
+      ctx.strokeStyle=c[2];
+      ctx.fillStyle=c[2];
+      ctx.globalAlpha=.25+p.v*.5;
+      ctx.lineWidth=p.s;
+      if(climate==='glass'){
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-wind*.00035,y+8+p.v*12);ctx.stroke();
+      }else if(climate==='quiet'){
+        ctx.beginPath();ctx.arc(x,y,p.s*1.35,0,Math.PI*2);ctx.fill();
+      }else if(climate==='ember'){
+        ctx.beginPath();ctx.ellipse(x,y,p.s*.65,p.s*2,Math.sin(simulationTime+p.phase),0,Math.PI*2);ctx.fill();
+      }else if(climate==='violet'){
+        ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.sin(p.phase+simulationTime)*7,y-8,x+4,y-15);ctx.stroke();
+      }else{
+        ctx.fillRect(x,y,p.s*2,p.s*2);
       }
-      paintWeather(ctx,w,h);
-    },true);
-    forecast();
-    ['wind','cloud','weather-odd'].forEach(k=>$(`[data-range="${k}"]`,root).addEventListener('input',()=>{wind=+$('[data-range="wind"]',root).value;cloud=+$('[data-range="cloud"]',root).value;odd=+$('[data-range="weather-odd"]',root).value;}));
-    $('[data-select="climate"]',root).addEventListener('change',forecast);$('[data-action="weather-new"]',root).addEventListener('click',forecast);
-    pauseButton.addEventListener('click',e=>{paused=!paused;e.currentTarget.textContent=paused?'▶ Resume sky':'Ⅱ Pause sky';sim.redraw();});
-    $('[data-action="weather-export"]',root).addEventListener('click',()=>{
-      const exporter=window.CurioidProjects?.exportCanvasSnapshot;
-      if(typeof exporter!=='function'){toast(null,'High-resolution weather export is unavailable in this release.');return;}
-      exporter((ctx,w,h)=>paintWeather(ctx,w,h),'curioid-pixel-weather.png',{width:1800,height:1040});
     });
-    return()=>sim.stop();
+    ctx.globalAlpha=1;
+
+    if(lightning>0&&lightningPath.length){
+      ctx.fillStyle='rgba(221,226,255,'+(lightning*1.15)+')';
+      ctx.fillRect(0,0,w,h);
+      ctx.strokeStyle='#e9eaff';
+      ctx.lineWidth=2;
+      ctx.beginPath();
+      lightningPath.forEach((point,index)=>{
+        const x=point[0]*w,y=point[1]*h;
+        if(index===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      });
+      ctx.stroke();
+    }
+
+    ctx.fillStyle=c[2]+'99';
+    ctx.font='9px ui-monospace,monospace';
+    ctx.fillText('PIXEL WEATHER / WX-'+String(seed).padStart(6,'0'),14,h-14);
+  }
+
+  function forecast(){
+    seed=(Math.imul(seed||5179,1664525)+1013904223)>>>0;
+    randomState=seed||1;
+    climate=$('[data-select="climate"]',root).value;
+    wind=+$('[data-range="wind"]',root).value;
+    cloud=+$('[data-range="cloud"]',root).value;
+    odd=+$('[data-range="weather-odd"]',root).value;
+    const details=themes[climate]||themes.glass;
+    place=placeNames[Math.floor(random()*placeNames.length)];
+    windDirection=windDirections[Math.floor(random()*windDirections.length)];
+    temperature=details.baseTemp+(random()-.5)*8;
+    simulationTime=0;
+    lightning=0;
+    lightningPath=[];
+    nextLightning=.5+random()*.6;
+    paused=false;
+    const count=Math.round(58+cloud*1.05);
+    particles=Array.from({length:count},()=>({x:random(),y:random(),v:.12+random()*.68,s:1+random()*3.2,phase:random()*8}));
+    placeOutput.textContent=place;
+    pauseButton.textContent='Ⅱ Pause sky';
+    updateBrief();
+    sim.redraw();
+  }
+
+  const sim=fitCanvas(canvas,(ctx,w,h,_wallClock,dt,initial)=>{
+    if(!paused&&!initial){
+      const elapsed=Math.max(0,Math.min(.05,Number(dt)||0));
+      simulationTime+=elapsed;
+      particles.forEach(p=>{
+        const vertical=(climate==='ember'||climate==='violet')?-1:1;
+        p.y+=p.v*(climate==='glass'?1.4:climate==='quiet'?.48:.62)*elapsed*vertical;
+        p.x+=Math.sin(simulationTime+p.phase)*elapsed*(wind/100)*.14;
+        if(p.y>1.05)p.y=-.04;
+        if(p.y<-.05)p.y=1.04;
+        if(p.x>1)p.x=0;
+        if(p.x<0)p.x=1;
+      });
+      if(odd>0){
+        lightning=Math.max(0,lightning-elapsed);
+        nextLightning-=elapsed;
+        if(nextLightning<=0){
+          lightning=odd/100*.14;
+          lightningPath=makeLightningPath();
+          nextLightning=(.35+random()*.65)*(1.12-odd/180);
+        }
+      }else{
+        lightning=0;
+        lightningPath=[];
+      }
+    }
+    paintWeather(ctx,w,h);
+  },true);
+
+  forecast();
+  ['wind','cloud','weather-odd'].forEach(key=>$('[data-range="'+key+'"]',root).addEventListener('input',()=>{
+    wind=+$('[data-range="wind"]',root).value;
+    cloud=+$('[data-range="cloud"]',root).value;
+    odd=+$('[data-range="weather-odd"]',root).value;
+    updateBrief();
+    sim.redraw();
+  }));
+  $('[data-select="climate"]',root).addEventListener('change',forecast);
+  $('[data-action="weather-new"]',root).addEventListener('click',forecast);
+  pauseButton.addEventListener('click',()=>{
+    paused=!paused;
+    pauseButton.textContent=paused?'▶ Resume sky':'Ⅱ Pause sky';
+    sim.redraw();
+  });
+  $('[data-action="weather-export"]',root).addEventListener('click',()=>{
+    const exporter=window.CurioidProjects?.exportCanvasSnapshot;
+    if(typeof exporter!=='function'){toast(null,'High-resolution weather export is unavailable in this release.');return;}
+    exporter((ctx,w,h)=>paintWeather(ctx,w,h),'curioid-pixel-weather-wx-'+String(seed).padStart(6,'0')+'.png',{width:1800,height:1040});
+  });
+  return()=>sim.stop();
 }
+
 
 const dreams=[
     {title:'The Hotel With No Lobby',copy:'A hotel whose rooms are arranged around a space that the floor plan calls “outside”. A bell rings at reception, but the desk faces the wall.',fragment:'A brass key is warm, although the room has been empty for years.',scene:'hotel',spots:['The desk bell has no button. It rings when the hallway lights dim.','Room numbers continue behind the wallpaper in small pencil marks.','The lift opens onto a view of the lobby from the other side of the building.']},
