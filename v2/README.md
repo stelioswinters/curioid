@@ -92,3 +92,8 @@ rewrite them. The 2.0 app uses only `curioid-v2-storage-v1`.
 This is a focused hosted lifecycle and storage-ownership pilot, not a claim that the
 full Doors98 feature catalogue or v86 Virtual PC has been migrated. The legacy
 operating-system bundle remains intact for capabilities not yet ported.
+
+
+## Moth Census 2.1 migration pilot
+
+Moth Census now has a standalone 2.1 route at `/curioid/apps/moth-census/`. The migration retains the 30-second survey, population and movement controls, all three night conditions, decoy aid, pointer and touch counting, keyboard aiming, accuracy feedback and best score. Its original localStorage score key is read-only. New scores are saved under the `moth-census` owner and `moth-census/records` namespace. The original route remains available as a compatibility fallback.

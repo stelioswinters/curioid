@@ -37,7 +37,8 @@
     "description": "Count the visitors that gather around a very strange lamp",
     "category": "games",
     "icon": "✦",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/moth-census/"
   },
   {
     "id": "one-button-ritual",

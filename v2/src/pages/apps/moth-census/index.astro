@@ -1,0 +1,134 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+<SiteLayout title="Moth Census | CURIOID" description="A quiet 30-second night survey. Count the moths around the lamp, avoid convincing decoys and beat your best score.">
+  <main class="moth-page" data-experience-root aria-label="Moth Census">
+    <header class="moth-topbar">
+      <a class="moth-brand" href="/curioid/" aria-label="Return to CURIOID">CURIOID<span>.</span></a>
+      <a class="moth-original" href="/curioid/original.html#curioid=moth-census">Original edition ↗</a>
+    </header>
+    <section class="moth-intro">
+      <p class="moth-eyebrow">NIGHT SURVEY / 30 SECONDS</p>
+      <h1>Moth Census</h1>
+      <p>Count the visitors gathering around a strange lamp. Some are convincing decoys. Watch closely, make each count matter and try to beat your best result.</p>
+    </section>
+    <p class="moth-status" data-moth-status role="status" aria-live="polite">Preparing your local score...</p>
+    <section class="moth-recovery" data-moth-recovery hidden aria-live="polite">
+      <div><h2>Score recovery</h2><p data-moth-recovery-message></p></div>
+      <button type="button" data-moth-recovery-download>Download recovery copy</button>
+    </section>
+    <section class="moth-layout">
+      <div class="moth-game-panel">
+        <div class="moth-stage" data-moth-stage>
+          <canvas data-moth-census-canvas role="application" aria-label="Moth Census game. Use arrow keys to aim and Enter or Space to count a visitor." aria-describedby="moth-census-help" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space"></canvas>
+          <div class="moth-canvas-overlay" aria-hidden="true">
+            <span data-moth-overlay-status>THE LAMP IS WARM</span><span data-moth-best>BEST / 0</span>
+          </div>
+        </div>
+        <div class="moth-stats" aria-label="Census statistics">
+          <div><span>COUNTED</span><strong data-moth-score>0</strong></div>
+          <div><span>FALSE COUNTS</span><strong data-moth-misses>0</strong></div>
+          <div><span>ACCURACY</span><strong data-moth-accuracy>--</strong></div>
+          <div><span>TIME</span><strong data-moth-time>30</strong></div>
+        </div>
+        <div class="moth-actions">
+          <button type="button" class="moth-primary" data-moth-start>Begin census</button>
+          <button type="button" data-moth-reset>Reset</button>
+          <button type="button" data-moth-hint aria-pressed="false">Show decoys</button>
+        </div>
+        <p class="moth-help" id="moth-census-help">Click or tap a visitor to count it. For keyboard play, focus the scene, use the arrow keys to aim, then press Enter or Space. Showing decoys is a free observation aid.</p>
+      </div>
+      <aside class="moth-settings" aria-label="Observation settings">
+        <p class="moth-eyebrow">OBSERVATION SETTINGS</p>
+        <label for="moth-night">Night conditions</label>
+        <select id="moth-night" data-moth-night>
+          <option value="calm">Calm</option><option value="wind">Side wind</option><option value="wrong">Unusual migration</option>
+        </select>
+        <label for="moth-population">Population <output data-moth-target-count>22</output></label>
+        <input id="moth-population" data-moth-population type="range" min="8" max="36" step="1" value="22" />
+        <label for="moth-movement">Movement <output data-moth-movement-value>62%</output></label>
+        <input id="moth-movement" data-moth-movement type="range" min="10" max="100" step="1" value="62" />
+        <p class="moth-note">The census ends after 30 seconds or when every real moth has been counted. Your best score stays on this device. No account or daily streak.</p>
+      </aside>
+    </section>
+    <footer class="moth-footer"><span>CURIOID 2.1 / LOCAL GAME</span><a href="/curioid/">Back to discovery ↗</a></footer>
+  </main>
+  <script>
+    import { ExperienceHost } from '../../../lib/app-host';
+    import { createAppStorage } from '../../../lib/storage/app-storage';
+    import { IndexedDbRecordStorageDriver } from '../../../lib/storage/driver';
+    import { createMothCensusModule, MOTH_CENSUS_MANIFEST } from '../../../experiences/moth-census';
+
+    const root = document.querySelector<HTMLElement>('[data-experience-root]');
+    if (root) {
+      const host = new ExperienceHost();
+      const storage = createAppStorage({
+        appId: MOTH_CENSUS_MANIFEST.storage.owner,
+        namespace: MOTH_CENSUS_MANIFEST.storage.namespace,
+        schemaVersion: MOTH_CENSUS_MANIFEST.storage.schemaVersion,
+        legacySources: MOTH_CENSUS_MANIFEST.storage.legacySources,
+      }, new IndexedDbRecordStorageDriver());
+
+      void host.mount(
+        MOTH_CENSUS_MANIFEST,
+        root,
+        createMothCensusModule(storage),
+        'standalone',
+        (href) => { window.location.assign(href); },
+      ).then((session) => {
+        const onVisibilityChange = () => {
+          if (document.hidden) void session.pause();
+          else void session.resume();
+        };
+        const onPageHide = () => {
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+          void session.save().finally(() => session.dispose());
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        window.addEventListener('pagehide', onPageHide, { once: true });
+      }).catch((error: unknown) => {
+        const status = root.querySelector<HTMLElement>('[data-moth-status]');
+        if (status) {
+          status.dataset.tone = 'bad';
+          status.textContent = 'Moth Census could not start. Your saved score has not been changed.';
+        }
+        console.error('[CURIOID] Moth Census could not mount:', error);
+      });
+    }
+  </script>
+  <style>
+    :global(html),:global(body){margin:0;min-height:100%;background:#0b0d12}
+    :global(body){color:#e0e1dc;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+    .moth-page{width:min(1160px,calc(100% - 32px));min-height:100vh;margin:0 auto;padding:18px 0 24px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+    .moth-topbar,.moth-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .moth-brand{color:#f0f3e7;text-decoration:none;font-size:15px;font-weight:950;letter-spacing:.11em}
+    .moth-brand span{color:#d6ff69}.moth-original,.moth-footer a{color:#8f988f;text-decoration:none;font:11px ui-monospace,monospace}
+    .moth-intro{max-width:760px;padding:12px 0 0}.moth-eyebrow{margin:0;color:#a6b887;font:800 10px ui-monospace,monospace;letter-spacing:.16em}
+    .moth-intro h1{margin:8px 0 6px;color:#eef0e8;font-size:clamp(34px,6vw,48px);line-height:1;letter-spacing:-.055em}
+    .moth-intro>p:last-child{max-width:700px;margin:10px 0 2px;color:#a8aea5;font-size:13px;line-height:1.55}
+    .moth-status{min-height:18px;margin:0;color:#9da697;font:11px/1.5 ui-monospace,monospace}
+    .moth-status[data-tone="good"]{color:#d6ff69}.moth-status[data-tone="bad"]{color:#ff9d90}
+    .moth-layout{display:grid;grid-template-columns:minmax(0,1fr) 230px;align-items:start;gap:14px}
+    .moth-game-panel,.moth-settings{min-width:0;border:1px solid #29302d;border-radius:12px;background:#111713;box-shadow:0 12px 42px #0003}
+    .moth-game-panel{padding:14px}.moth-stage{position:relative;overflow:hidden;border:1px solid #29302d;border-radius:9px;background:#10141d}
+    .moth-stage canvas{display:block;width:100%;height:clamp(250px,42vw,520px);touch-action:manipulation;cursor:crosshair;outline:none}
+    .moth-stage canvas:focus-visible{outline:3px solid #d6ff69;outline-offset:-4px}
+    .moth-canvas-overlay{position:absolute;inset:10px 12px auto;display:flex;justify-content:space-between;gap:10px;pointer-events:none;color:#d9c9a8;font:9px ui-monospace,monospace;letter-spacing:.12em;text-shadow:0 1px 5px #000}
+    .moth-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 0}
+    .moth-stats div{display:flex;flex-direction:column;gap:5px;padding:9px 10px;border:1px solid #252d28;border-radius:7px;background:#151d17}
+    .moth-stats span{color:#919d8c;font:8px ui-monospace,monospace;letter-spacing:.1em}.moth-stats strong{color:#e9eee2;font-size:18px;font-variant-numeric:tabular-nums}
+    .moth-actions{display:flex;flex-wrap:wrap;gap:8px}.moth-actions button,.moth-recovery button{min-height:42px;padding:0 14px;border:1px solid #475242;border-radius:7px;background:#172018;color:#d9e0d1;font:700 11px ui-monospace,monospace;cursor:pointer}
+    .moth-actions button:hover,.moth-recovery button:hover{border-color:#d6ff69}.moth-actions button:focus-visible,.moth-recovery button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+    .moth-actions .moth-primary{background:#d6ff69;border-color:#d6ff69;color:#11170c}.moth-help,.moth-note{color:#899487;font-size:10px;line-height:1.6}
+    .moth-settings{display:flex;flex-direction:column;gap:10px;padding:16px}.moth-settings label{margin-top:5px;color:#c7cfc0;font:11px ui-monospace,monospace}
+    .moth-settings select{min-height:38px;padding:0 9px;border:1px solid #394437;border-radius:6px;background:#182019;color:#e1e9d8}
+    .moth-settings input{width:100%;accent-color:#d6ff69}.moth-settings output{float:right;color:#d6ff69}
+    .moth-note{margin-top:4px;padding-top:12px;border-top:1px solid #29302d}
+    .moth-recovery{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid #a8584c88;border-radius:10px;background:#a8584c12}
+    .moth-recovery[hidden]{display:none}.moth-recovery h2{margin:0 0 4px;color:#e3a095;font-size:14px}.moth-recovery p{margin:0;color:#c5a6a0;font-size:11px;line-height:1.45}
+    .moth-footer{margin-top:auto;padding-top:12px;color:#68746a;font:9px ui-monospace,monospace}
+    @media(max-width:760px){.moth-page{width:calc(100% - 16px);padding-top:12px}.moth-layout{grid-template-columns:1fr}.moth-settings{display:grid;grid-template-columns:1fr 1fr}.moth-settings .moth-eyebrow,.moth-note{grid-column:1/-1}.moth-settings label{margin:0}.moth-settings select,.moth-settings input{min-width:0}.moth-stats div{padding:8px 6px}.moth-stats strong{font-size:15px}.moth-recovery{align-items:flex-start;flex-direction:column}}
+    @media(max-width:370px){.moth-stats{gap:4px}.moth-stats strong{font-size:13px}}
+    @media(prefers-reduced-motion:reduce){.moth-actions button{transition:none}}
+  </style>
+</SiteLayout>

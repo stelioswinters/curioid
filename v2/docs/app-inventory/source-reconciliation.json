@@ -395,6 +395,25 @@
         "Preserves local Web Audio room-tone synthesis, started only from a user click, and ties all audio nodes to app lifecycle cleanup. No network, microphone or remote audio dependency is introduced.",
         "The original Dream Index route and legacy localStorage records remain available as rollback. Desktop, phone, current/previous notebook migration, conflict-safe storage and corrupt-record recovery are covered by browser acceptance."
       ]
+    },
+    "moth-census": {
+      "status": "implemented-pending-exact-head-ci",
+      "source": "v0.1.628",
+      "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
+      "sourceBundlePath": "runtime/projects/categories/projects-category-tiny-games.js",
+      "route": "apps/moth-census/",
+      "owner": "moth-census",
+      "namespace": "moth-census/records",
+      "legacyKeys": [
+        "curioid-moth-census-best"
+      ],
+      "notes": [
+        "Migrates the improved Moth Census game into an independent 2.1 lifecycle-managed canvas app while retaining the legacy standalone route as fallback.",
+        "Preserves 30-second sessions, 8 to 36 real moths, decoy visitors, Calm, Side wind and Unusual migration conditions, movement controls, decoy observation aid, pointer and touch counting, arrow-key aiming and Enter or Space counting.",
+        "Includes end-of-round feedback, counted and false-count totals, accuracy, saved best score, keyboard focus feedback, responsive canvas sizing and lifecycle-managed animation and listener cleanup.",
+        "The exact legacy localStorage key curioid-moth-census-best is read through the allowlisted read-only reader and never modified or removed. New scores use owner moth-census and namespace moth-census/records with compare-and-save revision protection.",
+        "The original /curioid/original.html#curioid=moth-census compatibility route remains available."
+      ]
     }
   },
   "retiredFromActiveCatalogue": [

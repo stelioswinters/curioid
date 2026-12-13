@@ -167,6 +167,10 @@ jobs:
           done
           cat /tmp/curioid-v2-preview.log
           exit 1
+      - name: Exercise Moth Census migration and play in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:moth-census-browser
       - name: Exercise Listening Room and Pixel Weather nested studio modes
         working-directory: v2
         timeout-minutes: 5
