@@ -84,7 +84,8 @@
     "build:food-foundry": "node scripts/build-food-foundry.mjs",
     "check:food-foundry-browser": "node scripts/verify-food-foundry-browser.mjs",
     "check:nested-modes-browser": "node scripts/verify-nested-modes-browser.mjs",
-    "check:root-integrity": "node scripts/verify-root-integrity.mjs"
+    "check:root-integrity": "node scripts/verify-root-integrity.mjs",
+    "check:core-apps-browser": "node scripts/verify-core-apps-browser.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",

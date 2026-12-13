@@ -66,6 +66,21 @@ jobs:
       - name: Install Chromium for responsive capture
         working-directory: v2
         run: npx playwright install --with-deps chromium
+      - name: Start exact-head CURIOID source for legacy creative app checks
+        run: |
+          python3 -m http.server 4311 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE" > /tmp/curioid-root-source.log 2>&1 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4311/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/curioid-root-source.log
+          exit 1
+      - name: Exercise Moth Census, Idea Tumbler, Contact Sheet and VANTA DECK in Chromium
+        working-directory: v2
+        timeout-minutes: 7
+        env:
+          CURIOID_ROOT_URL: http://127.0.0.1:4311/
+        run: npm run check:core-apps-browser
       - name: Verify the five imported game source and route contracts
         working-directory: v2
         run: npm run check:games
