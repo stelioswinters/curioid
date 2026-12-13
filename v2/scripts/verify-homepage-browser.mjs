@@ -128,7 +128,7 @@ async function checkViewport(viewport){
  assert.equal(await page.locator('[data-experience-card]:visible').count(),55);
 
  await page.locator('[data-category-filter="games"]').click();
- assert.equal(await page.locator('[data-experience-card]:visible').count(),17);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),18);
  await page.locator('[data-category-filter="all"]').click();
  assert.equal(await page.locator('[data-experience-card]:visible').count(),55);
 
