@@ -215,9 +215,9 @@ try {
 
       await page.locator('[data-category-filter="games"]').click();
       const gamesStatus = await page.locator('#catalogue-status').textContent();
-      if (!gamesStatus?.includes('16')) throw new Error(`Games category count/filter did not report 16 experiences: ${gamesStatus}`);
+      if (!gamesStatus?.includes('17')) throw new Error(`Games category count/filter did not report 17 experiences: ${gamesStatus}`);
       const visibleGames = await page.locator('[data-experience-card]:visible').count();
-      if (visibleGames !== 16) throw new Error(`Games category filter showed ${visibleGames} cards instead of 16.`);
+      if (visibleGames !== 17) throw new Error(`Games category filter showed ${visibleGames} cards instead of 17.`);
 
       // Search is intentionally combined with the active category filter. Reset
       // the filter to All before asserting that a workspace outside Games appears.
