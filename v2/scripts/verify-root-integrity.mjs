@@ -57,6 +57,16 @@ if (coreDeclaration[1] !== coreHash || coreDeclaration[2] !== coreIntegrity || c
     '; loader SRI=' + coreDeclaration[2] + ', actual=' + coreIntegrity + '; prefetch hash=' + corePrefetchHash[1]);
 }
 
+
+const toolsBootstrap = await read('apps/tools/applications-tools-bootstrap.js');
+const toolsBootstrapIntegrity = sri('sha384', toolsBootstrap);
+const toolsBootstrapTag = index.match(/<script[^>]+src="apps\/tools\/applications-tools-bootstrap\.js"[^>]+integrity="(sha384-[^"]+)"/);
+assert.ok(toolsBootstrapTag, 'Applications & Tools page must pin its bootstrap script integrity.');
+console.log('Applications & Tools bootstrap SRI actual: ' + toolsBootstrapIntegrity);
+if (toolsBootstrapTag[1] !== toolsBootstrapIntegrity) {
+  failures.push('Applications & Tools bootstrap SRI mismatch. Declared=' + toolsBootstrapTag[1] + ', actual=' + toolsBootstrapIntegrity);
+}
+
 const styleSource = await read('runtime/projects/projects-styles.css');
 const styleHash = hex(digest('sha256', styleSource));
 const styleIntegrity = sri('sha384', styleSource);

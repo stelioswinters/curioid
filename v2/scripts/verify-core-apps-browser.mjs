@@ -175,7 +175,19 @@ try {
   // VANTA DECK: actual SRI bootstrap, diagnostics run, input tester and report export.
   const vantaResponse = await page.goto(base + 'applications-tools-apps.html#vanta-deck', { waitUntil: 'domcontentloaded' });
   assert.equal(vantaResponse?.status(), 200, 'VANTA DECK page must return HTTP 200.');
-  await page.locator('#zt-run-pc-btn').waitFor({ state: 'visible', timeout: 15000 });
+  try {
+    await page.locator('#zt-run-pc-btn').waitFor({ state: 'visible', timeout: 10000 });
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      title: document.title,
+      app: document.body?.dataset.app || null,
+      studioHidden: document.querySelector('#studio-vanta')?.hidden ?? null,
+      launcherScript: [...document.scripts].filter(item => /applications-tools-bootstrap/.test(item.src)).map(item => ({src:item.src,integrity:item.integrity,ready:item.readyState||'loaded'})),
+      appScript: [...document.scripts].filter(item => /vanta-deck-app/.test(item.src)).map(item => ({src:item.src,integrity:item.integrity,ready:item.readyState||'loaded'})),
+      appErrors: errors.slice(-20)
+    }));
+    throw new Error('VANTA DECK bootstrap did not reveal its app section: ' + JSON.stringify({state,cause:error.message}));
+  }
   await page.locator('#zt-run-pc-btn').click();
   await page.waitForFunction(() => {
     const node = document.querySelector('#zt-pc-results');
