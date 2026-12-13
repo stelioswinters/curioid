@@ -52,7 +52,11 @@ try{
  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
  const response=await page.goto(base+'apps/food-foundry/',{waitUntil:'domcontentloaded'});
  assert.equal(response?.status(),200);
- await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true'&&document.querySelector('[data-food-status]')?.textContent?.includes('Cookbook ready'),{timeout:20000});
+ await page.waitForFunction(()=>{
+  const root=document.querySelector('[data-experience-root]');
+  const status=document.querySelector('[data-food-status]');
+  return root?.dataset.curioidAppActive==='true'&&status?.dataset.tone==='good'&&status.textContent.includes('Cookbook')&&status.textContent.includes('Expedition');
+},{timeout:20000});
  assert.equal(await page.title(),'Food Foundry 2.1 Preview | CURIOID');
  assert.equal(await page.locator('[data-food-known-count]').textContent(),'4');
  assert.match(await page.locator('[data-food-market-balance]').textContent(),/5,000 Flavor/);
