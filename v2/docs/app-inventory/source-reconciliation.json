@@ -569,7 +569,7 @@
       ]
     },
     "pale-canopy": {
-      "status": "implemented-awaiting-exact-head-automated-verification",
+      "status": "implemented-and-exact-head-automated-tests-passed; human-owner-review-pending",
       "source": "user-uploaded standalone HTML",
       "route": "apps/pale-canopy/",
       "owner": "pale-canopy",
@@ -577,7 +577,8 @@
       "notes": [
         "Preserves the original incremental loop, 12 run upgrades and persistent skill-tree progression, milestones, threshold cycles, offline progress, procedural audio and canvas forest.",
         "Keeps the existing pale_canopy_save_v10 key. Invalid save recovery is fail-closed, imports and resets back up existing data, and cross-tab conflicts prevent silent last-writer overwrite.",
-        "Adds phone touch-pan/pinch, keyboard-accessible skill nodes, capped mobile pixel ratio, bounded frame rate and hidden-tab animation/audio suspension."
+        "Adds phone touch-pan/pinch, keyboard harvesting and accessible skill nodes, capped mobile pixel ratio, hidden-tab animation/audio suspension, 60 FPS standard pacing, 45 FPS low-power pacing and 30 FPS reduced-motion pacing.",
+        "Exact-head push workflow 49149746445 and pull-request workflow 49149750973 both passed 61/61 steps on a5cbc3c313069171df4381ef07c0c688ea5e2682. Chromium acceptance covers route and packaged asset, harvesting and save persistence, export/import, pre-import/reset backup, corrupt-save recovery, keyboard harvesting and skill selection, 390x844 portrait, 844x390 landscape, reduced motion and zero page errors."
       ]
     }
   },
@@ -625,5 +626,8 @@
         "pullRequest": "SUCCESS 58/58"
       }
     }
+  ],
+  "implementationNotes": [
+    "Pale Canopy is fully integrated in the active 2.1 catalogue and combined release. The active inventory is 55 primary experiences, including 18 games, plus 15 nested modes. The full exact-head CI and combined-release artifact were verified on 13 December 2026."
   ]
 }

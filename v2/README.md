@@ -19,7 +19,7 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 ## Current migration bridge
 
-- One registry supplies all six discovery categories, 54 primary experience IDs and 15 nested workspace modes.
+- One registry supplies all six discovery categories, 55 primary experience IDs and 15 nested workspace modes.
 - Stable legacy IDs remain intact. Dedicated top-level pages such as Espen Pro and THROAT keep their existing document paths.
 - Cross-discovery is metadata on the primary record. It does not duplicate an app or its storage owner.
 - Sandbox remains a hosted Doors98 builder, not another full desktop shell.
@@ -29,7 +29,7 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 - Static Astro shell with the original near-black and acid-lime CURIOID visual language, left-hand collection navigation and compact top bar.
 - Homepage flow preserving the hero, featured discovery, intent choices, time picks, connected workshops, Strange Discoveries, catalogue and links to the existing personal tools.
-- Homepage starts in Basic mode. It keeps the hero, featured carousel, intent choices and quick starts visible. The full 54-card catalogue, connected workshops, five-world story gallery, personal tools and migration detail appear in Expert mode. Search, intent cards and category shortcuts open Advanced mode automatically. All experiences remain reachable without presenting the full collection at once.
+- Homepage starts in Basic mode. It keeps the hero, featured carousel, intent choices and quick starts visible. The full 55-card catalogue, connected workshops, five-world story gallery, personal tools and migration detail appear in Expert mode. Search, intent cards and category shortcuts open Advanced mode automatically. All experiences remain reachable without presenting the full collection at once.
 - Basic mode includes a compact Expert-mode prompt and direct Field Notes and saved-project shortcuts. The six connected creative workshops use native expandable cards when Advanced mode is open.
 - Sixteen featured experiences in four four-card turns. The previous/next controls move by four, tablet displays two at once and phone displays one or two with native horizontal swipe within the same four-item turn.
 - Search across primary experiences and their nested-mode names, six category filters and functional intent-to-category navigation.

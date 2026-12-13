@@ -495,3 +495,44 @@ PR #56 remains open and unmerged. `main` remains at
 `8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification,
 production deployment, hosting, DNS, Pages, Cloudflare, cache or visitor-data
 operation was performed.
+
+
+### Pale Canopy 2.1 standalone game and verified checkpoint
+
+Checkpoint: 13 December 2026, Europe/Athens.
+Product target: CURIOID 2.1.
+Active branch: `rebuild/curioid-2.0-foundation`.
+Active PR: #56, open and unmerged.
+Exact tested application source: `a5cbc3c313069171df4381ef07c0c688ea5e2682`.
+
+Pale Canopy is COMPLETE for its 2.1 integration scope:
+- Stable ID `pale-canopy`, primary category Games, standalone presentation role and route `/curioid/apps/pale-canopy/`.
+- Dedicated source asset `v2/public/games/pale-canopy.html` is packaged at `games/pale-canopy.html`. The app uses the shared `GameFrame` and does not load the legacy CURIOID runtime or remote dependencies.
+- Its catalogue entry is not featured, so it does not displace the four-card featured carousel.
+- Original save key `pale_canopy_save_v10` is preserved without resetting or renaming user progress. Recovery includes fail-closed corrupt-save handling, exportable recovery, backups before import/reset, bounded import validation and cross-tab conflict protection.
+- Existing incremental progression, skill tree, twelve run upgrades, milestones, threshold cycles, offline progress, procedural audio and canvas forest remain intact.
+- Touch pan/pinch, keyboard harvesting, keyboard-operable skill nodes, accessible labels/states, hidden-tab loop pause, audio cleanup, capped mobile pixel ratio and bounded rendering are included. Rendering targets 60 FPS normally, 45 FPS on low-power/coarse-pointer devices and 30 FPS for reduced-motion preference.
+- Source contracts and dedicated Chromium acceptance pass. Browser coverage includes route/asset loading, harvesting and saved progress, export/import, pre-import/reset backups, corrupt-save recovery, keyboard harvesting and skill selection, phone portrait (390x844), phone landscape (844x390), reduced-motion preference and zero page errors.
+
+Exact-head full CI is VERIFIED on `a5cbc3c313069171df4381ef07c0c688ea5e2682`:
+- Push workflow [49149746445](https://github.com/stelioswinters/curioid/actions/runs/49149746445): SUCCESS, 61/61 steps.
+- Pull-request workflow [49149750973](https://github.com/stelioswinters/curioid/actions/runs/49149750973): SUCCESS, 61/61 steps.
+- Both tested the same source head and passed reproducible dependency installation, source/registry/storage contracts, strict type checks, static build, app and game Chromium acceptance, Pale Canopy, responsive capture at desktop/laptop/tablet/phone, combined release assembly and artifact uploads.
+- The combined release artifact contains 208 entries, including `apps/pale-canopy/index.html` and `games/pale-canopy.html`, with zero `legacy-reference/` entries.
+- Downloaded CI artifact: `curioid-2.1-combined-release-a5cbc3c.zip`, 4,652,621 bytes.
+- SHA-256: `872d3a49a5bd53f9509e74f8af220205f152d0fdf7c437f7d3217f780f134c15`.
+- Artifact and responsive screenshots are CI release candidates, not a deployed release.
+
+Active inventory is 55 primary experiences, including 18 Games, plus 15 nested workspace modes. It consists of 48 retained original experiences plus seven uploaded standalone games. The seven additions are The Liminal Vault, Resonance, Until 05:59, The Quiet Wing, Tethered Void, Threshold and Pale Canopy.
+
+Exact next implementation priority: Sound Garden 2.1 standalone migration. Restore Frequency Garden, The Listening Room, Orbit Choir and Tide Signal as four distinct modes in one accessible, lifecycle-managed workspace. Preserve stable parent/mode IDs and compatibility destinations. Protect `curioid-frequency-garden-v2` data with Web Locks compare-before-write, bounded validation, conflict/read-only state and user-controlled recovery export. Listening Room remains locally synthesized and must not request microphone access. Avoid loading the monolithic legacy Core or global stylesheet as a hidden homepage dependency.
+
+Remaining human and release gates:
+- Human Food Foundry balance/enjoyment playtesting and Spark Palace retention review.
+- Real two-device DUO invitation, gameplay and adverse-network reconnect.
+- Espen Pro physical screen/webcam permission and hardware capture.
+- Physical phone/tablet, keyboard, screen-reader, zoom, contrast, reduced-motion and real-device performance review.
+- Broader backup/restore, offline/update, CSP/SRI/security and owner-side hosting/path/cache/header validation.
+- Final release ZIP/checksum, rollback acceptance and explicit authorization to merge PR #56 or deploy to production.
+
+PR #56 remains open and unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification, hosting change or production deployment was performed.
