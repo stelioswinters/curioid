@@ -505,6 +505,23 @@
         "legacyReferenceEntries": 0,
         "downloadedZipSha256": "e40a11df43d2eddabf2e62babb5ab31dc8c95c87d5e9a5d3baa88b685883ab2e"
       }
+    },
+    "vanta-deck": {
+      "status": "standalone-2.1-implemented-awaiting-exact-head-ci",
+      "source": "v0.1.625",
+      "sourcePath": "apps/creative/vanta-deck-app.js",
+      "route": "apps/vanta-deck/",
+      "owner": "vanta-deck",
+      "namespace": "vanta-deck/session",
+      "legacyRoute": "applications-tools-apps.html#vanta-deck",
+      "legacyStorage": "none; diagnostic results and display test settings are session-only. The tool reads browser storage estimates and persistence status but never stores diagnostic output.",
+      "notes": [
+        "Standalone lifecycle-managed 2.1 route preserves the stable vanta-deck ID and original Applications & Tools compatibility route.",
+        "Preserves local-only system/security diagnostics, refresh measurement, event-loop lag, WebGPU shader/compute/readback self-test, WebGL renderer inspection, chunked CPU benchmark, display/HDR/color gamut, storage estimate/persistence status and network hints.",
+        "Preserves browser security/context checks, text-only report rendering, copy/download report, solid-color display test, keyboard-event pad and user-confirmed current-session reset.",
+        "The diagnostic engine is derived from the canonical legacy source. The build adapter adds AbortController-backed listener cleanup for the standalone lifecycle without changing the legacy asset.",
+        "No camera, microphone, screen-capture permission, remote request, analytics, localStorage write, IndexedDB write or diagnostic report upload is introduced."
+      ]
     }
   },
   "retiredFromActiveCatalogue": [
