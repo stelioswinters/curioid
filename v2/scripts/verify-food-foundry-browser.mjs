@@ -182,9 +182,11 @@ try{
  assert.match(await page.locator('[data-food-journal-list]').textContent(),/Dough/);
  await page.locator('[data-food-recipe-search]').fill('dough');
  await page.waitForFunction(()=>document.querySelector('[data-food-recipe-count]')?.textContent?.includes('MATCHES'));
- assert.equal(await page.locator('[data-food-recipes-list] .food-recipe-entry').count(),2,'Search should match Dough and the Flatbread recipe that uses it.');
+ assert.equal(await page.locator('[data-food-recipes-list] .food-recipe-entry').count(),1,'The seeded Cookbook has one saved discovery at this point.');
  assert.match(await page.locator('[data-food-recipes-list]').textContent(),/Dough/);
- assert.match(await page.locator('[data-food-recipes-list]').textContent(),/Flatbread/);
+ await page.locator('[data-food-recipe-search]').fill('flour');
+ assert.equal(await page.locator('[data-food-recipes-list] .food-recipe-entry').count(),1,'Search should also match a saved recipe by its ingredient name.');
+ assert.match(await page.locator('[data-food-recipes-list]').textContent(),/Dough/);
  await page.locator('[data-food-recipe-search]').fill('no-such-discovery');
  assert.match(await page.locator('[data-food-recipes-list]').textContent(),/No saved discoveries match/);
  await page.locator('[data-food-recipe-search]').fill('');
