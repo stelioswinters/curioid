@@ -5,9 +5,10 @@ const EXT=new Set(['png','jpg','jpeg','webp','gif','bmp','avif']);
 export interface ContactSheetLayout{readonly count:number;readonly columns:number;readonly rows:number;readonly width:number;readonly height:number;readonly gap:number;readonly top:number;readonly bottom:number;readonly cellWidth:number;readonly cellHeight:number;}
 interface Item{readonly id:number;readonly name:string;readonly canvas:HTMLCanvasElement;}
 export function contactSheetGeometry(itemCount:number,columns:number,width=WIDTH,baseHeight=820,gap=16,top=72,bottom=34):ContactSheetLayout{
- const count=Math.max(0,Math.min(LIMIT,Math.floor(Number(itemCount)||0))),cols=Math.max(2,Math.min(6,Math.floor(Number(columns)||4)));
- const w=Math.max(320,Math.min(4000,Math.floor(Number(width)||WIDTH))),base=Math.max(240,Math.min(10000,Math.floor(Number(baseHeight)||820)));
- const g=Math.max(4,Math.min(42,Math.floor(Number(gap)||16))),t=Math.max(40,Math.min(180,Math.floor(Number(top)||72))),b=Math.max(20,Math.min(100,Math.floor(Number(bottom)||34)));
+ const numeric=(value:number,fallback:number)=>Number.isFinite(value)?Math.floor(value):fallback;
+ const count=Math.max(0,Math.min(LIMIT,numeric(itemCount,0))),cols=Math.max(2,Math.min(6,numeric(columns,4)));
+ const w=Math.max(320,Math.min(4000,numeric(width,WIDTH))),base=Math.max(240,Math.min(10000,numeric(baseHeight,820)));
+ const g=Math.max(4,Math.min(42,numeric(gap,16))),t=Math.max(40,Math.min(180,numeric(top,72))),b=Math.max(20,Math.min(100,numeric(bottom,34)));
  const rows=Math.max(1,Math.ceil(count/cols)),height=Math.max(base,t+rows*124+g*(rows-1)+b);
  const cellHeight=Math.max(124,Math.min(220,(height-t-b-g*(rows-1))/rows));
  return{count,columns:cols,rows,width:w,height,gap:g,top:t,bottom:b,cellWidth:(w-68-g*(cols-1))/cols,cellHeight};

@@ -21,7 +21,7 @@ try{
  await input.setInputFiles([makeFile('reference-03.png')]);
  await page.waitForFunction(()=>document.querySelector('[data-contact-canvas]')?.dataset.imageCount==='3');
  assert.equal(await page.locator('[data-contact-list] .contact-file-row').count(),3);
- assert.match(await page.locator('[data-contact-status]').textContent(),/3 added|3 images in sheet/);
+ assert.match(await page.locator('[data-contact-status]').textContent(),/3 \/ 36 images in sheet/);
  assert.equal(await input.inputValue(),'');
  await page.getByRole('button',{name:'Remove reference-02.png from the contact sheet'}).click();
  assert.equal(await page.locator('[data-contact-count]').textContent(),'2 / 36');
