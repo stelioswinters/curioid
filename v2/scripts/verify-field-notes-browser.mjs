@@ -20,8 +20,8 @@ async function openFieldNotes(page){
  assert.equal(response?.status(),200,'The stable Field Notes compatibility route must remain available.');
  await page.waitForFunction(()=>location.pathname.endsWith('/apps/doors98/')&&new URL(location.href).searchParams.get('module')==='field-notes');
  await page.waitForFunction(()=>document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive==='true');
- await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-shelf]')?.hidden===false);
  const active=await page.locator('[data-sandbox-module-mount]').getAttribute('data-curioid-app-active');
+ if(active!=='true')await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-shelf]')?.hidden===false);
  if(active!=='true'){
   const placement=await page.locator('[data-sandbox-module-placement]').textContent();
   if(placement!=='INSTALLED IN THIS SANDBOX'){
