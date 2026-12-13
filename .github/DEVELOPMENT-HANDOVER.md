@@ -4,7 +4,7 @@
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
-**Latest application source head:** `e6741c877e76568a06774f3266562480710be3a2` (full exact-head CI pending)
+**Latest application source head:** `31591f305d48bad4755a799aba8b6c9a6d36ffb6` (full exact-head CI pending)
 
 This is the sole active implementation checkpoint. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
@@ -37,7 +37,13 @@ The latest application source head at this checkpoint is
      localStorage inside intentionally opaque Sandbox previews. Commit
      `93f8332eaed4ff4148c5de959ce0c1618048836e` restricts the seed to the
      top-level test page. The preview sandbox remains without same-origin
-     permission. Neither correction weakens product assertions.
+     permission.
+  3. After that correction, the second open of Field Notes timed out because
+     the helper waited for the module shelf to be visible even when the
+     requested-module route had already opened Field Notes automatically.
+     Commit `31591f305d48bad4755a799aba8b6c9a6d36ffb6` checks whether the
+     module mount is already active before waiting for the shelf. Product
+     assertions remain intact.
 - The previous exact-head KINETA workflows
   [49021755349](https://github.com/stelioswinters/curioid/actions/runs/49021755349)
   and
@@ -126,7 +132,7 @@ These accepted scopes do not mean every legacy app or feature has full parity. H
 - The original standalone edition remains available as fallback.
 - Focused assertions cover levels beyond the former limit, +10 progression,
   range validation, unique dealing, legacy-profile migration and reset HUD
-  state. The latest full workflow result is pending.
+  state. The latest full workflow result is pending for source `31591f305d48bad4755a799aba8b6c9a6d36ffb6`.
 
 ## 5. Next implementation queue
 
