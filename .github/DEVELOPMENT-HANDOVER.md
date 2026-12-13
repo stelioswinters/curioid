@@ -4,7 +4,7 @@
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
-**Latest accepted application and combined-release source head:** `85d5268749d189693e1306f414ea053acfd7b688` (push workflow [49118541007](https://github.com/stelioswinters/curioid/actions/runs/49118541007) and PR workflow [49118548254](https://github.com/stelioswinters/curioid/actions/runs/49118548254) both passed 55/55 steps)
+**Latest accepted application and combined-release source head:** `0ed5573a6d4faf9066abea100f11b8ce9ece8c62` (push workflow [49170198578](https://github.com/stelioswinters/curioid/actions/runs/49170198578) and PR workflow [49170204109](https://github.com/stelioswinters/curioid/actions/runs/49170204109) both passed 64/64 steps)
 
 This is the sole active implementation checkpoint. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
@@ -19,27 +19,31 @@ This is the sole active implementation checkpoint. The 12 December checkpoint an
 
 ## 2. Latest exact-head acceptance
 
-The latest accepted application and combined-release source head is
-`85d5268749d189693e1306f414ea053acfd7b688`.
+The latest application and combined-release source head is
+`0ed5573a6d4faf9066abea100f11b8ce9ece8c62`.
 
-- Push workflow [49118541007](https://github.com/stelioswinters/curioid/actions/runs/49118541007): success, 55/55 steps.
-- Pull-request workflow [49118548254](https://github.com/stelioswinters/curioid/actions/runs/49118548254): success, 55/55 steps.
-- Both workflows tested the same exact source commit. The two new migration-specific
-  Chromium suites passed alongside the full existing app/browser suite, homepage
-  checks, strict Astro type-check, static build, storage recovery, responsive
-  captures and combined release assembly.
-- Moth Census and Contact Sheet are implemented and exact-head CI verified.
-  Stable IDs and original fallback routes remain preserved. The Moth Census
-  legacy best-score key remains read-only. Contact Sheet image processing
-  remains local and does not persist or upload source files.
-- The combined static release artifact from push run 49118541007 was
-  downloaded and inspected. It contains 192 entries, zero
-  `legacy-reference/` entries, and includes
-  `apps/moth-census/index.html` and `apps/contact-sheet/index.html`.
-  ZIP size is 4,566,806 bytes. SHA-256:
-  `780dca45b3c826697493880df3057211471a9f813a2bfd794514465464f7c2ff`.
-- The current committed lockfile remains npm lockfile v3 with 401 package
-  entries. CI installs using `npm ci --no-audit --no-fund`.
+- Push workflow [49170198578](https://github.com/stelioswinters/curioid/actions/runs/49170198578): success, 64/64 steps.
+- Pull-request workflow [49170204109](https://github.com/stelioswinters/curioid/actions/runs/49170204109): success, 64/64 steps.
+- Both workflows tested the same exact application source commit. The full
+  desktop/phone Chromium app suite, imported-game suite, storage and recovery
+  tests, keyboard/axe audits, service-worker/offline checks, static build,
+  combined release assembly, responsive screenshot capture and release artifact
+  uploads all completed successfully.
+- The current exact-head presentation-role checks pass for 56 canonical
+  experiences, 55 standalone destinations, one hosted Sandbox environment,
+  one safe optional Sandbox module and 15 nested studio modes. The Games
+  category contains 19 experiences.
+- The eight imported standalone games remain distinct and retain their stable
+  IDs and save ownership: The Liminal Vault, Resonance, Until 05:59,
+  The Quiet Wing, Tethered Void, Threshold, Pale Canopy and STRATUM V.
+- Spark Palace 2.1 passes its new Chromium route and wallet acceptance:
+  authenticated opaque-origin MessageChannel, preserved 1,000-chip opening
+  balance, one +100 House Chips claim, duplicate prevention after reload,
+  untouched site Sparks and phone-width layout. Human reward balance and
+  retention review remain pending.
+- The build uses the committed npm lockfile and reproducible `npm ci`.
+  The combined static release assembly excludes the protected
+  `legacy-reference/` checkout.
 - Human playtesting, physical-device review, broader accessibility review and
   owner-side hosting/release gates remain separate pending requirements.
 
@@ -48,7 +52,7 @@ The latest accepted application and combined-release source head is
 - Astro/Vite static shell configured for `/curioid/`.
 - Homepage retains CURIOID's near-black/acid-lime identity and familiar discovery flow.
 - Featured cards advance in groups of four on desktop, with responsive tablet and phone layouts and no autoplay.
-- Canonical registry has six discovery categories, 54 primary experiences and 15 nested studio modes, plus stable IDs, aliases, parent relationships, featured order and cross-lists.
+- Canonical registry has six discovery categories, 56 primary experiences and 15 nested studio modes, plus stable IDs, aliases, parent relationships, featured order and cross-lists.
 - Typed app manifests and lifecycle host cover ownership checks, duplicate-mount prevention, pause/resume/save, abort handling, cleanup and failed-mount recovery.
 - IndexedDB and OPFS storage foundations, revision-protected app writes, content-addressed asset storage, versioned backup/restore and synthetic recovery tests are implemented.
 - Same-path service-worker transition and offline-preservation coverage is implemented.
@@ -66,7 +70,7 @@ Do not reopen these accepted batches without a concrete new defect or requiremen
 - Doors98 and the first Sandbox hosted lifecycle/storage integration slice.
 - UMBRA standalone editor migration slice, including autosave and reload recovery.
 - Echonoise plus THROAT integration, including shared pronunciation ownership, Voicebank Manager, Vocal Synth and four Music Arcade modes.
-- Five added games: The Liminal Vault, Resonance, Until 05:59, The Quiet Wing and Tethered Void.
+- Eight added standalone games: The Liminal Vault, Resonance, Until 05:59, The Quiet Wing, Tethered Void, Threshold, Pale Canopy and STRATUM V.
 - Museum of Almost Real Things and its complete 54-object collection.
 - Atlas of Unclaimed Names, The Office of Missing Minutes, The Registry of Unreturned Doors and Unbuilt Tomorrow.
 - Field Notes and Room 00-59, including the DUO Side Room clue prerequisite.
@@ -138,24 +142,35 @@ These accepted scopes do not mean every legacy app or feature has full parity. H
 
 ## 5. Next implementation queue
 
-1. **VANTA DECK standalone 2.1 migration.** Preserve stable ID
-   `vanta-deck`, its original diagnostic route, browser/device checks,
-   display and input diagnostics, and the focused utility scope established by
-   the 13 December quality revamp. Add the standalone 2.1 route and browser
-   acceptance before changing catalogue fallback behavior.
-2. **Human Food Foundry balance and enjoyment review.** CI verifies its feature
-   and recovery implementation, but human playtesting is still needed for
-   discovery pacing, Market rewards, Expedition difficulty, interface clarity
-   and replay value before promoting the new preview over the established edition.
+1. **Priority 3: remaining portfolio migration and feature parity.** The
+   foundation-alignment batch, VANTA DECK, Spark Palace, STRATUM V, Sound
+   Garden and the previously accepted 2.1 app scopes are now implemented and
+   covered by exact-head CI. The canonical registry has 56 primary IDs and
+   15 nested modes; 31 primary entries currently point to dedicated 2.1
+   routes, while 25 retain intentional legacy/compatibility destinations or
+   await their own migration acceptance. Select the next batch from the actual
+   source and dependencies. First candidate: Borrowed Gravity, stable ID
+   `borrowed-gravity`, currently without a 2.1 path. Its scanner-hit penalty
+   can remove a collected fragment without restoring it, making a run
+   unwinnable. A 2.1 migration should preserve the read-only legacy best key
+   `curioid-borrowed-gravity-best`, repair that gameplay defect, and add
+   owner-scoped save, lifecycle, keyboard/touch and desktop/phone acceptance.
+2. **Human product testing.** Food Foundry needs enjoyment and balance review
+   of Discovery, Market and its separate Expedition. Spark Palace needs human
+   review of House Chips reward balance, retention and replay value. DUO needs
+   physical two-device play, real invitation and adverse-network reconnect.
 3. **Physical-device and accessibility review.** Check actual phone and tablet
    interaction, touch targets, keyboard and screen-reader behavior, zoom,
    contrast, reduced motion, real-device memory and low-end performance.
-4. **Remaining portfolio parity and game acceptance.** Continue across the
-   54 canonical primary IDs and 15 nested modes. Then address Spark Palace's
-   low-maintenance retention loop and DUO real two-device acceptance.
-5. **Release gates.** Verify offline/update behavior, backup/restore across the
-   broader site, security, hosting, path, headers and rollback. Generate the
-   final source ZIP and checksum only from an accepted release commit.
+   Espen Pro also needs real screen/webcam permission and hardware capture.
+4. **Backup, offline and security gates.** Exercise backup/restore across the
+   broader site, malformed archives, interruption/restart, offline/update,
+   CSP/SRI, imported files, ownership boundaries, hosting paths, headers,
+   cache and rollback.
+5. **Release gates.** Generate the final source ZIP and checksum only from an
+   accepted release commit. Keep merge and production cutover blocked until
+   human, physical-device, security, hosting and rollback gates pass and
+   explicit authorization is given.
 
 ## 6. Open human and release gates
 
@@ -220,7 +235,7 @@ Do not change production hosting, DNS, Pages settings, Cloudflare, caches or vis
 - The incomplete workflow path filters were removed. Pushes to the active rebuild branch and pull requests targeting `main` now trigger the full workflow, including changes to root-level metadata, manifests, icons, sitemap, robots and other static assets.
 - `v2/package-lock.json` is committed. It uses npm lockfile version 3 and pins 401 packages with resolved package locations and integrity hashes. Its root dependency versions match `v2/package.json`.
 - The lockfile was generated using the workflow's pinned Node.js 22.23.4 environment. The one-time branch bootstrap committed it and successfully ran `npm ci`. The permanent workflow now uses `npm ci --no-audit --no-fund` and has read-only `contents: read` permissions. No persistent write-enabled dependency bootstrap remains.
-- `v2/README.md` now uses `npm ci`, reflects the 54 primary experiences and 15 nested studio modes, describes 16 featured experiences in four four-card turns, and documents the explicit release exclusion.
+- `v2/README.md` now uses `npm ci`, reflects the 56 primary experiences and 15 nested studio modes, describes 16 featured experiences in four four-card turns, and documents the explicit release exclusion.
 - The quality-revamp and legacy migration state is unchanged. This batch only tightens release assembly, regression coverage, CI triggers, dependency reproducibility and project records.
 - PR #56 remains the only active rebuild review, open and unmerged. `main` and the live website remain untouched.
 
@@ -537,73 +552,43 @@ Remaining human and release gates:
 
 PR #56 remains open and unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification, hosting change or production deployment was performed.
 
-## 15. Sound Garden 2.1 standalone migration and current verification, 13 December 2026
+## 15. Sound Garden 2.1 standalone migration and exact-head verification
 
-Active branch: `rebuild/curioid-2.0-foundation`.
-Active PR: #56, open and unmerged.
-Current application/test source: `ee38fe5de67c4b6d938439492d5edccec5947b26`.
-Push workflow: 49156958098 (in progress at this checkpoint).
-
-Sound Garden now has one standalone 2.1 route and four distinct instrument modes.
+Sound Garden has one standalone 2.1 route and four distinct instrument modes.
 The existing parent ID `frequency-garden` and child IDs `listening-room`,
 `orbit-choir`, and `tide-signal` are unchanged. Existing child-mode URLs
 continue to work through the direct `mode` query.
 
-Frequency Garden preserves `curioid-frequency-garden-v2`, the raw-array format,
-unknown plant extension fields, the original Web Locks lock name and
+Frequency Garden preserves `curioid-frequency-garden-v2`, the raw-array
+format, unknown plant extension fields, original Web Locks lock name and
 compare-before-write contract. Payload size, plant count and field validation
 remain bounded. Conflicts and corrupt values fail closed, and recovery requires
-export before explicit replacement. Existing blooms play when touched; soil
-plants new blooms. Tone audio nodes are disconnected when finished.
+export before explicit replacement. Listening Room uses only locally
+synthesized audio and never requests microphone access. Orbit Choir and Tide
+Signal retain independent instruments. Audio startup is abortable across
+instrument changes. Event listeners, render loops, resize observers and audio
+contexts are disposed with the mode lifecycle. Hidden-tab pause,
+reduced-motion pacing, capped pixel ratio, responsive layout and keyboard
+operable tabs are implemented.
 
-The local pronunciation dictionary is pinned and staged by the Sound Garden
-build adapter, then loaded only when phrase planting is requested. Listening
-Room uses only locally synthesized audio and never requests microphone access.
-Orbit Choir and Tide Signal retain independent three-voice and layered receiver
-instruments. Audio startup is abortable across instrument changes. Event
-listeners, render loops, resize observers and audio contexts are disposed with
-the mode lifecycle. Hidden-tab pause, reduced-motion pacing, capped pixel
-ratio, responsive layout and keyboard-operable tabs are implemented.
+A prior Listening Room status-readout defect was corrected so the frequency
+and tone readouts refresh on successful audio startup and visual-only fallback.
+The exact current source head and both complete workflows now verify this fix.
 
-A packaged browser run on the prior source reached Sound Garden after the
-broader suite passed and exposed one real status-readout defect: Listening
-Room's status label updated to active but its frequency/tone readout remained
-at SIGNAL RESTING. The runtime now refreshes that readout on both successful
-audio startup and visual-only fallback. The prior failures are not counted as
-current verification.
+- Tested application source: `0ed5573a6d4faf9066abea100f11b8ce9ece8c62`.
+- Push workflow `49170198578`: success, 64/64 steps.
+- Pull-request workflow `49170204109`: success, 64/64 steps.
+- Sound Garden desktop/phone acceptance and both nested-mode browser suites
+  passed in both workflows.
 
-Current verification:
-- Source head `ee38fe5de67c4b6d938439492d5edccec5947b26` includes the readout fix.
-- Push workflow 49156958098 is running. Exact-head full CI is pending.
-- The previous exact-head runs 49156319156 and 49156323130 both passed 47/62
-  steps, including source contracts, dependency installation, type checking,
-  static build, app and game checks, accessibility audit, storage recovery and
-  other migrated-app browser checks. Both failed only in Sound Garden browser
-  acceptance at the Listening Room readout assertion.
-- Do not mark the new source CI-verified until its current push and a matching
-  pull-request workflow both pass. If a further failure appears, repair the
-  actual runtime or test issue and rerun on the exact new head.
-
-Exact next implementation priority after Sound Garden passes: Spark Palace 2.1
-standalone migration and retention redesign. Give it a separate local currency
-and a low-maintenance Daily Spark loop, independent of unrelated site
-interactions. Avoid daily chores, intrusive streak pressure and reminders.
-
-Remaining human/release gates: Food Foundry enjoyment/balance, Spark Palace
-retention review, physical two-device DUO and adverse-network tests, Espen Pro
-hardware capture, real phone/tablet and accessibility/performance review,
+Human Food Foundry and Spark Palace playtesting, DUO two-device acceptance,
+Espen Pro hardware capture, physical phone/tablet and accessibility review,
 broader backup/restore, offline/update, CSP/SRI/security, owner-side hosting,
-path/cache/header validation, final ZIP/checksum, rollback and explicit
-production authorization.
+final ZIP/checksum, rollback and explicit production authorization remain
+open.
 
-PR #56 remains open and unmerged. `main` remains
-`8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification
-or production deployment was performed.
+## 16. STRATUM V 2.1 and eight-game integration
 
-## 15. STRATUM V 2.1 and eight-game integration, 13 December 2026
-
-Active branch: `rebuild/curioid-2.0-foundation`.
-Active PR: #56, open and unmerged.
 STRATUM V is registered as stable ID `stratum-v`, Games category and standalone
 route `/curioid/apps/stratum-v/`. It is an experimental sound instrument, not
 a score-and-level game. It preserves five relic voices, vowel formants,
@@ -626,26 +611,21 @@ visibility/page-lifecycle support layer. Pale Canopy and Threshold retain their
 specialized lifecycle and storage protections instead of receiving a duplicate
 generic shim.
 
-Verification for STRATUM V and the eight-game integration:
-- Exact tested source commit: `444ca0bd40393e87a7f38a15f75a239ef9312a28`.
-- Push workflow `49166800913` and pull-request workflow
-  `49166796430` both passed all 63 steps on that exact source commit.
-- The presentation-role verifier now expects 55 standalone destinations and
-  one hosted Sandbox environment, while the canonical registry remains at 56
-  primary experiences and 19 Games.
-- STRATUM V browser acceptance passed in both workflows, including its five
-  voices, accessible controls, tape recording/loop, FX, phone layout and
-  reduced-motion rendering.
+Exact-head verification:
+- Application source: `0ed5573a6d4faf9066abea100f11b8ce9ece8c62`.
+- Push workflow `49170198578` and PR workflow `49170204109` both passed
+  all 64 steps.
+- Presentation-role checks verify 55 standalone destinations, one hosted
+  Sandbox environment, 56 primary experiences and 19 Games.
+- STRATUM V Chromium acceptance passed, including five voices, accessible
+  controls, tape recording/loop, FX, phone layout and reduced-motion rendering.
 
-## 16. SPARK PALACE 2.1 standalone migration and Daily Spark, 13 December 2026
+## 17. SPARK PALACE 2.1 standalone migration and Daily Spark
 
-Spark Palace is retained as stable ID `spark-palace`, featured in the Games
-category, with dedicated route `/curioid/apps/spark-palace/`. The custom host
-route is required because the arcade uses a separate House Chips owner and a
-parent-controlled wallet bridge. The build adapter copies the existing
-`spark-palace.html`, run-cabinet adapter, vault artwork, Palace wallet service
-and shared Field Notes service into the 2.1 static build. The original root
-source HTML, run adapter, wallet service and discovery engine remain unchanged.
+Spark Palace retains stable ID `spark-palace`, featured status and Games
+category at `/curioid/apps/spark-palace/`. Its 2.1 build preserves the
+original arcade, run adapter, vault artwork, Palace wallet and shared Field
+Notes service. The original source documents remain unchanged.
 
 The parent route hosts the arcade in an opaque-origin script sandbox. Its
 256-bit random host token and transferred MessageChannel port are accepted only
@@ -675,31 +655,51 @@ wallet handshake, initial 1,000-chip balance, one +100 claim, duplicate
 prevention after reload, untouched site Sparks and phone-width layout.
 
 Exact-head verification:
-- Tested application source commit:
-  `632bed40a1edad5e0565bd5558bb702e42f9cbb7`.
-- Push workflow `49168981259` passed all 64 steps.
-- Pull-request workflow `49168986844` passed all 64 steps.
-- Both workflows passed the STRATUM V and new Spark Palace Chromium acceptance
-  steps, the combined static release assembly and both release artifact uploads.
-- The route, source contracts and generated output are CI-verified on the exact
-  tested source head. Human balance and retention review remains open.
+- Application source: `0ed5573a6d4faf9066abea100f11b8ce9ece8c62`.
+- Push workflow `49170198578` and PR workflow `49170204109` both passed
+  all 64 steps, including the Spark Palace Chromium acceptance and combined
+  release artifact assembly/uploads.
+- Human reward-balance and retention playtesting remains open.
 
-Remaining human, device, platform and release gates include Spark Palace reward
-balance and retention playtesting, Food Foundry enjoyment/balance, physical
-two-device DUO acceptance, Espen Pro hardware capture, real phone/tablet and
-accessibility review, broader backup/restore and offline/update review,
-security and hosting validation, final ZIP/checksum, rollback and explicit
-production authorization.
+## 18. COMPLETED 2.1 FOUNDATION ALIGNMENT AND AURA CANDIDATE CLEANUP
 
-Exact next implementation priority: complete the bounded CURIOID 2.1
-foundation-alignment batch defined in Blueprint 2.4 section 21.4 and Roadmap
-6.3 section 9. Preserve the existing homepage intent/time choices, introduce
-the Audio & Music category label while retaining LISTEN, place Basic/Expert
-inside the settings cog, expand carousel movement to four experiences per
-turn, simplify the sidebar/settings hierarchy, and complete canonical
-presentation-role and safe optional Sandbox module hosting. Continue remaining
-portfolio migration only after that coherent alignment batch.
+The bounded foundation-alignment batch from Blueprint 2.4 section 21.4 and
+Roadmap 6.3 section 9 is implemented and exact-head CI-verified:
+- Audio & Music is the catalogue taxonomy while the existing LISTEN action
+  remains unchanged.
+- Basic is the default experience level. Expert is available inside the
+  Settings cog and is not exposed as a permanent top-level toggle.
+- Existing homepage intent buttons and time-based choices remain intact.
+- The featured candidate pool contains 16 distinct experiences, arranged in
+  four groups of four per desktop turn.
+- The sidebar and Settings disclosures retain the primary discovery hierarchy
+  and expose secondary tools without deleting their functions.
+- The canonical presentation-role registry contains 56 primary experiences,
+  55 standalone destinations, one hosted Sandbox environment and 15 nested
+  modes. The optional Field Notes Sandbox module retains its own owner,
+  route, backup/recovery and uninstall protections.
+- Two orphaned Sandbox candidates, `creator-workbench` and `curioid-inbox`,
+  that pointed to the retired Aura Workbench owner were removed. The verifier
+  now rejects any active candidate that still points to `aura-synthesis`.
+  Historical Aura provenance remains recorded; no active Aura app, route,
+  candidate or data deletion was introduced.
 
-PR #56 remains open and unmerged. `main` remains
-`8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification
-or production deployment was performed.
+Exact-head verification:
+- Application source: `0ed5573a6d4faf9066abea100f11b8ce9ece8c62`.
+- Push workflow `49170198578`: success, 64/64 steps.
+- Pull-request workflow `49170204109`: success, 64/64 steps.
+- Both workflows passed the role and Sandbox ownership verifier, full
+  type-check/build, all migrated-app and game browser suites, storage and
+  recovery checks, service-worker transition, accessibility audit, responsive
+  captures, combined release assembly and exact release artifact uploads.
+
+Next implementation priority: Priority 3, remaining portfolio migration and
+feature parity across the 56 canonical experience IDs and 15 nested modes.
+First scoped candidate is Borrowed Gravity, with the read-only legacy best-score
+migration and scanner-hit gameplay repair described in section 5 above.
+
+Remaining human, physical-device, accessibility, platform and release gates
+remain separate from implementation and CI completion. PR #56 remains open and
+unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3`.
+No merge, live-site modification, hosting change or production deployment was
+performed.
