@@ -580,6 +580,26 @@
         "Adds phone touch-pan/pinch, keyboard harvesting and accessible skill nodes, capped mobile pixel ratio, hidden-tab animation/audio suspension, 60 FPS standard pacing, 45 FPS low-power pacing and 30 FPS reduced-motion pacing.",
         "Exact-head push workflow 49149746445 and pull-request workflow 49149750973 both passed 61/61 steps on a5cbc3c313069171df4381ef07c0c688ea5e2682. Chromium acceptance covers route and packaged asset, harvesting and save persistence, export/import, pre-import/reset backup, corrupt-save recovery, keyboard harvesting and skill selection, 390x844 portrait, 844x390 landscape, reduced motion and zero page errors."
       ]
+    },
+    "frequency-garden": {
+      "status": "implemented; exact-head-ci-pending",
+      "source": "v0.1.628",
+      "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
+      "route": "apps/sound-garden/",
+      "owner": "frequency-garden",
+      "namespace": "curioid-frequency-garden-v2",
+      "childModes": [
+        "listening-room",
+        "orbit-choir",
+        "tide-signal"
+      ],
+      "notes": [
+        "Four original instruments are implemented in one standalone lifecycle-managed workspace. Stable parent and child IDs and direct mode URLs are preserved.",
+        "Frequency Garden preserves the original raw-array save format, Web Locks compare-before-write contract, bounded validation, conflict/read-only state, raw recovery export and explicit replacement.",
+        "Local pronunciation data is pinned and loaded only for phrase planting. Listening Room uses local synthesis and never requests microphone access.",
+        "Existing blooms play when touched; soil taps plant. Audio contexts, tone nodes, event listeners, render loops and resize observers are disposed with their mode.",
+        "Current source/test head ee38fe5de67c4b6d938439492d5edccec5947b26. Exact-head full CI pending."
+      ]
     }
   },
   "retiredFromActiveCatalogue": [
