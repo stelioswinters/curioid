@@ -43,6 +43,12 @@ try {
     }
     window.__sgInitialSave = localStorage.getItem(key);
     window.__sgMicrophoneRequests = 0;
+    window.__sgOscillatorStarts = 0;
+    const originalStart = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function(...args) {
+      window.__sgOscillatorStarts++;
+      return originalStart.apply(this, args);
+    };
   });
 
   const response = await page.goto(base + 'apps/sound-garden/', { waitUntil: 'domcontentloaded' });
@@ -66,6 +72,17 @@ try {
   assert.equal(JSON.parse(firstStored || '[]')[0].legacyExtension.note, 'preserve-me');
   await clickGarden(page);
   await page.waitForFunction(() => document.querySelector('[data-garden-plant-count]')?.textContent === '5 PLANTS');
+  await page.waitForFunction(() => window.__sgOscillatorStarts >= 1, null, { timeout: 5000 });
+  const canvasBox = await page.locator('.sg-garden-canvas').boundingBox();
+  assert.ok(canvasBox);
+  const oscillatorStartsBeforeBloom = await page.evaluate(() => window.__sgOscillatorStarts);
+  await page.locator('.sg-garden-canvas').click({
+    position: { x: canvasBox.width * .22, y: canvasBox.height * .58 - 42 * 1.05 },
+  });
+  await page.waitForFunction(before => window.__sgOscillatorStarts > before,
+    oscillatorStartsBeforeBloom, { timeout: 5000 });
+  assert.equal(await page.locator('[data-garden-plant-count]').textContent(), '5 PLANTS',
+    'Touching an existing bloom must play it instead of planting another one.');
   let savedPlants = await page.evaluate(() => JSON.parse(localStorage.getItem('curioid-frequency-garden-v2') || 'null'));
   assert.equal(savedPlants.length, 5);
   assert.ok(savedPlants.every(plant => Number.isFinite(plant.x) && Number.isFinite(plant.y)
