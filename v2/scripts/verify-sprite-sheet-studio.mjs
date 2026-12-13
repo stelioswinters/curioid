@@ -11,7 +11,7 @@ assert.deepEqual(normalizeSpriteSettings(), DEFAULT_SPRITE_SETTINGS);
 assert.equal(Object.keys(SPRITE_PALETTES).length, 14);
 
 const bounded = normalizeSpriteSettings({
-  body: 'missing' as never, motion: 'invalid' as never, palette: 'unknown' as never,
+  body: 'missing', motion: 'invalid', palette: 'unknown',
   frames: 99, speed: -4, detail: 200,
 });
 assert.equal(bounded.body, 'orb');
@@ -27,7 +27,7 @@ assert.equal(safe.speed, 8);
 assert.equal(safe.detail, 0);
 
 for (const [index, palette] of Object.keys(SPRITE_PALETTES).entries()) {
-  const values = SPRITE_PALETTES[palette as keyof typeof SPRITE_PALETTES];
+  const values = SPRITE_PALETTES[palette];
   assert.equal(values.length, 4, 'Each palette must have four colors.');
   assert.ok(values.every(value => /^#[0-9a-f]{6}$/i.test(value)), 'Palette ' + palette + ' must contain valid hex colors.');
   assert.ok(index >= 0);
