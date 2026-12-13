@@ -12,12 +12,12 @@ const sandbox=await readFile(new URL('../src/experiences/sandbox-workspace.ts',i
 const fieldNotes=await readFile(new URL('../src/experiences/field-notes.ts',import.meta.url),'utf8');
 const allowed=new Set(['standalone','hosted','sandbox-module','studio-mode','specialist-sidebar','compatibility-only']);
 const primaryIds=experiences.map(item=>item.id),roleIds=Object.keys(roleRegistry.experienceRoles);
-assert.equal(primaryIds.length,55);assert.equal(new Set(primaryIds).size,55);assert.equal(roleIds.length,primaryIds.length);
+assert.equal(primaryIds.length,54);assert.equal(new Set(primaryIds).size,54);assert.equal(roleIds.length,primaryIds.length);assert.ok(!roleRegistry.experienceRoles['aura-synthesis'],'Retired Aura Workbench must not have an active presentation role.');
 assert.deepEqual([...roleIds].sort(),[...primaryIds].sort(),'Every primary experience has exactly one canonical role.');
 for(const id of primaryIds)assert.ok(allowed.has(roleRegistry.experienceRoles[id]),id+' has an invalid presentation role.');
 assert.equal(roleRegistry.experienceRoles['sandbox-os'],'hosted');assert.equal(roleRegistry.workspaceModeRole,'studio-mode');assert.equal(modes.length,15);
 const counts=Object.fromEntries([...allowed].map(role=>[role,role==='studio-mode'?modes.length:experiences.filter(item=>roleRegistry.experienceRoles[item.id]===role).length]));
-counts['sandbox-module']=modules.length;assert.equal(counts.standalone,54);assert.equal(counts.hosted,1);assert.equal(counts['sandbox-module'],1);assert.equal(counts['studio-mode'],15);
+counts['sandbox-module']=modules.length;assert.equal(counts.standalone,53);assert.equal(counts.hosted,1);assert.equal(counts['sandbox-module'],1);assert.equal(counts['studio-mode'],15);
 assert.equal(modules.length,1);const field=modules[0];assert.equal(field.id,'field-notes');assert.equal(field.sourceExperienceId,'field-notes');assert.equal(field.ownerAppId,'field-notes');assert.equal(field.ownerNamespace,'field-notes/notes');assert.equal(field.dataContract.namespace,field.ownerNamespace);assert.ok(field.dataContract.legacySources.includes('curioid-anomaly-state-v1'));assert.equal(field.dataContract.exportFormat,'curioid-field-notes');assert.match(field.uninstallBehavior,/Never delete or rewrite Field Notes records/);
 assert.equal(candidates.length,5);assert.ok(candidates.every(item=>item.status==='source-audit-pending'));
 assert.match(contract,/sandbox-module/);assert.match(registry,/presentationRoleCounts/);assert.match(sandbox,/MODULE_SHELF_RECORD_ID/);assert.match(sandbox,/storage\.compareAndPut\(/);assert.match(sandbox,/await import\('\.\/field-notes\.ts'\)/);assert.doesNotMatch(sandbox,/storage\.delete\(/);assert.match(fieldNotes,/presentationRole:'sandbox-module'/);assert.match(fieldNotes,/parentId:'sandbox-os'/);
