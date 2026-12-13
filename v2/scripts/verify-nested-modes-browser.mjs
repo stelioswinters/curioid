@@ -76,6 +76,7 @@ try {
   await page.locator('[data-action="listening-demo"]').click();
   assert.notEqual(await page.locator('[data-select="listening-tone"]').inputValue(), oldTone,
     'New signal must change the oscillator waveform.');
+  await page.waitForFunction(() => window.__curioidAudioProbe.created >= 2, null, { timeout: 5000 });
   await page.locator('[data-action="listening-stop"]').click();
   assert.match((await page.locator('[data-listening-status]').textContent()) || '', /^Signal stopped/);
   assert.equal(await page.locator('[data-listening-signal]').textContent(), 'SIGNAL RESTING');
