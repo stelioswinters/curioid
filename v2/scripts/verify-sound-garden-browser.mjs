@@ -7,6 +7,14 @@ const browser = await chromium.launch({ headless: true, args: ['--autoplay-polic
 const errors = [];
 let context;
 
+async function clickGarden(page) {
+  const canvas = page.locator('.sg-garden-canvas');
+  const box = await canvas.boundingBox();
+  assert.ok(box && box.width > 20 && box.height > 20,
+    'Frequency Garden canvas must have a usable rendered size before interaction.');
+  await canvas.click({ position: { x: box.width / 2, y: box.height / 2 } });
+}
+
 try {
   context = await browser.newContext({
     viewport: { width: 1440, height: 980 },
@@ -56,7 +64,7 @@ try {
   const originalStored = await page.evaluate(() => window.__sgInitialSave);
   assert.equal(firstStored, originalStored, 'Opening a garden must not rewrite the original Frequency Garden save.');
   assert.equal(JSON.parse(firstStored || '[]')[0].legacyExtension.note, 'preserve-me');
-  await page.locator('.sg-garden-canvas').click({ position: { x: 470, y: 180 } });
+  await clickGarden(page);
   await page.waitForFunction(() => document.querySelector('[data-garden-plant-count]')?.textContent === '5 PLANTS');
   let savedPlants = await page.evaluate(() => JSON.parse(localStorage.getItem('curioid-frequency-garden-v2') || 'null'));
   assert.equal(savedPlants.length, 5);
@@ -126,7 +134,7 @@ try {
   await page.locator('[data-sg-mode="frequency-garden"]').click();
   await page.evaluate(() => localStorage.setItem('curioid-frequency-garden-v2',
     JSON.stringify([{ x: .5, y: .5, color: '#ffffff', phase: 1 }])));
-  await page.locator('.sg-garden-canvas').click({ position: { x: 330, y: 180 } });
+  await clickGarden(page);
   await page.waitForFunction(() => (document.querySelector('[data-garden-storage-status]')?.textContent || '').includes('CONFLICT'));
   const protectedValue = await page.evaluate(() => localStorage.getItem('curioid-frequency-garden-v2'));
   assert.deepEqual(JSON.parse(protectedValue || 'null'), [{ x: .5, y: .5, color: '#ffffff', phase: 1 }],
