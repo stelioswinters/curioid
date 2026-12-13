@@ -79,7 +79,7 @@ try{
  await page.locator('[data-food-open-help]').first().click();
  assert.equal(await page.locator('[data-food-help-dialog]').evaluate(dialog=>dialog.open),true);
  assert.match(await page.locator('[data-food-help-dialog]').textContent(),/six seeded services/i);
- await page.locator('[data-food-close-dialog="help"]').click();
+ await page.locator('[data-food-close-dialog="help"]').first().click();
  await page.locator('[data-food-open-settings]').first().click();
  assert.equal(await page.locator('[data-food-settings-dialog]').evaluate(dialog=>dialog.open),true);
  await page.locator('select[data-food-theme]').selectOption('violet');
