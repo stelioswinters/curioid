@@ -66,7 +66,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#zt-pc-results')?.classList.contains('zt-hidden')
     && !document.querySelector('#zt-pc-intro')?.classList.contains('zt-hidden'));
   assert.match((await page.locator('#zt-key-readout').textContent()) || '', /Focus this test pad/);
-  assert.equal(await page.locator('#zt-test-pad').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+  assert.equal(await page.locator('#zt-test-pad').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(16, 25, 44)');
 
   for (const width of [768, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
