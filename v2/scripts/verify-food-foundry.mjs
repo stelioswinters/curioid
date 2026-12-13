@@ -146,6 +146,21 @@ const repeated = await initializeFoodFoundryMigration(storage, noLegacyReads, 18
 assert.equal(repeated.alreadyMigrated, true);
 assert.equal(writes.length, writesAfterCommit);
 
+for (const [id, payload] of [
+  ['cookbook', importedBackup.cookbook],
+  ['expedition', importedBackup.expedition],
+  ['preferences', importedBackup.preferences],
+]) {
+  const current = records.get(id);
+  assert.ok(current);
+  assert.ok(await storage.compareAndPut(id, current.updatedAt, payload), 'A validated backup record should replace only its matching owner record.');
+}
+const restoredMigration = await initializeFoodFoundryMigration(storage, noLegacyReads, 2000000000000);
+assert.equal(restoredMigration.alreadyMigrated, true);
+assert.equal(restoredMigration.migrationId, importedBackup.migrationId);
+assert.equal(restoredMigration.sourceFormat, 'v2');
+assert.equal(records.get('migration')?.payload.migrationId, migrated.migrationId, 'The original read-only legacy migration journal remains intact after backup restore.');
+
 const previousOnly = prepareFoodFoundryMigration({
   [FOOD_FOUNDRY_LEGACY_KEYS.current]: null,
   [FOOD_FOUNDRY_LEGACY_KEYS.previous]: rawV1,
