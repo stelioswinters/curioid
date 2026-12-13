@@ -411,6 +411,9 @@ export function tickFoodFoundryFlavor(input: FoodFoundryDiscoveryState, elapsedS
   return copyWithKitchenGame(input,game);
 }
 
+export function foodFoundryFlavorProfile(state: FoodFoundryDiscoveryState, item: FoodFoundryItem): Record<string,number> {
+  return flavorProfileForItem(state,item);
+}
 export function foodFoundryAuthoredRecipeForPair(a: string, b: string): FoodRecipeDefinition | null {
   return recipeByPair.get(foodFoundryPairKey(a,b)) || null;
 }
