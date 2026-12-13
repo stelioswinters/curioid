@@ -32,10 +32,12 @@ for (const item of categoryAssets) {
   }
 }
 const runtimeHash = hex(digest('sha256', runtime));
-const cacheTag = index.match(/runtime\/site-runtime-current\.js\?v=sha256-([a-f0-9]{64})/);
-assert.ok(cacheTag, 'index.html must pin the current runtime with a SHA-256 cache version.');
+const cacheTags = [...index.matchAll(/runtime\/site-runtime-current\.js\?v=sha256-([a-f0-9]{64})/g)];
+assert.equal(cacheTags.length, 2, 'index.html must use the current runtime cache version for both preload and execution.');
 console.log('site-runtime-current.js SHA-256 actual: ' + runtimeHash);
-if (cacheTag[1] !== runtimeHash) failures.push('index.html runtime cache version mismatch. Declared=' + cacheTag[1] + ', actual=' + runtimeHash);
+for (const [index, tag] of cacheTags.entries()) {
+  if (tag[1] !== runtimeHash) failures.push('index.html runtime cache version ' + (index + 1) + ' mismatch. Declared=' + tag[1] + ', actual=' + runtimeHash);
+}
 
 const styleSource = await read('runtime/projects/projects-styles.css');
 const styleHash = hex(digest('sha256', styleSource));

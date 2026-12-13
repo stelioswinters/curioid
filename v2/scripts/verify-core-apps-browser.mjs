@@ -13,7 +13,19 @@ function watch(page, label) {
 async function openProject(page, id, selector) {
   const response = await page.goto(base, { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200, id + ' must return HTTP 200.');
-  await page.waitForFunction(() => typeof window.CurioidNavigateToProject === 'function', null, { timeout: 30000 });
+  try {
+    await page.waitForFunction(() => typeof window.CurioidNavigateToProject === 'function', null, { timeout: 15000 });
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      title: document.title,
+      api: typeof window.CurioidNavigateToProject,
+      projects: typeof window.CurioidProjects,
+      scripts: [...document.scripts].map(item => ({ src: item.src, ready: item.readyState || 'loaded' })).filter(item => /site-runtime|projects-core|service/.test(item.src)),
+      resources: performance.getEntriesByType('resource').map(item => item.name).filter(name => /site-runtime|projects-category|projects-core/.test(name)).slice(-20),
+      body: (document.body?.innerText || '').slice(0, 900)
+    }));
+    throw new Error(id + ' homepage runtime did not expose its navigation API: ' + JSON.stringify({ state, browserErrors: errors.slice(-12), cause: error.message }));
+  }
   await page.evaluate(projectId => window.CurioidNavigateToProject(projectId), id);
   await page.locator(selector).waitFor({ state: 'visible', timeout: 30000 });
 }
