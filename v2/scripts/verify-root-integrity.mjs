@@ -33,7 +33,11 @@ for (const item of categoryAssets) {
 }
 const runtimeHash = hex(digest('sha256', runtime));
 const cacheTags = [...index.matchAll(/runtime\/site-runtime-current\.js\?v=sha256-([a-f0-9]{64})/g)];
+const runtimeIntegrityTags = [...index.matchAll(/runtime\/site-runtime-current\.js\?v=sha256-[a-f0-9]{64}[^>]*integrity=\"(sha256-[^\"]+)\"/g)];
 assert.equal(cacheTags.length, 2, 'index.html must use the current runtime cache version for both preload and execution.');
+assert.equal(runtimeIntegrityTags.length, 2, 'Both runtime preload and execution must declare SHA-256 integrity.');
+const actualRuntimeSRI = 'sha256-' + digest('sha256', await read('runtime/site-runtime-current.js')).toString('base64');
+for (const [index, tag] of runtimeIntegrityTags.entries()) if (tag[1] !== actualRuntimeSRI) failures.push('index.html runtime SRI ' + (index + 1) + ' mismatch. Declared=' + tag[1] + ', actual=' + actualRuntimeSRI);
 console.log('site-runtime-current.js SHA-256 actual: ' + runtimeHash);
 for (const [index, tag] of cacheTags.entries()) {
   if (tag[1] !== runtimeHash) failures.push('index.html runtime cache version ' + (index + 1) + ' mismatch. Declared=' + tag[1] + ', actual=' + runtimeHash);
