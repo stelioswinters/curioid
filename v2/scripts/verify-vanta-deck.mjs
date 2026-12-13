@@ -23,7 +23,7 @@ assert.match(module, /vanta-deck-app\.js/);
 assert.match(module, /context\.registerCleanup/);
 assert.match(module, /curioid-app-dispose/);
 assert.match(page, /data-experience-root/);
-assert.match(page, /#zt-app/);
+assert.match(page, /id="zt-app"/);
 assert.match(page, /Original edition/);
 assert.match(page, /Back to discovery/);
 assert.match(page, /zt-run-pc-btn/);
