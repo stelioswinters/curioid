@@ -19,6 +19,7 @@ try {
   const response = await page.goto(base + 'apps/vanta-deck/', { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200);
   await page.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true'
+    && document.querySelector('[data-experience-root]')?.dataset.vantaDeckReady === 'true'
     && document.querySelector('#zt-app')
     && document.querySelector('[data-zt-action="wipe"]'));
   assert.equal(await page.title(), 'VANTA DECK | CURIOID 2.1');
@@ -77,6 +78,7 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true'
+    && document.querySelector('[data-experience-root]')?.dataset.vantaDeckReady === 'true'
     && document.querySelector('#zt-app'));
   await page.locator('#zt-run-pc-btn').click();
   await page.waitForFunction(() => document.querySelector('#zt-pc-results')?.classList.contains('zt-hidden') === false,
