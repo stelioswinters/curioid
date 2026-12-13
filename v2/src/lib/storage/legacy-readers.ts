@@ -42,6 +42,7 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'aura-stratoladder-permanent-graveyard-v1',
   'curioid-ritual-best-chain-v4',
   'curioid-moth-census-best',
+  'curioid-idea-seeds-v1',
   'curioid:duo-profile-storage:v1',
   'duo-ultra-v2',
   'curioid:visitor-toolbox:storage:v1',

@@ -53,7 +53,8 @@
     "description": "Shake unrelated ideas together and see what sticks",
     "category": "creative-workspaces",
     "icon": "⌘",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/idea-tumbler/"
   },
   {
     "id": "sandbox-os",

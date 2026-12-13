@@ -444,6 +444,24 @@
         "pullRequestWorkflow": 49118548254,
         "each": "55/55 steps passed"
       }
+    },
+    "idea-tumbler": {
+      "status": "implemented-pending-exact-head-ci",
+      "source": "v0.1.628",
+      "route": "apps/idea-tumbler/",
+      "legacyRoute": "original.html#curioid=idea-tumbler",
+      "owner": "idea-tumbler",
+      "namespace": "idea-tumbler/seeds",
+      "legacyKeys": [
+        "curioid-idea-seeds-v1"
+      ],
+      "notes": [
+        "Standalone Idea Tumbler 2.1 route with nine local ideation methods: Wild collision, SCAMPER, Combination Matrix, System Analogy, Impossible Rule, Idea Expansion, Creative Tension, Point of View and Found Artifact.",
+        "Preserves the original saved-seed contract, including 30-seed maximum, 64 KB limit and original legacy objects. Existing seeds lacking newer prototype/test/bridge fields receive safe defaults in memory.",
+        "The legacy curioid-idea-seeds-v1 localStorage key is an exact allowlisted read-only source. The original key is never written, cleared or removed.",
+        "New saved seeds belong to owner idea-tumbler, namespace idea-tumbler/seeds. Saves use compare-and-put revision checks and cross-tab notifications.",
+        "Includes save/load/remove, current seed JSON export, collection JSON export, copyable project brief with first prototype and first-test question, responsive layout and optional lazy local sound companions."
+      ]
     }
   },
   "retiredFromActiveCatalogue": [

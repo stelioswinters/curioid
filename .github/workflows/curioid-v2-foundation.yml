@@ -175,6 +175,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:contact-sheet-browser
+      - name: Exercise standalone Idea Tumbler legacy migration, seed management and exports
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:idea-tumbler-browser
       - name: Exercise Listening Room and Pixel Weather nested studio modes
         working-directory: v2
         timeout-minutes: 5
