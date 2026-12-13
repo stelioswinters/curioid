@@ -22,3 +22,25 @@ Pale Canopy is the seventh user-uploaded standalone game. Its stable ID is `pale
 The original `pale_canopy_save_v10` key remains the save owner. The migration preserves progress and adds fail-closed corrupt-save recovery, pre-import and pre-reset backups, recovery export, and cross-tab conflict protection. Touch pan/pinch, keyboard harvesting, accessible skill-tree controls, hidden-tab pause, audio cleanup, capped mobile pixel ratio, bounded frame rate and reduced-motion pacing are included.
 
 Exact-head push and pull-request workflows passed 61/61 steps on application source `a5cbc3c313069171df4381ef07c0c688ea5e2682`. Dedicated Chromium acceptance covers route/packaged asset, harvesting and persistence, import/export/reset backups, corrupt-save recovery, keyboard interactions, phone portrait/landscape and reduced-motion behavior. Human visual and physical-device review remain separate release gates.
+
+## Sound Garden 2.1 migration
+
+Sound Garden launches at `/curioid/apps/sound-garden/` with the original
+stable parent ID `frequency-garden` and child IDs `listening-room`,
+`orbit-choir`, and `tide-signal`. All four modes share one standalone
+lifecycle-managed workspace. Existing direct child-mode URLs remain supported.
+
+Frequency Garden preserves `curioid-frequency-garden-v2` and its original
+raw-array save format. Web Locks compare-before-write, bounded validation,
+conflict/read-only state, recovery export and explicit replacement are retained.
+Existing blooms play when touched; tapping soil plants a new bloom. The local
+pronunciation dictionary is pinned and loaded only when phrase planting is used.
+
+Listening Room synthesizes audio locally and never requests microphone access.
+Orbit Choir and Tide Signal retain separate instruments. Audio contexts and
+rendering resources are disposed when modes change. Reduced motion, responsive
+layout, keyboard tabs and live status labels are included.
+
+Current application/test source: `ee38fe5de67c4b6d938439492d5edccec5947b26`.
+Exact-head CI is pending. See the latest development handover for the active
+workflow IDs and the precise verification status.
