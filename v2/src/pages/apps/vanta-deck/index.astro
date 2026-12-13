@@ -1,0 +1,572 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+<SiteLayout title="VANTA DECK | CURIOID 2.1" description="Private browser, device, graphics, security-context, display and keyboard diagnostics. No account or permission prompts.">
+  <main class="vanta-page" data-experience-root aria-label="VANTA DECK">
+    <header class="vanta-topbar">
+      <a class="vanta-brand" href="/curioid/" aria-label="Return to CURIOID">CURIOID<span>.</span></a>
+      <nav aria-label="VANTA DECK navigation">
+        <a href="/curioid/applications-tools-apps.html#vanta-deck">Original edition</a>
+        <a href="/curioid/">Back to discovery</a>
+      </nav>
+    </header>
+    <p class="vanta-local-note">LOCAL DIAGNOSTICS / NO ACCOUNT / NO PERMISSION PROMPTS / NO REPORT UPLOAD</p>
+    <div class="zt-root" id="zt-app">
+<div class="zt-container">
+<header class="zt-header">
+<div>
+<h1 class="zt-title">VANTA DECK</h1>
+<p class="zt-subtitle">DEVICE HEALTH · BROWSER SECURITY · DISPLAY & INPUT TESTS</p>
+</div>
+<div class="zt-header-actions">
+<span class="zt-status-pill" title="Uses local browser APIs only. No external calls or permission prompts.">
+<span aria-hidden="true" class="zt-dot"></span>
+            LOCAL FIRST / NO ACCOUNTS
+          </span>
+<button class="zt-btn zt-btn-danger" data-zt-action="wipe" type="button" aria-label="Clear VANTA DECK session data">Clear Session</button>
+</div>
+</header>
+<div class="zt-diagnostic-scope" role="note">LOCAL DIAGNOSTICS / NO ACCOUNT / NO PERMISSION PROMPTS</div>
+<!-- SECTION 1: PC, SECURITY & BROWSER -->
+<section id="zt-panel-pc">
+<div class="zt-card zt-hero" id="zt-pc-intro">
+<h2>System, Web Security &amp; Browser Diagnostics in One Click</h2>
+<p>
+            Evaluates browser &amp; connection security posture, live frame/refresh rate, main-thread jitter,
+            WebGPU &amp; WebGL support, CPU speed, display color/HDR capabilities, storage quota, and network hints
+            with zero permissions.
+          </p>
+<button class="zt-btn-primary" data-zt-action="scan-pc" id="zt-run-pc-btn" type="button">
+            Run Full System &amp; Security Check
+          </button>
+</div>
+<div class="zt-hidden" id="zt-pc-results">
+<div class="zt-score-pair">
+<div class="zt-banner">
+<div>
+<div class="zt-kicker">Environment &amp; Performance Score</div>
+<div class="zt-score" id="zt-pc-score">-- / 100</div>
+<div class="zt-metric-sub" id="zt-pc-summary"></div>
+</div>
+</div>
+<div class="zt-banner">
+<div>
+<div class="zt-kicker">Browser &amp; Context Security Score</div>
+<div class="zt-score is-sec" id="zt-sec-score">-- / 100</div>
+<div class="zt-metric-sub" id="zt-sec-summary"></div>
+</div>
+</div>
+</div>
+<div class="zt-card" style="padding:14px 18px;margin-bottom:18px;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+<span class="zt-metric-sub" style="margin:0;">Full diagnostic export (hardware, security posture &amp; recommendations):</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap;">
+<button class="zt-btn" data-zt-action="scan-pc" type="button">Re-Run Scan</button>
+<button class="zt-btn" data-zt-action="copy-pc" type="button">Copy Report</button>
+<button class="zt-btn" data-zt-action="dl-pc" type="button">Download .TXT</button>
+</div>
+</div>
+</div>
+<div class="zt-grid" id="zt-pc-metrics"></div>
+<div class="zt-card">
+<h3 style="margin-top:0;margin-bottom:12px;">Web Security, Privacy &amp; System Findings</h3>
+<div class="zt-rec-list" id="zt-pc-recs"></div>
+</div>
+<div class="zt-card">
+<h3 style="margin-top:0;margin-bottom:6px;">Display Uniformity &amp; Keystroke Tester</h3>
+<p class="zt-metric-sub" style="margin-top:0;">
+              Cycle solid screen colors to inspect stuck pixels or panel tinting, and press keys to test input events.
+            </p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+<button class="zt-btn" data-zt-bg="#000000" data-zt-fg="#ffffff" type="button">Black</button>
+<button class="zt-btn" data-zt-bg="#ffffff" data-zt-fg="#05080f" type="button">White</button>
+<button class="zt-btn" data-zt-bg="#dc2626" data-zt-fg="#ffffff" type="button">Red</button>
+<button class="zt-btn" data-zt-bg="#16a34a" data-zt-fg="#040811" type="button">Green</button>
+<button class="zt-btn" data-zt-bg="#2563eb" data-zt-fg="#ffffff" type="button">Blue</button>
+<button class="zt-btn" data-zt-bg="" data-zt-fg="" type="button">Reset Surface</button>
+</div>
+<div class="zt-screen-pad" id="zt-test-pad" tabindex="0" role="group" aria-label="Keyboard event test pad">
+<div style="font-weight:750;">Display &amp; Key Test Pad</div>
+<div class="zt-metric-sub zt-mono" id="zt-key-readout" style="margin-top:6px;">
+                Focus this test pad, then press keys to inspect keyboard events.
+              </div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<div aria-live="polite" class="zt-toast" id="zt-toast" role="status"></div>
+</div>
+    <footer class="vanta-footer">
+      <span>CURIOID 2.1 / VANTA DECK</span>
+      <span>Results stay in this browser session.</span>
+    </footer>
+  </main>
+  <script>
+    import { ExperienceHost } from '../../../lib/app-host';
+    import { createVantaDeckModule, VANTA_DECK_MANIFEST } from '../../../experiences/vanta-deck';
+
+    const root = document.querySelector<HTMLElement>('[data-experience-root]');
+    if (root) {
+      const host = new ExperienceHost();
+      void host.mount(
+        VANTA_DECK_MANIFEST,
+        root,
+        createVantaDeckModule(),
+        'standalone',
+        (href) => { window.location.assign(href); },
+      ).then((session) => {
+        window.addEventListener('pagehide', () => { void session.dispose(); }, { once: true });
+      }).catch((error: unknown) => {
+        const status = root.querySelector<HTMLElement>('#zt-toast');
+        if (status) {
+          status.textContent = 'VANTA DECK could not start. No diagnostic data or browser settings were changed.';
+          status.classList.add('zt-visible');
+        }
+        console.error('[CURIOID] VANTA DECK could not mount:', error);
+      });
+    }
+  </script>
+  <style>
+    :global(html),:global(body){margin:0;min-height:100%;background:#090c12}
+    :global(body){color:#e7edf5;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+    .vanta-page{width:min(1280px,calc(100% - 24px));min-height:100vh;margin:0 auto;padding:14px 0 24px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box}
+    .vanta-topbar,.vanta-topbar nav,.vanta-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .vanta-brand{color:#f0f3e7;text-decoration:none;font-size:15px;font-weight:950;letter-spacing:.11em}
+    .vanta-brand span{color:#d6ff69}
+    .vanta-topbar nav{justify-content:flex-end}
+    .vanta-topbar nav a{color:#a6b4c8;text-decoration:none;font:11px ui-monospace,monospace}
+    .vanta-topbar nav a:hover,.vanta-topbar nav a:focus-visible{color:#22d3ee}
+    .vanta-local-note{margin:0;color:#8fa3c4;font:10px ui-monospace,monospace;letter-spacing:.09em}
+    .vanta-footer{margin-top:auto;padding:12px 4px 0;border-top:1px solid #253149;color:#7587a2;font:9px ui-monospace,monospace}
+    .zt-root {
+      --zt-bg: #05080f;
+      --zt-surface: #0b111e;
+      --zt-surface-2: #10192c;
+      --zt-surface-3: #16223b;
+      --zt-line: #1d2c4a;
+      --zt-line-hi: #314b7a;
+      --zt-text: #f1f5fb;
+      --zt-muted: #8fa3c4;
+      --zt-cyan: #22d3ee;
+      --zt-indigo: #818cf8;
+      --zt-violet: #a78bfa;
+      --zt-ok: #10b981;
+      --zt-warn: #f59e0b;
+      --zt-err: #ef4444;
+      --zt-radius: 13px;
+
+      --zt-font-sans: "Avenir Next", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+      --zt-font-mono: "Cascadia Code", "Fira Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+      box-sizing: border-box;
+      font-family: var(--zt-font-sans);
+      background:
+        radial-gradient(ellipse 85% 42% at 50% -12%, rgba(34, 211, 238, 0.13), transparent 65%),
+        radial-gradient(ellipse 65% 38% at 88% 4%, rgba(129, 140, 248, 0.12), transparent 62%),
+        var(--zt-bg);
+      color: var(--zt-text);
+      line-height: 1.55;
+      min-height: 100vh;
+      padding: 14px 12px 18px;
+      width:100%;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+.zt-root *,
+    .zt-root *::before,
+    .zt-root *::after {
+      box-sizing: border-box;
+    }
+.zt-root code,
+    .zt-root pre,
+    .zt-root .zt-mono {
+      font-family: var(--zt-font-mono);
+    }
+.zt-container {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+.zt-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--zt-line);
+    }
+.zt-title {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.5vw, 1.82rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(90deg, #f8fafc 0%, #bae6fd 55%, #c7d2fe 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+.zt-subtitle {
+      margin: 4px 0 0;
+      color: var(--zt-muted);
+      font-size: 0.9rem;
+    }
+.zt-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+.zt-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: var(--zt-font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.09);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+    }
+.zt-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--zt-ok);
+      box-shadow: 0 0 10px var(--zt-ok);
+    }
+.zt-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--zt-surface);
+      border: 1px solid var(--zt-line);
+      border-radius: var(--zt-radius);
+      padding: 6px;
+      margin-bottom: 22px;
+    }
+@media (max-width: 740px) {
+      .zt-nav {
+        grid-template-columns: 1fr;
+      }
+    }
+.zt-tab {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--zt-muted);
+      padding: 11px 14px;
+      border-radius: 9px;
+      font-family: var(--zt-font-sans);
+      font-size: 0.89rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+.zt-tab:hover {
+      color: var(--zt-text);
+      background: var(--zt-surface-2);
+    }
+.zt-tab.is-active {
+      color: var(--zt-text);
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.15), rgba(129, 140, 248, 0.15));
+      border-color: rgba(34, 211, 238, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+.zt-card {
+      background: linear-gradient(180deg, rgba(16, 25, 44, 0.75) 0%, rgba(11, 17, 30, 0.96) 100%);
+      border: 1px solid var(--zt-line);
+      border-radius: var(--zt-radius);
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+.zt-hero {
+      text-align: center;
+      padding: 42px 22px;
+    }
+.zt-hero h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.3rem, 2.4vw, 1.66rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+.zt-hero p {
+      margin: 0 auto 24px;
+      max-width: 660px;
+      color: var(--zt-muted);
+      font-size: 0.95rem;
+    }
+.zt-btn-primary {
+      appearance: none;
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      background: linear-gradient(135deg, var(--zt-cyan), var(--zt-indigo));
+      color: #040811;
+      font-family: var(--zt-font-sans);
+      font-weight: 800;
+      font-size: 0.96rem;
+      letter-spacing: -0.01em;
+      padding: 14px 28px;
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(34, 211, 238, 0.2);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    }
+.zt-btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 34px rgba(34, 211, 238, 0.3);
+    }
+.zt-btn-primary:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+.zt-btn {
+      appearance: none;
+      border: 1px solid var(--zt-line);
+      background: var(--zt-surface-2);
+      color: var(--zt-text);
+      font-family: var(--zt-font-sans);
+      font-weight: 650;
+      font-size: 0.83rem;
+      padding: 8px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+    }
+.zt-btn:hover {
+      border-color: var(--zt-cyan);
+      background: var(--zt-surface-3);
+    }
+.zt-btn-danger:hover {
+      border-color: var(--zt-err);
+      color: #fca5a5;
+    }
+.zt-score-pair {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+.zt-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: var(--zt-surface-2);
+      border: 1px solid var(--zt-line);
+      border-radius: var(--zt-radius);
+      padding: 18px 20px;
+    }
+.zt-score {
+      font-family: var(--zt-font-mono);
+      font-size: 1.95rem;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #34d399;
+      font-variant-numeric: tabular-nums;
+    }
+.zt-score.is-sec {
+      color: var(--zt-cyan);
+    }
+.zt-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+.zt-metric {
+      background: var(--zt-surface-2);
+      border: 1px solid var(--zt-line);
+      border-radius: 10px;
+      padding: 14px 15px;
+      transition: border-color 0.15s ease;
+    }
+.zt-metric:hover {
+      border-color: var(--zt-line-hi);
+    }
+.zt-kicker {
+      font-family: var(--zt-font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--zt-muted);
+    }
+.zt-metric-val {
+      font-size: 1.05rem;
+      font-weight: 750;
+      letter-spacing: -0.015em;
+      margin-top: 4px;
+      word-break: break-word;
+    }
+.zt-metric-sub {
+      font-size: 0.8rem;
+      color: var(--zt-muted);
+      margin-top: 4px;
+      word-break: break-word;
+    }
+.zt-rec-list {
+      display: grid;
+      gap: 10px;
+    }
+.zt-rec {
+      background: var(--zt-surface-2);
+      border: 1px solid var(--zt-line);
+      border-left: 3px solid var(--zt-cyan);
+      border-radius: 9px;
+      padding: 12px 15px;
+    }
+.zt-rec.good { border-left-color: var(--zt-ok); }
+.zt-rec.warn { border-left-color: var(--zt-warn); }
+.zt-rec.bad  { border-left-color: var(--zt-err); }
+.zt-rec h4 {
+      margin: 0 0 4px;
+      font-size: 0.94rem;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+.zt-rec p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--zt-muted);
+    }
+.zt-q {
+      padding-bottom: 16px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--zt-line);
+    }
+.zt-q:last-of-type {
+      border-bottom: none;
+      margin-bottom: 6px;
+    }
+.zt-q-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      margin-bottom: 10px;
+    }
+.zt-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+.zt-chip {
+      appearance: none;
+      border: 1px solid var(--zt-line);
+      background: var(--zt-surface-2);
+      color: var(--zt-muted);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-family: var(--zt-font-sans);
+      font-size: 0.84rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+.zt-chip:hover {
+      color: var(--zt-text);
+      border-color: var(--zt-line-hi);
+    }
+.zt-chip.is-selected {
+      background: rgba(34, 211, 238, 0.16);
+      border-color: var(--zt-cyan);
+      color: var(--zt-text);
+    }
+.zt-range {
+      width: 100%;
+      accent-color: var(--zt-cyan);
+      cursor: pointer;
+    }
+.zt-two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+.zt-input,
+    .zt-textarea {
+      width: 100%;
+      background: var(--zt-surface-2);
+      border: 1px solid var(--zt-line);
+      color: var(--zt-text);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      font-family: var(--zt-font-sans);
+    }
+.zt-textarea {
+      min-height: 104px;
+      resize: vertical;
+      font-family: var(--zt-font-mono);
+      font-size: 0.81rem;
+    }
+.zt-input:focus,
+    .zt-textarea:focus {
+      outline: none;
+      border-color: var(--zt-cyan);
+    }
+.zt-widget-box {
+      padding: 18px;
+      border-radius: 10px;
+      background: var(--zt-surface-2);
+      border: 1px solid var(--zt-line);
+      text-align: center;
+    }
+.zt-readout {
+      font-family: var(--zt-font-mono);
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--zt-cyan);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+.zt-screen-pad {
+      margin-top: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--zt-line);
+      padding: 18px;
+      text-align: center;
+      background: var(--zt-surface-2);
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+.zt-toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--zt-surface-3);
+      border: 1px solid var(--zt-cyan);
+      color: var(--zt-text);
+      padding: 10px 15px;
+      border-radius: 9px;
+      font-family: var(--zt-font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 9999;
+    }
+.zt-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+.zt-hidden {
+      display: none !important;
+    }
+    .zt-root{min-height:0;border:1px solid #1d2c4a;border-radius:14px}
+    .zt-root button:focus-visible,.zt-root [tabindex]:focus-visible,.vanta-topbar a:focus-visible{outline:3px solid #f8fafc;outline-offset:3px}
+    .zt-root button{max-width:100%}
+    @media(max-width:520px){.vanta-page{width:calc(100% - 12px);padding-top:8px}.vanta-topbar nav{width:100%;justify-content:space-between}.vanta-local-note{font-size:9px;line-height:1.5}.zt-root{padding:10px 8px 14px}.zt-header{align-items:flex-start}.zt-header-actions{width:100%}.zt-card{padding:14px}.zt-hero{padding:24px 12px}.zt-hero button{width:100%;padding:12px 10px}.zt-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}.zt-score-pair{grid-template-columns:1fr}}
+    @media(prefers-reduced-motion:reduce){.zt-root *,.zt-root *::before,.zt-root *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+  </style>
+</SiteLayout>
