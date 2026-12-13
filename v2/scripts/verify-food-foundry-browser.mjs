@@ -81,6 +81,33 @@ try{
  assert.equal(newCookbook.payload.state.items.dough.kind,'component');
  assert.ok(newCookbook.payload.state.known.includes('dough'));
  assert.equal(await page.locator('[data-food-known-count]').textContent(),'5');
+ await page.locator('[data-food-expedition-seed]').fill('browser-expedition-seed');
+ await page.locator('[data-food-expedition-start]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-food-expedition-summary]')?.textContent?.includes('Service 1 of 6'));
+ for(let i=0;i<3;i++){
+  const source=page.locator('[data-food-expedition-action="source"]');
+  if(await source.count())await source.first().click();
+ }
+ for(let i=0;i<3;i++){
+  const prepare=page.locator('[data-food-expedition-action="prepare"]');
+  if(await prepare.count())await prepare.first().click();
+ }
+ await page.locator('[data-food-expedition-action="cook"]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-food-expedition-summary]')?.textContent?.includes('Service 2 of 6'),{timeout:10000});
+ const afterExpedition=await ownerRecords(page);
+ const expeditionRecord=afterExpedition.find(record=>record.id==='expedition');
+ const servedCookbook=afterExpedition.find(record=>record.id==='cookbook');
+ assert.equal(expeditionRecord.payload.store.activeRun.day,2);
+ assert.equal(expeditionRecord.payload.store.rewardLedger.length,1);
+ const reward=expeditionRecord.payload.store.rewardLedger[0];
+ assert.equal(reward.cookbookAdded,true,'The served dish must be committed to the local Cookbook before its ledger flag is finalized.');
+ assert.equal(servedCookbook.payload.state.items[reward.itemId].origin,'food-foundry-expedition');
+ assert.ok(servedCookbook.payload.state.known.includes(reward.itemId));
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Expedition ready'),{timeout:15000});
+ await page.waitForFunction(()=>document.querySelector('[data-food-expedition-summary]')?.textContent?.includes('Service 2 of 6'));
+ const reloadedRecords=await ownerRecords(page);
+ assert.equal(reloadedRecords.find(record=>record.id==='expedition').payload.store.rewardLedger.length,1,'A reload must not duplicate the served order.');
  await page.locator('[data-food-export]').click();
  assert.deepEqual(await page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(sources)),sources);
  await page.setViewportSize({width:390,height:844});
