@@ -133,6 +133,11 @@ assert.equal(reconciliation.workspaceModeParents['pixel-weather'], 'velvet-weath
 const listeningSource = await readFile(resolve(repositoryRoot, 'runtime/projects/categories/projects-category-sound-motion.js'), 'utf8');
 const activeRuntime = await readFile(resolve(repositoryRoot, 'runtime/site-runtime-current.js'), 'utf8');
 const coreRuntime = await readFile(resolve(repositoryRoot, 'runtime/projects/projects-core.js'), 'utf8');
+const operatingSystemRuntime = await readFile(resolve(repositoryRoot, 'runtime/projects/categories/projects-category-operating-systems.js'), 'utf8');
+new Script(activeRuntime, { filename: 'runtime/site-runtime-current.js' });
+new Script(coreRuntime, { filename: 'runtime/projects/projects-core.js' });
+new Script(operatingSystemRuntime, { filename: 'projects-category-operating-systems.js' });
+const coreRuntime = await readFile(resolve(repositoryRoot, 'runtime/projects/projects-core.js'), 'utf8');
 assert.ok(!activeRuntime.includes('aura-synthesis') && !activeRuntime.includes('CurioidAuraOpenApp') && !activeRuntime.includes('openCreatorWorkshop'),
   'Aura Workbench must have no active catalogue, adapter, launch or Creator Workbench integration.');
 assert.ok(coreRuntime.includes('aura-synthesis-standing-v2') && !coreRuntime.includes('data-aura-open') && !coreRuntime.includes('value="aura-synthesis"'),
