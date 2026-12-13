@@ -163,7 +163,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     let state=createFoodFoundryDiscoveryState(),cookbookRecord:StoredRecord|null=null,expeditionRecord:StoredRecord|null=null,preferencesRecord:StoredRecord|null=null,expeditionPayload:unknown=null,expeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.createStore(),preferencesPayload:unknown=null;
     let preferences:FoodFoundryWorkspacePreferences={...DEFAULT_FOOD_FOUNDRY_PREFERENCES,iconLayout:{...DEFAULT_FOOD_FOUNDRY_PREFERENCES.iconLayout,positions:{},itemPositions:{}}};
     let preferencesWriteQueue=Promise.resolve();
-    let activeDesktopDrag:{id:string;pointerId:number;startX:number;startY:number;startPoint:{x:number;y:number};rect:DOMRect;dragged:boolean}|null=null;
+    let activeDesktopDrag:{id:string;pointerId:number;startX:number;startY:number;startPoint:{x:number;y:number};currentPoint:{x:number;y:number};rect:DOMRect;dragged:boolean}|null=null;
     let suppressDesktopClickId:string|null=null;
     let selected:string[]=[];
     let lastEconomyTick=Date.now(),economySeconds=0,timer=0;
@@ -699,7 +699,78 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       expeditionPanel.append(upgrades);
       const abandon=node('button','foundry-secondary','Abandon Expedition');abandon.type='button';abandon.dataset.foodExpeditionAbandon='';abandon.disabled=busy||readOnly;expeditionPanel.append(abandon);
     };
+    const onDesktopPointerDown=(event:PointerEvent)=>{
+      if(preferencesReadOnly||preferences.iconLayout.mode!=='free'||event.button!==0||window.matchMedia('(max-width:700px)').matches)return;
+      const button=event.target instanceof Element?event.target.closest<HTMLButtonElement>('[data-food-desktop-icon]'):null;
+      const id=button?.dataset.foodDesktopIcon;
+      if(!button||!id)return;
+      const point=getDesktopPosition(id),rect=desktopCanvas.getBoundingClientRect();
+      activeDesktopDrag={id,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,startPoint:{...point},currentPoint:{...point},rect,dragged:false};
+      button.classList.add('is-moving');
+      try{button.setPointerCapture(event.pointerId);}catch{}
+    };
+    const onDesktopPointerMove=(event:PointerEvent)=>{
+      const drag=activeDesktopDrag;
+      if(!drag||event.pointerId!==drag.pointerId)return;
+      const deltaX=event.clientX-drag.startX,deltaY=event.clientY-drag.startY;
+      if(!drag.dragged&&Math.hypot(deltaX,deltaY)<5)return;
+      drag.dragged=true;
+      drag.currentPoint={
+        x:Math.max(0,Math.min(84,drag.startPoint.x+deltaX/Math.max(1,drag.rect.width)*100)),
+        y:Math.max(0,Math.min(72,drag.startPoint.y+deltaY/Math.max(1,drag.rect.height)*100)),
+      };
+      const button=desktopIcons.querySelector<HTMLButtonElement>('[data-food-desktop-icon="'+drag.id+'"]');
+      if(button){
+        button.style.setProperty('--food-x',drag.currentPoint.x+'%');
+        button.style.setProperty('--food-y',drag.currentPoint.y+'%');
+      }
+    };
+    const onDesktopPointerEnd=(event:PointerEvent)=>{
+      const drag=activeDesktopDrag;
+      if(!drag||event.pointerId!==drag.pointerId)return;
+      activeDesktopDrag=null;
+      desktopIcons.querySelector<HTMLButtonElement>('[data-food-desktop-icon="'+drag.id+'"]')?.classList.remove('is-moving');
+      if(!drag.dragged)return;
+      suppressDesktopClickId=drag.id;
+      const next:FoodFoundryWorkspacePreferences={
+        ...preferences,
+        iconLayout:{...preferences.iconLayout,mode:'free',positions:{...preferences.iconLayout.positions,[drag.id]:drag.currentPoint}},
+      };
+      void saveWorkspacePreferences(next).then(saved=>{if(!saved)renderDesktopPreferences();});
+    };
+    const onDesktopKeyDown=(event:KeyboardEvent)=>{
+      const button=event.target instanceof Element?event.target.closest<HTMLButtonElement>('[data-food-desktop-icon]'):null;
+      const id=button?.dataset.foodDesktopIcon;
+      if(!button||!id||preferencesReadOnly)return;
+      const delta=event.shiftKey?10:4;
+      const point=getDesktopPosition(id);
+      let nextPoint:{x:number;y:number}|null=null;
+      if(event.key==='ArrowLeft')nextPoint={x:Math.max(0,point.x-delta),y:point.y};
+      else if(event.key==='ArrowRight')nextPoint={x:Math.min(84,point.x+delta),y:point.y};
+      else if(event.key==='ArrowUp')nextPoint={x:point.x,y:Math.max(0,point.y-delta)};
+      else if(event.key==='ArrowDown')nextPoint={x:point.x,y:Math.min(72,point.y+delta)};
+      if(!nextPoint)return;
+      event.preventDefault();
+      void saveWorkspacePreferences({
+        ...preferences,
+        iconLayout:{...preferences.iconLayout,mode:'free',positions:{...preferences.iconLayout.positions,[id]:nextPoint}},
+      });
+    };
+    const onPreferencesChange=(event:Event)=>{
+      const target=event.target;
+      if(!(target instanceof HTMLSelectElement))return;
+      if(target===themeSelect){
+        const theme=target.value as FoodFoundryTheme;
+        if(!['aurora','solar','violet'].includes(theme)){renderDesktopPreferences();return;}
+        void saveWorkspacePreferences({...preferences,theme});
+      }else if(target===iconLayoutSelect){
+        const mode=target.value;
+        if(mode!=='free'&&mode!=='structured'){renderDesktopPreferences();return;}
+        void saveWorkspacePreferences({...preferences,iconLayout:{...preferences.iconLayout,mode}});
+      }
+    };
     const render=()=>{
+      renderDesktopPreferences();
       renderSelection();renderDiscoveries();renderPantry();renderRecipes();renderTrash();renderJournal();renderShopping();renderMarket();renderTimer();
       const result=selected.length===1&&selected[0]?getItem(state,selected[0],baseItems):null;
       if(result)selectedOutput.textContent=result.name+' selected. Choose another item to combine.';
@@ -723,6 +794,30 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     };
     const onClick=async(event:Event)=>{
       const target=event.target instanceof Element?event.target:null;if(!target)return;
+      const closeDialog=target.closest<HTMLElement>('[data-food-close-dialog]');
+      if(closeDialog?.dataset.foodCloseDialog==='settings'){settingsDialog.close();return;}
+      if(closeDialog?.dataset.foodCloseDialog==='help'){helpDialog.close();return;}
+      if(target.closest('[data-food-open-settings]')){openFoodDialog(settingsDialog);return;}
+      if(target.closest('[data-food-open-help]')){openFoodDialog(helpDialog);return;}
+      if(target.closest('[data-food-reset-icons]')){
+        await saveWorkspacePreferences({...preferences,iconLayout:{...preferences.iconLayout,mode:'structured',positions:{}}});
+        return;
+      }
+      const desktopIcon=target.closest<HTMLButtonElement>('[data-food-desktop-icon]');
+      if(desktopIcon){
+        const iconId=desktopIcon.dataset.foodDesktopIcon||'';
+        if(suppressDesktopClickId===iconId){suppressDesktopClickId=null;return;}
+        const destination=desktopIcon.dataset.foodDesktopTarget;
+        if(destination){
+          const panel=root.querySelector<HTMLElement>('#'+destination);
+          if(panel){
+            panel.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+            const heading=panel.querySelector<HTMLElement>('h2');
+            if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+          }
+        }
+        return;
+      }
       const shoppingToggle=target.closest<HTMLInputElement>('[data-food-shopping-toggle]');
       if(shoppingToggle?.dataset.foodShoppingToggle){
         const next=readShoppingItems().map(item=>item.id===shoppingToggle.dataset.foodShoppingToggle?{...item,done:shoppingToggle.checked}:item);
@@ -897,11 +992,17 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
         if(recovery){const button=root.querySelector<HTMLButtonElement>('[data-food-export]');if(button){button.disabled=false;button.addEventListener('click',()=>downloadJson(recovery,'food-foundry-legacy-recovery.json'),{once:true});}}
       }
     };
-    const save=async()=>{await queued;if(economySeconds>0)await flushEconomy();};
+    const save=async()=>{await queued;await preferencesWriteQueue;if(economySeconds>0)await flushEconomy();};
     const onClickSafe=(event:Event)=>{void onClick(event).catch(error=>setStatus('Food Foundry action stopped safely: '+errorMessage(error).slice(0,160),'bad'));};
-    const dispose=()=>{if(disposed)return;disposed=true;paused=true;stopEconomy();stopKitchenTimer();document.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('click',onClickSafe);root.removeEventListener('submit',onShoppingSubmit);search.removeEventListener('input',onSearch);customInput.removeEventListener('keydown',onCustomKey);timerMinutes.removeEventListener('input',onTimerMinutes);};
+    const dispose=()=>{if(disposed)return;disposed=true;paused=true;stopEconomy();stopKitchenTimer();document.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('click',onClickSafe);root.removeEventListener('submit',onShoppingSubmit);root.removeEventListener('change',onPreferencesChange);root.removeEventListener('pointerdown',onDesktopPointerDown);root.removeEventListener('pointermove',onDesktopPointerMove);root.removeEventListener('pointerup',onDesktopPointerEnd);root.removeEventListener('pointercancel',onDesktopPointerEnd);root.removeEventListener('keydown',onDesktopKeyDown);search.removeEventListener('input',onSearch);customInput.removeEventListener('keydown',onCustomKey);timerMinutes.removeEventListener('input',onTimerMinutes);};
     root.addEventListener('click',onClickSafe);
     root.addEventListener('submit',onShoppingSubmit);
+    root.addEventListener('change',onPreferencesChange);
+    root.addEventListener('pointerdown',onDesktopPointerDown);
+    root.addEventListener('pointermove',onDesktopPointerMove);
+    root.addEventListener('pointerup',onDesktopPointerEnd);
+    root.addEventListener('pointercancel',onDesktopPointerEnd);
+    root.addEventListener('keydown',onDesktopKeyDown);
     search.addEventListener('input',onSearch);customInput.addEventListener('keydown',onCustomKey);timerMinutes.addEventListener('input',onTimerMinutes);
     document.addEventListener('visibilitychange',onVisibility);
     context.registerCleanup(dispose,'Food Foundry preview listeners and passive Market timer');
