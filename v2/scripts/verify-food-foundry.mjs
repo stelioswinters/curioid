@@ -34,6 +34,7 @@ const v2State = {
 };
 const rawV2 = JSON.stringify(v2State);
 const rawV1 = JSON.stringify({ recipes: [{ id: 'found-apple-pie', name: 'Apple Pie', ingredients: ['apple', 'flour'], summary: 'A carried recipe.' }] });
+const invalidV1 = JSON.stringify({ recipes: [{ id: 'found-broken', name: 'Broken recipe', ingredients: ['apple', {bad: true}] }] });
 const layout = JSON.stringify({ mode: 'free', positions: { pantry: { x: 12, y: 18 } }, itemPositions: { flatbread: { x: 40, y: 50 } } });
 const sources = new Map([
   [FOOD_FOUNDRY_LEGACY_KEYS.current, rawV2],
@@ -129,6 +130,12 @@ const previousOnly = prepareFoodFoundryMigration({
   [FOOD_FOUNDRY_LEGACY_KEYS.iconLayout]: null,
 }, 1700000000000);
 assert.equal(previousOnly.sourceFormat, 'v1');
+assert.throws(() => prepareFoodFoundryMigration({
+  [FOOD_FOUNDRY_LEGACY_KEYS.current]: null,
+  [FOOD_FOUNDRY_LEGACY_KEYS.previous]: invalidV1,
+  [FOOD_FOUNDRY_LEGACY_KEYS.theme]: null,
+  [FOOD_FOUNDRY_LEGACY_KEYS.iconLayout]: null,
+}), /unsupported or damaged recipe format/);
 const previousCookbook = previousOnly.cookbook.state;
 assert.ok(previousCookbook.known.includes('legacy-0-apple-pie'));
 assert.deepEqual(previousCookbook.items['legacy-0-apple-pie'].recipeInputs, ['apple', 'flour']);
