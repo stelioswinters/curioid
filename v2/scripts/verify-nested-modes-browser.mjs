@@ -13,9 +13,39 @@ function watch(page, label) {
   });
 }
 
+async function dismissFirstVisitDialog(page) {
+  const dialog = page.locator('dialog[open]').first();
+  if (!(await dialog.count())) return;
+  const snapshot = await dialog.evaluate(element => ({
+    id: element.id,
+    title: element.querySelector('h1,h2,h3,[aria-labelledby]')?.textContent?.trim() || '',
+    text: (element.innerText || '').slice(0, 900),
+    buttons: [...element.querySelectorAll('button')].map(button => ({
+      text: (button.innerText || '').trim(),
+      label: button.getAttribute('aria-label') || '',
+      title: button.title || ''
+    }))
+  }));
+  const dismiss = dialog.locator(
+    'button[aria-label*="close" i], button[aria-label*="dismiss" i], ' +
+    'button[aria-label*="continue" i], button[data-dialog-close], button[data-close]'
+  ).first();
+  if (await dismiss.count()) {
+    await dismiss.click();
+  } else {
+    const buttons = dialog.locator('button');
+    if (!(await buttons.count())) throw new Error('Blocking first-visit dialog has no accessible close or continue control: ' + JSON.stringify(snapshot));
+    await buttons.first().click();
+  }
+  await dialog.waitFor({ state: 'hidden', timeout: 5000 }).catch(async () => {
+    throw new Error('The first-visit dialog did not close after its visible control was activated: ' + JSON.stringify(snapshot));
+  });
+}
+
 async function openLegacyStudio(page, parentId, modeId) {
   const response = await page.goto(base + 'original.html#curioid=' + encodeURIComponent(parentId), { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200, parentId + ' legacy route must return HTTP 200.');
+  await dismissFirstVisitDialog(page);
   const tab = page.locator('[data-workspace-mode="' + modeId + '"]');
   await tab.waitFor({ state: 'visible', timeout: 20000 });
   await tab.click();
