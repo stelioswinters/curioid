@@ -66,6 +66,50 @@ function getPayloadState(record: StoredRecord): FoodFoundryDiscoveryState {
   return createFoodFoundryDiscoveryState(payload.state as Partial<FoodFoundryDiscoveryState>);
 }
 
+type FoodFoundryTheme = 'aurora' | 'solar' | 'violet';
+interface FoodFoundryWorkspacePreferences {
+  theme: FoodFoundryTheme;
+  iconLayout: {
+    mode: 'free' | 'structured';
+    positions: Record<string,{x:number;y:number}>;
+    itemPositions: Record<string,{x:number;y:number}>;
+  };
+}
+const DEFAULT_FOOD_FOUNDRY_PREFERENCES: FoodFoundryWorkspacePreferences = {
+  theme:'aurora',
+  iconLayout:{mode:'structured',positions:{},itemPositions:{}},
+};
+const DEFAULT_FOOD_ICON_POSITIONS: Record<string,{x:number;y:number}> = {
+  discovery:{x:3,y:7},pantry:{x:20,y:7},cookbook:{x:37,y:7},expedition:{x:54,y:7},journal:{x:71,y:7},market:{x:84,y:7},
+  shopping:{x:3,y:49},timer:{x:20,y:49},trash:{x:37,y:49},settings:{x:54,y:49},help:{x:71,y:49},
+};
+function readFoodFoundryWorkspacePreferences(payload:unknown):FoodFoundryWorkspacePreferences|null {
+  if(!isPlainRecord(payload)||payload.format!=='curioid-food-foundry-preferences'||payload.version!==1||!isPlainRecord(payload.preferences))return null;
+  const source=payload.preferences;
+  if(source.theme!=='aurora'&&source.theme!=='solar'&&source.theme!=='violet')return null;
+  const layout=source.iconLayout;
+  if(!isPlainRecord(layout)||(layout.mode!=='free'&&layout.mode!=='structured')||!isPlainRecord(layout.positions))return null;
+  const readPositions=(value:PlainRecord,max:number,limitX:number,limitY:number):Record<string,{x:number;y:number}>|null=>{
+    const entries=Object.entries(value);
+    if(entries.length>max)return null;
+    const positions:Record<string,{x:number;y:number}>={};
+    for(const [id,point] of entries){
+      if(!/^[a-z0-9][a-z0-9-]{0,59}$/i.test(id)||!isPlainRecord(point)||
+         Object.keys(point).some(key=>key!=='x'&&key!=='y')||
+         typeof point.x!=='number'||typeof point.y!=='number'||
+         !Number.isFinite(point.x)||!Number.isFinite(point.y)||
+         point.x<0||point.x>limitX||point.y<0||point.y>limitY)return null;
+      positions[id]={x:point.x,y:point.y};
+    }
+    return positions;
+  };
+  const positions=readPositions(layout.positions,80,90,88);
+  const itemPositions=layout.itemPositions===undefined?{}:
+    isPlainRecord(layout.itemPositions)?readPositions(layout.itemPositions,1500,8000,50000):null;
+  if(!positions||!itemPositions)return null;
+  return {theme:source.theme,iconLayout:{mode:layout.mode,positions,itemPositions}};
+}
+
 export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
   return { async mount(context: ExperienceContext) {
     const root=context.root;
