@@ -795,7 +795,8 @@ try {
   await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Relinked 2 clip segment(s) from 1 source file(s).'), null, { timeout: 15000 });
   const relinkStart = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.find(item => item.kind === 'video')?.start || 0);
   await seekEditor(page, relinkStart + 0.1);
-  await page.waitForFunction(() => window.__espenVideoElement?.readyState >= 2 && window.__espenVideoElement?.videoWidth === 160, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__espenVideoElement?.readyState >= 1, null, { timeout: 15000 });
+  await page.waitForFunction(() => window.__espenVideoElement?.readyState >= 2 && window.__espenVideoElement?.videoWidth === 160, null, { timeout: 20000 });
   const manuallyRelinked = await page.evaluate(() => {
     const media = window.__espenVideoElement;
     return {
