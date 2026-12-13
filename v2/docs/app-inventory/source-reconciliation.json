@@ -254,7 +254,8 @@
     "Exact-head acceptance checkpoint 143ebe7a6d60b8e01875f28a6b25b8c62df8d309: both push workflow 49011015011 and PR workflow 49011019159 attempt 2 passed all 44 steps, including Gravity Garden, Impossible Objects and Pendulum Choir desktop/phone/reduced-motion gates. Human owner review and merge remain separate.",
     "Dream Index 2.0 is a standalone Web Experiment migration from the verified v0.1.628 source. It preserves all 28 locations and uses read-only v3/v2 notebook imports into the Dream Index-owned 2.0 record.",
     "Threshold is the sixth user-uploaded standalone game. Its original 12-sector ascending-card game is preserved as provenance at v2/src/experiences/threshold-original.html and integrated as the owner-scoped Threshold 2.1 app.",
-    "Moth Census 2.1 standalone route and Contact Sheet 2.1 standalone route are implemented and verified in exact-head 55-step push and PR workflows on 85d5268749d189693e1306f414ea053acfd7b688. Original IDs/routes remain preserved; Moth's legacy score is read-only and Contact Sheet files remain local-only."
+    "Moth Census 2.1 standalone route and Contact Sheet 2.1 standalone route are implemented and verified in exact-head 55-step push and PR workflows on 85d5268749d189693e1306f414ea053acfd7b688. Original IDs/routes remain preserved; Moth's legacy score is read-only and Contact Sheet files remain local-only.",
+    "Pale Canopy is the seventh user-uploaded standalone game. Its 2.1 route is a self-contained game asset with preserved pale_canopy_save_v10 local progress, pre-import/reset backup, cross-tab conflict protection and accessible touch/keyboard controls."
   ],
   "additions": [
     {
@@ -298,6 +299,14 @@
       "source": "user-uploaded standalone HTML, version 3",
       "launch": "v2Path: apps/threshold/",
       "asset": "v2/src/experiences/threshold-original.html"
+    },
+    {
+      "id": "pale-canopy",
+      "title": "Pale Canopy",
+      "source": "user-uploaded standalone HTML",
+      "launch": "v2Path: apps/pale-canopy/",
+      "asset": "v2/public/games/pale-canopy.html",
+      "legacySaveKey": "pale_canopy_save_v10"
     }
   ],
   "featuredAdditionOrder": [
@@ -308,17 +317,17 @@
     "tethered-void"
   ],
   "currentInventory": {
-    "primaryExperiences": 54,
+    "primaryExperiences": 55,
     "workspaceModes": 15,
     "categories": {
       "stories": 5,
       "web-experiments": 7,
-      "games": 17,
+      "games": 18,
       "digital-art": 12,
       "listen": 4,
       "creative-workspaces": 9
     },
-    "note": "The original v0.1.628 counts and primaryIds above remain a preserved archive baseline. The active catalogue contains 48 original experiences after the user-directed Aura Workbench retirement, plus the six user-supplied standalone games. Retired IDs remain documented here for provenance and are not active catalogue entries."
+    "note": "The original v0.1.628 counts and primaryIds above remain a preserved archive baseline. The active catalogue contains 48 original experiences after the user-directed Aura Workbench retirement, plus the seven user-supplied standalone games. Retired IDs remain documented here for provenance and are not active catalogue entries."
   },
   "migrations": {
     "gravity-garden": {
@@ -557,6 +566,18 @@
         "The standalone build adapter fixes a legacy sound-picker bug that called forEach on querySelector's single-element result. It uses querySelectorAll for the list selection.",
         "The generated engine binds all app event listeners to an AbortController and aborts them on lifecycle disposal, stops the scheduler and recorder, releases audio tracks/voices, clears timers and closes the AudioContext.",
         "No localStorage, sessionStorage, IndexedDB, remote fetch, account or telemetry dependency is introduced. No user-data migration is needed."
+      ]
+    },
+    "pale-canopy": {
+      "status": "implemented-awaiting-exact-head-automated-verification",
+      "source": "user-uploaded standalone HTML",
+      "route": "apps/pale-canopy/",
+      "owner": "pale-canopy",
+      "namespace": "pale_canopy_save_v10",
+      "notes": [
+        "Preserves the original incremental loop, 12 run upgrades and persistent skill-tree progression, milestones, threshold cycles, offline progress, procedural audio and canvas forest.",
+        "Keeps the existing pale_canopy_save_v10 key. Invalid save recovery is fail-closed, imports and resets back up existing data, and cross-tab conflicts prevent silent last-writer overwrite.",
+        "Adds phone touch-pan/pinch, keyboard-accessible skill nodes, capped mobile pixel ratio, bounded frame rate and hidden-tab animation/audio suspension."
       ]
     }
   },

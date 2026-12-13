@@ -1,0 +1,3557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pale Canopy | CURIOID</title>
+  <meta name="description" content="Grow an uncanny forest, harvest living sap, cull blight and break the Threshold to seed a stranger grove." />
+  <meta name="theme-color" content="#06080b" />
+  <style>
+    :root {
+      --bg-deep: #06080b;
+      --bg-panel: rgba(10, 14, 20, 0.84);
+      --bg-card: rgba(17, 23, 32, 0.78);
+      --border-subtle: rgba(154, 176, 194, 0.16);
+      --text-main: #dde6ee;
+      --text-dim: #7d8e9e;
+      --accent-pale: #9fd8c8;
+      --accent-amber: #dfa968;
+      --accent-crimson: #d45d72;
+      --accent-violet: #a589e0;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+    }
+
+    #world-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      cursor: crosshair;
+    }
+
+    #world-canvas.panning {
+      cursor: grabbing;
+    }
+
+    #world-canvas.zooming {
+      cursor: ns-resize;
+    }
+
+    #vignette-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.72;
+      background: radial-gradient(circle at 50% 48%, rgba(0, 0, 0, 0) 52%, rgba(3, 4, 7, 0.78) 100%);
+      transition: opacity 0.25s ease;
+    }
+
+    #vignette-layer.off {
+      opacity: 0;
+    }
+
+    #hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      padding: 10px;
+    }
+
+    .panel {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    #top-bar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent-pale);
+    }
+
+    .cycle-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      padding: 2px 8px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+    }
+
+    .stats-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .stat-val.sap { color: var(--accent-amber); }
+    .stat-val.shards { color: var(--accent-violet); }
+    .stat-val.seeds { color: var(--accent-pale); }
+    .stat-val.blight { color: var(--accent-crimson); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.03em;
+      color: var(--text-main);
+      background: rgba(26, 35, 47, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 5px 9px;
+      cursor: pointer;
+      transition: transform 0.07s ease, border-color 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent-pale);
+      background: rgba(38, 51, 67, 0.96);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    button.active-toggle {
+      border-color: var(--accent-pale);
+      color: var(--accent-pale);
+      box-shadow: 0 0 12px rgba(159, 216, 200, 0.15);
+    }
+
+    #left-col {
+      grid-row: 2;
+      grid-column: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      max-height: 100%;
+      overflow: hidden;
+    }
+
+    .drawer-toggle {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border-color: var(--border-subtle);
+    }
+
+    .drawer-body {
+      pointer-events: auto;
+      width: 300px;
+      max-width: calc(100vw - 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      max-height: calc(100vh - 150px);
+    }
+
+    .drawer-body.collapsed {
+      display: none;
+    }
+
+    .section-card {
+      padding: 11px 12px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .card-title {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(6, 8, 11, 0.88);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 5px 0 7px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #528496, var(--accent-pale));
+      transition: width 0.18s linear;
+    }
+
+    .progress-fill.event-active {
+      background: linear-gradient(90deg, var(--accent-crimson), #e59866, var(--accent-pale));
+      animation: pulseBar 1.3s infinite alternate;
+    }
+
+    @keyframes pulseBar {
+      from { filter: brightness(0.95); }
+      to { filter: brightness(1.35); }
+    }
+
+    .event-status {
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    .event-status.ready {
+      color: #f3b683;
+    }
+
+    #prestige-btn {
+      width: 100%;
+      padding: 8px 10px;
+      font-weight: 600;
+      border-color: rgba(212, 93, 114, 0.55);
+      background: rgba(68, 23, 34, 0.6);
+    }
+
+    #prestige-btn:hover:not(:disabled) {
+      border-color: #f48f9f;
+      background: rgba(102, 31, 48, 0.8);
+    }
+
+    .mechanic-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 0;
+      border-top: 1px solid rgba(154, 176, 194, 0.09);
+    }
+
+    .mechanic-row:first-of-type {
+      border-top: none;
+      padding-top: 2px;
+    }
+
+    .mechanic-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mechanic-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .mechanic-desc {
+      font-size: 0.69rem;
+      color: var(--text-dim);
+      line-height: 1.28;
+    }
+
+    .mono-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+
+    #center-col {
+      grid-row: 2;
+      grid-column: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .whisper-banner {
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(8, 11, 16, 0.72);
+      border: 1px solid rgba(154, 176, 194, 0.14);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--accent-pale);
+      letter-spacing: 0.03em;
+      text-align: center;
+    }
+
+    .camera-dock {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 9px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 2px;
+    }
+
+    .camera-dock button {
+      padding: 4px 8px;
+      font-size: 0.68rem;
+    }
+
+    .zoom-readout {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      min-width: 44px;
+      text-align: center;
+    }
+
+    #right-col {
+      grid-row: 2;
+      grid-column: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      max-height: 100%;
+      overflow: hidden;
+    }
+
+    .right-drawer {
+      pointer-events: auto;
+      width: 356px;
+      max-width: calc(100vw - 24px);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 150px);
+      overflow: hidden;
+    }
+
+    .right-drawer.collapsed {
+      display: none;
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(8, 11, 16, 0.55);
+    }
+
+    .tab-btn {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 9px 6px;
+      font-size: 0.67rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab-btn.active {
+      color: var(--text-main);
+      border-bottom-color: var(--accent-pale);
+      background: rgba(159, 216, 200, 0.06);
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .upgrade-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .upgrade-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .upgrade-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .upgrade-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .cost-sap {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--accent-amber);
+    }
+
+    .cost-shard {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--accent-violet);
+    }
+
+    .skill-graph-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #skill-svg {
+      width: 100%;
+      height: 240px;
+      background: rgba(7, 10, 15, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      display: block;
+    }
+
+    .skill-edge {
+      stroke: rgba(154, 176, 194, 0.22);
+      stroke-width: 1.8;
+      stroke-dasharray: 3 3;
+    }
+
+    .skill-edge.unlocked-edge {
+      stroke: rgba(159, 216, 200, 0.65);
+      stroke-dasharray: none;
+    }
+
+    .skill-node-group {
+      cursor: pointer;
+    }
+
+    .skill-node-circle {
+      stroke-width: 2;
+    }
+
+    .skill-node-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      fill: var(--text-main);
+      pointer-events: none;
+    }
+
+    .skill-inspector {
+      background: var(--bg-card);
+      border: 1px solid rgba(165, 137, 224, 0.28);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .milestone-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .milestone-card.completed {
+      border-color: rgba(159, 216, 200, 0.45);
+      background: rgba(20, 36, 40, 0.62);
+    }
+
+    #bottom-bar {
+      grid-column: 1 / -1;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+    }
+
+    #chronicle-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text-main);
+    }
+
+    .controls-hint {
+      white-space: nowrap;
+      font-size: 0.65rem;
+      color: var(--text-dim);
+    }
+
+    @media (max-width: 820px) {
+      .controls-hint { display: none; }
+      .drawer-body, .right-drawer {
+        width: 270px;
+        max-height: 46vh;
+      }
+    }
+  
+    .save-status{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8aa49f;font:9px/1.2 var(--font-mono)}
+    .save-status[data-tone="bad"]{color:#e59a9b}
+    .save-status[data-tone="good"]{color:#91d8c6}
+    button:focus-visible,#world-canvas:focus-visible,.skill-node-group:focus-visible{outline:2px solid var(--accent-pale);outline-offset:3px}
+    #world-canvas{touch-action:none}
+    [hidden]{display:none!important}
+    @media(max-width:820px){
+      #hud-layer{padding:max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));grid-template-columns:minmax(0,1fr);gap:6px}
+      #top-bar{grid-column:1;align-items:flex-start;padding:7px;gap:7px}
+      .brand-block{width:100%;justify-content:space-between}
+      .stats-strip{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+      .stat-label{font-size:.5rem}
+      .stat-val{font-size:.72rem}
+      .top-actions{width:100%;display:flex;gap:4px;justify-content:flex-start}
+      .top-actions button{font-size:.58rem;padding:5px 6px}
+      .save-status{max-width:105px;font-size:8px}
+      #left-col,#right-col{position:fixed;top:clamp(122px,22vh,178px);z-index:5;max-height:calc(100vh - 190px);overflow:visible}
+      #left-col{left:max(5px,env(safe-area-inset-left));grid-row:auto;grid-column:auto}
+      #right-col{right:max(5px,env(safe-area-inset-right));grid-row:auto;grid-column:auto}
+      .drawer-toggle{max-width:calc(50vw - 12px);font-size:.6rem;padding:6px}
+      .drawer-body,.right-drawer{width:min(300px,calc(100vw - 16px));max-height:43vh}
+      #center-col{grid-row:2;grid-column:1;min-width:0}
+      .whisper-banner{max-width:min(94vw,540px);font-size:.62rem;line-height:1.35}
+      .camera-dock{margin-bottom:4px}
+      #bottom-bar{grid-column:1;gap:5px;padding:6px 8px;align-items:flex-start}
+      #chronicle-text{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;max-width:70%;font-size:.62rem;line-height:1.25}
+      .controls-hint{display:none}
+    }
+    @media(max-width:480px){
+      .brand-title{font-size:.74rem;letter-spacing:.13em}
+      .cycle-tag{font-size:.58rem;padding:2px 6px}
+      .stats-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .stat-val{font-size:.66rem}
+      .top-actions{flex-wrap:wrap}
+      .top-actions button{padding:5px;font-size:.55rem}
+      .save-status{flex:1 1 100%;max-width:none;order:2}
+      #left-col,#right-col{top:clamp(128px,24vh,186px)}
+      .drawer-body,.right-drawer{max-height:39vh}
+      .section-card{padding:9px}
+      .tab-content{padding:8px}
+    }
+    @media(max-width:820px) and (max-height:560px){
+      #top-bar{gap:4px;padding:4px;flex-direction:row;align-items:center}
+      .brand-block{width:auto;min-width:0}
+      .stats-strip{display:none}
+      .top-actions{width:auto;margin-left:auto;flex-wrap:nowrap}
+      .save-status{display:none}
+      #left-col,#right-col{top:65px;max-height:calc(100vh - 105px)}
+      .drawer-body,.right-drawer{max-height:35vh;width:min(280px,calc(50vw - 12px))}
+      #bottom-bar{padding:3px 6px}
+      #chronicle-text{-webkit-line-clamp:1;max-width:78%}
+    }
+    @media(prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+      #world-canvas{cursor:default}
+    }
+</style>
+</head>
+<body>
+  <canvas id="world-canvas" role="application" tabindex="0" aria-label="Interactive Pale Canopy forest. Tap or click to collect growth. Use one finger to pan, two fingers to zoom, and the keyboard to collect and pulse." aria-describedby="controls-hint"></canvas>
+  <div id="vignette-layer"></div>
+
+  <div id="hud-layer">
+    <header id="top-bar" class="panel">
+      <div class="brand-block">
+        <div class="brand-title">Pale Canopy</div>
+        <div id="cycle-badge" class="cycle-tag">CYCLE I · SEEDBED</div>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-item">
+          <span class="stat-label">Sap</span>
+          <span id="stat-sap" class="stat-val sap">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Sap / Sec</span>
+          <span id="stat-sps" class="stat-val">0.0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Trees</span>
+          <span id="stat-trees" class="stat-val">1</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Growth</span>
+          <span id="stat-growth" class="stat-val seeds">0%</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Seeds / Tree</span>
+          <span id="stat-seed-mult" class="stat-val seeds">2</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Blight</span>
+          <span id="stat-blight" class="stat-val blight">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Shards</span>
+          <span id="stat-shards" class="stat-val shards">0</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <span id="save-status" class="save-status" role="status" aria-live="polite">Local autosave ready.</span>
+        <button id="recovery-export-btn" hidden>Export Recovery</button>
+        <button id="vignette-btn" class="active-toggle" aria-pressed="true">Vignette: ON</button>
+        <button id="audio-btn" class="active-toggle" aria-pressed="true">Audio: ON</button>
+        <button id="export-btn">Export</button>
+        <button id="import-btn">Import</button>
+        <input id="import-file" type="file" accept=".json,application/json" style="display:none" />
+        <button id="reset-btn">Reset</button>
+      </div>
+    </header>
+
+    <aside id="left-col">
+      <button id="toggle-left-btn" class="drawer-toggle">▾ Threshold &amp; Pulse</button>
+      <div id="left-drawer" class="drawer-body collapsed">
+        <div class="panel section-card">
+          <div class="card-header">
+            <span class="card-title">Threshold Event</span>
+            <span id="threshold-pct" class="mono-tag">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="threshold-bar" class="progress-fill"></div>
+          </div>
+          <div id="event-desc" class="event-status">
+            Seeds rest in damp ash. Left-click to collect growth, harvest fruit, and cull blight to stir a Threshold Event.
+          </div>
+          <button id="prestige-btn" disabled>Await Threshold Event</button>
+        </div>
+
+        <div class="panel section-card">
+          <div class="card-header">
+            <span class="card-title">Mechanics</span>
+            <span id="weirdness-readout" class="mono-tag">Uncanny: 5%</span>
+          </div>
+
+          <div class="mechanic-row">
+            <div class="mechanic-meta">
+              <div class="mechanic-name">Left-Click Growth Harvest</div>
+              <div class="mechanic-desc">Left-click seeds, boughs, or fruits to collect growth &amp; Sap.</div>
+            </div>
+          </div>
+
+          <div class="mechanic-row">
+            <div class="mechanic-meta">
+              <div class="mechanic-name">Root Pulse <span id="pulse-cd-label" class="mono-tag"></span></div>
+              <div id="pulse-desc" class="mechanic-desc">Unlocks at 100 Total Sap. Surges growth, ripens fruits &amp; grants Sap.</div>
+            </div>
+            <button id="pulse-btn" disabled>Pulse</button>
+          </div>
+
+          <div class="mechanic-row">
+            <div class="mechanic-meta">
+              <div class="mechanic-name">Blight Culling</div>
+              <div class="mechanic-desc">Left-click crimson pods for Shards, growth, Sap &amp; Threshold charge.</div>
+            </div>
+            <span id="blight-status" class="mono-tag">Watching</span>
+          </div>
+
+          <div class="mechanic-row">
+            <div class="mechanic-meta">
+              <div class="mechanic-name">Spore Lanterns</div>
+              <div class="mechanic-desc">Drifting violet spores award bonus Sap, growth &amp; Echo Shards.</div>
+            </div>
+            <span id="spore-status" class="mono-tag">Dormant</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main id="center-col">
+      <div id="whisper-banner" class="whisper-banner">
+        Left-click to collect growth as seeds unravel boughs  /  right-drag to move, Shift+right-drag or wheel to zoom.
+      </div>
+      <div class="camera-dock" aria-label="Camera Zoom Controls">
+        <button id="zoom-out-btn" title="Zoom Out ([)">-</button>
+        <span id="zoom-readout" class="zoom-readout">100%</span>
+        <button id="zoom-in-btn" title="Zoom In (])">+</button>
+        <button id="zoom-reset-btn" title="Reset View (0 / R)">Reset</button>
+      </div>
+    </main>
+
+    <aside id="right-col">
+      <button id="toggle-right-btn" class="drawer-toggle">▾ Upgrades &amp; Tree</button>
+      <div id="right-drawer" class="panel right-drawer collapsed">
+        <div class="tab-bar" role="tablist" aria-label="Grove progression">
+          <button id="tab-upgrades" class="tab-btn active" role="tab" aria-selected="true">Upgrades</button>
+          <button id="tab-skills" class="tab-btn" role="tab" aria-selected="false">Skill Tree</button>
+          <button id="tab-milestones" class="tab-btn" role="tab" aria-selected="false">Milestones</button>
+        </div>
+        <div id="tab-body" class="tab-content" role="tabpanel"></div>
+      </div>
+    </aside>
+
+    <footer id="bottom-bar" class="panel">
+      <div id="chronicle-text">A single pale seed rests in damp ash, waiting to unravel.</div>
+      <div id="controls-hint" class="controls-hint">Click / tap: Collect · Right-drag / one-finger drag: Move · Wheel / two fingers: Zoom · Space: Pulse</div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const SAVE_KEY = "pale_canopy_save_v10";
+      const SAVE_BACKUP_KEY = "pale_canopy_save_v10_backup";
+      const MAX_IMPORT_BYTES = 512 * 1024;
+      const MAX_SAVED_NUMBER = 1e100;
+      const MAX_OFFLINE_SEC = 4 * 3600;
+      const PULSE_UNLOCK_SAP = 100;
+      const MIN_ZOOM = 0.45;
+      const MAX_ZOOM = 2.6;
+
+      const dom = {
+        vignetteLayer: document.getElementById("vignette-layer"),
+        cycleBadge: document.getElementById("cycle-badge"),
+        statSap: document.getElementById("stat-sap"),
+        statSps: document.getElementById("stat-sps"),
+        statTrees: document.getElementById("stat-trees"),
+        statGrowth: document.getElementById("stat-growth"),
+        statSeedMult: document.getElementById("stat-seed-mult"),
+        statBlight: document.getElementById("stat-blight"),
+        statShards: document.getElementById("stat-shards"),
+        thresholdPct: document.getElementById("threshold-pct"),
+        thresholdBar: document.getElementById("threshold-bar"),
+        eventDesc: document.getElementById("event-desc"),
+        prestigeBtn: document.getElementById("prestige-btn"),
+        weirdnessReadout: document.getElementById("weirdness-readout"),
+        pulseBtn: document.getElementById("pulse-btn"),
+        pulseCdLabel: document.getElementById("pulse-cd-label"),
+        pulseDesc: document.getElementById("pulse-desc"),
+        blightStatus: document.getElementById("blight-status"),
+        sporeStatus: document.getElementById("spore-status"),
+        chronicleText: document.getElementById("chronicle-text"),
+        whisperBanner: document.getElementById("whisper-banner"),
+        zoomOutBtn: document.getElementById("zoom-out-btn"),
+        zoomReadout: document.getElementById("zoom-readout"),
+        zoomInBtn: document.getElementById("zoom-in-btn"),
+        zoomResetBtn: document.getElementById("zoom-reset-btn"),
+        toggleLeftBtn: document.getElementById("toggle-left-btn"),
+        leftDrawer: document.getElementById("left-drawer"),
+        toggleRightBtn: document.getElementById("toggle-right-btn"),
+        rightDrawer: document.getElementById("right-drawer"),
+        tabUpgrades: document.getElementById("tab-upgrades"),
+        tabSkills: document.getElementById("tab-skills"),
+        tabMilestones: document.getElementById("tab-milestones"),
+        tabBody: document.getElementById("tab-body"),
+        vignetteBtn: document.getElementById("vignette-btn"),
+        audioBtn: document.getElementById("audio-btn"),
+        exportBtn: document.getElementById("export-btn"),
+        importBtn: document.getElementById("import-btn"),
+        importFile: document.getElementById("import-file"),
+        resetBtn: document.getElementById("reset-btn"),
+        saveStatus: document.getElementById("save-status"),
+        recoveryExportBtn: document.getElementById("recovery-export-btn")
+      };
+
+      let leftOpen = false;
+      let rightOpen = false;
+      let rightPanelDirty = true;
+
+      function markRightPanelDirty() {
+        rightPanelDirty = true;
+      }
+
+      function syncDrawers() {
+        dom.leftDrawer.classList.toggle("collapsed", !leftOpen);
+        dom.rightDrawer.classList.toggle("collapsed", !rightOpen);
+        dom.toggleLeftBtn.textContent = `${leftOpen ? "▴" : "▾"} Threshold & Pulse`;
+        dom.toggleRightBtn.textContent = `${rightOpen ? "▴" : "▾"} Upgrades & Tree`;
+        dom.toggleLeftBtn.classList.toggle("active-toggle", leftOpen);
+        dom.toggleRightBtn.classList.toggle("active-toggle", rightOpen);
+        dom.toggleLeftBtn.setAttribute("aria-expanded", leftOpen ? "true" : "false");
+        dom.toggleRightBtn.setAttribute("aria-expanded", rightOpen ? "true" : "false");
+        if (rightOpen) {
+          renderRightPanel();
+          rightPanelDirty = false;
+        }
+      }
+
+      dom.toggleLeftBtn.addEventListener("click", () => {
+        leftOpen = !leftOpen;
+        syncDrawers();
+      });
+
+      dom.toggleRightBtn.addEventListener("click", () => {
+        rightOpen = !rightOpen;
+        syncDrawers();
+      });
+
+      // ============================================================
+      // 1. PROCEDURAL WEB AUDIO ENGINE
+      // ============================================================
+      class LiminalAudio {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.droneGain = null;
+          this.windGain = null;
+          this.windFilter = null;
+          this.oscA = null;
+          this.oscB = null;
+          this.subOsc = null;
+          this.filter = null;
+          this.noiseSrc = null;
+          this.enabled = true;
+          this.initialized = false;
+          this.lastAtmoKey = "";
+        }
+
+        init() {
+          if (this.initialized) {
+            this.resumeIfNeeded();
+            return;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          let ctx;
+          try {
+            ctx = new AudioCtx();
+          } catch (error) {
+            setSaveStatus("Audio is unavailable in this browser. The forest remains fully playable without sound.", "notice");
+            console.warn("Audio context could not start:", error);
+            return;
+          }
+          this.ctx = ctx;
+
+          const master = ctx.createGain();
+          master.gain.value = this.enabled ? 0.22 : 0.0;
+          master.connect(ctx.destination);
+          this.master = master;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 320;
+          filter.Q.value = 2.2;
+          this.filter = filter;
+
+          const droneGain = ctx.createGain();
+          droneGain.gain.value = 0.2;
+          this.droneGain = droneGain;
+
+          this.oscA = ctx.createOscillator();
+          this.oscA.type = "sine";
+          this.oscA.frequency.value = 110;
+
+          this.oscB = ctx.createOscillator();
+          this.oscB.type = "triangle";
+          this.oscB.frequency.value = 164.81;
+
+          this.subOsc = ctx.createOscillator();
+          this.subOsc.type = "sine";
+          this.subOsc.frequency.value = 55;
+
+          this.oscA.connect(filter);
+          this.oscB.connect(filter);
+          this.subOsc.connect(filter);
+          filter.connect(droneGain);
+          droneGain.connect(master);
+
+          this.oscA.start();
+          this.oscB.start();
+          this.subOsc.start();
+
+          const bufferLen = ctx.sampleRate * 2;
+          const noiseBuf = ctx.createBuffer(1, bufferLen, ctx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          let lastOut = 0;
+          for (let i = 0; i < bufferLen; i++) {
+            const white = Math.random() * 2 - 1;
+            data[i] = (lastOut + 0.03 * white) / 1.03;
+            lastOut = data[i];
+            data[i] *= 2.4;
+          }
+
+          const noiseSrc = ctx.createBufferSource();
+          noiseSrc.buffer = noiseBuf;
+          noiseSrc.loop = true;
+          this.noiseSrc = noiseSrc;
+
+          const windFilter = ctx.createBiquadFilter();
+          windFilter.type = "bandpass";
+          windFilter.frequency.value = 260;
+          windFilter.Q.value = 1.4;
+          this.windFilter = windFilter;
+
+          const windGain = ctx.createGain();
+          windGain.gain.value = 0.035;
+          this.windGain = windGain;
+
+          noiseSrc.connect(windFilter);
+          windFilter.connect(windGain);
+          windGain.connect(master);
+          noiseSrc.start();
+
+          this.initialized = true;
+          this.lastAtmoKey = "";
+        }
+
+        resumeIfNeeded() {
+          if (this.initialized && this.ctx && this.ctx.state === "suspended" && this.enabled) {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        canPlaySound() {
+          return this.enabled && this.initialized && this.ctx && this.ctx.state === "running";
+        }
+
+        setEnabled(on) {
+          this.enabled = on;
+          if (on) {
+            this.init();
+            this.resumeIfNeeded();
+          }
+          if (this.master && this.ctx) {
+            this.master.gain.setTargetAtTime(on ? 0.22 : 0.0, this.ctx.currentTime, 0.08);
+            if (!on && this.ctx.state === "running") this.ctx.suspend().catch(() => {});
+          }
+        }
+
+        close() {
+          const ctx = this.ctx;
+          if (!ctx) return;
+          for (const source of [this.oscA, this.oscB, this.subOsc, this.noiseSrc]) {
+            try { source?.stop(); } catch {}
+            try { source?.disconnect(); } catch {}
+          }
+          for (const node of [this.master, this.filter, this.windFilter, this.windGain, this.droneGain]) {
+            try { node?.disconnect(); } catch {}
+          }
+          this.ctx = null;
+          this.master = this.droneGain = this.windGain = this.windFilter = null;
+          this.oscA = this.oscB = this.subOsc = this.noiseSrc = this.filter = null;
+          this.initialized = false;
+          ctx.close().catch(() => {});
+        }
+
+        updateAtmosphere(weirdness, eventActive, cycle = 1) {
+          if (!this.canPlaySound()) return;
+          const key = `${weirdness.toFixed(2)}|${eventActive ? 1 : 0}|${cycle}`;
+          if (key === this.lastAtmoKey) return;
+          this.lastAtmoKey = key;
+
+          const now = this.ctx.currentTime;
+          const cycleShift = Math.min(18, (cycle - 1) * 2.5);
+          const baseFreq = 110 - weirdness * 14 + cycleShift * 0.4;
+          const intervalMult = eventActive ? 1.4142 : (1.5 - weirdness * 0.088);
+
+          this.oscA.frequency.setTargetAtTime(baseFreq, now, 0.6);
+          this.oscB.frequency.setTargetAtTime(baseFreq * intervalMult, now, 0.6);
+          this.subOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.6);
+          this.filter.frequency.setTargetAtTime((eventActive ? 780 : 270) + weirdness * 520, now, 0.5);
+          this.filter.Q.setTargetAtTime(2.0 + weirdness * 6.5, now, 0.5);
+
+          this.windFilter.frequency.setTargetAtTime(220 + weirdness * 480 + (eventActive ? 190 : 0), now, 0.7);
+          this.windGain.gain.setTargetAtTime(0.035 + weirdness * 0.065, now, 0.7);
+        }
+
+        playFruitPop(pitchBoost = 0, isAnomaly = false) {
+          if (!this.canPlaySound()) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const base = (isAnomaly ? 510 : 330) + Math.min(280, pitchBoost * 12) + (Math.random() - 0.5) * 42;
+
+          osc.type = isAnomaly ? "sawtooth" : "sine";
+          osc.frequency.setValueAtTime(base, now);
+          osc.frequency.exponentialRampToValueAtTime(base * (isAnomaly ? 1.45 : 1.24), now + 0.11);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(isAnomaly ? 0.12 : 0.15, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+
+          osc.connect(gain);
+          gain.connect(this.master);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        }
+
+        playBlightCull() {
+          if (!this.canPlaySound()) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(72, now + 0.24);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+
+          osc.connect(gain);
+          gain.connect(this.master);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        }
+
+        playPulse() {
+          if (!this.canPlaySound()) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.65);
+
+          gain.gain.setValueAtTime(0.26, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+
+          osc.connect(gain);
+          gain.connect(this.master);
+          osc.start(now);
+          osc.stop(now + 0.72);
+        }
+
+        playChime(freqs, stepDelay = 0.11, duration = 1.0) {
+          if (!this.canPlaySound()) return;
+          const now = this.ctx.currentTime;
+          const capped = freqs.slice(0, 4);
+          for (let idx = 0; idx < capped.length; idx++) {
+            const freq = capped[idx];
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = idx % 2 === 0 ? "triangle" : "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * stepDelay);
+            gain.gain.setValueAtTime(0.001, now + idx * stepDelay);
+            gain.gain.linearRampToValueAtTime(0.11, now + idx * stepDelay + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * stepDelay + duration);
+            osc.connect(gain);
+            gain.connect(this.master);
+            osc.start(now + idx * stepDelay);
+            osc.stop(now + idx * stepDelay + duration + 0.05);
+          }
+        }
+      }
+
+      const audio = new LiminalAudio();
+
+      // ============================================================
+      // 2. UPGRADES, SKILL TREE GRAPH & MILESTONES
+      // ============================================================
+      const RUN_UPGRADES = [
+        {
+          id: "fruit_potency",
+          name: "Swollen Pulp",
+          desc: "Adds +3.5 base Sap per harvest & accelerates sprout unraveling.",
+          baseCost: 10,
+          costMult: 1.36
+        },
+        {
+          id: "branch_ripening",
+          name: "Liminal Dew",
+          desc: "Speeds up branch/leaf growth & adds +2.2 passive Sap/sec per rank.",
+          baseCost: 22,
+          costMult: 1.42
+        },
+        {
+          id: "canopy_density",
+          name: "Extra Knots",
+          desc: "Increases max fruits/blight nodes & boosts Threshold charge by +16%.",
+          baseCost: 50,
+          costMult: 1.5
+        },
+        {
+          id: "pulse_attunement",
+          name: "Deep Root Resonance",
+          desc: "Cuts Root Pulse cooldown by 1.5s, surges growth & boosts Sap.",
+          baseCost: 110,
+          costMult: 1.56
+        }
+      ];
+
+      const PERSISTENT_SKILLS = [
+        {
+          id: "seed_twins",
+          name: "Twin Marrow",
+          shortLabel: "Twin Marrow",
+          x: 190,
+          y: 36,
+          prereq: null,
+          cost: 2,
+          desc: "Each tree drops +1 extra seed on prestige (base: 2 seeds/tree)."
+        },
+        {
+          id: "shard_harvest",
+          name: "Sap Extractor",
+          shortLabel: "Sap Extract",
+          x: 82,
+          y: 108,
+          prereq: "seed_twins",
+          cost: 4,
+          desc: "Ripe fruits & mature boughs can drop Echo Shards; prestige grants +2 bonus Shards."
+        },
+        {
+          id: "cull_resonance",
+          name: "Blight Choir",
+          shortLabel: "Blight Choir",
+          x: 298,
+          y: 108,
+          prereq: "seed_twins",
+          cost: 5,
+          desc: "Culling Blight Pods awards +1 Echo Shard and +40% Threshold charge."
+        },
+        {
+          id: "seed_triplets",
+          name: "Hollow Pod",
+          shortLabel: "Hollow Pod",
+          x: 120,
+          y: 180,
+          prereq: "shard_harvest",
+          cost: 7,
+          desc: "Each tree drops +2 extra seeds on prestige, plus +2 starter seeds per cycle."
+        },
+        {
+          id: "uncanny_graft",
+          name: "Inverted Boughs",
+          shortLabel: "Inv. Boughs",
+          x: 260,
+          y: 180,
+          prereq: "cull_resonance",
+          cost: 9,
+          desc: "Uncanny boughs grant x1.5 Sap, faster unraveling & more blight pods."
+        },
+        {
+          id: "eternal_orchard",
+          name: "Infinite Root",
+          shortLabel: "Infinite Root",
+          x: 190,
+          y: 220,
+          prereq: "seed_triplets",
+          cost: 18,
+          desc: "Multiplies all Sap gain by x2.5, boosts colossal growth & cuts Threshold cost by 45%."
+        }
+      ];
+
+      const SKILL_BY_ID = Object.fromEntries(PERSISTENT_SKILLS.map((s) => [s.id, s]));
+
+      const MILESTONES = [
+        {
+          id: "first_sprout",
+          name: "First Resin",
+          desc: "Earn 100 Total Sap.",
+          check: (s) => s.totalSapEarned >= 100,
+          rewardText: "+15% Sap Gain & +20% Growth",
+          sapMult: 0.15,
+          shards: 0
+        },
+        {
+          id: "first_cull",
+          name: "Scar Tissue",
+          desc: "Cull 5 Blight Pods.",
+          check: (s) => s.blightCulled >= 5,
+          rewardText: "+1 Echo Shard",
+          sapMult: 0,
+          shards: 1
+        },
+        {
+          id: "grove_awakens",
+          name: "Grove of Eight",
+          desc: "Reach 8 or more Active Trees in a cycle.",
+          check: (s) => s.treesCount >= 8,
+          rewardText: "+20% Sap Gain",
+          sapMult: 0.20,
+          shards: 0
+        },
+        {
+          id: "third_cycle",
+          name: "Third Threshold",
+          desc: "Reach Cycle III.",
+          check: (s) => s.cycle >= 3,
+          rewardText: "+2 Echo Shards & +25% Sap",
+          sapMult: 0.25,
+          shards: 2
+        },
+        {
+          id: "deep_forest",
+          name: "Uncanny Canopy",
+          desc: "Reach 32 Active Trees or cull 25 Blight Pods.",
+          check: (s) => s.treesCount >= 32 || s.blightCulled >= 25,
+          rewardText: "+35% Sap Gain",
+          sapMult: 0.35,
+          shards: 0
+        }
+      ];
+
+      // ============================================================
+      // 3. STATE, SANITIZATION & OFFLINE PROGRESS
+      // ============================================================
+      function createInitialState() {
+        return {
+          sap: 0,
+          totalSapEarned: 0,
+          shards: 0,
+          blightCulled: 0,
+          cycle: 1,
+          treesCount: 1,
+          growthStage: 1.0,
+          thresholdProgress: 0,
+          thresholdGoal: 100,
+          thresholdReady: false,
+          pulseCooldown: 0,
+          vignetteOn: true,
+          upgrades: {
+            fruit_potency: 0,
+            branch_ripening: 0,
+            canopy_density: 0,
+            pulse_attunement: 0
+          },
+          skills: {},
+          milestones: {},
+          chronicle: "A single pale seed rests in damp ash, waiting to unravel.",
+          lastSavedAt: Date.now()
+        };
+      }
+
+      let state = createInitialState();
+      let selectedSkillId = PERSISTENT_SKILLS[0].id;
+      let saveBlocked = false;
+      let lastStoredRaw = null;
+      let recoveryRaw = null;
+
+      function setSaveStatus(message, tone = "notice") {
+        dom.saveStatus.textContent = message;
+        dom.saveStatus.dataset.tone = tone;
+      }
+
+      function downloadText(raw, filename) {
+        const blob = new Blob([raw], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        link.hidden = true;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+      }
+
+      function blockSaving(message, raw = null) {
+        saveBlocked = true;
+        recoveryRaw = typeof raw === "string" ? raw : JSON.stringify(state, null, 2);
+        dom.recoveryExportBtn.hidden = recoveryRaw === null;
+        setSaveStatus(message, "bad");
+      }
+
+      dom.recoveryExportBtn.addEventListener("click", () => {
+        if (recoveryRaw !== null) downloadText(recoveryRaw, "pale-canopy-recovery.json");
+      });
+
+      function applySanitizedSave(rawObj) {
+        const base = createInitialState();
+        if (!rawObj || typeof rawObj !== "object" || Array.isArray(rawObj)) {
+          throw new Error("The save is not a valid Pale Canopy object.");
+        }
+        for (const key of ["sap", "cycle", "treesCount"]) {
+          if (!Object.prototype.hasOwnProperty.call(rawObj, key) || !Number.isFinite(Number(rawObj[key]))) {
+            throw new Error("The save is missing a valid " + key + " value.");
+          }
+        }
+        const bounded = (value, fallback, min, max, integer = false) => {
+          const number = Number(value);
+          if (!Number.isFinite(number)) return fallback;
+          const safe = Math.min(max, Math.max(min, number));
+          return integer ? Math.floor(safe) : safe;
+        };
+        const cleanUpgrades = {};
+        for (const upgrade of RUN_UPGRADES) {
+          cleanUpgrades[upgrade.id] = bounded(rawObj.upgrades?.[upgrade.id], 0, 0, 10000, true);
+        }
+        const cleanSkills = {};
+        for (const skill of PERSISTENT_SKILLS) {
+          if (rawObj.skills && typeof rawObj.skills === "object" && rawObj.skills[skill.id] === true) {
+            cleanSkills[skill.id] = true;
+          }
+        }
+        const cleanMilestones = {};
+        for (const milestone of MILESTONES) {
+          if (rawObj.milestones && typeof rawObj.milestones === "object" && rawObj.milestones[milestone.id] === true) {
+            cleanMilestones[milestone.id] = true;
+          }
+        }
+        const sap = bounded(rawObj.sap, 0, 0, MAX_SAVED_NUMBER);
+        const totalSapEarned = Math.max(sap, bounded(rawObj.totalSapEarned, sap, 0, MAX_SAVED_NUMBER));
+        const cycle = bounded(rawObj.cycle, 1, 1, 1000000000, true);
+        const treesCount = bounded(rawObj.treesCount, 1, 1, 1000000000000, true);
+        const growthStage = bounded(rawObj.growthStage, 1, 1, MAX_SAVED_NUMBER);
+        const thresholdGoal = bounded(rawObj.thresholdGoal, 100, 35, MAX_SAVED_NUMBER);
+        const thresholdProgress = bounded(rawObj.thresholdProgress, 0, 0, thresholdGoal);
+        const thresholdReady = rawObj.thresholdReady === true || thresholdProgress >= thresholdGoal;
+        const shards = bounded(rawObj.shards, 0, 0, MAX_SAVED_NUMBER, true);
+        const blightCulled = bounded(rawObj.blightCulled, 0, 0, 1000000000000, true);
+        return {
+          ...base,
+          sap,
+          totalSapEarned,
+          shards,
+          blightCulled,
+          cycle,
+          treesCount,
+          growthStage,
+          thresholdProgress,
+          thresholdGoal,
+          thresholdReady,
+          pulseCooldown: bounded(rawObj.pulseCooldown, 0, 0, 60),
+          vignetteOn: rawObj.vignetteOn === undefined ? true : rawObj.vignetteOn === true,
+          upgrades: cleanUpgrades,
+          skills: cleanSkills,
+          milestones: cleanMilestones,
+          chronicle: typeof rawObj.chronicle === "string" ? rawObj.chronicle.slice(0, 180) : base.chronicle,
+          lastSavedAt: bounded(rawObj.lastSavedAt, Date.now(), 0, Date.now() + 60000)
+        };
+      }
+
+      function applyVignetteState() {
+        dom.vignetteLayer.classList.toggle("off", !state.vignetteOn);
+        dom.vignetteBtn.textContent = `Vignette: ${state.vignetteOn ? "ON" : "OFF"}`;
+        dom.vignetteBtn.classList.toggle("active-toggle", state.vignetteOn);
+        dom.vignetteBtn.setAttribute("aria-pressed", state.vignetteOn ? "true" : "false");
+      }
+
+      function applyOfflineProgress(elapsedSec) {
+        const elapsed = Math.min(MAX_OFFLINE_SEC, Math.max(0, elapsedSec));
+        if (elapsed <= 5) return;
+        const offlineSps = getPassiveSapPerSec();
+        const gained = offlineSps > 0 ? offlineSps * elapsed * 0.65 : 0;
+        if (gained > 0) addSap(gained, true);
+        advanceTreeGrowth(elapsed * 0.14);
+        if (gained > 0 || elapsed > 60) {
+          state.chronicle = "While away for " + Math.floor(elapsed / 60) + "m, the grove gathered +" + formatNum(gained) + " Sap.";
+        }
+      }
+
+      function loadGame() {
+        let raw = null;
+        try {
+          raw = localStorage.getItem(SAVE_KEY);
+        } catch (err) {
+          state = createInitialState();
+          applyVignetteState();
+          blockSaving("Browser storage is unavailable. Progress can be exported from this session.", JSON.stringify(state, null, 2));
+          console.warn("Save storage is unavailable:", err);
+          return false;
+        }
+        lastStoredRaw = raw;
+        if (raw === null) {
+          applyVignetteState();
+          setSaveStatus("Local autosave ready.", "good");
+          return false;
+        }
+        try {
+          state = applySanitizedSave(JSON.parse(raw));
+          applyVignetteState();
+          const elapsedSec = Math.max(0, (Date.now() - state.lastSavedAt) / 1000);
+          applyOfflineProgress(elapsedSec);
+          evaluateMilestones(false);
+          setSaveStatus("Previous grove restored on this device.", "good");
+        } catch (err) {
+          console.warn("Save load failed; original data is preserved:", err);
+          state = createInitialState();
+          applyVignetteState();
+          blockSaving("Saved data could not be read. Export recovery before importing or resetting.", raw);
+        }
+        return true;
+      }
+
+      function saveGame() {
+        if (saveBlocked) return false;
+        try {
+          const currentRaw = localStorage.getItem(SAVE_KEY);
+          if (currentRaw !== lastStoredRaw) {
+            blockSaving("Another tab changed this grove. Export this session before replacing anything.", JSON.stringify(state, null, 2));
+            return false;
+          }
+          state.lastSavedAt = Date.now();
+          const nextRaw = JSON.stringify(state);
+          localStorage.setItem(SAVE_KEY, nextRaw);
+          lastStoredRaw = nextRaw;
+          setSaveStatus("Progress saved on this device.", "good");
+          return true;
+        } catch (err) {
+          blockSaving("Autosave failed. Your current session can still be exported.", JSON.stringify(state, null, 2));
+          console.warn("Save write failed:", err);
+          return false;
+        }
+      }
+
+      // ============================================================
+      // 4. FORMULAS, GROWTH, MILESTONES & PRESTIGE
+      // ============================================================
+      function getWeirdness() {
+        const cycleFactor = Math.min(0.65, (state.cycle - 1) * 0.14);
+        const skillFactor = Math.min(0.25, Object.keys(state.skills).length * 0.045);
+        const eventBoost = state.thresholdReady ? 0.12 : 0;
+        return Math.min(1, 0.05 + cycleFactor + skillFactor + eventBoost);
+      }
+
+      function getMilestoneSapBonus() {
+        let bonus = 1.0;
+        for (let i = 0; i < MILESTONES.length; i++) {
+          const m = MILESTONES[i];
+          if (state.milestones[m.id] && m.sapMult > 0) {
+            bonus += m.sapMult;
+          }
+        }
+        return bonus;
+      }
+
+      function evaluateMilestones(playSound = true) {
+        let unlockedAny = false;
+        for (let i = 0; i < MILESTONES.length; i++) {
+          const m = MILESTONES[i];
+          if (!state.milestones[m.id] && m.check(state)) {
+            state.milestones[m.id] = true;
+            if (m.shards > 0) {
+              state.shards += m.shards;
+            }
+            unlockedAny = true;
+            state.chronicle = `Milestone reached: ${m.name} (${m.rewardText}).`;
+          }
+        }
+        if (unlockedAny) {
+          if (playSound) audio.playChime([261.63, 329.63, 392.0, 523.25], 0.09, 1.05);
+          markRightPanelDirty();
+        }
+      }
+
+      function getSeedsPerTreeOnPrestige() {
+        let perTree = 2;
+        if (state.skills.seed_twins) perTree += 1;
+        if (state.skills.seed_triplets) perTree += 2;
+        return perTree;
+      }
+
+      function getShardGainOnPrestige() {
+        const treeBonus = Math.floor(Math.sqrt(state.treesCount));
+        const stageBonus = Math.floor(Math.log2(Math.max(1, state.growthStage)));
+        const baseShards = Math.max(1, treeBonus + stageBonus);
+        const skillBonus = state.skills.shard_harvest ? 2 : 0;
+        return baseShards + skillBonus;
+      }
+
+      function getPrestigePreview() {
+        const droppedSeeds = state.treesCount * getSeedsPerTreeOnPrestige();
+        const starterBonus = state.skills.seed_triplets ? 2 : 0;
+        const nextTrees = Math.max(1, droppedSeeds + starterBonus);
+        const shards = getShardGainOnPrestige();
+        return { droppedSeeds, nextTrees, shards };
+      }
+
+      function getThresholdGoalForCycle(cycle) {
+        const exponent = Math.min(1200, Math.max(0, cycle - 1));
+        const rawGoal = 100 * Math.pow(1.48, exponent) * (state.skills.eternal_orchard ? 0.55 : 1);
+        return Math.min(MAX_SAVED_NUMBER, Number.isFinite(rawGoal) ? Math.floor(rawGoal) : MAX_SAVED_NUMBER);
+      }
+
+      function getUpgradeCost(upg) {
+        const lvl = state.upgrades[upg.id] || 0;
+        return Math.min(MAX_SAVED_NUMBER, Math.floor(upg.baseCost * Math.pow(upg.costMult, Math.min(10000, lvl))));
+      }
+
+      function getGrowthScaleMultiplier() {
+        return 1 + Math.log1p(Math.max(0, state.growthStage - 1)) * 0.42;
+      }
+
+      function getFruitSapValue() {
+        const potencyLvl = state.upgrades.fruit_potency || 0;
+        const graftMult = state.skills.uncanny_graft ? 1.5 : 1.0;
+        const eternalMult = state.skills.eternal_orchard ? 2.5 : 1.0;
+        const milestoneMult = getMilestoneSapBonus();
+        const cycleBonus = 1 + (state.cycle - 1) * 0.25;
+        const growthBonus = 1 + Math.log1p(state.growthStage) * 0.2;
+        return (4.5 + potencyLvl * 3.5) * graftMult * eternalMult * milestoneMult * cycleBonus * growthBonus;
+      }
+
+      function getPassiveSapPerSec() {
+        const dewLvl = state.upgrades.branch_ripening || 0;
+        const graftMult = state.skills.uncanny_graft ? 1.5 : 1.0;
+        const eternalMult = state.skills.eternal_orchard ? 2.5 : 1.0;
+        const milestoneMult = getMilestoneSapBonus();
+        const treeScale = 1 + Math.log1p(Math.max(0, state.treesCount - 1)) * 0.85 + Math.max(0, state.treesCount - 1) * 0.12;
+        return dewLvl * 2.2 * treeScale * graftMult * eternalMult * milestoneMult;
+      }
+
+      function getPulseCooldownMax() {
+        const attune = state.upgrades.pulse_attunement || 0;
+        return Math.max(4.5, 13.5 - attune * 1.5);
+      }
+
+      function getThresholdChargeRateMult() {
+        const density = state.upgrades.canopy_density || 0;
+        const graft = state.skills.uncanny_graft ? 1.35 : 1.0;
+        const eternal = state.skills.eternal_orchard ? 1.8 : 1.0;
+        return (1 + density * 0.16) * graft * eternal;
+      }
+
+      function getGrowthSpeed() {
+        const dew = state.upgrades.branch_ripening || 0;
+        const potency = state.upgrades.fruit_potency || 0;
+        const graft = state.skills.uncanny_graft ? 1.35 : 1.0;
+        const eternal = state.skills.eternal_orchard ? 1.65 : 1.0;
+        const milestone = state.milestones.first_sprout ? 1.2 : 1.0;
+        return (0.155 + dew * 0.048 + potency * 0.016) * graft * eternal * milestone;
+      }
+
+      function advanceTreeGrowth(deltaProgress) {
+        if (deltaProgress <= 0 || !trees.length) return;
+        let anyReachedFull = false;
+        let maxProg = 0;
+
+        for (let i = 0; i < trees.length; i++) {
+          const t = trees[i];
+          const stagger = 0.88 + ((i * 37) % 25) * 0.01;
+          t.unravelProgress += deltaProgress * stagger;
+          if (t.unravelProgress >= 1.0 && !t.maturedOnce) {
+            t.maturedOnce = true;
+            anyReachedFull = true;
+          }
+          if (t.unravelProgress > maxProg) maxProg = t.unravelProgress;
+        }
+
+        if (maxProg > 1.0) {
+          state.growthStage += (maxProg - 1.0) * 0.55;
+          for (let i = 0; i < trees.length; i++) {
+            trees[i].unravelProgress = 1.0;
+          }
+        }
+
+        if (anyReachedFull && state.cycle === 1 && state.growthStage <= 1.2) {
+          state.chronicle = "Branches have unraveled and leaves unfurled into the pale canopy.";
+        }
+      }
+
+      function addThresholdCharge(rawCharge) {
+        if (state.thresholdReady || rawCharge <= 0) return;
+        state.thresholdProgress = Math.min(state.thresholdGoal, state.thresholdProgress + rawCharge);
+        if (state.thresholdProgress >= state.thresholdGoal) {
+          state.thresholdReady = true;
+          state.chronicle = "THE THRESHOLD OPENS: The sky fractures. Prestige shatters trees into seeds.";
+          audio.playChime([220, 311.13, 440], 0.12, 1.1);
+          markRightPanelDirty();
+        }
+      }
+
+      function addSap(amount, chargeThreshold = true) {
+        if (amount <= 0 || !Number.isFinite(amount)) return;
+        state.sap = Math.min(MAX_SAVED_NUMBER, state.sap + amount);
+        state.totalSapEarned = Math.min(MAX_SAVED_NUMBER, state.totalSapEarned + amount);
+
+        if (chargeThreshold) {
+          addThresholdCharge(amount * 0.65 * getThresholdChargeRateMult());
+        }
+        evaluateMilestones(true);
+      }
+
+      function canPulse() {
+        return state.totalSapEarned >= PULSE_UNLOCK_SAP && state.pulseCooldown <= 0;
+      }
+
+      function triggerRootPulse() {
+        if (!canPulse()) return;
+        audio.init();
+        audio.playPulse();
+        state.pulseCooldown = getPulseCooldownMax();
+
+        const attune = state.upgrades.pulse_attunement || 0;
+        const burst = (22 + attune * 14 + Math.log1p(state.treesCount) * 9) *
+          (state.skills.eternal_orchard ? 2.5 : 1) *
+          getMilestoneSapBonus();
+        addSap(burst, true);
+        advanceTreeGrowth(0.32);
+
+        for (let i = 0; i < fruits.length; i++) {
+          fruits[i].ripeness = 1;
+          fruits[i].radius = Math.min(13, fruits[i].radius + 1.5);
+        }
+
+        const pulseWorld = screenToWorld(viewW * 0.5, viewH * 0.8);
+        pulses.push({
+          x: pulseWorld.x,
+          y: pulseWorld.y,
+          r: 12,
+          alpha: 0.85
+        });
+
+        spawnFloatingText(pulseWorld.x, pulseWorld.y - 40, `+${formatNum(burst)} SAP · +GROWTH`, "#9fd8c8");
+        state.chronicle = "Roots shudder beneath the silt, forcing growth and sweet resin into the boughs.";
+        markRightPanelDirty();
+        updateHudStats();
+      }
+
+      function triggerPrestige() {
+        if (!state.thresholdReady || prestigeAnim.active) return;
+        audio.init();
+        audio.playChime([110, 164.81, 246.94, 329.63], 0.08, 1.0);
+
+        const preview = getPrestigePreview();
+        const fallingSeeds = [];
+        const shatterShards = [];
+        const maxSeedSprites = Math.min(110, preview.droppedSeeds);
+        const groundY = viewH * 0.8;
+
+        for (let i = 0; i < maxSeedSprites; i++) {
+          const t = trees[i % Math.max(1, trees.length)];
+          const anchor = t && t.anchors.length
+            ? t.anchors[i % t.anchors.length]
+            : { x: viewW * (0.15 + ((i + 1) / (maxSeedSprites + 1)) * 0.7), y: viewH * 0.55 };
+          fallingSeeds.push({
+            x: anchor.x + (Math.random() - 0.5) * 24,
+            y: Math.min(groundY - 4, anchor.y),
+            vx: (Math.random() - 0.5) * 35,
+            vy: 65 + Math.random() * 75,
+            targetY: groundY + (Math.random() - 0.5) * 14
+          });
+        }
+
+        for (let i = 0; i < trees.length; i++) {
+          const t = trees[i];
+          for (let j = 0; j < 4; j++) {
+            shatterShards.push({
+              x: t.baseX + (Math.random() - 0.5) * 20,
+              y: groundY - 20 - Math.random() * 90,
+              vx: (Math.random() - 0.5) * 120,
+              vy: -40 - Math.random() * 80,
+              rot: Math.random() * Math.PI * 2,
+              vRot: (Math.random() - 0.5) * 8,
+              alpha: 1
+            });
+          }
+        }
+
+        prestigeAnim = {
+          active: true,
+          timer: 0,
+          duration: 1.45,
+          seeds: fallingSeeds,
+          fragments: shatterShards,
+          pendingPreview: preview
+        };
+        state.chronicle = "The canopy fractures  /  trees dissolve into seeds falling back into the ash...";
+        updateHudStats();
+      }
+
+      function finalizePrestige(preview) {
+        state.shards += preview.shards;
+        state.cycle += 1;
+        state.treesCount = preview.nextTrees;
+        state.growthStage = 1.0;
+
+        state.sap = 0;
+        state.thresholdProgress = 0;
+        state.thresholdReady = false;
+        state.thresholdGoal = getThresholdGoalForCycle(state.cycle);
+        state.pulseCooldown = 0;
+        state.upgrades = {
+          fruit_potency: 0,
+          branch_ripening: 0,
+          canopy_density: 0,
+          pulse_attunement: 0
+        };
+
+        state.chronicle = "Cycle " + state.cycle + ": " + formatNum(preview.droppedSeeds) + " seeds planted (" + formatNum(preview.nextTrees) + " trees, +" + preview.shards + " Echo Shards).";
+        rebuildForest(true, false);
+        evaluateMilestones(true);
+        markRightPanelDirty();
+        saveGame();
+        updateHudStats();
+      }
+
+      // ============================================================
+      // 5. CANVAS ENGINE, CAMERA PAN/ZOOM, GROWTH & POOLS
+      // ============================================================
+      const canvas = document.getElementById("world-canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) {
+        setSaveStatus("This browser could not create a 2D canvas. Your saved progress remains untouched.", "bad");
+        dom.whisperBanner.textContent = "The forest needs a 2D canvas to grow. Try a current browser with graphics acceleration enabled.";
+        return;
+      }
+      const lowPowerDevice = window.matchMedia("(pointer: coarse)").matches ||
+        (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4);
+      const frameInterval = lowPowerDevice ? 1000 / 45 : 1000 / 60;
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let dpr = Math.min(lowPowerDevice ? 1.35 : 2, window.devicePixelRatio || 1);
+
+      const camera = {
+        x: 0,
+        y: 0,
+        zoom: 1.0
+      };
+
+      function clampZoom(z) {
+        return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
+      }
+
+      function clampCamera() {
+        const maxPanX = Math.max(450, viewW * 1.15);
+        const maxPanY = Math.max(300, viewH * 0.75);
+        if (camera.x < -maxPanX) camera.x = -maxPanX;
+        else if (camera.x > maxPanX) camera.x = maxPanX;
+        if (camera.y < -maxPanY) camera.y = -maxPanY;
+        else if (camera.y > maxPanY) camera.y = maxPanY;
+      }
+
+      function screenToWorld(sx, sy) {
+        const cx = viewW * 0.5;
+        const cy = viewH * 0.5;
+        return {
+          x: (sx - cx) / camera.zoom + cx + camera.x,
+          y: (sy - cy) / camera.zoom + cy + camera.y
+        };
+      }
+
+      function setZoomAroundScreenPoint(newZoom, sx, sy) {
+        const clamped = clampZoom(newZoom);
+        if (Math.abs(clamped - camera.zoom) < 0.0001) return;
+        const cx = viewW * 0.5;
+        const cy = viewH * 0.5;
+        const worldX = (sx - cx) / camera.zoom + cx + camera.x;
+        const worldY = (sy - cy) / camera.zoom + cy + camera.y;
+        camera.zoom = clamped;
+        camera.x = worldX - (sx - cx) / camera.zoom - cx;
+        camera.y = worldY - (sy - cy) / camera.zoom - cy;
+        clampCamera();
+        updateZoomReadout();
+      }
+
+      function stepZoom(factor) {
+        setZoomAroundScreenPoint(camera.zoom * factor, viewW * 0.5, viewH * 0.5);
+      }
+
+      function resetCamera() {
+        camera.x = 0;
+        camera.y = 0;
+        camera.zoom = 1.0;
+        updateZoomReadout();
+      }
+
+      function updateZoomReadout() {
+        dom.zoomReadout.textContent = `${Math.round(camera.zoom * 100)}%`;
+      }
+
+      function resizeCanvas() {
+        viewW = Math.max(320, window.innerWidth);
+        viewH = Math.max(240, window.innerHeight);
+        dpr = Math.min(lowPowerDevice ? 1.35 : 2, window.devicePixelRatio || 1);
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        clampCamera();
+      }
+
+      function makeGlowSprite(size, r, g, b, peakAlpha) {
+        const off = document.createElement("canvas");
+        off.width = size;
+        off.height = size;
+        const octx = off.getContext("2d");
+        const half = size * 0.5;
+        const grad = octx.createRadialGradient(half, half, 1, half, half, half);
+        grad.addColorStop(0, `rgba(${r},${g},${b},${peakAlpha})`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        octx.fillStyle = grad;
+        octx.fillRect(0, 0, size, size);
+        return off;
+      }
+
+      const glowSprites = {
+        amber: makeGlowSprite(64, 229, 173, 107, 0.45),
+        crimson: makeGlowSprite(72, 224, 108, 127, 0.58),
+        violet: makeGlowSprite(72, 184, 156, 255, 0.48),
+        pale: makeGlowSprite(160, 159, 216, 200, 0.16),
+        eventHalo: makeGlowSprite(180, 217, 107, 128, 0.28),
+        lantern: makeGlowSprite(64, 168, 232, 214, 0.42)
+      };
+
+      const MAX_PARTICLES = 180;
+      const particlePool = Array.from({ length: MAX_PARTICLES }, () => ({
+        active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, maxLife: 0.7, color: "#fff"
+      }));
+
+      const MAX_FLOATS = 36;
+      const floatPool = Array.from({ length: MAX_FLOATS }, () => ({
+        active: false, x: 0, y: 0, vy: -32, alpha: 0, text: "", color: "#fff"
+      }));
+
+      let trees = [];
+      let fruits = [];
+      let blights = [];
+      let spores = [];
+      let pulses = [];
+      let prestigeAnim = {
+        active: false,
+        timer: 0,
+        duration: 1.45,
+        seeds: [],
+        fragments: [],
+        pendingPreview: null
+      };
+
+      let fruitSpawnTimer = 0;
+      let blightSpawnTimer = 0;
+      let sporeSpawnTimer = 0;
+
+      function clearTransientEntities() {
+        fruits = [];
+        blights = [];
+        spores = [];
+        pulses = [];
+        prestigeAnim = {
+          active: false,
+          timer: 0,
+          duration: 1.45,
+          seeds: [],
+          fragments: [],
+          pendingPreview: null
+        };
+        for (let i = 0; i < MAX_PARTICLES; i++) particlePool[i].active = false;
+        for (let i = 0; i < MAX_FLOATS; i++) floatPool[i].active = false;
+      }
+
+      function seededRandom(seed) {
+        let s = seed % 2147483647;
+        if (s <= 0) s += 2147483646;
+        return () => {
+          s = (s * 16807) % 2147483647;
+          return (s - 1) / 2147483646;
+        };
+      }
+
+      function easeOutCubic(t) {
+        const inv = 1 - Math.max(0, Math.min(1, t));
+        return 1 - inv * inv * inv;
+      }
+
+      function buildTreeBranches(
+        x, y, angle, len, depth, maxDepth, rng, weirdness,
+        anchorList, byDepth, eyeSockets, lanternSockets, leaves, segIndexRef
+      ) {
+        const endX = x + Math.cos(angle) * len;
+        const endY = y + Math.sin(angle) * len;
+
+        const depthSpan = 1 / maxDepth;
+        const startWindow = Math.max(0, ((depth - 1) * depthSpan) * 0.85);
+        const endWindow = Math.min(1, startWindow + depthSpan * 1.35);
+
+        const segment = {
+          x1: x,
+          y1: y,
+          x2: endX,
+          y2: endY,
+          curlAngle: (rng() - 0.5) * (0.34 + weirdness * 0.35),
+          thickness: Math.max(1.1, (maxDepth - depth + 1) * (1.8 + weirdness * 0.55)),
+          depth,
+          startWindow,
+          endWindow,
+          swayPhase: rng() * Math.PI * 2,
+          order: segIndexRef.count++
+        };
+
+        if (!byDepth[depth]) byDepth[depth] = [];
+        byDepth[depth].push(segment);
+
+        if (depth >= 2) {
+          const leafCount = depth === maxDepth ? 3 : 2;
+          for (let l = 0; l < leafCount; l++) {
+            const tPos = 0.38 + (l / leafCount) * 0.58;
+            const lx = x + (endX - x) * tPos;
+            const ly = y + (endY - y) * tPos;
+            const side = l % 2 === 0 ? 1 : -1;
+            leaves.push({
+              x: lx,
+              y: ly,
+              baseAngle: angle + side * (0.68 + rng() * 0.32),
+              len: (7.8 + rng() * 5.5) * (depth === maxDepth ? 1.12 : 0.92),
+              width: 3.5 + rng() * 1.8,
+              unravelStart: Math.min(0.92, endWindow - 0.08 + l * 0.04),
+              swayPhase: rng() * Math.PI * 2,
+              isUncannyLeaf: weirdness > 0.35 && rng() < weirdness * 0.55
+            });
+          }
+        }
+
+        if (depth >= 2) {
+          anchorList.push({
+            x: endX,
+            y: endY,
+            swayPhase: segment.swayPhase,
+            unlockAt: endWindow
+          });
+
+          if (rng() < 0.42) {
+            eyeSockets.push({
+              x: (x + endX) * 0.5,
+              y: (y + endY) * 0.5,
+              swayPhase: segment.swayPhase,
+              radiusX: 4.6 + rng() * 1.8,
+              radiusY: 2.3 + rng() * 0.9,
+              blinkPhase: rng() * Math.PI * 2,
+              gazeOffset: (rng() - 0.5) * 1.4,
+              uncannyThreshold: 0.22 + rng() * 0.55,
+              unlockAt: endWindow
+            });
+          }
+
+          if (rng() < 0.36) {
+            lanternSockets.push({
+              x: endX,
+              y: endY + 4 + rng() * 5,
+              swayPhase: segment.swayPhase,
+              swingPhase: rng() * Math.PI * 2,
+              hueKind: rng() < 0.55 ? "pale" : (rng() < 0.78 ? "violet" : "amber"),
+              uncannyThreshold: 0.14 + rng() * 0.62,
+              unlockAt: endWindow
+            });
+          }
+        }
+
+        if (depth >= maxDepth) return;
+
+        const spread = 0.36 + weirdness * 0.24;
+        const childLen = len * (0.73 + rng() * 0.07);
+        const leftAngle = angle - spread * (0.75 + rng() * 0.45) + (weirdness > 0.45 ? (rng() - 0.5) * 0.22 : 0);
+        const rightAngle = angle + spread * (0.75 + rng() * 0.45) + (weirdness > 0.45 ? (rng() - 0.5) * 0.22 : 0);
+
+        buildTreeBranches(endX, endY, leftAngle, childLen, depth + 1, maxDepth, rng, weirdness, anchorList, byDepth, eyeSockets, lanternSockets, leaves, segIndexRef);
+        buildTreeBranches(endX, endY, rightAngle, childLen, depth + 1, maxDepth, rng, weirdness, anchorList, byDepth, eyeSockets, lanternSockets, leaves, segIndexRef);
+
+        if (weirdness > 0.32 && depth <= 3 && rng() < weirdness * 0.52) {
+          const weirdAngle = angle + (rng() < 0.5 ? -1.05 : 1.05) * (0.6 + weirdness * 0.5);
+          buildTreeBranches(endX, endY, weirdAngle, childLen * 0.68, depth + 2, maxDepth, rng, weirdness, anchorList, byDepth, eyeSockets, lanternSockets, leaves, segIndexRef);
+        }
+      }
+
+      function rebuildForest(startAsSeed = false, preserveFruits = false) {
+        trees = [];
+        if (!preserveFruits) {
+          fruits = [];
+          blights = [];
+        }
+        const weirdness = getWeirdness();
+        const renderCount = Math.min(44, Math.max(1, state.treesCount));
+        const groundY = viewH * 0.8;
+
+        for (let i = 0; i < renderCount; i++) {
+          const rng = seededRandom(i * 9973 + state.cycle * 131 + 42);
+          const normX = renderCount === 1 ? 0.5 : 0.1 + ((i + 0.5) / renderCount) * 0.8;
+          const jitterX = (rng() - 0.5) * (renderCount === 1 ? 0 : 38);
+          const baseX = viewW * normX + jitterX;
+          const baseY = groundY + (rng() - 0.5) * 20;
+
+          const forestScale = renderCount === 1 ? 1.18 : Math.max(0.42, 0.96 - Math.log10(renderCount + 1) * 0.36);
+          const trunkLen = Math.min(viewH * 0.22, 152) * forestScale * (0.86 + rng() * 0.28);
+          const maxDepth = renderCount <= 6 ? 4 : 3;
+          const anchors = [];
+          const byDepth = [];
+          const eyeSockets = [];
+          const lanternSockets = [];
+          const leaves = [];
+          const segIndexRef = { count: 0 };
+
+          buildTreeBranches(
+            baseX,
+            baseY,
+            -Math.PI / 2 + (rng() - 0.5) * 0.14,
+            trunkLen,
+            1,
+            maxDepth,
+            rng,
+            weirdness,
+            anchors,
+            byDepth,
+            eyeSockets,
+            lanternSockets,
+            leaves,
+            segIndexRef
+          );
+
+          trees.push({
+            id: i,
+            baseX,
+            baseY,
+            byDepth,
+            anchors,
+            eyeSockets,
+            lanternSockets,
+            leaves,
+            swayOffset: rng() * Math.PI * 2,
+            seedPhase: rng() * Math.PI * 2,
+            unravelProgress: startAsSeed ? 0 : 1,
+            maturedOnce: !startAsSeed,
+            isUncanny: weirdness > 0.38 && rng() < weirdness * 0.65,
+            frameSway: 0,
+            frameSkew: 0
+          });
+        }
+
+        if (preserveFruits) {
+          for (let i = fruits.length - 1; i >= 0; i--) {
+            const f = fruits[i];
+            const mappedTree = trees[f.treeId % trees.length];
+            if (!mappedTree) fruits.splice(i, 1);
+            else f.tree = mappedTree;
+          }
+          for (let i = blights.length - 1; i >= 0; i--) {
+            const b = blights[i];
+            const mappedTree = trees[b.treeId % trees.length];
+            if (!mappedTree) blights.splice(i, 1);
+            else b.tree = mappedTree;
+          }
+        } else {
+          const initialFruits = Math.min(12, 1 + Math.floor(trees.length * 1.5));
+          for (let j = 0; j < initialFruits; j++) {
+            spawnFruit(true);
+          }
+          spawnBlight();
+        }
+      }
+
+      function getUnlockedAnchors() {
+        const unlocked = [];
+        for (let i = 0; i < trees.length; i++) {
+          const t = trees[i];
+          const p = t.unravelProgress;
+          for (let j = 0; j < t.anchors.length; j++) {
+            const a = t.anchors[j];
+            if (p >= a.unlockAt) {
+              unlocked.push({ tree: t, anchor: a });
+            }
+          }
+        }
+        return unlocked;
+      }
+
+      function spawnFruit(instant = false) {
+        const densityBonus = state.upgrades.canopy_density || 0;
+        const maxFruits = Math.min(42, 6 + trees.length * 3 + densityBonus * 2);
+        if (fruits.length >= maxFruits || !trees.length) return;
+
+        const unlocked = getUnlockedAnchors();
+        if (!unlocked.length) return;
+
+        const pick = unlocked[(Math.random() * unlocked.length) | 0];
+        const weirdness = getWeirdness();
+        const isAnomaly = weirdness > 0.25 && Math.random() < weirdness * 0.38;
+
+        fruits.push({
+          tree: pick.tree,
+          treeId: pick.tree.id,
+          localX: pick.anchor.x - pick.tree.baseX + (Math.random() - 0.5) * 12,
+          localY: pick.anchor.y - pick.tree.baseY + (Math.random() - 0.5) * 12,
+          x: pick.anchor.x,
+          y: pick.anchor.y,
+          swayPhase: pick.anchor.swayPhase,
+          radius: instant ? 8.5 : 4.5,
+          targetRadius: isAnomaly ? 10.5 : 9,
+          ripeness: instant ? 1 : 0.35,
+          isAnomaly,
+          pulsePhase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnBlight() {
+        const densityBonus = state.upgrades.canopy_density || 0;
+        const graftBonus = state.skills.uncanny_graft ? 2 : 0;
+        const maxBlights = Math.min(12, 2 + Math.floor(trees.length * 0.4) + densityBonus + graftBonus);
+        if (blights.length >= maxBlights || !trees.length) return;
+
+        const unlocked = getUnlockedAnchors();
+        if (!unlocked.length) return;
+
+        const pick = unlocked[(Math.random() * unlocked.length) | 0];
+        blights.push({
+          tree: pick.tree,
+          treeId: pick.tree.id,
+          localX: pick.anchor.x - pick.tree.baseX,
+          localY: pick.anchor.y - pick.tree.baseY,
+          x: pick.anchor.x,
+          y: pick.anchor.y,
+          swayPhase: pick.anchor.swayPhase,
+          r: 8.5,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnSpore() {
+        const weirdness = getWeirdness();
+        const allowed = state.cycle >= 2 || weirdness > 0.45;
+        if (!allowed || spores.length >= 7) return;
+
+        spores.push({
+          x: viewW * (0.15 + Math.random() * 0.7),
+          y: viewH * (0.22 + Math.random() * 0.44),
+          vx: (Math.random() - 0.5) * 26,
+          vy: (Math.random() - 0.5) * 18,
+          r: 7.5,
+          phase: Math.random() * Math.PI * 2,
+          life: 16
+        });
+      }
+
+      function spawnFloatingText(x, y, text, color = "#e7b983") {
+        for (let i = 0; i < MAX_FLOATS; i++) {
+          const ft = floatPool[i];
+          if (!ft.active) {
+            ft.active = true;
+            ft.x = x;
+            ft.y = y;
+            ft.vy = -32;
+            ft.alpha = 1;
+            ft.text = text;
+            ft.color = color;
+            return;
+          }
+        }
+      }
+
+      function spawnBurstParticles(x, y, color, count = 9) {
+        let spawned = 0;
+        for (let i = 0; i < MAX_PARTICLES && spawned < count; i++) {
+          const pt = particlePool[i];
+          if (!pt.active) {
+            const ang = (Math.PI * 2 * spawned) / count + (Math.random() - 0.5) * 0.4;
+            const spd = 25 + Math.random() * 65;
+            pt.active = true;
+            pt.x = x;
+            pt.y = y;
+            pt.vx = Math.cos(ang) * spd;
+            pt.vy = Math.sin(ang) * spd;
+            pt.life = 0.45 + Math.random() * 0.3;
+            pt.maxLife = 0.75;
+            pt.color = color;
+            spawned++;
+          }
+        }
+      }
+
+      // ============================================================
+      // 6. RIGHT-CLICK ZOOM & MOVEMENT / LEFT-CLICK GROWTH COLLECTION
+      // ============================================================
+      let rightActionMode = null;
+      let rightStartX = 0;
+      let rightStartY = 0;
+      let rightStartCamX = 0;
+      let rightStartCamY = 0;
+      let rightStartZoom = 1.0;
+      const activeTouches = new Map();
+      let touchMode = "idle";
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchStartCamX = 0;
+      let touchStartCamY = 0;
+      let pinchStartDistance = 0;
+      let pinchStartZoom = 1;
+      let pinchWorldAnchor = null;
+
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (prestigeAnim.active) return;
+        audio.init();
+        if (e.pointerType === "touch") {
+          e.preventDefault();
+          activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+          if (activeTouches.size === 1) {
+            touchMode = "pending";
+            touchStartX = e.clientX;
+            touchStartY = e.clientY;
+            touchStartCamX = camera.x;
+            touchStartCamY = camera.y;
+          } else if (activeTouches.size === 2) {
+            const points = [...activeTouches.values()];
+            const dx = points[1].x - points[0].x;
+            const dy = points[1].y - points[0].y;
+            pinchStartDistance = Math.max(1, Math.hypot(dx, dy));
+            pinchStartZoom = camera.zoom;
+            const rect = canvas.getBoundingClientRect();
+            const midX = (points[0].x + points[1].x) * 0.5 - rect.left;
+            const midY = (points[0].y + points[1].y) * 0.5 - rect.top;
+            pinchWorldAnchor = screenToWorld(midX, midY);
+            touchMode = "pinch";
+          } else {
+            touchMode = "idle";
+          }
+          return;
+        }
+        if (e.button === 2) {
+          e.preventDefault();
+          rightActionMode = (e.shiftKey || e.ctrlKey || e.altKey) ? "zoom" : "pan";
+          rightStartX = e.clientX;
+          rightStartY = e.clientY;
+          rightStartCamX = camera.x;
+          rightStartCamY = camera.y;
+          rightStartZoom = camera.zoom;
+          try { canvas.setPointerCapture(e.pointerId); } catch {}
+          canvas.classList.toggle("panning", rightActionMode === "pan");
+          canvas.classList.toggle("zooming", rightActionMode === "zoom");
+          return;
+        }
+        if (e.button === 0) collectGrowthAt(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") {
+          if (!activeTouches.has(e.pointerId)) return;
+          activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (activeTouches.size >= 2 && touchMode === "pinch" && pinchWorldAnchor) {
+            const points = [...activeTouches.values()].slice(0, 2);
+            const dx = points[1].x - points[0].x;
+            const dy = points[1].y - points[0].y;
+            const distance = Math.max(1, Math.hypot(dx, dy));
+            const rect = canvas.getBoundingClientRect();
+            const midX = (points[0].x + points[1].x) * 0.5 - rect.left;
+            const midY = (points[0].y + points[1].y) * 0.5 - rect.top;
+            camera.zoom = clampZoom(pinchStartZoom * distance / pinchStartDistance);
+            camera.x = pinchWorldAnchor.x - (midX - viewW * 0.5) / camera.zoom - viewW * 0.5;
+            camera.y = pinchWorldAnchor.y - (midY - viewH * 0.5) / camera.zoom - viewH * 0.5;
+            clampCamera();
+            updateZoomReadout();
+          } else if (activeTouches.size === 1 && touchMode !== "idle") {
+            const dx = e.clientX - touchStartX;
+            const dy = e.clientY - touchStartY;
+            if (touchMode === "pending" && Math.hypot(dx, dy) > 7) touchMode = "pan";
+            if (touchMode === "pan") {
+              camera.x = touchStartCamX - dx / camera.zoom;
+              camera.y = touchStartCamY - dy / camera.zoom;
+              clampCamera();
+              canvas.classList.add("panning");
+            }
+          }
+          return;
+        }
+        if (!rightActionMode) return;
+        const dx = e.clientX - rightStartX;
+        const dy = e.clientY - rightStartY;
+        if (rightActionMode === "pan") {
+          camera.x = rightStartCamX - dx / camera.zoom;
+          camera.y = rightStartCamY - dy / camera.zoom;
+          clampCamera();
+        } else if (rightActionMode === "zoom") {
+          const rect = canvas.getBoundingClientRect();
+          const zoomFactor = Math.exp(-dy * 0.008);
+          setZoomAroundScreenPoint(rightStartZoom * zoomFactor, rightStartX - rect.left, rightStartY - rect.top);
+        }
+      });
+
+      function endTouchAction(e, shouldCollect) {
+        if (!activeTouches.has(e.pointerId)) return;
+        const isTap = touchMode === "pending" && activeTouches.size === 1;
+        activeTouches.delete(e.pointerId);
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          try { canvas.releasePointerCapture(e.pointerId); } catch {}
+        }
+        if (isTap && shouldCollect && !prestigeAnim.active) collectGrowthAt(e.clientX, e.clientY);
+        if (activeTouches.size === 0) {
+          touchMode = "idle";
+          pinchWorldAnchor = null;
+          canvas.classList.remove("panning");
+        } else {
+          touchMode = "idle";
+        }
+      }
+
+      function endRightAction(e) {
+        if (e?.pointerType === "touch") return;
+        if (rightActionMode) {
+          rightActionMode = null;
+          canvas.classList.remove("panning", "zooming");
+        }
+        if (e && canvas.hasPointerCapture(e.pointerId)) {
+          try { canvas.releasePointerCapture(e.pointerId); } catch {}
+        }
+      }
+
+      canvas.addEventListener("pointerup", (e) => {
+        if (e.pointerType === "touch") endTouchAction(e, true);
+        else endRightAction(e);
+      });
+      canvas.addEventListener("pointercancel", (e) => {
+        if (e.pointerType === "touch") endTouchAction(e, false);
+        else endRightAction(e);
+      });
+
+      function collectGrowthAt(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        const pt = screenToWorld(sx, sy);
+        const px = pt.x;
+        const py = pt.y;
+        const hitPad = 15 / Math.max(0.75, camera.zoom);
+
+        for (let i = spores.length - 1; i >= 0; i--) {
+          const sp = spores[i];
+          const dx = px - sp.x;
+          const dy = py - sp.y;
+          if (dx * dx + dy * dy <= (sp.r + hitPad) * (sp.r + hitPad)) {
+            spores.splice(i, 1);
+            const sapGain = getFruitSapValue() * 2.4;
+            const shardGain = Math.random() < 0.4 ? 1 : 0;
+            addSap(sapGain, true);
+            advanceTreeGrowth(0.11);
+            state.shards += shardGain;
+            audio.playFruitPop(6, true);
+            spawnBurstParticles(sp.x, sp.y, "#b89cff", 12);
+            spawnFloatingText(
+              sp.x,
+              sp.y - 8,
+              shardGain ? `+${formatNum(sapGain)} SAP · +11% GROW · +${shardGain} SHARD` : `+${formatNum(sapGain)} SAP · +11% GROW`,
+              "#c8b3ff"
+            );
+            markRightPanelDirty();
+            updateHudStats();
+            return;
+          }
+        }
+
+        for (let i = blights.length - 1; i >= 0; i--) {
+          const b = blights[i];
+          const dx = px - b.x;
+          const dy = py - b.y;
+          if (dx * dx + dy * dy <= (b.r + hitPad) * (b.r + hitPad)) {
+            blights.splice(i, 1);
+            state.blightCulled += 1;
+
+            const sapGain = getFruitSapValue() * 1.8;
+            const shardGain = state.skills.cull_resonance || state.blightCulled % 4 === 0 ? 1 : 0;
+
+            addThresholdCharge(sapGain * (state.skills.cull_resonance ? 1.15 : 0.8) * getThresholdChargeRateMult());
+            addSap(sapGain, false);
+            advanceTreeGrowth(0.08);
+            state.shards += shardGain;
+            audio.playBlightCull();
+            spawnBurstParticles(b.x, b.y, "#e05872", 14);
+            spawnFloatingText(
+              b.x,
+              b.y - 8,
+              shardGain > 0 ? `CULLED · +${formatNum(sapGain)} SAP · +${shardGain} SHARD` : `CULLED · +${formatNum(sapGain)} SAP · +8% GROW`,
+              "#ff8da3"
+            );
+            evaluateMilestones(true);
+            markRightPanelDirty();
+            updateHudStats();
+            return;
+          }
+        }
+
+        for (let i = fruits.length - 1; i >= 0; i--) {
+          const f = fruits[i];
+          const dx = px - f.x;
+          const dy = py - f.y;
+          if (dx * dx + dy * dy <= (f.radius + hitPad) * (f.radius + hitPad)) {
+            fruits.splice(i, 1);
+            const mult = 0.65 + f.ripeness * 0.65;
+            const gain = getFruitSapValue() * mult;
+            addSap(gain, true);
+            advanceTreeGrowth(0.075);
+
+            let bonusShard = 0;
+            if (state.skills.shard_harvest && Math.random() < 0.14) {
+              bonusShard = 1;
+              state.shards += 1;
+            }
+
+            audio.playFruitPop(state.treesCount, f.isAnomaly);
+            const col = f.isAnomaly ? "#e06c7f" : "#e5ad6b";
+            spawnBurstParticles(f.x, f.y, col, 8);
+            spawnFloatingText(
+              f.x,
+              f.y - 6,
+              bonusShard ? `+${formatNum(gain)} · +1 SHARD` : `+${formatNum(gain)} · +GROW`,
+              col
+            );
+            markRightPanelDirty();
+            updateHudStats();
+            return;
+          }
+        }
+
+        const trickle = Math.max(1, getFruitSapValue() * 0.25);
+        addSap(trickle, true);
+        advanceTreeGrowth(0.065);
+        audio.playFruitPop(0, false);
+        spawnBurstParticles(px, py, "#9fd8c8", 5);
+        spawnFloatingText(px, py - 4, `+${formatNum(trickle)} · +6.5% GROW`, "#9fd8c8");
+        markRightPanelDirty();
+        updateHudStats();
+      }
+
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
+        setZoomAroundScreenPoint(camera.zoom * zoomFactor, sx, sy);
+      }, { passive: false });
+
+      dom.zoomInBtn.addEventListener("click", () => stepZoom(1.18));
+      dom.zoomOutBtn.addEventListener("click", () => stepZoom(0.84));
+      dom.zoomResetBtn.addEventListener("click", resetCamera);
+
+      // ============================================================
+      // 7. RENDERING LOOP (PRECOMPUTED SWAY, POOLS & LAYERS)
+      // ============================================================
+      function drawSeedState(t, nowSec, scaleMult) {
+        const p = t.unravelProgress;
+        const seedScale = (1 - Math.min(1, p * 2.3)) * Math.min(1.6, 0.9 + scaleMult * 0.15);
+        if (seedScale <= 0.04) return;
+
+        const pulse = 1 + Math.sin(nowSec * 3.4 + t.seedPhase) * 0.12;
+        const rx = 6.8 * seedScale * pulse;
+        const ry = 4.6 * seedScale * pulse;
+
+        ctx.save();
+        ctx.translate(t.baseX, t.baseY - 2);
+        ctx.drawImage(glowSprites.pale, -24, -24, 48, 48);
+
+        ctx.fillStyle = "#c8ded6";
+        ctx.strokeStyle = "#6c8c85";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const crack = Math.min(1, p * 3.5);
+        if (crack > 0.1) {
+          ctx.strokeStyle = "#e5ad6b";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(-rx * 0.4 * crack, -ry * 0.2 * crack);
+          ctx.lineTo(rx * 0.5 * crack, ry * 0.3 * crack);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawUnravelingLeaves(t, scaleMult, nowSec) {
+        const p = t.unravelProgress;
+        const leaves = t.leaves;
+        if (!leaves.length || p < 0.25) return;
+
+        for (let i = 0; i < leaves.length; i++) {
+          const lf = leaves[i];
+          if (p <= lf.unravelStart) continue;
+
+          const rawUnfurl = Math.min(1, (p - lf.unravelStart) / 0.22);
+          const unfurl = easeOutCubic(rawUnfurl);
+          if (unfurl <= 0.02) continue;
+
+          const lx = t.baseX + (lf.x - t.baseX) * scaleMult;
+          const ly = t.baseY + (lf.y - t.baseY) * scaleMult;
+          const flutter = Math.sin(nowSec * 2.2 + lf.swayPhase) * 0.16;
+          const curlOffset = (1 - unfurl) * 1.35;
+          const ang = lf.baseAngle + flutter + curlOffset;
+          const len = lf.len * scaleMult * (0.25 + unfurl * 0.75);
+          const wid = lf.width * scaleMult * unfurl;
+
+          const cosA = Math.cos(ang);
+          const sinA = Math.sin(ang);
+          const tipX = lx + cosA * len;
+          const tipY = ly + sinA * len;
+          const perpX = -sinA * wid;
+          const perpY = cosA * wid;
+          const midX = (lx + tipX) * 0.5;
+          const midY = (ly + tipY) * 0.5;
+
+          ctx.fillStyle = lf.isUncannyLeaf
+            ? `rgba(176, 152, 224, ${0.42 + unfurl * 0.38})`
+            : `rgba(159, 216, 200, ${0.36 + unfurl * 0.42})`;
+          ctx.strokeStyle = lf.isUncannyLeaf
+            ? "rgba(212, 194, 248, 0.55)"
+            : "rgba(188, 236, 222, 0.52)";
+          ctx.lineWidth = 0.9;
+
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.quadraticCurveTo(midX + perpX, midY + perpY, tipX, tipY);
+          ctx.quadraticCurveTo(midX - perpX, midY - perpY, lx, ly);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      function drawBoughLanterns(t, scaleMult, weirdness, nowSec) {
+        if (weirdness < 0.14 || !t.lanternSockets.length) return;
+        const densityFactor = Math.min(1, (weirdness - 0.12) / 0.65);
+
+        for (let k = 0; k < t.lanternSockets.length; k++) {
+          const ls = t.lanternSockets[k];
+          if (t.unravelProgress < ls.unlockAt) continue;
+          if (weirdness < ls.uncannyThreshold && !t.isUncanny) continue;
+
+          const baseX = t.baseX + (ls.x - t.baseX) * scaleMult;
+          const baseY = t.baseY + (ls.y - t.baseY) * scaleMult;
+          const pendSwing = Math.sin(nowSec * 2.1 + ls.swingPhase) * (2.2 + weirdness * 2.0);
+          const lx = baseX + t.frameSway * 0.7 + pendSwing;
+          const ly = baseY + Math.abs(pendSwing) * 0.25;
+
+          const glowSprite = ls.hueKind === "violet"
+            ? glowSprites.violet
+            : (ls.hueKind === "amber" ? glowSprites.amber : glowSprites.lantern);
+          const glowSize = (28 + Math.sin(nowSec * 2.8 + ls.swingPhase) * 4) * (0.7 + densityFactor * 0.45);
+          ctx.drawImage(glowSprite, lx - glowSize * 0.5, ly - glowSize * 0.5, glowSize, glowSize);
+
+          ctx.strokeStyle = "rgba(176, 194, 206, 0.28)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(baseX + t.frameSway * 0.7, baseY - 4);
+          ctx.lineTo(lx, ly);
+          ctx.stroke();
+
+          ctx.fillStyle = ls.hueKind === "violet"
+            ? "#cbb6ff"
+            : (ls.hueKind === "amber" ? "#f2be7c" : "#bceee0");
+          ctx.beginPath();
+          ctx.arc(lx, ly, 2.5 + densityFactor * 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawBoughEyes(t, scaleMult, weirdness, nowSec) {
+        if (weirdness < 0.22 || !t.eyeSockets.length) return;
+        const visibility = Math.min(1, (weirdness - 0.2) / 0.65);
+
+        for (let k = 0; k < t.eyeSockets.length; k++) {
+          const es = t.eyeSockets[k];
+          if (t.unravelProgress < es.unlockAt) continue;
+          if (weirdness < es.uncannyThreshold && !t.isUncanny) continue;
+
+          const ex = t.baseX + (es.x - t.baseX) * scaleMult + t.frameSway * 0.7;
+          const ey = t.baseY + (es.y - t.baseY) * scaleMult;
+
+          const blinkWave = Math.sin(nowSec * 1.6 + es.blinkPhase);
+          const openness = blinkWave > 0.94 ? 0.12 : 1.0;
+          const ry = Math.max(0.4, es.radiusY * openness);
+
+          ctx.save();
+          ctx.globalAlpha = visibility * (t.isUncanny ? 0.88 : 0.68);
+
+          ctx.fillStyle = "#dce7ee";
+          ctx.strokeStyle = "#8ca2b5";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.ellipse(ex, ey, es.radiusX, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          if (openness > 0.35) {
+            const px = ex + Math.cos(nowSec * 0.75 + es.blinkPhase) * (es.radiusX * 0.28) + es.gazeOffset * 0.4;
+            const py = ey + Math.sin(nowSec * 0.55 + es.blinkPhase) * (ry * 0.18);
+            ctx.fillStyle = "#121822";
+            ctx.beginPath();
+            ctx.arc(px, py, Math.min(ry * 0.72, 2.0), 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+      }
+
+      function drawScene(nowSec, dt) {
+        const weirdness = getWeirdness();
+        const eventActive = state.thresholdReady;
+        const scaleMult = getGrowthScaleMultiplier();
+
+        const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+        if (eventActive) {
+          grad.addColorStop(0, "#140b16");
+          grad.addColorStop(0.55, "#191224");
+          grad.addColorStop(1, "#090b10");
+        } else {
+          const rTop = (7 + weirdness * 14) | 0;
+          const gTop = (10 + weirdness * 6) | 0;
+          const bTop = (15 + weirdness * 18) | 0;
+          grad.addColorStop(0, `rgb(${rTop},${gTop},${bTop})`);
+          grad.addColorStop(0.65, "#0d131a");
+          grad.addColorStop(1, "#07090d");
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        const cx = viewW * 0.5;
+        const cy = viewH * 0.5;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(camera.zoom, camera.zoom);
+        ctx.translate(-cx - camera.x, -cy - camera.y);
+
+        const horizonY = viewH * 0.8;
+        const moonX = viewW * 0.76;
+        const moonY = viewH * 0.24;
+        const moonR = 26 + weirdness * 16;
+
+        const haloSprite = eventActive ? glowSprites.eventHalo : glowSprites.pale;
+        const haloSize = moonR * 8.2;
+        ctx.drawImage(haloSprite, moonX - haloSize * 0.5, moonY - haloSize * 0.5, haloSize, haloSize);
+
+        ctx.strokeStyle = eventActive ? "rgba(235, 132, 148, 0.72)" : "rgba(205, 224, 232, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (weirdness > 0.35 || eventActive) {
+          ctx.beginPath();
+          ctx.ellipse(moonX, moonY, moonR * 1.45, moonR * 0.34, -0.25 + Math.sin(nowSec * 0.4) * 0.08, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(176, 148, 232, 0.32)";
+          ctx.stroke();
+        }
+
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const p = pulses[i];
+          p.r += dt * 430;
+          p.alpha -= dt * 0.85;
+          if (p.alpha <= 0) {
+            pulses.splice(i, 1);
+            continue;
+          }
+          ctx.strokeStyle = `rgba(159, 216, 200, ${p.alpha * 0.55})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const span = Math.max(viewW, 3000) / Math.max(0.4, camera.zoom);
+        ctx.strokeStyle = "rgba(154, 176, 194, 0.16)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx + camera.x - span, horizonY);
+        ctx.lineTo(cx + camera.x + span, horizonY);
+        ctx.stroke();
+
+        ctx.lineCap = "round";
+        const swayAmp = 1.2 + weirdness * 2.6;
+        const thicknessScale = Math.min(1.85, 0.65 + scaleMult * 0.25);
+
+        for (let i = 0; i < trees.length; i++) {
+          const t = trees[i];
+          const p = t.unravelProgress;
+
+          drawSeedState(t, nowSec, scaleMult);
+          if (p <= 0.01) continue;
+
+          const sway = Math.sin(nowSec * 0.85 + t.swayOffset) * (1.8 + weirdness * 3.5);
+          t.frameSway = sway;
+          t.frameSkew = sway * 0.004;
+
+          for (let d = 1; d < t.byDepth.length; d++) {
+            const group = t.byDepth[d];
+            if (!group || !group.length) continue;
+
+            ctx.strokeStyle = t.isUncanny
+              ? `rgba(174, 152, 214, ${0.42 + d * 0.08})`
+              : `rgba(176, 194, 206, ${0.38 + d * 0.1})`;
+
+            for (let j = 0; j < group.length; j++) {
+              const seg = group[j];
+              if (p <= seg.startWindow) continue;
+
+              const rawSegProg = Math.min(1, (p - seg.startWindow) / Math.max(0.04, seg.endWindow - seg.startWindow));
+              const segProg = easeOutCubic(rawSegProg);
+              const curl = (1 - segProg) * seg.curlAngle;
+
+              const sx1 = t.baseX + (seg.x1 - t.baseX) * scaleMult;
+              const sy1 = t.baseY + (seg.y1 - t.baseY) * scaleMult;
+              const rawEndX = t.baseX + (seg.x2 - t.baseX) * scaleMult;
+              const rawEndY = t.baseY + (seg.y2 - t.baseY) * scaleMult;
+
+              const dx = (rawEndX - sx1) * segProg;
+              const dy = (rawEndY - sy1) * segProg;
+              const cosC = Math.cos(curl);
+              const sinC = Math.sin(curl);
+              const tipX = sx1 + dx * cosC - dy * sinC;
+              const tipY = sy1 + dx * sinC + dy * cosC;
+
+              const localSway = Math.sin(nowSec * 1.3 + seg.swayPhase) * swayAmp * segProg;
+              const x1 = sx1 + (t.baseY - sy1) * t.frameSkew;
+              const y1 = sy1;
+              const midX = (sx1 + tipX) * 0.5 + localSway;
+              const midY = (sy1 + tipY) * 0.5;
+              const cxSeg = midX + (t.baseY - midY) * t.frameSkew;
+              const cySeg = midY;
+              const x2 = tipX + localSway * 0.7 + (t.baseY - tipY) * t.frameSkew;
+              const y2 = tipY;
+
+              ctx.lineWidth = Math.max(1.0, seg.thickness * thicknessScale * (0.55 + segProg * 0.45));
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.quadraticCurveTo(cxSeg, cySeg, x2, y2);
+              ctx.stroke();
+
+              if (rawSegProg < 0.98) {
+                ctx.fillStyle = "#9fd8c8";
+                ctx.beginPath();
+                ctx.arc(x2, y2, Math.max(1.4, ctx.lineWidth * 0.42), 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+
+          drawUnravelingLeaves(t, scaleMult, nowSec);
+          drawBoughLanterns(t, scaleMult, weirdness, nowSec);
+          drawBoughEyes(t, scaleMult, weirdness, nowSec);
+        }
+
+        for (let i = 0; i < fruits.length; i++) {
+          const f = fruits[i];
+          if (!f.tree || f.tree.unravelProgress < 0.35) continue;
+
+          f.ripeness = Math.min(1, f.ripeness + dt * 0.28);
+          f.radius += (f.targetRadius * (0.65 + f.ripeness * 0.35) - f.radius) * Math.min(1, dt * 8);
+          f.pulsePhase += dt * 3.2;
+
+          f.x = f.tree.baseX + f.localX * scaleMult + f.tree.frameSway * 0.7;
+          f.y = f.tree.baseY + f.localY * scaleMult + Math.sin(f.pulsePhase) * 2.2;
+
+          const glowDiameter = f.radius * (4.4 + Math.sin(f.pulsePhase) * 0.85);
+          const sprite = f.isAnomaly ? glowSprites.crimson : glowSprites.amber;
+          ctx.drawImage(sprite, f.x - glowDiameter * 0.5, f.y - glowDiameter * 0.5, glowDiameter, glowDiameter);
+
+          ctx.fillStyle = f.isAnomaly ? "#e06c7f" : "#e5ad6b";
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (let i = 0; i < blights.length; i++) {
+          const b = blights[i];
+          if (!b.tree || b.tree.unravelProgress < 0.45) continue;
+
+          b.phase += dt * 4.1;
+          b.x = b.tree.baseX + b.localX * scaleMult + b.tree.frameSway * 0.7;
+          b.y = b.tree.baseY + b.localY * scaleMult + Math.cos(b.phase) * 1.8;
+
+          const gSize = b.r * 5.2;
+          ctx.drawImage(glowSprites.crimson, b.x - gSize * 0.5, b.y - gSize * 0.5, gSize, gSize);
+
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(nowSec * 0.9 + b.phase);
+          ctx.fillStyle = "#c93b55";
+          ctx.strokeStyle = "#ff97ab";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          const spikes = 6;
+          for (let s = 0; s < spikes * 2; s++) {
+            const rad = s % 2 === 0 ? b.r * 1.15 : b.r * 0.55;
+            const ang = (Math.PI * s) / spikes;
+            if (s === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (let i = spores.length - 1; i >= 0; i--) {
+          const sp = spores[i];
+          sp.life -= dt;
+          sp.phase += dt * 2.4;
+          sp.x += (sp.vx + Math.cos(sp.phase) * 14) * dt;
+          sp.y += (sp.vy + Math.sin(sp.phase * 1.3) * 12) * dt;
+
+          if (sp.life <= 0 || sp.x < -1200 || sp.x > viewW + 1200 || sp.y < -800 || sp.y > horizonY + 400) {
+            spores.splice(i, 1);
+            continue;
+          }
+
+          const gSize = sp.r * 5;
+          ctx.drawImage(glowSprites.violet, sp.x - gSize * 0.5, sp.y - gSize * 0.5, gSize, gSize);
+
+          ctx.strokeStyle = "rgba(184, 156, 255, 0.78)";
+          ctx.fillStyle = "rgba(184, 156, 255, 0.25)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.r + Math.sin(sp.phase * 2) * 1.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        if (prestigeAnim.active) {
+          prestigeAnim.timer += dt;
+          const progress = Math.min(1, prestigeAnim.timer / prestigeAnim.duration);
+
+          for (let i = 0; i < prestigeAnim.fragments.length; i++) {
+            const frag = prestigeAnim.fragments[i];
+            frag.x += frag.vx * dt;
+            frag.y += frag.vy * dt;
+            frag.vy += 220 * dt;
+            frag.rot += frag.vRot * dt;
+            frag.alpha = Math.max(0, 1 - progress * 1.25);
+
+            ctx.save();
+            ctx.globalAlpha = frag.alpha;
+            ctx.translate(frag.x, frag.y);
+            ctx.rotate(frag.rot);
+            ctx.strokeStyle = "#d45d72";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-6, 0);
+            ctx.lineTo(6, 0);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.fillStyle = "#9fd8c8";
+          for (let i = 0; i < prestigeAnim.seeds.length; i++) {
+            const s = prestigeAnim.seeds[i];
+            if (progress < 0.78) {
+              s.x += s.vx * dt * 0.5;
+              s.y = Math.min(s.targetY, s.y + s.vy * dt * 2.2);
+              ctx.beginPath();
+              ctx.ellipse(s.x, s.y, 4.2, 2.8, 0, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              const settleT = (progress - 0.78) / 0.22;
+              ctx.beginPath();
+              ctx.ellipse(s.x, s.targetY - 2, 4.6 + settleT * 1.2, 3.2, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          if (prestigeAnim.timer >= prestigeAnim.duration) {
+            const pending = prestigeAnim.pendingPreview;
+            prestigeAnim.active = false;
+            prestigeAnim.seeds = [];
+            prestigeAnim.fragments = [];
+            prestigeAnim.pendingPreview = null;
+            finalizePrestige(pending);
+          }
+        }
+
+        for (let i = 0; i < MAX_PARTICLES; i++) {
+          const pt = particlePool[i];
+          if (!pt.active) continue;
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            pt.active = false;
+            continue;
+          }
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 45 * dt;
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x - 1.5, pt.y - 1.5, 3, 3);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        for (let i = 0; i < MAX_FLOATS; i++) {
+          const ft = floatPool[i];
+          if (!ft.active) continue;
+          ft.y += ft.vy * dt;
+          ft.alpha -= dt * 0.9;
+          if (ft.alpha <= 0) {
+            ft.active = false;
+            continue;
+          }
+          ctx.globalAlpha = Math.max(0, ft.alpha);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 8. UI SYNC (FAST HUD + INTERACTIVE SVG SKILL TREE + MILESTONES)
+      // ============================================================
+      let activeTab = "upgrades";
+
+      const SUFFIXES = [
+        "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc",
+        "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg"
+      ];
+
+      function formatNum(n) {
+        if (!Number.isFinite(n)) return "∞";
+        if (n < 1000) return Math.floor(n).toString();
+        const exp = Math.floor(Math.log10(n));
+        const tier = Math.floor(exp / 3);
+        if (tier < SUFFIXES.length) {
+          const scaled = n / Math.pow(10, tier * 3);
+          return `${scaled >= 100 ? scaled.toFixed(0) : scaled.toFixed(2)}${SUFFIXES[tier]}`;
+        }
+        return n.toExponential(2).replace("+", "");
+      }
+
+      function getAvgUnravelPct() {
+        if (!trees.length) return 0;
+        let sum = 0;
+        for (let i = 0; i < trees.length; i++) {
+          sum += Math.min(1, trees[i].unravelProgress);
+        }
+        return Math.floor((sum / trees.length) * 100);
+      }
+
+      function getPhaseLabel() {
+        const avg = getAvgUnravelPct();
+        if (avg < 25 && state.growthStage <= 1.05) return "SEEDBED";
+        if (avg < 85 && state.growthStage <= 1.05) return "UNRAVELING";
+        const w = getWeirdness();
+        if (w < 0.35) return "CANOPY";
+        if (w < 0.72) return "UNCANNY";
+        return "OVERGROWN RIFT";
+      }
+
+      function syncUpgradeButtonStates() {
+        if (!rightOpen || activeTab !== "upgrades") return;
+        const buttons = dom.tabBody.querySelectorAll("button[data-upg-id]");
+        for (let i = 0; i < buttons.length; i++) {
+          const btn = buttons[i];
+          const upgId = btn.getAttribute("data-upg-id");
+          const upg = RUN_UPGRADES.find((u) => u.id === upgId);
+          if (upg) {
+            btn.disabled = state.sap < getUpgradeCost(upg);
+          }
+        }
+      }
+
+      function updateHudStats() {
+        const sps = getPassiveSapPerSec();
+        const seedsPerTree = getSeedsPerTreeOnPrestige();
+        const preview = getPrestigePreview();
+        const pct = Math.min(100, Math.floor((state.thresholdProgress / state.thresholdGoal) * 100));
+        const weirdnessPct = Math.round(getWeirdness() * 100);
+        const avgUnravel = getAvgUnravelPct();
+
+        dom.cycleBadge.textContent = `CYCLE ${state.cycle} · ${getPhaseLabel()}`;
+        dom.statSap.textContent = formatNum(state.sap);
+        dom.statSps.textContent = formatNum(sps);
+        dom.statTrees.textContent = formatNum(state.treesCount);
+        dom.statGrowth.textContent = state.growthStage > 1.05
+          ? `${avgUnravel}% · ×${state.growthStage.toFixed(1)}`
+          : `${avgUnravel}%`;
+        dom.statSeedMult.textContent = `${seedsPerTree} (${formatNum(preview.droppedSeeds)})`;
+        dom.statBlight.textContent = formatNum(state.blightCulled);
+        dom.statShards.textContent = formatNum(state.shards);
+
+        dom.thresholdPct.textContent = `${pct}%`;
+        dom.thresholdBar.style.width = `${pct}%`;
+        dom.thresholdBar.classList.toggle("event-active", state.thresholdReady);
+
+        if (state.thresholdReady) {
+          dom.eventDesc.textContent = `Threshold Event active! Prestige shatters trees into ${formatNum(preview.droppedSeeds)} seeds (${formatNum(preview.nextTrees)} trees) & grants +${formatNum(preview.shards)} Shards.`;
+          dom.eventDesc.classList.add("ready");
+          dom.prestigeBtn.disabled = prestigeAnim.active;
+          dom.prestigeBtn.textContent = `Prestige (${formatNum(preview.droppedSeeds)} Seeds, +${formatNum(preview.shards)} Shards)`;
+        } else {
+          dom.eventDesc.textContent = `Threshold Event requires ${formatNum(state.thresholdGoal)} resonance (${formatNum(state.thresholdProgress)} / ${formatNum(state.thresholdGoal)}).`;
+          dom.eventDesc.classList.remove("ready");
+          dom.prestigeBtn.disabled = true;
+          dom.prestigeBtn.textContent = "Await Threshold Event";
+        }
+
+        dom.weirdnessReadout.textContent = `Uncanny: ${weirdnessPct}%`;
+
+        if (state.totalSapEarned < PULSE_UNLOCK_SAP) {
+          dom.pulseBtn.disabled = true;
+          dom.pulseCdLabel.textContent = "";
+          dom.pulseDesc.textContent = `Unlocks at ${PULSE_UNLOCK_SAP} Total Sap (${formatNum(state.totalSapEarned)}/${PULSE_UNLOCK_SAP}).`;
+        } else if (state.pulseCooldown > 0) {
+          dom.pulseBtn.disabled = true;
+          dom.pulseCdLabel.textContent = `(${state.pulseCooldown.toFixed(1)}s)`;
+          dom.pulseDesc.textContent = "Roots are re-coiling in the dark soil...";
+        } else {
+          dom.pulseBtn.disabled = false;
+          dom.pulseCdLabel.textContent = "(Ready)";
+          dom.pulseDesc.textContent = "Send a resonance shockwave through the roots to surge growth, ripen fruits & gain Sap.";
+        }
+
+        dom.blightStatus.textContent = `${blights.length} Active`;
+        const sporesActive = state.cycle >= 2 || getWeirdness() > 0.45;
+        dom.sporeStatus.textContent = sporesActive ? "Drifting" : "Dormant";
+
+        dom.chronicleText.textContent = state.chronicle;
+
+        if (prestigeAnim.active) {
+          dom.whisperBanner.textContent = "Trees shatter into seeds falling back into the ash...";
+        } else if (state.thresholdReady) {
+          dom.whisperBanner.textContent = "Threshold ready  /  open Threshold & Pulse on the left to prestige.";
+        } else if (avgUnravel < 45) {
+          dom.whisperBanner.textContent = "Left-click to collect growth as seeds unravel boughs  /  right-drag to move.";
+        } else if (blights.length > 0 && state.cycle === 1) {
+          dom.whisperBanner.textContent = "Crimson blight pods cling to the boughs  /  left-click them to cull.";
+        } else {
+          dom.whisperBanner.textContent = `Cycle ${state.cycle}: Left-click to collect growth · ${seedsPerTree} seeds/tree on prestige.`;
+        }
+
+        if (rightPanelDirty && rightOpen) {
+          renderRightPanel();
+          rightPanelDirty = false;
+        } else {
+          syncUpgradeButtonStates();
+        }
+      }
+
+      function buildSkillTreeSvg() {
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("id", "skill-svg");
+        svg.setAttribute("viewBox", "0 0 380 250");
+
+        for (let i = 0; i < PERSISTENT_SKILLS.length; i++) {
+          const sk = PERSISTENT_SKILLS[i];
+          if (!sk.prereq) continue;
+          const parent = SKILL_BY_ID[sk.prereq];
+          if (!parent) continue;
+          const line = document.createElementNS(svgNS, "line");
+          line.setAttribute("x1", parent.x);
+          line.setAttribute("y1", parent.y);
+          line.setAttribute("x2", sk.x);
+          line.setAttribute("y2", sk.y);
+          const bothOwned = Boolean(state.skills[parent.id] && state.skills[sk.id]);
+          line.setAttribute("class", `skill-edge ${bothOwned ? "unlocked-edge" : ""}`);
+          svg.appendChild(line);
+        }
+
+        for (let i = 0; i < PERSISTENT_SKILLS.length; i++) {
+          const sk = PERSISTENT_SKILLS[i];
+          const owned = Boolean(state.skills[sk.id]);
+          const prereqMet = !sk.prereq || Boolean(state.skills[sk.prereq]);
+          const selected = selectedSkillId === sk.id;
+
+          const g = document.createElementNS(svgNS, "g");
+          g.setAttribute("class", "skill-node-group");
+          g.setAttribute("role", "button");
+          g.setAttribute("tabindex", "0");
+          g.setAttribute("aria-label", sk.name + (owned ? ", unlocked" : (prereqMet ? ", available to inspect" : ", prerequisite locked")));
+          g.setAttribute("aria-pressed", selected ? "true" : "false");
+          const selectSkill = () => {
+            selectedSkillId = sk.id;
+            markRightPanelDirty();
+            updateHudStats();
+          };
+          g.addEventListener("click", selectSkill);
+          g.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              selectSkill();
+            }
+          });
+
+          if (selected) {
+            const ring = document.createElementNS(svgNS, "circle");
+            ring.setAttribute("cx", sk.x);
+            ring.setAttribute("cy", sk.y);
+            ring.setAttribute("r", "16");
+            ring.setAttribute("fill", "none");
+            ring.setAttribute("stroke", "#9fd8c8");
+            ring.setAttribute("stroke-width", "1.4");
+            ring.setAttribute("stroke-dasharray", "2 2");
+            g.appendChild(ring);
+          }
+
+          const circle = document.createElementNS(svgNS, "circle");
+          circle.setAttribute("cx", sk.x);
+          circle.setAttribute("cy", sk.y);
+          circle.setAttribute("r", "11");
+          circle.setAttribute("class", "skill-node-circle");
+          circle.setAttribute("fill", owned ? "#244745" : (prereqMet ? "#241e36" : "#12161d"));
+          circle.setAttribute("stroke", owned ? "#9fd8c8" : (prereqMet ? "#a589e0" : "#495664"));
+          g.appendChild(circle);
+
+          const text = document.createElementNS(svgNS, "text");
+          text.setAttribute("x", sk.x);
+          text.setAttribute("y", sk.y + 22);
+          text.setAttribute("text-anchor", "middle");
+          text.setAttribute("class", "skill-node-label");
+          text.textContent = sk.shortLabel;
+          g.appendChild(text);
+
+          svg.appendChild(g);
+        }
+
+        return svg;
+      }
+
+      function renderRightPanel() {
+        const container = dom.tabBody;
+        container.innerHTML = "";
+
+        if (activeTab === "upgrades") {
+          for (let i = 0; i < RUN_UPGRADES.length; i++) {
+            const upg = RUN_UPGRADES[i];
+            const lvl = state.upgrades[upg.id] || 0;
+            const cost = getUpgradeCost(upg);
+            const affordable = state.sap >= cost;
+
+            const card = document.createElement("div");
+            card.className = "upgrade-card";
+            card.innerHTML = `
+              <div class="upgrade-top">
+                <span class="upgrade-title">${upg.name}</span>
+                <span class="mono-tag">Lv. ${lvl}</span>
+              </div>
+              <div class="mechanic-desc">${upg.desc}</div>
+              <div class="upgrade-bottom">
+                <span class="cost-sap">Cost: ${formatNum(cost)} Sap</span>
+                <button data-upg-id="${upg.id}" ${affordable ? "" : "disabled"}>Buy</button>
+              </div>
+            `;
+            card.querySelector("button").addEventListener("click", () => {
+              const currentCost = getUpgradeCost(upg);
+              if (state.sap < currentCost) return;
+              audio.init();
+              audio.playFruitPop(lvl + 2, false);
+              state.sap -= currentCost;
+              state.upgrades[upg.id] = (state.upgrades[upg.id] || 0) + 1;
+              advanceTreeGrowth(0.08);
+              if (upg.id === "canopy_density") {
+                spawnFruit(false);
+                spawnBlight();
+              }
+              markRightPanelDirty();
+              updateHudStats();
+            });
+            container.appendChild(card);
+          }
+        } else if (activeTab === "skills") {
+          const wrap = document.createElement("div");
+          wrap.className = "skill-graph-wrap";
+          wrap.appendChild(buildSkillTreeSvg());
+
+          const sk = SKILL_BY_ID[selectedSkillId] || PERSISTENT_SKILLS[0];
+          const owned = Boolean(state.skills[sk.id]);
+          const prereqObj = sk.prereq ? SKILL_BY_ID[sk.prereq] : null;
+          const prereqMet = !prereqObj || Boolean(state.skills[prereqObj.id]);
+          const affordable = !owned && prereqMet && state.shards >= sk.cost;
+
+          const inspector = document.createElement("div");
+          inspector.className = "skill-inspector";
+          inspector.innerHTML = `
+            <div class="upgrade-top">
+              <span class="upgrade-title">${sk.name}</span>
+              <span class="mono-tag">${owned ? "PERSISTENT" : (prereqMet ? "AVAILABLE" : `REQ: ${prereqObj.name}`)}</span>
+            </div>
+            <div class="mechanic-desc">${sk.desc}</div>
+            <div class="upgrade-bottom">
+              <span class="cost-shard">${owned ? "Kept Across Cycles" : `Cost: ${sk.cost} Echo Shards`}</span>
+              <button ${affordable ? "" : "disabled"}>${owned ? "Attuned" : "Unlock Node"}</button>
+            </div>
+          `;
+
+          if (affordable) {
+            inspector.querySelector("button").addEventListener("click", () => {
+              audio.init();
+              audio.playChime([220, 330, 440], 0.1, 1.0);
+              state.shards -= sk.cost;
+              state.skills[sk.id] = true;
+              state.chronicle = `Skill node unlocked: ${sk.name}.`;
+              rebuildForest(false, true);
+              markRightPanelDirty();
+              updateHudStats();
+            });
+          }
+
+          wrap.appendChild(inspector);
+          container.appendChild(wrap);
+        } else {
+          for (let i = 0; i < MILESTONES.length; i++) {
+            const m = MILESTONES[i];
+            const done = Boolean(state.milestones[m.id]);
+            const card = document.createElement("div");
+            card.className = `milestone-card ${done ? "completed" : ""}`;
+            card.innerHTML = `
+              <div class="upgrade-top">
+                <span class="upgrade-title">${m.name}</span>
+                <span class="mono-tag">${done ? "ACHIEVED" : "PENDING"}</span>
+              </div>
+              <div class="mechanic-desc">${m.desc}</div>
+              <div class="upgrade-bottom">
+                <span class="cost-shard">Reward: ${m.rewardText}</span>
+              </div>
+            `;
+            container.appendChild(card);
+          }
+        }
+      }
+
+      // ============================================================
+      // 9. CONTROLS & MAIN LOOP
+      // ============================================================
+      function setActiveTab(tabName) {
+        activeTab = tabName;
+        dom.tabUpgrades.classList.toggle("active", tabName === "upgrades");
+        dom.tabSkills.classList.toggle("active", tabName === "skills");
+        dom.tabMilestones.classList.toggle("active", tabName === "milestones");
+        dom.tabUpgrades.setAttribute("aria-selected", tabName === "upgrades" ? "true" : "false");
+        dom.tabSkills.setAttribute("aria-selected", tabName === "skills" ? "true" : "false");
+        dom.tabMilestones.setAttribute("aria-selected", tabName === "milestones" ? "true" : "false");
+        markRightPanelDirty();
+        updateHudStats();
+      }
+
+      dom.tabUpgrades.addEventListener("click", () => setActiveTab("upgrades"));
+      dom.tabSkills.addEventListener("click", () => setActiveTab("skills"));
+      dom.tabMilestones.addEventListener("click", () => setActiveTab("milestones"));
+
+      dom.pulseBtn.addEventListener("click", triggerRootPulse);
+      dom.prestigeBtn.addEventListener("click", triggerPrestige);
+
+      dom.vignetteBtn.addEventListener("click", () => {
+        state.vignetteOn = !state.vignetteOn;
+        applyVignetteState();
+        saveGame();
+      });
+
+      dom.audioBtn.addEventListener("click", (e) => {
+        const nextState = !audio.enabled;
+        audio.setEnabled(nextState);
+        e.target.textContent = `Audio: ${nextState ? "ON" : "OFF"}`;
+        e.target.classList.toggle("active-toggle", nextState);
+        e.target.setAttribute("aria-pressed", nextState ? "true" : "false");
+      });
+
+      dom.exportBtn.addEventListener("click", () => {
+        saveGame();
+        downloadText(JSON.stringify(state, null, 2), "pale-canopy-cycle-" + state.cycle + ".json");
+        setSaveStatus("A copy of this grove was exported.", "good");
+      });
+
+      dom.importBtn.addEventListener("click", () => dom.importFile.click());
+      dom.importFile.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.size > MAX_IMPORT_BYTES) {
+          setSaveStatus("Import rejected: save files must be 512 KB or smaller.", "bad");
+          dom.importFile.value = "";
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ""));
+            const importedState = applySanitizedSave(parsed);
+            const currentRaw = localStorage.getItem(SAVE_KEY);
+            const nextRaw = JSON.stringify(importedState);
+            if (currentRaw !== null) localStorage.setItem(SAVE_BACKUP_KEY, currentRaw);
+            localStorage.setItem(SAVE_KEY, nextRaw);
+            state = importedState;
+            lastStoredRaw = nextRaw;
+            saveBlocked = false;
+            recoveryRaw = null;
+            dom.recoveryExportBtn.hidden = true;
+            applyVignetteState();
+            clearTransientEntities();
+            resetCamera();
+            rebuildForest(false, false);
+            markRightPanelDirty();
+            updateHudStats();
+            setSaveStatus("Save imported. The previous record is backed up locally.", "good");
+          } catch (err) {
+            state.chronicle = "That file is not a valid Pale Canopy save. Nothing was imported.";
+            setSaveStatus("Import failed. The current save was left untouched.", "bad");
+            updateHudStats();
+            console.warn("Save import failed:", err);
+          }
+        };
+        reader.onerror = () => setSaveStatus("The selected save file could not be read.", "bad");
+        reader.readAsText(file);
+        dom.importFile.value = "";
+      });
+
+      dom.resetBtn.addEventListener("click", () => {
+        if (!confirm("Reset this grove? A backup of the current save will be kept on this device.")) return;
+        try {
+          const currentRaw = localStorage.getItem(SAVE_KEY);
+          if (currentRaw !== null) localStorage.setItem(SAVE_BACKUP_KEY, currentRaw);
+          localStorage.removeItem(SAVE_KEY);
+          lastStoredRaw = null;
+          saveBlocked = false;
+          recoveryRaw = null;
+          dom.recoveryExportBtn.hidden = true;
+          state = createInitialState();
+          applyVignetteState();
+          clearTransientEntities();
+          resetCamera();
+          rebuildForest(true, false);
+          markRightPanelDirty();
+          updateHudStats();
+          saveGame();
+          setSaveStatus("A fresh grove has begun. The previous save is backed up.", "good");
+        } catch (err) {
+          blockSaving("Reset stopped because the old save could not be backed up.", JSON.stringify(state, null, 2));
+          console.warn("Save reset failed:", err);
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target.matches("button, input, textarea, select, [contenteditable='true']")) return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          triggerRootPulse();
+        } else if (e.key === "Enter" && e.target === canvas) {
+          e.preventDefault();
+          collectGrowthAt(viewW * 0.5, viewH * 0.5);
+        } else if (e.key === "=" || e.key === "]" || e.key === "+") {
+          e.preventDefault();
+          stepZoom(1.18);
+        } else if (e.key === "-" || e.key === "[") {
+          e.preventDefault();
+          stepZoom(0.84);
+        } else if (e.key === "0" || e.key === "r" || e.key === "R") {
+          e.preventDefault();
+          resetCamera();
+        }
+      });
+
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        resizeCanvas();
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          const prevProgress = [];
+          for (let i = 0; i < trees.length; i++) {
+            prevProgress.push({ p: trees[i].unravelProgress, m: trees[i].maturedOnce });
+          }
+          rebuildForest(false, true);
+          for (let i = 0; i < Math.min(trees.length, prevProgress.length); i++) {
+            trees[i].unravelProgress = prevProgress[i].p;
+            trees[i].maturedOnce = prevProgress[i].m;
+          }
+        }, 120);
+      });
+
+      let hiddenAt = 0;
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          hiddenAt = Date.now();
+          saveGame();
+          stopLoop();
+          if (audio.ctx && audio.ctx.state === "running") audio.ctx.suspend().catch(() => {});
+        } else {
+          if (hiddenAt) applyOfflineProgress((Date.now() - hiddenAt) / 1000);
+          hiddenAt = 0;
+          audio.resumeIfNeeded();
+          updateHudStats();
+          startLoop();
+        }
+      });
+      window.addEventListener("storage", (event) => {
+        if (event.key === SAVE_KEY && event.newValue !== lastStoredRaw) {
+          blockSaving("Another tab updated this grove. This session is now read-only until you export or import a save.", JSON.stringify(state, null, 2));
+        }
+      });
+      window.addEventListener("beforeunload", saveGame);
+      window.addEventListener("pagehide", () => {
+        saveGame();
+        stopLoop();
+        audio.close();
+      });
+      window.addEventListener("pageshow", () => {
+        if (!document.hidden) startLoop();
+      });
+
+      resizeCanvas();
+      const hadExistingSave = loadGame();
+      rebuildForest(!hadExistingSave, false);
+      updateZoomReadout();
+      syncDrawers();
+      updateHudStats();
+
+      let lastTime = performance.now();
+      let hudSyncAccum = 0;
+      let saveAccum = 0;
+      let animationFrameId = null;
+      let loopActive = false;
+      let lastRenderedAt = 0;
+
+      function startLoop() {
+        if (loopActive || document.hidden) return;
+        loopActive = true;
+        lastTime = performance.now();
+        lastRenderedAt = 0;
+        animationFrameId = window.requestAnimationFrame(loop);
+      }
+
+      function stopLoop() {
+        loopActive = false;
+        if (animationFrameId !== null) window.cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+
+      function loop(now) {
+        if (!loopActive || document.hidden) {
+          stopLoop();
+          return;
+        }
+        if (lastRenderedAt && now - lastRenderedAt < frameInterval) {
+          animationFrameId = window.requestAnimationFrame(loop);
+          return;
+        }
+        lastRenderedAt = now;
+        const rawDt = (now - lastTime) / 1000;
+        lastTime = now;
+        const dt = Number.isFinite(rawDt) && rawDt > 0 ? Math.min(0.1, rawDt) : 0.016;
+
+        const prevSap = state.sap;
+        const prevThreshold = state.thresholdProgress;
+
+        if (state.pulseCooldown > 0) {
+          state.pulseCooldown = Math.max(0, state.pulseCooldown - dt);
+        }
+
+        if (!prestigeAnim.active) {
+          advanceTreeGrowth(getGrowthSpeed() * dt);
+          const sps = getPassiveSapPerSec();
+          if (sps > 0) {
+            addSap(sps * dt, true);
+          }
+        }
+
+        const dewLvl = state.upgrades.branch_ripening || 0;
+        const fruitInterval = Math.max(0.42, 2.0 - dewLvl * 0.2);
+        fruitSpawnTimer += dt;
+        if (fruitSpawnTimer >= fruitInterval) {
+          fruitSpawnTimer = 0;
+          spawnFruit(false);
+        }
+
+        blightSpawnTimer += dt;
+        const blightInterval = Math.max(2.2, 5.5 - getWeirdness() * 2.2);
+        if (blightSpawnTimer >= blightInterval) {
+          blightSpawnTimer = 0;
+          spawnBlight();
+        }
+
+        sporeSpawnTimer += dt;
+        if (sporeSpawnTimer >= 3.2) {
+          sporeSpawnTimer = 0;
+          spawnSpore();
+        }
+
+        audio.updateAtmosphere(getWeirdness(), state.thresholdReady, state.cycle);
+        drawScene(now / 1000, dt);
+
+        hudSyncAccum += dt;
+        if (hudSyncAccum >= 0.2 || Math.abs(state.sap - prevSap) > 0.5 || Math.abs(state.thresholdProgress - prevThreshold) > 0.5) {
+          hudSyncAccum = 0;
+          updateHudStats();
+        }
+
+        saveAccum += dt;
+        if (saveAccum >= 12) {
+          saveAccum = 0;
+          saveGame();
+        }
+
+        animationFrameId = window.requestAnimationFrame(loop);
+      }
+
+      startLoop();
+    })();
+  </script>
+</body>
+</html>

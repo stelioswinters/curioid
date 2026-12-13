@@ -227,6 +227,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:games-browser
+      - name: Exercise Pale Canopy saves, recovery, keyboard navigation and phone gameplay in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:pale-canopy-browser
       - name: Exercise the Espen Pro top-level editor and local project persistence
         working-directory: v2
         timeout-minutes: 5

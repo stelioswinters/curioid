@@ -54,7 +54,8 @@
     "idea-tumbler": "standalone",
     "sandbox-os": "hosted",
     "sprite-sheet-studio": "standalone",
-    "vanta-deck": "standalone"
+    "vanta-deck": "standalone",
+    "pale-canopy": "standalone"
   },
   "workspaceModeRole": "studio-mode"
 }

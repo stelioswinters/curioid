@@ -142,5 +142,14 @@
     "icon": "▱",
     "featured": false,
     "v2Path": "apps/threshold/"
+  },
+  {
+    "id": "pale-canopy",
+    "title": "Pale Canopy",
+    "description": "Grow an uncanny forest, harvest living sap, cull blight and break the Threshold to seed a stranger grove.",
+    "category": "games",
+    "icon": "♧",
+    "featured": false,
+    "v2Path": "apps/pale-canopy/"
   }
 ]
