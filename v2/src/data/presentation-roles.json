@@ -55,7 +55,8 @@
     "sandbox-os": "hosted",
     "sprite-sheet-studio": "standalone",
     "vanta-deck": "standalone",
-    "pale-canopy": "standalone"
+    "pale-canopy": "standalone",
+    "stratum-v": "standalone"
   },
   "workspaceModeRole": "studio-mode"
 }

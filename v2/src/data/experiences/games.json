@@ -151,5 +151,14 @@
     "icon": "♧",
     "featured": false,
     "v2Path": "apps/pale-canopy/"
+  },
+  {
+    "id": "stratum-v",
+    "title": "STRATUM V",
+    "description": "An experimental five-voice sound corridor. Shape vowel formants, shift Shepard depth and record evolving spatial gestures in a living liminal choir.",
+    "category": "games",
+    "v2Path": "apps/stratum-v/",
+    "icon": "◌",
+    "featured": false
   }
 ]
