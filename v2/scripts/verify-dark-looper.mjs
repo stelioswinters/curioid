@@ -47,5 +47,19 @@ assert.doesNotMatch(source, /getUserMedia|getDisplayMedia|mediaDevices\.enumerat
   'D4RK L00P3R must not request microphone or screen capture permissions.');
 assert.match(built, /\$\$\('\.sound-item-row', soundListContainer\)\.forEach/,
   'The sound selection list must use a multi-element query.');
-assert.match(built, /appListenerController: thisIsNotExpected/,
-  'placeholder');
+assert.doesNotMatch(built, /(^|[^$])\$\('\.sound-item-row',\s*soundListContainer\)\.forEach/,
+  'The legacy single-element query must not remain in the generated sound list.');
+assert.match(built, /const appListenerController = new AbortController\(\)/,
+  'The generated engine must own an abort controller for its listeners.');
+assert.match(built, /const listen = \(target, type, listener, options\) =>/,
+  'App listeners must be registered through the lifecycle-scoped helper.');
+assert.ok((built.match(/\blisten\(/g) || []).length >= 18,
+  'Original and dynamically-created UI listeners must be lifecycle-bound.');
+assert.match(built, /appListenerController\.abort\(\)/,
+  'Disposal must remove all app-owned event listeners.');
+assert.match(built, /delete window\.__curioidDarkLooperAudio/,
+  'Disposal must release the shared audio-context handle.');
+assert.doesNotMatch(built, /EventTarget\.prototype\.addEventListener/,
+  'The app must not monkey-patch the page-wide event target prototype.');
+assert.doesNotMatch(builder, /thisIsNotExpected|placeholder/,
+  'The build adapter must not contain placeholder assertions.');
