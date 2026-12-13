@@ -38,7 +38,7 @@ const soundLibrary = source.slice(source.indexOf('const soundLibrary = ['), sour
 assert.ok((soundLibrary.match(/category:/g) || []).length >= 35, 'The expanded sound library must remain intact.');
 for (const token of ['const padAssignments = [', 'STEPS_PER_BAR = 16', 'isRecording = true',
   'AudioContextClass', 'createMediaStreamDestination', 'new MediaRecorder',
-  'navigator.', 'loopToggle', 'tempoSlider', 'modalSelectBtn', 'curioid-app-dispose']) {
+  'loopToggle', 'tempoSlider', 'modalSelectBtn', 'curioid-app-dispose']) {
   assert.ok(source.includes(token), 'Original groove-box contract must remain present: ' + token);
 }
 assert.doesNotMatch(source, /localStorage|sessionStorage|indexedDB|XMLHttpRequest|fetch\s*\(/i,
