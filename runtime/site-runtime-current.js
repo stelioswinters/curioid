@@ -3590,12 +3590,12 @@ function readCurioidFooterRelease() {
       // core owns storage, Kernel, navigation and lifecycle APIs; modules are
       // evaluated only after a visitor opens a project in that category.
       const PROJECT_CATEGORY_ASSETS = Object.freeze({
-        "operating-systems": { file: "runtime/projects/categories/projects-category-operating-systems.js", hash: "9c5ed9a232cb8e990431bec2033d1889673a3a2ee484b51d8970ab4125d2a8be", integrity: "sha256-nF7ZojLLjpkEMb7CAz0YiWc6Oi7khLUdiXCrQSXSqL4=" },
+        "operating-systems": { file: "runtime/projects/categories/projects-category-operating-systems.js", hash: "7bb3dc27cd69db005a9e45803a8e0a51fa42a5cf9245f0a0f5edb62fffa0a195", integrity: "sha256-e7PcJ81p2wBankWAOo4KUfpCpc+SRfCg9e22L/+goZU=" },
         "strange-archives": { file: "runtime/projects/categories/projects-category-strange-archives.js", hash: "c46694a55836a7464e63aa81d49c17697652a288864f1eb084391bc8d1663f6b", integrity: "sha384-c+wW/OFI4NgOkOP3S2JPvGOm+pgK1tVjtyRe1B8iJmrO567qn07k4uRo0idzr0JH" },
-        "web-experiments": { file: "runtime/projects/categories/projects-category-web-experiments.js", hash: "98dd5e5fef317e039a977461d959480bf4cbec63625c5896740abc0e292257dc", integrity: "sha384-6qWaU6aSIbmexgC/fyiGamOR/Z/vlQMVAdBLaKDCWvzfpLO7dqMQW91DHQ2w5H7F" },
+        "web-experiments": { file: "runtime/projects/categories/projects-category-web-experiments.js", hash: "517907735bae471071e59536bd54bae227a5ef8994e3d409ed2551217c7d28b1", integrity: "sha384-OhjLTKuoqOX7maEnJtla/yawhxx7OU3SjJpkkQ1YGmj4jLMQWYAI84FT1nATobR0" },
         "tiny-games": { file: "runtime/projects/categories/projects-category-tiny-games.js", hash: "fb36547f56c04ed77fbb033c1d958fe5a55a264c31b8f0aba20f7c4bfe0e53b6", integrity: "sha384-QUnFnDpXo4geELA4Qcvl5GecN8btNID9H9Xr8KKHL/Pim6i3Kg5YF37kYPnD5stL" },
         "digital-art": { file: "runtime/projects/categories/projects-category-digital-art.js", hash: "cbfe5c6299e92b7b605fcfad16d7834794dcb18e791bcf5b0b4ff6200d84554a", integrity: "sha384-1pkudz01hki1sRL9y+40D3aLbGyC/2BOqOuG58s3ezOnTOtXGnDnE7BMbcyhdZP+" },
-        "sound-motion": { file: "runtime/projects/categories/projects-category-sound-motion.js", hash: "fdc181f250db240be5890788bb4305cdfb4d559463f33b9384b4db1e03353dca", integrity: "sha384-1agDKRQc8tJRcQCowYE/dhx6uaC99UDwfFOKFkQPlrPXcT5aN/Ac/+WgSSJuBdNZ" },
+        "sound-motion": { file: "runtime/projects/categories/projects-category-sound-motion.js", hash: "012ff063b76b4eda8854be7fc84cbe9db3874dce4e4e83e9b72d19552bf550de", integrity: "sha384-JPez/4Jp04NrcDfyP4bu46CeK8JFohjBPdlKuccpUD4gJutda/KeBGpgJ5kYG7Gy" },
         "creative-tools": { file: "runtime/projects/categories/projects-category-creative-tools.js", hash: "dcc61faa4b3e5f913858c66fbd298f7ae618616843586ae392bb4959c5b3e408", integrity: "sha256-3MYfqks+X5E4WMZvvSmPeuYYYWhDWGrjkrtJWcWz5Ag=" }
       });
       function ensureProjectAssets() {

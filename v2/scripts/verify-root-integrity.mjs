@@ -79,6 +79,7 @@ for (const [position, tag] of runtimeIntegrityTags.entries()) {
   if (tag[1] !== actualRuntimeSRI) failures.push('index.html runtime SRI ' + (position + 1) + ' mismatch. Declared=' + tag[1] + ', actual=' + actualRuntimeSRI);
 }
 console.log('site-runtime-current.js SHA-256 actual: ' + runtimeHash);
+console.log('site-runtime-current.js SRI actual: ' + actualRuntimeSRI);
 for (const [position, tag] of cacheTags.entries()) {
   if (tag[1] !== runtimeHash) failures.push('index.html runtime cache version ' + (position + 1) + ' mismatch. Declared=' + tag[1] + ', actual=' + runtimeHash);
 }
