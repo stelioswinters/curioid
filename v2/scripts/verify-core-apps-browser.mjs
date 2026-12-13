@@ -118,6 +118,7 @@ try {
   });
   const savedTitle = await page.locator('[data-idea-title]').textContent();
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await openProject(page, 'idea-tumbler', '[data-idea-title]');
   await page.locator('[data-seed-load]').waitFor({ state: 'visible', timeout: 15000 });
   await page.locator('[data-seed-load]').first().click();
   assert.equal(await page.locator('[data-idea-title]').textContent(), savedTitle);
