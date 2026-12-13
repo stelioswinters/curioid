@@ -8,7 +8,7 @@ Requirements: Node.js 22.23.4 or newer and npm. The Node version matches the eng
 
 ```sh
 cd v2
-npm install
+npm ci
 npm run check
 npm run dev
 ```
@@ -19,7 +19,7 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 ## Current migration bridge
 
-- One registry supplies all six discovery categories, counts, 53 primary experience IDs (49 original experiences plus four imported games) and 15 nested workspace modes.
+- One registry supplies all six discovery categories, 54 primary experience IDs and 15 nested workspace modes.
 - Stable legacy IDs remain intact. Dedicated top-level pages such as Espen Pro and THROAT keep their existing document paths.
 - Cross-discovery is metadata on the primary record. It does not duplicate an app or its storage owner.
 - Sandbox remains a hosted Doors98 builder, not another full desktop shell.
@@ -29,22 +29,22 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 - Static Astro shell with the original near-black and acid-lime CURIOID visual language, left-hand collection navigation and compact top bar.
 - Homepage flow preserving the hero, featured discovery, intent choices, time picks, connected workshops, Strange Discoveries, catalogue and links to the existing personal tools.
-- Homepage starts in Basic mode. It keeps the hero, featured carousel, intent choices and quick starts visible. The full 53-card catalogue, six connected workshops, five-world story gallery, personal tools and migration detail appear in Advanced mode. Search, intent cards and category shortcuts open Advanced mode automatically. All experiences remain reachable without presenting the full collection at once.
-- Basic mode includes a compact Advanced-mode prompt and direct Field Notes and saved-project shortcuts. The six connected creative workshops use native expandable cards when Advanced mode is open.
-- Eight featured experiences in two four-card turns. The previous/next controls move by four, tablet displays two at once and phone displays one or two with native horizontal swipe within the same four-item turn.
+- Homepage starts in Basic mode. It keeps the hero, featured carousel, intent choices and quick starts visible. The full 54-card catalogue, connected workshops, five-world story gallery, personal tools and migration detail appear in Expert mode. Search, intent cards and category shortcuts open Advanced mode automatically. All experiences remain reachable without presenting the full collection at once.
+- Basic mode includes a compact Expert-mode prompt and direct Field Notes and saved-project shortcuts. The six connected creative workshops use native expandable cards when Advanced mode is open.
+- Sixteen featured experiences in four four-card turns. The previous/next controls move by four, tablet displays two at once and phone displays one or two with native horizontal swipe within the same four-item turn.
 - Search across primary experiences and their nested-mode names, six category filters and functional intent-to-category navigation.
 - App manifest/context/lifecycle contracts plus a small host that blocks duplicate mounts, supports pause/resume/save, aborts on disposal and cleans resources in reverse registration order.
 - Source-derived inventory report, registry assertions and app-host lifecycle tests.
 
-The foundation is isolated from the root application. It has not been merged, preview-deployed or production-deployed. Existing local storage and project records are not accessed or migrated by this batch.
+The foundation is isolated from the root application and has not been merged, preview-deployed or production-deployed. Automated acceptance uses synthetic browser profiles, not real visitor data. Migration code reads only exact allowlisted legacy inputs and keeps original source records read-only; migrated records are written to app-owned namespaces.
 
 ## Responsive visual capture
 
-`npm run capture:visual` captures the current public homepage and the built 2.0 preview at 1440×900, 1280×800, 820×1180 and 390×844. It records layout metrics and checks the Basic default, Advanced catalogue reveal, expandable workshops, four-card carousel grouping, responsive visible-card counts, horizontal overflow, group navigation, category filtering and Espen Pro search. `npm run check:homepage-browser` separately exercises the mode switch, search, category shortcuts and workshop keyboard behavior on desktop and phone. CI uploads paired screenshots and metrics as a run artifact. The comparison remains pending when the source homepage cannot be captured, and the workflow never substitutes a mock source screenshot.
+`npm run capture:visual` captures the protected main-source snapshot and the built 2.1 preview at 1440×900, 1280×800, 820×1180 and 390×844. It records layout metrics and checks the Basic default, Advanced catalogue reveal, expandable workshops, four-card carousel grouping, responsive visible-card counts, horizontal overflow, group navigation, category filtering and Espen Pro search. `npm run check:homepage-browser` separately exercises the mode switch, search, category shortcuts and workshop keyboard behavior on desktop and phone. CI uploads paired screenshots and metrics as a run artifact. The comparison remains pending when the source homepage cannot be captured, and the workflow never substitutes a mock source screenshot.
 
 ## Responsive visual comparison
 
-The foundation workflow checks out the protected `main` source snapshot at `4fb229efa31144272f51c03135b5de3475507421` into `legacy-reference/`, serves it at `/curioid/`, and captures it beside the exact-head 2.0 preview at desktop, laptop, tablet and phone sizes. The checkout directory is ignored and is not included in the 2.0 build. The current custom-domain URL is probed separately because CI browser requests to it may be denied.
+The foundation workflow checks out the protected source snapshot at `4fb229efa31144272f51c03135b5de3475507421` into `legacy-reference/`, serves it at `/curioid/`, and captures it beside the exact-head 2.1 preview at desktop, laptop, tablet and phone sizes. The checkout directory is explicitly excluded by the combined-release assembler, so it cannot enter the deployable output. The current custom-domain URL is probed separately because CI browser requests to it may be denied.
 
 
 ## First migrated app pilot: One-Button Ritual
