@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const [source, built, module, page, registryText, rolesText, packageText] = await Promise.all([
-  read('../../../apps/creative/vanta-deck-app.js'),
+  read('../../apps/creative/vanta-deck-app.js'),
   read('../public/vanta-deck-app.js'),
   read('../src/experiences/vanta-deck.ts'),
   read('../src/pages/apps/vanta-deck/index.astro'),
