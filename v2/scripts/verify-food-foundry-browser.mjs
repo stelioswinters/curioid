@@ -75,14 +75,14 @@ try{
  assert.equal(await page.locator('[data-food-desktop-icon]').count(),11,'The desktop should expose a shortcut for every current kitchen tool.');
  assert.equal(await page.locator('[data-food-desktop-shell]').getAttribute('data-layout-mode'),'free','The imported legacy free layout should be restored.');
  assert.equal(await page.locator('[data-food-desktop-icon="pantry"]').evaluate(element=>element.style.getPropertyValue('--food-x')),'12%','The imported Pantry shortcut position should be retained.');
- assert.equal(await page.locator('[data-food-theme]').inputValue(),'solar','The imported legacy theme should be restored.');
+ assert.equal(await page.locator('select[data-food-theme]').inputValue(),'solar','The imported legacy theme should be restored.');
  await page.locator('[data-food-open-help]').first().click();
  assert.equal(await page.locator('[data-food-help-dialog]').evaluate(dialog=>dialog.open),true);
  assert.match(await page.locator('[data-food-help-dialog]').textContent(),/six seeded services/i);
  await page.locator('[data-food-close-dialog="help"]').click();
  await page.locator('[data-food-open-settings]').first().click();
  assert.equal(await page.locator('[data-food-settings-dialog]').evaluate(dialog=>dialog.open),true);
- await page.locator('[data-food-theme]').selectOption('violet');
+ await page.locator('select[data-food-theme]').selectOption('violet');
  await page.waitForFunction(()=>document.querySelector('[data-food-prefs-status]')?.textContent?.includes('saved separately'));
  let preferenceRecords=await ownerRecords(page);
  let preferenceRecord=preferenceRecords.find(record=>record.id==='preferences');
