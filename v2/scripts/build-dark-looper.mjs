@@ -8,7 +8,7 @@ const publicPath = resolve(process.cwd(), 'public/dark-looper-app.js');
 let source = (await readFile(sourcePath, 'utf8')).replaceAll('—', '-');
 const singleElementQuery = "$('.sound-item-row', soundListContainer).forEach";
 if (!source.includes(singleElementQuery)) throw new Error('D4RK L00P3R sound-list selection contract changed.');
-source = source.replace(singleElementQuery, "$('.sound-item-row', soundListContainer).forEach");
+source = source.replace(singleElementQuery, "$$('.sound-item-row', soundListContainer).forEach");
 const brokenSingleElementQuery = /(^|[^$])\$\('\.sound-item-row',\s*soundListContainer\)\.forEach/;
 if (brokenSingleElementQuery.test(source)) throw new Error('D4RK L00P3R sound list still uses a single-element query as an array.');
 
@@ -52,7 +52,7 @@ source = source.replace('    window.setTimeout(() => {\n      padEl.classList.ad
 const remainingSingleElementQuery = /(^|[^$])\$\('\.sound-item-row',\s*soundListContainer\)\.forEach/;
 if (source.includes('—')
     || !source.includes('appListenerController.abort()')
-    || !source.includes("$('.sound-item-row', soundListContainer).forEach")
+    || !source.includes("$$('.sound-item-row', soundListContainer).forEach")
     || remainingSingleElementQuery.test(source)
     || source.includes('EventTarget.prototype.addEventListener')) {
   throw new Error('D4RK L00P3R standalone engine failed its final source checks.');
