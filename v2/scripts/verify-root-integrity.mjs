@@ -49,7 +49,7 @@ async function verifyHtmlAssetPins(htmlPath) {
     const clean = decodeURIComponent(url.split(/[?#]/, 1)[0]);
     const absolute = resolve(root, clean);
     const rel = relative(root, absolute);
-    assert.ok(rel && rel !== '..' && !rel.startsWith('..' + sep) && !absolute.startsWith(sep),
+    assert.ok(rel && rel !== '..' && !rel.startsWith('..' + sep),
       htmlPath + ' contains an unsafe local asset URL: ' + url);
     const source = await read(clean);
     const integrityTokens = integrity.trim().split(/\s+/);
