@@ -74,7 +74,7 @@
     "category": "creative-workspaces",
     "icon": "⌘",
     "featured": false,
-    "migrationNote": "Keep as a primary experience until Image Lab mode parity is verified; retain the direct legacy route."
+    "v2Path": "apps/sprite-sheet-studio/"
   },
   {
     "id": "vanta-deck",
