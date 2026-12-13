@@ -970,13 +970,21 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     const initialize=async()=>{
       try{
         const migration=await initializeFoodFoundryMigration(storage,window.localStorage);
-        const [cookbook,storedExpeditionRecord,preferencesRecord]=await Promise.all([
+        const [cookbook,storedExpeditionRecord,storedPreferencesRecord]=await Promise.all([
           storage.getRecord('cookbook'),storage.getRecord('expedition'),storage.getRecord('preferences'),
         ]);
         if(!cookbook)throw new Error('Food Foundry migration committed without its Cookbook record.');
         if(!storedExpeditionRecord)throw new Error('Food Foundry migration committed without its separate Expedition record.');
         cookbookRecord=cookbook;state=getPayloadState(cookbook);
-        expeditionRecord=storedExpeditionRecord;expeditionPayload=storedExpeditionRecord.payload;preferencesPayload=preferencesRecord?.payload||null;
+        expeditionRecord=storedExpeditionRecord;expeditionPayload=storedExpeditionRecord.payload;
+        preferencesRecord=storedPreferencesRecord;preferencesPayload=storedPreferencesRecord?.payload||null;
+        const restoredPreferences=readFoodFoundryWorkspacePreferences(preferencesPayload);
+        if(restoredPreferences)preferences=restoredPreferences;
+        else{
+          preferencesReadOnly=true;
+          setPreferencesStatus('Workspace preferences could not be verified. The stored record was left untouched and the default layout is shown.');
+        }
+        renderDesktopPreferences();
         if(!isPlainRecord(expeditionPayload)||expeditionPayload.format!=='curioid-food-foundry-expedition'||expeditionPayload.version!==1)throw new Error('The saved Food Foundry Expedition record has an unsupported format.');
         expeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.normalizeStore(expeditionPayload.store);
         const recovered=reconcileExpeditionRewards(state,expeditionStore);
