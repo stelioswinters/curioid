@@ -1162,8 +1162,8 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     const flushEconomy=async()=>{if(economySeconds>0&&!readOnly&&!disposed){economySeconds=0;await persistEconomy(state);}};
     const initialize=async()=>{
       try{
-        const migration=await initializeFoodFoundryMigration(storage,window.localStorage);
         await recoverPendingFoodFoundryRestore(storage);
+        const migration=await initializeFoodFoundryMigration(storage,window.localStorage);
         const [cookbook,storedExpeditionRecord,storedPreferencesRecord]=await Promise.all([
           storage.getRecord('cookbook'),storage.getRecord('expedition'),storage.getRecord('preferences'),
         ]);
