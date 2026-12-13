@@ -16492,7 +16492,7 @@ try {
     'duo','spark-palace','curioids','pocket-universe','one-button-ritual','last-corridor','borrowed-gravity','room-remembers','unreliable-lift','moth-census',
     'chroma-loom','chromatic-fossils','organic-errors','afterimage-studio','faultline-portrait','velvet-weather','strata-loom','motion-residue','negative-space',
     'dark-looper','frequency-garden','listening-room','orbit-choir','tide-signal',
-    'vanta-deck','devtoys','color-alchemist','type-foundry','idea-tumbler','texture-press','sprite-sheet-studio','vector-mark-studio','layout-composer','palette-extractor','gradient-atlas','contact-sheet','pixel-sort-lab','shape-composer','icon-set-studio','print-room','poster-press'
+    'vanta-deck','devtoys','color-alchemist','type-foundry','idea-tumbler','texture-press','sprite-sheet-studio','vector-mark-studio','layout-composer','palette-extractor','gradient-atlas','contact-sheet','pixel-sort-lab','shape-composer','icon-set-studio','print-room','poster-press','espen-pro'
   ]);
   const CURIOID_EGG_CATEGORY_IDS=Object.freeze(['operating-systems','strange-archives','web-experiments','tiny-games','digital-art','sound-motion','creative-tools']);
   // Frozen semantic manifest: 62 rooms + 7 collections + 31 activity milestones.
