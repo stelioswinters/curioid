@@ -788,10 +788,10 @@ export function createSoundGardenModule():ExperienceModule{
             if(disposed||paused)return;
             oscillator=audio.createOscillator();oscillator.type=val('listening-tone') as OscillatorType;
             oscillator.frequency.value=pitch();oscillator.connect(filter!);oscillator.start();
-            active=true;updateAudio();signalLabel.textContent='SYNTHETIC AUDIO ACTIVE';
+            active=true;updateAudio();updateLabels();signalLabel.textContent='SYNTHETIC AUDIO ACTIVE';
             status.textContent='Sound is on. A quiet local oscillator is driving the visual signal.';
           }catch(error){
-            active=true;signalLabel.textContent='VISUAL SIGNAL ACTIVE';
+            active=true;updateLabels();signalLabel.textContent='VISUAL SIGNAL ACTIVE';
             status.textContent='Audio could not start: '+String(error instanceof Error?error.message:error).slice(0,110)+'. The visual signal remains available.';
           }
           renderer.redraw();
