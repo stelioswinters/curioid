@@ -43,6 +43,7 @@ const sources = new Map([
   [FOOD_FOUNDRY_LEGACY_KEYS.theme, 'solar'],
   [FOOD_FOUNDRY_LEGACY_KEYS.iconLayout, layout],
 ]);
+const originalSources = [...sources.entries()];
 const reads: string[] = [];
 const readonlyStorage = {
   getItem(key: string) {
@@ -89,7 +90,7 @@ assert.deepEqual(FOOD_FOUNDRY_MANIFEST.storage.legacySources?.map(source => sour
 
 const snapshot = readFoodFoundryLegacySources(readonlyStorage);
 assert.deepEqual(reads, Object.values(FOOD_FOUNDRY_LEGACY_KEYS), 'Only the four exact Food Foundry keys may be read.');
-assert.deepEqual([...sources.entries()], [...sources.entries()], 'The original legacy values remain available.');
+assert.deepEqual([...sources.entries()], originalSources, 'The original legacy values remain byte-for-byte unchanged.');
 const plan = prepareFoodFoundryMigration(snapshot, 1700000000000);
 assert.equal(plan.sourceFormat, 'v2', 'The current v2 save takes precedence when both legacy generations exist.');
 assert.ok(plan.migrationId.startsWith('food-foundry-readonly-'));
@@ -154,7 +155,11 @@ const damagedSource = { getItem(key: string) { return key === FOOD_FOUNDRY_LEGAC
 await assert.rejects(() => initializeFoodFoundryMigration(damagedStorage.storage, damagedSource), /malformed JSON/);
 assert.equal(damagedStorage.writes.length, 0, 'Malformed legacy data must fail closed before creating new records.');
 
-const unsupported = { getItem() { return '{}'; } };
-assert.throws(() => readFoodFoundryLegacySources(unsupported), /not in the CURIOID 2.0 read-only allowlist/);
+assert.throws(() => prepareFoodFoundryMigration({
+  [FOOD_FOUNDRY_LEGACY_KEYS.current]: '{}',
+  [FOOD_FOUNDRY_LEGACY_KEYS.previous]: null,
+  [FOOD_FOUNDRY_LEGACY_KEYS.theme]: null,
+  [FOOD_FOUNDRY_LEGACY_KEYS.iconLayout]: null,
+}), /unsupported or incomplete version 2 format/);
 
 console.log('Food Foundry 2.1 migration contracts passed: canonical owner, read-only v2/v1 sources, bounded validation, separate Expedition and preferences records, resumable idempotent journal and fail-closed recovery.');
