@@ -136,7 +136,7 @@
   {
     "id": "threshold",
     "title": "Threshold",
-    "description": "Read two silent automata, manage Coherence and climb twelve sectors by releasing cards in strict ascending order.",
+    "description": "Read two silent automata, manage Coherence and climb endless levels. The number range starts at 100 and increases by 10 after each clear.",
     "category": "games",
     "icon": "▱",
     "featured": false,
