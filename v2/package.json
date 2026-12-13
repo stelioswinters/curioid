@@ -83,7 +83,8 @@
     "check:food-foundry": "node --experimental-strip-types scripts/verify-food-foundry.mjs",
     "build:food-foundry": "node scripts/build-food-foundry.mjs",
     "check:food-foundry-browser": "node scripts/verify-food-foundry-browser.mjs",
-    "check:nested-modes-browser": "node scripts/verify-nested-modes-browser.mjs"
+    "check:nested-modes-browser": "node scripts/verify-nested-modes-browser.mjs",
+    "check:root-integrity": "node scripts/verify-root-integrity.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.4",
