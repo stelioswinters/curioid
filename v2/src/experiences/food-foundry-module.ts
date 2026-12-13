@@ -920,6 +920,11 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
           expedition:plan.expedition,
           preferences:plan.preferences,
         };
+        const preparedState=getPayloadState({payload:target.cookbook} as StoredRecord);
+        const expeditionPayloadRecord=target.expedition as Record<string,unknown>;
+        const preparedExpeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.normalizeStore(expeditionPayloadRecord.store);
+        const preparedPreferences=readFoodFoundryWorkspacePreferences(target.preferences);
+        if(!preparedPreferences)throw new Error('The selected recovery file contains workspace preferences that failed final validation.');
         const before={
           cookbook:{updatedAt:oldCookbook.updatedAt,payload:oldCookbook.payload},
           expedition:{updatedAt:oldExpedition.updatedAt,payload:oldExpedition.payload},
@@ -949,13 +954,10 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
             format:'curioid-food-foundry-restore-journal',version:1,transactionId,status:'committed',committedAt:new Date().toISOString(),
           });
           if(!journalCommitted)throw new Error('The restore journal could not be committed after the three records were saved.');
-          cookbookRecord=nextCookbook;state=getPayloadState(nextCookbook);
-          expeditionRecord=nextExpedition;expeditionPayload=nextExpedition.payload;
-          expeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.normalizeStore((nextExpedition.payload as Record<string,unknown>).store);
+          cookbookRecord=nextCookbook;state=preparedState;
+          expeditionRecord=nextExpedition;expeditionPayload=nextExpedition.payload;expeditionStore=preparedExpeditionStore;
           preferencesRecord=nextPreferences;preferencesPayload=nextPreferences.payload;
-          const restored=readFoodFoundryWorkspacePreferences(preferencesPayload);
-          if(!restored)throw new Error('The restored preferences failed their final validation.');
-          preferences=restored;preferencesReadOnly=false;pendingWorkspacePreferences=null;selected=[];
+          preferences=preparedPreferences;preferencesReadOnly=false;pendingWorkspacePreferences=null;selected=[];
           pendingBackupPlan=null;backupFileInput.value='';backupRestoreButton.disabled=true;
           backupStatus.textContent='Backup restored successfully. Cookbook, Expedition and preferences now match the selected recovery file.';
           render();setStatus('Food Foundry backup restored. All three owner-scoped records were saved and the restore journal was committed.','good');
