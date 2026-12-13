@@ -5,11 +5,12 @@ type GardenOutcome =
   | { ok:true; serialized:string; next:Plant[] }
   | { ok:false; reason:'disposed'|'conflict'|'verify-failed'|'lock-unavailable'|'too-large'|'no-change'; current?:string|null };
 type Runtime = { dispose():void|Promise<void>; pause?():void; resume?():void; redraw?():void };
+type WordPronunciation = { word:string; phones:string[]; ipa:string; ipaDialect:string; syllables:number; stress:string; onset:string; rhymeKey:string };
 type SoundGardenWindow = Window & {
   webkitAudioContext?: typeof AudioContext;
   CURIOID_PROJECT_ASSET_BASE_URL?: string;
   CURIOID_WORD_DATA_READY?: Promise<boolean>;
-  CURIOID_WORD_INTELLIGENCE?: { lookup(word:string):{word:string;syllables:number;stress:string}|null };
+  CURIOID_WORD_INTELLIGENCE?: { lookup(word:string):WordPronunciation|null };
 };
 
 const SAVE_KEY='curioid-frequency-garden-v2';
@@ -128,7 +129,7 @@ function audioConstructor():typeof AudioContext|undefined{
 
 export function createSoundGardenModule():ExperienceModule{
   return{
-    mount(context:ExperienceContext){
+    async mount(context:ExperienceContext){
       const root=context.root;
       const tabs=root.querySelector<HTMLElement>('[data-sg-tabs]');
       const panel=root.querySelector<HTMLElement>('[data-sg-panel]');
@@ -360,7 +361,7 @@ export function createSoundGardenModule():ExperienceModule{
                 },
                 isActive:()=>!disposed&&!signal.aborted
               });
-              if(result.reason==='disposed')return false;
+              if(!result.ok&&result.reason==='disposed')return false;
               if(result.ok){
                 raw=result.serialized;plants=result.next;updateCount();
                 setStatus('GARDEN SAVED / The current plants are stored in this browser.','good');
@@ -418,7 +419,7 @@ export function createSoundGardenModule():ExperienceModule{
               createNext:()=>DEFAULT_PLANTS.map(item=>({...item})),
               isActive:()=>!disposed&&!signal.aborted
             });
-            if(result.reason==='disposed')return;
+            if(!result.ok&&result.reason==='disposed')return;
             if(result.ok){
               raw=result.serialized;plants=result.next;readOnly=false;
               recoveryRaw=null;recoveryAllowed=false;recoveryExported=false;storageReadable=true;
@@ -472,7 +473,7 @@ export function createSoundGardenModule():ExperienceModule{
             ctx.beginPath();ctx.ellipse(cx,cy,28+index*34+pulse,17+index*20+pulse*.6,0,0,Math.PI*2);ctx.stroke();
           }
           plants.forEach(plant=>{
-            const phase=plant.phase||0,size=plant.size??1,petals=plant.petals??8;
+            const phase=plant.phase||0,size=plant.size??1;
             const sway=reducedMotion.matches?0:Math.sin(time*.8+phase)*.13;
             const pulse=reducedMotion.matches?1:1+Math.sin(time*2.1+phase)*.18;
             ctx.save();ctx.translate(plant.x*width,plant.y*height);ctx.rotate(sway);
@@ -568,7 +569,7 @@ export function createSoundGardenModule():ExperienceModule{
           try{
             const lexicon=await ensureLexicon();
             if(disposed||signal.aborted||revision!==phraseRevision)return;
-            const words=[...new Set(tokens)].map(word=>lexicon.lookup(word)).filter((item):item is {word:string;syllables:number;stress:string}=>Boolean(item&&item.syllables>0));
+            const words=[...new Set(tokens)].map(word=>lexicon.lookup(word)).filter((item):item is WordPronunciation=>item!==null&&item.syllables>0);
             if(!words.length){phraseStatus.textContent='No words in that phrase matched the local pronunciation register.';return;}
             const chosen=words.slice(0,Math.max(0,20-plants.length));
             if(!chosen.length){phraseStatus.textContent='The garden is full. Clear a few blooms before growing a phrase.';return;}
@@ -967,7 +968,7 @@ export function createSoundGardenModule():ExperienceModule{
           if(lfo)lfo.frequency.setTargetAtTime(.04+value.drift*.23,audio.currentTime,.1);
           filter.frequency.setTargetAtTime(900+value.undertow*2800,audio.currentTime,.12);
         };
-        const renderer=makeRenderer(canvas,(ctx,width,height,time,delta)=>{
+        const renderer=makeRenderer(canvas,(ctx,width,height,_time,delta)=>{
           const value=values();phase+=delta*value.drift*(playing?1.8:.34)*(reducedMotion.matches?.12:1);
           ctx.fillStyle='#10131a';ctx.fillRect(0,0,width,height);
           ctx.strokeStyle='rgba(255,255,255,.07)';ctx.beginPath();ctx.moveTo(0,height*.5);ctx.lineTo(width,height*.5);ctx.stroke();
