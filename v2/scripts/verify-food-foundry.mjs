@@ -4,9 +4,10 @@ import {
   FOOD_FOUNDRY_MANIFEST,
   initializeFoodFoundryMigration,
   prepareFoodFoundryMigration,
+  prepareFoodFoundryBackupImport,
   readFoodFoundryLegacySources,
 } from '../src/experiences/food-foundry-core.ts';
-import { FOOD_FOUNDRY_INGREDIENT_COUNT, FOOD_FOUNDRY_RECIPE_COUNT, addFoodFoundryCustomIngredient, buyFoodFoundryKitchenRule, buyFoodFoundryLineCookUpgrade, buyFoodFoundryRuleSlot, chooseNextFoodFoundryKitchenNote, combineFoodFoundryItems, createFoodFoundryBaseItems, createFoodFoundryDiscoveryState, equipFoodFoundryKitchenRule, foodFoundryAuthoredRecipeForPair, foodFoundryFlavorRate, foodFoundryPantryUnlockCost, tickFoodFoundryFlavor, unequipFoodFoundryKitchenRule, unlockFoodFoundryIngredient } from '../src/experiences/food-foundry-discovery.ts';
+import { FOOD_FOUNDRY_INGREDIENT_COUNT, FOOD_FOUNDRY_RECIPE_COUNT, addFoodFoundryCustomIngredient, buyFoodFoundryKitchenRule, buyFoodFoundryLineCookUpgrade, buyFoodFoundryRuleSlot, chooseNextFoodFoundryKitchenNote, combineFoodFoundryItems, createFoodFoundryBaseItems, createFoodFoundryDiscoveryState, equipFoodFoundryKitchenRule, foodFoundryAuthoredRecipeForPair, foodFoundryFlavorRate, foodFoundryPantryUnlockCost, tickFoodFoundryFlavor, unlockFoodFoundryIngredient } from '../src/experiences/food-foundry-discovery.ts';
 import { FOOD_FOUNDRY_EXPEDITION_ENGINE } from '../src/experiences/food-foundry-expedition-engine.js';
 
 const v2State = {
@@ -101,6 +102,26 @@ assert.deepEqual(plan.expedition.store.completedRuns, ['service-001']);
 assert.deepEqual(plan.expedition.store.rewardLedger, v2State.expedition.rewardLedger);
 assert.equal(plan.preferences.preferences.theme, 'solar');
 assert.deepEqual(plan.preferences.preferences.iconLayout.mode, 'free');
+
+const portableBackup = {
+  format:'curioid-food-foundry-workspace-export',
+  version:1,
+  exportedAt:new Date(1700000000000).toISOString(),
+  cookbook:plan.cookbook.state,
+  expedition:plan.expedition,
+  preferences:plan.preferences,
+};
+const importedBackup = prepareFoodFoundryBackupImport(portableBackup,1700000000000);
+assert.deepEqual(importedBackup.cookbook.state,plan.cookbook.state);
+assert.deepEqual(importedBackup.expedition.store,plan.expedition.store);
+assert.deepEqual(importedBackup.preferences.preferences,plan.preferences.preferences);
+assert.ok(importedBackup.migrationId.startsWith('food-foundry-backup-'));
+assert.equal(importedBackup.cookbook.state.expedition,undefined,'Backup import keeps Expedition outside Cookbook ownership.');
+assert.throws(()=>prepareFoodFoundryBackupImport({...portableBackup,format:'other-app-export'}),/not a supported Food Foundry/);
+assert.throws(()=>prepareFoodFoundryBackupImport({...portableBackup,exportedAt:'not-a-date'}),/invalid export date/);
+assert.throws(()=>prepareFoodFoundryBackupImport({...portableBackup,cookbook:{...portableBackup.cookbook,version:99}}),/unsupported or incomplete version 2 format/);
+assert.throws(()=>prepareFoodFoundryBackupImport({...portableBackup,expedition:{...portableBackup.expedition,version:99}}),/not a supported Food Foundry/);
+assert.throws(()=>prepareFoodFoundryBackupImport({...portableBackup,preferences:{...portableBackup.preferences,preferences:{theme:'solar',iconLayout:{mode:'free',positions:{pantry:{x:120,y:20}}}}}}),/invalid position/);
 
 const {storage, records, writes} = makeStorage();
 const migrated = await initializeFoodFoundryMigration(storage, readonlyStorage, 1700000000000);
