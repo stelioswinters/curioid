@@ -1,12 +1,12 @@
 # CURIOID 2.0 Development Handover
 
-**Checkpoint:** 12 December 2026, Europe/Athens  
+**Checkpoint:** 13 December 2026, Europe/Athens  
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
-**Latest CI-verified application and browser-test commit:** `7fe558b00207b2f904ecfd19580855cb60663807`
+**Latest application source head:** `e6741c877e76568a06774f3266562480710be3a2` (full exact-head CI pending)
 
-This is the sole active implementation checkpoint. Superseded status diaries and repeated test histories have been removed. Git retains source and commit history.
+This is the sole active implementation checkpoint. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
 ## 1. Repository and release boundary
 
@@ -17,16 +17,37 @@ This is the sole active implementation checkpoint. Superseded status diaries and
 - PR #56 is the sole active rebuild review. Its current base ref is `main` (the PR API base SHA is `3855c3527db6b5ea1d71f32cba907b728f1c86a5`) and its current head is the synchronized rebuild branch. Keep it open and unmerged until all applicable acceptance gates pass.
 - No production merge/deployment, Pages configuration change, DNS/Cloudflare change, cache purge, visitor storage access or real visitor-data operation is part of this checkpoint.
 
-## 2. Current exact-head acceptance
+## 2. Latest exact-head acceptance
 
-Both exact-head workflows completed all **47 steps successfully** for application and browser-test commit `7fe558b00207b2f904ecfd19580855cb60663807`:
+The latest application source head at this checkpoint is
+`e6741c877e76568a06774f3266562480710be3a2`.
 
-- Push workflow: [49021755349](https://github.com/stelioswinters/curioid/actions/runs/49021755349)
-- Pull-request workflow: [49021760089](https://github.com/stelioswinters/curioid/actions/runs/49021760089)
-
-The complete workflow passed strict TypeScript and Astro checks, static build, canonical registry and route contracts, configured app browser suites, storage and restore, service-worker/offline preservation, automated DUO Online invitation/move/reconnect, Espen Pro project/editor tests, all five imported games, Face Machine, KINETA, and responsive captures at desktop, laptop, tablet and phone sizes. KINETA's dedicated Chromium test passed all six modes, read-only champion and Stride Trial migration, original browser-record preservation, champion save, malformed-data fail-closed recovery, and phone layout.
-
-The Face Machine browser verifier also received a test-only selector correction: it now targets the named page heading rather than an ambiguous generic `h1`. Its app implementation was not changed by that correction.
+- Push workflow [49047075001](https://github.com/stelioswinters/curioid/actions/runs/49047075001)
+  was in progress and PR workflow
+  [49047077001](https://github.com/stelioswinters/curioid/actions/runs/49047077001)
+  was queued when this checkpoint was recorded.
+- Exact-head full acceptance is PENDING. Do not mark the candidate CI-verified
+  until both workflows finish successfully on the final application source.
+- Earlier workflows on head `685f7459871c426d09f273a6a89b1c65cea7e80b`
+  failed in the Field Notes browser suite for test-harness reasons:
+  1. The test treated the text "NOT INSTALLED" as if installation had finished.
+     Commit `685f7459871c426d09f273a6a89b1c65cea7e80b` now waits for the exact
+     installed placement state and asserts that Open becomes enabled.
+  2. The browser test seed ran in every frame and attempted to read
+     localStorage inside intentionally opaque Sandbox previews. Commit
+     `93f8332eaed4ff4148c5de959ce0c1618048836e` restricts the seed to the
+     top-level test page. The preview sandbox remains without same-origin
+     permission. Neither correction weakens product assertions.
+- The previous exact-head KINETA workflows
+  [49021755349](https://github.com/stelioswinters/curioid/actions/runs/49021755349)
+  and
+  [49021760089](https://github.com/stelioswinters/curioid/actions/runs/49021760089)
+  passed all 47 steps on source
+  `7fe558b00207b2f904ecfd19580855cb60663807`. This remains valid evidence for
+  the KINETA batch only, not for the newer source head.
+- The Threshold unit/browser checks and the complete 2.1 foundation batch are
+  included in the pending exact-head workflow. Do not infer success from the
+  fact that the source files are committed.
 
 ## 3. Implemented foundation
 
@@ -37,6 +58,10 @@ The Face Machine browser verifier also received a test-only selector correction:
 - Typed app manifests and lifecycle host cover ownership checks, duplicate-mount prevention, pause/resume/save, abort handling, cleanup and failed-mount recovery.
 - IndexedDB and OPFS storage foundations, revision-protected app writes, content-addressed asset storage, versioned backup/restore and synthetic recovery tests are implemented.
 - Same-path service-worker transition and offline-preservation coverage is implemented.
+- The active branch includes recent CURIOID 2.1 foundation-alignment work for
+  the canonical presentation-role map, four-card featured turns, Doors98
+  settings acceptance and the safe Sandbox Field Notes module placement flow.
+  The full combined batch remains provisional until exact-head CI passes.
 - KINETA // HYPERION is integrated as a standalone CURIOID 2.1 experience with its original six-mode simulation, generated app entry, dedicated route, owner-scoped IndexedDB workspace and read-only legacy migration. Its exact-head unit, build and Chromium checks passed in both 47-step workflows above.
 
 ## 4. Accepted app migration scopes
@@ -83,13 +108,52 @@ Do not reopen these accepted batches without a concrete new defect or requiremen
 
 These accepted scopes do not mean every legacy app or feature has full parity. Human visual and physical-device acceptance remain separate gates.
 
+### Threshold infinite progression: implemented, CI pending
+
+- Stable app ID and route remain `threshold` and
+  `/curioid/apps/threshold/`. Storage owner and namespace remain
+  `threshold` and `threshold/workspace`; the AppStorage record envelope
+  schema remains unchanged.
+- Level 1 starts with numbers 1-100. Every completed level raises the maximum
+  by 10. A broken sequence costs one Coherence and returns the run to Level 1
+  with the range reset to 1-100. There is no final level or terminal victory.
+- The deck, move validation, corridor telemetry and bot range tells scale with
+  the current level. Existing anomalies recur on a 12-level cycle.
+- Workspace payload v1 career fields `bestSector` and `sectorsCleared`
+  normalize to v2 `bestLevel` and `levelsCleared`. Preferences, run totals,
+  wins, defeats, card totals and coherence are retained. The validator fails
+  closed for malformed records.
+- The original standalone edition remains available as fallback.
+- Focused assertions cover levels beyond the former limit, +10 progression,
+  range validation, unique dealing, legacy-profile migration and reset HUD
+  state. The latest full workflow result is pending.
+
 ## 5. Next implementation queue
 
-1. **Next: bounded CURIOID 2.1 foundation-alignment batch.** Implement Audio & Music as the catalogue category while preserving the LISTEN action; Basic/Expert Experience Level inside the settings cog with Basic default; preserve existing homepage intent buttons and time-based choices; expand the featured pool while showing four cards per desktop turn; simplify the homepage/sidebar/settings hierarchy; establish canonical presentation roles; and finish the Sandbox optional-module registry plus safe module hosting. Keep the approved homepage identity and existing useful functionality intact.
-2. Continue remaining portfolio migration and route/feature parity across the 54 primary experiences and 15 nested modes. Select each app family using its real source complexity and dependencies.
-3. Complete product-level human acceptance for Food Foundry, Spark Palace and DUO. Review Food Foundry's non-punitive Discovery Lab and deterministic roguelite Expedition; keep Spark Palace retention/currency clear and low-maintenance; finish DUO's complete catalogue and physical two-device online acceptance.
-4. Complete human visual, keyboard, screen-reader and touch review, real-device performance/memory profiling, offline/update, backup/restore, security and owner-side hosting verification.
-5. Produce the final full-source ZIP and SHA-256 from the exact accepted release commit only after release gates and rollback preparation. Merge and production cutover remain separate, explicitly authorized actions.
+1. **Finish exact-head acceptance for application source**
+   `e6741c877e76568a06774f3266562480710be3a2`. Read the active push/PR
+   workflow results once. If both pass, close this batch as CI-verified and
+   do not reopen it without a concrete regression. If a failure remains,
+   fix its root cause in one bounded batch and require fresh exact-head runs.
+2. **Next feature: Food Foundry / Nourish 2.1 migration.** Its canonical ID is
+   `food-alchemy` and it remains legacy-only in the games catalogue because
+   the current entry has no `v2Path`. Preserve the non-punitive Discovery
+   Lab, ingredient discoveries, recipe records, pantry, trash recovery,
+   Kitchen Market progression and preferences. Port the separate deterministic
+   six-day roguelite Expedition engine without coupling it to open-ended
+   discovery. Read legacy keys `curioid-food-foundry-v2` and
+   `curioid-food-foundry-v1` without deleting or rewriting their original
+   bytes. Fail closed on malformed data and retain the original route until
+   full feature and save-data parity is accepted.
+3. Continue remaining portfolio route and feature parity across the 54
+   canonical primary IDs and 15 nested modes, selecting apps by their actual
+   source dependencies and migration complexity.
+4. Complete Spark Palace's simple, low-maintenance retention loop and DUO's
+   game catalogue/mobile presentation. Physical two-device DUO testing and
+   human balance/enjoyment testing remain separate acceptance gates.
+5. Complete accessibility, visual, real-device performance, offline/update,
+   backup/restore, security, hosting and rollback gates. Generate the final
+   source ZIP and checksum only from an accepted release commit.
 
 ## 6. Open human and release gates
 
