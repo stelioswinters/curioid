@@ -24,8 +24,8 @@ try {
   await page.locator('[data-action="idea-tumble"]').click();
   assert.match((await page.locator('[data-idea-pitch]').textContent()) || '', /pocket-sized museum/i);
   assert.match((await page.locator('[data-idea-method-label]').textContent()) || '', /scamper/i);
-  assert.ok((await page.locator('[data-idea-first]').textContent())!.length > 8);
-  assert.ok((await page.locator('[data-idea-test]').textContent())!.length > 8);
+  assert.ok(((await page.locator('[data-idea-first]').textContent()) ?? '').length > 8);
+  assert.ok(((await page.locator('[data-idea-test]').textContent()) ?? '').length > 8);
   await page.locator('[data-action="idea-sound"]').click();
   assert.match((await page.locator('[data-idea-status]').textContent()) || '', /Sound echoes for/);
   await page.locator('[data-action="idea-save"]').click();

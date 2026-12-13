@@ -151,12 +151,6 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
         if (recoveryRaw === null) return;
         downloadJson({ source: recoverySource, recoveredAt: new Date().toISOString(), raw: recoveryRaw }, 'idea-tumbler-recovery.json');
       };
-      const readCollection = async (): Promise<IdeaCollection> => {
-        const latest = await storage.getRecord(RECORD_ID);
-        if (!latest) return createIdeaCollection();
-        record = latest;
-        return validateIdeaCollection(latest.payload);
-      };
       const commitCollection = async (next: IdeaCollection): Promise<void> => {
         if (readOnly) throw new Error('The saved collection is read-only. Export its recovery copy before editing.');
         if (ideaByteLength(JSON.stringify(next)) > MAX_BYTES) throw new RangeError('The saved collection would exceed 64 KB.');
