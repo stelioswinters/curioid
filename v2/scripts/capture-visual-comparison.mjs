@@ -174,7 +174,12 @@ try {
       if ((await page.locator('.basic-mode-shortcuts a[href="/curioid/apps/field-notes/"]').count()) !== 1) throw new Error('Field Notes shortcut is missing from Basic mode.');
       if ((await page.locator('.workshop-card[open]').count()) !== 0) throw new Error('Connected workshops must start collapsed.');
       if ((await page.locator('[data-experience-card]').count()) !== 54) throw new Error('The collapsed catalogue must still retain all 54 primary experience cards.');
+      const settings = page.locator('#homepage-settings');
+      if (!(await settings.evaluate(element => element.open))) {
+        await settings.locator('summary').click();
+      }
       await page.locator('#homepage-mode-advanced').click();
+      if (await settings.evaluate(element => element.open)) throw new Error('Selecting Expert mode through Settings should close the menu.');
       if (await catalogue.isHidden()) throw new Error('Advanced mode did not reveal the full catalogue.');
       if ((await page.locator('[data-advanced-section]:not([hidden])').count()) !== 4) throw new Error('Advanced mode did not reveal all four additional homepage panels.');
       const featuredGroups = await page.locator('.featured-turn').count();
