@@ -199,9 +199,16 @@ export function createFoodFoundryDiscoveryState(migratedState?: Partial<FoodFoun
     version:2,known:['bacon','apple'],items:{},pairs:{},log:[],xp:0,
     game:{schemaVersion:1,flavor:0,lifetimeFlavor:0,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:[],equippedRules:[],paidPairs:[],claimedMilestones:[],note:{families:kitchenNotes[0].slice(),complete:false},lastPayout:0},
   };
+  const sourceGame = migratedState?.game || defaults.game!;
   return { ...defaults, ...(migratedState || {}), items:{ ...defaults.items,...(migratedState?.items || {}) },
     pairs:{ ...defaults.pairs,...(migratedState?.pairs || {}) },known:[...new Set(['bacon','apple',...(migratedState?.known || [])])],
-    log:[...(migratedState?.log || [])].slice(-250), game:{ ...defaults.game!, ...(migratedState?.game || {}) } as FoodFoundryKitchenGame };
+    log:[...(migratedState?.log || [])].slice(-250),
+    game:{
+      ...defaults.game!, ...sourceGame,
+      ownedRules:[...sourceGame.ownedRules],equippedRules:[...sourceGame.equippedRules],
+      paidPairs:[...sourceGame.paidPairs],claimedMilestones:[...sourceGame.claimedMilestones],
+      note:{ ...sourceGame.note, families:[...sourceGame.note.families] },
+    } };
 }
 export function foodFoundryAuthoredRecipeForPair(a: string, b: string): FoodRecipeDefinition | null {
   return recipeByPair.get(foodFoundryPairKey(a,b)) || null;
@@ -293,12 +300,19 @@ export function combineFoodFoundryItems(input: FoodFoundryDiscoveryState, firstI
   };
   if (!authored) { item.family='experiment';item.kind='experiment'; }
   if (item.kind==='dish') item.flavorProfile=flavorProfileForItem(input,item);
+  const currentGame = input.game || createFoodFoundryDiscoveryState().game!;
   const next: FoodFoundryDiscoveryState = {
     ...input,
     items:{ ...input.items,[id]:item },
     known:[...input.known,id],
     pairs:{ ...input.pairs,[pair]:id },
     log:[...input.log,{ a:firstId,b:secondId,result:id,at:now,xp:authored?(rarity==='rare'?25:rarity==='uncommon'?15:10):2,baseXp:authored?(rarity==='rare'?25:rarity==='uncommon'?15:10):2,dailyBonus:0,flavor:0,rarity }].slice(-250),
+    game:{
+      ...currentGame,
+      ownedRules:[...currentGame.ownedRules],equippedRules:[...currentGame.equippedRules],
+      paidPairs:[...currentGame.paidPairs],claimedMilestones:[...currentGame.claimedMilestones],
+      note:{ ...currentGame.note, families:[...currentGame.note.families] },
+    },
   };
   const xpGain = authored ? (rarity==='rare'?25:rarity==='uncommon'?15:10) : 2;
   next.xp = Math.max(0,Math.min(1_000_000_000,input.xp+xpGain));
