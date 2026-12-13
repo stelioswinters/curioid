@@ -6,11 +6,16 @@ const browser = await chromium.launch({ headless: true });
 const errors = [];
 function watch(page, label) {
   page.on('pageerror', error => errors.push(label + ': ' + error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(label + ' console: ' + message.text());
+  });
 }
 async function openProject(page, id, selector) {
-  const response = await page.goto(base + 'index.html#curioid=' + encodeURIComponent(id), { waitUntil: 'domcontentloaded' });
+  const response = await page.goto(base, { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200, id + ' must return HTTP 200.');
-  await page.locator(selector).waitFor({ state: 'visible', timeout: 20000 });
+  await page.waitForFunction(() => typeof window.CurioidNavigateToProject === 'function', null, { timeout: 30000 });
+  await page.evaluate(projectId => window.CurioidNavigateToProject(projectId), id);
+  await page.locator(selector).waitFor({ state: 'visible', timeout: 30000 });
 }
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 980 }, serviceWorkers: 'block', acceptDownloads: true });
