@@ -29,6 +29,15 @@ async function openProject(page, id, selector) {
   await page.evaluate(projectId => window.CurioidNavigateToProject(projectId), id);
   try {
     await page.locator(selector).waitFor({ state: 'visible', timeout: 12000 });
+    // First-visit onboarding notes are global to the site, not part of an app.
+    // Close them in this isolated test profile so they cannot intercept app
+    // controls after the app has mounted.
+    await page.evaluate(() => {
+      for (const dialog of document.querySelectorAll('dialog[open]')) {
+        try { dialog.close?.(); } catch (_) {}
+        dialog.removeAttribute('open');
+      }
+    });
   } catch (error) {
     const state = await page.evaluate(projectId => {
       const room = document.getElementById('room-' + projectId);
