@@ -33,56 +33,58 @@ lifecycle-managed workspace. Existing direct child-mode URLs remain supported.
 Frequency Garden preserves `curioid-frequency-garden-v2` and its original
 raw-array save format. Web Locks compare-before-write, bounded validation,
 conflict/read-only state, recovery export and explicit replacement are retained.
-Existing blooms play when touched; tapping soil plants a new bloom. The local
-pronunciation dictionary is pinned and loaded only when phrase planting is used.
-
-Listening Room synthesizes audio locally and never requests microphone access.
+Listening Room synthesizes audio locally without requesting microphone access.
 Orbit Choir and Tide Signal retain separate instruments. Audio contexts and
 rendering resources are disposed when modes change. Reduced motion, responsive
 layout, keyboard tabs and live status labels are included.
 
-Current application/test source: `ee38fe5de67c4b6d938439492d5edccec5947b26`.
-Exact-head CI is pending. See the latest development handover for the active
-workflow IDs and the precise verification status.
+Exact application source `632bed40a1edad5e0565bd5558bb702e42f9cbb7` passed
+push workflow `49168981259` and pull-request workflow `49168986844`, both
+64/64 steps. Sound Garden's complete desktop/phone Chromium acceptance passed.
+Human review and physical-device acceptance remain separate.
 
 ## STRATUM V 2.1 standalone game/instrument
 
-STRATUM V is included as a dedicated Games catalogue entry at
-`/curioid/apps/stratum-v/`, with stable ID `stratum-v`. It remains an
-experimental sound/visual instrument rather than a score/level game.
+STRATUM V is a dedicated Games entry at `/curioid/apps/stratum-v/`, stable ID
+`stratum-v`. It remains an experimental sound/visual instrument, not a
+score/level game. The source retains five relic voices, vowel formants, its
+eerie semitone scale, Morph and Shepard/Risset depth, spatial movement, phase
+stages, Mimic, Scale Grid, Grain Freeze, hall space, master gain and a
+four-second tape loop. The build adapter reconstructs the exact source from
+Brotli chunks and checks the reviewed SHA-256 and UTF-8 byte size.
 
-The upgraded source retains its five relic voices, vowel formant interpolation,
-eerie semitone scale, Morph and Shepard/Risset depth, spatial voice movement,
-phase stages, Mimic, Scale Grid, Grain Freeze, hall space, master gain and
-four-second tape recording/loop playback. It adds accessible canvas instructions
-and application semantics, voice labels and pressed states, keyboard voice
-movement/mute, responsive phone controls, visible keyboard focus, touch-safe
-canvas interaction, reduced-motion pacing and lower-cost 2D rendering.
+Accessibility and lifecycle improvements include canvas instructions and
+application semantics, labeled voice controls, keyboard movement/mute,
+responsive phone controls, visible keyboard focus, touch-safe interaction,
+reduced-motion pacing, hidden-tab pause and audio/render disposal.
 
-Rendering and audio now pause when the document is hidden. BFCache page
-transitions suspend and resume safely; permanent page disposal aborts app-owned
-listeners, cancels rendering, closes the AudioContext and releases
-AudioWorklet resources. Tape data is in-memory only. The game adds no
-microphone permission, remote dependency, user-data persistence or account
-requirement.
+Exact application source `632bed40a1edad5e0565bd5558bb702e42f9cbb7` passed
+both `49168981259` and `49168986844`, each 64/64 steps. The STRATUM V
+Chromium acceptance passed in both workflows. The active catalogue contains
+56 primary experiences and 19 Games. STRATUM V is not featured.
 
-A deterministic Brotli build adapter reconstructs the exact asset at
-`public/games/stratum-v.html` and verifies the reviewed source checksum.
+## Spark Palace 2.1 standalone arcade and Daily Spark
 
-The Games inventory now contains 19 entries and the active primary catalogue
-contains 56 experiences. STRATUM V is not featured and does not displace
-existing featured-card turns. Exact-head browser and full CI status must be
-confirmed in the latest GitHub handover before marking it verified.
+Spark Palace retains stable ID `spark-palace`, featured status and Games
+category at `/curioid/apps/spark-palace/`. Its 2.1 build preserves the
+original arcade, run adapter, vault artwork, Palace wallet and shared Field
+Notes service. The original source documents remain unchanged.
 
+The parent route hosts the game in an opaque-origin script sandbox and
+authenticates its MessageChannel with a 256-bit random host token. The original
+House Chips, profile and expedition keys remain unchanged. The version 1
+wallet schema and starting balance are preserved, and site Sparks remains
+independent.
 
+Daily Spark is an optional +100 House Chips claim once per local calendar day.
+The date-scoped transaction and separate marker use the existing Palace wallet
+Web Lock, verify both writes and roll back safely if persistence fails. No
+streaks, reminders or daily chores are introduced. Optional discoveries still
+file into the shared Field Notes registry.
 
-STRATUM V is now a standalone 2.1 Games experience at
-`/curioid/apps/stratum-v/`, stable ID `stratum-v`. It preserves its five
-relic voices, vowel formants, Shepard depth, spatial controls, Grain Freeze,
-hall space, Mimic, Scale Grid and in-memory tape recorder/loop. The integration
-adds keyboard and screen-reader access, responsive touch controls, reduced
-motion and lifecycle-managed audio/rendering. It does not persist tape data,
-request microphone access or load remote runtime assets.
-
-The active catalogue now contains 56 primary experiences and 19 Games.
-STRATUM V is not featured, preserving the existing featured turns.
+The exact application source `632bed40a1edad5e0565bd5558bb702e42f9cbb7`
+passed push workflow `49168981259` and pull-request workflow
+`49168986844`, both 64/64 steps. Chromium acceptance passed the wallet
+handshake, initial 1,000-chip balance, one +100 claim, duplicate prevention
+after reload, independent site Sparks and phone layout. Human reward balance
+and retention review remains open.

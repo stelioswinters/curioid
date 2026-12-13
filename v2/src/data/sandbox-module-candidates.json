@@ -16,20 +16,6 @@
       "reason": "Assess additional notes, tasks and bookmarks surfaces separately from the verified Field Notes module."
     },
     {
-      "id": "creator-workbench",
-      "sourceExperienceId": "aura-synthesis",
-      "status": "source-audit-pending",
-      "ownerNamespace": null,
-      "reason": "Keep AURA as the authoritative planner; verify exact project owner, milestones, checkpoints, import/export and recovery before any module entry."
-    },
-    {
-      "id": "curioid-inbox",
-      "sourceExperienceId": "aura-synthesis",
-      "status": "source-audit-pending",
-      "ownerNamespace": null,
-      "reason": "Preserve aura-synthesis-curioid-inbox-v1 as a local reference-only inbox. Do not copy data or convert it into Exchange receive flow."
-    },
-    {
       "id": "vanta-personal-utilities",
       "sourceExperienceId": "vanta-deck",
       "status": "source-audit-pending",

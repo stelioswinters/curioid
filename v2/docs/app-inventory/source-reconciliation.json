@@ -255,7 +255,8 @@
     "Dream Index 2.0 is a standalone Web Experiment migration from the verified v0.1.628 source. It preserves all 28 locations and uses read-only v3/v2 notebook imports into the Dream Index-owned 2.0 record.",
     "Threshold is the sixth user-uploaded standalone game. Its original 12-sector ascending-card game is preserved as provenance at v2/src/experiences/threshold-original.html and integrated as the owner-scoped Threshold 2.1 app.",
     "Moth Census 2.1 standalone route and Contact Sheet 2.1 standalone route are implemented and verified in exact-head 55-step push and PR workflows on 85d5268749d189693e1306f414ea053acfd7b688. Original IDs/routes remain preserved; Moth's legacy score is read-only and Contact Sheet files remain local-only.",
-    "Pale Canopy is the seventh user-uploaded standalone game. Its 2.1 route is a self-contained game asset with preserved pale_canopy_save_v10 local progress, pre-import/reset backup, cross-tab conflict protection and accessible touch/keyboard controls."
+    "Pale Canopy is the seventh user-uploaded standalone game. Its 2.1 route is a self-contained game asset with preserved pale_canopy_save_v10 local progress, pre-import/reset backup, cross-tab conflict protection and accessible touch/keyboard controls.",
+    "Exact application source head 632bed40a1edad5e0565bd5558bb702e42f9cbb7 passed both full 64-step push and pull-request workflows. These include the Audio & Music/LISTEN taxonomy, Basic/Expert homepage disclosure, 16-item four-per-turn carousel, presentation-role/Sandbox module contracts, Dark Looper, Sound Garden, STRATUM V, Spark Palace and the existing app suite."
   ],
   "additions": [
     {
@@ -391,7 +392,7 @@
       ]
     },
     "dream-index": {
-      "status": "standalone-route-implemented-pending-exact-head-browser-acceptance",
+      "status": "implemented-and-exact-head-ci-verified; human-owner-review-pending",
       "source": "v0.1.628",
       "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
       "sourceBundlePath": "runtime/projects/categories/projects-category-web-experiments.js",
@@ -413,7 +414,13 @@
         "Corrupt v3 records stay read-only and can be exported raw. If 2.0 storage is unavailable, the original notebook remains readable in memory and notes remain exportable.",
         "Preserves local Web Audio room-tone synthesis, started only from a user click, and ties all audio nodes to app lifecycle cleanup. No network, microphone or remote audio dependency is introduced.",
         "The original Dream Index route and legacy localStorage records remain available as rollback. Desktop, phone, current/previous notebook migration, conflict-safe storage and corrupt-record recovery are covered by browser acceptance."
-      ]
+      ],
+      "verifiedCommit": "632bed40a1edad5e0565bd5558bb702e42f9cbb7",
+      "verification": {
+        "pushWorkflow": 49168981259,
+        "pullRequestWorkflow": 49168986844,
+        "each": "64/64 steps passed on the same application source head"
+      }
     },
     "moth-census": {
       "status": "implemented-and-exact-head-ci-verified",
@@ -560,7 +567,7 @@
       }
     },
     "dark-looper": {
-      "status": "standalone-2.1-implemented-awaiting-exact-head-ci",
+      "status": "implemented-and-exact-head-ci-verified; human-owner-review-pending",
       "source": "v0.1.625",
       "sourcePath": "apps/audio/dark-looper-app.js",
       "route": "apps/dark-looper/",
@@ -574,11 +581,18 @@
         "Preserves local MediaRecorder capture of the app audio mix, download/discard flow and responsive/mobile controls. This does not request microphone or capture permissions.",
         "The standalone build adapter fixes a legacy sound-picker bug that called forEach on querySelector's single-element result. It uses querySelectorAll for the list selection.",
         "The generated engine binds all app event listeners to an AbortController and aborts them on lifecycle disposal, stops the scheduler and recorder, releases audio tracks/voices, clears timers and closes the AudioContext.",
-        "No localStorage, sessionStorage, IndexedDB, remote fetch, account or telemetry dependency is introduced. No user-data migration is needed."
-      ]
+        "No localStorage, sessionStorage, IndexedDB, remote fetch, account or telemetry dependency is introduced. No user-data migration is needed.",
+        "The full D4RK L00P3R sequencer, sound-library, recording/download and responsive browser acceptance passed within both exact-head 64-step workflows."
+      ],
+      "verifiedCommit": "632bed40a1edad5e0565bd5558bb702e42f9cbb7",
+      "verification": {
+        "pushWorkflow": 49168981259,
+        "pullRequestWorkflow": 49168986844,
+        "each": "64/64 steps passed on the same application source head"
+      }
     },
     "pale-canopy": {
-      "status": "implemented-and-exact-head-automated-tests-passed; human-owner-review-pending",
+      "status": "implemented-and-exact-head-ci-verified; human-owner-review-pending",
       "source": "user-uploaded standalone HTML",
       "route": "apps/pale-canopy/",
       "owner": "pale-canopy",
@@ -588,10 +602,16 @@
         "Keeps the existing pale_canopy_save_v10 key. Invalid save recovery is fail-closed, imports and resets back up existing data, and cross-tab conflicts prevent silent last-writer overwrite.",
         "Adds phone touch-pan/pinch, keyboard harvesting and accessible skill nodes, capped mobile pixel ratio, hidden-tab animation/audio suspension, 60 FPS standard pacing, 45 FPS low-power pacing and 30 FPS reduced-motion pacing.",
         "Exact-head push workflow 49149746445 and pull-request workflow 49149750973 both passed 61/61 steps on a5cbc3c313069171df4381ef07c0c688ea5e2682. Chromium acceptance covers route and packaged asset, harvesting and save persistence, export/import, pre-import/reset backup, corrupt-save recovery, keyboard harvesting and skill selection, 390x844 portrait, 844x390 landscape, reduced motion and zero page errors."
-      ]
+      ],
+      "verifiedCommit": "632bed40a1edad5e0565bd5558bb702e42f9cbb7",
+      "verification": {
+        "pushWorkflow": 49168981259,
+        "pullRequestWorkflow": 49168986844,
+        "each": "64/64 steps passed on the same application source head"
+      }
     },
     "frequency-garden": {
-      "status": "implemented; exact-head-ci-pending",
+      "status": "implemented-and-exact-head-ci-verified; human-owner-review-pending",
       "source": "v0.1.628",
       "sourceArchiveSha256": "1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3",
       "route": "apps/sound-garden/",
@@ -607,11 +627,18 @@
         "Frequency Garden preserves the original raw-array save format, Web Locks compare-before-write contract, bounded validation, conflict/read-only state, raw recovery export and explicit replacement.",
         "Local pronunciation data is pinned and loaded only for phrase planting. Listening Room uses local synthesis and never requests microphone access.",
         "Existing blooms play when touched; soil taps plant. Audio contexts, tone nodes, event listeners, render loops and resize observers are disposed with their mode.",
-        "Current source/test head ee38fe5de67c4b6d938439492d5edccec5947b26. Exact-head full CI pending."
-      ]
+        "Current source/test head ee38fe5de67c4b6d938439492d5edccec5947b26. Exact-head full CI pending.",
+        "The full Sound Garden desktop/phone Chromium acceptance passed within the 64-step exact-head push and pull-request workflows."
+      ],
+      "verifiedCommit": "632bed40a1edad5e0565bd5558bb702e42f9cbb7",
+      "verification": {
+        "pushWorkflow": 49168981259,
+        "pullRequestWorkflow": 49168986844,
+        "each": "64/64 steps passed on the same application source head"
+      }
     },
     "stratum-v": {
-      "status": "implemented; exact-head-ci-pending",
+      "status": "implemented-and-exact-head-ci-verified; human-owner-review-pending",
       "source": "user-uploaded stratum v.html",
       "upgradedSourceSha256": "793dab57377ff2fe95a2f10ccedd45e21edd55115269e88b0b49b994441399a2",
       "route": "apps/stratum-v/",
@@ -623,8 +650,44 @@
         "Reduced-motion mode caps the animation rate, lowers pixel ratio and uses the 2D renderer instead of the WebGL post-processing path.",
         "Explicit visibility, pagehide and pageshow handling pauses rendering/audio, closes audio contexts on permanent disposal and releases AudioWorklet resources.",
         "No user data persistence, microphone access, remote runtime assets or account/network service is introduced. Tape data stays in memory.",
-        "A deterministic build adapter restores the self-contained HTML from four Brotli text chunks and verifies its checksum before packaging."
-      ]
+        "A deterministic build adapter restores the self-contained HTML from four Brotli text chunks and verifies its checksum before packaging.",
+        "The five-voice, accessible-control, tape-loop, phone-layout and reduced-motion Chromium acceptance passed within both exact-head 64-step workflows."
+      ],
+      "verifiedCommit": "632bed40a1edad5e0565bd5558bb702e42f9cbb7",
+      "verification": {
+        "pushWorkflow": 49168981259,
+        "pullRequestWorkflow": 49168986844,
+        "each": "64/64 steps passed on the same application source head"
+      }
+    },
+    "spark-palace": {
+      "status": "implemented-and-exact-head-ci-verified; human-balance-and-retention-review-pending",
+      "source": "root spark-palace.html plus original run adapter, wallet, vault artwork and shared Field Notes service",
+      "route": "apps/spark-palace/",
+      "owner": "spark-palace",
+      "walletKey": "curioid-spark-palace-bankroll-v1",
+      "profileKey": "curioid-spark-palace-profile-v1",
+      "expeditionKey": "curioid-spark-palace-run-v1",
+      "dailyReward": {
+        "amount": 100,
+        "currency": "House Chips",
+        "frequency": "once per local calendar day",
+        "transactionId": "daily-spark:YYYY-MM-DD",
+        "markerKey": "curioid-spark-palace-daily-spark-v1",
+        "lockKey": "curioid:spark-palace-wallet:v1"
+      },
+      "notes": [
+        "The 2.1 host route uses an opaque-origin script sandbox and a 256-bit random token transferred through a validated MessageChannel handshake.",
+        "The existing House Chips, profile and expedition record keys and version 1 wallet schema are preserved. The independent site Sparks wallet is not read or modified.",
+        "Daily Spark is optional, +100 House Chips per local calendar day, idempotent and serialized by the existing Palace wallet lock. Both writes are verified with rollback on persistence failure. No streaks or reminders are added.",
+        "Original discoveries continue to file into the shared Field Notes registry through the existing explicit-trigger service."
+      ],
+      "verifiedCommit": "632bed40a1edad5e0565bd5558bb702e42f9cbb7",
+      "verification": {
+        "pushWorkflow": 49168981259,
+        "pullRequestWorkflow": 49168986844,
+        "each": "64/64 steps passed on the same application source head"
+      }
     }
   },
   "retiredFromActiveCatalogue": [
