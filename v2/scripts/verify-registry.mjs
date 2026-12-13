@@ -152,6 +152,19 @@ assert.ok(weatherSource.includes('randomState=(Math.imul(randomState,1664525)+10
   'Pixel Weather must expose seeded forecasts, readable conditions and local PNG export.');
 
 const byId = new Map(experiences.map((item) => [item.id, item]));
+const soundGarden = byId.get('frequency-garden');
+assert.equal(soundGarden?.title, 'Sound Garden');
+assert.equal(soundGarden?.v2Path, 'apps/sound-garden/');
+assert.equal(soundGarden?.featured, false, 'Sound Garden must not displace a featured carousel entry.');
+assert.deepEqual(
+  modes.filter((mode) => mode.parentId === 'frequency-garden').map((mode) => mode.id).sort(),
+  ['listening-room', 'orbit-choir', 'tide-signal'],
+  'Sound Garden must keep the original three nested instrument IDs.'
+);
+const registrySource = await readFile(resolve(repositoryRoot, 'v2/src/lib/registry.ts'), 'utf8');
+assert.ok(registrySource.includes('const mode = modeIndex.get(id)'));
+assert.ok(registrySource.includes('`/curioid/${parent.v2Path}?mode=${encodeURIComponent(mode.id)}`'),
+  'Sound Garden nested mode IDs must launch inside their canonical 2.1 parent route.');
 const featuredOrder = ['duo','chroma-loom','dead-interface','spark-palace','kineta-hyperion','food-alchemy','museum-almost','throat-lab'];
 assert.deepEqual(reconciliation.featureOrder, featuredOrder, 'The first two featured turns must follow the approved starting mix.');
 const featuredAdditionOrder = ['liminal-vault','resonance','until-0559','quiet-wing','tethered-void'];
