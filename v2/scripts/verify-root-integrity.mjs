@@ -42,7 +42,11 @@ async function verifyHtmlAssetPins(htmlPath) {
   let checked = 0;
   for (const tag of tags) {
     const tagName = tag.match(/^<([a-z]+)/i)?.[1]?.toLowerCase();
-    const attribute = name => tag.match(new RegExp('\\b' + name + '\\s*=\\s*(["\\'])(.*?)\\1', 'i'))?.[2] || '';
+    const attribute = name => {
+      const doubleQuoted = tag.match(new RegExp('\\b' + name + '=\"([^\"]*)\"', 'i'));
+      const singleQuoted = tag.match(new RegExp(\"\\\\b\" + name + \"='([^']*)'\", 'i'));
+      return doubleQuoted?.[1] || singleQuoted?.[1] || '';
+    };
     const url = attribute(tagName === 'script' ? 'src' : 'href');
     const integrity = attribute('integrity');
     if (!url || !integrity || /^(?:[a-z]+:)?\/\//i.test(url) || /^(?:data|blob):/i.test(url)) continue;
