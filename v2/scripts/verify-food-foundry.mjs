@@ -210,7 +210,7 @@ const marketStart = createFoodFoundryDiscoveryState({
   items: { 'baked-potato': { id:'baked-potato', name:'Baked potato', family:'dish', kind:'dish', recipeInputs:['potato','heat'], sourceIngredients:['potato'], depth:1, rarity:'common' } },
   known: ['bacon','apple','baked-potato'],
   pairs: { 'heat::potato':'baked-potato' },
-  game: { schemaVersion:1,flavor:0,lifetimeFlavor:0,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:['garden-glow','balanced-pair','layered-pantry'],equippedRules:['garden-glow','balanced-pair','layered-pantry'],paidPairs:[],claimedMilestones:[],note:{families:['produce','spice'],complete:false},lastPayout:0 },
+  game: { schemaVersion:1,flavor:0,lifetimeFlavor:0,passiveBase:0,lineCookLevel:0,slots:3,ownedRules:['garden-glow','balanced-pair','layered-pantry'],equippedRules:['garden-glow','balanced-pair','layered-pantry'],paidPairs:[],claimedMilestones:[],note:{families:['produce','spice'],complete:false},lastPayout:0 },
 });
 const originalMarket = JSON.parse(JSON.stringify(marketStart.game));
 const cheesyPotato = combineFoodFoundryItems(marketStart, 'cheese', 'baked-potato', 1700000005000);
