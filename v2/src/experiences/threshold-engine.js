@@ -525,6 +525,8 @@ const MAX_LIVES = 4;
       }
 
       function step(now) {
+        // The RAF callback has fired. Clear its handle before scheduling the next frame.
+        rafId = 0;
         const dt = Math.min(0.25, (now - game.lastFrame) / 1000);
         game.lastFrame = now;
 
