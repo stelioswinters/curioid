@@ -481,7 +481,10 @@ function tumblerMarkup(){
       ['matrix','Combination matrix'],
       ['analogy','Borrow a system'],
       ['constraint','Impossible rule'],
-      ['blossom','Expand one idea']
+      ['blossom','Expand one idea'],
+      ['contradiction','Resolve a creative tension'],
+      ['perspective','Change point of view'],
+      ['artifact','Design from a found artifact']
     ]) +
     '<label class="tool-control"><span>Start from your own topic (optional)</span><input type="text" data-idea-anchor maxlength="120" placeholder="e.g. a museum, a waiting room, a tiny garden"></label>' +
     select('Creative direction','idea-direction',[
@@ -506,7 +509,10 @@ const CURIOID_IDEA_TUMBLER_METHODS=[
   {value:'matrix',label:'Combination matrix'},
   {value:'analogy',label:'System analogy'},
   {value:'constraint',label:'Impossible rule'},
-  {value:'blossom',label:'Idea expansion'}
+  {value:'blossom',label:'Idea expansion'},
+  {value:'contradiction',label:'Resolve a creative tension'},
+  {value:'perspective',label:'Change point of view'},
+  {value:'artifact',label:'Design from a found artifact'}
 ];
 const CURIOID_IDEA_TUMBLER_SYSTEMS=[
   {name:'a tide pool',logic:'every small change affects a connected little ecosystem'},
@@ -595,6 +601,38 @@ const CURIOID_IDEA_TUMBLER_BLOSSOMS=[
   'a collection of small rituals','a set of connected rooms','a series of escalating choices',
   'three different uses for the same object','a tiny world with three competing rules',
   'a catalogue of things that almost happened','a tool with three modes that disagree'
+];
+const CURIOID_IDEA_TUMBLER_TENSIONS=[
+  {a:'private',b:'shareable',resolution:'make the private work visible only through a trace the creator deliberately chooses to reveal'},
+  {a:'simple',b:'deep',resolution:'keep the first action simple, then let depth emerge from repeated use rather than extra controls'},
+  {a:'ephemeral',b:'collectable',resolution:'let the experience disappear while preserving one small artifact chosen by the visitor'},
+  {a:'predictable',b:'surprising',resolution:'keep the core rule stable but vary the material, timing or consequence'},
+  {a:'quiet',b:'expressive',resolution:'use a restrained interface whose small changes carry a strong emotional signal'},
+  {a:'personal',b:'collaborative',resolution:'give each person a private piece that only becomes meaningful when combined'},
+  {a:'useful',b:'playful',resolution:'make the practical task the input for a small game-like discovery'},
+  {a:'fast',b:'reflective',resolution:'make the first action quick and the interpretation intentionally slow'}
+];
+const CURIOID_IDEA_TUMBLER_PERSPECTIVES=[
+  {name:'a first-time visitor',question:'What is obvious to the maker but invisible to a newcomer?'},
+  {name:'an archivist from the future',question:'Which tiny detail would become valuable evidence years later?'},
+  {name:'the object itself',question:'What would this object want people to notice, protect or misunderstand?'},
+  {name:'a caretaker',question:'What small routine keeps this experience alive without constant attention?'},
+  {name:'a playful adversary',question:'How could someone exploit the main rule in a funny or unexpected way?'},
+  {name:'a quiet observer',question:'What changes when the visitor is allowed to watch before acting?'},
+  {name:'a repair technician',question:'What is the simplest part that can break, and how could that become interesting?'},
+  {name:'a future child',question:'Which part would still be delightful without knowing the original context?'}
+];
+const CURIOID_IDEA_TUMBLER_ARTIFACTS=[
+  'a receipt listing memories instead of purchases',
+  'an instruction card with one essential step crossed out',
+  'a maintenance log from a machine that has not been built',
+  'a map showing a place that only exists for one minute',
+  'a museum label describing an object that has not been invented',
+  'a weather report written for a single room',
+  'a ticket for an event that nobody remembers attending',
+  'a voice note recorded by a building rather than a person',
+  'a catalogue entry for something that keeps changing its name',
+  'a small warning label attached to an ordinary everyday action'
 ];
 
 function curioidIdeaSeedsByteLength(value){try{return new TextEncoder().encode(value).byteLength;}catch(_){return value.length*2;}}
@@ -687,6 +725,9 @@ function bindTumbler(root){
     const medium=pick(CURIOID_IDEA_TUMBLER_MEDIA),interaction=pick(CURIOID_IDEA_TUMBLER_INTERACTIONS);
     const mood=pick(CURIOID_IDEA_TUMBLER_MOODS),operation=pick(CURIOID_IDEA_TUMBLER_SCAMPER);
     const rule=pick(CURIOID_IDEA_TUMBLER_RULES),blossom=pick(CURIOID_IDEA_TUMBLER_BLOSSOMS);
+    const tension=pick(CURIOID_IDEA_TUMBLER_TENSIONS);
+    const perspective=pick(CURIOID_IDEA_TUMBLER_PERSPECTIVES);
+    const artifact=pick(CURIOID_IDEA_TUMBLER_ARTIFACTS);
     let fingerprint=subject.toLowerCase()+'|'+method+'|'+format+'|'+system.name;
     for(let attempt=0;attempt<8&&recent.includes(fingerprint);attempt++){system=pick(CURIOID_IDEA_TUMBLER_SYSTEMS);fingerprint=subject.toLowerCase()+'|'+method+'|'+format+'|'+system.name;}
     recent.unshift(fingerprint);recent=recent.slice(0,12);
@@ -712,6 +753,21 @@ function bindTumbler(root){
       pitch='Build '+subject+' as '+format+' while obeying one unusual rule: '+rule+'.';
       bridge='SCHEMA BREAK / The rule removes a familiar shortcut. Use the restriction as the generator, then find a satisfying way around the missing feature.';
       limit=rule;test='Does the restriction create a new possibility, or does it only make the idea harder to use?';
+    }else if(method==='contradiction'){
+      pitch='Design '+subject+' as '+format+' that is both '+tension.a+' and '+tension.b+'. Resolve the tension by '+tension.resolution+'.';
+      bridge='CONTRADICTION SOLVER / Keep both needs alive. Separate them by time, place, audience or interaction state instead of simply sacrificing one side.';
+      limit='The prototype must demonstrate both sides of the tension';
+      test='Can a visitor experience both qualities without needing a complicated explanation?';
+    }else if(method==='perspective'){
+      pitch='Reimagine '+subject+' as '+format+' through the eyes of '+perspective.name+'. Start by asking: '+perspective.question;
+      bridge='PERSPECTIVE SHIFT / Keep the subject, change who is allowed to define the problem. Convert the answer into one visible rule or interaction.';
+      limit='Let the chosen viewpoint change the behaviour, not just the story';
+      test=perspective.question;
+    }else if(method==='artifact'){
+      pitch='Create '+format+' around '+subject+', discovered through this fictional artifact: '+artifact+'. The artifact should reveal a rule, mystery or need that the visitor can investigate.';
+      bridge='DESIGN FICTION / Treat the artifact as evidence from a world that almost exists. Work backwards: who made it, what happened, and what can a visitor do with the clue?';
+      limit='One artifact, one implied world, one action that reveals more';
+      test='Can someone infer an interesting world from the artifact before reading an explanation?';
     }else{
       pitch='Treat '+subject+' as the centre of '+format+'. Expand it through '+blossom+', then choose one small branch to make real.';
       bridge='LOTUS BLOSSOM / Start from the central idea, expand into nearby directions, then develop one unexpected branch instead of trying to build everything.';

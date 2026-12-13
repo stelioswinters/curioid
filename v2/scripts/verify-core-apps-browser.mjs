@@ -94,6 +94,21 @@ try {
   assert.ok((await page.locator('[data-idea-test]').textContent())?.length > 8, 'A first-test question must be present.');
   await page.locator('[data-action="idea-remix"]').click();
   assert.match((await page.locator('[data-idea-method-label]').textContent()) || '', /REMIX/i);
+  const extraMethods = [
+    ['matrix','COMBINATION MATRIX'],
+    ['analogy','SYSTEM ANALOGY'],
+    ['constraint','IMPOSSIBLE RULE'],
+    ['blossom','IDEA EXPANSION'],
+    ['contradiction','CREATIVE TENSION'],
+    ['perspective','POINT OF VIEW'],
+    ['artifact','FOUND ARTIFACT']
+  ];
+  for (const [method,label] of extraMethods) {
+    await page.locator('[data-select="idea-method"]').selectOption(method);
+    await page.locator('[data-action="idea-tumble"]').click();
+    assert.match((await page.locator('[data-idea-method-label]').textContent()) || '', new RegExp(label));
+    assert.ok((await page.locator('[data-idea-bridge]').textContent())?.length > 12, method + ' must explain its creative connection.');
+  }
   await page.locator('[data-action="idea-save"]').click();
   await page.waitForFunction(() => {
     try {
