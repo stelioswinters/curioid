@@ -196,6 +196,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:dark-looper-browser
+      - name: Exercise Sound Garden 2.1 instruments, legacy save recovery and responsive layout
+        working-directory: v2
+        timeout-minutes: 6
+        run: npm run check:sound-garden-browser
       - name: Exercise Listening Room and Pixel Weather nested studio modes
         working-directory: v2
         timeout-minutes: 5
