@@ -21,7 +21,7 @@ const broken=page.getByRole('dialog',{name:'SEQUENCE BROKEN // RETURN TO LEVEL 1
 await broken.waitFor({state:'visible'});
 const brokenMessage=await broken.locator('#modalBody').textContent();
 assert.match(brokenMessage,/in Level 2/,'The broken card should identify the level where the sequence failed.');
-assert.match(brokenMessage,/returns to Level 1/,'A broken sequence must return the player to Level 1.');
+assert.match(brokenMessage,/resets to Level 1/,'A broken sequence must reset the player to Level 1.');
 assert.match(brokenMessage,/1-100/,'The reset range must return to 100.');
 await broken.locator('#modalAction').click();
 assert.equal(await app.locator('#hudSector').textContent(),'1');
