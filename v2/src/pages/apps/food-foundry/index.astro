@@ -1,0 +1,161 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+<SiteLayout
+  title="Food Foundry 2.1 Preview | CURIOID"
+  description="A private CURIOID 2.1 feature preview for Food Foundry's open-ended ingredient discovery and local Cookbook migration."
+>
+  <main class="foundry-page" data-experience-root aria-label="Food Foundry preview">
+    <header class="foundry-topbar">
+      <a class="foundry-wordmark" href="/curioid/">CURIOID<span>.</span></a>
+      <a class="foundry-original" href="/curioid/original.html#curioid=food-alchemy">Open original Food Foundry ↗</a>
+    </header>
+
+    <section class="foundry-intro">
+      <p class="foundry-eyebrow">CURIOID 2.1 / PRIVATE FEATURE PREVIEW</p>
+      <h1>Food <span>Foundry</span></h1>
+      <p>Combine ingredients freely, follow authored recipe chains, or experiment with new pairings. Your permanent Cookbook and Kitchen Market progress are stored separately from Expedition runs.</p>
+      <p class="foundry-preview-note">This preview is not the replacement for the original game yet. The public catalogue still opens the established edition while the remaining Pantry, Journal, Trashcan, desktop workspace and Expedition features are migrated.</p>
+    </section>
+
+    <p class="foundry-status" data-food-status role="status" aria-live="polite">Preparing a read-only import of your existing Food Foundry saves...</p>
+
+    <section class="foundry-stats" aria-label="Cookbook summary">
+      <article><span>KNOWN ITEMS</span><strong data-food-known-count>0</strong></article>
+      <article><span>KITCHEN MARKET</span><strong data-food-market-balance>0 Flavor</strong></article>
+      <article><span>PASSIVE RATE</span><strong data-food-market-rate>+0/s</strong></article>
+    </section>
+
+    <section class="foundry-layout">
+      <div class="foundry-main">
+        <section class="foundry-panel">
+          <div class="foundry-section-heading">
+            <div><p class="foundry-eyebrow">01 / OPEN-ENDED PLAY</p><h2>Discovery Lab</h2></div>
+            <button type="button" class="foundry-secondary" data-food-surprise>Surprise me</button>
+          </div>
+          <p class="foundry-copy">Choose two different items. Known recipes keep their original names and IDs. New, unverified combinations are saved as experiments, never presented as tested recipes.</p>
+          <div class="foundry-selection" data-food-selection aria-live="polite">Choose two different ingredients or discoveries.</div>
+          <div class="foundry-result" data-food-result aria-live="polite">No recent result selected.</div>
+          <button type="button" class="foundry-primary" data-food-combine disabled>Combine selected items</button>
+          <div class="foundry-discovery-list" data-food-discovery-items aria-label="Known discoveries"></div>
+        </section>
+
+        <section class="foundry-panel">
+          <div class="foundry-section-heading">
+            <div><p class="foundry-eyebrow">02 / PERMANENT COLLECTION</p><h2>Pantry</h2></div>
+            <span class="foundry-count">141 SOURCE INGREDIENTS</span>
+          </div>
+          <label class="foundry-search-label" for="food-pantry-search">Search ingredients and custom additions</label>
+          <input id="food-pantry-search" data-food-pantry-search type="search" placeholder="Search the Pantry..." autocomplete="off">
+          <div class="foundry-custom-row">
+            <label class="foundry-search-label" for="food-custom-name">Add a custom ingredient</label>
+            <div><input id="food-custom-name" data-food-custom-name maxlength="40" placeholder="For example, Za'atar"><button type="button" class="foundry-secondary" data-food-custom-add>Add</button></div>
+          </div>
+          <p class="foundry-help" data-food-custom-status aria-live="polite">Custom ingredients are stored locally in your Cookbook.</p>
+          <div class="foundry-pantry-list" data-food-pantry-list aria-label="Pantry ingredients"></div>
+        </section>
+
+        <section class="foundry-panel">
+          <div class="foundry-section-heading">
+            <div><p class="foundry-eyebrow">03 / OPTIONAL META PROGRESSION</p><h2>Kitchen Market</h2></div>
+            <span class="foundry-count">NO DISCOVERY DEADLINE</span>
+          </div>
+          <p class="foundry-copy">Earn Flavor from first-time authored dishes. Unknown experiments do not create currency. Purchase kitchen rules, equip your favourites, and improve your passive Flavor rate.</p>
+          <p class="foundry-note" data-food-kitchen-note>Produce + Spice · no deadline</p>
+          <div class="foundry-market-actions">
+            <button type="button" class="foundry-secondary" data-food-note-next>Choose next Kitchen Note</button>
+            <button type="button" class="foundry-secondary" data-food-market-slot>Buy rule slot</button>
+            <button type="button" class="foundry-secondary" data-food-market-line-cook>Upgrade Line Cook</button>
+          </div>
+          <div class="foundry-market-list" data-food-market-rules aria-label="Kitchen Market rules"></div>
+        </section>
+      </div>
+
+      <aside class="foundry-side">
+        <section class="foundry-panel foundry-expedition">
+          <p class="foundry-eyebrow">04 / SEPARATE GAME MODE</p>
+          <h2>Expedition</h2>
+          <p class="foundry-copy">The original deterministic six-service roguelite and its reward ledger are preserved in a separate storage record. Its 2.1 playable interface is still being migrated.</p>
+          <p data-food-expedition-summary aria-live="polite">Expedition progress remains in its separate, preserved save record.</p>
+          <span class="foundry-pending">PLAYABLE MIGRATION PENDING</span>
+        </section>
+        <section class="foundry-panel">
+          <p class="foundry-eyebrow">RECOVERY</p>
+          <h2>Your saves stay yours</h2>
+          <p class="foundry-copy">The migration reads the four exact legacy Cookbook and preference keys. It never writes to, deletes, or renames those original keys.</p>
+          <button type="button" class="foundry-secondary" data-food-export>Export 2.1 recovery copy</button>
+          <p class="foundry-help">The original catalogue route remains available while this preview is developed.</p>
+        </section>
+      </aside>
+    </section>
+
+    <footer class="foundry-footer">
+      <span>CURIOID 2.1 / LOCAL-FIRST PREVIEW</span>
+      <a href="/curioid/">Back to discovery ↗</a>
+    </footer>
+  </main>
+
+  <style>
+    :global(html),:global(body){margin:0;min-height:100%;background:#0d1110}
+    :global(body){color:#e9eee8;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+    .foundry-page{width:min(1360px,calc(100% - 36px));min-height:100vh;margin:0 auto;padding:18px 0 26px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px}
+    .foundry-topbar,.foundry-footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .foundry-wordmark{color:#f3f5ef;text-decoration:none;font-size:16px;font-weight:950;letter-spacing:.1em}.foundry-wordmark span{color:#b9df83}
+    .foundry-original,.foundry-footer a{color:#9eafa2;text-decoration:none;font:11px ui-monospace,monospace}
+    .foundry-intro{max-width:820px;padding:35px 0 8px}
+    .foundry-eyebrow{margin:0 0 8px;color:#a8d58a;font:800 10px ui-monospace,monospace;letter-spacing:.16em}
+    .foundry-intro h1{margin:0;color:#f1f3eb;font-size:clamp(38px,6vw,66px);line-height:1;letter-spacing:-.06em}
+    .foundry-intro h1 span{color:#b9df83}
+    .foundry-intro>p:not(.foundry-eyebrow){max-width:720px;color:#aebbb0;font-size:14px;line-height:1.7}
+    .foundry-preview-note{padding:10px 12px;border-left:2px solid #b9df83;background:#151d18;color:#b9cbb8!important;font-size:12px!important}
+    .foundry-status{margin:0;padding:10px 12px;border:1px solid #2a3a2f;border-radius:8px;background:#121b16;color:#b7c8b7;font:11px/1.5 ui-monospace,monospace}
+    .foundry-status[data-tone="good"]{color:#b9df83;border-color:#516b45}.foundry-status[data-tone="bad"]{color:#e7a59a;border-color:#794d45}
+    .foundry-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .foundry-stats article{display:flex;flex-direction:column;gap:7px;padding:13px 15px;border:1px solid #28352c;border-radius:10px;background:#121914}
+    .foundry-stats span,.foundry-count{color:#92a496;font:9px ui-monospace,monospace;letter-spacing:.1em}
+    .foundry-stats strong{color:#edf3e6;font-size:20px;font-variant-numeric:tabular-nums}
+    .foundry-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;align-items:start;gap:14px}
+    .foundry-main,.foundry-side{display:grid;align-content:start;gap:14px;min-width:0}
+    .foundry-panel{min-width:0;padding:18px;border:1px solid #2a382d;border-radius:13px;background:#121914}
+    .foundry-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h2{margin:0;color:#edf2e8;font-size:22px;letter-spacing:-.035em}
+    .foundry-copy{color:#a6b5a8;font-size:12px;line-height:1.65}
+    .foundry-selection{display:flex;flex-wrap:wrap;gap:8px;min-height:30px;padding:9px;border:1px dashed #465b49;border-radius:8px;color:#c5d5c4;font-size:12px}
+    .food-selected-chip{padding:5px 8px;border:1px solid #50694a;border-radius:6px;color:#d4e4c9}
+    .foundry-result{margin:9px 0;color:#b9df83;font-size:12px;min-height:20px}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    button:focus-visible,input:focus-visible{outline:3px solid #d6f1a8;outline-offset:3px}
+    button:disabled{opacity:.42;cursor:not-allowed}
+    .foundry-primary,.foundry-secondary{min-height:38px;padding:8px 12px;border-radius:7px;font-size:11px;font-weight:800}
+    .foundry-primary{border:1px solid #b9df83;background:#b9df83;color:#142015}
+    .foundry-secondary{border:1px solid #526b4c;background:#18231b;color:#c6dda9}
+    .foundry-discovery-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+    .food-item-button{display:grid;gap:4px;text-align:left;padding:10px;border:1px solid #2b3c30;border-radius:8px;background:#151e18;color:#e3eadf}
+    .food-item-button[aria-pressed="true"]{border-color:#b9df83;background:#1d2b1d}
+    .food-item-button small{color:#a9d68b;font:9px ui-monospace,monospace}
+    .food-item-button span{color:#9faea1;font-size:10px;line-height:1.45}
+    .food-empty,.foundry-help{color:#899b8d;font-size:11px;line-height:1.6}
+    .foundry-search-label{display:block;margin:10px 0 6px;color:#aec0b0;font-size:11px}
+    input[type="search"],input[type="text"],.foundry-custom-row input{width:100%;min-width:0;box-sizing:border-box;padding:10px 11px;border:1px solid #374a3b;border-radius:7px;background:#0d1510;color:#edf2e8}
+    .foundry-custom-row>div{display:flex;gap:8px;min-width:0}.foundry-custom-row input{flex:1}
+    .foundry-pantry-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
+    .food-pantry-item{display:flex;flex-direction:column;gap:5px;min-width:0;padding:9px;border:1px solid #2c3c30;border-radius:8px;background:#151f18}
+    .food-pantry-item b{font-size:11px;overflow-wrap:anywhere}.food-pantry-item small{color:#91a392;font:9px ui-monospace,monospace}
+    .food-pantry-item.is-known{border-color:#506d4b}
+    .food-small-button{align-self:flex-start;max-width:100%;padding:6px 8px;border:1px solid #506b4a;border-radius:6px;background:#1a271c;color:#cde2b5;font-size:9px;font-weight:800}
+    .foundry-market-actions{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+    .foundry-note{padding:8px 10px;border:1px solid #45563d;border-radius:7px;background:#192218;color:#c7dfa9;font-size:11px}
+    .foundry-market-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .food-market-rule{display:grid;gap:6px;padding:10px;border:1px solid #2d3e31;border-radius:8px;background:#151e18}
+    .food-market-rule b{font-size:11px}.food-market-rule p{margin:0;color:#9eafa2;font-size:10px;line-height:1.5}
+    .foundry-pending{display:inline-flex;padding:6px 8px;border:1px solid #655b3c;border-radius:6px;color:#d9c38b;font:9px ui-monospace,monospace}
+    .foundry-expedition{border-color:#554d38;background:#191910}
+    .foundry-footer{margin-top:auto;padding-top:22px;color:#7f9083;font:9px ui-monospace,monospace}
+    @media(max-width:900px){.foundry-layout{grid-template-columns:minmax(0,1fr) 250px}.foundry-pantry-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:700px){.foundry-page{width:calc(100% - 22px);padding-top:12px}.foundry-intro{padding:26px 0 2px}.foundry-layout{grid-template-columns:1fr}.foundry-discovery-list,.foundry-market-list{grid-template-columns:1fr}.foundry-stats{gap:7px}.foundry-stats article{padding:10px}.foundry-stats strong{font-size:16px}.foundry-section-heading{align-items:flex-start}.foundry-pantry-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(prefers-reduced-motion:reduce){.foundry-page *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+  </style>
+
+  <script is:inline type="module" src="/curioid/generated/food-foundry.js"></script>
+</SiteLayout>
