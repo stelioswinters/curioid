@@ -25,7 +25,7 @@ assert.ok(csp.includes('sha256-' + inlineHash), 'The generated inline script doe
 assert.ok(html.includes('id="btn-daily-spark"'), 'Daily Spark claim button is missing.');
 assert.ok(html.includes('daily-spark-claim'), 'The original wallet bridge does not carry Daily Spark claims.');
 assert.ok(html.includes('daily-spark-result'), 'The original wallet bridge does not receive Daily Spark results.');
-assert.ok(html.includes('curioid-spark-palace-bankroll-v1'), 'The app must retain its House Chips owner key.');
+assert.ok(wallet.includes('curioid-spark-palace-bankroll-v1'), 'The House Chips service must retain the original Palace wallet owner key.');
 assert.ok(wallet.includes('curioid-spark-palace-profile-v1') && wallet.includes('curioid-spark-palace-run-v1'), 'Existing Palace preference and expedition storage keys must remain present.');
 assert.ok(host.includes('curioid-spark-palace-daily-spark-v1'), 'Daily Spark requires its own separate, versioned marker key.');
 assert.ok(host.includes('curioid:spark-palace-wallet:v1'), 'Daily claims must serialize against the existing House Chips ledger lock.');
