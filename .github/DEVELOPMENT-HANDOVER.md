@@ -337,3 +337,64 @@ Do not change production hosting, DNS, Pages settings, Cloudflare, caches or vis
 - Remaining human/platform/release gates: Food Foundry balance/enjoyment review; Spark Palace retention review; real two-device DUO invitation, gameplay and adverse-network reconnect; Espen Pro physical screen/webcam capture; physical-device/accessibility/performance checks; broader backup/restore and offline/update review; CSP/SRI/security; owner-side hosting/path/cache/header validation; source ZIP/checksum and rollback acceptance.
 - No merge, live-site change, production deployment, hosting, Pages, DNS, Cloudflare, cache or visitor-data operation was made.
 
+
+## 13. VANTA DECK standalone migration and exact-head verification
+
+Checkpoint: 13 December 2026, Europe/Athens.
+Product target: CURIOID 2.1.
+Active branch: `rebuild/curioid-2.0-foundation`.
+Active PR: #56, open and unmerged.
+Exact tested source and browser-test head: `a7a4a0b5ae9e76a691e462551d533d305ab7030d`.
+
+### VANTA DECK 2.1 implemented
+
+- Stable experience ID `vanta-deck` retained and standalone route
+  `/curioid/apps/vanta-deck/` added. The original
+  `applications-tools-apps.html#vanta-deck` compatibility route remains.
+- The original diagnostic engine is derived from the canonical
+  `apps/creative/vanta-deck-app.js` source. The legacy asset is not rewritten,
+  so its existing SRI and original runtime stay intact.
+- Preserved local diagnostics: security context, browser/device capabilities,
+  refresh measurement, event-loop lag, WebGPU shader/compute/readback test,
+  WebGL renderer inspection, chunked CPU benchmark, display/HDR/color gamut,
+  browser storage estimate and persistence state, network hints, keyboard
+  event pad, display color test, text report copy/download, and explicit
+  current-session reset.
+- The app does not request camera, microphone or screen-capture permissions.
+  It does not write localStorage, sessionStorage or IndexedDB, upload reports,
+  or send diagnostic measurements to remote services.
+- The standalone build adapter adds AbortController-backed event listener
+  cleanup for the app lifecycle. It creates a local generated asset and leaves
+  the original source bundle unchanged.
+- The original quality-revamp scope, diagnostic identity and focused utility
+  purpose remain intact. The catalogue registry now points to the standalone
+  route.
+
+### Exact-head verification
+
+- Push workflow [49137414798](https://github.com/stelioswinters/curioid/actions/runs/49137414798): SUCCESS, 58/58 steps.
+- Pull-request workflow [49137419066](https://github.com/stelioswinters/curioid/actions/runs/49137419066): SUCCESS, 58/58 steps.
+- Both tested the same source and browser-test head.
+- The VANTA standalone Chromium acceptance passed in both workflows. It exercised the complete diagnostic, display and keyboard controls, report export, confirmed Clear Session, reduced-motion behavior, narrow phone/tablet widths and no external HTTP(S) requests.
+- The pre-existing VANTA legacy SRI/runtime test passed as well.
+- The full app, game, storage, service-worker/offline, DUO automation, accessibility, Espen Pro editor and responsive capture suites passed in both workflows.
+- The combined static release candidate was downloaded and inspected: 202 entries, zero `legacy-reference/` entries, with the VANTA standalone route and generated engine included. ZIP size: 4,605,900 bytes. SHA-256: `89cdb6035ebec880b18c6f89114db1693852586e80d4d62f29388701c5367d5a`. This is a verified CI artifact, not a production deployment.
+
+### Next migration priority
+
+Continue remaining portfolio migration and feature parity across the canonical 54 primary experience IDs and 15 nested modes. Select the next batch from the actual source and dependency graph, preserving stable IDs, existing routes and saved data. Do not treat human and production gates as CI-complete.
+
+### Remaining product, platform and release gates
+
+- Human Food Foundry balance and enjoyment review.
+- Spark Palace low-maintenance retention loop review.
+- DUO complete catalogue and physical two-device invite, gameplay and adverse-network reconnect acceptance.
+- Espen Pro physical screen/webcam permission and hardware capture.
+- Physical phone/tablet, keyboard, screen-reader, zoom, contrast, reduced-motion and low-end device performance review.
+- Broader backup/restore, offline/update, CSP/SRI/security and owner-side hosting/path/cache/header validation.
+- Final release ZIP/checksum, rollback acceptance and explicit production authorization.
+
+PR #56 remains open and unmerged. `main` remains
+`8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification,
+production deployment or visitor-data operation was performed.
+

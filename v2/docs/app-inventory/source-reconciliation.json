@@ -507,7 +507,7 @@
       }
     },
     "vanta-deck": {
-      "status": "standalone-2.1-implemented-awaiting-exact-head-ci",
+      "status": "implemented-and-exact-head-ci-verified",
       "source": "v0.1.625",
       "sourcePath": "apps/creative/vanta-deck-app.js",
       "route": "apps/vanta-deck/",
@@ -521,7 +521,25 @@
         "Preserves browser security/context checks, text-only report rendering, copy/download report, solid-color display test, keyboard-event pad and user-confirmed current-session reset.",
         "The diagnostic engine is derived from the canonical legacy source. The build adapter adds AbortController-backed listener cleanup for the standalone lifecycle without changing the legacy asset.",
         "No camera, microphone, screen-capture permission, remote request, analytics, localStorage write, IndexedDB write or diagnostic report upload is introduced."
-      ]
+      ],
+      "verifiedCommit": "a7a4a0b5ae9e76a691e462551d533d305ab7030d",
+      "verification": {
+        "pushWorkflow": 49137414798,
+        "pushStatus": "SUCCESS, 58/58 steps on the exact source and browser-test head",
+        "pullRequestWorkflow": 49137419066,
+        "pullRequestStatus": "SUCCESS, 58/58 steps on the exact source and browser-test head",
+        "legacyCompatibility": "VANTA DECK legacy SRI launch, full diagnostic, keyboard/display test and report export passed",
+        "standaloneBrowserAcceptance": "passed in both workflows: complete diagnostic scan, capability metrics, display controls, keyboard diagnostics, text report download, explicit session reset, reduced motion, phone/tablet widths and no external HTTP(S) requests"
+      },
+      "releaseArtifact": {
+        "workflowRun": 49137414798,
+        "artifactId": 16686536086,
+        "name": "curioid-2.0-combined-release-a7a4a0b5ae9e76a691e462551d533d305ab7030d",
+        "sizeBytes": 4605900,
+        "entryCount": 202,
+        "legacyReferenceEntries": 0,
+        "sha256": "89cdb6035ebec880b18c6f89114db1693852586e80d4d62f29388701c5367d5a"
+      }
     }
   },
   "retiredFromActiveCatalogue": [
@@ -546,6 +564,26 @@
         "push": "success 57/57",
         "pullRequestWorkflow": 49133572989,
         "pullRequest": "success 57/57"
+      }
+    },
+    {
+      "id": "vanta-deck-standalone-test-dialog-and-network-assertion",
+      "status": "fixed-and-exact-head-ci-verified",
+      "file": "v2/scripts/verify-vanta-deck-browser.mjs",
+      "commit": "a7a4a0b5ae9e76a691e462551d533d305ab7030d",
+      "issues": [
+        "Playwright dialog event handling deadlocked the Clear Session click until the confirmation was accepted.",
+        "The external-request assertion incorrectly classified local blob worker URLs as remote network requests."
+      ],
+      "corrections": [
+        "Accept the confirm dialog inside the dialog event handler while the click is in progress.",
+        "Treat only cross-origin HTTP(S) requests as external requests; local blob and data URLs are allowed."
+      ],
+      "verification": {
+        "pushWorkflow": 49137414798,
+        "push": "SUCCESS 58/58",
+        "pullRequestWorkflow": 49137419066,
+        "pullRequest": "SUCCESS 58/58"
       }
     }
   ]
