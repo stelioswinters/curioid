@@ -20,9 +20,15 @@ export interface FoodFoundryKitchenGame {
   slots: number; ownedRules: string[]; equippedRules: string[]; paidPairs: string[]; claimedMilestones: number[];
   note: { families: string[]; complete: boolean }; lastPayout: number;
 }
+export interface FoodFoundryShoppingItem {
+  readonly id: string;
+  readonly text: string;
+  readonly done: boolean;
+}
 export interface FoodFoundryDiscoveryState {
   version: 2; known: string[]; items: Record<string, FoodFoundryItem>; pairs: Record<string, string>;
-  log: Array<Record<string, unknown>>; xp: number; custom?: string[]; game?: FoodFoundryKitchenGame | null;
+  log: Array<Record<string, unknown>>; xp: number; custom?: string[]; shopping?: FoodFoundryShoppingItem[];
+  game?: FoodFoundryKitchenGame | null;
   [key: string]: unknown;
 }
 export interface FoodFoundryDiscoveryResult {
@@ -243,7 +249,7 @@ function normalizeKitchenGame(raw: unknown, pairMap: Record<string,string>, item
 }
 export function createFoodFoundryDiscoveryState(migratedState?: Partial<FoodFoundryDiscoveryState>): FoodFoundryDiscoveryState {
   const defaults: FoodFoundryDiscoveryState = {
-    version:2,known:['bacon','apple'],items:{},pairs:{},log:[],xp:0,custom:[],
+    version:2,known:['bacon','apple'],items:{},pairs:{},log:[],xp:0,custom:[],shopping:[],
     game:{schemaVersion:1,flavor:0,lifetimeFlavor:0,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:[],equippedRules:[],paidPairs:[],claimedMilestones:[],note:{families:kitchenNotes[0].slice(),complete:false},lastPayout:0},
   };
   const items = { ...defaults.items,...(migratedState?.items || {}) };

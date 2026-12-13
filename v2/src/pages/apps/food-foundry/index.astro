@@ -76,7 +76,35 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
 
         <section class="foundry-panel">
           <div class="foundry-section-heading">
-            <div><p class="foundry-eyebrow">05 / OPTIONAL META PROGRESSION</p><h2>Kitchen Market</h2></div>
+            <div><p class="foundry-eyebrow">05 / YOUR HISTORY</p><h2>Kitchen Journal</h2></div>
+          </div>
+          <p class="foundry-copy">A permanent record of your combinations and discoveries. The Journal tracks your Cookbook without turning exploration into a daily chore.</p>
+          <div class="food-journal-stats">
+            <article><span>COMBINATIONS</span><strong data-food-journal-discoveries>0</strong></article>
+            <article><span>DISHES</span><strong data-food-journal-dishes>0</strong></article>
+            <article><span>INGREDIENTS</span><strong data-food-journal-items>0</strong></article>
+            <article><span>CHEF XP</span><strong data-food-journal-xp>0</strong></article>
+          </div>
+          <div class="food-journal-list" data-food-journal-list aria-label="Recent discovery history"></div>
+        </section>
+
+        <section class="foundry-panel">
+          <div class="foundry-section-heading">
+            <div><p class="foundry-eyebrow">06 / PERSONAL CHECKLIST</p><h2>Shopping List</h2></div>
+            <span class="foundry-count" data-food-shopping-count>0 TO BUY / 0 TOTAL</span>
+          </div>
+          <p class="foundry-copy">Keep a simple local list of ingredients and other things to pick up. It is independent from your Market rewards and Expedition runs.</p>
+          <form class="food-shopping-form" data-food-shopping-form>
+            <label class="foundry-search-label" for="food-shopping-input">Add an item</label>
+            <div><input id="food-shopping-input" data-food-shopping-input type="text" maxlength="100" placeholder="For example, fresh basil" autocomplete="off" required><button type="submit" class="foundry-secondary">Add to list</button></div>
+          </form>
+          <div class="food-shopping-list" data-food-shopping-list aria-label="Shopping List items"></div>
+          <button type="button" class="foundry-secondary" data-food-shopping-clear disabled>Clear bought items</button>
+        </section>
+
+        <section class="foundry-panel">
+          <div class="foundry-section-heading">
+            <div><p class="foundry-eyebrow">07 / OPTIONAL META PROGRESSION</p><h2>Kitchen Market</h2></div>
             <span class="foundry-count">NO DISCOVERY DEADLINE</span>
           </div>
           <p class="foundry-copy">Earn Flavor from first-time authored dishes. Unknown experiments do not create currency. Purchase kitchen rules, equip your favourites, and improve your passive Flavor rate.</p>
@@ -98,6 +126,27 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <p data-food-expedition-summary aria-live="polite">Expedition progress remains in its separate, preserved save record.</p>
           <div class="food-expedition-panel" data-food-expedition-panel aria-label="Six-service Expedition"></div>
           <span class="foundry-pending">SIX SERVICES / SEPARATE PROGRESSION</span>
+        </section>
+        <section class="foundry-panel">
+          <p class="foundry-eyebrow">KITCHEN UTILITY</p>
+          <h2>Kitchen Timer</h2>
+          <p class="foundry-copy">A simple timer for real-world cooking. It does not consume Flavor or affect game progress.</p>
+          <output class="food-timer-display" data-food-timer-display role="timer" aria-live="off">05:00</output>
+          <label class="food-expedition-label" for="food-timer-minutes">Minutes</label>
+          <input id="food-timer-minutes" data-food-timer-minutes type="number" min="1" max="180" step="1" value="5" inputmode="numeric">
+          <div class="food-timer-presets">
+            <button type="button" class="foundry-secondary" data-food-timer-preset="1">1 min</button>
+            <button type="button" class="foundry-secondary" data-food-timer-preset="3">3 min</button>
+            <button type="button" class="foundry-secondary" data-food-timer-preset="5">5 min</button>
+            <button type="button" class="foundry-secondary" data-food-timer-preset="10">10 min</button>
+            <button type="button" class="foundry-secondary" data-food-timer-preset="15">15 min</button>
+          </div>
+          <div class="food-timer-controls">
+            <button type="button" class="foundry-primary" data-food-timer-start>Start / Resume</button>
+            <button type="button" class="foundry-secondary" data-food-timer-pause>Pause</button>
+            <button type="button" class="foundry-secondary" data-food-timer-reset>Reset</button>
+          </div>
+          <p class="foundry-help" data-food-timer-status role="status" aria-live="polite">Timer ready.</p>
         </section>
         <section class="foundry-panel">
           <p class="foundry-eyebrow">RECOVERY</p>
@@ -171,6 +220,27 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .food-market-rule b{font-size:11px}.food-market-rule p{margin:0;color:#9eafa2;font-size:10px;line-height:1.5}
     .food-expedition-panel{display:grid;gap:10px;margin-top:12px}.food-expedition-label{display:grid;gap:5px;color:#aabcae;font-size:11px}.food-expedition-order{padding:10px;border:1px solid #4d5c3c;border-radius:8px;background:#1a2216}.food-expedition-order h3{margin:4px 0;color:#e8f0db}.food-expedition-order p{margin:5px 0 0;color:#a8b99e;font-size:11px;line-height:1.55}.food-expedition-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.food-expedition-stats>div{display:grid;gap:4px;padding:8px;border:1px solid #344432;border-radius:7px;background:#182019;color:#e5eedc;font-weight:800}.food-expedition-stats small{color:#91a392;font:8px ui-monospace,monospace}.food-expedition-required,.food-expedition-upgrades{display:grid;gap:8px;padding:10px;border:1px solid #344432;border-radius:8px}.food-expedition-required h3,.food-expedition-upgrades h3{margin:0;color:#e9f0e2;font-size:14px}.food-expedition-ingredient{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px;border:1px solid #2e3c30;border-radius:7px;background:#151e18}.food-expedition-ingredient b{font-size:11px}.food-expedition-ingredient small{color:#9eaf9d;font-size:10px}.food-expedition-controls{display:flex;flex-wrap:wrap;gap:7px}.food-expedition-upgrades{grid-template-columns:repeat(2,minmax(0,1fr))}.food-expedition-upgrades>h3,.food-expedition-upgrades>p{grid-column:1/-1}
     .foundry-pending{display:inline-flex;padding:6px 8px;border:1px solid #655b3c;border-radius:6px;color:#d9c38b;font:9px ui-monospace,monospace}
+    .food-journal-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+    .food-journal-stats article{display:grid;gap:6px;min-width:0;padding:10px;border:1px solid #2d3e31;border-radius:8px;background:#151e18}
+    .food-journal-stats span{color:#92a496;font:8px ui-monospace,monospace;letter-spacing:.08em}
+    .food-journal-stats strong{color:#edf3e6;font-size:18px;font-variant-numeric:tabular-nums}
+    .food-journal-list,.food-shopping-list{display:grid;gap:7px;margin-top:12px}
+    .food-journal-entry,.food-shopping-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:10px;border:1px solid #2d3e31;border-radius:8px;background:#151e18}
+    .food-journal-entry{display:grid;gap:4px}
+    .food-journal-heading{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+    .food-journal-heading b{color:#e8efe2;font-size:11px;overflow-wrap:anywhere}
+    .food-journal-heading small,.food-journal-date{color:#91a392;font:9px ui-monospace,monospace}
+    .food-journal-inputs{margin:0;color:#b9c9b9;font-size:10px;overflow-wrap:anywhere}
+    .food-shopping-form>div{display:flex;gap:8px;min-width:0}
+    .food-shopping-form input{flex:1;min-width:0}
+    .food-shopping-label{display:flex;align-items:center;gap:9px;min-width:0;color:#dce7dc;font-size:11px;overflow-wrap:anywhere}
+    .food-shopping-label span{overflow-wrap:anywhere}
+    .food-shopping-row.is-done .food-shopping-label span{text-decoration:line-through;color:#829184}
+    .food-shopping-row button{flex:none}
+    .food-timer-display{display:block;margin:10px 0 14px;color:#e5f1d7;font:800 clamp(38px,7vw,52px)/1 ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.06em}
+    .food-timer-presets,.food-timer-controls{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+    [data-food-timer-minutes]{width:100%;box-sizing:border-box;padding:10px;border:1px solid #374a3b;border-radius:7px;background:#0d1510;color:#edf2e8}
+    @media(max-width:700px){.food-journal-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.food-shopping-form>div{align-items:stretch}.food-shopping-form button{white-space:nowrap}}
     .foundry-recipe-list,.foundry-trash-list{display:grid;gap:8px;margin-top:12px}
     .food-recipe-entry,.food-trash-batch{display:grid;gap:8px;padding:12px;border:1px solid #2d3e31;border-radius:9px;background:#151e18;min-width:0}
     .food-recipe-heading,.food-trash-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}

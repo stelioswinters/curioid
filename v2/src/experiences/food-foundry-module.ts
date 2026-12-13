@@ -27,6 +27,7 @@ import {
   unlockFoodFoundryIngredient,
   type FoodFoundryDiscoveryState,
   type FoodFoundryItem,
+  type FoodFoundryShoppingItem,
 } from './food-foundry-discovery.ts';
 
 type PlainRecord = Record<string, unknown>;
@@ -82,19 +83,32 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     const recipeCount=root.querySelector<HTMLElement>('[data-food-recipe-count]');
     const trashCount=root.querySelector<HTMLElement>('[data-food-trash-count]');
     const trashEmpty=root.querySelector<HTMLButtonElement>('[data-food-trash-empty]');
+    const journal=root.querySelector<HTMLElement>('[data-food-journal-list]');
+    const journalDiscoveries=root.querySelector<HTMLElement>('[data-food-journal-discoveries]');
+    const journalDishes=root.querySelector<HTMLElement>('[data-food-journal-dishes]');
+    const journalItems=root.querySelector<HTMLElement>('[data-food-journal-items]');
+    const journalXp=root.querySelector<HTMLElement>('[data-food-journal-xp]');
+    const shopping=root.querySelector<HTMLElement>('[data-food-shopping-list]');
+    const shoppingInput=root.querySelector<HTMLInputElement>('[data-food-shopping-input]');
+    const shoppingCount=root.querySelector<HTMLElement>('[data-food-shopping-count]');
+    const shoppingClear=root.querySelector<HTMLButtonElement>('[data-food-shopping-clear]');
+    const timerDisplay=root.querySelector<HTMLOutputElement>('[data-food-timer-display]');
+    const timerStatus=root.querySelector<HTMLElement>('[data-food-timer-status]');
+    const timerMinutes=root.querySelector<HTMLInputElement>('[data-food-timer-minutes]');
     const combineButton=root.querySelector<HTMLButtonElement>('[data-food-combine]');
     const selectedOutput=root.querySelector<HTMLElement>('[data-food-result]');
     const search=root.querySelector<HTMLInputElement>('[data-food-pantry-search]');
     const customInput=root.querySelector<HTMLInputElement>('[data-food-custom-name]');
     const customStatus=root.querySelector<HTMLElement>('[data-food-custom-status]');
     const baseItems=createFoodFoundryBaseItems();
-    if(!status||!selection||!discoveries||!pantry||!market||!recipes||!trash||!recipeCount||!trashCount||!trashEmpty||!marketBalance||!marketRate||!note||!count||!expedition||!expeditionPanel||!combineButton||!selectedOutput||!search||!customInput||!customStatus){
+    if(!status||!selection||!discoveries||!pantry||!market||!recipes||!trash||!recipeCount||!trashCount||!trashEmpty||!journal||!journalDiscoveries||!journalDishes||!journalItems||!journalXp||!shopping||!shoppingInput||!shoppingCount||!shoppingClear||!timerDisplay||!timerStatus||!timerMinutes||!marketBalance||!marketRate||!note||!count||!expedition||!expeditionPanel||!combineButton||!selectedOutput||!search||!customInput||!customStatus){
       throw new Error('Food Foundry 2.1 preview is missing a required interface element.');
     }
     let disposed=false,paused=false,readOnly=false,busy=false;
     let state=createFoodFoundryDiscoveryState(),cookbookRecord:StoredRecord|null=null,expeditionRecord:StoredRecord|null=null,expeditionPayload:unknown=null,expeditionStore=FOOD_FOUNDRY_EXPEDITION_ENGINE.createStore(),preferencesPayload:unknown=null;
     let selected:string[]=[];
     let lastEconomyTick=Date.now(),economySeconds=0,timer=0;
+    let kitchenTimerInterval=0,kitchenTimerRemaining=300,kitchenTimerEndsAt=0,kitchenTimerRunning=false;
     let queued=Promise.resolve();
     const setStatus=(message:string,tone:'good'|'bad'|'notice'='notice')=>{status.textContent=message;status.dataset.tone=tone;};
     const setBusy=(value:boolean)=>{busy=value;root.inert=busy||readOnly;if(busy)root.setAttribute('aria-busy','true');else root.removeAttribute('aria-busy');};
@@ -121,7 +135,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
         }catch(error){
           setReadOnly('Food Foundry could not confirm its save. The previous stored record was not replaced. '+String(error?.message||error).slice(0,140));
           return false;
-        }finally{if(!disposed&&!readOnly)setBusy(false);}
+        }finally{if(!disposed&&!readOnly){setBusy(false);render();}}
       });
       queued=operation.then(()=>undefined,()=>undefined);
       return operation;
@@ -318,6 +332,88 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       const next:FoodFoundryDiscoveryState={...state,trash:[]};
       if(await persistNext(next))setStatus('Trash emptied. '+count+' recoverable item'+(count===1?' was':'s were')+' permanently removed.','good');
     };
+    const readShoppingItems=():FoodFoundryShoppingItem[]=>{
+      const raw=Array.isArray(state.shopping)?state.shopping:[];
+      return raw.filter(isPlainRecord).filter(item=>typeof item.text==='string').slice(0,500).map((item,index)=>({
+        id:typeof item.id==='string'&&item.id.trim()?item.id.slice(0,128):'legacy-shopping-'+index,
+        text:String(item.text).slice(0,1000),done:item.done===true,
+      }));
+    };
+    const renderJournal=()=>{
+      const known=state.known.map(id=>getItem(state,id,baseItems)).filter((item):item is FoodFoundryItem=>item!==null);
+      journalDiscoveries.textContent=String(Object.keys(state.pairs).length);
+      journalDishes.textContent=String(known.filter(item=>item.kind==='dish').length);
+      journalItems.textContent=String(known.filter(item=>item.kind==='ingredient').length);
+      journalXp.textContent=String(Math.max(0,Math.floor(Number(state.xp)||0)));
+      journal.replaceChildren();
+      const entries=state.log.filter(isPlainRecord).slice(-30).reverse();
+      if(!entries.length){journal.append(node('p','food-empty','No discoveries recorded yet. Your first combination will start the Journal.'));return;}
+      for(const entry of entries){
+        const resultId=String(entry.result||''),firstId=String(entry.a||''),secondId=String(entry.b||'');
+        const result=getItem(state,resultId,baseItems),first=getItem(state,firstId,baseItems),second=getItem(state,secondId,baseItems);
+        const row=node('article','food-journal-entry'),heading=node('div','food-journal-heading');
+        heading.append(node('b','',result?.name||resultId||'Saved discovery'));
+        heading.append(node('small','',result?.kind==='experiment'?'UNVERIFIED EXPERIMENT':result?.kind==='dish'?'RECIPE CONCEPT':'DISCOVERY'));
+        const inputs=node('p','food-journal-inputs',(first?.name||firstId)+' + '+(second?.name||secondId));
+        const timestamp=Number(entry.at);
+        const date=node('time','food-journal-date',Number.isFinite(timestamp)&&timestamp>0?new Date(timestamp).toLocaleString():'Saved activity');
+        row.append(heading,inputs,date);journal.append(row);
+      }
+    };
+    const renderShopping=()=>{
+      const items=readShoppingItems();shopping.replaceChildren();
+      const remaining=items.filter(item=>!item.done).length;
+      shoppingCount.textContent=remaining+' TO BUY / '+items.length+' TOTAL';
+      shoppingClear.disabled=!items.some(item=>item.done)||busy||readOnly;
+      if(!items.length){shopping.append(node('p','food-empty','Your Shopping List is empty. Add ingredients or anything else you want to remember.'));return;}
+      for(const item of items){
+        const row=node('div','food-shopping-row'+(item.done?' is-done':''));
+        const label=node('label','food-shopping-label'),checkbox=node('input');
+        checkbox.type='checkbox';checkbox.checked=item.done;checkbox.dataset.foodShoppingToggle=item.id;
+        checkbox.setAttribute('aria-label',(item.done?'Mark as not bought: ':'Mark as bought: ')+item.text);
+        label.append(checkbox,node('span','',item.text));
+        const remove=node('button','food-small-button','Remove');remove.type='button';remove.dataset.foodShoppingRemove=item.id;
+        remove.setAttribute('aria-label','Remove '+item.text+' from Shopping List');
+        row.append(label,remove);shopping.append(row);
+      }
+    };
+    const timerFormat=(seconds:number)=>{
+      const value=Math.max(0,Math.ceil(seconds));
+      return String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');
+    };
+    const stopKitchenTimer=()=>{if(kitchenTimerInterval){window.clearInterval(kitchenTimerInterval);kitchenTimerInterval=0;}};
+    const updateKitchenTimer=()=>{
+      if(kitchenTimerRunning){
+        kitchenTimerRemaining=Math.max(0,Math.ceil((kitchenTimerEndsAt-Date.now())/1000));
+        if(kitchenTimerRemaining===0){kitchenTimerRunning=false;stopKitchenTimer();timerStatus.textContent='Time is up. Your kitchen timer has finished.';}
+      }
+      timerDisplay.textContent=timerFormat(kitchenTimerRemaining);
+    };
+    const renderTimer=()=>updateKitchenTimer();
+    const setKitchenTimerMinutes=()=>{
+      const minutes=Math.max(1,Math.min(180,Math.floor(Number(timerMinutes.value)||5)));
+      timerMinutes.value=String(minutes);
+      if(!kitchenTimerRunning){kitchenTimerRemaining=minutes*60;timerStatus.textContent='Timer ready.';updateKitchenTimer();}
+    };
+    const startKitchenTimer=()=>{
+      if(kitchenTimerRunning)return;
+      if(kitchenTimerRemaining<=0)setKitchenTimerMinutes();
+      kitchenTimerEndsAt=Date.now()+kitchenTimerRemaining*1000;kitchenTimerRunning=true;timerStatus.textContent='Timer running.';
+      if(!kitchenTimerInterval)kitchenTimerInterval=window.setInterval(updateKitchenTimer,250);
+      updateKitchenTimer();
+    };
+    const pauseKitchenTimer=()=>{
+      if(!kitchenTimerRunning)return;
+      kitchenTimerRemaining=Math.max(0,Math.ceil((kitchenTimerEndsAt-Date.now())/1000));
+      kitchenTimerRunning=false;stopKitchenTimer();
+      timerStatus.textContent=kitchenTimerRemaining===0?'Time is up. Your kitchen timer has finished.':'Timer paused.';
+      updateKitchenTimer();
+    };
+    const resetKitchenTimer=()=>{
+      kitchenTimerRunning=false;stopKitchenTimer();
+      kitchenTimerRemaining=Math.max(1,Math.min(180,Math.floor(Number(timerMinutes.value)||5)))*60;
+      timerStatus.textContent='Timer reset.';updateKitchenTimer();
+    };
     const findTrashedExpeditionIds=(workspace:FoodFoundryDiscoveryState):Set<string>=>{
       const ids=new Set<string>();
       const batches=Array.isArray(workspace.trash)?workspace.trash:[];
@@ -405,7 +501,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       }catch(error){
         setReadOnly('Expedition progress could not be saved safely. Existing Cookbook and run records were preserved. '+String(error?.message||error).slice(0,160));
         return false;
-      }finally{if(!disposed&&!readOnly)setBusy(false);}
+      }finally{if(!disposed&&!readOnly){setBusy(false);render();}}
     };
     const renderMarket=()=>{
       const game=state.game!;
@@ -487,7 +583,7 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       const abandon=node('button','foundry-secondary','Abandon Expedition');abandon.type='button';abandon.dataset.foodExpeditionAbandon='';abandon.disabled=busy||readOnly;expeditionPanel.append(abandon);
     };
     const render=()=>{
-      renderSelection();renderDiscoveries();renderPantry();renderRecipes();renderTrash();renderMarket();
+      renderSelection();renderDiscoveries();renderPantry();renderRecipes();renderTrash();renderJournal();renderShopping();renderMarket();renderTimer();
       const result=selected.length===1?getItem(state,selected[0],baseItems):null;
       if(result)selectedOutput.textContent=result.name+' selected. Choose another item to combine.';
       else if(!selected.length)selectedOutput.textContent='No recent result selected.';
@@ -509,6 +605,32 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     };
     const onClick=async(event:Event)=>{
       const target=event.target instanceof Element?event.target:null;if(!target)return;
+      const shoppingToggle=target.closest<HTMLInputElement>('[data-food-shopping-toggle]');
+      if(shoppingToggle?.dataset.foodShoppingToggle){
+        const next=readShoppingItems().map(item=>item.id===shoppingToggle.dataset.foodShoppingToggle?{...item,done:shoppingToggle.checked}:item);
+        if(await persistNext({...state,shopping:next}))setStatus('Shopping List updated.','good');
+        return;
+      }
+      const shoppingRemove=target.closest<HTMLElement>('[data-food-shopping-remove]');
+      if(shoppingRemove?.dataset.foodShoppingRemove){
+        const next=readShoppingItems().filter(item=>item.id!==shoppingRemove.dataset.foodShoppingRemove);
+        if(await persistNext({...state,shopping:next}))setStatus('Shopping List item removed.','good');
+        return;
+      }
+      if(target.closest('[data-food-shopping-clear]')){
+        const next=readShoppingItems().filter(item=>!item.done);
+        if(await persistNext({...state,shopping:next}))setStatus('Bought items cleared from your Shopping List.','good');
+        return;
+      }
+      const timerPreset=target.closest<HTMLElement>('[data-food-timer-preset]');
+      if(timerPreset?.dataset.foodTimerPreset){
+        kitchenTimerRunning=false;stopKitchenTimer();
+        timerMinutes.value=String(Math.max(1,Math.min(180,Number(timerPreset.dataset.foodTimerPreset)||5)));
+        kitchenTimerRemaining=Number(timerMinutes.value)*60;timerStatus.textContent='Timer ready.';updateKitchenTimer();return;
+      }
+      if(target.closest('[data-food-timer-start]')){startKitchenTimer();return;}
+      if(target.closest('[data-food-timer-pause]')){pauseKitchenTimer();return;}
+      if(target.closest('[data-food-timer-reset]')){resetKitchenTimer();return;}
       const restore=target.closest<HTMLElement>('[data-food-trash-restore]');
       if(restore?.dataset.foodTrashRestore){await restoreTrashBatch(restore.dataset.foodTrashRestore);return;}
       const removeBatch=target.closest<HTMLElement>('[data-food-trash-delete]');
@@ -601,7 +723,21 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     };
     const onSearch=()=>renderPantry();
     const onCustomKey=(event:KeyboardEvent)=>{if(event.key==='Enter'){event.preventDefault();root.querySelector<HTMLButtonElement>('[data-food-custom-add]')?.click();}};
-    const onVisibility=()=>{if(document.hidden){void flushEconomy();stopEconomy();}else startEconomy();};
+    const onShoppingSubmit=(event:Event)=>{
+      const form=event.target instanceof HTMLFormElement?event.target:null;
+      if(!form?.matches('[data-food-shopping-form]'))return;
+      event.preventDefault();
+      const input=form.querySelector<HTMLInputElement>('[data-food-shopping-input]');
+      const text=input?.value.trim().slice(0,100)||'';
+      if(!text){setStatus('Enter an item for your Shopping List.');return;}
+      const items=readShoppingItems();
+      if(items.length>=500){setStatus('Your Shopping List reached its 500 item limit. Remove completed items first.','bad');return;}
+      if(items.some(item=>item.text.toLowerCase()===text.toLowerCase()&&!item.done)){setStatus('That item is already on your Shopping List.');return;}
+      const next=[...items,{id:'shop-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),text,done:false}];
+      void persistNext({...state,shopping:next}).then(saved=>{if(saved){input.value='';setStatus('Added '+text+' to your Shopping List.','good');}});
+    };
+    const onTimerMinutes=()=>setKitchenTimerMinutes();
+    const onVisibility=()=>{if(document.hidden){void flushEconomy();stopEconomy();}else{startEconomy();updateKitchenTimer();}};
     const persistEconomy=async(next:FoodFoundryDiscoveryState)=>{
       if(readOnly||disposed)return;
       await persistNext(next);
@@ -644,9 +780,10 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     };
     const save=async()=>{await queued;if(economySeconds>0)await flushEconomy();};
     const onClickSafe=(event:Event)=>{void onClick(event).catch(error=>setStatus('Food Foundry action stopped safely: '+String(error?.message||error).slice(0,160),'bad'));};
-    const dispose=()=>{if(disposed)return;disposed=true;paused=true;stopEconomy();document.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('click',onClickSafe);search.removeEventListener('input',onSearch);customInput.removeEventListener('keydown',onCustomKey);};
+    const dispose=()=>{if(disposed)return;disposed=true;paused=true;stopEconomy();stopKitchenTimer();document.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('click',onClickSafe);root.removeEventListener('submit',onShoppingSubmit);search.removeEventListener('input',onSearch);customInput.removeEventListener('keydown',onCustomKey);timerMinutes.removeEventListener('input',onTimerMinutes);};
     root.addEventListener('click',onClickSafe);
-    search.addEventListener('input',onSearch);customInput.addEventListener('keydown',onCustomKey);
+    root.addEventListener('submit',onShoppingSubmit);
+    search.addEventListener('input',onSearch);customInput.addEventListener('keydown',onCustomKey);timerMinutes.addEventListener('input',onTimerMinutes);
     document.addEventListener('visibilitychange',onVisibility);
     context.registerCleanup(dispose,'Food Foundry preview listeners and passive Market timer');
     context.signal.addEventListener('abort',dispose,{once:true});

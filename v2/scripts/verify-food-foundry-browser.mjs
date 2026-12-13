@@ -28,7 +28,7 @@ async function ownerRecords(page){
 }
 async function seed(context){
  const cookbook={
-  version:2,known:['bacon','apple','flour','water'],items:{},pairs:{},log:[],trash:[{id:'trash-seed-batch',removedAt:1700000000000,items:[{id:'recoverable-spread',item:{id:'recoverable-spread',name:'Recoverable Spread',family:'pantry',kind:'component',summary:'A saved recovery fixture.',method:'Mix gently.',recipeInputs:['apple','flour'],sourceIngredients:['apple','flour'],depth:1,rarity:'common'},known:true,custom:true,pinned:false,workspace:false,base:false}],pairs:[['apple::flour','recoverable-spread']],log:[{a:'apple',b:'flour',result:'recoverable-spread',at:1700000000000}]}],xp:0,custom:[],pinned:[],shopping:[],workspace:[],
+  version:2,known:['bacon','apple','flour','water'],items:{},pairs:{},log:[],trash:[{id:'trash-seed-batch',removedAt:1700000000000,items:[{id:'recoverable-spread',item:{id:'recoverable-spread',name:'Recoverable Spread',family:'pantry',kind:'component',summary:'A saved recovery fixture.',method:'Mix gently.',recipeInputs:['apple','flour'],sourceIngredients:['apple','flour'],depth:1,rarity:'common'},known:true,custom:true,pinned:false,workspace:false,base:false}],pairs:[['apple::flour','recoverable-spread']],log:[{a:'apple',b:'flour',result:'recoverable-spread',at:1700000000000}]}],xp:0,custom:[],pinned:[],shopping:[{id:'shopping-seed',text:'Fresh basil',done:false}],workspace:[],
   game:{schemaVersion:1,flavor:5000,lifetimeFlavor:5000,passiveBase:0,lineCookLevel:0,slots:2,ownedRules:[],equippedRules:[],paidPairs:[],claimedMilestones:[],note:{families:['produce','spice'],complete:false},lastPayout:0},
   expedition:{schemaVersion:1,activeRun:null,lastResult:null,completedRuns:[],rewardLedger:[],lifetime:{runsStarted:0,runsCompleted:0,runsFailed:0,runsAbandoned:0,platesServed:0,bestScore:0}},
  };
@@ -65,6 +65,29 @@ try{
  assert.deepEqual(original,sources,'Legacy Food Foundry values must remain byte-for-byte unchanged after migration.');
  const records=await ownerRecords(page);
  assert.equal(await page.locator('[data-food-trash-count]').textContent(),'1');
+ assert.equal(await page.locator('[data-food-shopping-count]').textContent(),'1 TO BUY / 1 TOTAL');
+ await page.locator('[data-food-shopping-toggle="shopping-seed"]').check();
+ await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Shopping List updated'));
+ await page.locator('[data-food-shopping-input]').fill('Crusty bread');
+ await page.locator('[data-food-shopping-input]').press('Enter');
+ await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Added Crusty bread'));
+ assert.equal(await page.locator('[data-food-shopping-list] .food-shopping-row').count(),2);
+ await page.locator('[data-food-shopping-clear]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Bought items cleared'));
+ assert.equal(await page.locator('[data-food-shopping-list] .food-shopping-row').count(),1);
+ const shoppingSaved=await ownerRecords(page);
+ const shoppingItems=shoppingSaved.find(record=>record.id==='cookbook').payload.state.shopping;
+ assert.equal(shoppingItems.length,1);
+ assert.equal(shoppingItems[0].text,'Crusty bread');
+ assert.equal(shoppingItems[0].done,false);
+ await page.locator('[data-food-timer-preset="1"]').click();
+ assert.equal(await page.locator('[data-food-timer-display]').textContent(),'01:00');
+ await page.locator('[data-food-timer-start]').click();
+ assert.equal(await page.locator('[data-food-timer-status]').textContent(),'Timer running.');
+ await page.locator('[data-food-timer-pause]').click();
+ assert.equal(await page.locator('[data-food-timer-status]').textContent(),'Timer paused.');
+ await page.locator('[data-food-timer-reset]').click();
+ assert.equal(await page.locator('[data-food-timer-display]').textContent(),'01:00');
  await page.locator('[data-food-trash-restore="trash-seed-batch"]').click();
  await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Restored 1 item'));
  const restoredSeed=await ownerRecords(page);
@@ -93,6 +116,8 @@ try{
  assert.equal(newCookbook.payload.state.items.dough.kind,'component');
  assert.ok(newCookbook.payload.state.known.includes('dough'));
  assert.equal(await page.locator('[data-food-known-count]').textContent(),'6');
+ assert.equal(await page.locator('[data-food-journal-discoveries]').textContent(),'2');
+ assert.match(await page.locator('[data-food-journal-list]').textContent(),/Dough/);
  page.on('dialog',dialog=>{void dialog.accept();});
  await page.locator('[data-food-trash-item="dough"]').click();
  await page.waitForFunction(()=>document.querySelector('[data-food-status]')?.textContent?.includes('Moved Dough to Trash'));
