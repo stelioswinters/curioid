@@ -170,6 +170,67 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
     let kitchenTimerInterval=0,kitchenTimerRemaining=300,kitchenTimerEndsAt=0,kitchenTimerRunning=false;
     let queued=Promise.resolve();
     const setStatus=(message:string,tone:'good'|'bad'|'notice'='notice')=>{status.textContent=message;status.dataset.tone=tone;};
+    const setPreferencesStatus=(message:string)=>{preferencesStatus.textContent=message;};
+    const renderDesktopPreferences=()=>{
+      root.dataset.foodTheme=preferences.theme;
+      desktopShell.dataset.layoutMode=preferences.iconLayout.mode;
+      themeSelect.value=preferences.theme;
+      iconLayoutSelect.value=preferences.iconLayout.mode;
+      desktopLayoutLabel.textContent=preferences.iconLayout.mode==='free'?'FREE PLACEMENT':'STRUCTURED LAYOUT';
+      themeSelect.disabled=preferencesReadOnly;
+      iconLayoutSelect.disabled=preferencesReadOnly;
+      const reset=root.querySelector<HTMLButtonElement>('[data-food-reset-icons]');
+      if(reset)reset.disabled=preferencesReadOnly;
+      desktopIcons.querySelectorAll<HTMLButtonElement>('[data-food-desktop-icon]').forEach(icon=>{
+        const id=icon.dataset.foodDesktopIcon||'';
+        const point=preferences.iconLayout.positions[id]||DEFAULT_FOOD_ICON_POSITIONS[id];
+        if(preferences.iconLayout.mode==='free'&&point){
+          icon.style.setProperty('--food-x',point.x+'%');
+          icon.style.setProperty('--food-y',point.y+'%');
+        }else{
+          icon.style.removeProperty('--food-x');
+          icon.style.removeProperty('--food-y');
+        }
+      });
+    };
+    const saveWorkspacePreferences=(next:FoodFoundryWorkspacePreferences):Promise<boolean>=>{
+      const operation=preferencesWriteQueue.then(async()=>{
+        if(disposed||preferencesReadOnly)return false;
+        if(!preferencesRecord||!isPlainRecord(preferencesRecord.payload)||
+           preferencesRecord.payload.format!=='curioid-food-foundry-preferences'||preferencesRecord.payload.version!==1){
+          preferencesReadOnly=true;
+          setPreferencesStatus('Preferences cannot be verified. Your existing settings were left untouched.');
+          renderDesktopPreferences();
+          return false;
+        }
+        setPreferencesStatus('Saving workspace preferences...');
+        const payload=asJson({...preferencesRecord.payload,preferences:next});
+        try{
+          const saved=await storage.compareAndPut('preferences',preferencesRecord.updatedAt,payload);
+          if(!saved){
+            const latest=await storage.getRecord('preferences').catch(()=>null);
+            if(latest)preferencesRecord=latest;
+            preferencesReadOnly=true;
+            setPreferencesStatus('Preferences changed in another tab. The newer settings were preserved. Reload before editing them again.');
+            renderDesktopPreferences();
+            return false;
+          }
+          preferencesRecord=saved;preferencesPayload=saved.payload;preferences=next;
+          renderDesktopPreferences();
+          setPreferencesStatus('Workspace preferences saved separately from your Cookbook.');
+          return true;
+        }catch(error){
+          setPreferencesStatus('Preferences could not be saved safely. '+errorMessage(error).slice(0,120));
+          return false;
+        }
+      });
+      preferencesWriteQueue=operation.then(()=>undefined,()=>undefined);
+      return operation;
+    };
+    const openFoodDialog=(dialog:HTMLDialogElement)=>{
+      if(!dialog.open)dialog.showModal();
+    };
+    const getDesktopPosition=(id:string)=>preferences.iconLayout.positions[id]||DEFAULT_FOOD_ICON_POSITIONS[id]||{x:3,y:7};
     const setBusy=(value:boolean)=>{busy=value;root.inert=busy||readOnly;if(busy)root.setAttribute('aria-busy','true');else root.removeAttribute('aria-busy');};
     const setReadOnly=(message:string)=>{readOnly=true;root.inert=true;root.dataset.foodFoundryReadOnly='true';root.querySelectorAll('button,input').forEach(element=>(element as HTMLButtonElement).disabled=true);setStatus(message,'bad');};
     const payloadWithState=(next:FoodFoundryDiscoveryState):JsonValue=>{
