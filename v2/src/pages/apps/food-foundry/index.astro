@@ -77,6 +77,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           <h2>Expedition</h2>
           <p class="foundry-copy">The original deterministic six-service roguelite and its reward ledger are preserved in a separate storage record. Its 2.1 playable interface is still being migrated.</p>
           <p data-food-expedition-summary aria-live="polite">Expedition progress remains in its separate, preserved save record.</p>
+          <div class="food-expedition-panel" data-food-expedition-panel aria-label="Six-service Expedition"></div>
           <span class="foundry-pending">PLAYABLE MIGRATION PENDING</span>
         </section>
         <section class="foundry-panel">
@@ -149,6 +150,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .foundry-market-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .food-market-rule{display:grid;gap:6px;padding:10px;border:1px solid #2d3e31;border-radius:8px;background:#151e18}
     .food-market-rule b{font-size:11px}.food-market-rule p{margin:0;color:#9eafa2;font-size:10px;line-height:1.5}
+    .food-expedition-panel{display:grid;gap:10px;margin-top:12px}.food-expedition-label{display:grid;gap:5px;color:#aabcae;font-size:11px}.food-expedition-order{padding:10px;border:1px solid #4d5c3c;border-radius:8px;background:#1a2216}.food-expedition-order h3{margin:4px 0;color:#e8f0db}.food-expedition-order p{margin:5px 0 0;color:#a8b99e;font-size:11px;line-height:1.55}.food-expedition-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.food-expedition-stats>div{display:grid;gap:4px;padding:8px;border:1px solid #344432;border-radius:7px;background:#182019;color:#e5eedc;font-weight:800}.food-expedition-stats small{color:#91a392;font:8px ui-monospace,monospace}.food-expedition-required,.food-expedition-upgrades{display:grid;gap:8px;padding:10px;border:1px solid #344432;border-radius:8px}.food-expedition-required h3,.food-expedition-upgrades h3{margin:0;color:#e9f0e2;font-size:14px}.food-expedition-ingredient{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px;border:1px solid #2e3c30;border-radius:7px;background:#151e18}.food-expedition-ingredient b{font-size:11px}.food-expedition-ingredient small{color:#9eaf9d;font-size:10px}.food-expedition-controls{display:flex;flex-wrap:wrap;gap:7px}.food-expedition-upgrades{grid-template-columns:repeat(2,minmax(0,1fr))}.food-expedition-upgrades>h3,.food-expedition-upgrades>p{grid-column:1/-1}
     .foundry-pending{display:inline-flex;padding:6px 8px;border:1px solid #655b3c;border-radius:6px;color:#d9c38b;font:9px ui-monospace,monospace}
     .foundry-expedition{border-color:#554d38;background:#191910}
     .foundry-footer{margin-top:auto;padding-top:22px;color:#7f9083;font:9px ui-monospace,monospace}
