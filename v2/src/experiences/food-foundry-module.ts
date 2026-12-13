@@ -4,9 +4,9 @@ import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 import {
   FOOD_FOUNDRY_MANIFEST,
   initializeFoodFoundryMigration,
+  readFoodFoundryLegacySources,
 } from './food-foundry-core.ts';
 import {
-  FOOD_FOUNDRY_AUTHORED_RECIPES,
   FOOD_FOUNDRY_INGREDIENTS,
   FOOD_FOUNDRY_KITCHEN_RULES,
   addFoodFoundryCustomIngredient,
@@ -302,8 +302,9 @@ export function createFoodFoundryModule(storage: AppStorage): ExperienceModule {
       }
     };
     const save=async()=>{await queued;if(economySeconds>0)await flushEconomy();};
-    const dispose=()=>{if(disposed)return;disposed=true;paused=true;stopEconomy();document.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('click',onClick);search.removeEventListener('input',onSearch);customInput.removeEventListener('keydown',onCustomKey);};
-    root.addEventListener('click',event=>{void onClick(event).catch(error=>setStatus('Food Foundry action stopped safely: '+String(error?.message||error).slice(0,160),'bad'));});
+    const onClickSafe=(event:Event)=>{void onClick(event).catch(error=>setStatus('Food Foundry action stopped safely: '+String(error?.message||error).slice(0,160),'bad'));};
+    const dispose=()=>{if(disposed)return;disposed=true;paused=true;stopEconomy();document.removeEventListener('visibilitychange',onVisibility);root.removeEventListener('click',onClickSafe);search.removeEventListener('input',onSearch);customInput.removeEventListener('keydown',onCustomKey);};
+    root.addEventListener('click',onClickSafe);
     search.addEventListener('input',onSearch);customInput.addEventListener('keydown',onCustomKey);
     document.addEventListener('visibilitychange',onVisibility);
     context.registerCleanup(dispose,'Food Foundry preview listeners and passive Market timer');
