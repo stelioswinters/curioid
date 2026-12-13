@@ -4,7 +4,7 @@
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
-**Latest application source head:** `31591f305d48bad4755a799aba8b6c9a6d36ffb6` (full exact-head CI pending)
+**Latest application source head:** `d25aeac1c614eb6eb740f77d2e344a00566c4a7b` (full exact-head CI pending)
 
 This is the sole active implementation checkpoint. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
@@ -19,41 +19,34 @@ This is the sole active implementation checkpoint. The 12 December checkpoint an
 
 ## 2. Latest exact-head acceptance
 
-The latest application source head at this checkpoint is
-`e6741c877e76568a06774f3266562480710be3a2`.
+The latest application source head is
+`d25aeac1c614eb6eb740f77d2e344a00566c4a7b`.
 
-- Push workflow [49047075001](https://github.com/stelioswinters/curioid/actions/runs/49047075001)
-  was in progress and PR workflow
-  [49047077001](https://github.com/stelioswinters/curioid/actions/runs/49047077001)
-  was queued when this checkpoint was recorded.
-- Exact-head full acceptance is PENDING. Do not mark the candidate CI-verified
-  until both workflows finish successfully on the final application source.
-- Earlier workflows on head `685f7459871c426d09f273a6a89b1c65cea7e80b`
-  failed in the Field Notes browser suite for test-harness reasons:
-  1. The test treated the text "NOT INSTALLED" as if installation had finished.
-     Commit `685f7459871c426d09f273a6a89b1c65cea7e80b` now waits for the exact
-     installed placement state and asserts that Open becomes enabled.
-  2. The browser test seed ran in every frame and attempted to read
-     localStorage inside intentionally opaque Sandbox previews. Commit
-     `93f8332eaed4ff4148c5de959ce0c1618048836e` restricts the seed to the
-     top-level test page. The preview sandbox remains without same-origin
-     permission.
-  3. After that correction, the second open of Field Notes timed out because
-     the helper waited for the module shelf to be visible even when the
-     requested-module route had already opened Field Notes automatically.
-     Commit `31591f305d48bad4755a799aba8b6c9a6d36ffb6` checks whether the
-     module mount is already active before waiting for the shelf. Product
-     assertions remain intact.
-- The previous exact-head KINETA workflows
+- Push workflow [49053401205](https://github.com/stelioswinters/curioid/actions/runs/49053401205)
+  and PR workflow
+  [49053406823](https://github.com/stelioswinters/curioid/actions/runs/49053406823)
+  are running on this exact source head. Full exact-head acceptance is
+  PENDING. Do not mark the current source CI-verified until both workflows pass.
+- Food Foundry ingredient/recipe graph and migration contract checks passed on
+  earlier source head
+  `3b8ade7e814a53a8e2bf67321f25d7e10aca06aa`.
+- The full workflows on that previous head failed in the Food Foundry browser
+  suite because the Expedition launch control remained disabled after a
+  successful save. The shared owner-scoped save lifecycle now refreshes
+  controls after the busy state clears. The current head also adds browser
+  coverage for the persistent Shopping List, timer controls, Journal and
+  Trash restoration.
+- Earlier workflows on head
+  `685f7459871c426d09f273a6a89b1c65cea7e80b` had Field Notes test-harness
+  failures. The fixes wait for the real installed state, seed only the
+  top-level test page and handle the requested-module route when Field Notes
+  is already mounted. Those corrections remain in the active branch.
+- KINETA's scoped 47-step acceptance remains verified on its earlier source
+  head `7fe558b00207b2f904ecfd19580855cb60663807`, workflows
   [49021755349](https://github.com/stelioswinters/curioid/actions/runs/49021755349)
   and
-  [49021760089](https://github.com/stelioswinters/curioid/actions/runs/49021760089)
-  passed all 47 steps on source
-  `7fe558b00207b2f904ecfd19580855cb60663807`. This remains valid evidence for
-  the KINETA batch only, not for the newer source head.
-- The Threshold unit/browser checks and the complete 2.1 foundation batch are
-  included in the pending exact-head workflow. Do not infer success from the
-  fact that the source files are committed.
+  [49021760089](https://github.com/stelioswinters/curioid/actions/runs/49021760089).
+  This is evidence for the KINETA batch only, not for the latest branch head.
 
 ## 3. Implemented foundation
 
@@ -114,6 +107,31 @@ Do not reopen these accepted batches without a concrete new defect or requiremen
 
 These accepted scopes do not mean every legacy app or feature has full parity. Human visual and physical-device acceptance remain separate gates.
 
+### Food Foundry / Nourish 2.1: implemented, exact-head CI pending
+
+- Canonical ID remains `food-alchemy`; the original route remains available.
+  The catalogue does not switch to the new preview until parity is accepted.
+- Migration reads the exact legacy v2/v1 Cookbook and theme/layout inputs
+  without deleting or rewriting their source bytes.
+- The 2.1 preview includes Discovery Lab, Pantry, 141 ingredients, 259
+  authored recipe pairs, custom ingredients, Kitchen Market and an independent
+  deterministic six-service Expedition. Expedition rewards are added to the
+  permanent Cookbook through a separate idempotent ledger.
+- Recipe Library and recoverable Trash support dependent-discovery removal
+  and restoration of saved items, pair links and Journal history.
+- Kitchen Journal, persistent Shopping List and a standalone cooking timer
+  are implemented. The timer does not affect Market or Expedition progression.
+- Browser acceptance now covers read-only migration, local storage
+  preservation, discovery, Trash restoration, Shopping List completion and
+  editing, timer controls, separate Expedition saves and phone width.
+- Prior exact-head CI exposed a stale disabled Expedition button after
+  save. The shared save lifecycle fix is included in current source head
+  `d25aeac1c614eb6eb740f77d2e344a00566c4a7b`. Both exact-head workflows
+  are pending. Do not label the full batch CI-verified yet.
+- Remaining feature parity: desktop workspace and icon placement,
+  Settings/theme and Help, remaining recipe search/detail, full backup/import
+  parity and human balance/enjoyment review.
+
 ### Threshold infinite progression: implemented, CI pending
 
 - Stable app ID and route remain `threshold` and
@@ -132,25 +150,25 @@ These accepted scopes do not mean every legacy app or feature has full parity. H
 - The original standalone edition remains available as fallback.
 - Focused assertions cover levels beyond the former limit, +10 progression,
   range validation, unique dealing, legacy-profile migration and reset HUD
-  state. The latest full workflow result is pending for source `31591f305d48bad4755a799aba8b6c9a6d36ffb6`.
+  state. Threshold focused checks passed in the full pipeline on earlier
+  source head `3b8ade7e814a53a8e2bf67321f25d7e10aca06aa`. Full exact-head
+  CI on `d25aeac1c614eb6eb740f77d2e344a00566c4a7b` remains pending.
 
 ## 5. Next implementation queue
 
 1. **Finish exact-head acceptance for application source**
-   `e6741c877e76568a06774f3266562480710be3a2`. Read the active push/PR
-   workflow results once. If both pass, close this batch as CI-verified and
-   do not reopen it without a concrete regression. If a failure remains,
-   fix its root cause in one bounded batch and require fresh exact-head runs.
-2. **Next feature: Food Foundry / Nourish 2.1 migration.** Its canonical ID is
-   `food-alchemy` and it remains legacy-only in the games catalogue because
-   the current entry has no `v2Path`. Preserve the non-punitive Discovery
-   Lab, ingredient discoveries, recipe records, pantry, trash recovery,
-   Kitchen Market progression and preferences. Port the separate deterministic
-   six-day roguelite Expedition engine without coupling it to open-ended
-   discovery. Read legacy keys `curioid-food-foundry-v2` and
-   `curioid-food-foundry-v1` without deleting or rewriting their original
-   bytes. Fail closed on malformed data and retain the original route until
-   full feature and save-data parity is accepted.
+   `d25aeac1c614eb6eb740f77d2e344a00566c4a7b`. Push and PR workflows
+   `49053401205` and `49053406823` are pending. If both pass, record the
+   current implementation as CI-verified. If a failure remains, fix its root
+   cause in one bounded batch and require fresh exact-head runs.
+2. **Continue Food Foundry / Nourish 2.1 parity.** Implemented: read-only
+   legacy save migration, Discovery Lab, 141 ingredients, 259 authored pairs,
+   custom ingredients, Kitchen Market, separate six-service Expedition,
+   permanent idempotent rewards, Recipe Library, recoverable Trash, Kitchen
+   Journal, persistent Shopping List and independent timer. Remaining:
+   original desktop workspace and icon placement, Settings/theme, Help,
+   remaining recipe search/detail and full backup/import parity. Keep the
+   established edition as fallback until feature and data parity is accepted.
 3. Continue remaining portfolio route and feature parity across the 54
    canonical primary IDs and 15 nested modes, selecting apps by their actual
    source dependencies and migration complexity.
