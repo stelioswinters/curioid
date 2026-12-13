@@ -6,6 +6,8 @@ assert.equal(THRESHOLD_MANIFEST.title,"Threshold");
 assert.equal(THRESHOLD_MANIFEST.category,"games");
 assert.equal(THRESHOLD_MANIFEST.storage.owner,"threshold");
 assert.equal(THRESHOLD_MANIFEST.storage.namespace,"threshold/workspace");
+assert.equal(THRESHOLD_MANIFEST.storage.schemaVersion,2);
+assert.ok(THRESHOLD_MANIFEST.storage.migrationIds.includes('threshold-workspace-v1-to-v2'));
 assert.equal(THRESHOLD_MANIFEST.storage.legacySources,undefined);
 assert.equal(getThresholdMaxValue(1),100);
 assert.equal(getThresholdMaxValue(2),110);
