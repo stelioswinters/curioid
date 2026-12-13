@@ -535,6 +535,11 @@ export function createSoundGardenModule():ExperienceModule{
             script=document.createElement('script');
             script.src='/curioid/generated/audio/vocal-lexicon.js';
             script.async=true;script.dataset.curioidSoundGardenLexicon='true';
+            script.addEventListener('load',()=>{script!.dataset.loaded='true';},{once:true});
+            script.addEventListener('error',()=>{script?.remove();},{once:true});
+            document.head.append(script);
+          }
+          if(!lexWindow.CURIOID_WORD_DATA_READY&&script.dataset.loaded!=='true'){
             await new Promise<void>((resolve,reject)=>{
               const onAbort=()=>reject(new Error('The garden closed before the word index finished loading.'));
               const onLoad=()=>{signal.removeEventListener('abort',onAbort);resolve();};
@@ -542,7 +547,6 @@ export function createSoundGardenModule():ExperienceModule{
               signal.addEventListener('abort',onAbort,{once:true});
               script!.addEventListener('load',onLoad,{once:true,signal});
               script!.addEventListener('error',onError,{once:true,signal});
-              document.head.append(script!);
             });
           }
           if(disposed||signal.aborted)throw new Error('The garden closed before the word index finished loading.');
@@ -693,6 +697,8 @@ export function createSoundGardenModule():ExperienceModule{
           if(audio&&output)output.gain.setTargetAtTime(0,audio.currentTime,.04);
           const previous=oscillator;oscillator=null;
           if(previous){try{previous.stop();}catch{/* Already stopped. */}try{previous.disconnect();}catch{/* Already disconnected. */}}
+          const previousAudio=audio;audio=null;filter=null;analyser=null;output=null;
+          if(previousAudio){void previousAudio.close().catch(()=>{});if(activeAudio===previousAudio)activeAudio=null;}
           signalLabel.textContent='SIGNAL RESTING';
           status.textContent='Signal stopped. The visualizer is resting.';
           updateLabels();renderer.redraw();
@@ -893,7 +899,10 @@ export function createSoundGardenModule():ExperienceModule{
         const stop=()=>{
           playing=false;updateAudio();
           voices.forEach(voice=>{try{voice.oscillator.stop();}catch{}try{voice.oscillator.disconnect();}catch{}try{voice.gain.disconnect();}catch{}try{voice.pan?.disconnect();}catch{}});
-          voices=[];status.textContent='CHOIR RESTING';message.textContent='Silence. The arrangement is kept.';renderer.redraw();
+          voices=[];
+          const previousAudio=audio;audio=null;master=null;
+          if(previousAudio){void previousAudio.close().catch(()=>{});if(activeAudio===previousAudio)activeAudio=null;}
+          status.textContent='CHOIR RESTING';message.textContent='Silence. The arrangement is kept.';renderer.redraw();
         };
         panel.querySelector<HTMLButtonElement>('[data-action="orbit-start"]')!.addEventListener('click',()=>{void start();},{signal:abort.signal});
         panel.querySelector<HTMLButtonElement>('[data-action="orbit-stop"]')!.addEventListener('click',stop,{signal:abort.signal});
@@ -910,7 +919,7 @@ export function createSoundGardenModule():ExperienceModule{
         updateLabels();
         return{
           pause:renderer.pause,resume:renderer.resume,
-          dispose:()=>{abort.abort();renderer.dispose();voices.forEach(voice=>{try{voice.oscillator.stop();}catch{/* Already stopped. */}});voices=[];},
+          dispose:()=>{abort.abort();renderer.dispose();stop();},
           redraw:renderer.redraw
         };
       };
