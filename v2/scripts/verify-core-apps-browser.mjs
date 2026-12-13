@@ -27,7 +27,29 @@ async function openProject(page, id, selector) {
     throw new Error(id + ' homepage runtime did not expose its navigation API: ' + JSON.stringify({ state, browserErrors: errors.slice(-12), cause: error.message }));
   }
   await page.evaluate(projectId => window.CurioidNavigateToProject(projectId), id);
-  await page.locator(selector).waitFor({ state: 'visible', timeout: 30000 });
+  try {
+    await page.locator(selector).waitFor({ state: 'visible', timeout: 12000 });
+  } catch (error) {
+    const state = await page.evaluate(projectId => {
+      const room = document.getElementById('room-' + projectId);
+      const mount = room?.querySelector('.room-mount');
+      return {
+        roomExists: Boolean(room),
+        roomClass: room?.className || null,
+        roomLoaded: room?.dataset.loaded || null,
+        roomLoading: room?.dataset.loading || null,
+        roomBusy: room?.getAttribute('aria-busy'),
+        bodyHidden: room?.querySelector('.room-body')?.hidden ?? null,
+        mountText: (mount?.innerText || '').slice(0, 1000),
+        mountHtml: (mount?.innerHTML || '').slice(0, 2500),
+        registered: Boolean(window.CurioidProjects?.ids?.includes(projectId)),
+        moduleIds: window.CurioidProjects?.ids?.slice?.(-25) || [],
+        assetFailure: window.__CURIOID_LAST_ASSET_LOAD_FAILURE || null,
+        loadedCategories: performance.getEntriesByType('resource').map(item => item.name).filter(name => /projects-category|projects-styles/.test(name)).slice(-12)
+      };
+    }, id);
+    throw new Error(id + ' did not mount selector ' + selector + ': ' + JSON.stringify({ state, browserErrors: errors.slice(-20), cause: error.message }));
+  }
 }
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 980 }, serviceWorkers: 'block', acceptDownloads: true, ignoreHTTPSErrors: true });
