@@ -160,15 +160,6 @@
       return { ok: false, reason: 'The Daily Spark claim could not acquire its safe storage lock. Please retry.' };
     }
   }
-  async function sendBalance(type, extra) {
-    if (!wallet || !port) return;
-    const snapshot = await wallet.snapshot();
-    if (!snapshot.available) {
-      safePost({ type: 'wallet-error', reason: snapshot.reason || 'The House Chips ledger is unavailable.' });
-      return;
-    }
-    safePost(Object.assign({ type }, walletFields(snapshot), extra || {}));
-  }
   async function initializeWallet() {
     if (initialized || disposed) return;
     const snapshot = await wallet.snapshot();
@@ -263,7 +254,6 @@
       const result = await anomalies.file(message.eventId, { explicit: true, sourceProjectId: 'spark-palace', trigger: message.trigger });
       const snapshot = anomalies.snapshot();
       safePost({ type: 'anomaly-filed', requestId: message.requestId, eventId: message.eventId, ok: result.ok === true, duplicate: result.duplicate === true, reason: result.reason || '' });
-      if (result.ok === true && !result.duplicate) safePost({ type: 'wallet-balance', balance: (await wallet.snapshot()).balance, practiceRefillAvailable: false, dailySparkAvailable: dailySnapshot().available, dailySparkClaimedToday: dailySnapshot().claimedToday, dailySparkReason: dailySnapshot().reason, dailySparkAmount: DAILY_AMOUNT, anomalyMode: snapshot.mode, anomalyIds: snapshot.notes.filter(note => note.sourceProjectId === 'spark-palace').map(note => note.eventId).slice(0, 20) });
     }
   }
   function onReady(event) {
