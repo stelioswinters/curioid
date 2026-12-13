@@ -398,7 +398,7 @@ const MAX_LIVES = 4;
           pulseThreshold(false);
           playCue("err");
           writeLog(
-            `${actor} released [${value}] at or below threshold (${prior})! Coherence -1 - returning to Sector 1.`,
+            `${actor} released [${value}] at or below threshold (${prior})! Coherence -1 - returning to Level 1 (range 1-100).`,
             "err"
           );
 
