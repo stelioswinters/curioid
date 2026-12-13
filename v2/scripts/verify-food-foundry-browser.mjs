@@ -88,6 +88,8 @@ try{
  let preferenceRecord=preferenceRecords.find(record=>record.id==='preferences');
  assert.equal(preferenceRecord.payload.preferences.theme,'violet','The theme change must save to the separate preferences record.');
  assert.equal(preferenceRecords.find(record=>record.id==='cookbook').payload.state.known.length,4,'Changing the theme must not write or alter the Cookbook.');
+  await page.locator('[data-food-close-dialog="settings"]').first().click();
+  assert.equal(await page.locator('[data-food-settings-dialog]').evaluate(dialog=>dialog.open),false,'Close Settings before interacting with the desktop.');
  const pantryShortcut=page.locator('[data-food-desktop-icon="pantry"]');
  const pantryBox=await pantryShortcut.boundingBox();
  assert.ok(pantryBox,'The Pantry shortcut should be visible for placement.');
@@ -113,8 +115,6 @@ try{
  assert.equal(preferenceRecord.payload.preferences.iconLayout.mode,'structured');
  assert.deepEqual(preferenceRecord.payload.preferences.iconLayout.positions,{});
  assert.equal(preferenceRecord.payload.preferences.iconLayout.itemPositions.flour.x,40,'Resetting shortcuts must preserve imported item positions.');
- await page.locator('[data-food-close-dialog="settings"]').first().click();
- assert.equal(await page.locator('[data-food-settings-dialog]').evaluate(dialog=>dialog.open),false);
  assert.equal(await page.locator('[data-food-known-count]').textContent(),'4');
  assert.equal(await page.locator('[data-food-known-count]').textContent(),'4');
  assert.match(await page.locator('[data-food-market-balance]').textContent(),/5,000 Flavor/);
