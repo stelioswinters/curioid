@@ -37,6 +37,19 @@ assert.ok(cacheTag, 'index.html must pin the current runtime with a SHA-256 cach
 console.log('site-runtime-current.js SHA-256 actual: ' + runtimeHash);
 if (cacheTag[1] !== runtimeHash) failures.push('index.html runtime cache version mismatch. Declared=' + cacheTag[1] + ', actual=' + runtimeHash);
 
+const styleSource = await read('runtime/projects/projects-styles.css');
+const styleHash = hex(digest('sha256', styleSource));
+const styleIntegrity = sri('sha384', styleSource);
+const styleHashTag = runtime.match(/const PROJECT_STYLES_SHA256 = '([a-f0-9]{64})'/);
+const styleSriTag = runtime.match(/const PROJECT_STYLES_SRI = '(sha384-[^']+)'/);
+assert.ok(styleHashTag && styleSriTag, 'The shared project stylesheet must have SHA-256 and SHA-384 declarations.');
+console.log('projects-styles.css SHA-256 actual: ' + styleHash);
+console.log('projects-styles.css SRI actual: ' + styleIntegrity);
+if (styleHashTag[1] !== styleHash || styleSriTag[1] !== styleIntegrity) {
+  failures.push('Project stylesheet manifest mismatch. Declared hash=' + styleHashTag[1] + ', actual=' + styleHash +
+    '; declared integrity=' + styleSriTag[1] + ', actual=' + styleIntegrity);
+}
+
 const vantaSource = await read('apps/creative/vanta-deck-app.js');
 const vantaHash = sri('sha384', vantaSource);
 const vantaTag = bootstrap.match(/['"]apps\/creative\/vanta-deck-app\.js['"]\s*:\s*['"](sha384-[^'"]+)['"]/);
