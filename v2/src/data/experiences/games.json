@@ -57,7 +57,8 @@
     "description": "A tiny playable world with its own rules",
     "category": "games",
     "icon": "✦",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/pocket-universe/"
   },
   {
     "id": "spark-palace",
@@ -74,7 +75,8 @@
     "description": "A strange little journey through one changing space",
     "category": "games",
     "icon": "✦",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/last-corridor/"
   },
   {
     "id": "room-remembers",
@@ -91,7 +93,8 @@
     "description": "Deliver passengers through a building with uncertain floors",
     "category": "games",
     "icon": "✦",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/unreliable-lift/"
   },
   {
     "id": "liminal-vault",
