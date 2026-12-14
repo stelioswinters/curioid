@@ -520,3 +520,30 @@ The application batch is implemented and exact-head CI verified. This is not hum
 **Next code priority:** preserve the existing DUO saved-match record when a game-specific snapshot is rejected during resume, then add mid-game snapshot round-trip coverage after real actions. Continue separate human/device, accessibility, security, rollback, hosting and explicit production-authorization gates.
 
 PR #56 remains open/unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3` and is still the canonical empty-tree checkpoint. No merge, production deployment, hosting, DNS, Cloudflare, cache or visitor-data operation occurred.
+
+
+## SESSION CHECKPOINT — 14 DECEMBER 2026: DUO REJECTED-RESUME DATA PRESERVATION
+--------------------------------------------------------------------------------
+
+Application source head: f8d954b99410a1031e338b245dde579bc11a48a9
+Branch: rebuild/curioid-2.0-foundation; PR #56 remains open and unmerged.
+
+The DUO 2.1 saved-match restore path previously deleted `profile.savedMatch` when a game-specific `applySnapshot` rejected a structurally valid saved record. This could discard a recoverable match even though the saved record passed the top-level version, game, variant, seed and mode checks.
+
+The standalone 2.1 builder now changes only the generated route's failed-resume handler. It disposes the failed game instance, returns to the lobby without allowing the failed instance to overwrite the saved position, restores the exact original saved-match object, persists it, refreshes the Resume control and explains that recovery data was preserved. The original `duo.html` source blob remains unchanged at `ee097595f0461155ba6ab99b667329c54ec83036`; the legacy fallback URL and its existing behavior remain untouched.
+
+Static acceptance checks that the original compatibility source still contains its original handler and that only the generated 2.1 route contains the preservation handler. Chromium acceptance exercises the existing structurally valid but Chess-invalid migration fixture and checks byte-equivalent savedMatch content, visible resume state, return to lobby, no active/failed game, and unchanged legacy `duo-ultra-v2` source value.
+
+**Exact-head acceptance on f8d954b99410a1031e338b245dde579bc11a48a9:**
+- Push workflow [49350727594](https://github.com/stelioswinters/curioid/actions/runs/49350727594): success, 76/76 steps.
+- Pull-request workflow [49350743605](https://github.com/stelioswinters/curioid/actions/runs/49350743605): success, 76/76 steps.
+- DUO's 78-game profile-continuity browser step passed with the rejected-resume recovery regression.
+- Creative Studios/Image Lab (67), GLITCHYARD (68), Espen Pro (69), four-viewport capture (70), combined release artifact (71) and responsive comparison artifact (72) all passed.
+- Exact combined release artifact: `curioid-2.0-combined-release-f8d954b99410a1031e338b245dde579bc11a48a9`.
+- Responsive comparison artifact: `curioid-2.0-visual-comparison-f8d954b99410a1031e338b245dde579bc11a48a9`.
+
+This closes the DUO rejected-resume data-loss defect for the CURIOID 2.1 route and is exact-head CI verified. It does not certify external two-device network adversity, human gameplay acceptance or production readiness.
+
+**Next code priority:** extend the 78-game DUO audit from initial-state snapshot checks to post-action snapshot round-trips for games that produce actions and expose the snapshot contract. Then continue the remaining physical-device, human, accessibility, security, rollback, hosting and explicit production-authorization gates.
+
+PR #56 remains open/unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3` and is still the canonical empty-tree checkpoint. No merge, production deployment, hosting, DNS, Cloudflare, cache or visitor-data operation occurred.

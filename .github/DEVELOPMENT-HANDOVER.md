@@ -1158,3 +1158,27 @@ This closes the Image Lab local-import CI blocker only. It does not certify huma
 **Next priority:** preserve a DUO saved match when a game-specific snapshot cannot be restored; add post-action snapshot round-trip checks. Then continue the remaining physical-device, human, accessibility, security, rollback, owner-authorized hosting and production-release gates.
 
 PR #56 remains open/unmerged; `main` and the live site are unchanged. No production, hosting, DNS, Cloudflare, cache or visitor-data operation was performed.
+
+
+## 36. DUO rejected-resume data preservation — exact-head CI passed, 14 December 2026
+
+**Application source head:** `f8d954b99410a1031e338b245dde579bc11a48a9`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged.
+
+**Defect fixed:** the DUO 2.1 generated route deleted a structurally valid saved match after a game-specific snapshot restore failed. The new generated-route handler disposes the partial game instance, returns to the lobby before any failed state can be saved over the visitor's record, restores and persists the original saved-match object, re-enables Resume, and reports that the save is preserved.
+
+The change is applied during 2.1 HTML generation; the protected original `duo.html` Git blob remains unchanged. The static verifier requires the original fallback source to remain byte-identical and verifies the new 2.1-only preservation handler. Chromium acceptance uses the migrated Chess fixture whose top-level saved-match structure is valid while its game snapshot is invalid. The test verifies exact savedMatch read-back, Resume availability, no active game after failure, visible lobby/hidden stage and unchanged legacy `duo-ultra-v2` source bytes.
+
+**Exact-head CI: VERIFIED**
+- Push [#49350727594](https://github.com/stelioswinters/curioid/actions/runs/49350727594): success, 76/76 steps on the exact source head above.
+- Pull request [#49350743605](https://github.com/stelioswinters/curioid/actions/runs/49350743605): success, 76/76 steps on the same head.
+- The complete 78-game DUO browser acceptance passed, including the rejected game-specific resume test.
+- The full site browser matrix, Creative Studios/Image Lab, Espen Pro, responsive screenshots and both release artifact uploads passed.
+- Exact combined release and visual comparison artifacts were uploaded for this source head.
+
+This closes the generated 2.1 route's rejected-resume data-loss defect only. The original compatibility route remains untouched. This does not claim two-physical-device network acceptance, human playtesting, production approval, merge or deployment.
+
+**Next priority:** add post-action snapshot round-trip checks to the all-78-game audit, for action-producing games that expose the snapshot contract. Continue separate human/device, accessibility, network adversity, security, rollback, owner-authorized hosting and production-release gates.
+
+PR #56 remains open/unmerged; `main` and the live site are unchanged. No production, hosting, DNS, Cloudflare, cache or visitor-data operation was performed.
