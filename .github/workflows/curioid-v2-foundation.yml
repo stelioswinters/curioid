@@ -69,10 +69,10 @@ jobs:
         env:
           CURIOID_ROOT_URL: https://127.0.0.1:4311/
         run: npm run check:core-apps-browser
-      - name: Verify the five imported game source and route contracts
+      - name: Verify the six imported game source and route contracts
         working-directory: v2
         run: npm run check:games
-      - name: Exercise all five imported games on desktop and phone before shared build gates
+      - name: Exercise all six imported games on desktop and phone before shared build gates
         working-directory: v2
         timeout-minutes: 7
         run: npm run check:games-dev-browser
@@ -246,7 +246,7 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:threshold-browser
-      - name: Exercise all five imported games in the combined static release
+      - name: Exercise all six imported games in the combined static release
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:games-browser

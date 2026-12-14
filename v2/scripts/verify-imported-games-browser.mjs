@@ -16,6 +16,7 @@ try {
     ['until-0559', 'until-0559.html', 'Until 05:59'],
     ['quiet-wing', 'quiet-wing.html', 'The Quiet Wing'],
     ['tethered-void', 'tethered-void.html', 'Tethered Void'],
+    ['stillwater', 'stillwater.html', 'Stillwater'],
   ]) {
     const page = await context.newPage();
     page.on('pageerror', error => pageErrors.push(id + ': ' + error.message));
@@ -60,7 +61,7 @@ try {
   assert.equal(await resonance.locator('#phaseSlider').getAttribute('aria-labelledby'), 'phaseSliderLabel');
   assert.equal(await resonance.locator('#statusBox').getAttribute('aria-live'), 'polite');
   await resonance.evaluate(() => {
-    for (const [selector, value] of [['#pitchSlider', '220'], ['#blendSlider', '30'], ['#phaseSlider', '0.50']]) {
+    for (const [selector, value] of [['#pitchSlider', '225'], ['#blendSlider', '35'], ['#phaseSlider', '0.53']]) {
       const input = document.querySelector(selector);
       input.value = value;
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -123,12 +124,19 @@ try {
   await wing.locator('#wingGrid .slot').first().press('Enter');
   await wing.locator('#btnResetWing').click();
   await wing.locator('#btnSound').click();
-  for (const slot of [0, 8, 3, 5]) await wing.locator('#wingGrid .slot').nth(slot).click();
-  assert.equal(await wing.locator('#btnNextWing').isDisabled(), false, 'The Quiet Wing valid first layout was not accepted.');
+  for (const slot of [3, 8, 4, 5]) await wing.locator('#wingGrid .slot').nth(slot).click();
+  assert.equal((await wing.locator('#hudStability').textContent())?.trim(), '85%', 'A correct-but-not-perfect layout should receive a meaningful grade.');
+  assert.equal(await wing.locator('#btnNextWing').isDisabled(), false, 'A stable, conflict-free layout should seal without requiring perfection.');
   await wing.locator('#btnNextWing').click();
   assert.equal((await wing.locator('#hudSealed').textContent())?.trim(), '1/4');
-  const wingSave = await wing.evaluate(() => JSON.parse(localStorage.getItem('quiet_wing_v2_save') || '{}'));
-  assert.equal(wingSave.w1, 100, 'The Quiet Wing did not save its first sealed wing.');
+  let wingSave = await wing.evaluate(() => JSON.parse(localStorage.getItem('quiet_wing_v2_save') || '{}'));
+  assert.equal(wingSave.w1, 85, 'The Quiet Wing should save its real stability grade.');
+  await wing.locator('#wingNav button').first().click();
+  for (const slot of [0, 8, 3, 5]) await wing.locator('#wingGrid .slot').nth(slot).click();
+  assert.equal((await wing.locator('#hudStability').textContent())?.trim(), '100%');
+  await wing.locator('#btnNextWing').click();
+  wingSave = await wing.evaluate(() => JSON.parse(localStorage.getItem('quiet_wing_v2_save') || '{}'));
+  assert.equal(wingSave.w1, 100, 'A perfect Quiet Wing layout should still score 100.');
   await wingPage.close();
 
   const importedMobileContext = await browser.newContext({
@@ -144,6 +152,7 @@ try {
     ['until-0559', 'until-0559.html'],
     ['quiet-wing', 'quiet-wing.html'],
     ['tethered-void', 'tethered-void.html'],
+    ['stillwater', 'stillwater.html'],
   ]) {
     const mobileGamePage = await importedMobileContext.newPage();
     mobileGamePage.on('pageerror', error => pageErrors.push(id + '-mobile: ' + error.message));
@@ -173,7 +182,7 @@ try {
     } else if (id === 'resonance') {
       await mobileFrame.locator('#startBtn').tap();
       await mobileFrame.evaluate(() => {
-        for (const [selector, value] of [['#pitchSlider', '220'], ['#blendSlider', '30'], ['#phaseSlider', '0.50']]) {
+        for (const [selector, value] of [['#pitchSlider', '225'], ['#blendSlider', '35'], ['#phaseSlider', '0.53']]) {
           const input = document.querySelector(selector);
           input.value = value;
           input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -200,6 +209,17 @@ try {
       for (const index of [0, 8, 3, 5]) await mobileFrame.locator('#wingGrid .slot').nth(index).tap();
       await mobileFrame.locator('#btnNextWing').tap();
       assert.equal((await mobileFrame.locator('#hudSealed').textContent())?.trim(), '1/4');
+    } else if (id === 'stillwater') {
+      await mobileFrame.locator('#startBtn').tap();
+      await mobileFrame.locator('#startModal').waitFor({ state: 'hidden' });
+      await mobileFrame.locator('.wave-btn[data-wave="1"]').tap();
+      assert.equal(await mobileFrame.locator('.wave-btn[data-wave="1"]').getAttribute('aria-pressed'), 'true');
+      await mobileFrame.locator('#gpuCanvas').tap({ position: { x: 180, y: 240 } });
+      await mobileFrame.waitForFunction(() => window.StillwaterDiagnostics?.getSnapshot().waveCount > 0, null, { timeout: 5000 });
+      await mobileFrame.locator('#pauseBtn').tap();
+      await mobileFrame.locator('#pauseModal').waitFor({ state: 'visible' });
+      await mobileFrame.locator('#resumeBtn').tap();
+      await mobileFrame.locator('#pauseModal').waitFor({ state: 'hidden' });
     } else {
       await mobileFrame.locator('#ov-prompt').tap();
       await mobileFrame.locator('#overlay').waitFor({ state: 'hidden' });
@@ -283,7 +303,7 @@ try {
   await mobileContext.close();
 
   assert.deepEqual(pageErrors, [], 'Imported games raised browser errors.');
-  console.log('Imported-games Chromium acceptance passed: all five CURIOID routes load; the four original games retain their existing progress behavior; Tethered Void starts, pauses, resumes, mutes and unmutes, exposes accessible touch controls, and accepts touch grapple input on mobile.');
+  console.log('Imported-games Chromium acceptance passed: six routes load; existing save owners stay intact; graded Quiet Wing, near-target Resonance and Stillwater mobile controls are exercised.');
 } finally {
   await context.close();
   await browser.close();

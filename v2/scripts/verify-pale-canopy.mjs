@@ -16,6 +16,7 @@ assert.ok(html.includes('pale_canopy_save_v10'), 'The original Pale Canopy save 
 assert.ok(html.includes('pale_canopy_save_v10_backup'), 'Pre-import and pre-reset recovery backups are missing.');
 assert.ok(html.includes('preview.nextTrees') && !html.includes('preview.treesCount'), 'Prestige summary must use the actual next-tree property.');
 assert.ok(html.includes('function stopLoop') && html.includes('function startLoop'), 'The animation loop must pause when the document is hidden.');
+assert.ok(html.includes('100 * Math.pow(1.40, exponent)'), 'Prestige progression must use the tuned 1.40 multiplier.');
 assert.ok(html.includes('collectGrowthAt(viewW * 0.5, viewH * 0.5)'), 'Canvas keyboard collection must work with Enter.');
 assert.ok(html.includes('prefers-reduced-motion:reduce'), 'Reduced-motion CSS support is missing.');
 assert.ok(html.includes('const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;') &&

@@ -5,6 +5,7 @@ assert.equal(THRESHOLD_MANIFEST.id,"threshold");
 assert.equal(THRESHOLD_MANIFEST.title,"Threshold");
 assert.match(THRESHOLD_MANIFEST.summary,/no final level/i);
 assert.match(THRESHOLD_MANIFEST.summary,/raises the number ceiling by 10/i);
+assert.match(THRESHOLD_MANIFEST.summary,/retries the current level/i);
 assert.equal(THRESHOLD_MANIFEST.category,"games");
 assert.equal(THRESHOLD_MANIFEST.storage.owner,"threshold");
 assert.equal(THRESHOLD_MANIFEST.storage.namespace,"threshold/workspace");

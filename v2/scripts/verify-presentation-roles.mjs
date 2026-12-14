@@ -12,7 +12,7 @@ const sandbox=await readFile(new URL('../src/experiences/sandbox-workspace.ts',i
 const fieldNotes=await readFile(new URL('../src/experiences/field-notes.ts',import.meta.url),'utf8');
 const allowed=new Set(['standalone','hosted','sandbox-module','studio-mode','specialist-sidebar','compatibility-only']);
 const primaryIds=experiences.map(item=>item.id),roleIds=Object.keys(roleRegistry.experienceRoles);
-assert.equal(primaryIds.length,57);assert.equal(new Set(primaryIds).size,56);assert.equal(roleIds.length,primaryIds.length);assert.ok(!roleRegistry.experienceRoles['aura-synthesis'],'Retired Aura Workbench must not have an active presentation role.');
+assert.equal(primaryIds.length,57);assert.equal(new Set(primaryIds).size,57);assert.equal(roleIds.length,primaryIds.length);assert.ok(!roleRegistry.experienceRoles['aura-synthesis'],'Retired Aura Workbench must not have an active presentation role.');
 assert.deepEqual([...roleIds].sort(),[...primaryIds].sort(),'Every primary experience has exactly one canonical role.');
 for(const id of primaryIds)assert.ok(allowed.has(roleRegistry.experienceRoles[id]),id+' has an invalid presentation role.');
 assert.equal(roleRegistry.experienceRoles['sandbox-os'],'hosted');assert.equal(roleRegistry.workspaceModeRole,'studio-mode');assert.equal(modes.length,15);

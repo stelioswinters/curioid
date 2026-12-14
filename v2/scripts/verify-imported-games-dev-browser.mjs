@@ -27,6 +27,7 @@ try {
   if (!ready) throw new Error('Astro dev server did not become ready.\\n' + output);
   process.env.CURIOID_PREVIEW_URL = base;
   await import('./verify-imported-games-browser.mjs');
+  await import('./verify-stillwater-browser.mjs');
 } finally {
   if (server.exitCode === null) {
     try {

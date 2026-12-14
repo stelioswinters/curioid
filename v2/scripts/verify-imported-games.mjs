@@ -23,7 +23,8 @@ for (const game of expected) {
   assert.equal(entry.title, game.title);
   assert.equal(entry.featured, game.featured);
   assert.equal(entry.v2Path, 'apps/' + game.id + '/');
-  assert.ok(featuredBlock.includes("'" + game.id + "'"), 'New game is not in the four-card featured turn: ' + game.id);
+  assert.equal(featuredBlock.includes("'" + game.id + "'"), game.featured,
+    game.id + (game.featured ? ' must appear in' : ' must stay out of') + ' the curated featured turns.');
 
   const wrapperPath = path.join(root, 'src/pages/apps', game.id, 'index.astro');
   const wrapper = await readFile(wrapperPath, 'utf8');
@@ -50,4 +51,18 @@ for (const game of expected) {
   assert.doesNotMatch(html, /(?:src|href)\s*=\s*["']https?:\/\//i, 'Imported game must not depend on remote assets: ' + game.file);
 }
 assert.equal(expected.length, 6);
-console.log('Imported-games contracts passed: six Games routes, preserved save owners, responsive frames and lifecycle-safe local assets.');
+const liminalHtml = await readFile(path.join(root, 'public/games/liminal-vault.html'), 'utf8');
+assert.ok(liminalHtml.includes("const speed = (round.leader === 'YOU' && hasPerk('fast_gavel')) ? 1.8 : 1.35;"));
+assert.ok(liminalHtml.includes("Math.random() < 0.11"));
+const resonanceHtml = await readFile(path.join(root, 'public/games/resonance.html'), 'utf8');
+assert.ok(resonanceHtml.includes('const LOCK_THRESHOLD = 0.86;'));
+const untilHtml = await readFile(path.join(root, 'public/games/until-0559.html'), 'utf8');
+assert.ok(untilHtml.includes('shift.signal = Math.max(0, shift.signal - 10);'));
+assert.ok(untilHtml.includes('shift.signal = Math.min(100, shift.signal + 0.5);'));
+const quietHtml = await readFile(path.join(root, 'public/games/quiet-wing.html'), 'utf8');
+assert.ok(quietHtml.includes('hardConflictCount === 0') && quietHtml.includes('stability >= 70'));
+const tetherHtml = await readFile(path.join(root, 'public/games/tethered-void.html'), 'utf8');
+assert.ok(tetherHtml.includes('checkpointDepth') && tetherHtml.includes('state.totalShards = Math.floor(state.totalShards * 0.75)'));
+const paleHtml = await readFile(path.join(root, 'public/games/pale-canopy.html'), 'utf8');
+assert.ok(paleHtml.includes('100 * Math.pow(1.40, exponent)'));
+console.log('Imported-games contracts passed: six Games routes, preserved save owners, balance guardrails and lifecycle-safe local assets.');

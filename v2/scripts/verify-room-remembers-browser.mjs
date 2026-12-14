@@ -31,11 +31,12 @@ try {
     const observer = new MutationObserver(records => {
       for (const record of records) {
         const tile = record.target;
-        if (tile.classList.contains('is-lit') && grid.getAttribute('aria-busy') === 'true') window.__roomLitTrace.push(Number(tile.getAttribute('data-room-tile')));
+        const wasLit = String(record.oldValue || '').split(/\\s+/).includes('is-lit');
+        if (!wasLit && tile.classList.contains('is-lit') && grid.getAttribute('aria-busy') === 'true') window.__roomLitTrace.push(Number(tile.getAttribute('data-room-tile')));
       }
     });
     for (const tile of grid.querySelectorAll('[data-room-tile]')) {
-      observer.observe(tile, { attributes: true, attributeFilter: ['class'] });
+      observer.observe(tile, { attributes: true, attributeOldValue: true, attributeFilter: ['class'] });
     }
   });
 

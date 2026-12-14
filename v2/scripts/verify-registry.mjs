@@ -56,7 +56,7 @@ for (const mode of modes) {
 assert.deepEqual(categories.map((item) => item.id), [
   'stories', 'web-experiments', 'games', 'digital-art', 'listen', 'creative-workspaces',
 ], 'The approved six-category taxonomy and order must remain stable.');
-assert.equal(experiences.length, 56, 'The 48 active original experiences and eight uploaded standalone games must be preserved after the approved Aura Workbench retirement.');
+assert.equal(experiences.length, 57, 'The 48 active original experiences and nine uploaded standalone games must be preserved after the approved Aura Workbench retirement.');
 assert.equal(modes.length, 15, 'All 15 workspace aliases must be preserved.');
 
 const categoryIds = new Set(categories.map((item) => item.id));
@@ -203,7 +203,7 @@ assert.equal(byId.get('stratum-v').v2Path, 'apps/stratum-v/');
 assert.equal(byId.get('stratum-v').featured, false);
 assert.equal(reconciliation.currentInventory.primaryExperiences, experiences.length);
 assert.deepEqual(reconciliation.currentInventory.categories, actualCounts, 'Current inventory category counts must match the active registry.');
-assert.equal(reconciliation.currentInventory.categories.games, 19);
+assert.equal(reconciliation.currentInventory.categories.games, 20);
 assert.equal(byId.get('sandbox-os').parentId, 'dead-interface');
 assert.equal(byId.get('dead-interface').v2Path, 'apps/doors98/');
 assert.equal('/curioid/' + byId.get('dead-interface').v2Path, '/curioid/apps/doors98/');
