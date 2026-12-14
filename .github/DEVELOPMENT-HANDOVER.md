@@ -1038,3 +1038,31 @@ two-device adverse-network acceptance remain open.
 specific failure, then resume DUO per-game snapshot compatibility and the
 remaining acceptance/data/security/release gates. No merge, production
 release, hosting change or visitor-data operation has been performed.
+
+
+## 31. Creative Studios regression-guard correction — 14 December 2026
+
+**Correction:** the code defect was fixed by commit
+`5e8491d4a2ccf600a0e0798462ea16a75b204f74`, which changes the workspace tabs
+collection from the single-element query helper to the array-returning helper.
+The preceding `50ee17b` commit only introduced the static regression guard;
+its attempted source replacement was a no-op because JavaScript string
+replacement interprets `$$` specially. This corrects the attribution in
+section 30 without hiding that mistake.
+
+Push workflow #49336766244 and PR workflow #49336787396 on 5e8491d both failed
+at step 16, the static build gate. The assertion in
+`v2/scripts/verify-creative-studios.mjs` accidentally expected the old
+single-node selector, so the guard itself—not the corrected runtime—failed.
+The guard is now expressed as a regex requiring the array helper call. The
+runtime source was re-read and confirmed to contain the corrected `$$` call.
+
+The next source commit supersedes those failed workflow results. Require fresh
+push and PR runs on the same latest branch tip, including browser step 67, to
+pass before declaring the Creative Studios correction accepted.
+
+DUO's 78-game browser audit passed on the earlier pre-Creative-Studio-fix run;
+that does not close per-game legacy snapshot compatibility or the physical
+two-device network gate. Next development task after CI is to preserve a
+saved DUO match when restoration fails, then verify round-trips after game
+actions rather than only at the initial position.

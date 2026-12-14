@@ -46,7 +46,7 @@ assert.ok(runtime.includes('function createSpeechQueue(report = () => {}) {'),
 assert.ok(runtime.includes('CurioidSpeech:Object.freeze({createQueue:createSpeechQueue})'),
   'Standalone Creative Studios must export the local lifecycle-managed speech queue.');
 assert.ok(runtime.includes('CurioidProjects:projects'));
-assert.ok(runtime.includes("const tabs=$('[data-workspace-mode]',root);"),
+assert.match(runtime, /const tabs\s*=\s*\$\$\s*\(/,
   'Workspace tabs must be collected as an array before iteration, lookup and keyboard navigation.');
 assert.ok(runtime.includes('registerCategory(category,entries)'));
 assert.match(runtime, /openExistingLegacyDatabase/);

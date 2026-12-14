@@ -370,3 +370,41 @@ Next action: finish both exact-head workflows, fix only any concrete failure,
 then continue DUO per-game snapshot compatibility and the remaining human,
 physical-device, data migration, security, rollback and release gates.
 Do not merge or deploy. Keep main, hosting and visitor data untouched.
+
+
+## SESSION CHECKPOINT — 14 DECEMBER 2026: CREATIVE STUDIOS GUARD CORRECTION
+---------------------------------------------------------------------
+Current source head before this checkpoint: 5e8491d4a2ccf600a0e0798462ea16a75b204f74
+Branch: rebuild/curioid-2.0-foundation; PR #56 open/unmerged.
+
+Correction to the preceding checkpoint: the actual Creative Studios runtime
+selector correction is commit 5e8491d4a2ccf600a0e0798462ea16a75b204f74,
+not 50ee17bfba855ebe19dc84bb7815fd5de732e653. Commit 50ee17b added the static
+regression guard but its attempted runtime replacement was a no-op (JavaScript
+replacement-string handling collapsed $$ to $). Commit 5e8491d contains the
+real one-line change from the single-node helper to the array helper.
+
+The first exact-head workflows on 5e8491d exposed a second, test-only mistake:
+the regression assertion accidentally expected the old single-node selector.
+Push workflow #49336766244 and PR workflow #49336787396 both failed at step 16
+(Type-check and build static site), when verify-creative-studios.mjs evaluated
+that incorrect guard. The underlying runtime source is confirmed to use the
+array helper. This batch corrects the guard to assert the $$ collection helper
+via a regex, retaining the source contract instead of weakening the test.
+
+Previous failures at step 67 on e76a2cf (#49334588705 push,
+#49334607453 PR) were the actual browser runtime defect and are superseded by
+the runtime correction in 5e8491d. Do not mark Creative Studios complete until
+its browser step 67 and the full exact-head push and PR workflows pass.
+
+DUO browser gate passed on the earlier e76a2cf run: all 78 games, existing
+rules/initial snapshot audit, legacy profile migration/read-back and phone
+route compatibility. Per-game save/snapshot migration and physical two-device
+network acceptance remain open. Next code priority after CI: protect a legacy
+saved DUO match from deletion when a game-specific snapshot cannot be restored;
+then add mid-game snapshot round-trip coverage.
+
+CI state at correction preparation: 5e8491d push #49336766244 and PR
+#49336787396 both failed at step 16 due the stale/incorrect test assertion.
+This checkpoint patch creates a new head; require fresh push and PR workflows
+on that exact head before claiming verification. No merge or deploy.
