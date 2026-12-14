@@ -31,7 +31,7 @@ try {
     const observer = new MutationObserver(records => {
       for (const record of records) {
         const tile = record.target;
-        if (tile.classList.contains('is-lit') && grid.getAttribute('aria-busy') === 'true') window.__roomLitTrace.push(Number(tile.getAttribute('data-room-tile')));
+        if (tile.classList.contains('is-lit') && grid.dataset.sequenceLength === '2' && grid.getAttribute('aria-busy') === 'true') window.__roomLitTrace.push(Number(tile.getAttribute('data-room-tile')));
       }
     });
     for (const tile of grid.querySelectorAll('[data-room-tile]')) {
