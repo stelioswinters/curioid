@@ -74,7 +74,7 @@ try {
   assert.deepEqual(
     await page.evaluate(() => [...document.styleSheets]
       .map(sheet => sheet.href || '')
-      .filter(href => href.includes('duo-2.1-'))),
+      .filter(href => href.includes('duo-2.1-') || href.includes('curioid-ui-foundation.css'))),
     [
       new URL('../../assets/duo-2.1-base.css', location.href).href,
       new URL('../../assets/curioid-ui-foundation.css', location.href).href,
