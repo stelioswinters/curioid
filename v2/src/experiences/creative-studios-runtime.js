@@ -443,7 +443,7 @@
   function curioidBindWorkspace(root,modes,parentId,api={}) {
     const modeList=Array.isArray(modes)?modes:[];
     const byId=new Map(modeList.map(mode=>[String(mode.id),mode]));
-    const tabs=$('[data-workspace-mode]',root);
+    const tabs=$$('[data-workspace-mode]',root);
     const stage=$('[data-workspace-stage]',root);
     const status=$('[data-workspace-status]',root);
     const owner=String(root.dataset.curioidExperience||parentId||'');
