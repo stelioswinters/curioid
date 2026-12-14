@@ -62,6 +62,77 @@ The listed database versions/stores are verified from the 0.1.628 source. They a
 - Service-worker caches and runtime update prompt/session keys: not project backups. Preserve the active cache and update protocol through versioned release migration instead.
 - OPFS files need their own owner-aware asset inventory and verified byte export. Do not assume IndexedDB records contain all media bytes.
 
+## Supplementary source findings — protected recovery tree, 14 December 2026
+
+A focused source review of the protected recovery tree (commit
+`4fb229efa31144272f51c03135b5de3475507421`, page metadata `v0.1.625`)
+found additional direct localStorage owners beyond the initial migration
+matrix. These are source names only; no visitor profile or browser storage was
+opened.
+
+### Additional exact localStorage keys
+
+| Owner | Exact key | Meaning / treatment |
+|---|---|---|
+| Shared assistant | `curioid-sandbox-assistant-persona-v1` | Saved Sandbox assistant persona |
+| Shared presentation | `curioid-motion-enabled` | User motion preference |
+| Shared presentation | `curioid-motion-fps-v1` | Legacy frame-rate preference |
+| Shared presentation | `curioid-motion-fps-choice-v2` | Current frame-rate choice |
+| Shared presentation | `curioid-app-display-scale-v1` | User display scale |
+| Shared audio | `curioid-master-volume` | Site-wide master gain |
+| Curioids | `curioids_save_v4` | Legacy Curioids save namespace; retain its original format until its app-owned transform is accepted |
+| Curioids | `curioid-egg-hunt-enabled-v1` | Egg Hunt enabled state |
+| Curioids | `curioid-egghunt-unlocked-v1` | Egg Hunt unlock state |
+| Curioids | `curioid-egg-hunt-guide-seen-v1` | Guide acknowledgement |
+| Shared site | `curioid-important-notes-seen-v1` | Important-notes acknowledgement |
+
+These exact names have been added to the bounded read-only preflight
+allowlist. This does not enable automatic migration or change any source
+write owner.
+
+### Bounded dynamic key families
+
+The source builds these keys with stable experience/folder identifiers:
+
+- `curioid-project-preferences-v2:<experienceId>`
+- `curioid-assistant-mode-v1:<experienceId>`
+- `curioid-assistant-voice-v1:<experienceId>`
+- `curioid-exchange-seen-<experienceId>-<folderId>`
+
+The read-only adapter now accepts only a complete caller-supplied key matching
+one of four anchored, bounded slug patterns. It still cannot enumerate keys,
+read by prefix, write or remove data. App owners must supply the exact ID they
+intend to inspect. This is intentionally narrower than a wildcard scan.
+
+### Explicit exclusions confirmed from source
+
+- `curioid.doors98.curioapp-trusted-publishers.v1` is a publisher-trust
+  store. Trust does not transfer with a backup and must be granted again
+  after review; it is deliberately absent from the portable reader allowlist.
+- `curioid-exchange-sync` is a cross-tab change signal containing a timestamp,
+  not Exchange content; it is deliberately excluded.
+- `curioid-worker-recovery-<release>` lives in sessionStorage and is a
+  one-time service-worker recovery marker, not durable user data.
+- DUO invite secrets and TURN configuration remain session-only, as recorded
+  above. Web Locks names are coordination identifiers, never storage keys.
+
+### Binary and browser-owned asset boundary
+
+Aether stores binary attachments in the OPFS root directory
+`aether-assets-v1`; the authoritative references belong to
+`aether-os-local-v1.assets`. Source validation constrains filenames to
+`a_<id>_<suffix>.bin` and bounds an individual file to 64 MiB, total assets
+to 120 MiB and the file count to 5,000. The file bytes must be read and
+verified separately from IndexedDB metadata. Metadata-only backup is not a
+complete Aether backup. UMBRA's `curioid-umbra-studio-v1` IndexedDB source is
+also confirmed in its owning module and remains in the explicit DB inventory.
+
+The new source-backed verifier checks these discovered names against their
+actual legacy owner modules, tests positive reads through complete dynamic
+keys, and rejects traversal-like identifiers and the trust/transient
+exclusions. This improves the preflight inventory only; all app-specific
+payload transforms, binary migrations and read-back acceptance remain open.
+
 ## Not yet audited
 
 - Dynamic database creators inside extension packages.
