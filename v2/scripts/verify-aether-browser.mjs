@@ -239,6 +239,10 @@ try {
   assert.equal(portableFile?.asset?.embedded, true, 'Portable Aether export omitted its small attachment.');
   assert.equal(Buffer.from(portableFile.asset.data, 'base64').toString('utf8'), attachmentText);
 
+  // The export dialog is modal; close it before interacting with the imported workspace.
+  await page.locator('[data-a-share-close]').click();
+  await page.locator('[data-a-share-dialog]').waitFor({ state: 'hidden' });
+
   await page.locator('[data-a-import]').setInputFiles({
     name: 'aether-recovery.aether',
     mimeType: 'application/json',
