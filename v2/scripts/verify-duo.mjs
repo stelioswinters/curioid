@@ -151,6 +151,26 @@ assert.ok(expectedHtml.includes(preservedSavedMatchRestore),
   'Generated DUO 2.1 HTML must preserve a saved match after a rejected game-specific restore.');
 assert.ok(!expectedHtml.includes(failedSavedMatchRestore),
   'The generated DUO 2.1 HTML must not delete the saved match on a rejected resume.');
+const actionSnapshotBefore = 'row.actions=Math.max(0,(api.actionCount||0)-preCount);const replayCandidates=api.actionLog.slice()';
+const actionSnapshotAfter = [
+  'row.actions=Math.max(0,(api.actionCount||0)-preCount);',
+  'if(row.initialSnapshot&&row.actions>0){',
+  'const postActionSnapshot=cloneGameSnapshot(api.getSnapshot());',
+  'const restored=!!postActionSnapshot&&api.applySnapshot(cloneGameSnapshot(postActionSnapshot))!==false;',
+  'row.postActionSnapshotRoundTrip=restored&&JSON.stringify(api.getSnapshot())===JSON.stringify(postActionSnapshot);',
+  'if(!row.postActionSnapshotRoundTrip)row.errors.push("Post-action snapshot round-trip failed.");',
+  '}',
+  'const replayCandidates=api.actionLog.slice()',
+].join('');
+assert.equal(expectedHtml.split(actionSnapshotBefore).length - 1, 1,
+  'The generated DUO rules audit must expose exactly one post-action snapshot insertion point.');
+expectedHtml = expectedHtml.replace(actionSnapshotBefore, actionSnapshotAfter);
+const snapshotSummaryBefore = 'report.summary.snapshotRoundTrips=report.games.filter(g=>g.snapshotRoundTrip===true).length;report.summary.malformedInputsRejected=';
+const snapshotSummaryAfter = 'report.summary.snapshotRoundTrips=report.games.filter(g=>g.snapshotRoundTrip===true).length;report.summary.postActionSnapshotEligible=report.games.filter(g=>g.postActionSnapshotRoundTrip===true||g.postActionSnapshotRoundTrip===false).length;report.summary.postActionSnapshotRoundTrips=report.games.filter(g=>g.postActionSnapshotRoundTrip===true).length;report.summary.malformedInputsRejected=';
+assert.equal(expectedHtml.split(snapshotSummaryBefore).length - 1, 1,
+  'The generated DUO rules audit must expose exactly one post-action summary insertion point.');
+expectedHtml = expectedHtml.replace(snapshotSummaryBefore, snapshotSummaryAfter);
+
 assert.equal(legacyHtml.split("script.integrity='sha384-17L81GlQpJQDQkqulssV6wvrsQq/ypZReIhiRxomrt66lKqJZ818lr+eAl2SRO1v';").length - 1, 1,
   'The protected DUO document must pin the original word-game source exactly once.');
 expectedHtml = expectedHtml.replace(
