@@ -20,6 +20,10 @@ const espenProHostSource = await readFile(new URL('../src/experiences/espen-pro.
 const espenProPageSource = await readFile(new URL('../src/pages/apps/espen-pro/index.astro', import.meta.url), 'utf8');
 const espenProStyles = await readFile(new URL('../public/espen-pro/espen-pro.css', import.meta.url), 'utf8');
 const espenProEditorSource = await readFile(new URL('../public/espen-pro/espen-pro-app.js', import.meta.url), 'utf8');
+const espenProCatalogue = JSON.parse(await readFile(new URL('../src/data/experiences/creative-workspaces.json', import.meta.url), 'utf8'));
+const espenProEntry = espenProCatalogue.find(item => item.id === 'espen-pro');
+assert.equal(espenProEntry?.v2Path, 'apps/espen-pro/', 'Espen Pro must launch from its dedicated top-level 2.1 route.');
+assert.equal(espenProEntry?.legacyPath, 'espen-pro.html', 'The original Espen Pro URL must remain available as a compatibility route.');
 for (const contract of [
   'function snapTime(candidate, ignoreClipId, minAllowed = 0, maxAllowed = 3600)',
   'const projectEnd = Math.min(3600, state.duration);',
