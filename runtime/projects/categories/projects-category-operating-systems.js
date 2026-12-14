@@ -6271,8 +6271,8 @@ function bindAether(root, api = {}) { return bindLazyOsBinder(root, api, 'aether
     }),
     'aether-os': Object.freeze({
       file: 'runtime/projects/os/projects-os-aether.js',
-      hash: '0b75bbb4ab25a257ee6c4a93287bd36bed60cd07dd8f66c53f7d6b50aaf71129',
-      integrity: 'sha384-O7tGBFWSqP4N4vgbzt66yv9yczn57kC1w6OEBIcj5SdGwJ+GSKX05RfkEjb6pwxn'
+      hash: '7c65bb62e0a3512174e9184da574445d6eac9398a94e75f279ad1483f6a600f2',
+      integrity: 'sha384-5rrvgNCAYFqRQcKVEmLE+s9c1WDE5/fqcveELf2SZlVLEtJ+onY0cpSS3AIFa55k'
     }),
     'umbra-os': Object.freeze({
       file: 'runtime/projects/os/projects-os-umbra.js',

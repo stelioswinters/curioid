@@ -195,11 +195,11 @@ function bindAether(root, api = {}){
       validateStoredWorkspaceRecords(records,'Aether legacy workspace migration');
       const db=await idbOpen();
       return new Promise((resolve,reject)=>{
-        let tx,failure=null,settled=false,countRequest;
+        let tx,store,failure=null,settled=false,countRequest;
         const fail=error=>{if(settled)return;settled=true;reject(error instanceof Error?error:new Error(String(error||'Legacy workspace migration failed.')));};
         try{
           tx=db.transaction('workspaces','readwrite');
-          const store=tx.objectStore('workspaces');
+          store=tx.objectStore('workspaces');
           countRequest=store.count();
         }catch(error){fail(error);return;}
         countRequest.onerror=()=>{
