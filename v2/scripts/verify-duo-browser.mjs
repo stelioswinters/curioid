@@ -69,7 +69,7 @@ try {
   assert.equal(qaStyleState.backdropPosition, 'fixed', JSON.stringify(qaStyleState));
   assert.equal(qaStyleState.backdropDisplay, 'none', JSON.stringify(qaStyleState));
   assert.equal(qaStyleState.reportWhiteSpace, 'pre-wrap', JSON.stringify(qaStyleState));
-  assert.equal(qaStyleState.reportOverflowWrap, 'anywhere', JSON.stringify(qaStyleState));
+  assert.equal(qaStyleState.reportOverflowWrap, 'break-word', 'The shared foundation intentionally applies overflow-wrap:break-word!important across the document: ' + JSON.stringify(qaStyleState));
   assert.deepEqual(failedAssets, [], 'DUO assets failed to load: ' + JSON.stringify(failedAssets));
   assert.deepEqual(
     await page.evaluate(() => [...document.styleSheets]
