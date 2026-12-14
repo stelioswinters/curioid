@@ -15,7 +15,6 @@ import {
   submitRoomRemembersAnswer,
   updateRoomRemembersWorkspace,
   validateRoomRemembersWorkspace,
-  type RoomRemembersRun,
 } from '../src/experiences/room-remembers-core.ts';
 import { ROOM_REMEMBERS_MANIFEST } from '../src/experiences/room-remembers.ts';
 import { CURIOID_LEGACY_LOCAL_STORAGE_KEYS, readLegacyLocalStorageKeys } from '../src/lib/storage/legacy-readers.ts';
@@ -60,7 +59,8 @@ assert.equal(answer.run.sequence.length, 2);
 assert.equal(answer.run.mistakes, 1);
 assert.equal(submitRoomRemembersAnswer({ ...run, phase: 'input', inputIndex: 0 }, 16).result, 'mistake');
 
-let failed: RoomRemembersRun = { ...createRoomRemembersRun(), sequence: [1], round: 1, phase: 'input' };
+/** @type {import('../src/experiences/room-remembers-core.ts').RoomRemembersRun} */
+let failed = { ...createRoomRemembersRun(), sequence: [1], round: 1, phase: 'input' };
 for (let i = 0; i < ROOM_REMEMBERS_MISTAKE_LIMIT; i += 1) {
   const result = submitRoomRemembersAnswer({ ...failed, phase: 'input' }, 2);
   failed = result.run;
@@ -69,7 +69,8 @@ assert.equal(failed.lives, 0);
 assert.equal(failed.phase, 'game-over');
 assert.equal(failed.sequence.length, 1);
 
-let mastery: RoomRemembersRun = {
+/** @type {import('../src/experiences/room-remembers-core.ts').RoomRemembersRun} */
+let mastery = {
   ...createRoomRemembersRun(),
   sequence: [1],
   round: ROOM_REMEMBERS_FIRST_TARGET,
