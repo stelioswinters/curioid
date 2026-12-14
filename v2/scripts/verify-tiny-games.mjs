@@ -57,8 +57,10 @@ assert.match(shell, /tiny-games-runtime\.js/);
 assert.match(runtime, /watchAnimationActivity/);
 assert.match(runtime, /subscribeMotion/);
 assert.match(runtime, /registerCategory/);
+assert.match(runtime, /complete ten-game catalogue/);
+assert.match(runtime, /categoryIds/);
 assert.match(start, /CurioidTinyGames\.mount/);
-for (const name of ['pocket-canvas','corridor-view','lift-board']) {
+for (const name of ['tool-canvas','game-hud','corridor-view','corridor-choices','lift-board','lift-floor-grid']) {
   assert.ok(stylesheet.includes('.' + name), 'Selected Games style is missing: ' + name);
 }
 for (const path of [
