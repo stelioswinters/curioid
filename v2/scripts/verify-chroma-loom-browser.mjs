@@ -17,6 +17,9 @@ try {
   });
   const response = await page.goto(base + 'apps/chroma-loom/', { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200, 'Chroma Loom 2.1 route failed.');
+  await page.waitForFunction(() =>
+    document.querySelector('#chroma-loom-frame')?.contentDocument?.readyState === 'complete'
+  );
   let frame = page.frames().find(item => item.url().endsWith('/apps/chroma-loom/chroma-loom.html?curioid-embed=1'));
   assert.ok(frame, 'Chroma Loom did not load from its co-located same-origin route.');
   await frame.waitForFunction(() => Boolean(document.querySelector('#canvas') && document.querySelector('#uiSwatches button')));
@@ -56,6 +59,9 @@ try {
   const phone = await mobile.newPage();
   phone.on('pageerror', error => errors.push('mobile: ' + error.message));
   await phone.goto(base + 'apps/chroma-loom/', { waitUntil: 'domcontentloaded' });
+  await phone.waitForFunction(() =>
+    document.querySelector('#chroma-loom-frame')?.contentDocument?.readyState === 'complete'
+  );
   let mobileFrame = phone.frames().find(item => item.url().endsWith('/apps/chroma-loom/chroma-loom.html?curioid-embed=1'));
   assert.ok(mobileFrame, 'Chroma Loom did not load in phone portrait.');
   await mobileFrame.waitForFunction(() => Boolean(document.querySelector('#uiSwatches button')));
