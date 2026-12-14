@@ -271,6 +271,7 @@ try {
     buffer: Buffer.from(JSON.stringify(detachedPack)),
   });
   await page.waitForFunction(() => Number(document.querySelector('[data-a-workspace-select]')?.options?.length) >= 3);
+  await page.waitForFunction(() => (document.querySelector('[data-a-status]')?.textContent || '').toLowerCase().includes('workspace imported'));
   const detachedWorkspaceId = await page.locator('[data-a-workspace-select]').inputValue();
   const detachedBefore = await readDatabase(page, detachedWorkspaceId);
   const detachedRecord = detachedBefore.allWorkspaces.find(item => item.id === detachedWorkspaceId);
@@ -327,7 +328,7 @@ try {
     revision: 3,
     name: 'Legacy Aether workspace',
     nodes: [{
-      id: 'a_note_abcdef', type: 'note', title: 'Preserved legacy note',
+      id: 'a_note_abcdef', type: 'note', title: 'Aether 2.1 recovery acceptance',
       content: 'This localStorage record must be migrated without replacement.',
       tags: ['legacy'], x: 140, y: 160, fileName: '', size: 0, mime: '',
       asset: null, done: false, created: Date.now(),
@@ -356,6 +357,7 @@ try {
   assert.equal(await legacyPage.evaluate(() => localStorage.getItem('aether-os-workspace-index-v1')), legacyRaw,
     'Reload must not rewrite the original legacy browser snapshot.');
   await legacyContext.close();
+  assert.deepEqual(errors, [], 'Aether legacy recovery browser errors: ' + errors.join('\\n'));
 
   // A malformed pre-existing vault must fail closed instead of being replaced.
   const recoveryContext = await browser.newContext({ viewport: { width: 1280, height: 850 } });

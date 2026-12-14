@@ -130,4 +130,4 @@ assert.equal(packageData.scripts['build:aether'], 'node scripts/build-aether.mjs
 assert.equal(packageData.scripts['check:aether'], 'node scripts/verify-aether.mjs');
 assert.equal(packageData.scripts['check:aether-browser'], 'node scripts/verify-aether-browser.mjs');
 
-console.log('Aether 2.1 source contracts passed: stable route and catalogue ID, original binder SRI, exact generated assets, scoped CSS, IndexedDB/OPFS ownership, read-only recovery, cross-tab protection and portable .aether attachment transfer.');
+console.log('Aether 2.1 source contracts passed: stable route and catalogue ID, updated binder SRI, exact generated assets, scoped CSS, IndexedDB/OPFS ownership, legacy workspace migration, in-place attachment reconnect, read-only recovery, cross-tab protection and portable .aether transfer.');
