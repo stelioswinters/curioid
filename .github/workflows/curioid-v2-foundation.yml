@@ -272,6 +272,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 7
         run: npm run check:tiny-games-browser
+      - name: Exercise five Digital Art studios, PNG export and phone layout
+        working-directory: v2
+        timeout-minutes: 7
+        run: npm run check:digital-art-browser
       - name: Exercise the Espen Pro top-level editor and local project persistence
         working-directory: v2
         timeout-minutes: 5
