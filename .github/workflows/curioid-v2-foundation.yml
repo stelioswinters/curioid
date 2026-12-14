@@ -280,6 +280,11 @@ jobs:
         working-directory: v2
         timeout-minutes: 7
         run: npm run check:digital-art-browser
+
+      - name: Exercise Color Lab, Composition Studio, Image Lab and Vector Workshop
+        working-directory: v2
+        timeout-minutes: 8
+        run: npm run check:creative-studios-browser
       - name: Exercise the Espen Pro top-level editor and local project persistence
         working-directory: v2
         timeout-minutes: 5
