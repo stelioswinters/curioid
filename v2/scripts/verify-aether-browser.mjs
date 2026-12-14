@@ -228,7 +228,7 @@ try {
     page.waitForEvent('download'),
     page.locator('[data-a-export-with-attachments]').click(),
   ]);
-  assert.match(download.suggestedFilename(), /\\.aether$/i, 'Aether export did not create a portable .aether file.');
+  assert.match(download.suggestedFilename(), /\.aether$/i, 'Aether export did not create a portable .aether file.');
   const backupPath = await download.path();
   assert.ok(backupPath, 'Aether export did not produce a readable file.');
   const backupText = await readFile(backupPath, 'utf8');
