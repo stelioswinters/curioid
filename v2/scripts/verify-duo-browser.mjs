@@ -49,7 +49,7 @@ try {
     invite: window.DUO.inviteUrl(),
   }));
   assert.equal(afterMigration.old, legacyRaw, 'The legacy DUO save must remain unchanged after import.');
-  assert.equal(afterMigration.current.name, 'Migration Pilot');
+  assert.equal(afterMigration.current.name, 'migrationpilot', 'The imported username must follow DUO safeName normalization.');
   assert.equal(afterMigration.current.bot, 'expert');
   assert.equal(afterMigration.current.played, 23);
   assert.equal(afterMigration.current.wins, 11);
