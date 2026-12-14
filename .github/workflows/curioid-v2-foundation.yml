@@ -260,6 +260,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 6
         run: npm run check:curioids-browser
+      - name: Exercise Chroma Loom flood puzzle, undo, artwork export and phone layout in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:chroma-loom-browser
       - name: Exercise the Espen Pro top-level editor and local project persistence
         working-directory: v2
         timeout-minutes: 5
