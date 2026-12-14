@@ -66,6 +66,8 @@ try {
 
   await frame.locator('[data-tab="collection"]').click();
   assert.ok(await frame.locator('#tab-collection').isVisible(), 'Creature Collection did not open.');
+  await frame.waitForFunction(() => document.querySelector('#collection-grid .collection-card')?.isConnected
+    && document.querySelector('#collection-progress')?.textContent?.trim() === '13 / 100 discovered');
   assert.equal(await frame.locator('#collection-grid .collection-card').count(), 100,
     'Collection must retain all 100 creature entries.');
   assert.match((await frame.locator('#collection-progress').textContent()) || '', /^13\s*\/\s*100/,
