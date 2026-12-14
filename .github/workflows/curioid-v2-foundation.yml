@@ -204,6 +204,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:nested-modes-browser
+      - name: Exercise Weather Studio 2.1 parent and nested modes on desktop, phone and reduced motion
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:weather-studio-browser
       - name: Exercise Gravity Garden 2.0 simulation on desktop, phone and reduced motion
         working-directory: v2
         timeout-minutes: 5

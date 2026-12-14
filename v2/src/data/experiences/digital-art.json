@@ -116,9 +116,10 @@
   {
     "id": "velvet-weather",
     "title": "Weather Studio",
-    "description": "Two distinct ways to invent impossible climates: atmospheric landscapes and pixel forecasts",
+    "description": "A two-part weather studio for atmospheric landscapes and impossible pixel climates",
     "category": "digital-art",
     "icon": "◈",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/weather-studio/"
   }
 ]
