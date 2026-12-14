@@ -176,6 +176,12 @@ jobs:
           done
           cat /tmp/curioid-v2-preview.log
           exit 1
+      - name: Exercise all 78 DUO games and verify 2.1 profile continuity
+        working-directory: v2
+        timeout-minutes: 10
+        env:
+          CURIOID_PREVIEW_URL: http://127.0.0.1:4321/curioid/
+        run: npm run check:duo-browser
       - name: Exercise Moth Census migration and play in Chromium
         working-directory: v2
         timeout-minutes: 5

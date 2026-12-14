@@ -1,0 +1,20 @@
+---
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const source = await readFile(resolve(process.cwd(), '.generated/duo/index.html'), 'utf8');
+const htmlMatch = source.match(/<html\b[^>]*\blang=["']([^"']+)["']/i);
+const headMatch = source.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
+const bodyMatch = source.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+if (!htmlMatch || !headMatch || !bodyMatch) {
+  throw new Error('The original DUO 2.1 document could not be assembled.');
+}
+const language = htmlMatch[1];
+const headContent = headMatch[1];
+const bodyContent = bodyMatch[1];
+---
+<!doctype html>
+<html lang={language}>
+  <head set:html={headContent}></head>
+  <body set:html={bodyContent}></body>
+</html>

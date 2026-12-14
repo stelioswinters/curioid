@@ -21,7 +21,18 @@ async function openStudio(context,id){
  await page.waitForFunction(()=>document.querySelector('.game-frame-window iframe')?.contentDocument?.readyState==='complete');
  const frame=page.frames().find(item=>new URL(item.url()).pathname.endsWith('/games/creative-studios/index.html'));
  assert.ok(frame,id+' did not load the scoped Creative Studios package.');
- await frame.waitForFunction(()=>document.documentElement.dataset.creativeStudioState==='ready');
+ await frame.waitForFunction(()=>['ready','error'].includes(document.documentElement.dataset.creativeStudioState||''),null,{timeout:30000});
+ const diagnostics=await frame.evaluate(()=>({
+   state:document.documentElement.dataset.creativeStudioState||'unset',
+   studio:document.documentElement.dataset.creativeStudioId||'',
+   error:document.querySelector('#creative-studio-error')?.textContent||'',
+   title:document.title,
+   scripts:[...document.scripts].map(script=>script.getAttribute('src')).filter(Boolean),
+   runtimeAvailable:Boolean(window.CurioidCreativeStudios),
+   assetBase:window.CURIOID_PROJECT_ASSET_BASE_URL||'',
+   root:document.querySelector('#creative-studio-mount')?.innerHTML.slice(0,500)||''
+ }));
+ assert.equal(diagnostics.state,'ready',id+' did not initialize correctly: '+JSON.stringify({diagnostics,errors}));
  await frame.locator('[data-workspace-stage] .project-tool').waitFor();
  return {page,frame};
 }

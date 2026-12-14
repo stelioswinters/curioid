@@ -20,10 +20,13 @@
   {
     "id": "duo",
     "title": "DUO",
-    "description": "A 75-game collection for solo play, bots, same-screen sessions and optional online matches with friends",
+    "description": "A 78-game collection for solo play, bots, same-screen sessions and optional online matches with friends",
     "category": "games",
     "icon": "✦",
-    "featured": true
+    "featured": true,
+    "legacyPath": "duo.html",
+    "v2Path": "apps/duo/",
+    "migrationNote": "The 2.1 top-level route retains the original local profile key, guarded multi-tab saves and online invitations. The original duo.html URL remains available as a compatibility route."
   },
   {
     "id": "food-alchemy",

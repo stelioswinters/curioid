@@ -152,6 +152,13 @@ assert.ok(weatherSource.includes('randomState=(Math.imul(randomState,1664525)+10
   'Pixel Weather must expose seeded forecasts, readable conditions and local PNG export.');
 
 const byId = new Map(experiences.map((item) => [item.id, item]));
+const duo = byId.get('duo');
+assert.equal(duo?.title, 'DUO');
+assert.match(duo?.description || '', /78-game collection/);
+assert.equal(duo?.v2Path, 'apps/duo/');
+assert.equal(duo?.legacyPath, 'duo.html');
+assert.match(duo?.migrationNote || '', /local profile key/);
+
 const soundGarden = byId.get('frequency-garden');
 assert.equal(soundGarden?.title, 'Sound Garden');
 assert.equal(soundGarden?.v2Path, 'apps/sound-garden/');

@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { basename, join, resolve } from 'node:path';
+
+const root = process.cwd();
+const repositoryRoot = resolve(root, '..');
+const moduleSpecs = [
+  ['duo-cribbage.js', '00653ee9cd30e17d201ae0a0f5e5d9bd2c6a4ce6'],
+  ['duo-cuttle.js', '39ac129df2b326c0e89e255fe4dd0097bdfcdd27'],
+  ['duo-game-rules.js', '6e3fafeead21dc90bed0679c09fe6bcc35bc49dc'],
+  ['duo-game-search-index.js', 'dd07933ea3ed4ef4ef045362983a11ef6bacae40'],
+  ['duo-german-whist.js', '6cc800abb2f5cf59e7c5c312d796ace026631cc1'],
+  ['duo-gin-rummy.js', '87a487238d89a95b4f7289cf81393ca000108115'],
+  ['duo-liars-dice.js', '43905fd826bd5e9965b4c8b1ef2552cfda1dc3a2'],
+  ['duo-peer-auth.js', 'eecd0066e32cd93b1f64ec22ffda816818d3b755'],
+  ['duo-peer-transport.js', 'd1d24a8da3fe0788d1913cb24b8a8383310d935d'],
+  ['duo-property-rush.js', 'af6ede09dae3335573497d9f1b2c9dc1cb39b591'],
+  ['duo-schnapsen.js', '1224b52a0cc1819ced76f8e0cef7ed4c014c5930'],
+  ['duo-speed.js', 'f67e3618e9b03b105a859ad117a3a14790889cb9'],
+  ['duo-wave-a-games.js', '6840764a1c5c87a869ae5a10b8b97bf92b0bae6c'],
+  ['duo-word-games.js', '9762b72d27ecf62fc686389c932e1dd8f847d55c'],
+];
+
+function gitBlobSha(bytes) {
+  return createHash('sha1')
+    .update(Buffer.from('blob ' + bytes.length + '\0'))
+    .update(bytes)
+    .digest('hex');
+}
+function assertGitBlob(bytes, expected, label) {
+  assert.equal(gitBlobSha(bytes), expected, label + ' differs from the protected original source.');
+}
+
+const [legacyHtmlBytes, sharedCssBytes, moduleBytes] = await Promise.all([
+  readFile(resolve(repositoryRoot, 'duo.html')),
+  readFile(resolve(repositoryRoot, 'assets/curioid-ui-foundation.css')),
+  Promise.all(moduleSpecs.map(([name]) => readFile(resolve(repositoryRoot, 'apps/duo', name)))),
+]);
+assertGitBlob(legacyHtmlBytes, 'ee097595f0461155ba6ab99b667329c54ec83036', 'Original DUO document');
+assertGitBlob(sharedCssBytes, '5c12b67c264d1b103349e889899f8a36fbba3a36', 'Shared CURIOID UI foundation stylesheet');
+for (let i = 0; i < moduleSpecs.length; i++) {
+  assertGitBlob(moduleBytes[i], moduleSpecs[i][1], 'Original DUO module ' + moduleSpecs[i][0]);
+}
+
+const legacyHtml = legacyHtmlBytes.toString('utf8');
+const gameIndex = moduleBytes[moduleSpecs.findIndex(([name]) => name === 'duo-game-search-index.js')].toString('utf8');
+const gamesMatch = gameIndex.match(/const games=(\[[\s\S]*?\]);/);
+assert.ok(gamesMatch, 'The original data-only DUO game catalogue could not be located.');
+const games = JSON.parse(gamesMatch[1]);
+assert.equal(games.length, 78, 'DUO must retain every original game.');
+assert.equal(new Set(games.map(game => game.id)).size, 78, 'All 78 DUO game IDs must be unique.');
+assert.deepEqual(
+  Object.fromEntries(['board', 'cards', 'arcade', 'coop', 'words', 'party'].map(category => [
+    category, games.filter(game => game.category === category).length,
+  ])),
+  { board: 24, cards: 16, arcade: 11, coop: 15, words: 8, party: 4 },
+  'The six DUO game categories and their source counts must remain stable.'
+);
+
+const scriptTags = [...legacyHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+const inlineScripts = scriptTags.filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].length > 0);
+const externalScripts = scriptTags.filter(match => /\bsrc\s*=/.test(match[1]));
+assert.equal(inlineScripts.length, 1, 'The original DUO document must retain one auditable inline application script.');
+assert.equal(externalScripts.length, 3, 'DUO must retain its three original first-party boot modules.');
+assert.ok(externalScripts.every(match => /\bsrc=["']apps\/duo\//.test(match[1])), 'Unexpected external script source in DUO.');
+const oldScriptHash = createHash('sha256').update(inlineScripts[0][2]).digest('base64');
+const cspMatch = legacyHtml.match(/<meta\b[^>]*http-equiv=["']Content-Security-Policy["'][^>]*content=["']([^"']*)["'][^>]*>/i);
+assert.ok(cspMatch, 'The protected DUO Content Security Policy is missing.');
+assert.ok(cspMatch[1].includes('sha256-' + oldScriptHash), 'The original DUO inline script no longer matches its CSP hash.');
+
+const originalPathReferences = (legacyHtml.match(/apps\/duo\//g) || []).length;
+assert.ok(originalPathReferences >= 12, 'The expected local DUO lazy-module references are missing.');
+let migratedHtml = legacyHtml.replaceAll('apps/duo/', '../../apps/duo/');
+assert.equal(
+  (migratedHtml.match(/\.\.\/\.\.\/apps\/duo\//g) || []).length,
+  originalPathReferences,
+  'Every relative DUO module reference must resolve from /apps/duo/.'
+);
+assert.ok(migratedHtml.includes('href="assets/curioid-ui-foundation.css"'), 'Original shared CSS reference was not found.');
+migratedHtml = migratedHtml.replaceAll(
+  'href="assets/curioid-ui-foundation.css"',
+  'href="../../assets/curioid-ui-foundation.css"'
+);
+migratedHtml = migratedHtml.replace(
+  'content="duo.html"',
+  'content="apps/duo/index.html"'
+);
+
+const migratedScriptTags = [...migratedHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+const migratedInlineScripts = migratedScriptTags.filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].length > 0);
+assert.equal(migratedInlineScripts.length, 1);
+const newScriptHash = createHash('sha256').update(migratedInlineScripts[0][2]).digest('base64');
+assert.notEqual(newScriptHash, oldScriptHash, 'The route-relative script rewrite must be reflected in the CSP.');
+migratedHtml = migratedHtml.replace('sha256-' + oldScriptHash, 'sha256-' + newScriptHash);
+const migratedCsp = migratedHtml.match(/<meta\b[^>]*http-equiv=["']Content-Security-Policy["'][^>]*content=["']([^"']*)["'][^>]*>/i);
+assert.ok(migratedCsp?.[1].includes('sha256-' + newScriptHash), 'The migrated document CSP does not authorize its exact inline script.');
+assert.ok(migratedHtml.includes('href="../../assets/curioid-ui-foundation.css"'));
+assert.ok(migratedHtml.includes('content="apps/duo/index.html"'));
+assert.equal((migratedHtml.match(/<iframe\b/gi) || []).length, 0, 'DUO must stay a top-level document, not an embedded legacy frame.');
+
+const headMatch = migratedHtml.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
+const bodyMatch = migratedHtml.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+const htmlMatch = migratedHtml.match(/<html\b[^>]*\blang=["']([^"']+)["']/i);
+assert.ok(headMatch && bodyMatch && htmlMatch, 'Could not isolate the original DUO document head, body and language.');
+const pageTemplate = resolve(root, 'src/pages/apps/duo/index.astro');
+const generatedDirectory = resolve(root, '.generated/duo');
+const publicModuleDirectory = resolve(root, 'public/apps/duo');
+const publicAssetDirectory = resolve(root, 'public/assets');
+await Promise.all([
+  mkdir(generatedDirectory, { recursive: true }),
+  mkdir(publicModuleDirectory, { recursive: true }),
+  mkdir(publicAssetDirectory, { recursive: true }),
+]);
+for (let i = 0; i < moduleSpecs.length; i++) {
+  await writeFile(join(publicModuleDirectory, moduleSpecs[i][0]), moduleBytes[i]);
+}
+await writeFile(join(publicAssetDirectory, 'curioid-ui-foundation.css'), sharedCssBytes);
+await writeFile(join(generatedDirectory, 'index.html'), migratedHtml, 'utf8');
+
+assert.ok((await readFile(pageTemplate, 'utf8')).includes('.generated/duo/index.html'),
+  'The 2.1 Astro route must render the generated source-preserving document.');
+console.log(
+  'DUO 2.1 package prepared: ' + games.length + ' original games, ' +
+  moduleSpecs.length + ' source-pinned modules, top-level local profile owner, route-relative CSP and original duo.html compatibility.'
+);
