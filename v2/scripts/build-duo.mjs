@@ -160,6 +160,7 @@ const actionSnapshotAfter = [
   'const normalizedPostActionSave=cleanImportedSavedMatch(postActionSave);',
   'row.postActionSaveRoundTrip=!!postActionSave&&!!normalizedPostActionSave&&postActionSave.gameId===game.id&&postActionSave.variant===activeGame.mode&&postActionSave.mode===playMode&&postActionSave.seed===(activeSeed>>>0)&&postActionSave.actionCount===Math.max(0,Number(api.actionCount)||0)&&normalizedPostActionSave.gameId===game.id&&normalizedPostActionSave.variant===activeGame.mode&&normalizedPostActionSave.mode===playMode&&normalizedPostActionSave.seed===(activeSeed>>>0)&&normalizedPostActionSave.actionCount===postActionSave.actionCount&&JSON.stringify(postActionSave.snapshot)===JSON.stringify(api.getSnapshot())&&JSON.stringify(normalizedPostActionSave.snapshot)===JSON.stringify(api.getSnapshot());',
   'if(!row.postActionSaveRoundTrip)row.errors.push("Post-action saved match persistence/import round-trip failed.");',
+  'if(row.postActionSaveRoundTrip)row.postActionSaveFixture=JSON.parse(JSON.stringify(postActionSave));',
   '}',
   'const replayCandidates=api.actionLog.slice()',
 ].join('');
@@ -168,7 +169,7 @@ assert.equal(migratedHtml.split(actionSnapshotBefore).length - 1, 1,
 migratedHtml = migratedHtml.replace(actionSnapshotBefore, actionSnapshotAfter);
 
 const snapshotSummaryBefore = 'report.summary.snapshotRoundTrips=report.games.filter(g=>g.snapshotRoundTrip===true).length;report.summary.malformedInputsRejected=';
-const snapshotSummaryAfter = 'report.summary.snapshotRoundTrips=report.games.filter(g=>g.snapshotRoundTrip===true).length;report.summary.postActionSnapshotEligible=report.games.filter(g=>g.postActionSnapshotRoundTrip===true||g.postActionSnapshotRoundTrip===false).length;report.summary.postActionSnapshotRoundTrips=report.games.filter(g=>g.postActionSnapshotRoundTrip===true).length;report.summary.postActionSaveEligible=report.games.filter(g=>g.postActionSaveEligible===true).length;report.summary.postActionSaveRoundTrips=report.games.filter(g=>g.postActionSaveRoundTrip===true).length;report.summary.malformedInputsRejected=';
+const snapshotSummaryAfter = 'report.summary.snapshotRoundTrips=report.games.filter(g=>g.snapshotRoundTrip===true).length;report.summary.postActionSnapshotEligible=report.games.filter(g=>g.postActionSnapshotRoundTrip===true||g.postActionSnapshotRoundTrip===false).length;report.summary.postActionSnapshotRoundTrips=report.games.filter(g=>g.postActionSnapshotRoundTrip===true).length;report.summary.postActionSaveEligible=report.games.filter(g=>g.postActionSaveEligible===true).length;report.summary.postActionSaveRoundTrips=report.games.filter(g=>g.postActionSaveRoundTrip===true).length;report.summary.postActionResumeFixtures=report.games.filter(g=>g.postActionSaveFixture&&g.postActionSaveRoundTrip===true).length;report.summary.malformedInputsRejected=';
 assert.equal(migratedHtml.split(snapshotSummaryBefore).length - 1, 1,
   'The generated DUO QA harness must expose exactly one post-action summary insertion point.');
 migratedHtml = migratedHtml.replace(snapshotSummaryBefore, snapshotSummaryAfter);
