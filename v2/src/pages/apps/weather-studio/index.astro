@@ -1,7 +1,5 @@
 ---
 import SiteLayout from '../../../layouts/SiteLayout.astro';
-const requestedMode = Astro.url.searchParams.get('mode') || 'velvet-weather';
-const initialMode = ['velvet-weather', 'pixel-weather'].includes(requestedMode) ? requestedMode : 'velvet-weather';
 ---
 <SiteLayout
   title="Weather Studio | CURIOID 2.1"
@@ -20,7 +18,7 @@ const initialMode = ['velvet-weather', 'pixel-weather'].includes(requestedMode) 
       <h1>Weather Studio</h1>
       <p>Two ways to invent a climate. Shape a slow atmospheric landscape, or make a tiny pixel world with its own weather rules.</p>
     </section>
-    <section class="ws-app-shell" data-experience-root data-default-mode={initialMode} aria-label="Weather Studio workspace">
+    <section class="ws-app-shell" data-experience-root data-default-mode="velvet-weather" aria-label="Weather Studio workspace">
       <div class="ws-app-topline">
         <span>LOCAL ATMOSPHERES / TWO INSTRUMENTS</span>
         <span class="ws-app-state" data-ws-status role="status" aria-live="polite">Opening Weather Studio...</span>
