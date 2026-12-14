@@ -14,10 +14,16 @@ const EXCLUDED_FILES = new Set(['service-worker-current.js']);
 const EXPLICIT_FILE_RECONCILIATIONS = new Map([
   ['apps/duo/duo-word-games.js', {
     sourceGitBlobSha: '9762b72d27ecf62fc686389c932e1dd8f847d55c',
-    replacements: [{
-      from: "new URL('apps/audio/vocal-lexicon.js', global.document.baseURI).href",
-      to: "new URL('../../apps/audio/vocal-lexicon.js', global.document.baseURI).href",
-    }],
+    replacements: [
+      {
+        from: "new URL('apps/audio/vocal-lexicon.js', global.document.baseURI).href",
+        to: "new URL('../../apps/audio/vocal-lexicon.js', global.document.baseURI).href",
+      },
+      {
+        from: "const script = global.document.createElement('script');",
+        to: "const script = global.document.createElement('script');\n      global.CURIOID_PROJECT_ASSET_BASE_URL = new URL('../../', global.document.baseURI).href;",
+      },
+    ],
   }],
 ]);
 
