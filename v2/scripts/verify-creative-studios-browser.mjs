@@ -33,7 +33,13 @@ async function openStudio(context,id){
    root:document.querySelector('#creative-studio-mount')?.innerHTML.slice(0,500)||''
  }));
  assert.equal(diagnostics.state,'ready',id+' did not initialize correctly: '+JSON.stringify({diagnostics,errors}));
- await frame.locator('[data-workspace-stage] .project-tool').waitFor();
+ await frame.waitForFunction(() => {
+   const stage=document.querySelector('[data-workspace-stage]');
+   const status=document.querySelector('[data-workspace-status]');
+   return Boolean(stage?.firstElementChild)
+     && !stage.querySelector('.curioid-workspace-error')
+     && status?.textContent?.includes('settings stay with this tool');
+ }, null, {timeout:30000});
  return {page,frame};
 }
 async function seedLegacyAsset(page){
@@ -67,9 +73,15 @@ try {
    for(const mode of studio.modes){
      const tab=app.frame.locator('[data-workspace-mode="'+mode+'"]');
      await tab.click();
-     await app.frame.waitForFunction(id=>
-       document.querySelector('[data-workspace-mode="'+id+'"]')?.getAttribute('aria-selected')==='true'&&
-       Boolean(document.querySelector('[data-workspace-stage] .project-tool')),mode);
+     await app.frame.waitForFunction(id=>{
+       const tab=document.querySelector('[data-workspace-mode="'+id+'"]');
+       const stage=document.querySelector('[data-workspace-stage]');
+       const status=document.querySelector('[data-workspace-status]');
+       return tab?.getAttribute('aria-selected')==='true'
+         && Boolean(stage?.firstElementChild)
+         && !stage.querySelector('.curioid-workspace-error')
+         && status?.textContent?.includes('settings stay with this tool');
+     },mode);
      assert.equal(await tab.getAttribute('aria-selected'),'true',studio.id+' did not activate '+mode);
    }
    const saved=await app.frame.evaluate(id=>localStorage.getItem('curioid-workspace-mode-v1:'+id),studio.id);
