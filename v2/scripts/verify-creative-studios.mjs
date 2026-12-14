@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { readFile, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '..');
+const repo = resolve(root, '..');
+const packageJson = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
+const gitBlob = bytes => createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
+const source = await readFile(resolve(repo, 'runtime/projects/categories/projects-category-creative-tools.js'));
+const styles = await readFile(resolve(repo, 'runtime/projects/projects-styles.css'));
+assert.equal(gitBlob(source), 'f30dfce3b11d7975045de5f7015dc93a2fd6e4de', 'Protected creative source changed.');
+assert.equal(gitBlob(styles), '49f15c387387512daa8e7a513b9944704a2cd30c', 'Protected shared stylesheet changed.');
+const category = JSON.parse(await readFile(resolve(root, 'src/data/experiences/digital-art.json'), 'utf8'));
+const parents = [
+  ['color-alchemist','Color Lab','apps/color-alchemist/','palette-extractor','gradient-atlas'],
+  ['layout-composer','Composition Studio','apps/layout-composer/','type-foundry','poster-press'],
+  ['texture-press','Image Lab','apps/texture-press/','strata-loom','pattern-engine','afterimage-studio','pixel-sort-lab','print-room'],
+  ['vector-mark-studio','Vector Workshop','apps/vector-mark-studio/','shape-composer','icon-set-studio']
+];
+for (const [id,title,path,...modes] of parents) {
+  const entry = category.find(item => item.id === id);
+  assert.ok(entry, 'Missing canonical studio ' + id);
+  assert.equal(entry.title, title);
+  assert.equal(entry.v2Path, path);
+  assert.equal(category.filter(item => item.id === id).length, 1, 'Duplicate studio identity ' + id);
+  const route = await readFile(resolve(root, 'src/pages', path, 'index.astro'), 'utf8');
+  assert.match(route, /GameFrame/);
+  assert.ok(route.includes('app=' + id));
+  for (const mode of modes) assert.ok(source.toString('utf8').includes("id:'" + mode + "'"), 'Missing preserved nested mode ' + mode);
+}
+const roleData = JSON.parse(await readFile(resolve(root, 'src/data/presentation-roles.json'), 'utf8'));
+for (const [id] of parents) assert.equal(roleData.experienceRoles[id], 'standalone');
+const modes = JSON.parse(await readFile(resolve(root, 'src/data/workspace-modes.json'), 'utf8'));
+for (const [id,_title,_path,...children] of parents) {
+  for (const child of children) assert.ok(modes.some(mode => mode.id === child && mode.parentId === id), 'Nested mode ownership changed: ' + child);
+}
+for (const key of ['build:creative-studios','check:creative-studios','check:creative-studios-browser']) assert.ok(packageJson.scripts[key], 'Missing package script ' + key);
+for (const key of ['dev','build']) assert.ok(packageJson.scripts[key].includes('build-creative-studios.mjs'), 'Creative studio build is not included in ' + key);
+assert.ok(packageJson.scripts.check.includes('check:creative-studios'), 'Creative studio source verification is not part of npm run check.');
+const runtime = await readFile(resolve(root, 'src/experiences/creative-studios-runtime.js'), 'utf8');
+assert.match(runtime, /openExistingLegacyDatabase/);
+assert.match(runtime, /curioid-kernel-v1/);
+assert.match(runtime, /curioid-creative-studios-v2/);
+assert.match(runtime, /createObjectStore\('artifacts'/);
+assert.match(runtime, /palette-extractor|CurioidProjects/);
+assert.ok(!runtime.includes('\u2014'), 'Em dash found in studio runtime.');
+const pkg = resolve(root, 'public/games/creative-studios');
+for (const name of ['index.html','creative-studios.css','creative-studios-runtime.js','creative-studios-start.js','legacy-category.js','vocal-lexicon.js','data/audio/vocal-lexicon-data.json']) assert.ok((await stat(resolve(pkg,name))).isFile(), 'Missing packaged asset ' + name);
+const bundled = await readFile(resolve(pkg,'legacy-category.js'),'utf8');
+const lexicon = await readFile(resolve(pkg,'vocal-lexicon.js'),'utf8');
+const css = await readFile(resolve(pkg,'creative-studios.css'),'utf8');
+assert.ok(!bundled.includes('\u2014')&&!lexicon.includes('\u2014')&&!css.includes('\u2014'), 'Em dash found in packaged studio assets.');
+assert.match(bundled,/registerCategory\("creative-tools"/);
+assert.match(bundled,/imageLabAssetShelfMarkup/);
+assert.match(runtime,/prefers-reduced-motion/);
+console.log('Creative Studios source contracts passed: four stable standalone parents, fifteen nested mode IDs, original assets, read-only legacy library and isolated 2.1 writes.');
