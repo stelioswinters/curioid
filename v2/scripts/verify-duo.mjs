@@ -61,12 +61,32 @@ const standaloneDictionaryUrl = "new URL('../../apps/audio/vocal-lexicon.js', gl
 const sourceWordGames = moduleBytes[wordGamesIndex].toString('utf8');
 assert.equal(sourceWordGames.split(legacyDictionaryUrl).length - 1, 1,
   'The protected word-game source must contain exactly one legacy dictionary URL.');
+const oldScriptCreate = "const script = global.document.createElement('script');";
+const newScriptCreate = [oldScriptCreate,
+  "      global.CURIOID_PROJECT_ASSET_BASE_URL = new URL('../../', global.document.baseURI).href;"
+].join("\n");
+assert.equal(sourceWordGames.split(oldScriptCreate).length - 1, 1,
+  'The protected word-game source must have exactly one lazy lexicon script insertion point.');
 const expectedStandaloneWordGames = Buffer.from(
-  sourceWordGames.replace(legacyDictionaryUrl, standaloneDictionaryUrl),
+  sourceWordGames
+    .replace(legacyDictionaryUrl, standaloneDictionaryUrl)
+    .replace(oldScriptCreate, newScriptCreate),
   'utf8'
 );
+assert.ok(expectedStandaloneWordGames.toString('utf8').includes(
+  "global.CURIOID_PROJECT_ASSET_BASE_URL = new URL('../../', global.document.baseURI).href;"
+), 'The standalone DUO route must point lexicon data fetches back to the CURIOID root.');
 const lexiconAsset = await readLegacy('apps/audio/vocal-lexicon.js');
-assert.ok(lexiconAsset.length > 0, 'The protected offline vocal lexicon asset is missing.');
+const lexiconData = await readLegacy('data/audio/vocal-lexicon-data.json');
+assert.ok(lexiconAsset.length > 0, 'The protected offline vocal lexicon script is missing.');
+assert.ok(lexiconData.length > 0, 'The protected offline vocal lexicon data file is missing.');
+assert.ok(lexiconAsset.toString('utf8').includes("const DATA_FILE = 'data/audio/vocal-lexicon-data.json';"),
+  'The vocal lexicon data path changed; review the explicit standalone base URL before migrating.');
+const routeBase = 'https://example.test/curioid/apps/duo/';
+const resolvedLexiconData = new URL('data/audio/vocal-lexicon-data.json',
+  new URL('../../', routeBase)).href;
+assert.equal(resolvedLexiconData, 'https://example.test/curioid/data/audio/vocal-lexicon-data.json',
+  'The standalone DUO word games must resolve the shared lexicon data from the CURIOID root.');
 
 const legacyHtml = legacyHtmlBytes.toString('utf8');
 const indexSource = moduleBytes[moduleSpecs.findIndex(([name]) => name === 'duo-game-search-index.js')].toString('utf8');

@@ -50,8 +50,16 @@ const standaloneDictionaryUrl = "new URL('../../apps/audio/vocal-lexicon.js', gl
 const wordGamesSource = moduleBytes[wordGamesIndex].toString('utf8');
 assert.equal(wordGamesSource.split(legacyDictionaryUrl).length - 1, 1,
   'The protected word-game adapter must have exactly one root-relative dictionary reference.');
+const oldScriptCreate = "const script = global.document.createElement('script');";
+const newScriptCreate = [oldScriptCreate,
+  "      global.CURIOID_PROJECT_ASSET_BASE_URL = new URL('../../', global.document.baseURI).href;"
+].join("\n");
+assert.equal(wordGamesSource.split(oldScriptCreate).length - 1, 1,
+  'The protected word-game adapter must have exactly one lazy lexicon script insertion point.');
 const standaloneWordGamesBytes = Buffer.from(
-  wordGamesSource.replace(legacyDictionaryUrl, standaloneDictionaryUrl),
+  wordGamesSource
+    .replace(legacyDictionaryUrl, standaloneDictionaryUrl)
+    .replace(oldScriptCreate, newScriptCreate),
   'utf8'
 );
 const moduleOutputBytes = moduleBytes.map((bytes, index) =>

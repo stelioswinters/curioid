@@ -16,7 +16,7 @@ try {
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
-    if (response.status() >= 400 && /\/apps\/audio\/vocal-lexicon\.js/.test(response.url())) {
+    if (response.status() >= 400 && /\/apps\/audio\/vocal-lexicon\.js|\/data\/audio\/vocal-lexicon-data\.json/.test(response.url())) {
       failedAssets.push(response.status() + ' ' + response.url());
     }
   });
@@ -159,7 +159,7 @@ try {
   const auditPage = await auditContext.newPage();
   auditPage.on('pageerror', error => errors.push('QA: ' + error.message));
   auditPage.on('response', response => {
-    if (response.status() >= 400 && /\/apps\/audio\/vocal-lexicon\.js/.test(response.url())) {
+    if (response.status() >= 400 && /\/apps\/audio\/vocal-lexicon\.js|\/data\/audio\/vocal-lexicon-data\.json/.test(response.url())) {
       failedAssets.push(response.status() + ' ' + response.url());
     }
   });
