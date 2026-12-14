@@ -58,6 +58,12 @@ try {
     const text = document.querySelector('[data-corridor-room]')?.textContent || '';
     return !text.startsWith('01');
   });
+  await corridor.frame.waitForFunction(() => {
+    try {
+      const record = JSON.parse(localStorage.getItem('curioid-last-corridor-progress-v2') || 'null');
+      return Boolean(record && record.room > 1);
+    } catch { return false; }
+  });
   const corridorRecord = await corridor.frame.evaluate(() => {
     const raw = localStorage.getItem('curioid-last-corridor-progress-v2');
     return raw ? JSON.parse(raw) : null;
