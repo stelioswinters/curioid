@@ -1,6 +1,6 @@
 import type { ExperienceContext, ExperienceManifest, ExperienceModule, MountedExperience } from '../lib/app-contract.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
-import { createDefaultBorrowedGravityWorkspace, parseBorrowedGravityLegacyBest, updateBorrowedGravityWorkspace, validateBorrowedGravityWorkspace, type BorrowedGravityWorkspace } from './borrowed-gravity-core.ts';
+import { applyBorrowedGravityScannerHit, collectBorrowedGravityFragment, createBorrowedGravityRun, createDefaultBorrowedGravityWorkspace, isBorrowedGravityComplete, parseBorrowedGravityLegacyBest, updateBorrowedGravityWorkspace, validateBorrowedGravityWorkspace, type BorrowedGravityWorkspace } from './borrowed-gravity-core.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 
@@ -80,8 +80,9 @@ function createBorrowedGravityGame(root: HTMLElement, callbacks: GameCallbacks):
   const pauseButton = need<HTMLButtonElement>('[data-borrowed-action="pause"]');
   const leftButton = need<HTMLButtonElement>('[data-borrowed-action="left"]');
   const rightButton = need<HTMLButtonElement>('[data-borrowed-action="right"]');
-  const context = canvas.getContext('2d', { alpha: false });
-  if (!context) throw new Error('Borrowed Gravity could not create its canvas context.');
+  const drawingContext = canvas.getContext('2d', { alpha: false });
+  if (!drawingContext) throw new Error('Borrowed Gravity could not create its canvas ctx.');
+  const ctx: CanvasRenderingContext2D = drawingContext;
 
   const width = 900;
   const height = 500;
@@ -125,7 +126,7 @@ function createBorrowedGravityGame(root: HTMLElement, callbacks: GameCallbacks):
       canvas.width = backingWidth;
       canvas.height = backingHeight;
     }
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     canvas.dataset.renderWidth = String(Math.round(rect.width));
   }
 
@@ -137,64 +138,64 @@ function createBorrowedGravityGame(root: HTMLElement, callbacks: GameCallbacks):
   }
 
   function draw(): void {
-    context.fillStyle = '#10151c';
-    context.fillRect(0, 0, width, height);
-    const gradient = context.createLinearGradient(0, 0, width, height);
+    ctx.fillStyle = '#10151c';
+    ctx.fillRect(0, 0, width, height);
+    const gradient = ctx.createLinearGradient(0, 0, width, height);
     gradient.addColorStop(0, '#1c2533');
     gradient.addColorStop(1, '#12151d');
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, width, height);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
 
-    context.strokeStyle = 'rgba(214,255,105,.12)';
-    context.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(214,255,105,.12)';
+    ctx.lineWidth = 1;
     for (let x = 0; x < width; x += 32) {
-      context.beginPath(); context.moveTo(x, 0); context.lineTo(x, height); context.stroke();
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
     }
     for (let y = 0; y < height; y += 32) {
-      context.beginPath(); context.moveTo(0, y); context.lineTo(width, y); context.stroke();
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
     }
 
-    context.fillStyle = '#313c48';
-    context.fillRect(0, 14, width, 18);
-    context.fillRect(0, height - 32, width, 18);
-    context.fillStyle = '#d6ff69';
-    context.fillRect(width - 57, height * 0.34, 11, height * 0.32);
-    context.fillStyle = 'rgba(214,255,105,.1)';
-    context.fillRect(width - 70, height * 0.34, 32, height * 0.32);
+    ctx.fillStyle = '#313c48';
+    ctx.fillRect(0, 14, width, 18);
+    ctx.fillRect(0, height - 32, width, 18);
+    ctx.fillStyle = '#d6ff69';
+    ctx.fillRect(width - 57, height * 0.34, 11, height * 0.32);
+    ctx.fillStyle = 'rgba(214,255,105,.1)';
+    ctx.fillRect(width - 70, height * 0.34, 32, height * 0.32);
 
     const scanner = scannerPosition(elapsed);
-    context.fillStyle = 'rgba(255,156,186,.18)';
-    context.fillRect(0, scanner.y - 3, width, 6);
-    context.fillStyle = 'rgba(255,156,186,.8)';
-    context.fillRect(scanner.x - 40, scanner.y - 7, 80, 14);
+    ctx.fillStyle = 'rgba(255,156,186,.18)';
+    ctx.fillRect(0, scanner.y - 3, width, 6);
+    ctx.fillStyle = 'rgba(255,156,186,.8)';
+    ctx.fillRect(scanner.x - 40, scanner.y - 7, 80, 14);
 
     for (const fragment of run.fragments) {
-      context.fillStyle = '#d6ff69';
-      context.shadowColor = '#d6ff69';
-      context.shadowBlur = 16;
-      context.beginPath();
-      context.arc(fragment.x, fragment.y, 7 + Math.sin(elapsed * 3 + fragment.x) * 1.6, 0, Math.PI * 2);
-      context.fill();
-      context.shadowBlur = 0;
+      ctx.fillStyle = '#d6ff69';
+      ctx.shadowColor = '#d6ff69';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(fragment.x, fragment.y, 7 + Math.sin(elapsed * 3 + fragment.x) * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
     }
 
-    context.fillStyle = gravity > 0 ? '#85e6da' : '#baa7ff';
-    context.beginPath(); context.arc(player.x, player.y, player.radius, 0, Math.PI * 2); context.fill();
-    context.strokeStyle = '#f4f0e8'; context.lineWidth = 2; context.stroke();
-    context.fillStyle = '#11151b';
-    context.beginPath(); context.arc(player.x + 4, player.y - 2, 3, 0, Math.PI * 2); context.fill();
+    ctx.fillStyle = gravity > 0 ? '#85e6da' : '#baa7ff';
+    ctx.beginPath(); ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f4f0e8'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#11151b';
+    ctx.beginPath(); ctx.arc(player.x + 4, player.y - 2, 3, 0, Math.PI * 2); ctx.fill();
 
     if (!running || isPaused()) {
-      context.fillStyle = 'rgba(5,8,13,.58)';
-      context.fillRect(0, 0, width, height);
-      context.fillStyle = '#e8e7e1';
-      context.textAlign = 'center';
-      context.font = 'bold 20px system-ui';
-      context.fillText(won ? 'DOOR OPEN' : (running ? 'RUN PAUSED' : 'BORROWED GRAVITY'), width / 2, height / 2 - 10);
-      context.fillStyle = '#a7a4b0';
-      context.font = '12px monospace';
-      context.fillText(won ? 'The courier is gone.' : (running ? 'Resume when ready' : 'Press Start / restart run'), width / 2, height / 2 + 18);
-      context.textAlign = 'left';
+      ctx.fillStyle = 'rgba(5,8,13,.58)';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = '#e8e7e1';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 20px system-ui';
+      ctx.fillText(won ? 'DOOR OPEN' : (running ? 'RUN PAUSED' : 'BORROWED GRAVITY'), width / 2, height / 2 - 10);
+      ctx.fillStyle = '#a7a4b0';
+      ctx.font = '12px monospace';
+      ctx.fillText(won ? 'The courier is gone.' : (running ? 'Resume when ready' : 'Press Start / restart run'), width / 2, height / 2 + 18);
+      ctx.textAlign = 'left';
     }
   }
 
@@ -367,7 +368,7 @@ function createBorrowedGravityGame(root: HTMLElement, callbacks: GameCallbacks):
   bindHoldButton(leftButton, 'left');
   bindHoldButton(rightButton, 'right');
 
-  if ('ResizeObserver' in window) {
+  if (typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
   } else {
@@ -565,8 +566,8 @@ export function createBorrowedGravityModule(storage: AppStorage): ExperienceModu
       context.registerCleanup(dispose, 'Borrowed Gravity canvas, input and resize observer');
       context.signal.addEventListener('abort', dispose, { once: true });
       return {
-        pause: () => game.pause(),
-        resume: () => game.resume(),
+        pause: () => game.pause?.(),
+        resume: () => game.resume?.(),
         save: () => save(),
         dispose,
       };
