@@ -23,7 +23,7 @@ const nested = modes.filter((item) => item.parentId === 'velvet-weather');
 assert.deepEqual(nested.map((item) => item.id), ['pixel-weather']);
 assert.equal(nested[0].modeId, 'pixel-weather');
 assert.equal(nested[0].parentTitle, 'Weather Studio');
-for (const token of ['id: \\'velvet-weather\\'', 'title: \\'Weather Studio\\'', 'nestedModeIds: [\\'pixel-weather\\']', 'prefers-reduced-motion', 'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame', 'toBlob', 'Make it impossible']) {
+for (const token of ["id: 'velvet-weather'", "title: 'Weather Studio'", "nestedModeIds: ['pixel-weather']", 'prefers-reduced-motion', 'ResizeObserver', 'requestAnimationFrame', 'cancelAnimationFrame', 'toBlob', 'Make it impossible']) {
   assert.ok(experience.includes(token), 'Missing Weather Studio contract: ' + token);
 }
 assert.ok(!experience.includes('getUserMedia'));
