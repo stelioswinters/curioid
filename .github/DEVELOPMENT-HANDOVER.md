@@ -840,3 +840,41 @@ replace the missing originals with reconstructed documents. This checkpoint
 and migration addendum provide the current verified repository handover
 until the active Library files are restored.
 
+
+
+## 24. Four parent creative studios migrated to CURIOID 2.1
+
+Application source commit: `e9d1464834a6602df4ac80603f68bba42058652b`.
+
+Four parent creative studios now have dedicated standalone 2.1 routes:
+
+- Color Lab, stable ID `color-alchemist`: `/curioid/apps/color-alchemist/`
+- Composition Studio, stable ID `layout-composer`: `/curioid/apps/layout-composer/`
+- Image Lab, stable ID `texture-press`: `/curioid/apps/texture-press/`
+- Vector Workshop, stable ID `vector-mark-studio`: `/curioid/apps/vector-mark-studio/`
+
+The protected original `runtime/projects/categories/projects-category-creative-tools.js` bundle and shared project stylesheet remain the implementation source. The migration packages them behind a scoped 2.1 runtime rather than loading the full legacy Projects Core on each route. The runtime supplies the original workspace markup and binder contracts, colour engine, clipboard and export helpers, local speech and pronunciation services, canvas lifecycle, and mode mounting.
+
+All fifteen canonical nested mode IDs remain unchanged across the four creative studios, Weather Studio and Sound Garden:
+
+- Color Lab: Palette Extractor and Gradient Atlas.
+- Composition Studio: Type Foundry and Poster Press.
+- Image Lab: Strata Loom, Pattern Engine, Afterimage Studio, Pixel Sort Lab and Print Room.
+- Weather Studio: Pixel Weather.
+- Sound Garden: The Listening Room, Orbit Choir and Tide Signal.
+
+The four studios preserve the original `curioid-workspace-mode-v1:<parent-id>` mode preference keys. Color Lab keeps `curioid-color-alchemist-palette-v1` and the existing ChromaForge/AURA archive keys. No replacement palette owner or automatic data migration was introduced.
+
+Image Lab asset compatibility is intentionally read-only for legacy data. The 2.1 runtime discovers and reads existing `curioid-kernel-v1` artifact-index and blob records without opening the legacy database for writes or upgrades. New 2.1 imports and thumbnails are saved to the separate owner-scoped `curioid-creative-studios-v2` database. No legacy asset is moved, overwritten or deleted.
+
+The 2.1 build now includes `build:creative-studios`. Static verification checks the four routes, stable parent and nested mode IDs, standalone roles, source/style pins, isolated image storage and packaged assets. The foundation workflow includes `check:creative-studios-browser`, which exercises all four routes, all fifteen modes, stored mode preferences, legacy image recovery, local import and thumbnail behavior, runtime errors and phone-width layouts.
+
+The active catalogue remains 56 primary experiences and 15 nested modes. Dedicated 2.1 route coverage is now **48/56**, leaving **eight** primary experiences for the next migration pass. The canonical Digital Art catalogue, source reconciliation and app inventory README have been updated. Source reconciliation records implementation commit `e9d1464834a6602df4ac80603f68bba42058652b`; the app inventory and handover now describe the same route coverage.
+
+Implementation status: committed to `rebuild/curioid-2.0-foundation` and included in PR #56. Exact-head push and pull-request workflows are pending. Do not mark this batch verified until both workflows pass on the implementation head. If either workflow reports a failure, fix only the concrete issue and record the new source head and both exact-head results.
+
+Next priority after CI: reconcile the remaining eight missing route IDs against the canonical catalogue, existing source modules and route-compatibility policy. Select the next migration by user value and preservation risk. Do not redo Sound Garden or Weather Studio, which already have dedicated 2.1 parent routes.
+
+The active Blueprint 2.4 and Roadmap 6.3 Library copies were not discoverable in the accessible Library listing or semantic search. The 10 December roadmap backup remains historical and is not substituted. No reconstructed Blueprint or Roadmap has been created. This repository handover is the active implementation record until the current Library documents are restored and synchronized.
+
+PR #56 remains open and unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification, hosting change or production deployment has been performed.
