@@ -87,7 +87,7 @@ migratedHtml = migratedHtml.replace(
   'content="apps/duo/index.html"'
 );
 
-const styleTags = [...migratedHtml.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style\\s*>/gi)];
+const styleTags = [...migratedHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)];
 assert.equal(styleTags.length, 31, 'The original DUO stylesheet blocks changed; review the migration before packaging them.');
 const foundationStylesheet = 'href="../../assets/curioid-ui-foundation.css"';
 const foundationOffset = migratedHtml.indexOf(foundationStylesheet);
@@ -96,12 +96,12 @@ const baseStyleTags = styleTags.filter(match => match.index < foundationOffset);
 const overrideStyleTags = styleTags.filter(match => match.index > foundationOffset);
 assert.equal(baseStyleTags.length, 17, 'Unexpected DUO stylesheet order before the shared foundation.');
 assert.equal(overrideStyleTags.length, 14, 'Unexpected DUO stylesheet order after the shared foundation.');
-const baseCss = baseStyleTags.map(match => match[1]).join('\\n\\n');
-const overrideCss = overrideStyleTags.map(match => match[1]).join('\\n\\n');
+const baseCss = baseStyleTags.map(match => match[1]).join('\n\n');
+const overrideCss = overrideStyleTags.map(match => match[1]).join('\n\n');
 const baseCssSri = 'sha384-' + createHash('sha384').update(baseCss).digest('base64');
 const overrideCssSri = 'sha384-' + createHash('sha384').update(overrideCss).digest('base64');
 let styleIndex = 0;
-migratedHtml = migratedHtml.replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style\\s*>/gi, () => {
+migratedHtml = migratedHtml.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, () => {
   const index = styleIndex++;
   if (index === 0) {
     return '<link rel="stylesheet" href="../../assets/duo-2.1-base.css" integrity="' + baseCssSri + '" crossorigin="anonymous">';
@@ -112,7 +112,7 @@ migratedHtml = migratedHtml.replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style\\s*>/gi,
   return '';
 });
 assert.equal(styleIndex, styleTags.length, 'Not every original DUO style block was externalized.');
-assert.equal((migratedHtml.match(/<style\\b/gi) || []).length, 0, 'DUO route must not rely on raw inline style tags.');
+assert.equal((migratedHtml.match(/<style\b/gi) || []).length, 0, 'DUO route must not rely on raw inline style tags.');
 assert.ok(migratedHtml.includes('href="../../assets/duo-2.1-base.css"'));
 assert.ok(migratedHtml.includes('href="../../assets/duo-2.1-overrides.css"'));
 
