@@ -78,10 +78,22 @@ async function readDatabase(page, selectedWorkspaceId = '') {
       } else if (asset?.blob instanceof Blob) {
         attachmentText = await asset.blob.text();
       }
+      const fallbackRaw = localStorage.getItem('aether-os-workspace-index-v1');
       return {
         database: db.name,
+        databaseVersion: db.version,
+        knownDatabases: await indexedDB.databases().catch(() => []),
+        fallbackRaw: fallbackRaw ? fallbackRaw.slice(0, 12000) : null,
         stores: [...db.objectStoreNames],
         workspaceCount: workspaces.length,
+        allWorkspaces: workspaces.map(item => ({
+          id: item.id, name: item.name, revision: item.revision,
+          nodes: (item.nodes || []).map(node => ({
+            id: node.id, type: node.type, title: node.title,
+            content: node.content, fileName: node.fileName,
+            asset: node.asset ? { id: node.asset.id, storage: node.asset.storage, size: node.asset.size } : null,
+          })),
+        })),
         workspaceId: workspace?.id || '',
         nodeCount: workspace?.nodes?.length || 0,
         noteContent: note?.content || '',
@@ -143,13 +155,38 @@ try {
         request.onsuccess = () => resolve(request.result || []);
         request.onerror = () => reject(request.error);
       });
-      return rows.some(workspace =>
+      const matched = rows.find(workspace =>
         workspace.nodes?.some(node => node.title === 'Aether 2.1 recovery acceptance' && node.content?.includes('survive local save')) &&
         workspace.nodes?.some(node => node.fileName === 'aether-acceptance.txt'));
+      if (matched) {
+        window.__aetherAcceptanceCommitSnapshot = {
+          databaseVersion: db.version,
+          workspace: {
+            id: matched.id, revision: matched.revision, name: matched.name,
+            nodes: matched.nodes.map(node => ({
+              id: node.id, type: node.type, title: node.title,
+              content: node.content, fileName: node.fileName,
+              asset: node.asset ? { id: node.asset.id, storage: node.asset.storage, size: node.asset.size } : null,
+            })),
+          },
+          fallbackRaw: localStorage.getItem('aether-os-workspace-index-v1'),
+          uiStatus: document.querySelector('[data-a-status]')?.textContent || '',
+          rootState: document.querySelector('[data-aether]')?.dataset.curioidAetherInitState || '',
+        };
+      }
+      return Boolean(matched);
     } finally { db.close(); }
   }, null, { timeout: 20000 });
 
+  const commitSnapshot = await page.evaluate(() => window.__aetherAcceptanceCommitSnapshot || null);
   const original = await readDatabase(page);
+  original.commitSnapshot = commitSnapshot;
+  original.liveUi = await page.evaluate(() => ({
+    status: document.querySelector('[data-a-status]')?.textContent || '',
+    nodeTitles: [...document.querySelectorAll('.aether-node-title')].map(node => node.textContent),
+    contentValue: document.querySelector('[data-a-node-content]')?.value || '',
+    rootState: document.querySelector('[data-aether]')?.dataset.curioidAetherInitState || '',
+  }));
   assert.equal(original.database, 'aether-os-local-v1');
   assert.ok(original.stores.includes('workspaces') && original.stores.includes('assets'));
   assert.ok(original.noteContent.includes('survive local save'), 'Saved note content is missing: ' + JSON.stringify(original));
