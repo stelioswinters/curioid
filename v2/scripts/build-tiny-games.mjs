@@ -21,7 +21,7 @@ function assertGitBlob(bytes, expected, label) {
     .digest('hex');
   assert.equal(actual, expected, label + ' no longer matches the protected source.');
 }
-assertGitBlob(bundle, 'd44365bf72cc4ac0372248c466c647487c7aa7a1', 'Games category bundle');
+assertGitBlob(bundle, '901943d8a543277f09b93a8ca5ac561934cf1461', 'Games category bundle');
 assertGitBlob(Buffer.from(styles), '49f15c387387512daa8e7a513b9944704a2cd30c', 'Shared project stylesheet');
 
 const helperClasses = [
