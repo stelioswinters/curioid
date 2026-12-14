@@ -566,3 +566,82 @@ The DUO failed-resume preservation correction is present in the current branch. 
 **Verification status:** implementation and regression coverage are committed. Exact-head GitHub Actions verification is pending on the final source/documentation commit; do not mark the DUO batch CI-verified until both push and pull-request workflows pass on the same live PR head. The earlier success on `f8d954b` predates these new tests and is not evidence for this commit.
 
 **Next action:** verify both exact-head workflows, inspect any failure at its source, then continue remaining per-game save/snapshot parity, physical two-device reconnect, human/device/accessibility, migration, security, rollback and separately authorized production-release gates. PR #56 remains open/unmerged; `main`, production hosting and visitor data remain unchanged.
+
+
+## SESSION CHECKPOINT — 14 DECEMBER 2026: DUO POST-ACTION SNAPSHOTS / LEGACY STORAGE PREFLIGHT
+
+**Implementation checkpoint:** `4fae7500d7f9e3bf2fd0040b31109ab99e38edf4`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** #56, open and unmerged.
+
+### DUO 78-game audit and durable match recovery
+
+The 2.1-only generated DUO audit now runs eight seeded interactions and,
+for every game that both accepts an action and exposes the snapshot contract,
+captures its post-action state, reapplies that snapshot and requires exact
+snapshot equality. The audit reports eligible games separately from passing
+post-action snapshot round-trips; an empty eligible set is a failure. The
+protected original `duo.html` and 14 pinned game modules remain source-hash
+guarded and unchanged.
+
+The synthetic Nim browser fixture now waits for the owner-scoped save to be
+durably visible after the legal move before checking it. It verifies the
+active game/mode/action count, non-terminal game state and exact live snapshot,
+then reads back the matching persisted position. The existing reload, valid
+and malformed snapshot, resume and untouched `duo-ultra-v2` assertions remain.
+
+A first CI run caught that the static generated-document verifier had not
+mirrored the builder's newly injected post-action audit transformation. The
+expected generated HTML now applies the same narrowly-scoped transformation,
+so this source contract tests the generated output instead of rejecting a
+correct builder change. This fix does not relax the protected-source hashes.
+
+### Source-verified legacy storage preflight expansion
+
+The read-only exact-key localStorage inventory now includes the additional
+source-detected preferences and state keys:
+`curioid-sandbox-assistant-persona-v1`,
+`curioid-motion-enabled`, `curioid-motion-fps-v1`,
+`curioid-motion-fps-choice-v2`, `curioid-app-display-scale-v1`,
+`curioid-master-volume`, `curioids_save_v4`,
+`curioid-egg-hunt-enabled-v1`, `curioid-egghunt-unlocked-v1`,
+`curioids-egg-hunt-guide-seen-v1`, and
+`curioid-important-notes-seen-v1`.
+
+Four additional owner-labelled patterns admit only complete caller-supplied
+keys for per-experience project preferences, assistant mode, assistant voice
+and Exchange per-folder last-seen timestamps. Each pattern is anchored and
+bounded to safe stable slugs; the reader still does not enumerate storage,
+read by prefix, write or remove data. Tests check valid examples and reject
+traversal-like keys. The tests also compare expected key spellings against the
+protected legacy owner modules. The publisher-trust store, Exchange change
+signal and session-only worker-recovery marker remain excluded.
+
+The inventory now records Aether's OPFS directory `aether-assets-v1`, its
+IndexedDB asset-reference owner, filename convention, and source-enforced
+file-count/size bounds. IndexedDB and OPFS binary bytes remain separate
+migration inputs. This is a more complete read-only inventory, not an
+app-specific migration runner; transforms, complete binary copying and
+per-owner read-back acceptance remain open.
+
+### Verification status and next tasks
+
+- The first post-action DUO source-contract run failed because the expected
+  generated HTML omitted the new audit rewrite. That contract was corrected.
+- The storage preflight CI run then caught the Curioids guide key spelling
+  mismatch; the exact protected source spelling is plural
+  `curioids-egg-hunt-guide-seen-v1`, and the reader, verifier and inventory
+  are corrected to match it.
+- Exact-head push workflow [#49355562104](https://github.com/stelioswinters/curioid/actions/runs/49355562104)
+  and PR workflow [#49355569190](https://github.com/stelioswinters/curioid/actions/runs/49355569190)
+  were pending when this checkpoint was prepared. Do not mark the batch
+  verified until both complete successfully on the same final documentation
+  head; investigate any failure at its source.
+- Continue game-specific saved-match/resume fixtures beyond Nim, all remaining
+  per-app storage transforms and binary/read-back paths, physical two-device
+  network adversity, human acceptance, broader accessibility and security
+  review, rollback/reproducibility and explicit production-release approval.
+
+PR #56 stays open and unmerged. `main`, production hosting, visitor storage,
+DNS, Cloudflare settings and caches remain untouched. No real visitor data was
+read, migrated, rewritten or deleted.
