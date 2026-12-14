@@ -161,13 +161,47 @@ The historical gap above is now superseded by the source committed to the active
 - Exact-head CI is required before accepting this pilot. Do not mark the family complete based on build or static assertions alone.
 
 
-## 14 December 2026 rebuild update
+## 14 December 2026 canonical 2.1 handover
 
 The active branch is `rebuild/curioid-2.0-foundation`, PR #56, open and
-unmerged. The 2.1 catalogue currently has 44 dedicated primary routes out of
-56. The latest source-backed additions are HYPNOGRAFT, Pocket Universe, The
-Last Corridor, Unreliable Lift, Chromatic Fossils, Organic Errors, Faultline
-Portrait, Motion Residue and Negative Space. Their original protected source
-bundles remain intact. Exact-head CI is pending and these implementations are
-not marked CI-verified yet. The next scoped priority is Weather Studio,
-including its Pixel Weather nested mode.
+unmerged. The current canonical registry has 56 primary experiences and 15
+nested workspace modes. It registers 55 dedicated 2.1 primary routes; the
+only primary entry without its own `v2Path` is `sandbox-os`, intentionally
+hosted within Doors98. The 78-game DUO collection has its own route.
+
+The recovered v0.1.628 archive is checksum-verified (135 files,
+SHA-256 `1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3`).
+Forty-eight original experiences remain active after the user-directed Aura
+Workbench retirement, and eight user-supplied standalone games bring the
+active catalogue to 56. Original stable IDs and all 15 workspace-mode IDs
+remain preserved.
+
+The DUO mobile diagnostics layout had a real 390px overflow because the
+migrated route was not applying its legacy inline stylesheet blocks. The
+2.1 builder now emits the original 17 pre-foundation and 14 post-foundation
+style blocks as two same-origin SHA-384/SRI-pinned stylesheets while
+preserving their cascade order. Its source verifier compares the generated
+HTML and both stylesheet payloads against the protected original source.
+The Chromium test asserts the applied modal/report styles and then checks
+phone width and all 78 games. Exact-head push and pull-request workflows are
+the acceptance gate for this correction; do not mark it passed until both
+latest runs finish successfully.
+
+The 1.0-to-2.1 transfer is not a complete migration of every stored visitor
+record or every legacy capability. The storage adapter is a read-only,
+owner-labelled preflight foundation. Its inventory still identifies
+unaudited dynamic extension databases, DUO per-game storage keys, full OPFS
+paths, Blob/file boundaries, complete app-level localStorage migration
+matrices, and per-app versioned transforms/read-back checks. The full legacy
+Doors98 program library, room/key system, Downloads integration and v86
+Virtual PC also remain outside the first hosted-desktop pilot. Original apps,
+stores and keys remain intact as compatibility/fallback owners.
+
+Release gates still include exact-head CI, full DUO 78-game/profile/online
+parity, Food Foundry balance/enjoyment review, Espen Pro physical
+screen/camera-permission review, cross-app accessibility and low-end-device
+review, offline/update and backup/rollback verification, security/CSP/SRI
+and cache/header audit, and a reproducible release artifact/checksum. PR #56
+is not merged and the live site/main branch remain untouched. No real visitor
+data has been opened, moved, cleared or rewritten by these synthetic
+acceptance runs.
