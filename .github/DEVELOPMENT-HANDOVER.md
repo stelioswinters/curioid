@@ -1,12 +1,13 @@
 # CURIOID 2.0 Development Handover
 
-**Checkpoint:** 13 December 2026, Europe/Athens  
+**Checkpoint:** 14 December 2026, Europe/Athens  
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
-**Latest accepted application and combined-release source head:** `0ed5573a6d4faf9066abea100f11b8ce9ece8c62` (push workflow [49170198578](https://github.com/stelioswinters/curioid/actions/runs/49170198578) and PR workflow [49170204109](https://github.com/stelioswinters/curioid/actions/runs/49170204109) both passed 64/64 steps)
+**Latest fully CI-verified application source:** `0ed5573a6d4faf9066abea100f11b8ce9ece8c62` (push workflow [49170198578](https://github.com/stelioswinters/curioid/actions/runs/49170198578) and PR workflow [49170204109](https://github.com/stelioswinters/curioid/actions/runs/49170204109) passed 64/64 steps)  
+**Current application source under exact-head verification:** `0732d39da25dfad8f727ed808b2d49347cc0cab3` (push workflow [49203581858](https://github.com/stelioswinters/curioid/actions/runs/49203581858) and PR workflow [49203587216](https://github.com/stelioswinters/curioid/actions/runs/49203587216) were in progress at this checkpoint)
 
-This is the sole active implementation checkpoint. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
+This is the sole active implementation checkpoint. Earlier source-head results remain historical evidence only. Git retains source and commit history. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
 ## 1. Repository and release boundary
 
@@ -143,18 +144,17 @@ These accepted scopes do not mean every legacy app or feature has full parity. H
 ## 5. Next implementation queue
 
 1. **Priority 3: remaining portfolio migration and feature parity.** The
-   foundation-alignment batch, VANTA DECK, Spark Palace, STRATUM V, Sound
-   Garden and the previously accepted 2.1 app scopes are now implemented and
-   covered by exact-head CI. The canonical registry has 56 primary IDs and
-   15 nested modes; 31 primary entries currently point to dedicated 2.1
-   routes, while 25 retain intentional legacy/compatibility destinations or
-   await their own migration acceptance. Select the next batch from the actual
-   source and dependencies. First candidate: Borrowed Gravity, stable ID
-   `borrowed-gravity`, currently without a 2.1 path. Its scanner-hit penalty
-   can remove a collected fragment without restoring it, making a run
-   unwinnable. A 2.1 migration should preserve the read-only legacy best key
-   `curioid-borrowed-gravity-best`, repair that gameplay defect, and add
-   owner-scoped save, lifecycle, keyboard/touch and desktop/phone acceptance.
+   canonical registry contains 56 primary experiences and 15 nested modes.
+   35 primary experiences now have dedicated 2.1 paths; 21
+   retain compatibility routes or await a feature-parity gate. Recent additions
+   include Borrowed Gravity, Room Remembers, Curioids and Chroma Loom. Sound
+   Garden was already migrated and its nested modes are complete. Do not reopen
+   those completed scopes. Next candidate: HYPNOGRAFT, after verifying its
+   release-pinned offline worker and its 26-file workspace bundle against the
+   protected source snapshot. Keep its original localStorage and IndexedDB
+   owners intact. The remaining user-supplied games Pocket Universe, The Last
+   Corridor and Unreliable Lift still need their exact upload source bundles
+   recovered before migration.
 2. **Human product testing.** Food Foundry needs enjoyment and balance review
    of Discovery, Market and its separate Expedition. Spark Palace needs human
    review of House Chips reward balance, retention and replay value. DUO needs
@@ -695,11 +695,49 @@ Exact-head verification:
 
 Next implementation priority: Priority 3, remaining portfolio migration and
 feature parity across the 56 canonical experience IDs and 15 nested modes.
-First scoped candidate is Borrowed Gravity, with the read-only legacy best-score
-migration and scanner-hit gameplay repair described in section 5 above.
+First scoped candidate is HYPNOGRAFT, subject to the source, service-worker and
+storage-owner checks in section 5 above.
 
 Remaining human, physical-device, accessibility, platform and release gates
 remain separate from implementation and CI completion. PR #56 remains open and
 unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3`.
 No merge, live-site modification, hosting change or production deployment was
 performed.
+
+
+## 19. CURIOIDS and CHROMA LOOM 2.1 route integrations
+
+Curioids is registered at `/curioid/apps/curioids/` with stable ID
+`curioids` and its original standalone presentation role. The new route uses
+the existing GameFrame host and packages the original HTML and first-party
+resources byte-for-byte, with SRI and versioned cache hashes checked before
+copy. It retains the full 100-creature roster, five-slot arena, 20-Pool
+Builder, collection and website playground.
+
+Curioids persistence remains under its existing same-origin owners:
+- `curioids_save_v4` for the arena.
+- `curioids_audio_v1` for sound preferences.
+- `curioid-egg-collection-v1` for the separate website collection ledger.
+- `curioids-egg-hunt-guide-seen-v1` for the guide preference.
+
+The 2.1 route does not re-home or overwrite these records. The website ledger
+is read and merged into the arena collection, while the parent collection
+remains independent. The focused browser acceptance covers roster integrity,
+the separate collection bridge, save/reload, validated import/export and
+phone portrait/landscape behavior.
+
+Chroma Loom is registered at `/curioid/apps/chroma-loom/` with stable ID
+`chroma-loom`, Digital Art category and its original standalone role. Its
+original page, flood engine and four shared first-party dependencies are
+packaged byte-for-byte with reviewed SRI and cache hashes. The 2.1 wrapper
+preserves the original same-origin frame approval by co-locating the game page
+with its route. The game has no persistent user save to migrate. Chromium
+acceptance covers the eight-colour flood, undo, hints, palette and weave
+settings, glyphs, PNG export and phone portrait/landscape interaction.
+
+Implementation and exact-head verification are separate. The application
+source at `0732d39da25dfad8f727ed808b2d49347cc0cab3` includes both routes,
+the Curioids packaging correction and browser readiness guards for Chroma
+Loom. Its push workflow `49203581858` and PR workflow `49203587216` were
+running when this handover checkpoint was written. Do not mark the batch
+CI-verified until both workflows pass on the final source head.
