@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const base=(process.env.CURIOID_PREVIEW_URL||'http://127.0.0.1:4321/curioid/').replace(/\/?$/,'/');
+const browser=await chromium.launch({headless:true});
+const errors=[];
+const studios=[
+ {id:'color-alchemist',modes:['color-alchemist','palette-extractor','gradient-atlas']},
+ {id:'layout-composer',modes:['layout-composer','type-foundry','poster-press']},
+ {id:'texture-press',modes:['texture-press','strata-loom','pattern-engine','afterimage-studio','pixel-sort-lab','print-room']},
+ {id:'vector-mark-studio',modes:['vector-mark-studio','shape-composer','icon-set-studio']}
+];
+async function openStudio(context,id){
+ const page=await context.newPage();
+ page.on('pageerror',error=>errors.push(id+': '+error.message));
+ page.on('response',response=>{
+   if(response.status()>=400&&response.url().includes('/games/creative-studios/'))errors.push(id+' asset failed: '+response.status()+' '+response.url());
+ });
+ const response=await page.goto(base+'apps/'+id+'/',{waitUntil:'domcontentloaded'});
+ assert.equal(response?.status(),200,id+' route failed.');
+ await page.waitForFunction(()=>document.querySelector('.game-frame-window iframe')?.contentDocument?.readyState==='complete');
+ const frame=page.frames().find(item=>new URL(item.url()).pathname.endsWith('/games/creative-studios/index.html'));
+ assert.ok(frame,id+' did not load the scoped Creative Studios package.');
+ await frame.waitForFunction(()=>document.documentElement.dataset.creativeStudioState==='ready');
+ await frame.locator('[data-workspace-stage] .project-tool').waitFor();
+ return {page,frame};
+}
+async function seedLegacyAsset(page){
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64');
+ await page.evaluate(async bytes=>{
+   const request=indexedDB.open('curioid-kernel-v1',6);
+   const db=await new Promise((resolve,reject)=>{
+     request.onupgradeneeded=()=>{
+       request.result.createObjectStore('artifacts',{keyPath:'id'});
+       request.result.createObjectStore('artifact-index',{keyPath:'id'});
+     };
+     request.onsuccess=()=>resolve(request.result);
+     request.onerror=()=>reject(request.error);
+   });
+   const blob=new Blob([new Uint8Array(bytes)],{type:'image/png'});
+   const id='legacy-image-lab-reference';
+   const now=new Date().toISOString();
+   await new Promise((resolve,reject)=>{
+     const tx=db.transaction(['artifacts','artifact-index'],'readwrite');
+     tx.objectStore('artifacts').put({id,type:'image/png',title:'Legacy image reference',sourceExperienceId:'texture-press',createdAt:now,updatedAt:now,metadata:{legacy:true},provenance:[],content:{kind:'blob',blob,mediaType:'image/png',size:blob.size}});
+     tx.objectStore('artifact-index').put({id,type:'image/png',title:'Legacy image reference',sourceExperienceId:'texture-press',createdAt:now,updatedAt:now,metadata:{legacy:true},mediaType:'image/png',size:blob.size,contentKind:'blob',provenance:[]});
+     tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+   });
+   db.close();
+ },Array.from(png));
+}
+try {
+ const desktop=await browser.newContext({viewport:{width:1440,height:950},acceptDownloads:true});
+ for(const studio of studios){
+   const app=await openStudio(desktop,studio.id);
+   for(const mode of studio.modes){
+     const tab=app.frame.locator('[data-workspace-mode="'+mode+'"]');
+     await tab.click();
+     await app.frame.waitForFunction(id=>
+       document.querySelector('[data-workspace-mode="'+id+'"]')?.getAttribute('aria-selected')==='true'&&
+       Boolean(document.querySelector('[data-workspace-stage] .project-tool')),mode);
+     assert.equal(await tab.getAttribute('aria-selected'),'true',studio.id+' did not activate '+mode);
+   }
+   const saved=await app.frame.evaluate(id=>localStorage.getItem('curioid-workspace-mode-v1:'+id),studio.id);
+   assert.equal(saved,studio.modes.at(-1),studio.id+' did not preserve the active mode preference.');
+   assert.equal(await app.frame.locator('[data-workspace-stage] .curioid-workspace-error').count(),0,studio.id+' displayed a child-mode error.');
+   await app.page.close();
+ }
+ await desktop.close();
+
+ const assetsContext=await browser.newContext({viewport:{width:1365,height:900}});
+ const primer=await assetsContext.newPage();
+ await primer.goto(base,{waitUntil:'domcontentloaded'});
+ await seedLegacyAsset(primer);
+ await primer.close();
+ const imageLab=await openStudio(assetsContext,'texture-press');
+ const selector=imageLab.frame.locator('[data-image-asset-select]');
+ await imageLab.frame.waitForFunction(()=>Array.from(document.querySelectorAll('[data-image-asset-select] option')).some(option=>option.textContent?.includes('Legacy image reference')));
+ await selector.selectOption('legacy-image-lab-reference');
+ await imageLab.frame.locator('[data-image-asset-inspect]').click();
+ await imageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-report]')?.textContent?.includes('Legacy image reference'));
+ await imageLab.frame.locator('[data-image-asset-thumbnail]').click();
+ await imageLab.frame.waitForFunction(()=>Array.from(document.querySelectorAll('[data-image-asset-select] option')).some(option=>option.textContent?.includes('thumbnail')));
+ await imageLab.frame.locator('[data-image-asset-file]').setInputFiles({
+   name:'creative-studio-import.png',
+   mimeType:'image/png',
+   buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64')
+ });
+ await imageLab.frame.waitForFunction(()=>Array.from(document.querySelectorAll('[data-image-asset-select] option')).some(option=>option.textContent?.includes('creative-studio-import.png')));
+ const legacyStillPresent=await imageLab.frame.locator('[data-image-asset-select] option').evaluateAll(options=>options.some(option=>option.value==='legacy-image-lab-reference'));
+ assert.equal(legacyStillPresent,true,'Legacy asset was changed or removed by the 2.1 importer.');
+ await imageLab.page.close();
+ await assetsContext.close();
+
+ const mobile=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ for(const studio of studios){
+   const app=await openStudio(mobile,studio.id);
+   const measurements=await app.frame.evaluate(()=>({page:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,stage:Math.round(document.querySelector('[data-workspace-stage]')?.getBoundingClientRect().width||0)}));
+   assert.equal(measurements.page,measurements.viewport,studio.id+' overflows horizontally on phone.');
+   assert.ok(measurements.stage<=measurements.viewport,studio.id+' workspace exceeds the phone width.');
+   await app.page.close();
+ }
+ await mobile.close();
+ assert.deepEqual(errors,[],'Creative Studio browser errors: '+errors.join('\n'));
+ console.log('Creative Studios Chromium acceptance passed: four standalone routes, all fifteen preserved modes, saved mode preferences, read-only legacy image recovery, local 2.1 image imports, thumbnails and phone layouts.');
+} finally {
+ await browser.close();
+}
