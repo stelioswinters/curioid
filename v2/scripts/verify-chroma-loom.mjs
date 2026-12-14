@@ -21,7 +21,7 @@ assert.equal(entry.featured, true);
 assert.ok(entry.crossListedCategories?.includes('games'));
 assert.equal(roles.experienceRoles['chroma-loom'], 'standalone');
 assert.equal(category.filter(item => item.id === 'chroma-loom').length, 1);
-assert.ok(html.includes('curioid-embed=1'), 'The original same-origin embedding approval contract is missing.');
+assert.match(html, /new URLSearchParams\(window\.location\.search\)\.get\(['"]curioid-embed['"]\)\s*===\s*['"]1['"]/, 'The original same-origin embedding approval contract is missing.');
 assert.ok(html.includes('curioid-frame-guard'), 'The original frame guard must remain intact.');
 assert.ok(app.includes('function flood('), 'The original colour-flood engine is missing.');
 assert.ok(app.includes('function savePNG('), 'The original artwork export is missing.');
