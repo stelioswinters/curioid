@@ -28,7 +28,8 @@
     "crossListedCategories": [
       "digital-art"
     ],
-    "migrationNote": "Keep a top-level browsing context for screen and camera capture."
+    "migrationNote": "Keep this 2.1 route top-level for screen and camera capture. Retain the original espen-pro.html compatibility URL.",
+    "v2Path": "apps/espen-pro/"
   },
   {
     "id": "devtoys",
