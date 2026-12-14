@@ -260,11 +260,49 @@ try {
   assert.equal(imported.attachmentText, attachmentText, 'Imported attachment bytes could not be recovered from OPFS/IndexedDB.');
   assert.equal(imported.assetRecordFound, true, 'Imported attachment metadata was not persisted.');
 
+  const detachedPack = JSON.parse(JSON.stringify(backup));
+  const detachedFile = detachedPack.workspace.nodes.find(node => node.fileName === 'aether-acceptance.txt');
+  assert.ok(detachedFile?.asset, 'The detached-copy test needs the original attachment metadata.');
+  detachedFile.asset.embedded = false;
+  delete detachedFile.asset.data;
+  await page.locator('[data-a-import]').setInputFiles({
+    name: 'aether-metadata-only.aether',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(detachedPack)),
+  });
+  await page.waitForFunction(() => Number(document.querySelector('[data-a-workspace-select]')?.options?.length) >= 3);
+  const detachedWorkspaceId = await page.locator('[data-a-workspace-select]').inputValue();
+  const detachedBefore = await readDatabase(page, detachedWorkspaceId);
+  const detachedRecord = detachedBefore.allWorkspaces.find(item => item.id === detachedWorkspaceId);
+  const detachedNode = detachedRecord?.nodes.find(node => node.fileName === 'aether-acceptance.txt');
+  assert.ok(detachedNode, 'The metadata-only import did not preserve its original file node.');
+  assert.equal(detachedNode.asset, null, 'The metadata-only file node must not point to unavailable attachment bytes.');
+  await page.locator('.aether-node[data-node-id="' + detachedNode.id + '"] .aether-node-title').click();
+  await page.locator('[data-a-relink-trigger]').waitFor({ state: 'visible' });
+  const replacementText = 'CURIOID AETHER ATTACHMENT RECONNECTED IN PLACE';
+  await page.locator('[data-a-relink-file]').setInputFiles({
+    name: 'aether-acceptance.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(replacementText),
+  });
+  await page.waitForFunction(() => (document.querySelector('[data-a-status]')?.textContent || '').toLowerCase().includes('reconnected'));
+  const detachedAfter = await readDatabase(page, detachedWorkspaceId);
+  const detachedAfterNode = detachedAfter.allWorkspaces.find(item => item.id === detachedWorkspaceId)?.nodes.find(node => node.fileName === 'aether-acceptance.txt');
+  assert.equal(detachedAfterNode?.id, detachedNode.id, 'Reconnecting a file must preserve the existing node ID.');
+  assert.ok(['OPFS', 'IndexedDB'].includes(detachedAfterNode?.asset?.storage), 'The reconnected file must have a recognized storage owner.');
+  assert.equal(detachedAfter.attachmentText, replacementText, 'Replacement attachment bytes did not round-trip.');
+  assert.equal(detachedAfter.assetRecordFound, true, 'Reconnected attachment metadata was not persisted.');
+  assert.equal(detachedAfterNode.content.includes('[Attachment was not included in this transfer;'), false, 'The detached marker must clear after a successful reconnect.');
+  const earlierImport = await readDatabase(page, importedId);
+  assert.equal(earlierImport.attachmentText, attachmentText, 'Reconnecting a detached copy modified the earlier imported attachment.');
+
   await page.reload({ waitUntil: 'domcontentloaded' });
   const reloaded = await waitForAether(page);
   assert.equal(reloaded.hostState, 'true', 'Aether did not recover its vault after browser reload.');
   assert.ok(await page.locator('.aether-node-note').count() >= 1, 'Aether note did not survive reload.');
   assert.ok(await page.locator('.aether-node-file').count() >= 1, 'Aether file node did not survive reload.');
+  const relinkAfterReload = await readDatabase(page, detachedWorkspaceId);
+  assert.equal(relinkAfterReload.attachmentText, replacementText, 'The reconnected attachment did not survive browser reload.');
   await page.locator('.aether-node-title').first().click();
   await page.keyboard.press('Control+k');
   assert.equal(await page.locator('[data-a-search]').evaluate(element => element === document.activeElement),
@@ -281,6 +319,43 @@ try {
   assert.equal(mobile.reducedMotion, true, 'Aether reduced-motion test preference was not applied.');
   assert.deepEqual(errors, [], 'Aether browser errors: ' + errors.join('\\n'));
   await context.close();
+
+  // Legacy localStorage arrays are copied only into an empty IndexedDB vault.
+  const legacyContext = await browser.newContext({ viewport: { width: 1280, height: 850 } });
+  const legacyRecord = {
+    id: 'a_legacy_abcdef',
+    revision: 3,
+    name: 'Legacy Aether workspace',
+    nodes: [{
+      id: 'a_note_abcdef', type: 'note', title: 'Preserved legacy note',
+      content: 'This localStorage record must be migrated without replacement.',
+      tags: ['legacy'], x: 140, y: 160, fileName: '', size: 0, mime: '',
+      asset: null, done: false, created: Date.now(),
+    }],
+    edges: [], view: { x: 0, y: 0, scale: 1 }, updated: Date.now(),
+  };
+  await legacyContext.addInitScript(record => {
+    const raw = JSON.stringify([record]);
+    localStorage.setItem('aether-os-workspace-index-v1', raw);
+    window.__aetherLegacyRaw = raw;
+  }, legacyRecord);
+  const legacyPage = await openVault(legacyContext, errors);
+  const legacyRaw = await legacyPage.evaluate(() => window.__aetherLegacyRaw);
+  const migratedLegacy = await readDatabase(legacyPage, 'a_legacy_abcdef');
+  assert.equal(migratedLegacy.workspaceCount, 1, 'Legacy workspace migration must restore exactly one workspace.');
+  assert.equal(migratedLegacy.workspaceId, 'a_legacy_abcdef');
+  assert.equal(migratedLegacy.noteContent, 'This localStorage record must be migrated without replacement.');
+  assert.equal(await legacyPage.evaluate(() => localStorage.getItem('aether-os-workspace-index-v1')), legacyRaw,
+    'Legacy localStorage bytes must remain unchanged after the IndexedDB copy.');
+  await legacyPage.reload({ waitUntil: 'domcontentloaded' });
+  const legacyReloaded = await waitForAether(legacyPage);
+  assert.equal(legacyReloaded.hostState, 'true', 'The migrated legacy vault did not reopen.');
+  const migratedAgain = await readDatabase(legacyPage, 'a_legacy_abcdef');
+  assert.equal(migratedAgain.workspaceCount, 1, 'Legacy migration must not duplicate records on reload.');
+  assert.equal(migratedAgain.noteContent, 'This localStorage record must remain readable after reload.');
+  assert.equal(await legacyPage.evaluate(() => localStorage.getItem('aether-os-workspace-index-v1')), legacyRaw,
+    'Reload must not rewrite the original legacy browser snapshot.');
+  await legacyContext.close();
 
   // A malformed pre-existing vault must fail closed instead of being replaced.
   const recoveryContext = await browser.newContext({ viewport: { width: 1280, height: 850 } });
@@ -325,7 +400,7 @@ try {
     'Aether silently replaced or modified a corrupt pre-existing vault.');
   await recoveryContext.close();
 
-  console.log('Aether 2.1 Chromium acceptance passed: original vault owner, IndexedDB persistence, OPFS attachment bytes, portable .aether export/import, separate-workspace restore, reload, keyboard search, mobile/reduced-motion rendering and fail-closed corrupt-vault recovery.');
+  console.log('Aether 2.1 Chromium acceptance passed: original vault owner, legacy localStorage migration without source mutation, IndexedDB persistence, OPFS attachment bytes, portable .aether export/import, in-place attachment reconnect with stable node identity, reload, keyboard search, mobile/reduced-motion rendering and fail-closed corrupt-vault recovery.');
 } catch (error) {
   console.error('Aether browser verification failed.\\n' + serverOutput);
   throw error;

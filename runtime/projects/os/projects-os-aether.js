@@ -40,7 +40,7 @@ function bindAether(root, api = {}){
     let selectedId=null,connectSource=null,gravity=true,panMode=false,pan=null,nodeDrag=null,zoom=1,tx=0,ty=0,saveTimer=0,gravityWorker=null,gravityBlobUrl='',autoEdges=[],toastTimer=0,destroyed=false;
     let minimapFrame=0,edgeFrame=0,viewportFrame=0,workspaceConflict=false,workspaceStorageReadOnly=false,workspacePersistChain=Promise.resolve();
     const aetherHistory=createAetherHistoryJournal();
-    let aetherHistoryBusy=false,nodeEditDraft=null;
+    let aetherHistoryBusy=false,nodeEditDraft=null,legacyWorkspaceMigrationCount=0;
     const OPFS_ASSET_DIR='aether-assets-v1';
     root.dataset.curioidAetherInitState='pending';
     delete root.dataset.curioidAetherInitError;
@@ -191,6 +191,36 @@ function bindAether(root, api = {}){
       });
     }
     async function idbAll(store){return idbRequest(store,'readonly',s=>s.getAll());}
+    async function idbRestoreLegacyWorkspacesIfEmpty(records){
+      validateStoredWorkspaceRecords(records,'Aether legacy workspace migration');
+      const db=await idbOpen();
+      return new Promise((resolve,reject)=>{
+        let tx,failure=null,settled=false,countRequest;
+        const fail=error=>{if(settled)return;settled=true;reject(error instanceof Error?error:new Error(String(error||'Legacy workspace migration failed.')));};
+        try{
+          tx=db.transaction('workspaces','readwrite');
+          const store=tx.objectStore('workspaces');
+          countRequest=store.count();
+        }catch(error){fail(error);return;}
+        countRequest.onerror=()=>{
+          failure=countRequest.error||new Error('Aether could not inspect the current workspace vault before migration.');
+          try{tx.abort();}catch(_){fail(failure);}
+        };
+        countRequest.onsuccess=()=>{
+          if(countRequest.result!==0){
+            failure=new Error('A newer IndexedDB workspace appeared while legacy recovery was starting. No existing workspace or legacy data was replaced. Reload to review the current vault.');
+            failure.name='AetherLegacyMigrationConflict';
+            try{tx.abort();}catch(_){fail(failure);}
+            return;
+          }
+          try{for(const record of records)store.add(safeJsonClone(record));}
+          catch(error){failure=error;try{tx.abort();}catch(_){fail(failure);}}
+        };
+        tx.oncomplete=()=>{if(!settled){settled=true;resolve(true);}};
+        tx.onerror=()=>fail(failure||tx.error||new Error('Aether legacy workspace migration failed.'));
+        tx.onabort=()=>fail(failure||tx.error||new Error('Aether legacy workspace migration was aborted.'));
+      });
+    }
     async function idbGet(store,id){return idbRequest(store,'readonly',s=>s.get(id));}
     async function idbPut(store,value){return idbRequest(store,'readwrite',s=>s.put(value));}
     async function idbDelete(store,id){return idbRequest(store,'readwrite',s=>s.delete(id));}
@@ -232,12 +262,15 @@ function bindAether(root, api = {}){
     }
     async function loadIndex(){
       let raw=[],fallback=readWorkspaceFallback();
-      // Once an IndexedDB write has failed, a verified fallback snapshot is authoritative.
-      // Never manufacture an empty fallback if both IndexedDB and the legacy snapshot are unavailable.
+      // A verified fallback envelope remains authoritative after an IndexedDB write failure.
+      // Never create a replacement when neither the database nor a recovery snapshot is readable.
       if(fallback!==null){raw=fallback;dbMode='LOCAL FALLBACK';}
       else{
-        try{raw=await idbAll('workspaces');if(destroyed)return;dbMode='INDEXEDDB';}
-        catch(error){
+        try{
+          raw=await idbAll('workspaces');
+          if(destroyed)return;
+          dbMode='INDEXEDDB';
+        }catch(error){
           if(destroyed)return;
           fallback=readLegacyWorkspaceFallback();
           if(fallback===null){
@@ -247,6 +280,22 @@ function bindAether(root, api = {}){
             throw recoveryError;
           }
           raw=fallback;dbMode='LOCAL FALLBACK';
+        }
+        // Older Aether versions stored their workspace list as a bare localStorage array.
+        // When IndexedDB is healthy but empty, copy it atomically; keep the original bytes intact.
+        if(dbMode==='INDEXEDDB'&&raw.length===0){
+          const legacy=readLegacyWorkspaceFallback();
+          if(legacy?.length){
+            await idbRestoreLegacyWorkspacesIfEmpty(legacy);
+            if(destroyed)return;
+            const restored=await idbAll('workspaces');
+            const restoredById=new Map(restored.map(record=>[String(record.id),JSON.stringify(record)]));
+            if(restored.length!==legacy.length||legacy.some(record=>restoredById.get(String(record.id))!==JSON.stringify(record))){
+              throw new Error('Aether could not verify the legacy workspace copy. The original browser recovery data remains untouched.');
+            }
+            raw=restored;
+            legacyWorkspaceMigrationCount=legacy.length;
+          }
         }
       }
       validateStoredWorkspaceRecords(raw,dbMode==='INDEXEDDB'?'Aether IndexedDB':'Aether fallback storage');
@@ -389,7 +438,7 @@ function bindAether(root, api = {}){
     function renderNodes(){const frag=document.createDocumentFragment();const make=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=String(text);return el;};for(const n of workspace.nodes){const nodeType=AETHER_NODE_TYPES.has(n.type)?n.type:'note';const el=make('article',`aether-node aether-node-${nodeType}${n.id===selectedId?' selected':''}${nodeType==='task'&&n.done?' is-done':''}`);el.dataset.nodeId=String(n.id||'');el.dataset.worldX=String(Number(n.x)||0);el.dataset.worldY=String(Number(n.y)||0);el.style.transform=`translate3d(${Number(n.x)||0}px,${Number(n.y)||0}px,0)`;const preview=String(n.content||n.url||n.fileName||'No context added yet.').replace(/\s+/g,' ').slice(0,126);const head=make('div','aether-node-head'),icon=make('span','',nodeIcon(nodeType)),type=make('small','',nodeType.toUpperCase()),menu=make('button','','···');menu.type='button';menu.dataset.aNodeMenu=String(n.id||'');menu.setAttribute('aria-label','Node actions');head.append(icon,type,menu);const title=make('button','aether-node-title',n.title||'Untitled');title.type='button';title.dataset.aNodeSelect=String(n.id||'');const summary=make('p','',preview);el.append(head,title,summary);if(nodeType==='task'){const task=make('button','aether-task-chip',n.done?'✓ COMPLETE':'○ OPEN');task.type='button';task.dataset.aTaskToggle=String(n.id||'');task.setAttribute('aria-pressed',String(Boolean(n.done)));el.append(task);}const foot=make('div','aether-node-foot'),tags=make('span','',(Array.isArray(n.tags)?n.tags:[]).slice(0,2).join(' · ')||n.fileName||'CONTEXT'),meta=make('b','',nodeType==='file'?`${(Math.max(0,Number(n.size)||0)/1048576).toFixed(Number(n.size)>1048576?1:2)} MB`:nodeType==='task'?(n.done?'DONE':'TASK'):'↗');foot.append(tags,meta);el.append(foot);if((nodeType==='link'||nodeType==='api')&&n.url){const link=make('button','aether-node-open','REFERENCE ONLY');link.type='button';link.dataset.aetherReference=String(n.id||'');link.title='External addresses are stored as references and are not opened outside CURIOID.';el.append(link);}frag.append(el);}nodeLayer.replaceChildren(frag);q('[data-a-empty]').hidden=workspace.nodes.length>0;renderEdges();updateStats();applySearch();scheduleViewportCulling();}
     function updateStats(){q('[data-a-stat-nodes]').textContent=String(workspace.nodes.length);q('[data-a-stat-threads]').textContent=String((workspace.edges||[]).length+((gravity)?autoEdges.length:0));q('[data-a-stat-files]').textContent=String(workspace.nodes.filter(n=>n.type==='file').length);q('[data-a-node-label]').textContent=`${workspace.nodes.length} NODES`;q('[data-a-engine-status]').textContent=gravity?'GRAVITY ACTIVE':'GRAVITY PAUSED';}
     function applySearch(){const term=q('[data-a-search]').value.trim().toLowerCase();qa('.aether-node').forEach(el=>{const n=workspace.nodes.find(x=>x.id===el.dataset.nodeId);const hit=!term||[n?.title,n?.content,n?.url,(n?.tags||[]).join(' ')].join(' ').toLowerCase().includes(term);el.classList.toggle('search-dim',!hit);});}
-    function selectNode(id){selectedId=id;scheduleMiniMapRender();const n=workspace.nodes.find(x=>x.id===id),nodeType=n&&AETHER_NODE_TYPES.has(n.type)?n.type:'note';q('[data-a-overview]').hidden=Boolean(n);q('[data-a-node-inspector]').hidden=!n;q('[data-a-related]').hidden=!n;q('[data-a-inspector-title]').textContent=n?n.title:'Workspace overview';qa('.aether-node').forEach(el=>el.classList.toggle('selected',el.dataset.nodeId===id));if(!n)return;q('[data-a-node-type]').textContent=`${nodeType.toUpperCase()} NODE`;q('[data-a-node-title]').value=n.title||'';q('[data-a-node-content]').value=n.content||'';q('[data-a-node-tags]').value=(Array.isArray(n.tags)?n.tags:[]).join(', ');q('[data-a-node-meta]').textContent=nodeType==='file'?`${n.fileName||n.title} · ${((Number(n.size)||0)/1048576).toFixed(2)} MB · ${n.asset?.storage==='OPFS'?'OPFS':n.asset?.storage==='IndexedDB'?'IndexedDB':'local'}`:String(n.url||'Local context');q('[data-a-task-wrap]').hidden=nodeType!=='task';q('[data-a-node-done]').checked=Boolean(n.done);const rel=autoEdges.filter(e=>e.a===id||e.b===id).sort((a,b)=>b.score-a.score).slice(0,6);const manual=(workspace.edges||[]).filter(e=>e.a===id||e.b===id);const all=[...manual.map(e=>({...e,score:1,manual:true})),...rel],host=q('[data-a-related]'),frag=document.createDocumentFragment(),heading=document.createElement('b');heading.textContent='NEARBY CONTEXT';frag.append(heading);if(all.length){for(const edge of all){const other=workspace.nodes.find(x=>x.id===(edge.a===id?edge.b:edge.a));if(!other)continue;const button=document.createElement('button');button.type='button';button.dataset.aRelatedNode=String(other.id);const icon=document.createElement('span');icon.textContent=nodeIcon(AETHER_NODE_TYPES.has(other.type)?other.type:'note');const title=document.createElement('b');title.textContent=String(other.title||'Untitled');const detail=document.createElement('small');detail.textContent=edge.manual?'PINNED THREAD':`${Math.round(Number(edge.score)*100)}% TEXT SIMILARITY`;button.append(icon,title,detail);frag.append(button);}}else{const empty=document.createElement('p');empty.textContent='No strong nearby context yet. Add content or create a manual thread.';frag.append(empty);}host.replaceChildren(frag);}
+    function selectNode(id){selectedId=id;scheduleMiniMapRender();const n=workspace.nodes.find(x=>x.id===id),nodeType=n&&AETHER_NODE_TYPES.has(n.type)?n.type:'note';q('[data-a-overview]').hidden=Boolean(n);q('[data-a-node-inspector]').hidden=!n;q('[data-a-related]').hidden=!n;q('[data-a-inspector-title]').textContent=n?n.title:'Workspace overview';qa('.aether-node').forEach(el=>el.classList.toggle('selected',el.dataset.nodeId===id));const relinkButton=q('[data-a-relink-trigger]');if(relinkButton){relinkButton.hidden=!n||nodeType!=='file';relinkButton.disabled=workspaceStorageReadOnly||workspaceConflict;if(n&&nodeType==='file'){relinkButton.textContent=n.asset?'Replace / reconnect file':'Reconnect missing file';relinkButton.setAttribute('aria-label',n.asset?'Replace or reconnect the attachment for '+(n.title||'this file'):'Reconnect the missing attachment for '+(n.title||'this file'));}}if(!n)return;q('[data-a-node-type]').textContent=`${nodeType.toUpperCase()} NODE`;q('[data-a-node-title]').value=n.title||'';q('[data-a-node-content]').value=n.content||'';q('[data-a-node-tags]').value=(Array.isArray(n.tags)?n.tags:[]).join(', ');q('[data-a-node-meta]').textContent=nodeType==='file'?`${n.fileName||n.title} · ${((Number(n.size)||0)/1048576).toFixed(2)} MB · ${!n.asset?'MISSING / RECONNECT':n.asset.storage==='OPFS'?'OPFS':n.asset.storage==='IndexedDB'?'IndexedDB':'LOCAL'}`:String(n.url||'Local context');q('[data-a-task-wrap]').hidden=nodeType!=='task';q('[data-a-node-done]').checked=Boolean(n.done);const rel=autoEdges.filter(e=>e.a===id||e.b===id).sort((a,b)=>b.score-a.score).slice(0,6);const manual=(workspace.edges||[]).filter(e=>e.a===id||e.b===id);const all=[...manual.map(e=>({...e,score:1,manual:true})),...rel],host=q('[data-a-related]'),frag=document.createDocumentFragment(),heading=document.createElement('b');heading.textContent='NEARBY CONTEXT';frag.append(heading);if(all.length){for(const edge of all){const other=workspace.nodes.find(x=>x.id===(edge.a===id?edge.b:edge.a));if(!other)continue;const button=document.createElement('button');button.type='button';button.dataset.aRelatedNode=String(other.id);const icon=document.createElement('span');icon.textContent=nodeIcon(AETHER_NODE_TYPES.has(other.type)?other.type:'note');const title=document.createElement('b');title.textContent=String(other.title||'Untitled');const detail=document.createElement('small');detail.textContent=edge.manual?'PINNED THREAD':`${Math.round(Number(edge.score)*100)}% TEXT SIMILARITY`;button.append(icon,title,detail);frag.append(button);}}else{const empty=document.createElement('p');empty.textContent='No strong nearby context yet. Add content or create a manual thread.';frag.append(empty);}host.replaceChildren(frag);}
     function addNode(data,position=null){if(workspace.nodes.length>=MAX_NODES){say(`Workspace limit: ${MAX_NODES} nodes.`);return null;}const nodeType=AETHER_NODE_TYPES.has(data.type)?data.type:'note',undoEntry=nodeType==='file'?null:captureAetherHistory('Add node'),base=centerPoint(),count=workspace.nodes.length,angle=count*2.399963,ring=150+Math.sqrt(count)*60,p=position||{x:clampA(base.x+Math.cos(angle)*ring,80,WORLD_W-280),y:clampA(base.y+Math.sin(angle)*ring,80,WORLD_H-220)},n={id:uidA(),type:nodeType,title:cleanText(data.title||'Untitled'),content:cleanText(data.content||''),url:data.url||'',tags:Array.isArray(data.tags)?data.tags.slice(0,12):String(data.tags||'').split(',').map(s=>s.trim()).filter(Boolean).slice(0,12),x:clampA(p.x,20,WORLD_W-260),y:clampA(p.y,20,WORLD_H-220),fileName:data.fileName||'',size:Number(data.size)||0,mime:data.mime||'',asset:data.asset||null,done:Boolean(data.done),created:Date.now()};workspace.nodes.push(n);if(undoEntry)recordAetherHistory(undoEntry,'Add node');else clearAetherHistory();selectedId=n.id;renderNodes();selectNode(n.id);queueGravity();queueSave();return n;}
     function openNodeDialog(type='note'){const d=q('[data-a-node-dialog]');d.querySelector('[data-a-new-type]').value=type;d.querySelector('[data-a-new-title]').value='';d.querySelector('[data-a-new-url]').value='';d.querySelector('[data-a-new-content]').value='';d.querySelector('[data-a-new-tags]').value='';d.querySelector('[data-a-url-wrap]').hidden=!['link','api'].includes(type);d.showModal();d.querySelector('[data-a-new-title]').focus();}
     function selectAetherBatch(files){
@@ -421,6 +470,45 @@ function bindAether(root, api = {}){
       }
       say(`${done} file${done===1?'':'s'} added · ${failed} failed${skipped?` · ${skipped} skipped by batch limits`:''}${cleanupFailed?` · ${cleanupFailed} attachment cleanup(s) need attention`:''}${done?' · File changes reset session undo history':''}`);
       updateStorageEstimate();
+    }
+    async function relinkSelectedAttachment(file){
+      const targetId=selectedId,workspaceId=currentId;
+      const target=workspace.nodes.find(node=>node.id===targetId);
+      if(!target||target.type!=='file')throw new Error('Select an existing file node before reconnecting an attachment.');
+      if(workspaceStorageReadOnly||workspaceConflict)throw new Error('Attachment changes are disabled until this workspace storage conflict is resolved.');
+      if(!file||typeof file.size!=='number')throw new Error('Choose a replacement attachment first.');
+      if(file.size>MAX_FILE_BYTES)throw new Error('Attachments are limited to 64 MB each.');
+      const previous={asset:target.asset,fileName:target.fileName,size:target.size,mime:target.mime,content:target.content,revision:target.revision};
+      let storedAsset=null;
+      try{
+        storedAsset=await storeAsset(file);
+        if(destroyed||currentId!==workspaceId)throw new Error('The active workspace changed while the attachment was being stored. The original node was left unchanged.');
+        const current=workspace.nodes.find(node=>node.id===targetId);
+        if(!current)throw new Error('The selected file node no longer exists. The new attachment was not linked.');
+        if(workspaceStorageReadOnly||workspaceConflict)throw new Error('Workspace storage changed while the attachment was being stored. The new attachment was not linked.');
+        clearTimeout(saveTimer);saveTimer=0;
+        current.asset=storedAsset;
+        current.fileName=cleanText(file.name||current.fileName||current.title).slice(0,180);
+        current.size=Math.max(0,Number(file.size)||0);
+        current.mime=cleanText(file.type||'').slice(0,120);
+        current.content=String(current.content||'')
+          .replace(/\n\[Attachment was not included in this transfer; the original remains on its source device\.\]$/,'')
+          .replace(/\n\[Attachment could not be restored:[\s\S]*?\]$/,'');
+        await persistWorkspace();
+        storedAsset=null;
+        clearAetherHistory();
+        renderNodes();selectNode(targetId);
+        await updateStorageEstimate();
+        say('Attachment reconnected to the existing node. Its title, node ID and connections were preserved.');
+      }catch(error){
+        const current=workspace.nodes.find(node=>node.id===targetId);
+        if(current&&currentId===workspaceId){
+          Object.assign(current,previous);
+          renderNodes();selectNode(targetId);
+        }
+        if(storedAsset){try{await removeAsset(storedAsset);}catch(_){}}
+        throw error;
+      }
     }
     function decodeBase64Url(value){const b64=value.replace(/-/g,'+').replace(/_/g,'/');const binary=atob(b64+'='.repeat((4-b64.length%4)%4));const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));return new TextDecoder().decode(bytes);}
     async function importSharedHash(){
@@ -603,7 +691,7 @@ function bindAether(root, api = {}){
       if(t.matches('[data-a-sound-analyze]')){const phrase=q('[data-a-sound-text]').value.trim(),result=q('[data-a-sound-result]');if(!phrase){result.textContent='Enter some text first.';return;}try{t.disabled=true;result.textContent='Loading the shared local word register…';const tools=await ensureCurioidWordData(),report=tools.analyzeText(phrase);lastSoundLensResult={phrase,fingerprint:{wordCount:report.tokenCount,availableTokenCount:report.availableTokenCount,syllableCount:report.syllableCount},inputCharacterCount:report.inputCharacterCount,analyzedCharacterCount:report.analyzedCharacterCount,truncated:report.truncated,truncationReasons:report.truncationReasons,limits:report.limits,words:report.wordEntries.map(item=>({...item})),sounds:{alliteration:report.alliteration.map(group=>[group.sound,group.words]),assonance:report.assonance.map(group=>[group.sound,group.words]),consonance:[]},lineProfiles:report.lineProfiles,unknownWords:report.unknownWords};q('[data-a-sound-insert]').disabled=false;result.textContent=`${report.tokenCount} analyzed words${report.availableTokenCount!==report.tokenCount?` of ${report.availableTokenCount} tokens in analyzed text`:''} · ${report.knownCount} pronunciation matches · ${report.syllableCount} syllables · ${report.alliteration.length} alliteration groups · ${report.assonance.length} assonance groups · ${report.endRhymes.length} end-rhyme groups${report.truncated?` · PARTIAL: ${report.truncationReasons.join(', ')} limit reached`:''}. No unmatched token is automatically treated as misspelled.`;}catch(error){result.textContent=error.message||'The local pronunciation register is unavailable.';}finally{t.disabled=false;}return;}
       if(t.matches('[data-a-sound-insert]')){if(!lastSoundLensResult)return;const analysis=lastSoundLensResult,phrase=String(analysis.phrase||'').slice(0,120);const summary=[`Source: CURIOID Shared Pronunciation Register`,`Words: ${analysis.fingerprint?.wordCount||0} · syllables: ${analysis.fingerprint?.syllableCount||0}`,``,`PHONETIC WORDS`,...(analysis.words||[]).slice(0,60).map(word=>`${word.word}: ${word.ipa||''} / ${Array.isArray(word.phones)?word.phones.join(' '):''} · ${word.stress||''}`),``,`LINE RHYTHM`,...(analysis.lineProfiles||[]).map((line,index)=>`${index+1}. ${line.syllables} syllables · ${line.stress||'no known stress pattern'}`),``,`END RHYMES`,...(analysis.endRhymes||[]).map(group=>group.words.join(' ↔ ')),``,`UNMATCHED TOKENS`,...(analysis.unknownWords||[]),``,`SOUND GROUPS`,...['alliteration','assonance','consonance'].flatMap(kind=>[(kind.toUpperCase()),...(analysis.sounds?.[kind]||[]).map(group=>`${group[0]}: ${group[1].join(', ')}`)])].join('\n');addNode({type:'note',title:`Sound study · ${phrase.slice(0,56)||'Untitled'}`,content:summary.slice(0,MAX_TEXT),tags:['echonoise','phonetics','sound-study']});persistWorkspace().then(()=>say('Phonetic analysis added as an Aether note.')).catch(error=>say(error.message));q('[data-a-sound-dialog]').close();return;}
 
-      if(t.matches('[data-a-add-note]'))openNodeDialog('note');else if(t.matches('[data-a-add-link]'))openNodeDialog('link');else if(t.matches('[data-a-add-code]'))openNodeDialog('code');else if(t.matches('[data-a-add-file]'))q('[data-a-files]').click();else if(t.matches('[data-a-fit]'))fitSelection();else if(t.matches('[data-a-zoom-in]'))zoomAt(stage.clientWidth/2+stage.getBoundingClientRect().left,stage.clientHeight/2+stage.getBoundingClientRect().top,1.18);else if(t.matches('[data-a-zoom-out]'))zoomAt(stage.clientWidth/2+stage.getBoundingClientRect().left,stage.clientHeight/2+stage.getBoundingClientRect().top,.84);else if(t.matches('[data-a-connect-mode]')){panMode=false;const on=t.getAttribute('aria-pressed')!=='true';t.setAttribute('aria-pressed',String(on));if(on){connectSource=selectedId;if(!connectSource){t.setAttribute('aria-pressed','false');say('Select a node first, then choose Connect.');}else{root.classList.add('aether-connecting');q('[data-a-connect-hint]').hidden=false;}}else{connectSource=null;root.classList.remove('aether-connecting');q('[data-a-connect-hint]').hidden=true;}}else if(t.matches('[data-a-gravity]')){gravity=!gravity;t.setAttribute('aria-pressed',String(gravity));t.textContent=gravity?'✧ Gravity ON':'✧ Gravity OFF';queueGravity();}else if(t.matches('[data-a-inspector-toggle]'))setInspector(!inspector.classList.contains('is-open'));else if(t.matches('[data-a-close-inspector]'))setInspector(false);else if(t.matches('[data-a-cancel-connect]')){connectSource=null;root.classList.remove('aether-connecting');q('[data-a-connect-hint]').hidden=true;q('[data-a-connect-mode]').setAttribute('aria-pressed','false');}else if(t.matches('[data-a-node-connect]')){if(selectedId){startConnect(selectedId);q('[data-a-connect-mode]').setAttribute('aria-pressed','true');}}else if(t.matches('[data-a-node-open]')){if(selectedId)openNode(selectedId);}else if(t.matches('[data-a-node-delete]')){if(selectedId)deleteNode(selectedId);}else if(t.matches('[data-a-delete-workspace]'))deleteWorkspace().catch(error=>say(error.message||'Could not delete this workspace.'));else if(t.matches('[data-a-export]'))exportReality().catch(e=>say(e.message));else if(t.matches('[data-a-share]'))openShare();else if(t.matches('[data-a-share-close]'))setDialogOpen(q('[data-a-share-dialog]'),false);else if(t.matches('[data-a-import-trigger]')){q('[data-a-share-dialog]').close();q('[data-a-import]').click();}else if(t.matches('[data-a-export-with-attachments]'))exportReality().catch(e=>say(e.message));
+      if(t.matches('[data-a-add-note]'))openNodeDialog('note');else if(t.matches('[data-a-add-link]'))openNodeDialog('link');else if(t.matches('[data-a-add-code]'))openNodeDialog('code');else if(t.matches('[data-a-add-file]'))q('[data-a-files]').click();else if(t.matches('[data-a-fit]'))fitSelection();else if(t.matches('[data-a-zoom-in]'))zoomAt(stage.clientWidth/2+stage.getBoundingClientRect().left,stage.clientHeight/2+stage.getBoundingClientRect().top,1.18);else if(t.matches('[data-a-zoom-out]'))zoomAt(stage.clientWidth/2+stage.getBoundingClientRect().left,stage.clientHeight/2+stage.getBoundingClientRect().top,.84);else if(t.matches('[data-a-connect-mode]')){panMode=false;const on=t.getAttribute('aria-pressed')!=='true';t.setAttribute('aria-pressed',String(on));if(on){connectSource=selectedId;if(!connectSource){t.setAttribute('aria-pressed','false');say('Select a node first, then choose Connect.');}else{root.classList.add('aether-connecting');q('[data-a-connect-hint]').hidden=false;}}else{connectSource=null;root.classList.remove('aether-connecting');q('[data-a-connect-hint]').hidden=true;}}else if(t.matches('[data-a-gravity]')){gravity=!gravity;t.setAttribute('aria-pressed',String(gravity));t.textContent=gravity?'✧ Gravity ON':'✧ Gravity OFF';queueGravity();}else if(t.matches('[data-a-inspector-toggle]'))setInspector(!inspector.classList.contains('is-open'));else if(t.matches('[data-a-close-inspector]'))setInspector(false);else if(t.matches('[data-a-cancel-connect]')){connectSource=null;root.classList.remove('aether-connecting');q('[data-a-connect-hint]').hidden=true;q('[data-a-connect-mode]').setAttribute('aria-pressed','false');}else if(t.matches('[data-a-node-connect]')){if(selectedId){startConnect(selectedId);q('[data-a-connect-mode]').setAttribute('aria-pressed','true');}}else if(t.matches('[data-a-node-open]')){if(selectedId)openNode(selectedId);}else if(t.matches('[data-a-relink-trigger]')){const node=workspace.nodes.find(item=>item.id===selectedId);if(node?.type==='file'&&!workspaceStorageReadOnly&&!workspaceConflict)q('[data-a-relink-file]').click();}else if(t.matches('[data-a-node-delete]')){if(selectedId)deleteNode(selectedId);}else if(t.matches('[data-a-delete-workspace]'))deleteWorkspace().catch(error=>say(error.message||'Could not delete this workspace.'));else if(t.matches('[data-a-export]'))exportReality().catch(e=>say(e.message));else if(t.matches('[data-a-share]'))openShare();else if(t.matches('[data-a-share-close]'))setDialogOpen(q('[data-a-share-dialog]'),false);else if(t.matches('[data-a-import-trigger]')){q('[data-a-share-dialog]').close();q('[data-a-import]').click();}else if(t.matches('[data-a-export-with-attachments]'))exportReality().catch(e=>say(e.message));
     }));
     cleanup.push(addEvent(root,'click',bindNodeActions));
     cleanup.push(addEvent(nodeLayer,'pointerdown',nodePointerDown));
@@ -619,7 +707,7 @@ function bindAether(root, api = {}){
     cleanup.push(addEvent(q('[data-a-node-form]'),'submit',importNodeForm));
     cleanup.push(addEvent(q('[data-a-dialog-close]'),'click',()=>q('[data-a-node-dialog]').close()));
     cleanup.push(addEvent(q('[data-a-new-type]'),'change',e=>q('[data-a-url-wrap]').hidden=!['link','api'].includes(e.target.value)));
-    cleanup.push(addEvent(q('[data-a-files]'),'change',e=>{ingestFiles(e.target.files);e.target.value='';}));
+    cleanup.push(addEvent(q('[data-a-files]'),'change',e=>{ingestFiles(e.target.files);e.target.value='';}));cleanup.push(addEvent(q('[data-a-relink-file]'),'change',e=>{const file=e.target.files?.[0];e.target.value='';if(file)relinkSelectedAttachment(file).catch(error=>say(error?.message||'Attachment reconnect failed.'));}));
     cleanup.push(addEvent(q('[data-a-import]'),'change',e=>{const f=e.target.files?.[0];e.target.value='';if(f)importReality(f).catch(err=>say(err.message));}));
     cleanup.push(addEvent(q('[data-a-search]'),'input',applySearch));
     cleanup.push(addEvent(q('[data-a-workspace-select]'),'change',e=>switchWorkspace(e.target.value).catch(err=>{e.target.value=currentId;say(err.message);})));
@@ -635,7 +723,7 @@ function bindAether(root, api = {}){
     cleanup.push(addEvent(root,'dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();root.classList.add('aether-drop-active');}}));
     cleanup.push(addEvent(root,'dragleave',e=>{if(!root.contains(e.relatedTarget))root.classList.remove('aether-drop-active');}));
     cleanup.push(addEvent(root,'drop',e=>{root.classList.remove('aether-drop-active');const files=e.dataTransfer?.files;if(files?.length){e.preventDefault();const r=stage.getBoundingClientRect(),pos={x:(e.clientX-r.left-tx)/zoom,y:(e.clientY-r.top-ty)/zoom};ingestFiles(files,pos);}}));
-    async function init(){aetherInitStage='load workspace index';await loadIndex();if(destroyed)return;aetherInitStage='restore shared workspace data';const shared=await importSharedHash();if(!shared){const loaded=workspaces.find(w=>w.id===currentId);if(loaded)workspace=safeJsonClone(loaded);}aetherInitStage='render workspace list';renderWorkspaceList();aetherInitStage='render workspace nodes';renderNodes();aetherInitStage='restore saved viewport';updateViewFromSaved();aetherInitStage='initialize local gravity index';initGravity();queueGravity();aetherInitStage='update storage estimate';await updateStorageEstimate();if(destroyed)return;if(shared){aetherInitStage='persist imported workspace';clearAetherHistory();await persistWorkspace();}aetherInitStage='update history controls';updateAetherHistoryButtons();aetherReady=true;aetherReadyResolve(true);if(!destroyed&&!workspace.nodes.length)say('Empty canvas ready. Add a thought, link or file.');}
+    async function init(){aetherInitStage='load workspace index';await loadIndex();if(destroyed)return;aetherInitStage='restore shared workspace data';const shared=await importSharedHash();if(!shared){const loaded=workspaces.find(w=>w.id===currentId);if(loaded)workspace=safeJsonClone(loaded);}aetherInitStage='render workspace list';renderWorkspaceList();aetherInitStage='render workspace nodes';renderNodes();aetherInitStage='restore saved viewport';updateViewFromSaved();aetherInitStage='initialize local gravity index';initGravity();queueGravity();aetherInitStage='update storage estimate';await updateStorageEstimate();if(destroyed)return;if(shared){aetherInitStage='persist imported workspace';clearAetherHistory();await persistWorkspace();}aetherInitStage='update history controls';updateAetherHistoryButtons();aetherReady=true;aetherReadyResolve(true);if(!destroyed&&legacyWorkspaceMigrationCount)say(`Recovered ${legacyWorkspaceMigrationCount} legacy workspace${legacyWorkspaceMigrationCount===1?'':'s'} into IndexedDB. Original browser data remains unchanged.`);else if(!destroyed&&!workspace.nodes.length)say('Empty canvas ready. Add a thought, link or file.');}
     init().then(()=>{aetherReady=true;root.dataset.curioidAetherInitState='ready';delete root.dataset.curioidAetherInitError;aetherReadyResolve(true);}).catch(error=>{aetherReady=true;root.dataset.curioidAetherInitState='error';root.dataset.curioidAetherInitError=`${aetherInitStage}: ${String(error?.message||'Aether initialization failed')}`.slice(0,300);aetherReadyResolve(false);if(destroyed)return;workspaceStorageReadOnly=true;dbMode='RECOVERY REQUIRED';say(`Local vault unavailable: ${error.message}`);updateStorageLabels();renderNodes();fitMesh();});
     const unregisterAetherAdapter=CurioidKernel.registerAdapter({
       ownerExperienceId:'aether-os',name:'Aether Knowledge Mesh Adapter',version:'1.0.0',

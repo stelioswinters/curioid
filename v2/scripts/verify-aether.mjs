@@ -33,6 +33,8 @@ assert.ok(markup.includes('<section class="aether-os"'), 'Aether root markup is 
 for (const control of ['data-a-node-form', 'data-a-files', 'data-a-import', 'data-a-export-with-attachments', 'data-a-share-dialog']) {
   assert.ok(markup.includes(control), 'Aether markup is missing required control: ' + control);
 }
+assert.ok(markup.includes('data-a-relink-trigger')&&markup.includes('data-a-relink-file'),'Aether file nodes must expose a reconnect action.');
+
 
 // Recreate the scoped CSS extraction and compare exact bytes with the generated asset.
 const root = postcss.parse(sourceStyles);
@@ -108,6 +110,10 @@ assert.match(binder, /navigator\.storage\?\.getDirectory/);
 assert.ok(binder.includes('const locks=window.navigator?.locks;'));
 assert.ok(binder.includes("locks.request('curioid:aether-workspace-fallback:v1'"));
 assert.ok(binder.includes('function validateStoredWorkspaceRecords'));
+assert.ok(binder.includes('async function idbRestoreLegacyWorkspacesIfEmpty'),'Legacy Aether workspaces must be copied into an empty IndexedDB vault atomically.');
+assert.ok(binder.includes('legacyWorkspaceMigrationCount'),'Aether must report successful legacy workspace migration.');
+assert.ok(binder.includes('async function relinkSelectedAttachment(file)'),'Aether must reconnect missing attachments to existing file nodes.');
+
 assert.ok(binder.includes('workspaceStorageReadOnly'));
 assert.ok(binder.includes('workspaceConflict'));
 assert.ok(binder.includes("format:'Aether Reality',version:1"));
