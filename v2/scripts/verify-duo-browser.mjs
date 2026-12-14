@@ -29,9 +29,44 @@ try {
     played: 23,
     wins: 11,
     mode: 'bot',
-    favorite: ['chess'],
-    recent: ['chess'],
-    history: [],
+    favorite: ['chess', 'memory-crew'],
+    recent: ['chess', 'memory-crew'],
+    history: [
+      {
+        gameId: 'memory-crew', title: 'Legacy Memory Crew result', variant: 'coop',
+        mode: 'local', result: 'win', winner: 1, role: 1, seed: 101,
+        at: Date.now() - 60000, actions: [],
+      },
+      {
+        gameId: 'chess', title: 'Legacy Chess result', variant: 'versus',
+        mode: 'bot', result: 'loss', winner: 2, role: 1, seed: 102,
+        at: Date.now() - 30000, actions: [],
+      },
+    ],
+    gameStats: {
+      'memory-crew': { played: 4, wins: 2, losses: 1, draws: 1, rating: 1300, ratedGames: 4, ratingPeak: 1350, lastBotDifficulty: 'hard' },
+      'memory-duel': { played: 3, wins: 1, losses: 2, draws: 0, rating: 1250, ratedGames: 3, ratingPeak: 1280, lastBotDifficulty: 'normal' },
+      chess: { played: 10, wins: 6, losses: 3, draws: 1, rating: 1450, ratedGames: 8, ratingPeak: 1510, lastBotDifficulty: 'expert' },
+    },
+    savedMatch: {
+      v: 1, gameId: 'chess', variant: 'versus', seed: 707, mode: 'local',
+      snapshot: { turn: 1, board: [] }, savedAt: Date.now() - 10000, actionCount: 4,
+    },
+    series: {
+      kind: 'best-of', gameId: 'chess', bestOf: 3, target: 2, mode: 'bot',
+      score: { p1: 1, p2: 0 }, draws: 0, completedGames: 1, round: 2,
+      status: 'active', winner: null, createdAt: 1700000000000,
+    },
+    arcadeNight: {
+      kind: 'arcade-night',
+      gameIds: ['chess', 'checkers', 'nim', 'tic-tac-toe', 'connect-4'],
+      mode: 'bot', index: 1, results: [{ gameId: 'chess', winner: 1 }],
+      score: { p1: 1, p2: 0, draws: 0 }, status: 'active', createdAt: 1700000000000,
+    },
+    challenge: {
+      streak: 3, best: 4, wins: 5, lastWinDay: '2026-12-13',
+      records: { '2026-12-13': { attempts: 2, completed: true, result: 'win' } },
+    },
   };
   const legacyRaw = JSON.stringify(legacyProfile);
   await page.evaluate(raw => localStorage.setItem('duo-ultra-v2', raw), legacyRaw);
@@ -86,6 +121,18 @@ try {
   assert.equal(await page.locator('#gameCount').textContent(), '78 games');
   assert.equal(await page.locator('iframe').count(), 0, 'DUO must own its own top-level browsing context.');
   assert.equal(await page.locator('#botLevel').inputValue(), 'expert', 'The existing DUO bot preference was not migrated.');
+  await page.waitForFunction(() => {
+    try {
+      const profile = JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}');
+      return profile.gameStats?.['memory-duel']?.played === 7
+        && profile.history?.some(item => item.gameId === 'memory-duel')
+        && profile.savedMatch?.gameId === 'chess'
+        && profile.series?.kind === 'best-of'
+        && profile.arcadeNight?.kind === 'arcade-night'
+        && profile.challenge?.records?.['2026-12-13']?.completed === true;
+    } catch { return false; }
+  }, null, { timeout: 10000 });
+
   const afterMigration = await page.evaluate(() => ({
     old: localStorage.getItem('duo-ultra-v2'),
     current: JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}'),
@@ -98,6 +145,40 @@ try {
   assert.equal(afterMigration.current.played, 23);
   assert.equal(afterMigration.current.wins, 11);
   assert.equal(afterMigration.current.favorite[0], 'chess');
+  assert.ok(afterMigration.current.favorite.includes('memory-duel'), 'The legacy memory-crew favorite was not canonicalized.');
+  assert.ok(afterMigration.current.recent.includes('memory-duel'), 'The legacy memory-crew recent item was not canonicalized.');
+  assert.deepEqual(afterMigration.current.gameStats['memory-duel'], {
+    played: 7, wins: 3, losses: 3, draws: 1, rating: 1300,
+    ratedGames: 7, ratingPeak: 1350, lastBotDifficulty: 'normal',
+  }, 'Game statistics from legacy aliases must merge without losing results.');
+  assert.deepEqual(afterMigration.current.gameStats.chess, {
+    played: 10, wins: 6, losses: 3, draws: 1, rating: 1450,
+    ratedGames: 8, ratingPeak: 1510, lastBotDifficulty: 'expert',
+  });
+  const memoryHistory = afterMigration.current.history.find(item => item.gameId === 'memory-duel');
+  assert.ok(memoryHistory, 'Legacy game history was not retained under the canonical ID.');
+  assert.equal(memoryHistory.variant, 'coop');
+  assert.equal(memoryHistory.result, 'win');
+  assert.equal(memoryHistory.replayUnavailable, true, 'A metadata-only legacy result must not become a fabricated replay.');
+  assert.equal(afterMigration.current.savedMatch?.gameId, 'chess');
+  assert.equal(afterMigration.current.savedMatch?.variant, 'versus');
+  assert.equal(afterMigration.current.savedMatch?.snapshot?.turn, 1);
+  assert.equal(afterMigration.current.savedMatch?.actionCount, 4);
+  assert.deepEqual(afterMigration.current.series, {
+    kind: 'best-of', gameId: 'chess', bestOf: 3, target: 2, mode: 'bot',
+    score: { p1: 1, p2: 0 }, draws: 0, completedGames: 1, round: 2,
+    status: 'active', winner: null, createdAt: 1700000000000,
+  });
+  assert.deepEqual(afterMigration.current.arcadeNight, {
+    kind: 'arcade-night',
+    gameIds: ['chess', 'checkers', 'nim', 'tic-tac-toe', 'connect-4'],
+    mode: 'bot', index: 1, results: [{ gameId: 'chess', winner: 1 }],
+    score: { p1: 1, p2: 0, draws: 0 }, status: 'active', createdAt: 1700000000000,
+  });
+  assert.deepEqual(afterMigration.current.challenge, {
+    streak: 3, best: 4, wins: 5, lastWinDay: '2026-12-13',
+    records: { '2026-12-13': { attempts: 2, completed: true, result: 'win' } },
+  });
   assert.equal(new Set(afterMigration.gameIds).size, 78);
   assert.match(afterMigration.invite, /\/apps\/duo\/\?join=/, 'Online invites must resolve to the migrated DUO route.');
 
@@ -202,7 +283,7 @@ try {
 
   assert.deepEqual(errors, [], 'DUO JavaScript errors: ' + errors.join('\n'));
   assert.deepEqual(failedAssets, [], 'DUO first-party asset failures: ' + failedAssets.join('\n'));
-  console.log('DUO 2.1 Chromium acceptance passed: all 78 games, source-owned rules audit, 14 lazy-loaded modules, local profile migration, same-origin save continuity with duo.html, invite URLs, keyboard search and phone layout.');
+  console.log('DUO 2.1 Chromium acceptance passed: all 78 games, source-owned rules audit, 14 lazy-loaded modules, legacy game-stat alias merging, history/saved-match/series/Arcade Night/daily-challenge read-back, same-origin save continuity with duo.html, invite URLs, keyboard search and phone layout.');
 } finally {
   await context.close();
   await browser.close();

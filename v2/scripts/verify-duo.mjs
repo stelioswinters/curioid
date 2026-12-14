@@ -236,6 +236,17 @@ assert.ok(registryVerifier.includes("assert.equal(duo?.legacyPath, 'duo.html');"
 assert.match(legacyHtml, /const STORE='curioid-duo-profile-v1'/);
 assert.match(legacyHtml, /const STORE_LOCK='curioid:duo-profile-storage:v1'/);
 assert.match(legacyHtml, /localStorage\.getItem\('duo-ultra-v2'\)/);
+assert.match(legacyHtml, /'memory-crew':'memory-duel'/, 'The legacy Memory Crew alias must continue to map to the canonical Memory Match ID.');
+for (const transform of [
+  'profile.history=cleanImportedHistory(profile.history)',
+  'profile.gameStats=cleanImportedStats(profile.gameStats)',
+  'profile.savedMatch=cleanImportedSavedMatch(profile.savedMatch)',
+  'profile.series=cleanBestOfSeries(profile.series)',
+  "profile.arcadeNight=cleanArcadeNight(profile.arcadeNight,id=>registry.has(id)&&registry.get(id).mode==='versus')",
+  'profile.challenge=cleanChallengeState(profile.challenge)',
+]) {
+  assert.ok(legacyHtml.includes(transform), 'DUO must continue to normalize and persist legacy profile sub-schema: ' + transform);
+}
 assert.match(legacyHtml, /const TURN_SESSION_KEY='duo-turn-servers-v1'/);
 const peerAuthIndex = moduleSpecs.findIndex(([name]) => name === 'duo-peer-auth.js');
 assert.notEqual(peerAuthIndex, -1, 'DUO peer authentication module is required.');
