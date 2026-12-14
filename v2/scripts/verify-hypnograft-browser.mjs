@@ -32,13 +32,13 @@ try {
   await frame.waitForFunction(() => Boolean(document.querySelector('#appShell')));
   assert.equal(await frame.locator('.brand').first().textContent().then(value => value?.includes('HYPNOGRAFT')), true);
   for (const id of ['home', 'forge', 'studio', 'explore', 'archive', 'files', 'system']) {
-    assert.equal(await frame.locator('[data-view="' + id + '"]').count(), 1, 'Missing HYPNOGRAFT workspace view: ' + id);
+    assert.equal(await frame.locator('.nav-item[data-view="' + id + '"]').count(), 1, 'Missing HYPNOGRAFT workspace view: ' + id);
   }
 
-  await frame.locator('[data-view="forge"]').click();
+  await frame.locator('.nav-item[data-view="forge"]').click();
   await frame.locator('#view-forge').waitFor({ state: 'visible' });
   assert.ok(await frame.locator('#generateButton').isVisible(), 'Concept Forge did not activate.');
-  await frame.locator('[data-view="studio"]').click();
+  await frame.locator('.nav-item[data-view="studio"]').click();
   await frame.locator('#view-studio').waitFor({ state: 'visible' });
   assert.ok(await frame.locator('#studioSaveState').isVisible(), 'Studio local autosave state is missing.');
   await frame.locator('#settingsButton').click();
@@ -92,7 +92,7 @@ try {
   const mobileFrame = phone.frames().find(item => new URL(item.url()).pathname.endsWith('/hypnograft/index.html'));
   assert.ok(mobileFrame, 'HYPNOGRAFT did not open on phone.');
   await mobileFrame.waitForFunction(() => Boolean(document.querySelector('#appShell')));
-  await mobileFrame.locator('[data-view="forge"]').click();
+  await mobileFrame.locator('.nav-item[data-view="forge"]').click();
   const dimensions = await phone.evaluate(() => ({
     page: document.documentElement.scrollWidth,
     viewport: document.documentElement.clientWidth,
