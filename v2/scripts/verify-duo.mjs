@@ -141,6 +141,16 @@ expectedHtml = expectedHtml.replaceAll(
 assert.equal((expectedHtml.match(/href="\.\.\/\.\.\/assets\/curioid-ui-foundation\.css"/g) || []).length, 1);
 assert.ok(expectedHtml.includes('content="duo.html"'));
 expectedHtml = expectedHtml.replace('content="duo.html"', 'content="apps/duo/index.html"');
+
+const failedSavedMatchRestore = "catch(e){console.error('Resume failed',e);clearSavedMatch();toast('This saved match could not be restored.')}";
+const preservedSavedMatchRestore = "catch(e){console.error('Resume failed',e);const failedInstance=activeInstance;if(failedInstance)destroyInstance(failedInstance);activeInstance=null;backToHub();profile.savedMatch=savedMatch;await saveStore();updateResumeButton();toast('Saved match preserved for recovery')}";
+assert.equal(legacyHtml.split(failedSavedMatchRestore).length - 1, 1,
+  'The original duo.html compatibility route must remain byte-for-byte unchanged and retain its legacy resume path.');
+expectedHtml = expectedHtml.replace(failedSavedMatchRestore, preservedSavedMatchRestore);
+assert.ok(expectedHtml.includes(preservedSavedMatchRestore),
+  'Generated DUO 2.1 HTML must preserve a saved match after a rejected game-specific restore.');
+assert.ok(!expectedHtml.includes(failedSavedMatchRestore),
+  'The generated DUO 2.1 HTML must not delete the saved match on a rejected resume.');
 assert.equal(legacyHtml.split("script.integrity='sha384-17L81GlQpJQDQkqulssV6wvrsQq/ypZReIhiRxomrt66lKqJZ818lr+eAl2SRO1v';").length - 1, 1,
   'The protected DUO document must pin the original word-game source exactly once.');
 expectedHtml = expectedHtml.replace(

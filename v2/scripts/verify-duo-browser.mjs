@@ -164,6 +164,34 @@ try {
   assert.equal(afterMigration.current.savedMatch?.variant, 'versus');
   assert.equal(afterMigration.current.savedMatch?.snapshot?.turn, 1);
   assert.equal(afterMigration.current.savedMatch?.actionCount, 4);
+
+  const rejectedSavedMatch = structuredClone(afterMigration.current.savedMatch);
+  await page.evaluate(() => window.DUO.resumeSavedMatch());
+  await page.waitForFunction(
+    () => document.querySelector('#toast')?.textContent?.includes('Saved match preserved for recovery'),
+    null,
+    { timeout: 15000 },
+  );
+  const rejectedResumeRecovery = await page.evaluate(() => ({
+    profile: JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}'),
+    resumeHidden: document.querySelector('#resumeBtn')?.hidden,
+    lobbyDisplay: getComputedStyle(document.querySelector('#lobby')).display,
+    stageDisplay: getComputedStyle(document.querySelector('#stage')).display,
+    activeGame: window.DUO?.state?.activeGame ?? null,
+    legacyRaw: localStorage.getItem('duo-ultra-v2'),
+  }));
+  assert.deepEqual(rejectedResumeRecovery.profile.savedMatch, rejectedSavedMatch,
+    'A structurally valid but game-invalid snapshot must remain available for recovery after a rejected resume.');
+  assert.equal(rejectedResumeRecovery.resumeHidden, false,
+    'The preserved saved match must remain available from the DUO resume control.');
+  assert.notEqual(rejectedResumeRecovery.lobbyDisplay, 'none',
+    'A rejected resume must return to the game lobby.');
+  assert.equal(rejectedResumeRecovery.stageDisplay, 'none',
+    'A rejected resume must not leave the failed game mounted.');
+  assert.equal(rejectedResumeRecovery.activeGame, null,
+    'A rejected resume must clear the failed game instance without clearing its saved match.');
+  assert.equal(rejectedResumeRecovery.legacyRaw, legacyRaw,
+    'Rejected resume recovery must leave the legacy profile source untouched.');
   assert.deepEqual(afterMigration.current.series, {
     kind: 'best-of', gameId: 'chess', bestOf: 3, target: 2, mode: 'bot',
     score: { p1: 1, p2: 0 }, draws: 0, completedGames: 1, round: 2,

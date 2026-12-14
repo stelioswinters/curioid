@@ -121,6 +121,14 @@ migratedHtml = migratedHtml.replace(
   'content="apps/duo/index.html"'
 );
 
+const failedSavedMatchRestore = "catch(e){console.error('Resume failed',e);clearSavedMatch();toast('This saved match could not be restored.')}";
+const preservedSavedMatchRestore = "catch(e){console.error('Resume failed',e);const failedInstance=activeInstance;if(failedInstance)destroyInstance(failedInstance);activeInstance=null;backToHub();profile.savedMatch=savedMatch;await saveStore();updateResumeButton();toast('Saved match preserved for recovery')}";
+assert.equal(legacyHtml.split(failedSavedMatchRestore).length - 1, 1,
+  'The protected DUO document must retain the exact legacy failed-resume handler before the 2.1-only migration.');
+migratedHtml = migratedHtml.replace(failedSavedMatchRestore, preservedSavedMatchRestore);
+assert.ok(migratedHtml.includes(preservedSavedMatchRestore),
+  'The standalone DUO route must preserve saved match data after a rejected game-specific restore.');
+
 const styleTags = [...migratedHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)];
 assert.equal(styleTags.length, 31, 'The original DUO stylesheet blocks changed; review the migration before packaging them.');
 const foundationStylesheet = 'href="../../assets/curioid-ui-foundation.css"';
