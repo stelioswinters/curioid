@@ -1182,3 +1182,27 @@ This closes the generated 2.1 route's rejected-resume data-loss defect only. The
 **Next priority:** add post-action snapshot round-trip checks to the all-78-game audit, for action-producing games that expose the snapshot contract. Continue separate human/device, accessibility, network adversity, security, rollback, owner-authorized hosting and production-release gates.
 
 PR #56 remains open/unmerged; `main` and the live site are unchanged. No production, hosting, DNS, Cloudflare, cache or visitor-data operation was performed.
+
+## 36. DUO failed-resume preservation and post-action snapshot recovery — 14 December 2026
+
+**Latest implementation/test commit:** `d9db58c1b3a15bb1e13fd940bbc51fb7f60623b6`  
+**Latest tracking-document commit:** `53cc0572678ea6fb5828f8c4bd3f4671422da839`  
+**Branch:** `rebuild/curioid-2.0-foundation`; **PR #56:** open and unmerged.
+
+The current DUO 2.1 builder transforms only the generated standalone route's failed-resume handler: a structurally valid but game-invalid snapshot no longer deletes the saved match. It destroys the failed game instance, returns to the lobby, persists the original saved-match record and leaves the protected `duo.html` source and old route behavior unchanged. The source verifier checks the exact protected legacy handler and the transformed route behavior. The browser test already verifies the rejected-resume recovery and preservation of the original `duo-ultra-v2` bytes.
+
+This batch adds a separate synthetic Chromium persistence fixture to `v2/scripts/verify-duo-browser.mjs`:
+
+1. Starts a same-screen Nim game, applies one legal move and reads back the owner-scoped saved-match record. The saved position must represent the move, not the initial board.
+2. Restores that exact valid mid-match snapshot and verifies round-trip equality.
+3. Submits a deliberately inconsistent snapshot (remaining piles do not reconcile with tokens already taken). The validator must reject it and leave the live position unchanged.
+4. Reloads the page, checks that the snapshot and action metadata survived, resumes the match and checks the exact board/state again.
+5. Checks that the legacy profile source bytes remain unchanged across the entire test.
+
+All fixtures use synthetic local profile data; no real visitor data, imported files, production site or hosting configuration is accessed or modified. Existing 78-game migration, rules, browser and responsive assertions remain in the same suite.
+
+**Verification status:** code and test are committed, but exact-head CI is pending for the final branch tip after the tracking-document updates. The previous green runs on `f8d954b` do not cover the new regression and must not be reused as approval. Require both the push and PR workflows on the same latest PR head; inspect logs and fix concrete failures without weakening checks.
+
+**Next priority after CI:** continue DUO per-game legacy save/snapshot schema coverage and action-state round trips; retain the physical two-device invite/game/reconnect test as a separate acceptance gate. Then continue the remaining app parity, safe data-migration inventory, human/physical-device/accessibility, security, populated backup/restore, rollback, source-baseline reconciliation and explicitly authorized production-release gates.
+
+PR #56 remains open/unmerged. Do not merge or deploy. `main`, production hosting, DNS/Cloudflare configuration, caches and visitor-owned data remain unchanged.
