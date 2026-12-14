@@ -73,6 +73,7 @@ const expectedStandaloneWordGames = Buffer.from(
     .replace(oldScriptCreate, newScriptCreate),
   'utf8'
 );
+const expectedStandaloneWordGamesSri = 'sha384-' + createHash('sha384').update(expectedStandaloneWordGames).digest('base64');
 assert.ok(expectedStandaloneWordGames.toString('utf8').includes(
   "global.CURIOID_PROJECT_ASSET_BASE_URL = new URL('../../', global.document.baseURI).href;"
 ), 'The standalone DUO route must point lexicon data fetches back to the CURIOID root.');
@@ -140,6 +141,16 @@ expectedHtml = expectedHtml.replaceAll(
 assert.equal((expectedHtml.match(/href="\.\.\/\.\.\/assets\/curioid-ui-foundation\.css"/g) || []).length, 1);
 assert.ok(expectedHtml.includes('content="duo.html"'));
 expectedHtml = expectedHtml.replace('content="duo.html"', 'content="apps/duo/index.html"');
+assert.equal(legacyHtml.split("script.integrity='sha384-17L81GlQpJQDQkqulssV6wvrsQq/ypZReIhiRxomrt66lKqJZ818lr+eAl2SRO1v';").length - 1, 1,
+  'The protected DUO document must pin the original word-game source exactly once.');
+expectedHtml = expectedHtml.replace(
+  "script.integrity='sha384-17L81GlQpJQDQkqulssV6wvrsQq/ypZReIhiRxomrt66lKqJZ818lr+eAl2SRO1v';",
+  `script.integrity='${expectedStandaloneWordGamesSri}';`
+);
+assert.ok(expectedHtml.includes(`script.integrity='${expectedStandaloneWordGamesSri}';`),
+  'The standalone DUO HTML must pin the exact transformed word-game module bytes.');
+assert.ok(!expectedHtml.includes("script.integrity='sha384-17L81GlQpJQDQkqulssV6wvrsQq/ypZReIhiRxomrt66lKqJZ818lr+eAl2SRO1v';"),
+  'The generated DUO document must not retain the stale legacy word-game SRI value.');
 
 const styleTags = [...expectedHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)];
 assert.equal(styleTags.length, 31, 'The protected original DUO stylesheet count changed.');

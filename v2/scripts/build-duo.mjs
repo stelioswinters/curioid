@@ -62,6 +62,7 @@ const standaloneWordGamesBytes = Buffer.from(
     .replace(oldScriptCreate, newScriptCreate),
   'utf8'
 );
+const standaloneWordGamesSri = 'sha384-' + createHash('sha384').update(standaloneWordGamesBytes).digest('base64');
 const moduleOutputBytes = moduleBytes.map((bytes, index) =>
   index === wordGamesIndex ? standaloneWordGamesBytes : bytes
 );
@@ -95,6 +96,16 @@ assert.ok(cspMatch[1].includes('sha256-' + oldScriptHash), 'The original DUO inl
 const originalPathReferences = (legacyHtml.match(/apps\/duo\//g) || []).length;
 assert.ok(originalPathReferences >= 12, 'The expected local DUO lazy-module references are missing.');
 let migratedHtml = legacyHtml.replaceAll('apps/duo/', '../../apps/duo/');
+assert.equal(legacyHtml.split("script.integrity='sha384-17L81GlQpJQDQkqulssV6wvrsQq/ypZReIhiRxomrt66lKqJZ818lr+eAl2SRO1v';").length - 1, 1,
+  'The protected DUO document must pin the original word-game source exactly once.');
+migratedHtml = migratedHtml.replace(
+  "script.integrity='sha384-17L81GlQpJQDQkqulssV6wvrsQq/ypZReIhiRxomrt66lKqJZ818lr+eAl2SRO1v';",
+  `script.integrity='${standaloneWordGamesSri}';`
+);
+assert.ok(migratedHtml.includes(`script.integrity='${standaloneWordGamesSri}';`),
+  'The standalone DUO boot module must use the exact transformed word-game SHA-384 integrity.');
+assert.ok(!migratedHtml.includes("script.integrity='sha384-17L81GlQpJQDQkqulssV6wvrsQq/ypZReIhiRxomrt66lKqJZ818lr+eAl2SRO1v';"),
+  'The stale original word-game SHA-384 integrity must not remain in the standalone route.');
 assert.equal(
   (migratedHtml.match(/\.\.\/\.\.\/apps\/duo\//g) || []).length,
   originalPathReferences,
