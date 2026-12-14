@@ -357,7 +357,7 @@ try {
   assert.equal(legacyReloaded.hostState, 'true', 'The migrated legacy vault did not reopen.');
   const migratedAgain = await readDatabase(legacyPage, 'a_legacy_abcdef');
   assert.equal(migratedAgain.workspaceCount, 1, 'Legacy migration must not duplicate records on reload.');
-  assert.equal(migratedAgain.noteContent, 'This localStorage record must remain readable after reload.');
+  assert.equal(migratedAgain.noteContent, 'This localStorage record must be migrated without replacement.');
   assert.equal(await legacyPage.evaluate(() => localStorage.getItem('aether-os-workspace-index-v1')), legacyRaw,
     'Reload must not rewrite the original legacy browser snapshot.');
   await legacyContext.close();
