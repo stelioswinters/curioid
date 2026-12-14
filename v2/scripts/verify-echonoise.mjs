@@ -102,7 +102,7 @@ assert.match(legacyStudio,/function parseVoicebankFiles/,'The original UTAU/Open
 assert.match(legacyStudio,/function resolveVoiceAlias/,'The legacy contextual alias-resolution reference must remain available.');
 
 assert.match(app,/data-echo-analyze/);
-assert.match(app,/throat-lab\.html\?phrase=/);
+assert.match(app,/apps\/throat-lab\/\?phrase=/,'Echonoise 2.1 must hand phrases to the standalone THROAT route.');
 assert.doesNotMatch(app,/localStorage\s*\.\s*(?:setItem|removeItem|clear)\s*\(/,'The new Echonoise experience must never write legacy localStorage keys directly.');
 assert.match(throat,/curioid-v2-storage-v1[\s\S]*?echonoise-os\/workspace[\s\S]*?vocalPronunciationOverrides/,'THROAT must read the Echonoise 2.0 owner record by reference.');
 assert.match(throat,/async function personalOverrides[\s\S]*?return map;/,'THROAT must resolve active 2.0 overrides before its legacy fallback.');
@@ -123,4 +123,4 @@ assert.match(worker,/generated\/echonoise-page\.js/);
 
 const bundle=await stat(path.resolve('public/generated/echonoise-page.js')).catch(()=>null);
 assert.ok(bundle?.isFile()&&bundle.size>20000,'Echonoise 2.0 entry bundle is missing or unexpectedly small.');
-console.log('Echonoise static contracts passed: read-only migration allowlist, owner isolation, 2.0 route, five-track audio UI, lazy shared lexicon, THROAT read-only reference, dataset SHA-256/SRI and worker shell.');
+console.log('Echonoise static contracts passed: read-only migration allowlist, owner isolation, 2.1 route, five-track audio UI, lazy shared lexicon, THROAT read-only reference, dataset SHA-256/SRI and worker shell.');
