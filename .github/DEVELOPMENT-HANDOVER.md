@@ -1,9 +1,13 @@
-# CURIOID 2.0 Development Handover
+# CURIOID 2.1 Development Handover
 
 **Checkpoint:** 14 December 2026, Europe/Athens  
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
+**Current catalogue:** 57 primary experiences, six categories, 15 nested workspace modes, 20 Games entries, 56 dedicated 2.1 routes; Sandbox remains hosted inside Doors98.  
+**Current imported games:** nine user-supplied standalone entries: Liminal Vault, Resonance, Until 05:59, Quiet Wing, Tethered Void, Threshold, Pale Canopy, STRATUM V and Stillwater.  
+**Current quality-pass source:** `61bf452d104ce4b6b8d9b21e2750a81edd27e600` before this handover synchronization. The 57-entry registry, presentation roles, static game contracts, six-game desktop/mobile matrix and standalone Stillwater mobile/desktop checks have passed; full exact-head push/PR workflows are being rerun after the recent fixes.  
+**Release state:** candidate only. PR remains open; `main`, production hosting and visitor data remain untouched. Human product, physical-device, full legacy-data migration, accessibility, security, rollback and production authorization gates remain open.
 **Latest fully CI-verified application source:** `0ed5573a6d4faf9066abea100f11b8ce9ece8c62` (push workflow [49170198578](https://github.com/stelioswinters/curioid/actions/runs/49170198578) and PR workflow [49170204109](https://github.com/stelioswinters/curioid/actions/runs/49170204109) passed 64/64 steps)  
 **Latest implementation source:** `d89a02a0995aca1bdd7bbd9b541459f5ae8af2d2` (includes HYPNOGRAFT, the three-game mini-suite and five Digital Art routes; docs-only synchronization follows this implementation checkpoint)  
 **Exact-head CI:** push workflow [49207332287](https://github.com/stelioswinters/curioid/actions/runs/49207332287) and PR workflow [49207338046](https://github.com/stelioswinters/curioid/actions/runs/49207338046) were in progress when this checkpoint was prepared. Do not mark the new migrations verified until both workflows pass.
@@ -72,7 +76,7 @@ Do not reopen these accepted batches without a concrete new defect or requiremen
 - Doors98 and the first Sandbox hosted lifecycle/storage integration slice.
 - UMBRA standalone editor migration slice, including autosave and reload recovery.
 - Echonoise plus THROAT integration, including shared pronunciation ownership, Voicebank Manager, Vocal Synth and four Music Arcade modes.
-- Eight added standalone games: The Liminal Vault, Resonance, Until 05:59, The Quiet Wing, Tethered Void, Threshold, Pale Canopy and STRATUM V.
+- Nine added standalone games: The Liminal Vault, Resonance, Until 05:59, The Quiet Wing, Tethered Void, Threshold, Pale Canopy, STRATUM V and Stillwater.
 - Museum of Almost Real Things and its complete 54-object collection.
 - Atlas of Unclaimed Names, The Office of Missing Minutes, The Registry of Unreturned Doors and Unbuilt Tomorrow.
 - Field Notes and Room 00-59, including the DUO Side Room clue prerequisite.
@@ -1307,3 +1311,44 @@ The successful push run emitted the combined static release candidate and visual
 Next code batch: extend the seeded all-game audit to assert exact durable saved-match serialization and `cleanImportedSavedMatch` round-trip for every eligible non-terminal undoable game. This is prepared but not on the branch yet. Real two-device acceptance, complete per-app migration/read-back, human/device/accessibility/security/rollback and production release remain open.
 
 Do not merge or deploy. `main`, production hosting, visitor data, DNS and Cloudflare settings remain untouched.
+
+
+## 39. CURIOID 2.1 standalone-game quality and catalogue reconciliation — 14 December 2026
+
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** #56, open and unmerged  
+**Source checkpoint before this documentation commit:** `61bf452d104ce4b6b8d9b21e2750a81edd27e600`
+
+### Current inventory
+
+- 57 active primary experiences, 15 nested workspace modes and six canonical categories.
+- Games category contains 20 entries.
+- 56 primary experiences have dedicated 2.1 routes. Sandbox is intentionally hosted inside Doors98.
+- Nine uploaded standalone games have stable catalogue IDs. Stillwater is non-featured and preserves `stillwater_archive_v1`.
+
+### Game-quality changes in this batch
+
+- Liminal Vault auction windows and rival/anomaly cadence softened.
+- Resonance pitch/blend/phase tolerance and lock threshold tuned.
+- Until 05:59 signal ping cost and regeneration tuned.
+- Quiet Wing now records real stability grades and permits a fully placed, conflict-free layout to seal from 70% stability upward.
+- Tethered Void double-jump unlock advanced and three-depth checkpoints added, with bounded echo loss on re-entry.
+- Threshold mistakes now cost Coherence while retrying the current level and retaining its range; a depleted run restarts at Level 1.
+- Pale Canopy prestige growth multiplier reduced from 1.48 to 1.40.
+- Stillwater integrated as a standalone GameFrame game, with preserved score owner, longer opening run, improved pulse tolerance/charge/time rewards, simplified control hierarchy and lifecycle/reduced-motion support.
+
+### Regression coverage and findings
+
+- Registry/presentation contracts now expect 57 unique primary experiences, 20 Games entries and 56 dedicated routes.
+- Static imported-game contracts cover six first-wave HTML games and their original save keys, standalone routes and lifecycle support.
+- Desktop/phone Chromium acceptance covers all six game imports, graded Quiet Wing arrangements, near-target Resonance tuning and Stillwater pulse/pause controls.
+- The Room Remembers browser sequence observer now counts only transitions into illuminated tiles, avoiding the earlier add/remove mutation double-count.
+- The GLITCHYARD static contract was updated to 57 primary experiences and 56 standalone routes after a subsequent exact-head run exposed its stale 56/55 assumption.
+
+### Verification status at this checkpoint
+
+The six-game dev browser matrix and the individual Stillwater desktop/phone acceptance passed on the current code candidate before this documentation update. A previous candidate failed the standalone Stillwater desktop pulse test; the pointer test was changed to dispatch a bubbling PointerEvent and assert the game is active before checking wave emission. A subsequent exact-head workflow then exposed the stale GLITCHYARD 56/55 static count, which is corrected in this source batch.
+
+Fresh exact-head push and pull-request workflows must pass after this commit before this batch is called CI-verified. Read the live PR head and Actions results rather than relying on older source-head runs. Do not mark the project 100% complete while the human/device, full legacy-data migration, security, rollback and deployment gates remain open.
+
+PR #56 remains open/unmerged. Do not merge or deploy this candidate. Production hosting and visitor data remain untouched.

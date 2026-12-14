@@ -5,7 +5,7 @@ Last reviewed: 14 December 2026 (Europe/Athens)
 Repository: https://github.com/stelioswinters/curioid
 Active branch: rebuild/curioid-2.0-foundation
 Active PR: https://github.com/stelioswinters/curioid/pull/56
-Latest source commit with complete exact-head CI acceptance: c4b256ca1af16e68cdd8d08b8ad43befc417984a
+Latest source commit with complete exact-head CI acceptance: c4b256ca1af16e68cdd8d08b8ad43befc417984a (historical checkpoint; newer 14 December work is being re-verified on the live PR head).
 Status: active rebuild candidate; not merged; not production-released.
 
 PURPOSE
@@ -27,8 +27,8 @@ critical feature-parity, data-safety, CI, human/device, security, rollback or
 production-release gate remains open.
 
 Separate implementation metric:
-- Canonical catalogue: 56 primary experiences and 15 nested workspace modes.
-- Dedicated 2.1 routes: 55 of 56 primary experiences (about 98.2%).
+- Current canonical catalogue: 57 primary experiences, 20 Games entries and 15 nested workspace modes.
+- Dedicated 2.1 routes: 56 of 57 primary experiences (about 98.2%).
 - sandbox-os is intentionally hosted inside Doors98 and must not become a
   duplicate desktop. Its lack of a separate route is intentional, not missing
   route work.
@@ -83,8 +83,8 @@ FOUNDATION
 [done/implemented] Source-recovery and reconciliation work preserves the
   original stable IDs and workspace-mode IDs. Aura Workbench was retired from
   the active catalogue by user direction; its history/provenance remains
-  archived. Eight user-supplied standalone games bring the active primary
-  catalogue to 56.
+  archived. Nine user-supplied standalone games bring the active primary
+  catalogue to 57.
 [done/implemented] DUO has a dedicated 2.1 route and its protected source
   contains 78 games; legacy compatibility route/source remain available.
 
@@ -657,3 +657,26 @@ The next automated DUO batch is to extend the seeded 78-game audit so every elig
 Still open: real two-physically-separate-device DUO invitation/gameplay/reconnect on adverse networks; remaining app feature parity and game-state mappings; app-by-app localStorage/IndexedDB/OPFS/Blob migration and read-back; human product/visual and physical-device accessibility/performance acceptance; independent security review; populated backup/restore and rollback; production baseline reconciliation and explicit deployment authorization.
 
 No production deployment, merge, visitor-data migration, DNS/Cloudflare change or cache purge occurred. PR #56 remains open/unmerged.
+
+
+CURRENT 14 DECEMBER 2026 QUALITY CHECKPOINT
+-------------------------------------------
+- Active catalogue: 57 primary experiences, 20 Games entries, 15 nested
+  workspace modes and 56 dedicated 2.1 routes. Sandbox remains hosted inside
+  Doors98; do not create a duplicate desktop.
+- Nine uploaded standalone games: Liminal Vault, Resonance, Until 05:59,
+  Quiet Wing, Tethered Void, Threshold, Pale Canopy, STRATUM V and Stillwater.
+- The latest standalone-game pass tunes auction/puzzle/signal difficulty,
+  Quiet Wing grading, Tethered Void checkpoint recovery, Threshold retry
+  recovery and Pale Canopy prestige progression. Stillwater is integrated
+  with its original score owner preserved.
+- The Room Remembers test observer and stale catalogue-count assertions in
+  GLITCHYARD have been corrected.
+- Automated acceptance is in progress on the exact current PR head. Do not
+  reuse earlier exact-head CI results; re-run both push and PR workflows for
+  the final source commit.
+- Human product playtesting, real-device and accessibility acceptance, full
+  app-by-app legacy-data migration/read-back, two-device DUO adverse-network
+  testing, security review, populated backup/restore, rollback, hosting and
+  explicit production authorization remain open. The project is not 100%
+  complete and must not be merged or deployed yet.

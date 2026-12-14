@@ -1,6 +1,6 @@
-# CURIOID 2.0 foundation
+# CURIOID 2.1 release candidate
 
-This is the isolated CURIOID 2.0 rebuild workspace. The existing root website remains the legacy edition and is not changed by this foundation batch.
+This is the isolated CURIOID 2.1 rebuild workspace. The original root website and protected recovery snapshot remain separate from this candidate. The existing root website remains the legacy edition and is not changed by this foundation batch.
 
 ## Local development
 
@@ -17,19 +17,23 @@ Create the static output with `npm run build`, then review it with `npm run prev
 
 The site is configured for the existing `/curioid/` path and static hosting. It does not require a server runtime after build.
 
+**Current catalogue:** 57 primary experiences in six categories, 15 nested workspace modes, 20 Games entries and 56 dedicated 2.1 routes. Sandbox is the one intentionally hosted primary experience inside Doors98. Nine user-supplied standalone games are registered with stable IDs; their original compatibility destinations and local save owners remain preserved.
+
+**Release status:** candidate only. PR #56 remains open and unmerged. Automated acceptance is being run against the exact current branch head; human/device, full legacy-data migration, security, rollback and production-release gates remain separate.
+
 ## Current migration bridge
 
-- One registry supplies all six discovery categories, 56 primary experience IDs and 15 nested workspace modes.
+- One registry supplies all six discovery categories, 57 primary experience IDs and 15 nested workspace modes.
 - Stable legacy IDs remain intact. Dedicated top-level pages such as Espen Pro and THROAT keep their existing document paths.
 - Cross-discovery is metadata on the primary record. It does not duplicate an app or its storage owner.
 - Sandbox remains a hosted Doors98 builder, not another full desktop shell.
-- Original experiences continue to open from the existing edition until their 2.0 implementation passes acceptance.
+- Original experiences continue to open from the existing edition until their 2.1 implementation passes acceptance.
 
 ## Foundation implemented
 
 - Static Astro shell with the original near-black and acid-lime CURIOID visual language, left-hand collection navigation and compact top bar.
 - Homepage flow preserving the hero, featured discovery, intent choices, time picks, connected workshops, Strange Discoveries, catalogue and links to the existing personal tools.
-- Homepage starts in Basic mode. It keeps the hero, featured carousel, intent choices and quick starts visible. The full 56-card catalogue, connected workshops, five-world story gallery, personal tools and migration detail appear in Expert mode. Search, intent cards and category shortcuts open Advanced mode automatically. All experiences remain reachable without presenting the full collection at once.
+- Homepage starts in Basic mode. It keeps the hero, featured carousel, intent choices and quick starts visible. The full 57-card catalogue, connected workshops, five-world story gallery, personal tools and migration detail appear in Expert mode. Search, intent cards and category shortcuts open Advanced mode automatically. All experiences remain reachable without presenting the full collection at once.
 - Basic mode includes a compact Expert-mode prompt and direct Field Notes and saved-project shortcuts. The six connected creative workshops use native expandable cards when Advanced mode is open.
 - Sixteen featured experiences in four four-card turns. The previous/next controls move by four, tablet displays two at once and phone displays one or two with native horizontal swipe within the same four-item turn.
 - Search across primary experiences and their nested-mode names, six category filters and functional intent-to-category navigation.
