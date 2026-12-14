@@ -1206,3 +1206,83 @@ All fixtures use synthetic local profile data; no real visitor data, imported fi
 **Next priority after CI:** continue DUO per-game legacy save/snapshot schema coverage and action-state round trips; retain the physical two-device invite/game/reconnect test as a separate acceptance gate. Then continue the remaining app parity, safe data-migration inventory, human/physical-device/accessibility, security, populated backup/restore, rollback, source-baseline reconciliation and explicitly authorized production-release gates.
 
 PR #56 remains open/unmerged. Do not merge or deploy. `main`, production hosting, DNS/Cloudflare configuration, caches and visitor-owned data remain unchanged.
+
+
+## 37. DUO post-action snapshot audit and expanded legacy storage preflight — 14 December 2026
+
+**Implementation checkpoint:** `4fae7500d7f9e3bf2fd0040b31109ab99e38edf4`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR #56:** open and unmerged.
+
+### DUO
+
+The generated 2.1 route's 78-game seeded audit now performs eight interactions.
+For every game that exposes an initial snapshot and accepts actions, the audit
+clones the post-action snapshot, reapplies it to the active instance and
+compares the subsequent snapshot exactly. It records
+`postActionSnapshotEligible` and
+`postActionSnapshotRoundTrips`; at least one eligible game must be exercised
+and every eligible game must pass. The original source document and the
+source-pinned game modules are not edited.
+
+The synthetic local Nim persistence test now waits for the exact saved-match
+record to become durable before checking it. It verifies the move was accepted,
+the same game and mode remain active, the action count increments, the match
+remains non-terminal, the live snapshot reflects the move, and the owner
+profile contains the same post-move snapshot. Its valid/invalid restore,
+reload/resume and old-key preservation checks remain.
+
+An initial exact-head check caught one verifier mismatch: the builder inserted
+the post-action audit into generated HTML but the independent expected-HTML
+contract did not yet model that transformation. The verifier now independently
+applies the same explicit transformation and checks the corresponding summary
+fields. This corrects the contract rather than weakening it.
+
+### Legacy storage inventory
+
+A source-focused review found additional legacy keys and families omitted from
+the first read-only allowlist. The reader now explicitly includes the exact
+keys for Sandbox assistant persona, shared motion/frame-rate/display/audio
+preferences, Curioids save/unlock/guide state and important-notes acknowledgement.
+
+It also accepts four source-verified dynamic families only when a caller
+supplies a complete bounded key: per-experience project preferences,
+assistant presentation mode, automatic assistant voice and Exchange's
+per-experience/per-folder seen timestamp. Anchored slug patterns reject
+traversal-like or malformed IDs. No localStorage enumeration, prefix scan,
+write or delete operation is exposed. Source-backed tests load the protected
+owner modules and assert the names really exist.
+
+The following remain explicitly excluded: Doors98 trusted publisher keys
+(code-execution trust must be re-authorized); Exchange's cross-tab sync marker
+(transient coordination); worker recovery markers in sessionStorage; and
+DUO invitation/TURN session data. Aether's `aether-assets-v1` OPFS directory,
+IndexedDB references, filename format and source size/count bounds are now
+recorded in the migration inventory. Binary migration and app-specific
+transform/read-back are still incomplete.
+
+### Exact-head CI
+
+The first CI attempt after the new code exposed two verification mismatches,
+both corrected without removing coverage:
+- DUO expected-generated-HTML parity was missing the builder's audit rewrite.
+- The Curioids guide key in the new inventory had a singular spelling; the
+  protected source uses `curioids-egg-hunt-guide-seen-v1` (plural).
+
+The following exact-head runs were pending when this checkpoint was prepared:
+- Push workflow [#49355562104](https://github.com/stelioswinters/curioid/actions/runs/49355562104).
+- PR workflow [#49355569190](https://github.com/stelioswinters/curioid/actions/runs/49355569190).
+
+Re-check both workflows against the final documentation-synchronized PR head.
+Do not reuse earlier green runs or claim this batch verified before both
+complete successfully. No check was weakened to mask the initial failures.
+
+**Next work:** inspect and complete game-specific DUO save/resume compatibility
+beyond the Nim synthetic fixture; continue app-by-app storage migration,
+especially dynamic database and full OPFS/Blob references; then complete
+external two-device, human, accessibility, security, rollback and separately
+authorized release gates.
+
+PR #56 remains open/unmerged. The protected root DUO source, `main`,
+production hosting, DNS/Cloudflare configuration, caches and visitor-owned
+storage remain unchanged. No real visitor data was read or modified.
