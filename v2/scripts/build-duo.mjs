@@ -129,6 +129,31 @@ migratedHtml = migratedHtml.replace(failedSavedMatchRestore, preservedSavedMatch
 assert.ok(migratedHtml.includes(preservedSavedMatchRestore),
   'The standalone DUO route must preserve saved match data after a rejected game-specific restore.');
 
+// Strengthen only the generated 2.1 audit: after a game has accepted real
+// seeded actions, round-trip its live snapshot again. The protected legacy
+// DUO document and its original QA harness remain byte-for-byte unchanged.
+const actionSnapshotBefore = 'row.actions=Math.max(0,(api.actionCount||0)-preCount);const replayCandidates=api.actionLog.slice()';
+const actionSnapshotAfter = [
+  'row.actions=Math.max(0,(api.actionCount||0)-preCount);',
+  'if(row.initialSnapshot&&row.actions>0){',
+  'const postActionSnapshot=cloneGameSnapshot(api.getSnapshot());',
+  'const restored=!!postActionSnapshot&&api.applySnapshot(cloneGameSnapshot(postActionSnapshot))!==false;',
+  'row.postActionSnapshotRoundTrip=restored&&JSON.stringify(api.getSnapshot())===JSON.stringify(postActionSnapshot);',
+  'if(!row.postActionSnapshotRoundTrip)row.errors.push("Post-action snapshot round-trip failed.");',
+  '}',
+  'const replayCandidates=api.actionLog.slice()',
+].join('');
+assert.equal(migratedHtml.split(actionSnapshotBefore).length - 1, 1,
+  'The generated DUO QA harness must expose exactly one post-action snapshot insertion point.');
+migratedHtml = migratedHtml.replace(actionSnapshotBefore, actionSnapshotAfter);
+
+const snapshotSummaryBefore = 'report.summary.snapshotRoundTrips=report.games.filter(g=>g.snapshotRoundTrip===true).length;report.summary.malformedInputsRejected=';
+const snapshotSummaryAfter = 'report.summary.snapshotRoundTrips=report.games.filter(g=>g.snapshotRoundTrip===true).length;report.summary.postActionSnapshotEligible=report.games.filter(g=>g.postActionSnapshotRoundTrip===true||g.postActionSnapshotRoundTrip===false).length;report.summary.postActionSnapshotRoundTrips=report.games.filter(g=>g.postActionSnapshotRoundTrip===true).length;report.summary.malformedInputsRejected=';
+assert.equal(migratedHtml.split(snapshotSummaryBefore).length - 1, 1,
+  'The generated DUO QA harness must expose exactly one post-action summary insertion point.');
+migratedHtml = migratedHtml.replace(snapshotSummaryBefore, snapshotSummaryAfter);
+
+
 const styleTags = [...migratedHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)];
 assert.equal(styleTags.length, 31, 'The original DUO stylesheet blocks changed; review the migration before packaging them.');
 const foundationStylesheet = 'href="../../assets/curioid-ui-foundation.css"';
