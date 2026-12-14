@@ -831,6 +831,46 @@
         "persistence": "No localStorage or IndexedDB ownership in the migrated module. No persistent user data store introduced."
       },
       "acceptance": "Procedural cutout composition, shape/material controls, inversion and local PNG export."
+    },
+    "color-alchemist": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/color-alchemist/",
+      "presentation": "standalone",
+      "source": "Protected runtime/projects/categories/projects-category-creative-tools.js bundle retained as the source of the original mode implementations and packaged with a scoped 2.1 workspace adapter.",
+      "storage": {
+        "persistence": "The existing curioid-color-alchemist-palette-v1 key and ChromaForge/AURA archive keys remain unchanged. No replacement palette owner or automatic data migration is introduced."
+      },
+      "acceptance": "Original Color Alchemist, Palette Extractor and Gradient Atlas modes; HSL/OKLab colour operations; local image palette extraction; keyboard-accessible workspace tabs; local CSS and JSON exports."
+    },
+    "layout-composer": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/layout-composer/",
+      "presentation": "standalone",
+      "source": "Protected creative-tools category source retains Layout Composer, Type Foundry and Poster Press. A scoped 2.1 adapter supplies the existing rendering, clipboard and local export contracts.",
+      "storage": {
+        "persistence": "Existing local control and mode preference owners are retained. The migration introduces no new persistent data store."
+      },
+      "acceptance": "Original composition, typography and poster modules; keyboard mode navigation; responsive canvases; local export; deterministic cleanup when switching modes."
+    },
+    "texture-press": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/texture-press/",
+      "presentation": "standalone",
+      "source": "Protected creative-tools category source retains Texture Press, Strata Loom, Pattern Engine, Afterimage Studio, Pixel Sort Lab and Print Room. A scoped Image Lab asset adapter is included.",
+      "storage": {
+        "persistence": "Existing curioid-kernel-v1 artifact and artifact-index records are discovered and read only. New 2.1 Image Lab imports and thumbnails are written to the separate owner-scoped curioid-creative-studios-v2 database. No legacy record is overwritten, moved or deleted."
+      },
+      "acceptance": "All six original Image Lab modes; read-only recovery of legacy image assets; bounded local image imports; provenance inspection; thumbnail generation; local PNG exports; responsive layout."
+    },
+    "vector-mark-studio": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/vector-mark-studio/",
+      "presentation": "standalone",
+      "source": "Protected creative-tools category source retains Vector Mark Studio, Shape Composer and Icon Set Studio. The 2.1 host provides local SVG/PNG export, clipboard fallback and lifecycle cleanup.",
+      "storage": {
+        "persistence": "Original local and session behavior is retained. The migration introduces no new persistent user-data store."
+      },
+      "acceptance": "All three original vector modes; SVG and PNG export; copy fallback; keyboard mode navigation; responsive vector stage."
     }
   },
   "retiredFromActiveCatalogue": [
@@ -881,14 +921,15 @@
   "implementationNotes": [
     "The canonical registry contains 56 primary experiences and 15 nested workspace modes: stories=5, web-experiments=7, games=19, digital-art=12, listen=4, creative-workspaces=9.",
     "44 of 56 primary experiences now have dedicated 2.1 routes. The remaining 12 are DUO, Food Foundry, Color Lab, Composition Studio, Image Lab, Faultline Portrait, Texture Press, Motion Residue, Negative Space Department, Organic Errors, Vector Workshop, Weather Studio, THROAT by Goaty, Aether, Espen Pro, GLITCHYARD and Sandbox in the pre-batch baseline; the Digital Art routes in this batch remove five of those gaps, leaving 12 current gates to be reconciled in the live categories rather than treating historical IDs as current.",
-    "HYPNOGRAFT, Pocket Universe, The Last Corridor, Unreliable Lift, Chromatic Fossils, Organic Errors, Faultline Portrait, Motion Residue and Negative Space have implementations and dedicated acceptance in the combined workflow. Exact-head CI is pending; do not report these batches as CI-verified until push and PR workflows pass."
+    "HYPNOGRAFT, Pocket Universe, The Last Corridor, Unreliable Lift, Chromatic Fossils, Organic Errors, Faultline Portrait, Motion Residue and Negative Space have implementations and dedicated acceptance in the combined workflow. Exact-head CI is pending; do not report these batches as CI-verified until push and PR workflows pass.",
+    "Superseding 14 December checkpoint: Color Lab, Composition Studio, Image Lab and Vector Workshop now have four dedicated 2.1 routes. Route coverage moves from 44/56 to 48/56, leaving eight primary experiences without dedicated routes. The fifteen nested workspace-mode IDs remain unchanged. Application source commit e9d1464834a6602df4ac80603f68bba42058652b includes the full four-studio migration; exact-head CI is pending."
   ],
   "routeCoverage": {
     "primaryExperiences": 56,
-    "dedicated2_1Routes": 44,
-    "remainingWithoutDedicatedRoute": 12,
+    "dedicated2_1Routes": 48,
+    "remainingWithoutDedicatedRoute": 8,
     "workspaceModes": 15,
-    "implementationHead": "d89a02a0995aca1bdd7bb9d541459f5ae8af2d2",
-    "verification": "Exact-head push and pull-request workflows were in progress. Implemented does not mean CI-verified."
+    "implementationHead": "e9d1464834a6602df4ac80603f68bba42058652b",
+    "verification": "Four parent creative studios have dedicated implementations and browser acceptance. Exact-head push and pull-request workflows are pending; do not mark this batch verified until both pass."
   }
 }
