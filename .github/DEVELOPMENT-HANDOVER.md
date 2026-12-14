@@ -1352,3 +1352,17 @@ The six-game dev browser matrix and the individual Stillwater desktop/phone acce
 Fresh exact-head push and pull-request workflows must pass after this commit before this batch is called CI-verified. Read the live PR head and Actions results rather than relying on older source-head runs. Do not mark the project 100% complete while the human/device, full legacy-data migration, security, rollback and deployment gates remain open.
 
 PR #56 remains open/unmerged. Do not merge or deploy this candidate. Production hosting and visitor data remain untouched.
+
+
+## 40. Homepage Expert catalogue count aligned to the ninth uploaded game — 14 December 2026
+
+The final catalogue review found five stale browser assertions in
+`verify-homepage-browser.mjs`: four Expert-mode total-card checks still
+expected 56 visible experiences and the Games filter expected 19. They now
+assert the current 57 primary experience total and 20 Games entries. This
+preserves the full interaction coverage (Expert reveal, category clear,
+filtered Games view and cross-category navigation); no test path was removed.
+
+The latest full exact-head push and pull-request workflows must include this
+test change before CI can be considered green. The live PR head is the source
+of truth for their status.

@@ -104,7 +104,7 @@ async function checkViewport(viewport){
  assert.equal(await page.locator('#homepage-settings').evaluate(element=>element.open),false,'Choosing Expert closes Settings.');
  assert.equal(await page.locator('#catalogue').isHidden(),false,
   'Explore more should reveal the full catalogue together with the extra discovery panels.');
- assert.equal(await page.locator('[data-experience-card]:visible').count(),56);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),57);
  assert.equal(await page.locator('[data-basic-only]').isVisible(),false,
   'Basic-only prompts should hide in Expert mode.');
 
@@ -125,12 +125,12 @@ async function checkViewport(viewport){
  await waitForCatalogue(page,true);
  await waitForExpertSections(page,true);
  assert.equal(await page.locator('#homepage-mode-advanced').getAttribute('aria-pressed'),'true');
- assert.equal(await page.locator('[data-experience-card]:visible').count(),56);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),57);
 
  await page.locator('[data-category-filter="games"]').click();
- assert.equal(await page.locator('[data-experience-card]:visible').count(),19);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),20);
  await page.locator('[data-category-filter="all"]').click();
- assert.equal(await page.locator('[data-experience-card]:visible').count(),56);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),57);
 
  await chooseLevel(page,'basic');
  await waitForCatalogue(page,false);
@@ -155,7 +155,7 @@ async function checkViewport(viewport){
 
  // Clear the previous category filter before testing a cross-category search.
  await page.locator('[data-category-filter="all"]').click();
- assert.equal(await page.locator('[data-experience-card]:visible').count(),56);
+ assert.equal(await page.locator('[data-experience-card]:visible').count(),57);
  await chooseLevel(page,'basic');
  await waitForCatalogue(page,false);
  const sidebarSearch=page.locator('#sidebar-search');
