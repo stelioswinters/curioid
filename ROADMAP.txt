@@ -1,0 +1,311 @@
+CURIOID 2.1 — MASTER ROADMAP TO 100%
+=====================================
+
+Last reviewed: 14 December 2026 (Europe/Athens)
+Repository: https://github.com/stelioswinters/curioid
+Active branch: rebuild/curioid-2.0-foundation
+Active PR: https://github.com/stelioswinters/curioid/pull/56
+Latest verified branch identity at review: 9dd91acc8b97e84a460838b626032f74ef39ce55
+Status: active rebuild candidate; not merged; not production-released.
+
+PURPOSE
+-------
+This is the working completion roadmap for CURIOID 2.1. Keep it current in
+every session. Work from the live repository and this roadmap, not from stale
+conversation summaries. Do not repeat completed work unless a new defect or
+requirement is demonstrated.
+
+COMPLETION ESTIMATE
+-------------------
+Overall planning estimate: approximately 70% complete; approximately 30%
+remains before the whole 2.1 rebuild can be declared finished and release-ready.
+
+This is a weighted project-readiness estimate, NOT a GitHub-reported metric and
+NOT the same as route coverage or the percentage of CI steps completed.
+Recalculate it when major gates change. Never mark the project 100% while any
+critical feature-parity, data-safety, CI, human/device, security, rollback or
+production-release gate remains open.
+
+Separate implementation metric:
+- Canonical catalogue: 56 primary experiences and 15 nested workspace modes.
+- Dedicated 2.1 routes: 55 of 56 primary experiences (about 98.2%).
+- sandbox-os is intentionally hosted inside Doors98 and must not become a
+  duplicate desktop. Its lack of a separate route is intentional, not missing
+  route work.
+- Route registration does not prove complete feature parity, data migration,
+  human acceptance or release readiness.
+
+CURRENT REPOSITORY / RELEASE POSITION
+-------------------------------------
+- PR #56 is the sole active rebuild PR, targeting main. It is open and
+  unmerged. Do not merge or deploy without completing the gates below and
+  explicit production authorization.
+- Live PR head at the last review: 9dd91acc8b97e84a460838b626032f74ef39ce55.
+  The PR description contains an older source SHA; always query the current
+  PR head before acting.
+- Latest exact-head push workflow: #49319635465.
+- Latest exact-head pull-request workflow: #49319649824.
+- At the last inspection, both workflows had 57 of 75 steps completed
+  successfully, one step in progress and 17 pending; no failed step had been
+  reported at that inspection. This is a snapshot, not a final pass. Recheck
+  both exact-head workflows at the start of every session.
+- The active workflow was exercising STRATUM V when last inspected. Many
+  additional app browser tests, responsive source/preview captures and release
+  artifact uploads were still pending.
+- Cloudflare Pages branch preview deployed successfully for commit 9dd91ac:
+  https://rebuild-curioid-2-0-foundati.curioid.pages.dev
+  A successful preview deployment is not a production release.
+- The development handover records main as an empty-tree checkpoint and the
+  last complete GitHub source snapshot as v0.1.625 at commit
+  4fb229efa31144272f51c03135b5de3475507421. Preserve and verify the recovery
+  source before any merge/cutover. Do not assume merging this PR into the
+  current main ref is safe until the baseline, target tree and rollback path
+  have been explicitly reconciled.
+- The recovered v0.1.628 source archive is checksum-verified: 135 files,
+  SHA-256
+  1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3.
+  It is a recovered candidate/archive, not itself a merged production release.
+- No production merge/deployment, DNS/Cloudflare configuration change, cache
+  purge or real visitor-data migration is claimed as completed.
+- The latest recorded automated Codex PR review could not complete because of
+  review/usage limits; no successful PR review submission was found. Arrange
+  an actual code and security review rather than treating that bot message as
+  an approval.
+
+WHAT IS ALREADY IMPLEMENTED / ESTABLISHED
+-----------------------------------------
+FOUNDATION
+[done/implemented] Astro/Vite static-shell foundation, catalogue/registry,
+  stable IDs and aliases, app lifecycle host, owner-isolated storage contracts,
+  IndexedDB and OPFS foundations, backup/restore foundations, responsive
+  homepage/controller work, service-worker transition/offline foundations,
+  release assembly and migration test infrastructure.
+[done/implemented] Canonical catalogue contains 56 primary experiences across
+  six categories and 15 nested workspace modes.
+[done/implemented] 55 primary experiences have dedicated 2.1 routes; Sandbox
+  remains intentionally hosted within Doors98.
+[done/implemented] Source-recovery and reconciliation work preserves the
+  original stable IDs and workspace-mode IDs. Aura Workbench was retired from
+  the active catalogue by user direction; its history/provenance remains
+  archived. Eight user-supplied standalone games bring the active primary
+  catalogue to 56.
+[done/implemented] DUO has a dedicated 2.1 route and its protected source
+  contains 78 games; legacy compatibility route/source remain available.
+
+MAJOR APPLICATION WORK ALREADY IMPLEMENTED
+[implemented; keep checking exact-head acceptance]
+- Doors98 and the first Sandbox hosted lifecycle/storage integration.
+- One-Button Ritual.
+- UMBRA standalone image-editor migration slice.
+- Echonoise plus THROAT integration, shared pronunciation ownership and
+  phrase handoff.
+- DUO 2.1 route, 78-game source transfer, profile migration and online pilot.
+- Food Foundry preview: 141 ingredients, 259 authored recipe pairs, Cookbook,
+  Pantry, Discovery Lab, Kitchen Market, six-service Expedition, Journal,
+  Shopping List, timer, Trash, preferences and portable recovery.
+- KINETA // HYPERION six-mode simulation and owner-scoped workspace.
+- Face Machine generator, sculptor, specimen storage and PNG export.
+- Dream Index original 28 locations, map/details, fragments, controls and
+  notebook migration/recovery.
+- Threshold infinite progression and profile persistence.
+- Museum of Almost Real Things and its 54-object collection.
+- Strange Archives worlds, Field Notes and Room 00-59.
+- Gravity Garden, Impossible Objects and Pendulum Choir.
+- Eight imported standalone games: The Liminal Vault, Resonance, Until 05:59,
+  The Quiet Wing, Tethered Void, Threshold, Pale Canopy and STRATUM V.
+- GLITCHYARD/DevToys 39-tool workbench route.
+- Weather Studio and Pixel Weather / Listening Room nested modes.
+- Aether route, vault and OPFS attachment/recovery foundation.
+- Pocket Universe, The Last Corridor, Unreliable Lift and five Digital Art
+  studios are represented in the implementation/migration work.
+- Creative studio modules include Color Lab, Composition Studio, Image Lab
+  and Vector Workshop.
+- Espen Pro has a 2.1 editor/project-storage slice; original top-level editor
+  remains the fallback while complete feature and physical capture parity
+  are pending.
+- Additional source, builds, scripts and per-app browser acceptance suites
+  are present in v2/.
+
+IMPORTANT: "implemented", "route exists", "CI passed on an earlier commit",
+"CI passed on current exact head", "human accepted", "merged" and "released"
+are different statuses. Never combine them.
+
+PRIORITY 1 — FINISH CURRENT EXACT-HEAD CI
+-----------------------------------------
+[ ] Recheck current PR #56 head SHA before using any workflow result.
+[ ] Wait for / inspect the exact-head push workflow and PR workflow separately.
+[ ] Require BOTH workflows to finish successfully on the same latest source
+    commit. A result from an older commit does not verify newer source.
+[ ] Inspect actual failing job/step logs if either fails. Fix the root cause,
+    do not weaken tests or hide failures, then rerun the appropriate workflow.
+[ ] Verify the completed suite includes all app-specific source contracts,
+    browser interactions, save/reload/migration checks, mobile layouts,
+    reduced-motion behavior, build/assembly, responsive screenshots and
+    artifact uploads.
+[ ] Record final run IDs, exact source SHA, step counts, pass/fail counts and
+    artifact links here after both workflows succeed.
+
+The last observed workflow queue still included app checks such as Face
+Machine, KINETA, Threshold, imported-game bundle, Pale Canopy, STRATUM V,
+Spark Palace, Borrowed Gravity, Room Remembers, Curioids, Chroma Loom,
+HYPNOGRAFT, Pocket Universe / The Last Corridor / Unreliable Lift, Digital
+Art and creative-studio routes, GLITCHYARD, Espen Pro, four-viewport source
+and preview comparison, and combined-release artifact uploads. Recheck the
+live workflow rather than assuming this list is still pending.
+
+PRIORITY 2 — CLOSE APP FEATURE-PARITY AND ACCEPTANCE GAPS
+--------------------------------------------------------
+[ ] DUO: confirm all 78 games, profile continuity, all supported game-specific
+    state transforms, compatibility behavior, online invitation/session
+    recovery/reconnect and 390px mobile layout. Automated browser coverage
+    must pass on the current exact head.
+[ ] DUO: complete real two-physically-separate-device invitation, gameplay and
+    reconnect testing, including at least one adverse network.
+[ ] Doors98/Sandbox: complete legacy program library, room/key system,
+    Downloads integration and v86 Virtual PC parity. Keep Sandbox hosted
+    inside Doors98; do not create a second OS shell.
+[ ] Espen Pro: finish complete legacy editor feature parity and media/export
+    edge cases. Verify physical browser screen and webcam permission, capture,
+    codec support and hardware behavior. Keep the original top-level route
+    available until acceptance; capture must not be hidden inside an iframe.
+[ ] Food Foundry: run human balance, enjoyment and progression playtesting
+    for Discovery, Pantry, Market and Expedition; verify rewards and permanent
+    discovery behavior remain understandable and fair.
+[ ] Spark Palace: human review of House Chips reward balance, retention,
+    replay incentives and Daily Spark behavior.
+[ ] Aether: finish any remaining source/feature ownership and workspace/
+    attachment parity decisions; test portable recovery and user-controlled
+    file reconnection.
+[ ] THROAT / Echonoise: confirm full voice, lexicon, pronunciation ownership,
+    direct handoff, recording and export behavior against the original.
+[ ] GLITCHYARD: verify all 39 original tools and keyboard/mobile behavior on
+    current exact-head CI.
+[ ] Review every other migrated experience against original source behavior,
+    stable ID, aliases, parent/nested mode relationships, saves, import/export,
+    keyboard/touch controls and original-route fallback. Do not treat route
+    count as parity.
+
+PRIORITY 3 — COMPLETE SAFE LEGACY DATA MIGRATION
+------------------------------------------------
+The current storage layer is a read-only, owner-labelled legacy preflight and
+isolated workspace foundation. It is NOT a universal v1-to-2.1 visitor-data
+migration runner.
+
+[ ] Complete the app-by-app localStorage key inventory and mapping matrix.
+[ ] Audit dynamic IndexedDB databases created by extension packages/modules.
+[ ] Complete per-app / per-game schema mapping, especially DUO game sub-schemas.
+[ ] Inventory complete OPFS paths and owner-to-file relationships.
+[ ] Verify Blob, binary asset, file-handle and directory-handle boundaries for
+    Browser Vault, Desktop files, Exchange, UMBRA, Espen Pro and other owners.
+[ ] Add bounded, versioned, app-specific transforms with representative
+    fixtures, validation and destination read-back checks.
+[ ] Verify conflict handling, malformed/corrupt record recovery, rollback,
+    interrupted transfer and restart behavior.
+[ ] Keep old source keys/databases intact until an explicit per-app acceptance
+    switches ownership. Copy first, verify the destination, preserve fallback.
+[ ] Browser-bound permissions, directory handles and trust grants must be
+    reconnected / re-authorized by the user. Never blindly copy trust or
+    permission grants.
+[ ] Do not access, move, clear or rewrite real visitor data as automated CI.
+    Use synthetic data for tests and require explicit owner/user consent for
+    any real migration.
+
+Known remaining inventory gaps include dynamic extension databases, complete
+DUO sub-schema transforms/read-back fixtures, full OPFS directory/filename
+maps, Blob/file-handle boundaries, the full app-by-app localStorage matrix
+and per-app versioned transforms.
+
+PRIORITY 4 — HUMAN, PHYSICAL-DEVICE AND ACCESSIBILITY QA
+-------------------------------------------------------
+[ ] Human visual review of source vs 2.1 preview across desktop, laptop,
+    tablet and phone. Screenshot automation is not aesthetic acceptance.
+[ ] Test actual phones and tablets: touch targets, orientation, keyboard,
+    safe-area behavior, viewport changes and real resource constraints.
+[ ] Cross-app keyboard navigation and focus management.
+[ ] Screen-reader names/announcements and interaction.
+[ ] Zoom, contrast, reduced motion and responsive content.
+[ ] Low-end device performance, memory retention, canvas load, app open/close,
+    resource disposal and repeated navigation.
+[ ] Human playtesting: Food Foundry balance/enjoyment, Spark Palace reward
+    balance/retention, DUO multiplayer usability and any other experience
+    requiring subjective acceptance.
+[ ] Espen Pro real screen/camera permission and media-capture review.
+[ ] Document accepted limitations and any genuinely unsupported device/browser
+    cases; do not silently mark them passed.
+
+PRIORITY 5 — SECURITY, BACKUP, OFFLINE AND RELEASE ENGINEERING
+-------------------------------------------------------------
+[ ] Full-site backup/restore with populated synthetic records.
+[ ] Malformed archive and tampered payload rejection.
+[ ] Interrupted restore, restart, recovery journal and rollback.
+[ ] Offline scope, service-worker update, same-path transition and multi-tab
+    behavior.
+[ ] CSP, SRI, imported files, local asset handling and ownership boundaries.
+[ ] Hosting path, response headers, cache metadata, custom domain and live
+    delivery verification. A branch preview does not prove production headers.
+[ ] Verify reproducible production build from the exact accepted source commit.
+[ ] Produce complete source/release ZIP and matching SHA-256 checksum from
+    that exact accepted commit.
+[ ] Verify the rollback source and rollback procedure before any cutover.
+[ ] Complete independent/manual code and security review; the recorded Codex
+    review did not complete and is not an approval.
+
+PRIORITY 6 — MERGE, DEPLOY AND FINAL ACCEPTANCE
+----------------------------------------------
+[ ] Reconcile the current main tree, deployment source and protected recovery
+    baseline before merging. The handover records main as an empty-tree
+    checkpoint; do not merge blindly or discard the v0.1.625 recovery source.
+[ ] Confirm PR #56 contains the complete accepted source and documentation.
+[ ] Ensure every mandatory CI, app parity, data migration, human/device,
+    accessibility, security, backup and rollback gate is closed.
+[ ] Obtain explicit production authorization.
+[ ] Merge/cut over using the verified release procedure only after the
+    baseline/rollback check.
+[ ] Deploy the exact accepted artifact.
+[ ] Verify the live custom domain, all routes, assets, worker/cache behavior,
+    response headers, offline behavior and critical application workflows.
+[ ] Monitor for regressions and confirm rollback remains available.
+[ ] Record final commit, deployed artifact checksum, test evidence, deployment
+    verification and release date.
+[ ] Only then declare CURIOID 2.1 = 100% COMPLETE.
+
+DEFINITION OF 100%
+------------------
+CURIOID 2.1 is 100% complete only when ALL are true:
+1. Every active catalogue experience has accepted functionality/feature parity;
+   intentional hosted experiences have a verified host mapping.
+2. Every supported legacy data owner has a documented inventory, safe
+   migration/read-back test, recovery path and explicit ownership decision.
+3. Both required GitHub Actions workflows pass on the exact final commit.
+4. App-specific browser, responsive, storage, offline and release-assembly
+   acceptance passes.
+5. Human visual/product tests and applicable physical-device, accessibility,
+   performance and hardware checks are accepted.
+6. Security, CSP/SRI, backup/restore, rollback, hosting and release artifact
+   checks pass.
+7. The correct production baseline and recovery path are reconciled, the
+   authorized artifact is deployed, and live-site verification passes.
+
+SESSION CONTINUATION — COPY THIS SENTENCE
+-----------------------------------------
+"Continue CURIOID 2.1 to 100% from ROADMAP.txt and .github/DEVELOPMENT-HANDOVER.md on branch rebuild/curioid-2.0-foundation; first verify the live PR head and exact-head CI, resume the highest-priority unfinished item without repeating accepted work, preserve all IDs/data/legacy fallbacks, update this roadmap after each batch, and do not declare completion until every feature, migration, test, human/device, security, rollback and authorized production-release gate is verified."
+
+SESSION RULES
+-------------
+- New session: read this roadmap and current GitHub handover first; verify live
+  branch/PR/head/workflows; then continue from the highest-priority open item.
+- Continue session: use the already-established context, but still verify the
+  latest commit and CI before relying on earlier test results.
+- Frozen/interrupted session: resume from the latest committed checkpoint;
+  inspect uncommitted/current branch state and CI first; do not restart already
+  accepted work or assume the frozen snapshot is still the branch head.
+- Do the work, not just analysis/status narration. Prefer one coherent
+  implementation batch, focused tests and full exact-head CI.
+- Preserve stable IDs, original routes, user data, save owners, source files
+  and rollback material. Do not weaken assertions to make CI green.
+- Distinguish implemented, exact-head CI-verified, human-accepted,
+  physical-device-accepted, merged, preview-deployed and production-deployed.
+- After every batch, update this file with date, exact commit SHA, completed
+  work, exact verification evidence, remaining blockers and next action.
+- Never alter production hosting, DNS, Cloudflare settings, caches or visitor
+  data without explicit authorization.
