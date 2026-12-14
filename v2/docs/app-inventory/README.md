@@ -2,7 +2,7 @@
 
 `src/data/experiences/*.json` is the canonical primary catalogue for the 2.0 shell. `src/data/workspace-modes.json` is the canonical nested-mode registry. `src/data/categories.json` defines the six discovery categories.
 
-The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the 14 December checkpoint, 52 primary experiences have registered 2.1 routes, including the Food Foundry private preview; four remain without standalone route ownership or intentionally stay hosted. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
+The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. The current canonical route audit records 55 registered 2.1 routes for 56 primary experiences. `sandbox-os` is the sole entry without its own `v2Path` because it is intentionally hosted inside Doors98; it is not a missing migration. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
 
 Do not rename an ID, change an old route, duplicate an experience or remove a nested mode without reviewing route compatibility, storage ownership and the source application. Category placement is discovery metadata only. Primary apps are counted once. Nested modes are counted separately.
 
@@ -158,14 +158,14 @@ Food Foundry is now registered in the canonical Games catalogue under its unchan
 The route exposes the existing 141-ingredient Discovery Lab, 259 authored recipe pairs, six-service Expedition, Cookbook, Kitchen Market, Journal, Shopping List, timer, Trashcan, local preferences and portable recovery import/export. Legacy localStorage values remain read-only migration sources; new Cookbook, Expedition, preferences and restore-journal data stay inside the `food-alchemy/workspace` owner namespace.
 
 The source-contract and Chromium browser suites exercise legacy data preservation, desktop settings, discovery, authored recipes, recipe search, trash recovery, separate Expedition rewards, backup validation, interrupted-restore recovery and phone layout. The remaining release gate is human balance and enjoyment playtesting. Route registration is not a declaration of final release acceptance.
-## Remaining route ownership gaps
+## Route coverage and ownership — 14 December 2026
 
-The canonical catalogue audit finds seven entries without a registered standalone `v2Path`:
+The current canonical registry contains 56 primary experiences and 15 nested workspace modes. Fifty-five primary experiences have dedicated 2.1 routes. The only primary entry without a standalone `v2Path` is `sandbox-os`, intentionally hosted within Doors98 at `/curioid/apps/doors98/?workspace=sandbox-os`. Do not create a second desktop shell for Sandbox.
 
-- `duo`: the main 75-game collection still launches through its established route; the existing DUO Side Room is a separate Field Notes-linked experience, not a replacement for the main games collection.
-- `food-alchemy`: Food Foundry already has a 2.1 feature-preview page at `/curioid/apps/food-foundry/`; the canonical catalogue entry still needs route ownership and release-readiness reconciliation.
-- `aether-os`: its 2.1 standalone or hosted placement still needs to be resolved against the Sandbox/creative-workspace architecture.
-- `espen-pro`: a 2.1 page exists at `/curioid/apps/espen-pro/`, but the catalogue still points to the established `espen-pro.html` path. Preserve top-level browser capture permissions when registering it.
-- `sandbox-os`: intentionally hosted within Doors98. Keep its explicit host mapping and do not create a second desktop shell.
+DUO now has its own 2.1 route at `/curioid/apps/duo/` and retains all 78 games from the protected source. The 2.1 build packages the original first-party modules and keeps `duo.html` as a compatibility route. Its full 78-game migration, profile continuity, online-session recovery and phone-layout acceptance remain release gates until the exact-head CI workflows pass.
 
-Food Foundry and Espen Pro remain route-ownership candidates because their 2.1 page files already exist. Verify feature readiness and required browser permissions before registering them as dedicated 2.1 routes. Sandbox remains a hosted workspace, not a separate route migration.
+Food Foundry (`food-alchemy`), Aether (`aether-os`), Espen Pro (`espen-pro`), THROAT (`throat-lab`) and GLITCHYARD/DevToys (`devtoys`) have registered 2.1 catalogue destinations. Route registration does not by itself mean final product acceptance: Food Foundry still needs human balance/enjoyment review, and Espen Pro still needs physical camera/screen-capture permission review.
+
+The active catalogue retains 48 of the recovered v0.1.628 original experiences and eight user-supplied standalone games. Aura Workbench is deliberately retired from the active catalogue by user direction; its source identity and provenance remain archived. The original catalogue IDs and nested workspace-mode identities are preserved.
+
+The 2.1 storage layer is a read-only legacy preflight and owner-isolated workspace foundation, not a universal 1.0 data migration runner. The remaining audited gaps include all DUO game-specific keys, dynamic databases inside extension packages, full OPFS inventories, Blob/file-handle boundaries, the complete app-by-app localStorage migration matrix, and app-specific versioned transforms/read-back acceptance. Browser-bound handles and trust grants need user-driven reconnection/re-authorization rather than blind copying. The old source remains available as a compatibility fallback until each feature family passes its own parity and data-ownership acceptance.
