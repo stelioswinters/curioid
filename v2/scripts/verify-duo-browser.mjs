@@ -16,7 +16,7 @@ try {
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
-    if (response.status() >= 400 && /\/apps\/duo\/|\/assets\/curioid-ui-foundation\.css/.test(response.url())) {
+    if (response.status() >= 400 && /\/apps\/duo\/|\/assets\/(?:curioid-ui-foundation|duo-2\.1-(?:base|overrides))\.css/.test(response.url())) {
       failedAssets.push(response.status() + ' ' + response.url());
     }
   });
@@ -39,18 +39,36 @@ try {
   const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200, 'The new top-level DUO 2.1 route must return HTTP 200.');
   await page.waitForFunction(() => window.DUO?.games?.length === 78 && document.querySelectorAll('#catalog .game-card').length === 78, null, { timeout: 30000 });
-  await page.waitForFunction(() => {
+  await page.waitForFunction(() =>
+    document.querySelector('#qaModal') && document.querySelector('#qaReport'),
+    null,
+    { timeout: 10000 }
+  );
+  const qaStyleState = await page.evaluate(() => {
     const backdrop = document.querySelector('#qaModal');
     const report = document.querySelector('#qaReport');
-    if (!backdrop || !report) return false;
     const backdropStyle = getComputedStyle(backdrop);
     const reportStyle = getComputedStyle(report);
-    return getComputedStyle(document.body).margin === '0px' &&
-      backdropStyle.position === 'fixed' &&
-      backdropStyle.display === 'none' &&
-      reportStyle.whiteSpace === 'pre-wrap' &&
-      reportStyle.overflowWrap === 'anywhere';
-  }, null, { timeout: 10000 });
+    return {
+      bodyMargin: getComputedStyle(document.body).margin,
+      backdropPosition: backdropStyle.position,
+      backdropDisplay: backdropStyle.display,
+      reportWhiteSpace: reportStyle.whiteSpace,
+      reportOverflowWrap: reportStyle.overflowWrap,
+      stylesheets: [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => ({
+        href: link.href,
+        loaded: Boolean(link.sheet),
+        integrity: link.integrity,
+      })).filter(link => /duo-2\\.1-/.test(link.href)),
+      styleSheetCount: document.styleSheets.length,
+    };
+  });
+  assert.equal(qaStyleState.bodyMargin, '0px', JSON.stringify(qaStyleState));
+  assert.equal(qaStyleState.backdropPosition, 'fixed', JSON.stringify(qaStyleState));
+  assert.equal(qaStyleState.backdropDisplay, 'none', JSON.stringify(qaStyleState));
+  assert.equal(qaStyleState.reportWhiteSpace, 'pre-wrap', JSON.stringify(qaStyleState));
+  assert.equal(qaStyleState.reportOverflowWrap, 'anywhere', JSON.stringify(qaStyleState));
+  assert.deepEqual(failedAssets, [], 'DUO assets failed to load: ' + JSON.stringify(failedAssets));
   assert.deepEqual(
     await page.evaluate(() => [...document.styleSheets]
       .map(sheet => sheet.href || '')
