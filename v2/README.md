@@ -166,3 +166,17 @@ request microphone access or load remote runtime assets.
 
 The active catalogue now contains 56 primary experiences and 19 Games.
 STRATUM V is not featured, preserving the existing featured turns.
+
+
+## Current 2.1 migration coverage
+
+The canonical catalogue contains 56 primary experiences and 15 nested modes.
+44 primary experiences now have dedicated 2.1 routes. Recent source-backed
+batches added HYPNOGRAFT, Pocket Universe, The Last Corridor, Unreliable Lift,
+Chromatic Fossils, Organic Errors, Faultline Portrait, Motion Residue and
+Negative Space. The original engines remain protected and the new runtimes
+are isolated from the large legacy Projects Core.
+
+The exact-head verification state is pending on the current implementation.
+See `.github/DEVELOPMENT-HANDOVER.md` for ownership contracts, acceptance
+coverage and the next priority. PR #56 remains open and unmerged.
