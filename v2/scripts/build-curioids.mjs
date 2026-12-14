@@ -62,7 +62,11 @@ for (const assetPath of files) {
     'Unsafe Curioids output path: ' + assetPath);
   const source = await readFile(sourcePath);
   if (assetPath !== 'curioids.html') {
-    verifyIntegrity(assetPath, source, findReferenceTag(assetPath));
+    const referenceTag = findReferenceTag(assetPath);
+    // Images referenced from inline CSS have no script/link integrity tag.
+    // They are still required by the source-reference inventory below and
+    // are copied byte-for-byte; verify SRI/cache hashes when a tag exists.
+    if (referenceTag) verifyIntegrity(assetPath, source, referenceTag);
   }
   await mkdir(dirname(targetPath), { recursive: true });
   await copyFile(sourcePath, targetPath);
