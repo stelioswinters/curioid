@@ -330,3 +330,43 @@ Verification status at the time of this checkpoint:
 Still open: all human/product playtests; real separate-device DUO invitation/gameplay/adverse-network reconnect; remaining DUO game-specific snapshot compatibility; the full per-app legacy storage matrix and dynamic database/OPFS inventory; Sandbox/Doors98 and Espen Pro parity/hardware capture; accessibility/physical-device/performance review; full backup/restore, offline/update, CSP/security, independent review, rollback, production baseline reconciliation, authorization and live deployment verification.
 
 No merge, production deployment, DNS/hosting change, cache purge or real visitor-data operation has been performed.
+
+
+## SESSION CHECKPOINT — 14 DECEMBER 2026: CREATIVE STUDIOS WORKSPACE TAB FIX
+---------------------------------------------------------------------
+Implementation commit: 50ee17bfba855ebe19dc84bb7815fd5de732e653
+Branch: rebuild/curioid-2.0-foundation
+PR: #56, open and unmerged. main and production remain unchanged.
+
+The exact-head push and pull-request workflows on e76a2cf both failed at
+Creative Studios browser acceptance, step 67. The actual Chromium log showed
+that Color Lab never mounted because curioidBindWorkspace selected the mode
+tab collection with the single-element query helper ($), then called
+forEach/find/filter on that Element. Changed the selector to the existing
+array helper ($$), preserving the existing tab iteration, keyboard navigation,
+selection and activation behavior. Added a static source regression assertion
+requiring the array helper. No original Creative Studios source/style bytes,
+route IDs, nested mode IDs, preference keys, image asset stores, user data or
+legacy fallbacks changed.
+
+The DUO browser acceptance in the same PR run passed: all 78 game entries,
+initial game snapshot round-trips/rules audit, legacy profile alias/stat
+merging, history, saved match, best-of series, Arcade Night, daily challenge,
+shared legacy-route storage, invitation URL and phone layout. The broader
+per-game legacy save/snapshot schema inventory remains open; this pass does
+not close that roadmap item or the separate two-device network gate.
+
+Exact-head verification for 50ee17bfba855ebe19dc84bb7815fd5de732e653:
+- Push workflow #49336101304: in progress at checkpoint preparation.
+- Pull-request workflow: not yet reported for this new head at checkpoint
+  preparation. Require both triggers to complete successfully on this exact
+  source commit before calling the correction CI-verified.
+- Failed predecessor evidence: push #49334588705 and PR #49334607453, both
+  failed at step 67 with the same tabs.forEach runtime error on e76a2cf.
+
+Implemented: runtime correction and static regression guard committed.
+CI verified: pending both exact-head workflows.
+Next action: finish both exact-head workflows, fix only any concrete failure,
+then continue DUO per-game snapshot compatibility and the remaining human,
+physical-device, data migration, security, rollback and release gates.
+Do not merge or deploy. Keep main, hosting and visitor data untouched.

@@ -999,3 +999,42 @@ The browser test assertion for Aether's legacy fixture was aligned with the actu
 **Next priority:** inspect both exact-head workflow results and fix only concrete failures; then continue DUO per-game snapshot compatibility and the remaining physical two-device reconnect gate. Preserve the open distinction between implemented, automated-test verified, human accepted, physical-device accepted and released.
 
 No merge, production deployment, hosting/DNS change or visitor-data migration was performed.
+
+
+## 30. Creative Studios workspace tab runtime fix — 14 December 2026
+
+**Implementation source commit:** `50ee17bfba855ebe19dc84bb7815fd5de732e653`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** #56, open and unmerged.
+
+The exact-head Creative Studios browser check exposed a runtime error on the
+Color Lab route: `tabs.forEach is not a function`. The workspace binder used
+the single-element `$` query helper for a collection that it iterates, finds
+and filters. It now uses the existing array-returning `$$` helper. The static
+Creative Studios verifier pins this collection contract so the mismatch is
+caught before browser acceptance. Existing workspace selection, keyboard
+navigation, persistence, original assets, IDs and data ownership are retained.
+
+Both predecessor workflows on `e76a2cf1247ac84e269cc1c5d2185992c956db55`
+failed at step 67 with this same real runtime defect:
+- Push #49334588705.
+- Pull request #49334607453.
+
+The DUO Chromium gate in the PR run passed all 78 games and the existing rules
+and initial snapshot round-trip audit, alongside synthetic legacy profile
+migration and read-back, alias/stat merges, history, saved match, best-of,
+Arcade Night, daily challenge, old-route storage continuity, invitation URL
+and phone layout. Complete per-game legacy save/snapshot mapping and physical
+two-device adverse-network acceptance remain open.
+
+**Exact-head verification for implementation commit 50ee17bfba855ebe19dc84bb7815fd5de732e653:**
+- Push #49336101304: in progress when documented.
+- Pull-request run: not yet returned for this new head when documented.
+- Do not mark the fix verified until both required workflows pass on the same
+  latest source commit. Any docs-only follow-up commit also supersedes this
+  exact-head evidence and requires a fresh check.
+
+**Next priority:** complete exact-head CI on the latest branch tip, fix any
+specific failure, then resume DUO per-game snapshot compatibility and the
+remaining acceptance/data/security/release gates. No merge, production
+release, hosting change or visitor-data operation has been performed.
