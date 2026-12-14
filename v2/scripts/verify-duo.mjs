@@ -80,8 +80,21 @@ const lexiconAsset = await readLegacy('apps/audio/vocal-lexicon.js');
 const lexiconData = await readLegacy('data/audio/vocal-lexicon-data.json');
 assert.ok(lexiconAsset.length > 0, 'The protected offline vocal lexicon script is missing.');
 assert.ok(lexiconData.length > 0, 'The protected offline vocal lexicon data file is missing.');
-assert.ok(lexiconAsset.toString('utf8').includes("const DATA_FILE = 'data/audio/vocal-lexicon-data.json';"),
+const lexiconSource = lexiconAsset.toString('utf8');
+assert.ok(lexiconSource.includes("const DATA_FILE = 'data/audio/vocal-lexicon-data.json';"),
   'The vocal lexicon data path changed; review the explicit standalone base URL before migrating.');
+const declaredScriptSri = sourceWordGames.match(/const LEXICON_SRI = '([^']+)'/)?.[1];
+const actualScriptSri = 'sha384-' + createHash('sha384').update(lexiconAsset).digest('base64');
+assert.equal(declaredScriptSri, actualScriptSri,
+  'The protected DUO word-game adapter must pin the exact current vocal-lexicon.js source.');
+const declaredDataSha256 = lexiconSource.match(/const DATA_SHA256 = '([a-f0-9]{64})'/)?.[1];
+const declaredDataSri = lexiconSource.match(/const DATA_SRI = '(sha256-[^']+)'/)?.[1];
+const actualDataSha256 = createHash('sha256').update(lexiconData).digest('hex');
+const actualDataSri = 'sha256-' + createHash('sha256').update(lexiconData).digest('base64');
+assert.equal(declaredDataSha256, actualDataSha256,
+  'The protected vocal-lexicon data SHA-256 must match the shipped JSON asset.');
+assert.equal(declaredDataSri, actualDataSri,
+  'The protected vocal-lexicon data SRI must match the shipped JSON asset.');
 const routeBase = 'https://example.test/curioid/apps/duo/';
 const resolvedLexiconData = new URL('data/audio/vocal-lexicon-data.json',
   new URL('../../', routeBase)).href;

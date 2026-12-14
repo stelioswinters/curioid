@@ -157,7 +157,17 @@ try {
     serviceWorkers: 'block',
   });
   const auditPage = await auditContext.newPage();
-  auditPage.on('pageerror', error => errors.push('QA: ' + error.message));
+  auditPage.on('pageerror', error => errors.push('QA page error: ' + error.message));
+  auditPage.on('console', message => {
+    if (message.type() === 'error' && /vocal-lexicon|CURIOID_WORD|integrity|data\/audio/i.test(message.text())) {
+      errors.push('QA console: ' + message.text());
+    }
+  });
+  auditPage.on('requestfailed', request => {
+    if (/vocal-lexicon|data\/audio/.test(request.url())) {
+      failedAssets.push('REQUEST FAILED ' + request.url() + ' ' + (request.failure()?.errorText || 'unknown failure'));
+    }
+  });
   auditPage.on('response', response => {
     if (response.status() >= 400 && /\/apps\/audio\/vocal-lexicon\.js|\/data\/audio\/vocal-lexicon-data\.json/.test(response.url())) {
       failedAssets.push(response.status() + ' ' + response.url());
@@ -169,10 +179,22 @@ try {
   const audit = await auditPage.evaluate(async () =>
     window.__DUO_TEST__.runRulesAudit({ runs: 1, interactions: 2, seed: 0xD01320 })
   );
+  const wordDiagnostics = await auditPage.evaluate(() => ({
+    hasWordIntelligence: !!window.CURIOID_WORD_INTELLIGENCE,
+    readyType: typeof window.CURIOID_WORD_DATA_READY,
+    dataError: window.CURIOID_WORD_DATA_ERROR || null,
+    assetBase: window.CURIOID_PROJECT_ASSET_BASE_URL || null,
+    lexiconScripts: [...document.scripts].map(script => script.src).filter(src => /vocal-lexicon/.test(src)),
+  }));
   assert.equal(audit.summary.registered, 78, 'The original QA harness did not enumerate all 78 games.');
   assert.equal(audit.summary.total, 78, 'The original QA harness did not test all 78 games.');
   assert.equal(audit.summary.failed, 0, 'At least one original DUO game failed its mount/action/snapshot QA: ' +
-    JSON.stringify(audit.games.filter(game => game.status !== 'PASS').map(game => ({ id: game.id, errors: game.errors }))));
+    JSON.stringify({
+      failures: audit.games.filter(game => game.status !== 'PASS').map(game => ({ id: game.id, errors: game.errors })),
+      wordDiagnostics,
+      failedAssets,
+      errors,
+    }));
   assert.equal(audit.coreRules.failed, 0, 'DUO core strategy rules failed: ' +
     JSON.stringify(audit.coreRules.checks.filter(check => !check.passed)));
   assert.equal(audit.games.filter(game => game.status === 'PASS').length, 78);
