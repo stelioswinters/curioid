@@ -13,7 +13,7 @@ async function openApp(context,id) {
  await page.waitForFunction(()=>{
   const iframe=document.querySelector('.game-frame-window iframe');
   const doc=iframe?.contentDocument;
-  return Boolean(doc&&(doc.readyState==='complete'||['ready','error'].includes(doc.documentElement?.dataset?.digitalArtState)));
+  return Boolean(doc&&['ready','error'].includes(doc.documentElement?.dataset?.digitalArtState));
  },null,{timeout:30000});
  const frame=page.frames().find(item=>new URL(item.url()).pathname.endsWith('/games/digital-art/index.html'));
  assert.ok(frame,id+' did not load from the scoped Digital Art package.');
