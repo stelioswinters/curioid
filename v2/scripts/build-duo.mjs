@@ -119,7 +119,8 @@ assert.notEqual(newScriptHash, oldScriptHash, 'The route-relative script rewrite
 migratedHtml = migratedHtml.replace('sha256-' + oldScriptHash, 'sha256-' + newScriptHash);
 const migratedCsp = migratedHtml.match(/<meta\b[^>]*http-equiv=["']Content-Security-Policy["'][^>]*content=["']([^"']*)["'][^>]*>/i);
 assert.ok(migratedCsp?.[1].includes('sha256-' + newScriptHash), 'The migrated document CSP does not authorize its exact inline script.');
-assert.ok(migratedHtml.includes('href="../../assets/curioid-ui-foundation.css"'));
+assert.ok(!migratedHtml.includes('href="../../assets/curioid-ui-foundation.css"'),
+  'The shared foundation sheet is now emitted as a native Astro head link.');
 assert.ok(migratedHtml.includes('content="apps/duo/index.html"'));
 assert.equal((migratedHtml.match(/<iframe\b/gi) || []).length, 0, 'DUO must stay a top-level document, not an embedded legacy frame.');
 
