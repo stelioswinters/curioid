@@ -895,3 +895,26 @@ The 14 December catalogue now has 49 entries with standalone `v2Path` declaratio
 Food Foundry and Espen Pro are the first route-ownership candidates because their 2.1 page files already exist. Verify feature readiness, user-data continuity and browser permissions before registering them as dedicated 2.1 routes. The count of 49 is based on the canonical standalone `v2Path` declarations, not the number of page files in the route tree.
 
 Browser acceptance setup was corrected in commit `92805d83bb306920c31fbf5c6b318e85ffce7596` to open Image Lab's intentionally collapsed asset shelf before exercising asset inspection, thumbnail creation and import. The application source commit remains `e9d1464834a6602df4ac80603f68bba42058652b`.
+
+
+## 25. 14 December 2026 session checkpoint: Unreliable Lift acceptance correction
+
+**Implementation source commit:** `275293054ca494566d9ef57bf75314a51e58f77f`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged.
+
+The preceding exact-head CI run on `31dc5fbba9fb36c611c52765b1a9832ca9bef69a` failed in the combined Tiny Games browser acceptance at `v2/scripts/verify-tiny-games-browser.mjs:110`. The Unreliable Lift implementation correctly reports `PASSENGER ON BOARD` after the pickup-floor arrival, but the test incorrectly waited for `READY`. The test now waits for the actual passenger-on-board state before checking the destination and delivery flow. No gameplay code, stable IDs, storage keys or visitor data were changed.
+
+The correction is committed as `275293054ca494566d9ef57bf75314a51e58f77f`. Exact-head workflows are running on this source commit:
+
+- Push workflow [49234767022](https://github.com/stelioswinters/curioid/actions/runs/49234767022): in progress at checkpoint time.
+- Pull-request workflow [49234775582](https://github.com/stelioswinters/curioid/actions/runs/49234775582): in progress at checkpoint time.
+- Previous failure evidence: PR workflow [49233390144](https://github.com/stelioswinters/curioid/actions/runs/49233390144), step 63, Pocket Universe / The Last Corridor / Unreliable Lift browser acceptance. The timeout was the incorrect pickup-state assertion described above.
+
+**Implemented:** acceptance assertion corrected and committed.  
+**Verified:** not yet. Both new exact-head workflows must finish successfully before this batch is marked CI-verified.  
+**Not claimed:** human playtesting, physical-device review, final release readiness, merge or production deployment.
+
+**Next priority:** finish the exact-head push and PR workflows on the corrected source. Fix only any concrete remaining failure. Then continue the canonical seven-route ownership audit: DUO, Food Foundry, THROAT, Aether, Espen Pro, GLITCHYARD and the intentionally Doors98-hosted Sandbox. Preserve the existing reasons for withholding route ownership until feature parity, data continuity and browser permission requirements are satisfied. Do not create a duplicate Sandbox desktop.
+
+PR #56 remains open and unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, production deployment, hosting change or visitor-data operation has been performed.
