@@ -23,7 +23,7 @@ const EXPLICIT_FILE_RECONCILIATIONS = new Map([
 
 function gitBlobSha(bytes) {
   return createHash('sha1')
-    .update(Buffer.from('blob ' + bytes.length + '\\0'))
+    .update(Buffer.from('blob ' + bytes.length + '\0'))
     .update(bytes)
     .digest('hex');
 }
