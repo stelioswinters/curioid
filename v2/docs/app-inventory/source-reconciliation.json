@@ -922,14 +922,15 @@
     "The canonical registry contains 56 primary experiences and 15 nested workspace modes: stories=5, web-experiments=7, games=19, digital-art=12, listen=4, creative-workspaces=9.",
     "44 of 56 primary experiences now have dedicated 2.1 routes. The remaining 12 are DUO, Food Foundry, Color Lab, Composition Studio, Image Lab, Faultline Portrait, Texture Press, Motion Residue, Negative Space Department, Organic Errors, Vector Workshop, Weather Studio, THROAT by Goaty, Aether, Espen Pro, GLITCHYARD and Sandbox in the pre-batch baseline; the Digital Art routes in this batch remove five of those gaps, leaving 12 current gates to be reconciled in the live categories rather than treating historical IDs as current.",
     "HYPNOGRAFT, Pocket Universe, The Last Corridor, Unreliable Lift, Chromatic Fossils, Organic Errors, Faultline Portrait, Motion Residue and Negative Space have implementations and dedicated acceptance in the combined workflow. Exact-head CI is pending; do not report these batches as CI-verified until push and PR workflows pass.",
-    "Superseding 14 December checkpoint: Color Lab, Composition Studio, Image Lab and Vector Workshop now have four dedicated 2.1 routes. Route coverage moves from 44/56 to 48/56, leaving eight primary experiences without dedicated routes. The fifteen nested workspace-mode IDs remain unchanged. Application source commit e9d1464834a6602df4ac80603f68bba42058652b includes the full four-studio migration; exact-head CI is pending."
+    "Superseding 14 December checkpoint: Color Lab, Composition Studio, Image Lab and Vector Workshop now have four dedicated 2.1 routes. Route coverage moves from 44/56 to 49/56, leaving seven catalogue entries without dedicated routes. The fifteen nested workspace-mode IDs remain unchanged. Application source commit e9d1464834a6602df4ac80603f68bba42058652b includes the full four-studio migration; exact-head CI is pending.",
+    "Canonical route audit on 14 December: 49 of 56 primary catalogue entries have a registered standalone v2Path. Seven entries remain without standalone v2Path: duo, food-alchemy, throat-lab, aether-os, espen-pro, devtoys and sandbox-os. Sandbox is intentionally hosted inside Doors98, so the remaining work is not seven independent new desktop routes. Food Foundry and Espen Pro already have 2.1 page files but still need canonical route ownership and readiness reconciliation."
   ],
   "routeCoverage": {
     "primaryExperiences": 56,
-    "dedicated2_1Routes": 48,
-    "remainingWithoutDedicatedRoute": 8,
+    "dedicated2_1Routes": 49,
+    "remainingWithoutDedicatedRoute": 7,
     "workspaceModes": 15,
     "implementationHead": "e9d1464834a6602df4ac80603f68bba42058652b",
-    "verification": "Four parent creative studios have dedicated implementations and browser acceptance. Exact-head push and pull-request workflows are pending; do not mark this batch verified until both pass."
+    "verification": "Four parent creative studios have dedicated implementations and browser acceptance. Seven catalogue entries still lack a registered standalone v2Path; Sandbox remains intentionally hosted inside Doors98. Exact-head push and pull-request workflows are pending."
   }
 }
