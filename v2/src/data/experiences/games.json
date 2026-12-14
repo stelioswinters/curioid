@@ -171,5 +171,14 @@
     "v2Path": "apps/stratum-v/",
     "icon": "◌",
     "featured": false
+  },
+  {
+    "id": "stillwater",
+    "title": "Stillwater",
+    "description": "Match wavelengths to resonant nodes, bend ripples through prisms and build a score across evolving archives.",
+    "category": "games",
+    "icon": "◌",
+    "featured": false,
+    "v2Path": "apps/stillwater/"
   }
 ]

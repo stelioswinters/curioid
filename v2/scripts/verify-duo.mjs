@@ -277,7 +277,7 @@ assert.equal(duo.v2Path, 'apps/duo/');
 assert.equal(duo.legacyPath, 'duo.html');
 assert.match(duo.description, /\b78-game\b/i);
 assert.match(duo.migrationNote || '', /local profile|profile key/i);
-assert.equal(gamesData.length, 19, 'DUO migration must not duplicate the primary catalogue entry.');
+assert.equal(gamesData.length, 20, 'DUO migration must not duplicate the primary catalogue entry.');
 assert.ok(registryVerifier.includes("assert.equal(duo?.v2Path, 'apps/duo/');"),
   'The canonical registry verifier must require the dedicated DUO route.');
 assert.ok(registryVerifier.includes("assert.equal(duo?.legacyPath, 'duo.html');"),

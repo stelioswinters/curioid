@@ -103,12 +103,12 @@ const actualCounts = Object.fromEntries(categories.map((category) => [
 assert.deepEqual(actualCounts, {
   stories: 5,
   'web-experiments': 7,
-  games: 19,
+  games: 20,
   'digital-art': 12,
   listen: 4,
   'creative-workspaces': 9,
 });
-const originalCounts = { ...actualCounts, games: actualCounts.games - 8 };
+const originalCounts = { ...actualCounts, games: actualCounts.games - 9 };
 const expectedActiveOriginalCounts = { ...reconciliation.counts.categories };
 for (const retired of retiredRecords) {
   assert.ok(Object.hasOwn(expectedActiveOriginalCounts, retired.category), `Retired ${retired.id} has an unknown archive category.`);
@@ -124,8 +124,8 @@ assert.deepEqual(new Set(reconciliation.primaryIds.filter((id) => !retiredIds.in
   'Archived original IDs, less explicitly retired entries, plus declared 2.0 additions must match the active catalogue.');
 assert.equal(reconciliation.counts.primaryExperiences, reconciliation.primaryIds.length,
   'The source archive baseline count must remain explicit and unchanged.');
-assert.deepEqual(additions.sort(), ['liminal-vault','quiet-wing','resonance','tethered-void','until-0559','threshold','pale-canopy','stratum-v'].sort(),
-  'All eight user-supplied standalone games must be recorded as explicit catalogue additions.');
+assert.deepEqual(additions.sort(), ['liminal-vault','quiet-wing','resonance','tethered-void','until-0559','threshold','pale-canopy','stratum-v','stillwater'].sort(),
+  'All nine user-supplied standalone games must be recorded as explicit catalogue additions.');
 assert.equal(Object.keys(reconciliation.workspaceModeParents).length, 15, 'All nested mode parent mappings must be present.');
 for (const mode of modes) assert.equal(reconciliation.workspaceModeParents[mode.id], mode.parentId);
 assert.equal(reconciliation.workspaceModeParents['listening-room'], 'frequency-garden');
@@ -194,6 +194,8 @@ assert.equal(byId.get('threshold').category, 'games');
 assert.equal(byId.get('threshold').v2Path, 'apps/threshold/');
 assert.equal(byId.get('pale-canopy').title, 'Pale Canopy');
 assert.equal(byId.get('pale-canopy').v2Path, 'apps/pale-canopy/');
+assert.equal(byId.get('stillwater')?.v2Path, 'apps/stillwater/');
+assert.equal(byId.get('stillwater')?.featured, false, 'Stillwater should not displace the curated featured carousel.');
 assert.equal(byId.get('pale-canopy').featured, false);
 assert.equal(byId.get('stratum-v').title, 'STRATUM V');
 assert.equal(byId.get('stratum-v').category, 'games');

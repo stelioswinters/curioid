@@ -260,7 +260,8 @@
     "14 December 2026: 44 of 56 primary experiences now have dedicated 2.1 routes. HYPNOGRAFT and eight source-backed small experiences were added in the latest migration batches; exact-head CI is pending. The next scoped target is Weather Studio (Velvet Weather with Pixel Weather nested mode).",
     "14 December 2026: GLITCHYARD (devtoys) gains a standalone 2.1 route at apps/glitchyard/. The original 39-tool source remains unchanged and is packaged from apps/creative/glitchyard-app.js. Exact-head browser CI is pending.",
     "14 December 2026: THROAT gains a standalone 2.1 route while retaining the legacy URL and Echonoise's shared read-only pronunciation owner. The 2.1 browser check covers phrase handoff, lexicon loading and mobile layout.",
-    "14 December 2026: Food Foundry's existing 2.1 private preview is now registered under the stable food-alchemy catalogue ID at apps/food-foundry/. The original edition remains available. The feature and migration browser suite is wired into CI; human balance/enjoyment review remains an explicit release gate."
+    "14 December 2026: Food Foundry's existing 2.1 private preview is now registered under the stable food-alchemy catalogue ID at apps/food-foundry/. The original edition remains available. The feature and migration browser suite is wired into CI; human balance/enjoyment review remains an explicit release gate.",
+    "Stillwater is the ninth user-uploaded standalone game. Its original stillwater_archive_v1 score owner is preserved. The 2.1 route refines its opening time, pulse accuracy, bounded charge and time rewards, control hierarchy and performance diagnostics."
   ],
   "additions": [
     {
@@ -321,6 +322,14 @@
       "asset": "Brotli source chunks under v2/src/assets/stratum-v, rebuilt as v2/public/games/stratum-v.html",
       "category": "games",
       "featured": false
+    },
+    {
+      "id": "stillwater",
+      "title": "Stillwater",
+      "source": "user-uploaded standalone HTML",
+      "launch": "v2Path: apps/stillwater/",
+      "asset": "v2/public/games/stillwater.html",
+      "legacySaveKey": "stillwater_archive_v1"
     }
   ],
   "featuredAdditionOrder": [
@@ -331,17 +340,17 @@
     "tethered-void"
   ],
   "currentInventory": {
-    "primaryExperiences": 56,
+    "primaryExperiences": 57,
     "workspaceModes": 15,
     "categories": {
       "stories": 5,
       "web-experiments": 7,
-      "games": 19,
+      "games": 20,
       "digital-art": 12,
       "listen": 4,
       "creative-workspaces": 9
     },
-    "note": "The original v0.1.628 counts and primaryIds above remain a preserved archive baseline. The active catalogue contains 48 original experiences after the user-directed Aura Workbench retirement, plus eight user-supplied standalone games. Retired IDs remain documented here for provenance and are not active catalogue entries."
+    "note": "The original v0.1.628 archive counts and primaryIds above remain a preserved baseline. The active catalogue contains 48 original experiences after the user-directed Aura Workbench retirement, plus nine user-supplied standalone games, for 57 primary experiences. Retired IDs remain documented here for provenance and are not active catalogue entries."
   },
   "migrations": {
     "gravity-garden": {
@@ -989,11 +998,12 @@
     "DUO has a dedicated 2.1 route and its protected source contains 78 unique games. The route build preserves the 31 legacy style blocks in order as two SRI-pinned same-origin stylesheets around the shared CURIOID foundation stylesheet. Full 78-game browser/profile parity remains gated on exact-head push and pull-request CI.",
     "Legacy storage coverage is not complete: the implemented adapter is a bounded, owner-labelled read-only preflight, not a universal data migration runner. The current storage inventory still lists unaudited dynamic extension databases, DUO per-game keys, complete OPFS paths, binary Blob/file boundaries, app-level localStorage matrices, and versioned transforms/read-back checks.",
     "Human product acceptance remains required for Food Foundry balance/enjoyment and Espen Pro physical screen/camera permissions and capture behavior. A release must also pass the full exact-head workflow, cross-app accessibility/performance review, backup/rollback and security/release-artifact checks.",
-    "Doors98/Sandbox is a deliberately bounded first host/storage-ownership slice; the complete legacy desktop program library, room/key system, Downloads integration, and v86 Virtual PC are not yet migrated. The untouched original app remains available as fallback until those individual capabilities pass parity."
+    "Doors98/Sandbox is a deliberately bounded first host/storage-ownership slice; the complete legacy desktop program library, room/key system, Downloads integration, and v86 Virtual PC are not yet migrated. The untouched original app remains available as fallback until those individual capabilities pass parity.",
+    "The active catalogue now contains 57 primary experiences across six categories and 15 nested workspace modes. Fifty-six have dedicated 2.1 routes; sandbox-os remains hosted inside Doors98."
   ],
   "routeCoverage": {
-    "primaryExperiences": 56,
-    "dedicatedRoutes": 55,
+    "primaryExperiences": 57,
+    "dedicatedRoutes": 56,
     "remainingWithoutDedicatedRoutes": 1,
     "hostedWithoutStandaloneRoute": [
       "sandbox-os"

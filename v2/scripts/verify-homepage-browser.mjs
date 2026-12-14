@@ -81,8 +81,8 @@ async function checkViewport(viewport){
  assert.equal(await page.locator('#homepage-mode-advanced').textContent(),'Expert');
  assert.equal(await page.locator('#catalogue').isHidden(),true,
   'The complete experience catalogue should be closed initially.');
- assert.equal(await page.locator('[data-experience-card]').count(),56,
-  'All 56 active primary experiences remain present and reachable in the hidden catalogue.');
+ assert.equal(await page.locator('[data-experience-card]').count(),57,
+  'All 57 active primary experiences remain present and reachable in the hidden catalogue.');
  assert.equal(await page.locator('[data-advanced-section]').count(),4,
   'Workshops, stories, personal tools and migration detail should remain available in Expert mode.');
  await waitForExpertSections(page,false);

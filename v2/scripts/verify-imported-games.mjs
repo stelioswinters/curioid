@@ -4,11 +4,12 @@ import path from 'node:path';
 
 const root = process.cwd();
 const expected = [
-  { id: 'liminal-vault', file: 'liminal-vault.html', title: 'The Liminal Vault', storage: 'liminal_vault_v3' },
-  { id: 'resonance', file: 'resonance.html', title: 'Resonance', storage: 'curioid_resonance_progress_v1' },
-  { id: 'until-0559', file: 'until-0559.html', title: 'Until 05:59', storage: 'until_0559_save_v2' },
-  { id: 'quiet-wing', file: 'quiet-wing.html', title: 'The Quiet Wing', storage: 'quiet_wing_v2_save' },
-  { id: 'tethered-void', file: 'tethered-void.html', title: 'Tethered Void', storage: null },
+  { id: 'liminal-vault', file: 'liminal-vault.html', title: 'The Liminal Vault', storage: 'liminal_vault_v3', featured: true },
+  { id: 'resonance', file: 'resonance.html', title: 'Resonance', storage: 'curioid_resonance_progress_v1', featured: true },
+  { id: 'until-0559', file: 'until-0559.html', title: 'Until 05:59', storage: 'until_0559_save_v2', featured: true },
+  { id: 'quiet-wing', file: 'quiet-wing.html', title: 'The Quiet Wing', storage: 'quiet_wing_v2_save', featured: true },
+  { id: 'tethered-void', file: 'tethered-void.html', title: 'Tethered Void', storage: null, featured: true },
+  { id: 'stillwater', file: 'stillwater.html', title: 'Stillwater', storage: 'stillwater_archive_v1', featured: false },
 ];
 const inventory = JSON.parse(await readFile(path.join(root, 'src/data/experiences/games.json'), 'utf8'));
 const homepage = await readFile(path.join(root, 'src/pages/index.astro'), 'utf8');
@@ -20,7 +21,7 @@ for (const game of expected) {
   const entry = inventory.find(item => item.id === game.id);
   assert.ok(entry, 'Missing Games catalogue entry: ' + game.id);
   assert.equal(entry.title, game.title);
-  assert.equal(entry.featured, true);
+  assert.equal(entry.featured, game.featured);
   assert.equal(entry.v2Path, 'apps/' + game.id + '/');
   assert.ok(featuredBlock.includes("'" + game.id + "'"), 'New game is not in the four-card featured turn: ' + game.id);
 
@@ -48,5 +49,5 @@ for (const game of expected) {
   }
   assert.doesNotMatch(html, /(?:src|href)\s*=\s*["']https?:\/\//i, 'Imported game must not depend on remote assets: ' + game.file);
 }
-assert.equal(expected.length, 5);
-console.log('Imported-games contracts passed: 5 catalogue entries, four-card featured turns, CURIOID frame routes, preserved local save keys, accessible touch controls, self-contained files and no em dashes.');
+assert.equal(expected.length, 6);
+console.log('Imported-games contracts passed: six Games routes, preserved save owners, responsive frames and lifecycle-safe local assets.');
