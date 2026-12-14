@@ -144,7 +144,7 @@ The historical gap above is now superseded by the source committed to the active
 
 - Complete the exact-head full workflow, including the One-Button Ritual browser migration/save test, existing THROAT, service-worker, IndexedDB/OPFS, route assembly and four-viewport screenshots.
 - If the pilot passes, migrate Doors98/Sandbox as the next distinct owner/lifecycle pilot, preserving existing project records and route aliases.
-- Do not infer completion of the remaining 48 primary experiences or 15 nested workspace modes from this pilot.
+- This 11 December reconciliation is historical. The 14 December rebuild handover supersedes its route count: 44 of 56 primary experiences now have dedicated 2.1 routes, with 12 remaining parent-studio or feature-parity gates. Do not infer CI verification for the latest implementation batches until their exact-head push and PR workflows pass.
 
 
 ### Second application-family pilot: Doors98 host and hosted Sandbox - 11 December 2026
@@ -159,3 +159,15 @@ The historical gap above is now superseded by the source committed to the active
 - Added manifest, route, storage-isolation and Chromium browser acceptance scripts. The browser test uses only synthetic inputs and asserts that legacy databases are not created as a side effect.
 - Scope boundary: this is the first Doors98/Sandbox lifecycle and storage-ownership slice. The complete legacy desktop, its full program library, room/key system, Downloads integration and v86 Virtual PC are not migrated yet. The untouched legacy app remains available as a fallback until those individual capabilities pass parity.
 - Exact-head CI is required before accepting this pilot. Do not mark the family complete based on build or static assertions alone.
+
+
+## 14 December 2026 rebuild update
+
+The active branch is `rebuild/curioid-2.0-foundation`, PR #56, open and
+unmerged. The 2.1 catalogue currently has 44 dedicated primary routes out of
+56. The latest source-backed additions are HYPNOGRAFT, Pocket Universe, The
+Last Corridor, Unreliable Lift, Chromatic Fossils, Organic Errors, Faultline
+Portrait, Motion Residue and Negative Space. Their original protected source
+bundles remain intact. Exact-head CI is pending and these implementations are
+not marked CI-verified yet. The next scoped priority is Weather Studio,
+including its Pixel Weather nested mode.
