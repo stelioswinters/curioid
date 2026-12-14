@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { createStoredRecord, validateStorageContract } from '../src/lib/storage/model.ts';
 import { createAppStorage } from '../src/lib/storage/app-storage.ts';
 import {
@@ -20,6 +22,52 @@ assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-duo-profile-v1'),
   'The actual current DUO persistent profile key must be included in the exact-key read-only inventory.');
 assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('duo-ultra-v2'),
   'The original DUO profile key must remain available as a read-only migration source.');
+
+const legacyRoot = resolve(process.cwd(), '..');
+const [
+  legacyProjectsCore,
+  legacySiteRuntime,
+  legacyCurioids,
+  legacyOperatingSystems,
+  legacyAether,
+  legacyUmbra,
+] = await Promise.all([
+  readFile(resolve(legacyRoot, 'runtime/projects/projects-core.js'), 'utf8'),
+  readFile(resolve(legacyRoot, 'runtime/site-runtime-current.js'), 'utf8'),
+  readFile(resolve(legacyRoot, 'apps/curioids/curioids-app.js'), 'utf8'),
+  readFile(resolve(legacyRoot, 'runtime/projects/categories/projects-category-operating-systems.js'), 'utf8'),
+  readFile(resolve(legacyRoot, 'runtime/projects/os/projects-os-aether.js'), 'utf8'),
+  readFile(resolve(legacyRoot, 'runtime/projects/os/projects-os-umbra.js'), 'utf8'),
+]);
+const requireLegacyKey = (source, key, owner) => {
+  assert.ok(source.includes(key), 'Legacy storage inventory entry has no source evidence in ' + owner + ': ' + key);
+};
+for (const key of [
+  'curioid-sandbox-assistant-persona-v1',
+  'curioid-exchange-sync',
+  'curioid-motion-enabled',
+  'curioid-motion-fps-v1',
+  'curioid-master-volume',
+  'curioid-project-preferences-v2:${id}',
+  'curioid-assistant-mode-v1:${experienceId}',
+  'curioid-assistant-voice-v1:${experienceId}',
+  'curioid-exchange-seen-${id}-${folder.id}',
+  'curioids_save_v4',
+  'curioid-egg-hunt-enabled-v1',
+  'curioid-egghunt-unlocked-v1',
+  'curioid-important-notes-seen-v1',
+]) requireLegacyKey(legacyProjectsCore, key, 'runtime/projects/projects-core.js');
+for (const key of [
+  'curioid-motion-fps-choice-v2',
+  'curioid-app-display-scale-v1',
+  'curioid-worker-recovery-',
+]) requireLegacyKey(legacySiteRuntime, key, 'runtime/site-runtime-current.js');
+requireLegacyKey(legacyCurioids, 'curioid-egg-hunt-guide-seen-v1', 'apps/curioids/curioids-app.js');
+requireLegacyKey(legacyOperatingSystems, 'curioid.doors98.curioapp-trusted-publishers.v1',
+  'runtime/projects/categories/projects-category-operating-systems.js');
+requireLegacyKey(legacyAether, 'aether-assets-v1', 'runtime/projects/os/projects-os-aether.js');
+requireLegacyKey(legacyUmbra, 'curioid-umbra-studio-v1', 'runtime/projects/os/projects-os-umbra.js');
+
 assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid:duo-profile-storage:v1'),
   'The DUO Web Locks lock name must never be treated as a saved-data key.');
 assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('duo-turn-servers-v1'),
