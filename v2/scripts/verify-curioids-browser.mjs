@@ -8,6 +8,14 @@ const browser = await chromium.launch({ headless: true, args: ['--autoplay-polic
 const errors = [];
 const ledgerRaw = JSON.stringify({ version: 2, creatures: ['c13'], dust: 7 });
 
+async function dismissFirstVisitGuide(frame) {
+  await frame.waitForFunction(() => document.querySelector('#egg-hunt-guide')?.open === true);
+  await frame.locator('#egg-hunt-guide-close').click();
+  await frame.waitForFunction(() => document.querySelector('#egg-hunt-guide')?.open !== true);
+  assert.equal(await frame.evaluate(() => localStorage.getItem('curioids-egg-hunt-guide-seen-v1')), '1',
+    'The first-visit guide should retain its original seen preference after dismissal.');
+}
+
 try {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 980 },
@@ -34,6 +42,7 @@ try {
   let frame = page.frames().find(item => item.url().endsWith('/games/curioids.html'));
   assert.ok(frame, 'Curioids original game did not load from the packaged asset.');
   await frame.waitForFunction(() => Boolean(document.querySelector('#player-board')?.children.length));
+  await dismissFirstVisitGuide(frame);
   assert.equal((await page.locator('.game-frame-meta h1').textContent())?.trim(), 'Curioids: The Oddity League');
   assert.ok(await frame.locator('#tab-arena').isVisible(), 'The battle arena did not open by default.');
   assert.equal(await frame.locator('#hud-gold').count(), 1);
@@ -118,6 +127,7 @@ try {
   await mobilePage.waitForFunction(() => document.querySelector('.game-frame-window iframe')?.contentDocument?.readyState === 'complete');
   const mobileFrame = mobilePage.frames().find(item => item.url().endsWith('/games/curioids.html'));
   assert.ok(mobileFrame, 'Curioids did not load on phone.');
+  await dismissFirstVisitGuide(mobileFrame);
   const portrait = await mobilePage.evaluate(() => ({
     page: document.documentElement.scrollWidth,
     viewport: document.documentElement.clientWidth,
