@@ -256,7 +256,8 @@
     "Threshold is the sixth user-uploaded standalone game. Its original 12-sector ascending-card game is preserved as provenance at v2/src/experiences/threshold-original.html and integrated as the owner-scoped Threshold 2.1 app.",
     "Moth Census 2.1 standalone route and Contact Sheet 2.1 standalone route are implemented and verified in exact-head 55-step push and PR workflows on 85d5268749d189693e1306f414ea053acfd7b688. Original IDs/routes remain preserved; Moth's legacy score is read-only and Contact Sheet files remain local-only.",
     "Pale Canopy is the seventh user-uploaded standalone game. Its 2.1 route is a self-contained game asset with preserved pale_canopy_save_v10 local progress, pre-import/reset backup, cross-tab conflict protection and accessible touch/keyboard controls.",
-    "Exact application source head 632bed40a1edad5e0565bd5558bb702e42f9cbb7 passed both full 64-step push and pull-request workflows. These include the Audio & Music/LISTEN taxonomy, Basic/Expert homepage disclosure, 16-item four-per-turn carousel, presentation-role/Sandbox module contracts, Dark Looper, Sound Garden, STRATUM V, Spark Palace and the existing app suite."
+    "Exact application source head 632bed40a1edad5e0565bd5558bb702e42f9cbb7 passed both full 64-step push and pull-request workflows. These include the Audio & Music/LISTEN taxonomy, Basic/Expert homepage disclosure, 16-item four-per-turn carousel, presentation-role/Sandbox module contracts, Dark Looper, Sound Garden, STRATUM V, Spark Palace and the existing app suite.",
+    "14 December 2026: 44 of 56 primary experiences now have dedicated 2.1 routes. HYPNOGRAFT and eight source-backed small experiences were added in the latest migration batches; exact-head CI is pending. The next scoped target is Weather Studio (Velvet Weather with Pixel Weather nested mode)."
   ],
   "additions": [
     {
@@ -715,6 +716,121 @@
         "embedding": "Original same-origin frame approval retained by co-locating the packaged game page with its 2.1 route."
       },
       "acceptance": "SRI and cache hashes, source byte parity, eight-colour flood, undo, hints, palettes, weave settings, glyphs, PNG export, desktop and phone interaction."
+    },
+    "hypnograft": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/hypnograft/",
+      "presentation": "standalone",
+      "owner": "hypnograft",
+      "source": "Protected 30-file hypnograft/ source tree copied byte-for-byte.",
+      "offline": {
+        "worker": "hypnograft/sw.js?release=v0.1.625",
+        "integrityPinnedAssets": 29,
+        "htmlSRI": "verified during build"
+      },
+      "storage": {
+        "localStorage": [
+          "dreamforge.archive.v1",
+          "dreamforge.studio.v1",
+          "dreamforger.career-suite.v1",
+          "dreamforge.shell-preferences.v1",
+          "dreamforge.storage-epoch",
+          "hypnograft.archive.v1",
+          "hypnograft.studio.v1",
+          "hypnograft.career-suite.v1",
+          "hypnograft.shell-preferences.v1",
+          "hypnograft.storage-epoch"
+        ],
+        "indexedDB": [
+          "dreamforger.workspace",
+          "hypnograft.workspace"
+        ],
+        "migration": "Existing verified-copy migration keeps legacy sources intact."
+      },
+      "acceptance": "Main studio views, local preferences, original storage ownership, nested release-pinned worker, offline reload and phone layout."
+    },
+    "pocket-universe": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/pocket-universe/",
+      "presentation": "standalone",
+      "source": "Protected runtime/projects/categories/projects-category-tiny-games.js source, original game binder retained byte-for-byte.",
+      "storage": {
+        "bestTime": "curioid-pocket-universe-best-v2",
+        "write": "Monotonic score commit under curioid:tiny-games:best-scores:v1"
+      },
+      "acceptance": "Original controls, touch/mouse steering, dash, best-time retention, canvas rendering and phone layout."
+    },
+    "last-corridor": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/last-corridor/",
+      "presentation": "standalone",
+      "source": "Protected Games category bundle, original procedural corridor engine retained byte-for-byte.",
+      "storage": {
+        "progress": "curioid-last-corridor-progress-v2",
+        "lock": "curioid:last-corridor:v2",
+        "recovery": "Bounded validation, compare-before-write, recovery export and fail-closed malformed-data handling."
+      },
+      "acceptance": "First room transition, locked progress commit, browser reload restore, untouched corrupt data and phone layout."
+    },
+    "unreliable-lift": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/unreliable-lift/",
+      "presentation": "standalone",
+      "source": "Protected Games category bundle, original thirteen-floor lift engine retained byte-for-byte.",
+      "storage": {
+        "persistence": "Session-only. No persistent data migration introduced."
+      },
+      "acceptance": "Thirteen floors, passenger pickup, destination delivery, timed shift and phone layout."
+    },
+    "chromatic-fossils": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/chromatic-fossils/",
+      "presentation": "standalone",
+      "source": "Protected runtime/projects/categories/projects-category-digital-art.js module retained byte-for-byte; packaged with a scoped shared canvas adapter.",
+      "storage": {
+        "persistence": "No localStorage or IndexedDB ownership in the migrated module. No persistent user data store introduced."
+      },
+      "acceptance": "Seeded material strata, palette controls and local PNG export."
+    },
+    "organic-errors": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/organic-errors/",
+      "presentation": "standalone",
+      "source": "Protected runtime/projects/categories/projects-category-digital-art.js module retained byte-for-byte; packaged with a scoped shared canvas adapter.",
+      "storage": {
+        "persistence": "No localStorage or IndexedDB ownership in the migrated module. No persistent user data store introduced."
+      },
+      "acceptance": "Procedural specimen mutation, low-resource pacing, pause/resume and local PNG export."
+    },
+    "faultline-portrait": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/faultline-portrait/",
+      "presentation": "standalone",
+      "source": "Protected runtime/projects/categories/projects-category-digital-art.js module retained byte-for-byte; packaged with a scoped shared canvas adapter.",
+      "storage": {
+        "persistence": "No localStorage or IndexedDB ownership in the migrated module. No persistent user data store introduced."
+      },
+      "acceptance": "Deterministic portrait mutations, material/palette controls and high-resolution local PNG export."
+    },
+    "motion-residue": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/motion-residue/",
+      "presentation": "standalone",
+      "source": "Protected runtime/projects/categories/projects-category-digital-art.js module retained byte-for-byte; packaged with a scoped shared canvas adapter.",
+      "storage": {
+        "persistence": "No localStorage or IndexedDB ownership in the migrated module. No persistent user data store introduced."
+      },
+      "acceptance": "Pointer drawing for mouse/touch/pen, symmetric trace rendering, clear/color controls and local PNG export."
+    },
+    "negative-space": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/negative-space/",
+      "presentation": "standalone",
+      "source": "Protected runtime/projects/categories/projects-category-digital-art.js module retained byte-for-byte; packaged with a scoped shared canvas adapter.",
+      "storage": {
+        "persistence": "No localStorage or IndexedDB ownership in the migrated module. No persistent user data store introduced."
+      },
+      "acceptance": "Procedural cutout composition, shape/material controls, inversion and local PNG export."
     }
   },
   "retiredFromActiveCatalogue": [
@@ -763,8 +879,16 @@
     }
   ],
   "implementationNotes": [
-    "The active registry contains 56 primary experiences and 15 nested workspace modes: stories=5, web-experiments=7, games=19, digital-art=12, listen=4, creative-workspaces=9.",
-    "35 primary experiences have dedicated 2.1 paths; 21 retain intentional compatibility routes or require feature-parity, source-recovery or human-acceptance gates.",
-    "Curioids and Chroma Loom are now registered as 2.1 routes. Their protected original sources are retained byte-for-byte, with source packaging, SRI/cache verification and dedicated Chromium acceptance wired into the combined workflow. Exact-head CI is pending; implementation status must not be reported as CI-verified until both push and PR workflows pass."
-  ]
+    "The canonical registry contains 56 primary experiences and 15 nested workspace modes: stories=5, web-experiments=7, games=19, digital-art=12, listen=4, creative-workspaces=9.",
+    "44 of 56 primary experiences now have dedicated 2.1 routes. The remaining 12 are DUO, Food Foundry, Color Lab, Composition Studio, Image Lab, Faultline Portrait, Texture Press, Motion Residue, Negative Space Department, Organic Errors, Vector Workshop, Weather Studio, THROAT by Goaty, Aether, Espen Pro, GLITCHYARD and Sandbox in the pre-batch baseline; the Digital Art routes in this batch remove five of those gaps, leaving 12 current gates to be reconciled in the live categories rather than treating historical IDs as current.",
+    "HYPNOGRAFT, Pocket Universe, The Last Corridor, Unreliable Lift, Chromatic Fossils, Organic Errors, Faultline Portrait, Motion Residue and Negative Space have implementations and dedicated acceptance in the combined workflow. Exact-head CI is pending; do not report these batches as CI-verified until push and PR workflows pass."
+  ],
+  "routeCoverage": {
+    "primaryExperiences": 56,
+    "dedicated2_1Routes": 44,
+    "remainingWithoutDedicatedRoute": 12,
+    "workspaceModes": 15,
+    "implementationHead": "d89a02a0995aca1bdd7bb9d541459f5ae8af2d2",
+    "verification": "Exact-head push and pull-request workflows were in progress. Implemented does not mean CI-verified."
+  }
 }
