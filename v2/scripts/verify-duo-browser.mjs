@@ -217,6 +217,23 @@ try {
     moveNo: 1,
     tokensTaken: 1,
   }, 'The profile must store the exact post-action game position, not the initial board.');
+
+  const snapshotValidation = await page.evaluate(() => {
+    const api = window.__DUO_TEST__.activeInstance;
+    const valid = structuredClone(window.__DUO_TEST__.savedMatch.snapshot);
+    const roundTrip = api.applySnapshot(valid);
+    const afterRoundTrip = api.getSnapshot();
+    const rejected = api.applySnapshot({ ...valid, piles: [1, 4, 5] });
+    return { roundTrip, afterRoundTrip, rejected, afterRejected: api.getSnapshot() };
+  });
+  assert.equal(snapshotValidation.roundTrip, true,
+    'The game must accept and restore a valid mid-match snapshot.');
+  assert.deepEqual(snapshotValidation.afterRoundTrip, playedSnapshot.savedMatch.snapshot,
+    'A valid mid-match snapshot must round-trip exactly.');
+  assert.equal(snapshotValidation.rejected, false,
+    'The game must reject a snapshot whose remaining-token accounting is inconsistent.');
+  assert.deepEqual(snapshotValidation.afterRejected, playedSnapshot.savedMatch.snapshot,
+    'Rejecting a malformed mid-match snapshot must leave the live game state untouched.');
   assert.equal(playedSnapshot.savedMatch?.gameId, 'nim');
   assert.equal(playedSnapshot.savedMatch?.mode, 'local');
   assert.equal(playedSnapshot.savedMatch?.actionCount, 1);
