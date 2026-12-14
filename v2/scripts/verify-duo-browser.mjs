@@ -654,6 +654,73 @@ try {
     JSON.stringify(audit.games.filter(game => game.postActionSaveEligible && game.postActionSaveRoundTrip !== true).map(game => ({
       id: game.id, actions: game.actions, errors: game.errors,
     }))));
+  const resumeFixtures = audit.games.filter(game =>
+    game.postActionSaveRoundTrip === true && game.postActionSaveFixture
+  );
+  assert.equal(resumeFixtures.length, audit.summary.postActionResumeFixtures,
+    'The seeded 78-game audit must export every valid post-action save envelope as a resume fixture.');
+  assert.equal(resumeFixtures.length, audit.summary.postActionSaveEligible,
+    'Every eligible post-action saved match must be available for the reload/resume matrix.');
+  const auditProfileRaw = await auditPage.evaluate(() =>
+    localStorage.getItem('curioid-duo-profile-v1') || '{}'
+  );
+  const resumedGameIds = [];
+  for (const fixture of resumeFixtures) {
+    const savedMatch = fixture.postActionSaveFixture;
+    assert.equal(savedMatch.gameId, fixture.id,
+      fixture.id + ' saved-match fixture must retain its own game ID.');
+    await auditPage.evaluate(({ raw, saved }) => {
+      const profile = JSON.parse(raw);
+      profile.savedMatch = saved;
+      localStorage.setItem('curioid-duo-profile-v1', JSON.stringify(profile));
+    }, { raw: auditProfileRaw, saved: savedMatch });
+    await auditPage.reload({ waitUntil: 'domcontentloaded' });
+    await auditPage.waitForFunction(({ gameId }) => {
+      try {
+        const profile = JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}');
+        return window.DUO?.games?.length === 78
+          && window.DUO?.state?.hasSavedMatch === true
+          && profile.savedMatch?.gameId === gameId;
+      } catch { return false; }
+    }, { gameId: fixture.id }, { timeout: 30000 });
+    await auditPage.evaluate(() => window.DUO.resumeSavedMatch());
+    await auditPage.waitForFunction(({ gameId, snapshot, actionCount }) => {
+      const api = window.__DUO_TEST__?.activeInstance;
+      return window.DUO?.state?.activeGame === gameId
+        && !!api
+        && api.actionCount === actionCount
+        && JSON.stringify(api.getSnapshot?.()) === JSON.stringify(snapshot);
+    }, {
+      gameId: fixture.id,
+      snapshot: savedMatch.snapshot,
+      actionCount: savedMatch.actionCount,
+    }, { timeout: 15000 });
+    const afterResume = await auditPage.evaluate(() => ({
+      gameId: window.DUO?.state?.activeGame ?? null,
+      actionCount: window.__DUO_TEST__?.activeInstance?.actionCount ?? null,
+      snapshot: window.__DUO_TEST__?.activeInstance?.getSnapshot?.() ?? null,
+      savedMatch: JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}').savedMatch ?? null,
+      legacyRaw: localStorage.getItem('duo-ultra-v2'),
+    }));
+    assert.equal(afterResume.gameId, fixture.id,
+      fixture.id + ' must resume from its persisted envelope after a full page reload.');
+    assert.equal(afterResume.actionCount, savedMatch.actionCount,
+      fixture.id + ' must preserve its action count across reload/resume.');
+    assert.deepEqual(afterResume.snapshot, savedMatch.snapshot,
+      fixture.id + ' must restore the exact game-specific position across reload/resume.');
+    assert.equal(afterResume.savedMatch?.gameId, fixture.id);
+    assert.deepEqual(afterResume.savedMatch?.snapshot, savedMatch.snapshot);
+    assert.equal(afterResume.savedMatch?.actionCount, savedMatch.actionCount);
+    assert.equal(afterResume.legacyRaw, null,
+      fixture.id + ' synthetic resume must not create or alter the legacy profile source.');
+    resumedGameIds.push(fixture.id);
+    await auditPage.evaluate(() => window.DUO.backToHub());
+    await auditPage.waitForFunction(() => window.DUO?.state?.activeGame === null,
+      null, { timeout: 10000 });
+  }
+  assert.equal(resumedGameIds.length, audit.summary.postActionSaveEligible);
+  assert.equal(new Set(resumedGameIds).size, resumedGameIds.length,
+    'Each eligible game must contribute one unique persisted reload/resume fixture.');
   assert.equal(audit.summary.failed, 0, 'At least one original DUO game failed its mount/action/snapshot QA: ' +
     JSON.stringify({
       failures: audit.games.filter(game => game.status !== 'PASS').map(game => ({ id: game.id, errors: game.errors })),
