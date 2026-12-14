@@ -248,6 +248,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:spark-palace-browser
+      - name: Exercise Borrowed Gravity migration, scanner recovery and phone controls in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:borrowed-gravity-browser
       - name: Exercise the Espen Pro top-level editor and local project persistence
         working-directory: v2
         timeout-minutes: 5

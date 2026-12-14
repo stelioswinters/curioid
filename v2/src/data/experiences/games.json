@@ -5,7 +5,8 @@
     "description": "A courier game where the floor keeps changing sides",
     "category": "games",
     "icon": "✦",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/borrowed-gravity/"
   },
   {
     "id": "curioids",
