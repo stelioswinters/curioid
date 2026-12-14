@@ -6,11 +6,11 @@
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
 **Current catalogue:** 57 primary experiences, six categories, 15 nested workspace modes, 20 Games entries, 56 dedicated 2.1 routes; Sandbox remains hosted inside Doors98.  
 **Current imported games:** nine user-supplied standalone entries: Liminal Vault, Resonance, Until 05:59, Quiet Wing, Tethered Void, Threshold, Pale Canopy, STRATUM V and Stillwater.  
-**Current quality-pass source:** `61bf452d104ce4b6b8d9b21e2750a81edd27e600` before this handover synchronization. The 57-entry registry, presentation roles, static game contracts, six-game desktop/mobile matrix and standalone Stillwater mobile/desktop checks have passed; full exact-head push/PR workflows are being rerun after the recent fixes.  
+**Current verified source:** `955f14a8b8c4b8ab6954a99c1c0ef3de4a2533c0`. Both exact-head workflows passed 76/76 steps: push [49380901414](https://github.com/stelioswinters/curioid/actions/runs/49380901414) and PR [49380914593](https://github.com/stelioswinters/curioid/actions/runs/49380914593). This head includes the 57-entry registry, 20 Games entries, 56 dedicated routes, nine uploaded standalone games, the complete desktop/phone Chromium matrix, full DUO 78-game migration/resume coverage, responsive capture and combined release assembly.  
 **Release state:** candidate only. PR remains open; `main`, production hosting and visitor data remain untouched. Human product, physical-device, full legacy-data migration, accessibility, security, rollback and production authorization gates remain open.
-**Latest fully CI-verified application source:** `0ed5573a6d4faf9066abea100f11b8ce9ece8c62` (push workflow [49170198578](https://github.com/stelioswinters/curioid/actions/runs/49170198578) and PR workflow [49170204109](https://github.com/stelioswinters/curioid/actions/runs/49170204109) passed 64/64 steps)  
-**Latest implementation source:** `d89a02a0995aca1bdd7bbd9b541459f5ae8af2d2` (includes HYPNOGRAFT, the three-game mini-suite and five Digital Art routes; docs-only synchronization follows this implementation checkpoint)  
-**Exact-head CI:** push workflow [49207332287](https://github.com/stelioswinters/curioid/actions/runs/49207332287) and PR workflow [49207338046](https://github.com/stelioswinters/curioid/actions/runs/49207338046) were in progress when this checkpoint was prepared. Do not mark the new migrations verified until both workflows pass.
+**Latest fully CI-verified application source:** `955f14a8b8c4b8ab6954a99c1c0ef3de4a2533c0` (push workflow [49380901414](https://github.com/stelioswinters/curioid/actions/runs/49380901414) and PR workflow [49380914593](https://github.com/stelioswinters/curioid/actions/runs/49380914593) passed 76/76 steps; this supersedes the older 64-step checkpoints)  
+**Latest implementation source:** `955f14a8b8c4b8ab6954a99c1c0ef3de4a2533c0` (includes all nine uploaded standalone games, Stillwater integration, gameplay tuning and current 57/20/56 catalogue reconciliation)  
+**Exact-head CI:** push workflow [49380901414](https://github.com/stelioswinters/curioid/actions/runs/49380901414) and PR workflow [49380914593](https://github.com/stelioswinters/curioid/actions/runs/49380914593) both completed successfully at 76/76 steps on the same source head. Their artifacts are the combined release (7,825,621 bytes) and four-viewport visual comparison (4,642,321 bytes), linked in Section 42 below.
 
 This is the sole active implementation checkpoint. Earlier source-head results remain historical evidence only. Git retains source and commit history. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
@@ -26,22 +26,22 @@ This is the sole active implementation checkpoint. Earlier source-head results r
 ## 2. Latest exact-head acceptance
 
 The latest application and combined-release source head is
-`0ed5573a6d4faf9066abea100f11b8ce9ece8c62`.
+`955f14a8b8c4b8ab6954a99c1c0ef3de4a2533c0`.
 
-- Push workflow [49170198578](https://github.com/stelioswinters/curioid/actions/runs/49170198578): success, 64/64 steps.
-- Pull-request workflow [49170204109](https://github.com/stelioswinters/curioid/actions/runs/49170204109): success, 64/64 steps.
+- Push workflow [49380901414](https://github.com/stelioswinters/curioid/actions/runs/49380901414): success, 76/76 steps.
+- Pull-request workflow [49380914593](https://github.com/stelioswinters/curioid/actions/runs/49380914593): success, 76/76 steps.
 - Both workflows tested the same exact application source commit. The full
   desktop/phone Chromium app suite, imported-game suite, storage and recovery
   tests, keyboard/axe audits, service-worker/offline checks, static build,
   combined release assembly, responsive screenshot capture and release artifact
   uploads all completed successfully.
-- The current exact-head presentation-role checks pass for 56 canonical
-  experiences, 55 standalone destinations, one hosted Sandbox environment,
+- The current exact-head presentation-role checks pass for 57 canonical
+  experiences, 56 standalone destinations, one hosted Sandbox environment,
   one safe optional Sandbox module and 15 nested studio modes. The Games
-  category contains 19 experiences.
-- The eight imported standalone games remain distinct and retain their stable
+  category contains 20 experiences.
+- The nine uploaded standalone games remain distinct and retain their stable
   IDs and save ownership: The Liminal Vault, Resonance, Until 05:59,
-  The Quiet Wing, Tethered Void, Threshold, Pale Canopy and STRATUM V.
+  The Quiet Wing, Tethered Void, Threshold, Pale Canopy, STRATUM V and Stillwater.
 - Spark Palace 2.1 passes its new Chromium route and wallet acceptance:
   authenticated opaque-origin MessageChannel, preserved 1,000-chip opening
   balance, one +100 House Chips claim, duplicate prevention after reload,
@@ -1366,3 +1366,39 @@ filtered Games view and cross-category navigation); no test path was removed.
 The latest full exact-head push and pull-request workflows must include this
 test change before CI can be considered green. The live PR head is the source
 of truth for their status.
+
+
+## 42. CURIOID 2.1 standalone-game refinement and complete exact-head CI — 14 December 2026
+
+**Verified source head:** `955f14a8b8c4b8ab6954a99c1c0ef3de4a2533c0`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** #56, open and unmerged
+
+### Inventory and implementation
+
+- 57 active primary experiences, 20 Games entries, 15 nested workspace modes and 56 dedicated routes. Sandbox remains intentionally hosted inside Doors98.
+- Nine uploaded standalone Games are catalogued with stable IDs: Liminal Vault, Resonance, Until 05:59, Quiet Wing, Tethered Void, Threshold, Pale Canopy, STRATUM V and Stillwater.
+- Game difficulty/recovery refinements: slower Liminal Vault auction/rival cadence; more forgiving Resonance calibration; lower Until 05:59 ping cost and steadier signal recovery; graded Quiet Wing sealing; earlier Tethered Void double-jump and three-depth checkpoints; same-level Threshold retries after one mistake; smoother Pale Canopy prestige growth.
+- Stillwater is integrated as a standalone GameFrame route with its original `stillwater_archive_v1` score owner preserved, a longer opening run, improved pulse tolerance/charge/time rewards, simplified controls and reduced-motion/background lifecycle support.
+- Added/updated the game, catalogue, route and browser acceptance contracts; corrected the Room Remembers observer to count transitions into lit tiles; aligned GLITCHYARD, homepage and visual-capture catalogue assertions with 57/20 totals.
+
+### Exact-head verification
+
+Both required GitHub Actions workflows tested the same source head and passed every step:
+
+- Push [49380901414](https://github.com/stelioswinters/curioid/actions/runs/49380901414): **success, 76/76 steps**.
+- Pull request [49380914593](https://github.com/stelioswinters/curioid/actions/runs/49380914593): **success, 76/76 steps**.
+
+The suite included static source/registry contracts; build/type-check and combined release assembly; all six first-wave imported-game desktop/phone checks; Stillwater browser controls; homepage Basic/Expert and four-viewport source/preview capture; DUO 78-game actions, snapshot and saved-match round-trips; online-session synthetic reconnect; IndexedDB/OPFS/browser-restart recovery; and app-specific Chromium checks for the migrated experiences.
+
+Temporary GitHub Actions artifacts from the push run:
+- [Combined static release candidate](https://github.com/stelioswinters/curioid/actions/runs/49380901414/artifacts/16803743081), 7,825,621 bytes.
+- [Four-viewport visual comparison](https://github.com/stelioswinters/curioid/actions/runs/49380901414/artifacts/16803947473), 4,642,321 bytes.
+
+These are CI artifacts, not deployed production output and not yet the final signed production ZIP/checksum.
+
+### Remaining release gates
+
+Automated source/build/browser acceptance is green for this source head, but CURIOID 2.1 is not 100% complete. Still open: the full app-by-app legacy localStorage/IndexedDB/OPFS/Blob/file-handle migration map and versioned read-back transforms; remaining Doors98/Sandbox feature parity; full Espen Pro capture/codec/hardware parity; physical two-device DUO invitation/gameplay/adverse-network reconnect; human Food Foundry and Spark Palace product playtesting; real-device accessibility/performance review; populated backup/restore and interrupted-restore rollback; independent security review; production baseline/recovery reconciliation; reproducible signed release artifact; explicit production authorization and live-site verification.
+
+PR #56 remains open/unmerged. The main branch, production hosting, DNS/Cloudflare, caches and visitor-owned data remain untouched.

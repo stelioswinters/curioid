@@ -19,7 +19,7 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 **Current catalogue:** 57 primary experiences in six categories, 15 nested workspace modes, 20 Games entries and 56 dedicated 2.1 routes. Sandbox is the one intentionally hosted primary experience inside Doors98. Nine user-supplied standalone games are registered with stable IDs; their original compatibility destinations and local save owners remain preserved.
 
-**Release status:** candidate only. PR #56 remains open and unmerged. Automated acceptance is being run against the exact current branch head; human/device, full legacy-data migration, security, rollback and production-release gates remain separate.
+**Release status:** candidate only. PR #56 remains open and unmerged. Exact-head push [49380901414](https://github.com/stelioswinters/curioid/actions/runs/49380901414) and PR [49380914593](https://github.com/stelioswinters/curioid/actions/runs/49380914593) workflows both passed 76/76 steps on source head `955f14a8b8c4b8ab6954a99c1c0ef3de4a2533c0`. Human/device, full legacy-data migration, security, rollback and production-release gates remain separate.
 
 ## Current migration bridge
 

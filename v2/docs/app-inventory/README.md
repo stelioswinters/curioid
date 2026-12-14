@@ -160,13 +160,13 @@ The route exposes the existing 141-ingredient Discovery Lab, 259 authored recipe
 The source-contract and Chromium browser suites exercise legacy data preservation, desktop settings, discovery, authored recipes, recipe search, trash recovery, separate Expedition rewards, backup validation, interrupted-restore recovery and phone layout. The remaining release gate is human balance and enjoyment playtesting. Route registration is not a declaration of final release acceptance.
 ## Route coverage and ownership — 14 December 2026
 
-The current canonical registry contains 56 primary experiences and 15 nested workspace modes. Fifty-five primary experiences have dedicated 2.1 routes. The only primary entry without a standalone `v2Path` is `sandbox-os`, intentionally hosted within Doors98 at `/curioid/apps/doors98/?workspace=sandbox-os`. Do not create a second desktop shell for Sandbox.
+The current canonical registry contains 57 primary experiences, 20 Games entries and 15 nested workspace modes. Fifty-six primary experiences have dedicated 2.1 routes. The only primary entry without a standalone `v2Path` is `sandbox-os`, intentionally hosted within Doors98 at `/curioid/apps/doors98/?workspace=sandbox-os`. Do not create a second desktop shell for Sandbox.
 
-DUO now has its own 2.1 route at `/curioid/apps/duo/` and retains all 78 games from the protected source. The 2.1 build packages the original first-party modules and keeps `duo.html` as a compatibility route. Its full 78-game migration, profile continuity, online-session recovery and phone-layout acceptance remain release gates until the exact-head CI workflows pass.
+DUO now has its own 2.1 route at `/curioid/apps/duo/` and retains all 78 games from the protected source. The 2.1 build packages the original first-party modules and keeps `duo.html` as a compatibility route. The exact-head Chromium suite passes the 78-game rules audit, per-eligible-game post-action snapshot/saved-match round-trips, malformed-state rejection, save/reload/resume fixtures, online-session synthetic reconnect and phone layout. Real two-device invitation/gameplay/reconnect on adverse networks and the full legacy per-game schema mapping remain open.
 
 Food Foundry (`food-alchemy`), Aether (`aether-os`), Espen Pro (`espen-pro`), THROAT (`throat-lab`) and GLITCHYARD/DevToys (`devtoys`) have registered 2.1 catalogue destinations. Route registration does not by itself mean final product acceptance: Food Foundry still needs human balance/enjoyment review, and Espen Pro still needs physical camera/screen-capture permission review.
 
-The active catalogue retains 48 of the recovered v0.1.628 original experiences and eight user-supplied standalone games. Aura Workbench is deliberately retired from the active catalogue by user direction; its source identity and provenance remain archived. The original catalogue IDs and nested workspace-mode identities are preserved.
+The active catalogue retains 48 of the recovered v0.1.628 original experiences and nine user-supplied standalone games. Aura Workbench is deliberately retired from the active catalogue by user direction; its source identity and provenance remain archived. The original catalogue IDs and nested workspace-mode identities are preserved.
 
 The 2.1 storage layer is a read-only legacy preflight and owner-isolated workspace foundation, not a universal 1.0 data migration runner. The remaining audited gaps include all DUO game-specific keys, dynamic databases inside extension packages, full OPFS inventories, Blob/file-handle boundaries, the complete app-by-app localStorage migration matrix, and app-specific versioned transforms/read-back acceptance. Browser-bound handles and trust grants need user-driven reconnection/re-authorization rather than blind copying. The old source remains available as a compatibility fallback until each feature family passes its own parity and data-ownership acceptance.
 
@@ -174,3 +174,15 @@ The 2.1 storage layer is a read-only legacy preflight and owner-isolated workspa
 ## Stillwater 2.1 standalone game
 
 Stillwater is the ninth user-supplied standalone game. Its stable ID is `stillwater`, its primary category is Games, and its route is `/curioid/apps/stillwater/`. The standalone HTML remains in `public/games/stillwater.html` and is launched through the shared GameFrame host. The original `stillwater_archive_v1` seed-specific/global score owner is preserved. Its 2.1 quality pass tunes the opening clock, pulse tolerance, bounded charge and time rewards, and moves restart/performance diagnostics into collapsed options. Stillwater remains discoverable in the full catalogue but is not part of the featured carousel.
+
+
+## Current exact-head acceptance — 14 December 2026
+
+Push workflow [49380901414](https://github.com/stelioswinters/curioid/actions/runs/49380901414)
+and pull-request workflow [49380914593](https://github.com/stelioswinters/curioid/actions/runs/49380914593)
+passed 76/76 steps on source head
+`955f14a8b8c4b8ab6954a99c1c0ef3de4a2533c0`. The combined static release
+and four-viewport visual comparison are available as temporary Actions
+artifacts from the push run. These checks do not replace human product review,
+physical-device, complete legacy-data migration, independent security,
+rollback or production authorization.
