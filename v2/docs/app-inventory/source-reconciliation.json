@@ -688,6 +688,33 @@
         "pullRequestWorkflow": 49168986844,
         "each": "64/64 steps passed on the same application source head"
       }
+    },
+    "curioids": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/curioids/",
+      "presentation": "standalone",
+      "owner": "curioids",
+      "source": "Protected v0.1.625 root source snapshot. Original HTML and first-party dependencies copied unchanged into the 2.1 release package.",
+      "storage": {
+        "arena": "curioids_save_v4",
+        "audio": "curioids_audio_v1",
+        "websiteCollection": "curioid-egg-collection-v1",
+        "guidePreference": "curioids-egg-hunt-guide-seen-v1",
+        "migration": "Same-origin compatibility route. No storage re-homing. Website collection remains a separate owner and is only read/merged into the arena view."
+      },
+      "acceptance": "100-creature ID sequence, SRI and cache hashes, source byte parity, five-slot arena, 20-Pool Builder, collection bridge, save/reload/import/export and phone layout."
+    },
+    "chroma-loom": {
+      "status": "implemented; exact-head CI pending",
+      "route": "apps/chroma-loom/",
+      "presentation": "standalone",
+      "owner": "chroma-loom",
+      "source": "Protected v0.1.625 root source snapshot. Original HTML, app engine, UI styles and visitor toolbox dependencies copied byte-for-byte.",
+      "storage": {
+        "persistence": "No localStorage or IndexedDB state in the original app. No new persistent store introduced.",
+        "embedding": "Original same-origin frame approval retained by co-locating the packaged game page with its 2.1 route."
+      },
+      "acceptance": "SRI and cache hashes, source byte parity, eight-colour flood, undo, hints, palettes, weave settings, glyphs, PNG export, desktop and phone interaction."
     }
   },
   "retiredFromActiveCatalogue": [
@@ -736,6 +763,8 @@
     }
   ],
   "implementationNotes": [
-    "Pale Canopy is fully integrated in the active 2.1 catalogue and combined release. The active inventory is 55 primary experiences, including 18 games, plus 15 nested modes. The full exact-head CI and combined-release artifact were verified on 13 December 2026."
+    "The active registry contains 56 primary experiences and 15 nested workspace modes: stories=5, web-experiments=7, games=19, digital-art=12, listen=4, creative-workspaces=9.",
+    "35 primary experiences have dedicated 2.1 paths; 21 retain intentional compatibility routes or require feature-parity, source-recovery or human-acceptance gates.",
+    "Curioids and Chroma Loom are now registered as 2.1 routes. Their protected original sources are retained byte-for-byte, with source packaging, SRI/cache verification and dedicated Chromium acceptance wired into the combined workflow. Exact-head CI is pending; implementation status must not be reported as CI-verified until both push and PR workflows pass."
   ]
 }
