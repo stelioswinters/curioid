@@ -165,6 +165,7 @@ export async function assembleCombinedRelease({
     routes,
     copied,
     identical,
+    reconciled,
     originalHomepage: 'original.html',
     newHomepage: 'index.html',
     serviceWorker: 'service-worker-current.js',
