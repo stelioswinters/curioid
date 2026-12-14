@@ -93,11 +93,13 @@ try {
   } else {
     await lift.frame.locator('[data-floor="' + from + '"]').click();
     await lift.frame.waitForFunction(expected => document.querySelector('[data-lift-current]')?.textContent === String(expected).padStart(2, '0'), from, { timeout: 8000 });
+    await lift.frame.waitForFunction(() => ['READY','PASSENGER ON BOARD'].includes(document.querySelector('[data-lift-state]')?.textContent || ''));
     await lift.frame.locator('[data-action="lift-doors"]').click();
   }
   await lift.frame.waitForFunction(() => (document.querySelector('[data-lift-message]')?.textContent || '').includes('Destination:'));
   await lift.frame.locator('[data-floor="' + to + '"]').click();
   await lift.frame.waitForFunction(expected => document.querySelector('[data-lift-current]')?.textContent === String(expected).padStart(2, '0'), to, { timeout: 8000 });
+  await lift.frame.waitForFunction(() => document.querySelector('[data-lift-state]')?.textContent === 'READY');
   await lift.frame.locator('[data-action="lift-doors"]').click();
   await lift.frame.waitForFunction(() => document.querySelector('[data-lift-score]')?.textContent === '1');
   await lift.page.setViewportSize({ width: 390, height: 844 });
