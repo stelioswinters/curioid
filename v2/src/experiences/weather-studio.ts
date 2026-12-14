@@ -195,7 +195,7 @@ export function createWeatherStudioModule(): ExperienceModule {
 
       const updatePixelReadout = () => {
         const places = ['THE GLASS COAST', 'NORTH OF THE LAST HOUR', 'THE QUIET EQUATOR', 'LOWER BLUE DISTRICT', 'THE WARMING ROOM', 'SALT ORCHARD'];
-        const place = places[Math.floor(noise(pixel.seed, 1) * places.length)] || places[0];
+        const place = places[Math.floor(noise(pixel.seed, 1) * places.length)] || 'THE GLASS COAST';
         const wind = pixel.wind >= 70 ? 'strong gusts' : pixel.wind <= 20 ? 'almost no wind' : 'a mild breeze';
         const sky = pixel.cloud <= 25 ? 'clear sky' : pixel.cloud >= 75 ? 'heavy cloud' : 'broken cloud';
         const oddness = pixel.odd >= 70 ? 'an anomalous pattern' : pixel.odd <= 25 ? 'stable conditions' : 'unusual conditions';
@@ -282,7 +282,7 @@ export function createWeatherStudioModule(): ExperienceModule {
             else if (event.key === 'End') next = MODES.length - 1;
             else return;
             event.preventDefault();
-            const itemToFocus = MODES[next];
+            const itemToFocus = MODES[next]!;
             tabs.querySelector<HTMLButtonElement>('[data-mode-tab="' + itemToFocus.id + '"]')?.focus();
             switchMode(itemToFocus.id);
           }, { signal: lifetime.signal });
