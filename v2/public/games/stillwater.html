@@ -1,0 +1,2007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Stillwater | CURIOID</title>
+  <style>
+    :root {
+      --bg: #040508;
+      --panel: rgba(8, 10, 16, 0.82);
+      --border: rgba(154, 168, 196, 0.14);
+      --text: #dce3f0;
+      --muted: #768299;
+      --accent: #9bb4d6;
+      --gold: #cbb479;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      touch-action: none;
+    }
+    .layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    #gpuCanvas { z-index: 1; }
+    #fxCanvas { z-index: 2; pointer-events: none; }
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 50%, transparent 48%, rgba(2, 3, 6, 0.52) 82%, rgba(1, 1, 3, 0.88) 100%),
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.014) 0px,
+          rgba(255, 255, 255, 0.014) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+    }
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      gap: 12px;
+    }
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      font-size: 11px;
+      line-height: 1;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
+    }
+    .stat { display: inline-flex; align-items: baseline; gap: 5px; }
+    .stat-label { color: var(--muted); font-size: 9px; letter-spacing: 0.11em; text-transform: uppercase; }
+    .stat-val { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 12px; }
+    .controls {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
+    }
+    button {
+      pointer-events: auto;
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(180, 198, 226, 0.32); }
+    button:active { transform: scale(0.97); }
+    button.active {
+      background: rgba(155, 180, 214, 0.15);
+      border-color: var(--accent);
+      color: #f3f7ff;
+    }
+    .wave-btn { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; opacity: 0.88; }
+    .hint { color: var(--muted); font-size: 10px; padding: 0 4px; letter-spacing: 0.02em; }
+    .toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(7, 9, 15, 0.94);
+      border: 1px solid rgba(155, 180, 214, 0.28);
+      color: var(--text);
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 3, 6, 0.68);
+      backdrop-filter: blur(6px);
+    }
+    .modal.open { display: flex; }
+    .card {
+      pointer-events: auto;
+      min-width: 290px;
+      max-width: 90vw;
+      padding: 24px 26px;
+      border-radius: 16px;
+      background: rgba(8, 10, 17, 0.96);
+      border: 1px solid rgba(154, 168, 196, 0.22);
+      text-align: center;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.75);
+    }
+    .card h2 { font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
+    .card p { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+    .card .final-score { font-size: 26px; font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+    .card .best-note { font-size: 11px; color: var(--gold); font-weight: 600; margin-bottom: 18px; min-height: 15px; }
+    .hud { padding: 12px; gap: 10px; }
+    .hud-top { justify-content: flex-start; }
+    .hud-bottom { align-items: flex-end; }
+    .stats-pill { gap: clamp(9px, 1.7vw, 22px); flex-wrap: wrap; border-radius: 13px; }
+    .controls { gap: 7px; padding: 8px; border-radius: 13px; }
+    .controls button { min-height: 36px; }
+    .wave-btn { min-width: 76px; justify-content: center; }
+    button:focus-visible, summary:focus-visible { outline: 2px solid #e8f0ff; outline-offset: 3px; }
+    .options-menu { position: relative; pointer-events: auto; color: var(--text); font-size: 11px; }
+    .options-menu > summary { list-style: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; background: rgba(255,255,255,.035); cursor: pointer; font-weight: 700; }
+    .options-menu > summary::-webkit-details-marker { display: none; }
+    .options-menu[open] > summary { border-color: var(--accent); background: rgba(155,180,214,.12); }
+    .options-content { position: absolute; z-index: 12; right: 0; bottom: calc(100% + 8px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; min-width: 280px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: rgba(7,9,15,.97); box-shadow: 0 16px 40px rgba(0,0,0,.65); backdrop-filter: blur(14px); }
+    .option-stat { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; padding: 0 7px; color: var(--muted); font-size: 9px; }
+    .option-stat b { color: var(--text); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .advanced-diagnostics { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 7px; }
+    .advanced-diagnostics > summary { cursor: pointer; color: var(--muted); font-size: 9px; padding: 5px 7px; list-style: none; }
+    .advanced-diagnostics > summary::-webkit-details-marker { display:none; }
+    .diagnostic-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; padding-top:5px; }
+    .diagnostic-grid .option-stat { min-height:24px; }
+    .modal { padding: 18px; box-sizing: border-box; }
+    .card { width: min(440px, 100%); min-width: 0; padding: clamp(22px, 5vw, 32px); }
+    .modal-kicker { color: var(--gold) !important; font-size: 9px !important; letter-spacing: .18em; font-weight: 800; }
+    .intro-card h2 { font-size: clamp(26px, 7vw, 36px); letter-spacing: -.04em; text-transform: none; }
+    .how-to-play { display: grid; gap: 9px; margin: 18px 0; text-align: left; }
+    .how-to-play span { display: flex; align-items: flex-start; gap: 10px; color: #b7c1d1; font-size: 11px; line-height: 1.5; }
+    .how-to-play b { display: inline-grid; place-items: center; flex: 0 0 22px; width: 22px; height: 22px; border: 1px solid rgba(203,180,121,.4); border-radius: 50%; color: var(--gold); font-size: 10px; }
+    .intro-card > button, #resumeBtn { min-height: 42px; padding-inline: 20px; }
+    .modal-footnote { margin: 14px 0 0 !important; font-size: 10px !important; }
+    .hint { max-width: 410px; line-height: 1.45; }
+    @media (max-width: 720px) {
+      .hud { padding: 8px; gap: 8px; }
+      .stats-pill { width: 100%; justify-content: space-between; gap: 7px 12px; padding: 8px 10px; }
+      .stat-label { font-size: 8px; }
+      .stat-val { font-size: 11px; }
+      .hud-bottom { align-items: stretch; flex-direction: column; }
+      .controls { width: 100%; justify-content: center; gap: 6px; }
+      .controls button { min-height: 38px; padding: 7px 9px; }
+      .wave-btn { flex: 1 1 27%; min-width: 0; }
+      .hint { align-self: flex-start; max-width: 100%; background: rgba(7,9,15,.7); padding: 5px 8px; border-radius: 8px; }
+      .options-menu { flex: 0 0 auto; }
+      .options-content { right: 0; bottom: calc(100% + 7px); min-width: min(280px, calc(100vw - 20px)); }
+    }
+    @media (max-width: 390px) {
+      .stats-pill { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stats-pill .stat { justify-content: space-between; }
+      .controls { flex-wrap: wrap; }
+      .controls button { flex: 1 1 auto; }
+      .wave-btn { flex-basis: 30%; }
+      .options-menu { flex: 1 1 100%; }
+      .options-menu > summary { justify-content: center; width: 100%; }
+      .options-content { position: static; margin-top: 7px; min-width: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+
+  </style>
+
+<style id="curioid-reduced-motion">
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+<script id="curioid-game-lifecycle">
+(() => {
+  "use strict";
+  if (window.__curioidGameLifecycle) return;
+  window.__curioidGameLifecycle = true;
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const nativeRequest = window.requestAnimationFrame.bind(window);
+  const nativeCancel = window.cancelAnimationFrame.bind(window);
+  const pending = new Map();
+  let nextId = 0x40000000;
+  let nativeFrame = 0;
+  let lastFrameTime = 0;
+  const schedule = () => {
+    if (document.hidden || nativeFrame || !pending.size) return;
+    nativeFrame = nativeRequest((time) => {
+      nativeFrame = 0;
+      if (document.hidden) return;
+      if (motion.matches && time - lastFrameTime < 1000 / 30) { schedule(); return; }
+      lastFrameTime = time;
+      const callbacks = [...pending.entries()];
+      pending.clear();
+      for (const [, callback] of callbacks) {
+        try { callback(time); } catch (error) { setTimeout(() => { throw error; }, 0); }
+      }
+      schedule();
+    });
+  };
+  window.requestAnimationFrame = callback => {
+    const id = nextId++;
+    pending.set(id, callback);
+    schedule();
+    return id;
+  };
+  window.cancelAnimationFrame = id => {
+    if (pending.delete(id)) return;
+    nativeCancel(id);
+  };
+  const pause = () => {
+    if (nativeFrame) nativeCancel(nativeFrame);
+    nativeFrame = 0;
+  };
+  const resume = () => { lastFrameTime = 0; schedule(); };
+  document.addEventListener("visibilitychange", () => document.hidden ? pause() : resume());
+  window.addEventListener("pagehide", event => {
+    pause();
+    if (!event.persisted) pending.clear();
+  });
+  window.addEventListener("pageshow", event => { if (event.persisted && !document.hidden) resume(); });
+  motion.addEventListener?.("change", resume);
+})();
+</script>
+</head>
+<body>
+  <canvas id="gpuCanvas" class="layer"></canvas>
+  <canvas id="fxCanvas" class="layer"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div id="toast" class="toast"></div>
+
+  <div id="startModal" class="modal open" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+    <div class="card intro-card">
+      <p class="modal-kicker">A WAVELENGTH PUZZLE</p>
+      <h2 id="startTitle">Stillwater</h2>
+      <p>Send coloured ripples into matching nodes. Prisms bend a pulse, and overlapping waves create score and attunement.</p>
+      <div class="how-to-play">
+        <span><b>1</b> Choose the node’s matching wavelength.</span>
+        <span><b>2</b> Tap or drag to send ripples. Two clean hits usually lock a node.</span>
+        <span><b>3</b> Aim through prisms and cross paths with other waves for bonus attunement.</span>
+      </div>
+      <button id="startBtn" class="active">Begin resonance</button>
+      <p class="modal-footnote">Six nodes. 85 seconds. Each lock adds time. Your best score is saved by archive seed.</p>
+    </div>
+  </div>
+
+  <div id="pauseModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="card">
+      <p class="modal-kicker">THE WATER IS STILL</p>
+      <h2 id="pauseTitle">Paused</h2>
+      <p>Your run is safe. Resume when you are ready.</p>
+      <button id="resumeBtn" class="active">Resume</button>
+    </div>
+  </div>
+
+  <div id="endModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="card">
+      <p class="modal-kicker">CYCLE COMPLETE</p>
+      <h2 id="endTitle">Stillwater</h2>
+      <p id="endSub">Archive #0000</p>
+      <div id="endScore" class="final-score">0</div>
+      <div id="endBest" class="best-note"></div>
+      <button id="replayBtn" class="active">Start a new run (R)</button>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="bar hud-top">
+      <div class="pill stats-pill">
+        <span class="stat"><span class="stat-label">Score</span><span id="scoreVal" class="stat-val">0</span></span>
+        <span class="stat"><span class="stat-label">Best</span><span id="bestVal" class="stat-val">0</span></span>
+        <span class="stat"><span class="stat-label">Time</span><span id="timeVal" class="stat-val">75.0s</span></span>
+        <span class="stat"><span class="stat-label">Locks</span><span id="resVal" class="stat-val">0/6</span></span>
+        <span class="stat"><span class="stat-label">Archive</span><span id="archiveVal" class="stat-val">01</span></span>
+        <span class="stat"><span class="stat-label">Attunement</span><span id="comboVal" class="stat-val">1.0x</span></span>
+      </div>
+    </div>
+
+    <div class="bar hud-bottom">
+      <div class="controls">
+        <button class="wave-btn active" data-wave="0" aria-pressed="true" aria-label="Select amber wavelength" title="Amber / sodium (1)">
+          <span class="dot" style="background:#d99b38;box-shadow:0 0 8px rgba(217,155,56,0.5)"></span>Amber
+        </button>
+        <button class="wave-btn" data-wave="1" aria-pressed="false" aria-label="Select mint wavelength" title="Mint / phosphor (2)">
+          <span class="dot" style="background:#38b288;box-shadow:0 0 8px rgba(56,178,136,0.5)"></span>Mint
+        </button>
+        <button class="wave-btn" data-wave="2" aria-pressed="false" aria-label="Select indigo wavelength" title="Indigo / mercury (3)">
+          <span class="dot" style="background:#6c7ee8;box-shadow:0 0 8px rgba(108,126,232,0.5)"></span>Indigo
+        </button>
+        <button id="audioBtn" class="active" aria-pressed="true" title="Toggle sound (A)">Sound on</button>
+        <button id="pauseBtn" title="Pause or resume (Escape)" aria-pressed="false">Pause</button>
+        <details id="optionsMenu" class="options-menu">
+          <summary>Options</summary>
+          <div class="options-content">
+            <button id="morphBtn" title="Change the visual growth pattern (M)">Growth: Mycelium</button>
+            <button id="qualityBtn" title="Lower visual load for slower devices (P)">Performance: Full</button>
+            <button id="newBtn" title="Restart the run (R)">Restart run</button>
+            <button id="shareBtn" title="Copy this archive seed link">Copy archive link</button>
+            <span class="option-stat">Archive seed <b id="seedVal">#0000</b></span>
+            <details class="advanced-diagnostics">
+              <summary>Performance diagnostics</summary>
+              <div class="diagnostic-grid">
+                <span class="option-stat">Graphics <b id="engineVal">Waking…</b></span>
+                <span class="option-stat">FPS <b id="fpsVal">60</b></span>
+                <span class="option-stat">Growth <b id="morphVal">Mycelium</b></span>
+              </div>
+            </details>
+          </div>
+        </details>
+      </div>
+      <div class="pill hint">Tap / drag to send ripples · Match the node colour · Space: echo · 1–3: colour · Esc: pause</div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  // Muted facility light bands and slightly detuned frequencies keep the mood heavy
+  // without harsh peaks or sudden volume jumps.
+  const WAVELENGTHS = [
+    { nm: 592, name: "Sodium",   rgb: [0.84, 0.58, 0.20], css: "#d99b38", n: 1.508, freq: 220.00 },
+    { nm: 528, name: "Phosphor", rgb: [0.20, 0.68, 0.51], css: "#38b288", n: 1.526, freq: 261.63 },
+    { nm: 436, name: "Mercury",  rgb: [0.40, 0.48, 0.88], css: "#6c7ee8", n: 1.552, freq: 311.13 }
+  ];
+
+  const MORPH_MODES = [
+    { name: "Mycelium", f: 0.0545, k: 0.0620 },
+    { name: "Spores",   f: 0.0367, k: 0.0649 },
+    { name: "Veins",    f: 0.0350, k: 0.0600 }
+  ];
+
+  const STORAGE_KEY = "stillwater_archive_v1";
+  const TWO_PI = Math.PI * 2;
+  const HALF_PI = Math.PI * 0.5;
+
+  function loadScores() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { globalBest: 0, bySeed: {} };
+      const parsed = JSON.parse(raw);
+      return {
+        globalBest: typeof parsed.globalBest === "number" && Number.isFinite(parsed.globalBest) ? parsed.globalBest : 0,
+        bySeed: parsed.bySeed && typeof parsed.bySeed === "object" ? parsed.bySeed : {}
+      };
+    } catch {
+      // Storage can be blocked in private windows or restricted iframes.
+      return { globalBest: 0, bySeed: {} };
+    }
+  }
+
+  function saveScores(scoresObj) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(scoresObj));
+    } catch {
+      // Ignore quota or privacy errors so gameplay continues smoothly.
+    }
+  }
+
+  function mulberry32(a) {
+    let t = a >>> 0;
+    return function() {
+      t = (t + 0x6D2B79F5) >>> 0;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Keep seeds strictly 4 digits so URLs and archive labels stay consistent.
+  function normalizeSeed(n) {
+    return 1000 + (Math.abs(Math.floor(n)) % 9000);
+  }
+
+  function readInitialSeed() {
+    const params = new URLSearchParams(window.location.search);
+    const qSeed = params.get("s");
+    if (qSeed && /^\d{4}$/.test(qSeed)) return normalizeSeed(parseInt(qSeed, 10));
+    const hashMatch = window.location.hash.match(/s=(\d{4})/);
+    if (hashMatch) return normalizeSeed(parseInt(hashMatch[1], 10));
+    return Math.floor(1000 + Math.random() * 9000);
+  }
+
+  function writeSeedToUrl(seed) {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("s", String(normalizeSeed(seed)));
+      history.replaceState(null, "", url.toString());
+    } catch {
+      // Some embedded contexts forbid replaceState.
+    }
+  }
+
+  // Swap-and-pop removal avoids O(n) array shifting in active entity pools.
+  function removeSwap(arr, idx) {
+    const last = arr.length - 1;
+    if (idx < last) arr[idx] = arr[last];
+    arr.pop();
+  }
+
+  let toastTimer = 0;
+  const toastEl = document.getElementById("toast");
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
+  }
+
+  class StillwaterSynth {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.delay = null;
+      this.enabled = true;
+      this.lastToneAt = 0;
+      this.lastChordAt = 0;
+    }
+
+    unlock() {
+      if (!this.enabled) return;
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.17;
+
+        // A quiet low-pass room hum gives the empty space a subtle weight.
+        const droneOsc = this.ctx.createOscillator();
+        droneOsc.type = "sine";
+        droneOsc.frequency.value = 55;
+        const droneFilter = this.ctx.createBiquadFilter();
+        droneFilter.type = "lowpass";
+        droneFilter.frequency.value = 140;
+        const droneGain = this.ctx.createGain();
+        droneGain.gain.value = 0.12;
+        droneOsc.connect(droneFilter);
+        droneFilter.connect(droneGain);
+        droneGain.connect(this.master);
+        droneOsc.start();
+
+        this.delay = this.ctx.createDelay(1.5);
+        this.delay.delayTime.value = 0.34;
+        const feedback = this.ctx.createGain();
+        feedback.gain.value = 0.42;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 1150;
+
+        this.delay.connect(filter);
+        filter.connect(feedback);
+        feedback.connect(this.delay);
+        filter.connect(this.master);
+        this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
+    setEnabled(on) {
+      this.enabled = on;
+      if (on) this.unlock();
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(on ? 0.17 : 0.0, this.ctx.currentTime, 0.05);
+      }
+    }
+
+    playTone(freq, pan = 0, duration = 0.36, gainPeak = 0.16, type = "sine") {
+      if (!this.enabled) return;
+      const nowMs = performance.now();
+      if (nowMs - this.lastToneAt < 36) return;
+      this.lastToneAt = nowMs;
+
+      this.unlock();
+      if (!this.ctx) return;
+
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.985, now + duration);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainPeak, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      if (this.ctx.createStereoPanner) {
+        const panner = this.ctx.createStereoPanner();
+        panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+        osc.connect(gain);
+        gain.connect(panner);
+        panner.connect(this.master);
+        panner.connect(this.delay);
+      } else {
+        osc.connect(gain);
+        gain.connect(this.master);
+        gain.connect(this.delay);
+      }
+
+      osc.start(now);
+      osc.stop(now + duration + 0.03);
+    }
+
+    playInterference(freqA, freqB, pan = 0) {
+      if (!this.enabled) return;
+      const nowMs = performance.now();
+      if (nowMs - this.lastChordAt < 140) return;
+      this.lastChordAt = nowMs;
+      this.playTone(freqA * 0.5, pan, 0.28, 0.11, "sine");
+      this.playTone(freqB * 0.53, -pan * 0.5, 0.30, 0.09, "triangle");
+    }
+
+    playEchoPing(pan = 0) {
+      if (!this.enabled) return;
+      this.unlock();
+      if (!this.ctx) return;
+
+      const now = this.ctx.currentTime;
+      const dur = 0.48;
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.42));
+      }
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(540, now);
+      filter.frequency.exponentialRampToValueAtTime(165, now + dur);
+      filter.Q.value = 6.0;
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(filter);
+      filter.connect(gain);
+      if (this.ctx.createStereoPanner) {
+        const panner = this.ctx.createStereoPanner();
+        panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+        gain.connect(panner);
+        panner.connect(this.master);
+        panner.connect(this.delay);
+      } else {
+        gain.connect(this.master);
+        gain.connect(this.delay);
+      }
+      src.start(now);
+    }
+  }
+
+  const GRID_W = 256;
+  const GRID_H = 144;
+  const ROUND_SECONDS = 85.0;
+  const MAX_WAVES = 144;
+  const MAX_ECHOES = 18;
+  const MAX_PARTICLES = 240;
+  const WAVE_GRID_COLS = 32;
+  const WAVE_GRID_ROWS = 20;
+  const WAVE_GRID_HEADS = new Int16Array(WAVE_GRID_COLS * WAVE_GRID_ROWS);
+  const WAVE_GRID_NEXT = new Int16Array(MAX_WAVES);
+  let pulseSequence = 0;
+
+  const highScores = loadScores();
+
+  const state = {
+    seed: readInitialSeed(),
+    waveIdx: 0,
+    morphIdx: 0,
+    ecoMode: false,
+    paused: true,
+    started: false,
+    userPaused: false,
+    archive: 1,
+    score: 0,
+    combo: 1.0,
+    timeLeft: ROUND_SECONDS,
+    roundOver: false,
+    pointerDown: false,
+    pointerInside: false,
+    pointerX: 0.5,
+    pointerY: 0.5,
+    lastSeedTime: 0,
+    nodes: [],
+    prisms: [],
+    waves: [],
+    echoes: [],
+    particles: []
+  };
+
+  const startModal = document.getElementById("startModal");
+  const pauseModal = document.getElementById("pauseModal");
+  const startButton = document.getElementById("startBtn");
+  const resumeButton = document.getElementById("resumeBtn");
+  const pauseButton = document.getElementById("pauseBtn");
+  const endModal = document.getElementById("endModal");
+  const endSub = document.getElementById("endSub");
+  const endScore = document.getElementById("endScore");
+  const endBest = document.getElementById("endBest");
+
+  function recordCurrentScore(isFinal) {
+    const rounded = Math.floor(state.score);
+    const seedKey = String(state.seed);
+    const prevGlobal = highScores.globalBest;
+    const prevSeed = highScores.bySeed[seedKey] || 0;
+    let isNewBest = false;
+
+    if (rounded > prevGlobal) {
+      highScores.globalBest = rounded;
+      isNewBest = true;
+    }
+    if (rounded > prevSeed) {
+      highScores.bySeed[seedKey] = rounded;
+    }
+    if (rounded > prevGlobal || rounded > prevSeed) {
+      saveScores(highScores);
+    }
+    if (isFinal) {
+      endBest.textContent = isNewBest
+        ? `NEW RECORD // ARCHIVE BEST: ${Math.max(rounded, prevSeed).toLocaleString()}`
+        : `Record: ${highScores.globalBest.toLocaleString()} • Archive Best: ${Math.max(rounded, prevSeed).toLocaleString()}`;
+    }
+  }
+
+  function setRoundOver(over) {
+    state.roundOver = over;
+    if (over) {
+      recordCurrentScore(true);
+      endSub.textContent = `Run ended in archive ${String(state.archive).padStart(2, "0")} · seed #${String(state.seed).padStart(4, "0")}`;
+      endScore.textContent = Math.floor(state.score).toLocaleString();
+      endModal.classList.add("open");
+    } else {
+      endBest.textContent = "";
+      endModal.classList.remove("open");
+    }
+  }
+
+  function generatePuzzle(seed, resetRun = true) {
+    const cleanSeed = normalizeSeed(seed);
+    const rng = mulberry32(cleanSeed * 7919 + 17);
+    state.seed = cleanSeed;
+    if (resetRun) {
+      state.score = 0;
+      state.combo = 1.0;
+      state.timeLeft = ROUND_SECONDS;
+      state.archive = 1;
+    } else {
+      state.archive += 1;
+      state.combo = Math.max(1.0, state.combo * 0.82);
+    }
+    state.nodes.length = 0;
+    state.prisms.length = 0;
+    state.waves.length = 0;
+    state.echoes.length = 0;
+    state.particles.length = 0;
+    setRoundOver(false);
+
+    const nodeCount = 6;
+    for (let i = 0; i < nodeCount; i++) {
+      let x = 0.18 + rng() * 0.64;
+      let y = 0.22 + rng() * 0.56;
+      for (let attempt = 0; attempt < 18; attempt++) {
+        const tx = 0.18 + rng() * 0.64;
+        const ty = 0.22 + rng() * 0.56;
+        let tooClose = false;
+        for (let j = 0; j < state.nodes.length; j++) {
+          const n = state.nodes[j];
+          if (Math.hypot(n.x - tx, n.y - ty) < 0.19) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (!tooClose) { x = tx; y = ty; break; }
+      }
+      const wIdx = i % WAVELENGTHS.length;
+      state.nodes.push({
+        x, y,
+        r: 0.036,
+        waveIdx: wIdx,
+        charge: 0.0,
+        locked: false,
+        lastPulseId: 0,
+        n: WAVELENGTHS[wIdx].n,
+        phase: rng() * TWO_PI
+      });
+    }
+
+    const prismCount = 3;
+    for (let i = 0; i < prismCount; i++) {
+      let px = 0.24 + rng() * 0.52;
+      let py = 0.26 + rng() * 0.48;
+      for (let attempt = 0; attempt < 18; attempt++) {
+        const tx = 0.24 + rng() * 0.52;
+        const ty = 0.26 + rng() * 0.48;
+        const nearNode = state.nodes.some(n => Math.hypot(n.x - tx, n.y - ty) < 0.12);
+        const nearPrism = state.prisms.some(p => Math.hypot(p.x - tx, p.y - ty) < 0.14);
+        if (!nearNode && !nearPrism) { px = tx; py = ty; break; }
+      }
+      state.prisms.push({
+        x: px,
+        y: py,
+        r: 0.026,
+        angle: rng() * Math.PI,
+        driftSpeed: (rng() - 0.5) * 0.24,
+        flash: 0
+      });
+    }
+
+    document.getElementById("seedVal").textContent = `#${String(cleanSeed).padStart(4, "0")}`;
+    updateHud(0, true);
+  }
+
+  window.StillwaterDiagnostics = Object.freeze({
+    getSnapshot() {
+      return Object.freeze({
+        started: state.started,
+        paused: state.paused,
+        roundOver: state.roundOver,
+        score: Math.floor(state.score),
+        timeLeft: Number(state.timeLeft.toFixed(2)),
+        archive: state.archive,
+        seed: state.seed,
+        combo: Number(state.combo.toFixed(2)),
+        locked: state.nodes.filter(node => node.locked).length,
+        nodes: state.nodes.map(node => Object.freeze({
+          x: node.x, y: node.y, waveIdx: node.waveIdx,
+          charge: Number(node.charge.toFixed(3)), locked: node.locked,
+        })),
+        waveCount: state.waves.length,
+      });
+    },
+  });
+
+  function pushBounded(arr, item, maxLen) {
+    if (arr.length >= maxLen) removeSwap(arr, 0);
+    arr.push(item);
+  }
+
+  function emitPulse(nx, ny, waveIdx) {
+    if (!state.started || state.paused || state.roundOver) return;
+    const wl = WAVELENGTHS[waveIdx];
+    const count = state.ecoMode ? 6 : 8;
+    const speed = 0.36;
+    const pulseId = ++pulseSequence;
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * TWO_PI + (Math.random() - 0.5) * 0.08;
+      pushBounded(state.waves, {
+        x: nx,
+        y: ny,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed,
+        waveIdx,
+        pulseId,
+        life: 1.8,
+        bounces: 0,
+        refracted: false,
+        banked: false,
+        interfereCd: 0,
+        nodeBounceCooldown: 0
+      }, MAX_WAVES);
+    }
+    pushBounded(state.echoes, {
+      x: nx,
+      y: ny,
+      radius: 0.01,
+      maxRadius: 0.44,
+      alpha: 0.55,
+      color: "rgba(155, 180, 214, 0.72)"
+    }, MAX_ECHOES);
+    audio.playTone(wl.freq, (nx - 0.5) * 1.6, 0.26, 0.13, "sine");
+  }
+
+  function triggerEchoPing(nx, ny) {
+    if (!state.started || state.paused || state.roundOver) return;
+    pushBounded(state.echoes, {
+      x: nx,
+      y: ny,
+      radius: 0.01,
+      maxRadius: 0.82,
+      alpha: 0.82,
+      color: "rgba(176, 196, 222, 0.8)"
+    }, MAX_ECHOES);
+    audio.playEchoPing((nx - 0.5) * 1.8);
+  }
+
+  // Shared-memory 8x8 workgroup compute shader with a 10x10 tile (including halo)
+  // reduces repeated neighbor texture loads while keeping writes strictly per-thread.
+  class WebGPUSim {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.device = null;
+      this.context = null;
+      this.format = null;
+      this.computePipeline = null;
+      this.renderPipeline = null;
+      this.texA = null;
+      this.texB = null;
+      this.bgComputeAB = null;
+      this.bgComputeBA = null;
+      this.bgRenderA = null;
+      this.bgRenderB = null;
+      this.ping = false;
+      this.uniformBuf = null;
+      this.uniformData = new Float32Array(12);
+      this.seedQueue = [];
+      this.lost = false;
+    }
+
+    configureSurface() {
+      if (!this.device || !this.context || !this.format || this.lost) return;
+      this.context.configure({
+        device: this.device,
+        format: this.format,
+        alphaMode: "opaque"
+      });
+    }
+
+    async init(onDeviceLost) {
+      try {
+        if (!navigator.gpu) return false;
+        const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+        if (!adapter) return false;
+
+        const device = await adapter.requestDevice();
+        if (!device) return false;
+
+        device.lost.then(() => {
+          this.lost = true;
+          if (typeof onDeviceLost === "function") onDeviceLost();
+        });
+
+        const context = this.canvas.getContext("webgpu");
+        if (!context) return false;
+
+        const format = navigator.gpu.getPreferredCanvasFormat();
+        this.device = device;
+        this.context = context;
+        this.format = format;
+        this.lost = false;
+        this.configureSurface();
+
+        const uniformBuf = device.createBuffer({
+          size: 48,
+          usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
+
+        const makeTex = () => device.createTexture({
+          size: [GRID_W, GRID_H, 1],
+          format: "rgba16float",
+          usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST
+        });
+
+        const texA = makeTex();
+        const texB = makeTex();
+        this.seedTextures(device, texA, texB);
+
+        const computeModule = device.createShaderModule({
+          code: /* wgsl */`
+            struct Params {
+              dt : f32,
+              feed : f32,
+              kill : f32,
+              seedX : f32,
+              seedY : f32,
+              seedR : f32,
+              waveR : f32,
+              waveG : f32,
+              waveB : f32,
+              time : f32,
+              activeSeed : f32,
+              pad : f32,
+            };
+
+            @group(0) @binding(0) var<uniform> p : Params;
+            @group(0) @binding(1) var inTex : texture_2d<f32>;
+            @group(0) @binding(2) var outTex : texture_storage_2d<rgba16float, write>;
+
+            var<workgroup> tileA : array<f32, 100>;
+            var<workgroup> tileB : array<f32, 100>;
+
+            fn loadClamped(ix : i32, iy : i32) -> vec2<f32> {
+              let w : i32 = ${GRID_W};
+              let h : i32 = ${GRID_H};
+              let wx : i32 = ((ix % w) + w) % w;
+              let wy : i32 = clamp(iy, 0, h - 1);
+              let px : vec4<f32> = textureLoad(inTex, vec2<i32>(wx, wy), 0);
+              return px.rg;
+            }
+
+            @compute @workgroup_size(8, 8)
+            fn cs_main(
+              @builtin(global_invocation_id) gid : vec3<u32>,
+              @builtin(local_invocation_id) lid : vec3<u32>,
+              @builtin(local_invocation_index) lidx : u32
+            ) {
+              let w : u32 = ${GRID_W}u;
+              let h : u32 = ${GRID_H}u;
+              let baseX : i32 = i32(gid.x) - i32(lid.x) - 1;
+              let baseY : i32 = i32(gid.y) - i32(lid.y) - 1;
+
+              if (lidx < 100u) {
+                let tx : i32 = i32(lidx % 10u);
+                let ty : i32 = i32(lidx / 10u);
+                let ab : vec2<f32> = loadClamped(baseX + tx, baseY + ty);
+                tileA[lidx] = ab.x;
+                tileB[lidx] = ab.y;
+              }
+              workgroupBarrier();
+
+              if (gid.x >= w || gid.y >= h) { return; }
+
+              let sx : u32 = lid.x + 1u;
+              let sy : u32 = lid.y + 1u;
+              let cIdx : u32 = sy * 10u + sx;
+
+              let a : f32 = tileA[cIdx];
+              var b : f32 = tileB[cIdx];
+
+              let nA  : f32 = tileA[(sy - 1u) * 10u + sx];
+              let sA  : f32 = tileA[(sy + 1u) * 10u + sx];
+              let eA  : f32 = tileA[sy * 10u + (sx + 1u)];
+              let wA  : f32 = tileA[sy * 10u + (sx - 1u)];
+              let neA : f32 = tileA[(sy - 1u) * 10u + (sx + 1u)];
+              let nwA : f32 = tileA[(sy - 1u) * 10u + (sx - 1u)];
+              let seA : f32 = tileA[(sy + 1u) * 10u + (sx + 1u)];
+              let swA : f32 = tileA[(sy + 1u) * 10u + (sx - 1u)];
+
+              let nB  : f32 = tileB[(sy - 1u) * 10u + sx];
+              let sB  : f32 = tileB[(sy + 1u) * 10u + sx];
+              let eB  : f32 = tileB[sy * 10u + (sx + 1u)];
+              let wB  : f32 = tileB[sy * 10u + (sx - 1u)];
+              let neB : f32 = tileB[(sy - 1u) * 10u + (sx + 1u)];
+              let nwB : f32 = tileB[(sy - 1u) * 10u + (sx - 1u)];
+              let seB : f32 = tileB[(sy + 1u) * 10u + (sx + 1u)];
+              let swB : f32 = tileB[(sy + 1u) * 10u + (sx - 1u)];
+
+              let lapA : f32 = (nA + sA + eA + wA) * 0.20 + (neA + nwA + seA + swA) * 0.05 - a;
+              let lapB : f32 = (nB + sB + eB + wB) * 0.20 + (neB + nwB + seB + swB) * 0.05 - b;
+
+              let ab2 : f32 = a * b * b;
+              let stepScale : f32 = min(p.dt * 54.0, 1.35);
+
+              var nextA : f32 = a + (1.0 * lapA - ab2 + p.feed * (1.0 - a)) * stepScale;
+              var nextB : f32 = b + (0.5 * lapB + ab2 - (p.kill + p.feed) * b) * stepScale;
+
+              let prevCell : vec4<f32> = textureLoad(inTex, vec2<i32>(i32(gid.x), i32(gid.y)), 0);
+              var tint : vec2<f32> = prevCell.ba;
+
+              if (p.activeSeed > 0.5) {
+                let uv : vec2<f32> = vec2<f32>(
+                  (f32(gid.x) + 0.5) / f32(w),
+                  (f32(gid.y) + 0.5) / f32(h)
+                );
+                let aspect : f32 = f32(w) / f32(h);
+                let dx : f32 = (uv.x - p.seedX) * aspect;
+                let dy : f32 = (uv.y - p.seedY);
+                if (dx * dx + dy * dy < p.seedR * p.seedR) {
+                  nextB = max(nextB, 0.85);
+                  nextA = min(nextA, 0.25);
+                  tint = vec2<f32>(p.waveR, p.waveG);
+                }
+              }
+
+              textureStore(outTex, vec2<i32>(i32(gid.x), i32(gid.y)), vec4<f32>(
+                clamp(nextA, 0.0, 1.0),
+                clamp(nextB, 0.0, 1.0),
+                tint.x,
+                tint.y
+              ));
+            }
+          `
+        });
+
+        const renderModule = device.createShaderModule({
+          code: /* wgsl */`
+            struct Params {
+              dt : f32,
+              feed : f32,
+              kill : f32,
+              seedX : f32,
+              seedY : f32,
+              seedR : f32,
+              waveR : f32,
+              waveG : f32,
+              waveB : f32,
+              time : f32,
+              activeSeed : f32,
+              pad : f32,
+            };
+
+            @group(0) @binding(0) var<uniform> p : Params;
+            @group(0) @binding(1) var fieldTex : texture_2d<f32>;
+
+            struct VSOut {
+              @builtin(position) pos : vec4<f32>,
+              @location(0) uv : vec2<f32>,
+            };
+
+            @vertex
+            fn vs_main(@builtin(vertex_index) idx : u32) -> VSOut {
+              var positions = array<vec2<f32>, 3>(
+                vec2<f32>(-1.0, -1.0),
+                vec2<f32>( 3.0, -1.0),
+                vec2<f32>(-1.0,  3.0)
+              );
+              var out : VSOut;
+              let xy = positions[idx];
+              out.pos = vec4<f32>(xy, 0.0, 1.0);
+              out.uv = vec2<f32>(xy.x * 0.5 + 0.5, 0.5 - xy.y * 0.5);
+              return out;
+            }
+
+            @fragment
+            fn fs_main(in : VSOut) -> @location(0) vec4<f32> {
+              let w : i32 = ${GRID_W};
+              let h : i32 = ${GRID_H};
+              let coord = vec2<i32>(
+                clamp(i32(in.uv.x * f32(w)), 0, w - 1),
+                clamp(i32(in.uv.y * f32(h)), 0, h - 1)
+              );
+              let cell = textureLoad(fieldTex, coord, 0);
+              let morph = clamp(cell.g * 2.15, 0.0, 1.0);
+
+              let hasTint = length(cell.ba);
+              let localTint = select(
+                vec3<f32>(0.18, 0.25, 0.36),
+                vec3<f32>(cell.b, cell.a, clamp(1.05 - 0.45 * (cell.b + cell.a), 0.22, 0.92)),
+                hasTint > 0.01
+              );
+
+              let breathe = 0.84 + 0.16 * sin(p.time * 1.15 + in.uv.x * 4.712 + in.uv.y * 3.1415);
+              let baseCol = vec3<f32>(0.012, 0.016, 0.028);
+              let glowCol = localTint * breathe * 0.78;
+              let col = mix(baseCol, glowCol, pow(morph, 1.35) * 0.76);
+              return vec4<f32>(col, 1.0);
+            }
+          `
+        });
+
+        const computeBgl = device.createBindGroupLayout({
+          entries: [
+            { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: "uniform" } },
+            { binding: 1, visibility: GPUShaderStage.COMPUTE, texture: { sampleType: "unfilterable-float" } },
+            { binding: 2, visibility: GPUShaderStage.COMPUTE, storageTexture: { access: "write-only", format: "rgba16float" } }
+          ]
+        });
+
+        const renderBgl = device.createBindGroupLayout({
+          entries: [
+            { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: { type: "uniform" } },
+            { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: "unfilterable-float" } }
+          ]
+        });
+
+        this.computePipeline = device.createComputePipeline({
+          layout: device.createPipelineLayout({ bindGroupLayouts: [computeBgl] }),
+          compute: { module: computeModule, entryPoint: "cs_main" }
+        });
+
+        this.renderPipeline = device.createPipeline({
+          layout: device.createPipelineLayout({ bindGroupLayouts: [renderBgl] }),
+          vertex: { module: renderModule, entryPoint: "vs_main" },
+          fragment: { module: renderModule, entryPoint: "fs_main", targets: [{ format }] }
+        });
+
+        this.bgComputeAB = device.createBindGroup({
+          layout: computeBgl,
+          entries: [
+            { binding: 0, resource: { buffer: uniformBuf } },
+            { binding: 1, resource: texA.createView() },
+            { binding: 2, resource: texB.createView() }
+          ]
+        });
+
+        this.bgComputeBA = device.createBindGroup({
+          layout: computeBgl,
+          entries: [
+            { binding: 0, resource: { buffer: uniformBuf } },
+            { binding: 1, resource: texB.createView() },
+            { binding: 2, resource: texA.createView() }
+          ]
+        });
+
+        this.bgRenderA = device.createBindGroup({
+          layout: renderBgl,
+          entries: [
+            { binding: 0, resource: { buffer: uniformBuf } },
+            { binding: 1, resource: texA.createView() }
+          ]
+        });
+
+        this.bgRenderB = device.createBindGroup({
+          layout: renderBgl,
+          entries: [
+            { binding: 0, resource: { buffer: uniformBuf } },
+            { binding: 1, resource: texB.createView() }
+          ]
+        });
+
+        this.uniformBuf = uniformBuf;
+        this.texA = texA;
+        this.texB = texB;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    seedTextures(device, texA, texB) {
+      const data = new Uint16Array(GRID_W * GRID_H * 4);
+      const floatToHalf = (() => {
+        const f32 = new Float32Array(1);
+        const u32 = new Uint32Array(f32.buffer);
+        return (val) => {
+          f32[0] = val;
+          const x = u32[0];
+          const sign = (x >>> 16) & 0x8000;
+          const exp = ((x >>> 23) & 0xff) - 127 + 15;
+          const frac = (x >>> 13) & 0x03ff;
+          if (exp <= 0) return sign;
+          if (exp >= 31) return sign | 0x7c00;
+          return sign | (exp << 10) | frac;
+        };
+      })();
+
+      const oneH = floatToHalf(1.0);
+      const zeroH = floatToHalf(0.0);
+      const bSeedH = floatToHalf(0.75);
+      const aLowH = floatToHalf(0.25);
+
+      for (let y = 0; y < GRID_H; y++) {
+        for (let x = 0; x < GRID_W; x++) {
+          const idx = (y * GRID_W + x) * 4;
+          const cx = x / GRID_W - 0.5;
+          const cy = y / GRID_H - 0.5;
+          const patch = (cx * cx + cy * cy < 0.012) || (Math.abs(cx - 0.2) < 0.04 && Math.abs(cy + 0.15) < 0.04);
+          data[idx + 0] = patch ? aLowH : oneH;
+          data[idx + 1] = patch ? bSeedH : zeroH;
+          data[idx + 2] = zeroH;
+          data[idx + 3] = zeroH;
+        }
+      }
+
+      const bpl = GRID_W * 8;
+      device.queue.writeTexture({ texture: texA }, data, { bytesPerRow: bpl }, [GRID_W, GRID_H, 1]);
+      device.queue.writeTexture({ texture: texB }, data, { bytesPerRow: bpl }, [GRID_W, GRID_H, 1]);
+    }
+
+    queueSeed(x, y, r, waveIdx) {
+      if (this.seedQueue.length >= 16) removeSwap(this.seedQueue, 0);
+      this.seedQueue.push({ x, y, r, waveIdx });
+    }
+
+    resetField() {
+      this.seedQueue.length = 0;
+      if (!this.lost && this.device && this.texA && this.texB) {
+        this.seedTextures(this.device, this.texA, this.texB);
+      }
+    }
+
+    stepAndRender(dt, elapsed) {
+      if (this.lost || !this.device) return;
+      const morph = MORPH_MODES[state.morphIdx];
+      const seed = this.seedQueue.shift();
+      const wl = WAVELENGTHS[seed ? seed.waveIdx : state.waveIdx];
+
+      this.uniformData[0] = dt;
+      this.uniformData[1] = morph.f;
+      this.uniformData[2] = morph.k;
+      this.uniformData[3] = seed ? seed.x : state.pointerX;
+      this.uniformData[4] = seed ? seed.y : state.pointerY;
+      this.uniformData[5] = seed ? seed.r : 0.032;
+      this.uniformData[6] = wl.rgb[0];
+      this.uniformData[7] = wl.rgb[1];
+      this.uniformData[8] = wl.rgb[2];
+      this.uniformData[9] = elapsed;
+      this.uniformData[10] = seed ? 1.0 : 0.0;
+      this.uniformData[11] = 0.0;
+
+      this.device.queue.writeBuffer(this.uniformBuf, 0, this.uniformData);
+
+      const subSteps = state.ecoMode ? 1 : 2;
+      const encoder = this.device.createCommandEncoder();
+      for (let s = 0; s < subSteps; s++) {
+        const cpass = encoder.beginComputePass();
+        cpass.setPipeline(this.computePipeline);
+        cpass.setBindGroup(0, this.ping ? this.bgComputeBA : this.bgComputeAB);
+        cpass.dispatchWorkgroups(Math.ceil(GRID_W / 8), Math.ceil(GRID_H / 8));
+        cpass.end();
+        this.ping = !this.ping;
+      }
+
+      const rpass = encoder.beginRenderPass({
+        colorAttachments: [{
+          view: this.context.getCurrentTexture().createView(),
+          loadOp: "clear",
+          clearValue: { r: 0.012, g: 0.016, b: 0.028, a: 1.0 },
+          storeOp: "store"
+        }]
+      });
+      rpass.setPipeline(this.renderPipeline);
+      rpass.setBindGroup(0, this.ping ? this.bgRenderA : this.bgRenderB);
+      rpass.draw(3);
+      rpass.end();
+
+      this.device.queue.submit([encoder.finish()]);
+    }
+  }
+
+  const gpuCanvas = document.getElementById("gpuCanvas");
+  const fxCanvas = document.getElementById("fxCanvas");
+  const fctx = fxCanvas.getContext("2d", { alpha: true });
+  const audio = new StillwaterSynth();
+  const gpuSim = new WebGPUSim(gpuCanvas);
+  let useWebGPU = false;
+
+  const glowSprites = WAVELENGTHS.map((wl) => {
+    const c = document.createElement("canvas");
+    c.width = 32;
+    c.height = 32;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(16, 16, 1, 16, 16, 15);
+    grad.addColorStop(0, "rgba(235, 242, 255, 0.92)");
+    grad.addColorStop(0.35, wl.css);
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 32, 32);
+    return c;
+  });
+
+  const cw = 128, ch = 72;
+  const fieldA = new Float32Array(cw * ch);
+  const fieldB = new Float32Array(cw * ch);
+  const fieldR = new Float32Array(cw * ch);
+  const fieldG = new Float32Array(cw * ch);
+  const nextA = new Float32Array(cw * ch);
+  const nextB = new Float32Array(cw * ch);
+  const fallbackCanvas = document.createElement("canvas");
+  fallbackCanvas.width = cw;
+  fallbackCanvas.height = ch;
+  const fallbackCtx = fallbackCanvas.getContext("2d");
+  const fallbackImg = fallbackCtx.createImageData(cw, ch);
+  const fallbackPixels32 = new Uint32Array(fallbackImg.data.buffer);
+
+  function resetFallbackField() {
+    fieldA.fill(1.0);
+    fieldB.fill(0.0);
+    fieldR.fill(0.18);
+    fieldG.fill(0.25);
+    for (let y = ch / 2 - 4; y < ch / 2 + 4; y++) {
+      for (let x = cw / 2 - 4; x < cw / 2 + 4; x++) {
+        const idx = y * cw + x;
+        fieldA[idx] = 0.25;
+        fieldB[idx] = 0.75;
+      }
+    }
+  }
+
+  function stepFallbackField(dt, seed) {
+    const morph = MORPH_MODES[state.morphIdx];
+    const scale = Math.min(dt * 42, 1.15);
+    for (let y = 1; y < ch - 1; y++) {
+      const row = y * cw;
+      for (let x = 1; x < cw - 1; x++) {
+        const i = row + x;
+        const a = fieldA[i], b = fieldB[i];
+        const lapA = fieldA[i - 1] + fieldA[i + 1] + fieldA[i - cw] + fieldA[i + cw] - 4 * a;
+        const lapB = fieldB[i - 1] + fieldB[i + 1] + fieldB[i - cw] + fieldB[i + cw] - 4 * b;
+        const ab2 = a * b * b;
+        nextA[i] = Math.max(0, Math.min(1, a + (lapA - ab2 + morph.f * (1 - a)) * scale));
+        nextB[i] = Math.max(0, Math.min(1, b + (0.5 * lapB + ab2 - (morph.k + morph.f) * b) * scale));
+      }
+    }
+    if (seed) {
+      const wl = WAVELENGTHS[seed.waveIdx];
+      const sx = Math.floor(seed.x * cw);
+      const sy = Math.floor(seed.y * ch);
+      const sr = Math.max(2, Math.floor(seed.r * cw));
+      const sr2 = sr * sr;
+      for (let dy = -sr; dy <= sr; dy++) {
+        for (let dx = -sr; dx <= sr; dx++) {
+          if (dx * dx + dy * dy <= sr2) {
+            const x = Math.max(1, Math.min(cw - 2, sx + dx));
+            const y = Math.max(1, Math.min(ch - 2, sy + dy));
+            const idx = y * cw + x;
+            nextA[idx] = 0.25;
+            nextB[idx] = 0.85;
+            fieldR[idx] = wl.rgb[0];
+            fieldG[idx] = wl.rgb[1];
+          }
+        }
+      }
+    }
+    fieldA.set(nextA);
+    fieldB.set(nextB);
+  }
+
+  let viewW = Math.max(1, window.innerWidth);
+  let viewH = Math.max(1, window.innerHeight);
+  let viewDpr = 1;
+
+  function resize() {
+    const mobileView = Math.min(window.innerWidth, window.innerHeight) < 700;
+    viewDpr = Math.min(window.devicePixelRatio || 1, state.ecoMode ? 1.15 : (mobileView ? 1.35 : 1.65));
+    viewW = Math.max(1, window.innerWidth);
+    viewH = Math.max(1, window.innerHeight);
+    const pw = Math.max(1, Math.floor(viewW * viewDpr));
+    const ph = Math.max(1, Math.floor(viewH * viewDpr));
+    gpuCanvas.width = pw;
+    gpuCanvas.height = ph;
+    fxCanvas.width = pw;
+    fxCanvas.height = ph;
+    fctx.setTransform(viewDpr, 0, 0, viewDpr, 0, 0);
+    if (useWebGPU) gpuSim.configureSurface();
+  }
+
+  const hudCache = { score: "", best: "", combo: "", res: "", morph: "", time: "", fps: "", perf: "" };
+  function updateHud(fps = 0, force = false) {
+    const scoreStr = Math.floor(state.score).toLocaleString();
+    if (force || scoreStr !== hudCache.score) {
+      hudCache.score = scoreStr;
+      document.getElementById("scoreVal").textContent = scoreStr;
+    }
+
+    const displayBest = Math.max(highScores.globalBest, Math.floor(state.score));
+    const bestStr = displayBest.toLocaleString();
+    if (force || bestStr !== hudCache.best) {
+      hudCache.best = bestStr;
+      document.getElementById("bestVal").textContent = bestStr;
+    }
+
+    const comboStr = `${state.combo.toFixed(1)}x`;
+    if (force || comboStr !== hudCache.combo) {
+      hudCache.combo = comboStr;
+      document.getElementById("comboVal").textContent = comboStr;
+    }
+
+    let lockedCount = 0;
+    for (let i = 0; i < state.nodes.length; i++) {
+      if (state.nodes[i].locked) lockedCount++;
+    }
+    const resStr = `${lockedCount}/${state.nodes.length}`;
+    if (force || resStr !== hudCache.res) {
+      hudCache.res = resStr;
+      document.getElementById("resVal").textContent = resStr;
+    }
+
+    const morphName = MORPH_MODES[state.morphIdx].name;
+    if (force || morphName !== hudCache.morph) {
+      hudCache.morph = morphName;
+      document.getElementById("morphVal").textContent = morphName;
+      document.getElementById("morphBtn").textContent = `Growth: ${morphName}`;
+    }
+
+    const perfLabel = state.ecoMode ? "Performance: Eco" : "Performance: Full";
+    if (force || perfLabel !== hudCache.perf) {
+      hudCache.perf = perfLabel;
+      const qBtn = document.getElementById("qualityBtn");
+      qBtn.textContent = perfLabel;
+      qBtn.classList.toggle("active", state.ecoMode);
+    }
+
+    const timeStr = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+    if (force || timeStr !== hudCache.time) {
+      hudCache.time = timeStr;
+      document.getElementById("timeVal").textContent = timeStr;
+    }
+
+    const archiveVal = String(state.archive).padStart(2, "0");
+    const archiveEl = document.getElementById("archiveVal");
+    if (archiveEl && archiveEl.textContent !== archiveVal) archiveEl.textContent = archiveVal;
+    const pauseLabel = state.userPaused ? "Resume" : "Pause";
+    if (pauseButton && pauseButton.textContent !== pauseLabel) pauseButton.textContent = pauseLabel;
+    if (pauseButton) pauseButton.setAttribute("aria-pressed", String(state.userPaused));
+
+    if (fps > 0) {
+      const fpsStr = String(Math.round(fps));
+      if (fpsStr !== hudCache.fps) {
+        hudCache.fps = fpsStr;
+        document.getElementById("fpsVal").textContent = fpsStr;
+      }
+    }
+  }
+
+  function spawnSparks(x, y, waveIdx, count = 10) {
+    const actual = state.ecoMode ? Math.max(4, count >> 1) : count;
+    for (let i = 0; i < actual; i++) {
+      const a = (i / actual) * TWO_PI + Math.random() * 0.4;
+      const spd = 0.06 + Math.random() * 0.14;
+      pushBounded(state.particles, {
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        waveIdx,
+        life: 0.52 + Math.random() * 0.28
+      }, MAX_PARTICLES);
+    }
+  }
+
+  function stepSimulation(dt) {
+    if (!state.started || state.paused) return;
+
+    if (!state.roundOver) {
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 0) {
+        state.timeLeft = 0;
+        setRoundOver(true);
+        showToast("Cycle elapsed.");
+      }
+    }
+
+    if (state.pointerDown && !state.roundOver) {
+      const now = performance.now();
+      if (now - state.lastSeedTime > 220) {
+        state.lastSeedTime = now;
+        gpuSim.queueSeed(state.pointerX, state.pointerY, 0.026, state.waveIdx);
+        emitPulse(state.pointerX, state.pointerY, state.waveIdx);
+      }
+    }
+
+    for (let i = 0; i < state.prisms.length; i++) {
+      const pr = state.prisms[i];
+      pr.angle += pr.driftSpeed * dt;
+      if (pr.flash > 0) {
+        pr.flash = Math.max(0, pr.flash - dt * 2.8);
+      }
+    }
+
+    for (let i = state.echoes.length - 1; i >= 0; i--) {
+      const e = state.echoes[i];
+      e.radius += dt * 0.56;
+      e.alpha *= Math.pow(0.32, dt);
+      if (e.radius >= e.maxRadius || e.alpha < 0.02) {
+        removeSwap(state.echoes, i);
+      }
+    }
+
+    for (let i = state.waves.length - 1; i >= 0; i--) {
+      const p = state.waves[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.interfereCd > 0) p.interfereCd -= dt;
+      if (p.nodeBounceCooldown > 0) p.nodeBounceCooldown -= dt;
+
+      if (p.x < 0.02 || p.x > 0.98) {
+        p.vx *= -1;
+        p.x = Math.max(0.02, Math.min(0.98, p.x));
+        p.refracted = true;
+      }
+      if (p.y < 0.04 || p.y > 0.96) {
+        p.vy *= -1;
+        p.y = Math.max(0.04, Math.min(0.96, p.y));
+        p.refracted = true;
+      }
+
+      for (let k = 0; k < state.prisms.length; k++) {
+        const pr = state.prisms[k];
+        const pdx = p.x - pr.x;
+        const pdy = p.y - pr.y;
+        const pdist = Math.hypot(pdx, pdy);
+        if (pdist < pr.r * 1.15 && pdist > 0.0001) {
+          const nx = pdx / pdist;
+          const ny = pdy / pdist;
+          const dot = p.vx * nx + p.vy * ny;
+          if (dot < 0) {
+            p.vx = p.vx - 2 * dot * nx;
+            p.vy = p.vy - 2 * dot * ny;
+            p.x = pr.x + nx * (pr.r * 1.2);
+            p.y = pr.y + ny * (pr.r * 1.2);
+            p.bounces++;
+            p.refracted = true;
+            p.banked = true;
+            pr.flash = 1.0;
+            spawnSparks(p.x, p.y, p.waveIdx, 6);
+          }
+        }
+      }
+
+      const wl = WAVELENGTHS[p.waveIdx];
+      for (let j = 0; j < state.nodes.length; j++) {
+        const node = state.nodes[j];
+        const dx = node.x - p.x;
+        const dy = node.y - p.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > node.r && dist < node.r * 2.4 && p.bounces < 3) {
+          const speed = Math.hypot(p.vx, p.vy) || 0.31;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const bend = (wl.n - 1.48) * 1.4 * dt;
+          p.vx += nx * bend;
+          p.vy += ny * bend;
+          const nSpeed = Math.hypot(p.vx, p.vy) || 1;
+          p.vx = (p.vx / nSpeed) * speed;
+          p.vy = (p.vy / nSpeed) * speed;
+          p.refracted = true;
+        }
+
+        if (dist < node.r * 1.28) {
+          if (p.waveIdx === node.waveIdx) {
+            if (!node.locked && node.lastPulseId !== p.pulseId) {
+              node.lastPulseId = p.pulseId;
+              const bankBonus = p.banked ? 60 : 0;
+              const bonus = (p.refracted ? 150 : 100) + bankBonus;
+              const chargeGain = (p.refracted ? 0.68 : 0.56) + (p.banked ? 0.10 : 0);
+              node.charge = Math.min(1.0, node.charge + chargeGain);
+              state.score += bonus * state.combo;
+              state.combo = Math.min(3.0, state.combo + 0.12);
+              spawnSparks(node.x, node.y, p.waveIdx, p.refracted ? 12 : 7);
+              audio.playTone(wl.freq * (1 + node.charge * 0.18), (node.x - 0.5) * 1.6, 0.32, 0.15, "sine");
+
+              if (node.charge >= 1.0) {
+                node.locked = true;
+                state.score += 420 * state.combo;
+                state.timeLeft = Math.min(95.0, state.timeLeft + 4.0);
+                triggerEchoPing(node.x, node.y);
+                spawnSparks(node.x, node.y, p.waveIdx, 16);
+                showToast(`${wl.nm}nm aligned. +4s`);
+              }
+            }
+            p.life = 0;
+            break;
+          } else {
+            const safeDist = dist || 0.001;
+            const nx = -dx / safeDist;
+            const ny = -dy / safeDist;
+            p.vx = nx * 0.31;
+            p.vy = ny * 0.31;
+            p.bounces++;
+            p.refracted = true;
+            p.x = node.x + nx * (node.r * 1.38);
+            p.y = node.y + ny * (node.r * 1.38);
+            if (p.nodeBounceCooldown <= 0) {
+              state.combo = Math.max(1.0, state.combo - 0.12);
+              p.nodeBounceCooldown = 0.24;
+            }
+          }
+        }
+      }
+
+      if (p.life <= 0) removeSwap(state.waves, i);
+    }
+
+    WAVE_GRID_HEADS.fill(-1);
+    for (let i = 0; i < state.waves.length; i++) {
+      const a = state.waves[i];
+      const cellX = Math.max(0, Math.min(WAVE_GRID_COLS - 1, Math.floor(a.x * WAVE_GRID_COLS)));
+      const cellY = Math.max(0, Math.min(WAVE_GRID_ROWS - 1, Math.floor(a.y * WAVE_GRID_ROWS)));
+      let collided = false;
+      if (a.interfereCd <= 0) {
+        for (let oy = -1; oy <= 1 && !collided; oy++) {
+          const y = cellY + oy;
+          if (y < 0 || y >= WAVE_GRID_ROWS) continue;
+          for (let ox = -1; ox <= 1 && !collided; ox++) {
+            const x = cellX + ox;
+            if (x < 0 || x >= WAVE_GRID_COLS) continue;
+            const bucket = y * WAVE_GRID_COLS + x;
+            for (let j = WAVE_GRID_HEADS[bucket]; j >= 0; j = WAVE_GRID_NEXT[j]) {
+              const b = state.waves[j];
+              if (b.interfereCd > 0 || a.waveIdx === b.waveIdx) continue;
+              const dx = a.x - b.x;
+              const dy = a.y - b.y;
+              if (dx * dx + dy * dy >= 0.000484) continue;
+              a.interfereCd = 0.38;
+              b.interfereCd = 0.38;
+              const mx = (a.x + b.x) * 0.5;
+              const my = (a.y + b.y) * 0.5;
+              state.score += 110 * state.combo;
+              state.combo = Math.min(3.0, state.combo + 0.08);
+              spawnSparks(mx, my, a.waveIdx, 5);
+              pushBounded(state.echoes, {
+                x: mx, y: my,
+                radius: 0.008, maxRadius: 0.16, alpha: 0.65,
+                color: "rgba(203, 180, 121, 0.75)"
+              }, MAX_ECHOES);
+              audio.playInterference(WAVELENGTHS[a.waveIdx].freq, WAVELENGTHS[b.waveIdx].freq, (mx - 0.5) * 1.5);
+              collided = true;
+              break;
+            }
+          }
+        }
+      }
+      const cell = cellY * WAVE_GRID_COLS + cellX;
+      WAVE_GRID_NEXT[i] = WAVE_GRID_HEADS[cell];
+      WAVE_GRID_HEADS[cell] = i;
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const pt = state.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) removeSwap(state.particles, i);
+    }
+
+    recordCurrentScore(false);
+
+    if (!state.roundOver && state.nodes.length > 0 && state.nodes.every(n => n.locked)) {
+      state.score += Math.floor(1500 + state.timeLeft * 50);
+      recordCurrentScore(false);
+      showToast("All locks aligned. Drifting to next archive…");
+      const nextSeed = normalizeSeed(state.seed * 37 + 13);
+      generatePuzzle(nextSeed, false);
+      writeSeedToUrl(nextSeed);
+      if (useWebGPU) gpuSim.resetField();
+      else resetFallbackField();
+    }
+  }
+
+  function renderOverlay(w, h, elapsed, dt) {
+    fctx.clearRect(0, 0, w, h);
+
+    if (!useWebGPU) {
+      if (!state.paused) {
+        stepFallbackField(dt, gpuSim.seedQueue.shift());
+      }
+      for (let i = 0; i < cw * ch; i++) {
+        const m = Math.min(1, fieldB[i] * 2.05);
+        const rCol = fieldR[i];
+        const gCol = fieldG[i];
+        const bCol = Math.max(0.22, Math.min(0.92, 1.05 - 0.45 * (rCol + gCol)));
+        const r = (3 + m * rCol * 155) | 0;
+        const g = (4 + m * gCol * 155) | 0;
+        const b = (7 + m * bCol * 175) | 0;
+        fallbackPixels32[i] = (255 << 24) | (b << 16) | (g << 8) | r;
+      }
+      fallbackCtx.putImageData(fallbackImg, 0, 0);
+      fctx.imageSmoothingEnabled = true;
+      fctx.drawImage(fallbackCanvas, 0, 0, w, h);
+    }
+
+    const minDim = Math.min(w, h);
+
+    if (state.pointerInside && !state.roundOver) {
+      const activeWl = WAVELENGTHS[state.waveIdx];
+      const px = state.pointerX * w;
+      const py = state.pointerY * h;
+      fctx.globalAlpha = 0.36;
+      fctx.strokeStyle = activeWl.css;
+      fctx.lineWidth = 1.15;
+      fctx.beginPath();
+      fctx.arc(px, py, 14, 0, TWO_PI);
+      fctx.moveTo(px - 20, py); fctx.lineTo(px - 9, py);
+      fctx.moveTo(px + 9, py);  fctx.lineTo(px + 20, py);
+      fctx.moveTo(px, py - 20); fctx.lineTo(px, py - 9);
+      fctx.moveTo(px, py + 9);  fctx.lineTo(px, py + 20);
+      fctx.stroke();
+    }
+
+    fctx.lineWidth = 1.75;
+    for (let i = 0; i < state.echoes.length; i++) {
+      const e = state.echoes[i];
+      fctx.strokeStyle = e.color || "rgba(155, 180, 214, 0.72)";
+      fctx.globalAlpha = Math.max(0, Math.min(1, e.alpha));
+      fctx.beginPath();
+      fctx.arc(e.x * w, e.y * h, e.radius * minDim, 0, TWO_PI);
+      fctx.stroke();
+    }
+
+    for (let i = 0; i < state.prisms.length; i++) {
+      const pr = state.prisms[i];
+      const cx = pr.x * w;
+      const cy = pr.y * h;
+      const rad = pr.r * minDim;
+      const cosA = Math.cos(pr.angle);
+      const sinA = Math.sin(pr.angle);
+      fctx.globalAlpha = 0.72 + pr.flash * 0.25;
+      fctx.fillStyle = pr.flash > 0.1 ? "rgba(220, 232, 248, 0.22)" : "rgba(155, 180, 214, 0.08)";
+      fctx.strokeStyle = pr.flash > 0.1 ? "#dce7f7" : "rgba(155, 180, 214, 0.65)";
+      fctx.lineWidth = 1.5;
+      fctx.beginPath();
+      for (let v = 0; v < 3; v++) {
+        const a = (v / 3) * TWO_PI - HALF_PI;
+        const lx = Math.cos(a) * rad * 1.25;
+        const ly = Math.sin(a) * rad * 1.25;
+        const vx = cx + lx * cosA - ly * sinA;
+        const vy = cy + lx * sinA + ly * cosA;
+        if (v === 0) fctx.moveTo(vx, vy);
+        else fctx.lineTo(vx, vy);
+      }
+      fctx.closePath();
+      fctx.fill();
+      fctx.stroke();
+    }
+
+    fctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+    fctx.textAlign = "center";
+    fctx.textBaseline = "middle";
+    for (let i = 0; i < state.nodes.length; i++) {
+      const node = state.nodes[i];
+      const wl = WAVELENGTHS[node.waveIdx];
+      const cx = node.x * w;
+      const cy = node.y * h;
+      const rad = node.r * minDim;
+
+      fctx.strokeStyle = wl.css;
+      fctx.globalAlpha = node.locked ? 0.55 : 0.22;
+      fctx.setLineDash([4, 6]);
+      fctx.lineWidth = 1.35;
+      fctx.beginPath();
+      fctx.arc(cx, cy, rad * 2.1, 0, TWO_PI);
+      fctx.stroke();
+      fctx.setLineDash([]);
+
+      if (node.charge > 0) {
+        fctx.strokeStyle = "#d8e2f2";
+        fctx.globalAlpha = 0.85;
+        fctx.lineWidth = 2.5;
+        fctx.beginPath();
+        fctx.arc(cx, cy, rad * 1.25, -HALF_PI, -HALF_PI + TWO_PI * node.charge);
+        fctx.stroke();
+      }
+
+      const pulse = 1 + 0.06 * Math.sin(elapsed * 2.4 + node.phase);
+      fctx.globalAlpha = node.locked ? 0.92 : 0.66;
+      fctx.fillStyle = wl.css;
+      fctx.beginPath();
+      fctx.arc(cx, cy, rad * pulse, 0, TWO_PI);
+      fctx.fill();
+
+      if (node.locked) {
+        fctx.strokeStyle = "#e2eaf7";
+        fctx.globalAlpha = 0.78;
+        fctx.lineWidth = 1.4;
+        fctx.beginPath();
+        fctx.arc(cx, cy, rad * pulse * 0.72, 0, TWO_PI);
+        fctx.stroke();
+      }
+
+      fctx.globalAlpha = 0.92;
+      fctx.fillStyle = "#05070c";
+      fctx.fillText(`${wl.nm}`, cx, cy);
+    }
+
+    fctx.globalAlpha = 0.88;
+    for (let i = 0; i < state.waves.length; i++) {
+      const p = state.waves[i];
+      fctx.drawImage(glowSprites[p.waveIdx], (p.x * w - 10) | 0, (p.y * h - 10) | 0, 20, 20);
+    }
+
+    for (let i = 0; i < state.particles.length; i++) {
+      const pt = state.particles[i];
+      fctx.globalAlpha = Math.max(0, Math.min(1, pt.life * 1.35));
+      fctx.drawImage(glowSprites[pt.waveIdx], (pt.x * w - 6) | 0, (pt.y * h - 6) | 0, 12, 12);
+    }
+
+    fctx.globalAlpha = 1.0;
+  }
+
+  function setPointerFromEvent(e) {
+    state.pointerX = Math.max(0.01, Math.min(0.99, e.clientX / viewW));
+    state.pointerY = Math.max(0.01, Math.min(0.99, e.clientY / viewH));
+    state.pointerInside = true;
+  }
+
+  function selectWave(idx) {
+    state.waveIdx = idx;
+    document.querySelectorAll(".wave-btn").forEach((b, i) => {
+      b.classList.toggle("active", i === idx);
+      b.setAttribute("aria-pressed", String(i === idx));
+    });
+    if (state.started && !state.paused) audio.playTone(WAVELENGTHS[idx].freq, 0, 0.2, 0.11, "sine");
+  }
+
+  function cycleMorph() {
+    state.morphIdx = (state.morphIdx + 1) % MORPH_MODES.length;
+    updateHud(0, true);
+    showToast(`Growth regime: ${MORPH_MODES[state.morphIdx].name}`);
+  }
+
+  function beginRun() {
+    audio.unlock();
+    state.started = true;
+    state.userPaused = false;
+    state.paused = document.hidden;
+    state.pointerDown = false;
+    state.lastSeedTime = performance.now();
+    startModal.classList.remove("open");
+    pauseModal.classList.remove("open");
+    updateHud(0, true);
+  }
+
+  function togglePause() {
+    if (!state.started || state.roundOver) return;
+    state.userPaused = !state.userPaused;
+    state.paused = document.hidden || state.userPaused;
+    state.pointerDown = false;
+    pauseModal.classList.toggle("open", state.userPaused && !document.hidden);
+    if (state.paused && audio.ctx && audio.ctx.state === "running") audio.ctx.suspend().catch(() => {});
+    else if (!state.paused && audio.enabled && audio.ctx && audio.ctx.state === "suspended") audio.ctx.resume().catch(() => {});
+    updateHud(0, true);
+  }
+
+  function startNewSeed() {
+    const nextSeed = Math.floor(1000 + Math.random() * 9000);
+    state.userPaused = false;
+    state.paused = document.hidden || !state.started;
+    pauseModal.classList.remove("open");
+    generatePuzzle(nextSeed, true);
+    writeSeedToUrl(nextSeed);
+    if (useWebGPU) gpuSim.resetField();
+    else resetFallbackField();
+  }
+
+  function togglePerfMode() {
+    state.ecoMode = !state.ecoMode;
+    resize();
+    updateHud(0, true);
+    showToast(state.ecoMode ? "Eco load: 1 sub-step & capped DPR" : "Full load: 2 sub-steps & full clarity");
+  }
+
+  window.addEventListener("pointerdown", (e) => {
+    if (!state.started || state.paused || e.target.closest("button, .card, .hud, .modal, details, summary")) return;
+    audio.unlock();
+    setPointerFromEvent(e);
+    state.pointerDown = true;
+    state.lastSeedTime = performance.now();
+    gpuSim.queueSeed(state.pointerX, state.pointerY, 0.032, state.waveIdx);
+    emitPulse(state.pointerX, state.pointerY, state.waveIdx);
+  });
+
+  window.addEventListener("pointermove", setPointerFromEvent, { passive: true });
+  window.addEventListener("pointerleave", () => { state.pointerInside = false; state.pointerDown = false; });
+  window.addEventListener("pointerup", () => { state.pointerDown = false; });
+  window.addEventListener("pointercancel", () => { state.pointerDown = false; });
+  window.addEventListener("blur", () => { state.pointerDown = false; });
+
+  document.querySelectorAll(".wave-btn").forEach((btn) => {
+    btn.addEventListener("click", () => selectWave(parseInt(btn.dataset.wave, 10)));
+  });
+
+  document.getElementById("morphBtn").addEventListener("click", cycleMorph);
+  document.getElementById("qualityBtn").addEventListener("click", togglePerfMode);
+
+  document.getElementById("audioBtn").addEventListener("click", (e) => {
+    const next = !audio.enabled;
+    audio.setEnabled(next);
+    e.currentTarget.textContent = `Sound: ${next ? "ON" : "OFF"}`;
+    e.currentTarget.classList.toggle("active", next);
+  });
+
+  document.getElementById("shareBtn").addEventListener("click", () => {
+    writeSeedToUrl(state.seed);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(window.location.href).catch(() => {});
+    }
+    showToast(`Archive #${state.seed} link copied.`);
+  });
+
+  document.getElementById("newBtn").addEventListener("click", startNewSeed);
+  document.getElementById("replayBtn").addEventListener("click", startNewSeed);
+  startButton.addEventListener("click", beginRun);
+  resumeButton.addEventListener("click", togglePause);
+  pauseButton.addEventListener("click", togglePause);
+  document.getElementById("optionsMenu").addEventListener("toggle", () => {
+    const menu = document.getElementById("optionsMenu");
+    menu.querySelector("summary").setAttribute("aria-expanded", String(menu.open));
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.started && !state.roundOver) {
+      e.preventDefault();
+      togglePause();
+      return;
+    }
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.key === "1" || e.key === "2" || e.key === "3") {
+      selectWave(parseInt(e.key, 10) - 1);
+    } else if (e.key.toLowerCase() === "m") {
+      cycleMorph();
+    } else if (e.key.toLowerCase() === "p") {
+      togglePerfMode();
+    } else if (e.key === " ") {
+      e.preventDefault();
+      triggerEchoPing(state.pointerX, state.pointerY);
+    } else if (e.key.toLowerCase() === "r") {
+      startNewSeed();
+    } else if (e.key.toLowerCase() === "a") {
+      document.getElementById("audioBtn").click();
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    state.paused = document.hidden || !state.started || state.userPaused;
+    if (document.hidden) {
+      state.pointerDown = false;
+      if (audio.ctx && audio.ctx.state === "running") audio.ctx.suspend().catch(() => {});
+    } else if (state.started && !state.userPaused && audio.enabled && audio.ctx && audio.ctx.state === "suspended") {
+      audio.ctx.resume().catch(() => {});
+    }
+    pauseModal.classList.toggle("open", state.userPaused && !document.hidden);
+  });
+
+  window.addEventListener("resize", resize, { passive: true });
+
+  (async function boot() {
+    resetFallbackField();
+    useWebGPU = await gpuSim.init(() => {
+      useWebGPU = false;
+      gpuCanvas.style.display = "none";
+      document.getElementById("engineVal").textContent = "2D Fallback";
+    });
+    gpuCanvas.style.display = useWebGPU ? "block" : "none";
+    document.getElementById("engineVal").textContent = useWebGPU ? "WebGPU Tiled" : "2D Fallback";
+    resize();
+    generatePuzzle(state.seed, true);
+    state.paused = true;
+
+    let last = performance.now();
+    const start = last;
+    let hudAccum = 0;
+    let frameCount = 0;
+
+    function frame(now) {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      const elapsed = (now - start) / 1000;
+      frameCount++;
+
+      stepSimulation(dt);
+      if (useWebGPU && !state.paused && state.started) {
+        gpuSim.stepAndRender(dt, elapsed);
+      }
+      renderOverlay(viewW, viewH, elapsed, dt);
+
+      hudAccum += dt;
+      if (hudAccum >= 0.15) {
+        const fps = frameCount / hudAccum;
+        hudAccum = 0;
+        frameCount = 0;
+        updateHud(fps, false);
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+})();
+</script>
+</body>
+</html>
