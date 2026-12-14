@@ -41,6 +41,11 @@ for (const key of ['build:creative-studios','check:creative-studios','check:crea
 for (const key of ['dev','build']) assert.ok(packageJson.scripts[key].includes('build-creative-studios.mjs'), 'Creative studio build is not included in ' + key);
 assert.ok(packageJson.scripts.check.includes('check:creative-studios'), 'Creative studio source verification is not part of npm run check.');
 const runtime = await readFile(resolve(root, 'src/experiences/creative-studios-runtime.js'), 'utf8');
+assert.match(runtime, /function createSpeechQueue\\s*\\(/);
+assert.match(runtime, /CurioidSpeech:Object\\.freeze\\(\\{createQueue:createSpeechQueue\\}\\)/,
+  'Standalone Creative Studios must export the local lifecycle-managed speech queue.');
+assert.match(runtime, /CurioidProjects:projects/);
+assert.match(runtime, /registerCategory\\(category,entries\\)/);
 assert.match(runtime, /openExistingLegacyDatabase/);
 assert.match(runtime, /curioid-kernel-v1/);
 assert.match(runtime, /curioid-creative-studios-v2/);

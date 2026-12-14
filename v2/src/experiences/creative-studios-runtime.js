@@ -587,7 +587,7 @@
     $, $$, esc, clamp, rand, pick, panel, range, select, action, projectFrame, toast, downloadBlob, saveCanvas,
     observeResize, fitCanvas, siteMotionEnabled, curioidWorkspaceMarkup, curioidBindWorkspace, curioidClipboard:clipboard,
     CurioidColor:colorApi,
-    CurioidSpeech:Object.freeze({createQueue}),
+    CurioidSpeech:Object.freeze({createQueue:createSpeechQueue}),
     CurioidWordServices:Object.freeze({async ensure(){
       if(window.CURIOID_WORD_DATA_READY)await window.CURIOID_WORD_DATA_READY;
       const service=window.CURIOID_WORD_INTELLIGENCE;
