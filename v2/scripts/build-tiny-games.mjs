@@ -41,9 +41,11 @@ for (const [name,nextName] of targetFunctions) {
   const marker = 'function ' + name + '(';
   const start = bundle.toString('utf8').indexOf(marker);
   assert.ok(start >= 0, 'Missing original game template: ' + name);
-  let end = bundle.toString('utf8').search(new RegExp('\\n(?:async\\s+)?function ' + nextName + '\\s*\\(', 'g'));
-  if (end < 0 || end <= start) end = bundle.length;
-  const source = bundle.toString('utf8').slice(start, end);
+  const bundleText = bundle.toString('utf8');
+  let end = bundleText.indexOf('\\nfunction ' + nextName + '(', start + marker.length);
+  if (end < 0) end = bundleText.indexOf('\\nasync function ' + nextName + '(', start + marker.length);
+  if (end < 0) end = bundle.length;
+  const source = bundleText.slice(start, end);
   for (const match of source.matchAll(/class=["']([^"']+)["']/g)) {
     for (const className of match[1].split(/\s+/)) if (className) selectedClasses.add(className);
   }
