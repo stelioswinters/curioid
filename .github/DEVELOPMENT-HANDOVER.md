@@ -977,3 +977,25 @@ Route coverage is now **52/56** primary experiences. Four route ownership or par
 
 **Exact-head CI:** pending on the updated 14 December source head. Require both push and PR workflows, including Food Foundry and the full app regression suite, before marking this checkpoint CI-verified.
 PR #56 remains open and unmerged. `main` and the live site are unchanged. No deployment, hosting, DNS or visitor-data operations were performed.
+
+
+## 29. Aether recovery and DUO profile sub-schema checkpoint — 14 December 2026
+
+**Implementation source head:** `682edae2312b668b8b660d5cb0bf0c04b33d4332`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** #56, open and unmerged.
+
+Aether's 2.1 route now has a safe legacy workspace-copy path: when IndexedDB is healthy but empty, the verified legacy localStorage workspace array is copied atomically with `add()`, checked by exact read-back, and left unchanged in its original key. A transaction-scope defect in the migration helper was corrected. File nodes imported without embedded bytes now expose a user-controlled reconnect action. Reconnection writes new bytes to the existing node, preserves its ID and edges, verifies the workspace save, and removes the newly-created asset if the operation fails. Browser acceptance covers legacy source preservation, no duplicate migration on reload, detached-file reconnect, stable node ID, isolated prior imports and reconnect persistence.
+
+DUO's existing single-profile ownership contract is unchanged. The synthetic legacy profile in `v2/scripts/verify-duo-browser.mjs` now covers the `memory-crew` alias, merged per-game statistics, history, saved-match snapshot, best-of series, Arcade Night and daily-challenge state. Read-back assertions cover the current key and retain the original legacy profile bytes. Metadata-only match history is preserved as non-replayable rather than being turned into invented actions. The fixture does not replace per-game action/snapshot validation or physical two-device network testing.
+
+The browser test assertion for Aether's legacy fixture was aligned with the actual seeded content. The next run includes this correction and the expanded DUO fixture.
+
+**Exact-head workflows for source head 682edae2312b668b8b660d5cb0bf0c04b33d4332:**
+- Push: 49330983352 — running at checkpoint time.
+- Pull request: 49331004243 — running at checkpoint time.
+- Do not claim CI acceptance until both complete successfully on the same current source head.
+
+**Next priority:** inspect both exact-head workflow results and fix only concrete failures; then continue DUO per-game snapshot compatibility and the remaining physical two-device reconnect gate. Preserve the open distinction between implemented, automated-test verified, human accepted, physical-device accepted and released.
+
+No merge, production deployment, hosting/DNS change or visitor-data migration was performed.

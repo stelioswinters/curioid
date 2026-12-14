@@ -79,3 +79,16 @@ These are blockers to enabling automatic visitor migration, not blockers to buil
 The current allowlist is implemented in `src/lib/storage/legacy-readers.ts`. Every database is paired with an exact owner label, expected schema version and allowed object-store list. The Downloads connection database is catalogued but not portable and is refused by the reader. The source module requires IndexedDB database enumeration before it opens any legacy DB. It does not open a nonexistent DB, does not request a version upgrade, and aborts an unexpected creation/upgrade event. Each store read requires exact string/number primary keys supplied by the owning app. The localStorage adapter similarly reads only exact source-verified keys and has read-size limits.
 
 This is not yet a full migration runner. Per-app key discovery, bounded binary export, reference conversion, versioned transforms and read-back acceptance remain app-owned pilot work. The original databases and keys remain the only active legacy write owners.
+
+
+### DUO 2.1 profile sub-schema acceptance fixture — 14 December 2026
+
+The Chromium acceptance fixture in `v2/scripts/verify-duo-browser.mjs` now seeds a synthetic legacy `duo-ultra-v2` profile containing:
+- Per-game statistics for both `memory-crew` and `memory-duel`, verifying canonical-ID merging and sum/max rules for played, wins, losses, draws, rating, rated games and peak rating.
+- A metadata-only history result under the legacy alias, verifying it is retained as canonical `memory-duel` history with `variant: coop` and `replayUnavailable: true` rather than inventing replay actions.
+- A bounded saved-match snapshot, an in-progress best-of series, an in-progress five-game Arcade Night and a daily-challenge record.
+- Read-back assertions against `curioid-duo-profile-v1`, while checking that the exact original `duo-ultra-v2` serialized value is unchanged.
+
+The source contract verifier also requires the profile's history, statistics, saved-match, series, Arcade Night and challenge normalizers to remain in the startup path. This is a bounded fixture for the profile-level sub-schemas, not proof that all 78 game-specific snapshot/action formats have individual migration fixtures. Peer invitation/session state remains session-only and must not be copied as persistent profile data.
+
+**Status:** implementation and synthetic test coverage committed at `682edae2312b668b8b660d5cb0bf0c04b33d4332`; exact-head push/PR workflow acceptance was pending at the time this note was written. Preserve the remaining full-game snapshot, online session and physical two-device gates.

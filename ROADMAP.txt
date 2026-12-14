@@ -309,3 +309,24 @@ SESSION RULES
   work, exact verification evidence, remaining blockers and next action.
 - Never alter production hosting, DNS, Cloudflare settings, caches or visitor
   data without explicit authorization.
+
+
+SESSION CHECKPOINT — 14 DECEMBER 2026
+-------------------------------------
+Implementation source head for this checkpoint: 682edae2312b668b8b660d5cb0bf0c04b33d4332
+Branch: rebuild/curioid-2.0-foundation
+PR #56: open and unmerged. main and production remain unchanged.
+
+Completed implementation batches since the prior recorded checkpoint:
+- Aether: atomic, read-back-verified recovery of the legacy localStorage workspace array into an empty IndexedDB vault; original localStorage bytes are retained. Added in-place attachment reconnection for detached file nodes, preserving node identity and connections. Added legacy migration and reconnect browser fixtures. Refreshed binder, category and root runtime integrity pins.
+- CI/runtime corrections: Creative Studios now binds the complete workspace tab collection; Room Remembers sequence trace is scoped to the intended sequence; Aether browser acceptance explicitly closes the export dialog and verifies migration/reconnect behavior.
+- DUO: expanded synthetic legacy-profile coverage for the memory-crew -> memory-duel alias, merged per-game statistics, match history, saved match, best-of series, Arcade Night and daily challenge. The browser test reads the transformed current profile back and checks the legacy source key remains unchanged. Metadata-only history remains explicitly non-replayable; no actions are invented.
+
+Verification status at the time of this checkpoint:
+- Push workflow 49330983352 and pull-request workflow 49331004243 were created for implementation head 682edae2312b668b8b660d5cb0bf0c04b33d4332. Both were still running when this note was prepared. Do not mark the batch CI-verified until both workflows finish successfully on the same latest source head.
+- The Aether and DUO changes are implementation/test-coverage complete, not yet exact-head CI accepted.
+- The next code priority is to resolve any concrete failure from the current exact-head runs, then continue remaining DUO multiplayer/reconnect and game-state parity. Keep two-device network acceptance separate from browser automation.
+
+Still open: all human/product playtests; real separate-device DUO invitation/gameplay/adverse-network reconnect; remaining DUO game-specific snapshot compatibility; the full per-app legacy storage matrix and dynamic database/OPFS inventory; Sandbox/Doors98 and Espen Pro parity/hardware capture; accessibility/physical-device/performance review; full backup/restore, offline/update, CSP/security, independent review, rollback, production baseline reconciliation, authorization and live deployment verification.
+
+No merge, production deployment, DNS/hosting change, cache purge or real visitor-data operation has been performed.
