@@ -106,20 +106,16 @@ assert.equal(overrideStyleTags.length, 14, 'Unexpected number of original DUO ov
 const expectedBaseCss = baseStyleTags.map(match => match[1]).join('\n\n');
 const expectedOverridesCss = overrideStyleTags.map(match => match[1]).join('\n\n');
 const expectedBaseSri = 'sha384-' + createHash('sha384').update(expectedBaseCss).digest('base64');
+const expectedFoundationSri = 'sha384-' + createHash('sha384').update(sharedCssBytes).digest('base64');
 const expectedOverridesSri = 'sha384-' + createHash('sha384').update(expectedOverridesCss).digest('base64');
-let styleIndex = 0;
-expectedHtml = expectedHtml.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, () => {
-  const index = styleIndex++;
-  if (index === 0) {
-    return '<link rel="stylesheet" href="../../assets/duo-2.1-base.css" integrity="' + expectedBaseSri + '" crossorigin="anonymous">';
-  }
-  if (index === baseStyleTags.length) {
-    return '<link rel="stylesheet" href="../../assets/duo-2.1-overrides.css" integrity="' + expectedOverridesSri + '" crossorigin="anonymous">';
-  }
-  return '';
-});
-assert.equal(styleIndex, styleTags.length, 'Every original DUO style block must be externalized exactly once.');
+expectedHtml = expectedHtml.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '');
 assert.equal((expectedHtml.match(/<style\b/gi) || []).length, 0, 'Generated DUO route must not depend on inline style blocks.');
+const foundationLinkPattern = /<link\b(?=[^>]*\bhref=["']\.\.\/\.\.\/assets\/curioid-ui-foundation\.css["'])[^>]*>/i;
+assert.match(expectedHtml, foundationLinkPattern);
+expectedHtml = expectedHtml.replace(foundationLinkPattern, '');
+assert.equal((expectedHtml.match(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*>/gi) || []).length, 0,
+  'Generated DUO source must leave stylesheet elements to the Astro document head.');
+
 
 const nextInline = [...expectedHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
   .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].length > 0);
@@ -149,6 +145,14 @@ const publishedDuoOverridesCss = await readFile(resolve(root, 'public/assets/duo
 assert.equal(publishedDuoOverridesCss, expectedOverridesCss, 'Published DUO override CSS must preserve the exact original style-block contents and order.');
 assert.equal('sha384-' + createHash('sha384').update(publishedDuoOverridesCss).digest('base64'), expectedOverridesSri,
   'Published DUO override CSS must match its SHA-384 integrity declaration.');
+const publishedFoundationSri = 'sha384-' + createHash('sha384').update(publishedCss).digest('base64');
+const publishedStyleIntegrity = JSON.parse(await readFile(resolve(root, '.generated/duo/styles.json'), 'utf8'));
+assert.deepEqual(publishedStyleIntegrity, {
+  base: expectedBaseSri,
+  foundation: expectedFoundationSri,
+  overrides: expectedOverridesSri,
+}, 'Generated Astro stylesheet integrity values must match the exact protected source CSS.');
+
 
 
 const duo = gamesData.find(item => item.id === 'duo');
@@ -174,7 +178,10 @@ assert.match(legacyHtml, /runRulesAudit/);
 assert.equal((expectedHtml.match(/<iframe\b/gi) || []).length, 0, 'DUO must remain a top-level local-storage owner.');
 
 assert.ok(route.includes("import source from '../../../../.generated/duo/index.html?raw';"));
-assert.ok(route.includes('<head set:html={headContent}>'));
+assert.ok(route.includes('<Fragment set:html={headContentWithoutStyles} />'));
+assert.ok(route.includes('href={`${base}assets/duo-2.1-base.css`}'));
+assert.ok(route.includes('href={`${base}assets/curioid-ui-foundation.css`}'));
+assert.ok(route.includes('href={`${base}assets/duo-2.1-overrides.css`}'));
 assert.ok(route.includes('<body set:html={bodyContent}>'));
 assert.ok(!route.includes('SiteLayout'), 'DUO must not be wrapped inside another application shell or iframe.');
 
