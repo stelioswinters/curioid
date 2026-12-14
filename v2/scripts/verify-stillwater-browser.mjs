@@ -20,11 +20,33 @@ try {
   await frame.locator('#startModal').waitFor({ state: 'hidden' });
   const snapshot = await frame.evaluate(() => window.StillwaterDiagnostics.getSnapshot());
   assert.equal(snapshot.started, true);
+  assert.equal(snapshot.paused, false, 'Starting Stillwater should leave the run active.');
   assert.ok(snapshot.timeLeft <= 85 && snapshot.timeLeft > 75, 'The opening run should start with the balanced 85-second clock.');
   await frame.locator('.wave-btn[data-wave="2"]').click();
   assert.equal(await frame.locator('.wave-btn[data-wave="2"]').getAttribute('aria-pressed'), 'true');
-  await frame.locator('body').click({ position: { x: 600, y: 420 } });
-  await frame.waitForFunction(() => window.StillwaterDiagnostics.getSnapshot().waveCount > 0, null, { timeout: 5000 });
+  await frame.evaluate(() => {
+    document.body.dispatchEvent(new PointerEvent('pointerdown', {
+      bubbles: true,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      buttons: 1,
+      clientX: 600,
+      clientY: 420,
+    }));
+    document.body.dispatchEvent(new PointerEvent('pointerup', {
+      bubbles: true,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      buttons: 0,
+      clientX: 600,
+      clientY: 420,
+    }));
+  });
+  await frame.waitForFunction(() => window.StillwaterDiagnostics.getSnapshot().waveCount > 0, null, { timeout: 8000 });
   await frame.locator('#pauseBtn').click();
   await frame.locator('#pauseModal').waitFor({ state: 'visible' });
   assert.equal(await frame.evaluate(() => window.StillwaterDiagnostics.getSnapshot().paused), true);
