@@ -212,6 +212,7 @@
     ];
 
     const STORAGE_KEY = "curioids_save_v4";
+    const EGG_COLLECTION_STORAGE_KEY = "curioid-egg-collection-v1";
     // Five independent creature offers make the first decision a real draft,
     // while the two food offers remain a separate tactical shelf.
     const CURIOID_SHOP_UNIT_SLOTS = 5;
@@ -390,7 +391,6 @@
       };
     }
 
-    const EGG_COLLECTION_STORAGE_KEY = "curioid-egg-collection-v1";
     function readExternalCreatureIds() {
       const ids = new Set();
       try {
