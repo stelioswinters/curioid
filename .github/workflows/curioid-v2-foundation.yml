@@ -256,6 +256,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 5
         run: npm run check:room-remembers-browser
+      - name: Exercise Curioids 100-creature arena, collection bridge, save recovery and mobile layout
+        working-directory: v2
+        timeout-minutes: 6
+        run: npm run check:curioids-browser
       - name: Exercise the Espen Pro top-level editor and local project persistence
         working-directory: v2
         timeout-minutes: 5
