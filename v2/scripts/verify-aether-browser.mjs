@@ -80,6 +80,8 @@ async function readDatabase(page, selectedWorkspaceId = '') {
         workspaceId: workspace?.id || '',
         nodeCount: workspace?.nodes?.length || 0,
         noteContent: note?.content || '',
+      noteRecord: note ? { id: note.id, type: note.type, title: note.title, content: note.content } : null,
+      nodes: workspace?.nodes?.map(node => ({ type: node.type, title: node.title, content: node.content, fileName: node.fileName })) || [],
         fileName: file?.fileName || '',
         attachmentStorage: file?.asset?.storage || '',
         attachmentText,
@@ -115,6 +117,7 @@ try {
   await page.locator('[data-a-new-tags]').fill('aether, 2.1, recovery');
   await page.locator('[data-a-node-form] button[type="submit"]').click();
   await page.locator('.aether-node-note').waitFor({ state: 'visible' });
+  assert.ok((await page.locator('[data-a-node-content]').inputValue()).includes('survive local save'), 'New note content was not reflected in the Aether inspector.');
 
   const attachmentText = 'CURIOID AETHER ATTACHMENT RECOVERY 2.1';
   await page.locator('[data-a-files]').setInputFiles({
@@ -144,7 +147,7 @@ try {
   const original = await readDatabase(page);
   assert.equal(original.database, 'aether-os-local-v1');
   assert.ok(original.stores.includes('workspaces') && original.stores.includes('assets'));
-  assert.ok(original.noteContent.includes('survive local save'));
+  assert.ok(original.noteContent.includes('survive local save'), 'Saved note content is missing: ' + JSON.stringify(original));
   assert.equal(original.fileName, 'aether-acceptance.txt');
   assert.equal(original.attachmentText, attachmentText, 'Original attachment bytes did not round-trip through the local vault.');
   assert.ok(['OPFS', 'IndexedDB'].includes(original.attachmentStorage), 'Attachment has no recognized local storage owner.');
