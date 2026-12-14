@@ -22,7 +22,6 @@ async function openApp(context,id) {
  },null,{timeout:30000});
  const frame=page.frames().find(item=>new URL(item.url()).pathname.endsWith('/games/digital-art/index.html'));
  assert.ok(frame,id+' did not create its Digital Art game frame.');
- await frame.waitForLoadState('load',{timeout:30000});
  const diagnostics=await frame.evaluate(()=>({
   url:location.href,
   readyState:document.readyState,
