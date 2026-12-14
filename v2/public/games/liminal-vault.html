@@ -965,8 +965,8 @@ function setupRound() {
   let event = 'normal';
   if (state.lockerNum >= 3) {
     const r = Math.random();
-    if (r < 0.2) event = 'blackout';
-    else if (r < 0.36) event = 'phantom';
+    if (r < 0.16) event = 'blackout';
+    else if (r < 0.28) event = 'phantom';
   }
 
   const pool = state.lockerNum === 1
@@ -1084,7 +1084,7 @@ function refreshScanBtn() {
 
 function tickAuction() {
   if (round.ended || !round.open) return;
-  const speed = (round.leader === 'YOU' && hasPerk('fast_gavel')) ? 2.35 : 1.8;
+  const speed = (round.leader === 'YOU' && hasPerk('fast_gavel')) ? 1.8 : 1.35;
   round.timer -= speed;
   document.getElementById('timerFill').style.width = `${Math.max(0, round.timer)}%`;
   document.getElementById('timerLabel').textContent = round.timer > 30 ? 'LIVE BIDDING' : 'GOING ONCE...';
@@ -1105,7 +1105,7 @@ function tickAuction() {
 
   // Rival bidding AI (with occasional Mira bluff on scrap)
   const activeRivals = state.lockerNum === 1 ? [RIVALS[0]] : RIVALS;
-  if (round.timer < 76 && Math.random() < 0.14) {
+  if (round.timer < 76 && Math.random() < 0.11) {
     const r = activeRivals[Math.floor(Math.random() * activeRivals.length)];
     if (round.leader !== r.name) {
       let cap = round.estVal * r.mult;

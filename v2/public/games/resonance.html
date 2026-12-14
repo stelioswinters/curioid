@@ -894,7 +894,7 @@
       }
     ];
 
-    const LOCK_THRESHOLD = 0.88;
+    const LOCK_THRESHOLD = 0.86;
     const RESONANCE_PROGRESS_KEY = "curioid_resonance_progress_v1";
 
     function readSolvedRooms() {
@@ -1040,9 +1040,9 @@
       const b = parseFloat(blendSlider.value);
       const ph = parseFloat(phaseSlider.value);
 
-      const pitchErr = Math.min(1, Math.abs(p - room.target.pitch) / 42);
-      const blendErr = Math.min(1, Math.abs(b - room.target.blend) / 48);
-      const phaseErr = Math.min(1, Math.abs(ph - room.target.phase) / 0.38);
+      const pitchErr = Math.min(1, Math.abs(p - room.target.pitch) / 48);
+      const blendErr = Math.min(1, Math.abs(b - room.target.blend) / 55);
+      const phaseErr = Math.min(1, Math.abs(ph - room.target.phase) / 0.42);
 
       const pitchScore = Math.pow(1 - pitchErr, 1.25);
       const blendScore = Math.pow(1 - blendErr, 1.2);

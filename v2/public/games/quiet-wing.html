@@ -578,6 +578,7 @@
       const wing = currentWing();
       const objMap = Object.fromEntries(wing.objects.map(o => [o.id, o]));
       let stability = 100;
+      let hardConflictCount = 0;
       const badSlots = new Map();
       const goodSlots = new Set();
 
@@ -597,6 +598,7 @@
             const other = objMap[obj.avoidsId];
             reasons.push(`clashes with ${other ? other.name : "neighbor"}`);
             stability -= 15;
+            hardConflictCount += 1;
           }
         }
 
@@ -606,7 +608,7 @@
 
       stability = Math.max(0, stability);
       const placedCount = board.filter(Boolean).length;
-      const canSeal = placedCount === wing.objects.length && badSlots.size === 0;
+      const canSeal = placedCount === wing.objects.length && hardConflictCount === 0 && stability >= 70;
       return { stability, placedCount, canSeal, badSlots, goodSlots, objMap };
     }
 

@@ -1540,7 +1540,7 @@
 
       function getThresholdGoalForCycle(cycle) {
         const exponent = Math.min(1200, Math.max(0, cycle - 1));
-        const rawGoal = 100 * Math.pow(1.48, exponent) * (state.skills.eternal_orchard ? 0.55 : 1);
+        const rawGoal = 100 * Math.pow(1.40, exponent) * (state.skills.eternal_orchard ? 0.55 : 1);
         return Math.min(MAX_SAVED_NUMBER, Number.isFinite(rawGoal) ? Math.floor(rawGoal) : MAX_SAVED_NUMBER);
       }
 
