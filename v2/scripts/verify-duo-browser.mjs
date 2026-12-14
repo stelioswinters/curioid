@@ -244,8 +244,13 @@ try {
   assert.equal(resumedSnapshot.game, 'nim');
   assert.deepEqual(resumedSnapshot.snapshot, playedSnapshot.savedMatch.snapshot,
     'Resuming after reload must restore the exact post-action position.');
-  assert.deepEqual(resumedSnapshot.savedMatch, playedSnapshot.savedMatch,
-    'Successful resume must preserve the recovered match and its action count.');
+  assert.equal(resumedSnapshot.savedMatch?.gameId, playedSnapshot.savedMatch.gameId);
+  assert.equal(resumedSnapshot.savedMatch?.mode, playedSnapshot.savedMatch.mode);
+  assert.equal(resumedSnapshot.savedMatch?.seed, playedSnapshot.savedMatch.seed);
+  assert.deepEqual(resumedSnapshot.savedMatch?.snapshot, playedSnapshot.savedMatch.snapshot);
+  assert.equal(resumedSnapshot.savedMatch?.actionCount, playedSnapshot.savedMatch.actionCount);
+  assert.ok(resumedSnapshot.savedMatch?.savedAt >= playedSnapshot.savedMatch.savedAt,
+    'Successful resume may refresh the save timestamp, but must not lose the saved position.');
   assert.equal(resumedSnapshot.legacyRaw, legacyRaw,
     'Post-action persistence and resume must leave the original legacy profile unchanged.');
   await page.evaluate(() => window.DUO.backToHub());
