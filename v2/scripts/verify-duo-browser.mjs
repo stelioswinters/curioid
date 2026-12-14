@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const base = (process.env.CURIOID_PREVIEW_URL || 'http://127.0.0.1:4321/curioid/').replace(/\/?$/, '/');
@@ -26,6 +27,11 @@ try {
     name: 'Migration Pilot',
     friend: 'Friend Pilot',
     bot: 'expert',
+    soundPreferenceSet: true,
+    muted: false,
+    animations: false,
+    volume: 0.31,
+    sort: 'wins',
     played: 23,
     wins: 11,
     mode: 'bot',
@@ -142,6 +148,12 @@ try {
   assert.equal(afterMigration.old, legacyRaw, 'The legacy DUO save must remain unchanged after import.');
   assert.equal(afterMigration.current.name, 'migrationpilot', 'The imported username must follow DUO safeName normalization.');
   assert.equal(afterMigration.current.bot, 'expert');
+  assert.equal(afterMigration.current.friend, 'friendpilot');
+  assert.equal(afterMigration.current.soundPreferenceSet, true);
+  assert.equal(afterMigration.current.muted, false);
+  assert.equal(afterMigration.current.animations, false);
+  assert.equal(afterMigration.current.volume, 0.31);
+  assert.equal(afterMigration.current.sort, 'wins');
   assert.equal(afterMigration.current.played, 23);
   assert.equal(afterMigration.current.wins, 11);
   assert.equal(afterMigration.current.favorite[0], 'chess');
@@ -164,6 +176,15 @@ try {
   assert.equal(afterMigration.current.savedMatch?.variant, 'versus');
   assert.equal(afterMigration.current.savedMatch?.snapshot?.turn, 1);
   assert.equal(afterMigration.current.savedMatch?.actionCount, 4);
+  assert.equal(await page.locator('#myName').inputValue(), 'migrationpilot');
+  assert.equal(await page.locator('#friendName').inputValue(), 'friendpilot');
+  assert.equal(await page.locator('#soundBtn').textContent(), 'ON');
+  assert.equal(await page.locator('#soundBtn').getAttribute('aria-checked'), 'true');
+  assert.equal(await page.locator('#motionBtn').textContent(), 'MOTION OFF');
+  assert.equal(await page.locator('#motionBtn').getAttribute('aria-checked'), 'false');
+  assert.equal(await page.locator('#volumeRange').inputValue(), '31');
+  assert.equal(await page.locator('#volumeValue').textContent(), '31%');
+  assert.equal(await page.locator('#gameSort').inputValue(), 'wins');
 
   const rejectedSavedMatch = structuredClone(afterMigration.current.savedMatch);
   await page.evaluate(() => window.DUO.resumeSavedMatch());
@@ -440,6 +461,106 @@ try {
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.DUO?.games?.length === 78);
   assert.equal(await page.locator('#botLevel').inputValue(), 'normal');
+
+  // Export and restore the whole migrated profile, not only the active match.
+  const headerTools = page.locator('#headerTools');
+  if (!(await headerTools.evaluate(element => element.open))) {
+    await page.locator('#headerTools > summary').click();
+  }
+  await page.locator('#historyBtn').click();
+  await page.locator('#historyModal').waitFor({ state: 'visible' });
+  const backupDownloadEvent = page.waitForEvent('download');
+  await page.locator('#exportBackup').click();
+  const backupDownload = await backupDownloadEvent;
+  assert.equal(backupDownload.suggestedFilename(), 'duo-backup.json');
+  const backupPath = await backupDownload.path();
+  assert.ok(backupPath, 'The DUO backup export must produce a readable file.');
+  const exportedBackup = JSON.parse(await readFile(backupPath, 'utf8'));
+  const beforeBackup = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}')
+  );
+  assert.equal(exportedBackup.app, 'DUO');
+  assert.equal(exportedBackup.backupVersion, 1);
+  assert.deepEqual(exportedBackup.profile, beforeBackup,
+    'The backup must include every normalized top-level preference and profile sub-schema.');
+
+  await page.locator('#volumeRange').evaluate(element => {
+    element.value = '88';
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.locator('#closeHistory').click();
+  if (!(await headerTools.evaluate(element => element.open))) {
+    await page.locator('#headerTools > summary').click();
+  }
+  await page.locator('#soundBtn').click();
+  await page.locator('#motionBtn').click();
+  assert.equal(await page.evaluate(() => window.DUO.setBotDifficulty('hard')), true);
+  const libraryOptions = page.locator('#libraryOptions');
+  if (!(await libraryOptions.evaluate(element => element.open))) {
+    await page.locator('#libraryOptions > summary').click();
+  }
+  await page.locator('#gameSort').selectOption('name');
+  await page.waitForFunction(() => {
+    const profile = JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}');
+    return profile.bot === 'hard' && profile.muted === true && profile.animations === true
+      && profile.volume === 0.88 && profile.sort === 'name';
+  }, null, { timeout: 10000 });
+
+  if (!(await headerTools.evaluate(element => element.open))) {
+    await page.locator('#headerTools > summary').click();
+  }
+  await page.locator('#historyBtn').click();
+  await page.locator('#historyModal').waitFor({ state: 'visible' });
+  page.once('dialog', dialog => {
+    if (dialog.type() === 'confirm') void dialog.accept();
+  });
+  await page.locator('#importBackup').click();
+  await page.locator('#backupFile').setInputFiles(backupPath);
+  await page.waitForFunction(
+    () => document.querySelector('#toast')?.textContent?.includes('DUO backup restored'),
+    null,
+    { timeout: 10000 },
+  );
+  const restoredBackup = await page.evaluate(() => ({
+    profile: JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}'),
+    legacyRaw: localStorage.getItem('duo-ultra-v2'),
+  }));
+  assert.equal(restoredBackup.profile.name, exportedBackup.profile.name);
+  assert.equal(restoredBackup.profile.friend, exportedBackup.profile.friend);
+  assert.equal(restoredBackup.profile.bot, exportedBackup.profile.bot);
+  assert.equal(restoredBackup.profile.played, exportedBackup.profile.played);
+  assert.equal(restoredBackup.profile.wins, exportedBackup.profile.wins);
+  assert.deepEqual(restoredBackup.profile.favorite, exportedBackup.profile.favorite);
+  assert.deepEqual(restoredBackup.profile.recent, exportedBackup.profile.recent);
+  assert.equal(restoredBackup.profile.soundPreferenceSet, exportedBackup.profile.soundPreferenceSet);
+  assert.equal(restoredBackup.profile.muted, exportedBackup.profile.muted);
+  assert.equal(restoredBackup.profile.animations, exportedBackup.profile.animations);
+  assert.equal(restoredBackup.profile.volume, exportedBackup.profile.volume);
+  assert.equal(restoredBackup.profile.sort, exportedBackup.profile.sort);
+  assert.deepEqual(restoredBackup.profile.gameStats, exportedBackup.profile.gameStats);
+  assert.deepEqual(restoredBackup.profile.savedMatch, exportedBackup.profile.savedMatch);
+  assert.deepEqual(restoredBackup.profile.series, exportedBackup.profile.series);
+  assert.deepEqual(restoredBackup.profile.arcadeNight, exportedBackup.profile.arcadeNight);
+  assert.deepEqual(restoredBackup.profile.challenge, exportedBackup.profile.challenge);
+  assert.equal(restoredBackup.profile.history.length, exportedBackup.profile.history.length,
+    'Backup restore must retain every bounded history record.');
+  assert.equal(restoredBackup.legacyRaw, legacyRaw,
+    'Profile backup and restore must not replace or rewrite the original legacy source key.');
+  assert.equal(await page.locator('#botLevel').inputValue(), 'normal');
+  assert.equal(await page.locator('#soundBtn').textContent(), 'ON');
+  assert.equal(await page.locator('#soundBtn').getAttribute('aria-checked'), 'true');
+  assert.equal(await page.locator('#motionBtn').textContent(), 'MOTION OFF');
+  assert.equal(await page.locator('#motionBtn').getAttribute('aria-checked'), 'false');
+  assert.equal(await page.locator('#volumeRange').inputValue(), '31');
+  assert.equal(await page.locator('#volumeValue').textContent(), '31%');
+  assert.equal(await page.locator('#gameSort').inputValue(), 'wins');
+  await page.locator('#closeHistory').click();
+  if (await headerTools.evaluate(element => element.open)) {
+    await page.locator('#headerTools > summary').click();
+  }
+  if (await libraryOptions.evaluate(element => element.open)) {
+    await page.locator('#libraryOptions > summary').click();
+  }
   await page.keyboard.press('/');
   assert.equal(await page.locator('#search').evaluate(element => element === document.activeElement), true,
     'The original slash-to-search keyboard shortcut must remain available.');
@@ -539,6 +660,137 @@ try {
     JSON.stringify(audit.coreRules.checks.filter(check => !check.passed)));
   assert.equal(audit.games.filter(game => game.status === 'PASS').length, 78);
   await auditContext.close();
+
+  // Malformed legacy fields must be bounded and rejected without touching
+  // the original source record or manufacturing game history.
+  const malformedLegacyProfile = {
+    name: ' Sanitization Pilot! ',
+    friend: '***',
+    bot: 'ultra',
+    soundPreferenceSet: false,
+    muted: false,
+    animations: 'false',
+    played: -5,
+    wins: 1000000000000,
+    mode: 'online',
+    favorite: ['chess', 'memory-crew', 'missing-game', 'chess'],
+    recent: ['memory-crew', 'memory-crew', 'missing-game', 7],
+    history: [
+      {
+        gameId: 'memory-crew', title: 'Safe legacy result', variant: 'coop',
+        mode: 'local', result: 'win', winner: 1, role: 1, seed: 404,
+        at: Date.now() - 5000, actions: [],
+      },
+      {
+        gameId: 'missing-game', title: 'Unknown game result', variant: 'versus',
+        mode: 'bot', result: 'win', winner: 1, role: 1, seed: 405,
+        at: Date.now() - 4000, actions: [],
+      },
+      {
+        gameId: 'chess', title: 'Invalid mode result', variant: 'versus',
+        mode: 'server', result: 'win', winner: 1, role: 1, seed: 406,
+        at: Date.now() - 3000, actions: [],
+      },
+    ],
+    gameStats: {
+      'memory-crew': { played: 2, wins: 1, losses: 1, draws: 0, rating: 1300, ratedGames: 2, ratingPeak: 1320, lastBotDifficulty: 'hard' },
+      'memory-duel': { played: 3, wins: 2, losses: 1, draws: 0, rating: 1350, ratedGames: 3, ratingPeak: 1370, lastBotDifficulty: 'normal' },
+      'missing-game': { played: 99, wins: 99 },
+      chess: [],
+    },
+    savedMatch: {
+      v: 9, gameId: 'chess', variant: 'versus', seed: 999, mode: 'local',
+      snapshot: { turn: 1, board: [] }, savedAt: Date.now(), actionCount: 1,
+    },
+    series: {
+      kind: 'best-of', gameId: 'chess', bestOf: 4, target: 2, mode: 'bot',
+      score: { p1: 1, p2: 0 }, draws: 0, completedGames: 1, round: 2,
+      status: 'active', winner: null, createdAt: 1700000000000,
+    },
+    arcadeNight: {
+      kind: 'arcade-night', gameIds: ['chess', 'chess', 'nim', 'tic-tac-toe', 'connect-4'],
+      mode: 'bot', index: 1, results: [{ gameId: 'chess', winner: 1 }],
+      score: { p1: 1, p2: 0, draws: 0 }, status: 'active', createdAt: 1700000000000,
+    },
+    challenge: {
+      streak: -3, best: '4', wins: 1000000000000, lastWinDay: '2026-02-31',
+      records: {
+        '2026-12-13': { attempts: -5, completed: true, result: 'unknown' },
+        '2026-02-31': { attempts: 4, completed: true, result: 'win' },
+      },
+    },
+    volume: 1.75,
+    sort: 'random',
+  };
+  const malformedLegacyRaw = JSON.stringify(malformedLegacyProfile);
+  const malformedContext = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: 'reduce',
+    serviceWorkers: 'block',
+  });
+  const malformedPage = await malformedContext.newPage();
+  malformedPage.on('pageerror', error => errors.push('malformed-profile page error: ' + error.message));
+  assert.equal((await malformedPage.goto(base, { waitUntil: 'domcontentloaded' }))?.status(), 200);
+  await malformedPage.evaluate(raw => localStorage.setItem('duo-ultra-v2', raw), malformedLegacyRaw);
+  assert.equal((await malformedPage.goto(route, { waitUntil: 'domcontentloaded' }))?.status(), 200);
+  await malformedPage.waitForFunction(() => {
+    try {
+      const profile = JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}');
+      return window.DUO?.games?.length === 78 && profile.gameStats?.['memory-duel']?.played === 5;
+    } catch { return false; }
+  }, null, { timeout: 30000 });
+  const malformedRecovery = await malformedPage.evaluate(() => ({
+    legacyRaw: localStorage.getItem('duo-ultra-v2'),
+    profile: JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}'),
+  }));
+  assert.equal(malformedRecovery.legacyRaw, malformedLegacyRaw,
+    'Malformed-profile recovery must never rewrite the source record.');
+  assert.equal(malformedRecovery.profile.name, 'sanitizationpilot');
+  assert.equal(malformedRecovery.profile.friend, '');
+  assert.equal(malformedRecovery.profile.bot, 'hard');
+  assert.equal(malformedRecovery.profile.played, 0);
+  assert.equal(malformedRecovery.profile.wins, 1000000000);
+  assert.equal(malformedRecovery.profile.mode, 'bot');
+  assert.deepEqual(malformedRecovery.profile.favorite, ['chess', 'memory-duel']);
+  assert.deepEqual(malformedRecovery.profile.recent, ['memory-duel']);
+  assert.deepEqual(malformedRecovery.profile.gameStats, {
+    'memory-duel': {
+      played: 5, wins: 3, losses: 2, draws: 0, rating: 1350,
+      ratedGames: 5, ratingPeak: 1370, lastBotDifficulty: 'normal',
+    },
+  });
+  assert.equal(malformedRecovery.profile.history.length, 1,
+    'Unknown games and unsupported history modes must be discarded.');
+  assert.equal(malformedRecovery.profile.history[0].gameId, 'memory-duel');
+  assert.equal(malformedRecovery.profile.history[0].replayUnavailable, true,
+    'Metadata-only history must remain explicitly non-replayable.');
+  assert.equal(malformedRecovery.profile.savedMatch, null);
+  assert.equal(malformedRecovery.profile.series, null);
+  assert.equal(malformedRecovery.profile.arcadeNight, null);
+  assert.deepEqual(malformedRecovery.profile.challenge, {
+    streak: 0, best: 4, wins: 1000000000, lastWinDay: null,
+    records: { '2026-12-13': { attempts: 0, completed: true, result: null } },
+  });
+  assert.equal(malformedRecovery.profile.soundPreferenceSet, false);
+  assert.equal(malformedRecovery.profile.muted, true,
+    'A legacy profile without an explicit sound preference must default to muted.');
+  assert.equal(malformedRecovery.profile.animations, false,
+    'Invalid animation state must respect the browser reduced-motion preference.');
+  assert.equal(malformedRecovery.profile.volume, 1);
+  assert.equal(malformedRecovery.profile.sort, 'recommended');
+  assert.equal(await malformedPage.locator('#myName').inputValue(), 'sanitizationpilot');
+  assert.equal(await malformedPage.locator('#friendName').inputValue(), '');
+  assert.equal(await malformedPage.locator('#botLevel').inputValue(), 'hard');
+  assert.equal(await malformedPage.locator('#soundBtn').textContent(), 'OFF');
+  assert.equal(await malformedPage.locator('#soundBtn').getAttribute('aria-checked'), 'false');
+  assert.equal(await malformedPage.locator('#motionBtn').textContent(), 'MOTION OFF');
+  assert.equal(await malformedPage.locator('#motionBtn').getAttribute('aria-checked'), 'false');
+  assert.equal(await malformedPage.locator('#volumeRange').inputValue(), '100');
+  assert.equal(await malformedPage.locator('#volumeValue').textContent(), '100%');
+  assert.equal(await malformedPage.locator('#gameSort').inputValue(), 'recommended');
+  assert.equal(await malformedPage.locator('#resumeBtn').isHidden(), true,
+    'A rejected legacy saved match must not be offered as a resumable game.');
+  await malformedContext.close();
 
   assert.deepEqual(errors, [], 'DUO JavaScript errors: ' + errors.join('\n'));
   assert.deepEqual(failedAssets, [], 'DUO first-party asset failures: ' + failedAssets.join('\n'));
