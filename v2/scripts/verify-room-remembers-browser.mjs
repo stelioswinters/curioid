@@ -31,7 +31,7 @@ try {
     const observer = new MutationObserver(records => {
       for (const record of records) {
         const tile = record.target;
-        const wasLit = String(record.oldValue || '').split(/\\s+/).includes('is-lit');
+        const wasLit = String(record.oldValue || '').split(/\s+/).includes('is-lit');
         if (!wasLit && tile.classList.contains('is-lit') && grid.getAttribute('aria-busy') === 'true') window.__roomLitTrace.push(Number(tile.getAttribute('data-room-tile')));
       }
     });

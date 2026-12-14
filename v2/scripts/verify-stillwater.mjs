@@ -12,22 +12,22 @@ const [fileInfo, html, route] = await Promise.all([
   readFile(routePath, 'utf8'),
 ]);
 assert.ok(fileInfo.isFile() && fileInfo.size > 60000, 'Stillwater source asset is missing or unexpectedly small.');
-assert.equal((html.match(/<script\\b/gi) || []).length, 2, 'Stillwater should stay self-contained.');
+assert.equal((html.match(/<script\b/gi) || []).length, 2, 'Stillwater should stay self-contained.');
 assert.ok(html.includes('stillwater_archive_v1'), 'The original seed and global score save key must remain unchanged.');
 assert.ok(html.includes('id="curioid-game-lifecycle"') && html.includes('id="curioid-reduced-motion"'));
 assert.ok(html.includes('const ROUND_SECONDS = 85.0;'));
 assert.ok(html.includes('dist < node.r * 1.28'));
 assert.ok(html.includes('const chargeGain = (p.refracted ? 0.68 : 0.56) + (p.banked ? 0.10 : 0);'));
 assert.ok(html.includes('Math.min(95.0, state.timeLeft + 4.0)'));
-assert.match(html, /id="optionsMenu"[\\s\\S]*?id="newBtn"/, 'Restart should be in the collapsed options menu.');
+assert.match(html, /id="optionsMenu"[\s\S]*?id="newBtn"/, 'Restart should be in the collapsed options menu.');
 assert.match(html, /<details class="advanced-diagnostics">/);
-assert.ok(html.endsWith('</body>\\n</html>\\n'), 'Stillwater should have one canonical HTML document ending.');
-assert.doesNotMatch(html, /(?:src|href)\\s*=\\s*["']https?:\\/\\//i, 'Stillwater must not rely on remote assets.');
-const mainScript = html.match(/<script>\\s*([\\s\\S]*?)<\\/script>/);
+assert.ok(html.endsWith('</body>\n</html>\n'), 'Stillwater should have one canonical HTML document ending.');
+assert.doesNotMatch(html, /(?:src|href)\s*=\s*["']https?:\/\//i, 'Stillwater must not rely on remote assets.');
+const mainScript = html.match(/<script>\s*([\s\S]*?)<\/script>/);
 assert.ok(mainScript?.[1], 'Stillwater main application script is missing.');
 new Script(mainScript[1], { filename: 'stillwater.html' });
 assert.match(route, /GameFrame/);
-assert.match(route, /gameFile="stillwater\\.html"/);
+assert.match(route, /gameFile="stillwater\.html"/);
 const games = JSON.parse(await readFile(path.join(root, 'src/data/experiences/games.json'), 'utf8'));
 const entry = games.find(item => item.id === 'stillwater');
 assert.ok(entry, 'Stillwater catalogue record is missing.');

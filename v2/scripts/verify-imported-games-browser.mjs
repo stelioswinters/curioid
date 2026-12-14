@@ -214,7 +214,7 @@ try {
       await mobileFrame.locator('#startModal').waitFor({ state: 'hidden' });
       await mobileFrame.locator('.wave-btn[data-wave="1"]').tap();
       assert.equal(await mobileFrame.locator('.wave-btn[data-wave="1"]').getAttribute('aria-pressed'), 'true');
-      await mobileFrame.locator('#gpuCanvas').tap({ position: { x: 180, y: 240 } });
+      await mobileFrame.locator('body').tap({ position: { x: 180, y: 420 } });
       await mobileFrame.waitForFunction(() => window.StillwaterDiagnostics?.getSnapshot().waveCount > 0, null, { timeout: 5000 });
       await mobileFrame.locator('#pauseBtn').tap();
       await mobileFrame.locator('#pauseModal').waitFor({ state: 'visible' });

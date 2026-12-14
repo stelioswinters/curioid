@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
-const base = (process.env.CURIOID_PREVIEW_URL || 'http://127.0.0.1:4321/curioid/').replace(/\\/?$/, '/');
+const base = (process.env.CURIOID_PREVIEW_URL || 'http://127.0.0.1:4321/curioid/').replace(/\/?$/, '/');
 const browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 let context;
@@ -23,7 +23,7 @@ try {
   assert.ok(snapshot.timeLeft <= 85 && snapshot.timeLeft > 75, 'The opening run should start with the balanced 85-second clock.');
   await frame.locator('.wave-btn[data-wave="2"]').click();
   assert.equal(await frame.locator('.wave-btn[data-wave="2"]').getAttribute('aria-pressed'), 'true');
-  await frame.locator('#gpuCanvas').click({ position: { x: 600, y: 420 } });
+  await frame.locator('body').click({ position: { x: 600, y: 420 } });
   await frame.waitForFunction(() => window.StillwaterDiagnostics.getSnapshot().waveCount > 0, null, { timeout: 5000 });
   await frame.locator('#pauseBtn').click();
   await frame.locator('#pauseModal').waitFor({ state: 'visible' });
@@ -63,7 +63,7 @@ try {
   assert.equal(await mobileFrame.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), true);
   await mobileFrame.locator('#startBtn').tap();
   await mobileFrame.locator('#startModal').waitFor({ state: 'hidden' });
-  await mobileFrame.locator('#gpuCanvas').tap({ position: { x: 180, y: 240 } });
+  await mobileFrame.locator('body').tap({ position: { x: 180, y: 420 } });
   await mobileFrame.waitForFunction(() => window.StillwaterDiagnostics.getSnapshot().waveCount > 0, null, { timeout: 5000 });
   await mobileFrame.locator('#pauseBtn').tap();
   await mobileFrame.locator('#pauseModal').waitFor({ state: 'visible' });
