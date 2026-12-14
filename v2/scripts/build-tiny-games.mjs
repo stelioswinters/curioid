@@ -32,9 +32,9 @@ const helperClasses = [
   'tool-canvas','game-hud','game-start','show','pocket-canvas','data-placeholder',
 ];
 const targetFunctions = [
-  ['pocketMarkup','bindPocket'],
-  ['corridorMarkup','commitCorridorProgress'],
-  ['unreliableLiftMarkup','bindUnreliableLift'],
+  ['pocketMarkup','ritualMarkup'],
+  ['corridorMarkup','borrowedGravityMarkup'],
+  ['unreliableLiftMarkup','mothCensusMarkup'],
 ];
 const selectedClasses = new Set(helperClasses);
 for (const [name,nextName] of targetFunctions) {
@@ -47,6 +47,12 @@ for (const [name,nextName] of targetFunctions) {
   if (end < 0) end = bundle.length;
   const source = bundleText.slice(start, end);
   for (const match of source.matchAll(/class=["']([^"']+)["']/g)) {
+    for (const className of match[1].split(/\s+/)) if (className) selectedClasses.add(className);
+  }
+  for (const match of source.matchAll(/\.classList\.(?:add|remove|toggle)\(\s*['"]([^'"]+)['"]/g)) {
+    for (const className of match[1].split(/\s+/)) if (className) selectedClasses.add(className);
+  }
+  for (const match of source.matchAll(/\.className\s*=\s*['"]([^'"]+)['"]/g)) {
     for (const className of match[1].split(/\s+/)) if (className) selectedClasses.add(className);
   }
 }
@@ -224,13 +230,18 @@ const runtime = `(() => {
       if (category !== 'tiny-games' || !entries || typeof entries !== 'object') {
         throw new Error('The standalone Games adapter received an unexpected category.');
       }
+      const categoryIds = ['borrowed-gravity','curioids','duo','last-corridor','moth-census','one-button-ritual','pocket-universe','room-remembers','spark-palace','unreliable-lift'];
       const expected = ['pocket-universe', 'last-corridor', 'unreliable-lift'];
-      for (const id of expected) {
+      const received = Object.keys(entries).sort();
+      if (received.length !== categoryIds.length || received.some((id,index) => id !== categoryIds[index])) {
+        throw new Error('The protected Games source must register its complete ten-game catalogue.');
+      }
+      for (const id of categoryIds) {
         const pair = entries[id];
         if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== 'function' || typeof pair[1] !== 'function') {
           throw new Error('The original Games source is missing ' + id + '.');
         }
-        modules[id] = pair;
+        if (expected.includes(id)) modules[id] = pair;
       }
       window.dispatchEvent(new CustomEvent('curioid:tiny-games-ready', { detail: { ids: expected.slice() } }));
       return true;
