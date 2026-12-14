@@ -135,7 +135,7 @@ assert.match(legacyHtml, /window\.DUO=Object\.freeze\(DUO_API\)/);
 assert.match(legacyHtml, /runRulesAudit/);
 assert.equal((expectedHtml.match(/<iframe\b/gi) || []).length, 0, 'DUO must remain a top-level local-storage owner.');
 
-assert.ok(route.includes("readFile(resolve(process.cwd(), '.generated/duo/index.html')"));
+assert.ok(route.includes("import source from '../../../../.generated/duo/index.html?raw';"));
 assert.ok(route.includes('<head set:html={headContent}>'));
 assert.ok(route.includes('<body set:html={bodyContent}>'));
 assert.ok(!route.includes('SiteLayout'), 'DUO must not be wrapped inside another application shell or iframe.');

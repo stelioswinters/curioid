@@ -1,8 +1,6 @@
 ---
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import source from '../../../../.generated/duo/index.html?raw';
 
-const source = await readFile(resolve(process.cwd(), '.generated/duo/index.html'), 'utf8');
 const htmlMatch = source.match(/<html\b[^>]*\blang=["']([^"']+)["']/i);
 const headMatch = source.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
 const bodyMatch = source.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
