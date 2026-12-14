@@ -14,7 +14,8 @@
     "description": "A full-body creature battler, collection hunt and website-wide expedition",
     "category": "games",
     "icon": "✦",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/curioids/"
   },
   {
     "id": "duo",
