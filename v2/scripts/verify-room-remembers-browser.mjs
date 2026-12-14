@@ -31,7 +31,7 @@ try {
     const observer = new MutationObserver(records => {
       for (const record of records) {
         const tile = record.target;
-        if (tile.classList.contains('is-lit') && grid.dataset.sequenceLength === '2' && grid.getAttribute('aria-busy') === 'true') window.__roomLitTrace.push(Number(tile.getAttribute('data-room-tile')));
+        if (tile.classList.contains('is-lit') && grid.getAttribute('aria-busy') === 'true') window.__roomLitTrace.push(Number(tile.getAttribute('data-room-tile')));
       }
     });
     for (const tile of grid.querySelectorAll('[data-room-tile]')) {
@@ -47,7 +47,8 @@ try {
   const wrongRoom = (firstRoom + 1) % 16;
   await page.locator('[data-room-tile="' + wrongRoom + '"]').click();
   await page.waitForFunction(() => document.querySelector('[data-room-lives]')?.textContent === '2');
-  await page.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.roomRemembersState === 'input');
+  await page.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.roomRemembersState === 'input'
+    && document.querySelector('[data-room-status]')?.textContent === 'YOUR TURN. REPEAT THE ORDER.');
 
   await page.evaluate(() => { window.__roomLitTrace = []; });
   await page.locator('[data-room-tile="' + firstRoom + '"]').click();
