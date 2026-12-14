@@ -14,7 +14,8 @@ async function openApp(context,id) {
  await frameHost.locator('html[data-digital-art-state="ready"]').waitFor({state:'attached',timeout:30000});
  const frame=page.frames().find(item=>new URL(item.url()).pathname.endsWith('/games/digital-art/index.html'));
  assert.ok(frame,id+' did not load from the scoped Digital Art package.');
- await frame.waitForFunction(()=>document.documentElement.dataset.digitalArtState==='ready');
+ const appState=await frame.evaluate(()=>document.documentElement.dataset.digitalArtState);
+ assert.equal(appState,'ready',id+' did not reach the Digital Art ready state. Error: '+await frame.locator('#digital-art-error').textContent());
  assert.equal(await frame.locator('#digital-art-error:not([hidden])').count(),0,id+' showed a runtime error.');
  assert.equal(await frame.locator('canvas').count(),1,id+' did not render its canvas.');
  return {page,frame};
