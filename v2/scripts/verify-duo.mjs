@@ -151,6 +151,16 @@ assert.ok(expectedHtml.includes(preservedSavedMatchRestore),
   'Generated DUO 2.1 HTML must preserve a saved match after a rejected game-specific restore.');
 assert.ok(!expectedHtml.includes(failedSavedMatchRestore),
   'The generated DUO 2.1 HTML must not delete the saved match on a rejected resume.');
+const backupRestoreBefore = "Object.assign(profile,clean);saveStore();$('myName').value=profile.name;$('friendName').value=profile.friend;$('botLevel').value=profile.bot;$('playedCount').textContent=`${profile.played} played`;$('winsCount').textContent=`${profile.wins} won`;$('gameSort').value=profile.sort;sound.setMuted(profile.muted,false);setMotion(profile.animations);sound.setVolume(profile.volume);playMode=profile.mode;renderMode();renderCatalog();renderHistory();updateDailyChallengeUI();updateResumeButton();toast('DUO backup restored')";
+const backupRestoreAfter = "Object.assign(profile,clean);$('myName').value=profile.name;$('friendName').value=profile.friend;$('botLevel').value=profile.bot;$('playedCount').textContent=`${profile.played} played`;$('winsCount').textContent=`${profile.wins} won`;$('gameSort').value=profile.sort;sound.setMuted(profile.muted,false);setMotion(profile.animations);sound.setVolume(profile.volume);playMode=profile.mode;renderMode();renderCatalog();renderHistory();updateDailyChallengeUI();updateResumeButton();if(await saveStore()!==true)throw new Error('DUO profile read-back verification failed after backup restore.');toast('DUO backup restored')";
+assert.equal(legacyHtml.split(backupRestoreBefore).length - 1, 1,
+  'The protected DUO document must retain one exact backup-restore insertion point before 2.1 migration.');
+expectedHtml = expectedHtml.replace(backupRestoreBefore, backupRestoreAfter);
+assert.ok(expectedHtml.includes(backupRestoreAfter),
+  'The 2.1 DUO route must await read-back-verified backup restoration and refresh the bot preference control.');
+assert.ok(!expectedHtml.includes(backupRestoreBefore),
+  'The 2.1 DUO route must not announce backup restoration before its save is verified.');
+
 // The source validators assumed Player 1 always opened. DUO randomizes the
 // opening player; the saved seed reconstructs that same player on resume.
 // Validate move-count parity against the seed-derived side instead.
