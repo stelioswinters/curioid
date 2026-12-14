@@ -442,7 +442,10 @@ export function createRoomRemembersModule(storage: AppStorage): ExperienceModule
 
       const game = createRoomRemembersGame(root, {
         onRunStart: () => mutate('run-start'),
-        onRoundComplete: round => mutate('round-complete', round),
+        onRoundComplete: round => {
+          mutate('round-complete', round);
+          void save();
+        },
         onMistake: count => mutate('mistake', 0, count),
         onRunFinish: round => {
           mutate('run-finish', round);

@@ -73,29 +73,25 @@ try {
       query.onerror = () => reject(query.error);
     });
     db.close();
-    return result?.payload?.best === 2 && result?.payload?.runsStarted === 1 && result?.payload?.roundsCompleted === 2;
+    if (result?.payload?.best !== 2 || result?.payload?.runsStarted !== 1 || result?.payload?.roundsCompleted !== 2) return false;
+    window.__roomRemembersSavedRecord = result;
+    return true;
   }, null, { timeout: 15000 });
 
-  const saved = await page.evaluate(async () => {
-    const request = indexedDB.open('curioid-v2-storage-v1');
-    const db = await new Promise((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    const transaction = db.transaction('records', 'readonly');
-    const key = JSON.stringify(['room-remembers', 'room-remembers/workspace', 'profile']);
-    const result = await new Promise((resolve, reject) => {
-      const query = transaction.objectStore('records').get(key);
-      query.onsuccess = () => resolve(query.result || null);
-      query.onerror = () => reject(query.error);
-    });
-    db.close();
-    return result;
-  });
+  const saved = await page.evaluate(() => window.__roomRemembersSavedRecord);
   assert.equal(saved.ownerAppId, 'room-remembers');
   assert.equal(saved.namespace, 'room-remembers/workspace');
   assert.equal(saved.payload.best, 2);
   assert.equal(await page.evaluate(() => localStorage.getItem('curioid-room-remembers-best')), '1');
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() =>
+    document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true'
+    && document.querySelector('[data-room-storage-status]')?.textContent?.includes('record is ready on this device')
+    && document.querySelector('[data-room-best]')?.textContent === '2',
+  null, { timeout: 15000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem('curioid-room-remembers-best')), '1',
+    'Reload must not modify the original legacy best-score key.');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
