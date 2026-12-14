@@ -494,3 +494,29 @@ new package as verified. This correction removes those misplaced tags and
 loads the bundles in the actual order: standalone runtime, Digital Art, Web
 Experiments, vocal lexicon, creative-tools category, studio startup.
 Require new exact-head push and PR workflows on this correction commit.
+
+
+## SESSION CHECKPOINT — 14 DECEMBER 2026: IMAGE LAB LOCAL DECODER / CLEAN EXACT-HEAD ACCEPTANCE
+--------------------------------------------------------------------------------------------
+
+Application source head: 4a524738d26a1d11344ca2e5c220a5307169e7b6
+Branch: rebuild/curioid-2.0-foundation; PR #56 remains open and unmerged.
+
+The previous exact-head push and pull-request workflows both reached Creative Studios browser step 67 and failed during Image Lab's local image import with `decodeLocalImage is not defined`. The preserved Digital Art category bundle calls the same image-decoding helpers supplied by the protected Projects Core on the legacy site, but the isolated 2.1 Creative Studios runtime had not exported that shared helper contract.
+
+The correction restores the original helper implementations from `runtime/projects/projects-core.js` in the standalone runtime and publishes the expected category globals: JPEG EXIF parsing; GIF, APNG and WebP frame inspection; bounded image metadata inspection; import notes; EXIF-aware ImageBitmap decoding; and the local downsampling decoder. The original 32 MiB file and 32-megapixel decoded-image limits remain in force. Static verification now requires all eight functions, their global exports, the safety bounds and EXIF-aware orientation. Protected legacy category sources, stylesheet and storage owners remain unchanged.
+
+**Exact-head acceptance on 4a524738d26a1d11344ca2e5c220a5307169e7b6:**
+- Push workflow [49348394442](https://github.com/stelioswinters/curioid/actions/runs/49348394442): success, 76/76 steps.
+- Pull-request workflow [49348407440](https://github.com/stelioswinters/curioid/actions/runs/49348407440): success, 76/76 steps.
+- Creative Studios browser step 67 passed, including all four studio routes, fifteen nested modes, Image Lab legacy image recovery, local import, thumbnail creation and phone layout.
+- GLITCHYARD browser step 68 and Espen Pro top-level editor/persistence step 69 passed.
+- Four-viewport visual capture and both release artifact uploads passed (steps 70–72).
+- Exact combined release artifact: `curioid-2.0-combined-release-4a524738d26a1d11344ca2e5c220a5307169e7b6`.
+- Responsive comparison artifact: `curioid-2.0-visual-comparison-4a524738d26a1d11344ca2e5c220a5307169e7b6`.
+
+The application batch is implemented and exact-head CI verified. This is not human product acceptance, physical-device acceptance, a merge, or a production deployment.
+
+**Next code priority:** preserve the existing DUO saved-match record when a game-specific snapshot is rejected during resume, then add mid-game snapshot round-trip coverage after real actions. Continue separate human/device, accessibility, security, rollback, hosting and explicit production-authorization gates.
+
+PR #56 remains open/unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3` and is still the canonical empty-tree checkpoint. No merge, production deployment, hosting, DNS, Cloudflare, cache or visitor-data operation occurred.

@@ -1135,3 +1135,26 @@ builder so the generated page loads standalone runtime first, then the two
 auxiliary category bundles, followed by vocal lexicon, creative-tools and
 the studio launcher. This is a source review correction, not a passed CI
 claim; fresh exact-head push and PR workflows must verify the generated page.
+
+
+## 35. Image Lab local image decoder restored; exact-head CI passed — 14 December 2026
+
+**Application source head:** `4a524738d26a1d11344ca2e5c220a5307169e7b6`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged.
+
+**Failure fixed:** on the preceding source head, both exact-head workflows failed at Creative Studios browser step 67 because Image Lab's preserved import binder called `decodeLocalImage`, which was not present in the isolated 2.1 runtime. The protected Projects Core already supplied this shared image pipeline to the legacy category script; the standalone package omitted it.
+
+The runtime now carries the original local image helper pipeline and exposes its eight functions before the protected Digital Art category executes. This includes JPEG EXIF orientation parsing, GIF/APNG/WebP metadata, bounded header inspection, ImageBitmap orientation normalization, import-note formatting and local downsampling. The existing 32 MiB input and 32-megapixel decoded-pixel limits are retained. The static verifier now protects helper presence, exports, limits and EXIF behavior. No protected category source, shared style, route ID, storage owner, legacy file, or user data was changed.
+
+**Exact-head CI: VERIFIED**
+- Push [#49348394442](https://github.com/stelioswinters/curioid/actions/runs/49348394442): success, 76/76 steps on the exact application source head above.
+- Pull request [#49348407440](https://github.com/stelioswinters/curioid/actions/runs/49348407440): success, 76/76 steps on the same head.
+- Creative Studios (step 67), GLITCHYARD (68), Espen Pro editor/persistence (69), four-viewport capture (70), combined release artifact (71) and responsive comparison artifact (72) all passed.
+- The combined static release and visual-comparison artifacts were uploaded successfully for this head.
+
+This closes the Image Lab local-import CI blocker only. It does not certify human usability, physical devices, full legacy feature parity or production readiness.
+
+**Next priority:** preserve a DUO saved match when a game-specific snapshot cannot be restored; add post-action snapshot round-trip checks. Then continue the remaining physical-device, human, accessibility, security, rollback, owner-authorized hosting and production-release gates.
+
+PR #56 remains open/unmerged; `main` and the live site are unchanged. No production, hosting, DNS, Cloudflare, cache or visitor-data operation was performed.
