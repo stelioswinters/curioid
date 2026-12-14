@@ -45,7 +45,8 @@
     "description": "A specialist creative-development studio for turning research, visual work, sound and production into coherent projects",
     "category": "creative-workspaces",
     "icon": "⌘",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/hypnograft/"
   },
   {
     "id": "idea-tumbler",
