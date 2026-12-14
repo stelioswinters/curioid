@@ -5,7 +5,8 @@
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
 **Latest fully CI-verified application source:** `0ed5573a6d4faf9066abea100f11b8ce9ece8c62` (push workflow [49170198578](https://github.com/stelioswinters/curioid/actions/runs/49170198578) and PR workflow [49170204109](https://github.com/stelioswinters/curioid/actions/runs/49170204109) passed 64/64 steps)  
-**Current application source under exact-head verification:** `0732d39da25dfad8f727ed808b2d49347cc0cab3` (push workflow [49203581858](https://github.com/stelioswinters/curioid/actions/runs/49203581858) and PR workflow [49203587216](https://github.com/stelioswinters/curioid/actions/runs/49203587216) were in progress at this checkpoint)
+**Latest implementation source:** `d89a02a0995aca1bdd7bbd9b541459f5ae8af2d2` (includes HYPNOGRAFT, the three-game mini-suite and five Digital Art routes; docs-only synchronization follows this implementation checkpoint)  
+**Exact-head CI:** push workflow [49207332287](https://github.com/stelioswinters/curioid/actions/runs/49207332287) and PR workflow [49207338046](https://github.com/stelioswinters/curioid/actions/runs/49207338046) were in progress when this checkpoint was prepared. Do not mark the new migrations verified until both workflows pass.
 
 This is the sole active implementation checkpoint. Earlier source-head results remain historical evidence only. Git retains source and commit history. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
@@ -143,34 +144,39 @@ These accepted scopes do not mean every legacy app or feature has full parity. H
 
 ## 5. Next implementation queue
 
-1. **Priority 3: remaining portfolio migration and feature parity.** The
+1. **Priority 3: remaining parent-studio migrations and feature parity.** The
    canonical registry contains 56 primary experiences and 15 nested modes.
-   35 primary experiences now have dedicated 2.1 paths; 21
-   retain compatibility routes or await a feature-parity gate. Recent additions
-   include Borrowed Gravity, Room Remembers, Curioids and Chroma Loom. Sound
-   Garden was already migrated and its nested modes are complete. Do not reopen
-   those completed scopes. Next candidate: HYPNOGRAFT, after verifying its
-   release-pinned offline worker and its 26-file workspace bundle against the
-   protected source snapshot. Keep its original localStorage and IndexedDB
-   owners intact. The remaining user-supplied games Pocket Universe, The Last
-   Corridor and Unreliable Lift still need their exact upload source bundles
-   recovered before migration.
-2. **Human product testing.** Food Foundry needs enjoyment and balance review
-   of Discovery, Market and its separate Expedition. Spark Palace needs human
-   review of House Chips reward balance, retention and replay value. DUO needs
-   physical two-device play, real invitation and adverse-network reconnect.
-3. **Physical-device and accessibility review.** Check actual phone and tablet
+   **44 primary experiences now have dedicated 2.1 routes; 12 remain.** The
+   latest source-backed batch has added HYPNOGRAFT, Pocket Universe, The Last
+   Corridor, Unreliable Lift, Chromatic Fossils, Organic Errors, Faultline
+   Portrait, Motion Residue and Negative Space. Their original source bundles
+   remain intact. Next scoped target: **Weather Studio**, migrating the
+   Velvet Weather parent and its Pixel Weather nested mode together while
+   preserving both stable IDs, their local visual behavior and reduced-motion
+   lifecycle. After that, assess the Color Lab, Composition Studio, Image Lab
+   and Vector Workshop parent bundles as a related batch. Do not duplicate
+   nested mode identities as primary catalogue entries.
+2. **Larger feature-parity gates.** DUO needs full 75-game parity and physical
+   two-device invitation/reconnect acceptance. Food Foundry needs its
+   Discovery, Market and Expedition loop completed and balanced. THROAT by
+   Goaty needs the full voice/lexicon integration, direct Echonoise handoff,
+   audio and export acceptance. GLITCHYARD, Aether and Espen Pro require
+   complete source and feature parity before route ownership is changed.
+   Sandbox remains hosted inside Doors98, not a second desktop.
+3. **Human product testing.** Food Foundry needs enjoyment and balance review.
+   Spark Palace needs House Chips reward, retention and replay review. DUO
+   needs physical two-device play and adverse-network reconnect.
+4. **Physical-device and accessibility review.** Check actual phone and tablet
    interaction, touch targets, keyboard and screen-reader behavior, zoom,
    contrast, reduced motion, real-device memory and low-end performance.
    Espen Pro also needs real screen/webcam permission and hardware capture.
-4. **Backup, offline and security gates.** Exercise backup/restore across the
-   broader site, malformed archives, interruption/restart, offline/update,
-   CSP/SRI, imported files, ownership boundaries, hosting paths, headers,
-   cache and rollback.
-5. **Release gates.** Generate the final source ZIP and checksum only from an
-   accepted release commit. Keep merge and production cutover blocked until
-   human, physical-device, security, hosting and rollback gates pass and
-   explicit authorization is given.
+5. **Backup, offline, security and release gates.** Exercise backup/restore
+   across the broader site, malformed archives, interruption/restart,
+   offline/update, CSP/SRI, imported files, ownership boundaries, hosting
+   paths, headers, cache and rollback. Generate the final source ZIP and
+   checksum only from an accepted release commit. Keep merge and production
+   cutover blocked until all applicable gates pass and explicit authorization
+   is given.
 
 ## 6. Open human and release gates
 
@@ -693,10 +699,10 @@ Exact-head verification:
   recovery checks, service-worker transition, accessibility audit, responsive
   captures, combined release assembly and exact release artifact uploads.
 
-Next implementation priority: Priority 3, remaining portfolio migration and
-feature parity across the 56 canonical experience IDs and 15 nested modes.
-First scoped candidate is HYPNOGRAFT, subject to the source, service-worker and
-storage-owner checks in section 5 above.
+Next implementation priority: Priority 3, remaining parent-studio migrations
+and feature parity across the 56 canonical experience IDs and 15 nested modes.
+First scoped candidate is Weather Studio, preserving Velvet Weather and its
+Pixel Weather nested mode as one coherent workspace.
 
 Remaining human, physical-device, accessibility, platform and release gates
 remain separate from implementation and CI completion. PR #56 remains open and
@@ -735,9 +741,102 @@ with its route. The game has no persistent user save to migrate. Chromium
 acceptance covers the eight-colour flood, undo, hints, palette and weave
 settings, glyphs, PNG export and phone portrait/landscape interaction.
 
-Implementation and exact-head verification are separate. The application
-source at `0732d39da25dfad8f727ed808b2d49347cc0cab3` includes both routes,
-the Curioids packaging correction and browser readiness guards for Chroma
-Loom. Its push workflow `49203581858` and PR workflow `49203587216` were
-running when this handover checkpoint was written. Do not mark the batch
-CI-verified until both workflows pass on the final source head.
+Implementation and exact-head verification are separate. The original
+Curioids/Chroma Loom test attempt exposed an overly literal embed-approval
+assertion. The assertion was corrected to check the original URLSearchParams
+contract, and the Room Remembers button selector was made exact. The combined
+application source is included in `d89a02a0995aca1bdd7bbd9b541459f5ae8af2d2`.
+CI is pending on that latest implementation head. Do not mark these routes
+verified until the exact-head push and PR workflows pass.
+
+
+## 20. HYPNOGRAFT 2.1 standalone studio
+
+HYPNOGRAFT is registered at `/curioid/apps/hypnograft/` with stable ID
+`hypnograft`, Creative Workspaces category and standalone presentation role.
+The protected source is the complete 30-file `hypnograft/` tree. It is
+packaged unchanged at `public/hypnograft/`, with its 29 SHA-256-pinned offline
+assets and original HTML SRI entries checked before copy.
+
+The 2.1 GameFrame wrapper retains the original same-origin workspace URL and
+nested worker scope. The release-pinned worker still uses
+`?release=v0.1.625`; its service worker and cache are not collapsed into the
+root site's worker. Existing data owners remain unchanged:
+- localStorage keys `dreamforge.archive.v1`, `dreamforge.studio.v1`,
+  `dreamforger.career-suite.v1`, `dreamforge.shell-preferences.v1` and
+  `dreamforge.storage-epoch`.
+- current-generation keys `hypnograft.archive.v1`,
+  `hypnograft.studio.v1`, `hypnograft.career-suite.v1`,
+  `hypnograft.shell-preferences.v1` and `hypnograft.storage-epoch`.
+- IndexedDB databases `dreamforger.workspace` and
+  `hypnograft.workspace`.
+
+The existing verified-copy migration keeps legacy sources for recovery. The
+2.1 browser acceptance covers the main studio views, settings, original data
+ownership, release-pinned worker activation, offline reload and phone layout.
+Implementation is complete; exact-head CI remains pending.
+
+## 21. Pocket Universe, The Last Corridor and Unreliable Lift 2.1
+
+The three Games routes are now registered without rewriting their original
+game engines:
+- `/curioid/apps/pocket-universe/`
+- `/curioid/apps/last-corridor/`
+- `/curioid/apps/unreliable-lift/`
+
+The shared adapter reuses the original 112 KB Games category bundle and
+selects styles from the shared project stylesheet, avoiding the 2 MB shared
+Projects Core. The original bundle is verified by its protected Git blob
+identity and copied byte-for-byte. The legacy registration still validates
+all ten Games category modules while the standalone package mounts only the
+three selected apps.
+
+Pocket Universe retains the monotonic best-time owner
+`curioid-pocket-universe-best-v2` and Web Locks best-score commits. The Last
+Corridor retains `curioid-last-corridor-progress-v2`, the lock
+`curioid:last-corridor:v2`, its bounded validation, conflict protection,
+recovery export and fail-closed malformed-data handling. Unreliable Lift is
+session-only and retains its thirteen-floor passenger flow. The browser suite
+covers launch, movement, progress persistence/reload, untouched corrupt data,
+full passenger pickup/delivery and phone width. Exact-head CI is pending.
+
+## 22. Digital Art five-app 2.1 batch
+
+Five primary Digital Art entries now have stable 2.1 routes:
+- `chromatic-fossils`: /curioid/apps/chromatic-fossils/
+- `organic-errors`: /curioid/apps/organic-errors/
+- `faultline-portrait`: /curioid/apps/faultline-portrait/
+- `motion-residue`: /curioid/apps/motion-residue/
+- `negative-space`: /curioid/apps/negative-space/
+
+The package preserves the original 55 KB Digital Art category bundle and its
+full nine-entry category registration contract. A compact adapter provides
+the required canvas painter lifecycle, reduced-motion and visibility
+suspension, original palette behavior and local PNG export. The filtered
+stylesheet selects the shared component and app-specific rules rather than
+shipping the full shared stylesheet. No persistent user-data stores are
+introduced by these five modules.
+
+Chromium acceptance covers mutation controls, organic pause/resume, pointer
+drawing, negative-space inversion, valid PNG exports, responsive phone
+wrappers and runtime/asset errors. Implementation is complete; exact-head CI
+is pending.
+
+## 23. Current route coverage and status
+
+The canonical registry remains 56 primary experiences and 15 nested modes.
+There are now 44 primary experiences with dedicated 2.1 routes and 12 that
+remain compatibility-only or require parent-studio/feature-parity gates.
+The latest implementation head recorded for this checkpoint is
+`d89a02a0995aca1bdd7bbd9b541459f5ae8af2d2`. Both exact-head CI workflows
+were in progress when recorded. Until they pass, all migrations in sections
+20-22 are implemented but not marked verified.
+
+The active Blueprint 2.4 and Roadmap 6.3 are referenced by this handover, but
+their latest full Library copies were not discoverable in the Library
+listing/search during this checkpoint. The available Library result was the
+historical 10 December roadmap backup, not the active 6.3 edition. Do not
+replace the missing originals with reconstructed documents. This checkpoint
+and migration addendum provide the current verified repository handover
+until the active Library files are restored.
+
