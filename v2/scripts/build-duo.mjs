@@ -43,6 +43,21 @@ for (let i = 0; i < moduleSpecs.length; i++) {
   assertGitBlob(moduleBytes[i], moduleSpecs[i][1], 'Original DUO module ' + moduleSpecs[i][0]);
 }
 
+const wordGamesIndex = moduleSpecs.findIndex(([name]) => name === 'duo-word-games.js');
+assert.notEqual(wordGamesIndex, -1, 'The original DUO word-game adapter is missing.');
+const legacyDictionaryUrl = "new URL('apps/audio/vocal-lexicon.js', global.document.baseURI).href";
+const standaloneDictionaryUrl = "new URL('../../apps/audio/vocal-lexicon.js', global.document.baseURI).href";
+const wordGamesSource = moduleBytes[wordGamesIndex].toString('utf8');
+assert.equal(wordGamesSource.split(legacyDictionaryUrl).length - 1, 1,
+  'The protected word-game adapter must have exactly one root-relative dictionary reference.');
+const standaloneWordGamesBytes = Buffer.from(
+  wordGamesSource.replace(legacyDictionaryUrl, standaloneDictionaryUrl),
+  'utf8'
+);
+const moduleOutputBytes = moduleBytes.map((bytes, index) =>
+  index === wordGamesIndex ? standaloneWordGamesBytes : bytes
+);
+
 const legacyHtml = legacyHtmlBytes.toString('utf8');
 const gameIndex = moduleBytes[moduleSpecs.findIndex(([name]) => name === 'duo-game-search-index.js')].toString('utf8');
 const gamesMatch = gameIndex.match(/const games=(\[[\s\S]*?\]);/);
@@ -138,7 +153,7 @@ await Promise.all([
   mkdir(publicAssetDirectory, { recursive: true }),
 ]);
 for (let i = 0; i < moduleSpecs.length; i++) {
-  await writeFile(join(publicModuleDirectory, moduleSpecs[i][0]), moduleBytes[i]);
+  await writeFile(join(publicModuleDirectory, moduleSpecs[i][0]), moduleOutputBytes[i]);
 }
 await writeFile(join(publicAssetDirectory, 'curioid-ui-foundation.css'), sharedCssBytes);
 await writeFile(join(publicAssetDirectory, 'duo-2.1-base.css'), baseCss, 'utf8');

@@ -54,6 +54,20 @@ for (let i = 0; i < moduleSpecs.length; i++) {
   assertGitBlob(moduleBytes[i], moduleSpecs[i][1], 'Original DUO module ' + moduleSpecs[i][0]);
 }
 
+const wordGamesIndex = moduleSpecs.findIndex(([name]) => name === 'duo-word-games.js');
+assert.notEqual(wordGamesIndex, -1, 'The original DUO word-game adapter is missing.');
+const legacyDictionaryUrl = "new URL('apps/audio/vocal-lexicon.js', global.document.baseURI).href";
+const standaloneDictionaryUrl = "new URL('../../apps/audio/vocal-lexicon.js', global.document.baseURI).href";
+const sourceWordGames = moduleBytes[wordGamesIndex].toString('utf8');
+assert.equal(sourceWordGames.split(legacyDictionaryUrl).length - 1, 1,
+  'The protected word-game source must contain exactly one legacy dictionary URL.');
+const expectedStandaloneWordGames = Buffer.from(
+  sourceWordGames.replace(legacyDictionaryUrl, standaloneDictionaryUrl),
+  'utf8'
+);
+const lexiconAsset = await readLegacy('apps/audio/vocal-lexicon.js');
+assert.ok(lexiconAsset.length > 0, 'The protected offline vocal lexicon asset is missing.');
+
 const legacyHtml = legacyHtmlBytes.toString('utf8');
 const indexSource = moduleBytes[moduleSpecs.findIndex(([name]) => name === 'duo-game-search-index.js')].toString('utf8');
 const gamesMatch = indexSource.match(/const games=(\[[\s\S]*?\]);/);
@@ -131,9 +145,17 @@ const pageRoot = resolve(root, 'public/apps/duo');
 for (let i = 0; i < moduleSpecs.length; i++) {
   const name = moduleSpecs[i][0];
   const bytes = await readFile(join(pageRoot, name));
-  assert.equal(bytes.length, moduleBytes[i].length, 'DUO public module size changed: ' + name);
-  assertGitBlob(bytes, moduleSpecs[i][1], 'Published DUO module ' + name);
+  const expected = i === wordGamesIndex ? expectedStandaloneWordGames : moduleBytes[i];
+  assert.equal(bytes.toString('utf8'), expected.toString('utf8'),
+    'Published DUO module must preserve its protected source and only apply the declared route-specific asset rewrite: ' + name);
+  if (i !== wordGamesIndex) {
+    assertGitBlob(bytes, moduleSpecs[i][1], 'Published DUO module ' + name);
+  }
 }
+assert.ok(expectedStandaloneWordGames.toString('utf8').includes(standaloneDictionaryUrl),
+  'The standalone word-game adapter must load the dictionary from the shared /apps/audio/ path.');
+assert.ok(!expectedStandaloneWordGames.toString('utf8').includes(legacyDictionaryUrl),
+  'The standalone word-game adapter must not retain its legacy root-relative dictionary URL.');
 const publishedCss = await readFile(resolve(root, 'public/assets/curioid-ui-foundation.css'));
 assertGitBlob(publishedCss, '5c12b67c264d1b103349e889899f8a36fbba3a36', 'Published CURIOID UI foundation CSS');
 
