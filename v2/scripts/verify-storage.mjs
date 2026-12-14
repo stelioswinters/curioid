@@ -62,7 +62,7 @@ for (const key of [
   'curioid-app-display-scale-v1',
   'curioid-worker-recovery-',
 ]) requireLegacyKey(legacySiteRuntime, key, 'runtime/site-runtime-current.js');
-requireLegacyKey(legacyCurioids, 'curioid-egg-hunt-guide-seen-v1', 'apps/curioids/curioids-app.js');
+requireLegacyKey(legacyCurioids, 'curioids-egg-hunt-guide-seen-v1', 'apps/curioids/curioids-app.js');
 requireLegacyKey(legacyOperatingSystems, 'curioid.doors98.curioapp-trusted-publishers.v1',
   'runtime/projects/categories/projects-category-operating-systems.js');
 requireLegacyKey(legacyAether, 'aether-assets-v1', 'runtime/projects/os/projects-os-aether.js');
@@ -83,7 +83,7 @@ for (const key of [
   'curioids_save_v4',
   'curioid-egg-hunt-enabled-v1',
   'curioid-egghunt-unlocked-v1',
-  'curioid-egg-hunt-guide-seen-v1',
+  'curioids-egg-hunt-guide-seen-v1',
   'curioid-important-notes-seen-v1',
 ]) {
   assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes(key),
