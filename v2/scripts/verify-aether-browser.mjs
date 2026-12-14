@@ -143,41 +143,66 @@ try {
     buffer: Buffer.from(attachmentText),
   });
   await page.locator('.aether-node-file').waitFor({ state: 'visible' });
-  const committedSnapshotHandle = await page.waitForFunction(async () => {
-    const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open('aether-os-local-v1', 1);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    try {
-      const rows = await new Promise((resolve, reject) => {
-        const request = db.transaction('workspaces', 'readonly').objectStore('workspaces').getAll();
-        request.onsuccess = () => resolve(request.result || []);
-        request.onerror = () => reject(request.error);
+  const committedSnapshot = await page.evaluate(async () => {
+    const deadline = Date.now() + 20000;
+    let lastRows = [];
+    while (Date.now() < deadline) {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('aether-os-local-v1', 1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Could not open Aether IndexedDB.'));
       });
-      const matched = rows.find(workspace =>
-        workspace.nodes?.some(node => node.title === 'Aether 2.1 recovery acceptance' && node.content?.includes('survive local save')) &&
-        workspace.nodes?.some(node => node.fileName === 'aether-acceptance.txt'));
-      return matched ? {
-        databaseVersion: db.version,
-        workspace: {
-          id: matched.id, revision: matched.revision, name: matched.name,
-          nodes: matched.nodes.map(node => ({
-            id: node.id, type: node.type, title: node.title,
-            content: node.content, fileName: node.fileName,
-            asset: node.asset ? { id: node.asset.id, storage: node.asset.storage, size: node.asset.size } : null,
-          })),
-        },
-        fallbackRaw: localStorage.getItem('aether-os-workspace-index-v1'),
-        uiStatus: document.querySelector('[data-a-status]')?.textContent || '',
-        rootState: document.querySelector('[data-aether]')?.dataset.curioidAetherInitState || '',
-      } : false;
-    } finally { db.close(); }
-  }, null, { timeout: 20000 });
-
-  const commitSnapshot = await committedSnapshotHandle.jsonValue();
+      try {
+        lastRows = await new Promise((resolve, reject) => {
+          const transaction = db.transaction('workspaces', 'readonly');
+          const request = transaction.objectStore('workspaces').getAll();
+          let rows = [];
+          request.onsuccess = () => { rows = request.result || []; };
+          request.onerror = () => reject(request.error || new Error('Could not read Aether workspaces.'));
+          transaction.oncomplete = () => resolve(rows);
+          transaction.onerror = () => reject(transaction.error || new Error('Aether workspace read failed.'));
+          transaction.onabort = () => reject(transaction.error || new Error('Aether workspace read was aborted.'));
+        });
+        const matched = lastRows.find(workspace =>
+          workspace.nodes?.some(node => node.title === 'Aether 2.1 recovery acceptance' && node.content?.includes('survive local save')) &&
+          workspace.nodes?.some(node => node.fileName === 'aether-acceptance.txt'));
+        if (matched) {
+          return {
+            databaseVersion: db.version,
+            workspace: {
+              id: matched.id, revision: matched.revision, name: matched.name,
+              nodes: matched.nodes.map(node => ({
+                id: node.id, type: node.type, title: node.title,
+                content: node.content, fileName: node.fileName,
+                asset: node.asset ? { id: node.asset.id, storage: node.asset.storage, size: node.asset.size } : null,
+              })),
+            },
+            fallbackRaw: localStorage.getItem('aether-os-workspace-index-v1'),
+            uiStatus: document.querySelector('[data-a-status]')?.textContent || '',
+            rootState: document.querySelector('[data-aether]')?.dataset.curioidAetherInitState || '',
+          };
+        }
+      } finally {
+        db.close();
+      }
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    return {
+      timedOut: true,
+      workspaces: lastRows.map(workspace => ({
+        id: workspace.id, revision: workspace.revision, name: workspace.name,
+        nodes: (workspace.nodes || []).map(node => ({
+          type: node.type, title: node.title, content: node.content, fileName: node.fileName,
+        })),
+      })),
+      fallbackRaw: localStorage.getItem('aether-os-workspace-index-v1'),
+      uiStatus: document.querySelector('[data-a-status]')?.textContent || '',
+      rootState: document.querySelector('[data-aether]')?.dataset.curioidAetherInitState || '',
+    };
+  });
+  assert.equal(committedSnapshot.timedOut, undefined, 'Aether never committed the note and attachment into one workspace: ' + JSON.stringify(committedSnapshot));
   const original = await readDatabase(page);
-  original.commitSnapshot = commitSnapshot;
+  original.commitSnapshot = committedSnapshot;
   original.liveUi = await page.evaluate(() => ({
     status: document.querySelector('[data-a-status]')?.textContent || '',
     nodeTitles: [...document.querySelectorAll('.aether-node-title')].map(node => node.textContent),
