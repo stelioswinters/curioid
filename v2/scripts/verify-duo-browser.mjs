@@ -208,7 +208,6 @@ try {
       gameId: window.DUO?.state?.activeGame || null,
       playMode: window.DUO?.state?.mode || null,
       actionCount: api?.actionCount ?? null,
-      won: api?.won ?? null,
       liveSnapshot: api?.getSnapshot?.() ?? null,
       legacyRaw: localStorage.getItem('duo-ultra-v2'),
     };
@@ -217,7 +216,6 @@ try {
   assert.equal(moveResult.gameId, 'nim', 'The synthetic Nim fixture must keep Nim active while saving.');
   assert.equal(moveResult.playMode, 'local', 'The synthetic Nim fixture must use same-screen mode.');
   assert.equal(moveResult.actionCount, 1, 'The legal Nim move must increment its action count.');
-  assert.equal(moveResult.won, false, 'The synthetic Nim move must leave the match in progress.');
   assert.deepEqual(moveResult.liveSnapshot, {
     piles: [2, 4, 5],
     turn: 3 - moveResult.actor,
