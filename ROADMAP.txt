@@ -5,7 +5,7 @@ Last reviewed: 14 December 2026 (Europe/Athens)
 Repository: https://github.com/stelioswinters/curioid
 Active branch: rebuild/curioid-2.0-foundation
 Active PR: https://github.com/stelioswinters/curioid/pull/56
-Latest verified branch identity at review: 9dd91acc8b97e84a460838b626032f74ef39ce55
+Latest source commit with complete exact-head CI acceptance: c4b256ca1af16e68cdd8d08b8ad43befc417984a
 Status: active rebuild candidate; not merged; not production-released.
 
 PURPOSE
@@ -43,15 +43,11 @@ CURRENT REPOSITORY / RELEASE POSITION
 - Live PR head at the last review: 9dd91acc8b97e84a460838b626032f74ef39ce55.
   The PR description contains an older source SHA; always query the current
   PR head before acting.
-- Latest exact-head push workflow: #49319635465.
-- Latest exact-head pull-request workflow: #49319649824.
-- At the last inspection, both workflows had 57 of 75 steps completed
-  successfully, one step in progress and 17 pending; no failed step had been
-  reported at that inspection. This is a snapshot, not a final pass. Recheck
-  both exact-head workflows at the start of every session.
-- The active workflow was exercising STRATUM V when last inspected. Many
-  additional app browser tests, responsive source/preview captures and release
-  artifact uploads were still pending.
+- Exact-head push workflow [#49365986030](https://github.com/stelioswinters/curioid/actions/runs/49365986030): **success, 76/76 steps**.
+- Exact-head pull-request workflow [#49365994677](https://github.com/stelioswinters/curioid/actions/runs/49365994677): **success, 76/76 steps**.
+- Both workflows tested the same source commit `c4b256ca1af16e68cdd8d08b8ad43befc417984a` and included catalogue/source contracts, app-specific Chromium checks, DUO 78-game migration and resume acceptance, storage/OPFS/browser-restart checks, responsive/reduced-motion tests, build/assembly, four-viewport visual capture and successful artifact uploads.
+- The exact combined static release candidate artifact is `curioid-2.0-combined-release-c4b256ca1af16e68cdd8d08b8ad43befc417984a` (7,802,367 bytes); visual comparison artifact is `curioid-2.0-visual-comparison-c4b256ca1af16e68cdd8d08b8ad43befc417984a` (4,642,229 bytes). Both are temporary GitHub Actions artifacts, not deployed production output.
+- These green runs close Priority 1 for commit `c4b256ca`; every later code or documentation commit must be checked on its own exact head.
 - Cloudflare Pages branch preview deployed successfully for commit 9dd91ac:
   https://rebuild-curioid-2-0-foundati.curioid.pages.dev
   A successful preview deployment is not a production release.
@@ -132,33 +128,14 @@ are different statuses. Never combine them.
 
 PRIORITY 1 — FINISH CURRENT EXACT-HEAD CI
 -----------------------------------------
-[ ] Recheck current PR #56 head SHA before using any workflow result.
-[ ] Wait for / inspect the exact-head push workflow and PR workflow separately.
-[ ] Require BOTH workflows to finish successfully on the same latest source
-    commit. A result from an older commit does not verify newer source.
-[ ] Inspect actual failing job/step logs if either fails. Fix the root cause,
-    do not weaken tests or hide failures, then rerun the appropriate workflow.
-[ ] Verify the completed suite includes all app-specific source contracts,
-    browser interactions, save/reload/migration checks, mobile layouts,
-    reduced-motion behavior, build/assembly, responsive screenshots and
-    artifact uploads.
-[ ] Record final run IDs, exact source SHA, step counts, pass/fail counts and
-    artifact links here after both workflows succeed.
-
-The last observed workflow queue still included app checks such as Face
-Machine, KINETA, Threshold, imported-game bundle, Pale Canopy, STRATUM V,
-Spark Palace, Borrowed Gravity, Room Remembers, Curioids, Chroma Loom,
-HYPNOGRAFT, Pocket Universe / The Last Corridor / Unreliable Lift, Digital
-Art and creative-studio routes, GLITCHYARD, Espen Pro, four-viewport source
-and preview comparison, and combined-release artifact uploads. Recheck the
-live workflow rather than assuming this list is still pending.
+[x] Rechecked current PR #56 head before acting: `c4b256ca1af16e68cdd8d08b8ad43befc417984a`.
+[x] Push and PR workflows both passed on that exact head (76/76 each).
+[x] Confirmed the suite includes source/registry contracts, app browser interaction and storage migration suites, DUO 78-game/resume acceptance, responsive/reduced-motion checks, static build/assembly, four-viewport visual capture and artifact uploads.
+[x] Recorded exact run IDs and artifact names above. Re-run both workflows for any later commit; these results do not carry forward to a different head.
 
 PRIORITY 2 — CLOSE APP FEATURE-PARITY AND ACCEPTANCE GAPS
 --------------------------------------------------------
-[ ] DUO: confirm all 78 games, profile continuity, all supported game-specific
-    state transforms, compatibility behavior, online invitation/session
-    recovery/reconnect and 390px mobile layout. Automated browser coverage
-    must pass on the current exact head.
+[partially complete] DUO: the 78-game audit, profile continuity, legacy resume recovery, and new Tic-Tac-Toe / Connect Four / Chess / Go post-action save-reload-resume fixtures pass on exact-head CI. Continue all-eligible-game durable-save/import parity and compatibility tests; real separate-device invitation/gameplay/adverse-network reconnect remains open.
 [ ] DUO: complete real two-physically-separate-device invitation, gameplay and
     reconnect testing, including at least one adverse network.
 [ ] Doors98/Sandbox: complete legacy program library, room/key system,
@@ -645,3 +622,38 @@ per-owner read-back acceptance remain open.
 PR #56 stays open and unmerged. `main`, production hosting, visitor storage,
 DNS, Cloudflare settings and caches remain untouched. No real visitor data was
 read, migrated, rewritten or deleted.
+
+
+## SESSION CHECKPOINT — 14 DECEMBER 2026: DUO RANDOMIZED-OPENING RESUME FIX / EXACT-HEAD CI GREEN
+
+**Source commit:** `c4b256ca1af16e68cdd8d08b8ad43befc417984a`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR #56:** open and unmerged.
+
+### DUO defect found and fixed
+
+The expanded Chromium fixtures exposed a mismatch in the browser acceptance harness: after a successful resume, it read `resumed.snapshot` even though the diagnostic object correctly nested the live snapshot under `resumed.instance.snapshot`. The assertions now read the actual active instance, and verify the getter/action count and unchanged legacy `duo-ultra-v2` bytes.
+
+Source inspection also found that the original Tic-Tac-Toe and Connect Four snapshot validators assumed Player 1 always opened, while DUO randomizes the opening player. The 2.1-only builder now validates move-count/turn parity against the seed-derived `api.firstPlayer`. This preserves existing snapshot shapes and old saved-match compatibility; the protected root `duo.html` and 14 source-pinned game modules are not edited.
+
+### Verification
+
+Both required exact-head GitHub Actions workflows passed on this source commit:
+
+- Push [#49365986030](https://github.com/stelioswinters/curioid/actions/runs/49365986030): success, 76/76 steps.
+- Pull request [#49365994677](https://github.com/stelioswinters/curioid/actions/runs/49365994677): success, 76/76 steps.
+
+The passing suite includes all 78 DUO game browser checks and the expanded local post-action save/reload/resume fixtures for Nim, Tic-Tac-Toe, Connect Four, Chess and Go; it also includes app-specific source/browser/storage acceptance, responsive checks, static build/assembly, four-viewport comparison and artifact uploads.
+
+Artifacts produced by the successful push workflow (temporary retention):
+
+- `curioid-2.0-combined-release-c4b256ca1af16e68cdd8d08b8ad43befc417984a` — 7,802,367 bytes.
+- `curioid-2.0-visual-comparison-c4b256ca1af16e68cdd8d08b8ad43befc417984a` — 4,642,229 bytes.
+
+### Next work and remaining gates
+
+The next automated DUO batch is to extend the seeded 78-game audit so every eligible, non-terminal game also proves its owner-scoped saved-match record serializes and survives `cleanImportedSavedMatch` with exact game, variant, mode, seed, action count and snapshot equality. A draft implementation is prepared but not yet committed. After that, continue full per-game migration compatibility and automated online adversity where safe.
+
+Still open: real two-physically-separate-device DUO invitation/gameplay/reconnect on adverse networks; remaining app feature parity and game-state mappings; app-by-app localStorage/IndexedDB/OPFS/Blob migration and read-back; human product/visual and physical-device accessibility/performance acceptance; independent security review; populated backup/restore and rollback; production baseline reconciliation and explicit deployment authorization.
+
+No production deployment, merge, visitor-data migration, DNS/Cloudflare change or cache purge occurred. PR #56 remains open/unmerged.

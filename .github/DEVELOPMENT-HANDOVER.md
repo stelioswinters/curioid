@@ -1286,3 +1286,24 @@ authorized release gates.
 PR #56 remains open/unmerged. The protected root DUO source, `main`,
 production hosting, DNS/Cloudflare configuration, caches and visitor-owned
 storage remain unchanged. No real visitor data was read or modified.
+
+
+## 38. DUO randomized-opening saved-match recovery — 14 December 2026
+
+**Source commit:** `c4b256ca1af16e68cdd8d08b8ad43befc417984a`  
+**Branch:** `rebuild/curioid-2.0-foundation`; **PR #56:** open and unmerged.
+
+The expanded browser test first exposed a test-harness property-path mistake: it queried the resumed snapshot at the top level, though the diagnostic result stored it at `resumed.instance.snapshot`. The corrected assertions verify the active instance's snapshot getter, exact snapshot, action count, and unchanged legacy profile bytes.
+
+The test fixtures then led to a source-level compatibility fix in the 2.1 builder: Tic-Tac-Toe and Connect Four had snapshot validators that hard-coded Player 1 as the opener despite DUO's randomized first player. The generated 2.1 route now checks move-count parity against the seed-derived `api.firstPlayer`, including terminal and non-terminal turn expectations. Existing snapshot envelope shapes are unchanged. The original `duo.html` and the 14 source-pinned game modules remain protected and unchanged.
+
+Exact-head CI passed on this commit:
+- Push run [#49365986030](https://github.com/stelioswinters/curioid/actions/runs/49365986030): 76/76 steps, success.
+- PR run [#49365994677](https://github.com/stelioswinters/curioid/actions/runs/49365994677): 76/76 steps, success.
+- Both included the 78-game DUO Chromium suite, legacy profile migration checks, four game-specific save/reload/resume schemas in addition to Nim, app browser/storage checks, build/assembly, visual capture and artifact uploads.
+
+The successful push run emitted the combined static release candidate and visual-comparison artifacts. They are workflow artifacts only and do not mean the site has been deployed.
+
+Next code batch: extend the seeded all-game audit to assert exact durable saved-match serialization and `cleanImportedSavedMatch` round-trip for every eligible non-terminal undoable game. This is prepared but not on the branch yet. Real two-device acceptance, complete per-app migration/read-back, human/device/accessibility/security/rollback and production release remain open.
+
+Do not merge or deploy. `main`, production hosting, visitor data, DNS and Cloudflare settings remain untouched.
