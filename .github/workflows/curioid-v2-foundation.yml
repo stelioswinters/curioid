@@ -79,6 +79,10 @@ jobs:
       - name: Type-check and build static site
         working-directory: v2
         run: npm run check && npm run build
+      - name: Exercise Aether 2.1 vault, OPFS attachments and portable .aether recovery in Chromium
+        working-directory: v2
+        timeout-minutes: 6
+        run: npm run check:aether-browser
       - name: Assemble the actual combined static release and verify every declared legacy route
         working-directory: v2
         run: npm run assemble:combined
