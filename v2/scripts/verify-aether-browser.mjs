@@ -198,7 +198,7 @@ try {
   assert.equal(reloaded.hostState, 'true', 'Aether did not recover its vault after browser reload.');
   assert.ok(await page.locator('.aether-node-note').count() >= 1, 'Aether note did not survive reload.');
   assert.ok(await page.locator('.aether-node-file').count() >= 1, 'Aether file node did not survive reload.');
-  await page.locator('[data-a-stage]').click({ position: { x: 30, y: 30 } });
+  await page.locator('.aether-node-title').first().click();
   await page.keyboard.press('Control+k');
   assert.equal(await page.locator('[data-a-search]').evaluate(element => element === document.activeElement),
     true, 'Aether keyboard search shortcut did not focus the search field.');
