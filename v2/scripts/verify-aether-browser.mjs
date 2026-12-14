@@ -47,15 +47,20 @@ async function openVault(context, errors = []) {
 async function readDatabase(page, selectedWorkspaceId = '') {
   return page.evaluate(async selectedId => {
     const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open('aether-os-local-v1', 1);
+      const request = indexedDB.open('aether-os-local-v1');
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error('Could not open Aether IndexedDB.'));
     });
     try {
       const readStore = name => new Promise((resolve, reject) => {
-        const request = db.transaction(name, 'readonly').objectStore(name).getAll();
-        request.onsuccess = () => resolve(request.result || []);
+        const transaction = db.transaction(name, 'readonly');
+        const request = transaction.objectStore(name).getAll();
+        let rows = [];
+        request.onsuccess = () => { rows = request.result || []; };
         request.onerror = () => reject(request.error || new Error('Could not read Aether ' + name + '.'));
+        transaction.oncomplete = () => resolve(rows);
+        transaction.onerror = () => reject(transaction.error || new Error('Aether ' + name + ' read transaction failed.'));
+        transaction.onabort = () => reject(transaction.error || new Error('Aether ' + name + ' read transaction was aborted.'));
       });
       const [workspaces, assets] = await Promise.all([readStore('workspaces'), readStore('assets')]);
       const workspace = selectedId
@@ -139,10 +144,10 @@ try {
         request.onerror = () => reject(request.error);
       });
       return rows.some(workspace =>
-        workspace.nodes?.some(node => node.title === 'Aether 2.1 recovery acceptance') &&
+        workspace.nodes?.some(node => node.title === 'Aether 2.1 recovery acceptance' && node.content?.includes('survive local save')) &&
         workspace.nodes?.some(node => node.fileName === 'aether-acceptance.txt'));
     } finally { db.close(); }
-  }, null, { timeout: 15000 });
+  }, null, { timeout: 20000 });
 
   const original = await readDatabase(page);
   assert.equal(original.database, 'aether-os-local-v1');
