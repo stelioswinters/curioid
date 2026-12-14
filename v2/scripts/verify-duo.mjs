@@ -146,7 +146,7 @@ assert.equal(packageData.scripts['check:duo-browser'], 'node scripts/verify-duo-
 assert.ok(packageData.scripts.build.includes('node scripts/build-duo.mjs'));
 assert.ok(packageData.scripts.dev.includes('node scripts/build-duo.mjs'));
 assert.ok(packageData.scripts.check.includes('npm run check:duo'));
-assert.ok(ignored.split(/\r?\n/).includes('.generated/'));
+assert.ok(ignored.toString('utf8').split(/\r?\n/).includes('.generated/'));
 assert.ok(workflow.includes('npm run check:duo-browser'));
 assert.match(workflow, /Exercise all 78 DUO games and verify 2\.1 profile continuity/);
 
