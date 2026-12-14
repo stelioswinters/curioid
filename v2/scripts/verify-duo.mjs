@@ -151,6 +151,19 @@ assert.ok(expectedHtml.includes(preservedSavedMatchRestore),
   'Generated DUO 2.1 HTML must preserve a saved match after a rejected game-specific restore.');
 assert.ok(!expectedHtml.includes(failedSavedMatchRestore),
   'The generated DUO 2.1 HTML must not delete the saved match on a rejected resume.');
+// The source validators assumed Player 1 always opened. DUO randomizes the
+// opening player; the saved seed reconstructs that same player on resume.
+// Validate move-count parity against the seed-derived side instead.
+const randomizedOpeningSnapshotFixes = [
+  ["const c1=s.b.filter(v=>v===1).length,c2=s.b.filter(v=>v===2).length,w1=winLine(s.b,3,3,3,1),w2=winLine(s.b,3,3,3,2),full=s.b.every(Boolean),expected=s.over?(c1===c2?2:1):(c1===c2?1:2);if(!(c1===c2||c1===c2+1)||w1&&w2||s.turn!==expected||s.over!==!!(w1||w2||full))return;", "const c1=s.b.filter(v=>v===1).length,c2=s.b.filter(v=>v===2).length,w1=winLine(s.b,3,3,3,1),w2=winLine(s.b,3,3,3,2),full=s.b.every(Boolean),total=c1+c2,firstPlayer=api.firstPlayer,expected=s.over?(total%2===0?3-firstPlayer:firstPlayer):(total%2===0?firstPlayer:3-firstPlayer),countsValid=firstPlayer===1?(c1===c2||c1===c2+1):(c2===c1||c2===c1+1);if(!countsValid||w1&&w2||s.turn!==expected||s.over!==!!(w1||w2||full))return;"],
+  ["const w1=winLine(snap.b,6,7,4,1),w2=winLine(snap.b,6,7,4,2),full=c1+c2===42,expected=snap.over?(c1===c2?2:1):(c1===c2?1:2);if(!(c1===c2||c1===c2+1)||w1&&w2||snap.turn!==expected||snap.over!==!!(w1||w2||full))return;", "const w1=winLine(snap.b,6,7,4,1),w2=winLine(snap.b,6,7,4,2),full=c1+c2===42,total=c1+c2,firstPlayer=api.firstPlayer,expected=snap.over?(total%2===0?3-firstPlayer:firstPlayer):(total%2===0?firstPlayer:3-firstPlayer),countsValid=firstPlayer===1?(c1===c2||c1===c2+1):(c2===c1||c2===c1+1);if(!countsValid||w1&&w2||snap.turn!==expected||snap.over!==!!(w1||w2||full))return;"],
+];
+for (const [before, after] of randomizedOpeningSnapshotFixes) {
+  assert.equal(expectedHtml.split(before).length - 1, 1,
+    'The protected Tic-Tac-Toe / Connect Four snapshot validator changed; review the 2.1 migration before patching.');
+  expectedHtml = expectedHtml.replace(before, after);
+}
+
 const actionSnapshotBefore = 'row.actions=Math.max(0,(api.actionCount||0)-preCount);const replayCandidates=api.actionLog.slice()';
 const actionSnapshotAfter = [
   'row.actions=Math.max(0,(api.actionCount||0)-preCount);',
@@ -310,6 +323,8 @@ assert.ok(packageData.scripts.dev.includes('node scripts/build-duo.mjs'));
 assert.ok(packageData.scripts.check.includes('npm run check:duo'));
 assert.ok(ignored.toString('utf8').split(/\r?\n/).includes('.generated/'));
 assert.ok(builder.includes('Post-action snapshot round-trip failed.'));
+assert.ok(builder.includes('randomizedOpeningSnapshotFixes'));
+assert.ok(builder.includes('countsValid=firstPlayer===1'));
 assert.ok(builder.includes('postActionSnapshotEligible'));
 assert.ok(builder.includes('actionSnapshotBefore'));
 assert.ok(workflow.includes('npm run check:duo-browser'));

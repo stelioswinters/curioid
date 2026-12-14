@@ -129,6 +129,19 @@ migratedHtml = migratedHtml.replace(failedSavedMatchRestore, preservedSavedMatch
 assert.ok(migratedHtml.includes(preservedSavedMatchRestore),
   'The standalone DUO route must preserve saved match data after a rejected game-specific restore.');
 
+// The source validators assumed Player 1 always opened. DUO randomizes the
+// opening player; the saved seed reconstructs that same player on resume.
+// Validate move-count parity against the seed-derived side instead.
+const randomizedOpeningSnapshotFixes = [
+  ["const c1=s.b.filter(v=>v===1).length,c2=s.b.filter(v=>v===2).length,w1=winLine(s.b,3,3,3,1),w2=winLine(s.b,3,3,3,2),full=s.b.every(Boolean),expected=s.over?(c1===c2?2:1):(c1===c2?1:2);if(!(c1===c2||c1===c2+1)||w1&&w2||s.turn!==expected||s.over!==!!(w1||w2||full))return;", "const c1=s.b.filter(v=>v===1).length,c2=s.b.filter(v=>v===2).length,w1=winLine(s.b,3,3,3,1),w2=winLine(s.b,3,3,3,2),full=s.b.every(Boolean),total=c1+c2,firstPlayer=api.firstPlayer,expected=s.over?(total%2===0?3-firstPlayer:firstPlayer):(total%2===0?firstPlayer:3-firstPlayer),countsValid=firstPlayer===1?(c1===c2||c1===c2+1):(c2===c1||c2===c1+1);if(!countsValid||w1&&w2||s.turn!==expected||s.over!==!!(w1||w2||full))return;"],
+  ["const w1=winLine(snap.b,6,7,4,1),w2=winLine(snap.b,6,7,4,2),full=c1+c2===42,expected=snap.over?(c1===c2?2:1):(c1===c2?1:2);if(!(c1===c2||c1===c2+1)||w1&&w2||snap.turn!==expected||snap.over!==!!(w1||w2||full))return;", "const w1=winLine(snap.b,6,7,4,1),w2=winLine(snap.b,6,7,4,2),full=c1+c2===42,total=c1+c2,firstPlayer=api.firstPlayer,expected=snap.over?(total%2===0?3-firstPlayer:firstPlayer):(total%2===0?firstPlayer:3-firstPlayer),countsValid=firstPlayer===1?(c1===c2||c1===c2+1):(c2===c1||c2===c1+1);if(!countsValid||w1&&w2||snap.turn!==expected||snap.over!==!!(w1||w2||full))return;"],
+];
+for (const [before, after] of randomizedOpeningSnapshotFixes) {
+  assert.equal(migratedHtml.split(before).length - 1, 1,
+    'The protected Tic-Tac-Toe / Connect Four snapshot validator changed; review the 2.1 migration before patching.');
+  migratedHtml = migratedHtml.replace(before, after);
+}
+
 // Strengthen only the generated 2.1 audit: after a game has accepted real
 // seeded actions, round-trip its live snapshot again. The protected legacy
 // DUO document and its original QA harness remain byte-for-byte unchanged.

@@ -401,9 +401,9 @@ try {
     assert.equal(resumed.instance?.actionCount, 1,
       fixture.gameId + ' resume must restore the action count. Diagnostic: ' + JSON.stringify(resumed));
     assert.equal(resumed.gameId, fixture.gameId);
-    assert.deepEqual(resumed.snapshot, saved.snapshot,
+    assert.deepEqual(resumed.instance?.snapshot, saved.snapshot,
       fixture.gameId + ' must reconstruct the exact post-action position after resume.');
-    assert.equal(resumed.actionCount, saved.actionCount);
+    assert.equal(resumed.instance?.actionCount, saved.actionCount);
     assert.equal(resumed.legacyRaw, legacyRaw,
       fixture.gameId + ' resume must leave the original legacy profile bytes unchanged.');
     await page.evaluate(() => window.DUO.backToHub());
