@@ -2,14 +2,14 @@
 import source from '../../../../.generated/duo/index.html?raw';
 import styleIntegrity from '../../../../.generated/duo/styles.json';
 
-const htmlMatch = source.match(/<html\\b[^>]*\\blang=[\"']([^\"']+)[\"']/i);
-const headMatch = source.match(/<head\\b[^>]*>([\\s\\S]*?)<\\/head>/i);
-const bodyMatch = source.match(/<body\\b[^>]*>([\\s\\S]*?)<\\/body>/i);
+const htmlMatch = source.match(/<html\b[^>]*\blang=[\"']([^\"']+)[\"']/i);
+const headMatch = source.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
+const bodyMatch = source.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
 if (!htmlMatch || !headMatch || !bodyMatch) {
   throw new Error('The original DUO 2.1 document could not be assembled.');
 }
 const language = htmlMatch[1];
-const headContentWithoutStyles = headMatch[1].replace(/<link\\b(?=[^>]*\\brel=[\"']stylesheet[\"'])[^>]*>/gi, '');
+const headContentWithoutStyles = headMatch[1].replace(/<link\b(?=[^>]*\brel=[\"']stylesheet[\"'])[^>]*>/gi, '');
 const bodyContent = bodyMatch[1];
 const base = import.meta.env.BASE_URL;
 ---
