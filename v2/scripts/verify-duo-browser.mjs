@@ -365,7 +365,7 @@ try {
   assert.equal(auditResponse?.status(), 200);
   await auditPage.waitForFunction(() => window.__DUO_TEST__?.games?.length === 78, null, { timeout: 30000 });
   const audit = await auditPage.evaluate(async () =>
-    window.__DUO_TEST__.runRulesAudit({ runs: 1, interactions: 2, seed: 0xD01320 })
+    window.__DUO_TEST__.runRulesAudit({ runs: 1, interactions: 8, seed: 0xD01320 })
   );
   const wordDiagnostics = await auditPage.evaluate(() => ({
     hasWordIntelligence: !!window.CURIOID_WORD_INTELLIGENCE,
@@ -376,6 +376,13 @@ try {
   }));
   assert.equal(audit.summary.registered, 78, 'The original QA harness did not enumerate all 78 games.');
   assert.equal(audit.summary.total, 78, 'The original QA harness did not test all 78 games.');
+  assert.ok(audit.summary.postActionSnapshotEligible > 0,
+    'The 78-game audit did not exercise any post-action snapshot-capable game.');
+  assert.equal(audit.summary.postActionSnapshotRoundTrips, audit.summary.postActionSnapshotEligible,
+    'Every action-producing game with snapshot support must round-trip its post-action state: ' +
+    JSON.stringify(audit.games.filter(game => game.postActionSnapshotRoundTrip === false).map(game => ({
+      id: game.id, actions: game.actions, errors: game.errors,
+    }))));
   assert.equal(audit.summary.failed, 0, 'At least one original DUO game failed its mount/action/snapshot QA: ' +
     JSON.stringify({
       failures: audit.games.filter(game => game.status !== 'PASS').map(game => ({ id: game.id, errors: game.errors })),
