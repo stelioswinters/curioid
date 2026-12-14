@@ -2,7 +2,7 @@
 
 `src/data/experiences/*.json` is the canonical primary catalogue for the 2.0 shell. `src/data/workspace-modes.json` is the canonical nested-mode registry. `src/data/categories.json` defines the six discovery categories.
 
-The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
+The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the 14 December checkpoint, 44 primary experiences have dedicated 2.1 routes; 12 remain compatibility-only or require parent-studio and feature-parity gates. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
 
 Do not rename an ID, change an old route, duplicate an experience or remove a nested mode without reviewing route compatibility, storage ownership and the source application. Category placement is discovery metadata only. Primary apps are counted once. Nested modes are counted separately.
 
@@ -88,3 +88,35 @@ passed push workflow `49168981259` and pull-request workflow
 handshake, initial 1,000-chip balance, one +100 claim, duplicate prevention
 after reload, independent site Sparks and phone layout. Human reward balance
 and retention review remains open.
+
+
+## HYPNOGRAFT 2.1 route
+
+HYPNOGRAFT now launches at `/curioid/apps/hypnograft/`. Its original 30-file
+workspace is packaged byte-for-byte, including the 29 release-pinned offline
+assets. The original localStorage keys, both IndexedDB generations and the
+nested service-worker scope are preserved. The 2.1 browser acceptance covers
+the workspace views, settings, verified-copy source retention, offline reload
+and phone layout. Exact-head CI is pending.
+
+## Pocket Universe, The Last Corridor and Unreliable Lift 2.1
+
+These three Games now have dedicated 2.1 destinations. The original Games
+category source remains unchanged and is packaged byte-for-byte. A small
+adapter mounts only the three selected modules while validating the complete
+ten-module legacy category registration. Pocket Universe retains its
+best-time key, The Last Corridor retains its lock-protected progress and
+recovery behavior, and Unreliable Lift remains session-only. Exact-head CI is
+pending.
+
+## Digital Art five-app migration
+
+Chromatic Fossils, Organic Errors, Faultline Portrait, Motion Residue and
+Negative Space now have dedicated 2.1 routes. The original 55 KB category
+bundle is preserved byte-for-byte, and the five selected modules use a compact
+canvas lifecycle adapter with reduced-motion and visibility handling. The
+filtered styles avoid shipping the full shared stylesheet. The modules do not
+introduce new persistent user-data stores. Browser acceptance covers
+mutation, pause/resume, drawing, inversion, PNG export and phone layouts.
+Exact-head CI is pending.
+
