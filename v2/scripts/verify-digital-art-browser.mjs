@@ -12,8 +12,16 @@ async function openApp(context,id) {
  assert.equal(response?.status(),200,id+' route failed.');
  const iframe=page.locator('.game-frame-window iframe');
  await iframe.waitFor({state:'attached'});
- const frame=await iframe.contentFrame();
- assert.ok(frame,id+' did not create its game frame.');
+ await page.waitForFunction(()=>{
+  const element=document.querySelector('.game-frame-window iframe');
+  if(!element)return false;
+  try {
+   const url=new URL(element.contentWindow.location.href);
+   return url.pathname.endsWith('/games/digital-art/index.html')&&element.contentDocument?.readyState==='complete';
+  } catch(_) { return false; }
+ },null,{timeout:30000});
+ const frame=page.frames().find(item=>new URL(item.url()).pathname.endsWith('/games/digital-art/index.html'));
+ assert.ok(frame,id+' did not create its Digital Art game frame.');
  await frame.waitForLoadState('load',{timeout:30000});
  const diagnostics=await frame.evaluate(()=>({
   url:location.href,
