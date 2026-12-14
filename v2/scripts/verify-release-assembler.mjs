@@ -68,7 +68,7 @@ try {
     writeFile(path.join(reconciledInventory, 'games.json'), JSON.stringify([{ id: 'duo', legacyPath: 'apps/duo/duo-word-games.js' }])),
   ]);
   const { createHash } = await import('node:crypto');
-  const fixtureSha = bytes => createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\\0')).update(bytes).digest('hex');
+  const fixtureSha = bytes => createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\0')).update(bytes).digest('hex');
   const reconciled = await assembleCombinedRelease({
     legacyRoot: reconciledRoot,
     destination: reconciledDist,
