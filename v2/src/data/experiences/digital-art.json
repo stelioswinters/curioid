@@ -17,7 +17,8 @@
     "description": "Color studies that look excavated from another world",
     "category": "digital-art",
     "icon": "◈",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/chromatic-fossils/"
   },
   {
     "id": "color-alchemist",
@@ -49,7 +50,8 @@
     "description": "Portraits assembled from misaligned pieces of memory",
     "category": "digital-art",
     "icon": "◈",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/faultline-portrait/"
   },
   {
     "id": "texture-press",
@@ -69,7 +71,8 @@
     "description": "Movement that leaves strange traces behind",
     "category": "digital-art",
     "icon": "◈",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/motion-residue/"
   },
   {
     "id": "negative-space",
@@ -77,7 +80,8 @@
     "description": "Make a composition from the parts that are missing",
     "category": "digital-art",
     "icon": "◈",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/negative-space/"
   },
   {
     "id": "organic-errors",
@@ -85,7 +89,8 @@
     "description": "Beautiful accidents, warped forms and digital growths",
     "category": "digital-art",
     "icon": "◈",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/organic-errors/"
   },
   {
     "id": "umbra-os",
