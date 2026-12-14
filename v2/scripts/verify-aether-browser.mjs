@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 const port = 4359;
-const baseUrl = \`http://127.0.0.1:\${port}/curioid/apps/aether/\`;
+const baseUrl = 'http://127.0.0.1:' + port + '/curioid/apps/aether/';
 const astroBin = process.platform === 'win32' ? 'node_modules/.bin/astro.cmd' : 'node_modules/.bin/astro';
 const server = spawn(astroBin, ['dev', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
   cwd: process.cwd(),
