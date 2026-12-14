@@ -28,7 +28,7 @@ for (const [id,title,path,...modes] of parents) {
   assert.equal(category.filter(item => item.id === id).length, 1, 'Duplicate studio identity ' + id);
   const route = await readFile(resolve(root, 'src/pages', path, 'index.astro'), 'utf8');
   assert.match(route, /GameFrame/);
-  assert.ok(route.includes('app=' + id));
+  assert.ok(route.includes('creative-studios/index.html?studio=' + id), 'Studio route does not launch its scoped package: ' + id);
   for (const mode of modes) assert.ok(source.toString('utf8').includes("id:'" + mode + "'"), 'Missing preserved nested mode ' + mode);
 }
 const roleData = JSON.parse(await readFile(resolve(root, 'src/data/presentation-roles.json'), 'utf8'));
