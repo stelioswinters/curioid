@@ -10,12 +10,20 @@ async function openApp(context,id) {
  page.on('response',response=>{if(response.status()>=400&&response.url().includes('/games/digital-art/'))errors.push(id+' asset failed: '+response.status()+' '+response.url());});
  const response=await page.goto(base+'apps/'+id+'/',{waitUntil:'domcontentloaded'});
  assert.equal(response?.status(),200,id+' route failed.');
- const frameHost=page.frameLocator('.game-frame-window iframe');
- await frameHost.locator('html[data-digital-art-state="ready"]').waitFor({state:'attached',timeout:30000});
+ await page.waitForFunction(()=>{
+  const iframe=document.querySelector('.game-frame-window iframe');
+  const doc=iframe?.contentDocument;
+  return Boolean(doc&&(doc.readyState==='complete'||['ready','error'].includes(doc.documentElement?.dataset?.digitalArtState)));
+ },null,{timeout:30000});
  const frame=page.frames().find(item=>new URL(item.url()).pathname.endsWith('/games/digital-art/index.html'));
  assert.ok(frame,id+' did not load from the scoped Digital Art package.');
- const appState=await frame.evaluate(()=>document.documentElement.dataset.digitalArtState);
- assert.equal(appState,'ready',id+' did not reach the Digital Art ready state. Error: '+await frame.locator('#digital-art-error').textContent());
+ const diagnostics=await frame.evaluate(()=>({
+  state:document.documentElement.dataset.digitalArtState||'unset',
+  title:document.title,
+  error:document.querySelector('#digital-art-error')?.textContent||'',
+  scripts:[...document.scripts].map(script=>script.getAttribute('src')).filter(Boolean)
+ }));
+ assert.equal(diagnostics.state,'ready',id+' did not initialize correctly: '+JSON.stringify(diagnostics));
  assert.equal(await frame.locator('#digital-art-error:not([hidden])').count(),0,id+' showed a runtime error.');
  assert.equal(await frame.locator('canvas').count(),1,id+' did not render its canvas.');
  return {page,frame};
