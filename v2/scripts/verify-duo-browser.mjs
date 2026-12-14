@@ -76,9 +76,9 @@ try {
       .map(sheet => sheet.href || '')
       .filter(href => href.includes('duo-2.1-') || href.includes('curioid-ui-foundation.css'))),
     [
-      new URL('../../assets/duo-2.1-base.css', location.href).href,
-      new URL('../../assets/curioid-ui-foundation.css', location.href).href,
-      new URL('../../assets/duo-2.1-overrides.css', location.href).href,
+      new URL('../../assets/duo-2.1-base.css', route).href,
+      new URL('../../assets/curioid-ui-foundation.css', route).href,
+      new URL('../../assets/duo-2.1-overrides.css', route).href,
     ],
     'The migrated DUO route must load its ordered, integrity-pinned stylesheets.'
   );
