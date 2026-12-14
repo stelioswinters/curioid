@@ -97,7 +97,7 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'The Room Remembers page must not overflow horizontally on a phone.');
-  assert.ok(await page.getByRole('button', { name: 'Room 1' }).isVisible());
+  assert.ok(await page.getByRole('button', { name: 'Room 1', exact: true }).isVisible());
   await page.getByRole('button', { name: 'Reset rooms' }).click();
   assert.equal(await page.locator('[data-experience-root]').getAttribute('data-room-remembers-state'), 'idle');
   assert.deepEqual(errors, [], 'The Room Remembers browser errors: ' + errors.join('\n'));
@@ -116,7 +116,7 @@ try {
   await mobile.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true');
   await mobile.getByRole('button', { name: 'Start / restart' }).tap();
   await mobile.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.roomRemembersState === 'input');
-  await mobile.getByRole('button', { name: 'Room 1' }).tap();
+  await mobile.getByRole('button', { name: 'Room 1', exact: true }).tap();
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     'The Room Remembers must remain within the phone viewport after touch interaction.');
   await context.close();
