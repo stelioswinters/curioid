@@ -380,16 +380,26 @@ try {
     assert.deepEqual(afterReload, saved,
       fixture.gameId + ' must preserve its exact snapshot envelope and metadata across reload.');
 
-    await page.evaluate(async () => window.DUO.resumeSavedMatch());
-    await page.waitForFunction(gameId => window.DUO?.state?.activeGame === gameId
-      && window.__DUO_TEST__?.activeInstance?.actionCount === 1,
-    fixture.gameId, { timeout: 15000 });
-    const resumed = await page.evaluate(() => ({
-      gameId: window.DUO.state.activeGame,
-      snapshot: window.__DUO_TEST__.activeInstance.getSnapshot(),
-      actionCount: window.__DUO_TEST__.activeInstance.actionCount,
-      legacyRaw: localStorage.getItem('duo-ultra-v2'),
-    }));
+    const resumed = await page.evaluate(async gameId => {
+      await window.DUO.resumeSavedMatch();
+      const instance = window.__DUO_TEST__?.activeInstance;
+      return {
+        gameId: window.DUO?.state?.activeGame ?? null,
+        state: window.DUO?.state ?? null,
+        instance: instance ? {
+          actionCount: instance.actionCount,
+          snapshot: instance.getSnapshot?.() ?? null,
+          hasApplySnapshot: typeof instance.applySnapshot === 'function',
+        } : null,
+        savedMatch: JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}').savedMatch ?? null,
+        toast: document.querySelector('#toast')?.textContent ?? null,
+        legacyRaw: localStorage.getItem('duo-ultra-v2'),
+      };
+    }, fixture.gameId);
+    assert.equal(resumed.gameId, fixture.gameId,
+      fixture.gameId + ' resume must activate the saved game. Diagnostic: ' + JSON.stringify(resumed));
+    assert.equal(resumed.instance?.actionCount, 1,
+      fixture.gameId + ' resume must restore the action count. Diagnostic: ' + JSON.stringify(resumed));
     assert.equal(resumed.gameId, fixture.gameId);
     assert.deepEqual(resumed.snapshot, saved.snapshot,
       fixture.gameId + ' must reconstruct the exact post-action position after resume.');
@@ -525,7 +535,7 @@ try {
 
   assert.deepEqual(errors, [], 'DUO JavaScript errors: ' + errors.join('\n'));
   assert.deepEqual(failedAssets, [], 'DUO first-party asset failures: ' + failedAssets.join('\n'));
-  console.log('DUO 2.1 Chromium acceptance passed: all 78 games, source-owned rules audit, 14 lazy-loaded modules, legacy game-stat alias merging, Nim plus Tic-Tac-Toe/Connect Four/Chess/Go post-action save-reload-resume and malformed-snapshot preservation, same-origin save continuity with duo.html, invite URLs, keyboard search and phone layout.');
+  console.log('DUO 2.1 Chromium acceptance passed: all 78 games, source-owned rules audit, 14 lazy-loaded modules, legacy game-stat alias merging, Nim plus Tic-Tac-Toe/Connect Four/Chess/Go post-action save-reload-resume with failure diagnostics, same-origin save continuity with duo.html, invite URLs, keyboard search and phone layout.');
 } finally {
   await context.close();
   await browser.close();
