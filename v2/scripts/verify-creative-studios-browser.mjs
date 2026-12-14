@@ -75,12 +75,14 @@ try {
  await primer.close();
  const imageLab=await openStudio(assetsContext,'texture-press');
  const selector=imageLab.frame.locator('[data-image-asset-select]');
+ await imageLab.frame.locator('[data-image-asset-shelf] > summary').click();
  await imageLab.frame.waitForFunction(()=>Array.from(document.querySelectorAll('[data-image-asset-select] option')).some(option=>option.textContent?.includes('Legacy image reference')));
  await selector.selectOption('legacy-image-lab-reference');
  await imageLab.frame.locator('[data-image-asset-inspect]').click();
  await imageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-report]')?.textContent?.includes('Legacy image reference'));
  await imageLab.frame.locator('[data-image-asset-thumbnail]').click();
  await imageLab.frame.waitForFunction(()=>Array.from(document.querySelectorAll('[data-image-asset-select] option')).some(option=>option.textContent?.includes('thumbnail')));
+ await imageLab.frame.waitForFunction(()=>{const input=document.querySelector('[data-image-asset-file]');return input&&!input.disabled;});
  await imageLab.frame.locator('[data-image-asset-file]').setInputFiles({
    name:'creative-studio-import.png',
    mimeType:'image/png',
