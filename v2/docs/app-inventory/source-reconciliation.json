@@ -984,21 +984,20 @@
     }
   ],
   "implementationNotes": [
-    "The canonical registry contains 56 primary experiences and 15 nested workspace modes: stories=5, web-experiments=7, games=19, digital-art=12, listen=4, creative-workspaces=9.",
-    "44 of 56 primary experiences now have dedicated 2.1 routes. The remaining 12 are DUO, Food Foundry, Color Lab, Composition Studio, Image Lab, Faultline Portrait, Texture Press, Motion Residue, Negative Space Department, Organic Errors, Vector Workshop, Weather Studio, THROAT by Goaty, Aether, Espen Pro, GLITCHYARD and Sandbox in the pre-batch baseline; the Digital Art routes in this batch remove five of those gaps, leaving 12 current gates to be reconciled in the live categories rather than treating historical IDs as current.",
-    "HYPNOGRAFT, Pocket Universe, The Last Corridor, Unreliable Lift, Chromatic Fossils, Organic Errors, Faultline Portrait, Motion Residue and Negative Space have implementations and dedicated acceptance in the combined workflow. Exact-head CI is pending; do not report these batches as CI-verified until push and PR workflows pass.",
-    "Superseding 14 December checkpoint: Color Lab, Composition Studio, Image Lab and Vector Workshop now have four dedicated 2.1 routes. Route coverage moves from 44/56 to 49/56, leaving seven catalogue entries without dedicated routes. The fifteen nested workspace-mode IDs remain unchanged. Application source commit e9d1464834a6602df4ac80603f68bba42058652b includes the full four-studio migration; exact-head CI is pending.",
-    "Canonical route audit on 14 December: 49 of 56 primary catalogue entries have a registered standalone v2Path. Seven entries remain without standalone v2Path: duo, food-alchemy, throat-lab, aether-os, espen-pro, devtoys and sandbox-os. Sandbox is intentionally hosted inside Doors98, so the remaining work is not seven independent new desktop routes. Food Foundry and Espen Pro already have 2.1 page files but still need canonical route ownership and readiness reconciliation."
+    "Current canonical inventory: 56 primary experiences across six categories and 15 nested workspace modes. Fifty-five primary experiences have dedicated 2.1 v2Path routes; sandbox-os is intentionally hosted inside Doors98 and is the sole primary entry without a standalone route.",
+    "Source reconciliation: the recovered v0.1.628 archive contains 49 original primary IDs. Forty-eight remain active after the user-directed Aura Workbench retirement; eight user-supplied standalone games bring the active primary catalogue to 56. Original IDs and all 15 nested workspace-mode IDs are retained.",
+    "DUO has a dedicated 2.1 route and its protected source contains 78 unique games. The route build preserves the 31 legacy style blocks in order as two SRI-pinned same-origin stylesheets around the shared CURIOID foundation stylesheet. Full 78-game browser/profile parity remains gated on exact-head push and pull-request CI.",
+    "Legacy storage coverage is not complete: the implemented adapter is a bounded, owner-labelled read-only preflight, not a universal data migration runner. The current storage inventory still lists unaudited dynamic extension databases, DUO per-game keys, complete OPFS paths, binary Blob/file boundaries, app-level localStorage matrices, and versioned transforms/read-back checks.",
+    "Human product acceptance remains required for Food Foundry balance/enjoyment and Espen Pro physical screen/camera permissions and capture behavior. A release must also pass the full exact-head workflow, cross-app accessibility/performance review, backup/rollback and security/release-artifact checks.",
+    "Doors98/Sandbox is a deliberately bounded first host/storage-ownership slice; the complete legacy desktop program library, room/key system, Downloads integration, and v86 Virtual PC are not yet migrated. The untouched original app remains available as fallback until those individual capabilities pass parity."
   ],
   "routeCoverage": {
     "primaryExperiences": 56,
-    "dedicatedRoutes": 52,
-    "remainingWithoutDedicatedRoutes": 4,
-    "lastUpdated": "2026-12-14",
-    "addedExperiences": [
-      "devtoys",
-      "throat-lab",
-      "food-alchemy"
-    ]
+    "dedicatedRoutes": 55,
+    "remainingWithoutDedicatedRoutes": 1,
+    "hostedWithoutStandaloneRoute": [
+      "sandbox-os"
+    ],
+    "lastUpdated": "2026-12-14"
   }
 }
