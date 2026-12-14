@@ -87,6 +87,36 @@ migratedHtml = migratedHtml.replace(
   'content="apps/duo/index.html"'
 );
 
+const styleTags = [...migratedHtml.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style\\s*>/gi)];
+assert.equal(styleTags.length, 31, 'The original DUO stylesheet blocks changed; review the migration before packaging them.');
+const foundationStylesheet = 'href="../../assets/curioid-ui-foundation.css"';
+const foundationOffset = migratedHtml.indexOf(foundationStylesheet);
+assert.notEqual(foundationOffset, -1, 'The shared CURIOID stylesheet must remain between DUO base and override styles.');
+const baseStyleTags = styleTags.filter(match => match.index < foundationOffset);
+const overrideStyleTags = styleTags.filter(match => match.index > foundationOffset);
+assert.equal(baseStyleTags.length, 17, 'Unexpected DUO stylesheet order before the shared foundation.');
+assert.equal(overrideStyleTags.length, 14, 'Unexpected DUO stylesheet order after the shared foundation.');
+const baseCss = baseStyleTags.map(match => match[1]).join('\\n\\n');
+const overrideCss = overrideStyleTags.map(match => match[1]).join('\\n\\n');
+const baseCssSri = 'sha384-' + createHash('sha384').update(baseCss).digest('base64');
+const overrideCssSri = 'sha384-' + createHash('sha384').update(overrideCss).digest('base64');
+let styleIndex = 0;
+migratedHtml = migratedHtml.replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style\\s*>/gi, () => {
+  const index = styleIndex++;
+  if (index === 0) {
+    return '<link rel="stylesheet" href="../../assets/duo-2.1-base.css" integrity="' + baseCssSri + '" crossorigin="anonymous">';
+  }
+  if (index === baseStyleTags.length) {
+    return '<link rel="stylesheet" href="../../assets/duo-2.1-overrides.css" integrity="' + overrideCssSri + '" crossorigin="anonymous">';
+  }
+  return '';
+});
+assert.equal(styleIndex, styleTags.length, 'Not every original DUO style block was externalized.');
+assert.equal((migratedHtml.match(/<style\\b/gi) || []).length, 0, 'DUO route must not rely on raw inline style tags.');
+assert.ok(migratedHtml.includes('href="../../assets/duo-2.1-base.css"'));
+assert.ok(migratedHtml.includes('href="../../assets/duo-2.1-overrides.css"'));
+
+
 const migratedScriptTags = [...migratedHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
 const migratedInlineScripts = migratedScriptTags.filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].length > 0);
 assert.equal(migratedInlineScripts.length, 1);
@@ -116,6 +146,8 @@ for (let i = 0; i < moduleSpecs.length; i++) {
   await writeFile(join(publicModuleDirectory, moduleSpecs[i][0]), moduleBytes[i]);
 }
 await writeFile(join(publicAssetDirectory, 'curioid-ui-foundation.css'), sharedCssBytes);
+await writeFile(join(publicAssetDirectory, 'duo-2.1-base.css'), baseCss, 'utf8');
+await writeFile(join(publicAssetDirectory, 'duo-2.1-overrides.css'), overrideCss, 'utf8');
 await writeFile(join(generatedDirectory, 'index.html'), migratedHtml, 'utf8');
 
 assert.ok((await readFile(pageTemplate, 'utf8')).includes('.generated/duo/index.html'),
