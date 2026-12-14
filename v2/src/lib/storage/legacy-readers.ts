@@ -47,6 +47,17 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-idea-seeds-v1',
   'curioid-duo-profile-v1',
   'duo-ultra-v2',
+  'curioid-sandbox-assistant-persona-v1',
+  'curioid-motion-enabled',
+  'curioid-motion-fps-v1',
+  'curioid-motion-fps-choice-v2',
+  'curioid-app-display-scale-v1',
+  'curioid-master-volume',
+  'curioids_save_v4',
+  'curioid-egg-hunt-enabled-v1',
+  'curioid-egghunt-unlocked-v1',
+  'curioid-egg-hunt-guide-seen-v1',
+  'curioid-important-notes-seen-v1',
   'curioid:visitor-toolbox:storage:v1',
   'curioid-echonoise-state-v1',
   'curioid-echonoise-songbook-v1',
@@ -76,6 +87,39 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-food-foundry-v1',
   'curioid-nourish-os-theme-v1',
   'curioid-nourish-icon-layout-v1',
+]);
+
+/**
+ * Source-verified dynamic localStorage key families. A caller must still supply
+ * each complete key explicitly; these patterns never enumerate storage.
+ */
+export interface LegacyLocalStorageKeyPatternDescriptor {
+  readonly ownerAppId: string;
+  readonly pattern: RegExp;
+  readonly note: string;
+}
+
+export const CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS: readonly LegacyLocalStorageKeyPatternDescriptor[] = Object.freeze([
+  {
+    ownerAppId: 'curioid-core',
+    pattern: /^curioid-project-preferences-v2:[a-z0-9][a-z0-9-]{0,95}$/,
+    note: 'Per-experience control preferences; source uses the exact stable experience ID.',
+  },
+  {
+    ownerAppId: 'curioid-core',
+    pattern: /^curioid-assistant-mode-v1:[a-z0-9][a-z0-9-]{0,95}$/,
+    note: 'Per-experience assistant presentation mode; source uses the exact stable experience ID.',
+  },
+  {
+    ownerAppId: 'curioid-core',
+    pattern: /^curioid-assistant-voice-v1:[a-z0-9][a-z0-9-]{0,95}$/,
+    note: 'Per-experience automatic assistant voice preference; source uses the exact stable experience ID.',
+  },
+  {
+    ownerAppId: 'curioid-exchange',
+    pattern: /^curioid-exchange-seen-[a-z0-9][a-z0-9-]{0,63}-[a-z0-9][a-z0-9-]{0,63}$/,
+    note: 'Per-experience/per-folder last-seen timestamp; the exact key must be supplied by Exchange.',
+  },
 ]);
 
 interface IndexedDbInfo {
@@ -299,7 +343,12 @@ export function readLegacyLocalStorageKeys(
   let totalBytes = 0;
   const results: LegacyLocalStorageValue[] = [];
   for (const key of keys) {
-    if (!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes(key)) {
+    if (typeof key !== 'string' || key.length < 1 || key.length > 256) {
+      throw new TypeError('Legacy localStorage keys must be non-empty strings no longer than 256 characters.');
+    }
+    const exactKeyAllowed = CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes(key);
+    const patternedKeyAllowed = CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(({ pattern }) => pattern.test(key));
+    if (!exactKeyAllowed && !patternedKeyAllowed) {
       throw new Error(`localStorage key ${key} is not in the CURIOID 2.0 read-only allowlist.`);
     }
     if (seen.has(key)) throw new Error(`localStorage key ${key} was requested more than once.`);
