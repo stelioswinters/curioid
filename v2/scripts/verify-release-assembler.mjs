@@ -59,9 +59,7 @@ try {
     mkdir(path.join(reconciledDist, 'apps/duo'), { recursive: true }),
     mkdir(reconciledInventory),
   ]);
-  await Promise.all([
-    writeFile(path.join(reconciledRoot, 'index.html'), '<h1>Original</h1>'),
-const legacyDuoModule = [
+  const legacyDuoModule = [
     "const script = global.document.createElement('script');",
     "script.src = new URL('apps/audio/vocal-lexicon.js', global.document.baseURI).href;",
   ].join('\n');
@@ -71,6 +69,7 @@ const legacyDuoModule = [
     "script.src = new URL('../../apps/audio/vocal-lexicon.js', global.document.baseURI).href;",
   ].join('\n');
   await Promise.all([
+    writeFile(path.join(reconciledRoot, 'index.html'), '<h1>Original</h1>'),
     writeFile(path.join(reconciledRoot, 'apps/duo/duo-word-games.js'), legacyDuoModule),
     writeFile(path.join(reconciledDist, 'index.html'), '<h1>New</h1>'),
     writeFile(path.join(reconciledDist, 'service-worker-current.js'), 'new-worker'),
