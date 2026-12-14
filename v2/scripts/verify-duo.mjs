@@ -93,6 +93,34 @@ expectedHtml = expectedHtml.replaceAll(
 assert.equal((expectedHtml.match(/href="\.\.\/\.\.\/assets\/curioid-ui-foundation\.css"/g) || []).length, 1);
 assert.ok(expectedHtml.includes('content="duo.html"'));
 expectedHtml = expectedHtml.replace('content="duo.html"', 'content="apps/duo/index.html"');
+
+const styleTags = [...expectedHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)];
+assert.equal(styleTags.length, 31, 'The protected original DUO stylesheet count changed.');
+const foundationStylesheet = 'href="../../assets/curioid-ui-foundation.css"';
+const foundationOffset = expectedHtml.indexOf(foundationStylesheet);
+assert.notEqual(foundationOffset, -1, 'The shared foundation stylesheet must remain between DUO base and override CSS.');
+const baseStyleTags = styleTags.filter(match => match.index < foundationOffset);
+const overrideStyleTags = styleTags.filter(match => match.index > foundationOffset);
+assert.equal(baseStyleTags.length, 17, 'Unexpected number of original DUO base stylesheet blocks.');
+assert.equal(overrideStyleTags.length, 14, 'Unexpected number of original DUO override stylesheet blocks.');
+const expectedBaseCss = baseStyleTags.map(match => match[1]).join('\n\n');
+const expectedOverridesCss = overrideStyleTags.map(match => match[1]).join('\n\n');
+const expectedBaseSri = 'sha384-' + createHash('sha384').update(expectedBaseCss).digest('base64');
+const expectedOverridesSri = 'sha384-' + createHash('sha384').update(expectedOverridesCss).digest('base64');
+let styleIndex = 0;
+expectedHtml = expectedHtml.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, () => {
+  const index = styleIndex++;
+  if (index === 0) {
+    return '<link rel="stylesheet" href="../../assets/duo-2.1-base.css" integrity="' + expectedBaseSri + '" crossorigin="anonymous">';
+  }
+  if (index === baseStyleTags.length) {
+    return '<link rel="stylesheet" href="../../assets/duo-2.1-overrides.css" integrity="' + expectedOverridesSri + '" crossorigin="anonymous">';
+  }
+  return '';
+});
+assert.equal(styleIndex, styleTags.length, 'Every original DUO style block must be externalized exactly once.');
+assert.equal((expectedHtml.match(/<style\b/gi) || []).length, 0, 'Generated DUO route must not depend on inline style blocks.');
+
 const nextInline = [...expectedHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
   .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].length > 0);
 assert.equal(nextInline.length, 1);
@@ -112,6 +140,16 @@ for (let i = 0; i < moduleSpecs.length; i++) {
 }
 const publishedCss = await readFile(resolve(root, 'public/assets/curioid-ui-foundation.css'));
 assertGitBlob(publishedCss, '5c12b67c264d1b103349e889899f8a36fbba3a36', 'Published CURIOID UI foundation CSS');
+
+const publishedDuoBaseCss = await readFile(resolve(root, 'public/assets/duo-2.1-base.css'), 'utf8');
+assert.equal(publishedDuoBaseCss, expectedBaseCss, 'Published DUO base CSS must preserve the exact original style-block contents and order.');
+assert.equal('sha384-' + createHash('sha384').update(publishedDuoBaseCss).digest('base64'), expectedBaseSri,
+  'Published DUO base CSS must match its SHA-384 integrity declaration.');
+const publishedDuoOverridesCss = await readFile(resolve(root, 'public/assets/duo-2.1-overrides.css'), 'utf8');
+assert.equal(publishedDuoOverridesCss, expectedOverridesCss, 'Published DUO override CSS must preserve the exact original style-block contents and order.');
+assert.equal('sha384-' + createHash('sha384').update(publishedDuoOverridesCss).digest('base64'), expectedOverridesSri,
+  'Published DUO override CSS must match its SHA-384 integrity declaration.');
+
 
 const duo = gamesData.find(item => item.id === 'duo');
 assert.ok(duo, 'The DUO primary experience is missing.');
