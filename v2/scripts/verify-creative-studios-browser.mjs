@@ -132,11 +132,20 @@ try {
  await imageLab.frame.locator('[data-image-asset-thumbnail]').click();
  await imageLab.frame.waitForFunction(()=>Array.from(document.querySelectorAll('[data-image-asset-select] option')).some(option=>option.textContent?.includes('thumbnail')));
  await imageLab.frame.waitForFunction(()=>{const input=document.querySelector('[data-image-asset-file]');return input&&!input.disabled;});
+ const assetReport=imageLab.frame.locator('[data-image-asset-report]');
+ const reportBeforeImport=await assetReport.textContent();
  await imageLab.frame.locator('[data-image-asset-file]').setInputFiles({
    name:'creative-studio-import.png',
    mimeType:'image/png',
    buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC','base64')
  });
+ await imageLab.frame.waitForFunction(previous=>{
+   const report=document.querySelector('[data-image-asset-report]')?.textContent||'';
+   return report!==previous&&!report.startsWith('Validating and importing ')&&!report.startsWith('Refreshing local Image Lab assets');
+ },reportBeforeImport,{timeout:30000});
+ const importReport=(await assetReport.textContent())||'';
+ assert.ok(importReport.includes('creative-studio-import.png is stored locally'),
+   'Image Lab import did not complete successfully. Asset shelf report: '+importReport+'; browser errors: '+JSON.stringify(errors));
  await imageLab.frame.waitForFunction(()=>Array.from(document.querySelectorAll('[data-image-asset-select] option')).some(option=>option.textContent?.includes('creative-studio-import.png')));
  const legacyStillPresent=await imageLab.frame.locator('[data-image-asset-select] option').evaluateAll(options=>options.some(option=>option.value==='legacy-image-lab-reference'));
  assert.equal(legacyStillPresent,true,'Legacy asset was changed or removed by the 2.1 importer.');
