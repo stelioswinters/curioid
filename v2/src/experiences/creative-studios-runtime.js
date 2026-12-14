@@ -452,6 +452,252 @@
   });
 
 
+  // Preserve the original local image-import pipeline for the isolated Image Lab bundle.
+  // These helpers are copied from the protected Projects Core implementation.
+  function readJpegExifOrientation(bytes) {
+      if (!bytes || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+      let cursor = 2;
+      while (cursor + 4 <= bytes.length) {
+        if (bytes[cursor] !== 0xff) { cursor++; continue; }
+        while (cursor < bytes.length && bytes[cursor] === 0xff) cursor++;
+        if (cursor >= bytes.length) break;
+        const marker = bytes[cursor++];
+        if (marker === 0xd9 || marker === 0xda) break;
+        if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+        if (cursor + 2 > bytes.length) break;
+        const segmentLength = (bytes[cursor] << 8) | bytes[cursor + 1];
+        if (segmentLength < 2 || cursor + segmentLength > bytes.length) break;
+        const data = cursor + 2, segmentEnd = cursor + segmentLength;
+        if (marker === 0xe1 && data + 14 <= segmentEnd &&
+            bytes[data] === 0x45 && bytes[data + 1] === 0x78 && bytes[data + 2] === 0x69 &&
+            bytes[data + 3] === 0x66 && bytes[data + 4] === 0 && bytes[data + 5] === 0) {
+          const tiff = data + 6;
+          const little = bytes[tiff] === 0x49 && bytes[tiff + 1] === 0x49;
+          const big = bytes[tiff] === 0x4d && bytes[tiff + 1] === 0x4d;
+          if (!little && !big) return null;
+          const u16 = at => at >= tiff && at + 2 <= segmentEnd ? (little ? bytes[at] | (bytes[at + 1] << 8) : (bytes[at] << 8) | bytes[at + 1]) : null;
+          const u32 = at => at >= tiff && at + 4 <= segmentEnd ? (little ? (bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16) | (bytes[at + 3] << 24)) >>> 0 : ((bytes[at] * 0x1000000) + (bytes[at + 1] << 16) + (bytes[at + 2] << 8) + bytes[at + 3]) >>> 0) : null;
+          if (u16(tiff + 2) !== 42) return null;
+          const ifd = tiff + (u32(tiff + 4) || 0), entries = u16(ifd);
+          if (entries == null || entries > 512) return null;
+          for (let index = 0; index < entries; index++) {
+            const entry = ifd + 2 + index * 12;
+            if (entry + 12 > segmentEnd) return null;
+            if (u16(entry) !== 0x0112) continue;
+            if (u16(entry + 2) !== 3 || (u32(entry + 4) || 0) < 1) return null;
+            const count = u32(entry + 4);
+            const valueAt = count === 1 ? entry + 8 : tiff + (u32(entry + 8) || 0);
+            const orientation = u16(valueAt);
+            return orientation >= 1 && orientation <= 8 ? orientation : null;
+          }
+        }
+        cursor += segmentLength;
+      }
+      return null;
+    }
+  
+    function inspectGifFrameCount(bytes, complete = true) {
+      if (bytes.length < 13) return null;
+      const signature = String.fromCharCode(...bytes.subarray(0, 6));
+      if (signature !== 'GIF87a' && signature !== 'GIF89a') return null;
+      let cursor = 13, frames = 0;
+      const packed = bytes[10];
+      if (packed & 0x80) cursor += 3 * (2 ** ((packed & 7) + 1));
+      const skipSubBlocks = start => {
+        let at = start;
+        while (at < bytes.length) {
+          const size = bytes[at++];
+          if (size === 0) return at;
+          if (at + size > bytes.length) return -1;
+          at += size;
+        }
+        return -1;
+      };
+      while (cursor < bytes.length) {
+        const marker = bytes[cursor++];
+        if (marker === 0x3b) return { animated: frames > 1, frameCount: frames };
+        if (marker === 0x21) {
+          if (cursor >= bytes.length) return null;
+          cursor = skipSubBlocks(cursor + 1);
+          if (cursor < 0) return null;
+        } else if (marker === 0x2c) {
+          if (cursor + 9 > bytes.length) return null;
+          const imagePacked = bytes[cursor + 8]; cursor += 9;
+          if (imagePacked & 0x80) cursor += 3 * (2 ** ((imagePacked & 7) + 1));
+          if (cursor >= bytes.length) return null;
+          cursor = skipSubBlocks(cursor + 1); // LZW minimum code size, then data blocks.
+          if (cursor < 0) return null;
+          frames++;
+          if (frames > 1 && !complete) return { animated: true, frameCount: null };
+        } else return null;
+      }
+      return null;
+    }
+  
+    function inspectPngAnimation(bytes) {
+      if (bytes.length < 8 || bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4e || bytes[3] !== 0x47) return null;
+      let cursor = 8;
+      while (cursor + 12 <= bytes.length) {
+        const length = ((bytes[cursor] * 0x1000000) + (bytes[cursor + 1] << 16) + (bytes[cursor + 2] << 8) + bytes[cursor + 3]) >>> 0;
+        const type = String.fromCharCode(...bytes.subarray(cursor + 4, cursor + 8));
+        if (type === 'IDAT' || type === 'IEND') return { animated: false, frameCount: 1 };
+        if (length > bytes.length - cursor - 12) return null;
+        if (type === 'acTL' && length >= 8) {
+          const frames = ((bytes[cursor + 8] * 0x1000000) + (bytes[cursor + 9] << 16) + (bytes[cursor + 10] << 8) + bytes[cursor + 11]) >>> 0;
+          return Number.isSafeInteger(frames) && frames > 0 ? { animated: frames > 1, frameCount: frames } : null;
+        }
+        cursor += 12 + length;
+      }
+      return null;
+    }
+  
+    function inspectWebpAnimation(bytes, complete = true) {
+      if (bytes.length < 12 || String.fromCharCode(...bytes.subarray(0, 4)) !== 'RIFF' || String.fromCharCode(...bytes.subarray(8, 12)) !== 'WEBP') return null;
+      let cursor = 12, frames = 0, sawAnimation = false;
+      while (cursor + 8 <= bytes.length) {
+        const type = String.fromCharCode(...bytes.subarray(cursor, cursor + 4));
+        const length = (bytes[cursor + 4] | (bytes[cursor + 5] << 8) | (bytes[cursor + 6] << 16) | (bytes[cursor + 7] << 24)) >>> 0;
+        if (length > bytes.length - cursor - 8) {
+          if (!complete && sawAnimation) return { animated: true, frameCount: frames || null };
+          if (!complete && !sawAnimation && (type === 'VP8 ' || type === 'VP8L')) return { animated: false, frameCount: 1 };
+          return null;
+        }
+        if (type === 'ANIM') sawAnimation = true;
+        if (type === 'VP8X' && length >= 1 && (bytes[cursor + 8] & 0x02)) sawAnimation = true;
+        if (type === 'ANMF') { sawAnimation = true; frames++; if (frames > 1 && !complete) return { animated: true, frameCount: null }; }
+        if ((type === 'VP8 ' || type === 'VP8L') && !sawAnimation) return { animated: false, frameCount: 1 };
+        cursor += 8 + length + (length & 1);
+      }
+      if (cursor !== bytes.length && cursor + 1 !== bytes.length) return null;
+      if (sawAnimation) return { animated: frames > 1, frameCount: frames || null };
+      return { animated: false, frameCount: 1 };
+    }
+  
+    async function inspectImageImportMetadata(file) {
+      if (!file || !Number.isFinite(file.size) || file.size <= 0 || file.size > 32 * 1024 * 1024 || typeof file.arrayBuffer !== 'function') {
+        throw new Error('Image metadata inspection accepts files up to 32 MiB.');
+      }
+      // Metadata needs only the bounded container header: EXIF and animation
+      // control records are front-loaded in JPEG, GIF, PNG/APNG and WebP. This
+      // avoids a second full-size copy of a 32 MiB source image in low-memory tabs.
+      const headerLimit = 1024 * 1024;
+      const bytes = new Uint8Array(await file.slice(0, Math.min(file.size, headerLimit)).arrayBuffer());
+      const completeHeader = bytes.length === file.size;
+      const exifOrientation = readJpegExifOrientation(bytes);
+      const gif = inspectGifFrameCount(bytes, completeHeader);
+      const png = inspectPngAnimation(bytes);
+      const webp = inspectWebpAnimation(bytes, completeHeader);
+      let animation = gif || png || webp;
+      if (!animation) {
+        const type = String(file.type || '').toLowerCase();
+        if (/^image\/(jpeg|bmp)$/.test(type)) animation = { animated: false, frameCount: 1 };
+        else if (/^image\/avif$/.test(type)) {
+          const Decoder = window.ImageDecoder || globalThis.ImageDecoder;
+          if (typeof Decoder === 'function' && typeof Decoder.isTypeSupported === 'function') {
+            let decoder = null;
+            try {
+              if (await Decoder.isTypeSupported(type)) {
+                // Feed the local File stream directly: AVIF frame inspection must
+                // not allocate a second full-size ArrayBuffer for a 32 MiB import.
+                const data = typeof file.stream === 'function' ? file.stream() : await file.arrayBuffer();
+                decoder = new Decoder({ data, type });
+                await decoder.tracks.ready;
+                const count = Number(decoder.tracks.selectedTrack?.frameCount);
+                if (Number.isSafeInteger(count) && count > 0) animation = { animated: count > 1, frameCount: count };
+              }
+            } catch (_) { /* Optional metadata API; static decoding remains available. */ }
+            finally { try { decoder?.close?.(); } catch (_) {} }
+          }
+        }
+      }
+      const orientationNames = { 1: 'normal', 2: 'mirrored horizontally', 3: 'rotated 180°', 4: 'mirrored vertically', 5: 'transposed', 6: 'rotated 90° clockwise', 7: 'transversed', 8: 'rotated 270° clockwise' };
+      return {
+        exifOrientation,
+        exifOrientationName: exifOrientation ? orientationNames[exifOrientation] : 'not present',
+        orientationPolicy: 'from-image',
+        orientationApplied: true,
+        animated: animation ? Boolean(animation.animated) : null,
+        frameCount: animation?.frameCount ?? null,
+        framePolicy: 'default-or-first-frame',
+        animationPreserved: false
+      };
+    }
+  
+    function formatImageImportNote(metadata) {
+      if (!metadata || typeof metadata !== 'object') return '';
+      const notes = [];
+      if (Number(metadata.exifOrientation) > 1) notes.push(`EXIF orientation ${metadata.exifOrientation} applied`);
+      if (metadata.animated === true) notes.push(`animated source${Number.isSafeInteger(metadata.frameCount) ? ` (${metadata.frameCount} frames)` : ''} · default/first frame used; animation not preserved`);
+      else if (metadata.animated == null) notes.push('animation metadata unavailable · still-image processing uses the browser default frame');
+      return notes.join(' · ');
+    }
+  
+    async function createOrientedImageBitmap(source) {
+      if (typeof createImageBitmap !== 'function') throw new Error('Local image decoding is unavailable in this browser.');
+      try {
+        return await createImageBitmap(source, { imageOrientation: 'from-image' });
+      } catch (error) {
+        // `from-image` is the standard default; retry without options for older engines.
+        if (error?.name !== 'TypeError') throw error;
+        return createImageBitmap(source);
+      }
+    }
+  
+    // Decode user images locally, normalize EXIF orientation and downsample once.
+    // Animated formats are deliberately reduced to their default/first frame by
+    // the still-image tools; the original Blob remains untouched in the asset shelf.
+    async function decodeLocalImage(file, maxSide = 1600) {
+      if (!file || !/^image\/(png|jpeg|webp|gif|bmp|avif)$/i.test(file.type || '')) {
+        throw new Error('Choose a PNG, JPEG, WebP, GIF, BMP or AVIF image.');
+      }
+      if (!Number.isFinite(file.size) || file.size <= 0 || file.size > 32 * 1024 * 1024) throw new Error('That image is over 32 MB. Please choose a smaller file.');
+      const metadata = await inspectImageImportMetadata(file);
+      const boundedMaxSide = Math.max(64, Math.min(4096, Math.floor(Number(maxSide) || 1600)));
+  
+      let source = null, bitmap = null, objectUrl = '';
+      async function decodeWithImageElement() {
+        objectUrl = URL.createObjectURL(file);
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.decoding = 'async';
+          try { img.style.imageOrientation = 'from-image'; } catch (_) {}
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('That image could not be opened.'));
+          img.src = objectUrl;
+        });
+      }
+      try {
+        if (typeof window.createImageBitmap === 'function') {
+          try {
+            bitmap = await createOrientedImageBitmap(file);
+            source = bitmap;
+          } catch (_) {
+            // Safari and some image decoders can reject formats supported by <img>.
+            source = await decodeWithImageElement();
+          }
+        } else {
+          source = await decodeWithImageElement();
+        }
+        const sw = source.width || source.naturalWidth;
+        const sh = source.height || source.naturalHeight;
+        if (!Number.isSafeInteger(sw) || !Number.isSafeInteger(sh) || sw < 1 || sh < 1) throw new Error('The image has no readable dimensions.');
+        if (sw * sh > 32_000_000) throw new Error('That image exceeds the 32-megapixel safety limit. Please resize it before importing.');
+        const scale = Math.min(1, boundedMaxSide / Math.max(sw, sh));
+        const out = document.createElement('canvas');
+        out.width = Math.max(1, Math.round(sw * scale));
+        out.height = Math.max(1, Math.round(sh * scale));
+        const ctx = out.getContext('2d', { alpha: true });
+        if (!ctx) throw new Error('Image processing is unavailable in this browser.');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(source, 0, 0, out.width, out.height);
+        return { canvas: out, width: sw, height: sh, ...metadata };
+      } finally {
+        if (bitmap && typeof bitmap.close === 'function') bitmap.close();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      }
+    }
+
   function curioidWorkspaceMarkup(meta) {
     const modes=Array.isArray(meta?.modes)?meta.modes:[];
     const key=String(meta?.key||meta?.title||'workspace').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48)||'workspace';
@@ -613,6 +859,8 @@
   Object.assign(window,{
     $, $$, esc, clamp, rand, pick, panel, range, select, action, projectFrame, toast, downloadBlob, saveCanvas,
     observeResize, fitCanvas, siteMotionEnabled, palettes, curioidWorkspaceMarkup, curioidBindWorkspace, curioidClipboard:clipboard,
+    readJpegExifOrientation, inspectGifFrameCount, inspectPngAnimation, inspectWebpAnimation,
+    inspectImageImportMetadata, formatImageImportNote, createOrientedImageBitmap, decodeLocalImage,
     CurioidColor:colorApi,
     CurioidSpeech:Object.freeze({createQueue:createSpeechQueue}),
     CurioidWordServices:Object.freeze({async ensure(){

@@ -48,6 +48,24 @@ assert.ok(runtime.includes('CurioidSpeech:Object.freeze({createQueue:createSpeec
 assert.ok(runtime.includes('CurioidProjects:projects'));
 assert.match(runtime, /const palettes = \{/);
 assert.ok(runtime.includes('standaloneCategoryModes'));
+const imageHelpers = [
+  'readJpegExifOrientation', 'inspectGifFrameCount', 'inspectPngAnimation',
+  'inspectWebpAnimation', 'inspectImageImportMetadata', 'formatImageImportNote',
+  'createOrientedImageBitmap', 'decodeLocalImage',
+];
+for (const helper of imageHelpers) {
+  assert.ok(runtime.includes('function ' + helper + '('),
+    'The isolated runtime must include the original image helper ' + helper + '.');
+  assert.ok(runtime.includes(helper + ','),
+    'The isolated runtime must expose image helper ' + helper + ' to protected category binders.');
+}
+assert.ok(runtime.includes('file.size > 32 * 1024 * 1024'),
+  'Local image imports must retain the protected 32 MiB file limit.');
+assert.ok(runtime.includes('sw * sh > 32_000_000'),
+  'Local image imports must retain the protected 32-megapixel decoded-image limit.');
+assert.ok(runtime.includes("imageOrientation: 'from-image'"),
+  'Local image decoding must retain EXIF-aware orientation.');
+
 assert.ok(runtime.includes('siteMotionEnabled, palettes, curioidWorkspaceMarkup'),
   'The standalone runtime must expose the original shared palette registry to the protected category bundle.');
 for (const paletteName of ['mineral','bruise','dusk','sterile','signal','deep','ultraviolet','toxic','infrared','archive','abyss','candy','oxidized','lunar','fever','sediment']) {
