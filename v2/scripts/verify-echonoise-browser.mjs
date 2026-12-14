@@ -255,8 +255,8 @@ try{
   assert.equal(await page.locator('[data-echo-vb-files]').textContent(),'0');
   assert.match(await page.locator('[data-echo-arcade-records]').textContent(),/Rhythm Grid[\s\S]*Center Guard[\s\S]*Interval Ear[\s\S]*Chord Ear/,'All four Music Arcade records should be restored and visible after reload.');
   await page.locator('[data-echo-throat]').click();
-  await page.waitForURL(/throat-lab\.html/);
-  assert.equal(await page.locator('#word-input').inputValue(),'the neon river carries us home.','Echonoise did not hand its punctuated lyric to THROAT.');
+  await page.waitForURL(/\/apps\/throat-lab\//);
+  assert.equal(await page.locator('#word-input').inputValue(),'the neon river carries us home.','Echonoise did not hand its punctuated lyric to the standalone THROAT route.');
   await page.locator('#build-phrase').click();
   await page.waitForFunction(()=>document.querySelector('#word-status')?.textContent==='READY TO PERFORM',null,{timeout:60000});
   const phones=await page.locator('.phoneme-chip[data-word="neon"] small').textContent();
@@ -265,7 +265,7 @@ try{
 
   await page.reload({waitUntil:'domcontentloaded'}).catch(()=>{});
   assert.deepEqual(pageErrors,[],'Echonoise / THROAT raised uncaught browser errors.');
-  console.log('Echonoise/THROAT Chromium acceptance passed: bounded local UTAU/OpenUtau voicebank parsing, lazy WAV decode, recorded sample playback, custom alias save/reload and re-import boundary;  2.0 route, read-only legacy migration, five-voice sequencer, ordered multi-bank arrangement playback, editable/persisted piano roll, Songbook arrangement/note round-trip, reload recovery, shared dictionary, custom override ownership and direct THROAT handoff.');
+  console.log('Echonoise/THROAT Chromium acceptance passed: bounded local UTAU/OpenUtau voicebank parsing, lazy WAV decode, recorded sample playback, custom alias save/reload and re-import boundary;  2.0 route, read-only legacy migration, five-voice sequencer, ordered multi-bank arrangement playback, editable/persisted piano roll, Songbook arrangement/note round-trip, reload recovery, shared dictionary, custom override ownership and standalone THROAT 2.1 handoff.');
 }catch(error){
   console.error('Echonoise/THROAT browser verification failed.\n'+serverOutput);
   throw error;
