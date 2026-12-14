@@ -74,11 +74,36 @@ try {
   assert.equal(await page.locator('#search').evaluate(element => element === document.activeElement), true,
     'The original slash-to-search keyboard shortcut must remain available.');
   await page.setViewportSize({ width: 390, height: 844 });
-  const phone = await page.evaluate(() => ({
-    viewport: document.documentElement.clientWidth,
-    document: document.documentElement.scrollWidth,
-    cards: document.querySelectorAll('#catalog .game-card').length,
-  }));
+  const phone = await page.evaluate(() => {
+    const viewport = document.documentElement.clientWidth;
+    const overflows = [...document.querySelectorAll('body *')].map(element => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        tag: element.tagName.toLowerCase(),
+        id: element.id || '',
+        className: typeof element.className === 'string' ? element.className.slice(0, 100) : '',
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        width: Math.round(rect.width),
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+        position: style.position,
+        overflowX: style.overflowX,
+        display: style.display,
+        text: (element.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 70),
+      };
+    }).filter(element => element.display !== 'none' && element.width > 0 &&
+      (element.left < -2 || element.right > viewport + 2 || element.scrollWidth > element.clientWidth + 2))
+      .sort((a, b) => b.right - a.right || b.width - a.width).slice(0, 24);
+    return {
+      viewport,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+      cards: document.querySelectorAll('#catalog .game-card').length,
+      overflows,
+    };
+  });
   assert.ok(phone.document <= phone.viewport + 2, 'DUO overflows horizontally on a phone: ' + JSON.stringify(phone));
   assert.equal(phone.cards, 78);
 
