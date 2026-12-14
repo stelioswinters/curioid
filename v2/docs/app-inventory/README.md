@@ -178,10 +178,12 @@ Stillwater is the ninth user-supplied standalone game. Its stable ID is `stillwa
 
 ## Current exact-head acceptance — 14 December 2026
 
-Push workflow [49380901414](https://github.com/stelioswinters/curioid/actions/runs/49380901414)
-and pull-request workflow [49380914593](https://github.com/stelioswinters/curioid/actions/runs/49380914593)
+Push workflow [49392086751](https://github.com/stelioswinters/curioid/actions/runs/49392086751)
+and pull-request workflow [49392101412](https://github.com/stelioswinters/curioid/actions/runs/49392101412)
 passed 76/76 steps on source head
-`955f14a8b8c4b8ab6954a99c1c0ef3de4a2533c0`. The combined static release
+`7f2dcc90842d0ce31f4298b75ddbf1063908c5f4`. The DUO browser suite now also
+covers preferences, full backup/restore, malformed legacy-profile recovery
+and preservation of the original source key. The combined static release
 and four-viewport visual comparison are available as temporary Actions
 artifacts from the push run. These checks do not replace human product review,
 physical-device, complete legacy-data migration, independent security,
