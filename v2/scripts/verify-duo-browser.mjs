@@ -299,6 +299,106 @@ try {
   assert.equal(resumedSnapshot.legacyRaw, legacyRaw,
     'Post-action persistence and resume must leave the original legacy profile unchanged.');
   await page.evaluate(() => window.DUO.backToHub());
+
+  // Exercise the distinct save/snapshot schemas beyond Nim: flat boards,
+  // gravity boards, chess state and Go's repetition/scoring metadata.
+  const snapshotFixtures = [
+    { gameId: 'tic-tac-toe', seed: 901 },
+    { gameId: 'connect-4', seed: 902 },
+    { gameId: 'chess', seed: 903 },
+    { gameId: 'go', seed: 904 },
+  ];
+  for (const fixture of snapshotFixtures) {
+    const started = await page.evaluate(async ({ gameId, seed }) => {
+      window.DUO.setMode('local');
+      const opened = await window.DUO.openGame(gameId, { seed });
+      const api = window.__DUO_TEST__?.activeInstance;
+      if (!opened || !api) return { opened, missingInstance: true };
+      const actor = api.firstPlayer;
+      const initialSnapshot = api.getSnapshot();
+      const action = gameId === 'tic-tac-toe'
+        ? { i: 0 }
+        : gameId === 'connect-4'
+          ? { c: 3 }
+          : gameId === 'chess'
+            ? (actor === 1 ? { from: 52, to: 36 } : { from: 12, to: 28 })
+            : { x: 4, y: 4 };
+      const accepted = window.__DUO_TEST__.applyAction(action, actor);
+      const liveSnapshot = api.getSnapshot();
+      const invalidSnapshot = structuredClone(liveSnapshot);
+      if (gameId === 'tic-tac-toe') invalidSnapshot.b[0] = 3;
+      else if (gameId === 'connect-4') invalidSnapshot.b[0][0] = 1;
+      else if (gameId === 'chess') invalidSnapshot.board[0] = 'wZ';
+      else invalidSnapshot.board.pop();
+      const invalidAccepted = api.applySnapshot(invalidSnapshot);
+      return {
+        opened,
+        actor,
+        accepted,
+        actionCount: api.actionCount,
+        initialSnapshot,
+        liveSnapshot,
+        invalidAccepted,
+        afterInvalid: api.getSnapshot(),
+        legacyRaw: localStorage.getItem('duo-ultra-v2'),
+      };
+    }, fixture);
+    assert.equal(started.opened, true, fixture.gameId + ' must mount for its persistence fixture.');
+    assert.notEqual(started.missingInstance, true, fixture.gameId + ' did not expose its game instance.');
+    assert.equal(started.accepted, true, fixture.gameId + ' must accept its legal seeded first move.');
+    assert.equal(started.actionCount, 1, fixture.gameId + ' must record exactly one action.');
+    assert.notDeepEqual(started.liveSnapshot, started.initialSnapshot,
+      fixture.gameId + ' must produce a genuinely changed post-action snapshot.');
+    assert.notEqual(started.invalidAccepted, true,
+      fixture.gameId + ' must reject its game-specific malformed snapshot.');
+    assert.deepEqual(started.afterInvalid, started.liveSnapshot,
+      fixture.gameId + ' must leave the live position unchanged after rejecting malformed snapshot data.');
+    assert.equal(started.legacyRaw, legacyRaw,
+      fixture.gameId + ' must not alter the original legacy profile bytes.');
+
+    await page.waitForFunction(gameId => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}').savedMatch;
+        return saved?.gameId === gameId && saved?.mode === 'local' && saved?.actionCount === 1;
+      } catch { return false; }
+    }, fixture.gameId, { timeout: 10000 });
+    const saved = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}').savedMatch
+    );
+    assert.equal(saved.gameId, fixture.gameId);
+    assert.deepEqual(saved.snapshot, started.liveSnapshot,
+      fixture.gameId + ' must persist its exact post-action game-specific snapshot.');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(gameId => window.DUO?.games?.length === 78
+      && window.DUO?.state?.hasSavedMatch === true
+      && JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}').savedMatch?.gameId === gameId,
+    fixture.gameId, { timeout: 15000 });
+    const afterReload = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}').savedMatch
+    );
+    assert.deepEqual(afterReload, saved,
+      fixture.gameId + ' must preserve its exact snapshot envelope and metadata across reload.');
+
+    await page.evaluate(async () => window.DUO.resumeSavedMatch());
+    await page.waitForFunction(gameId => window.DUO?.state?.activeGame === gameId
+      && window.__DUO_TEST__?.activeInstance?.actionCount === 1,
+    fixture.gameId, { timeout: 15000 });
+    const resumed = await page.evaluate(() => ({
+      gameId: window.DUO.state.activeGame,
+      snapshot: window.__DUO_TEST__.activeInstance.getSnapshot(),
+      actionCount: window.__DUO_TEST__.activeInstance.actionCount,
+      legacyRaw: localStorage.getItem('duo-ultra-v2'),
+    }));
+    assert.equal(resumed.gameId, fixture.gameId);
+    assert.deepEqual(resumed.snapshot, saved.snapshot,
+      fixture.gameId + ' must reconstruct the exact post-action position after resume.');
+    assert.equal(resumed.actionCount, saved.actionCount);
+    assert.equal(resumed.legacyRaw, legacyRaw,
+      fixture.gameId + ' resume must leave the original legacy profile bytes unchanged.');
+    await page.evaluate(() => window.DUO.backToHub());
+  }
+
   assert.deepEqual(afterMigration.current.series, {
     kind: 'best-of', gameId: 'chess', bestOf: 3, target: 2, mode: 'bot',
     score: { p1: 1, p2: 0 }, draws: 0, completedGames: 1, round: 2,
@@ -425,7 +525,7 @@ try {
 
   assert.deepEqual(errors, [], 'DUO JavaScript errors: ' + errors.join('\n'));
   assert.deepEqual(failedAssets, [], 'DUO first-party asset failures: ' + failedAssets.join('\n'));
-  console.log('DUO 2.1 Chromium acceptance passed: all 78 games, source-owned rules audit, 14 lazy-loaded modules, legacy game-stat alias merging, history/saved-match/series/Arcade Night/daily-challenge read-back, same-origin save continuity with duo.html, invite URLs, keyboard search and phone layout.');
+  console.log('DUO 2.1 Chromium acceptance passed: all 78 games, source-owned rules audit, 14 lazy-loaded modules, legacy game-stat alias merging, Nim plus Tic-Tac-Toe/Connect Four/Chess/Go post-action save-reload-resume and malformed-snapshot preservation, same-origin save continuity with duo.html, invite URLs, keyboard search and phone layout.');
 } finally {
   await context.close();
   await browser.close();
