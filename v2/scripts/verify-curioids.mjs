@@ -8,6 +8,10 @@ const v2Root = resolve(here, '..');
 const repositoryRoot = resolve(v2Root, '..');
 const html = await readFile(resolve(repositoryRoot, 'curioids.html'), 'utf8');
 const app = await readFile(resolve(repositoryRoot, 'apps/curioids/curioids-app.js'), 'utf8');
+const collectionKeyDeclaration = app.indexOf('const EGG_COLLECTION_STORAGE_KEY = "curioid-egg-collection-v1";');
+const firstArenaLoad = app.indexOf('let state = loadState();');
+assert.ok(collectionKeyDeclaration >= 0 && firstArenaLoad >= 0 && collectionKeyDeclaration < firstArenaLoad,
+  'The website egg collection key must be initialized before the first arena state load.');
 const games = JSON.parse(await readFile(resolve(v2Root, 'src/data/experiences/games.json'), 'utf8'));
 const roles = JSON.parse(await readFile(resolve(v2Root, 'src/data/presentation-roles.json'), 'utf8'));
 const packageJson = JSON.parse(await readFile(resolve(v2Root, 'package.json'), 'utf8'));
