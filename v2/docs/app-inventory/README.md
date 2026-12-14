@@ -2,7 +2,7 @@
 
 `src/data/experiences/*.json` is the canonical primary catalogue for the 2.0 shell. `src/data/workspace-modes.json` is the canonical nested-mode registry. `src/data/categories.json` defines the six discovery categories.
 
-The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the 14 December checkpoint, 44 primary experiences have dedicated 2.1 routes; 12 remain compatibility-only or require parent-studio and feature-parity gates. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
+The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the latest 14 December checkpoint, 48 primary experiences have dedicated 2.1 routes; eight remain compatibility-only or require feature-parity gates. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
 
 Do not rename an ID, change an old route, duplicate an experience or remove a nested mode without reviewing route compatibility, storage ownership and the source application. Category placement is discovery metadata only. Primary apps are counted once. Nested modes are counted separately.
 
@@ -120,3 +120,19 @@ introduce new persistent user-data stores. Browser acceptance covers
 mutation, pause/resume, drawing, inversion, PNG export and phone layouts.
 Exact-head CI is pending.
 
+
+
+## Four parent creative studios 2.1 migration
+
+Four previously compatibility-only parent studios now have dedicated routes:
+
+- Color Lab: `/curioid/apps/color-alchemist/`
+- Composition Studio: `/curioid/apps/layout-composer/`
+- Image Lab: `/curioid/apps/texture-press/`
+- Vector Workshop: `/curioid/apps/vector-mark-studio/`
+
+All fifteen nested mode identities remain unchanged. Color Lab keeps Palette Extractor and Gradient Atlas; Composition Studio keeps Type Foundry and Poster Press; Image Lab keeps Strata Loom, Pattern Engine, Afterimage Studio, Pixel Sort Lab and Print Room; Vector Workshop keeps Shape Composer and Icon Set Studio. Each original workspace module is served from the protected creative-tools source through a scoped 2.1 host adapter.
+
+Workspace selection continues to use the original `curioid-workspace-mode-v1:<parent-id>` preference key. Color Lab retains its original palette and ChromaForge/AURA archive owners. Image Lab reads the existing `curioid-kernel-v1` asset index and blob records without writing to that database. New Image Lab imports and thumbnails use the isolated `curioid-creative-studios-v2` store; existing legacy assets are not moved, rewritten or deleted.
+
+The dedicated Chromium acceptance covers all four standalone routes, all fifteen nested modes, saved mode preferences, legacy image recovery, local image import, thumbnail creation, error capture and phone-width layouts. Application source commit `e9d1464834a6602df4ac80603f68bba42058652b` includes the implementation. Exact-head push and pull-request CI must pass before this batch is marked verified.
