@@ -107,7 +107,7 @@ try {
   } else {
     await lift.frame.locator('[data-floor="' + from + '"]').click();
     await lift.frame.waitForFunction(expected => document.querySelector('[data-lift-current]')?.textContent === String(expected).padStart(2, '0'), from, { timeout: 8000 });
-    await lift.frame.waitForFunction(() => document.querySelector('[data-lift-state]')?.textContent === 'READY');
+    await lift.frame.waitForFunction(() => document.querySelector('[data-lift-state]')?.textContent === 'PASSENGER ON BOARD');
   }
   await lift.frame.waitForFunction(() => (document.querySelector('[data-lift-message]')?.textContent || '').includes('Destination:'));
   assert.equal((await lift.frame.locator('[data-lift-request]').textContent())?.trim(),
