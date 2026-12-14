@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -9,6 +10,38 @@ const EXCLUDED_ROOT_ENTRIES = new Set([
   'README.md', '.gitignore', 'package.json', 'package-lock.json', 'release-audit.json', 'legacy-reference',
 ]);
 const EXCLUDED_FILES = new Set(['service-worker-current.js']);
+
+const EXPLICIT_FILE_RECONCILIATIONS = new Map([
+  ['apps/duo/duo-word-games.js', {
+    sourceGitBlobSha: '9762b72d27ecf62fc686389c932e1dd8f847d55c',
+    replacements: [{
+      from: "new URL('apps/audio/vocal-lexicon.js', global.document.baseURI).href",
+      to: "new URL('../../apps/audio/vocal-lexicon.js', global.document.baseURI).href",
+    }],
+  }],
+]);
+
+function gitBlobSha(bytes) {
+  return createHash('sha1')
+    .update(Buffer.from('blob ' + bytes.length + '\\0'))
+    .update(bytes)
+    .digest('hex');
+}
+
+async function matchesExplicitReconciliation(file, target, policies) {
+  const policy = policies.get(file.target);
+  if (!policy) return false;
+  const sourceBytes = await readFile(file.source);
+  if (gitBlobSha(sourceBytes) !== policy.sourceGitBlobSha) return false;
+  let expected = sourceBytes.toString('utf8');
+  for (const replacement of policy.replacements) {
+    const occurrences = expected.split(replacement.from).length - 1;
+    if (occurrences !== 1) return false;
+    expected = expected.replace(replacement.from, replacement.to);
+  }
+  const actualBytes = await readFile(target);
+  return actualBytes.equals(Buffer.from(expected, 'utf8'));
+}
 
 function assertSafeRelativePath(value, label) {
   if (typeof value !== 'string' || !value || path.isAbsolute(value)) {
@@ -85,22 +118,29 @@ export async function assembleCombinedRelease({
 
   const files = await collectLegacyFiles(legacyRoot);
   const conflicts = [];
+  const reconciledPaths = new Set();
   for (const file of files) {
     const target = path.join(destination, file.target);
     const existing = await stat(target).catch(() => null);
-    if (existing && existing.isFile() && !(await sameBytes(file.source, target))) conflicts.push(file.target);
-    else if (existing && !existing.isFile()) conflicts.push(file.target + ' (target is not a file)');
+    if (existing && existing.isFile() && !(await sameBytes(file.source, target))) {
+      if (await matchesExplicitReconciliation(file, target, explicitReconciliations)) reconciledPaths.add(file.target);
+      else conflicts.push(file.target);
+    } else if (existing && !existing.isFile()) {
+      conflicts.push(file.target + ' (target is not a file)');
+    }
   }
   if (conflicts.length) {
     throw new Error('Combined release file collisions require explicit reconciliation: ' + conflicts.join(', '));
   }
 
-  let copied = 0, identical = 0;
+  let copied = 0, identical = 0, reconciled = 0;
   for (const file of files) {
     const target = path.join(destination, file.target);
     const existing = await stat(target).catch(() => null);
     if (existing && existing.isFile()) {
-      identical++;
+      if (reconciledPaths.has(file.target)) reconciled++;
+      else if (await sameBytes(file.source, target)) identical++;
+      else throw new Error('A preflight-approved release file changed before assembly: ' + file.target);
       continue;
     }
     await mkdir(path.dirname(target), { recursive: true });

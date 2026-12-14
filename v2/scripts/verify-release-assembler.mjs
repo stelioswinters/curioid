@@ -51,6 +51,56 @@ try {
   assert.equal(await readFile(path.join(missingDist, 'index.html'), 'utf8'), '<h1>New</h1>');
   await assert.rejects(() => readFile(path.join(missingDist, 'original.html')));
 
+  const reconciledRoot = path.join(root, 'reconciled');
+  const reconciledDist = path.join(root, 'reconciled-dist');
+  const reconciledInventory = path.join(root, 'reconciled-inventory');
+  await Promise.all([mkdir(reconciledRoot), mkdir(reconciledDist), mkdir(reconciledInventory)]);
+  await Promise.all([
+    writeFile(path.join(reconciledRoot, 'index.html'), '<h1>Original</h1>'),
+    writeFile(path.join(reconciledRoot, 'apps/duo'), 'placeholder').catch(async () => {
+      await mkdir(path.join(reconciledRoot, 'apps/duo'), { recursive: true });
+      await writeFile(path.join(reconciledRoot, 'apps/duo/duo-word-games.js'), 'legacy dictionary path');
+    }),
+    writeFile(path.join(reconciledDist, 'index.html'), '<h1>New</h1>'),
+    writeFile(path.join(reconciledDist, 'service-worker-current.js'), 'new-worker'),
+    writeFile(path.join(reconciledDist, 'apps/duo/duo-word-games.js'), 'standalone dictionary path'),
+    writeFile(path.join(reconciledInventory, 'games.json'), JSON.stringify([{ id: 'duo', legacyPath: 'apps/duo/duo-word-games.js' }])),
+  ]);
+  const { createHash } = await import('node:crypto');
+  const fixtureSha = bytes => createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\\0')).update(bytes).digest('hex');
+  const reconciled = await assembleCombinedRelease({
+    legacyRoot: reconciledRoot,
+    destination: reconciledDist,
+    inventoryDirectory: reconciledInventory,
+    explicitReconciliations: new Map([['apps/duo/duo-word-games.js', {
+      sourceGitBlobSha: fixtureSha(Buffer.from('legacy dictionary path')),
+      replacements: [{ from: 'legacy', to: 'standalone' }],
+    }]]),
+  });
+  assert.equal(reconciled.reconciled, 1, 'An exact, source-verified route rewrite must be recorded as reconciled.');
+  assert.equal(await readFile(path.join(reconciledDist, 'apps/duo/duo-word-games.js'), 'utf8'), 'standalone dictionary path');
+
+  const invalidDist = path.join(root, 'invalid-reconciled-dist');
+  await mkdir(invalidDist);
+  await Promise.all([
+    writeFile(path.join(invalidDist, 'index.html'), '<h1>New</h1>'),
+    writeFile(path.join(invalidDist, 'service-worker-current.js'), 'new-worker'),
+    writeFile(path.join(invalidDist, 'apps/duo/duo-word-games.js'), 'unexpected content'),
+  ]);
+  await assert.rejects(
+    () => assembleCombinedRelease({
+      legacyRoot: reconciledRoot,
+      destination: invalidDist,
+      inventoryDirectory: reconciledInventory,
+      explicitReconciliations: new Map([['apps/duo/duo-word-games.js', {
+        sourceGitBlobSha: fixtureSha(Buffer.from('legacy dictionary path')),
+        replacements: [{ from: 'legacy', to: 'standalone' }],
+      }]]),
+    }),
+    /file collisions require explicit reconciliation/,
+    'A route collision that does not match the exact declared rewrite must still fail closed.',
+  );
+
   const conflictRoot = path.join(root, 'conflict');
   const conflictDist = path.join(root, 'conflict-dist');
   const conflictInventory = path.join(root, 'conflict-inventory');
@@ -67,7 +117,7 @@ try {
     () => assembleCombinedRelease({ legacyRoot: conflictRoot, destination: conflictDist, inventoryDirectory: conflictInventory }),
     /file collisions require explicit reconciliation/,
   );
-  console.log('Combined release assembler checks passed: original route preservation, new homepage retention, legacy worker replacement, missing-route fail-closed and collision rejection.');
+  console.log('Combined release assembler checks passed: original route preservation, exact route-specific reconciliation, new homepage retention, legacy worker replacement, missing-route fail-closed and collision rejection.');
 } finally {
   await rm(root, { recursive: true, force: true });
 }
