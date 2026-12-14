@@ -495,6 +495,11 @@ try {
   await page.locator('#soundBtn').click();
   await page.locator('#motionBtn').click();
   assert.equal(await page.evaluate(() => window.DUO.setBotDifficulty('hard')), true);
+  // Close the fixed header popover before opening the library popover below;
+  // otherwise its menu surface correctly intercepts clicks outside the header.
+  if (await headerTools.evaluate(element => element.open)) {
+    await page.locator('#headerTools > summary').click();
+  }
   const libraryOptions = page.locator('#libraryOptions');
   if (!(await libraryOptions.evaluate(element => element.open))) {
     await page.locator('#libraryOptions > summary').click();
