@@ -243,7 +243,7 @@ for (const evidence of [
   'const OS_AETHER_OPFS_MAX_FILE = 64 * 1024 * 1024;',
   'const OS_AETHER_OPFS_MAX_TOTAL = 120 * 1024 * 1024;',
   'const OS_AETHER_OPFS_MAX_FILES = 5000;',
-  'const OS_AETHER_OPFS_FILE_NAME = /^a_[a-z0-9]{1,20}_[a-z0-9]{4,12}\\.bin$/i;',
+  'const OS_AETHER_OPFS_FILE_NAME = /^a_[a-z0-9]{1,20}_[a-z0-9]{4,12}\.bin$/i;',
 ]) requireLegacyKey(legacyProjectsCore, evidence, 'Aether OPFS backup contract');
 
 
