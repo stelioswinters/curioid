@@ -43,6 +43,14 @@ try {
   assert.ok(frame, 'Curioids original game did not load from the packaged asset.');
   await frame.waitForFunction(() => Boolean(document.querySelector('#player-board')?.children.length));
   await dismissFirstVisitGuide(frame);
+  await frame.evaluate(raw => localStorage.setItem('curioid-egg-collection-v1', raw), ledgerRaw);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.querySelector('.game-frame-window iframe')?.contentDocument?.readyState === 'complete');
+  frame = page.frames().find(item => item.url().endsWith('/games/curioids.html'));
+  assert.ok(frame, 'Curioids game frame did not return after applying the seeded website collection.');
+  await frame.waitForFunction(() => Boolean(document.querySelector('#player-board')?.children.length));
+  assert.equal(await frame.evaluate(() => localStorage.getItem('curioid-egg-collection-v1')), ledgerRaw,
+    'The seeded website collection must remain unchanged in the game origin.');
   assert.equal((await page.locator('.game-frame-meta h1').textContent())?.trim(), 'Curioids: The Oddity League');
   assert.ok(await frame.locator('#tab-arena').isVisible(), 'The battle arena did not open by default.');
   assert.equal(await frame.locator('#hud-gold').count(), 1);
