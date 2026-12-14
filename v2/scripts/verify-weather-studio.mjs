@@ -31,6 +31,7 @@ assert.ok(!experience.includes('projects-core.js') && !experience.includes('proj
 assert.ok(!experience.includes(String.fromCodePoint(0x2014)));
 assert.ok(route.includes('createWeatherStudioModule') && route.includes('WEATHER_STUDIO_MANIFEST'));
 assert.ok(route.includes('data-experience-root'));
+assert.ok(route.includes('<style is:global>'), 'Runtime-injected Weather Studio modes require globally applicable namespaced styles.');
 assert.ok(!route.includes(String.fromCodePoint(0x2014)));
 assert.ok(packageJson.scripts['check:weather-studio']);
 assert.ok(packageJson.scripts['check:weather-studio-browser']);
