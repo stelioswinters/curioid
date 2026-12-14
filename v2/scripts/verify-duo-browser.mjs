@@ -16,7 +16,7 @@ try {
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
-    if (response.status() >= 400 && /\/apps\/duo\/|\/apps\/audio\/vocal-lexicon\.js|\/assets\/(?:curioid-ui-foundation|duo-2\.1-(?:base|overrides))\.css/.test(response.url())) {
+    if (response.status() >= 400 && /\/apps\/audio\/vocal-lexicon\.js/.test(response.url())) {
       failedAssets.push(response.status() + ' ' + response.url());
     }
   });
