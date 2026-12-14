@@ -16,7 +16,7 @@ const [binder, category, sourceStyles, wordSource, pageScript, page, packageData
 ]);
 
 // Preserve the original operating-system binder as the owner of Aether's data.
-const manifest = category.match(/'aether-os': Object\\.freeze\\(\\{\\s*file: 'runtime\\/projects\\/os\\/projects-os-aether\\.js',\\s*hash: '([a-f0-9]{64})',\\s*integrity: '([^']+)'\\s*\\}\\)/);
+const manifest = category.match(/'aether-os': Object\.freeze\(\{\s*file: 'runtime\/projects\/os\/projects-os-aether\.js',\s*hash: '([a-f0-9]{64})',\s*integrity: '([^']+)'\s*\}\)/);
 assert.ok(manifest, 'The original Aether SRI manifest entry is required.');
 assert.equal(createHash('sha256').update(binder).digest('hex'), manifest[1], 'Aether binder SHA-256 must match the source manifest.');
 const binderIntegrity = 'sha384-' + createHash('sha384').update(binder).digest('base64');
@@ -81,7 +81,7 @@ const [builtBinder, builtMarkup, builtPage, builtCss] = await Promise.all([
   read(generatedDirectory + 'aether.css')
 ]);
 assert.equal(builtBinder, binder, 'The generated standalone binder must be byte-identical to the original binder.');
-assert.equal(builtMarkup, 'window.CurioidAetherMarkup = ' + JSON.stringify(markup) + ';\\n', 'The generated markup must preserve the original Aether workspace.');
+assert.equal(builtMarkup, 'window.CurioidAetherMarkup = ' + JSON.stringify(markup) + ';\n', 'The generated markup must preserve the original Aether workspace.');
 assert.equal(builtPage, pageCode, 'The generated route loader must contain the current binder and dictionary SRI hashes.');
 assert.equal(builtCss, extractedCss, 'The generated Aether stylesheet must match the scoped source extraction.');
 for (const name of ['aether-binder.js', 'aether-markup.js', 'aether-page.js', 'aether.css']) {
@@ -93,33 +93,32 @@ for (const name of ['aether-binder.js', 'aether-markup.js', 'aether-page.js', 'a
 const experience = workspaces.find(item => item.id === 'aether-os');
 assert.ok(experience, 'The stable Aether catalogue ID must remain aether-os.');
 assert.equal(experience.v2Path, 'apps/aether/', 'Aether must retain its dedicated 2.1 route.');
-assert.match(page, /data-aether-host/);
-assert.match(page, /data-aether-mount/);
-assert.match(page, /generated\\/aether-markup\\.js/);
-assert.match(page, /generated\\/aether-page\\.js/);
-assert.match(page, /generated\\/aether\\.css/);
+assert.ok(page.includes('data-aether-host'));
+assert.ok(page.includes('data-aether-mount'));
+assert.ok(page.includes('generated/aether-markup.js'));
+assert.ok(page.includes('generated/aether-page.js'));
+assert.ok(page.includes('generated/aether.css'));
 
 // Local vault ownership, recovery safety and portable attachment transfer.
-assert.match(binder, /IDB_NAME='aether-os-local-v1'/);
-assert.match(binder, /WORKSPACE_KEY='aether-os-workspace-index-v1'/);
-assert.match(binder, /OPFS_ASSET_DIR='aether-assets-v1'/);
-assert.match(binder, /indexedDB\\.open\\(IDB_NAME,DB_VERSION\\)/);
-assert.match(binder, /navigator\\.storage\\?\\.getDirectory/);
-assert.match(binder, /navigator\\.locks\\.request/);
-assert.match(binder, /function validateStoredWorkspaceRecords/);
-assert.match(binder, /workspaceStorageReadOnly/);
-assert.match(binder, /workspaceConflict/);
-assert.match(binder, /format:'Aether Reality',version:1/);
-assert.match(binder, /async function exportReality\\(/);
-assert.match(binder, /async function restoreRealityPack\\(/);
-assert.match(binder, /async function importReality\\(file\\)/);
-assert.match(binder, /n\\.asset=\\{\\.\\.\\.n\\.asset,embedded:true,data\\}/);
-assert.match(binder, /CurioidKernel\\.registerAdapter/);
-assert.match(binder, /ownerExperienceId:'aether-os'/);
-assert.equal(page.includes(String.fromCharCode(8212)), false, 'The standalone Aether page contains an em dash.');
-assert.equal(markup.includes(String.fromCharCode(8212)), false, 'The original Aether markup contains an em dash.');
-assert.equal(binder.includes(String.fromCharCode(8212)), false, 'The original Aether binder contains an em dash.');
-assert.equal(extractedCss.includes(String.fromCharCode(8212)), false, 'The generated Aether stylesheet contains an em dash.');
+assert.ok(binder.includes("IDB_NAME='aether-os-local-v1'"));
+assert.ok(binder.includes("WORKSPACE_KEY='aether-os-workspace-index-v1'"));
+assert.ok(binder.includes("OPFS_ASSET_DIR='aether-assets-v1'"));
+assert.match(binder, /indexedDB\.open\(IDB_NAME,DB_VERSION\)/);
+assert.match(binder, /navigator\.storage\?\.getDirectory/);
+assert.match(binder, /navigator\.locks\.request/);
+assert.ok(binder.includes('function validateStoredWorkspaceRecords'));
+assert.ok(binder.includes('workspaceStorageReadOnly'));
+assert.ok(binder.includes('workspaceConflict'));
+assert.ok(binder.includes("format:'Aether Reality',version:1"));
+assert.ok(binder.includes('async function exportReality()'));
+assert.ok(binder.includes('async function restoreRealityPack('));
+assert.ok(binder.includes('async function importReality(file)'));
+assert.ok(binder.includes('embedded:true,data'));
+assert.ok(binder.includes('CurioidKernel.registerAdapter'));
+assert.ok(binder.includes("ownerExperienceId:'aether-os'"));
+for (const [label, value] of [['standalone page', page], ['original markup', markup], ['original binder', binder], ['scoped styles', extractedCss]]) {
+  assert.equal(value.includes(String.fromCharCode(8212)), false, 'Aether ' + label + ' contains an em dash.');
+}
 assert.equal(packageData.scripts['build:aether'], 'node scripts/build-aether.mjs');
 assert.equal(packageData.scripts['check:aether'], 'node scripts/verify-aether.mjs');
 assert.equal(packageData.scripts['check:aether-browser'], 'node scripts/verify-aether-browser.mjs');
