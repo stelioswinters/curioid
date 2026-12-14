@@ -42,7 +42,12 @@ export function createWeatherStudioModule(): ExperienceModule {
       const status = root.querySelector<HTMLElement>('[data-ws-status]');
       if (!tabs || !panel || !status) throw new Error('Weather Studio is missing its workspace navigation or panel.');
 
-      let mode: Mode = root.dataset.defaultMode === 'pixel-weather' ? 'pixel-weather' : 'velvet-weather';
+      // Static builds cannot evaluate query strings at request time. Read the
+      // direct nested-mode link in the browser so ?mode=pixel-weather works
+      // on the published static route as well as local development.
+      const requestedMode = new URLSearchParams(window.location.search).get('mode');
+      const initialMode = requestedMode || root.dataset.defaultMode || '';
+      let mode: Mode = initialMode === 'pixel-weather' ? 'pixel-weather' : 'velvet-weather';
       let disposed = false;
       let suspended = false;
       let frame = 0;
