@@ -2,7 +2,7 @@
 
 `src/data/experiences/*.json` is the canonical primary catalogue for the 2.0 shell. `src/data/workspace-modes.json` is the canonical nested-mode registry. `src/data/categories.json` defines the six discovery categories.
 
-The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the latest 14 December checkpoint, 48 primary experiences have dedicated 2.1 routes; eight remain compatibility-only or require feature-parity gates. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
+The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the latest 14 December checkpoint, 49 primary experiences have dedicated 2.1 routes; seven remain compatibility-only or require feature-parity gates. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
 
 Do not rename an ID, change an old route, duplicate an experience or remove a nested mode without reviewing route compatibility, storage ownership and the source application. Category placement is discovery metadata only. Primary apps are counted once. Nested modes are counted separately.
 
@@ -136,3 +136,18 @@ All fifteen nested mode identities remain unchanged. Color Lab keeps Palette Ext
 Workspace selection continues to use the original `curioid-workspace-mode-v1:<parent-id>` preference key. Color Lab retains its original palette and ChromaForge/AURA archive owners. Image Lab reads the existing `curioid-kernel-v1` asset index and blob records without writing to that database. New Image Lab imports and thumbnails use the isolated `curioid-creative-studios-v2` store; existing legacy assets are not moved, rewritten or deleted.
 
 The dedicated Chromium acceptance covers all four standalone routes, all fifteen nested modes, saved mode preferences, legacy image recovery, local image import, thumbnail creation, error capture and phone-width layouts. Application source commit `e9d1464834a6602df4ac80603f68bba42058652b` includes the implementation. Exact-head push and pull-request CI must pass before this batch is marked verified.
+
+
+## Remaining route ownership gaps
+
+The canonical catalogue audit finds seven entries without a registered standalone `v2Path`:
+
+- `duo`: the main 75-game collection still launches through its established route; the existing DUO Side Room is a separate Field Notes-linked experience, not a replacement for the main games collection.
+- `food-alchemy`: Food Foundry already has a 2.1 feature-preview page at `/curioid/apps/food-foundry/`; the canonical catalogue entry still needs route ownership and release-readiness reconciliation.
+- `throat-lab`: the established THROAT route and its Echonoise/Lexicon handoff remain compatibility paths pending standalone 2.1 ownership.
+- `aether-os`: its 2.1 standalone or hosted placement still needs to be resolved against the Sandbox/creative-workspace architecture.
+- `espen-pro`: a 2.1 page exists at `/curioid/apps/espen-pro/`, but the catalogue still points to the established `espen-pro.html` path. Preserve top-level browser capture permissions when registering it.
+- `devtoys` (GLITCHYARD): the established Applications and Tools document route remains; standalone versus Sandbox placement is still pending.
+- `sandbox-os`: intentionally hosted within Doors98. Keep its explicit host mapping and do not create a second desktop shell.
+
+Food Foundry and Espen Pro are the first route-ownership candidates because their 2.1 page files already exist. Verify feature readiness and required browser permissions before registering them as dedicated 2.1 routes. Sandbox remains a hosted workspace, not a separate route migration.
