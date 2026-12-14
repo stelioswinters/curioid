@@ -1,3 +1,11 @@
+const foodCatalogue = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../src/data/experiences/games.json', import.meta.url), 'utf8'));
+const foodFoundryEntry = foodCatalogue.find(item => item.id === 'food-alchemy');
+assert.equal(foodFoundryEntry?.v2Path, 'apps/food-foundry/', 'The existing Food Foundry 2.1 preview must be discoverable under its stable ID.');
+const foodFoundryPage = await (await import('node:fs/promises')).readFile(new URL('../src/pages/apps/food-foundry/index.astro', import.meta.url), 'utf8');
+assert.match(foodFoundryPage, /PRIVATE FEATURE PREVIEW/, 'Food Foundry must remain visibly labelled as a private feature preview.');
+assert.match(foodFoundryPage, /Open established edition/, 'The original Food Foundry edition must remain available as a compatibility path.');
+assert.equal(FOOD_FOUNDRY_INGREDIENT_COUNT, 141, 'The 141-ingredient discovery set must remain intact.');
+assert.equal(FOOD_FOUNDRY_RECIPE_COUNT, 259, 'The 259 authored recipe pair set must remain intact.');
 import assert from 'node:assert/strict';
 import {
   FOOD_FOUNDRY_LEGACY_KEYS,

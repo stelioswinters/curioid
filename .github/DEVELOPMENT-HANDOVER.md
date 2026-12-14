@@ -959,3 +959,21 @@ Route coverage is now **51/56** primary experiences. Five ownership or acceptanc
 
 **Exact-head CI:** pending. The GLITCHYARD and THROAT changes must be accepted only after the static build and both route browser checks pass on the same candidate commit.
 PR #56 remains open and unmerged. `main` and the live site are unchanged. No deployment, hosting, DNS or visitor-data operations were performed.
+
+## 28. Food Foundry 2.1 preview route checkpoint: 14 December 2026
+
+**Stable experience ID:** `food-alchemy`
+**2.1 route:** `/curioid/apps/food-foundry/`
+**Legacy route retained:** `/curioid/original.html#curioid=food-alchemy`
+**Status:** registered private feature preview; human balance/enjoyment acceptance remains open.
+
+The existing 2.1 Food Foundry page is now reachable from the canonical Games catalogue without changing its stable identity. It remains visibly labelled as a private feature preview and keeps the established edition link available. The 2.1 build includes the 141-ingredient Discovery Lab, 259 authored recipe pairs, the six-service Expedition, Cookbook, Kitchen Market, Journal, Shopping List, timer, Trashcan, personal settings and portable recovery import/export.
+
+Migration preserves the exact legacy localStorage source values as read-only data. Cookbook, Expedition, preferences and the restore journal remain separated within the `food-alchemy/workspace` owner namespace. The source and Chromium acceptance cover legacy-source preservation, desktop preference import, discovery, authored recipes and search, trash recovery, Expedition rewards, portable backup validation, interrupted-restore recovery and phone layout.
+
+The earlier route-ownership hold is superseded by this checkpoint. The preview is registered and can be evaluated through the 2.1 catalogue, but this is not final product acceptance. Human balance and enjoyment playtesting remains the outstanding Food Foundry gate.
+
+Route coverage is now **52/56** primary experiences. Four route ownership or parity decisions remain: DUO full 75-game parity, Aether architecture and workspace/attachment migration, Espen Pro editor and top-level capture parity, and Sandbox hosting inside Doors98.
+
+**Exact-head CI:** pending on the updated 14 December source head. Require both push and PR workflows, including Food Foundry and the full app regression suite, before marking this checkpoint CI-verified.
+PR #56 remains open and unmerged. `main` and the live site are unchanged. No deployment, hosting, DNS or visitor-data operations were performed.

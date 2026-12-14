@@ -31,7 +31,8 @@
     "description": "An open-ended ingredient discovery game with optional six-service Expeditions.",
     "category": "games",
     "icon": "✦",
-    "featured": true
+    "featured": true,
+    "v2Path": "apps/food-foundry/"
   },
   {
     "id": "moth-census",

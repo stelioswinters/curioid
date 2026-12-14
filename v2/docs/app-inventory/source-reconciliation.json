@@ -259,7 +259,8 @@
     "Exact application source head 632bed40a1edad5e0565bd5558bb702e42f9cbb7 passed both full 64-step push and pull-request workflows. These include the Audio & Music/LISTEN taxonomy, Basic/Expert homepage disclosure, 16-item four-per-turn carousel, presentation-role/Sandbox module contracts, Dark Looper, Sound Garden, STRATUM V, Spark Palace and the existing app suite.",
     "14 December 2026: 44 of 56 primary experiences now have dedicated 2.1 routes. HYPNOGRAFT and eight source-backed small experiences were added in the latest migration batches; exact-head CI is pending. The next scoped target is Weather Studio (Velvet Weather with Pixel Weather nested mode).",
     "14 December 2026: GLITCHYARD (devtoys) gains a standalone 2.1 route at apps/glitchyard/. The original 39-tool source remains unchanged and is packaged from apps/creative/glitchyard-app.js. Exact-head browser CI is pending.",
-    "14 December 2026: THROAT gains a standalone 2.1 route while retaining the legacy URL and Echonoise's shared read-only pronunciation owner. The 2.1 browser check covers phrase handoff, lexicon loading and mobile layout."
+    "14 December 2026: THROAT gains a standalone 2.1 route while retaining the legacy URL and Echonoise's shared read-only pronunciation owner. The 2.1 browser check covers phrase handoff, lexicon loading and mobile layout.",
+    "14 December 2026: Food Foundry's existing 2.1 private preview is now registered under the stable food-alchemy catalogue ID at apps/food-foundry/. The original edition remains available. The feature and migration browser suite is wired into CI; human balance/enjoyment review remains an explicit release gate."
   ],
   "additions": [
     {
@@ -906,6 +907,35 @@
         "v2/scripts/verify-throat-integration.mjs",
         "v2/scripts/verify-throat-browser.mjs"
       ]
+    },
+    "food-alchemy": {
+      "status": "preview-route-implemented-pending-human-balance-review",
+      "stableId": "food-alchemy",
+      "route": "apps/food-foundry/",
+      "legacyRoute": "original.html#curioid=food-alchemy",
+      "title": "Food Foundry 2.1 private feature preview",
+      "ingredientCount": 141,
+      "authoredRecipePairs": 259,
+      "expeditionMode": "Six seeded services; temporary Service Coins remain separate from permanent Kitchen Market Flavor.",
+      "storageOwner": "food-alchemy/workspace",
+      "legacyStorage": "Exact legacy localStorage keys remain read-only migration sources.",
+      "featureSet": [
+        "Discovery Lab",
+        "Cookbook",
+        "Pantry",
+        "Kitchen Market",
+        "Expedition",
+        "Journal",
+        "Shopping List",
+        "Kitchen Timer",
+        "Trashcan",
+        "portable backup and restore"
+      ],
+      "verification": [
+        "v2/scripts/verify-food-foundry.mjs",
+        "v2/scripts/verify-food-foundry-browser.mjs"
+      ],
+      "releaseGate": "Human balance and enjoyment playtesting remains required before final acceptance."
     }
   },
   "retiredFromActiveCatalogue": [
@@ -962,12 +992,13 @@
   ],
   "routeCoverage": {
     "primaryExperiences": 56,
-    "dedicatedRoutes": 51,
-    "remainingWithoutDedicatedRoutes": 5,
+    "dedicatedRoutes": 52,
+    "remainingWithoutDedicatedRoutes": 4,
     "lastUpdated": "2026-12-14",
     "addedExperiences": [
       "devtoys",
-      "throat-lab"
+      "throat-lab",
+      "food-alchemy"
     ]
   }
 }

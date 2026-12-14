@@ -2,7 +2,7 @@
 
 `src/data/experiences/*.json` is the canonical primary catalogue for the 2.0 shell. `src/data/workspace-modes.json` is the canonical nested-mode registry. `src/data/categories.json` defines the six discovery categories.
 
-The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the 14 December GLITCHYARD checkpoint, 51 primary experiences have dedicated 2.1 routes; five remain compatibility-only or require feature-parity gates. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
+The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the 14 December checkpoint, 52 primary experiences have registered 2.1 routes, including the Food Foundry private preview; four remain without standalone route ownership or intentionally stay hosted. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
 
 Do not rename an ID, change an old route, duplicate an experience or remove a nested mode without reviewing route compatibility, storage ownership and the source application. Category placement is discovery metadata only. Primary apps are counted once. Nested modes are counted separately.
 
@@ -151,6 +151,13 @@ THROAT now has a standalone `/curioid/apps/throat-lab/` route under its existing
 
 The new browser acceptance checks phrase handoff, shared lexicon loading, read-only Echonoise overrides and phone width. The original browser test still covers audio startup recovery, recording and WAV export.
 
+## Food Foundry 2.1 preview route
+
+Food Foundry is now registered in the canonical Games catalogue under its unchanged stable ID `food-alchemy`, at `/curioid/apps/food-foundry/`. The page remains visibly labelled **PRIVATE FEATURE PREVIEW** and retains the original `original.html#curioid=food-alchemy` edition link.
+
+The route exposes the existing 141-ingredient Discovery Lab, 259 authored recipe pairs, six-service Expedition, Cookbook, Kitchen Market, Journal, Shopping List, timer, Trashcan, local preferences and portable recovery import/export. Legacy localStorage values remain read-only migration sources; new Cookbook, Expedition, preferences and restore-journal data stay inside the `food-alchemy/workspace` owner namespace.
+
+The source-contract and Chromium browser suites exercise legacy data preservation, desktop settings, discovery, authored recipes, recipe search, trash recovery, separate Expedition rewards, backup validation, interrupted-restore recovery and phone layout. The remaining release gate is human balance and enjoyment playtesting. Route registration is not a declaration of final release acceptance.
 ## Remaining route ownership gaps
 
 The canonical catalogue audit finds seven entries without a registered standalone `v2Path`:
