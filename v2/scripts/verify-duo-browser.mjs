@@ -192,6 +192,63 @@ try {
     'A rejected resume must clear the failed game instance without clearing its saved match.');
   assert.equal(rejectedResumeRecovery.legacyRaw, legacyRaw,
     'Rejected resume recovery must leave the legacy profile source untouched.');
+
+  // Exercise an actual post-move save across a browser restart and resume.
+  // This uses only the synthetic profile and never touches visitor-owned files.
+  await page.evaluate(() => window.DUO.setMode('local'));
+  assert.equal(await page.evaluate(() => window.DUO.openGame('nim', { seed: 808 })), true,
+    'The synthetic Nim save fixture must mount in same-screen mode.');
+  const playedSnapshot = await page.evaluate(() => {
+    const actor = window.__DUO_TEST__?.activeInstance?.firstPlayer;
+    const accepted = window.__DUO_TEST__?.applyAction({ pile: 0, take: 1 }, actor);
+    const profile = JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}');
+    return {
+      actor,
+      accepted,
+      savedMatch: profile.savedMatch,
+      legacyRaw: localStorage.getItem('duo-ultra-v2'),
+    };
+  });
+  assert.equal(playedSnapshot.accepted, true, 'A legal post-move Nim action must be accepted.');
+  assert.deepEqual(playedSnapshot.savedMatch?.snapshot, {
+    piles: [2, 4, 5],
+    turn: 3 - playedSnapshot.actor,
+    over: false,
+    moveNo: 1,
+    tokensTaken: 1,
+  }, 'The profile must store the exact post-action game position, not the initial board.');
+  assert.equal(playedSnapshot.savedMatch?.gameId, 'nim');
+  assert.equal(playedSnapshot.savedMatch?.mode, 'local');
+  assert.equal(playedSnapshot.savedMatch?.actionCount, 1);
+  assert.equal(playedSnapshot.legacyRaw, legacyRaw,
+    'The post-action save must not alter the original legacy profile bytes.');
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.DUO?.games?.length === 78
+    && window.DUO?.state?.hasSavedMatch === true, null, { timeout: 15000 });
+  const persistedSnapshot = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}').savedMatch
+  );
+  assert.deepEqual(persistedSnapshot, playedSnapshot.savedMatch,
+    'A page reload must preserve the exact post-action DUO snapshot and metadata.');
+  assert.equal(await page.evaluate(() => window.DUO.resumeSavedMatch()), undefined);
+  await page.waitForFunction(() => window.DUO?.state?.activeGame === 'nim'
+    && window.__DUO_TEST__?.activeInstance?.getSnapshot?.()?.moveNo === 1,
+    null, { timeout: 15000 });
+  const resumedSnapshot = await page.evaluate(() => ({
+    game: window.DUO.state.activeGame,
+    snapshot: window.__DUO_TEST__.activeInstance.getSnapshot(),
+    savedMatch: window.__DUO_TEST__.savedMatch,
+    legacyRaw: localStorage.getItem('duo-ultra-v2'),
+  }));
+  assert.equal(resumedSnapshot.game, 'nim');
+  assert.deepEqual(resumedSnapshot.snapshot, playedSnapshot.savedMatch.snapshot,
+    'Resuming after reload must restore the exact post-action position.');
+  assert.deepEqual(resumedSnapshot.savedMatch, playedSnapshot.savedMatch,
+    'Successful resume must preserve the recovered match and its action count.');
+  assert.equal(resumedSnapshot.legacyRaw, legacyRaw,
+    'Post-action persistence and resume must leave the original legacy profile unchanged.');
+  await page.evaluate(() => window.DUO.backToHub());
   assert.deepEqual(afterMigration.current.series, {
     kind: 'best-of', gameId: 'chess', bestOf: 3, target: 2, mode: 'bot',
     score: { p1: 1, p2: 0 }, draws: 0, completedGames: 1, round: 2,
