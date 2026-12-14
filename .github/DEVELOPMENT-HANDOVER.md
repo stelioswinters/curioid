@@ -878,3 +878,20 @@ Next priority after CI: reconcile the remaining eight missing route IDs against 
 The active Blueprint 2.4 and Roadmap 6.3 Library copies were not discoverable in the accessible Library listing or semantic search. The 10 December roadmap backup remains historical and is not substituted. No reconstructed Blueprint or Roadmap has been created. This repository handover is the active implementation record until the current Library documents are restored and synchronized.
 
 PR #56 remains open and unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, live-site modification, hosting change or production deployment has been performed.
+
+
+### Canonical seven-route ownership audit
+
+The 14 December catalogue now has 49 entries with standalone `v2Path` declarations out of 56 primary experiences. Seven entries remain without standalone paths:
+
+1. `duo`: the full 75-game collection still uses its established route. DUO Side Room is a Field Notes-linked story route, not the main collection.
+2. `food-alchemy` (Food Foundry): an existing 2.1 preview page is at `apps/food-foundry/`. Reconcile preview readiness and attach it to the canonical catalogue only when the feature state is appropriate.
+3. `throat-lab`: the legacy THROAT route and Echonoise/Lexicon handoff remain; resolve whether the 2.1 entry should be a standalone view or a hosted audio mode.
+4. `aether-os`: decide its standalone or hosted placement against the decomposed Sandbox/creative-workspace architecture.
+5. `espen-pro`: an existing 2.1 page is at `apps/espen-pro/`, while the catalogue still points to `espen-pro.html`. Preserve the top-level browsing context required for screen and camera capture.
+6. `devtoys` (GLITCHYARD): the established Applications and Tools document route remains; resolve standalone versus Sandbox placement.
+7. `sandbox-os`: intentionally hosted within Doors98. Preserve its explicit host mapping; do not create an additional operating-system shell.
+
+Food Foundry and Espen Pro are the first route-ownership candidates because their 2.1 page files already exist. Verify feature readiness, user-data continuity and browser permissions before registering them as dedicated 2.1 routes. The count of 49 is based on the canonical standalone `v2Path` declarations, not the number of page files in the route tree.
+
+Browser acceptance setup was corrected in commit `92805d83bb306920c31fbf5c6b318e85ffce7596` to open Image Lab's intentionally collapsed asset shelf before exercising asset inspection, thumbnail creation and import. The application source commit remains `e9d1464834a6602df4ac80603f68bba42058652b`.
