@@ -5,7 +5,8 @@
     "description": "A calm workspace to collect notes, links and files, then connect ideas into a visual map",
     "category": "creative-workspaces",
     "icon": "⌘",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/aether/"
   },
   {
     "id": "contact-sheet",
