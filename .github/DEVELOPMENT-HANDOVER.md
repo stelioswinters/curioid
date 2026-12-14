@@ -1093,3 +1093,34 @@ a structurally valid but game-invalid snapshot fails restoration; then add
 mid-game snapshot validation.
 
 No merge, deployment, DNS/hosting change or visitor-data operation occurred.
+
+
+## 33. Image Lab nested modules missing from standalone package — 14 December 2026
+
+Failure evidence: push #49339508666 and PR #49339531339 both passed the first
+66 checks on commit 1ed56bf, including source/build and the all-78-game DUO
+browser test, then failed at Creative Studios step 67. The missing mode was
+strata-loom; its stage reported workspace mode strata-loom is not available
+in this package.
+
+The nested tool implementations already exist in preserved source bundles:
+strata-loom and afterimage-studio are registered by
+runtime/projects/categories/projects-category-digital-art.js, while
+pattern-engine is registered by
+runtime/projects/categories/projects-category-web-experiments.js. The
+isolated Creative Studios build previously shipped only the creative-tools
+category bundle. The package now includes both auxiliary original category
+bundles, checks their pinned Git blob hashes, loads them after the standalone
+runtime and before the creative-tools bundle, and selectively registers only
+those three Image Lab child modes. The CSS extraction scans the bundled
+source categories too, preserving the original styles for these tools.
+
+All original category sources and storage/data ownership remain unchanged.
+The next exact-head push and pull-request workflows must pass the full
+Creative Studios browser matrix (all fifteen modes, legacy image asset
+inspection/thumbnail, local import and desktop/phone layouts).
+
+Next code priority after CI: preserve DUO saved-match records after a rejected
+game-specific snapshot, then add mid-game snapshot round-trip coverage.
+Human and physical-device tests, separate-device network adversity, security,
+rollback and production release authorization remain open. No merge or deploy.

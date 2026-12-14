@@ -47,6 +47,7 @@ assert.ok(runtime.includes('CurioidSpeech:Object.freeze({createQueue:createSpeec
   'Standalone Creative Studios must export the local lifecycle-managed speech queue.');
 assert.ok(runtime.includes('CurioidProjects:projects'));
 assert.match(runtime, /const palettes = \{/);
+assert.ok(runtime.includes('standaloneCategoryModes'));
 assert.ok(runtime.includes('siteMotionEnabled, palettes, curioidWorkspaceMarkup'),
   'The standalone runtime must expose the original shared palette registry to the protected category bundle.');
 for (const paletteName of ['mineral','bruise','dusk','sterile','signal','deep','ultraviolet','toxic','infrared','archive','abyss','candy','oxidized','lunar','fever','sediment']) {
@@ -62,12 +63,22 @@ assert.match(runtime, /createObjectStore\('artifacts'/);
 assert.match(runtime, /palette-extractor|CurioidProjects/);
 assert.ok(!runtime.includes('\u2014'), 'Em dash found in studio runtime.');
 const pkg = resolve(root, 'public/games/creative-studios');
-for (const name of ['index.html','creative-studios.css','creative-studios-runtime.js','creative-studios-start.js','legacy-category.js','vocal-lexicon.js','data/audio/vocal-lexicon-data.json']) assert.ok((await stat(resolve(pkg,name))).isFile(), 'Missing packaged asset ' + name);
+for (const name of ['index.html','creative-studios.css','creative-studios-runtime.js','creative-studios-start.js','legacy-category.js','digital-art-category.js','web-experiments-category.js','vocal-lexicon.js','data/audio/vocal-lexicon-data.json']) assert.ok((await stat(resolve(pkg,name))).isFile(), 'Missing packaged asset ' + name);
 const bundled = await readFile(resolve(pkg,'legacy-category.js'),'utf8');
+const digitalArt = await readFile(resolve(pkg,'digital-art-category.js'),'utf8');
+const webExperiments = await readFile(resolve(pkg,'web-experiments-category.js'),'utf8');
 const lexicon = await readFile(resolve(pkg,'vocal-lexicon.js'),'utf8');
 const css = await readFile(resolve(pkg,'creative-studios.css'),'utf8');
 assert.ok(!bundled.includes('\u2014')&&!lexicon.includes('\u2014')&&!css.includes('\u2014'), 'Em dash found in packaged studio assets.');
+assert.ok(!digitalArt.includes('\\u2014')&&!webExperiments.includes('\\u2014'), 'Em dash found in auxiliary packaged category assets.');
 assert.match(bundled,/registerCategory\("creative-tools"/);
+assert.match(digitalArt,/registerCategory\("digital-art"/);
+assert.match(webExperiments,/registerCategory\("web-experiments"/);
+assert.match(digitalArt,/"strata-loom"\s*:/);
+assert.match(digitalArt,/"afterimage-studio"\s*:/);
+assert.match(webExperiments,/"pattern-engine"\s*:/);
+assert.ok(runtime.includes("'digital-art':new Set(['strata-loom','afterimage-studio'])"));
+assert.ok(runtime.includes("'web-experiments':new Set(['pattern-engine'])"));
 assert.match(bundled,/\bpalettes\[palKey\]/,'Poster Press must retain its shared palette dependency.');
 assert.match(bundled,/imageLabAssetShelfMarkup/);
 assert.match(runtime,/prefers-reduced-motion/);

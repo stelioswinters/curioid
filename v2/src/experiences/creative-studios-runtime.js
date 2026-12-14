@@ -562,10 +562,18 @@
     };
   }
 
+  const standaloneCategoryModes=Object.freeze({
+    'digital-art':new Set(['strata-loom','afterimage-studio']),
+    'web-experiments':new Set(['pattern-engine'])
+  });
   const projects={
     registerCategory(category,entries){
-      if(category!=='creative-tools')return;
-      for(const [id,pair] of Object.entries(entries||{}))if(Array.isArray(pair)&&pair.length===2)modules.set(id,pair);
+      const allowed=standaloneCategoryModes[category]||null;
+      if(category!=='creative-tools'&&!allowed)return;
+      for(const [id,pair] of Object.entries(entries||{})){
+        if(allowed&&!allowed.has(id))continue;
+        if(Array.isArray(pair)&&pair.length===2&&typeof pair[0]==='function'&&typeof pair[1]==='function')modules.set(id,pair);
+      }
     },
     async mountWorkspaceMode(id,stage,api={},suppliedModule=null){
       const pair=suppliedModule||modules.get(String(id));

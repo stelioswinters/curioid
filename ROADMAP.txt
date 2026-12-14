@@ -443,3 +443,42 @@ Next priority after CI: fix DUO failed-resume snapshot data loss; add action
 state round-trip coverage; then continue remaining migration, physical-device,
 human, accessibility, security, rollback, authorization and release gates.
 No merge, production deployment, hosting, DNS or visitor-data changes.
+
+
+## SESSION CHECKPOINT — 14 DECEMBER 2026: IMAGE LAB NESTED MODULES
+---------------------------------------------------------------------
+Implementation parent: 1ed56bf2843056338ec3f9881849a6a10c4fde2b
+Branch: rebuild/curioid-2.0-foundation; PR #56 open/unmerged.
+
+Exact-head push #49339508666 and PR #49339531339 passed all checks through
+the 66 pre-Creative-Studio gates, including the full 78-game DUO profile test,
+then failed at step 67. The palette table issue identified and fixed in the
+previous checkpoint is resolved: the failure moved on to the Image Lab
+strata-loom tab with workspace mode strata-loom is not available in this
+package. The browser acceptance also covers pattern-engine and
+afterimage-studio as Image Lab nested tools.
+
+These are not missing/new mock tools: their preserved implementations live in
+the existing projects-category-digital-art.js (strata-loom, afterimage-studio)
+and projects-category-web-experiments.js (pattern-engine). The isolated
+package previously bundled only the creative-tools category, so its module
+map did not include these nested workspace dependencies. This batch packages
+the two original category bundles, validates their protected source hashes,
+loads them before the creative-tools bundle, and selectively registers only
+the three Image Lab mode IDs. The full CSS class scan now includes all three
+source bundles. Original source category files are copied verbatim except the
+existing package-level em dash normalization; no source app data or storage
+owners are changed.
+
+New browser acceptance is required for this source head. Earlier exact-head
+Creative Studios errors: tabs selector on e76a2cf; wrong regression assertion
+on 5e8491d; stale assertion on a1539f; missing palette dependency on 1ed56bf;
+current 1ed56bf step 67 then failed at the unbundled strata-loom mode. Do not
+mark Creative Studios done until all fifteen mode IDs, asset imports, image
+thumbnails and desktop/phone acceptance pass.
+
+Next priority after CI: DUO saved-match restore rejection must preserve the
+legacy match rather than deleting it; then expand post-action snapshot
+round-trip coverage. Physical second-device network tests, human sign-off,
+security/privacy review, rollback, production authorization and release
+remain separate open gates. No merge or deployment.
