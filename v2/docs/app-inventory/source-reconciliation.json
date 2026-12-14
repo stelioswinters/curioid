@@ -257,7 +257,8 @@
     "Moth Census 2.1 standalone route and Contact Sheet 2.1 standalone route are implemented and verified in exact-head 55-step push and PR workflows on 85d5268749d189693e1306f414ea053acfd7b688. Original IDs/routes remain preserved; Moth's legacy score is read-only and Contact Sheet files remain local-only.",
     "Pale Canopy is the seventh user-uploaded standalone game. Its 2.1 route is a self-contained game asset with preserved pale_canopy_save_v10 local progress, pre-import/reset backup, cross-tab conflict protection and accessible touch/keyboard controls.",
     "Exact application source head 632bed40a1edad5e0565bd5558bb702e42f9cbb7 passed both full 64-step push and pull-request workflows. These include the Audio & Music/LISTEN taxonomy, Basic/Expert homepage disclosure, 16-item four-per-turn carousel, presentation-role/Sandbox module contracts, Dark Looper, Sound Garden, STRATUM V, Spark Palace and the existing app suite.",
-    "14 December 2026: 44 of 56 primary experiences now have dedicated 2.1 routes. HYPNOGRAFT and eight source-backed small experiences were added in the latest migration batches; exact-head CI is pending. The next scoped target is Weather Studio (Velvet Weather with Pixel Weather nested mode)."
+    "14 December 2026: 44 of 56 primary experiences now have dedicated 2.1 routes. HYPNOGRAFT and eight source-backed small experiences were added in the latest migration batches; exact-head CI is pending. The next scoped target is Weather Studio (Velvet Weather with Pixel Weather nested mode).",
+    "14 December 2026: GLITCHYARD (devtoys) gains a standalone 2.1 route at apps/glitchyard/. The original 39-tool source remains unchanged and is packaged from apps/creative/glitchyard-app.js. Exact-head browser CI is pending."
   ],
   "additions": [
     {
@@ -871,6 +872,21 @@
         "persistence": "Original local and session behavior is retained. The migration introduces no new persistent user-data store."
       },
       "acceptance": "All three original vector modes; SVG and PNG export; copy fallback; keyboard mode navigation; responsive vector stage."
+    },
+    "devtoys": {
+      "status": "implemented-pending-exact-head-ci",
+      "source": "v0.1.628",
+      "sourceFile": "apps/creative/glitchyard-app.js",
+      "stableId": "devtoys",
+      "route": "apps/glitchyard/",
+      "toolCount": 39,
+      "originalRoute": "applications-tools-apps.html#devtoys",
+      "storage": "Browser-local processing only; no persistent input store.",
+      "build": "v2/scripts/build-glitchyard.mjs",
+      "verification": [
+        "v2/scripts/verify-glitchyard.mjs",
+        "v2/scripts/verify-glitchyard-browser.mjs"
+      ]
     }
   },
   "retiredFromActiveCatalogue": [
@@ -927,10 +943,9 @@
   ],
   "routeCoverage": {
     "primaryExperiences": 56,
-    "dedicated2_1Routes": 49,
-    "remainingWithoutDedicatedRoute": 7,
-    "workspaceModes": 15,
-    "implementationHead": "e9d1464834a6602df4ac80603f68bba42058652b",
-    "verification": "Four parent creative studios have dedicated implementations and browser acceptance. Seven catalogue entries still lack a registered standalone v2Path; Sandbox remains intentionally hosted inside Doors98. Exact-head push and pull-request workflows are pending."
+    "dedicatedRoutes": 50,
+    "remainingWithoutDedicatedRoutes": 6,
+    "lastUpdated": "2026-12-14",
+    "addedExperience": "devtoys"
   }
 }

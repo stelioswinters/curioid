@@ -285,6 +285,10 @@ jobs:
         working-directory: v2
         timeout-minutes: 8
         run: npm run check:creative-studios-browser
+      - name: Exercise the complete 39-tool GLITCHYARD workbench in Chromium
+        working-directory: v2
+        timeout-minutes: 5
+        run: npm run check:glitchyard-browser
       - name: Exercise the Espen Pro top-level editor and local project persistence
         working-directory: v2
         timeout-minutes: 5

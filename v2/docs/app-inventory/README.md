@@ -2,7 +2,7 @@
 
 `src/data/experiences/*.json` is the canonical primary catalogue for the 2.0 shell. `src/data/workspace-modes.json` is the canonical nested-mode registry. `src/data/categories.json` defines the six discovery categories.
 
-The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the latest 14 December checkpoint, 49 primary experiences have dedicated 2.1 routes; seven remain compatibility-only or require feature-parity gates. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
+The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the 14 December GLITCHYARD checkpoint, 50 primary experiences have dedicated 2.1 routes; six remain compatibility-only or require feature-parity gates. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
 
 Do not rename an ID, change an old route, duplicate an experience or remove a nested mode without reviewing route compatibility, storage ownership and the source application. Category placement is discovery metadata only. Primary apps are counted once. Nested modes are counted separately.
 
@@ -138,6 +138,13 @@ Workspace selection continues to use the original `curioid-workspace-mode-v1:<pa
 The dedicated Chromium acceptance covers all four standalone routes, all fifteen nested modes, saved mode preferences, legacy image recovery, local image import, thumbnail creation, error capture and phone-width layouts. Application source commit `e9d1464834a6602df4ac80603f68bba42058652b` includes the implementation. Exact-head push and pull-request CI must pass before this batch is marked verified.
 
 
+## GLITCHYARD 2.1 migration
+
+GLITCHYARD now has a dedicated standalone route at `/curioid/apps/glitchyard/` under its unchanged stable ID `devtoys`. The complete original 39-tool workbench is served from the protected `apps/creative/glitchyard-app.js` source, copied into the 2.1 static build without changing its implementation. Formatting, conversion, inspection, testing, generation, recipe building and local file tools remain available.
+
+The app remains browser-local: no account, remote API, third-party CDN, uploaded input or persistent input store is introduced. Its original `applications-tools-apps.html#devtoys` route remains available as a compatibility fallback. The page has a responsive desktop layout, a compact phone navigation layout, reduced-motion handling and explicit load-error recovery.
+
+The dedicated source contract and Chromium acceptance are wired into the foundation workflow. This migration is implemented but must not be labelled CI-verified until both exact-head push and pull-request workflows pass.
 ## Remaining route ownership gaps
 
 The canonical catalogue audit finds seven entries without a registered standalone `v2Path`:
@@ -147,7 +154,6 @@ The canonical catalogue audit finds seven entries without a registered standalon
 - `throat-lab`: the established THROAT route and its Echonoise/Lexicon handoff remain compatibility paths pending standalone 2.1 ownership.
 - `aether-os`: its 2.1 standalone or hosted placement still needs to be resolved against the Sandbox/creative-workspace architecture.
 - `espen-pro`: a 2.1 page exists at `/curioid/apps/espen-pro/`, but the catalogue still points to the established `espen-pro.html` path. Preserve top-level browser capture permissions when registering it.
-- `devtoys` (GLITCHYARD): the established Applications and Tools document route remains; standalone versus Sandbox placement is still pending.
 - `sandbox-os`: intentionally hosted within Doors98. Keep its explicit host mapping and do not create a second desktop shell.
 
-Food Foundry and Espen Pro are the first route-ownership candidates because their 2.1 page files already exist. Verify feature readiness and required browser permissions before registering them as dedicated 2.1 routes. Sandbox remains a hosted workspace, not a separate route migration.
+Food Foundry and Espen Pro remain route-ownership candidates because their 2.1 page files already exist. Verify feature readiness and required browser permissions before registering them as dedicated 2.1 routes. Sandbox remains a hosted workspace, not a separate route migration.

@@ -918,3 +918,28 @@ The correction is committed as `275293054ca494566d9ef57bf75314a51e58f77f`. Exact
 **Next priority:** finish the exact-head push and PR workflows on the corrected source. Fix only any concrete remaining failure. Then continue the canonical seven-route ownership audit: DUO, Food Foundry, THROAT, Aether, Espen Pro, GLITCHYARD and the intentionally Doors98-hosted Sandbox. Preserve the existing reasons for withholding route ownership until feature parity, data continuity and browser permission requirements are satisfied. Do not create a duplicate Sandbox desktop.
 
 PR #56 remains open and unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3`. No merge, production deployment, hosting change or visitor-data operation has been performed.
+
+## 26. GLITCHYARD 2.1 standalone migration checkpoint: 14 December 2026
+
+**Stable experience ID:** `devtoys`
+**Dedicated route:** `/curioid/apps/glitchyard/`
+**Original compatibility route:** `applications-tools-apps.html#devtoys`
+**Source:** `apps/creative/glitchyard-app.js` (preserved byte-for-byte in the 2.1 packaged asset)
+
+GLITCHYARD is now registered as a standalone 2.1 experience. Its 39 original tools remain intact. The new route packages the protected source into `public/generated/glitchyard-app.js`, loads it only on the dedicated page and disposes its browser resources when the page is left. The complete legacy GLITCHYARD stylesheet is retained and tuned for the standalone page, phone navigation and reduced motion.
+
+The workbench remains local-only. It introduces no account, remote API, third-party CDN, input upload or persistent input store. Its original legacy document and stable fragment remain available. No existing data owner or storage key is changed.
+
+Build and acceptance coverage added:
+- `v2/scripts/build-glitchyard.mjs` packages the original source without modifying it and checks all 39 unique tool IDs.
+- `v2/scripts/verify-glitchyard.mjs` checks stable catalogue identity, original route retention, local-only behavior, route count and package wiring.
+- `v2/scripts/verify-glitchyard-browser.mjs` checks all 39 tools, search, UUID generation, JSON formatting, no external requests, phone layout and reduced motion.
+- The package build and development commands now generate the GLITCHYARD asset; the foundation workflow runs the dedicated browser acceptance.
+
+Route coverage is now **50/56** primary experiences, with six remaining: DUO, Food Foundry, THROAT, Aether, Espen Pro and the intentionally Doors98-hosted Sandbox. Do not create a second Sandbox desktop. Keep Food Foundry and Espen Pro out of canonical `v2Path` ownership until their existing feature, data, capture and browser-permission gates are accepted.
+
+**Implementation source head:** populated when this checkpoint is committed.
+**Exact-head CI:** pending. The prior 14 December exact-head workflow runs are superseded by this source change. Require fresh push and PR workflows on the new commit before calling this batch verified.
+**Next implementation priority after CI:** continue Aether's source/ownership migration, then resolve THROAT's hosted Echonoise handoff and DUO's full 75-game parity. Keep human testing, physical-device review, final release assembly and production authorization as distinct gates.
+
+PR #56 remains open and unmerged. `main` and the live site are unchanged. No deployment, hosting, DNS, visitor-data or production operations were performed.

@@ -37,7 +37,8 @@
     "icon": "⌘",
     "featured": false,
     "legacyPath": "applications-tools-apps.html",
-    "legacyFragment": "devtoys"
+    "legacyFragment": "devtoys",
+    "v2Path": "apps/glitchyard/"
   },
   {
     "id": "hypnograft",
