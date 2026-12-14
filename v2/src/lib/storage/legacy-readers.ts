@@ -56,7 +56,7 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioids_save_v4',
   'curioid-egg-hunt-enabled-v1',
   'curioid-egghunt-unlocked-v1',
-  'curioid-egg-hunt-guide-seen-v1',
+  'curioids-egg-hunt-guide-seen-v1',
   'curioid-important-notes-seen-v1',
   'curioid:visitor-toolbox:storage:v1',
   'curioid-echonoise-state-v1',
