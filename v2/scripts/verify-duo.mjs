@@ -192,6 +192,16 @@ assert.ok(registryVerifier.includes("assert.equal(duo?.legacyPath, 'duo.html');"
 assert.match(legacyHtml, /const STORE='curioid-duo-profile-v1'/);
 assert.match(legacyHtml, /const STORE_LOCK='curioid:duo-profile-storage:v1'/);
 assert.match(legacyHtml, /localStorage\.getItem\('duo-ultra-v2'\)/);
+assert.match(legacyHtml, /const TURN_SESSION_KEY='duo-turn-servers-v1'/);
+const peerAuthIndex = moduleSpecs.findIndex(([name]) => name === 'duo-peer-auth.js');
+assert.notEqual(peerAuthIndex, -1, 'DUO peer authentication module is required.');
+const peerAuthSource = moduleBytes[peerAuthIndex].toString('utf8');
+assert.match(peerAuthSource, /const SECRET_PREFIX = 'curioid-duo-invite-v1:'/);
+for (let i = 0; i < moduleSpecs.length; i++) {
+  if (i === peerAuthIndex) continue;
+  assert.ok(!/\b(?:localStorage|sessionStorage|indexedDB)\b/.test(moduleBytes[i].toString('utf8')),
+    'DUO game/transport module must route saved state through the shared profile owner: ' + moduleSpecs[i][0]);
+}
 assert.match(legacyHtml, /navigator\.locks\.request\(STORE_LOCK/);
 assert.match(legacyHtml, /current!==duoStandaloneLastStoredRaw/);
 assert.match(legacyHtml, /window\.parent===window/);

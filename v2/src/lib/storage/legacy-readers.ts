@@ -45,7 +45,7 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-room-remembers-best',
   'curioid-moth-census-best',
   'curioid-idea-seeds-v1',
-  'curioid:duo-profile-storage:v1',
+  'curioid-duo-profile-v1',
   'duo-ultra-v2',
   'curioid:visitor-toolbox:storage:v1',
   'curioid-echonoise-state-v1',

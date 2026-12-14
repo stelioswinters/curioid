@@ -187,10 +187,14 @@ latest runs finish successfully.
 
 The 1.0-to-2.1 transfer is not a complete migration of every stored visitor
 record or every legacy capability. The storage adapter is a read-only,
-owner-labelled preflight foundation. Its inventory still identifies
-unaudited dynamic extension databases, DUO per-game storage keys, full OPFS
-paths, Blob/file boundaries, complete app-level localStorage migration
-matrices, and per-app versioned transforms/read-back checks. The full legacy
+owner-labelled preflight foundation. A source audit of the DUO document and all
+14 pinned modules now confirms one persistent profile key, one retained legacy
+profile key and no direct per-game storage calls. The game fields inside that
+profile still need owner-specific schema mapping and fixtures before any
+per-game transform is enabled. The inventory still identifies unaudited
+dynamic extension databases, full OPFS paths, Blob/file boundaries, complete
+app-level localStorage migration matrices, and per-app versioned
+transforms/read-back checks. The full legacy
 Doors98 program library, room/key system, Downloads integration and v86
 Virtual PC also remain outside the first hosted-desktop pilot. Original apps,
 stores and keys remain intact as compatibility/fallback owners.

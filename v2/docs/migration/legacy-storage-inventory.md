@@ -38,10 +38,21 @@ The listed database versions/stores are verified from the 0.1.628 source. They a
 | HYPNOGRAFT | `hypnograft.archive.v1`, `hypnograft.studio.v1`, `hypnograft.career-suite.v1`, `hypnograft.shell-preferences.v1` | `dreamforge.archive.v1`, `dreamforge.studio.v1`, `dreamforger.career-suite.v1`, `dreamforge.shell-preferences.v1`; current module copies but retains source |
 | Aether | `aether-os-workspace-index-v1` | Separate IndexedDB payload owner |
 | AURA | `aura-synthesis-standing-v2`, `aura-synthesis-palettes-v1`, `aura-synthesis-personas-v1`, `aura-synthesis-curioid-inbox-v1`, `aura-recreation-record-v1`, `aura-stratoladder-permanent-graveyard-v1` | Historical non-prefixed keys are explicitly included in current full backup |
-| DUO | `curioid:duo-profile-storage:v1`, `duo-ultra-v2` and additional game-specific keys | Requires per-game source mapping; do not infer ownership by prefix alone |
+| DUO | `curioid-duo-profile-v1` | Legacy `duo-ultra-v2` is copied into the current key only when the current key is absent; the legacy key is retained. `curioid:duo-profile-storage:v1` is the Web Locks lock name, not a storage key. Game modules use the shared profile owner. Invite secrets and `duo-turn-servers-v1` are session-only. |
 | Visitor Toolbox | `curioid:visitor-toolbox:storage:v1`, app-generated `curioid-toolbox-backup-*` entries, which require an app-owned exact-key discovery/export flow and are not read by the initial static allowlist | User notes/tasks/bookmarks; preserve backup rotation |
 | Echonoise / Listen | `curioid-echonoise-state-v1`, `curioid-echonoise-songbook-v1`, `curioid-echonoise-lexicon-studies-v1`, `curioid-echonoise-arcade-stats-v1`, imported palettes and exact theme/audio preference keys | 2.0 copies session, songbook, lexicon studies, arcade stats and preferences into `echonoise-os/echonoise-os/workspace`. The original keys remain read-only. THROAT prefers the 2.0 session record by reference, then reads the legacy state key as fallback. Echonoise is the sole pronunciation-override write owner |
 | Shared site preferences | motion, sound, view, favorites, recents and update-state keys with explicit constants in `projects-core.js` | Keep non-project preferences distinct from app project payloads |
+
+
+
+### DUO source-owned storage detail (verified 14 December 2026)
+
+- Persistent profile owner: localStorage key `curioid-duo-profile-v1`. The top-level page reads and writes this key. An embedded DUO page uses the authenticated host profile bridge instead of accessing the iframe's storage.
+- Legacy profile source: `duo-ultra-v2`. When the current key is absent, a top-level DUO page accepts a bounded JSON plain-object value and copies the original raw payload to `curioid-duo-profile-v1`. It does not remove or rewrite `duo-ultra-v2`.
+- Concurrency lock: `curioid:duo-profile-storage:v1` is passed to the Web Locks API; it is not a localStorage key and must not be read, backed up or migrated as profile data.
+- The 14 source-pinned DUO modules contain no direct localStorage, sessionStorage or IndexedDB calls. Game progress is persisted through the single shared DUO profile owner; any per-game sub-schema transform still needs its own fixture/read-back acceptance before automatic migration.
+- Session-only peer state: `curioid-duo-invite-v1:<normalized-username>` in sessionStorage (with a tab-memory fallback when sessionStorage is unavailable) and `duo-turn-servers-v1` in sessionStorage. These are not portable profile data.
+- The exact-key legacy reader allowlist includes the current DUO profile key and retained legacy source, but excludes the Web Locks name and session-only values. It remains read-only and does not run automatically on page load.
 
 ## Explicitly non-portable or excluded
 
@@ -54,7 +65,7 @@ The listed database versions/stores are verified from the 0.1.628 source. They a
 ## Not yet audited
 
 - Dynamic database creators inside extension packages.
-- All game-specific localStorage keys for the full DUO catalogue.
+- Per-game sub-schema mapping inside the single DUO profile payload, including owner-specific export/import and read-back fixtures.
 - Full OPFS directory/filename map for every app.
 - Exact file-handle/Blob content boundaries for Browser Vault, Desktop files, Exchange and UMBRA.
 - Full localStorage key migration matrix for every app.

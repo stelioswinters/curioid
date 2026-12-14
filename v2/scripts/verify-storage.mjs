@@ -15,6 +15,16 @@ import {
   restoreBackup,
 } from '../src/lib/storage/backup.ts';
 
+assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-duo-profile-v1'),
+  'The actual current DUO persistent profile key must be included in the exact-key read-only inventory.');
+assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('duo-ultra-v2'),
+  'The original DUO profile key must remain available as a read-only migration source.');
+assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid:duo-profile-storage:v1'),
+  'The DUO Web Locks lock name must never be treated as a saved-data key.');
+assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('duo-turn-servers-v1'),
+  'Session-only DUO TURN configuration must not enter portable legacy storage reads.');
+
+
 class MemoryRecordDriver {
   records = new Map();
   async get(key) { return this.records.get(key) ?? null; }
@@ -272,6 +282,8 @@ const storageReads = [];
 const sourceValues = new Map([
   ['aura-synthesis-palettes-v1', '{"palette":["#000","#fff"]}'],
   ['hypnograft.archive.v1', '{"archives":[]}'],
+  ['curioid-duo-profile-v1', '{"name":"Local player","scores":[]}'],
+  ['duo-ultra-v2', '{"name":"Legacy player","scores":[]}'],
 ]);
 const readonlyStorage = {
   getItem(key) {
@@ -285,6 +297,12 @@ const legacyValues = readLegacyLocalStorageKeys(
 );
 assert.deepEqual(storageReads, ['aura-synthesis-palettes-v1', 'hypnograft.archive.v1']);
 assert.equal(legacyValues.length, 2);
+const duoLegacyValues = readLegacyLocalStorageKeys(
+  readonlyStorage,
+  ['curioid-duo-profile-v1', 'duo-ultra-v2'],
+);
+assert.deepEqual(storageReads.slice(-2), ['curioid-duo-profile-v1', 'duo-ultra-v2']);
+assert.equal(duoLegacyValues.length, 2);
 assert.throws(
   () => readLegacyLocalStorageKeys(readonlyStorage, ['curioid-toolbox-backup-*']),
   /not in the CURIOID 2.0 read-only allowlist/,
