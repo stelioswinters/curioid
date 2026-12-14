@@ -33,13 +33,29 @@ async function openStudio(context,id){
    root:document.querySelector('#creative-studio-mount')?.innerHTML.slice(0,500)||''
  }));
  assert.equal(diagnostics.state,'ready',id+' did not initialize correctly: '+JSON.stringify({diagnostics,errors}));
- await frame.waitForFunction(() => {
-   const stage=document.querySelector('[data-workspace-stage]');
-   const status=document.querySelector('[data-workspace-status]');
-   return Boolean(stage?.firstElementChild)
-     && !stage.querySelector('.curioid-workspace-error')
-     && status?.textContent?.includes('settings stay with this tool');
- }, null, {timeout:30000});
+ try {
+   await frame.waitForFunction(() => {
+     const stage=document.querySelector('[data-workspace-stage]');
+     const status=document.querySelector('[data-workspace-status]');
+     return Boolean(stage?.firstElementChild)
+       && !stage.querySelector('.curioid-workspace-error')
+       && status?.textContent?.includes('settings stay with this tool');
+   }, null, {timeout:30000});
+ } catch (error) {
+   const diagnostic=await frame.evaluate(() => {
+     const stage=document.querySelector('[data-workspace-stage]');
+     const status=document.querySelector('[data-workspace-status]');
+     return {
+       state:document.documentElement.dataset.creativeStudioState||'unset',
+       studio:document.documentElement.dataset.creativeStudioId||'',
+       status:status?.textContent||'missing status',
+       tabs:[...document.querySelectorAll('[data-workspace-mode]')].map(tab=>({id:tab.dataset.workspaceMode,selected:tab.getAttribute('aria-selected'),disabled:tab.disabled})),
+       stageError:stage?.querySelector('.curioid-workspace-error')?.textContent||'',
+       stageHtml:stage?.innerHTML.slice(0,2400)||'missing stage',
+     };
+   });
+   throw new Error(id+' workspace mode did not mount: '+JSON.stringify({diagnostic,browserErrors:errors,cause:error?.message||String(error)}));
+ }
  return {page,frame};
 }
 async function seedLegacyAsset(page){
@@ -73,15 +89,25 @@ try {
    for(const mode of studio.modes){
      const tab=app.frame.locator('[data-workspace-mode="'+mode+'"]');
      await tab.click();
-     await app.frame.waitForFunction(id=>{
-       const tab=document.querySelector('[data-workspace-mode="'+id+'"]');
-       const stage=document.querySelector('[data-workspace-stage]');
-       const status=document.querySelector('[data-workspace-status]');
-       return tab?.getAttribute('aria-selected')==='true'
-         && Boolean(stage?.firstElementChild)
-         && !stage.querySelector('.curioid-workspace-error')
-         && status?.textContent?.includes('settings stay with this tool');
-     },mode);
+     try {
+       await app.frame.waitForFunction(id=>{
+         const tab=document.querySelector('[data-workspace-mode="'+id+'"]');
+         const stage=document.querySelector('[data-workspace-stage]');
+         const status=document.querySelector('[data-workspace-status]');
+         return tab?.getAttribute('aria-selected')==='true'
+           && Boolean(stage?.firstElementChild)
+           && !stage.querySelector('.curioid-workspace-error')
+           && status?.textContent?.includes('settings stay with this tool');
+       },mode,{timeout:30000});
+     } catch(error) {
+       const diagnostic=await app.frame.evaluate(() => ({
+         status:document.querySelector('[data-workspace-status]')?.textContent||'missing status',
+         tabs:[...document.querySelectorAll('[data-workspace-mode]')].map(tab=>({id:tab.dataset.workspaceMode,selected:tab.getAttribute('aria-selected'),disabled:tab.disabled})),
+         stageError:document.querySelector('[data-workspace-stage] .curioid-workspace-error')?.textContent||'',
+         stageHtml:document.querySelector('[data-workspace-stage]')?.innerHTML.slice(0,2400)||'missing stage',
+       }));
+       throw new Error(studio.id+' mode '+mode+' failed to mount: '+JSON.stringify({diagnostic,browserErrors:errors,cause:error?.message||String(error)}));
+     }
      assert.equal(await tab.getAttribute('aria-selected'),'true',studio.id+' did not activate '+mode);
    }
    const saved=await app.frame.evaluate(id=>localStorage.getItem('curioid-workspace-mode-v1:'+id),studio.id);
