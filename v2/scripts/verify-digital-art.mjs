@@ -15,7 +15,7 @@ const shell=await readFile(resolve(root,'public/games/digital-art/index.html'),'
 const start=await readFile(resolve(root,'public/games/digital-art/digital-art-start.js'),'utf8');
 const category=JSON.parse(await readFile(resolve(root,'src/data/experiences/digital-art.json'),'utf8'));
 const packageJson=JSON.parse(await readFile(resolve(root,'package.json'),'utf8'));
-function gitBlob(bytes){return createHash('sha1').update(Buffer.from('blob '+bytes.length+'\\\\0')).update(bytes).digest('hex');}
+function gitBlob(bytes){return createHash('sha1').update(Buffer.from('blob '+bytes.length+'\\0')).update(bytes).digest('hex');}
 assert.equal(gitBlob(sourceBundle),'a14438e159794ff2367970772a1d1564ce5e1b80','Protected Digital Art source bundle changed.');
 assert.equal(gitBlob(sourceStyles),'49f15c387387512daa8e7a513b9944704a2cd30c','Shared Digital Art source stylesheet changed.');
 assert.ok(sourceBundle.equals(packaged),'Original Digital Art source package differs from the protected source.');
@@ -42,12 +42,12 @@ assert.match(runtime,/IntersectionObserver/);
 assert.match(runtime,/prefers-reduced-motion/);
 assert.match(runtime,/registerCategory/);
 assert.match(runtime,/complete|all nine stable modules/);
-assert.match(start,/CurioidDigitalArt\\.mount/);
-assert.match(shell,/legacy-category\\.js/);
+assert.match(start,/CurioidDigitalArt\.mount/);
+assert.match(shell,/legacy-category\.js/);
 for(const token of ['curioid-pocket','localStorage.setItem','indexedDB.open'])assert.equal((sourceBundle.toString('utf8').match(new RegExp(token,'g'))||[]).length,0,'Unexpected persistence in the legacy Digital Art category source.');
 for(const name of ['index.html','digital-art.css','digital-art-runtime.js','digital-art-start.js','legacy-category.js'])assert.ok((await stat(resolve(root,'public/games/digital-art/'+name))).isFile());
 for(const path of ['build-digital-art.mjs','verify-digital-art.mjs','verify-digital-art-browser.mjs']) {
  const source=await readFile(resolve(here,path),'utf8');
- assert.ok(!source.includes('\\\\u2014'),'Em dash found in '+path);
+ assert.ok(!source.includes('\\u2014'),'Em dash found in '+path);
 }
 console.log('Digital Art source contracts passed: five stable standalone identities, exact protected source/style pins, isolated rendering lifecycle, no user-data migration and packaged dependency parity.');
