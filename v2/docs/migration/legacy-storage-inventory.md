@@ -83,7 +83,7 @@ opened.
 | Curioids | `curioids_save_v4` | Legacy Curioids save namespace; retain its original format until its app-owned transform is accepted |
 | Curioids | `curioid-egg-hunt-enabled-v1` | Egg Hunt enabled state |
 | Curioids | `curioid-egghunt-unlocked-v1` | Egg Hunt unlock state |
-| Curioids | `curioid-egg-hunt-guide-seen-v1` | Guide acknowledgement |
+| Curioids | `curioids-egg-hunt-guide-seen-v1` | Guide acknowledgement |
 | Shared site | `curioid-important-notes-seen-v1` | Important-notes acknowledgement |
 
 These exact names have been added to the bounded read-only preflight
