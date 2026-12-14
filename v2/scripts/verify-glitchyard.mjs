@@ -16,7 +16,7 @@ assert.equal(experience.v2Path, 'apps/glitchyard/', 'GLITCHYARD must launch thro
 assert.equal(experience.legacyPath, 'applications-tools-apps.html', 'The original document route must remain available.');
 assert.equal(experience.legacyFragment, 'devtoys', 'The original GLITCHYARD fragment must remain available.');
 assert.equal(allExperiences.length, 56, 'The active primary catalogue must remain at 56 experiences.');
-assert.equal(allExperiences.filter(item => item.v2Path).length, 53, '53 primary experiences must now have registered 2.1 routes, including Aether and the Food Foundry preview.');
+assert.equal(allExperiences.filter(item => item.v2Path).length, 54, '54 primary experiences must now have registered 2.1 routes, including Aether, Espen Pro and the Food Foundry preview.');
 
 const group = source.match(/const GLITCHYARD_TOOL_GROUPS = \[([\s\S]*?)\n  \];/);
 assert.ok(group, 'Original GLITCHYARD tool registry is required.');
@@ -45,4 +45,4 @@ assert.match(css, /prefers-reduced-motion/);
 assert.equal(packageData.scripts['build:glitchyard'], 'node scripts/build-glitchyard.mjs');
 assert.equal(packageData.scripts['check:glitchyard'], 'node scripts/verify-glitchyard.mjs');
 assert.equal(packageData.scripts['check:glitchyard-browser'], 'node scripts/verify-glitchyard-browser.mjs');
-console.log('GLITCHYARD source contract passed: 39 tools, stable ID and legacy route, 53/56 registered standalone 2.1 destinations, local-only processing and responsive route wiring.');
+console.log('GLITCHYARD source contract passed: 39 tools, stable ID and legacy route, 54/56 registered standalone 2.1 destinations, local-only processing and responsive route wiring.');
