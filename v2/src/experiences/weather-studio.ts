@@ -217,7 +217,9 @@ export function createWeatherStudioModule(): ExperienceModule {
         };
         Object.entries(values).forEach(([key, value]) => {
           const output = panel.querySelector<HTMLOutputElement>('[data-output="' + key + '"]');
+          const control = panel.querySelector<HTMLInputElement>('[data-control="' + key + '"]');
           if (output) output.value = value + '%';
+          if (control) control.value = String(value);
         });
       };
 
