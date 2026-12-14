@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-const base=(process.env.CURIOID_PREVIEW_URL||'http://127.0.0.1:4321/curioid/').replace(/\\/?$/,'/');
+const base=(process.env.CURIOID_PREVIEW_URL||'http://127.0.0.1:4321/curioid/').replace(/\/?$/,'/');
 const browser=await chromium.launch({headless:true});
 const errors=[];
 async function openApp(context,id) {
@@ -34,7 +34,7 @@ try {
  await fossil.frame.locator('[data-action="fossil-new"]').click();
  await fossil.frame.waitForFunction(previous=>(document.querySelector('[data-plate-number]')?.textContent||'').trim()!==previous,initialPlate);
  await fossil.frame.locator('[data-action="fossil-weird"]').click();
- await verifyPng(fossil.page,fossil.frame,'[data-action="fossil-export"]',/^chromatic-fossil\\.png$/);
+ await verifyPng(fossil.page,fossil.frame,'[data-action="fossil-export"]',/^chromatic-fossil\.png$/);
  await fossil.page.close();
 
  const organic=await openApp(desktop,'organic-errors');
@@ -45,7 +45,7 @@ try {
  assert.match((await pause.textContent())||'',/Resume/);
  await pause.click();
  assert.match((await pause.textContent())||'',/Pause/);
- await verifyPng(organic.page,organic.frame,'[data-action="organic-export"]',/^organic-error\\.png$/);
+ await verifyPng(organic.page,organic.frame,'[data-action="organic-export"]',/^organic-error\.png$/);
  await organic.page.close();
 
  const faultline=await openApp(desktop,'faultline-portrait');
@@ -55,7 +55,7 @@ try {
  await faultline.frame.waitForFunction(previous=>(document.querySelector('[data-faultline-seed]')?.textContent||'').trim()!==previous,oldSeed);
  await faultline.frame.locator('[data-action="faultline-extreme"]').click();
  assert.equal(await faultline.frame.locator('[data-range="faultline-fracture"]').inputValue(),'100');
- await verifyPng(faultline.page,faultline.frame,'[data-action="faultline-export"]',/^curioid-faultline-portrait\\.png$/);
+ await verifyPng(faultline.page,faultline.frame,'[data-action="faultline-export"]',/^curioid-faultline-portrait\.png$/);
  await faultline.page.close();
 
  const motion=await openApp(desktop,'motion-residue');
@@ -69,7 +69,7 @@ try {
  await motion.frame.waitForFunction(()=>(document.querySelector('[data-motion-strokes]')?.textContent||'').trim()!=='0 TRACES');
  await motion.frame.locator('[data-action="motion-color"]').click();
  assert.equal(await motion.frame.locator('[data-action="motion-clear"]').count(),1);
- await verifyPng(motion.page,motion.frame,'[data-action="motion-export"]',/^motion-residue\\.png$/);
+ await verifyPng(motion.page,motion.frame,'[data-action="motion-export"]',/^motion-residue\.png$/);
  await motion.page.close();
 
  const negative=await openApp(desktop,'negative-space');
@@ -78,7 +78,7 @@ try {
  await negative.frame.locator('[data-action="negative-new"]').click();
  await negative.frame.waitForFunction(previous=>(document.querySelector('[data-negative-seed]')?.textContent||'').trim()!==previous,before);
  await negative.frame.locator('[data-action="negative-invert"]').click();
- await verifyPng(negative.page,negative.frame,'[data-action="negative-export"]',/^curioid-negative-space\\.png$/);
+ await verifyPng(negative.page,negative.frame,'[data-action="negative-export"]',/^curioid-negative-space\.png$/);
  await negative.page.close();
  await desktop.close();
 
@@ -92,7 +92,7 @@ try {
    await app.page.close();
  }
  await mobile.close();
- assert.deepEqual(errors,[],'Digital Art browser errors: '+errors.join('\\n'));
+ assert.deepEqual(errors,[],'Digital Art browser errors: '+errors.join('\n'));
  console.log('Digital Art Chromium acceptance passed: five original canvas tools, mutation/pause/input, PNG export, isolated runtime, mobile layouts and no runtime or asset errors.');
 } finally {
  await browser.close();
