@@ -521,6 +521,13 @@ try {
     JSON.stringify(audit.games.filter(game => game.postActionSnapshotRoundTrip === false).map(game => ({
       id: game.id, actions: game.actions, errors: game.errors,
     }))));
+  assert.ok(audit.summary.postActionSaveEligible > 0,
+    'The 78-game audit did not exercise any non-terminal game with the DUO saved-match owner.');
+  assert.equal(audit.summary.postActionSaveRoundTrips, audit.summary.postActionSaveEligible,
+    'Every eligible DUO game must persist an exact post-action snapshot accepted by the saved-match importer: ' +
+    JSON.stringify(audit.games.filter(game => game.postActionSaveEligible && game.postActionSaveRoundTrip !== true).map(game => ({
+      id: game.id, actions: game.actions, errors: game.errors,
+    }))));
   assert.equal(audit.summary.failed, 0, 'At least one original DUO game failed its mount/action/snapshot QA: ' +
     JSON.stringify({
       failures: audit.games.filter(game => game.status !== 'PASS').map(game => ({ id: game.id, errors: game.errors })),
