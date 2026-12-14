@@ -59,10 +59,12 @@ try {
         href: link.href,
         loaded: Boolean(link.sheet),
         integrity: link.integrity,
-      })).filter(link => /duo-2\\.1-/.test(link.href)),
+      })).filter(link => /duo-2\.1-/.test(link.href) || link.href.includes('curioid-ui-foundation.css')),
       styleSheetCount: document.styleSheets.length,
     };
   });
+  assert.equal(qaStyleState.stylesheets.length, 3, JSON.stringify(qaStyleState));
+  assert.ok(qaStyleState.stylesheets.every(sheet => sheet.loaded), JSON.stringify(qaStyleState));
   assert.equal(qaStyleState.bodyMargin, '0px', JSON.stringify(qaStyleState));
   assert.equal(qaStyleState.backdropPosition, 'fixed', JSON.stringify(qaStyleState));
   assert.equal(qaStyleState.backdropDisplay, 'none', JSON.stringify(qaStyleState));
@@ -75,6 +77,7 @@ try {
       .filter(href => href.includes('duo-2.1-'))),
     [
       new URL('../../assets/duo-2.1-base.css', location.href).href,
+      new URL('../../assets/curioid-ui-foundation.css', location.href).href,
       new URL('../../assets/duo-2.1-overrides.css', location.href).href,
     ],
     'The migrated DUO route must load its ordered, integrity-pinned stylesheets.'
