@@ -70,8 +70,16 @@ try {
   });
   assert.ok(corridorRecord && corridorRecord.room > 1, 'The Last Corridor did not persist its first decision.');
   await corridor.page.reload({ waitUntil: 'domcontentloaded' });
-  await corridor.frame.waitForFunction(() => document.documentElement.dataset.tinyGameState === 'ready');
-  assert.ok((await corridor.frame.locator('[data-corridor-room]').textContent())?.includes(String(corridorRecord.room)),
+  await corridor.page.waitForFunction(() => {
+    const frame = document.querySelector('.game-frame-window iframe');
+    return Boolean(frame?.contentDocument?.readyState === 'complete');
+  });
+  const restoredCorridorFrame = corridor.page.frames().find(item =>
+    new URL(item.url()).pathname.endsWith('/games/tiny-games/index.html')
+  );
+  assert.ok(restoredCorridorFrame, 'The Last Corridor game frame was not recreated after reload.');
+  await restoredCorridorFrame.waitForFunction(() => document.documentElement.dataset.tinyGameState === 'ready');
+  assert.ok((await restoredCorridorFrame.locator('[data-corridor-room]').textContent())?.includes(String(corridorRecord.room)),
     'The Last Corridor did not restore saved progress after reload.');
   await corridor.page.close();
 
