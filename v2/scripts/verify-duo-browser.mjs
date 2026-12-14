@@ -198,18 +198,48 @@ try {
   await page.evaluate(() => window.DUO.setMode('local'));
   assert.equal(await page.evaluate(() => window.DUO.openGame('nim', { seed: 808 })), true,
     'The synthetic Nim save fixture must mount in same-screen mode.');
-  const playedSnapshot = await page.evaluate(() => {
-    const actor = window.__DUO_TEST__?.activeInstance?.firstPlayer;
+  const moveResult = await page.evaluate(() => {
+    const api = window.__DUO_TEST__?.activeInstance;
+    const actor = api?.firstPlayer;
     const accepted = window.__DUO_TEST__?.applyAction({ pile: 0, take: 1 }, actor);
-    const profile = JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}');
     return {
       actor,
       accepted,
-      savedMatch: profile.savedMatch,
+      gameId: window.DUO?.state?.activeGame || null,
+      playMode: window.DUO?.state?.mode || null,
+      actionCount: api?.actionCount ?? null,
+      won: api?.won ?? null,
+      liveSnapshot: api?.getSnapshot?.() ?? null,
       legacyRaw: localStorage.getItem('duo-ultra-v2'),
     };
   });
-  assert.equal(playedSnapshot.accepted, true, 'A legal post-move Nim action must be accepted.');
+  assert.equal(moveResult.accepted, true, 'A legal post-move Nim action must be accepted.');
+  assert.equal(moveResult.gameId, 'nim', 'The synthetic Nim fixture must keep Nim active while saving.');
+  assert.equal(moveResult.playMode, 'local', 'The synthetic Nim fixture must use same-screen mode.');
+  assert.equal(moveResult.actionCount, 1, 'The legal Nim move must increment its action count.');
+  assert.equal(moveResult.won, false, 'The synthetic Nim move must leave the match in progress.');
+  assert.deepEqual(moveResult.liveSnapshot, {
+    piles: [2, 4, 5],
+    turn: 3 - moveResult.actor,
+    over: false,
+    moveNo: 1,
+    tokensTaken: 1,
+  }, 'The live Nim game must reflect the legal move before persistence is checked.');
+  await page.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}').savedMatch;
+    return saved?.gameId === 'nim'
+      && saved?.mode === 'local'
+      && saved?.actionCount === 1
+      && saved?.snapshot?.moveNo === 1;
+  }, null, { timeout: 10000 });
+  const playedSnapshot = {
+    actor: moveResult.actor,
+    accepted: moveResult.accepted,
+    savedMatch: await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}').savedMatch
+    ),
+    legacyRaw: moveResult.legacyRaw,
+  };
   assert.deepEqual(playedSnapshot.savedMatch?.snapshot, {
     piles: [2, 4, 5],
     turn: 3 - playedSnapshot.actor,
