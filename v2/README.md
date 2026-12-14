@@ -170,8 +170,8 @@ STRATUM V is not featured, preserving the existing featured turns.
 
 ## Current 2.1 migration coverage
 
-The canonical catalogue contains 56 primary experiences and 15 nested modes. **50 primary experiences now have dedicated 2.1 routes.** GLITCHYARD is the latest addition: all 39 original browser-native tools are available at `/curioid/apps/glitchyard/` under stable ID `devtoys`, with the original Applications and Tools route retained as a fallback.
+The canonical catalogue contains 56 primary experiences and 15 nested modes. **51 primary experiences now have dedicated 2.1 routes.** GLITCHYARD is the latest addition: all 39 original browser-native tools are available at `/curioid/apps/glitchyard/` under stable ID `devtoys`, with the original Applications and Tools route retained as a fallback.
 
-Six primary entries still require route ownership or feature-parity decisions: DUO (full 75-game parity), Food Foundry (human balance and data-parity acceptance), THROAT (shared Echonoise pronunciation ownership), Aether (standalone/hosted architecture), Espen Pro (editor parity and top-level capture permissions), and Sandbox (intentionally hosted inside Doors98). Sandbox must not become a second desktop.
+Five primary entries still require route ownership or feature-parity decisions: DUO (full 75-game parity), Food Foundry (human balance and data-parity acceptance), Aether (standalone/hosted architecture), Espen Pro (editor parity and top-level capture permissions), and Sandbox (intentionally hosted inside Doors98). THROAT now has its own route and continues to use Echonoise as its shared pronunciation owner. Sandbox must not become a second desktop.
 
 The GLITCHYARD source-contract and Chromium browser checks are now part of the foundation CI workflow. Its route remains implemented but not accepted until both push and pull-request workflows pass on the same exact source head. Human visual, accessibility and physical-device gates remain separate.

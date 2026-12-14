@@ -10,7 +10,8 @@ async function openApp(context,id) {
  page.on('response',response=>{if(response.status()>=400&&response.url().includes('/games/digital-art/'))errors.push(id+' asset failed: '+response.status()+' '+response.url());});
  const response=await page.goto(base+'apps/'+id+'/',{waitUntil:'domcontentloaded'});
  assert.equal(response?.status(),200,id+' route failed.');
- await page.waitForFunction(()=>document.querySelector('.game-frame-window iframe')?.contentDocument?.readyState==='complete');
+ const frameHost=page.frameLocator('.game-frame-window iframe');
+ await frameHost.locator('html[data-digital-art-state="ready"]').waitFor({state:'attached',timeout:30000});
  const frame=page.frames().find(item=>new URL(item.url()).pathname.endsWith('/games/digital-art/index.html'));
  assert.ok(frame,id+' did not load from the scoped Digital Art package.');
  await frame.waitForFunction(()=>document.documentElement.dataset.digitalArtState==='ready');

@@ -24,7 +24,10 @@ const server = createServer(async (request, response) => {
     if (!url.pathname.startsWith(scope)) { response.writeHead(404); response.end(); return; }
     let relative = decodeURIComponent(url.pathname.slice(scope.length));
     if (!relative || relative.endsWith('/')) relative = path.join(relative, 'index.html');
-    const filePath = path.resolve(repoRoot, relative);
+    const builtRoute = relative.startsWith('apps/throat-lab/') ||
+       relative.startsWith('_astro/') ||
+       ['homepage.js','service-worker-current.js','favicon.svg','manifest.webmanifest'].includes(relative);
+     const filePath = path.resolve(repoRoot, builtRoute ? path.join('v2/dist', relative) : relative);
     if (filePath !== repoRoot && !filePath.startsWith(repoRoot + path.sep)) {
       response.writeHead(403); response.end(); return;
     }
@@ -56,7 +59,7 @@ try {
   });
   const serverAddress = server.address();
   browser = await chromium.launch({ headless:true, args:['--autoplay-policy=no-user-gesture-required'] });
-  context = await browser.newContext({ acceptDownloads:true });
+  context = await browser.newContext({ acceptDownloads:true, serviceWorkers:'block' });
   await context.addInitScript(() => {
     localStorage.setItem('curioid-echonoise-state-v1', JSON.stringify({
       vocalPronunciationOverrides:'neon = N IY1 AO0 N'
@@ -96,7 +99,7 @@ try {
   page.on('requestfailed', request => failedRequests.push(request.url() + ' :: ' + (request.failure()?.errorText || 'failed')));
   page.on('response', response => {
     const url = response.url();
-    if (url.includes('/throat-lab.html') || url.includes('/apps/audio/') || url.includes('/data/audio/')) {
+    if (url.includes('/throat-lab.html') || url.includes('/apps/throat-lab/') || url.includes('/apps/audio/') || url.includes('/data/audio/')) {
       responseLog.push({ url, status:response.status() });
     }
   });
@@ -192,6 +195,26 @@ try {
   assert.equal(await page.locator('#export-mp3').isEnabled(), true, 'Optional MP3 export should remain available after a take.');
   assert.equal(responseLog.some(item => item.url.includes('vocal-tract-mp3-worker.js')), false,
     'Optional MP3 worker must not load before the visitor selects MP3 export.');
+  responseLog.length = 0;
+  const standaloneNavigation = await page.goto(baseUrl + 'apps/throat-lab/?phrase=' + encodeURIComponent(phrase), { waitUntil:'domcontentloaded' });
+  assert.equal(standaloneNavigation?.status(), 200, 'The standalone THROAT 2.1 route did not return HTTP 200.');
+  assert.equal(await page.title(), 'THROAT by Goaty | CURIOID', 'Standalone THROAT document title changed.');
+  assert.equal(await page.locator('.brand').getAttribute('href'), '/curioid/', 'Standalone THROAT brand must return to CURIOID.');
+  await page.waitForFunction(expected => document.querySelector('#word-input')?.value === expected, phrase);
+  assert.equal(await page.locator('#word-input').inputValue(), phrase, 'Echonoise phrase deep-link was not loaded.');
+  assert.equal(await page.locator('base').getAttribute('href'), '/curioid/', 'THROAT asset base must point at the canonical site root.');
+  await page.locator('#build-phrase').click();
+  await page.waitForFunction(() => document.querySelector('#word-status')?.textContent === 'READY TO PERFORM', null, { timeout:30000 });
+  const standaloneOverrides = await page.evaluate(() => localStorage.getItem('curioid-echonoise-state-v1'));
+  assert.equal(standaloneOverrides, JSON.stringify({ vocalPronunciationOverrides:'neon = N IY1 AO0 N' }), 'THROAT must keep Echonoise-owned pronunciation settings read-only.');
+  for (const asset of ['/apps/audio/vocal-tract-app.js','/apps/audio/vocal-lexicon.js','/data/audio/vocal-lexicon-data.json']) {
+    const assetResponse = responseLog.find(item => item.url.includes(asset));
+    assert.ok(assetResponse, 'Standalone THROAT did not request ' + asset);
+    assert.equal(assetResponse.status, 200, 'Standalone THROAT asset failed: ' + asset);
+  }
+  await page.setViewportSize({ width:390, height:844 });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Standalone THROAT must not overflow horizontally on a phone.');
+
   assert.deepEqual(pageErrors, [], 'THROAT raised uncaught browser errors.');
   assert.deepEqual(failedRequests.filter(item => !item.includes('vocal-tract-worklet.js')), [],
     'THROAT had unexpected failed browser requests.');

@@ -936,10 +936,26 @@ Build and acceptance coverage added:
 - `v2/scripts/verify-glitchyard-browser.mjs` checks all 39 tools, search, UUID generation, JSON formatting, no external requests, phone layout and reduced motion.
 - The package build and development commands now generate the GLITCHYARD asset; the foundation workflow runs the dedicated browser acceptance.
 
-Route coverage is now **50/56** primary experiences, with six remaining: DUO, Food Foundry, THROAT, Aether, Espen Pro and the intentionally Doors98-hosted Sandbox. Do not create a second Sandbox desktop. Keep Food Foundry and Espen Pro out of canonical `v2Path` ownership until their existing feature, data, capture and browser-permission gates are accepted.
+Route coverage is now **51/56** primary experiences, with five remaining: DUO, Food Foundry, Aether, Espen Pro and the intentionally Doors98-hosted Sandbox. Do not create a second Sandbox desktop. Keep Food Foundry and Espen Pro out of canonical `v2Path` ownership until their existing feature, data, capture and browser-permission gates are accepted.
 
 **Implementation source head:** populated when this checkpoint is committed.
 **Exact-head CI:** pending. The prior 14 December exact-head workflow runs are superseded by this source change. Require fresh push and PR workflows on the new commit before calling this batch verified.
-**Next implementation priority after CI:** continue Aether's source/ownership migration, then resolve THROAT's hosted Echonoise handoff and DUO's full 75-game parity. Keep human testing, physical-device review, final release assembly and production authorization as distinct gates.
+**Next implementation priority after CI:** continue Aether's source/ownership migration, then resolve DUO's full 75-game parity and the Food Foundry / Espen Pro acceptance gates. Keep human testing, physical-device review, final release assembly and production authorization as distinct gates.
 
 PR #56 remains open and unmerged. `main` and the live site are unchanged. No deployment, hosting, DNS, visitor-data or production operations were performed.
+
+## 27. THROAT 2.1 standalone route checkpoint: 14 December 2026
+
+**Stable experience ID:** `throat-lab`
+**2.1 route:** `/curioid/apps/throat-lab/`
+**Legacy route retained:** `/curioid/throat-lab.html`
+**Phrase handoff:** Echonoise 2.1 opens the new route with the encoded `phrase` query parameter.
+
+The 2.1 page reuses the original THROAT controller, worklet, MP3 worker and pronunciation module. The base URL is set to `/curioid/` before the controller starts, so relative worklet, worker, dictionary script and dataset paths resolve against the existing canonical assets. The Echonoise pronunciation dictionary and saved overrides remain one shared owner. THROAT reads the saved overrides and does not write or clear them.
+
+The original route remains in place for older links and the legacy Echonoise runtime. The existing browser acceptance covers AudioWorklet failure cleanup and retry, shared pronunciation override, local synthetic recording and WAV export. The new 2.1 route acceptance additionally covers phrase loading, shared lexicon fetch, read-only storage and mobile overflow.
+
+Route coverage is now **51/56** primary experiences. Five ownership or acceptance decisions remain: DUO full 75-game parity, Food Foundry balance/data parity, Aether architecture and workspace migration, Espen Pro editor/capture parity, and Sandbox hosting inside Doors98.
+
+**Exact-head CI:** pending. The GLITCHYARD and THROAT changes must be accepted only after the static build and both route browser checks pass on the same candidate commit.
+PR #56 remains open and unmerged. `main` and the live site are unchanged. No deployment, hosting, DNS or visitor-data operations were performed.

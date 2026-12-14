@@ -1419,7 +1419,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
           const phrase=state.lyrics.trim().slice(0,240);if(!phrase){setStatus('WRITE A PHRASE BEFORE OPENING THROAT.');return;}
           if(pendingSaveTimer){window.clearTimeout(pendingSaveTimer);pendingSaveTimer=0;}
           await saveQueue;await saveSession();
-          context.navigate('/curioid/throat-lab.html?phrase='+encodeURIComponent(phrase));return;
+          context.navigate('/curioid/apps/throat-lab/?phrase='+encodeURIComponent(phrase));return;
         }
         if(target.closest('[data-echo-export]')){const backup={format:'curioid-echonoise-backup-v2',version:2,exportedAt:new Date().toISOString(),state:safeJson(state),songs:safeJson(songs),studies:safeJson(studies),palettes:safeJson(palettes),legacyArchives:{session:legacyArchive,songbook:isRecord(songRecord?.payload)?songRecord.payload.legacyArchive??null:null,lexicon:isRecord(lexiconRecord?.payload)?lexiconRecord.payload.legacyArchive??null:null,preferences:isRecord(preferenceRecord?.payload)?preferenceRecord.payload.legacyArchive??null:null,arcade:isRecord(arcadeRecord?.payload)?arcadeRecord.payload.legacyArchive??null:null}};downloadJson(backup,'echonoise-studio-backup.json');return;}
       };

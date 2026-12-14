@@ -32,6 +32,14 @@ const [page, app, worklet, mp3Worker, lexicon, echonoise, listen] = await Promis
   read('v2/src/data/experiences/listen.json')
 ]);
 
+const throatTwoOnePage = await read('v2/src/pages/apps/throat-lab/index.astro');
+const throatTwoOneEcho = await read('v2/src/experiences/echonoise.ts');
+const throatEntry = JSON.parse(listen).find(item => item.id === 'throat-lab');
+assert.equal(throatEntry?.legacyPath, 'throat-lab.html', 'The original THROAT URL must remain available.');
+assert.equal(throatEntry?.v2Path, 'apps/throat-lab/', 'THROAT must have a standalone 2.1 route.');
+assert.match(throatTwoOnePage, /document\.head\.prepend\(throatBase\)/, 'The 2.1 route must resolve original assets from the shared site root.');
+assert.match(throatTwoOnePage, /src="\/curioid\/apps\/audio\/vocal-tract-app\.js"/, 'The 2.1 route must load the protected original controller.');
+assert.match(throatTwoOneEcho, /context\.navigate\(['"]\/curioid\/apps\/throat-lab\/\?phrase='/, 'Echonoise 2.1 must hand phrases to the new THROAT route.');
 assert.match(page, /<meta\s+name="viewport"/i, 'THROAT page must declare a responsive viewport.');
 assert.match(page, /<script\s+src="apps\/audio\/vocal-tract-app\.js"\s+defer><\/script>/i,
   'THROAT page must load its real standalone controller.');
@@ -133,6 +141,7 @@ console.log('THROAT integration contracts passed: ' + JSON.stringify({
   lexiconSha384:'passed',
   pronunciationDataSha256AndSRI:'passed',
   catalogueRoute:'throat-lab.html',
+  standaloneRoute:'apps/throat-lab/',
   echonoiseHandoff:'passed',
   readOnlyPronunciationOverrides:'passed',
   localSynthRecording:'passed',

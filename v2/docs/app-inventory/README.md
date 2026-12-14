@@ -2,7 +2,7 @@
 
 `src/data/experiences/*.json` is the canonical primary catalogue for the 2.0 shell. `src/data/workspace-modes.json` is the canonical nested-mode registry. `src/data/categories.json` defines the six discovery categories.
 
-The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the 14 December GLITCHYARD checkpoint, 50 primary experiences have dedicated 2.1 routes; six remain compatibility-only or require feature-parity gates. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
+The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus eight uploaded standalone games, for 56 primary experiences, alongside 15 nested workspace modes. At the 14 December GLITCHYARD checkpoint, 51 primary experiences have dedicated 2.1 routes; five remain compatibility-only or require feature-parity gates. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
 
 Do not rename an ID, change an old route, duplicate an experience or remove a nested mode without reviewing route compatibility, storage ownership and the source application. Category placement is discovery metadata only. Primary apps are counted once. Nested modes are counted separately.
 
@@ -145,13 +145,18 @@ GLITCHYARD now has a dedicated standalone route at `/curioid/apps/glitchyard/` u
 The app remains browser-local: no account, remote API, third-party CDN, uploaded input or persistent input store is introduced. Its original `applications-tools-apps.html#devtoys` route remains available as a compatibility fallback. The page has a responsive desktop layout, a compact phone navigation layout, reduced-motion handling and explicit load-error recovery.
 
 The dedicated source contract and Chromium acceptance are wired into the foundation workflow. This migration is implemented but must not be labelled CI-verified until both exact-head push and pull-request workflows pass.
+## THROAT 2.1 migration
+
+THROAT now has a standalone `/curioid/apps/throat-lab/` route under its existing stable ID. It reuses the original controller, AudioWorklet, MP3 worker and shared pronunciation module from their protected source locations. No second dictionary, storage owner or pronunciation override store is introduced. Echonoise 2.1 now passes phrases to this route, while `throat-lab.html` remains available for older pages and bookmarks.
+
+The new browser acceptance checks phrase handoff, shared lexicon loading, read-only Echonoise overrides and phone width. The original browser test still covers audio startup recovery, recording and WAV export.
+
 ## Remaining route ownership gaps
 
 The canonical catalogue audit finds seven entries without a registered standalone `v2Path`:
 
 - `duo`: the main 75-game collection still launches through its established route; the existing DUO Side Room is a separate Field Notes-linked experience, not a replacement for the main games collection.
 - `food-alchemy`: Food Foundry already has a 2.1 feature-preview page at `/curioid/apps/food-foundry/`; the canonical catalogue entry still needs route ownership and release-readiness reconciliation.
-- `throat-lab`: the established THROAT route and its Echonoise/Lexicon handoff remain compatibility paths pending standalone 2.1 ownership.
 - `aether-os`: its 2.1 standalone or hosted placement still needs to be resolved against the Sandbox/creative-workspace architecture.
 - `espen-pro`: a 2.1 page exists at `/curioid/apps/espen-pro/`, but the catalogue still points to the established `espen-pro.html` path. Preserve top-level browser capture permissions when registering it.
 - `sandbox-os`: intentionally hosted within Doors98. Keep its explicit host mapping and do not create a second desktop shell.

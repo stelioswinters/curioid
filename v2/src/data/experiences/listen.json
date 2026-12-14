@@ -31,12 +31,13 @@
   },
   {
     "id": "throat-lab",
-    "title": "THROAT â by Goaty",
-    "description": "Turn written words into experimental articulatory voice performances using Echonoiseâs shared pronunciation lexicon",
+    "title": "THROAT by Goaty",
+    "description": "An experimental articulatory voice studio that turns words into local vocal performances using the shared Echonoise pronunciation lexicon.",
     "category": "listen",
     "icon": "♫",
     "featured": true,
     "legacyPath": "throat-lab.html",
-    "migrationNote": "Share Echonoise pronunciation data by reference. Do not duplicate its dictionary or custom-override write owner."
+    "migrationNote": "Share Echonoise pronunciation data by reference. Do not duplicate its dictionary or custom-override write owner.",
+    "v2Path": "apps/throat-lab/"
   }
 ]
