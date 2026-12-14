@@ -482,3 +482,15 @@ legacy match rather than deleting it; then expand post-action snapshot
 round-trip coverage. Physical second-device network tests, human sign-off,
 security/privacy review, rollback, production authorization and release
 remain separate open gates. No merge or deployment.
+
+
+## SESSION CORRECTION — 14 DECEMBER 2026: AUXILIARY CATEGORY SCRIPT ORDER
+---------------------------------------------------------------------
+Correction to checkpoint 33: commit 31d6f4f packaged the preserved Digital Art
+and Web Experiments module sources, but the first builder edit inserted their
+script tags into the startup-wrapper source instead of the generated index
+HTML. This was caught during immediate source review before treating the
+new package as verified. This correction removes those misplaced tags and
+loads the bundles in the actual order: standalone runtime, Digital Art, Web
+Experiments, vocal lexicon, creative-tools category, studio startup.
+Require new exact-head push and PR workflows on this correction commit.

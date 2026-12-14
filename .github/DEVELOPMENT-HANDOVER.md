@@ -1124,3 +1124,14 @@ Next code priority after CI: preserve DUO saved-match records after a rejected
 game-specific snapshot, then add mid-game snapshot round-trip coverage.
 Human and physical-device tests, separate-device network adversity, security,
 rollback and production release authorization remain open. No merge or deploy.
+
+
+## 34. Auxiliary category script order correction — 14 December 2026
+
+Review of commit 31d6f4f caught a builder placement mistake: the added
+Digital Art and Web Experiments script tags were inserted into the startup
+wrapper source string rather than the generated index HTML. Corrected the
+builder so the generated page loads standalone runtime first, then the two
+auxiliary category bundles, followed by vocal lexicon, creative-tools and
+the studio launcher. This is a source review correction, not a passed CI
+claim; fresh exact-head push and PR workflows must verify the generated page.
