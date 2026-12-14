@@ -179,9 +179,7 @@ remain preserved.
 The DUO mobile diagnostics layout had a real 390px overflow because the
 migrated route was not applying its legacy inline stylesheet blocks. The
 2.1 builder now emits the original 17 pre-foundation and 14 post-foundation
-style blocks as two same-origin SHA-384/SRI-pinned stylesheets while
-preserving their cascade order. Its source verifier compares the generated
-HTML and both stylesheet payloads against the protected original source.
+style blocks as two same-origin SHA-384/SRI-pinned stylesheets and the shared foundation sheet. All three are emitted by the Astro route as native document-head links in base → foundation → overrides order (not through raw head injection). The builder writes exact-source SHA-384 integrity values, and the verifier compares generated HTML, CSS payloads and integrity metadata against the protected original source.
 The Chromium test asserts the applied modal/report styles and then checks
 phone width and all 78 games. Exact-head push and pull-request workflows are
 the acceptance gate for this correction; do not mark it passed until both
