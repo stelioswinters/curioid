@@ -15,7 +15,7 @@ const sourceStylesPath=resolve(repositoryRoot,'runtime/projects/projects-styles.
 const bundle=await readFile(sourceBundlePath);
 const styles=await readFile(sourceStylesPath,'utf8');
 function assertGitBlob(bytes,expected,label) {
-  const actual=createHash('sha1').update(Buffer.from('blob '+bytes.length+'\\0')).update(bytes).digest('hex');
+  const actual=createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
   assert.equal(actual,expected,label+' no longer matches the protected source.');
 }
 assertGitBlob(bundle,'a14438e159794ff2367970772a1d1564ce5e1b80','Digital Art category bundle');
@@ -28,19 +28,19 @@ const sourceText=bundle.toString('utf8');
 for(const [name,nextName] of targetFunctions) {
   const start=sourceText.indexOf('function '+name+'(');
   assert.ok(start>=0,'Missing original Digital Art module '+name);
-  let end=sourceText.indexOf('\\nfunction '+nextName+'(',start+name.length+12);
-  if(end<0)end=sourceText.indexOf('\\nasync function '+nextName+'(',start+name.length+12);
+  let end=sourceText.indexOf('\nfunction '+nextName+'(',start+name.length+12);
+  if(end<0)end=sourceText.indexOf('\nasync function '+nextName+'(',start+name.length+12);
   if(end<0)end=sourceText.length;
   const source=sourceText.slice(start,end);
-  for(const match of source.matchAll(/class=["']([^"']+)["']/g))for(const name of match[1].split(/\\s+/))if(name)selectedClasses.add(name);
-  for(const match of source.matchAll(/\\.classList\\.(?:add|remove|toggle)\\(\\s*['"]([^'"]+)['"]/g))for(const name of match[1].split(/\\s+/))if(name)selectedClasses.add(name);
-  for(const match of source.matchAll(/\\.className\\s*=\\s*['"]([^'"]+)['"]/g))for(const name of match[1].split(/\\s+/))if(name)selectedClasses.add(name);
+  for(const match of source.matchAll(/class=["']([^"']+)["']/g))for(const name of match[1].split(/\s+/))if(name)selectedClasses.add(name);
+  for(const match of source.matchAll(/\.classList\.(?:add|remove|toggle)\(\s*['"]([^'"]+)['"]/g))for(const name of match[1].split(/\s+/))if(name)selectedClasses.add(name);
+  for(const match of source.matchAll(/\.className\s*=\s*['"]([^'"]+)['"]/g))for(const name of match[1].split(/\s+/))if(name)selectedClasses.add(name);
 }
 const root=postcss.parse(styles);
 function needed(selector) {
-  const classes=selector.match(/\\.([a-zA-Z_][\\w-]*)/g)||[];
+  const classes=selector.match(/\.([a-zA-Z_][\w-]*)/g)||[];
   if(classes.some(token=>selectedClasses.has(token.slice(1))))return true;
-  return /(^|[\\s>+~,])(html|body|:root|\\*|button|input|select|textarea|label|canvas|summary|details|strong|small|output|b)(?=$|[\\s>+~.:#\\[])/i.test(selector);
+  return /(^|[\s>+~,])(html|body|:root|\*|button|input|select|textarea|label|canvas|summary|details|strong|small|output|b)(?=$|[\s>+~.:#\[])/i.test(selector);
 }
 function prune(container) {
   for(const node of [...(container.nodes||[])]) {
@@ -53,7 +53,7 @@ function prune(container) {
   }
 }
 prune(root);
-const css=root.toString()+'\\n:root{color-scheme:dark}html,body{margin:0;min-height:100%;background:#080b10;color:#e7eff8}#digital-art-mount{min-width:0;max-width:100%}#digital-art-error{margin:12px 0;padding:14px;border:1px solid rgba(255,111,133,.4);border-radius:10px;background:#28171e;color:#ffe0e7;font-size:13px}#digital-art-error[hidden]{display:none}@media(max-width:680px){body{padding:5px}}\\n';
+const css=root.toString()+'\n:root{color-scheme:dark}html,body{margin:0;min-height:100%;background:#080b10;color:#e7eff8}#digital-art-mount{min-width:0;max-width:100%}#digital-art-error{margin:12px 0;padding:14px;border:1px solid rgba(255,111,133,.4);border-radius:10px;background:#28171e;color:#ffe0e7;font-size:13px}#digital-art-error[hidden]{display:none}@media(max-width:680px){body{padding:5px}}\n';
 assert.ok(css.length>12000&&css.length<450000,'Filtered Digital Art stylesheet is unexpectedly large or incomplete: '+css.length);
 await mkdir(targetRoot,{recursive:true});
 await copyFile(sourceBundlePath,resolve(targetRoot,'legacy-category.js'));
