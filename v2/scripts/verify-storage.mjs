@@ -31,6 +31,7 @@ const [
   legacyOperatingSystems,
   legacyAether,
   legacyUmbra,
+  legacyHypnograftStore,
 ] = await Promise.all([
   readFile(resolve(legacyRoot, 'runtime/projects/projects-core.js'), 'utf8'),
   readFile(resolve(legacyRoot, 'runtime/site-runtime-current.js'), 'utf8'),
@@ -38,6 +39,7 @@ const [
   readFile(resolve(legacyRoot, 'runtime/projects/categories/projects-category-operating-systems.js'), 'utf8'),
   readFile(resolve(legacyRoot, 'runtime/projects/os/projects-os-aether.js'), 'utf8'),
   readFile(resolve(legacyRoot, 'runtime/projects/os/projects-os-umbra.js'), 'utf8'),
+  readFile(resolve(legacyRoot, 'hypnograft/indexeddb-store.mjs'), 'utf8'),
 ]);
 const requireLegacyKey = (source, key, owner) => {
   assert.ok(source.includes(key), 'Legacy storage inventory entry has no source evidence in ' + owner + ': ' + key);
@@ -67,6 +69,183 @@ requireLegacyKey(legacyOperatingSystems, 'curioid.doors98.curioapp-trusted-publi
   'runtime/projects/categories/projects-category-operating-systems.js');
 requireLegacyKey(legacyAether, 'aether-assets-v1', 'runtime/projects/os/projects-os-aether.js');
 requireLegacyKey(legacyUmbra, 'curioid-umbra-studio-v1', 'runtime/projects/os/projects-os-umbra.js');
+
+// Every legacy IndexedDB descriptor must match its immutable source owner,
+// schema version, and complete selected store list. Downloads is deliberately
+// non-portable because it contains browser-bound directory handles.
+const legacyDatabaseContracts = [
+  {
+    ownerAppId: 'curioid-kernel',
+    databaseName: 'curioid-kernel-v1',
+    version: 6,
+    portable: true,
+    stores: ['artifacts', 'permissions', 'artifact-index', 'local-records', 'host-operations', 'local-data-transfers'],
+    source: legacyProjectsCore,
+    evidence: ["const CURIOID_KERNEL_DB = 'curioid-kernel-v1';", 'const CURIOID_KERNEL_DB_VERSION = 6;'],
+  },
+  {
+    ownerAppId: 'doors98',
+    databaseName: 'Doors98_C_Memory',
+    version: 2,
+    portable: true,
+    stores: ['items', 'restoreJournal'],
+    source: legacyOperatingSystems,
+    evidence: ["indexedDB.open('Doors98_C_Memory',2)", "createObjectStore('items'", "createObjectStore('restoreJournal'"],
+  },
+  {
+    ownerAppId: 'doors98',
+    databaseName: 'curioid-user-desktops-v1',
+    version: 1,
+    portable: true,
+    stores: ['files'],
+    source: legacyProjectsCore,
+    evidence: ["const CURIOID_DESKTOP_DB='curioid-user-desktops-v1';", 'indexedDB.open(CURIOID_DESKTOP_DB,1)', "createObjectStore('files'"],
+  },
+  {
+    ownerAppId: 'sandbox',
+    databaseName: 'curioid-user-worlds-v1',
+    version: 1,
+    portable: true,
+    stores: ['packages', 'kv'],
+    source: legacyProjectsCore,
+    evidence: ["const CURIOID_OS_DB='curioid-user-worlds-v1';", 'indexedDB.open(CURIOID_OS_DB,1)', "createObjectStore('packages'", "createObjectStore('kv'"],
+  },
+  {
+    ownerAppId: 'sandbox',
+    databaseName: 'curioid-os-studio-drafts-v1',
+    version: 1,
+    portable: true,
+    stores: ['drafts'],
+    source: legacyProjectsCore,
+    evidence: ["const CURIOID_OS_DRAFT_DB='curioid-os-studio-drafts-v1';", 'indexedDB.open(CURIOID_OS_DRAFT_DB,1)', "createObjectStore('drafts'"],
+  },
+  {
+    ownerAppId: 'browser-vault',
+    databaseName: 'curioid-browser-vault-v1',
+    version: 2,
+    portable: true,
+    stores: ['artifacts', 'quotas'],
+    source: legacyProjectsCore,
+    evidence: [
+      "const CURIOID_VAULT_DB = 'curioid-browser-vault-v1';",
+      'const CURIOID_VAULT_DB_VERSION = 2;',
+      "const CURIOID_VAULT_STORE = 'artifacts';",
+      "const CURIOID_VAULT_QUOTA_STORE = 'quotas';",
+    ],
+  },
+  {
+    ownerAppId: 'downloads-connection',
+    databaseName: 'curioid-downloads-connection-v1',
+    version: 1,
+    portable: false,
+    stores: ['connections'],
+    source: legacyProjectsCore,
+    evidence: [
+      "const CURIOID_DOWNLOADS_DB = 'curioid-downloads-connection-v1';",
+      "const CURIOID_DOWNLOADS_STORE = 'connections';",
+      "const OS_BACKUP_EXCLUDED_DATABASES = new Set(['curioid-downloads-connection-v1']);",
+    ],
+  },
+  {
+    ownerAppId: 'umbra-os',
+    databaseName: 'curioid-umbra-studio-v1',
+    version: 1,
+    portable: true,
+    stores: ['documents'],
+    source: legacyUmbra,
+    evidence: ["indexedDB.open('curioid-umbra-studio-v1',1)", "createObjectStore('documents')"],
+  },
+  {
+    ownerAppId: 'aether-os',
+    databaseName: 'aether-os-local-v1',
+    version: 1,
+    portable: true,
+    stores: ['workspaces', 'assets'],
+    source: legacyAether,
+    evidence: [
+      "const IDB_NAME='aether-os-local-v1',DB_VERSION=1,",
+      "createObjectStore('workspaces'",
+      "createObjectStore('assets'",
+      "'aether-assets-v1'",
+    ],
+  },
+  {
+    ownerAppId: 'curioid-exchange',
+    databaseName: 'curioid-exchange-v1',
+    version: 3,
+    portable: true,
+    stores: ['items'],
+    source: legacyProjectsCore,
+    evidence: [
+      "const EXCHANGE_DB_NAME = 'curioid-exchange-v1';",
+      'const EXCHANGE_DB_VERSION = 3;',
+      'indexedDB.open(EXCHANGE_DB_NAME, EXCHANGE_DB_VERSION)',
+    ],
+  },
+  {
+    ownerAppId: 'hypnograft',
+    databaseName: 'hypnograft.workspace',
+    version: 1,
+    portable: true,
+    stores: ['records', 'meta'],
+    source: legacyHypnograftStore,
+    evidence: [
+      "export const HYPNOGRAFT_DB = 'hypnograft.workspace';",
+      'export const HYPNOGRAFT_DB_VERSION = 1;',
+      "const RECORDS = 'records';",
+      "const META = 'meta';",
+    ],
+  },
+  {
+    ownerAppId: 'hypnograft',
+    databaseName: 'dreamforger.workspace',
+    version: 1,
+    portable: true,
+    stores: ['records', 'meta'],
+    source: legacyHypnograftStore,
+    evidence: [
+      "export const HYPNOGRAFT_LEGACY_DB = 'dreamforger.workspace';",
+      'export const HYPNOGRAFT_DB_VERSION = 1;',
+      "const RECORDS = 'records';",
+      "const META = 'meta';",
+    ],
+  },
+];
+assert.equal(CURIOID_LEGACY_DATABASES.length, legacyDatabaseContracts.length,
+  'The legacy IndexedDB inventory must be complete against every source-owned descriptor in this release.');
+assert.equal(new Set(CURIOID_LEGACY_DATABASES.map(item => item.databaseName)).size,
+  CURIOID_LEGACY_DATABASES.length, 'Legacy database descriptors must have unique database names.');
+for (const contract of legacyDatabaseContracts) {
+  const descriptor = CURIOID_LEGACY_DATABASES.find(item => item.databaseName === contract.databaseName);
+  assert.ok(descriptor, 'A source-owned legacy IndexedDB database is missing from the read-only inventory: ' + contract.databaseName);
+  assert.equal(descriptor.ownerAppId, contract.ownerAppId, 'Legacy database owner mismatch: ' + contract.databaseName);
+  assert.equal(descriptor.version, contract.version, 'Legacy database schema version mismatch: ' + contract.databaseName);
+  assert.equal(descriptor.portable, contract.portable, 'Legacy database portability mismatch: ' + contract.databaseName);
+  assert.deepEqual(descriptor.stores, contract.stores, 'Legacy database store inventory mismatch: ' + contract.databaseName);
+  for (const evidence of contract.evidence) {
+    requireLegacyKey(contract.source, evidence, contract.databaseName);
+  }
+  for (const storeName of contract.stores) {
+    assert.ok(contract.source.includes("'" + storeName + "'") || contract.source.includes('"' + storeName + '"'),
+      'A declared legacy database store has no source evidence: ' + contract.databaseName + '/' + storeName);
+  }
+}
+assert.match(
+  CURIOID_LEGACY_DATABASES.find(item => item.databaseName === 'dreamforger.workspace')?.note || '',
+  /Historical fallback/,
+  'The historical HYPNOGRAFT database must stay documented as a fallback, not a cutover target.',
+);
+
+// Aether's OPFS bytes are a separate part of the backup contract; fail closed
+// if its owner, filename convention or hard export bounds drift.
+for (const evidence of [
+  "const OS_AETHER_OPFS_DIRECTORY = 'aether-assets-v1';",
+  'const OS_AETHER_OPFS_MAX_FILE = 64 * 1024 * 1024;',
+  'const OS_AETHER_OPFS_MAX_TOTAL = 120 * 1024 * 1024;',
+  'const OS_AETHER_OPFS_MAX_FILES = 5000;',
+  'const OS_AETHER_OPFS_FILE_NAME = /^a_[a-z0-9]{1,20}_[a-z0-9]{4,12}\\.bin$/i;',
+]) requireLegacyKey(legacyProjectsCore, evidence, 'Aether OPFS backup contract');
+
 
 assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid:duo-profile-storage:v1'),
   'The DUO Web Locks lock name must never be treated as a saved-data key.');
