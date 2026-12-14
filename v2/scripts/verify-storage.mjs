@@ -4,6 +4,7 @@ import { createAppStorage } from '../src/lib/storage/app-storage.ts';
 import {
   CURIOID_LEGACY_DATABASES,
   CURIOID_LEGACY_LOCAL_STORAGE_KEYS,
+  CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS,
   inspectLegacyDatabase,
   readLegacyDatabaseRecords,
   readLegacyLocalStorageKeys,
@@ -23,6 +24,40 @@ assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid:duo-profile-stora
   'The DUO Web Locks lock name must never be treated as a saved-data key.');
 assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('duo-turn-servers-v1'),
   'Session-only DUO TURN configuration must not enter portable legacy storage reads.');
+
+for (const key of [
+  'curioid-sandbox-assistant-persona-v1',
+  'curioid-motion-enabled',
+  'curioid-motion-fps-v1',
+  'curioid-motion-fps-choice-v2',
+  'curioid-app-display-scale-v1',
+  'curioid-master-volume',
+  'curioids_save_v4',
+  'curioid-egg-hunt-enabled-v1',
+  'curioid-egghunt-unlocked-v1',
+  'curioid-egg-hunt-guide-seen-v1',
+  'curioid-important-notes-seen-v1',
+]) {
+  assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes(key),
+    'A source-verified legacy localStorage key is missing from the exact-key inventory: ' + key);
+}
+assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid.doors98.curioapp-trusted-publishers.v1'),
+  'Code-signing publisher trust must never enter a portable legacy data read.');
+assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-exchange-sync'),
+  'Cross-tab Exchange change signals are transient coordination data, not portable user records.');
+assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
+  item.ownerAppId === 'curioid-core' && item.pattern.test('curioid-project-preferences-v2:gravity-garden')),
+  'Per-experience project preferences must be discoverable only by their complete stable key.');
+assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
+  item.ownerAppId === 'curioid-core' && item.pattern.test('curioid-assistant-mode-v1:gravity-garden')));
+assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
+  item.ownerAppId === 'curioid-core' && item.pattern.test('curioid-assistant-voice-v1:gravity-garden')));
+assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
+  item.ownerAppId === 'curioid-exchange' && item.pattern.test('curioid-exchange-seen-doors98-inbox')));
+assert.equal(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
+  item.pattern.test('curioid-project-preferences-v2:../other-owner')), false,
+  'Dynamic key patterns must reject traversal and malformed owner identifiers.');
+
 
 
 class MemoryRecordDriver {
@@ -284,6 +319,10 @@ const sourceValues = new Map([
   ['hypnograft.archive.v1', '{"archives":[]}'],
   ['curioid-duo-profile-v1', '{"name":"Local player","scores":[]}'],
   ['duo-ultra-v2', '{"name":"Legacy player","scores":[]}'],
+  ['curioid-project-preferences-v2:gravity-garden', '{"density":3}'],
+  ['curioid-assistant-mode-v1:gravity-garden', 'avatar'],
+  ['curioid-assistant-voice-v1:gravity-garden', 'off'],
+  ['curioid-exchange-seen-doors98-inbox', '1765737600000'],
 ]);
 const readonlyStorage = {
   getItem(key) {
@@ -303,6 +342,30 @@ const duoLegacyValues = readLegacyLocalStorageKeys(
 );
 assert.deepEqual(storageReads.slice(-2), ['curioid-duo-profile-v1', 'duo-ultra-v2']);
 assert.equal(duoLegacyValues.length, 2);
+const dynamicLegacyValues = readLegacyLocalStorageKeys(readonlyStorage, [
+  'curioid-project-preferences-v2:gravity-garden',
+  'curioid-assistant-mode-v1:gravity-garden',
+  'curioid-assistant-voice-v1:gravity-garden',
+  'curioid-exchange-seen-doors98-inbox',
+]);
+assert.deepEqual(storageReads.slice(-4), [
+  'curioid-project-preferences-v2:gravity-garden',
+  'curioid-assistant-mode-v1:gravity-garden',
+  'curioid-assistant-voice-v1:gravity-garden',
+  'curioid-exchange-seen-doors98-inbox',
+]);
+assert.deepEqual(dynamicLegacyValues.map(item => item.value), [
+  '{"density":3}', 'avatar', 'off', '1765737600000',
+]);
+for (const excludedKey of [
+  'curioid.doors98.curioapp-trusted-publishers.v1',
+  'curioid-exchange-sync',
+  'curioid-worker-recovery-v0.1.625',
+  'curioid-assistant-mode-v1:../foreign-owner',
+]) {
+  assert.throws(() => readLegacyLocalStorageKeys(readonlyStorage, [excludedKey]),
+    /not in the CURIOID 2.0 read-only allowlist/);
+}
 assert.throws(
   () => readLegacyLocalStorageKeys(readonlyStorage, ['curioid-toolbox-backup-*']),
   /not in the CURIOID 2.0 read-only allowlist/,
