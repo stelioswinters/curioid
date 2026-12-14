@@ -54,13 +54,14 @@ try {
   const reconciledRoot = path.join(root, 'reconciled');
   const reconciledDist = path.join(root, 'reconciled-dist');
   const reconciledInventory = path.join(root, 'reconciled-inventory');
-  await Promise.all([mkdir(reconciledRoot), mkdir(reconciledDist), mkdir(reconciledInventory)]);
+  await Promise.all([
+    mkdir(path.join(reconciledRoot, 'apps/duo'), { recursive: true }),
+    mkdir(path.join(reconciledDist, 'apps/duo'), { recursive: true }),
+    mkdir(reconciledInventory),
+  ]);
   await Promise.all([
     writeFile(path.join(reconciledRoot, 'index.html'), '<h1>Original</h1>'),
-    writeFile(path.join(reconciledRoot, 'apps/duo'), 'placeholder').catch(async () => {
-      await mkdir(path.join(reconciledRoot, 'apps/duo'), { recursive: true });
-      await writeFile(path.join(reconciledRoot, 'apps/duo/duo-word-games.js'), 'legacy dictionary path');
-    }),
+    writeFile(path.join(reconciledRoot, 'apps/duo/duo-word-games.js'), 'legacy dictionary path'),
     writeFile(path.join(reconciledDist, 'index.html'), '<h1>New</h1>'),
     writeFile(path.join(reconciledDist, 'service-worker-current.js'), 'new-worker'),
     writeFile(path.join(reconciledDist, 'apps/duo/duo-word-games.js'), 'standalone dictionary path'),
@@ -81,7 +82,7 @@ try {
   assert.equal(await readFile(path.join(reconciledDist, 'apps/duo/duo-word-games.js'), 'utf8'), 'standalone dictionary path');
 
   const invalidDist = path.join(root, 'invalid-reconciled-dist');
-  await mkdir(invalidDist);
+  await mkdir(path.join(invalidDist, 'apps/duo'), { recursive: true });
   await Promise.all([
     writeFile(path.join(invalidDist, 'index.html'), '<h1>New</h1>'),
     writeFile(path.join(invalidDist, 'service-worker-current.js'), 'new-worker'),
