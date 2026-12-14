@@ -1066,3 +1066,30 @@ that does not close per-game legacy snapshot compatibility or the physical
 two-device network gate. Next development task after CI is to preserve a
 saved DUO match when restoration fails, then verify round-trips after game
 actions rather than only at the initial position.
+
+
+## 32. Creative Studios shared palette dependency — 14 December 2026
+
+**Failure evidence:** push #49337667658 and PR #49337690298 both passed the
+static build and first 66 acceptance checks, then failed at browser step 67
+when Composition Studio's Poster Press mode threw `palettes is not defined`.
+This is separate from the already-fixed workspace tab selector error.
+
+The protected original category bundle refers to the `palettes` table provided
+by `projects-core.js`. The isolated 2.1 package registers and loads this same
+category bundle without the legacy core, and the standalone runtime had not
+published the shared palette dependency. The fix copies the canonical 16-key
+palette registry from `runtime/projects/projects-core.js` into the standalone
+runtime and exposes it on `window` before `legacy-category.js` is loaded.
+Static verification also checks every palette key, global export and the
+packaged Poster Press reference. Original category source/style bytes and
+their protected hashes remain untouched.
+
+Fresh push and pull-request workflows are required for the new source head.
+The 78-game DUO and other earlier browser tests passed in both prior runs, but
+Creative Studios acceptance and final exact-head CI remain pending until the
+next runs finish. Next development priority: retain DUO saved-match data when
+a structurally valid but game-invalid snapshot fails restoration; then add
+mid-game snapshot validation.
+
+No merge, deployment, DNS/hosting change or visitor-data operation occurred.

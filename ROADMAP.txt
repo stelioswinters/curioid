@@ -408,3 +408,38 @@ CI state at correction preparation: 5e8491d push #49336766244 and PR
 #49336787396 both failed at step 16 due the stale/incorrect test assertion.
 This checkpoint patch creates a new head; require fresh push and PR workflows
 on that exact head before claiming verification. No merge or deploy.
+
+
+## SESSION CHECKPOINT — 14 DECEMBER 2026: CREATIVE STUDIOS SHARED PALETTE DEPENDENCY
+---------------------------------------------------------------------
+Implementation parent: a1539f6882525ab918cdf7f484cb8d30aa0b97dc
+Branch: rebuild/curioid-2.0-foundation; PR #56 open/unmerged.
+
+Both exact-head workflows on a1539f6 passed the static build and the first 66
+acceptance steps, including real IndexedDB/OPFS recovery, DUO Online invitation
+and reconnect, all 78 DUO games/profile continuity, imported games, and the
+app-by-app browser matrix. Both failed at Creative Studios browser step 67.
+The actual new runtime defect was `palettes is not defined` when Composition
+Studio's Poster Press mode mounted. The protected legacy creative-tools
+category reads the shared palette registry supplied by projects-core.js; the
+standalone package did not expose that dependency.
+
+This batch carries forward the canonical 16-palette values from
+runtime/projects/projects-core.js into the standalone Creative Studios runtime
+and exposes the same table as `window.palettes` before the preserved category
+bundle executes. The original category source and stylesheet hashes remain
+unchanged. Static verification now requires the local registry, all 16 palette
+names, the global export, and the Poster Press dependency in the packaged
+legacy category. The browser test remains responsible for confirming all
+four parent studios and their nested modes mount and work in Chromium.
+
+Exact-head failures: push #49337667658 and PR #49337690298, both failed at
+Creative Studios browser step 67 on a1539f6 with `palettes is not defined`.
+These results do not imply a source/build failure; the full static build and
+preceding 66 steps passed. This patch advances the head; fresh push and PR
+workflows must pass step 67 and all remaining steps before CI acceptance.
+
+Next priority after CI: fix DUO failed-resume snapshot data loss; add action
+state round-trip coverage; then continue remaining migration, physical-device,
+human, accessibility, security, rollback, authorization and release gates.
+No merge, production deployment, hosting, DNS or visitor-data changes.

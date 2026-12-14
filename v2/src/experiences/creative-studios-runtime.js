@@ -14,6 +14,25 @@
     return Number(min) + Math.random() * (Number(max) - Number(min));
   }
   const pick = items => items[Math.floor(Math.random() * items.length)];
+  // Shared palette names and values from projects-core.js; the protected category bundle resolves this as a global.
+  const palettes = {
+    mineral: ['#d6ff69','#baa7ff','#ff9cba','#85e6da','#f0d7a8'],
+    bruise: ['#25243d','#7d638a','#cc8396','#d6b1a0','#d6ff69'],
+    dusk: ['#f0a36f','#9e7bb8','#4f647e','#c7c6af','#e6d7bd'],
+    sterile: ['#e6eadf','#9eb4a8','#b6a5c7','#d9b8b3','#5c6660'],
+    signal: ['#d6ff69','#ff6d6d','#65d4ff','#baa7ff','#f6f0e6'],
+    deep: ['#111827','#263a53','#5d628f','#b09abd','#e8b6a8'],
+    ultraviolet: ['#110b2d','#5226a8','#a95dff','#3ae1d4','#f4d7ff'],
+    toxic: ['#0c2119','#3d7e36','#b9ed28','#f1f26b','#ff5f45'],
+    infrared: ['#260b17','#7e1635','#d62f36','#ff7b39','#ffd18a'],
+    archive: ['#ded5c1','#b4a58d','#77766a','#4b5252','#24272b'],
+    abyss: ['#06131b','#103c4b','#176d78','#6bb6a6','#d4e8cf'],
+    candy: ['#ff5ea8','#ffb1cb','#a68bff','#6ce4df','#f8e6a2'],
+    oxidized: ['#123b3e','#39736d','#a46e49','#d0a879','#d9d4c0'],
+    lunar: ['#d4d3d7','#9b9ca8','#55596b','#292b38','#d2ad82'],
+    fever: ['#fae600','#f85125','#9a174b','#4d267d','#17122b'],
+    sediment: ['#3a2e2a','#8d6046','#c18a5d','#d8bb8b','#a7a08a']
+  };
   const siteMotionEnabled = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   function panel(title, body, extra = '') {
     return '<section class="tool-panel"><header class="tool-panel-head"><h4>' + esc(title) + '</h4>' + extra + '</header><div class="tool-panel-body">' + body + '</div></section>';
@@ -585,7 +604,7 @@
   }
   Object.assign(window,{
     $, $$, esc, clamp, rand, pick, panel, range, select, action, projectFrame, toast, downloadBlob, saveCanvas,
-    observeResize, fitCanvas, siteMotionEnabled, curioidWorkspaceMarkup, curioidBindWorkspace, curioidClipboard:clipboard,
+    observeResize, fitCanvas, siteMotionEnabled, palettes, curioidWorkspaceMarkup, curioidBindWorkspace, curioidClipboard:clipboard,
     CurioidColor:colorApi,
     CurioidSpeech:Object.freeze({createQueue:createSpeechQueue}),
     CurioidWordServices:Object.freeze({async ensure(){

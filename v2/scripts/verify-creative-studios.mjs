@@ -46,6 +46,12 @@ assert.ok(runtime.includes('function createSpeechQueue(report = () => {}) {'),
 assert.ok(runtime.includes('CurioidSpeech:Object.freeze({createQueue:createSpeechQueue})'),
   'Standalone Creative Studios must export the local lifecycle-managed speech queue.');
 assert.ok(runtime.includes('CurioidProjects:projects'));
+assert.match(runtime, /const palettes = \{/);
+assert.ok(runtime.includes('siteMotionEnabled, palettes, curioidWorkspaceMarkup'),
+  'The standalone runtime must expose the original shared palette registry to the protected category bundle.');
+for (const paletteName of ['mineral','bruise','dusk','sterile','signal','deep','ultraviolet','toxic','infrared','archive','abyss','candy','oxidized','lunar','fever','sediment']) {
+  assert.ok(runtime.includes(paletteName + ': ['), 'Missing shared creative palette ' + paletteName);
+}
 assert.match(runtime, /const tabs\s*=\s*\$\$\s*\(/,
   'Workspace tabs must be collected as an array before iteration, lookup and keyboard navigation.');
 assert.ok(runtime.includes('registerCategory(category,entries)'));
@@ -62,6 +68,7 @@ const lexicon = await readFile(resolve(pkg,'vocal-lexicon.js'),'utf8');
 const css = await readFile(resolve(pkg,'creative-studios.css'),'utf8');
 assert.ok(!bundled.includes('\u2014')&&!lexicon.includes('\u2014')&&!css.includes('\u2014'), 'Em dash found in packaged studio assets.');
 assert.match(bundled,/registerCategory\("creative-tools"/);
+assert.match(bundled,/\bpalettes\[palKey\]/,'Poster Press must retain its shared palette dependency.');
 assert.match(bundled,/imageLabAssetShelfMarkup/);
 assert.match(runtime,/prefers-reduced-motion/);
 console.log('Creative Studios source contracts passed: four stable standalone parents, fifteen nested mode IDs, original assets, read-only legacy library and isolated 2.1 writes.');
