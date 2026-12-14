@@ -9,7 +9,11 @@ if (!htmlMatch || !headMatch || !bodyMatch) {
   throw new Error('The original DUO 2.1 document could not be assembled.');
 }
 const language = htmlMatch[1];
-const headContentWithoutStyles = headMatch[1].replace(/<link\b(?=[^>]*\brel=[\"']stylesheet[\"'])[^>]*>/gi, '');
+const headContent = headMatch[1];
+if (headContent === undefined) {
+  throw new Error('The original DUO document head could not be read.');
+}
+const headContentWithoutStyles = headContent.replace(/<link\\b(?=[^>]*\\brel=[\"']stylesheet[\"'])[^>]*>/gi, '');
 const bodyContent = bodyMatch[1];
 const base = import.meta.env.BASE_URL;
 ---
