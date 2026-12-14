@@ -143,7 +143,7 @@ try {
     buffer: Buffer.from(attachmentText),
   });
   await page.locator('.aether-node-file').waitFor({ state: 'visible' });
-  await page.waitForFunction(async () => {
+  const committedSnapshotHandle = await page.waitForFunction(async () => {
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open('aether-os-local-v1', 1);
       request.onsuccess = () => resolve(request.result);
@@ -158,27 +158,24 @@ try {
       const matched = rows.find(workspace =>
         workspace.nodes?.some(node => node.title === 'Aether 2.1 recovery acceptance' && node.content?.includes('survive local save')) &&
         workspace.nodes?.some(node => node.fileName === 'aether-acceptance.txt'));
-      if (matched) {
-        window.__aetherAcceptanceCommitSnapshot = {
-          databaseVersion: db.version,
-          workspace: {
-            id: matched.id, revision: matched.revision, name: matched.name,
-            nodes: matched.nodes.map(node => ({
-              id: node.id, type: node.type, title: node.title,
-              content: node.content, fileName: node.fileName,
-              asset: node.asset ? { id: node.asset.id, storage: node.asset.storage, size: node.asset.size } : null,
-            })),
-          },
-          fallbackRaw: localStorage.getItem('aether-os-workspace-index-v1'),
-          uiStatus: document.querySelector('[data-a-status]')?.textContent || '',
-          rootState: document.querySelector('[data-aether]')?.dataset.curioidAetherInitState || '',
-        };
-      }
-      return Boolean(matched);
+      return matched ? {
+        databaseVersion: db.version,
+        workspace: {
+          id: matched.id, revision: matched.revision, name: matched.name,
+          nodes: matched.nodes.map(node => ({
+            id: node.id, type: node.type, title: node.title,
+            content: node.content, fileName: node.fileName,
+            asset: node.asset ? { id: node.asset.id, storage: node.asset.storage, size: node.asset.size } : null,
+          })),
+        },
+        fallbackRaw: localStorage.getItem('aether-os-workspace-index-v1'),
+        uiStatus: document.querySelector('[data-a-status]')?.textContent || '',
+        rootState: document.querySelector('[data-aether]')?.dataset.curioidAetherInitState || '',
+      } : false;
     } finally { db.close(); }
   }, null, { timeout: 20000 });
 
-  const commitSnapshot = await page.evaluate(() => window.__aetherAcceptanceCommitSnapshot || null);
+  const commitSnapshot = await committedSnapshotHandle.jsonValue();
   const original = await readDatabase(page);
   original.commitSnapshot = commitSnapshot;
   original.liveUi = await page.evaluate(() => ({
