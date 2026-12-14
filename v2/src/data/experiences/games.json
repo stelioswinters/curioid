@@ -81,7 +81,8 @@
     "description": "A memory game where the pattern changes its mind",
     "category": "games",
     "icon": "✦",
-    "featured": false
+    "featured": false,
+    "v2Path": "apps/room-remembers/"
   },
   {
     "id": "unreliable-lift",
