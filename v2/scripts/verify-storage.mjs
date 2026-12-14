@@ -23,7 +23,7 @@ assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-duo-profile-v1'),
 assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('duo-ultra-v2'),
   'The original DUO profile key must remain available as a read-only migration source.');
 
-const legacyRoot = resolve(process.cwd(), '..');
+const legacyRoot = resolve(process.cwd(), '..', 'legacy-reference');
 const [
   legacyProjectsCore,
   legacySiteRuntime,
