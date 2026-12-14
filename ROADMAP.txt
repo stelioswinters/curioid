@@ -547,3 +547,22 @@ This closes the DUO rejected-resume data-loss defect for the CURIOID 2.1 route a
 **Next code priority:** extend the 78-game DUO audit from initial-state snapshot checks to post-action snapshot round-trips for games that produce actions and expose the snapshot contract. Then continue the remaining physical-device, human, accessibility, security, rollback, hosting and explicit production-authorization gates.
 
 PR #56 remains open/unmerged. `main` remains `8f141263aebb0f1571b0f8c90673138dd288fad3` and is still the canonical empty-tree checkpoint. No merge, production deployment, hosting, DNS, Cloudflare, cache or visitor-data operation occurred.
+
+## SESSION CHECKPOINT — 14 DECEMBER 2026: DUO MID-MATCH SAVE / RESTORE ACCEPTANCE
+
+**Latest implementation/test commit:** `d9db58c1b3a15bb1e13fd940bbc51fb7f60623b6`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** #56, open and unmerged.
+
+The DUO failed-resume preservation correction is present in the current branch. Its Chromium acceptance now also proves the full post-action recovery path using only a synthetic profile:
+
+- A legal local Nim move is committed and the owner-scoped DUO profile stores the exact resulting position, seed, mode and action count.
+- A valid mid-match snapshot is accepted and round-trips exactly.
+- A malformed snapshot with inconsistent remaining-token accounting is rejected; the already-live position remains byte-for-byte equivalent at the state level.
+- A full page reload retains the saved position and metadata. Resuming reconstructs the same mid-match board and preserves the saved match.
+- The legacy `duo-ultra-v2` source bytes remain unchanged throughout the migration, rejected-resume and post-action/reload tests.
+- The existing migration assertions still cover all 78 games, merged legacy game aliases/statistics, history, best-of, Arcade Night, daily challenge, old-route storage continuity, invitation URL, keyboard search and phone width.
+
+**Verification status:** implementation and regression coverage are committed. Exact-head GitHub Actions verification is pending on the final source/documentation commit; do not mark the DUO batch CI-verified until both push and pull-request workflows pass on the same live PR head. The earlier success on `f8d954b` predates these new tests and is not evidence for this commit.
+
+**Next action:** verify both exact-head workflows, inspect any failure at its source, then continue remaining per-game save/snapshot parity, physical two-device reconnect, human/device/accessibility, migration, security, rollback and separately authorized production-release gates. PR #56 remains open/unmerged; `main`, production hosting and visitor data remain unchanged.
