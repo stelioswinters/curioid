@@ -683,25 +683,34 @@ try {
           && profile.savedMatch?.gameId === gameId;
       } catch { return false; }
     }, { gameId: fixture.id }, { timeout: 30000 });
-    await auditPage.evaluate(() => window.DUO.resumeSavedMatch());
-    await auditPage.waitForFunction(({ gameId, snapshot, actionCount }) => {
-      const api = window.__DUO_TEST__?.activeInstance;
-      return window.DUO?.state?.activeGame === gameId
-        && !!api
-        && api.actionCount === actionCount
-        && JSON.stringify(api.getSnapshot?.()) === JSON.stringify(snapshot);
-    }, {
-      gameId: fixture.id,
-      snapshot: savedMatch.snapshot,
-      actionCount: savedMatch.actionCount,
-    }, { timeout: 15000 });
-    const afterResume = await auditPage.evaluate(() => ({
-      gameId: window.DUO?.state?.activeGame ?? null,
-      actionCount: window.__DUO_TEST__?.activeInstance?.actionCount ?? null,
-      snapshot: window.__DUO_TEST__?.activeInstance?.getSnapshot?.() ?? null,
-      savedMatch: JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}').savedMatch ?? null,
-      legacyRaw: localStorage.getItem('duo-ultra-v2'),
-    }));
+    const afterResume = await auditPage.evaluate(async () => {
+      const failures = [];
+      const originalConsoleError = console.error;
+      console.error = (...args) => {
+        failures.push(args.map(value => value?.stack || value?.message || String(value)).join(' '));
+        originalConsoleError.apply(console, args);
+      };
+      try {
+        await window.DUO.resumeSavedMatch();
+      } finally {
+        console.error = originalConsoleError;
+      }
+      return {
+        gameId: window.DUO?.state?.activeGame ?? null,
+        actionCount: window.__DUO_TEST__?.activeInstance?.actionCount ?? null,
+        snapshot: window.__DUO_TEST__?.activeInstance?.getSnapshot?.() ?? null,
+        savedMatch: JSON.parse(localStorage.getItem('curioid-duo-profile-v1') || '{}').savedMatch ?? null,
+        legacyRaw: localStorage.getItem('duo-ultra-v2'),
+        toast: document.querySelector('#toast')?.textContent ?? null,
+        failures,
+      };
+    });
+    assert.equal(afterResume.gameId, fixture.id,
+      fixture.id + ' resume must activate after reload. Diagnostic: ' + JSON.stringify(afterResume));
+    assert.equal(afterResume.actionCount, savedMatch.actionCount,
+      fixture.id + ' must preserve its action count. Diagnostic: ' + JSON.stringify(afterResume));
+    assert.deepEqual(afterResume.snapshot, savedMatch.snapshot,
+      fixture.id + ' must restore the exact game-specific position. Diagnostic: ' + JSON.stringify(afterResume));
     assert.equal(afterResume.gameId, fixture.id,
       fixture.id + ' must resume from its persisted envelope after a full page reload.');
     assert.equal(afterResume.actionCount, savedMatch.actionCount,
