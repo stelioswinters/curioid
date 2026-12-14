@@ -30,7 +30,8 @@
     "crossListedCategories": [
       "creative-workspaces"
     ],
-    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data."
+    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data.",
+    "v2Path": "apps/color-alchemist/"
   },
   {
     "id": "layout-composer",
@@ -42,7 +43,8 @@
     "crossListedCategories": [
       "creative-workspaces"
     ],
-    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data."
+    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data.",
+    "v2Path": "apps/layout-composer/"
   },
   {
     "id": "faultline-portrait",
@@ -63,7 +65,8 @@
     "crossListedCategories": [
       "creative-workspaces"
     ],
-    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data."
+    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data.",
+    "v2Path": "apps/texture-press/"
   },
   {
     "id": "motion-residue",
@@ -111,7 +114,8 @@
     "crossListedCategories": [
       "creative-workspaces"
     ],
-    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data."
+    "migrationNote": "Primary placement is Digital Art. Cross-discover in Creative Workspaces without duplicating the studio or its data.",
+    "v2Path": "apps/vector-mark-studio/"
   },
   {
     "id": "velvet-weather",
