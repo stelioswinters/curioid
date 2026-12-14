@@ -99,22 +99,16 @@ assert.equal(overrideStyleTags.length, 14, 'Unexpected DUO stylesheet order afte
 const baseCss = baseStyleTags.map(match => match[1]).join('\n\n');
 const overrideCss = overrideStyleTags.map(match => match[1]).join('\n\n');
 const baseCssSri = 'sha384-' + createHash('sha384').update(baseCss).digest('base64');
+const foundationCssSri = 'sha384-' + createHash('sha384').update(sharedCssBytes).digest('base64');
 const overrideCssSri = 'sha384-' + createHash('sha384').update(overrideCss).digest('base64');
-let styleIndex = 0;
-migratedHtml = migratedHtml.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, () => {
-  const index = styleIndex++;
-  if (index === 0) {
-    return '<link rel="stylesheet" href="../../assets/duo-2.1-base.css" integrity="' + baseCssSri + '" crossorigin="anonymous">';
-  }
-  if (index === baseStyleTags.length) {
-    return '<link rel="stylesheet" href="../../assets/duo-2.1-overrides.css" integrity="' + overrideCssSri + '" crossorigin="anonymous">';
-  }
-  return '';
-});
-assert.equal(styleIndex, styleTags.length, 'Not every original DUO style block was externalized.');
-assert.equal((migratedHtml.match(/<style\b/gi) || []).length, 0, 'DUO route must not rely on raw inline style tags.');
-assert.ok(migratedHtml.includes('href="../../assets/duo-2.1-base.css"'));
-assert.ok(migratedHtml.includes('href="../../assets/duo-2.1-overrides.css"'));
+migratedHtml = migratedHtml.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '');
+assert.equal((migratedHtml.match(/<style\b/gi) || []).length, 0, 'DUO route must not rely on inline style blocks.');
+const foundationLinkPattern = /<link\b(?=[^>]*\bhref=["']\.\.\/\.\.\/assets\/curioid-ui-foundation\.css["'])[^>]*>/i;
+assert.match(migratedHtml, foundationLinkPattern, 'The original shared CURIOID stylesheet link must be externalized into the route head.');
+migratedHtml = migratedHtml.replace(foundationLinkPattern, '');
+assert.equal((migratedHtml.match(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*>/gi) || []).length, 0,
+  'Stylesheet links must be emitted as native Astro head elements, not injected through raw HTML.');
+
 
 
 const migratedScriptTags = [...migratedHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
@@ -148,6 +142,12 @@ for (let i = 0; i < moduleSpecs.length; i++) {
 await writeFile(join(publicAssetDirectory, 'curioid-ui-foundation.css'), sharedCssBytes);
 await writeFile(join(publicAssetDirectory, 'duo-2.1-base.css'), baseCss, 'utf8');
 await writeFile(join(publicAssetDirectory, 'duo-2.1-overrides.css'), overrideCss, 'utf8');
+const styleIntegrity = {
+  base: baseCssSri,
+  foundation: foundationCssSri,
+  overrides: overrideCssSri,
+};
+await writeFile(join(generatedDirectory, 'styles.json'), JSON.stringify(styleIntegrity, null, 2) + '\n', 'utf8');
 await writeFile(join(generatedDirectory, 'index.html'), migratedHtml, 'utf8');
 
 assert.ok((await readFile(pageTemplate, 'utf8')).includes('.generated/duo/index.html'),
