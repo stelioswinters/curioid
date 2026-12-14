@@ -39,6 +39,29 @@ try {
   const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200, 'The new top-level DUO 2.1 route must return HTTP 200.');
   await page.waitForFunction(() => window.DUO?.games?.length === 78 && document.querySelectorAll('#catalog .game-card').length === 78, null, { timeout: 30000 });
+  await page.waitForFunction(() => {
+    const backdrop = document.querySelector('#qaModal');
+    const report = document.querySelector('#qaReport');
+    if (!backdrop || !report) return false;
+    const backdropStyle = getComputedStyle(backdrop);
+    const reportStyle = getComputedStyle(report);
+    return getComputedStyle(document.body).margin === '0px' &&
+      backdropStyle.position === 'fixed' &&
+      backdropStyle.display === 'none' &&
+      reportStyle.whiteSpace === 'pre-wrap' &&
+      reportStyle.overflowWrap === 'anywhere';
+  }, null, { timeout: 10000 });
+  assert.deepEqual(
+    await page.evaluate(() => [...document.styleSheets]
+      .map(sheet => sheet.href || '')
+      .filter(href => href.includes('duo-2.1-'))),
+    [
+      new URL('../../assets/duo-2.1-base.css', location.href).href,
+      new URL('../../assets/duo-2.1-overrides.css', location.href).href,
+    ],
+    'The migrated DUO route must load its ordered, integrity-pinned stylesheets.'
+  );
+
   assert.equal(await page.locator('#gameCount').textContent(), '78 games');
   assert.equal(await page.locator('iframe').count(), 0, 'DUO must own its own top-level browsing context.');
   assert.equal(await page.locator('#botLevel').inputValue(), 'expert', 'The existing DUO bot preference was not migrated.');
