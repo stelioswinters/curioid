@@ -59,7 +59,7 @@ async function openStudio(context,id){
  return {page,frame};
 }
 async function seedLegacyAsset(page){
- const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64');
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC','base64');
  await page.evaluate(async bytes=>{
    const request=indexedDB.open('curioid-kernel-v1',6);
    const db=await new Promise((resolve,reject)=>{
@@ -135,7 +135,7 @@ try {
  await imageLab.frame.locator('[data-image-asset-file]').setInputFiles({
    name:'creative-studio-import.png',
    mimeType:'image/png',
-   buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64')
+   buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC','base64')
  });
  await imageLab.frame.waitForFunction(()=>Array.from(document.querySelectorAll('[data-image-asset-select] option')).some(option=>option.textContent?.includes('creative-studio-import.png')));
  const legacyStillPresent=await imageLab.frame.locator('[data-image-asset-select] option').evaluateAll(options=>options.some(option=>option.value==='legacy-image-lab-reference'));
