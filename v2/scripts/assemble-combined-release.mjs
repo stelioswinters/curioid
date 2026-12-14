@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -96,6 +97,7 @@ export async function assembleCombinedRelease({
   legacyRoot = repoRoot,
   destination = outputDir,
   inventoryDirectory = inventoryDir,
+  explicitReconciliations = EXPLICIT_FILE_RECONCILIATIONS,
 } = {}) {
   const newIndex = path.join(destination, 'index.html');
   const newWorker = path.join(destination, 'service-worker-current.js');
