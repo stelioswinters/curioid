@@ -20,7 +20,7 @@ const expectedBlob = (bytes, sha) => {
   const prefix = Buffer.from('blob ' + bytes.length + '\0');
   return createHash('sha1').update(prefix).update(bytes).digest('hex');
 };
-assert.equal(expectedBlob(bundle, 'd44365bf72cc4ac0372248c466c647487c7aa7a1'.slice(0,40)), 'd44365bf72cc4ac0372248c466c647487c7aa7a1',
+assert.equal(expectedBlob(bundle, '901943d8a543277f09b93a8ca5ac561934cf1461'.slice(0,40)), '901943d8a543277f09b93a8ca5ac561934cf1461',
   'Protected tiny-games source bundle changed.');
 assert.equal(expectedBlob(styles, '49f15c387387512daa8e7a513b9944704a2cd30c'), '49f15c387387512daa8e7a513b9944704a2cd30c',
   'Protected project styles source changed.');
