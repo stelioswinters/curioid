@@ -32,6 +32,9 @@ const [
   legacyAether,
   legacyUmbra,
   legacyHypnograftStore,
+  legacyCreativeTools,
+  legacyFoodFoundry,
+  legacyVisitorToolbox,
 ] = await Promise.all([
   readFile(resolve(legacyRoot, 'runtime/projects/projects-core.js'), 'utf8'),
   readFile(resolve(legacyRoot, 'runtime/site-runtime-current.js'), 'utf8'),
@@ -40,6 +43,9 @@ const [
   readFile(resolve(legacyRoot, 'runtime/projects/os/projects-os-aether.js'), 'utf8'),
   readFile(resolve(legacyRoot, 'runtime/projects/os/projects-os-umbra.js'), 'utf8'),
   readFile(resolve(legacyRoot, 'hypnograft/indexeddb-store.mjs'), 'utf8'),
+  readFile(resolve(legacyRoot, 'runtime/projects/categories/projects-category-creative-tools.js'), 'utf8'),
+  readFile(resolve(legacyRoot, 'runtime/projects/os/projects-os-food-foundry.js'), 'utf8'),
+  readFile(resolve(legacyRoot, 'apps/tools/visitor-toolbox.js'), 'utf8'),
 ]);
 const requireLegacyKey = (source, key, owner) => {
   assert.ok(source.includes(key), 'Legacy storage inventory entry has no source evidence in ' + owner + ': ' + key);
@@ -69,6 +75,81 @@ requireLegacyKey(legacyOperatingSystems, 'curioid.doors98.curioapp-trusted-publi
   'runtime/projects/categories/projects-category-operating-systems.js');
 requireLegacyKey(legacyAether, 'aether-assets-v1', 'runtime/projects/os/projects-os-aether.js');
 requireLegacyKey(legacyUmbra, 'curioid-umbra-studio-v1', 'runtime/projects/os/projects-os-umbra.js');
+for (const key of [
+  'curioid-internal-clipboard-v1',
+  'curioid-shared-os-sounds-v1',
+  'curioid-exchange-handoff-history-v1',
+  'curioid-site-expedition-v2',
+  'curioid-egg-collection-v1',
+  'curioid-user-desktop-v1:',
+  'curioid-local-service-v1:',
+  'curioid-local-service-delete-v1:',
+  'curioid-universal-app-library-v1',
+  'curioid-app-packages-v1',
+]) requireLegacyKey(legacyProjectsCore, key, 'runtime/projects/projects-core.js');
+for (const key of [
+  'curioid-site-favorites-v1',
+  'curioid-site-recents-v1',
+  'curioid-site-window-session-v1',
+  'curioid-site-memory-enabled-v1',
+  'curioid-user-collections-v1',
+  'curioid-ui-sounds:v1',
+]) requireLegacyKey(legacySiteRuntime, key, 'runtime/site-runtime-current.js');
+for (const key of [
+  'curioid-doors98-notes-v1',
+  'curioid-doors98-expert-mode-v1',
+  'curioid-doors98-files-v1',
+  'curioid-doors98-recycle-v1',
+  'curioid-doors98-user-rooms-v1',
+  'curioid-doors98-restore-points-v1',
+  'curioid-doors98-appointments-v1',
+  'curioid-doors98-sticky-v9',
+  'curioid-doors98-habits-v1',
+  'curioid-doors98-bella-mode-v3',
+  'curioid-doors98-info-collapsed',
+  'curioid-doors98-dock-collapsed',
+]) requireLegacyKey(legacyOperatingSystems, key, 'runtime/projects/categories/projects-category-operating-systems.js');
+for (const key of [
+  'curioid-doors98-sound-preference-set-v1',
+  'curioid-doors98-sound-enabled-v1',
+  'curioid-doors98-sound-volume-v1',
+  'curioid-doors98-startup-apps-v1',
+  'curioid-doors98-confirm-actions',
+  'curioid-doors98-clock-format',
+  'curioid-doors98-wallpaper',
+  'curioid-doors98-accent',
+  'curioid-doors98-scale',
+  'curioid-doors98-labels',
+  'curioid-doors98-icon-scale',
+  'curioid-doors98-font-style',
+  'curioid-doors98-texture',
+  'curioid-doors98-window-shape',
+  'curioid-doors98-titlebar',
+  'curioid-doors98-dock-scale',
+  'curioid-doors98-taskbar-tone',
+  'curioid-doors98-taskbar-size',
+  'curioid-doors98-window-alpha',
+  'curioid-doors98-window-shadow',
+  'curioid-doors98-motion',
+  'curioid-doors98-compact-dock',
+  'curioid-doors98-high-contrast',
+  'curioid-doors98-large-text',
+  'curioid-doors98-app-favorites-v1',
+  'curioid-doors98-app-recent-v1',
+  'curioid-doors98-window-bounds-v1',
+  'curioid-doors98-slide-draft-v1',
+  'curioid-doors98-budget-currency-v1',
+  'curioid-doors98-form-config-v1',
+  'curioid-doors98-form-responses-v1',
+]) requireLegacyKey(legacyOperatingSystems, key, 'runtime/projects/categories/projects-category-operating-systems.js');
+for (const key of ['curioid-color-alchemist-palette-v1', 'curioid-idea-seeds-v1'])
+  requireLegacyKey(legacyCreativeTools, key, 'runtime/projects/categories/projects-category-creative-tools.js');
+for (const key of ['curioid-food-foundry-v1', 'curioid-food-foundry-v2', 'curioid-nourish-os-theme-v1', 'curioid-nourish-icon-layout-v1'])
+  requireLegacyKey(legacyFoodFoundry, key, 'runtime/projects/os/projects-os-food-foundry.js');
+for (const key of ['curioids_save_v4', 'curioid-egg-collection-v1', 'curioids_audio_v1', 'curioids-egg-hunt-guide-seen-v1'])
+  requireLegacyKey(legacyCurioids, key, 'apps/curioids/curioids-app.js');
+for (const key of ['curioid.toolbox.notes.v1', 'curioid.toolbox.tasks.v1', 'curioid.toolbox.tickets.v1', 'curioid.toolbox.drafts.v1', 'curioid.toolbox.bookmarks.v1'])
+  requireLegacyKey(legacyVisitorToolbox, key, 'apps/tools/visitor-toolbox.js');
 
 // Every legacy IndexedDB descriptor must match its immutable source owner,
 // schema version, and complete selected store list. Downloads is deliberately
@@ -89,8 +170,15 @@ const legacyDatabaseContracts = [
     version: 2,
     portable: true,
     stores: ['items', 'restoreJournal'],
+    nonPortableStores: ['handles'],
     source: legacyOperatingSystems,
-    evidence: ["indexedDB.open('Doors98_C_Memory',2)", "createObjectStore('items'", "createObjectStore('restoreJournal'"],
+    evidence: [
+      "indexedDB.open('Doors98_C_Memory',2)",
+      "createObjectStore('items'",
+      "createObjectStore('restoreJournal'",
+      "if(db.objectStoreNames.contains('handles'))upgradeTransaction.objectStore('handles').clear()",
+      "new Set(['items','handles','restoreJournal'])",
+    ],
   },
   {
     ownerAppId: 'doors98',
@@ -222,6 +310,7 @@ for (const contract of legacyDatabaseContracts) {
   assert.equal(descriptor.version, contract.version, 'Legacy database schema version mismatch: ' + contract.databaseName);
   assert.equal(descriptor.portable, contract.portable, 'Legacy database portability mismatch: ' + contract.databaseName);
   assert.deepEqual(descriptor.stores, contract.stores, 'Legacy database store inventory mismatch: ' + contract.databaseName);
+  assert.deepEqual(descriptor.nonPortableStores ?? [], contract.nonPortableStores ?? [], 'Non-portable legacy store inventory mismatch: ' + contract.databaseName);
   for (const evidence of contract.evidence) {
     requireLegacyKey(contract.source, evidence, contract.databaseName);
   }
@@ -272,6 +361,10 @@ assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid.doors98.curioapp-
   'Code-signing publisher trust must never enter a portable legacy data read.');
 assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-exchange-sync'),
   'Cross-tab Exchange change signals are transient coordination data, not portable user records.');
+assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid:visitor-toolbox:storage:v1'),
+  'The Visitor Toolbox Web Locks name is coordination metadata, not a localStorage value.');
+assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid:user-collections-write-v1'),
+  'The user-collections Web Locks name must not enter the portable localStorage inventory.');
 assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
   item.ownerAppId === 'curioid-core' && item.pattern.test('curioid-project-preferences-v2:gravity-garden')),
   'Per-experience project preferences must be discoverable only by their complete stable key.');
@@ -284,6 +377,21 @@ assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
 assert.equal(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
   item.pattern.test('curioid-project-preferences-v2:../other-owner')), false,
   'Dynamic key patterns must reject traversal and malformed owner identifiers.');
+const localServiceRecordKey = 'curioid-local-service-v1:gravity-garden::personal-items::note-001';
+const localServiceDeleteKey = 'curioid-local-service-delete-v1:gravity-garden::personal-items::note-001';
+assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
+  item.ownerAppId === 'curioid-core' && item.pattern.test('curioid-user-desktop-v1:gravity-garden')));
+assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
+  item.ownerAppId === 'curioid-core' && item.pattern.test(localServiceRecordKey)));
+assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
+  item.ownerAppId === 'curioid-core' && item.pattern.test(localServiceDeleteKey)));
+for (const invalidKey of [
+  'curioid-user-desktop-v1:../other-owner',
+  'curioid-local-service-v1:gravity-garden::unknown-service::note-001',
+  'curioid-local-service-v1:gravity-garden::personal-items::note::foreign',
+  'curioid-local-service-delete-v1:../owner::personal-items::note-001',
+]) assert.equal(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item => item.pattern.test(invalidKey)), false,
+  'Owner-scoped key patterns must reject malformed identifiers and service boundaries: ' + invalidKey);
 
 
 
@@ -540,6 +648,16 @@ await assert.rejects(
   () => inspectLegacyDatabase(absentLegacyFactory, 'curioid-downloads-connection-v1'),
   /non-portable/,
 );
+const doors98ExistingLegacyFactory = {
+  databases: async () => [{ name: 'Doors98_C_Memory', version: 2 }],
+  open: () => { throw new Error('open must not be called for a browser-bound legacy store'); },
+};
+await assert.rejects(
+  () => readLegacyDatabaseRecords(doors98ExistingLegacyFactory, 'Doors98_C_Memory', [
+    { storeName: 'handles', keys: ['legacy-directory-handle'] },
+  ]),
+  /browser-bound capabilities.*excluded/,
+);
 const storageReads = [];
 const sourceValues = new Map([
   ['aura-synthesis-palettes-v1', '{"palette":["#000","#fff"]}'],
@@ -550,6 +668,10 @@ const sourceValues = new Map([
   ['curioid-assistant-mode-v1:gravity-garden', 'avatar'],
   ['curioid-assistant-voice-v1:gravity-garden', 'off'],
   ['curioid-exchange-seen-doors98-inbox', '1765737600000'],
+  ['curioid-site-favorites-v1', '["gravity-garden"]'],
+  ['curioid.toolbox.notes.v1', '[{"id":"note-1","text":"Keep this"}]'],
+  ['curioid-local-service-v1:gravity-garden::personal-items::note-001', '{"id":"note-001"}'],
+  ['curioid-local-service-delete-v1:gravity-garden::personal-items::note-001', '{"storageRevision":"r1"}'],
 ]);
 const readonlyStorage = {
   getItem(key) {
@@ -584,11 +706,32 @@ assert.deepEqual(storageReads.slice(-4), [
 assert.deepEqual(dynamicLegacyValues.map(item => item.value), [
   '{"density":3}', 'avatar', 'off', '1765737600000',
 ]);
+const additionalLegacyValues = readLegacyLocalStorageKeys(readonlyStorage, [
+  'curioid-site-favorites-v1',
+  'curioid.toolbox.notes.v1',
+  localServiceRecordKey,
+  localServiceDeleteKey,
+]);
+assert.deepEqual(additionalLegacyValues.map(item => item.value), [
+  '["gravity-garden"]',
+  '[{"id":"note-1","text":"Keep this"}]',
+  '{"id":"note-001"}',
+  '{"storageRevision":"r1"}',
+]);
+assert.deepEqual(storageReads.slice(-4), [
+  'curioid-site-favorites-v1',
+  'curioid.toolbox.notes.v1',
+  localServiceRecordKey,
+  localServiceDeleteKey,
+]);
 for (const excludedKey of [
   'curioid.doors98.curioapp-trusted-publishers.v1',
   'curioid-exchange-sync',
   'curioid-worker-recovery-v0.1.625',
   'curioid-assistant-mode-v1:../foreign-owner',
+  'curioid:visitor-toolbox:storage:v1',
+  'curioid:user-collections-write-v1',
+  'curioid-local-service-v1:gravity-garden::unknown-service::note-001',
 ]) {
   assert.throws(() => readLegacyLocalStorageKeys(readonlyStorage, [excludedKey]),
     /not in the CURIOID 2.0 read-only allowlist/);

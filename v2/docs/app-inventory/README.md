@@ -168,7 +168,7 @@ Food Foundry (`food-alchemy`), Aether (`aether-os`), Espen Pro (`espen-pro`), TH
 
 The active catalogue retains 48 of the recovered v0.1.628 original experiences and nine user-supplied standalone games. Aura Workbench is deliberately retired from the active catalogue by user direction; its source identity and provenance remain archived. The original catalogue IDs and nested workspace-mode identities are preserved.
 
-The 2.1 storage layer is a read-only legacy preflight and owner-isolated workspace foundation, not a universal 1.0 data migration runner. The remaining audited gaps include all DUO game-specific keys, dynamic databases inside extension packages, full OPFS inventories, Blob/file-handle boundaries, the complete app-by-app localStorage migration matrix, and app-specific versioned transforms/read-back acceptance. Browser-bound handles and trust grants need user-driven reconnection/re-authorization rather than blind copying. The old source remains available as a compatibility fallback until each feature family passes its own parity and data-ownership acceptance.
+The 2.1 storage layer is a read-only legacy preflight and owner-isolated workspace foundation, not a universal 1.0 data migration runner. The 15 December source-owner reconciliation adds exact shared/site, Doors98, Creative Tools, Food Foundry, Curioids and Visitor Toolbox localStorage keys; bounded desktop and local-service key families; and an explicit Doors98 non-portable `handles` store boundary. The exact Toolbox storage keys replace a previously mistaken Web Locks-name entry. Remaining gaps include all DUO game-specific keys, dynamic databases inside extension packages, a complete per-app OPFS inventory, Blob/file-handle boundaries, app-specific versioned transforms/read-back, and an exhaustive reconciliation of every localStorage key. Browser-bound handles and trust grants need user-driven reconnection/re-authorization rather than blind copying. The old source remains available as a compatibility fallback until each feature family passes its own parity and data-ownership acceptance.
 
 
 ## Stillwater 2.1 standalone game
@@ -188,3 +188,23 @@ malformed legacy-profile recovery. The combined static release and
 four-viewport visual comparison are temporary Actions artifacts. These checks
 do not replace physical-device, human, complete legacy-data migration,
 independent security, rollback or production authorization.
+
+
+## Storage ownership reconciliation — 15 December 2026
+
+The read-only inventory now pins newly discovered persistence keys to their
+legacy owners (shared Kernel/site runtime, Doors98, Creative Tools, Food
+Foundry, Curioids and Visitor Toolbox). It also adds three caller-supplied,
+bounded key families for per-experience desktop preferences and local-service
+records/tombstones. The Visitor Toolbox lock name is no longer misidentified as
+a stored value; its five actual note/task/ticket/draft/bookmark keys are listed.
+
+Doors98' version-2 C: database records the historical `handles` store
+separately as non-portable browser capability data. The reader rejects that
+store, while preserving the explicit read-only access to the approved
+`items` and `restoreJournal` stores.
+
+This is inventory/preflight work only. It does not enable automatic migration
+or change any legacy app's active write owner. OPFS generations, Blob/file
+boundaries, remaining dynamic databases, app-specific transforms and
+destination read-back fixtures remain release blockers.

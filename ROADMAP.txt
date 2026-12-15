@@ -762,3 +762,31 @@ This closes the eligible DUO saved-match persistence/reload/resume matrix. It do
 Next code priority: complete the full app-by-app legacy localStorage/IndexedDB/OPFS/Blob/file-handle inventory and owner-specific, bounded, versioned transforms with read-back checks. The current storage reader remains a read-only preflight; do not enable automatic visitor migration. Also open: Doors98/Sandbox feature parity, Espen Pro capture/codec/hardware parity, human product testing, physical accessibility/performance, independent security review, populated rollback, production baseline reconciliation, explicit production authorization and live-site verification.
 
 PR #56 remains open/unmerged. `main`, production hosting, visitor data, DNS/Cloudflare settings and caches remain untouched.
+
+
+## SESSION CHECKPOINT — 15 DECEMBER 2026: SOURCE-OWNER STORAGE INVENTORY BATCH 1
+
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** #56, open and unmerged.  
+**Scope:** source-derived, read-only visitor-storage inventory; no production profile was accessed.
+
+### Completed in this batch
+
+- Expanded the exact localStorage inventory for shared Kernel/site state, Doors98, Creative Tools, Food Foundry, Curioids and all five Visitor Toolbox records.
+- Added bounded, caller-supplied key patterns for per-experience desktop records and owner/service-scoped local-service mirrors and deletion/revision fences. Unknown services, malformed owners, nested separators and lock names are rejected.
+- Corrected the Visitor Toolbox inventory: `curioid:visitor-toolbox:storage:v1` is a Web Locks name, not a storage key. The actual data owners are `curioid.toolbox.notes.v1`, `tasks`, `tickets`, `drafts` and `bookmarks`.
+- Recorded the historical `Doors98_C_Memory` version-2 `handles` store as browser-bound/non-portable. Its read-only descriptor now refuses it explicitly; `items` and `restoreJournal` remain the only approved preflight stores.
+- Added source-evidence assertions against the protected legacy owner modules, positive fixtures for exact/dynamic reads and negative cases for lock names, invalid key families and browser-bound handles.
+- Updated the storage inventory and application inventory with scope and remaining gaps.
+
+### Safety and remaining work
+
+The legacy reader remains read-only: no storage enumeration, no writes, no database upgrades, no deletions and no automatic visitor migration. The existing source remains the compatibility owner. This batch does not complete the entire localStorage matrix, app-extension database audit, OPFS inventory, Blob/file-handle reconciliation or app-specific versioned transforms/read-back. Continue those as separate verified batches.
+
+### Verification status
+
+Source-contract tests have been extended. Exact-head GitHub Actions verification is pending for the resulting commit; do not treat this batch as CI-passed until both push and pull-request workflows finish successfully on the same head.
+
+### Next highest-priority action
+
+Continue the source-level storage audit with all app/extension database creators and exact OPFS roots/file naming generations, then map Blob and browser-handle references to owner-specific read-back contracts. Keep migration disabled until each app's bounded transform and destination read-back fixture passes.

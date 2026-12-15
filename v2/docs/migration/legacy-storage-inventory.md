@@ -39,7 +39,7 @@ The listed database versions/stores are verified from the 0.1.628 source. They a
 | Aether | `aether-os-workspace-index-v1` | Separate IndexedDB payload owner |
 | AURA | `aura-synthesis-standing-v2`, `aura-synthesis-palettes-v1`, `aura-synthesis-personas-v1`, `aura-synthesis-curioid-inbox-v1`, `aura-recreation-record-v1`, `aura-stratoladder-permanent-graveyard-v1` | Historical non-prefixed keys are explicitly included in current full backup |
 | DUO | `curioid-duo-profile-v1` | Legacy `duo-ultra-v2` is copied into the current key only when the current key is absent; the legacy key is retained. `curioid:duo-profile-storage:v1` is the Web Locks lock name, not a storage key. Game modules use the shared profile owner. Invite secrets and `duo-turn-servers-v1` are session-only. |
-| Visitor Toolbox | `curioid:visitor-toolbox:storage:v1`, app-generated `curioid-toolbox-backup-*` entries, which require an app-owned exact-key discovery/export flow and are not read by the initial static allowlist | User notes/tasks/bookmarks; preserve backup rotation |
+| Visitor Toolbox | `curioid.toolbox.notes.v1`, `curioid.toolbox.tasks.v1`, `curioid.toolbox.tickets.v1`, `curioid.toolbox.drafts.v1`, `curioid.toolbox.bookmarks.v1` | `curioid:visitor-toolbox:storage:v1` is the Web Locks coordination name, not a storage key. The five exact values are app-owned and remain read-only in preflight. Backup export files are user-triggered downloads, not localStorage records. |
 | Echonoise / Listen | `curioid-echonoise-state-v1`, `curioid-echonoise-songbook-v1`, `curioid-echonoise-lexicon-studies-v1`, `curioid-echonoise-arcade-stats-v1`, imported palettes and exact theme/audio preference keys | 2.0 copies session, songbook, lexicon studies, arcade stats and preferences into `echonoise-os/echonoise-os/workspace`. The original keys remain read-only. THROAT prefers the 2.0 session record by reference, then reads the legacy state key as fallback. Echonoise is the sole pronunciation-override write owner |
 | Shared site preferences | motion, sound, view, favorites, recents and update-state keys with explicit constants in `projects-core.js` | Keep non-project preferences distinct from app project payloads |
 
@@ -184,3 +184,61 @@ The matrix exposed randomized-opening assumptions in the Tic-Tac-Toe, Connect Fo
 The backup import route also now waits for the lock-protected profile save/read-back and refreshes the bot preference control before announcing success.
 
 **Exact-head status:** source `315b969c67d3cf1fa03c1e934a53f04d780e7253`; push [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149) and PR [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308) both passed 76/76 steps. Physical two-device multiplayer and non-eligible/historical per-game formats remain open.
+
+
+## Source-owner reconciliation batch — 15 December 2026
+
+This batch compares the legacy owner modules in the protected recovery tree
+with the 2.1 read-only reader. It adds exact keys only where the owner source
+declares the value, and it keeps app data separate from coordination names.
+
+### Newly covered localStorage owners
+
+| Owner | Added exact keys / families | Treatment |
+|---|---|---|
+| Shared Kernel / site | `curioid-internal-clipboard-v1`, `curioid-shared-os-sounds-v1`, `curioid-exchange-handoff-history-v1`, `curioid-site-expedition-v2`, `curioid-egg-collection-v1`, `curioid-universal-app-library-v1`, `curioid-app-packages-v1` | Owner-source keys are read only when explicitly requested. App library and package registry keep their own schemas and write owners. |
+| Shared site runtime | `curioid-site-favorites-v1`, `curioid-site-recents-v1`, `curioid-site-window-session-v1`, `curioid-site-memory-enabled-v1`, `curioid-user-collections-v1`, `curioid-ui-sounds:v1` | Site memory preference and bounded session/favorites/recents stay separate from project payloads. |
+| Doors98 | `curioid-doors98-notes-v1`, `curioid-doors98-expert-mode-v1`, `curioid-doors98-sound-preference-set-v1`, `curioid-doors98-sound-enabled-v1`, `curioid-doors98-sound-volume-v1`, `curioid-doors98-files-v1`, `curioid-doors98-recycle-v1`, `curioid-doors98-user-rooms-v1`, `curioid-doors98-restore-points-v1`, `curioid-doors98-startup-apps-v1`, `curioid-doors98-app-favorites-v1`, `curioid-doors98-app-recent-v1`, `curioid-doors98-window-bounds-v1`, `curioid-doors98-appointments-v1`, `curioid-doors98-sticky-v9`, `curioid-doors98-habits-v1` | User notes, files/recycle metadata, rooms, settings and small app records remain under the Doors98 owner. File bytes and browser capabilities are handled separately from these string keys. |
+| Doors98 settings | Exact `curioid-doors98-*` settings keys for wallpaper, accent, scale, clock format, labels, confirmation, icon/font style, texture, window shape/titlebar, dock/taskbar geometry and tone, window alpha/shadow, motion, compact dock, contrast, large text and sound | Explicit finite list; no wildcard prefix reader. |
+| Creative tools | `curioid-color-alchemist-palette-v1`, `curioid-idea-seeds-v1` | Separate owner records; preserve their original JSON schema. |
+| Food Foundry | `curioid-food-foundry-v1`, `curioid-food-foundry-v2`, `curioid-nourish-os-theme-v1`, `curioid-nourish-icon-layout-v1` | Current and historical cookbook keys plus independent presentation settings; legacy bytes remain untouched. |
+| Curioids | `curioids_save_v4`, `curioid-egg-collection-v1`, `curioids_audio_v1`, `curioids-egg-hunt-guide-seen-v1` | Arena, shared collection/audio preferences and guide acknowledgement retain the app owner. |
+| Visitor Toolbox | `curioid.toolbox.notes.v1`, `curioid.toolbox.tasks.v1`, `curioid.toolbox.tickets.v1`, `curioid.toolbox.drafts.v1`, `curioid.toolbox.bookmarks.v1` | Five individual records replace the incorrect lock-name entry in the earlier matrix. |
+
+### Bounded dynamic owner keys
+
+- `curioid-user-desktop-v1:<experienceId>`: one exact, validated experience identifier.
+- `curioid-local-service-v1:<owner>::<service>::<recordId>`: owner-scoped fallback record mirror; service is one of `personal-items`, `schedule`, `collections`, `asset-library`, `notifications` or `search-index`.
+- `curioid-local-service-delete-v1:<owner>::<service>::<recordId>`: matching deletion/revision fence. The key must be requested explicitly; no prefix scan or enumeration is exposed.
+
+The owner-specific import journal `curioid-local-data-import-journal-v1:<owner>`
+is operational recovery metadata and is excluded from portable reads. The
+system restore journal and Web Locks names are also excluded. In particular,
+`curioid:visitor-toolbox:storage:v1` and
+`curioid:user-collections-write-v1` are locks, not values.
+
+### IndexedDB capability boundary: Doors98
+
+The source schema `Doors98_C_Memory` version 2 historically includes
+`items`, `restoreJournal` and `handles`. The current Doors98 upgrade code
+explicitly clears the historical `handles` store. It contains browser-bound
+filesystem handles, not portable user records. The 2.1 read-only descriptor now
+records `handles` as a known but non-portable store and rejects a request for
+it before opening a database. Only `items` and `restoreJournal` remain
+approved preflight targets. This does not upgrade, clear or mutate a visitor's
+existing database.
+
+### Verification boundary
+
+The source-contract suite now pins the above key names to their owning legacy
+modules, tests representative exact and dynamic-key reads, and rejects lock
+names, invalid owner/service boundaries and the Doors98 handle store. The
+preflight still performs no writes, no key enumeration and no automatic
+migration. This is a source inventory expansion, not completion of the full
+binary/OPFS/app-transform matrix.
+
+Remaining in this workstream: audit every dynamic database creator and app
+extension, reconcile Aether's OPFS generations and all other OPFS roots,
+confirm Blob/file-handle boundaries for Browser Vault, Desktop files,
+Exchange, UMBRA and Doors98, and implement owner-approved bounded transforms
+with destination read-back while preserving each original source.

@@ -1469,3 +1469,32 @@ The all-eligible DUO saved-match reload/resume matrix is closed for games that e
 Next engineering priority is the app-by-app storage inventory and read-back work: exact localStorage keys and dynamic key families, IndexedDB databases/object stores/version owners, OPFS directory/file-name boundaries, Blob and file-handle references, owner isolation, bounded transforms and post-transform read-back. Keep the current preflight read-only; do not turn it into automatic visitor migration.
 
 PR #56 remains open/unmerged. The main branch, production hosting, visitor-owned data, DNS/Cloudflare and caches remain untouched.
+
+
+## 45. Source-owner storage inventory batch 1 — 15 December 2026
+
+The active priority from the preceding DUO checkpoint was the app-by-app legacy storage inventory. This batch advances that work without touching visitor data or changing any application write owner.
+
+**Changed files:**
+- `v2/src/lib/storage/legacy-readers.ts`: source-backed exact-key expansion, explicit dynamic desktop/local-service key families, and an explicit non-portable store classification for the historical Doors98 `handles` object store.
+- `v2/scripts/verify-storage.mjs`: source-owner checks for shared/site, Doors98, Creative Tools, Food Foundry, Curioids and Visitor Toolbox; exact/dynamic-key read fixtures; rejection tests for lock names, malformed dynamic keys and browser-bound handles.
+- `v2/docs/migration/legacy-storage-inventory.md` and `v2/docs/app-inventory/README.md`: corrected Visitor Toolbox ownership and documented the new source findings and remaining gaps.
+- `ROADMAP.txt`: this checkpoint and the next storage-audit priority.
+
+### Confirmed findings
+
+- Visitor Toolbox stores five independent localStorage values (`curioid.toolbox.notes.v1`, `tasks`, `tickets`, `drafts` and `bookmarks`). Its `curioid:visitor-toolbox:storage:v1` string is the Web Locks coordination name and must not be read as a data key.
+- Doors98 C: database `Doors98_C_Memory` version 2 includes the historical `handles` store in its source/backup schema. The application upgrade clears that store because it contains browser-bound filesystem handles. The 2.1 read-only descriptor explicitly refuses it and approves only `items` and `restoreJournal`.
+- The storage preflight now explicitly catalogs additional app-owned exact keys and three bounded caller-supplied dynamic key families, while retaining strict non-enumerating read-only behavior.
+
+### Verification and safety state
+
+Tests have been expanded but exact-head GitHub Actions results are pending for this batch. The preflight does not create missing databases, request an upgrade, enumerate localStorage, write/delete data or start migration. PR #56 remains open/unmerged. The empty-tree `main`, production hosting, visitor data, DNS/Cloudflare and caches remain untouched.
+
+### Remaining priority sequence
+
+1. Reconcile all extension/app-specific IndexedDB creators and database schema versions.
+2. Inventory every OPFS root and filename generation (including Aether's historical formats).
+3. Map Blob, FileSystemFileHandle and FileSystemDirectoryHandle values across Browser Vault, Desktop files, Exchange, UMBRA and Doors98; separate content bytes from reconnect-only capabilities.
+4. Add owner-approved bounded/versioned transforms and exact destination read-back fixtures without removing original keys or data.
+5. Keep human, device, accessibility, independent security, populated restore/rollback, production-baseline, authorization and live-deployment gates open until separately accepted.

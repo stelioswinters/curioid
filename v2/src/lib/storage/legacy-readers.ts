@@ -5,13 +5,15 @@ export interface LegacyDatabaseDescriptor {
   readonly databaseName: string;
   readonly version: number;
   readonly stores: readonly string[];
+  /** Historical stores that exist in the source schema but must never be read or copied. */
+  readonly nonPortableStores?: readonly string[];
   readonly portable: boolean;
   readonly note?: string;
 }
 
 export const CURIOID_LEGACY_DATABASES: readonly LegacyDatabaseDescriptor[] = Object.freeze([
   { ownerAppId: 'curioid-kernel', databaseName: 'curioid-kernel-v1', version: 6, stores: ['artifacts', 'permissions', 'artifact-index', 'local-records', 'host-operations', 'local-data-transfers'], portable: true },
-  { ownerAppId: 'doors98', databaseName: 'Doors98_C_Memory', version: 2, stores: ['items', 'restoreJournal'], portable: true },
+  { ownerAppId: 'doors98', databaseName: 'Doors98_C_Memory', version: 2, stores: ['items', 'restoreJournal'], nonPortableStores: ['handles'], portable: true, note: 'The historical handles store contains browser-bound filesystem handles. It is not a portable data store and the legacy upgrade path clears it; only items and restoreJournal are approved for preflight reads.' },
   { ownerAppId: 'doors98', databaseName: 'curioid-user-desktops-v1', version: 1, stores: ['files'], portable: true, note: 'File handles inside records require explicit reconnection after restore.' },
   { ownerAppId: 'sandbox', databaseName: 'curioid-user-worlds-v1', version: 1, stores: ['packages', 'kv'], portable: true },
   { ownerAppId: 'sandbox', databaseName: 'curioid-os-studio-drafts-v1', version: 1, stores: ['drafts'], portable: true },
@@ -58,7 +60,6 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-egghunt-unlocked-v1',
   'curioids-egg-hunt-guide-seen-v1',
   'curioid-important-notes-seen-v1',
-  'curioid:visitor-toolbox:storage:v1',
   'curioid-echonoise-state-v1',
   'curioid-echonoise-songbook-v1',
   'curioid-echonoise-lexicon-studies-v1',
@@ -87,6 +88,68 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-food-foundry-v1',
   'curioid-nourish-os-theme-v1',
   'curioid-nourish-icon-layout-v1',
+  // Additional source-backed shared, operating-system and app-owned records.
+  'curioid-internal-clipboard-v1',
+  'curioid-shared-os-sounds-v1',
+  'curioid-exchange-handoff-history-v1',
+  'curioid-site-expedition-v2',
+  'curioid-egg-collection-v1',
+  'curioid-site-favorites-v1',
+  'curioid-site-recents-v1',
+  'curioid-site-window-session-v1',
+  'curioid-site-memory-enabled-v1',
+  'curioid-user-collections-v1',
+  'curioid-ui-sounds:v1',
+  'curioid-universal-app-library-v1',
+  'curioid-app-packages-v1',
+  'curioid-doors98-sound-preference-set-v1',
+  'curioid-doors98-sound-enabled-v1',
+  'curioid-doors98-sound-volume-v1',
+  'curioid-doors98-files-v1',
+  'curioid-doors98-recycle-v1',
+  'curioid-doors98-user-rooms-v1',
+  'curioid-doors98-restore-points-v1',
+  'curioid-doors98-startup-apps-v1',
+  'curioid-doors98-confirm-actions',
+  'curioid-doors98-app-favorites-v1',
+  'curioid-doors98-app-recent-v1',
+  'curioid-doors98-clock-format',
+  'curioid-doors98-window-bounds-v1',
+  'curioid-doors98-appointments-v1',
+  'curioid-doors98-sticky-v9',
+  'curioid-doors98-habits-v1',
+  'curioid-doors98-slide-draft-v1',
+  'curioid-doors98-budget-currency-v1',
+  'curioid-doors98-form-config-v1',
+  'curioid-doors98-form-responses-v1',
+  'curioid-doors98-bella-mode-v3',
+  'curioid-doors98-info-collapsed',
+  'curioid-doors98-dock-collapsed',
+  'curioid-doors98-wallpaper',
+  'curioid-doors98-accent',
+  'curioid-doors98-scale',
+  'curioid-doors98-labels',
+  'curioid-doors98-icon-scale',
+  'curioid-doors98-font-style',
+  'curioid-doors98-texture',
+  'curioid-doors98-window-shape',
+  'curioid-doors98-titlebar',
+  'curioid-doors98-dock-scale',
+  'curioid-doors98-taskbar-tone',
+  'curioid-doors98-taskbar-size',
+  'curioid-doors98-window-alpha',
+  'curioid-doors98-window-shadow',
+  'curioid-doors98-motion',
+  'curioid-doors98-compact-dock',
+  'curioid-doors98-high-contrast',
+  'curioid-doors98-large-text',
+  'curioid-color-alchemist-palette-v1',
+  'curioids_audio_v1',
+  'curioid.toolbox.notes.v1',
+  'curioid.toolbox.tasks.v1',
+  'curioid.toolbox.tickets.v1',
+  'curioid.toolbox.drafts.v1',
+  'curioid.toolbox.bookmarks.v1',
 ]);
 
 /**
@@ -119,6 +182,21 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS: readonly LegacyLocalStor
     ownerAppId: 'curioid-exchange',
     pattern: /^curioid-exchange-seen-[a-z0-9][a-z0-9-]{0,63}-[a-z0-9][a-z0-9-]{0,63}$/,
     note: 'Per-experience/per-folder last-seen timestamp; the exact key must be supplied by Exchange.',
+  },
+  {
+    ownerAppId: 'curioid-core',
+    pattern: /^curioid-user-desktop-v1:[a-z0-9][a-z0-9-]{0,95}$/i,
+    note: 'Per-experience desktop shortcut/layout records; only a complete validated experience ID is accepted.',
+  },
+  {
+    ownerAppId: 'curioid-core',
+    pattern: /^curioid-local-service-v1:[a-z0-9][a-z0-9._-]{0,95}::(?:personal-items|schedule|collections|asset-library|notifications|search-index)::[a-z0-9](?:(?!::)[a-z0-9._:-]){0,95}$/i,
+    note: 'Owner/service/record-key localStorage mirror; service IDs are limited to the six source-declared local services.',
+  },
+  {
+    ownerAppId: 'curioid-core',
+    pattern: /^curioid-local-service-delete-v1:[a-z0-9][a-z0-9._-]{0,95}::(?:personal-items|schedule|collections|asset-library|notifications|search-index)::[a-z0-9](?:(?!::)[a-z0-9._:-]){0,95}$/i,
+    note: 'Owner/service/record-key deletion and revision fence; must accompany the exact matching local-service record.',
   },
 ]);
 
@@ -210,6 +288,9 @@ export async function readLegacyDatabaseRecords(
   const seenKeys = new Set<string>();
   let totalKeys = 0;
   for (const request of requests) {
+    if (descriptor.nonPortableStores?.includes(request.storeName)) {
+      throw new Error(`Legacy store ${databaseName}/${request.storeName} contains browser-bound capabilities and is explicitly excluded from read-back and migration.`);
+    }
     if (!descriptor.stores.includes(request.storeName)) {
       throw new Error(`Store ${request.storeName} is not declared for legacy database ${databaseName}.`);
     }
