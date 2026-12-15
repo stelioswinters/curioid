@@ -142,6 +142,16 @@ assert.equal((expectedHtml.match(/href="\.\.\/\.\.\/assets\/curioid-ui-foundatio
 assert.ok(expectedHtml.includes('content="duo.html"'));
 expectedHtml = expectedHtml.replace('content="duo.html"', 'content="apps/duo/index.html"');
 
+const legacyHistoryPrefilterBefore = "history:Array.isArray(saved.history)?saved.history.filter(x=>x&&typeof x.gameId==='string'&&typeof x.title==='string').map(x=>({...x,gameId:canonicalGameId(x.gameId)})).slice(0,50):[]";
+const legacyHistoryPrefilterAfter = "history:Array.isArray(saved.history)?saved.history.filter(x=>x&&typeof x.gameId==='string').map(x=>({...x,gameId:canonicalGameId(x.gameId)})).slice(0,50):[]";
+assert.equal(legacyHtml.split(legacyHistoryPrefilterBefore).length - 1, 1,
+  'The protected DUO document must retain one title-prefilter insertion point.');
+expectedHtml = expectedHtml.replace(legacyHistoryPrefilterBefore, legacyHistoryPrefilterAfter);
+assert.ok(expectedHtml.includes(legacyHistoryPrefilterAfter),
+  'DUO 2.1 must preserve title-less history rows until strict normalization.');
+assert.ok(!expectedHtml.includes(legacyHistoryPrefilterBefore),
+  'DUO 2.1 must not pre-discard title-less history rows.');
+
 const failedSavedMatchRestore = "catch(e){console.error('Resume failed',e);clearSavedMatch();toast('This saved match could not be restored.')}";
 const preservedSavedMatchRestore = "catch(e){console.error('Resume failed',e);const failedInstance=activeInstance;if(failedInstance)destroyInstance(failedInstance);activeInstance=null;backToHub();profile.savedMatch=savedMatch;await saveStore();updateResumeButton();toast('Saved match preserved for recovery')}";
 assert.equal(legacyHtml.split(failedSavedMatchRestore).length - 1, 1,
@@ -350,6 +360,8 @@ assert.ok(builder.includes('randomizedOpeningSnapshotFixes'));
 assert.ok(builder.includes('countsValid=firstPlayer===1'));
 assert.ok(builder.includes('postActionSnapshotEligible'));
 assert.ok(builder.includes('actionSnapshotBefore'));
+assert.ok(builder.includes('legacyHistoryPrefilterBefore'));
+assert.ok(builder.includes('title-less legacy results'));
 assert.ok(workflow.includes('npm run check:duo-browser'));
 assert.match(workflow, /Exercise all 78 DUO games and verify 2\.1 profile continuity/);
 
