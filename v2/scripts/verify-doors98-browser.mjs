@@ -495,6 +495,8 @@ try {
   await restoreContext.addInitScript(() => {
     window.__testDownloadsWrites = [];
     Object.defineProperty(window, 'curioidDownloads', { configurable: true, value: {
+      version: 'test-bridge',
+      supported: () => true,
       async status() { return { supported: true, connected: true, permission: 'granted', name: 'Downloads', label: 'Downloads connected' }; },
       async writeFile(blob, name, options = {}) {
         if (options.userGesture !== true) throw new Error('restore export requires an explicit action');
