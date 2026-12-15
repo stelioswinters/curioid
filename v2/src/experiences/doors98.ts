@@ -1021,7 +1021,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         renderCalendar();
       };
 
-      const converterUnits: Record<string, { value: string; label: string; factor?: number }[]> = {
+      type ConverterKind = 'length' | 'mass' | 'volume' | 'temperature';
+      const converterUnits: Record<ConverterKind, { value: string; label: string; factor?: number }[]> = {
         length: [
           { value: 'mm', label: 'Millimetres', factor: 0.001 },
           { value: 'cm', label: 'Centimetres', factor: 0.01 },
@@ -1050,13 +1051,17 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           { value: 'K', label: 'Kelvin' },
         ],
       };
+      const getConverterKind = (): ConverterKind => {
+        const selected = nativeConverterKind.value;
+        return selected === 'mass' || selected === 'volume' || selected === 'temperature' ? selected : 'length';
+      };
       const populateConverterUnits = () => {
-        const kind = nativeConverterKind.value;
-        const units = converterUnits[kind] || converterUnits.length;
-        const defaults: Record<string, [string, string]> = {
+        const kind = getConverterKind();
+        const units = converterUnits[kind];
+        const defaults: Record<ConverterKind, [string, string]> = {
           length: ['km', 'm'], mass: ['kg', 'g'], volume: ['L', 'mL'], temperature: ['C', 'F'],
         };
-        const [fromDefault, toDefault] = defaults[kind] || defaults.length;
+        const [fromDefault, toDefault] = defaults[kind];
         for (const [select, selected] of [[nativeConverterFrom, fromDefault], [nativeConverterTo, toDefault]] as const) {
           select.replaceChildren(...units.map(unit => {
             const option = document.createElement('option');
@@ -1068,8 +1073,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         }
       };
       const renderConverter = () => {
-        const kind = nativeConverterKind.value;
-        const units = converterUnits[kind] || converterUnits.length;
+        const kind = getConverterKind();
+        const units = converterUnits[kind];
         const from = units.find(unit => unit.value === nativeConverterFrom.value);
         const to = units.find(unit => unit.value === nativeConverterTo.value);
         const valueText = nativeConverterValue.value.trim();
@@ -1240,13 +1245,14 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           setNativeNotesStatus('No saved notes yet.');
           return;
         }
+        const storedRecord = stored as Record<string, unknown>;
+        const storedText = storedRecord.text;
         if (!stored || typeof stored !== 'object' || Array.isArray(stored) ||
-            typeof (stored as Record<string, unknown>).text !== 'string' ||
-            (stored as Record<string, unknown>).text.length > 12000) {
+            typeof storedText !== 'string' || storedText.length > 12000) {
           setNativeNotesStatus('Saved note record is malformed. It was preserved without changes.', 'bad');
           return;
         }
-        nativeNotesText.value = (stored as Record<string, unknown>).text as string;
+        nativeNotesText.value = storedText;
         notesDirty = false;
         setNativeNotesStatus('Saved notes loaded.', 'good');
       };
