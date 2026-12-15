@@ -278,7 +278,10 @@ export function createDownloadsBridge(): DownloadsBridge {
 }
 
 export function getDownloadsBridge(): DownloadsBridge {
-  const existing = (window as Window & { curioidDownloads?: DownloadsBridge }).curioidDownloads;
-  return existing && typeof existing.status === 'function' && typeof existing.writeFile === 'function'
+  const host = window as Window & { curioidDownloads?: DownloadsBridge };
+  const existing = host.curioidDownloads;
+  const bridge = existing && typeof existing.status === 'function' && typeof existing.writeFile === 'function'
     ? existing : createDownloadsBridge();
+  host.curioidDownloads = bridge;
+  return bridge;
 }
