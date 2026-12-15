@@ -115,6 +115,9 @@ async function inspectJournal(factory: EnumeratingIdbFactory): Promise<void> {
   ]);
   assertRestoreJournalClear(result.records);
 }
+function legacyKeyIdentity(key: string | number): string {
+  return `${typeof key}:${String(key)}`;
+}
 async function digestSourceKey(key: string | number): Promise<string> {
   if (!globalThis.crypto?.subtle) throw new Error('Web Crypto is required to create stable, duplicate-safe legacy Key IDs.');
   const bytes = new TextEncoder().encode(DATABASE + '\u0000' + ITEMS_STORE + '\u0000' + typeof key + ':' + String(key));
@@ -327,12 +330,14 @@ export function createDoors98LegacyMigration(
       const factory = window.indexedDB as unknown as EnumeratingIdbFactory;
       await inspectJournal(factory);
       const exactRecords = await readRecords(factory, keys);
-      const byKey = new Map(exactRecords.map(record => [String(record.key), record]));
+      // IndexedDB string and numeric primary keys are distinct. Preserve the
+      // key type when matching the bounded read-back snapshot.
+      const byKey = new Map(exactRecords.map(record => [legacyKeyIdentity(record.key), record]));
       const files: File[] = [];
       const metadata: LegacyKeyImportMetadata[] = [];
       let totalBytes = 0;
       for (const key of keys) {
-        const record = byKey.get(String(key));
+        const record = byKey.get(legacyKeyIdentity(key));
         if (!record?.found || !isPlainRecord(record.value) || !isUserCreated(record.value)) {
           throw new Error('A selected legacy source record disappeared or is no longer user-owned. Refresh the preflight list; no records were imported.');
         }
