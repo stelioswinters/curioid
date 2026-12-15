@@ -87,7 +87,7 @@ assert.match(doors98ModuleSource, /MAX_CDRIVE_ITEMS = 2000/);
 assert.match(doors98ModuleSource, /MAX_KEY_BYTES = 250 \* 1024 \* 1024/);
 assert.match(doors98ModuleSource, /MAX_TEXT_KEY_BYTES = 32 \* 1024 \* 1024/);
 assert.match(doors98ModuleSource, /MAX_IMPORT_BATCH = 50/);
-assert.match(doors98ModuleSource, /curioidDownloads/);
+assert.match(doors98ModuleSource, /getDownloadsBridge/);
 assert.match(doors98ModuleSource, /createDoors98DownloadsRoom/);
 assert.match(doors98ModuleSource, /send-downloads/);
 assert.match(downloadsBridgeSource, /curioid-downloads-connection-v1/);
