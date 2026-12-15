@@ -1,5 +1,21 @@
 # CURIOID 2.1 Development Handover
 
+## Latest working batch: Doors98 portable Key Ring recovery
+
+**Checkpoint basis:** branch parent `0dca711ccff710c32b82e18375b6bee81738811f`, 15 December 2026, Europe/Athens.  
+**Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.
+
+- Extended the existing Doors98 Chromium acceptance suite. No second backup implementation or test harness was introduced.
+- Existing valid-backup coverage now also checks corrupted binary data is rejected by SHA-256 validation before Key Ring metadata changes.
+- Added a competing-tab/stale-revision scenario. A newer Key Ring record appears after the page loads its snapshot; restore must stop at the optimistic metadata commit and preserve the competing record.
+- The successful-path suite continues to verify active and returned Keys, their binary attachments, a fresh-profile restore, download of restored bytes and duplicate-safe reimport.
+- The new cases are implementation evidence only until both GitHub workflows pass on the resulting exact branch head.
+- Next implementation priority remains Doors98 native program parity, then the documented legacy C: migration and v86 work. Do not relabel catalog-only program entries as migrated.
+- No changes to `main`, production hosting, Cloudflare settings, DNS, caches or visitor data.
+
+Historical checkpoints below are retained as history; always use the live PR branch head and exact-head workflow runs for current status.
+
+
 **Checkpoint:** 15 December 2026, Europe/Athens  
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  

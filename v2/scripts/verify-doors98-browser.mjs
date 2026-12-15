@@ -518,8 +518,70 @@ try {
   const backupDuplicateFreeKeyRing = await readRecord(restorePage, 'dead-interface', 'dead-interface/desktop', 'key-ring');
   assert.equal(backupDuplicateFreeKeyRing?.payload?.files?.length, 2);
   assert.equal(backupDuplicateFreeKeyRing?.payload?.returned?.length, 1);
+
+  // A changed binary payload must fail checksum validation before restore writes.
+  const malformedBackup = structuredClone(keyBackupJson);
+  const malformedAsset = malformedBackup.assets[0];
+  assert.ok(malformedAsset?.dataBase64, 'The fixture must include binary attachment bytes.');
+  malformedAsset.dataBase64 = (malformedAsset.dataBase64[0] === 'A' ? 'B' : 'A') + malformedAsset.dataBase64.slice(1);
+  await restorePage.locator('[data-key-backup-file]').setInputFiles({
+    name: 'curioid-2.1-keyring-corrupt-binary.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(malformedBackup)),
+  });
+  await restorePage.waitForFunction(() => (document.querySelector('[data-key-backup-status]')?.textContent || '').includes('BACKUP RESTORE STOPPED'));
+  assert.match(await restorePage.locator('[data-key-backup-status]').textContent() || '', /SHA-256 verification/i);
+  const afterMalformedBackup = await readRecord(restorePage, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  assert.deepEqual(afterMalformedBackup, backupDuplicateFreeKeyRing,
+    'A corrupted binary attachment must not change Key Ring metadata.');
+
   assert.deepEqual(restorePageErrors, [], 'Portable Key Ring restore raised uncaught browser errors.');
   await restoreContext.close();
+
+  // Simulate another tab writing a newer Key Ring revision after this page
+  // loaded its empty snapshot. The optimistic commit must reject the stale
+  // restore, leaving the competing record untouched.
+  const conflictContext = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
+  const conflictPage = await conflictContext.newPage();
+  const conflictPageErrors = [];
+  conflictPage.on('pageerror', error => conflictPageErrors.push(error.message));
+  conflictPage.on('dialog', dialog => dialog.accept());
+  const conflictResponse = await conflictPage.goto(baseUrl + 'apps/doors98/', { waitUntil: 'domcontentloaded' });
+  assert.equal(conflictResponse?.status(), 200);
+  await conflictPage.waitForFunction(() => (document.querySelector('[data-doors98-status]')?.textContent || '').includes('DESKTOP READY'));
+  assert.equal(await readRecord(conflictPage, 'dead-interface', 'dead-interface/desktop', 'key-ring'), null,
+    'The conflict test must begin with the empty Key Ring snapshot loaded by the app.');
+
+  await conflictPage.evaluate(async record => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('records', 'readwrite');
+    transaction.objectStore('records').put(record);
+    await new Promise((resolve, reject) => {
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error || new Error('Conflict fixture write aborted.'));
+    });
+    db.close();
+  }, backupDuplicateFreeKeyRing);
+
+  await conflictPage.locator('.d98-shortcut[data-doors98-action="keyring"]').click();
+  await conflictPage.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
+  await conflictPage.locator('[data-key-backup-file]').setInputFiles({
+    name: 'curioid-2.1-keyring-conflicting-revision.json',
+    mimeType: 'application/json',
+    buffer: keyBackupBytes,
+  });
+  await conflictPage.waitForFunction(() => (document.querySelector('[data-key-backup-status]')?.textContent || '').includes('BACKUP RESTORE STOPPED'));
+  assert.match(await conflictPage.locator('[data-key-backup-status]').textContent() || '', /metadata commit was confirmed|changed in another tab/i);
+  const afterConflictRestore = await readRecord(conflictPage, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  assert.deepEqual(afterConflictRestore, backupDuplicateFreeKeyRing,
+    'A restore based on a stale revision must preserve the newer competing Key Ring record.');
+  assert.deepEqual(conflictPageErrors, [], 'Interrupted portable Key Ring restore raised uncaught browser errors.');
+  await conflictContext.close();
 
   await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
 
