@@ -1147,7 +1147,7 @@ const ENGINE = window.EspenProEngine;
     // correctly seekable and imports with its real duration. Only the first 1 MiB is
     // inspected; media payload bytes are streamed through as an unchanged Blob slice.
     async function repairWebmDuration(blob, durationSeconds) {
-      if (!(blob instanceof Blob) || !/^video\\/webm(?:;|$)/i.test(blob.type || '')) return blob;
+      if (!(blob instanceof Blob) || !String(blob.type || '').toLowerCase().startsWith('video/webm')) return blob;
       const seconds = Number(durationSeconds);
       if (!Number.isFinite(seconds) || seconds < 0.25 || seconds > 3600 || blob.size < 16) return blob;
       try {
