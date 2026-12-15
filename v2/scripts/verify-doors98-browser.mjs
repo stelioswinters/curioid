@@ -380,6 +380,27 @@ try {
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
   await page.locator('[data-doors98-action="start"]').click();
 
+  await page.locator('[data-doors98-program][data-program-id="world-clock"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-native-world-zone]')].every(item => item.textContent && item.textContent !== '--:--'));
+  assert.equal(await page.locator('[data-native-world-zone]').count(), 5);
+  assert.match(await page.locator('[data-native-world-zone="Europe/Athens"]').textContent() || '', /^\\d{1,2}:\\d{2}/);
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
+  await page.locator('[data-doors98-program][data-program-id="calendar"] [data-doors98-action="program"]').click();
+  const originalMonth = await page.locator('[data-native-calendar-heading]').textContent();
+  assert.ok(await page.locator('[data-native-calendar-day]').count() >= 28);
+  await page.locator('[data-native-calendar-action="next"]').click();
+  assert.notEqual(await page.locator('[data-native-calendar-heading]').textContent(), originalMonth);
+  await page.locator('[data-native-calendar-action="previous"]').click();
+  assert.equal(await page.locator('[data-native-calendar-heading]').textContent(), originalMonth);
+  await page.locator('[data-native-calendar-action="today"]').click();
+  await page.locator('[data-native-calendar-day]').nth(0).click();
+  assert.match(await page.locator('[data-native-calendar-selected]').textContent() || '', /\\d{4}/);
+  assert.equal(await page.locator('[data-native-calendar-day][aria-pressed="true"]').count(), 1);
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
   await page.locator('[data-doors98-program][data-program-id="timer-desk"] [data-doors98-action="program"]').click();
   await page.locator('[data-native-timer-input]').fill('2');
   await page.locator('[data-native-timer-action="start"]').click();
