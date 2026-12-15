@@ -233,16 +233,63 @@ const programRooms = doors98Programs.rooms;
                   <strong>{program.title}</strong>
                   <small>{program.groupTitle} / {program.roomTitle}</small>
                 </span>
-                {program.id === 'downloads-room' ? (
-                  <button type="button" class="d98-program-launch" data-doors98-action="downloads">OPEN ROOM</button>
+                {program.migrationStatus === 'native-2.1' ? (
+                  program.id === 'downloads-room' ? (
+                    <button type="button" class="d98-program-launch" data-doors98-action="downloads">OPEN ROOM</button>
+                  ) : (
+                    <button type="button" class="d98-program-launch" data-doors98-action="program" data-program-id={program.id}>OPEN PROGRAM</button>
+                  )
                 ) : <span class="d98-program-state">NOT YET MIGRATED</span>}
               </li>
             ))}
           </ul>
           <p class="d98-program-empty" data-doors98-program-empty hidden>No programs match these filters.</p>
-          <p class="d98-program-note">All 186 original entries remain indexed. Downloads Room now has a native 2.1 route; the other 185 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
+          <p class="d98-program-note">All 186 original entries remain indexed. Calculator, Notes, Clock, Timer Desk and Downloads Room now have native 2.1 launch paths. The other 181 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
         </section>
         <footer>LOCAL DESKTOP / NO ACCOUNT REQUIRED</footer>
+      </section>
+
+      <section class="d98-native-program-panel" data-doors98-native-panel hidden aria-label="Doors98 native program">
+        <header class="d98-native-program-header">
+          <div><p>DOORS98 / NATIVE 2.1 PROGRAM</p><h2 data-native-program-title>Program</h2></div>
+          <button type="button" data-doors98-action="room-home">← DESKTOP</button>
+        </header>
+        <section class="d98-native-program-view" data-native-program-view="calculator" hidden aria-label="Calculator">
+          <output class="d98-calc-display" data-native-calc-display aria-live="polite">0</output>
+          <div class="d98-calc-grid">
+            {['clear','sign','percent','backspace','7','8','9','/','4','5','6','*','1','2','3','-','0','decimal','=','+'].map((key) => (
+              <button type="button" data-native-calc-key={key} class:list={['d98-calc-key', key === '=' ? 'is-equals' : '', ['+','-','*','/'].includes(key) ? 'is-operator' : '']}>{key === 'clear' ? 'C' : key === 'sign' ? '±' : key === 'percent' ? '%' : key === 'backspace' ? '⌫' : key === 'decimal' ? '.' : key === '*' ? '×' : key === '/' ? '÷' : key}</button>
+            ))}
+          </div>
+          <p class="d98-native-help">Keyboard-free arithmetic with bounded decimal precision. No expression is evaluated as code.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="clock" hidden aria-label="Local clock">
+          <time class="d98-clock-display" data-native-clock-display>--:--:--</time>
+          <p class="d98-clock-date" data-native-clock-date>Loading local date…</p>
+          <p class="d98-native-help">Uses the time zone configured on this device. No location or account access is requested.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="timer-desk" hidden aria-label="Timer Desk">
+          <label class="d98-timer-input">DURATION IN SECONDS
+            <input type="number" data-native-timer-input min="1" max="86400" step="1" value="300" inputmode="numeric" />
+          </label>
+          <output class="d98-timer-display" data-native-timer-display aria-live="off">05:00</output>
+          <div class="d98-timer-actions">
+            <button type="button" data-native-timer-action="start">START / RESUME</button>
+            <button type="button" data-native-timer-action="pause">PAUSE</button>
+            <button type="button" data-native-timer-action="reset">RESET</button>
+          </div>
+          <p class="d98-native-status" data-native-timer-status role="status" aria-live="polite">Ready.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="notes" hidden aria-label="Notes">
+          <label class="d98-notes-label">YOUR DESKTOP NOTES
+            <textarea data-native-notes-text maxlength="12000" rows="12" placeholder="Write a note. It stays in the Doors98 desktop storage owner."></textarea>
+          </label>
+          <div class="d98-notes-actions">
+            <button type="button" data-native-notes-action="save">SAVE NOTES</button>
+            <span data-native-notes-status role="status" aria-live="polite">Loading saved notes…</span>
+          </div>
+          <p class="d98-native-help">Plain text only. Notes are stored locally under Doors98 and are included in its normal owner-scoped backup/recovery boundary.</p>
+        </section>
       </section>
 
       <section class="d98-window" data-doors98-window hidden aria-label="Sandbox application window">
@@ -591,6 +638,16 @@ const programRooms = doors98Programs.rooms;
     @media(max-width:820px){.doors98-page{padding:12px}.d98-desktop{min-height:760px;padding:22px}.d98-desktop-heading{padding:4px 0 30px}.d98-window{left:10px;right:10px;top:18px;bottom:55px;min-height:0}.sandbox-editors{grid-template-columns:1fr}.sandbox-editor textarea{min-height:130px}.d98-window-toolbar{gap:10px}.d98-window-toolbar small{font-size:7px}.d98-taskbar-status{max-width:25%}}
     @media(max-width:520px){.sandbox-module-card{align-items:flex-start;flex-wrap:wrap}.sandbox-module-card-actions{width:100%;margin-left:50px}.sandbox-module-shelf-heading{align-items:flex-start;flex-direction:column}.d98-edition{display:none}.d98-desktop{min-height:820px}.d98-shortcut{width:calc(50% - 34px);min-height:105px}.d98-window-titlebar small{display:none}.d98-taskbar-app{display:none}.d98-taskbar-status{max-width:40%;font-size:9px}.d98-desktop-bottom{font-size:7px}.sandbox-toolbar{gap:5px}.sandbox-document-picker{width:100%;justify-content:space-between}.sandbox-document-picker select{flex:1}.d98-footnote{font-size:8px;letter-spacing:.08em}}
     @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+    .d98-native-program-panel{position:absolute;z-index:24;top:5%;left:50%;transform:translateX(-50%);width:min(720px,calc(100% - 32px));max-height:90%;overflow:auto;box-sizing:border-box;padding:22px;border:1px solid #8da78f;border-radius:10px;background:#101b18;color:#edf4e9;box-shadow:0 24px 70px #0009}
+    .d98-native-program-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid #40554a}
+    .d98-native-program-header p{margin:0 0 6px;color:#d8ff77;font-size:9px;font-weight:900;letter-spacing:.16em}.d98-native-program-header h2{margin:0;font-size:24px;letter-spacing:-.05em}
+    .d98-native-program-header button,.d98-timer-actions button,.d98-notes-actions button{border:1px solid #657c6e;border-radius:5px;background:#1a2c25;color:#eff5e9;padding:9px 12px;font:800 10px system-ui;cursor:pointer}
+    .d98-native-program-view{padding:22px 0 4px}.d98-calc-display{display:block;box-sizing:border-box;width:100%;margin-bottom:10px;padding:18px;border:1px solid #506c5a;border-radius:7px;background:#0a100e;color:#e5ffbd;text-align:right;font:500 clamp(28px,6vw,46px)/1.2 ui-monospace,monospace;overflow-wrap:anywhere;min-height:62px}
+    .d98-calc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.d98-calc-key{min-height:56px;border:1px solid #587064;border-radius:6px;background:#21372f;color:#f4f4e9;font:800 18px system-ui;cursor:pointer}.d98-calc-key.is-operator{background:#344a3d;color:#ddff9c}.d98-calc-key.is-equals{background:#d8ff77;color:#142118}
+    .d98-clock-display,.d98-timer-display{display:block;padding:28px 8px;text-align:center;color:#e3ffad;font:500 clamp(38px,9vw,66px)/1 ui-monospace,monospace;letter-spacing:-.06em}.d98-clock-date{text-align:center;color:#eff4e8;font-size:16px}
+    .d98-timer-input,.d98-notes-label{display:grid;gap:8px;color:#b9c9b9;font-size:10px;font-weight:900;letter-spacing:.1em}.d98-timer-input input,.d98-notes-label textarea{box-sizing:border-box;width:100%;border:1px solid #5b7765;border-radius:6px;background:#0b1410;color:#f2f4e7;padding:12px;font:14px ui-monospace,monospace}.d98-timer-input input{max-width:220px}.d98-timer-actions,.d98-notes-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.d98-native-status,.d98-notes-actions span{color:#d8ff77;font-size:12px}.d98-notes-label textarea{min-height:220px;resize:vertical;line-height:1.55;letter-spacing:normal}.d98-native-help{color:#a7b9aa;font-size:11px;line-height:1.6}
+    @media(max-width:620px){.d98-native-program-panel{top:3%;max-height:94%;padding:14px}.d98-calc-key{min-height:50px}.d98-native-program-header h2{font-size:20px}}
   </style>
 
   <script is:inline type="module" src="/curioid/generated/doors98.js"></script>
