@@ -775,6 +775,9 @@ try {
     'Universal File Desk export must retrieve the original verified bytes.');
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('.d98-shortcut[data-doors98-action="keyring"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
 
   await page.locator(`[data-key-id="${keyEntry.id}"] [data-doors98-key-action="download"]`).click();
   await page.waitForFunction(() => window.__testDownloadsWrites?.some(item => item.name === 'doors98-key-ring-test.txt'));
