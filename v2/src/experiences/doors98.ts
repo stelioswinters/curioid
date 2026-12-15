@@ -9,6 +9,7 @@ import { getDownloadsBridge } from '../lib/storage/downloads-bridge.ts';
 import { createDoors98DownloadsRoom } from './doors98-downloads-room.ts';
 import { createDoors98LegacyMigration, type LegacyKeyImportMetadata } from './doors98-legacy-migration.ts';
 import { createDoors98KeyRingBackup } from './doors98-keyring-backup.ts';
+import { createDoors98V86Room } from './doors98-v86.ts';
 
 export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'dead-interface',
@@ -214,6 +215,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const personalRoomList = root.querySelector<HTMLElement>('[data-doors98-personal-room-list]');
       const keyRingPanel = root.querySelector<HTMLElement>('[data-doors98-keyring-panel]');
       const downloadsPanel = root.querySelector<HTMLElement>('[data-doors98-downloads-panel]');
+      const v86Panel = root.querySelector<HTMLElement>('[data-doors98-v86-panel]');
       const keyImport = root.querySelector<HTMLInputElement>('[data-doors98-key-import]');
       const keyRoom = root.querySelector<HTMLSelectElement>('[data-doors98-key-room]');
       const keyUsage = root.querySelector<HTMLElement>('[data-doors98-drive-usage]');
@@ -223,7 +225,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !keyImport || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !v86Panel || !keyImport || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
 
@@ -566,7 +568,31 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const legacyMigration = createDoors98LegacyMigration(root, async (files, metadata) =>
         importKeyFiles(files, metadata),
       );
+      const v86Room = createDoors98V86Room(root, {
+        saveArtifact: file => importKeyFiles([file]),
+        listKeyRingFiles: () => [...keyRingState.files, ...keyRingState.returned].map(file => ({
+          id: file.id, name: file.name, sizeBytes: file.sizeBytes,
+        })),
+        readKeyRingFile: async id => {
+          const file = [...keyRingState.files, ...keyRingState.returned].find(item => item.id === id);
+          if (!file) throw new Error('The selected Virtual PC Key Ring file no longer exists.');
+          return doors98AssetStore.get(DOORS98_ASSET_CONTRACT, file.asset);
+        },
+      });
+      const openVirtualPc = async () => {
+        if (disposed) return;
+        if (windowOpen) await closeSandbox();
+        homePanels.forEach(panel => { panel.hidden = true; });
+        roomView.hidden = true;
+        keyRingPanel.hidden = true;
+        downloadsPanel.hidden = true;
+        startMenu.hidden = true;
+        startButton.setAttribute('aria-expanded', 'false');
+        await v86Room.open();
+        setStatus('VIRTUAL PC OPEN / THE GUEST RUNS IN AN OPAQUE-ORIGIN SANDBOX.', 'good');
+      };
       const openKeyRing = async () => {
+        v86Room.close();
         if (windowOpen) await closeSandbox();
         homePanels.forEach(panel => { panel.hidden = true; });
         roomView.hidden = true;
@@ -692,6 +718,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         }
       };
       const openRoom = (roomId: string) => {
+        v86Room.close();
         const baseRoom = doors98ProgramsData.rooms.find(room => room.id === roomId);
         const personalRoom = personalRooms.find(room => room.id === roomId);
         if (!baseRoom && !personalRoom) {
@@ -717,6 +744,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus(`ROOM OPEN / ${roomViewTitle.textContent}`, 'good');
       };
       const returnToDesktop = () => {
+        v86Room.close();
         currentRoomId = '';
         roomView.hidden = true;
         keyRingPanel.hidden = true;
@@ -725,6 +753,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('DESKTOP READY / CHOOSE A ROOM OR OPEN THE PROGRAM DIRECTORY.');
       };
       const browseCurrentRoomPrograms = () => {
+        v86Room.close();
         const roomId = currentRoomId;
         if (!roomId) return;
         const isBaseRoom = doors98ProgramsData.rooms.some(room => room.id === roomId);
@@ -769,6 +798,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const openSandbox = async () => {
         if (disposed) return;
+        v86Room.close();
         const requestedModule = root.dataset.requestedModule || '';
         if (requestedModule) sandboxRoot.dataset.requestedModule = requestedModule;
         startMenu.hidden = true;
@@ -805,6 +835,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const openDownloads = async () => {
         if (disposed) return;
+        v86Room.close();
         if (windowOpen) await closeSandbox();
         homePanels.forEach(panel => { panel.hidden = true; });
         roomView.hidden = true;
@@ -869,6 +900,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           case 'downloads':
             await openDownloads();
             break;
+          case 'virtual-pc':
+            await openVirtualPc();
+            break;
           case 'sandbox':
             await openSandbox();
             break;
@@ -930,6 +964,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           legacyMigration.dispose();
           keyRingBackup.dispose();
           downloadsRoom.dispose();
+          v86Room.dispose();
           await childSession?.dispose();
           childSession = undefined;
           await saveQueue;
