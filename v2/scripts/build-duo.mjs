@@ -121,6 +121,18 @@ migratedHtml = migratedHtml.replace(
   'content="apps/duo/index.html"'
 );
 
+// Older history rows can lack a display title. Keep them until the strict
+// registry-backed cleaner restores the canonical title and validates metadata.
+const legacyHistoryPrefilterBefore = "history:Array.isArray(saved.history)?saved.history.filter(x=>x&&typeof x.gameId==='string'&&typeof x.title==='string').map(x=>({...x,gameId:canonicalGameId(x.gameId)})).slice(0,50):[]";
+const legacyHistoryPrefilterAfter = "history:Array.isArray(saved.history)?saved.history.filter(x=>x&&typeof x.gameId==='string').map(x=>({...x,gameId:canonicalGameId(x.gameId)})).slice(0,50):[]";
+assert.equal(legacyHtml.split(legacyHistoryPrefilterBefore).length - 1, 1,
+  'The protected DUO document must retain one legacy title-prefilter insertion point.');
+migratedHtml = migratedHtml.replace(legacyHistoryPrefilterBefore, legacyHistoryPrefilterAfter);
+assert.ok(migratedHtml.includes(legacyHistoryPrefilterAfter),
+  'DUO 2.1 must pass title-less legacy results to the strict history cleaner.');
+assert.ok(!migratedHtml.includes(legacyHistoryPrefilterBefore),
+  'DUO 2.1 must not discard title-less legacy match history before normalization.');
+
 const failedSavedMatchRestore = "catch(e){console.error('Resume failed',e);clearSavedMatch();toast('This saved match could not be restored.')}";
 const preservedSavedMatchRestore = "catch(e){console.error('Resume failed',e);const failedInstance=activeInstance;if(failedInstance)destroyInstance(failedInstance);activeInstance=null;backToHub();profile.savedMatch=savedMatch;await saveStore();updateResumeButton();toast('Saved match preserved for recovery')}";
 assert.equal(legacyHtml.split(failedSavedMatchRestore).length - 1, 1,
