@@ -71,13 +71,13 @@ REMAINING WORK — DO THESE IN ORDER
            Entries without a native 2.1 implementation remain explicitly
            marked as migration-pending; this is catalogue parity, not
            completed program-function parity.
-       [x] Implement native host tools for Calculator, Notes, Clock and Timer
+       [x] Implement native host tools for Calculator, Notes, Clock, World Clock, Calendar and Timer
            Desk. Notes persist under the Doors98 owner; calculator arithmetic
            uses explicit operations rather than code evaluation; clock and
            countdown intervals follow pause/resume/dispose lifecycle. The
            Start directory exposes real launch controls for these four tools.
-           Downloads Room remains the fifth native entry. This reduces the
-           unimplemented source catalogue to 181 programs; it does not claim
+           Downloads Room remains the seventh native entry. This reduces the
+           unimplemented source catalogue to 179 programs; it does not claim
            those remaining entries have been migrated.
        [ ] Verify the four native tools on the exact candidate head through
            the focused Doors98 checks and both full GitHub workflows.
