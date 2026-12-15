@@ -214,6 +214,17 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const personalRoomList = root.querySelector<HTMLElement>('[data-doors98-personal-room-list]');
       const keyRingPanel = root.querySelector<HTMLElement>('[data-doors98-keyring-panel]');
       const downloadsPanel = root.querySelector<HTMLElement>('[data-doors98-downloads-panel]');
+      const nativeProgramPanel = root.querySelector<HTMLElement>('[data-doors98-native-panel]');
+      const nativeProgramTitle = root.querySelector<HTMLElement>('[data-native-program-title]');
+      const nativeProgramViews = [...root.querySelectorAll<HTMLElement>('[data-native-program-view]')];
+      const nativeCalcDisplay = root.querySelector<HTMLOutputElement>('[data-native-calc-display]');
+      const nativeClockDisplay = root.querySelector<HTMLTimeElement>('[data-native-clock-display]');
+      const nativeClockDate = root.querySelector<HTMLElement>('[data-native-clock-date]');
+      const nativeTimerInput = root.querySelector<HTMLInputElement>('[data-native-timer-input]');
+      const nativeTimerDisplay = root.querySelector<HTMLOutputElement>('[data-native-timer-display]');
+      const nativeTimerStatus = root.querySelector<HTMLElement>('[data-native-timer-status]');
+      const nativeNotesText = root.querySelector<HTMLTextAreaElement>('[data-native-notes-text]');
+      const nativeNotesStatus = root.querySelector<HTMLElement>('[data-native-notes-status]');
       const keyImport = root.querySelector<HTMLInputElement>('[data-doors98-key-import]');
       const keyRoom = root.querySelector<HTMLSelectElement>('[data-doors98-key-room]');
       const keyUsage = root.querySelector<HTMLElement>('[data-doors98-drive-usage]');
@@ -223,7 +234,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !keyImport || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 4 || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !keyImport || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
 
@@ -567,6 +578,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         importKeyFiles(files, metadata),
       );
       const openKeyRing = async () => {
+        await closeNativeProgram();
         if (windowOpen) await closeSandbox();
         homePanels.forEach(panel => { panel.hidden = true; });
         roomView.hidden = true;
@@ -691,7 +703,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           setPersonalRoomStatus(`“${name}” was saved in this Doors98 desktop.`, 'good');
         }
       };
-      const openRoom = (roomId: string) => {
+      const openRoom = async (roomId: string) => {
+        await closeNativeProgram();
         const baseRoom = doors98ProgramsData.rooms.find(room => room.id === roomId);
         const personalRoom = personalRooms.find(room => room.id === roomId);
         if (!baseRoom && !personalRoom) {
@@ -716,7 +729,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         startButton.setAttribute('aria-expanded', 'false');
         setStatus(`ROOM OPEN / ${roomViewTitle.textContent}`, 'good');
       };
-      const returnToDesktop = () => {
+      const returnToDesktop = async () => {
+        await closeNativeProgram();
         currentRoomId = '';
         roomView.hidden = true;
         keyRingPanel.hidden = true;
@@ -724,7 +738,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         homePanels.forEach(panel => { panel.hidden = false; });
         setStatus('DESKTOP READY / CHOOSE A ROOM OR OPEN THE PROGRAM DIRECTORY.');
       };
-      const browseCurrentRoomPrograms = () => {
+      const browseCurrentRoomPrograms = async () => {
+        await closeNativeProgram();
         const roomId = currentRoomId;
         if (!roomId) return;
         const isBaseRoom = doors98ProgramsData.rooms.some(room => room.id === roomId);
@@ -753,6 +768,209 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         status.textContent = message;
         status.dataset.tone = tone;
       };
+      let activeNativeProgram = '';
+      let clockInterval: number | undefined;
+      let timerInterval: number | undefined;
+      let timerRunning = false;
+      let timerRemaining = 300;
+      let timerDeadline = 0;
+      let notesDirty = false;
+      let calcCurrent = '0';
+      let calcAccumulator: number | null = null;
+      let calcOperator: string | null = null;
+      let calcAwaitingOperand = false;
+
+      const renderCalculator = () => {
+        nativeCalcDisplay.textContent = calcCurrent;
+      };
+      const calculate = (left: number, right: number, operator: string): number | null => {
+        if (operator === '+') return left + right;
+        if (operator === '-') return left - right;
+        if (operator === '*') return left * right;
+        if (operator === '/') return right === 0 ? null : left / right;
+        return null;
+      };
+      const pressCalculatorKey = (key: string) => {
+        if (/^\\d$/.test(key)) {
+          calcCurrent = calcAwaitingOperand || calcCurrent === 'Error' ? key : calcCurrent === '0' ? key : calcCurrent + key;
+          calcAwaitingOperand = false;
+        } else if (key === 'clear') {
+          calcCurrent = '0';
+          calcAccumulator = null;
+          calcOperator = null;
+          calcAwaitingOperand = false;
+        } else if (key === 'backspace') {
+          if (calcAwaitingOperand || calcCurrent === 'Error') calcCurrent = '0';
+          else calcCurrent = calcCurrent.length > 1 ? calcCurrent.slice(0, -1) : '0';
+        } else if (key === 'decimal') {
+          if (calcAwaitingOperand || calcCurrent === 'Error') calcCurrent = '0.';
+          else if (!calcCurrent.includes('.')) calcCurrent += '.';
+          calcAwaitingOperand = false;
+        } else if (key === 'sign') {
+          if (calcCurrent !== '0' && calcCurrent !== 'Error') calcCurrent = String(-Number(calcCurrent));
+        } else if (key === 'percent') {
+          if (calcCurrent !== 'Error') calcCurrent = String(Number(calcCurrent) / 100);
+        } else if (['+', '-', '*', '/'].includes(key)) {
+          const value = Number(calcCurrent);
+          if (!Number.isFinite(value)) return;
+          if (calcAccumulator !== null && calcOperator && !calcAwaitingOperand) {
+            const result = calculate(calcAccumulator, value, calcOperator);
+            if (result === null || !Number.isFinite(result)) {
+              calcCurrent = 'Error';
+              calcAccumulator = null;
+              calcOperator = null;
+              calcAwaitingOperand = true;
+              renderCalculator();
+              return;
+            }
+            calcAccumulator = Number(result.toPrecision(12));
+            calcCurrent = String(calcAccumulator);
+          } else {
+            calcAccumulator = value;
+          }
+          calcOperator = key;
+          calcAwaitingOperand = true;
+        } else if (key === '=') {
+          if (calcAccumulator !== null && calcOperator && !calcAwaitingOperand) {
+            const result = calculate(calcAccumulator, Number(calcCurrent), calcOperator);
+            calcCurrent = result === null || !Number.isFinite(result) ? 'Error' : String(Number(result.toPrecision(12)));
+            calcAccumulator = null;
+            calcOperator = null;
+            calcAwaitingOperand = true;
+          }
+        }
+        renderCalculator();
+      };
+
+      const renderClock = () => {
+        const now = new Date();
+        nativeClockDisplay.dateTime = now.toISOString();
+        nativeClockDisplay.textContent = now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        nativeClockDate.textContent = now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      };
+      const startClock = () => {
+        if (clockInterval !== undefined) window.clearInterval(clockInterval);
+        renderClock();
+        clockInterval = window.setInterval(renderClock, 1000);
+      };
+      const formatTimer = (seconds: number) => {
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const remainder = seconds % 60;
+        return hours > 0
+          ? `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`
+          : `${String(minutes).padStart(2, '0')}:${String(remainder).padStart(2, '0')}`;
+      };
+      const renderTimer = () => {
+        nativeTimerDisplay.textContent = formatTimer(timerRemaining);
+      };
+      const stopTimerTicker = () => {
+        if (timerInterval !== undefined) window.clearInterval(timerInterval);
+        timerInterval = undefined;
+      };
+      const tickTimer = () => {
+        if (!timerRunning) return;
+        timerRemaining = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+        renderTimer();
+        if (timerRemaining === 0) {
+          timerRunning = false;
+          stopTimerTicker();
+          nativeTimerStatus.textContent = 'TIME COMPLETE.';
+        }
+      };
+      const startTimerTicker = () => {
+        if (timerInterval !== undefined) return;
+        tickTimer();
+        if (timerRunning) timerInterval = window.setInterval(tickTimer, 200);
+      };
+      const readTimerInput = (): number | null => {
+        const value = Number(nativeTimerInput.value);
+        if (!Number.isSafeInteger(value) || value < 1 || value > 86400) {
+          nativeTimerStatus.textContent = 'Enter a whole number from 1 to 86,400 seconds.';
+          return null;
+        }
+        return value;
+      };
+      const startTimer = () => {
+        if (timerRunning) return;
+        if (timerRemaining <= 0) {
+          const supplied = readTimerInput();
+          if (supplied === null) return;
+          timerRemaining = supplied;
+        }
+        timerRunning = true;
+        timerDeadline = Date.now() + timerRemaining * 1000;
+        nativeTimerStatus.textContent = 'TIMER RUNNING.';
+        startTimerTicker();
+      };
+      const pauseTimer = () => {
+        if (!timerRunning) return;
+        timerRemaining = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+        timerRunning = false;
+        stopTimerTicker();
+        renderTimer();
+        nativeTimerStatus.textContent = timerRemaining === 0 ? 'TIME COMPLETE.' : 'TIMER PAUSED.';
+      };
+      const resetTimer = () => {
+        timerRunning = false;
+        stopTimerTicker();
+        const supplied = readTimerInput();
+        if (supplied === null) return;
+        timerRemaining = supplied;
+        renderTimer();
+        nativeTimerStatus.textContent = 'TIMER RESET.';
+      };
+
+      const setNativeNotesStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
+        nativeNotesStatus.textContent = message;
+        nativeNotesStatus.dataset.tone = tone;
+      };
+      const loadNativeNotes = async () => {
+        const stored = await desktopStorage.get('native-notes');
+        if (stored === null || stored === undefined) {
+          nativeNotesText.value = '';
+          notesDirty = false;
+          setNativeNotesStatus('No saved notes yet.');
+          return;
+        }
+        if (!stored || typeof stored !== 'object' || Array.isArray(stored) ||
+            typeof (stored as Record<string, unknown>).text !== 'string' ||
+            (stored as Record<string, unknown>).text.length > 12000) {
+          setNativeNotesStatus('Saved note record is malformed. It was preserved without changes.', 'bad');
+          return;
+        }
+        nativeNotesText.value = (stored as Record<string, unknown>).text as string;
+        notesDirty = false;
+        setNativeNotesStatus('Saved notes loaded.', 'good');
+      };
+      const saveNativeNotes = async () => {
+        if (!notesDirty) return;
+        try {
+          await desktopStorage.put('native-notes', {
+            version: 1,
+            text: nativeNotesText.value.slice(0, 12000),
+            updatedAt: new Date().toISOString(),
+          });
+          notesDirty = false;
+          setNativeNotesStatus('NOTES SAVED LOCALLY.', 'good');
+        } catch (error) {
+          setNativeNotesStatus('SAVE FAILED / ' + String(error).slice(0, 120), 'bad');
+        }
+      };
+      const onNativeNotesInput = () => {
+        notesDirty = true;
+        setNativeNotesStatus('Unsaved changes.');
+      };
+      const closeNativeProgram = async () => {
+        if (activeNativeProgram === 'notes') await saveNativeNotes();
+        if (clockInterval !== undefined) window.clearInterval(clockInterval);
+        clockInterval = undefined;
+        stopTimerTicker();
+        nativeProgramPanel.hidden = true;
+        nativeProgramViews.forEach(view => { view.hidden = true; });
+        activeNativeProgram = '';
+      };
+
       const saveDesktopState = () => {
         saveQueue = saveQueue.then(async () => {
           await desktopStorage.put('desktop-state', {
@@ -769,6 +987,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const openSandbox = async () => {
         if (disposed) return;
+        await closeNativeProgram();
         const requestedModule = root.dataset.requestedModule || '';
         if (requestedModule) sandboxRoot.dataset.requestedModule = requestedModule;
         startMenu.hidden = true;
@@ -803,8 +1022,66 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         await saveDesktopState();
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
+      const openNativeProgram = async (programId: string) => {
+        if (!['calculator', 'clock', 'timer-desk', 'notes'].includes(programId)) {
+          setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
+          return;
+        }
+        await closeNativeProgram();
+        if (windowOpen) await closeSandbox();
+        currentRoomId = '';
+        homePanels.forEach(panel => { panel.hidden = true; });
+        roomView.hidden = true;
+        keyRingPanel.hidden = true;
+        downloadsPanel.hidden = true;
+        nativeProgramPanel.hidden = false;
+        startMenu.hidden = true;
+        startButton.setAttribute('aria-expanded', 'false');
+        nativeProgramViews.forEach(view => { view.hidden = view.dataset.nativeProgramView !== programId; });
+        const program = doors98ProgramsData.programs.find(item => item.id === programId);
+        nativeProgramTitle.textContent = program?.title || 'PROGRAM';
+        activeNativeProgram = programId;
+        if (programId === 'calculator') {
+          calcCurrent = '0';
+          calcAccumulator = null;
+          calcOperator = null;
+          calcAwaitingOperand = false;
+          renderCalculator();
+        } else if (programId === 'clock') {
+          startClock();
+        } else if (programId === 'timer-desk') {
+          renderTimer();
+          if (timerRunning) startTimerTicker();
+        } else if (programId === 'notes') {
+          await loadNativeNotes();
+        }
+        setStatus(`${program?.title || programId.toUpperCase()} OPEN / NATIVE DOORS98 2.1 PROGRAM.`, 'good');
+      };
+
+      const onNativeCalculatorClick = (event: Event) => {
+        const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-native-calc-key]') : null;
+        if (!button || !nativeProgramPanel.contains(button)) return false;
+        pressCalculatorKey(button.dataset.nativeCalcKey || '');
+        return true;
+      };
+      const onNativeTimerClick = (event: Event) => {
+        const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-native-timer-action]') : null;
+        if (!button || !nativeProgramPanel.contains(button)) return false;
+        if (button.dataset.nativeTimerAction === 'start') startTimer();
+        else if (button.dataset.nativeTimerAction === 'pause') pauseTimer();
+        else if (button.dataset.nativeTimerAction === 'reset') resetTimer();
+        return true;
+      };
+      const onNativeNotesClick = async (event: Event) => {
+        const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-native-notes-action]') : null;
+        if (!button || !nativeProgramPanel.contains(button)) return false;
+        if (button.dataset.nativeNotesAction === 'save') await saveNativeNotes();
+        return true;
+      };
+
       const openDownloads = async () => {
         if (disposed) return;
+        await closeNativeProgram();
         if (windowOpen) await closeSandbox();
         homePanels.forEach(panel => { panel.hidden = true; });
         roomView.hidden = true;
@@ -842,6 +1119,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
 
       const onClick = async (event: Event) => {
+        if (onNativeCalculatorClick(event) || onNativeTimerClick(event)) return;
+        if (await onNativeNotesClick(event)) return;
         const tab = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-key-tab]') : null;
         if (tab && root.contains(tab)) {
           setKeyFolder(tab.dataset.doors98KeyTab === 'returned' ? 'returned' : 'active');
@@ -872,6 +1151,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           case 'sandbox':
             await openSandbox();
             break;
+          case 'program':
+            await openNativeProgram(target.dataset.programId || '');
+            break;
           case 'close':
             await closeSandbox();
             break;
@@ -882,13 +1164,13 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
             await openSandbox();
             break;
           case 'open-room':
-            openRoom(target.dataset.roomId || '');
+            await openRoom(target.dataset.roomId || '');
             break;
           case 'room-home':
-            returnToDesktop();
+            await returnToDesktop();
             break;
           case 'room-programs':
-            browseCurrentRoomPrograms();
+            await browseCurrentRoomPrograms();
             break;
           case 'wallpaper':
             wallpaper = wallpaper === 'teal' ? 'paper' : 'teal';
@@ -899,6 +1181,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         }
       };
       root.addEventListener('click', onClick);
+      nativeNotesText.addEventListener('input', onNativeNotesInput);
 
       const saved = readDesktopState(await desktopStorage.get('desktop-state'));
       wallpaper = saved.wallpaper;
@@ -911,17 +1194,28 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       return {
         async pause() {
           if (childSession?.state === 'active') await childSession.pause();
+          if (clockInterval !== undefined) window.clearInterval(clockInterval);
+          clockInterval = undefined;
+          stopTimerTicker();
         },
         async resume() {
           if (childSession?.state === 'paused' && windowOpen) await childSession.resume();
+          if (activeNativeProgram === 'clock') startClock();
+          if (activeNativeProgram === 'timer-desk' && timerRunning) startTimerTicker();
         },
         async save() {
           await childSession?.save();
+          await saveNativeNotes();
           await saveDesktopState();
         },
         async dispose() {
           disposed = true;
+          await saveNativeNotes();
+          if (clockInterval !== undefined) window.clearInterval(clockInterval);
+          clockInterval = undefined;
+          stopTimerTicker();
           root.removeEventListener('click', onClick);
+          nativeNotesText.removeEventListener('input', onNativeNotesInput);
           personalRoomForm.removeEventListener('submit', onPersonalRoomSubmit);
           programSearch.removeEventListener('input', onProgramSearch);
           programGroup.removeEventListener('change', onProgramFilter);
