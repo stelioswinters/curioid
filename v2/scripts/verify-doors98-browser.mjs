@@ -1360,6 +1360,21 @@ try {
   await page.locator('[data-native-document-action="open"]').click();
   await page.waitForFunction(() => document.querySelector('[data-native-document-text]')?.value === 'CURIOID 2.1 key ring integrity test',
     null, { timeout: 5000 });
+
+  // Inbox preserves the exact six legacy messages as a read-only offline archive.
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('INBOX');
+  await page.locator('[data-doors98-program][data-program-id="mail"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="mail"]')?.hidden === false);
+  assert.match(await page.locator('[data-native-mail-count]').textContent() || '', /6 MESSAGES/);
+  assert.match(await page.locator('[data-native-mail-status]').textContent() || '', /NO MAIL ACCOUNT CONNECTED/);
+  assert.equal(await page.locator('[data-native-mail-message]').count(), 6);
+  await page.locator('[data-native-mail-message="2"]').click();
+  assert.equal(await page.locator('[data-native-mail-sender]').textContent(), 'unknown');
+  assert.equal(await page.locator('[data-native-mail-subject]').textContent(), 'You left something open');
+  assert.equal(await page.locator('[data-native-mail-body]').textContent(), 'You left the window open. I am not referring to the computer.');
+  assert.equal(await page.locator('[data-native-mail-message][aria-pressed="true"]').count(), 1);
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
   console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes install/open/export/remove, preserved owner records and compatibility route.');

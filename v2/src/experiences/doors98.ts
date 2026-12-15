@@ -48,6 +48,15 @@ const MAX_KEY_BYTES = 250 * 1024 * 1024;
 const MAX_TEXT_KEY_BYTES = 32 * 1024 * 1024;
 const MAX_TEXT_WORKSHOP_BYTES = 1024 * 1024;
 
+const DOORS98_INBOX_MESSAGES: ReadonlyArray<Readonly<{ sender: string; subject: string; body: string }>> = Object.freeze([
+  Object.freeze({ sender: 'building.manager', subject: 'Re: the hallway light', body: 'Please stop leaving the east corridor light on. There is no east corridor. The wall has been repainted twice.' }),
+  Object.freeze({ sender: 'system', subject: 'Clock correction', body: 'The clock was corrected. It has asked not to be corrected again.' }),
+  Object.freeze({ sender: 'unknown', subject: 'You left something open', body: 'You left the window open. I am not referring to the computer.' }),
+  Object.freeze({ sender: 'maintenance', subject: 'Weekly maintenance', body: 'The small door beside the printer is not a service entrance. Please leave the hinge untouched.' }),
+  Object.freeze({ sender: 'reception', subject: 'Parcel awaiting collection', body: 'A parcel with no sender has been waiting at reception since tomorrow morning.' }),
+  Object.freeze({ sender: 'you', subject: 'Draft to yourself', body: 'I found the note you asked me to write. You have not asked me yet.' }),
+]);
+
 const STICKY_NOTE_RECORD_ID = 'native-sticky-note';
 const STICKY_NOTE_FORMAT = 'curioid-doors98-sticky-note';
 const MAX_STICKY_NOTE_TEXT = 4000;
@@ -338,6 +347,12 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const nativeDocumentName = root.querySelector<HTMLInputElement>('[data-native-document-name]');
       const nativeDocumentText = root.querySelector<HTMLTextAreaElement>('[data-native-document-text]');
       const nativeDocumentStatus = root.querySelector<HTMLElement>('[data-native-document-status]');
+      const nativeMailList = root.querySelector<HTMLElement>('[data-native-mail-list]');
+      const nativeMailCount = root.querySelector<HTMLElement>('[data-native-mail-count]');
+      const nativeMailStatus = root.querySelector<HTMLElement>('[data-native-mail-status]');
+      const nativeMailSender = root.querySelector<HTMLElement>('[data-native-mail-sender]');
+      const nativeMailSubject = root.querySelector<HTMLElement>('[data-native-mail-subject]');
+      const nativeMailBody = root.querySelector<HTMLElement>('[data-native-mail-body]');
       const nativeStickyTitle = root.querySelector<HTMLInputElement>('[data-native-sticky-title]');
       const nativeStickyColor = root.querySelector<HTMLSelectElement>('[data-native-sticky-color]');
       const nativeStickyText = root.querySelector<HTMLTextAreaElement>('[data-native-sticky-text]');
@@ -389,7 +404,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 16 || !nativeDocumentSource || !nativeDocumentName || !nativeDocumentText || !nativeDocumentStatus || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 17 || !nativeMailList || !nativeMailCount || !nativeMailStatus || !nativeMailSender || !nativeMailSubject || !nativeMailBody || !nativeDocumentSource || !nativeDocumentName || !nativeDocumentText || !nativeDocumentStatus || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
       const nativePaintContext = nativePaintCanvas.getContext('2d', { alpha: false });
@@ -799,6 +814,43 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           setKeyStatus('DOWNLOAD FAILED / ' + String(error).slice(0, 150), 'bad');
         }
       };
+      const showNativeInboxMessage = (index: number) => {
+        const message = DOORS98_INBOX_MESSAGES[index];
+        if (!message) return;
+        nativeMailSelectedIndex = index;
+        nativeMailSender.textContent = message.sender;
+        nativeMailSubject.textContent = message.subject;
+        nativeMailBody.textContent = message.body;
+        for (const button of nativeMailList.querySelectorAll<HTMLButtonElement>('[data-native-mail-message]')) {
+          button.setAttribute('aria-pressed', String(Number(button.dataset.nativeMailMessage) === index));
+        }
+      };
+      const renderNativeInbox = () => {
+        nativeMailCount.textContent = DOORS98_INBOX_MESSAGES.length + ' MESSAGES / LOCAL ARCHIVE';
+        const fragment = document.createDocumentFragment();
+        DOORS98_INBOX_MESSAGES.forEach((message, index) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'd98-inbox-message';
+          button.dataset.nativeMailMessage = String(index);
+          button.setAttribute('aria-pressed', String(index === nativeMailSelectedIndex));
+          const subject = document.createElement('strong');
+          subject.textContent = message.subject;
+          const sender = document.createElement('small');
+          sender.textContent = message.sender;
+          button.append(subject, sender);
+          button.addEventListener('click', () => showNativeInboxMessage(index));
+          fragment.append(button);
+        });
+        nativeMailList.replaceChildren(fragment);
+        if (nativeMailSelectedIndex !== null) showNativeInboxMessage(nativeMailSelectedIndex);
+        else {
+          nativeMailSender.textContent = 'SELECT A MESSAGE';
+          nativeMailSubject.textContent = 'INBOX ARCHIVE';
+          nativeMailBody.textContent = 'The original six built-in messages are stored in this read-only local archive.';
+        }
+        nativeMailStatus.textContent = 'LOCAL LEGACY CONTENT / NO MAIL ACCOUNT CONNECTED';
+      };
       const setNativeDocumentStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
         nativeDocumentStatus.textContent = message;
         nativeDocumentStatus.dataset.tone = tone;
@@ -1179,6 +1231,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let notesLoading = false;
       let textWorkshopDirty = false;
       let textWorkshopSourceId: string | null = null;
+      let nativeMailSelectedIndex: number | null = null;
       let stickyNoteDirty = false;
       let stickyNoteRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
       let addressBookRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
@@ -2457,7 +2510,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -2507,6 +2560,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (timerRunning) startTimerTicker();
         } else if (programId === 'notes') {
           await loadNativeNotes();
+        } else if (programId === 'mail') {
+          nativeMailSelectedIndex = null;
+          renderNativeInbox();
+          setStatus('INBOX OPEN / SIX BUILT-IN ARCHIVE MESSAGES / NO MAIL ACCOUNT CONNECTED.', 'good');
         } else if (programId === 'document-editor') {
           renderNativeDocumentSources();
           if (!textWorkshopSourceId || !keyRingState.files.some(file => file.id === textWorkshopSourceId)) {

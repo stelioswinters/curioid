@@ -469,6 +469,23 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           </div>
           <p class="d98-native-help">Plain text only. Notes are stored locally under the Doors98 storage owner.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="mail" hidden aria-label="Offline Inbox archive">
+          <div class="d98-inbox-heading">
+            <div><strong>INBOX / SIX ARCHIVED MESSAGES</strong><small data-native-mail-status>LOCAL LEGACY CONTENT / NO MAIL ACCOUNT CONNECTED</small></div>
+            <span data-native-mail-count>6 MESSAGES / LOCAL ARCHIVE</span>
+          </div>
+          <div class="d98-inbox-layout">
+            <nav class="d98-inbox-list" data-native-mail-list role="list" aria-label="Archived messages">
+              <p class="d98-ufd-empty">Loading local archive...</p>
+            </nav>
+            <article class="d98-inbox-reader" data-native-mail-reader aria-label="Selected message">
+              <p class="d98-inbox-sender" data-native-mail-sender>SELECT A MESSAGE</p>
+              <h3 class="d98-inbox-subject" data-native-mail-subject>INBOX ARCHIVE</h3>
+              <p class="d98-inbox-body" data-native-mail-body>The original six built-in messages are stored in this read-only local archive.</p>
+            </article>
+          </div>
+          <p class="d98-native-help">This is the six-message fictional archive shipped with the legacy Doors98 program. It is not a connected mailbox and does not send, receive or contact an email service.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="document-editor" hidden aria-label="Text Workshop">
           <div class="d98-ufd-toolbar">
             <label class="d98-ufd-label">OPEN VERIFIED TEXT KEY
@@ -973,6 +990,17 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-calc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.d98-calc-key{min-height:56px;border:1px solid #587064;border-radius:6px;background:#21372f;color:#f4f4e9;font:800 18px system-ui;cursor:pointer}.d98-calc-key.is-operator{background:#344a3d;color:#ddff9c}.d98-calc-key.is-equals{background:#d8ff77;color:#142118}
     .d98-clock-display,.d98-timer-display{display:block;padding:28px 8px;text-align:center;color:#e3ffad;font:500 clamp(38px,9vw,66px)/1 ui-monospace,monospace;letter-spacing:-.06em}.d98-clock-date{text-align:center;color:#eff4e8;font-size:16px}
     .d98-timer-input,.d98-notes-label{display:grid;gap:8px;color:#b9c9b9;font-size:10px;font-weight:900;letter-spacing:.1em}.d98-timer-input input,.d98-notes-label textarea{box-sizing:border-box;width:100%;border:1px solid #5b7765;border-radius:6px;background:#0b1410;color:#f2f4e7;padding:12px;font:14px ui-monospace,monospace}.d98-timer-input input{max-width:220px}.d98-timer-actions,.d98-notes-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.d98-native-status,.d98-notes-actions span{color:#d8ff77;font-size:12px}.d98-notes-label textarea{min-height:220px;resize:vertical;line-height:1.55;letter-spacing:normal}.d98-native-help{color:#a7b9aa;font-size:11px;line-height:1.6}
+    .d98-inbox-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;color:#d8ff77;font:900 10px ui-monospace,monospace;letter-spacing:.1em}
+    .d98-inbox-heading>div{display:grid;gap:5px}.d98-inbox-heading small{color:#9eaf9f;font-size:8px;letter-spacing:.08em}.d98-inbox-heading>span{white-space:nowrap;color:#c9d8c8;font-size:9px}
+    .d98-inbox-layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:12px;align-items:start}
+    .d98-inbox-list{display:grid;gap:6px;max-height:390px;overflow:auto;min-width:0}
+    .d98-inbox-message{display:grid;gap:4px;width:100%;min-width:0;padding:10px;text-align:left;border:1px solid #405b4d;border-radius:6px;background:#172820;color:#f2f4e7;cursor:pointer}
+    .d98-inbox-message[aria-pressed="true"]{border-color:#d8ff77;background:#24372a}
+    .d98-inbox-message strong,.d98-inbox-message small{overflow-wrap:anywhere}.d98-inbox-message small{color:#a7b9aa;font-size:10px}
+    .d98-inbox-reader{min-width:0;min-height:180px;padding:14px;border:1px solid #405b4d;border-radius:7px;background:#101b16}
+    .d98-inbox-sender{margin:0 0 8px;color:#d8ff77;font:800 9px ui-monospace,monospace;letter-spacing:.08em;overflow-wrap:anywhere}
+    .d98-inbox-subject{margin:0 0 14px;color:#eff5e9;font-size:16px;overflow-wrap:anywhere}
+    .d98-inbox-body{margin:0;color:#d5e0d4;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
     .d98-paint-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
     .d98-address-layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:14px;align-items:start}
     .d98-address-directory,.d98-address-form{display:grid;gap:9px;min-width:0}
@@ -990,6 +1018,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-address-actions button:disabled{opacity:.42;cursor:not-allowed}
     .d98-address-actions button[type="submit"]{background:#d8ff77;color:#152219;border-color:#d8ff77}
     @media(max-width:620px){.d98-address-layout{grid-template-columns:1fr}.d98-address-list{max-height:190px}.d98-address-actions button{flex:1 1 30%}}
+    @media(max-width:620px){.d98-inbox-layout{grid-template-columns:1fr}.d98-inbox-list{max-height:190px}.d98-inbox-heading{align-items:flex-start;flex-direction:column}}
     .d98-ufd-toolbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(150px,.7fr);gap:10px;align-items:end}
     .d98-ufd-label{display:grid;gap:6px;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.1em}
     .d98-ufd-label input,.d98-ufd-label select{box-sizing:border-box;width:100%;min-width:0;min-height:38px;border:1px solid #5b7765;border-radius:6px;background:#0b1410;color:#f2f4e7;padding:8px;font:12px system-ui}
