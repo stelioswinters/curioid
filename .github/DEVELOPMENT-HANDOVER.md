@@ -1,4 +1,19 @@
-## Latest working batch: Espen Pro WebM duration recovery
+## Latest working batch: Doors98 native Address Book and Espen Pro test lifecycle
+
+**Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Implementation commits:** `6f435918d45e7cf3848eb38bed92f33f9b7bfcd0` and `572100796546eb2bf8198c571586e462d3253dac`.  
+**Acceptance:** pending both exact-head GitHub Actions workflows on the resulting branch tip.
+
+- Added ADDRESS BOOK as a native Doors98 2.1 program inside the existing desktop host. The catalogue remains a complete 186-entry inventory; 19 programs are now native and 167 remain explicitly migration-pending.
+- Contacts are stored only under the existing `dead-interface` / `dead-interface/desktop` storage owner. The record is format-versioned, strictly validated and limited to 500 contacts. Names, email, phone, company and notes have field bounds; malformed existing records remain read-only and unchanged.
+- Added safe DOM rendering, local search, create/edit/delete, explicit delete confirmation and optimistic `compareAndPut` revision checks. No contact permission, account sync, upload or external service is requested. Notes are saved without trimming user-entered line breaks or surrounding whitespace.
+- Added Chromium acceptance for create, owner-bound persistence, search, edit, close/reopen recovery and confirmed deletion. Static contract checks now expect 19 native and 167 pending catalogue entries.
+- Fixed the Address Book selection state and the reopen status path before acceptance. The test probe for the Espen Pro missing-WebM-duration dialog is reinstalled after page reload so the manual-duration and cancellation checks exercise the actual importer.
+- The relevant browser journeys and exact-head workflows must pass on one identical current SHA before marking this batch verified. A Cloudflare preview check may build the branch, but it is not production.
+- No merge to `main`, production deployment, live settings changes or legacy data writes were made.
+
+## Previous working batch: Espen Pro WebM duration recovery
+
 
 **Implementation parent:** `9db1c8ac8d18b29fcb0e83d36996a1e818de6209`  
 **Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  

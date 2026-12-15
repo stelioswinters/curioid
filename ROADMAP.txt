@@ -17,38 +17,23 @@ available or needed for completion.
 
 CURRENT VERIFIED BASELINE
 -------------------------
-- Candidate source/documentation head before this roadmap cleanup:
-  `4da5c087ccff1abe0391847e5517a96a72ee8f31`.
-- Both exact-head GitHub Actions runs passed on that same commit:
-  - Push: https://github.com/stelioswinters/curioid/actions/runs/49482029671
-  - Pull request: https://github.com/stelioswinters/curioid/actions/runs/49482032735
-- The workflow covers registry/source contracts, type-check/build, the
-  migrated-app Chromium suite, storage and OPFS recovery, DUO's 78-game
-  audit and eligible save/reload/resume checks, responsive/reduced-motion
-  checks, combined static assembly and four-viewport visual capture.
-- Cloudflare branch preview for the candidate succeeded:
-  https://rebuild-curioid-2-0-foundati.curioid.pages.dev
-- PR #56 is open and unmerged. The branch preview is not production.
-- Catalogue: 57 primary experiences, 20 Games entries, 15 nested workspace
-  modes and 56 dedicated 2.1 routes. Sandbox is intentionally hosted inside
-  Doors98; do not create a second desktop route.
-- The roadmap cleanup itself creates a new commit. Re-run both workflows on
-  that new exact head before calling the new branch tip CI-verified.
-
-SCOPE AND SAFETY
-----------------
-- No analytics, visitor metrics, traffic dashboards or visitor-data research
-  are release requirements.
-- CI uses synthetic browser profiles. Do not access or modify real browser
-  profiles as part of this work.
-- Preserve legacy browser data where a previous CURIOID version may have
-  created it. Migrations stay app-specific, explicit, read-back verified and
-  source-preserving; never introduce blanket or automatic migration.
-- Preserve stable app IDs, original URLs, save owners, legacy fallbacks,
-  user-created files and rollback sources.
-- Do not merge to main or change production hosting, DNS, Cloudflare settings
-  or caches until the existing main/recovery baseline is reconciled and the
-  owner explicitly authorizes release.
+- Working source branch: `rebuild/curioid-2.0-foundation`.
+- Active pull request: https://github.com/stelioswinters/curioid/pull/56
+  (open and unmerged; recovery baseline reconciliation is still required).
+- Current implementation head before this documentation batch: `572100796546eb2bf8198c571586e462d3253dac`.
+  Exact-head GitHub Actions acceptance is pending. Do not mark the branch
+  CI-verified until both push and pull-request workflows pass on one identical
+  final SHA.
+- The latest Espen Pro Chromium failure was traced to a test probe lost after
+  page reload. The probe is now reinstalled after reload and before the
+  unknown-duration WebM acceptance cases.
+- Doors98 now has 19 native 2.1 launch paths out of its 186 inventoried
+  programs; the other 167 remain explicitly migration-pending.
+- The workflow covers registry/source contracts, type-check/build, migrated
+  app Chromium journeys, storage and OPFS recovery, DUO game checks,
+  responsive/reduced-motion checks, static assembly and visual capture.
+- Cloudflare branch previews are non-production. Production hosting, DNS,
+  caches and the live site remain untouched.
 
 REMAINING WORK — DO THESE IN ORDER
 ----------------------------------
@@ -60,10 +45,14 @@ REMAINING WORK — DO THESE IN ORDER
        finite Segment plus 8-byte unknown-size Segment layouts.
    [ ] Finish remaining Espen Pro editor/media/export feature parity against
        the protected original source.
-       [ ] Third-party WebM files whose duration metadata is unavailable now
+       [x] Third-party WebM files whose duration metadata is unavailable
            require an explicit 0.25-3600 second timeline value. Cancel or invalid
-           input skips the file; the source Blob is never rewritten. Focused
-           browser acceptance and exact-head CI are pending.
+           input skips the file; the source Blob is never rewritten.
+       [x] Restore the Chromium media-duration probe after page reload so the
+           manual-duration and cancel-dialog journeys actually exercise the
+           importer rather than waiting on a missing test hook.
+       [ ] Focused editor Chromium acceptance and both exact-head workflows
+           must pass before this batch is called verified.
        Keep the 2.1 route `apps/espen-pro/` and legacy `espen-pro.html`.
    [ ] Doors98/Sandbox: complete legacy program-library parity, room/key
        behavior, Downloads integration and v86 Virtual PC parity. Sandbox
@@ -79,16 +68,24 @@ REMAINING WORK — DO THESE IN ORDER
            calculator arithmetic
            uses explicit operations rather than code evaluation; clock and
            countdown intervals follow pause/resume/dispose lifecycle. The
-           Start directory exposes real launch controls for these four tools.
-           Session Monitor is also native: it reports session uptime, viewport,
-           browser online/offline hint, optional JavaScript heap, and display
-           scale. It does not claim access to CPU, physical RAM or OS processes.
+           Start directory exposes real launch controls for each implemented
+           native tool. Session Monitor is also native: it reports session
+           uptime, viewport, browser online/offline hint, optional JavaScript
+           heap, and display scale. It does not claim access to CPU, physical
+           RAM or OS processes.
            Downloads Room remains a native entry. The existing Key Ring is
            also exposed as the native file-manager catalogue entry and launch
            path. KEY RETURN opens the Returned folder; C: SYSTEM MEMORY,
            BACKUP CENTRE and DISK MANAGER focus the existing storage, backup
-           and cleanup controls. Eighteen of 186 programs have native launch
-           paths; 168 remain explicitly pending until their behavior exists.
+           and cleanup controls. Nineteen of 186 programs have native launch
+           paths; 167 remain explicitly pending until their behavior exists.
+       [x] Add a native local-only Address Book launch: validated contact
+           records, bounded 500-contact capacity, search across contact fields,
+           create/edit/delete controls and optimistic compare-and-put saves
+           within the existing Doors98 owner namespace. No contact permission,
+           account sync, upload or external service is used.
+       [ ] Pass the Address Book Chromium create/search/edit/reopen/delete
+           journey and both exact-head workflows before acceptance is complete.
        [x] Paint native drawing, bounded local vector persistence, undo/redo,
            confirmed clear, explicit PNG export and close/reopen recovery.
            Its Chromium journey and both exact-head workflows passed all 76
@@ -215,4 +212,9 @@ WORKING RULES
 
 NEXT ACTION
 -----------
-Continue Doors98 native program parity with the next high-value programs, while preserving the explicit pending state for every unimplemented entry. Then finish the source-preserving legacy C: migration, v86 Virtual PC parity and reference-safe OPFS cleanup. After Doors98, close DUO historical formats and run the physical-device acceptance gate.
+Continue Doors98 native program parity with the next high-value retained
+program, while keeping unfinished catalogue items marked pending. Verify
+Address Book and Espen Pro on the same exact branch head first. Then complete
+selective legacy C: migration, v86 parity and reference-safe OPFS cleanup.
+After Doors98, continue DUO historical-format recovery and physical-device
+acceptance. Do not merge to main or deploy without explicit authorization.

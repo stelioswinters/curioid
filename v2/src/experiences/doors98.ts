@@ -1712,7 +1712,11 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const loadNativeAddressBook = async () => {
         if (addressBookLoading) return;
-        if (addressBookLoaded) { renderNativeAddressBook(); return; }
+        if (addressBookLoaded) {
+          renderNativeAddressBook();
+          setNativeAddressStatus(addressBookContacts.length + ' contact(s) loaded from this browser.', addressBookContacts.length ? 'good' : 'normal');
+          return;
+        }
         addressBookLoading = true;
         setNativeAddressControls();
         setNativeAddressStatus('Loading locally saved contacts…');
@@ -1760,7 +1764,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         const email = nativeAddressEmail.value.trim();
         const phone = nativeAddressPhone.value.trim();
         const company = nativeAddressCompany.value.trim();
-        const notes = nativeAddressNotes.value.trim();
+        const notes = nativeAddressNotes.value;
         if (!name) {
           setNativeAddressStatus('A contact name is required.', 'bad');
           nativeAddressName.focus();
