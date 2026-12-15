@@ -1542,3 +1542,18 @@ workflows both pass. No production or visitor data was modified.
 2. Build binary-preserving tests for Blob, File and typed-array records with source/destination hash/read-back, and detect nested filesystem handles before any transform.
 3. Add owner-approved schema transforms and app-level fixtures with exact source snapshots and destination read-back; retain original records for rollback.
 4. Keep physical-device, accessibility, human acceptance, independent security, populated restore/rollback, production baseline, authorization and deployment gates open until independently verified.
+
+
+## 47. Binary portability inspection and round-trip batch 3 — 15 December 2026
+
+The latest source owner/OPFS inventory batch (commit `bd237547e869186a661e72dc46d43d1d72977495`) passed both exact-head push and pull-request workflows. The push run #49436593853 and PR run #49436599636 were green; the full registry/build/browser suite passed on that exact head.
+
+This batch adds:
+- `inspectLegacyValuePortability()` to classify nested Blob/File/ArrayBuffer/typed-array/DataView values and locate nested browser file/directory handles without invoking getters or permission/file APIs.
+- Fail-closed handling for cyclic references, uninspectable accessors, depth and node limits.
+- Tests that run Blob/File/typed-view/DataView bytes through backup and restore, verifying SHA-256, byte length and exact destination bytes.
+- Updated migration and app-inventory notes documenting that File names/lastModified are owner metadata and filesystem capabilities require reconnection.
+
+The reader remains non-enumerating and read-only; the test does not enable migration or mutate visitor data. Batch 3 requires exact-head push and PR checks before it is considered verified.
+
+**Next priority:** Verify any remaining extension/app-owned source storage creators, then add a separate owner-authorized, per-app transform preflight with source snapshots, preserved originals, verified destination read-back and rollback. Do not copy filesystem handles, provider grants or trust state.

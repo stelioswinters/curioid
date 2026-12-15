@@ -235,3 +235,18 @@ from the 2.1 content-addressed `curioid-v2-assets` root and records Espen
 Pro's 256 MiB media bound. Browser-bound handles remain reconnect-only;
 content Blob/byte data requires owner-preserving integrity read-back. App
 transforms and destination read-back fixtures are not yet a release gate.
+
+
+## Binary and browser-capability inspection — batch 3
+
+The storage reader now classifies owner-supplied structured-clone values before
+a transform. Blob/File and byte-view values are surfaced as binary payloads
+that require the owner-specific asset transfer path. Nested
+FileSystemFileHandle / FileSystemDirectoryHandle references are reported as
+non-portable capabilities; scanning does not request permissions or open
+browser resources. Accessors or bounded-scan truncation fail closed.
+
+The storage verification suite exercises nested Map/Set/array/object paths,
+binary byte lengths and MIME, getter avoidance, handle non-invocation, depth
+limits, and a Blob/File/typed-view/DataView backup → restore → byte/hash
+read-back cycle. These tests do not activate migration or change source data.

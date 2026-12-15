@@ -505,3 +505,225 @@ export function readLegacyLocalStorageKeys(
   }
   return Object.freeze(results);
 }
+
+
+/**
+ * A binary value found inside a legacy structured-clone record.
+ * Binary content is portable only after its owning app routes it through a
+ * verified byte-preserving asset transfer; it must never be JSON-stringified.
+ */
+export interface LegacyBinaryValueDescriptor {
+  readonly path: string;
+  readonly kind: 'blob' | 'file' | 'array-buffer' | 'typed-array' | 'data-view';
+  readonly sizeBytes: number;
+  readonly mimeType?: string;
+}
+
+/** A browser filesystem capability is origin/device-bound and must be reconnected. */
+export interface LegacyFileSystemHandleDescriptor {
+  readonly path: string;
+  readonly kind: 'file' | 'directory' | 'unknown';
+}
+
+/**
+ * Read-only classification of a structured-clone value before an owner-specific
+ * transform. A truncated scan is not a portability approval.
+ */
+export interface LegacyValueInspection {
+  readonly portable: boolean;
+  readonly truncated: boolean;
+  readonly visitedNodes: number;
+  readonly binaryValues: readonly LegacyBinaryValueDescriptor[];
+  readonly fileSystemHandles: readonly LegacyFileSystemHandleDescriptor[];
+}
+
+export interface LegacyValueInspectionLimits {
+  readonly maxNodes?: number;
+  readonly maxDepth?: number;
+}
+
+const MAX_LEGACY_INSPECTION_NODES = 100_000;
+const MAX_LEGACY_INSPECTION_DEPTH = 128;
+
+function legacyPrototypeDescriptor(value: object, key: PropertyKey): PropertyDescriptor | undefined {
+  let current: object | null = value;
+  while (current && current !== Object.prototype) {
+    let descriptor: PropertyDescriptor | undefined;
+    try { descriptor = Object.getOwnPropertyDescriptor(current, key); }
+    catch { return undefined; }
+    if (descriptor) return descriptor;
+    try { current = Object.getPrototypeOf(current) as object | null; }
+    catch { return undefined; }
+  }
+  return undefined;
+}
+
+function legacyPrototypeConstructorName(value: object): string {
+  let prototype: object | null;
+  try { prototype = Object.getPrototypeOf(value) as object | null; }
+  catch { return ''; }
+  if (!prototype) return '';
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, 'constructor');
+  const constructor = descriptor?.value;
+  return typeof constructor?.name === 'string' ? constructor.name : '';
+}
+
+function legacyHasMethod(value: object, name: string): boolean {
+  return typeof legacyPrototypeDescriptor(value, name)?.value === 'function';
+}
+
+function legacyFileSystemHandleKind(value: object): 'file' | 'directory' | 'unknown' | null {
+  const constructorName = legacyPrototypeConstructorName(value);
+  if (constructorName === 'FileSystemFileHandle') return 'file';
+  if (constructorName === 'FileSystemDirectoryHandle') return 'directory';
+  if (constructorName.startsWith('FileSystem') && constructorName.endsWith('Handle')) return 'unknown';
+
+  // Cross-realm and test-double fallback. Only classify the familiar
+  // FileSystemHandle permission/identity surface plus its kind-specific API.
+  const kindDescriptor = legacyPrototypeDescriptor(value, 'kind');
+  const kind = kindDescriptor && Object.prototype.hasOwnProperty.call(kindDescriptor, 'value')
+    ? kindDescriptor.value
+    : undefined;
+  const permissionSurface = legacyHasMethod(value, 'queryPermission') &&
+    legacyHasMethod(value, 'requestPermission') &&
+    legacyHasMethod(value, 'isSameEntry');
+  if (permissionSurface && kind === 'file' &&
+      legacyHasMethod(value, 'getFile') && legacyHasMethod(value, 'createWritable')) return 'file';
+  if (permissionSurface && kind === 'directory' &&
+      legacyHasMethod(value, 'getDirectoryHandle') && legacyHasMethod(value, 'getFileHandle') &&
+      legacyHasMethod(value, 'removeEntry')) return 'directory';
+  return null;
+}
+
+function legacyBinaryDescriptor(value: object, path: string): LegacyBinaryValueDescriptor | null {
+  try {
+    if (typeof Blob !== 'undefined' && value instanceof Blob) {
+      const file = typeof File !== 'undefined' && value instanceof File;
+      return Object.freeze({
+        path,
+        kind: file ? 'file' : 'blob',
+        sizeBytes: value.size,
+        mimeType: value.type || 'application/octet-stream',
+      });
+    }
+  } catch { /* a cross-realm or host object is handled by its tag below */ }
+
+  let tag = '';
+  try { tag = Object.prototype.toString.call(value); } catch { /* inspection remains conservative below */ }
+  if (tag === '[object File]' || tag === '[object Blob]') {
+    const record = value as { size?: unknown; type?: unknown };
+    if (Number.isSafeInteger(record.size) && Number(record.size) >= 0) {
+      return Object.freeze({
+        path,
+        kind: tag === '[object File]' ? 'file' : 'blob',
+        sizeBytes: Number(record.size),
+        mimeType: typeof record.type === 'string' && record.type ? record.type : 'application/octet-stream',
+      });
+    }
+  }
+
+  try {
+    if (ArrayBuffer.isView(value)) {
+      const view = value as ArrayBufferView;
+      const isDataView = typeof DataView !== 'undefined' && value instanceof DataView;
+      return Object.freeze({
+        path,
+        kind: isDataView ? 'data-view' : 'typed-array',
+        sizeBytes: view.byteLength,
+      });
+    }
+    if (value instanceof ArrayBuffer || tag === '[object ArrayBuffer]') {
+      return Object.freeze({ path, kind: 'array-buffer', sizeBytes: (value as ArrayBuffer).byteLength });
+    }
+  } catch { /* a detached or host buffer is reported as uninspectable */ }
+  return null;
+}
+
+/**
+ * Finds nested FileSystemFileHandle / FileSystemDirectoryHandle values without
+ * requesting permissions, opening files, reading Blob bytes or changing data.
+ * Blob/File and typed-array values are reported separately for owner-approved
+ * binary transfer. Any getter/proxy/limit that prevents a complete scan marks
+ * the result non-portable so callers fail closed.
+ */
+export function inspectLegacyValuePortability(
+  input: unknown,
+  limits: LegacyValueInspectionLimits = {},
+): LegacyValueInspection {
+  const maxNodes = limits.maxNodes ?? 20_000;
+  const maxDepth = limits.maxDepth ?? 64;
+  if (!Number.isSafeInteger(maxNodes) || maxNodes < 1 || maxNodes > MAX_LEGACY_INSPECTION_NODES ||
+      !Number.isSafeInteger(maxDepth) || maxDepth < 1 || maxDepth > MAX_LEGACY_INSPECTION_DEPTH) {
+    throw new RangeError('Legacy value inspection limits are outside the approved bounds.');
+  }
+
+  const binaryValues: LegacyBinaryValueDescriptor[] = [];
+  const fileSystemHandles: LegacyFileSystemHandleDescriptor[] = [];
+  const seen = new WeakSet<object>();
+  let visitedNodes = 0;
+  let truncated = false;
+
+  const visit = (value: unknown, path: string, depth: number): void => {
+    if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return;
+    if (typeof value === 'function') { truncated = true; return; }
+    if (depth > maxDepth || visitedNodes >= maxNodes) { truncated = true; return; }
+    visitedNodes += 1;
+
+    const handleKind = legacyFileSystemHandleKind(value);
+    if (handleKind) {
+      fileSystemHandles.push(Object.freeze({ path, kind: handleKind }));
+      return;
+    }
+    const binary = legacyBinaryDescriptor(value, path);
+    if (binary) { binaryValues.push(binary); return; }
+    if (seen.has(value)) return;
+    seen.add(value);
+
+    try {
+      if (value instanceof Map) {
+        let index = 0;
+        for (const [key, child] of Map.prototype.entries.call(value) as IterableIterator<[unknown, unknown]>) {
+          visit(key, path + `[map:${index}:key]`, depth + 1);
+          visit(child, path + `[map:${index}:value]`, depth + 1);
+          index += 1;
+          if (truncated) break;
+        }
+        return;
+      }
+      if (value instanceof Set) {
+        let index = 0;
+        for (const child of Set.prototype.values.call(value) as IterableIterator<unknown>) {
+          visit(child, path + `[set:${index}]`, depth + 1);
+          index += 1;
+          if (truncated) break;
+        }
+        return;
+      }
+
+      let descriptors: PropertyDescriptorMap;
+      try { descriptors = Object.getOwnPropertyDescriptors(value); }
+      catch { truncated = true; return; }
+      for (const key of Reflect.ownKeys(descriptors)) {
+        const descriptor = descriptors[key as keyof typeof descriptors] as PropertyDescriptor | undefined;
+        if (!descriptor) continue;
+        if (descriptor.get || descriptor.set) { truncated = true; continue; }
+        const childPath = typeof key === 'symbol'
+          ? path + `[${String(key)}]`
+          : /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)
+            ? path + '.' + key
+            : path + '[' + JSON.stringify(key) + ']';
+        visit(descriptor.value, childPath, depth + 1);
+        if (truncated) break;
+      }
+    } catch { truncated = true; }
+  };
+
+  visit(input, '$', 0);
+  return Object.freeze({
+    portable: fileSystemHandles.length === 0 && !truncated,
+    truncated,
+    visitedNodes,
+    binaryValues: Object.freeze(binaryValues),
+    fileSystemHandles: Object.freeze(fileSystemHandles),
+  });
+}

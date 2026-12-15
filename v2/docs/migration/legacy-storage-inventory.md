@@ -310,3 +310,30 @@ writer and the current 2.1 OPFS path, SHA-256 read-back and Espen Pro's
 256 MiB boundary. Aether's browser recovery test and the broader push/PR
 browser workflows exercise actual OPFS behavior. These inventory checks
 do not authorize production migration.
+
+
+## Binary inspection and reconnect gate — batch 3
+
+The read-only reader now exports `inspectLegacyValuePortability()` for an
+owner-selected structured-clone value. It recursively checks plain objects,
+arrays, Maps and Sets without invoking getters or host permission APIs.
+
+- Blob and File values are reported with their path, byte length and MIME type.
+- ArrayBuffer, typed-array and DataView values are reported with the exact
+  byte length (including byte offsets for views); their bytes are not flattened.
+- Nested FileSystemFileHandle and FileSystemDirectoryHandle values make the
+  inspection non-portable and identify their paths. The scanner never calls
+  `getFile()`, `createWritable()`, `requestPermission()` or directory APIs.
+- Accessors, inspection limits and other incomplete scans fail closed as
+  `portable: false`; an incomplete scan is never a portability approval.
+
+The 2.1 backup round-trip fixture now converts Blob/File/typed-array/DataView
+sources to byte views at the owner boundary, uses the existing SHA-256 backup
+manifest, restores them as Blob values through the owner-provided asset
+writer, and verifies destination size/hash and exact byte equality. A File's
+name/lastModified remain app metadata, not asset-store metadata; the owning
+project record must preserve those fields separately.
+
+This is still a safety primitive and a test contract, not an automatic migration
+engine. All original source values remain untouched; capabilities must be
+reconnected by the user on the destination profile.
