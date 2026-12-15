@@ -380,20 +380,20 @@ try {
   await page.locator('[data-native-calc-key="="]').click();
   assert.equal(await page.locator('[data-native-calc-display]').textContent(), '15',
     'Native calculator must perform arithmetic without evaluating input as code.');
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
   await page.locator('[data-doors98-program][data-program-id="clock"] [data-doors98-action="program"]').click();
   await page.waitForFunction(() => /^\d{1,2}:\d{2}:\d{2}/.test(document.querySelector('[data-native-clock-display]')?.textContent || ''));
   assert.ok((await page.locator('[data-native-clock-date]').textContent() || '').length > 8);
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
   await page.locator('[data-doors98-program][data-program-id="world-clock"] [data-doors98-action="program"]').click();
   await page.waitForFunction(() => [...document.querySelectorAll('[data-native-world-zone]')].every(item => item.textContent && item.textContent !== '--:--'));
   assert.equal(await page.locator('[data-native-world-zone]').count(), 5);
   assert.match(await page.locator('[data-native-world-zone="Europe/Athens"]').textContent() || '', /^\d{1,2}:\d{2}/);
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
   await page.locator('[data-doors98-program][data-program-id="calendar"] [data-doors98-action="program"]').click();
@@ -407,7 +407,7 @@ try {
   await page.locator('[data-native-calendar-day]').nth(0).click();
   assert.match(await page.locator('[data-native-calendar-selected]').textContent() || '', /\d{4}/);
   assert.equal(await page.locator('[data-native-calendar-day][aria-pressed="true"]').count(), 1);
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
   await page.locator('[data-doors98-program][data-program-id="unit-converter"] [data-doors98-action="program"]').click();
@@ -417,7 +417,7 @@ try {
   await page.locator('[data-native-converter-kind]').selectOption('length');
   await page.locator('[data-native-converter-value]').fill('2');
   assert.match(await page.locator('[data-native-converter-result]').textContent() || '', /2 km = 2,000 m/);
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
   await page.locator('[data-doors98-program][data-program-id="text-toolkit"] [data-doors98-action="program"]').click();
@@ -425,7 +425,7 @@ try {
   await page.locator('[data-native-text-action="uppercase"]').click();
   assert.equal(await page.locator('[data-native-text-input]').inputValue(), 'HELLO WORLD\nSECOND LINE');
   assert.match(await page.locator('[data-native-text-stats]').textContent() || '', /4 words/);
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
   await page.locator('[data-doors98-program][data-program-id="json-workbench"] [data-doors98-action="program"]').click();
@@ -437,7 +437,7 @@ try {
   await page.locator('[data-native-json-input]').fill('{not valid');
   await page.locator('[data-native-json-action="validate"]').click();
   assert.match(await page.locator('[data-native-json-status]').textContent() || '', /INVALID JSON/);
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
   await page.locator('[data-doors98-program][data-program-id="timer-desk"] [data-doors98-action="program"]').click();
@@ -451,7 +451,7 @@ try {
   assert.match(await page.locator('[data-native-timer-status]').textContent() || '', /TIMER PAUSED/);
   await page.locator('[data-native-timer-action="reset"]').click();
   assert.equal(await page.locator('[data-native-timer-display]').textContent(), '00:07');
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
   await page.locator('[data-doors98-program][data-program-id="notes"] [data-doors98-action="program"]').click();
@@ -463,13 +463,13 @@ try {
   const nativeNotesRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'native-notes');
   assert.equal(nativeNotesRecord?.payload?.text, 'CURIOID native Notes recovery check.',
     'Notes must persist under the Doors98 owner namespace.');
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
   await page.locator('[data-doors98-program][data-program-id="notes"] [data-doors98-action="program"]').click();
   await page.waitForFunction(() => document.querySelector('[data-native-notes-status]')?.textContent === 'Saved notes loaded.');
   assert.equal(await page.locator('[data-native-notes-text]').inputValue(), 'CURIOID native Notes recovery check.',
     'Saved Notes must survive closing and reopening the native program.');
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
   // Session Monitor exposes only browser-provided session diagnostics.
@@ -481,7 +481,7 @@ try {
   assert.match(await page.locator('[data-monitor-scale]').textContent() || '', /\d+(?:\.\d+)?×/);
   assert.match(await page.locator('[data-monitor-active]').textContent() || '', /SESSION MONITOR/);
   assert.match(await page.locator('[data-native-program-view="system-monitor"]').textContent() || '', /does not expose CPU utilization, physical RAM/);
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
   // Run Virtual PC in a separate synthetic profile so guest files and VM
