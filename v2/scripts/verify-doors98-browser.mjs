@@ -47,7 +47,7 @@ try {
   if (!ready) throw new Error(`Astro dev server did not become ready.\n${serverOutput}`);
 
   browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block', acceptDownloads: true });
   await context.addInitScript(() => {
     // Seed a synthetic legacy Field Notes receipt once. The opaque preview
     // must not receive top-level local storage.
@@ -91,7 +91,7 @@ try {
       },
       async writeFile(blob, name, options = {}) {
         if (options.userGesture !== true) throw new Error('test expected an explicit write gesture');
-        const entry = { name, size: blob.size, path: [...(options.path || [])] };
+        const entry = { name, size: blob.size, path: [...(options.path || [])], content: blob.size <= 1024 * 1024 ? await blob.text() : null };
         window.__testDownloadsWrites.push(entry);
         return entry;
       },
@@ -399,14 +399,11 @@ try {
   assert.equal(keyEntry?.asset?.namespace, 'dead-interface/desktop');
   assert.equal(keyEntry?.asset?.storage, 'opfs');
   assert.match(keyEntry?.asset?.sha256 || '', /^[a-f0-9]{64}$/);
-  const keyDownloadWait = page.waitForEvent('download');
   await page.locator(`[data-key-id="${keyEntry.id}"] [data-doors98-key-action="download"]`).click();
-  const keyDownload = await keyDownloadWait;
-  assert.equal(keyDownload.suggestedFilename(), 'doors98-key-ring-test.txt');
-  const keyDownloadStream = await keyDownload.createReadStream();
-  const keyDownloadChunks = [];
-  for await (const chunk of keyDownloadStream) keyDownloadChunks.push(Buffer.from(chunk));
-  assert.equal(Buffer.concat(keyDownloadChunks).toString('utf8'), 'CURIOID 2.1 key ring integrity test');
+  await page.waitForFunction(() => window.__testDownloadsWrites?.some(item => item.name === 'doors98-key-ring-test.txt'));
+  const keyDownload = await page.evaluate(() => window.__testDownloadsWrites.find(item => item.name === 'doors98-key-ring-test.txt'));
+  assert.equal(keyDownload?.content, 'CURIOID 2.1 key ring integrity test',
+    'Key Ring export must copy the verified asset bytes to the explicitly connected Downloads bridge.');
   await page.locator(`[data-key-id="${keyEntry.id}"] [data-doors98-key-action="return"]`).click();
   await page.waitForFunction(() => !document.querySelector('[data-doors98-key-active-list] .d98-key-row'));
   await page.locator('[data-doors98-key-tab="returned"]').click();
@@ -483,6 +480,19 @@ try {
   assert.equal(keyBackupJson.assets.length, 3, 'Every active and returned Key must include its binary bytes.');
 
   const restoreContext = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
+  await restoreContext.addInitScript(() => {
+    window.__testDownloadsWrites = [];
+    Object.defineProperty(window, 'curioidDownloads', { configurable: true, value: {
+      async status() { return { supported: true, connected: true, permission: 'granted', name: 'Downloads', label: 'Downloads connected' }; },
+      async writeFile(blob, name, options = {}) {
+        if (options.userGesture !== true) throw new Error('restore export requires an explicit action');
+        const entry = { name, size: blob.size, content: blob.size <= 1024 * 1024 ? await blob.text() : null };
+        window.__testDownloadsWrites.push(entry);
+        return entry;
+      },
+      async list() { return { path: [], items: [], capped: false, directoryName: 'Downloads' }; },
+    }});
+  });
   const restorePage = await restoreContext.newPage();
   const restorePageErrors = [];
   restorePage.on('pageerror', error => restorePageErrors.push(error.message));
@@ -503,13 +513,11 @@ try {
   assert.equal(restoredPortableKeyRing?.payload?.returned?.some(item => item.name === 'legacy-returned.txt'), true);
   const backupRestoredKey = restoredPortableKeyRing?.payload?.files?.find(item => item.name === 'legacy-active.txt');
   assert.ok(backupRestoredKey?.id);
-  const restoredKeyDownloadWait = restorePage.waitForEvent('download');
   await restorePage.locator(`[data-key-id="${backupRestoredKey.id}"] [data-doors98-key-action="download"]`).click();
-  const restoredKeyDownload = await restoredKeyDownloadWait;
-  const restoredKeyStream = await restoredKeyDownload.createReadStream();
-  const restoredKeyChunks = [];
-  for await (const chunk of restoredKeyStream) restoredKeyChunks.push(Buffer.from(chunk));
-  assert.equal(Buffer.concat(restoredKeyChunks).toString('utf8'), 'legacy active C drive bytes');
+  await restorePage.waitForFunction(() => window.__testDownloadsWrites?.some(item => item.name === 'legacy-active.txt'));
+  const restoredKeyDownload = await restorePage.evaluate(() => window.__testDownloadsWrites.find(item => item.name === 'legacy-active.txt'));
+  assert.equal(restoredKeyDownload?.content, 'legacy active C drive bytes',
+    'Portable restore must preserve the exact binary payload when exporting a restored Key.');
   // Reimporting the same archive is idempotent and must not duplicate records.
   await restorePage.locator('[data-key-backup-file]').setInputFiles({
     name: 'curioid-2.1-keyring-backup-again.json', mimeType: 'application/json', buffer: keyBackupBytes,
