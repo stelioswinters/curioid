@@ -235,7 +235,7 @@ assert.match(virtualPcSource, /event\.source !== iframe\.contentWindow/);
 assert.match(virtualPcSource, /event\.ports\.length !== 1/);
 assert.match(virtualPcSource, /setAttribute\('sandbox', 'allow-scripts'\)/);
 assert.match(virtualPcSource, /postMessage\(payload, transfer\)/);
-assert.match(virtualPcSource, /new MessagePort/);
+assert.match(virtualPcSource, /event\.ports\[0\]/);
 assert.match(virtualPcFrameSource, /EXPECTED_PARENT_ORIGIN/);
 assert.match(virtualPcFrameSource, /TOKEN_PATTERN/);
 assert.match(virtualPcFrameSource, /No network device/);
