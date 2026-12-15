@@ -82,6 +82,7 @@ const downloadsBridgeSource = await readFile(resolve('src/lib/storage/downloads-
 const downloadsRoomSource = await readFile(resolve('src/experiences/doors98-downloads-room.ts'), 'utf8');
 const legacyMigrationSource = await readFile(resolve('src/experiences/doors98-legacy-migration.ts'), 'utf8');
 const legacyReadersSource = await readFile(resolve('src/lib/storage/legacy-readers.ts'), 'utf8');
+const keyRingBackupSource = await readFile(resolve('src/experiences/doors98-keyring-backup.ts'), 'utf8');
 assert.match(doors98ModuleSource, /new OpfsBinaryAssetStore\(\)/);
 assert.match(doors98ModuleSource, /KEY_RING_RECORD_ID = 'key-ring'/);
 assert.match(doors98ModuleSource, /MAX_CDRIVE_BYTES = 512 \* 1024 \* 1024/);
@@ -117,6 +118,18 @@ assert.doesNotMatch(legacyMigrationSource, /transaction\([^)]*['"]readwrite|\.ob
   'Legacy C: migration must never write to the legacy source database.');
 assert.match(legacyReadersSource, /listLegacyDatabasePrimaryKeys/);
 assert.match(legacyReadersSource, /MAX_LEGACY_PRIMARY_KEYS = 2000/);
+assert.match(doors98ModuleSource, /createDoors98KeyRingBackup/);
+assert.match(keyRingBackupSource, /createBackup/);
+assert.match(keyRingBackupSource, /parseAndValidateBackup/);
+assert.match(keyRingBackupSource, /MAX_BACKUP_BYTES = 128 \* 1024 \* 1024/);
+assert.match(keyRingBackupSource, /MAX_TOTAL_BYTES = 512 \* 1024 \* 1024/);
+assert.match(keyRingBackupSource, /SHA-256 VERIFIED BINARY ASSETS/);
+assert.match(keyRingBackupSource, /Existing Keys are never overwritten/);
+assert.match(keyRingBackupSource, /Conflicting IDs stop the restore/);
+assert.match(keyRingBackupSource, /context\.commit\(nextState\)/);
+assert.match(page, /data-key-backup-export/);
+assert.match(page, /data-key-backup-import/);
+assert.match(page, /data-key-backup-status/);
 assert.match(page, /data-doors98-downloads-panel/);
 assert.match(page, /data-downloads-connect/);
 assert.match(page, /data-downloads-list/);
