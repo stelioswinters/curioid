@@ -271,7 +271,8 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
       bios,
       vgaBios,
       boot,
-      secondary: secondary || undefined,
+      ...(secondary ? { secondary } : {}),
+      ...(extra ? { extra } : {}),
       restoreState,
     };
     return payload;
