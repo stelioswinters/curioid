@@ -227,57 +227,6 @@ try {
   assert.ok((openStatus||'').includes('1 media clip segment(s) restored, 0 source file(s) need relinking.'),'Saved image source was not restored on project open: '+String(openStatus));
   const restored=await page.evaluate(()=>{const project=window.CurioidEspenProEditor.getProject(),sources=window.CurioidEspenProEditor.getMediaSources();return {clips:project.clips.length,sourceCount:sources.length,fileName:sources[0]?.fileName,exportRelinkFlag:project.clips.find(x=>x.mediaName==='espen-fixture.png')?.requiresMediaRelink,title:document.querySelector('[data-espen-project-title]')?.value};});
   assert.ok(restored.clips>=3); assert.equal(restored.sourceCount,1); assert.equal(restored.fileName,'espen-fixture.png'); assert.equal(restored.exportRelinkFlag,true); assert.equal(restored.title,'Chromium Editor Round Trip');
-  // Third-party WebM without usable duration metadata must never receive a guessed timeline length.
-  await page.evaluate(() => { window.__espenForceUnknownDurationNextVideo = true; });
-  const manualDurationDialogPromise = page.waitForEvent('dialog');
-  await page.locator('#fileInput').setInputFiles({
-    name: 'espen-manual-duration.webm', mimeType: 'video/webm', buffer: videoBuffer,
-  });
-  const manualDurationDialog = await manualDurationDialogPromise;
-  assert.equal(manualDurationDialog.type(), 'prompt');
-  assert.match(manualDurationDialog.message(), /timeline length in seconds/i);
-  await manualDurationDialog.accept('1.75');
-  await page.evaluate(() => { window.__espenUnknownDurationTarget = null; });
-  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('manually confirmed timeline length'));
-  const manualWebm = await page.evaluate(async () => {
-    const project = window.CurioidEspenProEditor.getProject();
-    const clip = project.clips.find(item => item.mediaName === 'espen-manual-duration.webm');
-    const media = clip && window.CurioidEspenProEditor.getMediaSources().find(item => item.sourceId === clip.mediaSourceId);
-    return {
-      clip: clip && { start: clip.start, end: clip.end, sourceStart: clip.sourceStart },
-      sourceName: media?.fileName,
-      sourceBytes: media ? Array.from(new Uint8Array(await media.file.arrayBuffer())) : [],
-    };
-  });
-  assert.ok(manualWebm.clip, 'A manually timed WebM was not added to the timeline.');
-  assert.ok(Math.abs((manualWebm.clip.end - manualWebm.clip.start) - 1.75) < 0.001,
-    'The timeline did not use the explicitly confirmed WebM duration: ' + JSON.stringify(manualWebm.clip));
-  assert.equal(manualWebm.sourceName, 'espen-manual-duration.webm');
-  assert.deepEqual(Buffer.from(manualWebm.sourceBytes), videoBuffer,
-    'Manual duration recovery must preserve every original WebM source byte.');
-
-  const clipsBeforeCancelledWebm = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.length);
-  await page.evaluate(() => { window.__espenForceUnknownDurationNextVideo = true; });
-  const cancelDurationDialogPromise = page.waitForEvent('dialog');
-  await page.locator('#fileInput').setInputFiles({
-    name: 'espen-cancelled-duration.webm', mimeType: 'video/webm', buffer: videoBuffer,
-  });
-  const cancelDurationDialog = await cancelDurationDialogPromise;
-  assert.equal(cancelDurationDialog.type(), 'prompt');
-  await cancelDurationDialog.dismiss();
-  await page.evaluate(() => { window.__espenUnknownDurationTarget = null; });
-  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Import cancelled; the original WebM file was preserved unchanged'));
-  const cancelledWebm = await page.evaluate(() => ({
-    clipCount: window.CurioidEspenProEditor.getProject().clips.length,
-    cancelledClip: window.CurioidEspenProEditor.getProject().clips.some(item => item.mediaName === 'espen-cancelled-duration.webm'),
-  }));
-  assert.equal(cancelledWebm.clipCount, clipsBeforeCancelledWebm,
-    'Cancelling WebM duration recovery must not change the project timeline.');
-  assert.equal(cancelledWebm.cancelledClip, false);
-  console.log('Espen Pro unknown-duration WebM recovery passed:', JSON.stringify({
-    confirmedTimelineSeconds: 1.75, originalBytesPreserved: true, cancelLeavesTimelineUnchanged: true,
-  }));
-
   await page.locator('[data-espen-project-new]').click(); assert.equal(await page.locator('[data-espen-project-title]').inputValue(),'Untitled project'); assert.equal(await page.locator('[data-espen-project-picker]').inputValue(),'');
 
   // Export acceptance uses actual browser media APIs and real downloaded files, not
@@ -974,6 +923,59 @@ try {
   assert.deepEqual(manuallyRelinked.sources, ['espen-video-fixture.webm']);
   assert.ok(manuallyRelinked.media && manuallyRelinked.media.readyState >= 1 && manuallyRelinked.media.width === 160 && manuallyRelinked.media.height === 90,
     'Filename-based relink did not restore the video element.');
+
+  // Reinstall after reload and run only after the finite WebM fixture is initialized.
+  await installEditorVideoProbe(page);
+  // Third-party WebM without usable duration metadata must never receive a guessed timeline length.
+  await page.evaluate(() => { window.__espenForceUnknownDurationNextVideo = true; });
+  const manualDurationDialogPromise = page.waitForEvent('dialog');
+  await page.locator('#fileInput').setInputFiles({
+    name: 'espen-manual-duration.webm', mimeType: 'video/webm', buffer: videoBuffer,
+  });
+  const manualDurationDialog = await manualDurationDialogPromise;
+  assert.equal(manualDurationDialog.type(), 'prompt');
+  assert.match(manualDurationDialog.message(), /timeline length in seconds/i);
+  await manualDurationDialog.accept('1.75');
+  await page.evaluate(() => { window.__espenUnknownDurationTarget = null; });
+  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('manually confirmed timeline length'));
+  const manualWebm = await page.evaluate(async () => {
+    const project = window.CurioidEspenProEditor.getProject();
+    const clip = project.clips.find(item => item.mediaName === 'espen-manual-duration.webm');
+    const media = clip && window.CurioidEspenProEditor.getMediaSources().find(item => item.sourceId === clip.mediaSourceId);
+    return {
+      clip: clip && { start: clip.start, end: clip.end, sourceStart: clip.sourceStart },
+      sourceName: media?.fileName,
+      sourceBytes: media ? Array.from(new Uint8Array(await media.file.arrayBuffer())) : [],
+    };
+  });
+  assert.ok(manualWebm.clip, 'A manually timed WebM was not added to the timeline.');
+  assert.ok(Math.abs((manualWebm.clip.end - manualWebm.clip.start) - 1.75) < 0.001,
+    'The timeline did not use the explicitly confirmed WebM duration: ' + JSON.stringify(manualWebm.clip));
+  assert.equal(manualWebm.sourceName, 'espen-manual-duration.webm');
+  assert.deepEqual(Buffer.from(manualWebm.sourceBytes), videoBuffer,
+    'Manual duration recovery must preserve every original WebM source byte.');
+
+  const clipsBeforeCancelledWebm = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips.length);
+  await page.evaluate(() => { window.__espenForceUnknownDurationNextVideo = true; });
+  const cancelDurationDialogPromise = page.waitForEvent('dialog');
+  await page.locator('#fileInput').setInputFiles({
+    name: 'espen-cancelled-duration.webm', mimeType: 'video/webm', buffer: videoBuffer,
+  });
+  const cancelDurationDialog = await cancelDurationDialogPromise;
+  assert.equal(cancelDurationDialog.type(), 'prompt');
+  await cancelDurationDialog.dismiss();
+  await page.evaluate(() => { window.__espenUnknownDurationTarget = null; });
+  await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Import cancelled; the original WebM file was preserved unchanged'));
+  const cancelledWebm = await page.evaluate(() => ({
+    clipCount: window.CurioidEspenProEditor.getProject().clips.length,
+    cancelledClip: window.CurioidEspenProEditor.getProject().clips.some(item => item.mediaName === 'espen-cancelled-duration.webm'),
+  }));
+  assert.equal(cancelledWebm.clipCount, clipsBeforeCancelledWebm,
+    'Cancelling WebM duration recovery must not change the project timeline.');
+  assert.equal(cancelledWebm.cancelledClip, false);
+  console.log('Espen Pro unknown-duration WebM recovery passed:', JSON.stringify({
+    confirmedTimelineSeconds: 1.75, originalBytesPreserved: true, cancelLeavesTimelineUnchanged: true,
+  }));
 
 
 
