@@ -231,7 +231,7 @@ assert.match(doors98ModuleSource, /renderConverter/);
 assert.match(doors98ModuleSource, /runTextAction/);
 assert.match(doors98ModuleSource, /runJsonAction/);
 assert.match(doors98ModuleSource, /JSON\.parse\(nativeJsonInput\.value\)/);
-assert.match(doors98ModuleSource, /calculate\(left: number, right: number, operator: string\)/);
+assert.match(doors98ModuleSource, /const calculate = \(left: number, right: number, operator: string\)/);
 assert.match(doors98ModuleSource, /native-notes/);
 assert.match(doors98ModuleSource, /startTimerTicker/);
 assert.match(doors98ModuleSource, /Date\.now\(\) \+ timerRemaining \* 1000/);
