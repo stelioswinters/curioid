@@ -7,6 +7,7 @@ import { CURIOID_LEGACY_DATABASES } from '../src/lib/storage/legacy-readers.ts';
 import { DOORS98_MANIFEST } from '../src/experiences/doors98.ts';
 import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
 import { FIELD_NOTES_MANIFEST } from '../src/experiences/field-notes.ts';
+import doors98ProgramsData from '../src/data/doors98-programs.json' with { type: 'json' };
 
 validateExperienceManifest(DOORS98_MANIFEST);
 validateExperienceManifest(SANDBOX_MANIFEST);
@@ -92,6 +93,27 @@ assert.doesNotMatch(moduleSource, /storage\.delete\(/, 'Removing a Sandbox modul
 assert.doesNotMatch(moduleSource, /readLegacyDatabase\(|readLegacyLocalStorageKeys\(/,
   'The pilot must not read or upgrade legacy storage automatically.');
 
+const programIds = doors98ProgramsData.programs.map(item => item.id);
+assert.equal(doors98ProgramsData.version, 1);
+assert.equal(doors98ProgramsData.programs.length, 186, 'The original Doors98 program directory must be fully inventoried.');
+assert.equal(new Set(programIds).size, programIds.length, 'Program IDs must remain unique.');
+assert.equal(doors98ProgramsData.groups.length, 15);
+assert.equal(doors98ProgramsData.rooms.length, 10);
+const groupIds = new Set(doors98ProgramsData.groups.map(item => item.id));
+const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
+for (const program of doors98ProgramsData.programs) {
+  assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
+  assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
+  assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
+}
+assert.equal(doors98ProgramsData.programs.find(item => item.id === 'virtual-pc')?.room, 'service');
+assert.equal(doors98ProgramsData.programs.find(item => item.id === 'downloads-room')?.room, 'records');
+assert.equal(doors98ProgramsData.source.commit, '4fb229efa31144272f51c03135b5de3475507421');
+assert.match(page, /data-doors98-program-list/);
+assert.match(page, /data-doors98-program-search/);
+assert.match(page, /NOT YET MIGRATED/);
+assert.match(page, /unsupported launch target is fabricated/);
+assert.match(registry, /parent\.v2Path/);
 console.log('Doors98/Sandbox 2.0 contracts passed:');
 console.log('- one desktop host, one explicitly parented Sandbox child');
 console.log('- independent owner and namespace boundaries');

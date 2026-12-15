@@ -2,6 +2,7 @@ import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '..
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import { ExperienceHost, type ExperienceSession } from '../lib/app-host.ts';
 import { createSandboxWorkspaceModule, SANDBOX_MANIFEST } from './sandbox-workspace.ts';
+import doors98ProgramsData from '../data/doors98-programs.json' with { type: 'json' };
 
 export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'dead-interface',
@@ -52,7 +53,13 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const minimizeButton = root.querySelector<HTMLButtonElement>('[data-doors98-action="minimize"]');
       const restoreButton = root.querySelector<HTMLButtonElement>('[data-doors98-action="restore"]');
       const openButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-doors98-action="sandbox"]')];
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0) {
+      const programSearch = root.querySelector<HTMLInputElement>('[data-doors98-program-search]');
+      const programGroup = root.querySelector<HTMLSelectElement>('[data-doors98-program-group]');
+      const programRoom = root.querySelector<HTMLSelectElement>('[data-doors98-program-room]');
+      const programCount = root.querySelector<HTMLElement>('[data-doors98-program-count]');
+      const programEmpty = root.querySelector<HTMLElement>('[data-doors98-program-empty]');
+      const programItems = [...root.querySelectorAll<HTMLElement>('[data-doors98-program]')];
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
 
@@ -61,6 +68,28 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let disposed = false;
       let wallpaper: DesktopState['wallpaper'] = 'teal';
       let saveQueue = Promise.resolve();
+
+      const filterProgramCatalogue = () => {
+        const query = programSearch.value.trim().toLocaleLowerCase();
+        const selectedGroup = programGroup.value;
+        const selectedRoom = programRoom.value;
+        let visible = 0;
+        for (const item of programItems) {
+          const matches = (!query || (item.dataset.programSearch || '').includes(query)) &&
+            (selectedGroup === 'all' || item.dataset.programGroup === selectedGroup) &&
+            (selectedRoom === 'all' || item.dataset.programRoom === selectedRoom);
+          item.hidden = !matches;
+          if (matches) visible += 1;
+        }
+        programCount.textContent = `${visible} / ${programItems.length} PROGRAMS`;
+        programEmpty.hidden = visible !== 0;
+      };
+      const onProgramSearch = () => filterProgramCatalogue();
+      const onProgramFilter = () => filterProgramCatalogue();
+      programSearch.addEventListener('input', onProgramSearch);
+      programGroup.addEventListener('change', onProgramFilter);
+      programRoom.addEventListener('change', onProgramFilter);
+      filterProgramCatalogue();
 
       const setStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
         status.textContent = message;
@@ -177,6 +206,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         async dispose() {
           disposed = true;
           root.removeEventListener('click', onClick);
+          programSearch.removeEventListener('input', onProgramSearch);
+          programGroup.removeEventListener('change', onProgramFilter);
+          programRoom.removeEventListener('change', onProgramFilter);
           await childSession?.dispose();
           childSession = undefined;
           await saveQueue;

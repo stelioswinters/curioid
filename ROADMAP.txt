@@ -65,6 +65,14 @@ REMAINING WORK — DO THESE IN ORDER
    [ ] Doors98/Sandbox: complete legacy program-library parity, room/key
        behavior, Downloads integration and v86 Virtual PC parity. Sandbox
        stays hosted inside Doors98.
+       [x] Inventory all 186 original program entries, their 15 launcher
+           groups and 10 room assignments in a versioned 2.1 catalogue.
+           The Start menu now supports name, group and room filtering.
+           Entries without a native 2.1 implementation remain explicitly
+           marked as migration-pending; this is catalogue parity, not
+           completed program-function parity.
+       [ ] Implement and accept each retained program's native 2.1 behavior
+           and launch path, preserving its original data owner and fallback.
    [ ] DUO: cover remaining historical/non-eligible game snapshot and
        action-log formats where the source contract supports them. Keep
        physical two-device/adverse-network testing as a separate human gate.

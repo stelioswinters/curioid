@@ -1,0 +1,2143 @@
+{
+  "version": 1,
+  "source": {
+    "path": "runtime/projects/categories/projects-category-operating-systems.js",
+    "commit": "4fb229efa31144272f51c03135b5de3475507421"
+  },
+  "groups": [
+    {
+      "id": "all",
+      "title": "ALL KEYS"
+    },
+    {
+      "id": "programs",
+      "title": "WORK TOOLS"
+    },
+    {
+      "id": "productivity",
+      "title": "PRODUCTIVITY"
+    },
+    {
+      "id": "learning",
+      "title": "LEARNING"
+    },
+    {
+      "id": "life",
+      "title": "EVERYDAY LIFE"
+    },
+    {
+      "id": "creative",
+      "title": "CREATIVE TOOLS"
+    },
+    {
+      "id": "research",
+      "title": "RESEARCH"
+    },
+    {
+      "id": "keys",
+      "title": "KEYS & RECORDS"
+    },
+    {
+      "id": "games",
+      "title": "GAMES"
+    },
+    {
+      "id": "labs",
+      "title": "SCIENCE LABS"
+    },
+    {
+      "id": "system",
+      "title": "SYSTEM"
+    },
+    {
+      "id": "rooms",
+      "title": "ROOMS & SIGNALS"
+    },
+    {
+      "id": "signals",
+      "title": "SIGNAL EXCHANGE"
+    },
+    {
+      "id": "image-studio",
+      "title": "IMAGE ROOM"
+    },
+    {
+      "id": "oddities",
+      "title": "ODDITIES & OTHER"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "reception",
+      "title": "RECEPTION",
+      "icon": "⌂",
+      "code": "01 / PUBLIC",
+      "description": "The front desk remembers visitors who have not arrived."
+    },
+    {
+      "id": "workshop",
+      "title": "WORKSHOP",
+      "icon": "¶",
+      "code": "02 / MAKING",
+      "description": "Documents, code, tables and small acts of repair."
+    },
+    {
+      "id": "records",
+      "title": "RECORDS",
+      "icon": "⚿",
+      "code": "03 / ARCHIVE",
+      "description": "The keys are indexed. The rooms are not."
+    },
+    {
+      "id": "image-studio",
+      "title": "IMAGE STUDIO",
+      "icon": "▧",
+      "code": "04 / LIGHT",
+      "description": "Pictures, moving images and other exposures."
+    },
+    {
+      "id": "observatory",
+      "title": "OBSERVATORY",
+      "icon": "◎",
+      "code": "05 / SCIENCE",
+      "description": "Measurements from instruments that mostly agree."
+    },
+    {
+      "id": "signals",
+      "title": "SIGNAL EXCHANGE",
+      "icon": "∿",
+      "code": "06 / COMMS",
+      "description": "Messages, sound, recordings and distant lines."
+    },
+    {
+      "id": "arcade",
+      "title": "ARCADE",
+      "icon": "▦",
+      "code": "07 / PLAY",
+      "description": "Games with ordinary rules and unusual endings."
+    },
+    {
+      "id": "service",
+      "title": "SERVICE WING",
+      "icon": "⚙",
+      "code": "08 / SYSTEM",
+      "description": "Maintenance, memory, settings and diagnostics."
+    },
+    {
+      "id": "annex",
+      "title": "ODDITIES ANNEX",
+      "icon": "◌",
+      "code": "09 / OTHER",
+      "description": "Utilities that were not in the original plan."
+    },
+    {
+      "id": "unnumbered",
+      "title": "ROOM 00",
+      "icon": "?",
+      "code": "00 / UNLISTED",
+      "description": "A room with no assigned floor."
+    }
+  ],
+  "categoryRooms": {
+    "programs": "workshop",
+    "productivity": "workshop",
+    "learning": "observatory",
+    "life": "records",
+    "creative": "image-studio",
+    "research": "reception",
+    "keys": "records",
+    "games": "arcade",
+    "labs": "observatory",
+    "system": "service",
+    "rooms": "reception",
+    "oddities": "annex"
+  },
+  "roomOverrides": {
+    "computer": "reception",
+    "room-index": "reception",
+    "file-manager": "records",
+    "universal-file-desk": "records",
+    "trash": "records",
+    "image-viewer": "image-studio",
+    "paint": "image-studio",
+    "video-viewer": "image-studio",
+    "pdf-viewer": "records",
+    "audio-player": "signals",
+    "voice-recorder": "signals",
+    "modem": "signals",
+    "network-console": "signals",
+    "tape": "signals",
+    "signal-scope": "signals",
+    "lost-frequency": "signals",
+    "room": "unnumbered",
+    "room-atlas": "unnumbered",
+    "door-census": "unnumbered",
+    "screensaver": "unnumbered",
+    "weather-ledger": "annex",
+    "window-oracle": "annex",
+    "paperclip-theatre": "annex",
+    "moth-library": "annex",
+    "lost-property": "records",
+    "signal-post": "signals",
+    "dream-printer": "records",
+    "receipt-press": "records",
+    "afterimage-lab": "image-studio",
+    "weather-station": "observatory",
+    "data-forge": "workshop",
+    "code-workshop": "workshop",
+    "table-studio": "workshop",
+    "markdown-press": "workshop",
+    "key-maker": "records",
+    "image-lab": "image-studio",
+    "checksum-lab": "service",
+    "diff-studio": "workshop",
+    "task-board": "workshop",
+    "world-clock": "observatory",
+    "unit-converter": "observatory",
+    "key-search": "records",
+    "passphrase-lab": "service",
+    "colour-workshop": "image-studio",
+    "html-workshop": "workshop",
+    "csv-workshop": "workshop",
+    "screen-capture": "image-studio",
+    "audio-workbench": "signals",
+    "slide-studio": "workshop",
+    "budget-ledger": "records",
+    "mail-composer": "signals",
+    "form-studio": "workshop",
+    "web-room": "reception",
+    "cipher-room": "service",
+    "gzip-press": "workshop",
+    "downloads-room": "records",
+    "language-studio": "workshop",
+    "password-studio": "service",
+    "focus-room": "workshop",
+    "text-toolkit": "workshop",
+    "json-workbench": "workshop",
+    "csv-analyzer": "observatory",
+    "quick-capture": "reception",
+    "file-converter": "workshop",
+    "regex-bench": "workshop",
+    "snippet-vault": "workshop",
+    "time-tracker": "workshop",
+    "invoice-studio": "records",
+    "chart-room": "observatory",
+    "scientific-calculator": "observatory",
+    "habit-grid": "workshop",
+    "camera-booth": "image-studio",
+    "screen-recorder": "image-studio",
+    "dictation-desk": "signals",
+    "daily-journal": "workshop",
+    "reading-list": "reception",
+    "batch-renamer": "records",
+    "media-library": "image-studio",
+    "shopping-list": "records",
+    "colour-studio": "image-studio",
+    "system-dashboard": "service",
+    "pomodoro-desk": "workshop",
+    "flashcard-studio": "observatory",
+    "resume-studio": "workshop",
+    "meeting-minutes": "workshop",
+    "trip-planner": "records",
+    "recipe-notebook": "records",
+    "mind-map": "image-studio",
+    "citation-maker": "reception",
+    "ascii-studio": "image-studio",
+    "typing-practice": "observatory",
+    "web-clipper": "reception",
+    "work-log": "workshop",
+    "speech-studio": "signals",
+    "kanban-board": "workshop",
+    "daily-planner": "workshop",
+    "goal-tracker": "workshop",
+    "expense-splitter": "records",
+    "meal-planner": "records",
+    "password-generator": "service",
+    "colour-palette": "image-studio",
+    "pixel-studio": "image-studio",
+    "svg-workshop": "image-studio",
+    "grade-book": "observatory",
+    "metronome": "signals",
+    "source-notebook": "reception",
+    "keyboard-map": "service",
+    "url-toolkit": "reception",
+    "base64-lab": "service",
+    "image-compressor": "image-studio",
+    "text-analyzer": "workshop",
+    "decision-desk": "records",
+    "backup-verifier": "service",
+    "startup-manager": "service",
+    "window-layouts": "workshop",
+    "contrast-checker": "image-studio",
+    "date-calculator": "observatory",
+    "csv-cleaner": "workshop",
+    "html-entity-tool": "workshop",
+    "image-metadata": "image-studio",
+    "finance-calculator": "records",
+    "clipboard-bridge": "service",
+    "file-splitter": "records",
+    "colour-vision-lab": "observatory"
+  },
+  "programs": [
+    {
+      "id": "computer",
+      "title": "C: SYSTEM MEMORY",
+      "icon": "▣",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "reception",
+      "roomTitle": "RECEPTION",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "file-manager",
+      "title": "KEY RING",
+      "icon": "⚿",
+      "group": "keys",
+      "groupTitle": "KEYS & RECORDS",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "universal-file-desk",
+      "title": "UNIVERSAL FILE DESK",
+      "icon": "⊞",
+      "group": "keys",
+      "groupTitle": "KEYS & RECORDS",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "notes",
+      "title": "NOTES",
+      "icon": "▥",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "document-editor",
+      "title": "TEXT WORKSHOP",
+      "icon": "¶",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "sticky-notes",
+      "title": "STICKY NOTES",
+      "icon": "▧",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "paint",
+      "title": "PAINT",
+      "icon": "◩",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "image-viewer",
+      "title": "IMAGE VIEWER",
+      "icon": "▧",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "audio-player",
+      "title": "MEDIA PLAYER",
+      "icon": "♫",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "mail",
+      "title": "INBOX",
+      "icon": "✉",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "clock",
+      "title": "CLOCK",
+      "icon": "◷",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "calendar",
+      "title": "CALENDAR",
+      "icon": "▦",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "address",
+      "title": "ADDRESS BOOK",
+      "icon": "▰",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "calculator",
+      "title": "CALCULATOR",
+      "icon": "＋",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "trash",
+      "title": "KEY RETURN",
+      "icon": "▱",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "settings",
+      "title": "CONTROL PANEL",
+      "icon": "⚙",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "task-manager",
+      "title": "DOORS98 TASK MANAGER",
+      "icon": "▥",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "system-monitor",
+      "title": "SESSION MONITOR",
+      "icon": "◉",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "disk-manager",
+      "title": "DISK MANAGER",
+      "icon": "▰",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "backup-center",
+      "title": "BACKUP CENTRE",
+      "icon": "⤓",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "program-manager",
+      "title": "PROGRAM MANAGER",
+      "icon": "▦",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "virtual-pc",
+      "title": "VIRTUAL PC",
+      "icon": "▣",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "network-console",
+      "title": "NETWORK CONSOLE",
+      "icon": "⌁",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "terminal",
+      "title": "INDOS",
+      "icon": ">_",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "help",
+      "title": "HELP",
+      "icon": "?",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "observatory",
+      "title": "OBSERVATORY",
+      "icon": "✦",
+      "group": "rooms",
+      "groupTitle": "ROOMS & SIGNALS",
+      "room": "reception",
+      "roomTitle": "RECEPTION",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "defrag",
+      "title": "DESKTOP ORGANIZER",
+      "icon": "▦",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "screensaver",
+      "title": "SCREEN SAVER",
+      "icon": "◌",
+      "group": "rooms",
+      "groupTitle": "ROOMS & SIGNALS",
+      "room": "unnumbered",
+      "roomTitle": "ROOM 00",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "modem",
+      "title": "MODEM DIALER",
+      "icon": "⌁",
+      "group": "rooms",
+      "groupTitle": "ROOMS & SIGNALS",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "room",
+      "title": "ROOM FINDER",
+      "icon": "⌂",
+      "group": "rooms",
+      "groupTitle": "ROOMS & SIGNALS",
+      "room": "unnumbered",
+      "roomTitle": "ROOM 00",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "tape",
+      "title": "TAPE DECK",
+      "icon": "▰",
+      "group": "rooms",
+      "groupTitle": "ROOMS & SIGNALS",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "room-sweep",
+      "title": "ROOM SWEEP",
+      "icon": "╋",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "window-pairs",
+      "title": "WINDOW PAIRS",
+      "icon": "▦",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "room-code",
+      "title": "ROOM CODE",
+      "icon": "⌑",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "snake",
+      "title": "SNAKE",
+      "icon": "〰",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "tile-2048",
+      "title": "NUMBER MERGE",
+      "icon": "▦",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "memory-match",
+      "title": "MEMORY MATCH",
+      "icon": "▤",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "simon-sequence",
+      "title": "SIMON SEQUENCE",
+      "icon": "◉",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "reaction-test",
+      "title": "REACTION TEST",
+      "icon": "⚡",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "pong",
+      "title": "TWIN PADDLE",
+      "icon": "◒",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "breakout",
+      "title": "WALL SWEEP",
+      "icon": "▤",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "minefield",
+      "title": "MINEFIELD",
+      "icon": "▦",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "tic-tac-toe",
+      "title": "TIC-TAC-TOE",
+      "icon": "×",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "lights-out",
+      "title": "LIGHTS OUT",
+      "icon": "◉",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "whack-a-mole",
+      "title": "WHACK-A-MOLE",
+      "icon": "●",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "connect-four",
+      "title": "CONNECT FOUR",
+      "icon": "⊞",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "word-guess",
+      "title": "WORD GUESS",
+      "icon": "?",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "tetris",
+      "title": "BLOCK STACK",
+      "icon": "▦",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "flappy-bell",
+      "title": "FLAPPY BELL",
+      "icon": "♧",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "sliding-puzzle",
+      "title": "SLIDING PUZZLE",
+      "icon": "▦",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "maze-runner",
+      "title": "MAZE RUNNER",
+      "icon": "⌖",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "match-three",
+      "title": "MATCH THREE",
+      "icon": "✦",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "space-invaders",
+      "title": "NIGHT PATROL",
+      "icon": "▥",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "asteroids-mini",
+      "title": "ORBITAL CLEANUP",
+      "icon": "✧",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "doodle-hop",
+      "title": "DOODLE HOP",
+      "icon": "♧",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "bubble-pop",
+      "title": "BUBBLE POP",
+      "icon": "●",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "math-rush",
+      "title": "MATH RUSH",
+      "icon": "＋",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "pyramid-solitaire",
+      "title": "PYRAMID SOLITAIRE",
+      "icon": "♠",
+      "group": "games",
+      "groupTitle": "GAMES",
+      "room": "arcade",
+      "roomTitle": "ARCADE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "pendulum-lab",
+      "title": "PENDULUM LAB",
+      "icon": "⌁",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "orbit-desk",
+      "title": "ORBIT DESK",
+      "icon": "◎",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "spectral-lab",
+      "title": "SPECTRAL BENCH",
+      "icon": "◈",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "molecule-desk",
+      "title": "MOLECULE REGISTRY",
+      "icon": "⚛",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "cellular-desk",
+      "title": "CELLULAR DESK",
+      "icon": "▦",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "probability-desk",
+      "title": "PROBABILITY DESK",
+      "icon": "%",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "archive-cabinet",
+      "title": "ARCHIVE CABINET",
+      "icon": "▤",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "room-atlas",
+      "title": "ROOM ATLAS",
+      "icon": "⌖",
+      "group": "rooms",
+      "groupTitle": "ROOMS & SIGNALS",
+      "room": "unnumbered",
+      "roomTitle": "ROOM 00",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "signal-scope",
+      "title": "SIGNAL SCOPE",
+      "icon": "∿",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "registry-editor",
+      "title": "REGISTRY EDITOR",
+      "icon": "▥",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "print-queue",
+      "title": "PRINT QUEUE",
+      "icon": "▤",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "device-manager",
+      "title": "DEVICE MANAGER",
+      "icon": "◉",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "weather-station",
+      "title": "ROOM WEATHER SIMULATOR",
+      "icon": "☼",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "voice-recorder",
+      "title": "TONE STUDIO",
+      "icon": "●",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "system-restore",
+      "title": "SYSTEM RESTORE",
+      "icon": "↶",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "type-studio",
+      "title": "TYPE SPECIMEN STUDIO",
+      "icon": "Aa",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "timer-desk",
+      "title": "TIMER DESK",
+      "icon": "◷",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "clipboard-vault",
+      "title": "CURIOID PASTEBOARD",
+      "icon": "▧",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "appointment-book",
+      "title": "APPOINTMENT BOOK",
+      "icon": "▦",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "font-cabinet",
+      "title": "FONT CABINET",
+      "icon": "Aa",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "window-oracle",
+      "title": "WINDOW ORACLE",
+      "icon": "◒",
+      "group": "oddities",
+      "groupTitle": "ODDITIES & OTHER",
+      "room": "annex",
+      "roomTitle": "ODDITIES ANNEX",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "minute-bureau",
+      "title": "MINUTE BUREAU",
+      "icon": "◷",
+      "group": "oddities",
+      "groupTitle": "ODDITIES & OTHER",
+      "room": "annex",
+      "roomTitle": "ODDITIES ANNEX",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "dream-printer",
+      "title": "DREAM PRINTER",
+      "icon": "▧",
+      "group": "oddities",
+      "groupTitle": "ODDITIES & OTHER",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "lost-property",
+      "title": "LOST PROPERTY",
+      "icon": "⌑",
+      "group": "oddities",
+      "groupTitle": "ODDITIES & OTHER",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "signal-post",
+      "title": "SIGNAL POST",
+      "icon": "✉",
+      "group": "oddities",
+      "groupTitle": "ODDITIES & OTHER",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "weather-ledger",
+      "title": "FICTIONAL WEATHER LEDGER",
+      "icon": "☁",
+      "group": "oddities",
+      "groupTitle": "ODDITIES & OTHER",
+      "room": "annex",
+      "roomTitle": "ODDITIES ANNEX",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "paperclip-theatre",
+      "title": "PAPERCLIP THEATRE",
+      "icon": "⌁",
+      "group": "oddities",
+      "groupTitle": "ODDITIES & OTHER",
+      "room": "annex",
+      "roomTitle": "ODDITIES ANNEX",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "door-census",
+      "title": "DOOR CENSUS",
+      "icon": "▥",
+      "group": "oddities",
+      "groupTitle": "ODDITIES & OTHER",
+      "room": "unnumbered",
+      "roomTitle": "ROOM 00",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "lost-frequency",
+      "title": "LOST FREQUENCY",
+      "icon": "∿",
+      "group": "oddities",
+      "groupTitle": "ODDITIES & OTHER",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "moth-library",
+      "title": "MOTH LIBRARY",
+      "icon": "✧",
+      "group": "oddities",
+      "groupTitle": "ODDITIES & OTHER",
+      "room": "annex",
+      "roomTitle": "ODDITIES ANNEX",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "receipt-press",
+      "title": "RECEIPT PRESS",
+      "icon": "▤",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "afterimage-lab",
+      "title": "AFTERIMAGE LAB",
+      "icon": "◈",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "room-index",
+      "title": "ROOM DIRECTORY",
+      "icon": "⌂",
+      "group": "rooms",
+      "groupTitle": "ROOMS & SIGNALS",
+      "room": "reception",
+      "roomTitle": "RECEPTION",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "table-studio",
+      "title": "TABLE STUDIO",
+      "icon": "▦",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "code-workshop",
+      "title": "CODE WORKSHOP",
+      "icon": "</>",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "markdown-press",
+      "title": "MARKDOWN PRESS",
+      "icon": "M↓",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "data-forge",
+      "title": "FORMAT BENCH",
+      "icon": "∑",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "pdf-viewer",
+      "title": "PDF ROOM",
+      "icon": "▧",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "video-viewer",
+      "title": "VIDEO ROOM",
+      "icon": "▶",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "image-lab",
+      "title": "IMAGE LAB",
+      "icon": "◩",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "checksum-lab",
+      "title": "CHECKSUM LAB",
+      "icon": "#",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "diff-studio",
+      "title": "TEXT DIFF",
+      "icon": "⇄",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "task-board",
+      "title": "TASK BOARD",
+      "icon": "☷",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "world-clock",
+      "title": "WORLD CLOCK",
+      "icon": "◷",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "unit-converter",
+      "title": "UNIT CONVERTER",
+      "icon": "⇌",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "key-search",
+      "title": "KEY SEARCH",
+      "icon": "⌕",
+      "group": "keys",
+      "groupTitle": "KEYS & RECORDS",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "passphrase-lab",
+      "title": "PASSPHRASE LAB",
+      "icon": "✳",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "colour-workshop",
+      "title": "COLOUR WORKSHOP",
+      "icon": "◈",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "html-workshop",
+      "title": "HTML WORKSHOP",
+      "icon": "</>",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "csv-workshop",
+      "title": "CSV TABLE EDITOR",
+      "icon": "▦",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "screen-capture",
+      "title": "IMAGE BOARD",
+      "icon": "▣",
+      "group": "image-studio",
+      "groupTitle": "IMAGE ROOM",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "audio-workbench",
+      "title": "AUDIO WORKBENCH",
+      "icon": "∿",
+      "group": "signals",
+      "groupTitle": "SIGNAL EXCHANGE",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "slide-studio",
+      "title": "SLIDE STUDIO",
+      "icon": "▤",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "budget-ledger",
+      "title": "BUDGET LEDGER",
+      "icon": "€",
+      "group": "keys",
+      "groupTitle": "KEYS & RECORDS",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "mail-composer",
+      "title": "MAIL COMPOSER",
+      "icon": "✉",
+      "group": "signals",
+      "groupTitle": "SIGNAL EXCHANGE",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "form-studio",
+      "title": "FORM STUDIO",
+      "icon": "☷",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "web-room",
+      "title": "BROWSER ROOM",
+      "icon": "◎",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "reception",
+      "roomTitle": "RECEPTION",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "cipher-room",
+      "title": "CIPHER ROOM",
+      "icon": "⚿",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "gzip-press",
+      "title": "GZIP PRESS",
+      "icon": "⇣",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "downloads-room",
+      "title": "DOWNLOADS ROOM",
+      "icon": "⇩",
+      "group": "keys",
+      "groupTitle": "KEYS & RECORDS",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "language-studio",
+      "title": "LANGUAGE STUDIO",
+      "icon": "</>",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "password-studio",
+      "title": "PASSWORD STUDIO",
+      "icon": "✳",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "focus-room",
+      "title": "FOCUS ROOM",
+      "icon": "◷",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "text-toolkit",
+      "title": "TEXT TOOLKIT",
+      "icon": "Aa",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "json-workbench",
+      "title": "JSON WORKBENCH",
+      "icon": "{ }",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "csv-analyzer",
+      "title": "CSV ANALYZER",
+      "icon": "▦",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "quick-capture",
+      "title": "QUICK CAPTURE",
+      "icon": "⌁",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "reception",
+      "roomTitle": "RECEPTION",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "file-converter",
+      "title": "FILE CONVERTER",
+      "icon": "⇄",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "regex-bench",
+      "title": "REGEX BENCH",
+      "icon": ".*",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "snippet-vault",
+      "title": "SNIPPET VAULT",
+      "icon": "⌑",
+      "group": "keys",
+      "groupTitle": "KEYS & RECORDS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "time-tracker",
+      "title": "TIME TRACKER",
+      "icon": "◷",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "invoice-studio",
+      "title": "INVOICE PRESS",
+      "icon": "▤",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "chart-room",
+      "title": "CHART ROOM",
+      "icon": "▥",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "scientific-calculator",
+      "title": "SCIENTIFIC CALCULATOR",
+      "icon": "∑",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "habit-grid",
+      "title": "HABIT GRID",
+      "icon": "▦",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "camera-booth",
+      "title": "PORTRAIT STUDIO",
+      "icon": "◉",
+      "group": "image-studio",
+      "groupTitle": "IMAGE ROOM",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "screen-recorder",
+      "title": "STORYBOARD STUDIO",
+      "icon": "▣",
+      "group": "image-studio",
+      "groupTitle": "IMAGE ROOM",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "dictation-desk",
+      "title": "TRANSCRIPT DESK",
+      "icon": "◖",
+      "group": "signals",
+      "groupTitle": "SIGNAL EXCHANGE",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "daily-journal",
+      "title": "DAILY JOURNAL",
+      "icon": "✎",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "reading-list",
+      "title": "READING LIST",
+      "icon": "☷",
+      "group": "keys",
+      "groupTitle": "KEYS & RECORDS",
+      "room": "reception",
+      "roomTitle": "RECEPTION",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "batch-renamer",
+      "title": "BATCH RENAMER",
+      "icon": "⇄",
+      "group": "keys",
+      "groupTitle": "KEYS & RECORDS",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "media-library",
+      "title": "MEDIA LIBRARY",
+      "icon": "▤",
+      "group": "image-studio",
+      "groupTitle": "IMAGE ROOM",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "shopping-list",
+      "title": "SHOPPING LIST",
+      "icon": "☑",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "colour-studio",
+      "title": "COLOUR STUDIO",
+      "icon": "◈",
+      "group": "image-studio",
+      "groupTitle": "IMAGE ROOM",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "system-dashboard",
+      "title": "SYSTEM DASHBOARD",
+      "icon": "▥",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "kanban-board",
+      "title": "KANBAN BOARD",
+      "icon": "▥",
+      "group": "productivity",
+      "groupTitle": "PRODUCTIVITY",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "daily-planner",
+      "title": "DAILY PLANNER",
+      "icon": "▦",
+      "group": "productivity",
+      "groupTitle": "PRODUCTIVITY",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "goal-tracker",
+      "title": "GOAL TRACKER",
+      "icon": "◉",
+      "group": "productivity",
+      "groupTitle": "PRODUCTIVITY",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "expense-splitter",
+      "title": "EXPENSE SPLITTER",
+      "icon": "÷",
+      "group": "life",
+      "groupTitle": "EVERYDAY LIFE",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "meal-planner",
+      "title": "MEAL PLANNER",
+      "icon": "♨",
+      "group": "life",
+      "groupTitle": "EVERYDAY LIFE",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "password-generator",
+      "title": "PASSWORD GENERATOR",
+      "icon": "✳",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "colour-palette",
+      "title": "COLOUR PALETTE",
+      "icon": "◈",
+      "group": "creative",
+      "groupTitle": "CREATIVE TOOLS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "pixel-studio",
+      "title": "PIXEL STUDIO",
+      "icon": "▦",
+      "group": "creative",
+      "groupTitle": "CREATIVE TOOLS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "svg-workshop",
+      "title": "SVG WORKSHOP",
+      "icon": "◇",
+      "group": "creative",
+      "groupTitle": "CREATIVE TOOLS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "grade-book",
+      "title": "GRADE BOOK",
+      "icon": "A+",
+      "group": "learning",
+      "groupTitle": "LEARNING",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "metronome",
+      "title": "METRONOME",
+      "icon": "♩",
+      "group": "signals",
+      "groupTitle": "SIGNAL EXCHANGE",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "source-notebook",
+      "title": "SOURCE NOTEBOOK",
+      "icon": "❞",
+      "group": "research",
+      "groupTitle": "RESEARCH",
+      "room": "reception",
+      "roomTitle": "RECEPTION",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "keyboard-map",
+      "title": "KEYBOARD MAP",
+      "icon": "⌨",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "pomodoro-desk",
+      "title": "POMODORO DESK",
+      "icon": "◷",
+      "group": "productivity",
+      "groupTitle": "PRODUCTIVITY",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "flashcard-studio",
+      "title": "FLASHCARD STUDIO",
+      "icon": "▤",
+      "group": "learning",
+      "groupTitle": "LEARNING",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "resume-studio",
+      "title": "RESUME STUDIO",
+      "icon": "▣",
+      "group": "productivity",
+      "groupTitle": "PRODUCTIVITY",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "meeting-minutes",
+      "title": "MEETING MINUTES",
+      "icon": "▥",
+      "group": "productivity",
+      "groupTitle": "PRODUCTIVITY",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "trip-planner",
+      "title": "TRIP PLANNER",
+      "icon": "⌖",
+      "group": "life",
+      "groupTitle": "EVERYDAY LIFE",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "recipe-notebook",
+      "title": "RECIPE NOTEBOOK",
+      "icon": "♨",
+      "group": "life",
+      "groupTitle": "EVERYDAY LIFE",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "mind-map",
+      "title": "MIND MAP",
+      "icon": "⌘",
+      "group": "creative",
+      "groupTitle": "CREATIVE TOOLS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "citation-maker",
+      "title": "CITATION MAKER",
+      "icon": "❞",
+      "group": "research",
+      "groupTitle": "RESEARCH",
+      "room": "reception",
+      "roomTitle": "RECEPTION",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "ascii-studio",
+      "title": "ASCII STUDIO",
+      "icon": "#",
+      "group": "creative",
+      "groupTitle": "CREATIVE TOOLS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "typing-practice",
+      "title": "TYPE PRACTICE",
+      "icon": "⌨",
+      "group": "learning",
+      "groupTitle": "LEARNING",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "web-clipper",
+      "title": "WEB CLIPPER",
+      "icon": "⌑",
+      "group": "research",
+      "groupTitle": "RESEARCH",
+      "room": "reception",
+      "roomTitle": "RECEPTION",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "work-log",
+      "title": "WORK LOG",
+      "icon": "▦",
+      "group": "productivity",
+      "groupTitle": "PRODUCTIVITY",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "speech-studio",
+      "title": "PRONUNCIATION SCRIPT STUDIO",
+      "icon": "♫",
+      "group": "signals",
+      "groupTitle": "SIGNAL EXCHANGE",
+      "room": "signals",
+      "roomTitle": "SIGNAL EXCHANGE",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "url-toolkit",
+      "title": "URL TOOLKIT",
+      "icon": "↗",
+      "group": "research",
+      "groupTitle": "RESEARCH",
+      "room": "reception",
+      "roomTitle": "RECEPTION",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "base64-lab",
+      "title": "BASE64 LAB",
+      "icon": "64",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "image-compressor",
+      "title": "IMAGE COMPRESSOR",
+      "icon": "▧",
+      "group": "image-studio",
+      "groupTitle": "IMAGE ROOM",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "text-analyzer",
+      "title": "TEXT ANALYZER",
+      "icon": "Aa",
+      "group": "productivity",
+      "groupTitle": "PRODUCTIVITY",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "decision-desk",
+      "title": "DECISION DESK",
+      "icon": "✦",
+      "group": "life",
+      "groupTitle": "EVERYDAY LIFE",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "backup-verifier",
+      "title": "BACKUP VERIFIER",
+      "icon": "#",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "startup-manager",
+      "title": "STARTUP MANAGER",
+      "icon": "◉",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "window-layouts",
+      "title": "WINDOW LAYOUTS",
+      "icon": "▦",
+      "group": "productivity",
+      "groupTitle": "PRODUCTIVITY",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "contrast-checker",
+      "title": "CONTRAST CHECKER",
+      "icon": "◐",
+      "group": "creative",
+      "groupTitle": "CREATIVE TOOLS",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "date-calculator",
+      "title": "DATE CALCULATOR",
+      "icon": "▦",
+      "group": "productivity",
+      "groupTitle": "PRODUCTIVITY",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "csv-cleaner",
+      "title": "CSV CLEANER",
+      "icon": "▤",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "html-entity-tool",
+      "title": "HTML ENTITY TOOL",
+      "icon": "&lt;",
+      "group": "programs",
+      "groupTitle": "WORK TOOLS",
+      "room": "workshop",
+      "roomTitle": "WORKSHOP",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "image-metadata",
+      "title": "IMAGE METADATA",
+      "icon": "▧",
+      "group": "image-studio",
+      "groupTitle": "IMAGE ROOM",
+      "room": "image-studio",
+      "roomTitle": "IMAGE STUDIO",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "finance-calculator",
+      "title": "FINANCE CALCULATOR",
+      "icon": "€",
+      "group": "life",
+      "groupTitle": "EVERYDAY LIFE",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "clipboard-bridge",
+      "title": "CLIPBOARD BRIDGE",
+      "icon": "▣",
+      "group": "system",
+      "groupTitle": "SYSTEM",
+      "room": "service",
+      "roomTitle": "SERVICE WING",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "file-splitter",
+      "title": "FILE SPLITTER",
+      "icon": "⇵",
+      "group": "keys",
+      "groupTitle": "KEYS & RECORDS",
+      "room": "records",
+      "roomTitle": "RECORDS",
+      "migrationStatus": "legacy-only"
+    },
+    {
+      "id": "colour-vision-lab",
+      "title": "COLOUR VISION LAB",
+      "icon": "◉",
+      "group": "labs",
+      "groupTitle": "SCIENCE LABS",
+      "room": "observatory",
+      "roomTitle": "OBSERVATORY",
+      "migrationStatus": "legacy-only"
+    }
+  ]
+}

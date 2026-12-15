@@ -1,6 +1,7 @@
 ---
 import SiteLayout from '../../../layouts/SiteLayout.astro';
 import SandboxFieldNotes from '../../../components/SandboxFieldNotes.astro';
+import doors98Programs from '../../../data/doors98-programs.json';
 
 const sandboxDefaultHtml = '<main class="card"><p class="eyebrow">SANDBOX / 01</p><h1>A room with a window</h1><p>Change the HTML and CSS, then render a fresh preview.</p><button type="button">Example control</button></main>';
 const sandboxDefaultCss = `body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 2rem; background: #e7e5d8; color: #23352e; font: 16px Georgia, serif; }
@@ -8,6 +9,9 @@ const sandboxDefaultCss = `body { margin: 0; min-height: 100vh; display: grid; p
 h1 { margin: .4rem 0 1rem; font-size: clamp(2rem, 7vw, 4rem); line-height: 1; }
 .eyebrow { color: #627766; font: 700 10px/1.2 system-ui; letter-spacing: .18em; }
 button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; background: #42594a; color: white; font: 700 12px system-ui; }`;
+const programGroups = doors98Programs.groups.filter((group) => group.id !== 'all');
+const programRooms = doors98Programs.rooms;
+
 ---
 
 <SiteLayout
@@ -60,6 +64,49 @@ button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; backg
         <p>PROGRAMS / WORKSPACES</p>
         <button type="button" data-doors98-action="sandbox"><span>▣</span><span><b>Sandbox</b><small>Build a small page with HTML and CSS.</small></span><i>↗</i></button>
         <a href="/curioid/"><span>⌂</span><span><b>CURIOID</b><small>Return to the experiment directory.</small></span><i>↗</i></a>
+        <section class="d98-program-catalogue" aria-label="Original Doors98 program directory">
+          <div class="d98-program-heading">
+            <div><strong>PROGRAM DIRECTORY</strong><small>ORIGINAL DOORS98 CATALOGUE</small></div>
+            <span data-doors98-program-count aria-live="polite">186 / 186 PROGRAMS</span>
+          </div>
+          <div class="d98-program-controls">
+            <label>FIND A PROGRAM
+              <input type="search" data-doors98-program-search placeholder="Search name or key…" autocomplete="off" />
+            </label>
+            <label>PROGRAM GROUP
+              <select data-doors98-program-group>
+                <option value="all">All groups</option>
+                {programGroups.map((group) => <option value={group.id}>{group.title}</option>)}
+              </select>
+            </label>
+            <label>ROOM ASSIGNMENT
+              <select data-doors98-program-room>
+                <option value="all">All rooms</option>
+                {programRooms.map((room) => <option value={room.id}>{room.title}</option>)}
+              </select>
+            </label>
+          </div>
+          <ul class="d98-program-list" data-doors98-program-list>
+            {doors98Programs.programs.map((program) => (
+              <li
+                data-doors98-program
+                data-program-id={program.id}
+                data-program-search={`${program.id} ${program.title} ${program.groupTitle} ${program.roomTitle}`.toLocaleLowerCase()}
+                data-program-group={program.group}
+                data-program-room={program.room}
+              >
+                <span class="d98-program-icon" aria-hidden="true">{program.icon}</span>
+                <span class="d98-program-copy">
+                  <strong>{program.title}</strong>
+                  <small>{program.groupTitle} / {program.roomTitle}</small>
+                </span>
+                <span class="d98-program-state">NOT YET MIGRATED</span>
+              </li>
+            ))}
+          </ul>
+          <p class="d98-program-empty" data-doors98-program-empty hidden>No programs match these filters.</p>
+          <p class="d98-program-note">186 original entries are indexed here. Programs without a native 2.1 implementation remain marked as pending; no unsupported launch target is fabricated.</p>
+        </section>
         <footer>LOCAL DESKTOP / NO ACCOUNT REQUIRED</footer>
       </section>
 
@@ -257,6 +304,25 @@ button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; backg
     .sandbox-status{font-weight:800;letter-spacing:.04em}
     .sandbox-status[data-tone="good"]{color:#2b6547}.sandbox-status[data-tone="bad"]{color:#a03933}
     .d98-taskbar{min-height:48px;padding:6px 8px;border:1px solid #475b50;border-radius:6px;background:#dfe3d6;color:#23372d}
+    .d98-start-menu{width:min(620px,calc(100% - 44px));max-height:min(76vh,740px);overflow:auto}
+    .d98-program-catalogue{margin-top:14px;padding-top:12px;border-top:1px solid #c6cebd}
+    .d98-program-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+    .d98-program-heading>div{display:grid;gap:3px}.d98-program-heading strong{font:900 11px ui-monospace,monospace;letter-spacing:.1em;color:#304d3c}
+    .d98-program-heading small,.d98-program-heading>span{font:800 8px ui-monospace,monospace;letter-spacing:.08em;color:#748174}
+    .d98-program-controls{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:7px;margin-bottom:9px}
+    .d98-program-controls label{display:grid;gap:5px;min-width:0;font:800 8px ui-monospace,monospace;letter-spacing:.08em;color:#657566}
+    .d98-program-controls input,.d98-program-controls select{width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px solid #bbc6b8;border-radius:4px;background:#fffef8;color:#263c31;font:11px system-ui}
+    .d98-program-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0;padding:0;max-height:300px;overflow:auto;list-style:none}
+    .d98-program-list li{display:flex;align-items:center;gap:8px;min-width:0;padding:7px;border:1px solid #d3d9cd;border-radius:4px;background:#f3f4e9}
+    .d98-program-list li[hidden]{display:none!important}
+    .d98-program-icon{display:grid;place-items:center;flex:none;width:25px;height:25px;border:1px solid #c5cfbf;border-radius:4px;background:#e4eadc;color:#365b48;font-size:15px}
+    .d98-program-copy{display:grid;gap:3px;min-width:0;flex:1}
+    .d98-program-copy strong{overflow-wrap:anywhere;font:800 9px system-ui;color:#304536}
+    .d98-program-copy small{font:700 7px ui-monospace,monospace;color:#7a8677;letter-spacing:.03em}
+    .d98-program-state{flex:none;max-width:76px;text-align:right;font:800 6px/1.35 ui-monospace,monospace;letter-spacing:.04em;color:#99704d}
+    .d98-program-empty{padding:10px;border:1px dashed #bfc9b9;color:#6b796b;font-size:10px}
+    .d98-program-note{margin:8px 0 0;color:#7b8778;font-size:9px;line-height:1.45}
+    @media(max-width:560px){.d98-program-controls{grid-template-columns:1fr 1fr}.d98-program-controls label:first-child{grid-column:1/-1}.d98-program-list{grid-template-columns:1fr}.d98-program-list{max-height:260px}}
     .d98-start-button{min-width:84px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border:1px solid #849587;border-radius:4px;background:#f5f5e9;color:#253b30;cursor:pointer}
     .d98-taskbar-app{display:flex;align-items:center;gap:8px;margin-right:auto;font-size:11px;color:#445b4b}
     .d98-taskbar-app span{color:#527a56;font-size:17px}
