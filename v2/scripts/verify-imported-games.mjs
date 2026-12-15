@@ -55,7 +55,7 @@ const liminalHtml = await readFile(path.join(root, 'public/games/liminal-vault.h
 assert.ok(liminalHtml.includes("const speed = (round.leader === 'YOU' && hasPerk('fast_gavel')) ? 1.8 : 1.35;"));
 assert.ok(liminalHtml.includes("Math.random() < 0.11"));
 assert.ok(liminalHtml.includes('function createBaseState()'));
-assert.ok(liminalHtml.includes('function normalizeItems('));
+assert.ok(liminalHtml.includes('const normalizeItems = (value, collection, limit) =>'));
 assert.ok(liminalHtml.includes('statePersistenceBlocked'));
 assert.ok(liminalHtml.includes('function makeWorkbenchButton('));
 assert.ok(liminalHtml.includes("progress.textContent = contract.claimed ? 'COMPLETE ✓'"));
