@@ -1390,12 +1390,13 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           nativePaintContext.lineWidth = stroke.size;
           nativePaintContext.lineCap = 'round';
           nativePaintContext.lineJoin = 'round';
+          const firstPoint = stroke.points[0];
+          if (!firstPoint) continue;
           if (stroke.points.length === 1) {
-            const point = stroke.points[0];
-            nativePaintContext.arc(point.x, point.y, stroke.size / 2, 0, Math.PI * 2);
+            nativePaintContext.arc(firstPoint.x, firstPoint.y, stroke.size / 2, 0, Math.PI * 2);
             nativePaintContext.fill();
           } else {
-            nativePaintContext.moveTo(stroke.points[0].x, stroke.points[0].y);
+            nativePaintContext.moveTo(firstPoint.x, firstPoint.y);
             for (const point of stroke.points.slice(1)) nativePaintContext.lineTo(point.x, point.y);
             nativePaintContext.stroke();
           }
@@ -1492,7 +1493,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (paintPointerId !== event.pointerId || !activePaintStroke) return;
         const point = nativePaintPoint(event);
         const previous = activePaintStroke.points[activePaintStroke.points.length - 1];
-        if (Math.hypot(point.x - previous.x, point.y - previous.y) < 1.5) return;
+        if (!previous || Math.hypot(point.x - previous.x, point.y - previous.y) < 1.5) return;
         if (countNativePaintPoints() >= MAX_PAINT_POINTS ||
             activePaintStroke.points.length >= MAX_PAINT_POINTS_PER_STROKE) {
           setNativePaintStatus('Point limit reached. Save or undo before drawing more.', 'bad');
