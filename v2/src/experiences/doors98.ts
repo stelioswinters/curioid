@@ -239,6 +239,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const nativeNotesText = root.querySelector<HTMLTextAreaElement>('[data-native-notes-text]');
       const nativeNotesStatus = root.querySelector<HTMLElement>('[data-native-notes-status]');
       const keyImport = root.querySelector<HTMLInputElement>('[data-doors98-key-import]');
+      const keyAssetCollectButton = root.querySelector<HTMLButtonElement>('[data-key-assets-collect]');
+      const keyAssetCollectStatus = root.querySelector<HTMLElement>('[data-key-assets-collect-status]');
       const keyRoom = root.querySelector<HTMLSelectElement>('[data-doors98-key-room]');
       const keyUsage = root.querySelector<HTMLElement>('[data-doors98-drive-usage]');
       const keyMeter = root.querySelector<HTMLElement>('[data-doors98-drive-meter]');
@@ -247,7 +249,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 9 || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !keyImport || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 9 || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
 
@@ -458,6 +460,69 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         validateState: parseKeyRingState,
         commit: (state, lockAlreadyHeld) => persistKeyRing(state, lockAlreadyHeld),
       });
+      const collectAssetReferences = (value: unknown, hashes: Set<string>, visited = new WeakSet<object>()): void => {
+        if (!value || typeof value !== 'object') return;
+        if (visited.has(value)) return;
+        visited.add(value);
+        if (Array.isArray(value)) {
+          for (const item of value) collectAssetReferences(item, hashes, visited);
+          return;
+        }
+        const item = value as Record<string, unknown>;
+        if (item.storage === 'opfs' &&
+            (item.ownerAppId === DOORS98_ASSET_CONTRACT.appId || item.namespace === DOORS98_ASSET_CONTRACT.namespace)) {
+          if (item.ownerAppId !== DOORS98_ASSET_CONTRACT.appId ||
+              item.namespace !== DOORS98_ASSET_CONTRACT.namespace ||
+              typeof item.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(item.sha256)) {
+            throw new Error('A Doors98-owned OPFS reference is malformed. Asset cleanup was stopped without deleting anything.');
+          }
+          hashes.add(item.sha256);
+          return;
+        }
+        for (const child of Object.values(item)) collectAssetReferences(child, hashes, visited);
+      };
+      const collectUnusedAssets = async () => {
+        if (keyImportBusy || keyRingReadOnly) {
+          keyAssetCollectStatus.textContent = 'CLEANUP DISABLED / KEY RING IS BUSY OR READ ONLY.';
+          keyAssetCollectStatus.dataset.tone = 'bad';
+          return;
+        }
+        keyAssetCollectButton.disabled = true;
+        keyAssetCollectStatus.textContent = 'CHECKING ALL DOORS98 STORAGE REFERENCES…';
+        keyAssetCollectStatus.dataset.tone = 'normal';
+        try {
+          const result = await doors98AssetStore.withExclusive(DOORS98_ASSET_CONTRACT, async lease => {
+            const records = await desktopStorage.list();
+            const hashes = new Set<string>();
+            for (const record of records) collectAssetReferences(record.payload, hashes);
+            return lease.collectUnreferenced(DOORS98_ASSET_CONTRACT, [...hashes], preview => {
+              if (preview.unreferencedFiles === 0) return true;
+              return window.confirm(
+                'Reclaim ' + preview.unreferencedFiles + ' verified, unreferenced file(s) (' +
+                formatKeyBytes(preview.bytesReclaimable) + ')?\n\n' +
+                'The active Key Ring, returned Keys and every Doors98 storage record were checked. ' +
+                preview.invalidFilesPreserved + ' file(s) with invalid content will be preserved. ' +
+                'This action cannot be undone.',
+              );
+            });
+          });
+          if (result.cancelled) {
+            keyAssetCollectStatus.textContent = 'CLEANUP CANCELLED / NO FILES REMOVED.';
+            keyAssetCollectStatus.dataset.tone = 'normal';
+          } else {
+            keyAssetCollectStatus.textContent = 'CLEANUP COMPLETE / ' + result.filesRemoved +
+              ' FILE(S) / ' + formatKeyBytes(result.bytesReclaimed) + ' RECLAIMED / ' +
+              result.invalidFilesPreserved + ' INVALID FILE(S) PRESERVED.';
+            keyAssetCollectStatus.dataset.tone = 'good';
+          }
+        } catch (error) {
+          keyAssetCollectStatus.textContent = 'CLEANUP STOPPED / ' + String(error).slice(0, 190);
+          keyAssetCollectStatus.dataset.tone = 'bad';
+        } finally {
+          keyAssetCollectButton.disabled = false;
+        }
+      };
+
       const importKeyFiles = async (
         supplied?: readonly File[],
         legacyMetadata: readonly LegacyKeyImportMetadata[] = [],
@@ -1389,6 +1454,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-action]') : null;
         if (!target || !root.contains(target)) return;
         switch (target.dataset.doors98Action) {
+          case 'collect-assets':
+            await collectUnusedAssets();
+            break;
           case 'start':
             startMenu.hidden = !startMenu.hidden;
             startButton.setAttribute('aria-expanded', String(!startMenu.hidden));
