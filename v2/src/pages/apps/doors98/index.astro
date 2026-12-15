@@ -11,6 +11,7 @@ h1 { margin: .4rem 0 1rem; font-size: clamp(2rem, 7vw, 4rem); line-height: 1; }
 button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; background: #42594a; color: white; font: 700 12px system-ui; }`;
 const programGroups = doors98Programs.groups.filter((group) => group.id !== 'all');
 const programRooms = doors98Programs.rooms;
+const virtualPcFrameSrc = `${import.meta.env.BASE_URL}doors98-v86-frame.html`;
 
 ---
 
@@ -348,6 +349,44 @@ const programRooms = doors98Programs.rooms;
           </div>
           <p class="d98-native-status" data-native-timer-status role="status" aria-live="polite">Ready.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="virtual-pc" hidden aria-label="Virtual PC">
+          <div class="d98-vpc" data-vpc-root data-vpc-frame-src={virtualPcFrameSrc}>
+            <p class="d98-vpc-intro">A local x86 guest powered by the supplied v86 engine. Choose your own matching JavaScript and WebAssembly files, BIOS images and guest boot media. Nothing is uploaded. Networking and host file sharing are disabled inside the guest.</p>
+            <div class="d98-vpc-input-grid">
+              <label>V86 JAVASCRIPT ENGINE <input type="file" data-vpc-engine accept=".js,text/javascript,application/javascript" /></label>
+              <label>MATCHING V86 WEBASSEMBLY <input type="file" data-vpc-wasm accept=".wasm,application/wasm" /></label>
+              <label>GUEST BIOS <input type="file" data-vpc-bios /></label>
+              <label>VGA BIOS <input type="file" data-vpc-vga-bios /></label>
+              <label>BOOT IMAGE <input type="file" data-vpc-boot /></label>
+              <label>RESTORE SNAPSHOT (OPTIONAL) <input type="file" data-vpc-restore /></label>
+            </div>
+            <div class="d98-vpc-options">
+              <label>BOOT DEVICE
+                <select data-vpc-boot-type><option value="disk">Hard disk</option><option value="cdrom">CD-ROM</option><option value="floppy">Floppy disk</option></select>
+              </label>
+              <label>MEMORY
+                <select data-vpc-memory><option value="64">64 MiB</option><option value="128" selected>128 MiB</option><option value="256">256 MiB</option></select>
+              </label>
+              <label>EXTRA DEVICE
+                <select data-vpc-extra-type><option value="none">None</option><option value="cdrom">CD-ROM</option><option value="floppy">Floppy disk</option></select>
+              </label>
+              <label>EXTRA IMAGE (OPTIONAL) <input type="file" data-vpc-extra /></label>
+            </div>
+            <div class="d98-vpc-actions">
+              <button type="button" data-vpc-start>START LOCAL GUEST</button>
+              <button type="button" data-vpc-pause disabled>PAUSE</button>
+              <button type="button" data-vpc-resume disabled>RESUME</button>
+              <button type="button" data-vpc-reset disabled>RESET</button>
+              <button type="button" data-vpc-ctrl-alt-del disabled>CTRL + ALT + DEL</button>
+              <button type="button" data-vpc-save disabled>SAVE SNAPSHOT</button>
+              <button type="button" data-vpc-screenshot disabled>SAVE SCREENSHOT</button>
+              <button type="button" data-vpc-stop disabled>STOP GUEST</button>
+            </div>
+            <p class="d98-vpc-status" data-vpc-status role="status" aria-live="polite">Select a local engine, matching WASM, BIOS images and a boot image to start.</p>
+            <div class="d98-vpc-frame-slot" data-vpc-frame-slot hidden></div>
+            <p class="d98-native-help">Safety limits: 32 MiB engine, 64 MiB WASM, 4 MiB per BIOS, 768 MiB boot media (8 MiB floppy), 512 MiB snapshot, 1,536 MiB input total and 2,048 MiB working set. The isolated guest has no network adapter, 9p mount or host file bridge.</p>
+          </div>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="notes" hidden aria-label="Notes">
           <label class="d98-notes-label">YOUR DESKTOP NOTES
             <textarea data-native-notes-text maxlength="12000" rows="12" placeholder="Write a note. It stays in the Doors98 desktop storage owner."></textarea>
@@ -356,7 +395,7 @@ const programRooms = doors98Programs.rooms;
             <button type="button" data-native-notes-action="save">SAVE NOTES</button>
             <span data-native-notes-status role="status" aria-live="polite">Loading saved notes…</span>
           </div>
-          <p class="d98-native-help">Plain text only. Notes are stored locally under Doors98 and are included in its normal owner-scoped backup/recovery boundary.</p>
+          <p class="d98-native-help">Plain text only. Notes are stored locally under the Doors98 storage owner.</p>
         </section>
       </section>
 
@@ -724,6 +763,9 @@ const programRooms = doors98Programs.rooms;
     .d98-converter-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.d98-converter-controls label{display:grid;gap:7px;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.1em}.d98-converter-controls select,.d98-converter-controls input{min-width:0;box-sizing:border-box;width:100%;border:1px solid #5b7765;border-radius:6px;background:#0b1410;color:#f2f4e7;padding:12px;font:13px system-ui}.d98-converter-result{display:block;margin:16px 0;padding:16px;border:1px solid #506c5a;border-radius:6px;background:#0a100e;color:#e5ffbd;text-align:center;font:700 clamp(17px,4vw,25px) ui-monospace,monospace;overflow-wrap:anywhere}
     .d98-text-actions,.d98-json-actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.d98-text-actions button,.d98-json-actions button{border:1px solid #657c6e;border-radius:5px;background:#1a2c25;color:#eff5e9;padding:8px 10px;font:800 9px system-ui;cursor:pointer}.d98-text-stats{color:#d8ff77;font-size:11px}
     @media(max-width:620px){.d98-converter-controls{grid-template-columns:1fr}}
+
+    .d98-vpc{display:grid;gap:12px}.d98-vpc-intro{margin:0;color:#c5d5c7;font-size:12px;line-height:1.55}.d98-vpc-input-grid,.d98-vpc-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.d98-vpc-input-grid label,.d98-vpc-options label{display:grid;gap:7px;min-width:0;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.1em}.d98-vpc-input-grid input,.d98-vpc-options select{box-sizing:border-box;width:100%;min-width:0;max-width:100%;border:1px solid #5b7765;border-radius:6px;background:#0b1410;color:#f2f4e7;padding:9px;font:11px system-ui}.d98-vpc-actions{display:flex;flex-wrap:wrap;gap:7px}.d98-vpc-actions button{border:1px solid #657c6e;border-radius:5px;background:#1a2c25;color:#eff5e9;padding:9px 10px;font:800 9px system-ui;cursor:pointer}.d98-vpc-actions button:disabled{opacity:.42;cursor:not-allowed}.d98-vpc-actions [data-vpc-start]{border-color:#d8ff77;background:#d8ff77;color:#152219}.d98-vpc-status{margin:0;padding:10px;border:1px solid #405b4d;border-radius:5px;background:#0a100e;color:#d8ff77;font-size:11px;line-height:1.5}.d98-vpc-frame-slot{width:100%;min-height:320px;overflow:hidden;border:1px solid #506c5a;border-radius:6px;background:#101820}.d98-vpc-frame{display:block;width:100%;height:min(68vh,620px);min-height:320px;border:0;background:#101820}
+    @media(max-width:620px){.d98-vpc-input-grid,.d98-vpc-options{grid-template-columns:1fr}.d98-vpc-frame-slot{min-height:240px}.d98-vpc-frame{height:55vh;min-height:240px}}
   </style>
 
   <script is:inline type="module" src="/curioid/generated/doors98.js"></script>
