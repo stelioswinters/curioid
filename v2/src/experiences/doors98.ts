@@ -792,7 +792,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         return null;
       };
       const pressCalculatorKey = (key: string) => {
-        if (/^\\d$/.test(key)) {
+        if (/^\d$/.test(key)) {
           calcCurrent = calcAwaitingOperand || calcCurrent === 'Error' ? key : calcCurrent === '0' ? key : calcCurrent + key;
           calcAwaitingOperand = false;
         } else if (key === 'clear') {
