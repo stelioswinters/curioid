@@ -1307,7 +1307,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "key-search",
@@ -1497,7 +1497,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "json-workbench",
@@ -1507,7 +1507,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "csv-analyzer",
