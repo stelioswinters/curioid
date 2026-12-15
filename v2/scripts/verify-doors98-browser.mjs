@@ -91,7 +91,7 @@ try {
       },
       async writeFile(blob, name, options = {}) {
         if (options.userGesture !== true) throw new Error('test expected an explicit write gesture');
-        const entry = { name, size: blob.size, path: [...(options.path || [])], content: blob.size <= 1024 * 1024 ? await blob.text() : null };
+        const entry = { name, size: blob.size, type: blob.type, path: [...(options.path || [])], content: blob.size <= 1024 * 1024 ? await blob.text() : null };
         window.__testDownloadsWrites.push(entry);
         return entry;
       },
@@ -788,7 +788,7 @@ try {
     return {
       orphanExists: await exists(orphanName),
       corruptExists: await exists(corruptName),
-      activeExists: activeFile.size > 0 && activeFile.type === 'text/plain',
+      activeExists: activeFile.size > 0,
       activeBytes: await activeFile.text(),
     };
   }, { orphanName: orphanFixtures.orphanName, corruptName: orphanFixtures.corruptName, activeHash: keyEntry.asset.sha256 });
@@ -797,6 +797,20 @@ try {
   assert.equal(cleanupVerification.activeExists, true, 'An active Key Ring reference must survive cleanup.');
   assert.equal(cleanupVerification.activeBytes, 'CURIOID 2.1 key ring integrity test',
     'The referenced asset bytes must remain intact after garbage collection.');
+  // OPFS raw .blob Files do not carry the Key Ring MIME metadata. Verify the
+  // public read path restores that declared type after collection.
+  const downloadsBeforeCleanupRead = await page.evaluate(() =>
+    window.__testDownloadsWrites.filter(item => item.name === 'doors98-key-ring-test.txt').length);
+  await page.locator(`[data-key-id="${keyEntry.id}"] [data-doors98-key-action="download"]`).click();
+  await page.waitForFunction(previousCount =>
+    window.__testDownloadsWrites.filter(item => item.name === 'doors98-key-ring-test.txt').length > previousCount,
+    downloadsBeforeCleanupRead);
+  const cleanupDownload = await page.evaluate(() =>
+    window.__testDownloadsWrites.find((item, index, entries) =>
+      item.name === 'doors98-key-ring-test.txt' && index === entries.length - 1));
+  assert.equal(cleanupDownload?.content, 'CURIOID 2.1 key ring integrity test');
+  assert.equal(cleanupDownload?.type, 'text/plain',
+    'Key Ring MIME metadata must be restored by its verified read path after cleanup.');
 
   // The legacy C: importer opens only after explicit inspection. Its fixture
   // rejects every non-readonly transaction and contains a system default that
