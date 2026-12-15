@@ -346,7 +346,7 @@ try {
   assert.equal(await virtualPc.isVisible(), true);
   assert.equal(await virtualPc.getAttribute('data-program-group'), 'system');
   assert.equal(await virtualPc.getAttribute('data-program-room'), 'service');
-  assert.match(await virtualPc.textContent() || '', /NOT YET MIGRATED/);
+  assert.match(await virtualPc.textContent() || '', /OPEN PROGRAM/);
   assert.equal(await page.locator('[data-doors98-program-empty]').isVisible(), false);
   await page.locator('[data-doors98-program-search]').fill('KEY RING');
   const keyRingProgram = page.locator('[data-doors98-program][data-program-id="file-manager"]');
