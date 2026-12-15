@@ -8,6 +8,7 @@ import { OpfsBinaryAssetStore } from '../lib/storage/opfs-assets.ts';
 import { getDownloadsBridge } from '../lib/storage/downloads-bridge.ts';
 import { createDoors98DownloadsRoom } from './doors98-downloads-room.ts';
 import { createDoors98LegacyMigration, type LegacyKeyImportMetadata } from './doors98-legacy-migration.ts';
+import { createDoors98KeyRingBackup } from './doors98-keyring-backup.ts';
 
 export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'dead-interface',
@@ -413,6 +414,14 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           return false;
         }
       };
+      const keyRingBackup = createDoors98KeyRingBackup(root, {
+        contract: DOORS98_ASSET_CONTRACT,
+        recordId: KEY_RING_RECORD_ID,
+        assetStore: doors98AssetStore,
+        snapshot: () => ({ record: keyRingRecord, state: keyRingState, readOnly: keyRingReadOnly }),
+        validateState: parseKeyRingState,
+        commit: state => persistKeyRing(state),
+      });
       const importKeyFiles = async (
         supplied?: readonly File[],
         legacyMetadata: readonly LegacyKeyImportMetadata[] = [],
@@ -919,6 +928,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           programRoom.removeEventListener('change', onProgramFilter);
           keyImport.removeEventListener('change', onKeyImportChange);
           legacyMigration.dispose();
+          keyRingBackup.dispose();
           downloadsRoom.dispose();
           await childSession?.dispose();
           childSession = undefined;
