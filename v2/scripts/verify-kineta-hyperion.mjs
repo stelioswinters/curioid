@@ -34,6 +34,8 @@ const mount = await readFile(new URL('../src/scripts/kineta-hyperion-page.ts', i
 const registry = JSON.parse(await readFile(new URL('../src/data/experiences/web-experiments.json', import.meta.url), 'utf8'));
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const workflow = await readFile(new URL('../../.github/workflows/curioid-v2-foundation.yml', import.meta.url), 'utf8');
+assert.ok(engine.includes('if (!canvas) return { pause() {}, resume() {}, dispose() {} };'),
+  'KINETA must return the same lifecycle-controller shape when its canvas is absent.');
 assert.ok(engine.includes('FIXED_DT = 1 / 60') && engine.includes('steps < 8'));
 assert.ok(engine.includes('ECO_GRID_CELL_SIZE') && engine.includes('IntersectionObserver') && engine.includes('ResizeObserver'));
 assert.ok(engine.includes('data-kmode="ecosystem"') && engine.includes('data-kmode="life"') && engine.includes('data-kmode="particles"'));
