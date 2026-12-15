@@ -497,7 +497,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "network-console",
