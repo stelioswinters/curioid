@@ -9,6 +9,7 @@ import {
   CURIOID_LEGACY_LOCAL_STORAGE_KEYS,
   CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS,
   inspectLegacyDatabase,
+  listLegacyDatabasePrimaryKeys,
   readLegacyDatabaseRecords,
   readLegacyLocalStorageKeys,
   inspectLegacyValuePortability,
@@ -1252,6 +1253,22 @@ await assert.rejects(
     { storeName: 'handles', keys: ['legacy-directory-handle'] },
   ]),
   /browser-bound capabilities.*excluded/,
+);
+await assert.rejects(
+  () => listLegacyDatabasePrimaryKeys(doors98ExistingLegacyFactory, 'Doors98_C_Memory', 'handles'),
+  /browser-bound capabilities.*cannot be enumerated/,
+);
+await assert.rejects(
+  () => listLegacyDatabasePrimaryKeys(doors98ExistingLegacyFactory, 'Doors98_C_Memory', 'unknown'),
+  /is not declared/,
+);
+await assert.rejects(
+  () => listLegacyDatabasePrimaryKeys(doors98ExistingLegacyFactory, 'Doors98_C_Memory', 'items', 2001),
+  /1–2,000 records/,
+);
+await assert.rejects(
+  () => listLegacyDatabasePrimaryKeys(absentLegacyFactory, 'Doors98_C_Memory', 'items'),
+  /does not exist.*Refusing to create/,
 );
 const storageReads = [];
 const sourceValues = new Map([
