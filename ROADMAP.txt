@@ -96,8 +96,7 @@ REMAINING WORK — DO THESE IN ORDER
        [x] Bind each legacy C: import to its read-only preview using bounded
            source fingerprints; reject same-size content or metadata changes
            before the Key Ring commit. The same-size mutation regression passed
-           all 76 PR workflow steps on exact head 9db1c8a; push verification is
-           running independently.
+           all 76 steps in both exact-head push and PR workflows on 9db1c8a.
        [ ] Implement and accept each remaining retained program's native 2.1
            behavior and launch path, preserving its original data owner and
            fallback.

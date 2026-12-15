@@ -9,14 +9,14 @@
 - The import status explicitly confirms when a manually entered duration was used and that the original source bytes remain unchanged.
 - Added a Chromium probe for an Infinity WebM duration, acceptance of 1.75 seconds, byte-for-byte source Blob comparison, and cancellation with no timeline mutation.
 - Updated the exact editor-script SRI digest after a known-vector SHA-384 check.
-- The legacy C: read-only preview fingerprint fix passed the 76-step PR workflow on `9db1c8a`; independent push verification remains in progress.
+- The legacy C: read-only preview fingerprint fix passed the 76-step PR workflow on `9db1c8a`; both exact-head push and PR workflows passed all 76 steps on `9db1c8a`.
 - No main merge, live deployment, production configuration or legacy source writes were made.
 
 ## Latest working batch: Legacy C: preview fingerprint protection
 
 **Implementation parent:** `af76326ebb005bc0c1c205259902b65bdfdb12b4`  
 **Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
-**Acceptance:** focused Chromium migration journey and the full 76-step PR workflow passed on exact head `9db1c8a`; independent push workflow is still running.
+**Acceptance:** focused Chromium migration journey and both exact-head push and PR workflows passed all 76 steps on `9db1c8a`.
 
 - Legacy C: read-only preflight now fingerprints eligible Blob content in bounded 4 MiB chunks; the final digest covers byte length, chunk size and ordered chunk digests.
 - After explicit import approval, every selected source record is re-read and compared with its original preview fingerprint plus name, size, MIME, room, returned state and source folder.
