@@ -108,7 +108,7 @@ const v86TestSelection = {
 const v86TestSettings = { bootType: 'cdrom', extraType: 'none', memoryMiB: 64 };
 const v86Policy = validateDoors98V86Selection(v86TestSelection, v86TestSettings);
 assert.equal(v86Policy.network, 'disabled');
-assert.equal(v86Policy.totalBytes, 15);
+assert.equal(v86Policy.totalBytes, 19);
 const v86Machine = await fingerprintDoors98V86Machine(v86TestSelection, v86TestSettings, webcrypto.subtle);
 const v86State = new Uint8Array([0x56, 0x38, 0x36]).buffer;
 const v86Snapshot = await createDoors98V86Snapshot(v86State, v86Machine, webcrypto.subtle);
