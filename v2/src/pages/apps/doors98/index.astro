@@ -244,7 +244,7 @@ const programRooms = doors98Programs.rooms;
             ))}
           </ul>
           <p class="d98-program-empty" data-doors98-program-empty hidden>No programs match these filters.</p>
-          <p class="d98-program-note">All 186 original entries remain indexed. Calculator, Notes, Clock, Timer Desk and Downloads Room now have native 2.1 launch paths. The other 181 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
+          <p class="d98-program-note">All 186 original entries remain indexed. Calculator, Notes, Clock, World Clock, Calendar, Timer Desk and Downloads Room now have native 2.1 launch paths. The other 179 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
         </section>
         <footer>LOCAL DESKTOP / NO ACCOUNT REQUIRED</footer>
       </section>
@@ -267,6 +267,28 @@ const programRooms = doors98Programs.rooms;
           <time class="d98-clock-display" data-native-clock-display>--:--:--</time>
           <p class="d98-clock-date" data-native-clock-date>Loading local date…</p>
           <p class="d98-native-help">Uses the time zone configured on this device. No location or account access is requested.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="world-clock" hidden aria-label="World Clock">
+          <p class="d98-native-help">A live comparison of selected city clocks. Time zones are explicit; the app does not request or infer your location.</p>
+          <div class="d98-world-clock-list">
+            <div><strong>HERAKLION / ATHENS</strong><time data-native-world-zone="Europe/Athens">--:--</time><small>EUROPE / GREECE</small></div>
+            <div><strong>LONDON</strong><time data-native-world-zone="Europe/London">--:--</time><small>EUROPE / UK</small></div>
+            <div><strong>NEW YORK</strong><time data-native-world-zone="America/New_York">--:--</time><small>NORTH AMERICA / EAST</small></div>
+            <div><strong>TOKYO</strong><time data-native-world-zone="Asia/Tokyo">--:--</time><small>ASIA / JAPAN</small></div>
+            <div><strong>SYDNEY</strong><time data-native-world-zone="Australia/Sydney">--:--</time><small>OCEANIA / AUSTRALIA</small></div>
+          </div>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="calendar" hidden aria-label="Calendar">
+          <div class="d98-calendar-toolbar">
+            <button type="button" data-native-calendar-action="previous" aria-label="Previous month">‹</button>
+            <strong data-native-calendar-heading>Calendar</strong>
+            <button type="button" data-native-calendar-action="next" aria-label="Next month">›</button>
+            <button type="button" data-native-calendar-action="today">TODAY</button>
+          </div>
+          <div class="d98-calendar-weekdays" aria-hidden="true"><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span></div>
+          <div class="d98-calendar-grid" data-native-calendar-grid aria-label="Days in the selected month"></div>
+          <p class="d98-calendar-selected" data-native-calendar-selected aria-live="polite">Today</p>
+          <p class="d98-native-help">A local calendar view with month navigation and date selection. No events or personal calendar data are accessed.</p>
         </section>
         <section class="d98-native-program-view" data-native-program-view="timer-desk" hidden aria-label="Timer Desk">
           <label class="d98-timer-input">DURATION IN SECONDS
@@ -648,6 +670,10 @@ const programRooms = doors98Programs.rooms;
     .d98-clock-display,.d98-timer-display{display:block;padding:28px 8px;text-align:center;color:#e3ffad;font:500 clamp(38px,9vw,66px)/1 ui-monospace,monospace;letter-spacing:-.06em}.d98-clock-date{text-align:center;color:#eff4e8;font-size:16px}
     .d98-timer-input,.d98-notes-label{display:grid;gap:8px;color:#b9c9b9;font-size:10px;font-weight:900;letter-spacing:.1em}.d98-timer-input input,.d98-notes-label textarea{box-sizing:border-box;width:100%;border:1px solid #5b7765;border-radius:6px;background:#0b1410;color:#f2f4e7;padding:12px;font:14px ui-monospace,monospace}.d98-timer-input input{max-width:220px}.d98-timer-actions,.d98-notes-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.d98-native-status,.d98-notes-actions span{color:#d8ff77;font-size:12px}.d98-notes-label textarea{min-height:220px;resize:vertical;line-height:1.55;letter-spacing:normal}.d98-native-help{color:#a7b9aa;font-size:11px;line-height:1.6}
     @media(max-width:620px){.d98-native-program-panel{top:3%;max-height:94%;padding:14px}.d98-calc-key{min-height:50px}.d98-native-program-header h2{font-size:20px}}
+
+    .d98-world-clock-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.d98-world-clock-list>div{display:grid;gap:6px;padding:13px;border:1px solid #405b4d;border-radius:6px;background:#172820}.d98-world-clock-list strong{font-size:9px;letter-spacing:.1em;color:#d8ff77}.d98-world-clock-list time{font:500 clamp(20px,4vw,30px) ui-monospace,monospace;color:#f2f4e7}.d98-world-clock-list small{font-size:8px;color:#a6b8aa;letter-spacing:.1em}
+    .d98-calendar-toolbar{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}.d98-calendar-toolbar strong{min-width:150px;text-align:center;color:#e9f4dc}.d98-calendar-toolbar button{min-width:38px;min-height:36px;border:1px solid #597364;border-radius:5px;background:#1a2c25;color:#eff5e9;font:800 13px system-ui;cursor:pointer}.d98-calendar-weekdays,.d98-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.d98-calendar-weekdays span{text-align:center;color:#aabca9;font-size:9px;font-weight:900;padding:6px 0}.d98-calendar-grid button,.d98-calendar-grid span{min-height:42px;border:1px solid #334b3d;border-radius:5px;background:#182820;color:#eff5e9;display:grid;place-items:center;font:700 12px system-ui}.d98-calendar-grid button{cursor:pointer}.d98-calendar-grid button.is-today{border-color:#d8ff77;color:#d8ff77}.d98-calendar-grid button[aria-pressed="true"]{background:#d8ff77;color:#152219;border-color:#d8ff77}.d98-calendar-grid span{border-color:transparent;background:transparent}.d98-calendar-selected{text-align:center;color:#d8ff77;font-size:12px;font-weight:800}
+    @media(max-width:620px){.d98-world-clock-list{grid-template-columns:1fr}.d98-calendar-grid button,.d98-calendar-grid span{min-height:37px}}
   </style>
 
   <script is:inline type="module" src="/curioid/generated/doors98.js"></script>
