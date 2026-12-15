@@ -1,3 +1,21 @@
+## Latest verified batch: Doors98 Text Workshop and 24 native launch paths
+
+**Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Verified exact head:** `f6f0612df7705f57d7f3f5229fc9d27aac78d09c`.  
+**Verification:** push run [49605446514](https://github.com/stelioswinters/curioid/actions/runs/49605446514) PASS (76/76); pull-request run [49605464127](https://github.com/stelioswinters/curioid/actions/runs/49605464127) PASS (76/76).  
+**Production:** untouched. Do not merge to `main` or deploy without explicit authorization.
+
+- Doors98 now has 24 native 2.1 launch paths out of the protected 186-entry catalogue; 162 remain migration-pending. Catalogue counts and static allowlists agree.
+- Sticky Notes has a bounded, validated local note record, read-back verification and revision-checked writes to prevent silent cross-tab overwrites. Chromium covers save, close/reopen and restored values.
+- Image Viewer and Media Player are separate native launch paths over the existing owner-scoped Key Ring/UFD inspection engine. Image/audio filters are format-aware; original stored bytes are verified before preview; audio uses explicit controls and never autoplays.
+- Text Workshop opens active text Keys only after SHA-256 verification, enforces a 1 MiB edit limit, and saves each revision as a unique new Key. It does not update or overwrite the selected source. Chromium confirms the source record remains present and the new OPFS asset contains the exact saved text.
+- Both exact-head workflows passed type-check/build, Doors98/Sandbox acceptance, DUO 78-game regression, storage/OPFS recovery, migrated app journeys, responsive/reduced-motion checks, visual capture and combined static release assembly.
+- No main merge, production deployment, DNS/cache modification, or legacy source write was performed.
+
+## Next action
+
+Continue the remaining Doors98 program parity from the protected source catalogue. Preserve the existing Key Ring and legacy source owners; implement only real native behavior with focused Chromium coverage. Then close the explicit legacy C: recovery gate, complete native v86 parity and DUO historical-format recovery. Keep physical-device, security, rollback, recovery-baseline reconciliation and release authorization as separate gates.
+
 ## Latest audit and repair batch
 
 **Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
@@ -13,7 +31,7 @@
 - Wider connection review covered the same-origin frame and message boundaries, service-worker scope, DUO HMAC peer authentication and bounded FIFO transport, owner/namespace record validation, IndexedDB compare-and-put, OPFS SHA-256 verification and Web Lock cleanup, backup manifests, Hypnograft archive recovery/locking, Pale Canopy save normalization, and Curioids parent-message validation.
 - No added `eval`, `new Function`, `javascript:` URL or wildcard message target was found in the reviewed PR additions. This was a targeted source/diff and integration audit, not a claim that every line of all 387 code files was individually hand-read.
 - Known frame trust boundary: `GameFrame.astro` uses same-origin unsandboxed iframes because reviewed first-party games require their own local progress storage. Only trusted first-party code belongs there. Third-party/untrusted content must use a separate origin and isolated frame.
-- Doors98 remains 20 native programs / 166 pending out of 186. Sticky Notes remains pending and is not counted as native. Unfinished library entries must remain pending until implementation and focused browser acceptance pass.
+- At this earlier audit checkpoint, Doors98 was 20 native / 166 pending. That historical status is superseded by the latest verified batch above: 24 native / 162 pending. Unfinished entries remain pending until their own native behavior and focused acceptance pass.
 - No main-branch change, production deployment, DNS/cache modification, or legacy source write was performed.
 
 ## Next action
