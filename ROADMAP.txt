@@ -77,13 +77,18 @@ REMAINING WORK — DO THESE IN ORDER
            uses explicit operations rather than code evaluation; clock and
            countdown intervals follow pause/resume/dispose lifecycle. The
            Start directory exposes real launch controls for these four tools.
+           Session Monitor is also native: it reports session uptime, viewport,
+           browser online/offline hint, optional JavaScript heap, and display
+           scale. It does not claim access to CPU, physical RAM or OS processes.
            Downloads Room remains a native entry. The existing Key Ring is
            also exposed as the native file-manager catalogue entry and launch
            path. KEY RETURN opens the Returned folder; C: SYSTEM MEMORY,
            BACKUP CENTRE and DISK MANAGER focus the existing storage, backup
-           and cleanup controls. Sixteen of 186 programs have native launch
-           paths; 170 remain explicitly pending until their behavior exists.
-       [ ] Verify the four native tools on the exact candidate head through
+           and cleanup controls. Seventeen of 186 programs have native launch
+           paths; 169 remain explicitly pending until their behavior exists.
+       [ ] Verify the expanded native utility suite and Session Monitor on
+           the exact candidate head through focused checks and both full
+           GitHub workflows before marking these batches accepted.
            the focused Doors98 checks and both full GitHub workflows.
        [ ] Implement and accept each remaining retained program's native 2.1
            behavior and launch path, preserving its original data owner and
@@ -120,7 +125,7 @@ REMAINING WORK — DO THESE IN ORDER
        [ ] Add reference-counted OPFS asset cleanup and verify no live/returned key
            or recovery record can lose a referenced asset.
        [ ] Complete native 2.1 v86 Virtual PC parity and its device/browser checks.
-           The other 185 inventoried programs remain migration-pending until each
+           The other 169 inventoried programs remain migration-pending until each
            retained feature has a real, tested 2.1 implementation and launch path.
    [ ] DUO: cover remaining historical/non-eligible game snapshot and
        action-log formats where the source contract supports them. Keep
