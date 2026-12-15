@@ -497,9 +497,11 @@ export function createDoors98V86Room(root: HTMLElement, options: Doors98V86Optio
         restoredState = await readSnapshotFromFile(snapshotFile, fingerprint);
       }
       if (runGeneration !== generation || !opened) return;
+      const engineSha256 = fingerprint.assets.engine?.sha256;
+      if (!engineSha256) throw new Error('The selected engine has no integrity fingerprint.');
       machineFingerprint = fingerprint;
       postStatus('MACHINE FINGERPRINT READY / ENGINE SHA-256 ' +
-        fingerprint.assets.engine.sha256.slice(0, 16) + '… / SNAPSHOTS REQUIRE THESE EXACT INPUTS', 'good');
+        engineSha256.slice(0, 16) + '… / SNAPSHOTS REQUIRE THESE EXACT INPUTS', 'good');
       const token = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
       const startMessage = {
         type: 'boot', token,
@@ -640,7 +642,9 @@ export function createDoors98V86Room(root: HTMLElement, options: Doors98V86Optio
             !data || typeof data !== 'object' || Array.isArray(data) ||
             data.type !== 'curioid-v86-ready' || data.token !== token ||
             event.ports?.length !== 1 || vmPort) return;
-        attachPort(event.ports[0]);
+        const port = event.ports?.[0];
+        if (!port) return;
+        attachPort(port);
       };
       window.addEventListener('message', handshakeHandler);
       frame.addEventListener('load', () => {
