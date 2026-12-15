@@ -19,33 +19,28 @@ CURRENT VERIFIED BASELINE
 -------------------------
 - Working source branch: `rebuild/curioid-2.0-foundation`.
 - Active pull request: https://github.com/stelioswinters/curioid/pull/56
-  (open and unmerged; recovery baseline reconciliation is still required).
-- Current implementation head before the Address Book dialog-test correction: `fb04ac7abb1fc2fc747d9759cb575bc212087875`.
-  Exact-head GitHub Actions acceptance is pending. Do not mark the branch
-  CI-verified until both push and pull-request workflows pass on one identical
-  final SHA.
-- The latest Espen Pro Chromium failure was traced to a test probe lost after
-  page reload. The probe is now reinstalled after reload and before the
-  unknown-duration WebM acceptance cases.
-- The first push build exposed a stale Doors98 verifier allowlist that
-  still expected Address Book to remain legacy-only. The implementation and
-  catalogue were correct; the verifier now explicitly recognizes the new
-  native launch and asserts its migration status. Exact-head reruns are pending.
-- The next build reached the duplicate catalogue-count assertion later in
-  the same verifier; that final 18-program expectation is corrected to 19.
-  Exact-head reruns are pending again.
-- Both corrected workflows passed the type-check/build gate. The PR
-  Chromium run then exposed a duplicate Playwright dialog listener in the new
-  Address Book delete test; one shared listener now records and accepts the
-  confirmation, and the test asserts that it was shown. Full exact-head reruns
-  remain pending.
-- Doors98 now has 19 native 2.1 launch paths out of its 186 inventoried
-  programs; the other 167 remain explicitly migration-pending.
-- The workflow covers registry/source contracts, type-check/build, migrated
-  app Chromium journeys, storage and OPFS recovery, DUO game checks,
-  responsive/reduced-motion checks, static assembly and visual capture.
-- Cloudflare branch previews are non-production. Production hosting, DNS,
-  caches and the live site remain untouched.
+  (open and unmerged; recovery baseline reconciliation remains required).
+- Verified code/test head: `c2cd597d179bdeec2214f8c279e2ba4471c82961`.
+- Exact-head push workflow: PASS, 76/76 steps.
+- Exact-head pull-request workflow: PASS, 76/76 steps.
+- Cloudflare Pages branch preview: PASS. Preview is non-production.
+- Doors98 now has 20 native 2.1 launch paths from its 186-entry catalogue;
+  the remaining 166 entries are explicitly marked migration-pending.
+- Universal File Desk passed Chromium acceptance: reads only existing
+  owner-scoped Key Ring assets; searches/filters active and returned files;
+  inspects a bounded signature and verified digest; displays bounded text
+  as text; previews local media without autoplay; exports verified originals.
+  Native programs, installers, archives and WebAssembly are inspection-only.
+- Address Book passed create/search/edit/reopen/delete acceptance, including
+  explicit delete confirmation and owner-scoped persistence.
+- Espen Pro passed the top-level editor, local project persistence, and
+  unknown-duration WebM recovery acceptance after the reload probe fix.
+- DUO passed all 78-game profile-continuity checks. The complete app/game
+  regression and responsive release capture suites passed in both workflows.
+- OPFS cleanup preserves active/returned Key and recovery-record references;
+  malformed/corrupt references are not treated as safe orphan candidates.
+- Production hosting, DNS, caches, data and live site remain untouched.
+  Do not merge to `main` or deploy without explicit authorization.
 
 REMAINING WORK — DO THESE IN ORDER
 ----------------------------------
@@ -63,8 +58,8 @@ REMAINING WORK — DO THESE IN ORDER
        [x] Restore the Chromium media-duration probe after page reload so the
            manual-duration and cancel-dialog journeys actually exercise the
            importer rather than waiting on a missing test hook.
-       [ ] Focused editor Chromium acceptance and both exact-head workflows
-           must pass before this batch is called verified.
+       [x] Espen Pro top-level editor and local-project persistence passed in
+           both exact-head workflows after the media probe reload fix.
        Keep the 2.1 route `apps/espen-pro/` and legacy `espen-pro.html`.
    [ ] Doors98/Sandbox: complete legacy program-library parity, room/key
        behavior, Downloads integration and v86 Virtual PC parity. Sandbox
@@ -89,15 +84,14 @@ REMAINING WORK — DO THESE IN ORDER
            also exposed as the native file-manager catalogue entry and launch
            path. KEY RETURN opens the Returned folder; C: SYSTEM MEMORY,
            BACKUP CENTRE and DISK MANAGER focus the existing storage, backup
-           and cleanup controls. Nineteen of 186 programs have native launch
-           paths; 167 remain explicitly pending until their behavior exists.
+           and cleanup controls. Twenty of 186 programs have native launch\n           paths; 166 remain explicitly pending until their behavior exists.
        [x] Add a native local-only Address Book launch: validated contact
            records, bounded 500-contact capacity, search across contact fields,
            create/edit/delete controls and optimistic compare-and-put saves
            within the existing Doors98 owner namespace. No contact permission,
            account sync, upload or external service is used.
-       [ ] Pass the Address Book Chromium create/search/edit/reopen/delete
-           journey and both exact-head workflows before acceptance is complete.
+       [x] Address Book Chromium create/search/edit/reopen/delete journey and
+           explicit delete confirmation passed in both exact-head workflows.
        [x] Paint native drawing, bounded local vector persistence, undo/redo,
            confirmed clear, explicit PNG export and close/reopen recovery.
            Its Chromium journey and both exact-head workflows passed all 76
@@ -127,8 +121,8 @@ REMAINING WORK — DO THESE IN ORDER
            after confirmation. No background folder scan or absolute host path.
            Browser acceptance coverage exercises browse/subfolder, preview,
            edited-copy export, import to C:, and export back to Downloads.
-       [ ] Run and pass the exact-head 2.1 build/type/Chromium Actions checks for
-           this Downloads batch before calling the feature acceptance complete.
+       [x] Exact-head build/type/Chromium Actions checks passed for Downloads
+           Room, Key Ring copy/export and storage journeys.
        [ ] Complete legacy C: selective migration as an explicit, source-preserving
            and reversible import. Keep every legacy source read-only until a
            user-approved migration has a verified recoverable backup.
@@ -138,8 +132,8 @@ REMAINING WORK — DO THESE IN ORDER
            duplicate-safe reimport, corrupted-binary rejection before writes,
            and stale-revision/competing-tab commit rejection without replacing
            the newer Key Ring record. Exact-head CI is required for acceptance.
-       [ ] Add reference-counted OPFS asset cleanup and verify no live/returned key
-           or recovery record can lose a referenced asset.
+       [x] Reference-safe OPFS orphan cleanup checks active/returned Keys and
+           recovery-record references; malformed/corrupt records are preserved.
        [ ] Complete native 2.1 v86 Virtual PC parity and its device/browser checks.
            The other 168 inventoried programs remain migration-pending until each
            retained feature has a real, tested 2.1 implementation and launch path.
@@ -224,9 +218,9 @@ WORKING RULES
 
 NEXT ACTION
 -----------
-Continue Doors98 native program parity with the next high-value retained
-program, while keeping unfinished catalogue items marked pending. Verify
-Address Book and Espen Pro on the same exact branch head first. Then complete
-selective legacy C: migration, v86 parity and reference-safe OPFS cleanup.
-After Doors98, continue DUO historical-format recovery and physical-device
-acceptance. Do not merge to main or deploy without explicit authorization.
+Continue the highest-priority remaining Doors98 migration item from the
+protected legacy catalogue, preserving source files and existing Key Ring
+data. Keep each program marked pending until its native behavior and
+Chromium acceptance pass. Then continue v86 parity and DUO historical-format
+recovery. Production cutover and recovery-baseline reconciliation remain
+separate authorization gates.

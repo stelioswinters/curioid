@@ -1,3 +1,23 @@
+## Latest verified batch: Universal File Desk native 2.1 and full regression
+
+**Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Verified head:** `c2cd597d179bdeec2214f8c279e2ba4471c82961`.  
+**Verification:** push workflow PASS (76/76); pull-request workflow PASS (76/76); Cloudflare Pages branch preview PASS.  
+**Production:** untouched. Do not merge to `main` or deploy without explicit authorization.
+
+- Added Universal File Desk as a native Doors98 program using the existing Key Ring and OPFS asset store. It reads active and returned Keys under the existing Doors98 owner namespace and does not create a parallel file store.
+- Added search and file-type filters; bounded 4 KiB signature inspection; file-format/platform details; SHA-256 metadata; bounded 256 KiB text preview; non-autoplay local image/audio/video previews capped at 40 MiB; and verified original-file export.
+- HTML, SVG and script content are shown as plain text, never rendered. Native binaries, installers, archives, CURIOAPP packages and WebAssembly modules are inspection-only. The implementation adds no filesystem scan, device permission, upload or background access.
+- Browser acceptance passed for Key Ring listing, safe text inspection, source filter/search, verified export, and returned-Key visibility. Address Book and Espen Pro journeys also pass on the same workflows.
+- The accepted run passed the complete 76-step push and 76-step pull-request suites, including type-check/build, migrated app/game journeys, DUO 78-game continuity, storage/OPFS recovery, Espen Pro editor/persistence, responsive and reduced-motion checks, static assembly and visual capture.
+- Doors98 inventory is 20 native 2.1 programs / 166 explicitly pending out of 186. Do not mark the remaining catalogue complete without implementing and testing each behavior.
+- OPFS reference-safe cleanup, Downloads/Key Ring persistence, Address Book CRUD and Espen Pro manual-duration lifecycle are verified. No legacy visitor data was imported; CURIOID is a new site.
+- No merge, production deployment, DNS/cache modification, or legacy source write was performed.
+
+## Next action
+
+Continue the highest-priority remaining Doors98 migration item from the protected legacy catalogue. Inspect the legacy behavior, implement it with existing owner-scoped storage and safe browser-only capabilities, add focused Chromium coverage, and update this handover and `ROADMAP.txt` after the batch. Keep unimplemented catalogue entries explicitly pending. Then continue v86 parity and DUO historical-format recovery. Keep production cutover and recovery-baseline reconciliation as separate authorization gates.
+
 ## Latest working batch: Doors98 native Address Book and Espen Pro test lifecycle
 
 **Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
