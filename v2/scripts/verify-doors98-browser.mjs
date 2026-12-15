@@ -430,6 +430,11 @@ try {
   assert.equal(await page.locator('[data-legacy-list]').textContent().then(text => text?.includes('system-default.txt')), false,
     'System defaults must not be copied from legacy C:.');
   await page.locator('[data-legacy-select-all]').check();
+  await page.waitForFunction(() => {
+    const selected = document.querySelectorAll('[data-legacy-list] input[data-legacy-key]:checked').length;
+    const importButton = document.querySelector('[data-legacy-import]');
+    return selected === 2 && importButton instanceof HTMLButtonElement && importButton.disabled === false;
+  }, null, { timeout: 5000 });
   await page.locator('[data-legacy-import]').click();
   await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('RECONCILED 2 SELECTED LEGACY KEY'));
   const migratedKeyRing = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
