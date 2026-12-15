@@ -48,6 +48,11 @@ try {
         mode: 'bot', result: 'loss', winner: 2, role: 1, seed: 102,
         at: Date.now() - 30000, actions: [],
       },
+      {
+        gameId: 'nim', mode: 'local', result: 'win', winner: 1, role: 1, seed: 103,
+        at: Date.now() - 15000,
+        actions: [{ moveNo: 1, player: 1, move: { pile: 0, removed: 1 } }],
+      },
     ],
     gameStats: {
       'memory-crew': { played: 4, wins: 2, losses: 1, draws: 1, rating: 1300, ratedGames: 4, ratingPeak: 1350, lastBotDifficulty: 'hard' },
@@ -172,6 +177,13 @@ try {
   assert.equal(memoryHistory.variant, 'coop');
   assert.equal(memoryHistory.result, 'win');
   assert.equal(memoryHistory.replayUnavailable, true, 'A metadata-only legacy result must not become a fabricated replay.');
+  const legacyActionHistory = afterMigration.current.history.find(item => item.gameId === 'nim');
+  assert.ok(legacyActionHistory, 'A legacy action-log result must remain in match history.');
+  assert.equal(legacyActionHistory.result, 'win', 'Historical result metadata must survive a non-current action-log format.');
+  assert.equal(legacyActionHistory.replayUnavailable, true,
+    'Legacy move/player logs without current ply/actor/action fields must never be treated as replayable.');
+  assert.deepEqual(legacyActionHistory.actions, [],
+    'Unsupported legacy actions must be excluded from replay rather than transformed into invented moves.');
   assert.equal(afterMigration.current.savedMatch?.gameId, 'chess');
   assert.equal(afterMigration.current.savedMatch?.variant, 'versus');
   assert.equal(afterMigration.current.savedMatch?.snapshot?.turn, 1);
