@@ -288,7 +288,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-doors98-status]')?.textContent?.includes('DESKTOP READY'));
   await page.locator('.d98-shortcut[data-doors98-action="keyring"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-key-active-list]')?.textContent?.includes('doors98-key-ring-test.txt'));
-  await page.locator('[data-doors98-action="room-home"]').first().click();
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
   await page.locator('[data-doors98-action="start"]').click();
   await page.locator('[data-doors98-start-menu] [data-doors98-action="sandbox"]').click();
   await page.waitForFunction(() => document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive === 'true');
