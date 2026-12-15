@@ -308,6 +308,8 @@ export interface LegacyDatabaseSnapshot {
 
 const MAX_REQUESTED_STORES = 12;
 const MAX_REQUESTED_KEYS = 500;
+const MAX_LEGACY_PRIMARY_KEYS = 2000;
+
 const MAX_LOCAL_STORAGE_KEYS = 100;
 const MAX_LOCAL_STORAGE_VALUE_BYTES = 2 * 1024 * 1024;
 const MAX_LOCAL_STORAGE_TOTAL_BYTES = 4 * 1024 * 1024;
@@ -344,6 +346,103 @@ export async function inspectLegacyDatabase(
     throw new Error(`Legacy database ${descriptor.databaseName} has version ${String(existing.version)}; expected ${descriptor.version}. No upgrade or write was attempted.`);
   }
   return descriptor;
+}
+
+
+/**
+ * Enumerates bounded primary keys from one explicitly allowlisted legacy
+ * object store. The database is opened without a version and the transaction
+ * is readonly; a missing/raced database is aborted instead of being created.
+ */
+export async function listLegacyDatabasePrimaryKeys(
+  factory: EnumeratingIdbFactory | undefined,
+  databaseName: string,
+  storeName: string,
+  maximum = 2000,
+): Promise<readonly (string | number)[]> {
+  const descriptor = await inspectLegacyDatabase(factory, databaseName);
+  if (descriptor.nonPortableStores?.includes(storeName)) {
+    throw new Error(\`Legacy store \${databaseName}/\${storeName} contains browser-bound capabilities and cannot be enumerated for migration.\`);
+  }
+  if (!descriptor.stores.includes(storeName)) {
+    throw new Error(\`Store \${storeName} is not declared for legacy database \${databaseName}.\`);
+  }
+  if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > MAX_LEGACY_PRIMARY_KEYS) {
+    throw new RangeError('Legacy primary-key enumeration is limited to 1–2,000 records.');
+  }
+  if (!factory || typeof factory.open !== 'function') throw new Error('IndexedDB is unavailable in this browser.');
+
+  return new Promise<readonly (string | number)[]>((resolve, reject) => {
+    let settled = false;
+    let database: IDBDatabase | undefined;
+    let transaction: IDBTransaction | undefined;
+    const keys: (string | number)[] = [];
+    const finish = (error?: unknown) => {
+      if (settled) return;
+      settled = true;
+      try { database?.close(); } catch { /* the browser may already have closed it */ }
+      if (error) reject(error instanceof Error ? error : new Error('Legacy primary-key enumeration failed.'));
+      else resolve(Object.freeze([...keys]));
+    };
+
+    let openRequest: IDBOpenDBRequest;
+    try {
+      // No version argument: never request a legacy schema upgrade.
+      openRequest = factory.open(descriptor.databaseName);
+    } catch (error) {
+      finish(error);
+      return;
+    }
+    openRequest.onupgradeneeded = () => {
+      try { openRequest.transaction?.abort(); } catch { /* already aborting */ }
+      finish(new Error(\`Legacy database \${descriptor.databaseName} changed after preflight. Refusing to create or upgrade it.\`));
+    };
+    openRequest.onblocked = () => finish(new Error(\`Legacy database \${descriptor.databaseName} is blocked by another tab.\`));
+    openRequest.onerror = () => finish(openRequest.error || new Error(\`Could not open legacy database \${descriptor.databaseName}.\`));
+    openRequest.onsuccess = () => {
+      const opened = openRequest.result;
+      if (settled) {
+        try { opened.close(); } catch { /* late success after a failed preflight */ }
+        return;
+      }
+      database = opened;
+      if (database.version !== descriptor.version || !database.objectStoreNames.contains(storeName)) {
+        finish(new Error(\`Legacy database \${descriptor.databaseName} no longer matches its inspected schema.\`));
+        return;
+      }
+      try {
+        transaction = database.transaction(storeName, 'readonly');
+        const request = transaction.objectStore(storeName).openKeyCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor || settled) return;
+          const key = cursor.primaryKey;
+          if (typeof key !== 'string' && typeof key !== 'number') {
+            try { transaction?.abort(); } catch { /* already aborting */ }
+            finish(new Error(\`Legacy store \${storeName} contains a primary key type unsupported by the owner migration.\`));
+            return;
+          }
+          if (keys.length >= maximum) {
+            try { transaction?.abort(); } catch { /* already aborting */ }
+            finish(new RangeError(\`Legacy store \${storeName} contains more than \${maximum.toLocaleString()} records. No partial migration list was returned.\`));
+            return;
+          }
+          keys.push(key);
+          cursor.continue();
+        };
+        request.onerror = () => {
+          try { transaction?.abort(); } catch { /* already aborting */ }
+          finish(request.error || new Error(\`Could not enumerate legacy keys from \${storeName}.\`));
+        };
+        transaction.oncomplete = () => finish();
+        transaction.onerror = () => finish(transaction?.error || new Error(\`Legacy key enumeration for \${storeName} failed.\`));
+        transaction.onabort = () => finish(transaction?.error || new Error(\`Legacy key enumeration for \${storeName} was aborted.\`));
+      } catch (error) {
+        try { transaction?.abort(); } catch { /* no transaction to abort */ }
+        finish(error);
+      }
+    };
+  });
 }
 
 /**
