@@ -271,7 +271,7 @@ export function createDoors98LegacyMigration(
       candidates = found;
       render();
       setStatus(
-        \`READ-ONLY PREFLIGHT COMPLETE / \${keys.length} SOURCE RECORDS / \${found.length} ELIGIBLE USER KEYS / \${excluded} EXCLUDED / \${totalBytes.toLocaleString()} BYTES. SOURCE RECORDS WERE NOT CHANGED.\`,
+        `READ-ONLY PREFLIGHT COMPLETE / ${keys.length} SOURCE RECORDS / ${found.length} ELIGIBLE USER KEYS / ${excluded} EXCLUDED / ${totalBytes.toLocaleString()} BYTES. SOURCE RECORDS WERE NOT CHANGED.`,
         'good',
       );
       return { discovered: keys.length, eligible: found.length, excluded, totalBytes };
@@ -311,7 +311,7 @@ export function createDoors98LegacyMigration(
       return;
     }
     if (!window.confirm(
-      \`Copy \${keys.length} selected legacy C: Key(s) into the new 2.1 Key Ring?\\n\\nThe original Doors98_C_Memory records will remain untouched. Existing keys are never overwritten. Browser folder permissions and restore journals are excluded.\`,
+      `Copy ${keys.length} selected legacy C: Key(s) into the new 2.1 Key Ring?\\n\\nThe original Doors98_C_Memory records will remain untouched. Existing keys are never overwritten. Browser folder permissions and restore journals are excluded.`,
     )) return;
 
     setBusy(true);
@@ -344,7 +344,8 @@ export function createDoors98LegacyMigration(
       if (!await importKeys(files, metadata)) {
         throw new Error('The new Key Ring did not confirm the entire import. The legacy source remains unchanged; inspect the Key Ring status before retrying.');
       }
-      setStatus(\`IMPORTED \${files.length} LEGACY KEY(S) / SHA-256 VERIFIED DESTINATION / ORIGINAL C: RECORDS LEFT UNCHANGED.\`, 'good');
+      setStatus('IMPORTED ' + files.length + ' LEGACY KEY(S) / SHA-256 VERIFIED DESTINATION / ORIGINAL C: RECORDS LEFT UNCHANGED.', 'good');
+      setBusy(false);
       await inspect();
     } catch (error) {
       setStatus('LEGACY IMPORT STOPPED / ' + String(error).slice(0, 220) + ' / SOURCE RECORDS WERE NOT CHANGED.', 'bad');
