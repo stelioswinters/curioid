@@ -62,6 +62,40 @@ try {
         }));
       }
     }
+    window.__testDownloadsWrites = [];
+    window.__testDownloadsListCalls = [];
+    let connected = true;
+    Object.defineProperty(window, 'curioidDownloads', { configurable: true, value: {
+      version: 'test-bridge',
+      supported: () => true,
+      async status() {
+        return { supported: true, connected, permission: connected ? 'granted' : 'disconnected', name: connected ? 'Downloads' : undefined, label: connected ? 'Downloads connected' : 'No Downloads folder connected.' };
+      },
+      async connect() { connected = true; return { name: 'Downloads', permission: 'granted' }; },
+      async reconnect() { connected = true; return { name: 'Downloads', permission: 'granted' }; },
+      async disconnect() { connected = false; return true; },
+      async list(path = []) {
+        window.__testDownloadsListCalls.push([...path]);
+        const items = path.length
+          ? [{ name: 'nested-note.txt', kind: 'file', size: 23, modified: 1700000000000, type: 'text/plain' }]
+          : [
+              { name: 'Samples', kind: 'directory', size: 0, modified: 0 },
+              { name: 'downloads-room-source.txt', kind: 'file', size: 27, modified: 1700000000000, type: 'text/plain' },
+            ];
+        return { path: [...path], items, capped: false, directoryName: path.at(-1) || 'Downloads' };
+      },
+      async readFile(name, path = [], userGesture = false) {
+        if (!userGesture) throw new Error('test expected an explicit file selection');
+        return new File(['CURIOID Downloads Room source content'], name, { type: 'text/plain', lastModified: 1700000000000 });
+      },
+      async writeFile(blob, name, options = {}) {
+        if (options.userGesture !== true) throw new Error('test expected an explicit write gesture');
+        const entry = { name, size: blob.size, path: [...(options.path || [])] };
+        window.__testDownloadsWrites.push(entry);
+        return entry;
+      },
+      async removeFile(name) { return name.length > 0; },
+    }});
   });
   const page = await context.newPage();
   const pageErrors = [];
@@ -283,6 +317,36 @@ try {
   const restoredKeyRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
   assert.equal(restoredKeyRecord?.payload?.files?.[0]?.id, keyEntry.id);
   assert.equal(restoredKeyRecord?.payload?.returned?.length, 0);
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
+
+  // Native Downloads Room browse, preview, text copy/edit and the reverse
+  // Key Ring-to-PC path use a deterministic permission-granted test bridge.
+  await page.locator('.d98-shortcut[data-doors98-action="downloads"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-downloads-panel]')?.hidden === false);
+  assert.equal(await page.locator('[data-downloads-item="downloads-room-source.txt"]').count(), 1);
+  assert.equal(await page.evaluate(() => window.__testDownloadsListCalls.length), 1,
+    'The Downloads directory must be listed only after the user opens Downloads Room.');
+  await page.locator('[data-downloads-item="Samples"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-downloads-path]')?.textContent?.includes('Samples'));
+  assert.equal(await page.locator('[data-downloads-item="nested-note.txt"]').count(), 1);
+  await page.locator('[data-downloads-up]').click();
+  await page.waitForFunction(() => document.querySelector('[data-downloads-path]')?.textContent === 'Downloads');
+  await page.locator('[data-downloads-item="downloads-room-source.txt"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-downloads-preview] textarea')?.value.includes('Downloads Room source content'));
+  await page.locator('[data-downloads-preview] [data-downloads-action="save-edited"]').click();
+  await page.waitForFunction(() => window.__testDownloadsWrites?.some(item => item.name === 'downloads-room-source.edited.txt'));
+  await page.locator('[data-downloads-preview] [data-downloads-action="import-selected"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-key-active-list]')?.textContent?.includes('downloads-room-source.txt'));
+  const downloadsKeyRing = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  const copiedDownloadsKey = downloadsKeyRing?.payload?.files?.find(item => item.name === 'downloads-room-source.txt');
+  assert.ok(copiedDownloadsKey?.id, 'A selected PC Downloads file must be copied into the 2.1 Key Ring.');
+  await page.locator('[data-doors98-downloads-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('.d98-shortcut[data-doors98-action="keyring"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
+  await page.locator(`[data-key-id="${copiedDownloadsKey.id}"] [data-doors98-key-action="send-downloads"]`).click();
+  await page.waitForFunction(() => window.__testDownloadsWrites?.some(item => item.name === 'downloads-room-source.txt'));
+  assert.equal(await page.evaluate(() => window.__testDownloadsWrites.length), 2,
+    'Downloads Room should create one edited copy and one explicit Key Ring export.');
   await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('[data-doors98-status]')?.textContent?.includes('DESKTOP READY'));
