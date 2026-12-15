@@ -25,9 +25,12 @@ export interface PortableKeyRingState {
   readonly files: readonly PortableKeyEntry[];
   readonly returned: readonly PortableKeyEntry[];
 }
-interface AssetStore {
+interface AssetStoreOperations {
   get(contract: AppStorageContract, reference: StoredAssetReference): Promise<Blob>;
   put(contract: AppStorageContract, id: string, blob: Blob): Promise<StoredAssetReference>;
+}
+interface AssetStore extends AssetStoreOperations {
+  withExclusive<T>(contract: AppStorageContract, action: (lease: AssetStoreOperations) => Promise<T>): Promise<T>;
 }
 export interface KeyRingBackupContext {
   readonly contract: AppStorageContract;
@@ -35,7 +38,7 @@ export interface KeyRingBackupContext {
   readonly assetStore: AssetStore;
   snapshot(): { readonly record: StoredRecord | null; readonly state: PortableKeyRingState; readonly readOnly: boolean };
   validateState(value: unknown): PortableKeyRingState | null;
-  commit(state: PortableKeyRingState): Promise<boolean>;
+  commit(state: PortableKeyRingState, lockAlreadyHeld?: boolean): Promise<boolean>;
 }
 export interface KeyRingBackupController {
   dispose(): void;
@@ -213,30 +216,32 @@ export function createDoors98KeyRingBackup(
         return;
       }
 
-      const active: PortableKeyEntry[] = [];
-      const returned: PortableKeyEntry[] = [];
-      for (const entry of added) {
-        const asset = assetsById.get(entry.id);
-        if (!asset) throw new Error('A binary attachment disappeared during restore.');
-        const bytes = decodeBase64(asset.dataBase64);
-        const ownedBuffer = new ArrayBuffer(bytes.byteLength);
-        new Uint8Array(ownedBuffer).set(bytes);
-        const blob = new Blob([ownedBuffer], { type: entry.mimeType });
-        const stored = await context.assetStore.put(context.contract, entry.id, blob);
-        if (!sameAsset(entry.asset, stored)) {
-          throw new Error('Restored Key ' + entry.name + ' failed its destination SHA-256 check.');
+      await context.assetStore.withExclusive(context.contract, async lease => {
+        const active: PortableKeyEntry[] = [];
+        const returned: PortableKeyEntry[] = [];
+        for (const entry of added) {
+          const asset = assetsById.get(entry.id);
+          if (!asset) throw new Error('A binary attachment disappeared during restore.');
+          const bytes = decodeBase64(asset.dataBase64);
+          const ownedBuffer = new ArrayBuffer(bytes.byteLength);
+          new Uint8Array(ownedBuffer).set(bytes);
+          const blob = new Blob([ownedBuffer], { type: entry.mimeType });
+          const stored = await lease.put(context.contract, entry.id, blob);
+          if (!sameAsset(entry.asset, stored)) {
+            throw new Error('Restored Key ' + entry.name + ' failed its destination SHA-256 check.');
+          }
+          // Keep the original creation metadata; the content-addressed bytes were verified on write.
+          if (incomingState.returned.some(item => item.id === entry.id)) returned.push(entry);
+          else active.push(entry);
         }
-        // Keep the original creation metadata; the content-addressed bytes were verified on write.
-        if (incomingState.returned.some(item => item.id === entry.id)) returned.push(entry);
-        else active.push(entry);
-      }
-      const nextState: PortableKeyRingState = {
-        files: [...current.state.files, ...active],
-        returned: [...current.state.returned, ...returned],
-      };
-      if (!await context.commit(nextState)) {
-        throw new Error('No Key Ring metadata commit was confirmed. Existing records remain unchanged; any unreferenced new blobs can be cleaned safely later.');
-      }
+        const nextState: PortableKeyRingState = {
+          files: [...current.state.files, ...active],
+          returned: [...current.state.returned, ...returned],
+        };
+        if (!await context.commit(nextState, true)) {
+          throw new Error('No Key Ring metadata commit was confirmed. Existing records remain unchanged; any unreferenced new blobs can be cleaned safely later.');
+        }
+      });
       setStatus('RESTORE COMPLETE / ' + added.length + ' NEW KEYS / ' + added.length + ' VERIFIED BINARY ASSETS / EXISTING KEYS PRESERVED.', 'good');
     } catch (error) {
       setStatus('BACKUP RESTORE STOPPED / ' + String(error).slice(0, 240) + ' / EXISTING KEYS WERE NOT OVERWRITTEN.', 'bad');
