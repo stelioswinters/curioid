@@ -469,6 +469,22 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           </div>
           <p class="d98-native-help">Plain text only. Notes are stored locally under the Doors98 storage owner.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="sticky-notes" hidden aria-label="Sticky Notes">
+          <div class="d98-notes-label">QUICK DESKTOP NOTE
+            <label>NOTE TITLE <input type="text" data-native-sticky-title maxlength="80" placeholder="A small reminder" /></label>
+            <label>NOTE COLOR
+              <select data-native-sticky-color>
+                <option value="yellow">SUNLIGHT</option><option value="pink">ROSE</option><option value="blue">SKY</option><option value="green">MINT</option>
+              </select>
+            </label>
+            <textarea data-native-sticky-text maxlength="4000" rows="9" placeholder="Keep a short reminder here. Plain text only."></textarea>
+          </div>
+          <div class="d98-notes-actions">
+            <button type="button" data-native-sticky-action="save">SAVE NOTE</button>
+            <span data-native-sticky-status role="status" aria-live="polite">Loading saved note...</span>
+          </div>
+          <p class="d98-native-help">One quick note, stored locally under the Doors98 owner. No account, upload or sync is used.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="address" hidden aria-label="Address Book">
           <div class="d98-address-layout">
             <section class="d98-address-directory" aria-label="Saved contacts">
