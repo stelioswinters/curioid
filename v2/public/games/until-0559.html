@@ -564,6 +564,11 @@
     ];
 
     const STORAGE_KEY = "until_0559_save_v2";
+    const RECOVERY_KEY = STORAGE_KEY + "_recovery";
+    const MAX_LOOP_NUMBER = 1000000000;
+    const MAX_RECOVERY_CHARS = 256 * 1024;
+    let persistentRecoveryNotice = false;
+    let persistentSaveBlocked = false;
 
     let persistent = loadPersistent();
     let shift = createShift(persistent.loopNum);
@@ -572,20 +577,85 @@
     let pulseWaves = [];
     let tickAccum = 0;
 
-    function loadPersistent() {
+    function preservePersistentRecovery(rawText) {
+      if (typeof rawText !== "string" || rawText.length > MAX_RECOVERY_CHARS) {
+        persistentSaveBlocked = true;
+        return false;
+      }
       try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (raw && typeof raw.loopNum === "number") {
-          return {
-            loopNum: Math.max(1, raw.loopNum),
-            persistedClues: Array.isArray(raw.persistedClues) ? raw.persistedClues : []
-          };
+        if (localStorage.getItem(RECOVERY_KEY) !== null) {
+          persistentSaveBlocked = true;
+          return false;
         }
-      } catch {}
-      return { loopNum: 1, persistedClues: [] };
+        localStorage.setItem(RECOVERY_KEY, rawText);
+        return localStorage.getItem(RECOVERY_KEY) === rawText;
+      } catch {
+        persistentSaveBlocked = true;
+        return false;
+      }
+    }
+
+    function loadPersistent() {
+      let rawText;
+      try {
+        rawText = localStorage.getItem(STORAGE_KEY);
+      } catch {
+        persistentRecoveryNotice = true;
+        persistentSaveBlocked = true;
+        return { loopNum: 1, persistedClues: [] };
+      }
+      if (rawText === null) return { loopNum: 1, persistedClues: [] };
+
+      const recover = () => {
+        persistentRecoveryNotice = true;
+        preservePersistentRecovery(rawText);
+        return { loopNum: 1, persistedClues: [] };
+      };
+      if (rawText.length > MAX_RECOVERY_CHARS) return recover();
+
+      let raw;
+      try {
+        raw = JSON.parse(rawText);
+      } catch {
+        return recover();
+      }
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return recover();
+
+      const validLoopNumber = Number.isSafeInteger(raw.loopNum) &&
+        raw.loopNum >= 1 && raw.loopNum <= MAX_LOOP_NUMBER;
+      const loopNum = validLoopNumber ? raw.loopNum : 1;
+      const persistedClues = [];
+      const seen = new Set();
+      let invalid = !validLoopNumber || !Array.isArray(raw.persistedClues);
+      if (Array.isArray(raw.persistedClues)) {
+        if (raw.persistedClues.length > FIGURES.length) invalid = true;
+        for (const saved of raw.persistedClues.slice(0, FIGURES.length)) {
+          if (!saved || typeof saved !== "object" || Array.isArray(saved) || typeof saved.id !== "string") {
+            invalid = true;
+            continue;
+          }
+          const figure = FIGURES.find(item => item.id === saved.id);
+          const validSavedLoop = Number.isSafeInteger(saved.loop) && saved.loop >= 1 && saved.loop <= loopNum;
+          if (!figure || seen.has(saved.id) || !validSavedLoop) {
+            invalid = true;
+            continue;
+          }
+          seen.add(saved.id);
+          persistedClues.push({ id: figure.id, name: figure.name, clue: figure.clue, loop: saved.loop });
+          if (saved.name !== figure.name || saved.clue !== figure.clue) invalid = true;
+        }
+      }
+
+      const normalized = { loopNum, persistedClues };
+      if (invalid || JSON.stringify(raw) !== JSON.stringify(normalized)) {
+        persistentRecoveryNotice = true;
+        preservePersistentRecovery(rawText);
+      }
+      return normalized;
     }
 
     function savePersistent() {
+      if (persistentSaveBlocked) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(persistent));
       } catch {}
@@ -663,16 +733,38 @@
 
     function renderCluesTab() {
       const box = document.getElementById("tab-clues");
+      box.replaceChildren();
       if (!persistent.persistedClues.length) {
-        box.innerHTML = `<div class="entry"><div class="entry-top"><span>LOOP MEMORY EMPTY</span><span>LOOP #${shift.loopNum}</span></div>Log clues from figures on Platform Zero-they persist across every 05:59 reset.</div>`;
+        const entry = document.createElement("div");
+        entry.className = "entry";
+        const heading = document.createElement("div");
+        heading.className = "entry-top";
+        const label = document.createElement("span");
+        label.textContent = "LOOP MEMORY EMPTY";
+        const loop = document.createElement("span");
+        loop.textContent = "LOOP #" + shift.loopNum;
+        const message = document.createElement("div");
+        message.textContent = "Log clues from figures on Platform Zero-they persist across every 05:59 reset.";
+        heading.append(label, loop);
+        entry.append(heading, message);
+        box.append(entry);
         return;
       }
-      box.innerHTML = persistent.persistedClues.map(c => `
-        <div class="entry persisted">
-          <div class="entry-top"><span>${c.name}</span><span>LOOP #${c.loop}</span></div>
-          <div>${c.clue}</div>
-        </div>
-      `).join("");
+      for (const clue of persistent.persistedClues) {
+        const entry = document.createElement("div");
+        entry.className = "entry persisted";
+        const heading = document.createElement("div");
+        heading.className = "entry-top";
+        const name = document.createElement("span");
+        name.textContent = clue.name;
+        const loop = document.createElement("span");
+        loop.textContent = "LOOP #" + clue.loop;
+        const detail = document.createElement("div");
+        detail.textContent = clue.clue;
+        heading.append(name, loop);
+        entry.append(heading, detail);
+        box.append(entry);
+      }
     }
 
     function renderInsightsTab() {
@@ -969,6 +1061,14 @@
     });
 
     renderAll();
+    if (persistentRecoveryNotice) {
+      addLog(
+        persistentSaveBlocked
+          ? "Saved loop data was invalid. Safe defaults were loaded, but the original save was left untouched because a recovery copy could not be secured."
+          : "Saved loop data was validated. The original bytes were kept in the local recovery copy before safe values were used.",
+        "c-amber"
+      );
+    }
     addLog("Platform Zero active at 00:00. Log clues, ping echoes, and resolve arrivals before 05:59.");
     requestAnimationFrame(renderCanvas);
     requestAnimationFrame(tickClock);

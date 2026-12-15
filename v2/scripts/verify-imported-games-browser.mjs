@@ -86,9 +86,34 @@ try {
 
   const untilPage = await context.newPage();
   untilPage.on('pageerror', error => pageErrors.push('until-0559: ' + error.message));
+  const injectedUntilSave = JSON.stringify({
+    loopNum: 2,
+    persistedClues: [
+      {
+        id: 'echo_conductor',
+        name: '<img id="until-0559-injected" src=x onerror="window.__until0559Injected=1">',
+        clue: '<svg id="until-0559-svg-injected" onload="window.__until0559Injected=2"></svg>',
+        loop: 2
+      },
+      { id: '<img id="unknown-figure">', name: 'Unknown', clue: 'Unknown', loop: 2 }
+    ]
+  });
+  await untilPage.addInitScript(({ save }) => {
+    if (location.pathname.endsWith('/games/until-0559.html')) {
+      localStorage.setItem('until_0559_save_v2', save);
+    }
+  }, { save: injectedUntilSave });
   await untilPage.goto(base + 'apps/until-0559/', { waitUntil: 'domcontentloaded' });
   await untilPage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
   const until = untilPage.frames().find(frame => frame.url().endsWith('/games/until-0559.html'));
+  const restoredClueText = await until.locator('#tab-clues').textContent() || '';
+  assert.match(restoredClueText, /Conductor's Silhouette/);
+  assert.match(restoredClueText, /Checks a pocket watch frozen at 05:59/);
+  assert.equal(await until.locator('#tab-clues img, #tab-clues svg').count(), 0,
+    'Untrusted saved clue fields must never create markup.');
+  assert.equal(await until.evaluate(() => window.__until0559Injected || 0), 0);
+  assert.equal(await until.evaluate(() => localStorage.getItem('until_0559_save_v2_recovery')), injectedUntilSave,
+    'The original malformed save must be preserved before safe normalization.');
   await until.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
     document.dispatchEvent(new Event('visibilitychange'));
@@ -105,7 +130,10 @@ try {
   assert.ok(await until.locator('#stationCanvas').getAttribute('aria-label'));
   await until.locator('#btnLog').click();
   const loopSave = await until.evaluate(() => JSON.parse(localStorage.getItem('until_0559_save_v2') || '{}'));
-  assert.equal(loopSave.persistedClues?.length, 1, 'Until 05:59 did not save its persistent loop clue.');
+  assert.equal(loopSave.persistedClues?.length, 2, 'Until 05:59 should preserve the known clue and save the current one.');
+  assert.ok(loopSave.persistedClues.some(clue => clue.id === 'martha'));
+  assert.ok(loopSave.persistedClues.some(clue => clue.id === 'echo_conductor'));
+  assert.ok(loopSave.persistedClues.every(clue => !String(clue.name).includes('<') && !String(clue.clue).includes('<')));
   assert.equal((await until.locator('#btnPause').textContent())?.trim(), 'RESUME');
   await untilPage.close();
 
