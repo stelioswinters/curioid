@@ -284,6 +284,11 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
     setStatus('CHECKING LOCAL INPUTS AND PREPARING AN ISOLATED GUEST…');
     try {
       pendingBoot = await readBootPayload();
+      if (disposed || !opened) {
+        pendingBoot = null;
+        updateControls();
+        return;
+      }
       token = randomFrameToken();
       const url = new URL(frameSource, window.location.href);
       if (url.origin !== window.location.origin) throw new Error('The Virtual PC frame must remain on this CURIOID origin.');
