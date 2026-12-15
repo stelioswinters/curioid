@@ -477,6 +477,7 @@ export function createRoomRemembersModule(storage: AppStorage): ExperienceModule
         savedRevision = revision;
         migrationPending = false;
         migrationPanel.hidden = true;
+        startButton.disabled = false;
         migrationImportButton.disabled = false;
         migrationFreshButton.disabled = false;
         if (game) game.setBest(nextPayload.best);

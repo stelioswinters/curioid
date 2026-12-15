@@ -105,6 +105,8 @@ assert.ok(!experienceSource.includes('copied into the new local record'),
   'The Room Remembers must not silently copy legacy data without owner approval.');
 assert.ok(experienceSource.includes('migrationPreview.destinationSnapshot'),
   'The Room Remembers must preserve a valid profile created by another tab before presenting migration choices.');
+assert.ok(experienceSource.includes('startButton.disabled = false'),
+  'The Room Remembers must re-enable gameplay after a successful import or fresh-profile choice.');
 assert.ok(pageSource.includes('data-room-migration-import') && pageSource.includes('data-room-migration-fresh'),
   'The Room Remembers must offer explicit import and start-fresh choices.');
 

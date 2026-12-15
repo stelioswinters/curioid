@@ -185,6 +185,8 @@ try {
     return rows.filter(row => row.ownerAppId === 'room-remembers' && row.namespace === 'room-remembers/workspace');
   });
   assert.equal(freshRecords.find(row => row.id === 'profile')?.payload.best, 0);
+  assert.equal(await freshPage.getByRole('button', { name: 'Start / restart' }).isEnabled(), true,
+    'Choosing a fresh profile must re-enable gameplay.');
   assert.equal(freshRecords.some(row => row.id.startsWith('migration-safety-')), false,
     'Start fresh must not persist a legacy-import safety record.');
   await context.close();
