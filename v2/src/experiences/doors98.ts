@@ -7,6 +7,7 @@ import type { AppStorageContract, JsonValue, StoredAssetReference } from '../lib
 import { OpfsBinaryAssetStore } from '../lib/storage/opfs-assets.ts';
 import { getDownloadsBridge } from '../lib/storage/downloads-bridge.ts';
 import { createDoors98DownloadsRoom } from './doors98-downloads-room.ts';
+import { createDoors98LegacyMigration, type LegacyKeyImportMetadata } from './doors98-legacy-migration.ts';
 
 export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'dead-interface',
@@ -412,7 +413,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           return false;
         }
       };
-      const importKeyFiles = async (supplied?: readonly File[]): Promise<boolean> => {
+      const importKeyFiles = async (
+        supplied?: readonly File[],
+        legacyMetadata: readonly LegacyKeyImportMetadata[] = [],
+      ): Promise<boolean> => {
         const selected = supplied ? Array.from(supplied) : Array.from(keyImport.files || []);
         if (!supplied) keyImport.value = '';
         if (!selected.length) return false;
@@ -424,49 +428,76 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           setKeyStatus('CHOOSE NO MORE THAN 50 FILES AT A TIME / NOTHING WAS IMPORTED.', 'bad');
           return false;
         }
+        if (legacyMetadata.length && legacyMetadata.length !== selected.length) {
+          setKeyStatus('LEGACY IMPORT METADATA DID NOT MATCH THE SELECTED SOURCE RECORDS. NO FILES WERE IMPORTED.', 'bad');
+          return false;
+        }
         const allItems = [...keyRingState.files, ...keyRingState.returned];
+        const existingIds = new Set(allItems.map(item => item.id));
+        const incomingIds = new Set<string>();
+        const stagedFiles = selected.map((file, index) => ({ file, metadata: legacyMetadata[index] }))
+          .filter(item => !item.metadata || !existingIds.has(item.metadata.id));
+        if (!stagedFiles.length) {
+          setKeyStatus('ALL SELECTED LEGACY KEYS ARE ALREADY PRESENT / NO DUPLICATES CREATED.', 'good');
+          return true;
+        }
+        for (const { metadata } of stagedFiles) {
+          if (!metadata) continue;
+          if (!KEY_FILE_ID.test(metadata.id) || incomingIds.has(metadata.id) ||
+              !(doors98ProgramsData.rooms.some(room => room.id === metadata.roomId) ||
+                PERSONAL_KEY_ROOM_ID.test(metadata.roomId))) {
+            setKeyStatus('A LEGACY KEY ID OR ROOM ASSIGNMENT FAILED VALIDATION. NOTHING WAS IMPORTED.', 'bad');
+            return false;
+          }
+          incomingIds.add(metadata.id);
+        }
         const existingBytes = allItems.reduce((sum, item) => sum + item.sizeBytes, 0);
-        const stagedFiles: File[] = [];
         let batchBytes = 0;
-        for (const file of selected) {
+        for (const { file } of stagedFiles) {
           const textFile = isTextKey(file.type, file.name);
           if (!file.name.trim() || !Number.isSafeInteger(file.size) || file.size < 0 ||
               file.size > MAX_KEY_BYTES || (textFile && file.size > MAX_TEXT_KEY_BYTES)) {
-            setKeyStatus(`“${file.name.slice(0, 70)}” is invalid or exceeds its per-file safety limit. Nothing was imported.`, 'bad');
+            setKeyStatus('“' + file.name.slice(0, 70) + '” is invalid or exceeds its per-file safety limit. Nothing was imported.', 'bad');
             return false;
           }
           batchBytes += file.size;
           if (!Number.isSafeInteger(batchBytes) || existingBytes + batchBytes > MAX_CDRIVE_BYTES ||
-              allItems.length + stagedFiles.length + 1 > MAX_CDRIVE_ITEMS) {
+              allItems.length + stagedFiles.length > MAX_CDRIVE_ITEMS) {
             setKeyStatus('C: QUOTA EXCEEDED / THE ENTIRE SELECTED BATCH WAS REJECTED.', 'bad');
             return false;
           }
-          stagedFiles.push(file);
         }
         keyImportBusy = true;
         renderKeyRing();
-        const stagedEntries: KeyRingFile[] = [];
+        const stagedActive: KeyRingFile[] = [];
+        const stagedReturned: KeyRingFile[] = [];
         try {
-          for (const file of stagedFiles) {
+          for (const { file, metadata } of stagedFiles) {
             const cleanName = file.name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\\/:*?"<>|]/g, '-').replace(/[. ]+$/g, '').trim().slice(0, 100) || 'UNTITLED.KEY';
-            const id = `key-${globalThis.crypto.randomUUID().replace(/-/g, '')}`;
+            const id = metadata?.id || 'key-' + globalThis.crypto.randomUUID().replace(/-/g, '');
             const mimeType = file.type || 'application/octet-stream';
             const asset = await doors98AssetStore.put(DOORS98_ASSET_CONTRACT, id, new Blob([file], { type: mimeType }));
             const now = new Date().toISOString();
-            stagedEntries.push({ id, name: cleanName, roomId: keyRoom.value, mimeType, sizeBytes: file.size, createdAt: now, updatedAt: now, asset });
+            const entry: KeyRingFile = {
+              id, name: cleanName, roomId: metadata?.roomId || keyRoom.value,
+              mimeType, sizeBytes: file.size, createdAt: now, updatedAt: now, asset,
+            };
+            if (metadata?.returned) stagedReturned.push(entry);
+            else stagedActive.push(entry);
           }
           const nextState: KeyRingState = {
-            files: [...keyRingState.files, ...stagedEntries],
-            returned: keyRingState.returned,
+            files: [...keyRingState.files, ...stagedActive],
+            returned: [...keyRingState.returned, ...stagedReturned],
           };
           if (!await persistKeyRing(nextState)) {
             setKeyStatus('The selected batch bytes were verified in OPFS, but its single directory commit could not be confirmed. Existing keys were preserved; unreferenced assets may remain for future safe cleanup.', 'bad');
             return false;
           }
-          setKeyStatus(`${stagedEntries.length} FILE${stagedEntries.length === 1 ? '' : 'S'} IMPORTED / SHA-256 VERIFIED / SAVED IN C: MEMORY.`, 'good');
+          setKeyStatus(stagedFiles.length + ' FILE' + (stagedFiles.length === 1 ? '' : 'S') +
+            ' IMPORTED / SHA-256 VERIFIED / ' + stagedReturned.length + ' PRESERVED IN KEY RETURN.', 'good');
           return true;
         } catch (error) {
-          setKeyStatus(`IMPORT FAILED / ${String(error).slice(0, 160)}. NO KEY DIRECTORY CHANGES WERE COMMITTED.`, 'bad');
+          setKeyStatus('IMPORT FAILED / ' + String(error).slice(0, 160) + '. NO KEY DIRECTORY CHANGES WERE COMMITTED.', 'bad');
           return false;
         } finally {
           keyImportBusy = false;
@@ -523,6 +554,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const downloadsRoom = createDoors98DownloadsRoom(root, downloadsBridge, async files => {
         if (!await importKeyFiles(files)) throw new Error('The files were not committed to Key Ring. Review the Key Ring status for details.');
       });
+      const legacyMigration = createDoors98LegacyMigration(root, async (files, metadata) =>
+        importKeyFiles(files, metadata),
+      );
       const openKeyRing = async () => {
         if (windowOpen) await closeSandbox();
         homePanels.forEach(panel => { panel.hidden = true; });
@@ -884,6 +918,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           programGroup.removeEventListener('change', onProgramFilter);
           programRoom.removeEventListener('change', onProgramFilter);
           keyImport.removeEventListener('change', onKeyImportChange);
+          legacyMigration.dispose();
           downloadsRoom.dispose();
           await childSession?.dispose();
           childSession = undefined;
