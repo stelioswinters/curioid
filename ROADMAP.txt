@@ -59,8 +59,11 @@ REMAINING WORK — DO THESE IN ORDER
        duration. The bounded EBML patch updates/adds Info/Duration and tests
        finite Segment plus 8-byte unknown-size Segment layouts.
    [ ] Finish remaining Espen Pro editor/media/export feature parity against
-       the protected original source. External third-party WebM files that
-       lack duration metadata still need a user-safe import/recovery path.
+       the protected original source.
+       [ ] Third-party WebM files whose duration metadata is unavailable now
+           require an explicit 0.25-3600 second timeline value. Cancel or invalid
+           input skips the file; the source Blob is never rewritten. Focused
+           browser acceptance and exact-head CI are pending.
        Keep the 2.1 route `apps/espen-pro/` and legacy `espen-pro.html`.
    [ ] Doors98/Sandbox: complete legacy program-library parity, room/key
        behavior, Downloads integration and v86 Virtual PC parity. Sandbox
@@ -90,10 +93,11 @@ REMAINING WORK — DO THESE IN ORDER
            confirmed clear, explicit PNG export and close/reopen recovery.
            Its Chromium journey and both exact-head workflows passed all 76
            steps on candidate head af76326.
-       [ ] Bind each legacy C: import to its read-only preview using bounded
+       [x] Bind each legacy C: import to its read-only preview using bounded
            source fingerprints; reject same-size content or metadata changes
-           before the Key Ring commit. Focused Chromium and exact-head CI
-           acceptance for this batch is pending.
+           before the Key Ring commit. The same-size mutation regression passed
+           all 76 PR workflow steps on exact head 9db1c8a; push verification is
+           running independently.
        [ ] Implement and accept each remaining retained program's native 2.1
            behavior and launch path, preserving its original data owner and
            fallback.

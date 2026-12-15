@@ -1328,7 +1328,7 @@ const ENGINE = window.EspenProEngine;
     async function importMediaFiles(files) {
       const chosen=[...files];if(!chosen.length)return;
       if(state.exporting){setStatus('Wait for the current video export to finish before importing more media.');return;}
-      let cursor=state.currentTime,added=0;
+      let cursor=state.currentTime,added=0,manuallyTimedWebm=0;
       for(const file of chosen) {
         if(state.clips.length>=256){setStatus('A project can contain up to 256 clips. Remove an item before importing more.');break;}
         if(cursor>=3600){setStatus('The timeline is limited to 60 minutes. Remove later clips or start a new project.');break;}
@@ -1346,7 +1346,25 @@ const ENGINE = window.EspenProEngine;
             element=document.createElement(file.type.startsWith('audio/')?'audio':'video');element.preload='metadata';element.playsInline=true;element.muted=false;
             const loaded=new Promise((resolve,reject)=>{element.onloadedmetadata=resolve;element.onerror=()=>reject(new Error('media metadata could not be read'));});
             element.src=url;await loaded;
-            duration=Number.isFinite(element.duration)&&element.duration>0?element.duration:10;
+            const decodedDuration=Number(element.duration);
+            const isWebm=/^(?:video|audio)\/webm(?:;|$)/i.test(file.type||'')||/\.webm$/i.test(file.name||'');
+            if(Number.isFinite(decodedDuration)&&decodedDuration>0) {
+              duration=decodedDuration;
+            } else if(isWebm) {
+              const confirmed=window.prompt(
+                file.name+': the browser could not determine this WebM duration. Enter a timeline length in seconds (0.25-3600). Cancel to skip this file. The original media bytes will remain unchanged.',
+                '',
+              );
+              if(confirmed===null) throw new Error('Import cancelled; the original WebM file was preserved unchanged.');
+              const requestedDuration=Number(confirmed.trim());
+              if(!Number.isFinite(requestedDuration)||requestedDuration<0.25||requestedDuration>3600) {
+                throw new Error('Enter a duration between 0.25 and 3600 seconds. The original WebM file was preserved unchanged.');
+              }
+              duration=requestedDuration;
+              manuallyTimedWebm++;
+            } else {
+              throw new Error('The browser could not determine this media duration. The file was not imported or modified.');
+            }
             track=file.type.startsWith('audio/')?'audio':'media';kind=track==='audio'?'audio':'video';
           }
           duration=clamp(duration,.25,3600);
@@ -1356,7 +1374,13 @@ const ENGINE = window.EspenProEngine;
           historyCheckpoint();state.clips.push(clip);state.ownedBlobUrls.add(url);cursor+=duration;state.duration=Math.max(state.duration,clip.end);state.selectedId=clip.id;added++;
         } catch(error) { URL.revokeObjectURL(url);setStatus(`${file.name}: ${error.message}.`); }
       }
-      if(added){syncUI();setStatus(`Imported ${added} media item(s) locally. Drag clips to arrange, trim their edges, then add a motion preset.`);}
+      if(added){
+        syncUI();
+        const durationNote=manuallyTimedWebm
+          ? ` ${manuallyTimedWebm} WebM file(s) used a manually confirmed timeline length. The original source bytes remain unchanged.`
+          : ' Drag clips to arrange, trim their edges, then add a motion preset.';
+        setStatus(`Imported ${added} media item(s) locally.${durationNote}`);
+      }
     }
     $('importBtn').onclick=()=>$('fileInput').click();
     $('fileInput').onchange=e=>{void importMediaFiles(e.target.files);e.target.value='';};
