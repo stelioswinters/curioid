@@ -121,7 +121,6 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
   let paused = false;
   let handshakeTimer: number | undefined;
   let nextOperationId = 0;
-  let lastOperation: 'save' | 'screenshot' | null = null;
 
   const setStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
     status.textContent = message;
@@ -156,7 +155,6 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
     pendingBoot = null;
     running = false;
     paused = false;
-    lastOperation = null;
     frameSlot.hidden = true;
     updateControls();
   };
@@ -199,7 +197,6 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
     if (message.type === 'state' && message.buffer instanceof ArrayBuffer) {
       saveLocalDownload(message.buffer, 'CURIOID-DOORS98-VIRTUAL-PC-STATE-' + new Date().toISOString().slice(0, 10) + '.bin', 'application/octet-stream');
       setStatus('VM SNAPSHOT SAVED / KEEP THIS FILE TO RESTORE THE LOCAL GUEST.', 'good');
-      lastOperation = null;
       return;
     }
     if (message.type === 'screenshot' && message.buffer instanceof ArrayBuffer) {
@@ -233,6 +230,9 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
         !['none', 'cdrom', 'floppy'].includes(selectedExtraType) ||
         ![64, 128, 256].includes(memoryMiB)) {
       throw new Error('Choose a supported boot device, extra device and memory size.');
+    }
+    if (selectedExtraType !== 'none' && selectedExtraType === selectedBootType) {
+      throw new Error('The extra device must be a different device type from the primary boot device.');
     }
     const bootLimit = selectedBootType === 'floppy' ? V86_LIMITS.floppy : V86_LIMITS.boot;
     const extraLimit = selectedExtraType === 'floppy' ? V86_LIMITS.floppy : V86_LIMITS.extra;
@@ -294,8 +294,10 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
       frameSlot.hidden = false;
       window.addEventListener('message', onFrameReady);
       handshakeTimer = window.setTimeout(() => {
-        if (!port) setStatus('GUEST CHANNEL TIMEOUT / CHECK THE LOCAL FRAME ASSET AND RELOAD DOORS98.', 'bad');
-        startButton.disabled = false;
+        if (!port) {
+          removeFrame();
+          setStatus('GUEST CHANNEL TIMEOUT / CHECK THE LOCAL FRAME ASSET AND RELOAD DOORS98.', 'bad');
+        }
       }, 20000);
       setStatus('WAITING FOR THE OPAQUE-ORIGIN GUEST CHANNEL…');
     } catch (error) {
@@ -308,7 +310,6 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
   const sendCommand = (type: string) => {
     if (!port) return;
     const operationId = String(++nextOperationId);
-    if (type === 'save' || type === 'screenshot') lastOperation = type;
     port.postMessage({ type, token, operationId });
   };
 
