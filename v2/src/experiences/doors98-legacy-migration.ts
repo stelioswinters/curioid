@@ -267,7 +267,7 @@ export function createDoors98LegacyMigration(
         }
         found.push(candidate);
       }
-      if (disposed) return;
+      if (disposed) return { discovered: keys.length, eligible: 0, excluded, totalBytes: 0 };
       candidates = found;
       render();
       setStatus(
