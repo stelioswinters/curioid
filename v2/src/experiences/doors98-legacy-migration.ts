@@ -344,9 +344,9 @@ export function createDoors98LegacyMigration(
       if (!await importKeys(files, metadata)) {
         throw new Error('The new Key Ring did not confirm the entire import. The legacy source remains unchanged; inspect the Key Ring status before retrying.');
       }
-      setStatus('IMPORTED ' + files.length + ' LEGACY KEY(S) / SHA-256 VERIFIED DESTINATION / ORIGINAL C: RECORDS LEFT UNCHANGED.', 'good');
       setBusy(false);
       await inspect();
+      setStatus('RECONCILED ' + files.length + ' SELECTED LEGACY KEY(S) / ALREADY-IMPORTED KEYS ARE SKIPPED / ORIGINAL C: RECORDS LEFT UNCHANGED.', 'good');
     } catch (error) {
       setStatus('LEGACY IMPORT STOPPED / ' + String(error).slice(0, 220) + ' / SOURCE RECORDS WERE NOT CHANGED.', 'bad');
     } finally {
