@@ -3,6 +3,13 @@ import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 import {
+  executeOwnerMigration,
+  previewOwnerMigration,
+  type OwnerMigrationPlan,
+  type OwnerMigrationPreview,
+  type OwnerMigrationSafetySnapshot,
+} from '../lib/storage/migration-preflight.ts';
+import {
   randomSeed, sanitizeFaceConfig, sanitizeFaceLabel, makeFace, specimenName,
   faceSummary, FACE_ENUMS, FACE_DEFAULTS,
 } from './face-machine-engine.js';
@@ -175,6 +182,76 @@ function validPayload(value: unknown): FacePayload | null {
   return { format: 'curioid-face-machine', version: 1, specimens, settings, migrationSource: raw.migrationSource };
 }
 
+function faceLegacySnapshot(specimensRaw: string | null, settingsRaw: string | null): JsonValue {
+  return {
+    keys: [SPECIMENS_KEY, SETTINGS_KEY],
+    specimensRaw,
+    settingsRaw,
+  };
+}
+function createFaceMachineMigrationPlan(storage: AppStorage): OwnerMigrationPlan {
+  return {
+    ownerAppId: FACE_MACHINE_MANIFEST.storage.owner,
+    sourceId: `localStorage:${SPECIMENS_KEY}+${SETTINGS_KEY}`,
+    sourceSchemaVersion: 1,
+    destination: storage,
+    destinationRecordId: 'workspace',
+    transformId: 'face-machine-specimens-settings.v1-to-workspace.v1',
+    transform(sourceSnapshot: JsonValue): JsonValue {
+      if (!sourceSnapshot || typeof sourceSnapshot !== 'object' || Array.isArray(sourceSnapshot)) {
+        throw new TypeError('Face Machine legacy snapshot must be an exact two-key record.');
+      }
+      const source = sourceSnapshot as { [key: string]: JsonValue };
+      if (!Array.isArray(source.keys) || source.keys.length !== 2 ||
+          source.keys[0] !== SPECIMENS_KEY || source.keys[1] !== SETTINGS_KEY ||
+          (source.specimensRaw !== null && typeof source.specimensRaw !== 'string') ||
+          (source.settingsRaw !== null && typeof source.settingsRaw !== 'string')) {
+        throw new Error('Face Machine legacy snapshot does not match the declared source keys.');
+      }
+      const specimens = cleanSpecimens(source.specimensRaw);
+      if (specimens === null) throw new Error('Legacy Face Machine specimens failed validation.');
+      if (source.specimensRaw === null && source.settingsRaw === null) {
+        throw new Error('There is no Face Machine legacy data to import.');
+      }
+      const settings = source.settingsRaw === null
+        ? (() => {
+          const specimen = sanitizeFaceConfig(specimens[0] ?? {
+            seed: 1, mood: 'random', anatomy: 'random', eyeStyle: 'random',
+            mouthStyle: 'random', structure: 'mixed', weirdness: 100, number: 1, edits: [],
+          })!;
+          return {
+            specimen,
+            mood: specimen.mood,
+            anatomy: specimen.anatomy,
+            weirdness: specimen.weirdness,
+            eyeStyle: specimen.eyeStyle,
+            mouthStyle: specimen.mouthStyle,
+            eyeBehavior: 'natural',
+            structure: specimen.structure,
+            motionPaused: false,
+          };
+        })()
+        : cleanSettings(source.settingsRaw);
+      if (settings === null) throw new Error('Legacy Face Machine settings failed validation.');
+      const payload: FacePayload = {
+        format: 'curioid-face-machine',
+        version: 1,
+        specimens,
+        settings,
+        migrationSource: 'legacy-read-only-migration-v1',
+      };
+      if (!validPayload(payload)) throw new Error('The Face Machine transform did not produce a valid workspace.');
+      return JSON.parse(JSON.stringify(payload)) as JsonValue;
+    },
+    validate(destinationPayload: JsonValue): void {
+      const loaded = validPayload(destinationPayload);
+      if (!loaded || loaded.migrationSource !== 'legacy-read-only-migration-v1') {
+        throw new Error('The Face Machine migration produced an invalid workspace.');
+      }
+    },
+  };
+}
+
 function editTransform(edit: FaceEdit, originX: number, originY: number): string {
   const sx = (edit.sx || 1) * (edit.flipX ? -1 : 1);
   const sy = edit.sy || 1;
@@ -202,6 +279,12 @@ export function createFaceMachineModule(storage: AppStorage): ExperienceModule {
       const seedOutput = need<HTMLElement>('[data-face-seed]');
       const readOnlyPanel = need<HTMLElement>('[data-face-recovery]');
       const readOnlyMessage = need<HTMLElement>('[data-face-recovery-message]');
+      const migrationPanel = need<HTMLElement>('[data-face-migration]');
+      const migrationMessage = need<HTMLElement>('[data-face-migration-message]');
+      const migrationImportButton = need<HTMLButtonElement>('[data-face-migration-import]');
+      const migrationFreshButton = need<HTMLButtonElement>('[data-face-migration-fresh]');
+      const faceLayout = need<HTMLElement>('.face-layout');
+      const faceDrawer = need<HTMLElement>('.face-drawer');
       const editPanel = need<HTMLElement>('[data-face-editor]');
       const editToggle = need<HTMLButtonElement>('[data-face-action="sculpt"]');
       const partSelect = need<HTMLSelectElement>('[data-face-part]');
@@ -216,6 +299,9 @@ export function createFaceMachineModule(storage: AppStorage): ExperienceModule {
       let storedRecord: StoredRecord | null = null;
       let readOnly = false;
       let recoveryRaw: string | null = null;
+      let migrationPending = false;
+      let migrationPlan: OwnerMigrationPlan | null = null;
+      let migrationPreview: OwnerMigrationPreview | null = null;
       let disposed = false;
       let selectedKey = 'eye-0';
       let editorEnabled = false;
@@ -267,7 +353,7 @@ export function createFaceMachineModule(storage: AppStorage): ExperienceModule {
         migrationSource: payload.migrationSource,
       });
       const persist = (): Promise<boolean> => {
-        if (readOnly || disposed) return Promise.resolve(false);
+        if (readOnly || disposed || migrationPending) return Promise.resolve(false);
         const nextPayload = buildPayload();
         saveQueue = saveQueue.then(async () => {
           if (readOnly || disposed) return false;
@@ -291,6 +377,11 @@ export function createFaceMachineModule(storage: AppStorage): ExperienceModule {
       };
       const setReadOnly = (message: string, raw: string | null) => {
         readOnly = true;
+        migrationPending = false;
+        delete root.dataset.faceMigrationPending;
+        faceLayout.inert = false;
+        faceDrawer.inert = false;
+        migrationPanel.hidden = true;
         recoveryRaw = raw;
         readOnlyPanel.hidden = false;
         readOnlyMessage.textContent = message;
@@ -299,6 +390,13 @@ export function createFaceMachineModule(storage: AppStorage): ExperienceModule {
         syncHistory();
       };
 
+      const readFaceLegacySnapshot = (): { readonly specimensRaw: string | null; readonly settingsRaw: string | null } => {
+        const legacy = readLegacyLocalStorageKeys(window.localStorage, [SPECIMENS_KEY, SETTINGS_KEY]);
+        return {
+          specimensRaw: legacy.find(item => item.key === SPECIMENS_KEY)?.value ?? null,
+          settingsRaw: legacy.find(item => item.key === SETTINGS_KEY)?.value ?? null,
+        };
+      };
       try {
         storedRecord = await storage.getRecord('workspace');
         if (storedRecord) {
@@ -310,13 +408,11 @@ export function createFaceMachineModule(storage: AppStorage): ExperienceModule {
             setStatus('Your Face Machine workspace is ready.', 'good');
           }
         } else {
-          const legacy = readLegacyLocalStorageKeys(window.localStorage, [SPECIMENS_KEY, SETTINGS_KEY]);
-          const rawSpecimens = legacy.find(item => item.key === SPECIMENS_KEY)?.value ?? null;
-          const rawSettings = legacy.find(item => item.key === SETTINGS_KEY)?.value ?? null;
-          const specimens = cleanSpecimens(rawSpecimens);
-          const migratedSettings = cleanSettings(rawSettings);
+          const { specimensRaw, settingsRaw } = readFaceLegacySnapshot();
+          const specimens = cleanSpecimens(specimensRaw);
+          const migratedSettings = cleanSettings(settingsRaw);
           if (specimens === null || migratedSettings === null) {
-            const raw = JSON.stringify({ specimens: rawSpecimens, settings: rawSettings });
+            const raw = JSON.stringify({ specimens: specimensRaw, settings: settingsRaw });
             setReadOnly('Legacy Face Machine data could not be validated. The original browser records are untouched. Save a recovery copy to continue safely.', raw);
           } else {
             payload = {
@@ -324,18 +420,32 @@ export function createFaceMachineModule(storage: AppStorage): ExperienceModule {
               version: 1,
               specimens,
               settings: migratedSettings,
-              migrationSource: rawSpecimens !== null || rawSettings !== null ? 'legacy-read-only-migration-v1' : 'new-local-session',
+              migrationSource: specimensRaw !== null || settingsRaw !== null ? 'legacy-read-only-migration-v1' : 'new-local-session',
             };
-            if (rawSpecimens !== null || rawSettings !== null) {
-              const migrated = await storage.compareAndPut('workspace', null, payload as unknown as JsonValue);
-              if (!migrated) {
-                storedRecord = await storage.getRecord('workspace');
-                const concurrent = storedRecord ? validPayload(storedRecord.payload) : null;
-                if (concurrent) payload = concurrent;
-                else setReadOnly('The workspace changed during first-use migration. The original records remain untouched.', JSON.stringify({ specimens: rawSpecimens, settings: rawSettings }));
+            if (specimensRaw !== null || settingsRaw !== null) {
+              migrationPlan = createFaceMachineMigrationPlan(storage);
+              migrationPreview = await previewOwnerMigration(migrationPlan, faceLegacySnapshot(specimensRaw, settingsRaw));
+              const concurrentRecord = migrationPreview.destinationSnapshot;
+              if (concurrentRecord) {
+                const concurrent = validPayload(concurrentRecord.payload);
+                if (concurrent) {
+                  storedRecord = concurrentRecord;
+                  payload = concurrent;
+                  migrationPlan = null;
+                  migrationPreview = null;
+                  setStatus('A workspace created in another tab was preserved and loaded. The original specimens and settings remain untouched.', 'good');
+                } else {
+                  setReadOnly('A workspace created in another tab is invalid. Its contents were preserved and no replacement was attempted.',
+                    JSON.stringify(concurrentRecord.payload));
+                }
               } else {
-                storedRecord = migrated;
-                setStatus('Your existing specimens and settings were copied into the 2.0 workspace. Legacy records remain untouched.', 'good');
+                migrationPending = true;
+                root.dataset.faceMigrationPending = 'true';
+                faceLayout.inert = true;
+                faceDrawer.inert = true;
+                migrationMessage.textContent = 'Previous specimens or settings were found. Choose whether to import both original records into this workspace or start fresh. The originals will remain unchanged, and an owner-scoped rollback copy will be saved before import.';
+                migrationPanel.hidden = false;
+                setStatus('Previous Face Machine data found. Review the import choice before editing.', 'good');
               }
             } else {
               setStatus('A new local specimen workspace is ready.', 'good');
@@ -523,6 +633,132 @@ export function createFaceMachineModule(storage: AppStorage): ExperienceModule {
         };
         image.src = url;
       };
+      const readFaceLegacySnapshotJson = (): JsonValue => {
+        const { specimensRaw, settingsRaw } = readFaceLegacySnapshot();
+        return faceLegacySnapshot(specimensRaw, settingsRaw);
+      };
+      const saveMigrationSafetySnapshot = async (snapshot: OwnerMigrationSafetySnapshot): Promise<void> => {
+        const id = `migration-safety-${snapshot.sourceSnapshotSha256.slice(0, 12)}-${snapshot.destinationPayloadSha256.slice(0, 12)}`;
+        const json = JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+        const matches = (value: JsonValue): boolean => {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+          const saved = value as { [key: string]: JsonValue };
+          return saved.format === snapshot.format &&
+            saved.formatVersion === snapshot.formatVersion &&
+            saved.ownerAppId === snapshot.ownerAppId &&
+            saved.destinationNamespace === snapshot.destinationNamespace &&
+            saved.destinationRecordId === snapshot.destinationRecordId &&
+            saved.sourceSnapshotSha256 === snapshot.sourceSnapshotSha256 &&
+            saved.destinationPayloadSha256 === snapshot.destinationPayloadSha256 &&
+            JSON.stringify(saved.sourceSnapshot) === JSON.stringify(snapshot.sourceSnapshot) &&
+            JSON.stringify(saved.previousDestinationRecord) === JSON.stringify(snapshot.previousDestinationRecord);
+        };
+        const inserted = await storage.compareAndPut(id, null, json);
+        if (!inserted) {
+          const existing = await storage.getRecord(id);
+          if (!existing || !matches(existing.payload)) {
+            throw new Error('The Face Machine safety snapshot already exists with different source or destination content.');
+          }
+        }
+        const readBack = await storage.getRecord(id);
+        if (!readBack ||
+            readBack.ownerAppId !== FACE_MACHINE_MANIFEST.storage.owner ||
+            readBack.namespace !== FACE_MACHINE_MANIFEST.storage.namespace ||
+            readBack.schemaVersion !== FACE_MACHINE_MANIFEST.storage.schemaVersion ||
+            !matches(readBack.payload)) {
+          throw new Error('The Face Machine safety snapshot failed owner/schema/payload read-back.');
+        }
+      };
+      const finishFaceSelection = (nextRecord: StoredRecord, nextPayload: FacePayload, message: string): void => {
+        storedRecord = nextRecord;
+        payload = nextPayload;
+        migrationPending = false;
+        delete root.dataset.faceMigrationPending;
+        migrationPanel.hidden = true;
+        faceLayout.inert = false;
+        faceDrawer.inert = false;
+        editHistory = [];
+        editRedo = [];
+        selectedKey = 'eye-0';
+        syncControls();
+        renderFace();
+        renderArchive();
+        syncHistory();
+        setStatus(message, 'good');
+      };
+      const importLegacyFaceData = async (): Promise<void> => {
+        if (disposed || !migrationPending || !migrationPlan || !migrationPreview) return;
+        migrationImportButton.disabled = true;
+        migrationFreshButton.disabled = true;
+        setStatus('Checking both original records and saving a recovery snapshot...', 'normal');
+        try {
+          const result = await executeOwnerMigration(migrationPlan, migrationPreview, {
+            approved: true,
+            readSourceSnapshot: async () => readFaceLegacySnapshotJson(),
+            persistSafetySnapshot: saveMigrationSafetySnapshot,
+          });
+          const imported = validPayload(result.record.payload);
+          if (!imported || imported.migrationSource !== 'legacy-read-only-migration-v1') {
+            throw new Error('The imported Face Machine workspace failed its app-specific validator.');
+          }
+          finishFaceSelection(
+            result.record,
+            imported,
+            'Previous specimens and settings imported and verified. A same-owner rollback copy was saved; both original keys are unchanged.',
+          );
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Unknown migration error.';
+          const stalePreview = /source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
+          if (stalePreview) {
+            migrationImportButton.disabled = true;
+            migrationFreshButton.disabled = false;
+            setStatus('The original specimens/settings or new workspace changed after review. Reload to review current data; nothing was overwritten.', 'bad');
+          } else {
+            migrationImportButton.disabled = false;
+            migrationFreshButton.disabled = false;
+            setStatus('Import did not complete. Both original records were left untouched. You can retry or start fresh. ' + message, 'bad');
+          }
+          console.error('[CURIOID] Face Machine migration:', error);
+        }
+      };
+      const startFreshFaceWorkspace = async (): Promise<void> => {
+        if (disposed || !migrationPending) return;
+        migrationImportButton.disabled = true;
+        migrationFreshButton.disabled = true;
+        try {
+          const fresh: FacePayload = {
+            format: 'curioid-face-machine',
+            version: 1,
+            specimens: [],
+            settings: cleanSettings(null)!,
+            migrationSource: 'new-local-session',
+          };
+          const created = await storage.compareAndPut('workspace', null, fresh as unknown as JsonValue);
+          if (created) {
+            finishFaceSelection(created, fresh, 'A fresh Face Machine workspace is ready. Both original records remain untouched.');
+            return;
+          }
+          const existing = await storage.getRecord('workspace');
+          if (existing) {
+            const concurrent = validPayload(existing.payload);
+            if (concurrent) {
+              finishFaceSelection(existing, concurrent, 'A workspace created in another tab was preserved and loaded.');
+            } else {
+              setReadOnly('A workspace created in another tab is invalid. Its contents were preserved and no replacement was attempted.',
+                JSON.stringify(existing.payload));
+            }
+          } else {
+            throw new Error('The Face Machine destination changed during first-use setup. Reload to review current data.');
+          }
+        } catch (error) {
+          migrationImportButton.disabled = false;
+          migrationFreshButton.disabled = false;
+          setStatus('A fresh workspace could not be created. Your previous specimens/settings remain untouched. ' + (error instanceof Error ? error.message : 'Unknown storage error.'), 'bad');
+        }
+      };
+      migrationImportButton.addEventListener('click', () => { void importLegacyFaceData(); }, { signal });
+      migrationFreshButton.addEventListener('click', () => { void startFreshFaceWorkspace(); }, { signal });
+
       const setReadOnlyUI = () => {
         if (!readOnly) return;
         for (const button of root.querySelectorAll<HTMLButtonElement>('[data-requires-write]')) button.disabled = true;

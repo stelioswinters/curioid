@@ -41,6 +41,18 @@ assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-face-specimens-v2'
 assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-face-settings-v1'));
 assert.ok(source.includes('readLegacyLocalStorageKeys'));
 assert.ok(source.includes('storage.compareAndPut'));
+assert.ok(source.includes('previewOwnerMigration') && source.includes('executeOwnerMigration'),
+  'Face Machine must use the owner-authorized migration transaction for specimens and settings.');
+assert.ok(source.includes('saveMigrationSafetySnapshot'),
+  'Face Machine must persist and read back a same-owner migration safety record before importing.');
+assert.ok(source.includes('migrationPreview.destinationSnapshot'),
+  'Face Machine must preserve a valid workspace created by another tab before showing migration choices.');
+assert.ok(source.includes('source.settingsRaw === null') && source.includes('seed: 1'),
+  'Missing legacy settings must use a deterministic transform fallback, not randomness during preview/commit.');
+assert.ok(!source.includes('copied into the 2.0 workspace'),
+  'Face Machine must not silently copy legacy specimens or settings without owner approval.');
+assert.ok(page.includes('data-face-migration-import') && page.includes('data-face-migration-fresh'),
+  'Face Machine must offer explicit import and start-fresh choices.');
 assert.ok(!source.includes('localStorage.setItem('));
 assert.ok(!source.includes('localStorage.removeItem('));
 assert.ok(source.includes('context.registerCleanup'));

@@ -15,6 +15,16 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       <h1>Face <span>Machine</span></h1>
       <p>The machine is trying to reconstruct a face from incomplete instructions. Push the anatomy, distort the familiar, and keep just enough human detail to make it recognizable.</p>
     </section>
+    <section class="face-migration" data-face-migration hidden aria-labelledby="face-migration-title" aria-live="polite">
+      <div>
+        <strong id="face-migration-title">Previous specimens and settings found</strong>
+        <p data-face-migration-message></p>
+      </div>
+      <div class="face-migration-actions">
+        <button type="button" class="face-migration-import" data-face-migration-import>Import specimens and settings</button>
+        <button type="button" data-face-migration-fresh>Start fresh</button>
+      </div>
+    </section>
     <div class="face-layout">
       <section class="face-stage-panel" aria-label="Generated face specimen">
         <div class="face-panel-heading"><span>SPECIMEN OUTPUT</span><span data-face-seed>SEED WAITING</span></div>
@@ -182,6 +192,15 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .face-privacy{margin:0;color:#8b9188;font-size:10px;line-height:1.5}
     .face-recovery{margin-top:14px;padding:15px;border:1px solid #9a6b45;border-radius:12px;background:#241c18;color:#eee0d4}
     .face-recovery p{font-size:12px;line-height:1.5}
+    .face-migration{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px;border:1px solid #9cbe63;border-radius:12px;background:#9cbe6314}
+    .face-migration[hidden]{display:none}
+    .face-migration strong{color:#d6ff69;font-size:12px;letter-spacing:.04em}
+    .face-migration p{margin:6px 0 0;color:#c3cdbd;font-size:12px;line-height:1.5;max-width:760px}
+    .face-migration-actions{display:flex;flex:none;flex-wrap:wrap;gap:8px}
+    .face-migration-actions button{min-height:40px;padding:0 12px;border:1px solid #59634c;border-radius:8px;background:#1a2028;color:#e5e6db;font:700 10px ui-sans-serif,system-ui;cursor:pointer}
+    .face-migration-actions .face-migration-import{background:#d6ff69;border-color:#d6ff69;color:#171a16}
+    .face-migration-actions button:disabled{opacity:.5;cursor:wait}
+    .face-migration-actions button:focus-visible{outline:2px solid #d6ff69;outline-offset:3}
     .face-drawer{margin-top:16px;padding:17px}
     .face-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
     .face-drawer-head h2{margin:0;font-size:19px;letter-spacing:-.04em}
@@ -210,7 +229,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     @keyframes faceBlink{0%,93%,100%{transform:scaleY(1)}95%,98%{transform:scaleY(.06)}}
     @keyframes faceLid{0%,93%,100%{opacity:0}95%,98%{opacity:1}}
     @media(max-width:980px){.face-layout{grid-template-columns:minmax(0,1fr)}.face-specimens{grid-template-columns:repeat(3,minmax(0,1fr))}}
-    @media(max-width:620px){.face-page{width:calc(100% - 24px);padding-top:14px}.face-intro{padding:32px 0 20px}.face-stage-panel,.face-control-panel{padding:11px}.face-stage{min-height:250px}.face-editor-grid{grid-template-columns:1fr}.face-editor-tools{align-items:stretch;flex-direction:column}.face-specimens{grid-template-columns:repeat(2,minmax(0,1fr))}.face-drawer-head{align-items:flex-start;flex-direction:column}.face-caption{align-items:flex-start;flex-direction:column}}
+    @media(max-width:620px){.face-page{width:calc(100% - 24px);padding-top:14px}.face-intro{padding:32px 0 20px}.face-stage-panel,.face-control-panel{padding:11px}.face-stage{min-height:250px}.face-editor-grid{grid-template-columns:1fr}.face-editor-tools{align-items:stretch;flex-direction:column}.face-specimens{grid-template-columns:repeat(2,minmax(0,1fr))}.face-drawer-head{align-items:flex-start;flex-direction:column}.face-caption{align-items:flex-start;flex-direction:column}.face-migration{align-items:flex-start;flex-direction:column}.face-migration-actions{width:100%}.face-migration-actions button{flex:1}}
     @media(prefers-reduced-motion:reduce){.face-page *,.face-page *::before,.face-page *::after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
   </style>
 </SiteLayout>
