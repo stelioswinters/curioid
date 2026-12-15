@@ -312,7 +312,7 @@ assert.match(page, /data-native-calc-key/);
 assert.match(page, /data-native-timer-action/);
 assert.match(page, /data-native-notes-action="save"/);
 assert.match(page, /NOT YET MIGRATED/);
-assert.match(page, /other 170 programs remain clearly marked as pending/);
+assert.match(page, /other 169 programs remain clearly marked as pending/);
 assert.match(page, /fabricated launch targets/);
 assert.match(doors98ModuleSource, /openNativeProgram/);
 assert.match(doors98ModuleSource, /pressCalculatorKey/);
