@@ -12,6 +12,23 @@ let serverOutput = '';
 server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
 server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
 let browser;
+async function workspaceRecords(page) {
+  return page.evaluate(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const tx = db.transaction('records', 'readonly');
+    const records = await new Promise((resolve, reject) => {
+      const get = tx.objectStore('records').getAll();
+      get.onsuccess = () => resolve(get.result || []);
+      get.onerror = () => reject(get.error);
+    });
+    db.close();
+    return records.filter(record => record.ownerAppId === 'kineta-hyperion' && record.namespace === 'kineta-hyperion/workspace');
+  });
+}
 async function workspaceRecord(page) {
   return page.evaluate(async () => {
     const request = indexedDB.open('curioid-v2-storage-v1');
@@ -56,8 +73,15 @@ try {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   const response = await page.goto(routeUrl, { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200);
-  await page.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true' &&
-    document.querySelector('[data-kstatus]')?.textContent?.includes('Legacy KINETA champions and Stride Trial record are ready.'), { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true'
+    && document.querySelector('[data-kineta-migration]')?.hidden === false, { timeout: 15000 });
+  assert.equal(await page.locator('.kineta-layout').getAttribute('inert'), '');
+  assert.deepEqual(await workspaceRecords(page), [],
+    'Showing the KINETA migration choice must not create either a profile or backup.');
+  await page.getByRole('button', { name: 'Import champions and record' }).click();
+  await page.waitForFunction(() => document.querySelector('[data-kineta-migration]')?.hidden === true
+    && document.querySelector('[data-kstatus]')?.textContent?.includes('Legacy KINETA champions and Stride Trial record are ready.'), { timeout: 15000 });
+  assert.equal(await page.locator('.kineta-layout').getAttribute('inert'), null);
   assert.equal(await page.title(), 'KINETA // HYPERION | CURIOID');
   assert.equal((await page.locator('h1').first().textContent())?.replace(/\s+/g, ' ').trim(), 'KINETA // HYPERION');
   assert.equal(await page.locator('.kineta-canvas').count(), 1);
@@ -68,6 +92,15 @@ try {
   assert.equal(migrated.schemaVersion, 1);
   assert.equal(migrated.payload.champions[0].name, 'Recovered Hyperion');
   assert.equal(migrated.payload.bestStrideRecord, 42.5);
+  const migrationRecords = await workspaceRecords(page);
+  const safetyRecord = migrationRecords.find(record => record.id.startsWith('migration-safety-'));
+  assert.ok(safetyRecord, 'Import must persist an owner-scoped durable migration safety record.');
+  assert.equal(safetyRecord.payload.format, 'curioid-owner-migration-safety');
+  assert.equal(safetyRecord.payload.ownerAppId, 'kineta-hyperion');
+  assert.equal(safetyRecord.payload.destinationRecordId, 'workspace');
+  assert.equal(safetyRecord.payload.sourceSnapshot.championsRaw, legacyChampions);
+  assert.equal(safetyRecord.payload.sourceSnapshot.strideRaw, legacyStride);
+  assert.deepEqual(safetyRecord.payload.sourceSnapshot.keys, ['kineta-hyperion-champions-v1', 'kineta-hyperion-stride-record']);
   assert.equal(await page.evaluate(() => localStorage.getItem('kineta-hyperion-champions-v1')), legacyChampions);
   assert.equal(await page.evaluate(() => localStorage.getItem('kineta-hyperion-stride-record')), legacyStride);
   for (const mode of ['evolve', 'sandbox', 'stride', 'life', 'particles', 'ecosystem']) {
@@ -100,8 +133,47 @@ try {
   assert.equal(await workspaceRecord(recoveryPage), null);
   assert.deepEqual(errors, [], 'KINETA should not emit browser errors.\n' + errors.join('\n'));
   await recoveryContext.close(); await context.close();
+
+  const freshContext = await browser.newContext({ viewport: { width: 900, height: 900 }, serviceWorkers: 'block' });
+  await freshContext.addInitScript(({ champions, stride }) => {
+    localStorage.setItem('kineta-hyperion-champions-v1', champions);
+    localStorage.setItem('kineta-hyperion-stride-record', stride);
+  }, { champions: legacyChampions, stride: legacyStride });
+  const freshPage = await freshContext.newPage();
+  assert.equal((await freshPage.goto(routeUrl, { waitUntil: 'domcontentloaded' }))?.status(), 200);
+  await freshPage.waitForFunction(() => document.querySelector('[data-kineta-migration]')?.hidden === false);
+  await freshPage.getByRole('button', { name: 'Start fresh' }).click();
+  await freshPage.waitForFunction(() => document.querySelector('[data-kineta-migration]')?.hidden === true
+    && document.querySelector('[data-kstatus]')?.textContent?.includes('fresh KINETA workspace'));
+  const freshRecord = await workspaceRecord(freshPage);
+  assert.equal(freshRecord.payload.champions.length, 0);
+  assert.equal(freshRecord.payload.bestStrideRecord, 0);
+  assert.ok(await freshPage.locator('.kineta-canvas').count());
+  assert.equal(await freshPage.evaluate(() => localStorage.getItem('kineta-hyperion-champions-v1')), legacyChampions);
+  assert.equal(await freshPage.evaluate(() => localStorage.getItem('kineta-hyperion-stride-record')), legacyStride);
+  assert.equal((await workspaceRecords(freshPage)).some(record => record.id.startsWith('migration-safety-')), false,
+    'Start fresh must not persist a legacy-import safety record.');
+  await freshContext.close();
+
+  const staleContext = await browser.newContext({ viewport: { width: 900, height: 900 }, serviceWorkers: 'block' });
+  await staleContext.addInitScript(({ champions, stride }) => {
+    localStorage.setItem('kineta-hyperion-champions-v1', champions);
+    localStorage.setItem('kineta-hyperion-stride-record', stride);
+  }, { champions: legacyChampions, stride: legacyStride });
+  const stalePage = await staleContext.newPage();
+  assert.equal((await stalePage.goto(routeUrl, { waitUntil: 'domcontentloaded' }))?.status(), 200);
+  await stalePage.waitForFunction(() => document.querySelector('[data-kineta-migration]')?.hidden === false);
+  const changedStride = '44.25';
+  await stalePage.evaluate(value => localStorage.setItem('kineta-hyperion-stride-record', value), changedStride);
+  await stalePage.getByRole('button', { name: 'Import champions and record' }).click();
+  await stalePage.waitForFunction(() => document.querySelector('[data-kstatus]')?.textContent?.includes('changed after review'));
+  assert.equal(await stalePage.evaluate(() => localStorage.getItem('kineta-hyperion-champions-v1')), legacyChampions);
+  assert.equal(await stalePage.evaluate(() => localStorage.getItem('kineta-hyperion-stride-record')), changedStride);
+  assert.deepEqual(await workspaceRecords(stalePage), [],
+    'A KINETA source changed after preview must be refused before a safety record or workspace write.');
+  await staleContext.close();
   console.log('KINETA Chromium acceptance: PASS');
-  console.log('- Read-only migration, owner-scoped storage, all six modes and champion save');
+  console.log('- Explicit backed-up champion/Stride import, source preservation, fresh start, stale-source refusal, all six modes and champion save');
   console.log('- Stride record recovery, malformed-data fail-closed behavior and phone layout');
 } catch (error) {
   console.error(error); if (serverOutput) console.error(serverOutput); process.exitCode = 1;

@@ -19,6 +19,16 @@ import { kinetaMarkup } from '../../../experiences/kineta-hyperion-engine.js';
         <button type="button" data-kineta-recovery-download>Download recovery copy</button>
         <small>Your original browser records remain unchanged. Saving is disabled until the issue is resolved.</small>
       </section>
+      <section class="kineta-migration" data-kineta-migration hidden aria-labelledby="kineta-migration-title" aria-live="polite">
+        <div>
+          <h2 id="kineta-migration-title">Previous champions and Stride record found</h2>
+          <p data-kineta-migration-message></p>
+        </div>
+        <div class="kineta-migration-actions">
+          <button type="button" class="kineta-migration-import" data-kineta-migration-import>Import champions and record</button>
+          <button type="button" data-kineta-migration-fresh>Start fresh</button>
+        </div>
+      </section>
       <div set:html={kinetaMarkup()} />
     </section>
     <footer class="kineta-footer"><span>CURIOID 2.1 / LOCAL PHYSICS PLAYGROUND</span><a href="/curioid/">Back to discovery ↗</a></footer>
@@ -43,9 +53,18 @@ import { kinetaMarkup } from '../../../experiences/kineta-hyperion-engine.js';
     .kineta-recovery[hidden]{display:none}.kineta-recovery h2{margin:0 0 7px;font-size:16px}.kineta-recovery p{font-size:12px;line-height:1.5}
     .kineta-recovery small{display:block;color:#d8b99f;font-size:10px;margin-top:8px}
     .kineta-recovery button{border:1px solid #ffc08e;border-radius:8px;background:#4a2e1d;color:#fff0e2;padding:9px 12px;font-weight:700;cursor:pointer}
+    .kineta-migration{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid #65cbe0;border-radius:12px;background:#65cbe014;color:#e6f8ff}
+    .kineta-migration[hidden]{display:none}.kineta-migration h2{margin:0 0 6px;font-size:13px;color:#8ce5f7}
+    .kineta-migration p{margin:0;color:#b9d1df;font-size:11px;line-height:1.55;max-width:760px}
+    .kineta-migration-actions{display:flex;flex:none;flex-wrap:wrap;gap:8px}
+    .kineta-migration-actions button{min-height:40px;padding:0 12px;border:1px solid #49718a;border-radius:8px;background:#142b3a;color:#e6f8ff;font:700 10px ui-sans-serif,system-ui;cursor:pointer}
+    .kineta-migration-actions .kineta-migration-import{background:#78dff0;border-color:#78dff0;color:#07141c}
+    .kineta-migration-actions button:disabled{opacity:.5;cursor:wait}
+    .kineta-migration-actions button:focus-visible{outline:2px solid #a7f3ff;outline-offset:3}
     .kineta-footer{margin-top:auto;padding-top:24px;color:#738ca1;font:9px ui-monospace,monospace}
     @media(max-width:900px){.kineta-layout{grid-template-columns:minmax(0,1fr)}.kineta-stage{min-height:270px;aspect-ratio:16/9}}
     @media(max-width:640px){.kineta-page{width:calc(100% - 24px);padding-top:14px}.kineta-intro{padding:28px 0 17px}
+      .kineta-migration{align-items:flex-start;flex-direction:column}.kineta-migration-actions{width:100%}.kineta-migration-actions button{flex:1}
       .kineta-main-panel,.kineta-settings-panel{padding:10px}.kineta-layout{gap:10px}.kineta-stage{min-height:235px;aspect-ratio:4/3}
       .kineta-mode-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(prefers-reduced-motion:reduce){.kineta-page *,.kineta-page *::before,.kineta-page *::after{scroll-behavior:auto!important;transition:none!important}}

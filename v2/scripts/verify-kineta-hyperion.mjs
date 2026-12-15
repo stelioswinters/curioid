@@ -38,6 +38,16 @@ assert.ok(engine.includes('FIXED_DT = 1 / 60') && engine.includes('steps < 8'));
 assert.ok(engine.includes('ECO_GRID_CELL_SIZE') && engine.includes('IntersectionObserver') && engine.includes('ResizeObserver'));
 assert.ok(engine.includes('data-kmode="ecosystem"') && engine.includes('data-kmode="life"') && engine.includes('data-kmode="particles"'));
 assert.ok(moduleSource.includes('readLegacyLocalStorageKeys') && moduleSource.includes('storage.compareAndPut') && moduleSource.includes('context.registerCleanup'));
+assert.ok(moduleSource.includes('previewOwnerMigration') && moduleSource.includes('executeOwnerMigration'),
+  'KINETA must use the owner-authorized migration transaction for champions and Stride Trial records.');
+assert.ok(moduleSource.includes('saveKinetaSafetySnapshot'),
+  'KINETA must persist and read back a same-owner migration safety record before importing.');
+assert.ok(moduleSource.includes('migrationPreview.destinationSnapshot'),
+  'KINETA must preserve a workspace created by another tab before showing migration choices.');
+assert.ok(!moduleSource.includes('copied into the CURIOID workspace'),
+  'KINETA must not silently copy legacy champions or Stride Trial records.');
+assert.ok(page.includes('data-kineta-migration-import') && page.includes('data-kineta-migration-fresh'),
+  'KINETA must offer explicit import and start-fresh choices.');
 assert.ok(!moduleSource.includes('localStorage.setItem(') && !moduleSource.includes('localStorage.removeItem('));
 assert.ok(page.includes('data-experience-root') && page.includes('original.html#curioid=kineta-hyperion') && page.includes('generated/kineta-hyperion.js'));
 assert.ok(mount.includes('ExperienceHost'));
