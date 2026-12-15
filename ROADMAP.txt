@@ -5,7 +5,7 @@ Last reviewed: 15 December 2026 (Europe/Athens)
 Repository: https://github.com/stelioswinters/curioid
 Active branch: rebuild/curioid-2.0-foundation
 Active PR: https://github.com/stelioswinters/curioid/pull/56
-Latest source commit with complete exact-head CI acceptance: 315b969c67d3cf1fa03c1e934a53f04d780e7253 (push #49428263149 and PR #49428273308 both passed 76/76 steps).
+Latest source commit with complete exact-head CI acceptance: bd237547e869186a661e72dc46d43d1d72977495 (push #49436593853 and PR #49436599636 both passed the 76-step workflow).
 Status: active rebuild candidate; not merged; not production-released.
 
 PURPOSE
@@ -811,9 +811,24 @@ The first exact-head push run (#49435132681) stopped in the storage source-contr
 
 **Safety:** No visitor storage was opened or mutated. The reader remains readonly, non-enumerating and migration-disabled. The active source remains the compatibility owner. PR #56 remains unmerged; the empty-tree `main`, production hosting, visitor data, DNS and caches are untouched.
 
-**Verification:** The corrected batch-1 head passed the PR workflow (#49435393305) on `fdc9681` (76/76 steps). The matching push workflow (#49435386860) is still running; batch 2 requires new exact-head push and PR workflow results. Do not count this batch as CI-passed until both are green.
+**Verification:** Batch 1 passed both exact-head push/PR workflows (#49435386860 and #49435393305) on `fdc9681`. Batch 2 passed both exact-head push/PR workflows (#49436593853 and #49436599636) on `bd237547`, including all source, build and browser steps.
 
 **Next priority:** Finish the source-derived inventory of remaining legacy owners and extension persistence; add binary-preserving source/destination round-trip fixtures for owner-specific Blob/typed-array data and explicit detection/reconnect handling for embedded FileSystemHandles. Only then proceed to app-by-app bounded transforms and destination read-back. Keep migration disabled.
+
+
+### SESSION CHECKPOINT — 15 DECEMBER 2026: BINARY INSPECTION AND ROUND-TRIP BATCH 3
+
+**Branch:** `rebuild/curioid-2.0-foundation` · **PR:** #56.
+
+- Added a bounded, read-only structured-clone portability inspector. It discovers nested FileSystemFileHandle/FileSystemDirectoryHandle values through object, array, Map and Set paths without invoking getters, reading files or requesting permissions.
+- Blob and File values are classified separately from ArrayBuffer, typed-array and DataView values. Byte lengths respect view offsets; content is not flattened or serialized as JSON.
+- Incomplete scans, throwing accessors and depth/node-limit exhaustion fail closed as non-portable.
+- Added real Blob/File/typed-view/DataView backup → restore → destination SHA-256 and exact-byte read-back fixtures. The owning app retains File name/lastModified in its project metadata.
+- No visitor data was opened or changed. Legacy sources remain read-only and migration-disabled.
+
+**Verification:** Pending exact-head push and pull-request workflows. This batch is not complete until source contracts, type-check/build, browser OPFS tests and full responsive app matrix pass on the same head.
+
+**Next priority:** Continue any remaining app/extension storage owner audit; then wire the portability inspector into an explicit, owner-authorized per-app transform preflight and add source-preservation/destination-read-back fixtures. Never auto-copy browser capabilities or delete source data.
 
 
 ### SESSION CHECKPOINT — 15 DECEMBER 2026: BINARY INSPECTION AND ROUND-TRIP BATCH 3

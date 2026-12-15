@@ -1530,11 +1530,10 @@ Provider grants, field permissions, permission epochs/revocation, Doors98 truste
 
 ### Verification status
 
-Batch 1's corrected PR Actions run passed 76/76 on exact head
-`fdc9681f7b85dacbf568ff9cac74b31e3f86ab3d`; its corresponding push run was
-still active at the time this batch was prepared. Batch 2 has not yet been
-run in CI and must not be called verified until its exact-head push and PR
-workflows both pass. No production or visitor data was modified.
+Batch 1's corrected push and PR workflows passed on exact head
+`fdc9681f7b85dacbf568ff9cac74b31e3f86ab3d` (runs #49435386860 and #49435393305).
+Batch 2 passed both exact-head workflows on `bd237547e869186a661e72dc46d43d1d72977495`
+(push #49436593853 and PR #49436599636). No production or visitor data was modified.
 
 ### Next tasks
 
@@ -1557,3 +1556,25 @@ This batch adds:
 The reader remains non-enumerating and read-only; the test does not enable migration or mutate visitor data. Batch 3 requires exact-head push and PR checks before it is considered verified.
 
 **Next priority:** Verify any remaining extension/app-owned source storage creators, then add a separate owner-authorized, per-app transform preflight with source snapshots, preserved originals, verified destination read-back and rollback. Do not copy filesystem handles, provider grants or trust state.
+
+
+## 48. Binary portability inspection and round-trip batch 3 — 15 December 2026
+
+This batch implements the next handover priority without turning on automatic visitor migration.
+
+**Implementation**
+- `v2/src/lib/storage/legacy-readers.ts`: exported `inspectLegacyValuePortability()` recursively inspects caller-provided structured-clone values, reports Blob/File/ArrayBuffer/typed-array/DataView paths and sizes, and detects nested FileSystemFileHandle/FileSystemDirectoryHandle instances.
+- The scanner never invokes user-defined getters, `Symbol.toStringTag`, permission methods, file reads or directory operations. Getter/proxy errors and max-node/max-depth truncation fail closed.
+- `v2/scripts/verify-storage.mjs`: tests nested capability paths; verifies the scanner makes no filesystem/permission calls; checks Blob/File/typed-view/DataView metadata; and sends exact source bytes through backup, manifest validation, restore-as-Blob and destination SHA-256/byte read-back.
+- The File name and `lastModified` remain in the owning project record and are checked separately from the binary asset bytes.
+- Migration inventory and application inventory document the reconnect-only and verified binary-transfer boundaries.
+
+**Verification state**
+- Exact-head push and PR workflow results are pending for the new batch. Do not mark the batch complete until both run on the same commit and pass all source, type-check, build, real OPFS and browser-responsive steps.
+- No visitor storage was opened or modified. The existing source remains the compatibility owner.
+
+**Next tasks**
+1. Finish any remaining source-owner checks for extension/app-specific IndexedDB creators and structured-clone values; do not repeat the already-audited owners.
+2. Design a per-app, explicitly authorized migration preview that captures exact source snapshots, uses bounded versioned transforms, detects non-portable handles and writes only to the owner's destination namespace.
+3. Add exact destination record/asset read-back and source-preservation/rollback fixtures before any production pilot. Keep automatic migration disabled.
+4. Keep human, device, accessibility, independent security, populated restore/rollback, production-baseline, authorization and deployment gates open until separately accepted.

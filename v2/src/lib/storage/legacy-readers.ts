@@ -597,6 +597,8 @@ function legacyFileSystemHandleKind(value: object): 'file' | 'directory' | 'unkn
 
 function legacyBinaryDescriptor(value: object, path: string): LegacyBinaryValueDescriptor | null {
   try {
+    // Blob/File checks use native brand checks. Do not call Object#toString:
+    // an arbitrary Symbol.toStringTag getter could execute during inspection.
     if (typeof Blob !== 'undefined' && value instanceof Blob) {
       const file = typeof File !== 'undefined' && value instanceof File;
       return Object.freeze({
@@ -606,34 +608,17 @@ function legacyBinaryDescriptor(value: object, path: string): LegacyBinaryValueD
         mimeType: value.type || 'application/octet-stream',
       });
     }
-  } catch { /* a cross-realm or host object is handled by its tag below */ }
-
-  let tag = '';
-  try { tag = Object.prototype.toString.call(value); } catch { /* inspection remains conservative below */ }
-  if (tag === '[object File]' || tag === '[object Blob]') {
-    const record = value as { size?: unknown; type?: unknown };
-    if (Number.isSafeInteger(record.size) && Number(record.size) >= 0) {
-      return Object.freeze({
-        path,
-        kind: tag === '[object File]' ? 'file' : 'blob',
-        sizeBytes: Number(record.size),
-        mimeType: typeof record.type === 'string' && record.type ? record.type : 'application/octet-stream',
-      });
-    }
-  }
-
-  try {
     if (ArrayBuffer.isView(value)) {
       const view = value as ArrayBufferView;
-      const isDataView = typeof DataView !== 'undefined' && value instanceof DataView;
+      const constructorName = legacyPrototypeConstructorName(value);
       return Object.freeze({
         path,
-        kind: isDataView ? 'data-view' : 'typed-array',
+        kind: constructorName === 'DataView' ? 'data-view' : 'typed-array',
         sizeBytes: view.byteLength,
       });
     }
-    if (value instanceof ArrayBuffer || tag === '[object ArrayBuffer]') {
-      return Object.freeze({ path, kind: 'array-buffer', sizeBytes: (value as ArrayBuffer).byteLength });
+    if (value instanceof ArrayBuffer) {
+      return Object.freeze({ path, kind: 'array-buffer', sizeBytes: value.byteLength });
     }
   } catch { /* a detached or host buffer is reported as uninspectable */ }
   return null;
@@ -700,12 +685,14 @@ export function inspectLegacyValuePortability(
         return;
       }
 
-      let descriptors: PropertyDescriptorMap;
-      try { descriptors = Object.getOwnPropertyDescriptors(value); }
+      let keys: PropertyKey[];
+      try { keys = Reflect.ownKeys(value); }
       catch { truncated = true; return; }
-      for (const key of Reflect.ownKeys(descriptors)) {
-        const descriptor = descriptors[key as keyof typeof descriptors] as PropertyDescriptor | undefined;
-        if (!descriptor) continue;
+      for (const key of keys) {
+        let descriptor: PropertyDescriptor | undefined;
+        try { descriptor = Object.getOwnPropertyDescriptor(value, key); }
+        catch { truncated = true; return; }
+        if (!descriptor) { truncated = true; return; }
         if (descriptor.get || descriptor.set) { truncated = true; continue; }
         const childPath = typeof key === 'symbol'
           ? path + `[${String(key)}]`
