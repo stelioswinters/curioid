@@ -337,7 +337,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "paint",
