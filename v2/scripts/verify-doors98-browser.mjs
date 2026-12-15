@@ -624,6 +624,7 @@ try {
 
   // Native Downloads Room browse, preview, text copy/edit and the reverse
   // Key Ring-to-PC path use a deterministic permission-granted test bridge.
+  const downloadsWritesBeforeRoom = await page.evaluate(() => window.__testDownloadsWrites.length);
   await page.locator('.d98-shortcut[data-doors98-action="downloads"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-downloads-panel]')?.hidden === false);
   assert.equal(await page.locator('[data-downloads-item="downloads-room-source.txt"]').count(), 1);
@@ -648,8 +649,14 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
   await page.locator(`[data-key-id="${copiedDownloadsKey.id}"] [data-doors98-key-action="send-downloads"]`).click();
   await page.waitForFunction(() => window.__testDownloadsWrites?.some(item => item.name === 'downloads-room-source.txt'));
-  assert.equal(await page.evaluate(() => window.__testDownloadsWrites.length), 2,
-    'Downloads Room should create one edited copy and one explicit Key Ring export.');
+  const downloadsRoomWrites = await page.evaluate(() => window.__testDownloadsWrites.slice(downloadsWritesBeforeRoom));
+  const downloadsRoomWriteCount = await page.evaluate(() => window.__testDownloadsWrites.length - downloadsWritesBeforeRoom);
+  assert.equal(downloadsRoomWriteCount, 2,
+    'Downloads Room should add exactly one edited copy and one explicit Key Ring export.');
+  assert.equal(downloadsRoomWrites.some(item => item.name === 'downloads-room-source.edited.txt'), true,
+    'Downloads Room must preserve the edit as a separate PC file.');
+  assert.equal(downloadsRoomWrites.some(item => item.name === 'downloads-room-source.txt'), true,
+    'Key Ring must export the original selected file as an explicit copy.');
   await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('[data-doors98-status]')?.textContent?.includes('DESKTOP READY'));
