@@ -370,7 +370,7 @@ try {
   await page.locator('[data-doors98-program-room]').selectOption('all');
   assert.equal(await page.locator('[data-doors98-program]:visible').count(), 186);
 
-  // The four newly native legacy programs must launch, work and retain their
+  // Native Doors98 programs must launch, work and retain their
   // state without leaving the single Doors98 desktop host.
   await page.locator('[data-doors98-program][data-program-id="calculator"] [data-doors98-action="program"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-native-panel]')?.hidden === false);

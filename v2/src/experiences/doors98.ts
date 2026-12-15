@@ -1701,7 +1701,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setNativeAddressControls();
       };
       const fillNativeAddressForm = (contact: NativeAddressContact | null) => {
-        nativeAddressSelectedId = contact?.id || null;
+        addressBookSelectedId = contact?.id || null;
         nativeAddressName.value = contact?.name || '';
         nativeAddressEmail.value = contact?.email || '';
         nativeAddressPhone.value = contact?.phone || '';
