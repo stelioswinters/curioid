@@ -18,6 +18,11 @@
   verifier (`migrationStatus === native-2.1` count still set to 18). It is now
   corrected to 19, and a scan confirms no 18/168 native/pending assertions
   remain in that verifier.
+- Both exact-head jobs then passed type-check/build. The Address Book
+  Chromium journey exposed a duplicate Playwright dialog listener: the shared
+  page fixture already accepts dialogs, so the delete test now observes the
+  existing handler and asserts that the expected confirmation was presented.
+  Rerun both full workflows on the new exact head.
 - The relevant browser journeys and exact-head workflows must pass on one identical current SHA before marking this batch verified. A Cloudflare preview check may build the branch, but it is not production.
 - No merge to `main`, production deployment, live settings changes or legacy data writes were made.
 

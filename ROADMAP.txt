@@ -20,7 +20,7 @@ CURRENT VERIFIED BASELINE
 - Working source branch: `rebuild/curioid-2.0-foundation`.
 - Active pull request: https://github.com/stelioswinters/curioid/pull/56
   (open and unmerged; recovery baseline reconciliation is still required).
-- Current implementation head before this verifier count correction: `bf740c0e593f6b51f29e98789a172bdc98241ef0`.
+- Current implementation head before the Address Book dialog-test correction: `fb04ac7abb1fc2fc747d9759cb575bc212087875`.
   Exact-head GitHub Actions acceptance is pending. Do not mark the branch
   CI-verified until both push and pull-request workflows pass on one identical
   final SHA.
@@ -34,6 +34,11 @@ CURRENT VERIFIED BASELINE
 - The next build reached the duplicate catalogue-count assertion later in
   the same verifier; that final 18-program expectation is corrected to 19.
   Exact-head reruns are pending again.
+- Both corrected workflows passed the type-check/build gate. The PR
+  Chromium run then exposed a duplicate Playwright dialog listener in the new
+  Address Book delete test; one shared listener now records and accepts the
+  confirmation, and the test asserts that it was shown. Full exact-head reruns
+  remain pending.
 - Doors98 now has 19 native 2.1 launch paths out of its 186 inventoried
   programs; the other 167 remain explicitly migration-pending.
 - The workflow covers registry/source contracts, type-check/build, migrated

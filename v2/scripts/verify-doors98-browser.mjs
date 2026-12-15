@@ -213,7 +213,14 @@ try {
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
-  page.on('dialog', dialog => dialog.accept());
+  let addressDeleteConfirmationSeen = false;
+  page.on('dialog', dialog => {
+    if (dialog.type() === 'confirm' &&
+        dialog.message() === 'Delete Ada Lovelace from this browser? This cannot be undone.') {
+      addressDeleteConfirmationSeen = true;
+    }
+    void dialog.accept();
+  });
 
   const response = await page.goto(baseUrl + 'apps/doors98/?workspace=sandbox-os', { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200, 'Doors98 2.0 route did not return HTTP 200.');
@@ -557,9 +564,9 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-native-address-status]')?.textContent?.includes('1 contact(s) loaded'));
   assert.equal(await page.locator('[data-native-address-name]').inputValue(), 'Ada Lovelace',
     'Address Book must restore a saved contact after closing and reopening.');
-  page.once('dialog', dialog => dialog.accept());
   await page.locator('[data-native-address-delete]').click();
   await page.waitForFunction(() => document.querySelector('[data-native-address-status]')?.textContent === 'CONTACT DELETED FROM THIS BROWSER.');
+  assert.equal(addressDeleteConfirmationSeen, true, 'Deleting a contact must require explicit confirmation.');
   addressRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'native-address-book');
   assert.equal(addressRecord?.payload?.contacts?.length, 0,
     'Deleting a contact must commit an empty valid address book, not erase or change another owner.');
