@@ -208,6 +208,9 @@ try {
   await page.locator('[data-doors98-program-room]').selectOption('all');
   assert.equal(await page.locator('[data-doors98-program]:visible').count(), 186);
   await page.locator('[data-doors98-action="start"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-start-menu]')?.hidden === true);
+  await page.locator('[data-doors98-action="close"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive !== 'true');
   await page.locator('[data-doors98-personal-room-name]').fill('Recovery Room');
   await page.locator('[data-doors98-personal-room-form] button[type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-personal-room-list]')?.textContent?.includes('Recovery Room'));
