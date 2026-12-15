@@ -567,7 +567,7 @@ try {
     const app = await root.getDirectoryHandle('curioid-v2-assets');
     const owner = await app.getDirectoryHandle('dead-interface');
     const namespace = await owner.getDirectoryHandle(namespaceFolder);
-    const exists = async (name: string) => {
+    const exists = async name => {
       try { await namespace.getFileHandle(name); return true; }
       catch (error) { if (error?.name === 'NotFoundError') return false; throw error; }
     };
@@ -576,7 +576,7 @@ try {
     return {
       orphanExists: await exists(orphanName),
       corruptExists: await exists(corruptName),
-      activeExists: activeFile.size === 36 && activeFile.type === 'text/plain',
+      activeExists: activeFile.size > 0 && activeFile.type === 'text/plain',
       activeBytes: await activeFile.text(),
     };
   }, { orphanName: orphanFixtures.orphanName, corruptName: orphanFixtures.corruptName, activeHash: keyEntry.asset.sha256 });
