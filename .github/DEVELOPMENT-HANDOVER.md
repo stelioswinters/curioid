@@ -1601,3 +1601,27 @@ The first source-scan CI workflow for scanner commit `883e44c` revealed two TS e
 **Verification:** Current exact-head push/PR results are required before closing batches 3 and 4. No production or visitor data has been opened or modified. Keep the compatibility owner active and automatic migration disabled.
 
 **Next priority:** Explicitly owner-authorized per-app transform preflight, exact source snapshot, bounded/versioned transform, destination record/asset read-back and source-preserving rollback. Add these contracts one owner at a time; keep browser-bound permissions/handles excluded.
+
+
+## 50. Owner-authorized migration transaction foundation — 15 December 2026
+
+The branch entered this batch at verified source head `828abb8dbf5bac4cd5fc4db7814e5909b31a1381`; exact-head push/PR workflows #49452327984 and #49452334658 both passed 76/76 steps.
+
+### New implementation
+
+- `v2/src/lib/storage/migration-preflight.ts` adds a generic owner-specific migration preview/commit primitive. The owning app explicitly supplies the exact source snapshot, transform ID, source schema version, destination AppStorage contract and validator.
+- The preview hashes and freezes the raw source snapshot and transformed payload, uses canonical JSON SHA-256, rejects non-portable capabilities and bounds each JSON value to 4 MiB.
+- Commit requires explicit user approval, exact source re-read, deterministic transform re-execution and a durable safety-snapshot callback before destination writes. It re-checks the legacy source after destination read-back and never deletes or rewrites source data.
+- Destination commit uses revision-checked compare-and-put. A failed verification restores an existing destination payload with compare-and-swap or removes a newly inserted record with the new owner-scoped compare-and-delete primitive. Rollback never overwrites a concurrent destination edit.
+- `v2/src/lib/storage/driver.ts` and `app-storage.ts` expose the atomic owner-scoped compare-and-delete needed for safe rollback.
+- `v2/scripts/verify-storage.mjs` covers explicit approval, preview non-mutation, snapshot preservation, stale-source refusal, uninspectable-value rejection and both rollback branches.
+- `v2/scripts/verify-storage-browser.mjs` covers a real IndexedDB migration commit, persisted safety-snapshot ordering, destination read-back and stale/current revision deletion.
+- `v2/docs/migration/legacy-storage-inventory.md` records the explicit migration boundary.
+
+### Verification status
+
+The batch implementation has been committed; exact-head push and pull-request workflows are pending for the new batch head. The green runs above apply only to starting head `828abb8`. No live visitor storage was read or modified. Keep automatic migration disabled and retain all source owners.
+
+### Next action
+
+Run both required exact-head workflows. After they pass, add an app-specific transform only after tracing that app's precise source owner, schema and destination behavior. Continue physical-device, accessibility, human product, independent security, full inventory, populated backup/rollback, production-baseline reconciliation, explicit authorization and deployment gates as separate work.

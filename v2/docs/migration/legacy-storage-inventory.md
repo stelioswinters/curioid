@@ -392,3 +392,31 @@ Creative workspace tab selection is stored under the complete key
 `curioid-workspace-mode-v1:<experienceId>`; this has a bounded stable-ID
 pattern and still requires the caller to provide the whole key explicitly.
 No browser-wide enumeration or prefix reads are introduced.
+
+
+## Owner-authorized migration transaction boundary (15 December 2026)
+
+The storage layer now exposes a reusable, opt-in migration transaction in
+`src/lib/storage/migration-preflight.ts`. An owning app must supply one exact
+read-only source snapshot, a stable transform ID, source schema version,
+owner-scoped AppStorage destination, deterministic transform and validator.
+The preview freezes and SHA-256 hashes the raw source snapshot and transformed
+JSON. It is not a storage scan or an authorization to migrate.
+
+Execution requires explicit user approval and re-reads the same source
+snapshot before and after the write. It re-runs the transform, rejects a stale
+source or changed transform, and requires the caller to durably persist a
+safety snapshot containing the exact source snapshot and previous destination
+record before any destination write. The destination uses revision-checked
+compare-and-put and exact read-back. Failed verification rolls back through
+compare-and-swap; newly inserted values can be removed only by the new
+owner-scoped compare-and-delete operation. A concurrent edit is never
+overwritten to force rollback.
+
+The current primitive accepts bounded JSON values only (4 MiB each). Binary
+Blob/File values must use the separately verified asset/OPFS transfer path;
+filesystem handles, permission grants, publisher trust, locks and operational
+journals remain non-portable/excluded. No legacy source key, database or
+record is deleted or rewritten. Per-app transform, owner confirmation,
+source fixtures, binary mapping and acceptance are still required before
+any real app cutover. Automatic visitor migration remains disabled.

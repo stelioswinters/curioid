@@ -18,6 +18,8 @@ export interface AppStorage {
   put(id: string, payload: JsonValue): Promise<StoredRecord>;
   /** Atomically save only if the stored record still has the expected updatedAt. */
   compareAndPut(id: string, expectedUpdatedAt: string | null, payload: JsonValue): Promise<StoredRecord | null>;
+  /** Atomically delete only the expected revision within this app's owner namespace. */
+  compareAndDelete(id: string, expectedUpdatedAt: string): Promise<boolean>;
   delete(id: string): Promise<boolean>;
   list(): Promise<StoredRecord[]>;
 }
@@ -66,6 +68,22 @@ export function createAppStorage(contract: AppStorageContract, driver: RecordSto
         throw new Error('Atomic storage save returned a record outside this app-owned schema.');
       }
       return saved;
+    },
+    async compareAndDelete(id: string, expectedUpdatedAt: string): Promise<boolean> {
+      validateRecordId(id);
+      if (typeof expectedUpdatedAt !== 'string' || !Number.isFinite(Date.parse(expectedUpdatedAt))) {
+        throw new TypeError('The expected storage revision must be a valid ISO timestamp.');
+      }
+      const storageKey = makeStorageKey(contract.appId, contract.namespace, id);
+      const current = await driver.get(storageKey);
+      if (!current) return false;
+      if (current.ownerAppId !== contract.appId || current.namespace !== contract.namespace) {
+        throw new Error('Storage returned a record outside this app-owned namespace.');
+      }
+      if (current.schemaVersion !== contract.schemaVersion) {
+        throw new Error(`Record ${id} uses schema ${current.schemaVersion}; this app currently expects ${contract.schemaVersion}.`);
+      }
+      return driver.compareAndDelete(storageKey, expectedUpdatedAt, scope);
     },
     async delete(id: string): Promise<boolean> {
       validateRecordId(id);

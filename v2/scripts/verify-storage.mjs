@@ -14,6 +14,10 @@ import {
   inspectLegacyValuePortability,
 } from '../src/lib/storage/legacy-readers.ts';
 import {
+  previewOwnerMigration,
+  executeOwnerMigration,
+} from '../src/lib/storage/migration-preflight.ts';
+import {
   createBackup,
   parseAndValidateBackup,
   planRestore,
@@ -692,6 +696,15 @@ class MemoryRecordDriver {
     this.records.set(record.storageKey, structuredClone(saved));
     return structuredClone(saved);
   }
+  async compareAndDelete(key, expectedUpdatedAt, scope) {
+    const previous = this.records.get(key);
+    if (!previous ||
+        previous.ownerAppId !== scope.ownerAppId ||
+        previous.namespace !== scope.namespace ||
+        previous.updatedAt !== expectedUpdatedAt) return false;
+    this.records.delete(key);
+    return true;
+  }
   async delete(key) { return this.records.delete(key); }
   async list(scope) {
     return [...this.records.values()].filter(item => item.ownerAppId === scope.ownerAppId && item.namespace === scope.namespace);
@@ -926,6 +939,154 @@ for (let index = 0; index < binarySources.length; index += 1) {
     'Source/destination binary read-back must preserve every byte, including zero and high-bit values.',
   );
 }
+
+const migrationContract = {
+  appId: 'gravity-garden',
+  namespace: 'gravity-garden/workspace',
+  schemaVersion: 2,
+};
+const migrationDriver = new MemoryRecordDriver();
+const migrationStorage = createAppStorage(migrationContract, migrationDriver);
+const priorPreference = await migrationStorage.put('legacy-preferences', { density: 1, retained: true });
+const migrationSource = {
+  kind: 'local-storage',
+  entries: [{
+    key: 'curioid-project-preferences-v2:gravity-garden',
+    rawValue: '{"density":3,"retained":true}',
+  }],
+};
+const migrationPlan = {
+  ownerAppId: 'gravity-garden',
+  sourceId: 'localStorage:curioid-project-preferences-v2:gravity-garden',
+  sourceSchemaVersion: 1,
+  destination: migrationStorage,
+  destinationRecordId: 'legacy-preferences',
+  transformId: 'gravity-garden.preferences.v1-to-v2',
+  transform(snapshot) {
+    const sourceEntry = snapshot.entries[0];
+    const parsed = JSON.parse(sourceEntry.rawValue);
+    return {
+      preferences: { density: parsed.density, retained: parsed.retained },
+      migration: { sourceId: 'curioid-project-preferences-v2:gravity-garden', fromVersion: 1 },
+    };
+  },
+  validate(payload) {
+    assert.ok(payload && payload.preferences);
+    assert.ok(Number.isInteger(payload.preferences.density) && payload.preferences.density >= 0);
+    assert.equal(typeof payload.preferences.retained, 'boolean');
+    assert.equal(payload.migration.fromVersion, 1);
+  },
+};
+const migrationPreview = await previewOwnerMigration(migrationPlan, migrationSource);
+assert.equal(migrationPreview.ownerAppId, 'gravity-garden');
+assert.equal(migrationPreview.destinationPayload.preferences.density, 3);
+assert.equal((await migrationStorage.getRecord('legacy-preferences')).payload.density, 1,
+  'Preview must not write or mutate its existing destination.');
+await assert.rejects(() => executeOwnerMigration(migrationPlan, migrationPreview, {
+  approved: false,
+  readSourceSnapshot: async () => migrationSource,
+  persistSafetySnapshot: async () => { throw new Error('Safety snapshot must not run without approval.'); },
+}), /explicit user-approved confirmation/);
+let savedMigrationSafety = null;
+const migrationResult = await executeOwnerMigration(migrationPlan, migrationPreview, {
+  approved: true,
+  readSourceSnapshot: async () => structuredClone(migrationSource),
+  persistSafetySnapshot: async snapshot => {
+    savedMigrationSafety = structuredClone(snapshot);
+    assert.equal(snapshot.previousDestinationRecord.payload.density, 1);
+    assert.deepEqual(snapshot.sourceSnapshot, migrationSource);
+  },
+});
+assert.equal(migrationResult.status, 'committed');
+assert.equal(migrationResult.record.ownerAppId, 'gravity-garden');
+assert.equal((await migrationStorage.get('legacy-preferences')).preferences.density, 3);
+assert.equal(savedMigrationSafety.format, 'curioid-owner-migration-safety');
+assert.equal(savedMigrationSafety.previousDestinationRecord.payload.density, 1,
+  'The durable safety snapshot must preserve the exact pre-migration destination payload.');
+assert.deepEqual(migrationSource, {
+  kind: 'local-storage',
+  entries: [{
+    key: 'curioid-project-preferences-v2:gravity-garden',
+    rawValue: '{"density":3,"retained":true}',
+  }],
+}, 'The legacy source must remain unchanged after a successful copy.');
+
+const staleSourceStorage = createAppStorage(migrationContract, new MemoryRecordDriver());
+const staleSourcePlan = { ...migrationPlan, destination: staleSourceStorage, destinationRecordId: 'stale-source', transformId: 'gravity-garden.preferences.stale-source' };
+const staleSourcePreview = await previewOwnerMigration(staleSourcePlan, migrationSource);
+let staleSafetyCalled = false;
+await assert.rejects(() => executeOwnerMigration(staleSourcePlan, staleSourcePreview, {
+  approved: true,
+  readSourceSnapshot: async () => ({
+    ...migrationSource,
+    entries: [{ ...migrationSource.entries[0], rawValue: '{"density":4,"retained":true}' }],
+  }),
+  persistSafetySnapshot: async () => { staleSafetyCalled = true; },
+}), /source changed after preview/);
+assert.equal(staleSafetyCalled, false, 'A stale source must stop before safety backup or destination writes.');
+assert.equal(await staleSourceStorage.getRecord('stale-source'), null);
+
+const newDestinationDriver = new MemoryRecordDriver();
+const newDestinationBase = createAppStorage(migrationContract, newDestinationDriver);
+let newDestinationReadCount = 0;
+const newDestinationFaultStorage = Object.freeze({
+  ...newDestinationBase,
+  async getRecord(id) {
+    newDestinationReadCount += 1;
+    const record = await newDestinationBase.getRecord(id);
+    if (newDestinationReadCount === 2 && record) return { ...record, payload: { falseReadBack: true } };
+    return record;
+  },
+});
+const newDestinationFaultPlan = {
+  ...migrationPlan,
+  destination: newDestinationFaultStorage,
+  destinationRecordId: 'rollback-new',
+  transformId: 'gravity-garden.preferences.rollback-new',
+};
+const newDestinationFaultPreview = await previewOwnerMigration(newDestinationFaultPlan, migrationSource);
+await assert.rejects(() => executeOwnerMigration(newDestinationFaultPlan, newDestinationFaultPreview, {
+  approved: true,
+  readSourceSnapshot: async () => structuredClone(migrationSource),
+  persistSafetySnapshot: async () => {},
+}), /prior destination was restored/);
+assert.equal(await newDestinationBase.getRecord('rollback-new'), null,
+  'A new destination record with a failed read-back must be deleted with revision-checked rollback.');
+
+const existingDestinationDriver = new MemoryRecordDriver();
+const existingDestinationBase = createAppStorage(migrationContract, existingDestinationDriver);
+const existingDestinationPrior = await existingDestinationBase.put('rollback-existing', { retained: 'original' });
+let existingDestinationReadCount = 0;
+const existingDestinationFaultStorage = Object.freeze({
+  ...existingDestinationBase,
+  async getRecord(id) {
+    existingDestinationReadCount += 1;
+    const record = await existingDestinationBase.getRecord(id);
+    if (existingDestinationReadCount === 2 && record) return { ...record, payload: { falseReadBack: true } };
+    return record;
+  },
+});
+const existingDestinationFaultPlan = {
+  ...migrationPlan,
+  destination: existingDestinationFaultStorage,
+  destinationRecordId: 'rollback-existing',
+  transformId: 'gravity-garden.preferences.rollback-existing',
+};
+const existingDestinationFaultPreview = await previewOwnerMigration(existingDestinationFaultPlan, migrationSource);
+await assert.rejects(() => executeOwnerMigration(existingDestinationFaultPlan, existingDestinationFaultPreview, {
+  approved: true,
+  readSourceSnapshot: async () => structuredClone(migrationSource),
+  persistSafetySnapshot: async () => {},
+}), /prior destination was restored/);
+const existingDestinationAfterRollback = await existingDestinationBase.getRecord('rollback-existing');
+assert.deepEqual(existingDestinationAfterRollback.payload, existingDestinationPrior.payload,
+  'A failed destination read-back must restore the exact previous owner payload.');
+
+const capabilityMigrationPlan = { ...migrationPlan, transformId: 'gravity-garden.preferences.capability-reject' };
+await assert.rejects(() => previewOwnerMigration(capabilityMigrationPlan, {
+  unsafe: Object.defineProperty({}, 'secret', { enumerable: true, get() { throw new Error('getter must not execute'); } }),
+}), /cannot be inspected safely/);
+
 const unsafePayload = { title: 'bad' };
 unsafePayload.self = unsafePayload;
 assert.throws(() => createStoredRecord(duo, 'bad-record', unsafePayload));

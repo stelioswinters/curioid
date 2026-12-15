@@ -45,6 +45,7 @@ try {
     const model = await import('/curioid/src/lib/storage/model.ts');
     const backup = await import('/curioid/src/lib/storage/backup.ts');
     const legacy = await import('/curioid/src/lib/storage/legacy-readers.ts');
+    const migration = await import('/curioid/src/lib/storage/migration-preflight.ts');
     const opfs = await import('/curioid/src/lib/storage/opfs-assets.ts');
     const driver = new storage.IndexedDbRecordStorageDriver(indexedDB);
     const contract = { appId: 'browser-test-app', namespace: 'browser-test-app/projects', schemaVersion: 1 };
@@ -120,6 +121,55 @@ try {
     assert(restoreResult.inserted === 1, 'Restore did not insert the new record.');
     assert((await store.get('restored-project'))?.title === 'Restored project', 'Restored record could not be read back.');
 
+
+    const migrationContract = {
+      appId: 'browser-migration-test',
+      namespace: 'browser-migration-test/workspace',
+      schemaVersion: 2,
+    };
+    const migrationStorage = app.createAppStorage(migrationContract, driver);
+    const migrationSource = { key: 'legacy-setting-v1', rawValue: '{"layout":"compact"}' };
+    const migrationPlan = {
+      ownerAppId: 'browser-migration-test',
+      sourceId: 'localStorage:legacy-setting-v1',
+      sourceSchemaVersion: 1,
+      destination: migrationStorage,
+      destinationRecordId: 'preferences',
+      transformId: 'browser-migration-test.preferences.v1-to-v2',
+      transform(snapshot) {
+        const source = JSON.parse(snapshot.rawValue);
+        return { display: { density: source.layout }, migrated: true };
+      },
+      validate(payload) {
+        if (payload?.display?.density !== 'compact' || payload.migrated !== true) {
+          throw new Error('The browser migration transform returned an invalid payload.');
+        }
+      },
+    };
+    const migrationPreview = await migration.previewOwnerMigration(migrationPlan, migrationSource);
+    let migrationSafetySaved = false;
+    const migrationCommit = await migration.executeOwnerMigration(migrationPlan, migrationPreview, {
+      approved: true,
+      readSourceSnapshot: async () => structuredClone(migrationSource),
+      persistSafetySnapshot: async snapshot => {
+        assert(snapshot.previousDestinationRecord === null, 'The fresh destination must be backed up as absent before write.');
+        migrationSafetySaved = true;
+      },
+    });
+    assert(migrationSafetySaved, 'Browser migration wrote before the safety snapshot was persisted.');
+    assert(migrationCommit.status === 'committed', 'Browser owner migration did not commit.');
+    assert((await migrationStorage.get('preferences'))?.display?.density === 'compact',
+      'Browser owner migration destination failed immediate IndexedDB read-back.');
+    const revisionGuard = await migrationStorage.put('revision-guard', { keep: true });
+    assert(await migrationStorage.compareAndDelete('revision-guard', '2000-01-01T00:00:00.000Z') === false,
+      'Compare-and-delete must reject a stale revision.');
+    assert((await migrationStorage.get('revision-guard'))?.keep === true,
+      'A stale compare-and-delete must not remove the owner record.');
+    assert(await migrationStorage.compareAndDelete('revision-guard', revisionGuard.updatedAt) === true,
+      'Compare-and-delete must remove the exact expected revision.');
+    assert(await migrationStorage.get('revision-guard') === null,
+      'Compare-and-delete did not remove the expected owner record.');
+
     const beforeProbe = await indexedDB.databases();
     assert(!beforeProbe.some(item => item.name === 'curioid-kernel-v1'), 'A legacy Kernel database unexpectedly exists in the test origin.');
     try {
@@ -140,6 +190,8 @@ try {
       opfsReadWrite: 'passed',
       restoreSafety: 'passed',
       legacyPreflightNoCreate: 'passed',
+      ownerMigrationPreflightCommit: 'passed',
+      compareAndDeleteRevisionGuard: 'passed',
     };
   });
 

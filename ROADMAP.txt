@@ -5,7 +5,7 @@ Last reviewed: 15 December 2026 (Europe/Athens)
 Repository: https://github.com/stelioswinters/curioid
 Active branch: rebuild/curioid-2.0-foundation
 Active PR: https://github.com/stelioswinters/curioid/pull/56
-Latest source commit with complete exact-head CI acceptance: bd237547e869186a661e72dc46d43d1d72977495 (push #49436593853 and PR #49436599636 both passed the 76-step workflow).
+Latest source commit with complete exact-head CI acceptance before the current migration batch: 828abb8dbf5bac4cd5fc4db7814e5909b31a1381 (push #49452327984 and PR #49452334658 both passed the 76-step workflow).
 Status: active rebuild candidate; not merged; not production-released.
 
 PURPOSE
@@ -863,3 +863,30 @@ The first exact-head storage test run caught array-path formatting in the new po
 **Verification:** Batch 4 will be complete only after exact-head push and PR workflows pass the full source, type-check, build, OPFS and browser matrix. Batch 3's scanner still has two strict type-check errors being corrected in this same CI cycle.
 
 **Next priority:** Continue with owner-specific transform preflight and destination read-back contracts; do not activate automatic migration or copy host-bound handles, grants or trust state.
+
+
+## 50. Owner-authorized migration transaction foundation — 15 December 2026
+
+**Starting source head:** `828abb8dbf5bac4cd5fc4db7814e5909b31a1381`  
+**Starting exact-head verification:** push [#49452327984](https://github.com/stelioswinters/curioid/actions/runs/49452327984) and PR [#49452334658](https://github.com/stelioswinters/curioid/actions/runs/49452334658), both success (76/76 steps).  
+**Current batch verification:** pending on the new implementation commit; do not treat the starting-head runs as acceptance for these changes.
+
+### Implemented in this batch
+
+- Added `v2/src/lib/storage/migration-preflight.ts` with a reusable, owner-bound preview/commit protocol. The caller supplies one exact source snapshot and an owner-authored transform/validator; there is no key/database enumeration and no automatic migration.
+- Preflight hashes canonical JSON snapshots and outputs with Web Crypto SHA-256, applies a 4 MiB limit, rejects malformed/non-JSON values and browser-bound filesystem capabilities, and freezes the reviewed source/payload snapshot.
+- Commit requires explicit approval, re-reads the exact source before and after writing, re-runs the versioned transform, rejects stale or nondeterministic previews, and durably persists the previous destination record plus exact source snapshot before the first destination write.
+- Destination writes use compare-and-swap. Added owner-scoped `compareAndDelete` so rollback can remove a newly created record only when its revision still matches. Failed read-back restores the previous payload or safely deletes the new record; concurrent edits are not overwritten.
+- Added source-contract tests for approval, preview-only behavior, exact source retention, stale-source rejection, owner transform validation, destination read-back failure and rollback for both new and pre-existing records.
+- Added real Chromium/IndexedDB acceptance for explicit migration commit, durable pre-write snapshot ordering, destination read-back and stale/current compare-and-delete revisions.
+- Documented the boundary in `v2/docs/migration/legacy-storage-inventory.md`.
+
+### Safety and scope
+
+This batch adds a tested migration transaction primitive, not a blanket migration runner and not an approved app cutover. Legacy sources remain read-only and are never deleted or rewritten. Each real app still needs its own source mapping, schema transform, binary-asset handling, owner confirmation, durable backup destination and representative source/destination fixtures. Binary Blob/File payloads and filesystem handles remain on the existing separate portability/OPFS path; handles, permission grants, trust state, locks and operational journals remain excluded. No visitor storage, production hosting, DNS, Cloudflare or caches were touched.
+
+### Next priority
+
+1. Run the exact-head source-contract, TypeScript, build, real OPFS and Chromium/browser workflows for this batch; fix any actual failures without weakening checks.
+2. Select the next app only after checking its source owner and current destination contract; add its bounded transform, exact-key/record snapshot fixtures, binary path where required, destination read-back and rollback test.
+3. Continue the unresolved whole-site localStorage/IndexedDB/OPFS/Blob/handle inventory. Keep manual/device, accessibility, independent security, populated restore/rollback, production-baseline, authorization and live-deployment gates open.

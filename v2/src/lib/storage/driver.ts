@@ -20,6 +20,8 @@ export interface RecordStorageDriver {
    * Passing null asserts that the record does not exist yet.
    */
   compareAndPut(record: StoredRecord, expectedUpdatedAt: string | null): Promise<StoredRecord | null>;
+  /** Atomically delete only the expected record revision inside its declared owner scope. */
+  compareAndDelete(storageKey: string, expectedUpdatedAt: string, scope: StorageScope): Promise<boolean>;
   delete(storageKey: string): Promise<boolean>;
   list(scope: StorageScope): Promise<StoredRecord[]>;
   listAll(): Promise<StoredRecord[]>;
@@ -191,6 +193,33 @@ export class IndexedDbRecordStorageDriver implements RecordStorageDriver {
           try { transaction.abort(); } catch { /* transaction is already aborting */ }
         };
         write.onsuccess = () => setResult(saved);
+      };
+    });
+  }
+
+  async compareAndDelete(storageKey: string, expectedUpdatedAt: string, scope: StorageScope): Promise<boolean> {
+    if (!Number.isFinite(Date.parse(expectedUpdatedAt))) {
+      throw new TypeError('The expected storage revision must be a valid ISO timestamp.');
+    }
+    return this.transact('readwrite', (store, transaction, setResult) => {
+      const request = store.get(storageKey);
+      request.onerror = () => {
+        try { transaction.abort(); } catch { /* transaction is already aborting */ }
+      };
+      request.onsuccess = () => {
+        const previous = request.result as StoredRecord | undefined;
+        if (!previous ||
+            previous.ownerAppId !== scope.ownerAppId ||
+            previous.namespace !== scope.namespace ||
+            previous.updatedAt !== expectedUpdatedAt) {
+          setResult(false);
+          return;
+        }
+        const removal = store.delete(storageKey);
+        removal.onsuccess = () => setResult(true);
+        removal.onerror = () => {
+          try { transaction.abort(); } catch { /* transaction is already aborting */ }
+        };
       };
     });
   }
