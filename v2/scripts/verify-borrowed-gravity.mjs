@@ -79,6 +79,17 @@ assert.deepEqual(
   { best: 5, runsStarted: 1, scannerHits: 1, wins: 1 },
 );
 
+const experienceSource = await readFile(new URL('../src/experiences/borrowed-gravity.ts', import.meta.url), 'utf8');
+const pageSource = await readFile(new URL('../src/pages/apps/borrowed-gravity/index.astro', import.meta.url), 'utf8');
+assert.ok(experienceSource.includes('previewOwnerMigration') && experienceSource.includes('executeOwnerMigration'),
+  'Borrowed Gravity must use the owner-authorized migration transaction.');
+assert.ok(experienceSource.includes('saveMigrationSafetySnapshot'),
+  'Borrowed Gravity must persist and read back a same-owner migration safety record before import.');
+assert.ok(!experienceSource.includes('copied into the new local record'),
+  'Borrowed Gravity must not silently copy legacy data without owner approval.');
+assert.ok(pageSource.includes('data-borrowed-migration-import') && pageSource.includes('data-borrowed-migration-fresh'),
+  'Borrowed Gravity must offer explicit import and start-fresh choices.');
+
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 assert.ok(packageJson.scripts['build:borrowed-gravity']);
 assert.ok(packageJson.scripts['check:borrowed-gravity']);

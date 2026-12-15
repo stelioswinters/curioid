@@ -160,6 +160,34 @@ try {
     assert(migrationCommit.status === 'committed', 'Browser owner migration did not commit.');
     assert((await migrationStorage.get('preferences'))?.display?.density === 'compact',
       'Browser owner migration destination failed immediate IndexedDB read-back.');
+
+    const destinationRacePlan = {
+      ...migrationPlan,
+      destinationRecordId: 'destination-race',
+      transformId: 'browser-migration-test.destination-race',
+    };
+    const destinationRacePreview = await migration.previewOwnerMigration(destinationRacePlan, migrationSource);
+    assert(destinationRacePreview.destinationSnapshot === null,
+      'The destination preflight must snapshot an absent record.');
+    const concurrentDestination = await migrationStorage.put('destination-race', { openedInAnotherTab: true });
+    let raceSafetySaved = false;
+    try {
+      await migration.executeOwnerMigration(destinationRacePlan, destinationRacePreview, {
+        approved: true,
+        readSourceSnapshot: async () => structuredClone(migrationSource),
+        persistSafetySnapshot: async () => { raceSafetySaved = true; },
+      });
+      throw new Error('Migration overwrote a destination that changed after preview.');
+    } catch (error) {
+      assert(String(error).includes('destination changed after preview'),
+        'A concurrent destination was rejected for an unexpected reason.');
+    }
+    assert(!raceSafetySaved, 'Destination race must stop before persisting a safety snapshot.');
+    const destinationAfterRace = await migrationStorage.getRecord('destination-race');
+    assert(destinationAfterRace?.updatedAt === concurrentDestination.updatedAt,
+      'Migration must preserve the concurrently created destination revision.');
+    assert(destinationAfterRace?.payload.openedInAnotherTab === true,
+      'Migration must preserve concurrent destination payload data.');
     const revisionGuard = await migrationStorage.put('revision-guard', { keep: true });
     assert(await migrationStorage.compareAndDelete('revision-guard', '2000-01-01T00:00:00.000Z') === false,
       'Compare-and-delete must reject a stale revision.');
@@ -191,6 +219,7 @@ try {
       restoreSafety: 'passed',
       legacyPreflightNoCreate: 'passed',
       ownerMigrationPreflightCommit: 'passed',
+      ownerMigrationDestinationRace: 'passed',
       compareAndDeleteRevisionGuard: 'passed',
     };
   });

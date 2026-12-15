@@ -19,6 +19,17 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
 
     <p class="borrowed-storage-status" data-borrowed-storage-status role="status" aria-live="polite">Preparing your local record...</p>
 
+    <section class="borrowed-migration" data-borrowed-migration hidden aria-labelledby="borrowed-migration-title" aria-live="polite">
+      <div>
+        <h2 id="borrowed-migration-title">Previous score found</h2>
+        <p data-borrowed-migration-message></p>
+      </div>
+      <div class="borrowed-migration-actions">
+        <button type="button" class="borrowed-migration-import" data-borrowed-migration-import>Import previous best</button>
+        <button type="button" data-borrowed-migration-fresh>Start fresh</button>
+      </div>
+    </section>
+
     <section class="borrowed-recovery" data-borrowed-recovery hidden aria-live="polite">
       <div>
         <h2>Profile recovery</h2>
@@ -102,6 +113,14 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .borrowed-storage-status { margin: 0; color: #9da69a; font: 10px/1.5 ui-monospace, monospace; }
     .borrowed-storage-status[data-tone="good"] { color: #a7d889; }
     .borrowed-storage-status[data-tone="bad"] { color: #ffac9e; }
+    .borrowed-migration { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; border: 1px solid rgba(214, 255, 105, .42); border-radius: 10px; background: rgba(214, 255, 105, .055); }
+    .borrowed-migration[hidden] { display: none; }
+    .borrowed-migration h2 { margin: 0 0 5px; color: #d6ff69; font-size: 14px; }
+    .borrowed-migration p { margin: 0; max-width: 760px; color: #b7c0ad; font-size: 11px; line-height: 1.6; }
+    .borrowed-migration-actions { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
+    .borrowed-migration-actions button { min-height: 38px; padding: 0 12px; border: 1px solid #536044; border-radius: 7px; background: #1a211e; color: #e6e9dc; font: 750 10px system-ui, sans-serif; cursor: pointer; }
+    .borrowed-migration-actions .borrowed-migration-import { border-color: #d6ff69; background: #d6ff69; color: #11150d; }
+    .borrowed-migration-actions button:disabled { opacity: .55; cursor: wait; }
     .borrowed-recovery { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid rgba(200, 105, 90, .5); border-radius: 10px; background: rgba(200, 105, 90, .08); }
     .borrowed-recovery[hidden] { display: none; }
     .borrowed-recovery h2 { margin: 0 0 4px; color: #e3a095; font-size: 14px; }
@@ -143,7 +162,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       .borrowed-stage-meta { align-items: flex-start; font-size: 8px; }
       .borrowed-canvas-wrap { aspect-ratio: 1.2; }
       .borrowed-canvas-hint { right: 8px; bottom: 7px; font-size: 7px; }
-      .borrowed-recovery { align-items: flex-start; flex-direction: column; }
+      .borrowed-recovery, .borrowed-migration { align-items: flex-start; flex-direction: column; }
       .borrowed-footer { font-size: 8px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }

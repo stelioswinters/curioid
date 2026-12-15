@@ -3,6 +3,13 @@ import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
 import { applyBorrowedGravityScannerHit, collectBorrowedGravityFragment, createBorrowedGravityRun, createDefaultBorrowedGravityWorkspace, isBorrowedGravityComplete, parseBorrowedGravityLegacyBest, updateBorrowedGravityWorkspace, validateBorrowedGravityWorkspace, type BorrowedGravityWorkspace } from './borrowed-gravity-core.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
+import {
+  executeOwnerMigration,
+  previewOwnerMigration,
+  type OwnerMigrationPlan,
+  type OwnerMigrationPreview,
+  type OwnerMigrationSafetySnapshot,
+} from '../lib/storage/migration-preflight.ts';
 
 export const BORROWED_GRAVITY_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'borrowed-gravity',
@@ -50,14 +57,60 @@ function downloadRecovery(raw: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1200);
 }
 
-function readLegacyBest(): { readonly best: number; readonly invalid: boolean } {
+interface LegacyBestRead {
+  readonly rawValue: string | null;
+  readonly best: number;
+  readonly invalid: boolean;
+}
+
+function readLegacyBest(): LegacyBestRead {
   try {
     const values = readLegacyLocalStorageKeys(window.localStorage, [BEST_KEY]);
-    const parsed = parseBorrowedGravityLegacyBest(values[0]?.value ?? null);
-    return parsed === null ? { best: 0, invalid: true } : { best: parsed, invalid: false };
+    const rawValue = values[0]?.value ?? null;
+    const parsed = parseBorrowedGravityLegacyBest(rawValue);
+    return {
+      rawValue,
+      best: parsed ?? 0,
+      invalid: rawValue !== null && parsed === null,
+    };
   } catch {
-    return { best: 0, invalid: false };
+    return { rawValue: null, best: 0, invalid: false };
   }
+}
+
+function legacyBestSnapshot(rawValue: string | null): JsonValue {
+  return { key: BEST_KEY, rawValue };
+}
+
+function createBorrowedGravityMigrationPlan(storage: AppStorage): OwnerMigrationPlan {
+  return {
+    ownerAppId: BORROWED_GRAVITY_MANIFEST.storage.owner,
+    sourceId: `localStorage:${BEST_KEY}`,
+    sourceSchemaVersion: 1,
+    destination: storage,
+    destinationRecordId: RECORD_ID,
+    transformId: 'borrowed-gravity-best.v1-to-profile.v1',
+    transform(sourceSnapshot: JsonValue): JsonValue {
+      if (!sourceSnapshot || typeof sourceSnapshot !== 'object' || Array.isArray(sourceSnapshot)) {
+        throw new TypeError('The Borrowed Gravity legacy snapshot must be an exact key/value object.');
+      }
+      const source = sourceSnapshot as { [key: string]: JsonValue };
+      if (source.key !== BEST_KEY || (source.rawValue !== null && typeof source.rawValue !== 'string')) {
+        throw new Error('The Borrowed Gravity legacy snapshot does not match the declared source key.');
+      }
+      const best = parseBorrowedGravityLegacyBest(source.rawValue as string | null);
+      if (best === null || best < 1) {
+        throw new Error('The Borrowed Gravity legacy score is invalid or does not contain a score to import.');
+      }
+      return asJson({ ...createDefaultBorrowedGravityWorkspace(best), migrationSource: BEST_KEY });
+    },
+    validate(destinationPayload: JsonValue): void {
+      const validated = validateBorrowedGravityWorkspace(destinationPayload);
+      if (!validated || validated.best < 1 || validated.migrationSource !== BEST_KEY) {
+        throw new Error('The Borrowed Gravity migration did not produce a valid v1 workspace.');
+      }
+    },
+  };
 }
 
 interface GameCallbacks {
@@ -413,9 +466,16 @@ export function createBorrowedGravityModule(storage: AppStorage): ExperienceModu
       const recoveryPanel = root.querySelector<HTMLElement>('[data-borrowed-recovery]');
       const recoveryMessage = root.querySelector<HTMLElement>('[data-borrowed-recovery-message]');
       const recoveryButton = root.querySelector<HTMLButtonElement>('[data-borrowed-recovery-download]');
+      const migrationPanel = root.querySelector<HTMLElement>('[data-borrowed-migration]');
+      const migrationMessage = root.querySelector<HTMLElement>('[data-borrowed-migration-message]');
+      const migrationImportButton = root.querySelector<HTMLButtonElement>('[data-borrowed-migration-import]');
+      const migrationFreshButton = root.querySelector<HTMLButtonElement>('[data-borrowed-migration-fresh]');
+      const startButton = root.querySelector<HTMLButtonElement>('[data-borrowed-action="start"]');
       const bestOutput = root.querySelector<HTMLElement>('[data-borrowed-best]');
-      if (!status || !recoveryPanel || !recoveryMessage || !recoveryButton || !bestOutput) {
-        throw new Error('Borrowed Gravity recovery and score controls are missing.');
+      if (!status || !recoveryPanel || !recoveryMessage || !recoveryButton ||
+          !migrationPanel || !migrationMessage || !migrationImportButton || !migrationFreshButton ||
+          !startButton || !bestOutput) {
+        throw new Error('Borrowed Gravity recovery, migration and score controls are missing.');
       }
 
       let payload = createDefaultBorrowedGravityWorkspace();
@@ -427,6 +487,9 @@ export function createBorrowedGravityModule(storage: AppStorage): ExperienceModu
       let saveTimer: number | null = null;
       let queue: Promise<void> = Promise.resolve();
       let disposed = false;
+      let migrationPending = false;
+      let migrationPlan: OwnerMigrationPlan | null = null;
+      let migrationPreview: OwnerMigrationPreview | null = null;
 
       const setStorageStatus = (message: string, tone: 'good' | 'bad' | 'notice' = 'notice'): void => {
         status.textContent = message;
@@ -461,7 +524,119 @@ export function createBorrowedGravityModule(storage: AppStorage): ExperienceModu
       const recoveryClick = (): void => {
         if (recoveryRaw !== null) downloadRecovery(recoveryRaw);
       };
+
+      const saveMigrationSafetySnapshot = async (snapshot: OwnerMigrationSafetySnapshot): Promise<void> => {
+        const id = `migration-safety-${snapshot.sourceSnapshotSha256.slice(0, 12)}-${snapshot.destinationPayloadSha256.slice(0, 12)}`;
+        const json = JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+        const matchesSafetySnapshot = (payload: JsonValue): boolean => {
+          if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+          const saved = payload as { [key: string]: JsonValue };
+          return saved.format === snapshot.format &&
+            saved.formatVersion === snapshot.formatVersion &&
+            saved.ownerAppId === snapshot.ownerAppId &&
+            saved.destinationNamespace === snapshot.destinationNamespace &&
+            saved.destinationRecordId === snapshot.destinationRecordId &&
+            saved.sourceSnapshotSha256 === snapshot.sourceSnapshotSha256 &&
+            saved.destinationPayloadSha256 === snapshot.destinationPayloadSha256 &&
+            JSON.stringify(saved.sourceSnapshot) === JSON.stringify(snapshot.sourceSnapshot) &&
+            JSON.stringify(saved.previousDestinationRecord) === JSON.stringify(snapshot.previousDestinationRecord);
+        };
+        const saved = await storage.compareAndPut(id, null, json);
+        if (!saved) {
+          const existing = await storage.getRecord(id);
+          if (!existing || !matchesSafetySnapshot(existing.payload)) {
+            throw new Error('The Borrowed Gravity safety snapshot already exists with different source or destination content.');
+          }
+        }
+        const readBack = await storage.getRecord(id);
+        if (!readBack ||
+            readBack.ownerAppId !== BORROWED_GRAVITY_MANIFEST.storage.owner ||
+            readBack.namespace !== BORROWED_GRAVITY_MANIFEST.storage.namespace ||
+            readBack.schemaVersion !== BORROWED_GRAVITY_MANIFEST.storage.schemaVersion ||
+            !matchesSafetySnapshot(readBack.payload)) {
+          throw new Error('The Borrowed Gravity safety snapshot failed owner/schema/payload read-back.');
+        }
+      };
+
+      const finishProfileSelection = (nextRecord: StoredRecord, nextPayload: BorrowedGravityWorkspace, message: string): void => {
+        record = nextRecord;
+        payload = nextPayload;
+        savedRevision = revision;
+        migrationPending = false;
+        migrationPanel.hidden = true;
+        startButton.disabled = false;
+        migrationImportButton.disabled = false;
+        migrationFreshButton.disabled = false;
+        updateBest();
+        setStorageStatus(message, 'good');
+      };
+
+      const importLegacyBest = async (): Promise<void> => {
+        if (disposed || !migrationPending || !migrationPlan || !migrationPreview) return;
+        migrationImportButton.disabled = true;
+        migrationFreshButton.disabled = true;
+        setStorageStatus('Checking the original score and saving a recovery snapshot...', 'notice');
+        try {
+          const result = await executeOwnerMigration(migrationPlan, migrationPreview, {
+            approved: true,
+            readSourceSnapshot: async () => {
+              const values = readLegacyLocalStorageKeys(window.localStorage, [BEST_KEY]);
+              return legacyBestSnapshot(values[0]?.value ?? null);
+            },
+            persistSafetySnapshot: saveMigrationSafetySnapshot,
+          });
+          const loaded = validateBorrowedGravityWorkspace(result.record.payload);
+          if (!loaded) throw new Error('The imported Borrowed Gravity profile failed its app-specific validator.');
+          finishProfileSelection(
+            result.record,
+            loaded,
+            'Previous best imported and verified. A same-owner rollback copy was saved; the original legacy key is unchanged.',
+          );
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Unknown migration error.';
+          const staleSource = /source changed after preview|source changed during migration verification/i.test(message);
+          if (staleSource) {
+            migrationImportButton.disabled = true;
+            setStorageStatus('The old score changed after review. Reload this page to review the current value; no legacy key was changed.', 'bad');
+          } else {
+            migrationImportButton.disabled = false;
+            migrationFreshButton.disabled = false;
+            setStorageStatus('Import did not complete. The original score was left untouched. You can retry or start a fresh profile. ' + message, 'bad');
+          }
+          console.error('[CURIOID] Borrowed Gravity migration:', error);
+        }
+      };
+
+      const startFreshProfile = async (): Promise<void> => {
+        if (disposed || !migrationPending) return;
+        migrationImportButton.disabled = true;
+        migrationFreshButton.disabled = true;
+        try {
+          const fresh = createDefaultBorrowedGravityWorkspace();
+          const created = await storage.compareAndPut(RECORD_ID, null, asJson(fresh));
+          if (created) {
+            finishProfileSelection(created, fresh, 'A fresh local Borrowed Gravity profile is ready. The original legacy score remains untouched.');
+            return;
+          }
+          const existing = await storage.getRecord(RECORD_ID);
+          const loaded = existing ? validateBorrowedGravityWorkspace(existing.payload) : null;
+          if (existing && loaded) {
+            finishProfileSelection(existing, loaded, 'A profile created in another tab was preserved and loaded.');
+          } else {
+            setReadOnly('Borrowed Gravity could not safely create a fresh profile. Existing data was not overwritten.', existing ? JSON.stringify(existing.payload) : null);
+          }
+        } catch (error) {
+          migrationImportButton.disabled = false;
+          migrationFreshButton.disabled = false;
+          setStorageStatus('A fresh profile could not be created. Your previous score remains untouched. ' + (error instanceof Error ? error.message : 'Unknown storage error.'), 'bad');
+        }
+      };
+
+      const recoveryImportClick = (): void => { void importLegacyBest(); };
+      const migrationFreshClick = (): void => { void startFreshProfile(); };
       recoveryButton.addEventListener('click', recoveryClick);
+      migrationImportButton.addEventListener('click', recoveryImportClick);
+      migrationFreshButton.addEventListener('click', migrationFreshClick);
 
       try {
         record = await storage.getRecord(RECORD_ID);
@@ -475,26 +650,34 @@ export function createBorrowedGravityModule(storage: AppStorage): ExperienceModu
           }
         } else {
           const legacy = readLegacyBest();
-          payload = createDefaultBorrowedGravityWorkspace(legacy.best);
-          if (legacy.best > 0) payload = { ...payload, migrationSource: BEST_KEY };
-          const created = await storage.compareAndPut(RECORD_ID, null, asJson(payload));
-          if (created) {
-            record = created;
-            savedRevision = revision;
-            setStorageStatus(legacy.invalid
-              ? 'A new local record is ready. The invalid legacy score was left untouched.'
-              : (legacy.best > 0
-                ? 'Your previous best score was copied into the new local record. The original remains untouched.'
-                : 'A new local Borrowed Gravity record is ready.'), 'good');
+          if (!legacy.invalid && legacy.best > 0) {
+            migrationPlan = createBorrowedGravityMigrationPlan(storage);
+            const sourceSnapshot = legacyBestSnapshot(legacy.rawValue);
+            migrationPreview = await previewOwnerMigration(migrationPlan, sourceSnapshot);
+            migrationPending = true;
+            startButton.disabled = true;
+            migrationMessage.textContent = `A previous best of ${legacy.best} fragments was found. Choose whether to import it into this workspace or start fresh. The original score will not be changed, and an owner-scoped rollback copy will be saved before import.`;
+            migrationPanel.hidden = false;
+            setStorageStatus('Previous best found. Review the import choice before starting a new run.', 'notice');
           } else {
-            record = await storage.getRecord(RECORD_ID);
-            const other = record ? validateBorrowedGravityWorkspace(record.payload) : null;
-            if (other) {
-              payload = other;
+            payload = createDefaultBorrowedGravityWorkspace();
+            const created = await storage.compareAndPut(RECORD_ID, null, asJson(payload));
+            if (created) {
+              record = created;
               savedRevision = revision;
-              setStorageStatus('A record created in another tab was preserved and loaded.', 'good');
+              setStorageStatus(legacy.invalid
+                ? 'A new local record is ready. The invalid legacy score was left untouched.'
+                : 'A new local Borrowed Gravity record is ready.', 'good');
             } else {
-              setReadOnly('Borrowed Gravity could not safely initialise its local record. No existing data was changed.', record ? JSON.stringify(record.payload) : null);
+              record = await storage.getRecord(RECORD_ID);
+              const other = record ? validateBorrowedGravityWorkspace(record.payload) : null;
+              if (other) {
+                payload = other;
+                savedRevision = revision;
+                setStorageStatus('A record created in another tab was preserved and loaded.', 'good');
+              } else {
+                setReadOnly('Borrowed Gravity could not safely initialise its local record. No existing data was changed.', record ? JSON.stringify(record.payload) : null);
+              }
             }
           }
         }
@@ -534,7 +717,7 @@ export function createBorrowedGravityModule(storage: AppStorage): ExperienceModu
       }
 
       const mutate = (event: 'run-start' | 'scanner-hit' | 'win', score = 0): void => {
-        if (readOnly) return;
+        if (readOnly || migrationPending) return;
         payload = updateBorrowedGravityWorkspace(payload, event, score);
         updateBest();
         markSaveSoon();
@@ -557,6 +740,8 @@ export function createBorrowedGravityModule(storage: AppStorage): ExperienceModu
           saveTimer = null;
         }
         recoveryButton.removeEventListener('click', recoveryClick);
+        migrationImportButton.removeEventListener('click', recoveryImportClick);
+        migrationFreshButton.removeEventListener('click', migrationFreshClick);
         game.dispose();
       };
       if (context.signal.aborted) {

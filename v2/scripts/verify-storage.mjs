@@ -1026,6 +1026,29 @@ await assert.rejects(() => executeOwnerMigration(staleSourcePlan, staleSourcePre
 assert.equal(staleSafetyCalled, false, 'A stale source must stop before safety backup or destination writes.');
 assert.equal(await staleSourceStorage.getRecord('stale-source'), null);
 
+const staleDestinationStorage = createAppStorage(migrationContract, new MemoryRecordDriver());
+const staleDestinationPlan = {
+  ...migrationPlan,
+  destination: staleDestinationStorage,
+  destinationRecordId: 'stale-destination',
+  transformId: 'gravity-garden.preferences.stale-destination',
+};
+const staleDestinationPreview = await previewOwnerMigration(staleDestinationPlan, migrationSource);
+assert.equal(staleDestinationPreview.destinationSnapshot, null);
+const concurrentlyCreated = await staleDestinationStorage.put('stale-destination', { createdInAnotherTab: true });
+let staleDestinationSafetyCalled = false;
+await assert.rejects(() => executeOwnerMigration(staleDestinationPlan, staleDestinationPreview, {
+  approved: true,
+  readSourceSnapshot: async () => structuredClone(migrationSource),
+  persistSafetySnapshot: async () => { staleDestinationSafetyCalled = true; },
+}), /destination changed after preview/);
+assert.equal(staleDestinationSafetyCalled, false,
+  'A destination created after preview must be rejected before backup or write.');
+const preservedConcurrentDestination = await staleDestinationStorage.getRecord('stale-destination');
+assert.equal(preservedConcurrentDestination.updatedAt, concurrentlyCreated.updatedAt);
+assert.deepEqual(preservedConcurrentDestination.payload, { createdInAnotherTab: true },
+  'A destination created by another tab must never be overwritten by a stale migration preview.');
+
 const newDestinationDriver = new MemoryRecordDriver();
 const newDestinationBase = createAppStorage(migrationContract, newDestinationDriver);
 let newDestinationReadCount = 0;

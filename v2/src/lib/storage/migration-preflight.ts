@@ -39,6 +39,9 @@ export interface OwnerMigrationPreview {
   readonly destinationNamespace: string;
   readonly destinationRecordId: string;
   readonly destinationSchemaVersion: number;
+  /** Exact destination state observed during preview; prevents a later import overwriting another tab's work. */
+  readonly destinationSnapshot: StoredRecord | null;
+  readonly destinationSnapshotSha256: string;
   readonly transformId: string;
   readonly destinationPayload: JsonValue;
   readonly destinationPayloadSha256: string;
@@ -150,6 +153,30 @@ function freezeRecord(record: StoredRecord | null): StoredRecord | null {
   return Object.freeze(copy);
 }
 
+function storedRecordSnapshot(record: StoredRecord | null): JsonValue {
+  if (!record) return null;
+  return {
+    storageKey: record.storageKey,
+    ownerAppId: record.ownerAppId,
+    namespace: record.namespace,
+    id: record.id,
+    schemaVersion: record.schemaVersion,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+    payload: cloneJsonValue(record.payload),
+  };
+}
+
+function assertDestinationRecordMatchesPlan(plan: OwnerMigrationPlan, record: StoredRecord | null): void {
+  if (!record) return;
+  if (record.ownerAppId !== plan.ownerAppId ||
+      record.namespace !== plan.destination.namespace ||
+      record.id !== plan.destinationRecordId ||
+      record.schemaVersion !== plan.destination.schemaVersion) {
+    throw new Error('The destination record does not match the approved owner, namespace, ID and schema.');
+  }
+}
+
 function assertPlanMatchesPreview(plan: OwnerMigrationPlan, preview: OwnerMigrationPreview): void {
   if (!preview || preview.format !== OWNER_MIGRATION_PREVIEW_FORMAT ||
       preview.formatVersion !== OWNER_MIGRATION_FORMAT_VERSION) {
@@ -188,6 +215,10 @@ export async function previewOwnerMigration(
   const sourceSnapshotSha256 = await sha256Json(source);
   const transformed = validatePayload(plan, plan.transform(cloneJsonValue(source)));
   const destinationPayloadSha256 = await sha256Json(transformed);
+  const destinationRecord = await plan.destination.getRecord(plan.destinationRecordId);
+  assertDestinationRecordMatchesPlan(plan, destinationRecord);
+  const destinationSnapshot = freezeRecord(destinationRecord);
+  const destinationSnapshotSha256 = await sha256Json(storedRecordSnapshot(destinationSnapshot));
   return Object.freeze({
     format: OWNER_MIGRATION_PREVIEW_FORMAT,
     formatVersion: OWNER_MIGRATION_FORMAT_VERSION,
@@ -199,6 +230,8 @@ export async function previewOwnerMigration(
     destinationNamespace: plan.destination.namespace,
     destinationRecordId: plan.destinationRecordId,
     destinationSchemaVersion: plan.destination.schemaVersion,
+    destinationSnapshot,
+    destinationSnapshotSha256,
     transformId: plan.transformId,
     destinationPayload: freezeJson(transformed),
     destinationPayloadSha256,
@@ -229,9 +262,11 @@ export async function executeOwnerMigration(
   const previewSource = safeJsonClone(preview.sourceSnapshot, 'The migration preview source');
   const previewPayload = validatePayload(plan, preview.destinationPayload);
   if (await sha256Json(previewSource) !== preview.sourceSnapshotSha256 ||
-      await sha256Json(previewPayload) !== preview.destinationPayloadSha256) {
+      await sha256Json(previewPayload) !== preview.destinationPayloadSha256 ||
+      await sha256Json(storedRecordSnapshot(preview.destinationSnapshot)) !== preview.destinationSnapshotSha256) {
     throw new Error('The migration preview changed after its integrity hashes were created.');
   }
+  assertDestinationRecordMatchesPlan(plan, preview.destinationSnapshot);
 
   const currentSource = safeJsonClone(await options.readSourceSnapshot(), 'The current legacy source snapshot');
   const currentSourceSha256 = await sha256Json(currentSource);
@@ -246,13 +281,11 @@ export async function executeOwnerMigration(
   }
 
   const previous = await plan.destination.getRecord(plan.destinationRecordId);
-  if (previous && (previous.ownerAppId !== plan.ownerAppId ||
-      previous.namespace !== plan.destination.namespace ||
-      previous.id !== plan.destinationRecordId ||
-      previous.schemaVersion !== plan.destination.schemaVersion)) {
-    throw new Error('The existing destination record does not match the approved owner and schema.');
+  assertDestinationRecordMatchesPlan(plan, previous);
+  const currentDestinationSha256 = await sha256Json(storedRecordSnapshot(previous));
+  if (currentDestinationSha256 !== preview.destinationSnapshotSha256) {
+    throw new Error('The destination changed after preview. No safety snapshot or destination write was attempted; review the current profile and create a fresh preview.');
   }
-  if (previous) await sha256Json(previous.payload);
 
   const safetySnapshot: OwnerMigrationSafetySnapshot = Object.freeze({
     format: OWNER_MIGRATION_SAFETY_FORMAT,
