@@ -202,7 +202,6 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
     if (message.type === 'screenshot' && message.buffer instanceof ArrayBuffer) {
       saveLocalDownload(message.buffer, 'CURIOID-DOORS98-VIRTUAL-PC-SCREENSHOT-' + new Date().toISOString().slice(0, 10) + '.png', 'image/png');
       setStatus('GUEST SCREENSHOT SAVED / ' + (message.width || 0) + ' × ' + (message.height || 0) + '.', 'good');
-      lastOperation = null;
     }
   };
 
