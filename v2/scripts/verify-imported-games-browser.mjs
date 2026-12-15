@@ -36,9 +36,60 @@ try {
 
   const liminalPage = await context.newPage();
   liminalPage.on('pageerror', error => pageErrors.push('liminal-vault: ' + error.message));
+  const injectedLiminalSave = JSON.stringify({
+    loopCount: 1, anchorPerk: null, cash: 950, lockerNum: 1, rep: 150, paranoia: 0,
+    inventory: [{
+      id: 'boxes', uid: "bad')><img id=\"liminal-vault-injected\" src=x onerror=\"window.__liminalInjected=1\">",
+      name: '<img id=\"liminal-vault-name-injected\" src=x>',
+      cat: 'scrap', shape: 'box', val: 65, restVal: 120,
+      desc: '<svg id=\"liminal-vault-desc-injected\" onload=\"window.__liminalInjected=2\"></svg>',
+      cleaned: false, restored: false
+    }],
+    equipped: [{
+      id: 'loupe', uid: "loupe')><svg id=\"liminal-vault-relic-injected\">",
+      name: 'Injected relic', cat: 'relic', shape: 'orb', val: 520, restVal: 520,
+      perk: 'free_scan', perkDesc: '<img id=\"liminal-vault-perk-injected\">',
+      desc: 'Injected description', cleaned: false, restored: false
+    }],
+    foundPieces: [], claimedSets: [],
+    contracts: [
+      { id: 'win2', text: '<img id=\"liminal-vault-contract-injected\">', target: 999, prog: 1, cash: 0, rep: 0, claimed: false },
+      { id: 'rest2', text: 'Injected contract', target: 1, prog: 0, cash: 0, rep: 0, claimed: false }
+    ],
+    tipHidden: false
+  });
+  await liminalPage.addInitScript(({ save }) => {
+    if (location.pathname.endsWith('/games/liminal-vault.html')) {
+      localStorage.setItem('liminal_vault_v3', save);
+    }
+  }, { save: injectedLiminalSave });
   await liminalPage.goto(base + 'apps/liminal-vault/', { waitUntil: 'domcontentloaded' });
   await liminalPage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
   const liminal = liminalPage.frames().find(frame => frame.url().endsWith('/games/liminal-vault.html'));
+  assert.equal(await liminal.evaluate(() => localStorage.getItem('liminal_vault_v3_recovery')), injectedLiminalSave,
+    'The original malformed Vault save must be preserved before safe normalization.');
+  assert.equal(await liminal.evaluate(() => window.__liminalInjected || 0), 0);
+  assert.equal(await liminal.locator('#liminal-vault-injected, #liminal-vault-name-injected, #liminal-vault-desc-injected, #liminal-vault-relic-injected, #liminal-vault-perk-injected, #liminal-vault-contract-injected').count(), 0,
+    'Tampered Vault save fields must never create markup.');
+  await liminal.locator('#tabWorkbench').click();
+  assert.match(await liminal.locator('#wbGrid').textContent() || '', /Transit Cardboard Lot/);
+  assert.doesNotMatch(await liminal.locator('#wbGrid').textContent() || '', /Injected/);
+  assert.equal(await liminal.locator('#wbGrid [onclick]').count(), 0, 'Workbench actions must not interpolate saved IDs into inline JavaScript.');
+  assert.equal(await liminal.locator('#wbGrid img, #wbGrid svg').count(), 0);
+  await liminal.locator('#tabContracts').click();
+  assert.match(await liminal.locator('#contractsList').textContent() || '', /Win 2 lockers at auction/);
+  assert.doesNotMatch(await liminal.locator('#contractsList').textContent() || '', /Injected/);
+  assert.equal(await liminal.locator('#contractsList img, #contractsList svg').count(), 0);
+  await liminal.locator('#tabRelics').click();
+  assert.match(await liminal.locator('#relicsGrid').textContent() || '', /Free EMF Scan on every locker/);
+  assert.doesNotMatch(await liminal.locator('#relicsGrid').textContent() || '', /Injected/);
+  assert.equal(await liminal.locator('#relicsGrid img, #relicsGrid svg').count(), 0);
+  const normalizedLiminal = await liminal.evaluate(() => JSON.parse(localStorage.getItem('liminal_vault_v3') || '{}'));
+  assert.equal(normalizedLiminal.inventory?.[0]?.name, 'Transit Cardboard Lot');
+  assert.equal(normalizedLiminal.equipped?.[0]?.perkDesc, 'Free EMF Scan on every locker (+6% Paranoia)');
+  assert.equal(normalizedLiminal.contracts?.[0]?.text, 'Win 2 lockers at auction');
+  assert.equal(normalizedLiminal.inventory?.[0]?.uid?.includes("'"), false);
+  await liminal.locator('[data-tab="auction"]').click();
   assert.equal(await liminal.locator('#btnBid150').isVisible(), false, 'The advanced bid must remain locked in locker one.');
   await liminal.locator('#btnOpen').click();
   assert.equal(await liminal.locator('#btnBid50').isVisible(), true, 'Bid controls must appear when the auction opens.');
@@ -48,6 +99,26 @@ try {
   assert.equal(await liminal.locator('#btnAudio').getAttribute('aria-pressed'), 'true');
   await liminal.locator('#btnBid50').click();
   assert.equal((await liminal.locator('#bidLeader').textContent())?.trim(), 'YOU', 'The Liminal Vault auction controls did not accept a bid.');
+  const cleanStatePage = await context.newPage();
+  await cleanStatePage.addInitScript(() => {
+    if (location.pathname.endsWith('/games/liminal-vault.html')) localStorage.removeItem('liminal_vault_v3');
+  });
+  await cleanStatePage.goto(base + 'apps/liminal-vault/', { waitUntil: 'domcontentloaded' });
+  await cleanStatePage.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.readyState === 'complete');
+  const cleanStateGame = cleanStatePage.frames().find(frame => frame.url().endsWith('/games/liminal-vault.html'));
+  await cleanStateGame.evaluate(() => {
+    round.open = true;
+    round.ended = false;
+    round.leader = 'YOU';
+    round.bid = 50;
+    round.items = [{ ...ITEM_CATALOG[0], uid: 'array-check', cleaned: false, restored: false }];
+    window.concludeAuction();
+  });
+  assert.equal(await cleanStateGame.evaluate(() => BASE_STATE.inventory.length), 0, 'Live inventory must not mutate the shared base-state array.');
+  await cleanStateGame.locator('#btnReset').click();
+  assert.equal(await cleanStateGame.evaluate(() => state.inventory.length), 0, 'Reset must create a genuinely empty inventory.');
+  assert.equal(await cleanStateGame.evaluate(() => BASE_STATE.inventory.length), 0, 'Reset must leave the canonical base-state array empty.');
+  await cleanStatePage.close();
   await liminalPage.close();
 
   const resonancePage = await context.newPage();

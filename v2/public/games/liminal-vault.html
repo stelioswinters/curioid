@@ -661,6 +661,13 @@ const LOCATIONS = [
 ];
 
 /* ================= STATE ================= */
+const CONTRACT_TEMPLATES = [
+  { id: 'win2', text: 'Win 2 lockers at auction', target: 2, prog: 0, cash: 320, rep: 35 },
+  { id: 'rest2', text: 'Restore 2 items on Workbench', target: 2, prog: 0, cash: 400, rep: 45 },
+  { id: 'anom1', text: 'Recover 1 Anomalous or Set item', target: 1, prog: 0, cash: 480, rep: 55 },
+  { id: 'flip3', text: 'Sell 3 items from Workbench', target: 3, prog: 0, cash: 300, rep: 30 }
+];
+
 const BASE_STATE = {
   loopCount: 1,
   anchorPerk: null, // 'perm_scan' | 'perm_cash' | 'perm_rep'
@@ -675,6 +682,215 @@ const BASE_STATE = {
   contracts: [],
   tipHidden: false
 };
+const STATE_KEY = 'liminal_vault_v3';
+const RECOVERY_KEY = STATE_KEY + '_recovery';
+const MAX_STATE_CHARS = 256 * 1024;
+const MAX_INVENTORY_ITEMS = 500;
+const MAX_STATE_NUMBER = 1000000000;
+let stateRecoveryNotice = false;
+let statePersistenceBlocked = false;
+
+function createBaseState() {
+  return {
+    ...BASE_STATE,
+    inventory: [],
+    equipped: [],
+    foundPieces: [],
+    claimedSets: [],
+    contracts: []
+  };
+}
+
+function preserveStateRecovery(rawText) {
+  if (typeof rawText !== 'string' || rawText.length > MAX_STATE_CHARS) {
+    statePersistenceBlocked = true;
+    return false;
+  }
+  try {
+    const existing = localStorage.getItem(RECOVERY_KEY);
+    if (existing !== null) {
+      if (existing === rawText) return true;
+      statePersistenceBlocked = true;
+      return false;
+    }
+    localStorage.setItem(RECOVERY_KEY, rawText);
+    const verified = localStorage.getItem(RECOVERY_KEY) === rawText;
+    if (!verified) statePersistenceBlocked = true;
+    return verified;
+  } catch {
+    statePersistenceBlocked = true;
+    return false;
+  }
+}
+
+function loadState() {
+  let rawText;
+  try {
+    rawText = localStorage.getItem(STATE_KEY);
+  } catch {
+    stateRecoveryNotice = true;
+    statePersistenceBlocked = true;
+    return createBaseState();
+  }
+  if (rawText === null) return createBaseState();
+
+  const recover = () => {
+    stateRecoveryNotice = true;
+    preserveStateRecovery(rawText);
+    return createBaseState();
+  };
+  if (rawText.length > MAX_STATE_CHARS) return recover();
+
+  let raw;
+  try {
+    raw = JSON.parse(rawText);
+  } catch {
+    return recover();
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return recover();
+
+  let invalid = false;
+  const allowedStateKeys = new Set(Object.keys(BASE_STATE));
+  if (Object.keys(raw).some(key => !allowedStateKeys.has(key))) invalid = true;
+  const readInteger = (key, fallback, min, max) => {
+    const value = raw[key];
+    if (!Number.isSafeInteger(value) || value < min || value > max) {
+      invalid = true;
+      return fallback;
+    }
+    return value;
+  };
+
+  const usedUids = new Set();
+  const makeSafeUid = (itemId, index) => {
+    let suffix = Math.max(0, index);
+    let candidate = itemId + '-' + suffix;
+    while (usedUids.has(candidate)) {
+      suffix += 1;
+      candidate = itemId + '-' + suffix;
+    }
+    usedUids.add(candidate);
+    return candidate;
+  };
+  const normalizeItems = (value, collection, limit) => {
+    if (!Array.isArray(value)) {
+      invalid = true;
+      return [];
+    }
+    if (value.length > limit) invalid = true;
+    const normalized = [];
+    for (let index = 0; index < Math.min(value.length, limit); index += 1) {
+      const saved = value[index];
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved) || typeof saved.id !== 'string') {
+        invalid = true;
+        continue;
+      }
+      const canonical = ITEM_CATALOG.find(item => item.id === saved.id);
+      if (!canonical || (collection === 'equipped' && canonical.cat !== 'relic')) {
+        invalid = true;
+        continue;
+      }
+      const allowedItemKeys = new Set([...Object.keys(canonical), 'uid', 'cleaned', 'restored']);
+      if (Object.keys(saved).some(key => !allowedItemKeys.has(key))) invalid = true;
+      for (const key of Object.keys(canonical)) {
+        if (saved[key] !== canonical[key]) invalid = true;
+      }
+      const validUid = typeof saved.uid === 'string' && /^[a-z0-9][a-z0-9_-]{0,31}$/i.test(saved.uid) && !usedUids.has(saved.uid);
+      const uid = validUid ? saved.uid : makeSafeUid(canonical.id, index);
+      if (validUid) usedUids.add(uid);
+      else invalid = true;
+      if (typeof saved.cleaned !== 'boolean' || typeof saved.restored !== 'boolean') invalid = true;
+      const cleaned = saved.cleaned === true;
+      const restored = saved.restored === true && cleaned;
+      if (saved.restored === true && !cleaned) invalid = true;
+      normalized.push({ ...canonical, uid, cleaned, restored });
+    }
+    return normalized;
+  };
+
+  const inventory = normalizeItems(raw.inventory, 'inventory', MAX_INVENTORY_ITEMS);
+  const equipped = normalizeItems(raw.equipped, 'equipped', 2);
+  const pieceNames = new Set(ITEM_CATALOG.filter(item => item.set).map(item => item.name));
+  const foundPieces = [];
+  if (!Array.isArray(raw.foundPieces)) invalid = true;
+  else {
+    for (const name of raw.foundPieces.slice(0, 6)) {
+      if (typeof name !== 'string' || !pieceNames.has(name) || foundPieces.includes(name)) {
+        invalid = true;
+        continue;
+      }
+      foundPieces.push(name);
+    }
+    if (raw.foundPieces.length > 6) invalid = true;
+  }
+  const setIds = new Set(ARCHIVE_SETS.map(set => set.id));
+  const claimedSets = [];
+  if (!Array.isArray(raw.claimedSets)) invalid = true;
+  else {
+    for (const id of raw.claimedSets.slice(0, ARCHIVE_SETS.length)) {
+      if (typeof id !== 'string' || !setIds.has(id) || claimedSets.includes(id)) {
+        invalid = true;
+        continue;
+      }
+      claimedSets.push(id);
+    }
+    if (raw.claimedSets.length > ARCHIVE_SETS.length) invalid = true;
+  }
+
+  const contracts = [];
+  const contractIds = new Set();
+  if (!Array.isArray(raw.contracts)) invalid = true;
+  else {
+    if (raw.contracts.length > 2) invalid = true;
+    for (const saved of raw.contracts.slice(0, 2)) {
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved) || typeof saved.id !== 'string') {
+        invalid = true;
+        continue;
+      }
+      const template = CONTRACT_TEMPLATES.find(item => item.id === saved.id);
+      if (!template || contractIds.has(saved.id)) {
+        invalid = true;
+        continue;
+      }
+      contractIds.add(saved.id);
+      let prog = Number.isSafeInteger(saved.prog) && saved.prog >= 0 && saved.prog <= template.target ? saved.prog : 0;
+      if (prog !== saved.prog) invalid = true;
+      if (typeof saved.claimed !== 'boolean') invalid = true;
+      let claimed = saved.claimed === true;
+      if (claimed) prog = template.target;
+      else if (prog >= template.target) {
+        prog = Math.max(0, template.target - 1);
+        invalid = true;
+      }
+      if (saved.text !== template.text || saved.target !== template.target || saved.cash !== template.cash || saved.rep !== template.rep) invalid = true;
+      contracts.push({ ...template, prog, claimed });
+    }
+  }
+
+  const validPerks = new Set(['perm_scan', 'perm_cash', 'perm_rep']);
+  const anchorPerk = raw.anchorPerk === null || validPerks.has(raw.anchorPerk) ? raw.anchorPerk : null;
+  if (anchorPerk !== raw.anchorPerk) invalid = true;
+  if (typeof raw.tipHidden !== 'boolean') invalid = true;
+  const normalized = {
+    loopCount: readInteger('loopCount', 1, 1, 1000000),
+    anchorPerk,
+    cash: readInteger('cash', 950, 0, MAX_STATE_NUMBER),
+    lockerNum: readInteger('lockerNum', 1, 1, MAX_STATE_NUMBER),
+    rep: readInteger('rep', 0, 0, MAX_STATE_NUMBER),
+    paranoia: readInteger('paranoia', 0, 0, 100),
+    inventory,
+    equipped,
+    foundPieces,
+    claimedSets,
+    contracts,
+    tipHidden: raw.tipHidden === true
+  };
+  if (invalid) {
+    stateRecoveryNotice = true;
+    preserveStateRecovery(rawText);
+  }
+  return normalized;
+}
 
 let state = loadState();
 let round = {
@@ -691,13 +907,14 @@ let round = {
   loop: null
 };
 
-function loadState() {
+function saveState() {
+  if (statePersistenceBlocked) return;
   try {
-    const s = JSON.parse(localStorage.getItem('liminal_vault_v3'));
-    return s ? { ...BASE_STATE, ...s } : { ...BASE_STATE };
-  } catch { return { ...BASE_STATE }; }
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+  } catch {
+    statePersistenceBlocked = true;
+  }
 }
-function saveState() { localStorage.setItem('liminal_vault_v3', JSON.stringify(state)); }
 
 function hasPerk(p) {
   if (p === 'free_scan' && state.anchorPerk === 'perm_scan') return true;
@@ -714,15 +931,9 @@ function logMsg(text, cls = '') {
 
 /* ================= CONTRACTS ================= */
 function generateContracts() {
-  const templates = [
-    { id: 'win2', text: 'Win 2 lockers at auction', target: 2, prog: 0, cash: 320, rep: 35 },
-    { id: 'rest2', text: 'Restore 2 items on Workbench', target: 2, prog: 0, cash: 400, rep: 45 },
-    { id: 'anom1', text: 'Recover 1 Anomalous or Set item', target: 1, prog: 0, cash: 480, rep: 55 },
-    { id: 'flip3', text: 'Sell 3 items from Workbench', target: 3, prog: 0, cash: 300, rep: 30 }
-  ];
-  // Pick 2 distinct
-  const shuffled = templates.sort(() => Math.random() - 0.5);
-  state.contracts = shuffled.slice(0, 2).map(c => ({ ...c, claimed: false }));
+  // Shuffle a local copy. The canonical templates must never be mutated.
+  const shuffled = [...CONTRACT_TEMPLATES].sort(() => Math.random() - 0.5);
+  state.contracts = shuffled.slice(0, 2).map(contract => ({ ...contract, claimed: false }));
 }
 
 function advanceContract(id, amt = 1) {
@@ -1231,36 +1442,1925 @@ function calcSell(it) {
   return v;
 }
 
+function makeWorkbenchButton(label, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'sm';
+  button.textContent = label;
+  button.addEventListener('click', action);
+  return button;
+}
+
 function renderWorkbench() {
   const g = document.getElementById('wbGrid');
+  g.replaceChildren();
   if (!state.inventory.length) {
-    g.innerHTML = `<div class="bay-sub">Bench empty. Win lockers in the Auction Bay to recover loot.</div>`;
+    const empty = document.createElement('div');
+    empty.className = 'bay-sub';
+    empty.textContent = 'Bench empty. Win lockers in the Auction Bay to recover loot.';
+    g.append(empty);
     return;
   }
-  g.innerHTML = state.inventory.map(it => {
-    const p = calcSell(it);
+  for (const it of state.inventory) {
+    const payout = calcSell(it);
     const restCost = Math.round(it.val * 0.4);
     const isRelic = it.cat === 'relic';
+    const card = document.createElement('div');
+    card.className = 'item';
+    const details = document.createElement('div');
+    const name = document.createElement('div');
+    name.className = 'item-name';
+    name.append(document.createTextNode(it.name + ' '));
+    if (it.restored || it.cleaned) {
+      const badge = document.createElement('span');
+      badge.className = it.restored ? 'c-cyan' : 'c-green';
+      badge.textContent = it.restored ? '[RESTORED]' : '[CLEANED]';
+      name.append(badge);
+    }
+    const description = document.createElement('div');
+    description.className = 'item-desc';
+    description.textContent = it.desc;
+    details.append(name, description);
+    if (it.hazard) {
+      const hazard = document.createElement('div');
+      hazard.className = 'item-meta c-red';
+      hazard.textContent = 'Hazard: ' + it.hazard + ' (Clean before restoring!)';
+      details.append(hazard);
+    }
+    if (isRelic && it.perkDesc) {
+      const perk = document.createElement('div');
+      perk.className = 'item-meta c-purple';
+      perk.textContent = it.perkDesc;
+      details.append(perk);
+    }
+    const controls = document.createElement('div');
+    const payoutLabel = document.createElement('div');
+    payoutLabel.className = 'c-green';
+    payoutLabel.style.fontWeight = '800';
+    payoutLabel.style.marginBottom = '8px';
+    payoutLabel.textContent = 'Payout: 
+
+window.cleanItem = uid => {
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.cleaned) return;
+  it.cleaned = true;
+  Sound.scan();
+  logMsg(`Cleaned ${it.name} (+25% value & safe to restore).`, 'l-good');
+  saveState();
+  renderWorkbench();
+};
+
+window.restoreItem = (uid, cost) => {
+  if (state.cash < cost) { logMsg('Not enough cash to restore.', 'l-warn'); return; }
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.restored) return;
+  state.cash -= cost;
+  it.restored = true;
+  Sound.scan();
+  advanceContract('rest2', 1);
+  logMsg(`Restored ${it.name} to peak value ($${calcSell(it)})!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.sellItem = uid => {
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [it] = state.inventory.splice(idx, 1);
+  const p = calcSell(it);
+  state.cash += p;
+  state.rep += 10;
+  Sound.bid();
+  advanceContract('flip3', 1);
+  logMsg(`Sold ${it.name} for $${p}.`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.equipRelic = uid => {
+  if (state.equipped.length >= 2) { logMsg('Max 2 relics equipped.', 'l-warn'); return; }
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.inventory.splice(idx, 1);
+  state.equipped.push(r);
+  Sound.scan();
+  logMsg(`Equipped ${r.name}.`, 'l-weird');
+  updateHUD();
+  renderWorkbench();
+  renderRelics();
+};
+
+window.unequipRelic = uid => {
+  const idx = state.equipped.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.equipped.splice(idx, 1);
+  state.inventory.push(r);
+  updateHUD();
+  renderRelics();
+};
+
+function renderContracts() {
+  if (!state.contracts.length) generateContracts();
+  const list = document.getElementById('contractsList');
+  list.replaceChildren();
+  for (const contract of state.contracts) {
+    const row = document.createElement('div');
+    row.className = 'row-box';
+    row.style.display = 'flex';
+    row.style.justifyContent = 'space-between';
+    row.style.alignItems = 'center';
+    row.style.gap = '10px';
+    const detail = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = contract.text;
+    const reward = document.createElement('div');
+    reward.className = 'bay-sub';
+    reward.textContent = 'Reward: 
+
+function renderRelics() {
+  const g = document.getElementById('relicsGrid');
+  g.replaceChildren();
+  if (!state.equipped.length) {
+    const empty = document.createElement('div');
+    empty.className = 'bay-sub';
+    empty.textContent = 'No relics equipped. Recover anomalous relics in lockers and equip them from the Workbench.';
+    g.append(empty);
+    return;
+  }
+  for (const relic of state.equipped) {
+    const card = document.createElement('div');
+    card.className = 'item';
+    const details = document.createElement('div');
+    const name = document.createElement('div');
+    name.className = 'item-name';
+    name.textContent = relic.name;
+    const description = document.createElement('div');
+    description.className = 'item-desc';
+    description.textContent = relic.desc;
+    const perk = document.createElement('div');
+    perk.className = 'item-meta c-purple';
+    perk.textContent = relic.perkDesc || '';
+    details.append(name, description, perk);
+    const unequip = makeWorkbenchButton('Unequip', () => window.unequipRelic(relic.uid));
+    card.append(details, unequip);
+    g.append(card);
+  }
+}
+
+function renderArchive() {
+  const anchorNames = {
+    perm_scan: 'Permanent Free EMF Scan',
+    perm_cash: '+$400 Starting Loop Funds',
+    perm_rep: '+10 Bonus Rep per Locker Win'
+  };
+  document.getElementById('anchorBox').textContent = state.anchorPerk
+    ? `Active Loop Anchor: ${anchorNames[state.anchorPerk]}`
+    : 'No Loop Anchor unlocked yet (Reach 400 Rep to reset Loop).';
+
+  document.getElementById('setsBox').innerHTML = ARCHIVE_SETS.map(s => {
+    const done = state.claimedSets.includes(s.id);
     return `
-      <div class="item">
-        <div>
-          <div class="item-name">${it.name} ${it.restored ? '<span class="c-cyan">[RESTORED]</span>' : it.cleaned ? '<span class="c-green">[CLEANED]</span>' : ''}</div>
-          <div class="item-desc">${it.desc}</div>
-          ${it.hazard ? `<div class="item-meta c-red">Hazard: ${it.hazard} (Clean before restoring!)</div>` : ''}
-          ${isRelic ? `<div class="item-meta c-purple">${it.perkDesc}</div>` : ''}
+      <div class="row-box">
+        <div style="display:flex; justify-content:space-between; font-weight:700;">
+          <span>${s.name}</span>
+          <span class="c-green">Bounty: $${s.bounty} (+${s.rep} Rep) ${done ? '✓' : ''}</span>
         </div>
-        <div>
-          <div class="c-green" style="font-weight:800; margin-bottom:8px;">Payout: $${p}</div>
-          <div class="item-btns">
-            <button class="sm" onclick="sellItem('${it.uid}')">Flip $${p}</button>
-            ${!isRelic && !it.cleaned ? `<button class="sm" onclick="cleanItem('${it.uid}')">Clean (Free)</button>` : ''}
-            ${!isRelic && it.cleaned && !it.restored ? `<button class="sm" onclick="restoreItem('${it.uid}', ${restCost})">Restore (-$${restCost})</button>` : ''}
-            ${isRelic ? `<button class="sm" onclick="equipRelic('${it.uid}')">Equip</button>` : ''}
-          </div>
+        <div class="chips">
+          ${s.pieces.map(p => {
+            const ok = state.foundPieces.includes(p);
+            return `<span class="chip ${ok ? 'ok' : ''}">${ok ? '✓' : '?'} ${p}</span>`;
+          }).join('')}
         </div>
       </div>
     `;
   }).join('');
+}
+
+/* Pause active auction time while this game is in a background tab. */
+let auctionPausedByVisibility = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    auctionPausedByVisibility = Boolean(round.loop) && round.open && !round.ended;
+    if (round.loop) {
+      clearInterval(round.loop);
+      round.loop = null;
+    }
+  } else if (auctionPausedByVisibility && round.open && !round.ended) {
+    round.loop = setInterval(tickAuction, 120);
+    auctionPausedByVisibility = false;
+  } else {
+    auctionPausedByVisibility = false;
+  }
+});
+
+/* ================= CONTROLS & SHORTCUTS ================= */
+document.getElementById('btnOpen').addEventListener('click', openDoor);
+document.getElementById('btnBid50').addEventListener('click', () => bidPlayer(50));
+document.getElementById('btnBid150').addEventListener('click', () => bidPlayer(150));
+document.getElementById('btnScan').addEventListener('click', triggerScan);
+document.getElementById('btnPass').addEventListener('click', () => {
+  if (round.leader === 'YOU') { logMsg('You are the highest bidder!', 'l-warn'); return; }
+  round.timer = 0;
+  concludeAuction();
+});
+
+document.getElementById('btnSellAll').addEventListener('click', () => {
+  if (!state.inventory.length) return;
+  let sum = 0;
+  state.inventory.forEach(x => sum += calcSell(x));
+  advanceContract('flip3', state.inventory.length);
+  state.cash += sum;
+  state.rep += state.inventory.length * 8;
+  state.inventory = [];
+  Sound.win();
+  logMsg(`Quick-flipped all items for $${sum}!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+});
+
+document.getElementById('btnNewContracts').addEventListener('click', () => {
+  if (state.cash < 60) return;
+  state.cash -= 60;
+  generateContracts();
+  Sound.scan();
+  updateHUD();
+  renderContracts();
+});
+
+document.getElementById('btnCalm').addEventListener('click', () => {
+  if (state.cash < 120 || state.paranoia === 0) return;
+  state.cash -= 120;
+  state.paranoia = Math.max(0, state.paranoia - 35);
+  Sound.scan();
+  logMsg('Paranoia reduced (-35%).', 'l-good');
+  updateHUD();
+});
+
+document.getElementById('btnPrestige').addEventListener('click', () => {
+  if (state.rep < 400) return;
+  const perks = ['perm_scan', 'perm_cash', 'perm_rep'];
+  const nextPerk = perks[(state.loopCount - 1) % perks.length];
+  state = {
+    ...createBaseState(),
+    loopCount: state.loopCount + 1,
+    anchorPerk: nextPerk,
+    cash: nextPerk === 'perm_cash' ? 1350 : 950,
+    foundPieces: state.foundPieces.slice(),
+    claimedSets: state.claimedSets.slice(),
+    tipHidden: true
+  };
+  generateContracts();
+  Sound.win();
+  logMsg(`LOOP #${state.loopCount} INITIATED! Permanent Anchor unlocked.`, 'l-weird');
+  updateHUD();
+  setupRound();
+  renderArchive();
+});
+
+document.getElementById('btnHideTip').addEventListener('click', () => {
+  state.tipHidden = true;
+  document.getElementById('tipBanner').classList.add('hidden');
+  saveState();
+});
+
+document.getElementById('btnAudio').addEventListener('click', e => {
+  const enabled = Sound.toggle();
+  e.target.textContent = `SFX: ${enabled ? 'ON' : 'OFF'}`;
+  e.target.setAttribute('aria-pressed', String(enabled));
+  e.target.setAttribute('aria-label', enabled ? 'Mute sound effects' : 'Enable sound effects');
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  let primaryCleared = false;
+  try {
+    localStorage.removeItem(STATE_KEY);
+    primaryCleared = localStorage.getItem(STATE_KEY) === null;
+  } catch { /* Keep persistence blocked if the old record cannot be cleared. */ }
+  statePersistenceBlocked = !primaryCleared;
+  stateRecoveryNotice = false;
+  state = createBaseState();
+  generateContracts();
+  document.getElementById('logBox').replaceChildren();
+  updateHUD();
+  setupRound();
+  logMsg('Terminal reset to Loop #1.');
+});
+
+function switchTab(name) {
+  const btn = document.querySelector(`.tab[data-tab="${name}"]`);
+  if (!btn || btn.classList.contains('locked')) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['auction', 'workbench', 'contracts', 'relics', 'archive'].forEach(v => {
+    document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name);
+  });
+  if (name === 'workbench') renderWorkbench();
+  if (name === 'contracts') renderContracts();
+  if (name === 'relics') renderRelics();
+  if (name === 'archive') renderArchive();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!round.open) openDoor();
+    else bidPlayer(50);
+  } else if (e.key.toLowerCase() === 's') triggerScan();
+  else if (e.key.toLowerCase() === 'p') {
+    if (round.open && !round.ended && round.leader !== 'YOU') { round.timer = 0; concludeAuction(); }
+  } else if (e.key === '1') switchTab('auction');
+  else if (e.key === '2') switchTab('workbench');
+  else if (e.key === '3') switchTab('contracts');
+  else if (e.key === '4') switchTab('relics');
+  else if (e.key === '5') switchTab('archive');
+});
+
+/* ================= BOOT ================= */
+if (!state.contracts.length) generateContracts();
+if (state.tipHidden) document.getElementById('tipBanner').classList.add('hidden');
+updateHUD();
+setupRound();
+requestAnimationFrame(renderCanvas);
+if (stateRecoveryNotice) {
+  logMsg(
+    statePersistenceBlocked
+      ? 'Saved Vault data was invalid. Safe values were loaded, but the original save was left untouched because a recovery copy could not be secured.'
+      : 'Saved Vault data was checked. The original bytes were kept in the local recovery copy before safe values were used.',
+    'l-warn'
+  );
+}
+if (statePersistenceBlocked) logMsg('Saving is paused until you reset the Vault or make a recovery copy available.', 'l-warn');
+logMsg('Connected to The Liminal Vault v3.0. Press Open Door to begin.');
+</script>
+</body>
+</html> + payout;
+    const actions = document.createElement('div');
+    actions.className = 'item-btns';
+    actions.append(makeWorkbenchButton('Flip 
+
+window.cleanItem = uid => {
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.cleaned) return;
+  it.cleaned = true;
+  Sound.scan();
+  logMsg(`Cleaned ${it.name} (+25% value & safe to restore).`, 'l-good');
+  saveState();
+  renderWorkbench();
+};
+
+window.restoreItem = (uid, cost) => {
+  if (state.cash < cost) { logMsg('Not enough cash to restore.', 'l-warn'); return; }
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.restored) return;
+  state.cash -= cost;
+  it.restored = true;
+  Sound.scan();
+  advanceContract('rest2', 1);
+  logMsg(`Restored ${it.name} to peak value ($${calcSell(it)})!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.sellItem = uid => {
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [it] = state.inventory.splice(idx, 1);
+  const p = calcSell(it);
+  state.cash += p;
+  state.rep += 10;
+  Sound.bid();
+  advanceContract('flip3', 1);
+  logMsg(`Sold ${it.name} for $${p}.`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.equipRelic = uid => {
+  if (state.equipped.length >= 2) { logMsg('Max 2 relics equipped.', 'l-warn'); return; }
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.inventory.splice(idx, 1);
+  state.equipped.push(r);
+  Sound.scan();
+  logMsg(`Equipped ${r.name}.`, 'l-weird');
+  updateHUD();
+  renderWorkbench();
+  renderRelics();
+};
+
+window.unequipRelic = uid => {
+  const idx = state.equipped.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.equipped.splice(idx, 1);
+  state.inventory.push(r);
+  updateHUD();
+  renderRelics();
+};
+
+function renderContracts() {
+  if (!state.contracts.length) generateContracts();
+  document.getElementById('contractsList').innerHTML = state.contracts.map(c => `
+    <div class="row-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <div>
+        <strong>${c.text}</strong>
+        <div class="bay-sub">Reward: $${c.cash} + ${c.rep} Rep</div>
+      </div>
+      <div class="${c.claimed ? 'c-green' : 'c-amber'}" style="font-weight:800;">
+        ${c.claimed ? 'COMPLETE ✓' : `${c.prog} / ${c.target}`}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderRelics() {
+  const g = document.getElementById('relicsGrid');
+  if (!state.equipped.length) {
+    g.innerHTML = `<div class="bay-sub">No relics equipped. Recover anomalous relics in lockers and equip them from the Workbench.</div>`;
+    return;
+  }
+  g.innerHTML = state.equipped.map(r => `
+    <div class="item">
+      <div>
+        <div class="item-name">${r.name}</div>
+        <div class="item-desc">${r.desc}</div>
+        <div class="item-meta c-purple">${r.perkDesc}</div>
+      </div>
+      <button class="sm" onclick="unequipRelic('${r.uid}')">Unequip</button>
+    </div>
+  `).join('');
+}
+
+function renderArchive() {
+  const anchorNames = {
+    perm_scan: 'Permanent Free EMF Scan',
+    perm_cash: '+$400 Starting Loop Funds',
+    perm_rep: '+10 Bonus Rep per Locker Win'
+  };
+  document.getElementById('anchorBox').textContent = state.anchorPerk
+    ? `Active Loop Anchor: ${anchorNames[state.anchorPerk]}`
+    : 'No Loop Anchor unlocked yet (Reach 400 Rep to reset Loop).';
+
+  document.getElementById('setsBox').innerHTML = ARCHIVE_SETS.map(s => {
+    const done = state.claimedSets.includes(s.id);
+    return `
+      <div class="row-box">
+        <div style="display:flex; justify-content:space-between; font-weight:700;">
+          <span>${s.name}</span>
+          <span class="c-green">Bounty: $${s.bounty} (+${s.rep} Rep) ${done ? '✓' : ''}</span>
+        </div>
+        <div class="chips">
+          ${s.pieces.map(p => {
+            const ok = state.foundPieces.includes(p);
+            return `<span class="chip ${ok ? 'ok' : ''}">${ok ? '✓' : '?'} ${p}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* Pause active auction time while this game is in a background tab. */
+let auctionPausedByVisibility = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    auctionPausedByVisibility = Boolean(round.loop) && round.open && !round.ended;
+    if (round.loop) {
+      clearInterval(round.loop);
+      round.loop = null;
+    }
+  } else if (auctionPausedByVisibility && round.open && !round.ended) {
+    round.loop = setInterval(tickAuction, 120);
+    auctionPausedByVisibility = false;
+  } else {
+    auctionPausedByVisibility = false;
+  }
+});
+
+/* ================= CONTROLS & SHORTCUTS ================= */
+document.getElementById('btnOpen').addEventListener('click', openDoor);
+document.getElementById('btnBid50').addEventListener('click', () => bidPlayer(50));
+document.getElementById('btnBid150').addEventListener('click', () => bidPlayer(150));
+document.getElementById('btnScan').addEventListener('click', triggerScan);
+document.getElementById('btnPass').addEventListener('click', () => {
+  if (round.leader === 'YOU') { logMsg('You are the highest bidder!', 'l-warn'); return; }
+  round.timer = 0;
+  concludeAuction();
+});
+
+document.getElementById('btnSellAll').addEventListener('click', () => {
+  if (!state.inventory.length) return;
+  let sum = 0;
+  state.inventory.forEach(x => sum += calcSell(x));
+  advanceContract('flip3', state.inventory.length);
+  state.cash += sum;
+  state.rep += state.inventory.length * 8;
+  state.inventory = [];
+  Sound.win();
+  logMsg(`Quick-flipped all items for $${sum}!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+});
+
+document.getElementById('btnNewContracts').addEventListener('click', () => {
+  if (state.cash < 60) return;
+  state.cash -= 60;
+  generateContracts();
+  Sound.scan();
+  updateHUD();
+  renderContracts();
+});
+
+document.getElementById('btnCalm').addEventListener('click', () => {
+  if (state.cash < 120 || state.paranoia === 0) return;
+  state.cash -= 120;
+  state.paranoia = Math.max(0, state.paranoia - 35);
+  Sound.scan();
+  logMsg('Paranoia reduced (-35%).', 'l-good');
+  updateHUD();
+});
+
+document.getElementById('btnPrestige').addEventListener('click', () => {
+  if (state.rep < 400) return;
+  const perks = ['perm_scan', 'perm_cash', 'perm_rep'];
+  const nextPerk = perks[(state.loopCount - 1) % perks.length];
+  state = {
+    ...BASE_STATE,
+    loopCount: state.loopCount + 1,
+    anchorPerk: nextPerk,
+    cash: nextPerk === 'perm_cash' ? 1350 : 950,
+    foundPieces: state.foundPieces,
+    claimedSets: state.claimedSets,
+    tipHidden: true
+  };
+  generateContracts();
+  Sound.win();
+  logMsg(`LOOP #${state.loopCount} INITIATED! Permanent Anchor unlocked.`, 'l-weird');
+  updateHUD();
+  setupRound();
+  renderArchive();
+});
+
+document.getElementById('btnHideTip').addEventListener('click', () => {
+  state.tipHidden = true;
+  document.getElementById('tipBanner').classList.add('hidden');
+  saveState();
+});
+
+document.getElementById('btnAudio').addEventListener('click', e => {
+  const enabled = Sound.toggle();
+  e.target.textContent = `SFX: ${enabled ? 'ON' : 'OFF'}`;
+  e.target.setAttribute('aria-pressed', String(enabled));
+  e.target.setAttribute('aria-label', enabled ? 'Mute sound effects' : 'Enable sound effects');
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  localStorage.removeItem('liminal_vault_v3');
+  state = { ...BASE_STATE };
+  generateContracts();
+  document.getElementById('logBox').innerHTML = '';
+  updateHUD();
+  setupRound();
+  logMsg('Terminal reset to Loop #1.');
+});
+
+function switchTab(name) {
+  const btn = document.querySelector(`.tab[data-tab="${name}"]`);
+  if (!btn || btn.classList.contains('locked')) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['auction', 'workbench', 'contracts', 'relics', 'archive'].forEach(v => {
+    document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name);
+  });
+  if (name === 'workbench') renderWorkbench();
+  if (name === 'contracts') renderContracts();
+  if (name === 'relics') renderRelics();
+  if (name === 'archive') renderArchive();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!round.open) openDoor();
+    else bidPlayer(50);
+  } else if (e.key.toLowerCase() === 's') triggerScan();
+  else if (e.key.toLowerCase() === 'p') {
+    if (round.open && !round.ended && round.leader !== 'YOU') { round.timer = 0; concludeAuction(); }
+  } else if (e.key === '1') switchTab('auction');
+  else if (e.key === '2') switchTab('workbench');
+  else if (e.key === '3') switchTab('contracts');
+  else if (e.key === '4') switchTab('relics');
+  else if (e.key === '5') switchTab('archive');
+});
+
+/* ================= BOOT ================= */
+if (!state.contracts.length) generateContracts();
+if (state.tipHidden) document.getElementById('tipBanner').classList.add('hidden');
+updateHUD();
+setupRound();
+requestAnimationFrame(renderCanvas);
+logMsg('Connected to The Liminal Vault v3.0. Press Open Door to begin.');
+</script>
+</body>
+</html> + payout, () => window.sellItem(it.uid)));
+    if (!isRelic && !it.cleaned) actions.append(makeWorkbenchButton('Clean (Free)', () => window.cleanItem(it.uid)));
+    if (!isRelic && it.cleaned && !it.restored) actions.append(makeWorkbenchButton('Restore (-
+
+window.cleanItem = uid => {
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.cleaned) return;
+  it.cleaned = true;
+  Sound.scan();
+  logMsg(`Cleaned ${it.name} (+25% value & safe to restore).`, 'l-good');
+  saveState();
+  renderWorkbench();
+};
+
+window.restoreItem = (uid, cost) => {
+  if (state.cash < cost) { logMsg('Not enough cash to restore.', 'l-warn'); return; }
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.restored) return;
+  state.cash -= cost;
+  it.restored = true;
+  Sound.scan();
+  advanceContract('rest2', 1);
+  logMsg(`Restored ${it.name} to peak value ($${calcSell(it)})!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.sellItem = uid => {
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [it] = state.inventory.splice(idx, 1);
+  const p = calcSell(it);
+  state.cash += p;
+  state.rep += 10;
+  Sound.bid();
+  advanceContract('flip3', 1);
+  logMsg(`Sold ${it.name} for $${p}.`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.equipRelic = uid => {
+  if (state.equipped.length >= 2) { logMsg('Max 2 relics equipped.', 'l-warn'); return; }
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.inventory.splice(idx, 1);
+  state.equipped.push(r);
+  Sound.scan();
+  logMsg(`Equipped ${r.name}.`, 'l-weird');
+  updateHUD();
+  renderWorkbench();
+  renderRelics();
+};
+
+window.unequipRelic = uid => {
+  const idx = state.equipped.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.equipped.splice(idx, 1);
+  state.inventory.push(r);
+  updateHUD();
+  renderRelics();
+};
+
+function renderContracts() {
+  if (!state.contracts.length) generateContracts();
+  document.getElementById('contractsList').innerHTML = state.contracts.map(c => `
+    <div class="row-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <div>
+        <strong>${c.text}</strong>
+        <div class="bay-sub">Reward: $${c.cash} + ${c.rep} Rep</div>
+      </div>
+      <div class="${c.claimed ? 'c-green' : 'c-amber'}" style="font-weight:800;">
+        ${c.claimed ? 'COMPLETE ✓' : `${c.prog} / ${c.target}`}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderRelics() {
+  const g = document.getElementById('relicsGrid');
+  if (!state.equipped.length) {
+    g.innerHTML = `<div class="bay-sub">No relics equipped. Recover anomalous relics in lockers and equip them from the Workbench.</div>`;
+    return;
+  }
+  g.innerHTML = state.equipped.map(r => `
+    <div class="item">
+      <div>
+        <div class="item-name">${r.name}</div>
+        <div class="item-desc">${r.desc}</div>
+        <div class="item-meta c-purple">${r.perkDesc}</div>
+      </div>
+      <button class="sm" onclick="unequipRelic('${r.uid}')">Unequip</button>
+    </div>
+  `).join('');
+}
+
+function renderArchive() {
+  const anchorNames = {
+    perm_scan: 'Permanent Free EMF Scan',
+    perm_cash: '+$400 Starting Loop Funds',
+    perm_rep: '+10 Bonus Rep per Locker Win'
+  };
+  document.getElementById('anchorBox').textContent = state.anchorPerk
+    ? `Active Loop Anchor: ${anchorNames[state.anchorPerk]}`
+    : 'No Loop Anchor unlocked yet (Reach 400 Rep to reset Loop).';
+
+  document.getElementById('setsBox').innerHTML = ARCHIVE_SETS.map(s => {
+    const done = state.claimedSets.includes(s.id);
+    return `
+      <div class="row-box">
+        <div style="display:flex; justify-content:space-between; font-weight:700;">
+          <span>${s.name}</span>
+          <span class="c-green">Bounty: $${s.bounty} (+${s.rep} Rep) ${done ? '✓' : ''}</span>
+        </div>
+        <div class="chips">
+          ${s.pieces.map(p => {
+            const ok = state.foundPieces.includes(p);
+            return `<span class="chip ${ok ? 'ok' : ''}">${ok ? '✓' : '?'} ${p}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* Pause active auction time while this game is in a background tab. */
+let auctionPausedByVisibility = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    auctionPausedByVisibility = Boolean(round.loop) && round.open && !round.ended;
+    if (round.loop) {
+      clearInterval(round.loop);
+      round.loop = null;
+    }
+  } else if (auctionPausedByVisibility && round.open && !round.ended) {
+    round.loop = setInterval(tickAuction, 120);
+    auctionPausedByVisibility = false;
+  } else {
+    auctionPausedByVisibility = false;
+  }
+});
+
+/* ================= CONTROLS & SHORTCUTS ================= */
+document.getElementById('btnOpen').addEventListener('click', openDoor);
+document.getElementById('btnBid50').addEventListener('click', () => bidPlayer(50));
+document.getElementById('btnBid150').addEventListener('click', () => bidPlayer(150));
+document.getElementById('btnScan').addEventListener('click', triggerScan);
+document.getElementById('btnPass').addEventListener('click', () => {
+  if (round.leader === 'YOU') { logMsg('You are the highest bidder!', 'l-warn'); return; }
+  round.timer = 0;
+  concludeAuction();
+});
+
+document.getElementById('btnSellAll').addEventListener('click', () => {
+  if (!state.inventory.length) return;
+  let sum = 0;
+  state.inventory.forEach(x => sum += calcSell(x));
+  advanceContract('flip3', state.inventory.length);
+  state.cash += sum;
+  state.rep += state.inventory.length * 8;
+  state.inventory = [];
+  Sound.win();
+  logMsg(`Quick-flipped all items for $${sum}!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+});
+
+document.getElementById('btnNewContracts').addEventListener('click', () => {
+  if (state.cash < 60) return;
+  state.cash -= 60;
+  generateContracts();
+  Sound.scan();
+  updateHUD();
+  renderContracts();
+});
+
+document.getElementById('btnCalm').addEventListener('click', () => {
+  if (state.cash < 120 || state.paranoia === 0) return;
+  state.cash -= 120;
+  state.paranoia = Math.max(0, state.paranoia - 35);
+  Sound.scan();
+  logMsg('Paranoia reduced (-35%).', 'l-good');
+  updateHUD();
+});
+
+document.getElementById('btnPrestige').addEventListener('click', () => {
+  if (state.rep < 400) return;
+  const perks = ['perm_scan', 'perm_cash', 'perm_rep'];
+  const nextPerk = perks[(state.loopCount - 1) % perks.length];
+  state = {
+    ...BASE_STATE,
+    loopCount: state.loopCount + 1,
+    anchorPerk: nextPerk,
+    cash: nextPerk === 'perm_cash' ? 1350 : 950,
+    foundPieces: state.foundPieces,
+    claimedSets: state.claimedSets,
+    tipHidden: true
+  };
+  generateContracts();
+  Sound.win();
+  logMsg(`LOOP #${state.loopCount} INITIATED! Permanent Anchor unlocked.`, 'l-weird');
+  updateHUD();
+  setupRound();
+  renderArchive();
+});
+
+document.getElementById('btnHideTip').addEventListener('click', () => {
+  state.tipHidden = true;
+  document.getElementById('tipBanner').classList.add('hidden');
+  saveState();
+});
+
+document.getElementById('btnAudio').addEventListener('click', e => {
+  const enabled = Sound.toggle();
+  e.target.textContent = `SFX: ${enabled ? 'ON' : 'OFF'}`;
+  e.target.setAttribute('aria-pressed', String(enabled));
+  e.target.setAttribute('aria-label', enabled ? 'Mute sound effects' : 'Enable sound effects');
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  localStorage.removeItem('liminal_vault_v3');
+  state = { ...BASE_STATE };
+  generateContracts();
+  document.getElementById('logBox').innerHTML = '';
+  updateHUD();
+  setupRound();
+  logMsg('Terminal reset to Loop #1.');
+});
+
+function switchTab(name) {
+  const btn = document.querySelector(`.tab[data-tab="${name}"]`);
+  if (!btn || btn.classList.contains('locked')) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['auction', 'workbench', 'contracts', 'relics', 'archive'].forEach(v => {
+    document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name);
+  });
+  if (name === 'workbench') renderWorkbench();
+  if (name === 'contracts') renderContracts();
+  if (name === 'relics') renderRelics();
+  if (name === 'archive') renderArchive();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!round.open) openDoor();
+    else bidPlayer(50);
+  } else if (e.key.toLowerCase() === 's') triggerScan();
+  else if (e.key.toLowerCase() === 'p') {
+    if (round.open && !round.ended && round.leader !== 'YOU') { round.timer = 0; concludeAuction(); }
+  } else if (e.key === '1') switchTab('auction');
+  else if (e.key === '2') switchTab('workbench');
+  else if (e.key === '3') switchTab('contracts');
+  else if (e.key === '4') switchTab('relics');
+  else if (e.key === '5') switchTab('archive');
+});
+
+/* ================= BOOT ================= */
+if (!state.contracts.length) generateContracts();
+if (state.tipHidden) document.getElementById('tipBanner').classList.add('hidden');
+updateHUD();
+setupRound();
+requestAnimationFrame(renderCanvas);
+logMsg('Connected to The Liminal Vault v3.0. Press Open Door to begin.');
+</script>
+</body>
+</html> + restCost + ')', () => window.restoreItem(it.uid, restCost)));
+    if (isRelic) actions.append(makeWorkbenchButton('Equip', () => window.equipRelic(it.uid)));
+    controls.append(payoutLabel, actions);
+    card.append(details, controls);
+    g.append(card);
+  }
+}
+
+window.cleanItem = uid => {
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.cleaned) return;
+  it.cleaned = true;
+  Sound.scan();
+  logMsg(`Cleaned ${it.name} (+25% value & safe to restore).`, 'l-good');
+  saveState();
+  renderWorkbench();
+};
+
+window.restoreItem = (uid, cost) => {
+  if (state.cash < cost) { logMsg('Not enough cash to restore.', 'l-warn'); return; }
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.restored) return;
+  state.cash -= cost;
+  it.restored = true;
+  Sound.scan();
+  advanceContract('rest2', 1);
+  logMsg(`Restored ${it.name} to peak value ($${calcSell(it)})!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.sellItem = uid => {
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [it] = state.inventory.splice(idx, 1);
+  const p = calcSell(it);
+  state.cash += p;
+  state.rep += 10;
+  Sound.bid();
+  advanceContract('flip3', 1);
+  logMsg(`Sold ${it.name} for $${p}.`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.equipRelic = uid => {
+  if (state.equipped.length >= 2) { logMsg('Max 2 relics equipped.', 'l-warn'); return; }
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.inventory.splice(idx, 1);
+  state.equipped.push(r);
+  Sound.scan();
+  logMsg(`Equipped ${r.name}.`, 'l-weird');
+  updateHUD();
+  renderWorkbench();
+  renderRelics();
+};
+
+window.unequipRelic = uid => {
+  const idx = state.equipped.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.equipped.splice(idx, 1);
+  state.inventory.push(r);
+  updateHUD();
+  renderRelics();
+};
+
+function renderContracts() {
+  if (!state.contracts.length) generateContracts();
+  document.getElementById('contractsList').innerHTML = state.contracts.map(c => `
+    <div class="row-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <div>
+        <strong>${c.text}</strong>
+        <div class="bay-sub">Reward: $${c.cash} + ${c.rep} Rep</div>
+      </div>
+      <div class="${c.claimed ? 'c-green' : 'c-amber'}" style="font-weight:800;">
+        ${c.claimed ? 'COMPLETE ✓' : `${c.prog} / ${c.target}`}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderRelics() {
+  const g = document.getElementById('relicsGrid');
+  if (!state.equipped.length) {
+    g.innerHTML = `<div class="bay-sub">No relics equipped. Recover anomalous relics in lockers and equip them from the Workbench.</div>`;
+    return;
+  }
+  g.innerHTML = state.equipped.map(r => `
+    <div class="item">
+      <div>
+        <div class="item-name">${r.name}</div>
+        <div class="item-desc">${r.desc}</div>
+        <div class="item-meta c-purple">${r.perkDesc}</div>
+      </div>
+      <button class="sm" onclick="unequipRelic('${r.uid}')">Unequip</button>
+    </div>
+  `).join('');
+}
+
+function renderArchive() {
+  const anchorNames = {
+    perm_scan: 'Permanent Free EMF Scan',
+    perm_cash: '+$400 Starting Loop Funds',
+    perm_rep: '+10 Bonus Rep per Locker Win'
+  };
+  document.getElementById('anchorBox').textContent = state.anchorPerk
+    ? `Active Loop Anchor: ${anchorNames[state.anchorPerk]}`
+    : 'No Loop Anchor unlocked yet (Reach 400 Rep to reset Loop).';
+
+  document.getElementById('setsBox').innerHTML = ARCHIVE_SETS.map(s => {
+    const done = state.claimedSets.includes(s.id);
+    return `
+      <div class="row-box">
+        <div style="display:flex; justify-content:space-between; font-weight:700;">
+          <span>${s.name}</span>
+          <span class="c-green">Bounty: $${s.bounty} (+${s.rep} Rep) ${done ? '✓' : ''}</span>
+        </div>
+        <div class="chips">
+          ${s.pieces.map(p => {
+            const ok = state.foundPieces.includes(p);
+            return `<span class="chip ${ok ? 'ok' : ''}">${ok ? '✓' : '?'} ${p}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* Pause active auction time while this game is in a background tab. */
+let auctionPausedByVisibility = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    auctionPausedByVisibility = Boolean(round.loop) && round.open && !round.ended;
+    if (round.loop) {
+      clearInterval(round.loop);
+      round.loop = null;
+    }
+  } else if (auctionPausedByVisibility && round.open && !round.ended) {
+    round.loop = setInterval(tickAuction, 120);
+    auctionPausedByVisibility = false;
+  } else {
+    auctionPausedByVisibility = false;
+  }
+});
+
+/* ================= CONTROLS & SHORTCUTS ================= */
+document.getElementById('btnOpen').addEventListener('click', openDoor);
+document.getElementById('btnBid50').addEventListener('click', () => bidPlayer(50));
+document.getElementById('btnBid150').addEventListener('click', () => bidPlayer(150));
+document.getElementById('btnScan').addEventListener('click', triggerScan);
+document.getElementById('btnPass').addEventListener('click', () => {
+  if (round.leader === 'YOU') { logMsg('You are the highest bidder!', 'l-warn'); return; }
+  round.timer = 0;
+  concludeAuction();
+});
+
+document.getElementById('btnSellAll').addEventListener('click', () => {
+  if (!state.inventory.length) return;
+  let sum = 0;
+  state.inventory.forEach(x => sum += calcSell(x));
+  advanceContract('flip3', state.inventory.length);
+  state.cash += sum;
+  state.rep += state.inventory.length * 8;
+  state.inventory = [];
+  Sound.win();
+  logMsg(`Quick-flipped all items for $${sum}!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+});
+
+document.getElementById('btnNewContracts').addEventListener('click', () => {
+  if (state.cash < 60) return;
+  state.cash -= 60;
+  generateContracts();
+  Sound.scan();
+  updateHUD();
+  renderContracts();
+});
+
+document.getElementById('btnCalm').addEventListener('click', () => {
+  if (state.cash < 120 || state.paranoia === 0) return;
+  state.cash -= 120;
+  state.paranoia = Math.max(0, state.paranoia - 35);
+  Sound.scan();
+  logMsg('Paranoia reduced (-35%).', 'l-good');
+  updateHUD();
+});
+
+document.getElementById('btnPrestige').addEventListener('click', () => {
+  if (state.rep < 400) return;
+  const perks = ['perm_scan', 'perm_cash', 'perm_rep'];
+  const nextPerk = perks[(state.loopCount - 1) % perks.length];
+  state = {
+    ...BASE_STATE,
+    loopCount: state.loopCount + 1,
+    anchorPerk: nextPerk,
+    cash: nextPerk === 'perm_cash' ? 1350 : 950,
+    foundPieces: state.foundPieces,
+    claimedSets: state.claimedSets,
+    tipHidden: true
+  };
+  generateContracts();
+  Sound.win();
+  logMsg(`LOOP #${state.loopCount} INITIATED! Permanent Anchor unlocked.`, 'l-weird');
+  updateHUD();
+  setupRound();
+  renderArchive();
+});
+
+document.getElementById('btnHideTip').addEventListener('click', () => {
+  state.tipHidden = true;
+  document.getElementById('tipBanner').classList.add('hidden');
+  saveState();
+});
+
+document.getElementById('btnAudio').addEventListener('click', e => {
+  const enabled = Sound.toggle();
+  e.target.textContent = `SFX: ${enabled ? 'ON' : 'OFF'}`;
+  e.target.setAttribute('aria-pressed', String(enabled));
+  e.target.setAttribute('aria-label', enabled ? 'Mute sound effects' : 'Enable sound effects');
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  localStorage.removeItem('liminal_vault_v3');
+  state = { ...BASE_STATE };
+  generateContracts();
+  document.getElementById('logBox').innerHTML = '';
+  updateHUD();
+  setupRound();
+  logMsg('Terminal reset to Loop #1.');
+});
+
+function switchTab(name) {
+  const btn = document.querySelector(`.tab[data-tab="${name}"]`);
+  if (!btn || btn.classList.contains('locked')) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['auction', 'workbench', 'contracts', 'relics', 'archive'].forEach(v => {
+    document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name);
+  });
+  if (name === 'workbench') renderWorkbench();
+  if (name === 'contracts') renderContracts();
+  if (name === 'relics') renderRelics();
+  if (name === 'archive') renderArchive();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!round.open) openDoor();
+    else bidPlayer(50);
+  } else if (e.key.toLowerCase() === 's') triggerScan();
+  else if (e.key.toLowerCase() === 'p') {
+    if (round.open && !round.ended && round.leader !== 'YOU') { round.timer = 0; concludeAuction(); }
+  } else if (e.key === '1') switchTab('auction');
+  else if (e.key === '2') switchTab('workbench');
+  else if (e.key === '3') switchTab('contracts');
+  else if (e.key === '4') switchTab('relics');
+  else if (e.key === '5') switchTab('archive');
+});
+
+/* ================= BOOT ================= */
+if (!state.contracts.length) generateContracts();
+if (state.tipHidden) document.getElementById('tipBanner').classList.add('hidden');
+updateHUD();
+setupRound();
+requestAnimationFrame(renderCanvas);
+logMsg('Connected to The Liminal Vault v3.0. Press Open Door to begin.');
+</script>
+</body>
+</html> + contract.cash + ' + ' + contract.rep + ' Rep';
+    detail.append(title, reward);
+    const progress = document.createElement('div');
+    progress.className = contract.claimed ? 'c-green' : 'c-amber';
+    progress.style.fontWeight = '800';
+    progress.textContent = contract.claimed ? 'COMPLETE ✓' : contract.prog + ' / ' + contract.target;
+    row.append(detail, progress);
+    list.append(row);
+  }
+}
+
+function renderRelics() {
+  const g = document.getElementById('relicsGrid');
+  if (!state.equipped.length) {
+    g.innerHTML = `<div class="bay-sub">No relics equipped. Recover anomalous relics in lockers and equip them from the Workbench.</div>`;
+    return;
+  }
+  g.innerHTML = state.equipped.map(r => `
+    <div class="item">
+      <div>
+        <div class="item-name">${r.name}</div>
+        <div class="item-desc">${r.desc}</div>
+        <div class="item-meta c-purple">${r.perkDesc}</div>
+      </div>
+      <button class="sm" onclick="unequipRelic('${r.uid}')">Unequip</button>
+    </div>
+  `).join('');
+}
+
+function renderArchive() {
+  const anchorNames = {
+    perm_scan: 'Permanent Free EMF Scan',
+    perm_cash: '+$400 Starting Loop Funds',
+    perm_rep: '+10 Bonus Rep per Locker Win'
+  };
+  document.getElementById('anchorBox').textContent = state.anchorPerk
+    ? `Active Loop Anchor: ${anchorNames[state.anchorPerk]}`
+    : 'No Loop Anchor unlocked yet (Reach 400 Rep to reset Loop).';
+
+  document.getElementById('setsBox').innerHTML = ARCHIVE_SETS.map(s => {
+    const done = state.claimedSets.includes(s.id);
+    return `
+      <div class="row-box">
+        <div style="display:flex; justify-content:space-between; font-weight:700;">
+          <span>${s.name}</span>
+          <span class="c-green">Bounty: $${s.bounty} (+${s.rep} Rep) ${done ? '✓' : ''}</span>
+        </div>
+        <div class="chips">
+          ${s.pieces.map(p => {
+            const ok = state.foundPieces.includes(p);
+            return `<span class="chip ${ok ? 'ok' : ''}">${ok ? '✓' : '?'} ${p}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* Pause active auction time while this game is in a background tab. */
+let auctionPausedByVisibility = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    auctionPausedByVisibility = Boolean(round.loop) && round.open && !round.ended;
+    if (round.loop) {
+      clearInterval(round.loop);
+      round.loop = null;
+    }
+  } else if (auctionPausedByVisibility && round.open && !round.ended) {
+    round.loop = setInterval(tickAuction, 120);
+    auctionPausedByVisibility = false;
+  } else {
+    auctionPausedByVisibility = false;
+  }
+});
+
+/* ================= CONTROLS & SHORTCUTS ================= */
+document.getElementById('btnOpen').addEventListener('click', openDoor);
+document.getElementById('btnBid50').addEventListener('click', () => bidPlayer(50));
+document.getElementById('btnBid150').addEventListener('click', () => bidPlayer(150));
+document.getElementById('btnScan').addEventListener('click', triggerScan);
+document.getElementById('btnPass').addEventListener('click', () => {
+  if (round.leader === 'YOU') { logMsg('You are the highest bidder!', 'l-warn'); return; }
+  round.timer = 0;
+  concludeAuction();
+});
+
+document.getElementById('btnSellAll').addEventListener('click', () => {
+  if (!state.inventory.length) return;
+  let sum = 0;
+  state.inventory.forEach(x => sum += calcSell(x));
+  advanceContract('flip3', state.inventory.length);
+  state.cash += sum;
+  state.rep += state.inventory.length * 8;
+  state.inventory = [];
+  Sound.win();
+  logMsg(`Quick-flipped all items for $${sum}!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+});
+
+document.getElementById('btnNewContracts').addEventListener('click', () => {
+  if (state.cash < 60) return;
+  state.cash -= 60;
+  generateContracts();
+  Sound.scan();
+  updateHUD();
+  renderContracts();
+});
+
+document.getElementById('btnCalm').addEventListener('click', () => {
+  if (state.cash < 120 || state.paranoia === 0) return;
+  state.cash -= 120;
+  state.paranoia = Math.max(0, state.paranoia - 35);
+  Sound.scan();
+  logMsg('Paranoia reduced (-35%).', 'l-good');
+  updateHUD();
+});
+
+document.getElementById('btnPrestige').addEventListener('click', () => {
+  if (state.rep < 400) return;
+  const perks = ['perm_scan', 'perm_cash', 'perm_rep'];
+  const nextPerk = perks[(state.loopCount - 1) % perks.length];
+  state = {
+    ...BASE_STATE,
+    loopCount: state.loopCount + 1,
+    anchorPerk: nextPerk,
+    cash: nextPerk === 'perm_cash' ? 1350 : 950,
+    foundPieces: state.foundPieces,
+    claimedSets: state.claimedSets,
+    tipHidden: true
+  };
+  generateContracts();
+  Sound.win();
+  logMsg(`LOOP #${state.loopCount} INITIATED! Permanent Anchor unlocked.`, 'l-weird');
+  updateHUD();
+  setupRound();
+  renderArchive();
+});
+
+document.getElementById('btnHideTip').addEventListener('click', () => {
+  state.tipHidden = true;
+  document.getElementById('tipBanner').classList.add('hidden');
+  saveState();
+});
+
+document.getElementById('btnAudio').addEventListener('click', e => {
+  const enabled = Sound.toggle();
+  e.target.textContent = `SFX: ${enabled ? 'ON' : 'OFF'}`;
+  e.target.setAttribute('aria-pressed', String(enabled));
+  e.target.setAttribute('aria-label', enabled ? 'Mute sound effects' : 'Enable sound effects');
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  localStorage.removeItem('liminal_vault_v3');
+  state = { ...BASE_STATE };
+  generateContracts();
+  document.getElementById('logBox').innerHTML = '';
+  updateHUD();
+  setupRound();
+  logMsg('Terminal reset to Loop #1.');
+});
+
+function switchTab(name) {
+  const btn = document.querySelector(`.tab[data-tab="${name}"]`);
+  if (!btn || btn.classList.contains('locked')) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['auction', 'workbench', 'contracts', 'relics', 'archive'].forEach(v => {
+    document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name);
+  });
+  if (name === 'workbench') renderWorkbench();
+  if (name === 'contracts') renderContracts();
+  if (name === 'relics') renderRelics();
+  if (name === 'archive') renderArchive();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!round.open) openDoor();
+    else bidPlayer(50);
+  } else if (e.key.toLowerCase() === 's') triggerScan();
+  else if (e.key.toLowerCase() === 'p') {
+    if (round.open && !round.ended && round.leader !== 'YOU') { round.timer = 0; concludeAuction(); }
+  } else if (e.key === '1') switchTab('auction');
+  else if (e.key === '2') switchTab('workbench');
+  else if (e.key === '3') switchTab('contracts');
+  else if (e.key === '4') switchTab('relics');
+  else if (e.key === '5') switchTab('archive');
+});
+
+/* ================= BOOT ================= */
+if (!state.contracts.length) generateContracts();
+if (state.tipHidden) document.getElementById('tipBanner').classList.add('hidden');
+updateHUD();
+setupRound();
+requestAnimationFrame(renderCanvas);
+logMsg('Connected to The Liminal Vault v3.0. Press Open Door to begin.');
+</script>
+</body>
+</html> + payout;
+    const actions = document.createElement('div');
+    actions.className = 'item-btns';
+    actions.append(makeWorkbenchButton('Flip 
+
+window.cleanItem = uid => {
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.cleaned) return;
+  it.cleaned = true;
+  Sound.scan();
+  logMsg(`Cleaned ${it.name} (+25% value & safe to restore).`, 'l-good');
+  saveState();
+  renderWorkbench();
+};
+
+window.restoreItem = (uid, cost) => {
+  if (state.cash < cost) { logMsg('Not enough cash to restore.', 'l-warn'); return; }
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.restored) return;
+  state.cash -= cost;
+  it.restored = true;
+  Sound.scan();
+  advanceContract('rest2', 1);
+  logMsg(`Restored ${it.name} to peak value ($${calcSell(it)})!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.sellItem = uid => {
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [it] = state.inventory.splice(idx, 1);
+  const p = calcSell(it);
+  state.cash += p;
+  state.rep += 10;
+  Sound.bid();
+  advanceContract('flip3', 1);
+  logMsg(`Sold ${it.name} for $${p}.`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.equipRelic = uid => {
+  if (state.equipped.length >= 2) { logMsg('Max 2 relics equipped.', 'l-warn'); return; }
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.inventory.splice(idx, 1);
+  state.equipped.push(r);
+  Sound.scan();
+  logMsg(`Equipped ${r.name}.`, 'l-weird');
+  updateHUD();
+  renderWorkbench();
+  renderRelics();
+};
+
+window.unequipRelic = uid => {
+  const idx = state.equipped.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.equipped.splice(idx, 1);
+  state.inventory.push(r);
+  updateHUD();
+  renderRelics();
+};
+
+function renderContracts() {
+  if (!state.contracts.length) generateContracts();
+  document.getElementById('contractsList').innerHTML = state.contracts.map(c => `
+    <div class="row-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <div>
+        <strong>${c.text}</strong>
+        <div class="bay-sub">Reward: $${c.cash} + ${c.rep} Rep</div>
+      </div>
+      <div class="${c.claimed ? 'c-green' : 'c-amber'}" style="font-weight:800;">
+        ${c.claimed ? 'COMPLETE ✓' : `${c.prog} / ${c.target}`}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderRelics() {
+  const g = document.getElementById('relicsGrid');
+  if (!state.equipped.length) {
+    g.innerHTML = `<div class="bay-sub">No relics equipped. Recover anomalous relics in lockers and equip them from the Workbench.</div>`;
+    return;
+  }
+  g.innerHTML = state.equipped.map(r => `
+    <div class="item">
+      <div>
+        <div class="item-name">${r.name}</div>
+        <div class="item-desc">${r.desc}</div>
+        <div class="item-meta c-purple">${r.perkDesc}</div>
+      </div>
+      <button class="sm" onclick="unequipRelic('${r.uid}')">Unequip</button>
+    </div>
+  `).join('');
+}
+
+function renderArchive() {
+  const anchorNames = {
+    perm_scan: 'Permanent Free EMF Scan',
+    perm_cash: '+$400 Starting Loop Funds',
+    perm_rep: '+10 Bonus Rep per Locker Win'
+  };
+  document.getElementById('anchorBox').textContent = state.anchorPerk
+    ? `Active Loop Anchor: ${anchorNames[state.anchorPerk]}`
+    : 'No Loop Anchor unlocked yet (Reach 400 Rep to reset Loop).';
+
+  document.getElementById('setsBox').innerHTML = ARCHIVE_SETS.map(s => {
+    const done = state.claimedSets.includes(s.id);
+    return `
+      <div class="row-box">
+        <div style="display:flex; justify-content:space-between; font-weight:700;">
+          <span>${s.name}</span>
+          <span class="c-green">Bounty: $${s.bounty} (+${s.rep} Rep) ${done ? '✓' : ''}</span>
+        </div>
+        <div class="chips">
+          ${s.pieces.map(p => {
+            const ok = state.foundPieces.includes(p);
+            return `<span class="chip ${ok ? 'ok' : ''}">${ok ? '✓' : '?'} ${p}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* Pause active auction time while this game is in a background tab. */
+let auctionPausedByVisibility = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    auctionPausedByVisibility = Boolean(round.loop) && round.open && !round.ended;
+    if (round.loop) {
+      clearInterval(round.loop);
+      round.loop = null;
+    }
+  } else if (auctionPausedByVisibility && round.open && !round.ended) {
+    round.loop = setInterval(tickAuction, 120);
+    auctionPausedByVisibility = false;
+  } else {
+    auctionPausedByVisibility = false;
+  }
+});
+
+/* ================= CONTROLS & SHORTCUTS ================= */
+document.getElementById('btnOpen').addEventListener('click', openDoor);
+document.getElementById('btnBid50').addEventListener('click', () => bidPlayer(50));
+document.getElementById('btnBid150').addEventListener('click', () => bidPlayer(150));
+document.getElementById('btnScan').addEventListener('click', triggerScan);
+document.getElementById('btnPass').addEventListener('click', () => {
+  if (round.leader === 'YOU') { logMsg('You are the highest bidder!', 'l-warn'); return; }
+  round.timer = 0;
+  concludeAuction();
+});
+
+document.getElementById('btnSellAll').addEventListener('click', () => {
+  if (!state.inventory.length) return;
+  let sum = 0;
+  state.inventory.forEach(x => sum += calcSell(x));
+  advanceContract('flip3', state.inventory.length);
+  state.cash += sum;
+  state.rep += state.inventory.length * 8;
+  state.inventory = [];
+  Sound.win();
+  logMsg(`Quick-flipped all items for $${sum}!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+});
+
+document.getElementById('btnNewContracts').addEventListener('click', () => {
+  if (state.cash < 60) return;
+  state.cash -= 60;
+  generateContracts();
+  Sound.scan();
+  updateHUD();
+  renderContracts();
+});
+
+document.getElementById('btnCalm').addEventListener('click', () => {
+  if (state.cash < 120 || state.paranoia === 0) return;
+  state.cash -= 120;
+  state.paranoia = Math.max(0, state.paranoia - 35);
+  Sound.scan();
+  logMsg('Paranoia reduced (-35%).', 'l-good');
+  updateHUD();
+});
+
+document.getElementById('btnPrestige').addEventListener('click', () => {
+  if (state.rep < 400) return;
+  const perks = ['perm_scan', 'perm_cash', 'perm_rep'];
+  const nextPerk = perks[(state.loopCount - 1) % perks.length];
+  state = {
+    ...BASE_STATE,
+    loopCount: state.loopCount + 1,
+    anchorPerk: nextPerk,
+    cash: nextPerk === 'perm_cash' ? 1350 : 950,
+    foundPieces: state.foundPieces,
+    claimedSets: state.claimedSets,
+    tipHidden: true
+  };
+  generateContracts();
+  Sound.win();
+  logMsg(`LOOP #${state.loopCount} INITIATED! Permanent Anchor unlocked.`, 'l-weird');
+  updateHUD();
+  setupRound();
+  renderArchive();
+});
+
+document.getElementById('btnHideTip').addEventListener('click', () => {
+  state.tipHidden = true;
+  document.getElementById('tipBanner').classList.add('hidden');
+  saveState();
+});
+
+document.getElementById('btnAudio').addEventListener('click', e => {
+  const enabled = Sound.toggle();
+  e.target.textContent = `SFX: ${enabled ? 'ON' : 'OFF'}`;
+  e.target.setAttribute('aria-pressed', String(enabled));
+  e.target.setAttribute('aria-label', enabled ? 'Mute sound effects' : 'Enable sound effects');
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  localStorage.removeItem('liminal_vault_v3');
+  state = { ...BASE_STATE };
+  generateContracts();
+  document.getElementById('logBox').innerHTML = '';
+  updateHUD();
+  setupRound();
+  logMsg('Terminal reset to Loop #1.');
+});
+
+function switchTab(name) {
+  const btn = document.querySelector(`.tab[data-tab="${name}"]`);
+  if (!btn || btn.classList.contains('locked')) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['auction', 'workbench', 'contracts', 'relics', 'archive'].forEach(v => {
+    document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name);
+  });
+  if (name === 'workbench') renderWorkbench();
+  if (name === 'contracts') renderContracts();
+  if (name === 'relics') renderRelics();
+  if (name === 'archive') renderArchive();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!round.open) openDoor();
+    else bidPlayer(50);
+  } else if (e.key.toLowerCase() === 's') triggerScan();
+  else if (e.key.toLowerCase() === 'p') {
+    if (round.open && !round.ended && round.leader !== 'YOU') { round.timer = 0; concludeAuction(); }
+  } else if (e.key === '1') switchTab('auction');
+  else if (e.key === '2') switchTab('workbench');
+  else if (e.key === '3') switchTab('contracts');
+  else if (e.key === '4') switchTab('relics');
+  else if (e.key === '5') switchTab('archive');
+});
+
+/* ================= BOOT ================= */
+if (!state.contracts.length) generateContracts();
+if (state.tipHidden) document.getElementById('tipBanner').classList.add('hidden');
+updateHUD();
+setupRound();
+requestAnimationFrame(renderCanvas);
+logMsg('Connected to The Liminal Vault v3.0. Press Open Door to begin.');
+</script>
+</body>
+</html> + payout, () => window.sellItem(it.uid)));
+    if (!isRelic && !it.cleaned) actions.append(makeWorkbenchButton('Clean (Free)', () => window.cleanItem(it.uid)));
+    if (!isRelic && it.cleaned && !it.restored) actions.append(makeWorkbenchButton('Restore (-
+
+window.cleanItem = uid => {
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.cleaned) return;
+  it.cleaned = true;
+  Sound.scan();
+  logMsg(`Cleaned ${it.name} (+25% value & safe to restore).`, 'l-good');
+  saveState();
+  renderWorkbench();
+};
+
+window.restoreItem = (uid, cost) => {
+  if (state.cash < cost) { logMsg('Not enough cash to restore.', 'l-warn'); return; }
+  const it = state.inventory.find(x => x.uid === uid);
+  if (!it || it.restored) return;
+  state.cash -= cost;
+  it.restored = true;
+  Sound.scan();
+  advanceContract('rest2', 1);
+  logMsg(`Restored ${it.name} to peak value ($${calcSell(it)})!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.sellItem = uid => {
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [it] = state.inventory.splice(idx, 1);
+  const p = calcSell(it);
+  state.cash += p;
+  state.rep += 10;
+  Sound.bid();
+  advanceContract('flip3', 1);
+  logMsg(`Sold ${it.name} for $${p}.`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+};
+
+window.equipRelic = uid => {
+  if (state.equipped.length >= 2) { logMsg('Max 2 relics equipped.', 'l-warn'); return; }
+  const idx = state.inventory.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.inventory.splice(idx, 1);
+  state.equipped.push(r);
+  Sound.scan();
+  logMsg(`Equipped ${r.name}.`, 'l-weird');
+  updateHUD();
+  renderWorkbench();
+  renderRelics();
+};
+
+window.unequipRelic = uid => {
+  const idx = state.equipped.findIndex(x => x.uid === uid);
+  if (idx < 0) return;
+  const [r] = state.equipped.splice(idx, 1);
+  state.inventory.push(r);
+  updateHUD();
+  renderRelics();
+};
+
+function renderContracts() {
+  if (!state.contracts.length) generateContracts();
+  document.getElementById('contractsList').innerHTML = state.contracts.map(c => `
+    <div class="row-box" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <div>
+        <strong>${c.text}</strong>
+        <div class="bay-sub">Reward: $${c.cash} + ${c.rep} Rep</div>
+      </div>
+      <div class="${c.claimed ? 'c-green' : 'c-amber'}" style="font-weight:800;">
+        ${c.claimed ? 'COMPLETE ✓' : `${c.prog} / ${c.target}`}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderRelics() {
+  const g = document.getElementById('relicsGrid');
+  if (!state.equipped.length) {
+    g.innerHTML = `<div class="bay-sub">No relics equipped. Recover anomalous relics in lockers and equip them from the Workbench.</div>`;
+    return;
+  }
+  g.innerHTML = state.equipped.map(r => `
+    <div class="item">
+      <div>
+        <div class="item-name">${r.name}</div>
+        <div class="item-desc">${r.desc}</div>
+        <div class="item-meta c-purple">${r.perkDesc}</div>
+      </div>
+      <button class="sm" onclick="unequipRelic('${r.uid}')">Unequip</button>
+    </div>
+  `).join('');
+}
+
+function renderArchive() {
+  const anchorNames = {
+    perm_scan: 'Permanent Free EMF Scan',
+    perm_cash: '+$400 Starting Loop Funds',
+    perm_rep: '+10 Bonus Rep per Locker Win'
+  };
+  document.getElementById('anchorBox').textContent = state.anchorPerk
+    ? `Active Loop Anchor: ${anchorNames[state.anchorPerk]}`
+    : 'No Loop Anchor unlocked yet (Reach 400 Rep to reset Loop).';
+
+  document.getElementById('setsBox').innerHTML = ARCHIVE_SETS.map(s => {
+    const done = state.claimedSets.includes(s.id);
+    return `
+      <div class="row-box">
+        <div style="display:flex; justify-content:space-between; font-weight:700;">
+          <span>${s.name}</span>
+          <span class="c-green">Bounty: $${s.bounty} (+${s.rep} Rep) ${done ? '✓' : ''}</span>
+        </div>
+        <div class="chips">
+          ${s.pieces.map(p => {
+            const ok = state.foundPieces.includes(p);
+            return `<span class="chip ${ok ? 'ok' : ''}">${ok ? '✓' : '?'} ${p}</span>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* Pause active auction time while this game is in a background tab. */
+let auctionPausedByVisibility = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    auctionPausedByVisibility = Boolean(round.loop) && round.open && !round.ended;
+    if (round.loop) {
+      clearInterval(round.loop);
+      round.loop = null;
+    }
+  } else if (auctionPausedByVisibility && round.open && !round.ended) {
+    round.loop = setInterval(tickAuction, 120);
+    auctionPausedByVisibility = false;
+  } else {
+    auctionPausedByVisibility = false;
+  }
+});
+
+/* ================= CONTROLS & SHORTCUTS ================= */
+document.getElementById('btnOpen').addEventListener('click', openDoor);
+document.getElementById('btnBid50').addEventListener('click', () => bidPlayer(50));
+document.getElementById('btnBid150').addEventListener('click', () => bidPlayer(150));
+document.getElementById('btnScan').addEventListener('click', triggerScan);
+document.getElementById('btnPass').addEventListener('click', () => {
+  if (round.leader === 'YOU') { logMsg('You are the highest bidder!', 'l-warn'); return; }
+  round.timer = 0;
+  concludeAuction();
+});
+
+document.getElementById('btnSellAll').addEventListener('click', () => {
+  if (!state.inventory.length) return;
+  let sum = 0;
+  state.inventory.forEach(x => sum += calcSell(x));
+  advanceContract('flip3', state.inventory.length);
+  state.cash += sum;
+  state.rep += state.inventory.length * 8;
+  state.inventory = [];
+  Sound.win();
+  logMsg(`Quick-flipped all items for $${sum}!`, 'l-good');
+  updateHUD();
+  renderWorkbench();
+});
+
+document.getElementById('btnNewContracts').addEventListener('click', () => {
+  if (state.cash < 60) return;
+  state.cash -= 60;
+  generateContracts();
+  Sound.scan();
+  updateHUD();
+  renderContracts();
+});
+
+document.getElementById('btnCalm').addEventListener('click', () => {
+  if (state.cash < 120 || state.paranoia === 0) return;
+  state.cash -= 120;
+  state.paranoia = Math.max(0, state.paranoia - 35);
+  Sound.scan();
+  logMsg('Paranoia reduced (-35%).', 'l-good');
+  updateHUD();
+});
+
+document.getElementById('btnPrestige').addEventListener('click', () => {
+  if (state.rep < 400) return;
+  const perks = ['perm_scan', 'perm_cash', 'perm_rep'];
+  const nextPerk = perks[(state.loopCount - 1) % perks.length];
+  state = {
+    ...BASE_STATE,
+    loopCount: state.loopCount + 1,
+    anchorPerk: nextPerk,
+    cash: nextPerk === 'perm_cash' ? 1350 : 950,
+    foundPieces: state.foundPieces,
+    claimedSets: state.claimedSets,
+    tipHidden: true
+  };
+  generateContracts();
+  Sound.win();
+  logMsg(`LOOP #${state.loopCount} INITIATED! Permanent Anchor unlocked.`, 'l-weird');
+  updateHUD();
+  setupRound();
+  renderArchive();
+});
+
+document.getElementById('btnHideTip').addEventListener('click', () => {
+  state.tipHidden = true;
+  document.getElementById('tipBanner').classList.add('hidden');
+  saveState();
+});
+
+document.getElementById('btnAudio').addEventListener('click', e => {
+  const enabled = Sound.toggle();
+  e.target.textContent = `SFX: ${enabled ? 'ON' : 'OFF'}`;
+  e.target.setAttribute('aria-pressed', String(enabled));
+  e.target.setAttribute('aria-label', enabled ? 'Mute sound effects' : 'Enable sound effects');
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  localStorage.removeItem('liminal_vault_v3');
+  state = { ...BASE_STATE };
+  generateContracts();
+  document.getElementById('logBox').innerHTML = '';
+  updateHUD();
+  setupRound();
+  logMsg('Terminal reset to Loop #1.');
+});
+
+function switchTab(name) {
+  const btn = document.querySelector(`.tab[data-tab="${name}"]`);
+  if (!btn || btn.classList.contains('locked')) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['auction', 'workbench', 'contracts', 'relics', 'archive'].forEach(v => {
+    document.getElementById(`view-${v}`).classList.toggle('hidden', v !== name);
+  });
+  if (name === 'workbench') renderWorkbench();
+  if (name === 'contracts') renderContracts();
+  if (name === 'relics') renderRelics();
+  if (name === 'archive') renderArchive();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!round.open) openDoor();
+    else bidPlayer(50);
+  } else if (e.key.toLowerCase() === 's') triggerScan();
+  else if (e.key.toLowerCase() === 'p') {
+    if (round.open && !round.ended && round.leader !== 'YOU') { round.timer = 0; concludeAuction(); }
+  } else if (e.key === '1') switchTab('auction');
+  else if (e.key === '2') switchTab('workbench');
+  else if (e.key === '3') switchTab('contracts');
+  else if (e.key === '4') switchTab('relics');
+  else if (e.key === '5') switchTab('archive');
+});
+
+/* ================= BOOT ================= */
+if (!state.contracts.length) generateContracts();
+if (state.tipHidden) document.getElementById('tipBanner').classList.add('hidden');
+updateHUD();
+setupRound();
+requestAnimationFrame(renderCanvas);
+logMsg('Connected to The Liminal Vault v3.0. Press Open Door to begin.');
+</script>
+</body>
+</html> + restCost + ')', () => window.restoreItem(it.uid, restCost)));
+    if (isRelic) actions.append(makeWorkbenchButton('Equip', () => window.equipRelic(it.uid)));
+    controls.append(payoutLabel, actions);
+    card.append(details, controls);
+    g.append(card);
+  }
 }
 
 window.cleanItem = uid => {
