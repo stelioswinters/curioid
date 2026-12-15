@@ -375,7 +375,7 @@ try {
   await page.locator('[data-doors98-action="start"]').click();
 
   await page.locator('[data-doors98-program][data-program-id="clock"] [data-doors98-action="program"]').click();
-  await page.waitForFunction(() => /^\\d{1,2}:\\d{2}:\\d{2}/.test(document.querySelector('[data-native-clock-display]')?.textContent || ''));
+  await page.waitForFunction(() => /^\d{1,2}:\d{2}:\d{2}/.test(document.querySelector('[data-native-clock-display]')?.textContent || ''));
   assert.ok((await page.locator('[data-native-clock-date]').textContent() || '').length > 8);
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
   await page.locator('[data-doors98-action="start"]').click();
