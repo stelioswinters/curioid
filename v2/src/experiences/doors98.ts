@@ -1135,10 +1135,17 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         const element = event.target instanceof Element ? event.target : null;
         const dayButton = element?.closest<HTMLButtonElement>('[data-native-calendar-day]');
         if (dayButton && nativeCalendarGrid.contains(dayButton)) {
-          const [year, month, day] = (dayButton.dataset.nativeCalendarDay || '').split('-').map(Number);
-          if (Number.isInteger(year) && Number.isInteger(month) && Number.isInteger(day)) {
+          const parts = (dayButton.dataset.nativeCalendarDay || '').split('-').map(Number);
+          const year = parts[0];
+          const month = parts[1];
+          const day = parts[2];
+          if (year !== undefined && month !== undefined && day !== undefined &&
+              Number.isInteger(year) && Number.isInteger(month) && month >= 1 && month <= 12 &&
+              Number.isInteger(day) && day >= 1 && day <= 31) {
             calendarSelected = new Date(year, month - 1, day);
-            renderCalendar();
+            if (calendarSelected.getFullYear() === year &&
+                calendarSelected.getMonth() === month - 1 &&
+                calendarSelected.getDate() === day) renderCalendar();
           }
           return true;
         }
