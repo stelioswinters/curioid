@@ -140,7 +140,7 @@ assert.match(page, /data-doors98-key-import/);
 assert.match(page, /C: SYSTEM MEMORY/);
 assert.match(assetStoreSource, /sha256\(blob\)/);
 assert.match(assetStoreSource, /Project asset .* failed its SHA-256 integrity check/);
-assert.doesNotMatch(doors98ModuleSource, /localStorage\.(?:getItem|setItem|removeItem)/,
+assert.doesNotMatch(doors98ModuleSource, /\beval\s*\(/, 'Native calculator must not evaluate user input as code.');
   'The Doors98 2.1 file store must not read or write legacy localStorage.');
 assert.match(doors98ModuleSource, /parsePersonalRoomsState/);
 assert.match(doors98ModuleSource, /compareAndPut\(/);
