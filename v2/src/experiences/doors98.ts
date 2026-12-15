@@ -688,6 +688,11 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         activeKeyFolder = folder;
         renderKeyRing();
       };
+      const openKeyReturn = async () => {
+        await openKeyRing();
+        setKeyFolder('returned');
+        setKeyStatus('KEY RETURN OPEN / RESTORABLE KEYS ARE SHOWN FIRST.', 'good');
+      };
 
 
       const setPersonalRoomStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
@@ -1481,6 +1486,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
             break;
           case 'keyring':
             await openKeyRing();
+            break;
+          case 'key-return':
+            await openKeyReturn();
             break;
           case 'downloads':
             await openDownloads();

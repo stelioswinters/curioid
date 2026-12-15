@@ -600,6 +600,21 @@ try {
   assert.equal(returnedKeyRecord?.payload?.files?.length, 0);
   assert.equal(returnedKeyRecord?.payload?.returned?.[0]?.id, keyEntry.id);
 
+  // The original KEY RETURN directory entry must open the existing Key Ring
+  // directly on the Returned tab, showing the exact recoverable file.
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('KEY RETURN');
+  const keyReturnProgram = page.locator('[data-doors98-program][data-program-id="trash"]');
+  assert.equal(await keyReturnProgram.isVisible(), true);
+  assert.match(await keyReturnProgram.textContent() || '', /OPEN KEY RETURN/);
+  await keyReturnProgram.locator('[data-doors98-action="key-return"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
+  assert.equal(await page.locator('[data-doors98-key-tab="returned"]').getAttribute('aria-pressed'), 'true');
+  assert.match(await page.locator('[data-doors98-key-return-list]').textContent() || '', /doors98-key-ring-test\.txt/);
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === true);
+
   // The collector must treat a Key in the returned folder as live data.
   const returnedOrphanName = await page.evaluate(async () => {
     const bytes = new TextEncoder().encode('CURIOID returned-key cleanup fixture');

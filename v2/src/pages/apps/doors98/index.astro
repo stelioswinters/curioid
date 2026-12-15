@@ -241,6 +241,8 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
                     <button type="button" class="d98-program-launch" data-doors98-action="downloads">OPEN ROOM</button>
                   ) : program.id === 'file-manager' ? (
                     <button type="button" class="d98-program-launch" data-doors98-action="keyring">OPEN KEY RING</button>
+                  ) : program.id === 'trash' ? (
+                    <button type="button" class="d98-program-launch" data-doors98-action="key-return">OPEN KEY RETURN</button>
                   ) : (
                     <button type="button" class="d98-program-launch" data-doors98-action="program" data-program-id={program.id}>OPEN PROGRAM</button>
                   )
@@ -249,7 +251,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
             ))}
           </ul>
           <p class="d98-program-empty" data-doors98-program-empty hidden>No programs match these filters.</p>
-          <p class="d98-program-note">All 186 original entries remain indexed. Calculator, Notes, Clock, World Clock, Calendar, Timer Desk, Unit Converter, Text Toolkit, JSON Workbench, Key Ring and Downloads Room now have native 2.1 launch paths. The other 174 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
+          <p class="d98-program-note">All 186 original entries remain indexed. Calculator, Notes, Clock, World Clock, Calendar, Timer Desk, Unit Converter, Text Toolkit, JSON Workbench, Key Ring, Key Return and Downloads Room now have native 2.1 launch paths. The other 173 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
         </section>
         <footer>LOCAL DESKTOP / NO ACCOUNT REQUIRED</footer>
       </section>

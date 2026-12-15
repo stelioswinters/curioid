@@ -427,7 +427,7 @@
       "groupTitle": "SYSTEM",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "settings",
