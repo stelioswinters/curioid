@@ -401,7 +401,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         renderKeyRing();
         setKeyStatus(`KEY RING READY / ${keyRingState.files.length} ACTIVE / ${keyRingState.returned.length} IN KEY RETURN.`, 'good');
       };
-      const persistKeyRing = async (nextState: KeyRingState): Promise<boolean> => {
+      const persistKeyRing = async (nextState: KeyRingState, lockAlreadyHeld = false): Promise<boolean> => {
         if (keyRingReadOnly || !doors98AssetStore.supported) return false;
         const allItems = [...nextState.files, ...nextState.returned];
         const usedBytes = allItems.reduce((sum, item) => sum + item.sizeBytes, 0);
@@ -415,26 +415,38 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           files: nextState.files,
           returned: nextState.returned,
         })) as JsonValue;
-        try {
-          const saved = await desktopStorage.compareAndPut(
-            KEY_RING_RECORD_ID,
-            keyRingRecord?.updatedAt ?? null,
-            payload,
-          );
-          if (!saved) {
+        const commit = async (): Promise<boolean> => {
+          try {
+            const saved = await desktopStorage.compareAndPut(
+              KEY_RING_RECORD_ID,
+              keyRingRecord?.updatedAt ?? null,
+              payload,
+            );
+            if (!saved) {
+              keyRingReadOnly = true;
+              renderKeyRing();
+              setKeyStatus('C: changed in another tab. The newer record was preserved; reload before editing.', 'bad');
+              return false;
+            }
+            keyRingRecord = saved;
+            keyRingState = nextState;
+            renderKeyRing();
+            return true;
+          } catch (error) {
             keyRingReadOnly = true;
             renderKeyRing();
-            setKeyStatus('C: changed in another tab. The newer record was preserved; reload before editing.', 'bad');
+            setKeyStatus('C: SAVE STOPPED / ' + String(error).slice(0, 150), 'bad');
             return false;
           }
-          keyRingRecord = saved;
-          keyRingState = nextState;
-          renderKeyRing();
-          return true;
+        };
+        try {
+          return lockAlreadyHeld
+            ? await commit()
+            : await doors98AssetStore.withExclusive(DOORS98_ASSET_CONTRACT, async () => commit());
         } catch (error) {
           keyRingReadOnly = true;
           renderKeyRing();
-          setKeyStatus('C: SAVE STOPPED / ' + String(error).slice(0, 150), 'bad');
+          setKeyStatus('C: LOCKED SAVE STOPPED / ' + String(error).slice(0, 150), 'bad');
           return false;
         }
       };
@@ -444,7 +456,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         assetStore: doors98AssetStore,
         snapshot: () => ({ record: keyRingRecord, state: keyRingState, readOnly: keyRingReadOnly }),
         validateState: parseKeyRingState,
-        commit: state => persistKeyRing(state),
+        commit: (state, lockAlreadyHeld) => persistKeyRing(state, lockAlreadyHeld),
       });
       const importKeyFiles = async (
         supplied?: readonly File[],
@@ -505,25 +517,28 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         const stagedActive: KeyRingFile[] = [];
         const stagedReturned: KeyRingFile[] = [];
         try {
-          for (const { file, metadata } of stagedFiles) {
-            const cleanName = file.name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\\/:*?"<>|]/g, '-').replace(/[. ]+$/g, '').trim().slice(0, 100) || 'UNTITLED.KEY';
-            const id = metadata?.id || 'key-' + globalThis.crypto.randomUUID().replace(/-/g, '');
-            const mimeType = file.type || 'application/octet-stream';
-            const asset = await doors98AssetStore.put(DOORS98_ASSET_CONTRACT, id, new Blob([file], { type: mimeType }));
-            const now = new Date().toISOString();
-            const entry: KeyRingFile = {
-              id, name: cleanName, roomId: metadata?.roomId || keyRoom.value,
-              mimeType, sizeBytes: file.size, createdAt: now, updatedAt: now, asset,
+          const committed = await doors98AssetStore.withExclusive(DOORS98_ASSET_CONTRACT, async lease => {
+            for (const { file, metadata } of stagedFiles) {
+              const cleanName = file.name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\\/:*?"<>|]/g, '-').replace(/[. ]+$/g, '').trim().slice(0, 100) || 'UNTITLED.KEY';
+              const id = metadata?.id || 'key-' + globalThis.crypto.randomUUID().replace(/-/g, '');
+              const mimeType = file.type || 'application/octet-stream';
+              const asset = await lease.put(DOORS98_ASSET_CONTRACT, id, new Blob([file], { type: mimeType }));
+              const now = new Date().toISOString();
+              const entry: KeyRingFile = {
+                id, name: cleanName, roomId: metadata?.roomId || keyRoom.value,
+                mimeType, sizeBytes: file.size, createdAt: now, updatedAt: now, asset,
+              };
+              if (metadata?.returned) stagedReturned.push(entry);
+              else stagedActive.push(entry);
+            }
+            const nextState: KeyRingState = {
+              files: [...keyRingState.files, ...stagedActive],
+              returned: [...keyRingState.returned, ...stagedReturned],
             };
-            if (metadata?.returned) stagedReturned.push(entry);
-            else stagedActive.push(entry);
-          }
-          const nextState: KeyRingState = {
-            files: [...keyRingState.files, ...stagedActive],
-            returned: [...keyRingState.returned, ...stagedReturned],
-          };
-          if (!await persistKeyRing(nextState)) {
-            setKeyStatus('The selected batch bytes were verified in OPFS, but its single directory commit could not be confirmed. Existing keys were preserved; unreferenced assets may remain for future safe cleanup.', 'bad');
+            return persistKeyRing(nextState, true);
+          });
+          if (!committed) {
+            setKeyStatus('The selected batch bytes were verified in OPFS, but its single directory commit could not be confirmed. Existing keys were preserved; unreferenced assets can be reclaimed safely later.', 'bad');
             return false;
           }
           setKeyStatus(stagedFiles.length + ' FILE' + (stagedFiles.length === 1 ? '' : 'S') +
