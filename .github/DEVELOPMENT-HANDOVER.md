@@ -1,3 +1,25 @@
+## Latest audit and repair batch
+
+**Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Audited code head:** `6adca16aa36024ad58b402bc250d8f068faff365`.  
+**Verification:** push workflow PASS (76/76); pull-request workflow PASS (76/76); Cloudflare Pages branch preview PASS.  
+**Production:** untouched. Do not merge to `main` or deploy without explicit authorization.
+
+- Repaired UNTIL 05:59 saved-clue trust boundary. Saved IDs and loop numbers are validated; display text is reconstructed from the canonical figure catalogue; dynamic clue rendering now uses text nodes, not saved HTML. Corrupt originals are preserved under a recovery key before safe normalization.
+- Completed UNTIL 05:59 persistence failure handling: recovery copies are read-back verified; a failed write blocks subsequent writes; explicit WIPE SAVE clears both the primary and recovery records and checks the result before saving is re-enabled. Browser coverage includes hostile localStorage values, non-execution, recovery preservation and wipe/re-save.
+- Rebuilt Liminal Vault from its intact pre-audit baseline after identifying duplicate fragments introduced during an earlier patch. The accepted document has exactly two script tags with matching closures, one terminal `</html>`, and no trailing code. This correction was committed as a clean rebuild, not hidden by weakening tests.
+- Liminal Vault now reconstructs inventory and equipped relics from the canonical item catalogue, normalizes unique safe IDs and bounded values, validates set/contract progress against canonical templates, preserves invalid originals and blocks writes if recovery cannot be secured. Dynamic Workbench, Contracts and Relics UI uses DOM nodes/textContent and event listeners rather than saved values in HTML or inline handlers.
+- Liminal reset/prestige now uses independent state arrays; contract generation shuffles a copy of immutable templates. Chromium covers hostile saved UID/name/description/perk/contract fields, canonical normalization, auction behavior and base-array isolation.
+- Wider connection review covered the same-origin frame and message boundaries, service-worker scope, DUO HMAC peer authentication and bounded FIFO transport, owner/namespace record validation, IndexedDB compare-and-put, OPFS SHA-256 verification and Web Lock cleanup, backup manifests, Hypnograft archive recovery/locking, Pale Canopy save normalization, and Curioids parent-message validation.
+- No added `eval`, `new Function`, `javascript:` URL or wildcard message target was found in the reviewed PR additions. This was a targeted source/diff and integration audit, not a claim that every line of all 387 code files was individually hand-read.
+- Known frame trust boundary: `GameFrame.astro` uses same-origin unsandboxed iframes because reviewed first-party games require their own local progress storage. Only trusted first-party code belongs there. Third-party/untrusted content must use a separate origin and isolated frame.
+- Doors98 remains 20 native programs / 166 pending out of 186. Sticky Notes remains pending and is not counted as native. Unfinished library entries must remain pending until implementation and focused browser acceptance pass.
+- No main-branch change, production deployment, DNS/cache modification, or legacy source write was performed.
+
+## Next action
+
+Continue the highest-priority remaining Doors98 migration item from the protected legacy catalogue, preserving original sources and existing Key Ring data. Keep unimplemented programs explicitly pending until their native behavior and focused Chromium acceptance pass. Then continue v86 parity and DUO historical-format recovery. Reconcile the recovery baseline with main only through an explicitly authorized integration plan. Keep production cutover, DNS/cache changes and deployment as separate owner-authorization gates.
+
 ## Latest verified batch: Universal File Desk native 2.1 and full regression
 
 **Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  

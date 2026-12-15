@@ -20,25 +20,43 @@ CURRENT VERIFIED BASELINE
 - Working source branch: `rebuild/curioid-2.0-foundation`.
 - Active pull request: https://github.com/stelioswinters/curioid/pull/56
   (open and unmerged; recovery baseline reconciliation remains required).
-- Verified code/test head: `c2cd597d179bdeec2214f8c279e2ba4471c82961`.
+- Audited and verified code head: `6adca16aa36024ad58b402bc250d8f068faff365`.
 - Exact-head push workflow: PASS, 76/76 steps.
 - Exact-head pull-request workflow: PASS, 76/76 steps.
 - Cloudflare Pages branch preview: PASS. Preview is non-production.
-- Doors98 now has 20 native 2.1 launch paths from its 186-entry catalogue;
-  the remaining 166 entries are explicitly marked migration-pending.
-- Universal File Desk passed Chromium acceptance: reads only existing
-  owner-scoped Key Ring assets; searches/filters active and returned files;
-  inspects a bounded signature and verified digest; displays bounded text
-  as text; previews local media without autoplay; exports verified originals.
-  Native programs, installers, archives and WebAssembly are inspection-only.
+- Doors98 has 20 native 2.1 launch paths from its 186-entry catalogue;
+  the remaining 166 entries are explicitly migration-pending.
+- Universal File Desk passed Chromium acceptance over the existing
+  owner-scoped Key Ring: search/filter, bounded signature and verified
+  digest inspection, safe text display, non-autoplay local media preview,
+  active/returned Key visibility and verified original export. Native
+  executables, installers, archives and WebAssembly are inspection-only.
 - Address Book passed create/search/edit/reopen/delete acceptance, including
-  explicit delete confirmation and owner-scoped persistence.
-- Espen Pro passed the top-level editor, local project persistence, and
-  unknown-duration WebM recovery acceptance after the reload probe fix.
-- DUO passed all 78-game profile-continuity checks. The complete app/game
-  regression and responsive release capture suites passed in both workflows.
-- OPFS cleanup preserves active/returned Key and recovery-record references;
-  malformed/corrupt references are not treated as safe orphan candidates.
+  explicit delete confirmation and owner-scoped revision-checked persistence.
+- Espen Pro passed editor, local project persistence and unknown-duration
+  WebM recovery acceptance. DUO passed all 78 game continuity checks.
+- Audit repair: UNTIL 05:59 now validates saved clue IDs/loops against its
+  canonical figure catalogue, preserves malformed original bytes, renders
+  clue fields as text, verifies recovery copies, and blocks writes after
+  storage failures. Explicit WIPE SAVE clears both primary and recovery data
+  before re-enabling saves; Chromium covers hostile saves and wipe/re-save.
+- Audit repair: Liminal Vault was rebuilt from the intact pre-audit source
+  after an intermediate patch introduced duplicate fragments. The accepted
+  file is structurally clean (2 script openings/closings, one terminal
+  `</html>`, no trailing code), canonicalizes saved inventory/relic/
+  contract records, keeps recovery bytes, uses safe DOM renderers and fresh
+  arrays for reset/prestige. Chromium covers hostile fields and array
+  isolation; static checks guard document structure.
+- Cross-file review covered same-origin frame and message boundaries,
+  service-worker scope, peer authentication/transport limits, record
+  ownership and validation, IndexedDB compare-and-put, OPFS SHA-256 and
+  Web Lock cleanup, backup manifests, local-data recovery, and high-risk
+  game/app persistence/render paths. No added eval/new Function,
+  javascript: URL or wildcard message target was found in the PR additions.
+- The GameFrame iframe remains same-origin and unsandboxed so reviewed
+  first-party games can use local progress storage. Treat its contents as
+  trusted first-party code; do not embed third-party/untrusted game content
+  there. Such content requires a separately isolated origin/frame design.
 - Production hosting, DNS, caches, data and live site remain untouched.
   Do not merge to `main` or deploy without explicit authorization.
 
@@ -219,8 +237,9 @@ WORKING RULES
 NEXT ACTION
 -----------
 Continue the highest-priority remaining Doors98 migration item from the
-protected legacy catalogue, preserving source files and existing Key Ring
-data. Keep each program marked pending until its native behavior and
-Chromium acceptance pass. Then continue v86 parity and DUO historical-format
-recovery. Production cutover and recovery-baseline reconciliation remain
-separate authorization gates.
+protected legacy catalogue, preserving original sources and existing Key Ring
+data. Keep unimplemented programs explicitly pending until their native
+behavior and focused Chromium acceptance pass. Then continue v86 parity and
+DUO historical-format recovery. Reconcile the recovery baseline with main only
+through an explicitly authorized integration plan. Keep production cutover,
+DNS/cache changes and deployment as separate owner-authorization gates.
