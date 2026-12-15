@@ -178,15 +178,7 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
       return;
     }
     if (message.type === 'ready') {
-      if (!pendingBoot || !port) return;
-      const payload = pendingBoot;
-      pendingBoot = null;
-      const transfer = [payload.engine, payload.wasm, payload.bios, payload.vgaBios, payload.boot];
-      if (payload.secondary) transfer.push(payload.secondary);
-      if (payload.extra) transfer.push(payload.extra);
-      if (payload.restoreState) transfer.push(payload.restoreState);
-      port.postMessage(payload, transfer);
-      setStatus('V86 ENGINE LOADED / STARTING LOCAL GUEST…');
+      setStatus('V86 ENGINE INITIALIZED / WAITING FOR GUEST HARDWARE…');
       return;
     }
     if (message.type === 'error' || message.type === 'command-error') {
@@ -214,13 +206,26 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
     const message = event.data as V86FrameMessage | null;
     if (!message || message.type !== 'curioid-v86-ready' || message.token !== token || event.ports.length !== 1) return;
     clearHandshakeTimer();
-    port = event.ports[0] || null;
-    if (!port) {
+    const connectedPort = event.ports[0];
+    if (!connectedPort) {
       setStatus('VIRTUAL PC CHANNEL COULD NOT BE ESTABLISHED.', 'bad');
       return;
     }
-    port.onmessage = onPortMessage;
-    port.start();
+    port = connectedPort;
+    connectedPort.onmessage = onPortMessage;
+    connectedPort.start();
+    const payload = pendingBoot;
+    pendingBoot = null;
+    if (!payload) {
+      setStatus('PRIVATE GUEST CHANNEL READY / NO BOOT PAYLOAD WAS RETAINED.', 'bad');
+      updateControls();
+      return;
+    }
+    const transfer = [payload.engine, payload.wasm, payload.bios, payload.vgaBios, payload.boot];
+    if (payload.secondary) transfer.push(payload.secondary);
+    if (payload.extra) transfer.push(payload.extra);
+    if (payload.restoreState) transfer.push(payload.restoreState);
+    connectedPort.postMessage(payload, transfer);
     setStatus('PRIVATE GUEST CHANNEL READY / LOADING THE SELECTED LOCAL ENGINE…', 'good');
     updateControls();
   };
