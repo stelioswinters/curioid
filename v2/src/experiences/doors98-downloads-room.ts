@@ -369,6 +369,7 @@ export function createDoors98DownloadsRoom(
         setBusy(true);
         const saved = await bridge.writeFile(edited, base + '.edited' + ext, { path: currentPath, userGesture: event.isTrusted });
         setStatus('Saved a separate edited copy / ' + saved.name + ' / original unchanged.', 'good');
+        setBusy(false);
         await refreshFolder();
       } else if (button.dataset.downloadsAction === 'delete-selected') {
         setBusy(true);
@@ -377,6 +378,7 @@ export function createDoors98DownloadsRoom(
           selectedName = '';
           selectedRow = null;
           showEmptyPreview();
+          setBusy(false);
           await refreshFolder();
           setStatus('File deleted from the connected Downloads folder.', 'good');
         } else {
