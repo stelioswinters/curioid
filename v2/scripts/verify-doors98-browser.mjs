@@ -521,6 +521,46 @@ try {
   const returnedKeyRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
   assert.equal(returnedKeyRecord?.payload?.files?.length, 0);
   assert.equal(returnedKeyRecord?.payload?.returned?.[0]?.id, keyEntry.id);
+
+  // The collector must treat a Key in the returned folder as live data.
+  const returnedOrphanName = await page.evaluate(async () => {
+    const bytes = new TextEncoder().encode('CURIOID returned-key cleanup fixture');
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const hash = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+    const namespaceDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('dead-interface/desktop'));
+    const namespaceFolder = Array.from(new Uint8Array(namespaceDigest), value => value.toString(16).padStart(2, '0')).join('');
+    const root = await navigator.storage.getDirectory();
+    const app = await root.getDirectoryHandle('curioid-v2-assets');
+    const owner = await app.getDirectoryHandle('dead-interface');
+    const namespace = await owner.getDirectoryHandle(namespaceFolder);
+    const name = hash + '.blob';
+    const handle = await namespace.getFileHandle(name, { create: true });
+    const writer = await handle.createWritable({ keepExistingData: false });
+    await writer.write(bytes);
+    await writer.close();
+    return name;
+  });
+  await page.locator('[data-key-assets-collect]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-key-assets-collect-status]')?.textContent || '').includes('CLEANUP COMPLETE'));
+  const returnedAssetPreserved = await page.evaluate(async hash => {
+    const namespaceDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('dead-interface/desktop'));
+    const folder = Array.from(new Uint8Array(namespaceDigest), value => value.toString(16).padStart(2, '0')).join('');
+    const root = await navigator.storage.getDirectory();
+    const namespace = await (await (await root.getDirectoryHandle('curioid-v2-assets')).getDirectoryHandle('dead-interface')).getDirectoryHandle(folder);
+    const file = await (await namespace.getFileHandle(hash + '.blob')).getFile();
+    return file.size > 0;
+  }, returnedKeyRecord?.payload?.returned?.[0]?.asset?.sha256);
+  assert.equal(returnedAssetPreserved, true, 'A Key in Key Return must remain referenced and survive cleanup.');
+  const returnedOrphanExists = await page.evaluate(async name => {
+    const namespaceDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('dead-interface/desktop'));
+    const folder = Array.from(new Uint8Array(namespaceDigest), value => value.toString(16).padStart(2, '0')).join('');
+    const root = await navigator.storage.getDirectory();
+    const namespace = await (await (await root.getDirectoryHandle('curioid-v2-assets')).getDirectoryHandle('dead-interface')).getDirectoryHandle(folder);
+    try { await namespace.getFileHandle(name); return true; }
+    catch (error) { if (error?.name === 'NotFoundError') return false; throw error; }
+  }, returnedOrphanName);
+  assert.equal(returnedOrphanExists, false, 'A verified orphan must be removed even while another Key is in Key Return.');
+
   await page.locator(`[data-key-id="${keyEntry.id}"] [data-doors98-key-action="restore"]`).click();
   await page.waitForFunction(() => !document.querySelector('[data-doors98-key-return-list] .d98-key-row'));
   await page.locator('[data-doors98-key-tab="active"]').click();
