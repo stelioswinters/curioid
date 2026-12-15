@@ -478,15 +478,11 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (!file) return;
         try {
           const blob = await doors98AssetStore.get(DOORS98_ASSET_CONTRACT, file.asset);
-          const downloads = (window as Window & {
-            curioidDownloads?: {
-              writeFile?: (value: Blob, filename: string, options: { userGesture: boolean }) => Promise<{ name?: string }>;
-            };
-          }).curioidDownloads;
-          if (typeof downloads?.writeFile === 'function') {
+          const downloadsStatus = await downloadsBridge.status().catch(() => null);
+          if (downloadsStatus?.connected) {
             try {
-              const saved = await downloads.writeFile(blob, file.name, { userGesture: true });
-              setKeyStatus(`VERIFIED COPY SAVED TO CONNECTED DOWNLOADS / ${saved?.name || file.name}`, 'good');
+              const saved = await downloadsBridge.writeFile(blob, file.name, { userGesture: true });
+              setKeyStatus(`VERIFIED COPY SAVED TO CONNECTED DOWNLOADS / ${saved.name}`, 'good');
               return;
             } catch (error) {
               setKeyStatus('CONNECTED DOWNLOADS DID NOT ACCEPT THE FILE. Preparing a browser download instead: ' + String(error).slice(0, 100), 'bad');
