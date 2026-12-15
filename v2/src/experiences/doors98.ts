@@ -220,6 +220,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const nativeCalcDisplay = root.querySelector<HTMLOutputElement>('[data-native-calc-display]');
       const nativeClockDisplay = root.querySelector<HTMLTimeElement>('[data-native-clock-display]');
       const nativeClockDate = root.querySelector<HTMLElement>('[data-native-clock-date]');
+      const nativeWorldClockRows = [...root.querySelectorAll<HTMLTimeElement>('[data-native-world-zone]')];
+      const nativeCalendarHeading = root.querySelector<HTMLElement>('[data-native-calendar-heading]');
+      const nativeCalendarGrid = root.querySelector<HTMLElement>('[data-native-calendar-grid]');
+      const nativeCalendarSelected = root.querySelector<HTMLElement>('[data-native-calendar-selected]');
       const nativeTimerInput = root.querySelector<HTMLInputElement>('[data-native-timer-input]');
       const nativeTimerDisplay = root.querySelector<HTMLOutputElement>('[data-native-timer-display]');
       const nativeTimerStatus = root.querySelector<HTMLElement>('[data-native-timer-status]');
@@ -234,7 +238,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 4 || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !keyImport || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 6 || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !keyImport || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
 
@@ -770,7 +774,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       let activeNativeProgram = '';
       let clockInterval: number | undefined;
+      let worldClockInterval: number | undefined;
       let timerInterval: number | undefined;
+      let calendarCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      let calendarSelected = new Date();
       let timerRunning = false;
       let timerRemaining = 0;
       let timerDeadline = 0;
@@ -853,6 +860,92 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (clockInterval !== undefined) window.clearInterval(clockInterval);
         renderClock();
         clockInterval = window.setInterval(renderClock, 1000);
+      };
+      const renderWorldClock = () => {
+        const now = new Date();
+        for (const row of nativeWorldClockRows) {
+          const zone = row.dataset.nativeWorldZone || 'UTC';
+          try {
+            row.dateTime = now.toISOString();
+            row.textContent = new Intl.DateTimeFormat(undefined, {
+              timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit',
+            }).format(now);
+          } catch {
+            row.textContent = 'Unavailable';
+          }
+        }
+      };
+      const startWorldClock = () => {
+        if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);
+        renderWorldClock();
+        worldClockInterval = window.setInterval(renderWorldClock, 1000);
+      };
+      const renderCalendar = () => {
+        const year = calendarCursor.getFullYear();
+        const month = calendarCursor.getMonth();
+        nativeCalendarHeading.textContent = new Intl.DateTimeFormat(undefined, {
+          month: 'long', year: 'numeric',
+        }).format(calendarCursor);
+        nativeCalendarGrid.replaceChildren();
+        const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+        for (let blank = 0; blank < firstWeekday; blank += 1) {
+          const spacer = document.createElement('span');
+          spacer.setAttribute('aria-hidden', 'true');
+          nativeCalendarGrid.append(spacer);
+        }
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const today = new Date();
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const date = new Date(year, month, day);
+          const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.nativeCalendarDay = key;
+          button.textContent = String(day);
+          button.setAttribute('aria-label', date.toLocaleDateString(undefined, {
+            weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+          }));
+          button.setAttribute('aria-pressed', String(
+            calendarSelected.getFullYear() === year &&
+            calendarSelected.getMonth() === month &&
+            calendarSelected.getDate() === day,
+          ));
+          if (today.getFullYear() === year && today.getMonth() === month && today.getDate() === day) {
+            button.classList.add('is-today');
+          }
+          nativeCalendarGrid.append(button);
+        }
+        nativeCalendarSelected.textContent = calendarSelected.toLocaleDateString(undefined, {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+        });
+      };
+      const moveCalendar = (offset: number) => {
+        calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + offset, 1);
+        calendarSelected = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth(), 1);
+        renderCalendar();
+      };
+      const selectCalendarToday = () => {
+        calendarSelected = new Date();
+        calendarCursor = new Date(calendarSelected.getFullYear(), calendarSelected.getMonth(), 1);
+        renderCalendar();
+      };
+      const onNativeCalendarClick = (event: Event) => {
+        const element = event.target instanceof Element ? event.target : null;
+        const dayButton = element?.closest<HTMLButtonElement>('[data-native-calendar-day]');
+        if (dayButton && nativeCalendarGrid.contains(dayButton)) {
+          const [year, month, day] = (dayButton.dataset.nativeCalendarDay || '').split('-').map(Number);
+          if (Number.isInteger(year) && Number.isInteger(month) && Number.isInteger(day)) {
+            calendarSelected = new Date(year, month - 1, day);
+            renderCalendar();
+          }
+          return true;
+        }
+        const action = element?.closest<HTMLButtonElement>('[data-native-calendar-action]');
+        if (!action || !nativeProgramPanel.contains(action)) return false;
+        if (action.dataset.nativeCalendarAction === 'previous') moveCalendar(-1);
+        else if (action.dataset.nativeCalendarAction === 'next') moveCalendar(1);
+        else if (action.dataset.nativeCalendarAction === 'today') selectCalendarToday();
+        return true;
       };
       const formatTimer = (seconds: number) => {
         const hours = Math.floor(seconds / 3600);
@@ -970,6 +1063,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (activeNativeProgram === 'notes') await saveNativeNotes();
         if (clockInterval !== undefined) window.clearInterval(clockInterval);
         clockInterval = undefined;
+        if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);
+        worldClockInterval = undefined;
         stopTimerTicker();
         nativeProgramPanel.hidden = true;
         nativeProgramViews.forEach(view => { view.hidden = true; });
@@ -1028,7 +1123,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'timer-desk', 'notes'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -1054,6 +1149,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           renderCalculator();
         } else if (programId === 'clock') {
           startClock();
+        } else if (programId === 'world-clock') {
+          startWorldClock();
+        } else if (programId === 'calendar') {
+          selectCalendarToday();
         } else if (programId === 'timer-desk') {
           if (!timerRunning && !timerPaused) {
             const supplied = readTimerInput();
@@ -1128,7 +1227,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
 
       const onClick = async (event: Event) => {
-        if (onNativeCalculatorClick(event) || onNativeTimerClick(event)) return;
+        if (onNativeCalculatorClick(event) || onNativeTimerClick(event) || onNativeCalendarClick(event)) return;
         if (await onNativeNotesClick(event)) return;
         const tab = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-key-tab]') : null;
         if (tab && root.contains(tab)) {
@@ -1205,11 +1304,14 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (childSession?.state === 'active') await childSession.pause();
           if (clockInterval !== undefined) window.clearInterval(clockInterval);
           clockInterval = undefined;
+          if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);
+          worldClockInterval = undefined;
           stopTimerTicker();
         },
         async resume() {
           if (childSession?.state === 'paused' && windowOpen) await childSession.resume();
           if (activeNativeProgram === 'clock') startClock();
+          if (activeNativeProgram === 'world-clock') startWorldClock();
           if (activeNativeProgram === 'timer-desk' && timerRunning) startTimerTicker();
         },
         async save() {
@@ -1222,6 +1324,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await saveNativeNotes();
           if (clockInterval !== undefined) window.clearInterval(clockInterval);
           clockInterval = undefined;
+          if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);
+          worldClockInterval = undefined;
           stopTimerTicker();
           root.removeEventListener('click', onClick);
           nativeNotesText.removeEventListener('input', onNativeNotesInput);
