@@ -4,6 +4,7 @@ const V86_LIMITS = Object.freeze({
   bios: 4 * 1024 * 1024,
   vgaBios: 4 * 1024 * 1024,
   boot: 768 * 1024 * 1024,
+  secondary: 512 * 1024 * 1024,
   extra: 768 * 1024 * 1024,
   floppy: 8 * 1024 * 1024,
   restoreState: 512 * 1024 * 1024,
@@ -24,6 +25,7 @@ interface V86BootPayload {
   readonly bios: ArrayBuffer;
   readonly vgaBios: ArrayBuffer;
   readonly boot: ArrayBuffer;
+  readonly secondary?: ArrayBuffer;
   readonly extra?: ArrayBuffer;
   readonly restoreState: ArrayBuffer | null;
 }
@@ -88,6 +90,7 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
   const biosInput = root.querySelector<HTMLInputElement>('[data-vpc-bios]');
   const vgaBiosInput = root.querySelector<HTMLInputElement>('[data-vpc-vga-bios]');
   const bootInput = root.querySelector<HTMLInputElement>('[data-vpc-boot]');
+  const secondaryInput = root.querySelector<HTMLInputElement>('[data-vpc-secondary]');
   const extraInput = root.querySelector<HTMLInputElement>('[data-vpc-extra]');
   const restoreInput = root.querySelector<HTMLInputElement>('[data-vpc-restore]');
   const bootType = root.querySelector<HTMLSelectElement>('[data-vpc-boot-type]');
@@ -104,7 +107,7 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
   const frameSource = panel?.dataset.vpcFrameSrc || '';
 
   if (!panel || !frameSlot || !status || !engineInput || !wasmInput || !biosInput ||
-      !vgaBiosInput || !bootInput || !extraInput || !restoreInput || !bootType ||
+      !vgaBiosInput || !bootInput || !secondaryInput || !extraInput || !restoreInput || !bootType ||
       !extraType || !memory || !startButton || !pauseButton || !resumeButton ||
       !resetButton || !keyButton || !saveButton || !screenshotButton || !stopButton ||
       !frameSource) {
@@ -179,6 +182,7 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
       const payload = pendingBoot;
       pendingBoot = null;
       const transfer = [payload.engine, payload.wasm, payload.bios, payload.vgaBios, payload.boot];
+      if (payload.secondary) transfer.push(payload.secondary);
       if (payload.extra) transfer.push(payload.extra);
       if (payload.restoreState) transfer.push(payload.restoreState);
       port.postMessage(payload, transfer);
@@ -235,12 +239,13 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
     }
     const bootLimit = selectedBootType === 'floppy' ? V86_LIMITS.floppy : V86_LIMITS.boot;
     const extraLimit = selectedExtraType === 'floppy' ? V86_LIMITS.floppy : V86_LIMITS.extra;
-    const [engine, wasm, bios, vgaBios, boot, extra, restoreState] = await Promise.all([
+    const [engine, wasm, bios, vgaBios, boot, secondary, extra, restoreState] = await Promise.all([
       readSelectedFile(engineInput, 'the v86 JavaScript engine', V86_LIMITS.engine),
       readSelectedFile(wasmInput, 'the matching v86 WebAssembly file', V86_LIMITS.wasm),
       readSelectedFile(biosInput, 'the guest BIOS', V86_LIMITS.bios),
       readSelectedFile(vgaBiosInput, 'the VGA BIOS', V86_LIMITS.vgaBios),
       readSelectedFile(bootInput, 'a local guest boot image', bootLimit),
+      readSelectedFile(secondaryInput, 'a secondary hard disk image', V86_LIMITS.secondary, false),
       readSelectedFile(extraInput, 'the extra guest image', extraLimit, selectedExtraType !== 'none'),
       readSelectedFile(restoreInput, 'the VM snapshot', V86_LIMITS.restoreState, false),
     ]);
@@ -251,7 +256,7 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
       throw new Error('The extra device type and extra image must be selected together.');
     }
     const total = engine.byteLength + wasm.byteLength + bios.byteLength + vgaBios.byteLength +
-      boot.byteLength + (extra?.byteLength || 0);
+      boot.byteLength + (secondary?.byteLength || 0) + (extra?.byteLength || 0);
     const working = total + (restoreState?.byteLength || 0) + memoryMiB * 1024 * 1024;
     if (total > V86_LIMITS.total || working > V86_LIMITS.workingSet) {
       throw new Error('The selected files, snapshot and RAM exceed the Virtual PC memory safety limits.');
@@ -266,6 +271,7 @@ export function createDoors98VirtualPc(root: HTMLElement): Doors98VirtualPcContr
       bios,
       vgaBios,
       boot,
+      secondary: secondary || undefined,
       restoreState,
     };
     return payload;
