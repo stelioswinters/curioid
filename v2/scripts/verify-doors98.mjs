@@ -255,7 +255,7 @@ assert.equal(doors98ProgramsData.programs.find(item => item.id === 'document-edi
 assert.match(doors98ModuleSource, /openNativeTextDocument/);
 assert.match(doors98ModuleSource, /saveNativeTextDocumentCopy/);
 assert.match(doors98ModuleSource, /MAX_TEXT_WORKSHOP_BYTES = 1024 \* 1024/);
-assert.match(doors98ModuleSource, /Original Key will not be overwritten/);
+assert.match(doors98ModuleSource, /source Key will not be overwritten/);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'image-viewer')?.migrationStatus, 'native-2.1');
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'audio-player')?.migrationStatus, 'native-2.1');
 assert.match(doors98ModuleSource, /nativeUfdIsImage/);
