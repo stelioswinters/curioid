@@ -1583,3 +1583,21 @@ This batch implements the next handover priority without turning on automatic vi
 ### CI corrective iteration — batch 3 array paths
 
 The first exact-head push/PR runs (#49451563376 and #49451568414) reached `check:storage` and failed one expected-path assertion: array index paths used quoted property notation. The scanner now emits numeric array indices without quotes and keeps quoted notation for ordinary object keys. The previous run stopped before build/browser suites; no visitor storage was touched. Require both exact-head workflows to pass after this fix.
+
+
+## 49. Current 2.1 app-save and destination-store inventory batch 4 — 15 December 2026
+
+**Current source findings**
+- Sound Garden: `curioid-frequency-garden-v2` is saved garden state; `curioid:frequency-garden:v2` is a Web Locks coordination name only and is excluded.
+- Six embedded game save owners are included as exact values: `liminal_vault_v3`, `pale_canopy_save_v10`, `pale_canopy_save_v10_backup`, `quiet_wing_v2_save`, `curioid_resonance_progress_v1`, `stillwater_archive_v1`, and `until_0559_save_v2`.
+- Creative Studios' per-owner workspace mode setting is covered by the exact-key-only `curioid-workspace-mode-v1:<experienceId>` pattern.
+- Creative Studios `curioid-creative-studios-v2` is version 1 with an `artifacts` store and two indexes. It is a new 2.1 destination store, explicitly tested as absent from the legacy source allowlist.
+
+The read-only key reader now has exact fixture values for every current app key above. No prefix enumeration or live storage was used.
+
+**Batch 3 strict-type correction**
+The first source-scan CI workflow for scanner commit `883e44c` revealed two TS errors because Reflect property keys are `string | number | symbol` while the path regex expected a string. The scanner now converts property keys to strings for both numeric array and identifier checks; this preserves numeric array notation and strict type-checking.
+
+**Verification:** Current exact-head push/PR results are required before closing batches 3 and 4. No production or visitor data has been opened or modified. Keep the compatibility owner active and automatic migration disabled.
+
+**Next priority:** Explicitly owner-authorized per-app transform preflight, exact source snapshot, bounded/versioned transform, destination record/asset read-back and source-preserving rollback. Add these contracts one owner at a time; keep browser-bound permissions/handles excluded.

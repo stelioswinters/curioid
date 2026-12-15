@@ -39,6 +39,14 @@ const [
   legacyVisitorToolbox,
   v2OpfsAssetStore,
   v2EspenProProject,
+  currentCreativeStudios,
+  currentSoundGarden,
+  currentLiminalVault,
+  currentPaleCanopy,
+  currentQuietWing,
+  currentResonance,
+  currentStillwater,
+  currentUntil0559,
 ] = await Promise.all([
   readFile(resolve(legacyRoot, 'runtime/projects/projects-core.js'), 'utf8'),
   readFile(resolve(legacyRoot, 'runtime/site-runtime-current.js'), 'utf8'),
@@ -52,10 +60,44 @@ const [
   readFile(resolve(legacyRoot, 'apps/tools/visitor-toolbox.js'), 'utf8'),
   readFile(resolve(process.cwd(), 'src/lib/storage/opfs-assets.ts'), 'utf8'),
   readFile(resolve(process.cwd(), 'src/experiences/espen-pro-project.ts'), 'utf8'),
+  readFile(resolve(process.cwd(), 'src/experiences/creative-studios-runtime.js'), 'utf8'),
+  readFile(resolve(process.cwd(), 'src/experiences/sound-garden.ts'), 'utf8'),
+  readFile(resolve(process.cwd(), 'public/games/liminal-vault.html'), 'utf8'),
+  readFile(resolve(process.cwd(), 'public/games/pale-canopy.html'), 'utf8'),
+  readFile(resolve(process.cwd(), 'public/games/quiet-wing.html'), 'utf8'),
+  readFile(resolve(process.cwd(), 'public/games/resonance.html'), 'utf8'),
+  readFile(resolve(process.cwd(), 'public/games/stillwater.html'), 'utf8'),
+  readFile(resolve(process.cwd(), 'public/games/until-0559.html'), 'utf8'),
 ]);
 const requireLegacyKey = (source, key, owner) => {
   assert.ok(source.includes(key), 'Legacy storage inventory entry has no source evidence in ' + owner + ': ' + key);
 };
+
+requireLegacyKey(currentCreativeStudios, "const DB_NAME='curioid-creative-studios-v2';",
+  'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentCreativeStudios, 'window.indexedDB.open(DB_NAME,1)',
+  'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentCreativeStudios, "db.createObjectStore('artifacts',{keyPath:'id'})",
+  'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentCreativeStudios, "store.createIndex('bySource','sourceExperienceId',{unique:false})",
+  'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentCreativeStudios, "store.createIndex('byCreated','createdAt',{unique:false})",
+  'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentCreativeStudios, "const preferenceKey=owner?'curioid-workspace-mode-v1:'+owner:''",
+  'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentSoundGarden, "const SAVE_KEY='curioid-frequency-garden-v2';",
+  'v2/src/experiences/sound-garden.ts');
+requireLegacyKey(currentSoundGarden, "const LOCK_KEY='curioid:frequency-garden:v2';",
+  'v2/src/experiences/sound-garden.ts');
+requireLegacyKey(currentLiminalVault, "'liminal_vault_v3'", 'v2/public/games/liminal-vault.html');
+requireLegacyKey(currentPaleCanopy, '"pale_canopy_save_v10"', 'v2/public/games/pale-canopy.html');
+requireLegacyKey(currentPaleCanopy, '"pale_canopy_save_v10_backup"', 'v2/public/games/pale-canopy.html');
+requireLegacyKey(currentQuietWing, '"quiet_wing_v2_save"', 'v2/public/games/quiet-wing.html');
+requireLegacyKey(currentResonance, '"curioid_resonance_progress_v1"', 'v2/public/games/resonance.html');
+requireLegacyKey(currentStillwater, '"stillwater_archive_v1"', 'v2/public/games/stillwater.html');
+requireLegacyKey(currentUntil0559, '"until_0559_save_v2"', 'v2/public/games/until-0559.html');
+assert.ok(!CURIOID_LEGACY_DATABASES.some(item => item.databaseName === 'curioid-creative-studios-v2'),
+  'The current Creative Studios artifact store is a 2.1 destination database, never a legacy import source.');
 for (const key of [
   'curioid-sandbox-assistant-persona-v1',
   'curioid-exchange-sync',
@@ -275,6 +317,14 @@ for (const key of [
   'curioid.toolbox.tickets.v1',
   'curioid.toolbox.drafts.v1',
   'curioid.toolbox.bookmarks.v1',
+  'curioid-frequency-garden-v2',
+  'liminal_vault_v3',
+  'pale_canopy_save_v10',
+  'pale_canopy_save_v10_backup',
+  'quiet_wing_v2_save',
+  'curioid_resonance_progress_v1',
+  'stillwater_archive_v1',
+  'until_0559_save_v2',
 ]) assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes(key),
   'A newly inventoried owner key must be explicitly allowlisted: ' + key);
 
@@ -558,6 +608,8 @@ assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid:visitor-toolbox:s
   'The Visitor Toolbox Web Locks name is coordination metadata, not a localStorage value.');
 assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid:user-collections-write-v1'),
   'The user-collections Web Locks name must not enter the portable localStorage inventory.');
+assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid:frequency-garden:v2'),
+  'Sound Garden Web Locks coordination name must not be read as a saved localStorage value.');
 assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-system-restore-journal-v1'),
   'The full-system crash-recovery journal is operational state, not portable app data.');
 for (const key of [
@@ -582,6 +634,8 @@ assert.equal(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
   'Dynamic key patterns must reject traversal and malformed owner identifiers.');
 const localServiceRecordKey = 'curioid-local-service-v1:gravity-garden::personal-items::note-001';
 const localServiceDeleteKey = 'curioid-local-service-delete-v1:gravity-garden::personal-items::note-001';
+assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
+  item.ownerAppId === 'curioid-core' && item.pattern.test('curioid-workspace-mode-v1:digital-art')));
 assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
   item.ownerAppId === 'curioid-core' && item.pattern.test('curioid-user-desktop-v1:gravity-garden')));
 assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
@@ -609,6 +663,7 @@ for (const invalidKey of [
   'App package and IDE key patterns must reject malformed identifiers/formats: ' + invalidKey);
 
 for (const invalidKey of [
+  'curioid-workspace-mode-v1:../foreign-owner',
   'curioid-user-desktop-v1:../other-owner',
   'curioid-local-service-v1:gravity-garden::unknown-service::note-001',
   'curioid-local-service-v1:gravity-garden::personal-items::note::foreign',
@@ -1033,6 +1088,15 @@ const sourceValues = new Map([
   ['curioid-app-package-data-v1:my-custom-app', '[{"id":"entry-1"}]'],
   ['curioid-doors98-ide-draft-javascript', 'console.log("hello")'],
   ['curioid-doors98-ide-source-only-py', 'print("hello")'],
+  ['curioid-workspace-mode-v1:digital-art', 'image-lab'],
+  ['curioid-frequency-garden-v2', '[{"x":0.2,"y":0.4}]'],
+  ['liminal_vault_v3', '{"credits":500}'],
+  ['pale_canopy_save_v10', '{"sap":20}'],
+  ['pale_canopy_save_v10_backup', '{"sap":10}'],
+  ['quiet_wing_v2_save', '{"w1":100}'],
+  ['curioid_resonance_progress_v1', '{"solvedRooms":[0,1]}'],
+  ['stillwater_archive_v1', '{"globalBest":88}'],
+  ['until_0559_save_v2', '{"shift":2}'],
 ]);
 const readonlyStorage = {
   getItem(key) {
@@ -1084,6 +1148,41 @@ assert.deepEqual(storageReads.slice(-4), [
   'curioid.toolbox.notes.v1',
   localServiceRecordKey,
   localServiceDeleteKey,
+]);
+
+
+const currentAppValues = readLegacyLocalStorageKeys(readonlyStorage, [
+  'curioid-workspace-mode-v1:digital-art',
+  'curioid-frequency-garden-v2',
+  'liminal_vault_v3',
+  'pale_canopy_save_v10',
+  'pale_canopy_save_v10_backup',
+  'quiet_wing_v2_save',
+  'curioid_resonance_progress_v1',
+  'stillwater_archive_v1',
+  'until_0559_save_v2',
+]);
+assert.deepEqual(currentAppValues.map(item => item.value), [
+  'image-lab',
+  '[{"x":0.2,"y":0.4}]',
+  '{"credits":500}',
+  '{"sap":20}',
+  '{"sap":10}',
+  '{"w1":100}',
+  '{"solvedRooms":[0,1]}',
+  '{"globalBest":88}',
+  '{"shift":2}',
+]);
+assert.deepEqual(storageReads.slice(-9), [
+  'curioid-workspace-mode-v1:digital-art',
+  'curioid-frequency-garden-v2',
+  'liminal_vault_v3',
+  'pale_canopy_save_v10',
+  'pale_canopy_save_v10_backup',
+  'quiet_wing_v2_save',
+  'curioid_resonance_progress_v1',
+  'stillwater_archive_v1',
+  'until_0559_save_v2',
 ]);
 
 const secondInventoryValues = readLegacyLocalStorageKeys(readonlyStorage, [

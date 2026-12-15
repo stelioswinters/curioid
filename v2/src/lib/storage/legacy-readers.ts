@@ -196,6 +196,15 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid.toolbox.tickets.v1',
   'curioid.toolbox.drafts.v1',
   'curioid.toolbox.bookmarks.v1',
+  // Current 2.1 app/game save values retained as exact-key recovery sources.
+  'curioid-frequency-garden-v2',
+  'liminal_vault_v3',
+  'pale_canopy_save_v10',
+  'pale_canopy_save_v10_backup',
+  'quiet_wing_v2_save',
+  'curioid_resonance_progress_v1',
+  'stillwater_archive_v1',
+  'until_0559_save_v2',
 ]);
 
 /**
@@ -259,6 +268,11 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS: readonly LegacyLocalStor
     ownerAppId: 'doors98',
     pattern: /^curioid-doors98-ide-source-only-[a-z0-9]{1,10}$/,
     note: 'Language Studio source-only draft keyed by the bounded filename extension; caller supplies the full key and no files or keys are enumerated.',
+  },
+  {
+    ownerAppId: 'curioid-core',
+    pattern: /^curioid-workspace-mode-v1:[a-z0-9][a-z0-9-]{0,95}$/i,
+    note: 'Per-experience active creative workspace mode; the exact stable experience ID must be supplied by the caller.',
   },
 ]);
 
@@ -696,9 +710,9 @@ export function inspectLegacyValuePortability(
         if (descriptor.get || descriptor.set) { truncated = true; continue; }
         const childPath = typeof key === 'symbol'
           ? path + `[${String(key)}]`
-          : Array.isArray(value) && /^(0|[1-9][0-9]*)$/.test(key)
+          : Array.isArray(value) && /^(0|[1-9][0-9]*)$/.test(String(key))
             ? path + '[' + key + ']'
-            : /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)
+            : /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(String(key))
               ? path + '.' + key
               : path + '[' + JSON.stringify(key) + ']';
         visit(descriptor.value, childPath, depth + 1);

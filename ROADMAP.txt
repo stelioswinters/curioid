@@ -849,3 +849,17 @@ The first exact-head push run (#49435132681) stopped in the storage source-contr
 ### CI corrective iteration — binary inspection batch 3
 
 The first exact-head storage test run caught array-path formatting in the new portability inspector: numeric array indices were emitted as quoted property names. The scanner now emits canonical numeric array paths (`$[0]`) while retaining quoted notation for numeric-looking object properties. This was a test-only reporting defect; no source storage or browser data was read or changed. Exact-head push and PR checks are being rerun after the correction.
+
+
+### SESSION CHECKPOINT — 15 DECEMBER 2026: 2.1 APP SAVE AND DESTINATION-STORE BATCH 4
+
+- Added exact current app-save keys for Sound Garden, Liminal Vault, Pale Canopy primary/recovery, Quiet Wing, Resonance, Stillwater and Until 05:59.
+- Added bounded `curioid-workspace-mode-v1:<experienceId>` pattern for Creative Studios active-mode preference.
+- Source-pinned Sound Garden's Web Locks name as coordination metadata and explicitly excludes it.
+- Source-pinned Creative Studios' `curioid-creative-studios-v2` v1 `artifacts` store/indexes as a **new 2.1 destination**, and added a negative test so it cannot become a legacy import source.
+- Added representative exact-value fixtures for all nine read keys and source checks for every owner.
+- No visitor data was opened or mutated; the reader remains non-enumerating and migration-disabled.
+
+**Verification:** Batch 4 will be complete only after exact-head push and PR workflows pass the full source, type-check, build, OPFS and browser matrix. Batch 3's scanner still has two strict type-check errors being corrected in this same CI cycle.
+
+**Next priority:** Continue with owner-specific transform preflight and destination read-back contracts; do not activate automatic migration or copy host-bound handles, grants or trust state.

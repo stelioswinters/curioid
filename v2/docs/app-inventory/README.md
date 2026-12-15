@@ -265,3 +265,17 @@ The storage verification suite exercises nested Map/Set/array/object paths,
 binary byte lengths and MIME, getter avoidance, handle non-invocation, depth
 limits, and a Blob/File/typed-view/DataView backup → restore → byte/hash
 read-back cycle. These tests do not activate migration or change source data.
+
+
+## Current 2.1 app saves and destination storage — batch 4
+
+The current 2.1 source inventory now covers Sound Garden, Liminal Vault,
+Pale Canopy (including its primary save and recovery backup), Quiet Wing,
+Resonance, Stillwater and Until 05:59 exact save keys, plus the per-experience
+Creative Studios workspace-mode preference. Sound Garden's similarly named
+Web Locks string is intentionally excluded from data reads.
+
+Creative Studios `curioid-creative-studios-v2` is documented as a current
+2.1 destination database (`artifacts` plus `bySource`/`byCreated`
+indexes), not an input migration database. Its source contract prevents it
+from being accidentally added to the legacy reader.

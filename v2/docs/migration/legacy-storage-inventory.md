@@ -364,3 +364,31 @@ project record must preserve those fields separately.
 This is still a safety primitive and a test contract, not an automatic migration
 engine. All original source values remain untouched; capabilities must be
 reconnected by the user on the destination profile.
+
+
+## Current 2.1 app-save and destination-store reconciliation — batch 4
+
+The 2.1 application-bundle sweep adds these app-owned persistent values to
+the exact-key read inventory:
+
+| App | Exact current save values | Treatment |
+|---|---|---|
+| Sound Garden | `curioid-frequency-garden-v2` | Saved garden state. `curioid:frequency-garden:v2` is a Web Locks name and is excluded. |
+| Liminal Vault | `liminal_vault_v3` | Existing local game save. |
+| Pale Canopy | `pale_canopy_save_v10`, `pale_canopy_save_v10_backup` | Primary save and on-device pre-import/reset backup. Preserve both independently. |
+| Quiet Wing | `quiet_wing_v2_save` | Per-device wing progress. |
+| Resonance | `curioid_resonance_progress_v1` | Solved-room progress. |
+| Stillwater | `stillwater_archive_v1` | Local best scores/archive. |
+| Until 05:59 | `until_0559_save_v2` | Local persistent night-shift save. |
+
+The Creative Studios runtime also defines `curioid-creative-studios-v2`
+(version 1, `artifacts` store, indexes `bySource` and `byCreated`). This
+is a **new 2.1 destination-owned database**, not a legacy source. It is
+source-pinned in the verification suite and explicitly asserted absent from
+the read-only legacy database descriptor list. Do not feed it into a legacy
+preflight merely because its owner module uses IndexedDB.
+
+Creative workspace tab selection is stored under the complete key
+`curioid-workspace-mode-v1:<experienceId>`; this has a bounded stable-ID
+pattern and still requires the caller to provide the whole key explicitly.
+No browser-wide enumeration or prefix reads are introduced.
