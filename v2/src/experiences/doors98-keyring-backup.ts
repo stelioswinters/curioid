@@ -220,7 +220,7 @@ export function createDoors98KeyRingBackup(
         const bytes = decodeBase64(asset.dataBase64);
         const blob = new Blob([bytes], { type: entry.mimeType });
         const stored = await context.assetStore.put(context.contract, entry.id, blob);
-        if (!sameAsset({ ...entry.asset, createdAt: stored.createdAt }, { ...stored, createdAt: stored.createdAt })) {
+        if (!sameAsset(entry.asset, stored)) {
           throw new Error('Restored Key ' + entry.name + ' failed its destination SHA-256 check.');
         }
         // Keep the original creation metadata; the content-addressed bytes were verified on write.
