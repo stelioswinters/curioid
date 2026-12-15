@@ -362,10 +362,10 @@ export async function listLegacyDatabasePrimaryKeys(
 ): Promise<readonly (string | number)[]> {
   const descriptor = await inspectLegacyDatabase(factory, databaseName);
   if (descriptor.nonPortableStores?.includes(storeName)) {
-    throw new Error(\`Legacy store \${databaseName}/\${storeName} contains browser-bound capabilities and cannot be enumerated for migration.\`);
+    throw new Error(`Legacy store ${databaseName}/${storeName} contains browser-bound capabilities and cannot be enumerated for migration.`);
   }
   if (!descriptor.stores.includes(storeName)) {
-    throw new Error(\`Store \${storeName} is not declared for legacy database \${databaseName}.\`);
+    throw new Error(`Store ${storeName} is not declared for legacy database ${databaseName}.`);
   }
   if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > MAX_LEGACY_PRIMARY_KEYS) {
     throw new RangeError('Legacy primary-key enumeration is limited to 1–2,000 records.');
@@ -395,10 +395,10 @@ export async function listLegacyDatabasePrimaryKeys(
     }
     openRequest.onupgradeneeded = () => {
       try { openRequest.transaction?.abort(); } catch { /* already aborting */ }
-      finish(new Error(\`Legacy database \${descriptor.databaseName} changed after preflight. Refusing to create or upgrade it.\`));
+      finish(new Error(`Legacy database ${descriptor.databaseName} changed after preflight. Refusing to create or upgrade it.`));
     };
-    openRequest.onblocked = () => finish(new Error(\`Legacy database \${descriptor.databaseName} is blocked by another tab.\`));
-    openRequest.onerror = () => finish(openRequest.error || new Error(\`Could not open legacy database \${descriptor.databaseName}.\`));
+    openRequest.onblocked = () => finish(new Error(`Legacy database ${descriptor.databaseName} is blocked by another tab.`));
+    openRequest.onerror = () => finish(openRequest.error || new Error(`Could not open legacy database ${descriptor.databaseName}.`));
     openRequest.onsuccess = () => {
       const opened = openRequest.result;
       if (settled) {
@@ -407,7 +407,7 @@ export async function listLegacyDatabasePrimaryKeys(
       }
       database = opened;
       if (database.version !== descriptor.version || !database.objectStoreNames.contains(storeName)) {
-        finish(new Error(\`Legacy database \${descriptor.databaseName} no longer matches its inspected schema.\`));
+        finish(new Error(`Legacy database ${descriptor.databaseName} no longer matches its inspected schema.`));
         return;
       }
       try {
@@ -419,12 +419,12 @@ export async function listLegacyDatabasePrimaryKeys(
           const key = cursor.primaryKey;
           if (typeof key !== 'string' && typeof key !== 'number') {
             try { transaction?.abort(); } catch { /* already aborting */ }
-            finish(new Error(\`Legacy store \${storeName} contains a primary key type unsupported by the owner migration.\`));
+            finish(new Error(`Legacy store ${storeName} contains a primary key type unsupported by the owner migration.`));
             return;
           }
           if (keys.length >= maximum) {
             try { transaction?.abort(); } catch { /* already aborting */ }
-            finish(new RangeError(\`Legacy store \${storeName} contains more than \${maximum.toLocaleString()} records. No partial migration list was returned.\`));
+            finish(new RangeError(`Legacy store ${storeName} contains more than ${maximum.toLocaleString()} records. No partial migration list was returned.`));
             return;
           }
           keys.push(key);
@@ -432,11 +432,11 @@ export async function listLegacyDatabasePrimaryKeys(
         };
         request.onerror = () => {
           try { transaction?.abort(); } catch { /* already aborting */ }
-          finish(request.error || new Error(\`Could not enumerate legacy keys from \${storeName}.\`));
+          finish(request.error || new Error(`Could not enumerate legacy keys from ${storeName}.`));
         };
         transaction.oncomplete = () => finish();
-        transaction.onerror = () => finish(transaction?.error || new Error(\`Legacy key enumeration for \${storeName} failed.\`));
-        transaction.onabort = () => finish(transaction?.error || new Error(\`Legacy key enumeration for \${storeName} was aborted.\`));
+        transaction.onerror = () => finish(transaction?.error || new Error(`Legacy key enumeration for ${storeName} failed.`));
+        transaction.onabort = () => finish(transaction?.error || new Error(`Legacy key enumeration for ${storeName} was aborted.`));
       } catch (error) {
         try { transaction?.abort(); } catch { /* no transaction to abort */ }
         finish(error);
