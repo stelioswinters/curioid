@@ -132,6 +132,39 @@ try {
     originalBytes: 22, repairedBytes: 33, segmentSize: 23, infoSize: 18, durationSeconds: 3.25,
   }, 'WebM duration repair must insert a valid big-endian Duration and update finite Segment/Info sizes.');
   console.log('Espen Pro WebM duration metadata regression passed:', JSON.stringify(webmDurationProbe));
+  const unknownSegmentProbe = await page.evaluate(async () => {
+    // Recorder-produced WebM commonly uses an eight-byte unknown-size Segment VINT.
+    const source = new Uint8Array([
+      0x1a,0x45,0xdf,0xa3,0x80,
+      0x18,0x53,0x80,0x67,0x01,0xff,0xff,0xff,0xff,0xff,0xff,0xff,
+      0x15,0x49,0xa9,0x66,0x87,
+      0x2a,0xd7,0xb1,0x83,0x0f,0x42,0x40,
+    ]);
+    const output = await window.CurioidEspenProEditor.repairWebmDuration(
+      new Blob([source], { type: 'video/webm' }), 5.5);
+    const bytes = new Uint8Array(await output.arrayBuffer());
+    let durationOffset = -1;
+    for (let index = 0; index + 10 < bytes.length; index += 1) {
+      if (bytes[index] === 0x44 && bytes[index + 1] === 0x89 && bytes[index + 2] === 0x88) {
+        durationOffset = index;
+        break;
+      }
+    }
+    const ticks = durationOffset < 0 ? NaN
+      : new DataView(bytes.buffer, bytes.byteOffset + durationOffset + 3, 8).getFloat64(0, false);
+    return {
+      originalBytes: source.length,
+      repairedBytes: bytes.length,
+      unknownSegmentSize: bytes[9] === 0x01 && Array.from(bytes.slice(10, 17)).every(byte => byte === 0xff),
+      infoSize: bytes[21] & 0x7f,
+      durationSeconds: ticks * 1000000 / 1000000000,
+    };
+  });
+  assert.deepEqual(unknownSegmentProbe, {
+    originalBytes: 29, repairedBytes: 40, unknownSegmentSize: true,
+    infoSize: 18, durationSeconds: 5.5,
+  }, 'WebM duration repair must preserve an eight-byte unknown Segment size marker.');
+  console.log('Espen Pro WebM unknown-Segment duration regression passed:', JSON.stringify(unknownSegmentProbe));
   const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz2sAAAAASUVORK5CYII=';
   const decoderProbe=await page.evaluate(async base64=>{
     try{const img=new Image();img.src='data:image/png;base64,'+base64;await img.decode();return {ok:true,width:img.naturalWidth,height:img.naturalHeight};}

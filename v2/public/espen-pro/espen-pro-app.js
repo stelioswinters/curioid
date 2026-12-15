@@ -1160,9 +1160,9 @@ const ENGINE = window.EspenProEngine;
           if (width > 8 || offset + width > bytes.length) return null;
           let value = BigInt(isId ? first : first & (marker - 1));
           for (let index = 1; index < width; index += 1) value = (value << 8n) | BigInt(bytes[offset + index]);
-          if (value > BigInt(Number.MAX_SAFE_INTEGER)) return null;
           const unknown = !isId && value === ((1n << BigInt(width * 7)) - 1n);
-          return { value: Number(value), width, unknown };
+          if (!unknown && value > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+          return { value: unknown ? 0 : Number(value), width, unknown };
         };
         const readElement = (bytes, offset) => {
           const id = readVint(bytes, offset, true);
