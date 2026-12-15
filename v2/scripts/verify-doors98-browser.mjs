@@ -360,6 +360,55 @@ try {
   assert.equal(await page.locator('[data-doors98-program]:visible:not([data-program-room="records"])').count(), 0);
   await page.locator('[data-doors98-program-room]').selectOption('all');
   assert.equal(await page.locator('[data-doors98-program]:visible').count(), 186);
+
+  // The four newly native legacy programs must launch, work and retain their
+  // state without leaving the single Doors98 desktop host.
+  await page.locator('[data-doors98-program][data-program-id="calculator"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-native-panel]')?.hidden === false);
+  await page.locator('[data-native-calc-key="7"]').click();
+  await page.locator('[data-native-calc-key="+"]').click();
+  await page.locator('[data-native-calc-key="8"]').click();
+  await page.locator('[data-native-calc-key="="]').click();
+  assert.equal(await page.locator('[data-native-calc-display]').textContent(), '15',
+    'Native calculator must perform arithmetic without evaluating input as code.');
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
+  await page.locator('[data-doors98-program][data-program-id="clock"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => /^\\d{1,2}:\\d{2}:\\d{2}/.test(document.querySelector('[data-native-clock-display]')?.textContent || ''));
+  assert.ok((await page.locator('[data-native-clock-date]').textContent() || '').length > 8);
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
+  await page.locator('[data-doors98-program][data-program-id="timer-desk"] [data-doors98-action="program"]').click();
+  await page.locator('[data-native-timer-input]').fill('2');
+  await page.locator('[data-native-timer-action="start"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-timer-status]')?.textContent === 'TIME COMPLETE.', { timeout: 5000 });
+  assert.equal(await page.locator('[data-native-timer-display]').textContent(), '00:00');
+  await page.locator('[data-native-timer-input]').fill('7');
+  await page.locator('[data-native-timer-action="start"]').click();
+  await page.locator('[data-native-timer-action="pause"]').click();
+  assert.match(await page.locator('[data-native-timer-status]').textContent() || '', /TIMER PAUSED/);
+  await page.locator('[data-native-timer-action="reset"]').click();
+  assert.equal(await page.locator('[data-native-timer-display]').textContent(), '00:07');
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
+  await page.locator('[data-doors98-program][data-program-id="notes"] [data-doors98-action="program"]').click();
+  await page.locator('[data-native-notes-text]').fill('CURIOID native Notes recovery check.');
+  await page.locator('[data-native-notes-action="save"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-notes-status]')?.textContent === 'NOTES SAVED LOCALLY.');
+  const nativeNotesRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'native-notes');
+  assert.equal(nativeNotesRecord?.payload?.text, 'CURIOID native Notes recovery check.',
+    'Notes must persist under the Doors98 owner namespace.');
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program][data-program-id="notes"] [data-doors98-action="program"]').click();
+  assert.equal(await page.locator('[data-native-notes-text]').inputValue(), 'CURIOID native Notes recovery check.',
+    'Saved Notes must survive closing and reopening the native program.');
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
   await page.locator('[data-doors98-action="start"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-start-menu]')?.hidden === true);
   await page.locator('[data-doors98-personal-room-name]').fill('Recovery Room');
