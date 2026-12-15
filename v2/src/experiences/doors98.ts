@@ -1667,7 +1667,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
             return;
           }
           nativeStickyTitle.value = record.title;
-          nativeStickyColor.value = record.color;
+          nativeStickyColor.value = String(record.color);
           nativeStickyText.value = record.text;
           applyNativeStickyColor();
           setNativeStickyStatus('Saved note loaded.', 'good');
