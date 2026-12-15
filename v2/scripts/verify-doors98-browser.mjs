@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { Buffer } from 'node:buffer';
+import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
@@ -465,6 +466,60 @@ try {
     'Re-running a migration must not duplicate active keys.');
   assert.equal(duplicateSafeKeyRing?.payload?.returned?.length, 1,
     'Re-running a migration must not duplicate returned keys.');
+  // Export a complete portable backup after importing legacy C:. It must
+  // contain active and returned Keys plus their actual binary assets.
+  const keyBackupDownloadWait = page.waitForEvent('download');
+  await page.locator('[data-key-backup-export]').click();
+  const keyBackupDownload = await keyBackupDownloadWait;
+  assert.match(keyBackupDownload.suggestedFilename(), /^CURIOID-2\.1-KeyRing-.*\.json$/);
+  const keyBackupPath = await keyBackupDownload.path();
+  assert.ok(keyBackupPath, 'The portable backup must be materialized for the restore test.');
+  const keyBackupBytes = await readFile(keyBackupPath);
+  const keyBackupJson = JSON.parse(keyBackupBytes.toString('utf8'));
+  assert.equal(keyBackupJson.format, 'curioid-2.0-backup');
+  assert.equal(keyBackupJson.records.length, 1);
+  assert.equal(keyBackupJson.records[0].payload.files.length, 2);
+  assert.equal(keyBackupJson.records[0].payload.returned.length, 1);
+  assert.equal(keyBackupJson.assets.length, 3, 'Every active and returned Key must include its binary bytes.');
+
+  const restoreContext = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
+  const restorePage = await restoreContext.newPage();
+  const restorePageErrors = [];
+  restorePage.on('pageerror', error => restorePageErrors.push(error.message));
+  restorePage.on('dialog', dialog => dialog.accept());
+  const restoreResponse = await restorePage.goto(baseUrl + 'apps/doors98/', { waitUntil: 'domcontentloaded' });
+  assert.equal(restoreResponse?.status(), 200);
+  await restorePage.waitForFunction(() => (document.querySelector('[data-doors98-status]')?.textContent || '').includes('DESKTOP READY'));
+  await restorePage.locator('.d98-shortcut[data-doors98-action="keyring"]').click();
+  await restorePage.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
+  await restorePage.locator('[data-key-backup-file]').setInputFiles({
+    name: 'curioid-2.1-keyring-backup.json', mimeType: 'application/json', buffer: keyBackupBytes,
+  });
+  await restorePage.waitForFunction(() => (document.querySelector('[data-key-backup-status]')?.textContent || '').includes('RESTORE COMPLETE'));
+  const restoredPortableKeyRing = await readRecord(restorePage, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  assert.equal(restoredPortableKeyRing?.payload?.files?.length, 2);
+  assert.equal(restoredPortableKeyRing?.payload?.returned?.length, 1);
+  assert.equal(restoredPortableKeyRing?.payload?.files?.some(item => item.name === 'legacy-active.txt'), true);
+  assert.equal(restoredPortableKeyRing?.payload?.returned?.some(item => item.name === 'legacy-returned.txt'), true);
+  const restoredKey = restoredPortableKeyRing?.payload?.files?.find(item => item.name === 'legacy-active.txt');
+  const restoredKeyDownloadWait = restorePage.waitForEvent('download');
+  await restorePage.locator(`[data-key-id="${restoredKey.id}"] [data-doors98-key-action="download"]`).click();
+  const restoredKeyDownload = await restoredKeyDownloadWait;
+  const restoredKeyStream = await restoredKeyDownload.createReadStream();
+  const restoredKeyChunks = [];
+  for await (const chunk of restoredKeyStream) restoredKeyChunks.push(Buffer.from(chunk));
+  assert.equal(Buffer.concat(restoredKeyChunks).toString('utf8'), 'legacy active C drive bytes');
+  // Reimporting the same archive is idempotent and must not duplicate records.
+  await restorePage.locator('[data-key-backup-file]').setInputFiles({
+    name: 'curioid-2.1-keyring-backup-again.json', mimeType: 'application/json', buffer: keyBackupBytes,
+  });
+  await restorePage.waitForFunction(() => (document.querySelector('[data-key-backup-status]')?.textContent || '').includes('ALL BACKUP KEYS ARE ALREADY PRESENT'));
+  const duplicateFreeKeyRing = await readRecord(restorePage, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  assert.equal(duplicateFreeKeyRing?.payload?.files?.length, 2);
+  assert.equal(duplicateFreeKeyRing?.payload?.returned?.length, 1);
+  assert.deepEqual(restorePageErrors, [], 'Portable Key Ring restore raised uncaught browser errors.');
+  await restoreContext.close();
+
   await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
 
   // Native Downloads Room browse, preview, text copy/edit and the reverse
