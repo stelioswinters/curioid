@@ -35,6 +35,8 @@ const [
   legacyCreativeTools,
   legacyFoodFoundry,
   legacyVisitorToolbox,
+  v2OpfsAssetStore,
+  v2EspenProProject,
 ] = await Promise.all([
   readFile(resolve(legacyRoot, 'runtime/projects/projects-core.js'), 'utf8'),
   readFile(resolve(legacyRoot, 'runtime/site-runtime-current.js'), 'utf8'),
@@ -46,6 +48,8 @@ const [
   readFile(resolve(legacyRoot, 'runtime/projects/categories/projects-category-creative-tools.js'), 'utf8'),
   readFile(resolve(legacyRoot, 'runtime/projects/os/projects-os-food-foundry.js'), 'utf8'),
   readFile(resolve(legacyRoot, 'apps/tools/visitor-toolbox.js'), 'utf8'),
+  readFile(resolve(process.cwd(), 'src/lib/storage/opfs-assets.ts'), 'utf8'),
+  readFile(resolve(process.cwd(), 'src/experiences/espen-pro-project.ts'), 'utf8'),
 ]);
 const requireLegacyKey = (source, key, owner) => {
   assert.ok(source.includes(key), 'Legacy storage inventory entry has no source evidence in ' + owner + ': ' + key);
@@ -151,6 +155,61 @@ for (const key of ['curioids_save_v4', 'curioid-egg-collection-v1', 'curioids_au
   requireLegacyKey(legacyCurioids, key, 'apps/curioids/curioids-app.js');
 for (const key of ['curioid.toolbox.notes.v1', 'curioid.toolbox.tasks.v1', 'curioid.toolbox.tickets.v1', 'curioid.toolbox.drafts.v1', 'curioid.toolbox.bookmarks.v1'])
   requireLegacyKey(legacyVisitorToolbox, key, 'apps/tools/visitor-toolbox.js');
+for (const key of [
+  "curioid-kernel-audit-history-v1",
+  "curioid-app-imported-manifests-v1",
+  "curioid-sandbox-arcade-recipes-v1",
+  "clipboard-board-v1",
+  "desktop-shell-v1",
+  "desktop-window-session-v1"
+])
+  requireLegacyKey(legacyProjectsCore, key, 'runtime/projects/projects-core.js');
+for (const key of [
+  "curioid-doors98-simon-best-v1",
+  "curioid-doors98-reaction-best-v1",
+  "curioid-doors98-bella-enabled-v1",
+  "curioid-doors98-bella-chat-v1",
+  "curioid-doors98-bella-personality-v1",
+  "curioid-doors98-bella-voice-v1",
+  "curioid-doors98-bella-memory-v1",
+  "curioid-doors98-bella-learning-v1",
+  "curioid-doors98-bella-position-v1",
+  "curioid-doors98-bubble-best-v1",
+  "curioid-doors98-time-log-v1",
+  "curioid-doors98-world-clocks-v1",
+  "curioid-doors98-snippets-v1",
+  "curioid-doors98-layout-free-v9",
+  "curioid-doors98-layout-free-v8",
+  "curioid-doors98-layout-grid-v7",
+  "curioid-doors98-oracle-v1",
+  "curioid-doors98-minute-offset",
+  "curioid-doors98-lost-property-v1",
+  "curioid-doors98-signal-post-v1",
+  "curioid-doors98-weather-ledger-v1",
+  "curioid-doors98-census-v1",
+  "curioid-doors98-frequency-locks-v1",
+  "curioid-doors98-moth-observations-v1",
+  "curioid-doors98-task-board-v1",
+  "curioid-doors98-budget-v1",
+  "curioid-doors98-focus-tasks-v1",
+  "curioid-doors98-registry-v1",
+  "curioid-doors98-clipboard-v1",
+  "curioid-doors98-archive-v1",
+  "curioid-doors98-atlas-visited-v1",
+  "curioid-doors98-snake-best-v1",
+  "curioid-doors98-2048-best-v1",
+  "curioid-doors98-tetris-best-v1",
+  "curioid-doors98-flappy-best-v1",
+  "curioid-doors98-sliding-best-v1",
+  "curioid-doors98-maze-best-v1",
+  "curioid-doors98-hop-best-v1"
+])
+  requireLegacyKey(legacyOperatingSystems, key, 'runtime/projects/categories/projects-category-operating-systems.js');
+requireLegacyKey(legacyProjectsCore, 'curioid-app-package-data-v1:', 'runtime/projects/projects-core.js');
+requireLegacyKey(legacyProjectsCore, '/^[a-z][a-z0-9-]{2,39}$/i', 'installed app package ID validator');
+requireLegacyKey(legacyOperatingSystems, 'curioid-doors98-ide-draft-', 'Doors98 Language Studio draft key');
+requireLegacyKey(legacyOperatingSystems, 'curioid-doors98-ide-source-only-', 'Doors98 Language Studio source-only key');
+
 
 for (const key of [
   'curioid-internal-clipboard-v1',
@@ -390,6 +449,24 @@ assert.match(
   'The historical HYPNOGRAFT database must stay documented as a fallback, not a cutover target.',
 );
 
+
+for (const evidence of [
+  "const OPFS_ASSET_DIR='aether-assets-v1';",
+  'dir.getFileHandle(`${id}.bin`,{create:true})',
+  'handle.getFile()',
+  'if(file.size>64*1024*1024)',
+]) requireLegacyKey(legacyAether, evidence, 'runtime/projects/os/projects-os-aether.js');
+requireLegacyKey(v2OpfsAssetStore, "root.getDirectoryHandle('curioid-v2-assets', { create })",
+  'v2/src/lib/storage/opfs-assets.ts');
+requireLegacyKey(v2OpfsAssetStore, 'const fileName = `${digest}.blob`;',
+  'v2/src/lib/storage/opfs-assets.ts');
+requireLegacyKey(v2OpfsAssetStore, 'await sha256(verified) !== digest',
+  'v2/src/lib/storage/opfs-assets.ts');
+requireLegacyKey(v2EspenProProject, 'ESPEN_PRO_MEDIA_MAX_BYTES = 256 * 1024 * 1024',
+  'v2/src/experiences/espen-pro-project.ts');
+requireLegacyKey(v2EspenProProject, "assets.put(ESPEN_PRO_MEDIA_CONTRACT, 'media-' + sourceId, blob)",
+  'v2/src/experiences/espen-pro-project.ts');
+
 // Aether's OPFS bytes are a separate part of the backup contract; fail closed
 // if its owner, filename convention or hard export bounds drift.
 for (const evidence of [
@@ -422,6 +499,55 @@ for (const key of [
   assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes(key),
     'A source-verified legacy localStorage key is missing from the exact-key inventory: ' + key);
 }
+for (const key of [
+  "curioid-kernel-audit-history-v1",
+  "curioid-app-imported-manifests-v1",
+  "curioid-sandbox-arcade-recipes-v1",
+  "clipboard-board-v1",
+  "desktop-shell-v1",
+  "desktop-window-session-v1",
+  "curioid-doors98-simon-best-v1",
+  "curioid-doors98-reaction-best-v1",
+  "curioid-doors98-bella-enabled-v1",
+  "curioid-doors98-bella-chat-v1",
+  "curioid-doors98-bella-personality-v1",
+  "curioid-doors98-bella-voice-v1",
+  "curioid-doors98-bella-memory-v1",
+  "curioid-doors98-bella-learning-v1",
+  "curioid-doors98-bella-position-v1",
+  "curioid-doors98-bubble-best-v1",
+  "curioid-doors98-time-log-v1",
+  "curioid-doors98-world-clocks-v1",
+  "curioid-doors98-snippets-v1",
+  "curioid-doors98-layout-free-v9",
+  "curioid-doors98-layout-free-v8",
+  "curioid-doors98-layout-grid-v7",
+  "curioid-doors98-oracle-v1",
+  "curioid-doors98-minute-offset",
+  "curioid-doors98-lost-property-v1",
+  "curioid-doors98-signal-post-v1",
+  "curioid-doors98-weather-ledger-v1",
+  "curioid-doors98-census-v1",
+  "curioid-doors98-frequency-locks-v1",
+  "curioid-doors98-moth-observations-v1",
+  "curioid-doors98-task-board-v1",
+  "curioid-doors98-budget-v1",
+  "curioid-doors98-focus-tasks-v1",
+  "curioid-doors98-registry-v1",
+  "curioid-doors98-clipboard-v1",
+  "curioid-doors98-archive-v1",
+  "curioid-doors98-atlas-visited-v1",
+  "curioid-doors98-snake-best-v1",
+  "curioid-doors98-2048-best-v1",
+  "curioid-doors98-tetris-best-v1",
+  "curioid-doors98-flappy-best-v1",
+  "curioid-doors98-sliding-best-v1",
+  "curioid-doors98-maze-best-v1",
+  "curioid-doors98-hop-best-v1"
+]) {
+  assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes(key),
+    'A source-inventoried shared or Doors98 record must remain explicitly allowlisted: ' + key);
+}
 assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid.doors98.curioapp-trusted-publishers.v1'),
   'Code-signing publisher trust must never enter a portable legacy data read.');
 assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-exchange-sync'),
@@ -430,6 +556,16 @@ assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid:visitor-toolbox:s
   'The Visitor Toolbox Web Locks name is coordination metadata, not a localStorage value.');
 assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid:user-collections-write-v1'),
   'The user-collections Web Locks name must not enter the portable localStorage inventory.');
+assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-system-restore-journal-v1'),
+  'The full-system crash-recovery journal is operational state, not portable app data.');
+for (const key of [
+  'curioid-app-package-connect-enabled-v1',
+  'curioid-app-package-connect-fields-v1',
+  'curioid-app-package-connect-epochs-v1',
+  'curioid-doors98-curioapp-publisher-trust-v1',
+  'curioid-doors98-curioapp-install-v1',
+]) assert.ok(!CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes(key),
+  'Permission, consent, publisher trust and install locks must never migrate as ordinary app records: ' + key);
 assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
   item.ownerAppId === 'curioid-core' && item.pattern.test('curioid-project-preferences-v2:gravity-garden')),
   'Per-experience project preferences must be discoverable only by their complete stable key.');
@@ -450,6 +586,26 @@ assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
   item.ownerAppId === 'curioid-core' && item.pattern.test(localServiceRecordKey)));
 assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
   item.ownerAppId === 'curioid-core' && item.pattern.test(localServiceDeleteKey)));
+
+const packageDataKey = 'curioid-app-package-data-v1:my-custom-app';
+const ideDraftKey = 'curioid-doors98-ide-draft-javascript';
+const ideSourceOnlyKey = 'curioid-doors98-ide-source-only-py';
+for (const [ownerAppId, key] of [
+  ['curioid-app-packages', packageDataKey],
+  ['doors98', ideDraftKey],
+  ['doors98', ideSourceOnlyKey],
+]) assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item =>
+  item.ownerAppId === ownerAppId && item.pattern.test(key)),
+  'A bounded app-owned legacy key family must accept its complete source-generated key: ' + key);
+for (const invalidKey of [
+  'curioid-app-package-data-v1:../other-owner',
+  'curioid-app-package-data-v1:ab',
+  'curioid-doors98-ide-draft-python',
+  'curioid-doors98-ide-source-only-verylongextension',
+  'curioid-doors98-ide-source-only-py::other',
+]) assert.equal(CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.some(item => item.pattern.test(invalidKey)), false,
+  'App package and IDE key patterns must reject malformed identifiers/formats: ' + invalidKey);
+
 for (const invalidKey of [
   'curioid-user-desktop-v1:../other-owner',
   'curioid-local-service-v1:gravity-garden::unknown-service::note-001',
@@ -737,6 +893,11 @@ const sourceValues = new Map([
   ['curioid.toolbox.notes.v1', '[{"id":"note-1","text":"Keep this"}]'],
   ['curioid-local-service-v1:gravity-garden::personal-items::note-001', '{"id":"note-001"}'],
   ['curioid-local-service-delete-v1:gravity-garden::personal-items::note-001', '{"storageRevision":"r1"}'],
+  ['curioid-kernel-audit-history-v1', '[{"event":"backup","at":"2026-12-15T00:00:00.000Z"}]'],
+  ['curioid-doors98-simon-best-v1', '12'],
+  ['curioid-app-package-data-v1:my-custom-app', '[{"id":"entry-1"}]'],
+  ['curioid-doors98-ide-draft-javascript', 'console.log("hello")'],
+  ['curioid-doors98-ide-source-only-py', 'print("hello")'],
 ]);
 const readonlyStorage = {
   getItem(key) {
@@ -789,6 +950,29 @@ assert.deepEqual(storageReads.slice(-4), [
   localServiceRecordKey,
   localServiceDeleteKey,
 ]);
+
+const secondInventoryValues = readLegacyLocalStorageKeys(readonlyStorage, [
+  'curioid-kernel-audit-history-v1',
+  'curioid-doors98-simon-best-v1',
+  packageDataKey,
+  ideDraftKey,
+  ideSourceOnlyKey,
+]);
+assert.deepEqual(secondInventoryValues.map(item => item.value), [
+  '[{"event":"backup","at":"2026-12-15T00:00:00.000Z"}]',
+  '12',
+  '[{"id":"entry-1"}]',
+  'console.log("hello")',
+  'print("hello")',
+]);
+assert.deepEqual(storageReads.slice(-5), [
+  'curioid-kernel-audit-history-v1',
+  'curioid-doors98-simon-best-v1',
+  packageDataKey,
+  ideDraftKey,
+  ideSourceOnlyKey,
+]);
+
 for (const excludedKey of [
   'curioid.doors98.curioapp-trusted-publishers.v1',
   'curioid-exchange-sync',
@@ -797,6 +981,14 @@ for (const excludedKey of [
   'curioid:visitor-toolbox:storage:v1',
   'curioid:user-collections-write-v1',
   'curioid-local-service-v1:gravity-garden::unknown-service::note-001',
+  'curioid-system-restore-journal-v1',
+  'curioid-app-package-connect-enabled-v1',
+  'curioid-app-package-connect-fields-v1',
+  'curioid-app-package-connect-epochs-v1',
+  'curioid-doors98-curioapp-publisher-trust-v1',
+  'curioid-doors98-curioapp-install-v1',
+  'curioid-app-package-data-v1:../other-owner',
+  'curioid-doors98-ide-draft-python',
 ]) {
   assert.throws(() => readLegacyLocalStorageKeys(readonlyStorage, [excludedKey]),
     /not in the CURIOID 2.0 read-only allowlist/);

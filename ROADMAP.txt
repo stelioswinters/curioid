@@ -795,3 +795,22 @@ Continue the source-level storage audit with all app/extension database creators
 ### CI corrective iteration — 15 December 2026
 
 The first exact-head push run (#49435132681) stopped in the storage source-contract step before browser tests. The failing assertion attributed the Doors98 backup-store map to the app module; source inspection confirms the map is owned by shared `runtime/projects/projects-core.js`, while the legacy Doors98 module owns the upgrade/clear behavior. The assertion has been moved to the shared owner and every key added in batch 1 now has an explicit allowlist assertion. The run did not execute or mutate visitor storage. Both exact-head workflows must pass on the corrected commit before the batch is marked verified.
+
+
+### SESSION CHECKPOINT — 15 DECEMBER 2026: SOURCE-OWNER STORAGE INVENTORY BATCH 2
+
+**Branch:** `rebuild/curioid-2.0-foundation` · **PR:** #56.
+
+- Added Shared Kernel audit history, imported manifest metadata and sandbox-discovery progress, plus three historical shared desktop/clipboard backup keys.
+- Added 38 Doors98 persistent records omitted from the first inventory: companion state, notes, editor drafts, registry/clipboard/archive, atlas visits, utility/field logs, task records, world clocks, game high scores and both current/legacy desktop layout generations.
+- Added bounded full-key-only patterns for installed declarative package data and Language Studio language/source-only drafts.
+- Kept Connect permission/field grant/epoch state, publisher trust, system/import journals and coordination locks explicitly excluded.
+- Reconciled the old Aether OPFS `aether-assets-v1/*.bin` convention with the current 2.1 `curioid-v2-assets/<app>/<namespace-hash>/<blob-hash>.blob` service and Espen Pro's 256 MiB media limit. Embedded browser handles remain reconnect-only.
+- Added source-evidence checks, per-key static allowlist assertions, valid/invalid bounded-key cases, exact read fixtures and current/legacy OPFS source contract checks.
+- Updated the source-owner inventory, app inventory, this roadmap and development handover.
+
+**Safety:** No visitor storage was opened or mutated. The reader remains readonly, non-enumerating and migration-disabled. The active source remains the compatibility owner. PR #56 remains unmerged; the empty-tree `main`, production hosting, visitor data, DNS and caches are untouched.
+
+**Verification:** The corrected batch-1 head passed the PR workflow (#49435393305) on `fdc9681` (76/76 steps). The matching push workflow (#49435386860) is still running; batch 2 requires new exact-head push and PR workflow results. Do not count this batch as CI-passed until both are green.
+
+**Next priority:** Finish the source-derived inventory of remaining legacy owners and extension persistence; add binary-preserving source/destination round-trip fixtures for owner-specific Blob/typed-array data and explicit detection/reconnect handling for embedded FileSystemHandles. Only then proceed to app-by-app bounded transforms and destination read-back. Keep migration disabled.

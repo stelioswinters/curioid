@@ -208,3 +208,30 @@ This is inventory/preflight work only. It does not enable automatic migration
 or change any legacy app's active write owner. OPFS generations, Blob/file
 boundaries, remaining dynamic databases, app-specific transforms and
 destination read-back fixtures remain release blockers.
+
+
+## Storage source-owner reconciliation — batch 2
+
+Shared Kernel now explicitly catalogs its local audit summaries, imported
+Connect manifest metadata and sandbox discovery progress. Three retired
+shared clipboard/desktop keys are retained because the full-system backup
+source still identifies them as user-owned recovery values. Doors98' app
+records, companion history, editor drafts, utility logs, archive/clipboard
+content, legacy layout generations and high-score records are also source
+pinned.
+
+Three additional exact-key families are bounded: installed declarative
+package data by validated package ID, the four built-in Language Studio draft
+languages, and the bounded source-only draft suffix. No family enumerates
+localStorage.
+
+Permission-bearing state is expressly excluded: Connect provider grants,
+field permissions, epoch/revocation state and Doors98 trusted publisher
+registrations cannot be copied as ordinary app data. Restore/import journals
+and Web Locks names are also excluded.
+
+The binary audit now distinguishes legacy Aether's `aether-assets-v1/*.bin`
+from the 2.1 content-addressed `curioid-v2-assets` root and records Espen
+Pro's 256 MiB media bound. Browser-bound handles remain reconnect-only;
+content Blob/byte data requires owner-preserving integrity read-back. App
+transforms and destination read-back fixtures are not yet a release gate.

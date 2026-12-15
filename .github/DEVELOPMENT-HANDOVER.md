@@ -1503,3 +1503,42 @@ Tests have been expanded but exact-head GitHub Actions results are pending for t
 ### CI corrective iteration — 15 December 2026
 
 The first push workflow (#49435132681) reached the storage ownership contract and failed one source-attribution assertion: the Doors98 backup-store map is declared in shared `projects-core.js`, not the Doors98 application module. The test now checks each fact against its actual owner module, and a complete explicit assertion covers all newly added localStorage allowlist entries. The browser test matrix had been skipped because the source-contract gate stopped first. Await both corrected exact-head workflows before declaring this batch verified.
+
+
+## 46. Source-owner inventory and binary-boundary batch 2 — 15 December 2026
+
+**Branch:** `rebuild/curioid-2.0-foundation` / open PR #56.
+
+### Source findings added
+
+- Shared Kernel: audit summaries, imported manifest metadata and sandbox-discovery progress.
+- Shared legacy backup: retired `clipboard-board-v1`, `desktop-shell-v1` and `desktop-window-session-v1` remain user-controlled recovery values.
+- Doors98: companion chat/memory/preferences/position, notes, registry, clipboard, archive, atlas visits, field/utility/task records, editor draft generations, world clocks and high-score state were missing from the first static inventory.
+- Dynamic records: declarative installed-app data is keyed by a validated app ID; Language Studio has four runnable-format draft keys plus bounded source-only draft suffixes.
+- Aether: legacy OPFS files are `aether-assets-v1/<workspace-id>.bin`; IDB `assets` holds metadata and a Blob fallback is used if OPFS storage is unavailable. The source ID shape and the existing 64 MiB per-file / 120 MiB total / 5,000-file backup caps are now documented alongside the source checks.
+- CURIOID 2.1: content-addressed project assets reside under `curioid-v2-assets/<appId>/<namespace-sha256>/<blob-sha256>.blob`, with SHA-256 and size read-back. Espen Pro uses this service for `File`/`Blob` media up to 256 MiB.
+
+### Explicit non-portable state
+
+Provider grants, field permissions, permission epochs/revocation, Doors98 trusted-publisher registrations, system restore/import journals and Web Locks strings are not app content and are never added to the reader allowlist. Browser filesystem handles are reconnect-only; a structured-clone record containing a handle is not proof of portable file content.
+
+### Changes
+
+`v2/src/lib/storage/legacy-readers.ts`, `v2/scripts/verify-storage.mjs`,
+`v2/docs/migration/legacy-storage-inventory.md`,
+`v2/docs/app-inventory/README.md`, `ROADMAP.txt` and this handover.
+
+### Verification status
+
+Batch 1's corrected PR Actions run passed 76/76 on exact head
+`fdc9681f7b85dacbf568ff9cac74b31e3f86ab3d`; its corresponding push run was
+still active at the time this batch was prepared. Batch 2 has not yet been
+run in CI and must not be called verified until its exact-head push and PR
+workflows both pass. No production or visitor data was modified.
+
+### Next tasks
+
+1. Reconcile all remaining legacy extension/app-owned IndexedDB creators and persistence keys; avoid re-auditing completed owner modules.
+2. Build binary-preserving tests for Blob, File and typed-array records with source/destination hash/read-back, and detect nested filesystem handles before any transform.
+3. Add owner-approved schema transforms and app-level fixtures with exact source snapshots and destination read-back; retain original records for rollback.
+4. Keep physical-device, accessibility, human acceptance, independent security, populated restore/rollback, production baseline, authorization and deployment gates open until independently verified.

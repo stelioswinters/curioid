@@ -242,3 +242,71 @@ extension, reconcile Aether's OPFS generations and all other OPFS roots,
 confirm Blob/file-handle boundaries for Browser Vault, Desktop files,
 Exchange, UMBRA and Doors98, and implement owner-approved bounded transforms
 with destination read-back while preserving each original source.
+
+
+## Shared Kernel and Doors98 storage reconciliation — batch 2
+
+The second source pass adds three persistent Shared Kernel records:
+`curioid-kernel-audit-history-v1` (metadata-only audit history),
+`curioid-app-imported-manifests-v1` (user-imported component manifest
+metadata), and `curioid-sandbox-arcade-recipes-v1` (local discovery
+progress). It also includes the three retired shared desktop/clipboard
+recovery keys `clipboard-board-v1`, `desktop-shell-v1` and
+`desktop-window-session-v1`, which remain listed by the legacy system
+backup owner for user-controlled recovery.
+
+The Doors98 inventory now covers its previously missing notes, editor
+drafts, companion history/memory/preferences, registry, clipboard, archive,
+atlas visits, utility records, field observations, task lists, world clocks,
+and game high scores. Both active desktop layout and legacy fallback
+generations are retained: `layout-free-v9`, `layout-free-v8` and
+`layout-grid-v7`. The app-owned strings are still requested one-by-one;
+this is not a prefix-based localStorage export.
+
+### New bounded records
+
+- `curioid-app-package-data-v1:<appId>`: the installed declarative package
+  ID follows the same 3–40 character validator as the source installer.
+- `curioid-doors98-ide-draft-<language>`: only `javascript`, `html`,
+  `css` and `json`.
+- `curioid-doors98-ide-source-only-<extension>`: a bounded 1–10 character
+  lowercase file extension; it stores a source-only draft, not an executable
+  extension or installed code. The key must be supplied in full.
+
+### Explicit exclusions: permissions and journals
+
+The Connect package permission, field-grant and epoch keys are excluded:
+`curioid-app-package-connect-enabled-v1`,
+`curioid-app-package-connect-fields-v1` and
+`curioid-app-package-connect-epochs-v1`. Provider grants are consent and
+authorization, not portable app content. A destination profile must start
+without inherited grants and require a fresh provider approval. The Doors98
+publisher trust registry (`curioid.doors98.curioapp-trusted-publishers.v1`)
+is likewise excluded. Web Locks coordination strings and
+`curioid-system-restore-journal-v1` / owner-scoped import journals are also
+operational state and must never be treated as user records.
+
+## Binary and OPFS ownership reconciliation
+
+| Owner | Legacy / current location | Format and boundary |
+|---|---|---|
+| Aether (legacy) | IndexedDB `aether-os-local-v1` stores `workspaces` and `assets`; OPFS root `aether-assets-v1` | Generated IDs are `a_<base36-time>_<random>`; OPFS file names are the same ID plus `.bin`. Metadata stays in the `assets` store. The existing backup contract accepts only the matching `.bin` filename convention, with 64 MiB per file, 120 MiB aggregate and 5,000-file bounds. When OPFS is unavailable, the source has an IndexedDB Blob fallback. No other legacy Aether filename generation was found in the audited source. |
+| CURIOID 2.1 shared asset service | OPFS root `curioid-v2-assets/<appId>/<sha256(namespace)>/<sha256(blob)>.blob` | Per-app, per-namespace SHA-256 content addressing. New files are immutable; the service checks the existing and written byte size/hash and returns an owner/namespace-bound reference. Unreferenced blobs are intentionally retained; garbage collection is not enabled. |
+| Espen Pro (2.1) | Shared asset service, contract-specific namespace | Media values are `File`/`Blob`; one media item is capped at 256 MiB. The project record references `media-<sourceId>`; retrieval verifies the content-addressed reference through the shared asset service. This is a new 2.1 owner, not a second legacy OPFS root. |
+| Doors98 | IndexedDB `Doors98_C_Memory` | The historical `handles` store holds browser filesystem capabilities and is explicitly refused by the preflight. It is not flattened into a portable file or a path string. |
+| Downloads connection | IndexedDB `curioid-downloads-connection-v1` | Entire database remains non-portable because it contains an origin/device-bound directory handle and requires a user-initiated reconnect on the destination profile. |
+| Desktop files / Browser Vault / Exchange | Owner-specific IndexedDB records | Structured-cloned `Blob` and byte content must be retained as bytes with owner metadata and integrity read-back; any embedded FileSystemHandle is a separate capability that requires a reconnect/permission step. A descriptor being readable does not mean an embedded handle is transferable. |
+| UMBRA / Hypnograft | Owner-specific document or workspace records | Their audited legacy paths are document/workspace metadata, not independent OPFS directories. UMBRA layer payloads remain inside the document representation; do not infer a separate binary-root migration. |
+
+The old Aether `aether-assets-v1/*.bin` layout and the current 2.1
+`curioid-v2-assets` content-addressed layout are separate formats. Do not
+rename/copy one into the other blindly. Migration must preserve the workspace
+or project metadata owner, calculate a verified content hash, write to the
+destination namespace, read back and compare the bytes/hash, then retain the
+original until the app-specific acceptance and rollback window are complete.
+
+The source-contract suite now checks both Aether's historical filename
+writer and the current 2.1 OPFS path, SHA-256 read-back and Espen Pro's
+256 MiB boundary. Aether's browser recovery test and the broader push/PR
+browser workflows exercise actual OPFS behavior. These inventory checks
+do not authorize production migration.
