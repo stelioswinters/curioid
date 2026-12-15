@@ -3,6 +3,39 @@ import { validateStorageContract, validateRecordId } from './model.ts';
 
 type OpfsDirectory = FileSystemDirectoryHandle;
 type OpfsRootProvider = () => Promise<OpfsDirectory>;
+type ExclusiveLockManager = {
+  request<T>(name: string, options: { mode: 'exclusive' }, callback: () => Promise<T>): Promise<T>;
+};
+
+export interface AssetCollectionPreview {
+  readonly filesScanned: number;
+  readonly unreferencedFiles: number;
+  readonly bytesReclaimable: number;
+  readonly invalidFilesPreserved: number;
+}
+
+export interface AssetCollectionResult extends AssetCollectionPreview {
+  readonly filesRemoved: number;
+  readonly bytesReclaimed: number;
+  readonly cancelled: boolean;
+}
+
+export interface BinaryAssetLease {
+  put(contract: AppStorageContract, id: string, blob: Blob): Promise<StoredAssetReference>;
+  get(contract: AppStorageContract, reference: StoredAssetReference): Promise<Blob>;
+  collectUnreferenced(
+    contract: AppStorageContract,
+    referencedHashes: readonly string[],
+    approve: (preview: AssetCollectionPreview) => boolean | Promise<boolean>,
+  ): Promise<AssetCollectionResult>;
+}
+
+export interface BinaryAssetStore {
+  readonly supported: boolean;
+  put(contract: AppStorageContract, id: string, blob: Blob): Promise<StoredAssetReference>;
+  get(contract: AppStorageContract, reference: StoredAssetReference): Promise<Blob>;
+  withExclusive<T>(contract: AppStorageContract, action: (lease: BinaryAssetLease) => Promise<T>): Promise<T>;
+}
 
 async function defaultRootProvider(): Promise<OpfsDirectory> {
   const storage = globalThis.navigator?.storage as (StorageManager & { getDirectory?: () => Promise<OpfsDirectory> }) | undefined;
@@ -28,17 +61,16 @@ function assertAssetReference(reference: StoredAssetReference, contract: AppStor
   }
 }
 
-export interface BinaryAssetStore {
-  readonly supported: boolean;
-  put(contract: AppStorageContract, id: string, blob: Blob): Promise<StoredAssetReference>;
-  get(contract: AppStorageContract, reference: StoredAssetReference): Promise<Blob>;
+function isNotFound(error: unknown): boolean {
+  return !!error && typeof error === 'object' &&
+    'name' in error && (error as { name?: unknown }).name === 'NotFoundError';
 }
 
 /**
- * Content-addressed OPFS storage. Files are immutable by SHA-256; replacing a
- * project points its new metadata at a new object instead of mutating the old
- * file in place. Unreferenced blobs are intentionally left for a later,
- * reference-counted garbage-collection phase.
+ * Content-addressed OPFS storage. Writes, reads and garbage collection share
+ * one owner/namespace Web Lock when available. Garbage collection is disabled
+ * without Web Locks because an importer in another tab could otherwise race
+ * a reference commit.
  */
 export class OpfsBinaryAssetStore implements BinaryAssetStore {
   private readonly rootProvider: OpfsRootProvider;
@@ -50,6 +82,49 @@ export class OpfsBinaryAssetStore implements BinaryAssetStore {
   get supported(): boolean {
     return typeof globalThis.navigator !== 'undefined' &&
       typeof (globalThis.navigator.storage as (StorageManager & { getDirectory?: unknown }) | undefined)?.getDirectory === 'function';
+  }
+
+  private get lockManager(): ExclusiveLockManager | undefined {
+    return (globalThis.navigator as (Navigator & { locks?: ExclusiveLockManager }) | undefined)?.locks;
+  }
+
+  private lockName(contract: AppStorageContract): string {
+    return 'curioid-opfs-assets-v1:' + contract.appId + ':' + contract.namespace;
+  }
+
+  private lease(contract: AppStorageContract, lockHeld: boolean): BinaryAssetLease {
+    return Object.freeze({
+      put: (owner: AppStorageContract, id: string, blob: Blob) => {
+        if (owner.appId !== contract.appId || owner.namespace !== contract.namespace) {
+          throw new Error('An OPFS lease cannot be used outside its locked owner namespace.');
+        }
+        return this.putUnlocked(contract, id, blob);
+      },
+      get: (owner: AppStorageContract, reference: StoredAssetReference) => {
+        if (owner.appId !== contract.appId || owner.namespace !== contract.namespace) {
+          throw new Error('An OPFS lease cannot be used outside its locked owner namespace.');
+        }
+        return this.getUnlocked(contract, reference);
+      },
+      collectUnreferenced: (owner: AppStorageContract, hashes: readonly string[], approve: (preview: AssetCollectionPreview) => boolean | Promise<boolean>) => {
+        if (owner.appId !== contract.appId || owner.namespace !== contract.namespace) {
+          throw new Error('An OPFS lease cannot collect assets outside its locked owner namespace.');
+        }
+        return this.collectUnreferencedUnlocked(contract, hashes, approve, lockHeld);
+      },
+    });
+  }
+
+  async withExclusive<T>(
+    contract: AppStorageContract,
+    action: (lease: BinaryAssetLease) => Promise<T>,
+  ): Promise<T> {
+    validateStorageContract(contract);
+    const locks = this.lockManager;
+    if (!locks?.request) {
+      return action(this.lease(contract, false));
+    }
+    return locks.request(this.lockName(contract), { mode: 'exclusive' }, () => action(this.lease(contract, true)));
   }
 
   private async namespaceDirectory(contract: AppStorageContract, create: boolean): Promise<OpfsDirectory> {
@@ -65,6 +140,10 @@ export class OpfsBinaryAssetStore implements BinaryAssetStore {
   }
 
   async put(contract: AppStorageContract, id: string, blob: Blob): Promise<StoredAssetReference> {
+    return this.withExclusive(contract, lease => lease.put(contract, id, blob));
+  }
+
+  private async putUnlocked(contract: AppStorageContract, id: string, blob: Blob): Promise<StoredAssetReference> {
     validateStorageContract(contract);
     validateRecordId(id);
     if (!(blob instanceof Blob)) throw new TypeError('A project asset must be supplied as a Blob or File.');
@@ -100,6 +179,10 @@ export class OpfsBinaryAssetStore implements BinaryAssetStore {
   }
 
   async get(contract: AppStorageContract, reference: StoredAssetReference): Promise<Blob> {
+    return this.withExclusive(contract, lease => lease.get(contract, reference));
+  }
+
+  private async getUnlocked(contract: AppStorageContract, reference: StoredAssetReference): Promise<Blob> {
     assertAssetReference(reference, contract);
     const directory = await this.namespaceDirectory(contract, false);
     const file = await directory.getFileHandle(`${reference.sha256}.blob`);
@@ -108,5 +191,94 @@ export class OpfsBinaryAssetStore implements BinaryAssetStore {
       throw new Error(`Project asset ${reference.id} failed its SHA-256 integrity check.`);
     }
     return blob.type === reference.mimeType ? blob : blob.slice(0, blob.size, reference.mimeType);
+  }
+
+  private async collectUnreferencedUnlocked(
+    contract: AppStorageContract,
+    referencedHashes: readonly string[],
+    approve: (preview: AssetCollectionPreview) => boolean | Promise<boolean>,
+    lockHeld: boolean,
+  ): Promise<AssetCollectionResult> {
+    if (!lockHeld) throw new Error('Unused asset cleanup is disabled because this browser does not support cross-tab Web Locks.');
+    const referenced = new Set<string>();
+    for (const hash of referencedHashes) {
+      if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) {
+        throw new TypeError('The referenced asset inventory contains an invalid SHA-256 value. Cleanup was cancelled.');
+      }
+      referenced.add(hash);
+    }
+
+    let directory: OpfsDirectory;
+    try {
+      directory = await this.namespaceDirectory(contract, false);
+    } catch (error) {
+      if (isNotFound(error)) {
+        return {
+          filesScanned: 0, unreferencedFiles: 0, bytesReclaimable: 0,
+          invalidFilesPreserved: 0, filesRemoved: 0, bytesReclaimed: 0, cancelled: false,
+        };
+      }
+      throw error;
+    }
+
+    const candidates: { name: string; sha256: string; sizeBytes: number }[] = [];
+    let filesScanned = 0;
+    let invalidFilesPreserved = 0;
+    for await (const [name, handle] of directory.entries()) {
+      if (handle.kind !== 'file') continue;
+      const match = /^([a-f0-9]{64})\.blob$/.exec(name);
+      if (!match) continue;
+      filesScanned += 1;
+      const hash = match[1];
+      if (!hash || referenced.has(hash)) continue;
+      try {
+        const file = await (handle as FileSystemFileHandle).getFile();
+        if (await sha256(file) !== hash) {
+          invalidFilesPreserved += 1;
+          continue;
+        }
+        candidates.push({ name, sha256: hash, sizeBytes: file.size });
+      } catch {
+        invalidFilesPreserved += 1;
+      }
+    }
+
+    const preview: AssetCollectionPreview = Object.freeze({
+      filesScanned,
+      unreferencedFiles: candidates.length,
+      bytesReclaimable: candidates.reduce((sum, item) => sum + item.sizeBytes, 0),
+      invalidFilesPreserved,
+    });
+    if (!await approve(preview)) {
+      return { ...preview, filesRemoved: 0, bytesReclaimed: 0, cancelled: true };
+    }
+
+    let filesRemoved = 0;
+    let bytesReclaimed = 0;
+    for (const candidate of candidates) {
+      try {
+        const handle = await directory.getFileHandle(candidate.name);
+        const current = await handle.getFile();
+        if (current.size !== candidate.sizeBytes || await sha256(current) !== candidate.sha256 ||
+            referenced.has(candidate.sha256)) {
+          invalidFilesPreserved += 1;
+          continue;
+        }
+        await directory.removeEntry(candidate.name);
+        filesRemoved += 1;
+        bytesReclaimed += current.size;
+      } catch (error) {
+        if (!isNotFound(error)) throw error;
+      }
+    }
+    return {
+      filesScanned,
+      unreferencedFiles: candidates.length,
+      bytesReclaimable: preview.bytesReclaimable,
+      invalidFilesPreserved,
+      filesRemoved,
+      bytesReclaimed,
+      cancelled: false,
+    };
   }
 }
