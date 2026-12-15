@@ -132,6 +132,14 @@ const programRooms = doors98Programs.rooms;
         <ul class="d98-key-list" data-doors98-key-return-list hidden></ul>
         <p class="d98-key-empty" data-doors98-key-empty>No files in this folder yet.</p>
         <p class="d98-key-status" data-doors98-key-status role="status" aria-live="polite">Checking local file storage…</p>
+        <section class="d98-key-backup" aria-label="Portable Key Ring backup and restore">
+          <div class="d98-key-backup-actions">
+            <button type="button" data-key-backup-export>EXPORT PORTABLE BACKUP</button>
+            <button type="button" data-key-backup-import>RESTORE FROM BACKUP</button>
+            <input type="file" data-key-backup-file accept=".json,application/json" hidden aria-label="Choose a CURIOID Key Ring backup" />
+          </div>
+          <p data-key-backup-status role="status" aria-live="polite">Portable backups include Key Ring metadata and SHA-256 verified binary files.</p>
+        </section>
         <section class="d98-legacy-migration" data-doors98-legacy-migration aria-label="Read-only legacy C drive migration">
           <div class="d98-legacy-heading">
             <div><small>LEGACY SOURCE / READ ONLY</small><h3>Bring forward old C: Keys</h3></div>
@@ -422,6 +430,13 @@ const programRooms = doors98Programs.rooms;
     .d98-key-empty,.d98-key-status,.d98-keyring-note{color:#6e7c6e;font-size:10px;line-height:1.5}
     .d98-key-status{font-weight:800}.d98-key-status[data-tone="bad"]{color:#963e34}.d98-key-status[data-tone="good"]{color:#2e6848}
     .d98-keyring-note{padding-top:10px;border-top:1px solid #ccd5c8}
+    .d98-key-backup{margin:12px 0;padding:12px;border:1px solid #c1ccbd;border-radius:5px;background:#eff2e7}
+    .d98-key-backup-actions{display:flex;flex-wrap:wrap;gap:7px}
+    .d98-key-backup-actions button{padding:9px 11px;border:1px solid #8da78f;border-radius:4px;background:#f8f8ed;color:#315b3c;font:900 8px ui-monospace,monospace;cursor:pointer}
+    .d98-key-backup-actions button:disabled{opacity:.45;cursor:not-allowed}
+    .d98-key-backup>p{margin:8px 0 0;color:#6b7d6a;font:800 8px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+    .d98-key-backup>p[data-tone="good"]{color:#2c6847}.d98-key-backup>p[data-tone="bad"]{color:#a03933}
+
     .d98-legacy-migration{margin:14px 0;padding:13px;border:1px solid #b9c9b8;border-radius:5px;background:#e8eee3;color:#38513d}
     .d98-legacy-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     .d98-legacy-heading small{color:#708470;font:800 8px ui-monospace,monospace;letter-spacing:.12em}
