@@ -9,6 +9,7 @@ import { getDownloadsBridge } from '../lib/storage/downloads-bridge.ts';
 import { createDoors98DownloadsRoom } from './doors98-downloads-room.ts';
 import { createDoors98LegacyMigration, type LegacyKeyImportMetadata } from './doors98-legacy-migration.ts';
 import { createDoors98KeyRingBackup } from './doors98-keyring-backup.ts';
+import { createDoors98VirtualPc } from './doors98-virtual-pc.ts';
 
 export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'dead-interface',
@@ -249,7 +250,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 9 || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 10 || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
 
@@ -267,6 +268,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let keyRingReadOnly = false;
       let activeKeyFolder: 'active' | 'returned' = 'active';
       let keyImportBusy = false;
+      const virtualPc = createDoors98VirtualPc(root);
 
       const filterProgramCatalogue = () => {
         const query = programSearch.value.trim().toLocaleLowerCase();
@@ -1261,6 +1263,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const closeNativeProgram = async () => {
         if (activeNativeProgram === 'notes') await saveNativeNotes();
+        if (activeNativeProgram === 'virtual-pc') virtualPc.close();
         if (clockInterval !== undefined) window.clearInterval(clockInterval);
         clockInterval = undefined;
         if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);
@@ -1323,7 +1326,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'unit-converter', 'text-toolkit', 'json-workbench'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -1370,6 +1373,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (timerRunning) startTimerTicker();
         } else if (programId === 'notes') {
           await loadNativeNotes();
+        } else if (programId === 'virtual-pc') {
+          virtualPc.open();
         }
         setStatus(`${program?.title || programId.toUpperCase()} OPEN / NATIVE DOORS98 2.1 PROGRAM.`, 'good');
       };
@@ -1524,12 +1529,14 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);
           worldClockInterval = undefined;
           stopTimerTicker();
+          if (activeNativeProgram === 'virtual-pc') virtualPc.pause();
         },
         async resume() {
           if (childSession?.state === 'paused' && windowOpen) await childSession.resume();
           if (activeNativeProgram === 'clock') startClock();
           if (activeNativeProgram === 'world-clock') startWorldClock();
           if (activeNativeProgram === 'timer-desk' && timerRunning) startTimerTicker();
+          if (activeNativeProgram === 'virtual-pc') virtualPc.resume();
         },
         async save() {
           await childSession?.save();
@@ -1560,6 +1567,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           legacyMigration.dispose();
           keyRingBackup.dispose();
           downloadsRoom.dispose();
+          virtualPc.dispose();
           await childSession?.dispose();
           childSession = undefined;
           await saveQueue;
