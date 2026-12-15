@@ -1142,6 +1142,127 @@ const ENGINE = window.EspenProEngine;
       bgCacheKey = "";
     };
 
+    // MediaRecorder WebM files often omit Info/Duration. Patch that small EBML
+    // header from the known recording/timeline duration so downloaded media remains
+    // correctly seekable and imports with its real duration. Only the first 1 MiB is
+    // inspected; media payload bytes are streamed through as an unchanged Blob slice.
+    async function repairWebmDuration(blob, durationSeconds) {
+      if (!(blob instanceof Blob) || !/^video\\/webm(?:;|$)/i.test(blob.type || '')) return blob;
+      const seconds = Number(durationSeconds);
+      if (!Number.isFinite(seconds) || seconds < 0.25 || seconds > 3600 || blob.size < 16) return blob;
+      try {
+        const header = new Uint8Array(await blob.slice(0, Math.min(blob.size, 1024 * 1024)).arrayBuffer());
+        const readVint = (bytes, offset, isId = false) => {
+          if (offset < 0 || offset >= bytes.length) return null;
+          const first = bytes[offset];
+          let marker = 0x80, width = 1;
+          while (width <= 8 && !(first & marker)) { marker >>= 1; width += 1; }
+          if (width > 8 || offset + width > bytes.length) return null;
+          let value = BigInt(isId ? first : first & (marker - 1));
+          for (let index = 1; index < width; index += 1) value = (value << 8n) | BigInt(bytes[offset + index]);
+          if (value > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+          const unknown = !isId && value === ((1n << BigInt(width * 7)) - 1n);
+          return { value: Number(value), width, unknown };
+        };
+        const readElement = (bytes, offset) => {
+          const id = readVint(bytes, offset, true);
+          if (!id) return null;
+          const sizeOffset = offset + id.width;
+          const size = readVint(bytes, sizeOffset, false);
+          if (!size) return null;
+          const dataStart = sizeOffset + size.width;
+          const end = size.unknown ? bytes.length : dataStart + size.value;
+          if (!Number.isSafeInteger(end) || end < dataStart) return null;
+          return {
+            id: id.value, offset, sizeOffset, size: size.value,
+            sizeWidth: size.width, dataStart, end, unknown: size.unknown,
+          };
+        };
+        const encodeSize = (value, width) => {
+          if (!Number.isSafeInteger(value) || value < 0 || width < 1 || width > 8) return null;
+          const big = BigInt(value), max = (1n << BigInt(width * 7)) - 2n;
+          if (big > max) return null;
+          const output = new Uint8Array(width);
+          let remaining = big;
+          for (let index = width - 1; index >= 0; index -= 1) {
+            output[index] = Number(remaining & 0xffn);
+            remaining >>= 8n;
+          }
+          output[0] |= 1 << (8 - width);
+          return output;
+        };
+        const readUnsigned = (bytes, offset, width) => {
+          if (width < 1 || width > 8 || offset + width > bytes.length) return null;
+          let value = 0n;
+          for (let index = 0; index < width; index += 1) value = (value << 8n) | BigInt(bytes[offset + index]);
+          return value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : null;
+        };
+
+        // Locate Segment without assuming the Segment uses an unknown-size VINT.
+        let segment = null, top = 0;
+        while (top < header.length) {
+          const element = readElement(header, top);
+          if (!element) return blob;
+          if (element.id === 0x18538067) { segment = element; break; }
+          if (element.unknown || element.end > header.length) return blob;
+          top = element.end;
+        }
+        if (!segment) return blob;
+        const segmentEnd = segment.unknown ? header.length : Math.min(segment.end, header.length);
+        let info = null, cursor = segment.dataStart;
+        while (cursor < segmentEnd) {
+          const element = readElement(header, cursor);
+          if (!element || element.end > header.length || element.end > segmentEnd) return blob;
+          if (element.id === 0x1549a966) { info = element; break; }
+          if (element.unknown) return blob;
+          cursor = element.end;
+        }
+        if (!info || info.unknown) return blob;
+
+        let timecodeScale = 1000000, durationElement = null;
+        cursor = info.dataStart;
+        while (cursor < info.end) {
+          const element = readElement(header, cursor);
+          if (!element || element.end > info.end) return blob;
+          if (element.id === 0x2ad7b1) {
+            const value = readUnsigned(header, element.dataStart, element.size);
+            if (!value || value < 1) return blob;
+            timecodeScale = value;
+          } else if (element.id === 0x4489) {
+            durationElement = element;
+          }
+          if (element.unknown) return blob;
+          cursor = element.end;
+        }
+
+        const ticks = seconds * 1000000000 / timecodeScale;
+        if (!Number.isFinite(ticks) || ticks <= 0) return blob;
+        if (durationElement) {
+          const patched = header.slice();
+          const view = new DataView(patched.buffer);
+          if (durationElement.size === 8) view.setFloat64(durationElement.dataStart, ticks, false);
+          else if (durationElement.size === 4) view.setFloat32(durationElement.dataStart, ticks, false);
+          else return blob;
+          return new Blob([patched, blob.slice(header.length)], { type: blob.type || 'video/webm' });
+        }
+
+        const durationBytes = new Uint8Array(11);
+        durationBytes.set([0x44, 0x89, 0x88], 0);
+        new DataView(durationBytes.buffer).setFloat64(3, ticks, false);
+        const infoSize = encodeSize(info.size + durationBytes.length, info.sizeWidth);
+        if (!infoSize) return blob;
+        const segmentSize = segment.unknown ? null : encodeSize(segment.size + durationBytes.length, segment.sizeWidth);
+        if (!segment.unknown && !segmentSize) return blob;
+        const prefix = header.slice(0, info.end);
+        prefix.set(infoSize, info.sizeOffset);
+        if (segmentSize) prefix.set(segmentSize, segment.sizeOffset);
+        return new Blob([prefix, durationBytes, blob.slice(info.end)], { type: blob.type || 'video/webm' });
+      } catch {
+        // Never block a recording/export if a non-standard WebM header cannot be repaired.
+        return blob;
+      }
+    }
+
     // Capture: capture permission is requested only after this explicit click.
     const supportedRecorderMime=()=>['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(type=>window.MediaRecorder?.isTypeSupported?.(type))||'';
     async function startScreenCapture() {
@@ -1160,17 +1281,20 @@ const ENGINE = window.EspenProEngine;
         } else recordStream=new MediaStream([...display.getVideoTracks(),...audioTracks]);
         const mimeType=supportedRecorderMime();if(!mimeType) throw new Error('This browser does not support a compatible WebM recording format.');
         const recorder=new MediaRecorder(recordStream,{mimeType});const chunks=[];
+        let captureStartedAt=0;
         state.captureResources={display,mic,recordStream,context:audioContext};state.recorder=recorder;state.recChunks=chunks;
         recorder.ondataavailable=event=>{if(event.data?.size)chunks.push(event.data);};
         recorder.onerror=event=>setStatus(`Recording error: ${event.error?.message||'unknown media recorder error'}`);
-        recorder.onstop=()=>{
-          const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
+        recorder.onstop=async()=>{
+          const recordedDuration=clamp((performance.now()-captureStartedAt)/1000,.25,3600);
+          const rawBlob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
+          const blob=await repairWebmDuration(rawBlob,recordedDuration);
           cleanupCaptureResources();state.recorder=null;$('recBtn').disabled=false;$('recBtn').classList.remove('recording');$('stopBtn').disabled=true;
           if(!blob.size){setStatus('No recording data was produced.');return;}
           const url=createLocalObjectURL(blob),video=document.createElement('video');state.ownedBlobUrls.add(url);video.preload='metadata';video.playsInline=true;video.src=url;video.muted=false;
           video.onerror=()=>{URL.revokeObjectURL(url);state.ownedBlobUrls.delete(url);setStatus('The browser could not read the recorded video file.');};
           video.onloadedmetadata=()=>{
-            const dur=Number.isFinite(video.duration)&&video.duration>0?Math.min(video.duration,3600):Math.max(1,state.currentTime);
+            const dur=Number.isFinite(video.duration)&&video.duration>0?Math.min(video.duration,3600):recordedDuration;
             const start=state.currentTime;state.duration=Math.min(3600,Math.max(state.duration,start+dur));
             if(state.clips.length>=256){URL.revokeObjectURL(url);state.ownedBlobUrls.delete(url);setStatus('Recording finished, but the project has reached the 256-clip limit.');return;}
             historyCheckpoint();
@@ -1179,6 +1303,7 @@ const ENGINE = window.EspenProEngine;
           };
         };
         display.getVideoTracks()[0]?.addEventListener('ended',()=>{if(recorder.state!=='inactive')recorder.stop();},{once:true});
+        captureStartedAt=performance.now();
         recorder.start(1000);
         $('recBtn').disabled=true;$('recBtn').classList.add('recording');$('stopBtn').disabled=false;
         setStatus('Recording screen locally. Use Stop or the browser sharing control to finish.');
@@ -1412,12 +1537,14 @@ const ENGINE = window.EspenProEngine;
         const audioTracks=state.audioGraph?.capture?.stream?.getAudioTracks?.()||[];
         const composed=new MediaStream([...canvasStream.getVideoTracks(),...audioTracks]);
         const mimeType=selectRecorderMime();if(!mimeType)throw new Error('No supported WebM recording format is available.');
+        const exportDuration=state.duration;
         const recorder=new MediaRecorder(composed,{mimeType,videoBitsPerSecond});const chunks=[];
         state.exportRecorder=recorder;state.exportStream=composed;state.exportMime=mimeType;state.exporting=true;state.recChunks=chunks;
         recorder.ondataavailable=event=>{if(event.data?.size)chunks.push(event.data);};
         recorder.onerror=event=>{setStatus(`Export error: ${event.error?.message||'media recorder failed'}`);finishExport(true);};
-        recorder.onstop=()=>{
-          const blob=new Blob(chunks,{type:recorder.mimeType||mimeType});
+        recorder.onstop=async()=>{
+          const rawBlob=new Blob(chunks,{type:recorder.mimeType||mimeType});
+          const blob=rawBlob.size?await repairWebmDuration(rawBlob,exportDuration):rawBlob;
           if(blob.size&&!state.exportCancelled)downloadBlob(blob,'espen-pro-video.webm');
           state.exportRecorder=null;state.exportStream=null;state.exportCancelled=false;
           if(blob.size)setStatus(`Export complete · ${Math.round(blob.size/1048576*10)/10} MiB WebM at ${exportFps} fps / ${Math.round(videoBitsPerSecond/1000000)} Mbps. Video and available project audio were mixed locally.`);
@@ -1502,6 +1629,9 @@ const ENGINE = window.EspenProEngine;
             mediaName: file?.name || rest.mediaName || rest.title || '',
           })),
         };
+      },
+      async repairWebmDuration(blob, durationSeconds) {
+        return repairWebmDuration(blob, durationSeconds);
       },
       getMediaSources() {
         const sources = new Map();

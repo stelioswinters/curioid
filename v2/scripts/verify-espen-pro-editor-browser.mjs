@@ -99,6 +99,39 @@ try {
   assert.equal(effectLibrary.mapCount,61,'Espen Pro effect lookup map is incomplete.');
   assert.equal(await page.evaluate(()=>typeof window.clamp),'function','Espen Pro editor clamp helper was not restored.');
   assert.match(effectLibrary.shown,/61 FX/);
+  const webmDurationProbe = await page.evaluate(async () => {
+    // Minimal finite-size EBML Segment with an Info/TimecodeScale element but no
+    // Info/Duration. The helper must insert Duration and update both parent sizes.
+    const source = new Uint8Array([
+      0x1a,0x45,0xdf,0xa3,0x80,
+      0x18,0x53,0x80,0x67,0x8c,
+      0x15,0x49,0xa9,0x66,0x87,
+      0x2a,0xd7,0xb1,0x83,0x0f,0x42,0x40,
+    ]);
+    const input = new Blob([source], { type: 'video/webm' });
+    const output = await window.CurioidEspenProEditor.repairWebmDuration(input, 3.25);
+    const bytes = new Uint8Array(await output.arrayBuffer());
+    let durationOffset = -1;
+    for (let index = 0; index + 10 < bytes.length; index += 1) {
+      if (bytes[index] === 0x44 && bytes[index + 1] === 0x89 && bytes[index + 2] === 0x88) {
+        durationOffset = index;
+        break;
+      }
+    }
+    if (durationOffset < 0) throw new Error('WebM Duration element was not inserted.');
+    const ticks = new DataView(bytes.buffer, bytes.byteOffset + durationOffset + 3, 8).getFloat64(0, false);
+    return {
+      originalBytes: source.length,
+      repairedBytes: bytes.length,
+      segmentSize: bytes[9] & 0x7f,
+      infoSize: bytes[14] & 0x7f,
+      durationSeconds: ticks * 1000000 / 1000000000,
+    };
+  });
+  assert.deepEqual(webmDurationProbe, {
+    originalBytes: 22, repairedBytes: 33, segmentSize: 23, infoSize: 18, durationSeconds: 3.25,
+  }, 'WebM duration repair must insert a valid big-endian Duration and update finite Segment/Info sizes.');
+  console.log('Espen Pro WebM duration metadata regression passed:', JSON.stringify(webmDurationProbe));
   const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jz2sAAAAASUVORK5CYII=';
   const decoderProbe=await page.evaluate(async base64=>{
     try{const img=new Image();img.src='data:image/png;base64,'+base64;await img.decode();return {ok:true,width:img.naturalWidth,height:img.naturalHeight};}

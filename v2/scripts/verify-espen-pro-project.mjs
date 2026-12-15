@@ -40,6 +40,15 @@ for (const contract of [
     'Espen Pro timeline behavior contract is missing: ' + contract);
 }
 console.log('Espen Pro bounded magnetic snap and lane-scoped ripple contracts passed.');
+assert.ok(espenProEditorSource.includes('async function repairWebmDuration(blob, durationSeconds)'), 
+  'Espen Pro must repair missing WebM Duration metadata using a bounded EBML header update.');
+assert.ok(espenProEditorSource.includes('const recordedDuration=clamp((performance.now()-captureStartedAt)/1000,.25,3600);'),
+  'Screen recordings must use measured recorder elapsed time when WebM duration metadata is missing.');
+assert.ok(espenProEditorSource.includes('await repairWebmDuration(rawBlob,recordedDuration)'),
+  'Recorded screen captures must embed their measured duration before becoming editable clips.');
+assert.ok(espenProEditorSource.includes('await repairWebmDuration(rawBlob,exportDuration)'),
+  'Exported WebM files must embed the exact timeline duration for reliable re-import.');
+console.log('Espen Pro WebM duration repair and recorder/export duration contracts passed.');
 assert.doesNotMatch(espenProEditorSource, /drawRichText\([^\n]*,\s*c,\s*t\s*,/,
   'Overlay text rendering must not reference an undefined local playhead variable.');
 for (const call of [
