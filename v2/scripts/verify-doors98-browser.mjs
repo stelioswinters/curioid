@@ -472,6 +472,18 @@ try {
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
   await page.locator('[data-doors98-action="start"]').click();
 
+  // Session Monitor exposes only browser-provided session diagnostics.
+  await page.locator('[data-doors98-program][data-program-id="system-monitor"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => /^\d{2}:\d{2}:\d{2}$/.test(document.querySelector('[data-monitor-uptime]')?.textContent || ''));
+  assert.equal(await page.locator('[data-monitor-viewport]').textContent(), '1440 × 1000');
+  assert.match(await page.locator('[data-monitor-network]').textContent() || '', /^(ONLINE|OFFLINE) \/ BROWSER HINT$/);
+  assert.match(await page.locator('[data-monitor-heap]').textContent() || '', /^(NOT EXPOSED|\d+(?:\.\d+)? MB \/ \d+(?:\.\d+)? MB LIMIT)$/);
+  assert.match(await page.locator('[data-monitor-scale]').textContent() || '', /\d+(?:\.\d+)?×/);
+  assert.match(await page.locator('[data-monitor-active]').textContent() || '', /SESSION MONITOR/);
+  assert.match(await page.locator('[data-native-program-view="system-monitor"]').textContent() || '', /does not expose CPU utilization, physical RAM/);
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
   // Run Virtual PC in a separate synthetic profile so guest files and VM
   // snapshots exercise the real owner-scoped Key Ring without affecting the
   // existing desktop acceptance fixture.
