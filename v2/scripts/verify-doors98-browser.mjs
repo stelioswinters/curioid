@@ -420,6 +420,51 @@ try {
   const restoredKeyRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
   assert.equal(restoredKeyRecord?.payload?.files?.[0]?.id, keyEntry.id);
   assert.equal(restoredKeyRecord?.payload?.returned?.length, 0);
+
+  // The legacy C: importer opens only after explicit inspection. Its fixture
+  // rejects every non-readonly transaction and contains a system default that
+  // must not be copied.
+  await page.evaluate(() => { window.__legacyMigrationEnabled = true; });
+  await page.locator('[data-legacy-inspect]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('READ-ONLY PREFLIGHT COMPLETE'));
+  assert.equal(await page.locator('[data-legacy-list] .d98-legacy-row').count(), 2,
+    'Only user-created legacy Keys should be offered for migration.');
+  assert.equal(await page.locator('[data-legacy-list]').textContent().then(text => text?.includes('system-default.txt')), false,
+    'System defaults must not be copied from legacy C:.');
+  await page.locator('[data-legacy-select-all]').check();
+  await page.locator('[data-legacy-import]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('RECONCILED 2 SELECTED LEGACY KEY'));
+  const migratedKeyRing = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  assert.equal(migratedKeyRing?.payload?.files?.length, 2,
+    'The active legacy Key and the existing active Key should be stored in C:.');
+  assert.equal(migratedKeyRing?.payload?.returned?.length, 1,
+    'A legacy Key Return must remain returned after migration.');
+  const migratedActive = migratedKeyRing?.payload?.files?.find(item => item.name === 'legacy-active.txt');
+  const migratedReturned = migratedKeyRing?.payload?.returned?.find(item => item.name === 'legacy-returned.txt');
+  assert.ok(migratedActive?.id && /^key-[a-f0-9]{32}$/.test(migratedActive.id));
+  assert.equal(migratedActive?.roomId, 'workshop');
+  assert.ok(migratedReturned?.id && /^key-[a-f0-9]{32}$/.test(migratedReturned.id));
+  assert.equal(migratedReturned?.roomId, 'reception');
+  assert.equal(migratedReturned?.asset?.sha256?.length, 64);
+  const legacySourceUnchanged = await page.evaluate(() => ({
+    count: window.__legacyMigrationRecords.size,
+    activeName: window.__legacyMigrationRecords.get('legacy-active-001')?.name,
+    activeState: window.__legacyMigrationRecords.get('legacy-active-001')?._state,
+    returnedName: window.__legacyMigrationRecords.get('legacy-returned-001')?.name,
+    returnedState: window.__legacyMigrationRecords.get('legacy-returned-001')?._state,
+  }));
+  assert.deepEqual(legacySourceUnchanged, {
+    count: 3, activeName: 'legacy-active.txt', activeState: 'active',
+    returnedName: 'legacy-returned.txt', returnedState: 'returned',
+  }, 'Legacy source records must remain unchanged after verified import.');
+  await page.locator('[data-legacy-select-all]').check();
+  await page.locator('[data-legacy-import]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('RECONCILED 2 SELECTED LEGACY KEY'));
+  const duplicateSafeKeyRing = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  assert.equal(duplicateSafeKeyRing?.payload?.files?.length, 2,
+    'Re-running a migration must not duplicate active keys.');
+  assert.equal(duplicateSafeKeyRing?.payload?.returned?.length, 1,
+    'Re-running a migration must not duplicate returned keys.');
   await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
 
   // Native Downloads Room browse, preview, text copy/edit and the reverse
