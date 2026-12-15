@@ -41,7 +41,11 @@ export interface BinaryAssetStore {
  * reference-counted garbage-collection phase.
  */
 export class OpfsBinaryAssetStore implements BinaryAssetStore {
-  constructor(private readonly rootProvider: OpfsRootProvider = defaultRootProvider) {}
+  private readonly rootProvider: OpfsRootProvider;
+
+  constructor(rootProvider: OpfsRootProvider = defaultRootProvider) {
+    this.rootProvider = rootProvider;
+  }
 
   get supported(): boolean {
     return typeof globalThis.navigator !== 'undefined' &&
