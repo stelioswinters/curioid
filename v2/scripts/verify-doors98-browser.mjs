@@ -529,6 +529,63 @@ try {
   assert.equal(restoredKeyRecord?.payload?.files?.[0]?.id, keyEntry.id);
   assert.equal(restoredKeyRecord?.payload?.returned?.length, 0);
 
+  // Create one verified orphan and one corrupted content-addressed file.
+  // Cleanup must remove only the verified orphan and preserve every referenced
+  // active/returned key plus any file whose bytes do not match its filename.
+  const orphanFixtures = await page.evaluate(async () => {
+    const bytes = new TextEncoder().encode('CURIOID safe garbage collection fixture');
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const hash = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+    const namespaceDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('dead-interface/desktop'));
+    const namespaceFolder = Array.from(new Uint8Array(namespaceDigest), value => value.toString(16).padStart(2, '0')).join('');
+    const root = await navigator.storage.getDirectory();
+    const app = await root.getDirectoryHandle('curioid-v2-assets');
+    const owner = await app.getDirectoryHandle('dead-interface');
+    const namespace = await owner.getDirectoryHandle(namespaceFolder);
+    const orphanName = hash + '.blob';
+    const orphanHandle = await namespace.getFileHandle(orphanName, { create: true });
+    const orphanWriter = await orphanHandle.createWritable({ keepExistingData: false });
+    await orphanWriter.write(bytes);
+    await orphanWriter.close();
+    const corruptName = '0'.repeat(64) + '.blob';
+    const corruptHandle = await namespace.getFileHandle(corruptName, { create: true });
+    const corruptWriter = await corruptHandle.createWritable({ keepExistingData: false });
+    await corruptWriter.write(new TextEncoder().encode('not the content addressed by this filename'));
+    await corruptWriter.close();
+    return { orphanName, corruptName, hasLocks: typeof navigator.locks?.request === 'function' };
+  });
+  assert.equal(orphanFixtures.hasLocks, true, 'The cleanup acceptance test requires cross-tab Web Locks.');
+  await page.locator('[data-key-assets-collect]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-key-assets-collect-status]')?.textContent || '').includes('CLEANUP COMPLETE'));
+  const cleanupStatus = await page.locator('[data-key-assets-collect-status]').textContent() || '';
+  assert.match(cleanupStatus, /1 FILE\(S\)/);
+  assert.match(cleanupStatus, /1 INVALID FILE\(S\) PRESERVED/);
+  const cleanupVerification = await page.evaluate(async ({ orphanName, corruptName, activeHash }) => {
+    const namespaceDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('dead-interface/desktop'));
+    const namespaceFolder = Array.from(new Uint8Array(namespaceDigest), value => value.toString(16).padStart(2, '0')).join('');
+    const root = await navigator.storage.getDirectory();
+    const app = await root.getDirectoryHandle('curioid-v2-assets');
+    const owner = await app.getDirectoryHandle('dead-interface');
+    const namespace = await owner.getDirectoryHandle(namespaceFolder);
+    const exists = async (name: string) => {
+      try { await namespace.getFileHandle(name); return true; }
+      catch (error) { if (error?.name === 'NotFoundError') return false; throw error; }
+    };
+    const active = await namespace.getFileHandle(activeHash + '.blob');
+    const activeFile = await active.getFile();
+    return {
+      orphanExists: await exists(orphanName),
+      corruptExists: await exists(corruptName),
+      activeExists: activeFile.size === 36 && activeFile.type === 'text/plain',
+      activeBytes: await activeFile.text(),
+    };
+  }, { orphanName: orphanFixtures.orphanName, corruptName: orphanFixtures.corruptName, activeHash: keyEntry.asset.sha256 });
+  assert.equal(cleanupVerification.orphanExists, false, 'A verified unreferenced OPFS blob should be reclaimed.');
+  assert.equal(cleanupVerification.corruptExists, true, 'A corrupted or unverifiable blob must remain untouched.');
+  assert.equal(cleanupVerification.activeExists, true, 'An active Key Ring reference must survive cleanup.');
+  assert.equal(cleanupVerification.activeBytes, 'CURIOID 2.1 key ring integrity test',
+    'The referenced asset bytes must remain intact after garbage collection.');
+
   // The legacy C: importer opens only after explicit inspection. Its fixture
   // rejects every non-readonly transaction and contains a system default that
   // must not be copied.
