@@ -412,17 +412,17 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           return false;
         }
       };
-      const importKeyFiles = async (supplied?: readonly File[]) => {
+      const importKeyFiles = async (supplied?: readonly File[]): Promise<boolean> => {
         const selected = supplied ? Array.from(supplied) : Array.from(keyImport.files || []);
         if (!supplied) keyImport.value = '';
-        if (!selected.length) return;
+        if (!selected.length) return false;
         if (keyRingReadOnly || !doors98AssetStore.supported) {
           setKeyStatus('FILE IMPORT IS UNAVAILABLE / ORIGINAL C: DATA WAS NOT CHANGED.', 'bad');
-          return;
+          return false;
         }
         if (selected.length > MAX_IMPORT_BATCH) {
           setKeyStatus('CHOOSE NO MORE THAN 50 FILES AT A TIME / NOTHING WAS IMPORTED.', 'bad');
-          return;
+          return false;
         }
         const allItems = [...keyRingState.files, ...keyRingState.returned];
         const existingBytes = allItems.reduce((sum, item) => sum + item.sizeBytes, 0);
@@ -433,13 +433,13 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (!file.name.trim() || !Number.isSafeInteger(file.size) || file.size < 0 ||
               file.size > MAX_KEY_BYTES || (textFile && file.size > MAX_TEXT_KEY_BYTES)) {
             setKeyStatus(`“${file.name.slice(0, 70)}” is invalid or exceeds its per-file safety limit. Nothing was imported.`, 'bad');
-            return;
+            return false;
           }
           batchBytes += file.size;
           if (!Number.isSafeInteger(batchBytes) || existingBytes + batchBytes > MAX_CDRIVE_BYTES ||
               allItems.length + stagedFiles.length + 1 > MAX_CDRIVE_ITEMS) {
             setKeyStatus('C: QUOTA EXCEEDED / THE ENTIRE SELECTED BATCH WAS REJECTED.', 'bad');
-            return;
+            return false;
           }
           stagedFiles.push(file);
         }
@@ -461,11 +461,13 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           };
           if (!await persistKeyRing(nextState)) {
             setKeyStatus('The selected batch bytes were verified in OPFS, but its single directory commit could not be confirmed. Existing keys were preserved; unreferenced assets may remain for future safe cleanup.', 'bad');
-            return;
+            return false;
           }
           setKeyStatus(`${stagedEntries.length} FILE${stagedEntries.length === 1 ? '' : 'S'} IMPORTED / SHA-256 VERIFIED / SAVED IN C: MEMORY.`, 'good');
+          return true;
         } catch (error) {
           setKeyStatus(`IMPORT FAILED / ${String(error).slice(0, 160)}. NO KEY DIRECTORY CHANGES WERE COMMITTED.`, 'bad');
+          return false;
         } finally {
           keyImportBusy = false;
           renderKeyRing();
@@ -523,7 +525,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       keyImport.addEventListener('change', onKeyImportChange);
       const downloadsBridge = getDownloadsBridge();
       const downloadsRoom = createDoors98DownloadsRoom(root, downloadsBridge, async files => {
-        await importKeyFiles(files);
+        if (!await importKeyFiles(files)) throw new Error('The files were not committed to Key Ring. Review the Key Ring status for details.');
       });
       const openKeyRing = async () => {
         if (windowOpen) await closeSandbox();
