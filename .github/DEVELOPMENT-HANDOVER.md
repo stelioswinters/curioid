@@ -5,7 +5,7 @@
 **Source head:** `3fe865165cbee34a0cae524756a5586ae286e943`, 15 December 2026.  
 **Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.
 
-- Implemented native Calculator, Notes, Clock and Timer Desk surfaces inside the existing Doors98 shell. The desktop remains the single host; Sandbox is still hosted inside it.
+- Implemented native Calculator, Notes, Clock, World Clock, Calendar and Timer Desk surfaces inside the existing Doors98 shell. The desktop remains the single host; Sandbox is still hosted inside it.
 - Calculator supports digits, decimals, arithmetic, clear, sign, percent and backspace with explicit numeric operations. It does not evaluate user-provided code.
 - Notes save plain text under the existing Doors98 storage owner and reload when reopened. Malformed stored notes are preserved rather than overwritten.
 - Clock uses the device-local time zone. Clock and countdown intervals are stopped and resumed with the app lifecycle. Timer supports bounded duration, start, pause, resume and reset.
