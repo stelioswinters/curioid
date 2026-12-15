@@ -401,6 +401,36 @@ try {
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
   await page.locator('[data-doors98-action="start"]').click();
 
+  await page.locator('[data-doors98-program][data-program-id="unit-converter"] [data-doors98-action="program"]').click();
+  await page.locator('[data-native-converter-kind]').selectOption('temperature');
+  await page.locator('[data-native-converter-value]').fill('100');
+  assert.match(await page.locator('[data-native-converter-result]').textContent() || '', /212 F/);
+  await page.locator('[data-native-converter-kind]').selectOption('length');
+  await page.locator('[data-native-converter-value]').fill('2');
+  assert.match(await page.locator('[data-native-converter-result]').textContent() || '', /2 km = 2,000 m/);
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
+  await page.locator('[data-doors98-program][data-program-id="text-toolkit"] [data-doors98-action="program"]').click();
+  await page.locator('[data-native-text-input]').fill('hello World\nsecond line');
+  await page.locator('[data-native-text-action="uppercase"]').click();
+  assert.equal(await page.locator('[data-native-text-input]').inputValue(), 'HELLO WORLD\nSECOND LINE');
+  assert.match(await page.locator('[data-native-text-stats]').textContent() || '', /4 words/);
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
+  await page.locator('[data-doors98-program][data-program-id="json-workbench"] [data-doors98-action="program"]').click();
+  await page.locator('[data-native-json-input]').fill('{"a":1,"b":[true,false]}');
+  await page.locator('[data-native-json-action="format"]').click();
+  assert.match(await page.locator('[data-native-json-input]').inputValue(), /\\n  "a": 1/);
+  await page.locator('[data-native-json-action="validate"]').click();
+  assert.match(await page.locator('[data-native-json-status]').textContent() || '', /JSON VALID/);
+  await page.locator('[data-native-json-input]').fill('{not valid');
+  await page.locator('[data-native-json-action="validate"]').click();
+  assert.match(await page.locator('[data-native-json-status]').textContent() || '', /INVALID JSON/);
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
   await page.locator('[data-doors98-program][data-program-id="timer-desk"] [data-doors98-action="program"]').click();
   await page.locator('[data-native-timer-input]').fill('2');
   await page.locator('[data-native-timer-action="start"]').click();
