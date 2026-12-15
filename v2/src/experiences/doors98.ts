@@ -1010,17 +1010,17 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
 
       const updateTextStats = () => {
         const value = nativeTextInput.value;
-        const words = value.trim() ? value.trim().split(/\\s+/).length : 0;
-        const lines = value ? value.split(/\\r\\n|\\r|\\n/).length : 1;
+        const words = value.trim() ? value.trim().split(/\s+/).length : 0;
+        const lines = value ? value.split(/\r\n|\r|\n/).length : 1;
         nativeTextStats.textContent = `${value.length.toLocaleString()} characters / ${words.toLocaleString()} words / ${lines.toLocaleString()} lines`;
       };
       const runTextAction = (action: string) => {
         const value = nativeTextInput.value;
         if (action === 'uppercase') nativeTextInput.value = value.toLocaleUpperCase();
         else if (action === 'lowercase') nativeTextInput.value = value.toLocaleLowerCase();
-        else if (action === 'title-case') nativeTextInput.value = value.toLocaleLowerCase().replace(/\\b[\\p{L}\\p{N}]/gu, match => match.toLocaleUpperCase());
+        else if (action === 'title-case') nativeTextInput.value = value.toLocaleLowerCase().replace(/\b[\p{L}\p{N}]/gu, match => match.toLocaleUpperCase());
         else if (action === 'trim') nativeTextInput.value = value.trim();
-        else if (action === 'remove-empty-lines') nativeTextInput.value = value.split(/\\r\\n|\\r|\\n/).filter(line => line.trim().length > 0).join('\\n');
+        else if (action === 'remove-empty-lines') nativeTextInput.value = value.split(/\r\n|\r|\n/).filter(line => line.trim().length > 0).join('\n');
         updateTextStats();
       };
       const runJsonAction = (action: string) => {
