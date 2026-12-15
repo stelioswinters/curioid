@@ -1,6 +1,6 @@
 # CURIOID 2.1 release candidate
 
-This is the isolated CURIOID 2.1 rebuild workspace. The original root website and protected recovery snapshot remain separate from this candidate. The existing root website remains the legacy edition and is not changed by this foundation batch.
+This is the CURIOID 2.1 static-site rebuild candidate. Its working source is maintained on the dedicated rebuild branch and reviewed in PR #56. The existing root website and protected recovery snapshot remain the recovery/production baseline until release authorization.
 
 ## Local development
 
@@ -19,7 +19,7 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 **Current catalogue:** 57 primary experiences in six categories, 15 nested workspace modes, 20 Games entries and 56 dedicated 2.1 routes. Sandbox is the one intentionally hosted primary experience inside Doors98. Nine user-supplied standalone games are registered with stable IDs; their original compatibility destinations and local save owners remain preserved.
 
-**Release status:** candidate only. PR #56 remains open and unmerged. Exact-head push [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149) and PR [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308) workflows both passed 76/76 steps on source head `315b969c67d3cf1fa03c1e934a53f04d780e7253`, including all-eligible DUO save/reload/resume, preferences, backup/restore and malformed-profile recovery. Physical-device, non-eligible/historical game formats, app-by-app legacy migration, security, rollback and production-release gates remain separate.
+**Release status:** candidate only; PR [#56](https://github.com/stelioswinters/curioid/pull/56) is open and unmerged. The latest full acceptance baseline is `4da5c087ccff1abe0391847e5517a96a72ee8f31`: [push workflow](https://github.com/stelioswinters/curioid/actions/runs/49482029671) and [PR workflow](https://github.com/stelioswinters/curioid/actions/runs/49482032735) both succeeded on that exact head. The branch preview deployed successfully at https://rebuild-curioid-2-0-foundati.curioid.pages.dev; this is not production. Device/human acceptance, remaining app parity, storage-owner inventory, security, rollback and release authorization remain separate.
 
 ## Current migration bridge
 
@@ -40,7 +40,7 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 - App manifest/context/lifecycle contracts plus a small host that blocks duplicate mounts, supports pause/resume/save, aborts on disposal and cleans resources in reverse registration order.
 - Source-derived inventory report, registry assertions and app-host lifecycle tests.
 
-The foundation is isolated from the root application and has not been merged, preview-deployed or production-deployed. Automated acceptance uses synthetic browser profiles, not real visitor data. Migration code reads only exact allowlisted legacy inputs and keeps original source records read-only; migrated records are written to app-owned namespaces.
+The candidate remains isolated from main and production. Its Cloudflare branch preview has deployed successfully; no production cutover has occurred. Automated acceptance uses synthetic browser profiles, not real visitor data. Migration code reads only exact allowlisted legacy inputs and keeps original source records read-only; migrated records are written to app-owned namespaces.
 
 ## Responsive visual capture
 

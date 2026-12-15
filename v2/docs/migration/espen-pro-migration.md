@@ -1,43 +1,72 @@
-# Espen Pro 2.0 editor route and project persistence
+# Espen Pro 2.1 route, editor and project persistence
 
-## Video import, playback, timeline editing and media recovery
+## 2.1 route and compatibility
 
-- The editor browser suite uses a small checked-in VP8 WebM fixture with finite duration metadata. No network request or CI-side media encoder is required.
-- Acceptance requires decoded video dimensions and duration-based placement on the timeline, actual playback and pause stability, split source-offset continuity and right-edge trimming.
-- The same two split segments are saved through the CURIOID project flow. The browser test checks the Espen Pro IndexedDB owner namespace, one shared OPFS source asset, exact media bytes, page reload and successful project reopen with both segments restored.
-- A separate legacy JSON pass confirms the media-free interchange format asks for relinking and that filename-based relinking reconnects the original video source to both segments.
-- A separate edge case was identified: Chromium MediaRecorder WebM output can lack duration metadata, which currently triggers Espen Pro's 10-second fallback when that recording is re-imported. This does not invalidate finite-duration video import, but accurate duration recovery or export metadata repair remains open.
-- These are Chromium checks using a local video fixture. They do not prove physical-device codec support, camera or screen permission acceptance, complete legacy feature parity or production readiness.
+- Canonical 2.1 route: `/curioid/apps/espen-pro/`.
+- The canonical experience registry maps stable ID `espen-pro` to
+  `apps/espen-pro/`.
+- The original `/curioid/espen-pro.html` URL remains available as a
+  compatibility route.
+- Espen Pro runs as a top-level page. Screen and camera capture must not be
+  moved into an iframe.
+- The app retains the original editor engine and UI; the 2.1 adapter owns
+  lifecycle and CURIOID project persistence.
 
+## Editor and media behavior
 
-## Source preservation
-
-- Original top-level source remains at `espen-pro.html`.
-- Original engine, editor script and stylesheet remain unchanged at `apps/video/espen-pro-engine.js`, `apps/video/espen-pro-app.js` and `apps/video/espen-pro.css`.
-- An isolated 2.0 bundle is copied into `v2/public/espen-pro/`. It does not replace the legacy route or modify the original source.
-- The copied app exposes a narrow editor lifecycle and project adapter. Editing operations remain in the original editor's timeline and owned state.
-
-## First-party top-level route
-
-- New direct route: `/curioid/apps/espen-pro/`.
-- Uses `ExperienceHost` with the `espen-pro` manifest and standalone presentation.
-- Runs as a top-level page with a defensive frame-context check. Screen and webcam capture are never nested in an iframe.
-- Adds explicit New, Open and Save in CURIOID controls.
-- Preserves legacy JSON Open, Save, Relink and original video/audio/image import and export controls.
-- Page visibility pauses the editor. Closing the page disposes capture streams, media URLs and audio resources.
+- The legacy editor supports a multi-track timeline, animated titles,
+  captions, video/audio/image import, screen recording, audio and WebM export,
+  SRT export, PNG still export, and JSON project save/open/relink flows.
+- The 2.1 browser acceptance verifies bounded magnetic timeline snapping,
+  lane-scoped ripple behavior, overlay text timing and SHA-384 integrity pins
+  for the editor and engine assets.
+- The fixture-based media test verifies finite-duration video import,
+  timeline placement, playback, pause stability, split source-offset
+  continuity and right-edge trimming.
+- A saved project is reopened after a full page reload. The test verifies
+  IndexedDB metadata, a shared OPFS source asset, exact media bytes and the
+  restored split segments.
+- Legacy JSON import remains supported. Because JSON does not embed binary
+  media, imported projects can request relinking by original filename.
 
 ## Local project persistence
 
-- Structured project metadata uses `espen-pro/projects` in the CURIOID 2.0 IndexedDB owner store.
+- Structured project metadata uses the `espen-pro/projects` owner namespace.
 - Media binaries use `espen-pro/media` in OPFS with SHA-256 verification.
-- Save is explicit. Media is not silently copied unless the visitor presses Save in CURIOID.
-- Save uses revision-checked compare-and-put and reports conflicts instead of overwriting newer edits.
-- Open restores project metadata and reattaches verified local media files by their original names/source IDs.
-- Missing or corrupt OPFS files remain relinkable. Existing saved project records are never deleted on a failed open.
-- Legacy JSON export remains v4 and marks external source media for relink, because binary media is not embedded in that interchange file.
+- Save is explicit; media is not copied unless the visitor chooses Save in
+  CURIOID.
+- Save uses revision-checked compare-and-put and reports conflicts instead
+  of overwriting newer edits.
+- Open restores project metadata and reattaches verified local media files
+  by their original names/source IDs.
+- Missing or corrupt OPFS files remain relinkable. A failed open does not
+  delete existing project records.
+- Legacy JSON export remains v4 and marks external source media for relink.
 
-## Current acceptance status
+## Exact-head automated status
 
-The dedicated Chromium route test checks top-level context, editor launch, synthetic local image import, IndexedDB project save, OPFS attachment, reload, local project picker, project open and media restoration, New project, and mobile overflow.
+The 15 December 2026 candidate head `4da5c087ccff1abe0391847e5517a96a72ee8f31`
+passed both exact-head GitHub workflows:
 
-This is the first editor integration slice. It does not yet prove screen/camera permission flows or every media codec/export path on physical browsers. The catalogue still launches the original top-level `espen-pro.html`. The 2.0 `v2Path` remains intentionally unset until complete editor feature and browser parity is demonstrated.
+- Push: https://github.com/stelioswinters/curioid/actions/runs/49482029671
+- Pull request: https://github.com/stelioswinters/curioid/actions/runs/49482032735
+
+Both runs include Espen Pro project-storage acceptance and the dedicated
+top-level editor persistence test. The roadmap cleanup creates a new commit,
+so these links verify the parent baseline, not a later commit.
+
+## Remaining acceptance
+
+- Known recording edge case: Chromium MediaRecorder WebM output can lack
+  duration metadata. Re-import may therefore use the editor's 10-second
+  fallback. Add a bounded duration-recovery/metadata-repair path and a
+  regression fixture before calling recorded-media parity complete.
+- Complete editor feature/export parity against the protected original source.
+- Test screen and webcam permission, capture, codec support and export on
+  physical supported browsers/devices.
+- Document unsupported device/browser combinations instead of silently
+  treating them as passed.
+
+Automated route and project persistence are implemented and exact-head
+verified on the baseline above. Full legacy media parity and physical-device
+acceptance remain open.
