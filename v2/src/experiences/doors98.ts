@@ -47,6 +47,10 @@ const MAX_IMPORT_BATCH = 50;
 const MAX_KEY_BYTES = 250 * 1024 * 1024;
 const MAX_TEXT_KEY_BYTES = 32 * 1024 * 1024;
 
+const STICKY_NOTE_RECORD_ID = 'native-sticky-note';
+const STICKY_NOTE_FORMAT = 'curioid-doors98-sticky-note';
+const MAX_STICKY_NOTE_TEXT = 4000;
+
 const ADDRESS_BOOK_RECORD_ID = 'native-address-book';
 const ADDRESS_BOOK_FORMAT = 'curioid-doors98-address-book';
 const MAX_ADDRESS_BOOK_CONTACTS = 500;
@@ -329,6 +333,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const nativeTimerDisplay = root.querySelector<HTMLOutputElement>('[data-native-timer-display]');
       const nativeTimerStatus = root.querySelector<HTMLElement>('[data-native-timer-status]');
       const nativeNotesText = root.querySelector<HTMLTextAreaElement>('[data-native-notes-text]');
+      const nativeStickyTitle = root.querySelector<HTMLInputElement>('[data-native-sticky-title]');
+      const nativeStickyColor = root.querySelector<HTMLSelectElement>('[data-native-sticky-color]');
+      const nativeStickyText = root.querySelector<HTMLTextAreaElement>('[data-native-sticky-text]');
+      const nativeStickyStatus = root.querySelector<HTMLElement>('[data-native-sticky-status]');
       const nativePaintCanvas = root.querySelector<HTMLCanvasElement>('[data-native-paint-canvas]');
       const nativePaintColor = root.querySelector<HTMLInputElement>('[data-native-paint-color]');
       const nativePaintSize = root.querySelector<HTMLInputElement>('[data-native-paint-size]');
@@ -376,7 +384,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 14 || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 15 || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
       const nativePaintContext = nativePaintCanvas.getContext('2d', { alpha: false });
@@ -1616,6 +1624,71 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         }, 'image/png');
       };
 
+      const setNativeStickyStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
+        nativeStickyStatus.textContent = message;
+        nativeStickyStatus.dataset.tone = tone;
+      };
+      const loadNativeStickyNote = async () => {
+        nativeStickyTitle.disabled = true;
+        nativeStickyColor.disabled = true;
+        nativeStickyText.disabled = true;
+        setNativeStickyStatus('Loading saved note...');
+        try {
+          const stored = await desktopStorage.get(STICKY_NOTE_RECORD_ID);
+          if (stored === null || stored === undefined) {
+            nativeStickyTitle.value = '';
+            nativeStickyColor.value = 'yellow';
+            nativeStickyText.value = '';
+            setNativeStickyStatus('No saved note yet.');
+            return;
+          }
+          if (!stored || typeof stored !== 'object' || Array.isArray(stored)) {
+            setNativeStickyStatus('Saved note is malformed and was preserved unchanged.', 'bad');
+            return;
+          }
+          const record = stored as Record<string, unknown>;
+          if (record.format !== STICKY_NOTE_FORMAT || record.version !== 1 ||
+              typeof record.title !== 'string' || record.title.length > 80 ||
+              typeof record.text !== 'string' || record.text.length > MAX_STICKY_NOTE_TEXT ||
+              !['yellow', 'pink', 'blue', 'green'].includes(String(record.color)) ||
+              typeof record.updatedAt !== 'string' || !Number.isFinite(Date.parse(record.updatedAt))) {
+            setNativeStickyStatus('Saved note is invalid and was preserved unchanged.', 'bad');
+            return;
+          }
+          nativeStickyTitle.value = record.title;
+          nativeStickyColor.value = record.color;
+          nativeStickyText.value = record.text;
+          setNativeStickyStatus('Saved note loaded.', 'good');
+        } catch (error) {
+          setNativeStickyStatus('LOAD FAILED / ' + String(error).slice(0, 120), 'bad');
+        } finally {
+          nativeStickyTitle.disabled = false;
+          nativeStickyColor.disabled = false;
+          nativeStickyText.disabled = false;
+        }
+      };
+      const saveNativeStickyNote = async () => {
+        if (nativeStickyTitle.disabled || nativeStickyText.disabled) return;
+        const record = {
+          format: STICKY_NOTE_FORMAT,
+          version: 1,
+          title: nativeStickyTitle.value.slice(0, 80),
+          text: nativeStickyText.value.slice(0, MAX_STICKY_NOTE_TEXT),
+          color: ['yellow', 'pink', 'blue', 'green'].includes(nativeStickyColor.value) ? nativeStickyColor.value : 'yellow',
+          updatedAt: new Date().toISOString(),
+        };
+        try {
+          await desktopStorage.put(STICKY_NOTE_RECORD_ID, record);
+          const saved = await desktopStorage.get(STICKY_NOTE_RECORD_ID) as Record<string, unknown> | null;
+          if (!saved || saved.format !== STICKY_NOTE_FORMAT || saved.version !== 1 ||
+              saved.title !== record.title || saved.text !== record.text || saved.color !== record.color ||
+              saved.updatedAt !== record.updatedAt) throw new Error('Saved note read-back did not match.');
+          setNativeStickyStatus('NOTE SAVED AND VERIFIED LOCALLY.', 'good');
+        } catch (error) {
+          setNativeStickyStatus('SAVE FAILED / ' + String(error).slice(0, 120), 'bad');
+        }
+      };
+      const onNativeStickyInput = () => setNativeStickyStatus('Unsaved changes.');
       const loadNativeNotes = async () => {
         if (notesLoading) return;
         notesLoading = true;
@@ -2136,6 +2209,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
 
       const closeNativeProgram = async () => {
         if (activeNativeProgram === 'notes') await saveNativeNotes();
+        if (activeNativeProgram === 'sticky-notes') await saveNativeStickyNote();
         if (activeNativeProgram === 'address' && addressBookDirty && nativeAddressName.value.trim()) await saveNativeAddressContact();
         if (activeNativeProgram === 'universal-file-desk') { nativeUfdSelectionToken += 1; releaseNativeUfdPreview(); }
         if (activeNativeProgram === 'paint') await saveNativePaint();
@@ -2203,7 +2277,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -2250,6 +2324,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (timerRunning) startTimerTicker();
         } else if (programId === 'notes') {
           await loadNativeNotes();
+        } else if (programId === 'sticky-notes') {
+          await loadNativeStickyNote();
         } else if (programId === 'address') {
           await loadNativeAddressBook();
         } else if (programId === 'universal-file-desk') {
@@ -2322,6 +2398,12 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         else if (button.dataset.nativeTimerAction === 'reset') resetTimer();
         return true;
       };
+      const onNativeStickyClick = async (event: Event) => {
+        const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-native-sticky-action]') : null;
+        if (!button || !nativeProgramPanel.contains(button)) return false;
+        if (button.dataset.nativeStickyAction === 'save') await saveNativeStickyNote();
+        return true;
+      };
       const onNativeNotesClick = async (event: Event) => {
         const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-native-notes-action]') : null;
         if (!button || !nativeProgramPanel.contains(button)) return false;
@@ -2372,7 +2454,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (onNativeCalculatorClick(event) || onNativeTimerClick(event) || onNativeCalendarClick(event)) return;
         if (await onNativeAddressClick(event)) return;
         if (await onNativeUfdClick(event)) return;
-        if (await onNativeNotesClick(event) || await onNativePaintClick(event) || onNativeUtilityClick(event)) return;
+        if (await onNativeNotesClick(event) || await onNativeStickyClick(event) || await onNativePaintClick(event) || onNativeUtilityClick(event)) return;
         const tab = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-key-tab]') : null;
         if (tab && root.contains(tab)) {
           setKeyFolder(tab.dataset.doors98KeyTab === 'returned' ? 'returned' : 'active');
@@ -2453,6 +2535,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       nativePaintCanvas.addEventListener('pointerup', onNativePaintPointerUp);
       nativePaintCanvas.addEventListener('pointercancel', onNativePaintPointerCancel);
       nativeNotesText.addEventListener('input', onNativeNotesInput);
+      nativeStickyTitle.addEventListener('input', onNativeStickyInput);
+      nativeStickyColor.addEventListener('change', onNativeStickyInput);
+      nativeStickyText.addEventListener('input', onNativeStickyInput);
       nativeAddressForm.addEventListener('submit', onNativeAddressSubmit);
       nativeAddressForm.addEventListener('input', onNativeAddressInput);
       nativeAddressSearch.addEventListener('input', onNativeAddressSearchInput);
