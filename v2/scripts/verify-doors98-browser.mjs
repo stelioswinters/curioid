@@ -460,6 +460,74 @@ try {
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
   await page.locator('[data-doors98-action="start"]').click();
 
+  // Virtual PC remains a user-supplied offline workspace. Exercise the
+  // opaque-origin MessageChannel with a small deterministic v86 test double.
+  await page.locator('[data-doors98-program][data-program-id="virtual-pc"] [data-doors98-action="program"]').click();
+  await page.locator('[data-vpc-start]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-vpc-status]')?.textContent || '').includes('Select the v86 JavaScript engine'));
+  assert.equal(await page.locator('[data-vpc-frame-slot] iframe').count(), 0,
+    'Missing local engine inputs must not create a guest frame.');
+  const fakeV86 = `window.V86 = class FakeV86 {
+    constructor(options) {
+      this.listeners = new Map();
+      const canvas = options.screen_container.querySelector('canvas');
+      if (canvas) canvas.style.display = 'block';
+      window.setTimeout(() => this.listeners.get('emulator-ready')?.(), 0);
+    }
+    add_listener(name, callback) { this.listeners.set(name, callback); }
+    async run() {}
+    async stop() {}
+    async destroy() {}
+    restart() {}
+    async save_state() { return new Uint8Array([0x56, 0x38, 0x36]).buffer; }
+    async restore_state(buffer) { if (!(buffer instanceof ArrayBuffer)) throw new Error('Bad test snapshot'); }
+    keyboard_send_scancodes() {}
+    screen_make_screenshot() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 4;
+      canvas.height = 3;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#d8ff77';
+      context.fillRect(0, 0, 4, 3);
+      return canvas;
+    }
+  }; `;
+  const fixture = (name, mimeType, bytes) => ({ name, mimeType, buffer: Buffer.from(bytes) });
+  await page.locator('[data-vpc-engine]').setInputFiles(fixture('libv86-test.js', 'text/javascript', fakeV86));
+  await page.locator('[data-vpc-wasm]').setInputFiles(fixture('v86-test.wasm', 'application/wasm', [0, 97, 115, 109]));
+  await page.locator('[data-vpc-bios]').setInputFiles(fixture('seabios.bin', 'application/octet-stream', [1, 2, 3, 4]));
+  await page.locator('[data-vpc-vga-bios]').setInputFiles(fixture('vgabios.bin', 'application/octet-stream', [5, 6, 7, 8]));
+  await page.locator('[data-vpc-boot]').setInputFiles(fixture('guest-disk.img', 'application/octet-stream', [9, 10, 11, 12]));
+  await page.locator('[data-vpc-memory]').selectOption('64');
+  await page.locator('[data-vpc-start]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-vpc-status]')?.textContent || '').includes('GUEST RUNNING'), null, { timeout: 10000 });
+  const guestFrame = page.locator('[data-vpc-frame-slot] iframe');
+  assert.equal(await guestFrame.count(), 1);
+  assert.equal(await guestFrame.getAttribute('sandbox'), 'allow-scripts',
+    'The guest must keep its opaque origin; allow-same-origin is forbidden.');
+  assert.equal(await guestFrame.getAttribute('referrerpolicy'), 'no-referrer');
+  await page.locator('[data-vpc-pause]').click();
+  await page.waitForFunction(() => document.querySelector('[data-vpc-status]')?.textContent === 'GUEST PAUSED');
+  await page.locator('[data-vpc-resume]').click();
+  await page.waitForFunction(() => document.querySelector('[data-vpc-status]')?.textContent === 'GUEST RESUMED');
+  const snapshotDownloadPromise = page.waitForEvent('download');
+  await page.locator('[data-vpc-save]').click();
+  const snapshotDownload = await snapshotDownloadPromise;
+  assert.match(snapshotDownload.suggestedFilename(), /VIRTUAL-PC-STATE.*\.bin$/);
+  const screenshotDownloadPromise = page.waitForEvent('download');
+  await page.locator('[data-vpc-screenshot]').click();
+  const screenshotDownload = await screenshotDownloadPromise;
+  assert.match(screenshotDownload.suggestedFilename(), /VIRTUAL-PC-SCREENSHOT.*\.png$/);
+  await page.locator('[data-vpc-ctrl-alt-del]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-vpc-status]')?.textContent || '').includes('CTRL+ALT+DELETE'));
+  await page.locator('[data-vpc-reset]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-vpc-status]')?.textContent || '').includes('GUEST RESET REQUESTED'));
+  await page.locator('[data-vpc-stop]').click();
+  await page.waitForFunction(() => document.querySelector('[data-vpc-frame-slot]')?.hidden === true);
+  assert.equal(await page.locator('[data-vpc-frame-slot] iframe').count(), 0);
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
   await page.locator('[data-doors98-action="start"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-start-menu]')?.hidden === true);
   await page.locator('[data-doors98-personal-room-name]').fill('Recovery Room');
