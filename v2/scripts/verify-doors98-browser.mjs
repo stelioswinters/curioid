@@ -649,8 +649,14 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
   await page.locator(`[data-key-id="${copiedDownloadsKey.id}"] [data-doors98-key-action="send-downloads"]`).click();
   await page.waitForFunction(() => window.__testDownloadsWrites?.some(item => item.name === 'downloads-room-source.txt'));
-  const downloadsRoomWrites = await page.evaluate(() => window.__testDownloadsWrites.slice(downloadsWritesBeforeRoom));
-  const downloadsRoomWriteCount = await page.evaluate(() => window.__testDownloadsWrites.length - downloadsWritesBeforeRoom);
+  const downloadsRoomWrites = await page.evaluate(
+    startIndex => window.__testDownloadsWrites.slice(startIndex),
+    downloadsWritesBeforeRoom,
+  );
+  const downloadsRoomWriteCount = await page.evaluate(
+    startIndex => window.__testDownloadsWrites.length - startIndex,
+    downloadsWritesBeforeRoom,
+  );
   assert.equal(downloadsRoomWriteCount, 2,
     'Downloads Room should add exactly one edited copy and one explicit Key Ring export.');
   assert.equal(downloadsRoomWrites.some(item => item.name === 'downloads-room-source.edited.txt'), true,
