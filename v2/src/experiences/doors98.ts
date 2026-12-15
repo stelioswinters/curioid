@@ -9,7 +9,7 @@ import { getDownloadsBridge } from '../lib/storage/downloads-bridge.ts';
 import { createDoors98DownloadsRoom } from './doors98-downloads-room.ts';
 import { createDoors98LegacyMigration, type LegacyKeyImportMetadata } from './doors98-legacy-migration.ts';
 import { createDoors98KeyRingBackup } from './doors98-keyring-backup.ts';
-import { createDoors98VirtualPc } from './doors98-virtual-pc.ts';
+import { createDoors98V86Room } from './doors98-v86.ts';
 
 export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'dead-interface',
@@ -268,8 +268,6 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let keyRingReadOnly = false;
       let activeKeyFolder: 'active' | 'returned' = 'active';
       let keyImportBusy = false;
-      const virtualPc = createDoors98VirtualPc(root);
-
       const filterProgramCatalogue = () => {
         const query = programSearch.value.trim().toLocaleLowerCase();
         const selectedGroup = programGroup.value;
@@ -619,6 +617,17 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           renderKeyRing();
         }
       };
+      const v86Room = createDoors98V86Room(root, {
+        saveArtifact: file => importKeyFiles([file]),
+        listKeyRingFiles: () => [...keyRingState.files, ...keyRingState.returned].map(file => ({
+          id: file.id, name: file.name, sizeBytes: file.sizeBytes,
+        })),
+        readKeyRingFile: async id => {
+          const file = [...keyRingState.files, ...keyRingState.returned].find(item => item.id === id);
+          if (!file) throw new Error('The selected Virtual PC Key Ring file no longer exists.');
+          return doors98AssetStore.get(DOORS98_ASSET_CONTRACT, file.asset);
+        },
+      });
       const downloadKey = async (id: string) => {
         const file = [...keyRingState.files, ...keyRingState.returned].find(item => item.id === id);
         if (!file) return;
@@ -1317,7 +1326,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const closeNativeProgram = async () => {
         if (activeNativeProgram === 'notes') await saveNativeNotes();
-        if (activeNativeProgram === 'virtual-pc') virtualPc.close();
+        if (activeNativeProgram === 'virtual-pc') v86Room.close();
         if (clockInterval !== undefined) window.clearInterval(clockInterval);
         clockInterval = undefined;
         if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);
@@ -1428,7 +1437,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         } else if (programId === 'notes') {
           await loadNativeNotes();
         } else if (programId === 'virtual-pc') {
-          virtualPc.open();
+          await v86Room.open();
         }
         setStatus(`${program?.title || programId.toUpperCase()} OPEN / NATIVE DOORS98 2.1 PROGRAM.`, 'good');
       };
@@ -1595,14 +1604,14 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);
           worldClockInterval = undefined;
           stopTimerTicker();
-          if (activeNativeProgram === 'virtual-pc') virtualPc.pause();
+          if (activeNativeProgram === 'virtual-pc') v86Room.pause();
         },
         async resume() {
           if (childSession?.state === 'paused' && windowOpen) await childSession.resume();
           if (activeNativeProgram === 'clock') startClock();
           if (activeNativeProgram === 'world-clock') startWorldClock();
           if (activeNativeProgram === 'timer-desk' && timerRunning) startTimerTicker();
-          if (activeNativeProgram === 'virtual-pc') virtualPc.resume();
+          if (activeNativeProgram === 'virtual-pc') v86Room.resume();
         },
         async save() {
           await childSession?.save();
@@ -1633,7 +1642,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           legacyMigration.dispose();
           keyRingBackup.dispose();
           downloadsRoom.dispose();
-          virtualPc.dispose();
+          v86Room.dispose();
           await childSession?.dispose();
           childSession = undefined;
           await saveQueue;

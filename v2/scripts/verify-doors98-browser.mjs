@@ -472,13 +472,33 @@ try {
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
   await page.locator('[data-doors98-action="start"]').click();
 
-  // Virtual PC remains a user-supplied offline workspace. Exercise the
-  // opaque-origin MessageChannel with a small deterministic v86 test double.
-  await page.locator('[data-doors98-program][data-program-id="virtual-pc"] [data-doors98-action="program"]').click();
-  await page.locator('[data-vpc-start]').click();
-  await page.waitForFunction(() => (document.querySelector('[data-vpc-status]')?.textContent || '').includes('Select the v86 JavaScript engine'));
-  assert.equal(await page.locator('[data-vpc-frame-slot] iframe').count(), 0,
+  // Run Virtual PC in a separate synthetic profile so guest files and VM
+  // snapshots exercise the real owner-scoped Key Ring without affecting the
+  // existing desktop acceptance fixture.
+  const virtualPcContext = await browser.newContext({
+    viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block', acceptDownloads: true,
+  });
+  const virtualPcPage = await virtualPcContext.newPage();
+  const virtualPcPageErrors = [];
+  virtualPcPage.on('pageerror', error => virtualPcPageErrors.push(error.message));
+  virtualPcPage.on('dialog', dialog => dialog.accept());
+  const virtualPcResponse = await virtualPcPage.goto(baseUrl + 'apps/doors98/', { waitUntil: 'domcontentloaded' });
+  assert.equal(virtualPcResponse?.status(), 200);
+  await virtualPcPage.waitForFunction(() =>
+    (document.querySelector('[data-doors98-status]')?.textContent || '').includes('DESKTOP READY'));
+  await virtualPcPage.locator('[data-doors98-action="start"]').click();
+  await virtualPcPage.locator('[data-doors98-program][data-program-id="virtual-pc"] [data-doors98-action="program"]').click();
+  await virtualPcPage.waitForFunction(() => document.querySelector('[data-doors98-v86-panel]')?.hidden === false);
+  await virtualPcPage.locator('[data-v86-start]').click();
+  await virtualPcPage.waitForFunction(() =>
+    (document.querySelector('[data-v86-status]')?.textContent || '').includes('Select the v86 JavaScript engine'));
+  assert.equal(await virtualPcPage.locator('[data-v86-frame-host] iframe').count(), 0,
     'Missing local engine inputs must not create a guest frame.');
+  await virtualPcPage.locator('[data-v86-blank-disk-size]').selectOption('32');
+  await virtualPcPage.locator('[data-v86-create-disk]').click();
+  await virtualPcPage.waitForFunction(() =>
+    (document.querySelector('[data-v86-disk-status]')?.textContent || '').includes('BLANK HDD READY'));
+  assert.match(await virtualPcPage.locator('[data-v86-disk-status]').textContent() || '', /KEY RING/);
   const fakeV86 = `window.V86 = class FakeV86 {
     constructor(options) {
       this.listeners = new Map();
@@ -504,42 +524,64 @@ try {
       return canvas;
     }
   }; `;
-  const fixture = (name, mimeType, bytes) => ({ name, mimeType, buffer: Buffer.from(bytes) });
-  await page.locator('[data-vpc-engine]').setInputFiles(fixture('libv86-test.js', 'text/javascript', fakeV86));
-  await page.locator('[data-vpc-wasm]').setInputFiles(fixture('v86-test.wasm', 'application/wasm', [0, 97, 115, 109]));
-  await page.locator('[data-vpc-bios]').setInputFiles(fixture('seabios.bin', 'application/octet-stream', [1, 2, 3, 4]));
-  await page.locator('[data-vpc-vga-bios]').setInputFiles(fixture('vgabios.bin', 'application/octet-stream', [5, 6, 7, 8]));
-  await page.locator('[data-vpc-boot]').setInputFiles(fixture('guest-disk.img', 'application/octet-stream', [9, 10, 11, 12]));
-  await page.locator('[data-vpc-secondary]').setInputFiles(fixture('guest-disk-secondary.img', 'application/octet-stream', [13, 14, 15, 16]));
-  await page.locator('[data-vpc-memory]').selectOption('64');
-  await page.locator('[data-vpc-start]').click();
-  await page.waitForFunction(() => (document.querySelector('[data-vpc-status]')?.textContent || '').includes('GUEST RUNNING'), null, { timeout: 10000 });
-  const guestFrame = page.locator('[data-vpc-frame-slot] iframe');
+  const v86Fixture = (name, mimeType, bytes) => ({ name, mimeType, buffer: Buffer.from(bytes) });
+  await virtualPcPage.locator('[data-v86-engine]').setInputFiles(
+    v86Fixture('libv86-test.js', 'text/javascript', fakeV86));
+  await virtualPcPage.locator('[data-v86-wasm]').setInputFiles(
+    v86Fixture('v86-test.wasm', 'application/wasm', [0, 97, 115, 109]));
+  await virtualPcPage.locator('[data-v86-bios]').setInputFiles(
+    v86Fixture('seabios.bin', 'application/octet-stream', [1, 2, 3, 4]));
+  await virtualPcPage.locator('[data-v86-vga-bios]').setInputFiles(
+    v86Fixture('vgabios.bin', 'application/octet-stream', [5, 6, 7, 8]));
+  await virtualPcPage.locator('[data-v86-boot]').setInputFiles(
+    v86Fixture('guest-disk.iso', 'application/octet-stream', [9, 10, 11, 12]));
+  await virtualPcPage.locator('[data-v86-memory]').selectOption('64');
+  await virtualPcPage.locator('[data-v86-start]').click();
+  await virtualPcPage.waitForFunction(() =>
+    (document.querySelector('[data-v86-status]')?.textContent || '').includes('GUEST RUNNING'), null, { timeout: 15000 });
+  const guestFrame = virtualPcPage.locator('[data-v86-frame-host] iframe');
   assert.equal(await guestFrame.count(), 1);
   assert.equal(await guestFrame.getAttribute('sandbox'), 'allow-scripts',
     'The guest must keep its opaque origin; allow-same-origin is forbidden.');
   assert.equal(await guestFrame.getAttribute('referrerpolicy'), 'no-referrer');
-  await page.locator('[data-vpc-pause]').click();
-  await page.waitForFunction(() => document.querySelector('[data-vpc-status]')?.textContent === 'GUEST PAUSED');
-  await page.locator('[data-vpc-resume]').click();
-  await page.waitForFunction(() => document.querySelector('[data-vpc-status]')?.textContent === 'GUEST RESUMED');
-  const snapshotDownloadPromise = page.waitForEvent('download');
-  await page.locator('[data-vpc-save]').click();
-  const snapshotDownload = await snapshotDownloadPromise;
-  assert.match(snapshotDownload.suggestedFilename(), /VIRTUAL-PC-STATE.*\.bin$/);
-  const screenshotDownloadPromise = page.waitForEvent('download');
-  await page.locator('[data-vpc-screenshot]').click();
-  const screenshotDownload = await screenshotDownloadPromise;
-  assert.match(screenshotDownload.suggestedFilename(), /VIRTUAL-PC-SCREENSHOT.*\.png$/);
-  await page.locator('[data-vpc-ctrl-alt-del]').click();
-  await page.waitForFunction(() => (document.querySelector('[data-vpc-status]')?.textContent || '').includes('CTRL+ALT+DELETE'));
-  await page.locator('[data-vpc-reset]').click();
-  await page.waitForFunction(() => (document.querySelector('[data-vpc-status]')?.textContent || '').includes('GUEST RESET REQUESTED'));
-  await page.locator('[data-vpc-stop]').click();
-  await page.waitForFunction(() => document.querySelector('[data-vpc-frame-slot]')?.hidden === true);
-  assert.equal(await page.locator('[data-vpc-frame-slot] iframe').count(), 0);
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
-  await page.locator('[data-doors98-action="start"]').click();
+  await virtualPcPage.locator('[data-v86-pause]').click();
+  await virtualPcPage.waitForFunction(() => document.querySelector('[data-v86-status]')?.textContent === 'GUEST PAUSED');
+  await virtualPcPage.locator('[data-v86-resume]').click();
+  await virtualPcPage.waitForFunction(() => document.querySelector('[data-v86-status]')?.textContent === 'GUEST RESUMED');
+  await virtualPcPage.locator('[data-v86-save]').click();
+  await virtualPcPage.waitForFunction(() =>
+    (document.querySelector('[data-v86-status]')?.textContent || '').includes('SHA-256 VERIFIED VM SNAPSHOT SAVED'));
+  await virtualPcPage.locator('[data-v86-screenshot]').click();
+  await virtualPcPage.waitForFunction(() =>
+    (document.querySelector('[data-v86-status]')?.textContent || '').includes('GUEST SCREENSHOT SAVED'));
+  const v86KeyRing = await readRecord(virtualPcPage, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  assert.ok(v86KeyRing?.payload?.files?.some(item => item.name === 'doors98-blank-32mb.img'),
+    'The blank HDD must be stored as an owner-scoped Key Ring asset.');
+  assert.ok(v86KeyRing?.payload?.files?.some(item => item.name.endsWith('.v86state')),
+    'The integrity-checked VM snapshot must be saved in the Key Ring.');
+  assert.ok(v86KeyRing?.payload?.files?.some(item => item.name.endsWith('.png')),
+    'The guest screenshot must be saved in the Key Ring.');
+  const snapshotOption = virtualPcPage.locator('[data-v86-keyring-snapshot] option').filter({ hasText: '.v86state' });
+  const snapshotId = await snapshotOption.getAttribute('value');
+  assert.ok(snapshotId, 'The saved VM snapshot must appear in the Key Ring restore picker.');
+  await virtualPcPage.locator('[data-v86-keyring-snapshot]').selectOption(snapshotId);
+  await virtualPcPage.locator('[data-v86-stop]').click();
+  await virtualPcPage.waitForFunction(() => document.querySelector('[data-v86-screen-shell]')?.hidden === true);
+  await virtualPcPage.locator('[data-v86-restore-key]').click();
+  await virtualPcPage.waitForFunction(() =>
+    (document.querySelector('[data-v86-status]')?.textContent || '').includes('GUEST RUNNING'), null, { timeout: 15000 });
+  await virtualPcPage.locator('[data-v86-ctrl-alt-del]').click();
+  await virtualPcPage.waitForFunction(() =>
+    (document.querySelector('[data-v86-status]')?.textContent || '').includes('CTRL+ALT+DELETE SENT TO THE GUEST KEYBOARD'));
+  await virtualPcPage.locator('[data-v86-reset]').click();
+  await virtualPcPage.waitForFunction(() =>
+    (document.querySelector('[data-v86-status]')?.textContent || '').includes('GUEST RESET REQUESTED'));
+  await virtualPcPage.locator('[data-v86-stop]').click();
+  await virtualPcPage.waitForFunction(() => document.querySelector('[data-v86-screen-shell]')?.hidden === true);
+  assert.equal(await guestFrame.count(), 0);
+  assert.deepEqual(virtualPcPageErrors, [], 'Virtual PC/V86 raised uncaught browser errors.');
+  await virtualPcContext.close();
+
 
   await page.locator('[data-doors98-action="start"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-start-menu]')?.hidden === true);

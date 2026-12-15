@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { File } from 'node:buffer';
+import { webcrypto } from 'node:crypto';
 import { validateExperienceManifest } from '../src/lib/app-host.ts';
 import { validateStorageContract, makeStorageKey } from '../src/lib/storage/model.ts';
 import { CURIOID_LEGACY_DATABASES } from '../src/lib/storage/legacy-readers.ts';
@@ -8,6 +10,11 @@ import { DOORS98_MANIFEST } from '../src/experiences/doors98.ts';
 import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
 import { FIELD_NOTES_MANIFEST } from '../src/experiences/field-notes.ts';
 import doors98ProgramsData from '../src/data/doors98-programs.json' with { type: 'json' };
+import {
+  DOORS98_V86_API_TARGET, DOORS98_V86_LIMITS,
+  validateDoors98V86Selection, createDoors98V86BlankDisk,
+  fingerprintDoors98V86Machine, createDoors98V86Snapshot, readDoors98V86Snapshot,
+} from '../src/experiences/doors98-v86.ts';
 
 validateExperienceManifest(DOORS98_MANIFEST);
 validateExperienceManifest(SANDBOX_MANIFEST);
@@ -77,7 +84,7 @@ assert.match(registry, /workspace=\$\{encodeURIComponent\(experience\.id\)\}/);
 const page = await readFile(resolve('src/pages/apps/doors98/index.astro'), 'utf8');
 const moduleSource = await readFile(resolve('src/experiences/sandbox-workspace.ts'), 'utf8');
 const doors98ModuleSource = await readFile(resolve('src/experiences/doors98.ts'), 'utf8');
-const virtualPcSource = await readFile(resolve('src/experiences/doors98-virtual-pc.ts'), 'utf8');
+const v86Source = await readFile(resolve('src/experiences/doors98-v86.ts'), 'utf8');
 const virtualPcFrameSource = await readFile(resolve('..', 'doors98-v86-frame.html'), 'utf8');
 const doors98BuildSource = await readFile(resolve('scripts/build-doors98.mjs'), 'utf8');
 const assetStoreSource = await readFile(resolve('src/lib/storage/opfs-assets.ts'), 'utf8');
@@ -86,6 +93,37 @@ const downloadsRoomSource = await readFile(resolve('src/experiences/doors98-down
 const legacyMigrationSource = await readFile(resolve('src/experiences/doors98-legacy-migration.ts'), 'utf8');
 const legacyReadersSource = await readFile(resolve('src/lib/storage/legacy-readers.ts'), 'utf8');
 const keyRingBackupSource = await readFile(resolve('src/experiences/doors98-keyring-backup.ts'), 'utf8');
+
+assert.equal(DOORS98_V86_API_TARGET, '0.5.476');
+assert.equal(DOORS98_V86_LIMITS.state, 512 * 1024 * 1024);
+const v86TestSelection = {
+  engine: new File([new Uint8Array([0x56, 0x38, 0x36])], 'libv86.js', { type: 'text/javascript' }),
+  wasm: new File([new Uint8Array([0, 97, 115, 109])], 'v86.wasm', { type: 'application/wasm' }),
+  bios: new File([new Uint8Array([1, 2, 3, 4])], 'seabios.bin'),
+  vgaBios: new File([new Uint8Array([5, 6, 7, 8])], 'vgabios.bin'),
+  boot: new File([new Uint8Array([9, 10, 11, 12])], 'guest.iso'),
+  secondary: null,
+  extra: null,
+};
+const v86TestSettings = { bootType: 'cdrom', extraType: 'none', memoryMiB: 64 };
+const v86Policy = validateDoors98V86Selection(v86TestSelection, v86TestSettings);
+assert.equal(v86Policy.network, 'disabled');
+assert.equal(v86Policy.totalBytes, 15);
+const v86Machine = await fingerprintDoors98V86Machine(v86TestSelection, v86TestSettings, webcrypto.subtle);
+const v86State = new Uint8Array([0x56, 0x38, 0x36]).buffer;
+const v86Snapshot = await createDoors98V86Snapshot(v86State, v86Machine, webcrypto.subtle);
+const v86SnapshotBytes = await v86Snapshot.arrayBuffer();
+const restoredV86State = await readDoors98V86Snapshot(v86SnapshotBytes, v86Machine, webcrypto.subtle);
+assert.deepEqual([...new Uint8Array(restoredV86State)], [0x56, 0x38, 0x36]);
+const corruptV86Snapshot = v86SnapshotBytes.slice(0);
+new Uint8Array(corruptV86Snapshot)[corruptV86Snapshot.byteLength - 1] ^= 0xff;
+await assert.rejects(() => readDoors98V86Snapshot(corruptV86Snapshot, v86Machine, webcrypto.subtle), /state hash does not match/i);
+const differentV86Machine = await fingerprintDoors98V86Machine(
+  v86TestSelection, { ...v86TestSettings, memoryMiB: 128 }, webcrypto.subtle,
+);
+await assert.rejects(() => readDoors98V86Snapshot(v86SnapshotBytes, differentV86Machine, webcrypto.subtle), /different engine/i);
+assert.equal(createDoors98V86BlankDisk(32).size, 32 * 1024 * 1024);
+assert.throws(() => createDoors98V86BlankDisk(48), /blank disk size/i);
 assert.match(doors98ModuleSource, /new OpfsBinaryAssetStore\(\)/);
 assert.match(doors98ModuleSource, /KEY_RING_RECORD_ID = 'key-ring'/);
 assert.match(doors98ModuleSource, /MAX_CDRIVE_BYTES = 512 \* 1024 \* 1024/);
@@ -229,29 +267,40 @@ assert.match(page, /data-native-program-view="calendar"/);
 assert.match(page, /data-native-program-view="timer-desk"/);
 assert.match(page, /data-native-program-view="notes"/);
 assert.match(page, /data-native-program-view="virtual-pc"/);
-assert.match(page, /data-vpc-engine/);
-assert.match(page, /data-vpc-wasm/);
-assert.match(page, /data-vpc-boot/);
-assert.match(virtualPcSource, /setAttribute\('sandbox', 'allow-scripts'\)/);
-assert.match(page, /no network adapter/);
-assert.match(doors98ModuleSource, /createDoors98VirtualPc/);
-assert.match(doors98ModuleSource, /virtualPc\.pause\(\)/);
-assert.match(doors98ModuleSource, /virtualPc\.resume\(\)/);
-assert.match(doors98ModuleSource, /virtualPc\.dispose\(\)/);
-assert.match(virtualPcSource, /V86_LIMITS/);
-assert.match(virtualPcSource, /V86_LIMITS\.workingSet/);
-assert.match(virtualPcSource, /event\.origin !== 'null'/);
-assert.match(virtualPcSource, /event\.source !== iframe\.contentWindow/);
-assert.match(virtualPcSource, /event\.ports\.length !== 1/);
-assert.match(virtualPcSource, /setAttribute\('sandbox', 'allow-scripts'\)/);
-assert.match(virtualPcSource, /postMessage\(payload, transfer\)/);
-assert.match(virtualPcSource, /event\.ports\[0\]/);
+assert.match(page, /data-v86-engine/);
+assert.match(page, /data-v86-wasm/);
+assert.match(page, /data-v86-boot/);
+assert.match(page, /data-v86-blank-disk-size/);
+assert.match(page, /data-v86-keyring-snapshot/);
+assert.match(page, /opaque-origin sandbox/);
+assert.match(doors98ModuleSource, /createDoors98V86Room/);
+assert.match(doors98ModuleSource, /v86Room\.pause\(\)/);
+assert.match(doors98ModuleSource, /v86Room\.resume\(\)/);
+assert.match(doors98ModuleSource, /v86Room\.dispose\(\)/);
+assert.match(v86Source, /DOORS98_V86_LIMITS/);
+assert.match(v86Source, /DOORS98_V86_LIMITS\.workingSet/);
+assert.match(v86Source, /event\.origin !== 'null'/);
+assert.match(v86Source, /event\.source !== frame\.contentWindow/);
+assert.match(v86Source, /event\.ports\?\.length !== 1/);
+assert.match(v86Source, /setAttribute\('sandbox', 'allow-scripts'\)/);
+assert.match(v86Source, /postMessage\(startMessage, transfer\)/);
+assert.match(v86Source, /event\.ports\[0\]/);
+assert.match(v86Source, /createDoors98V86BlankDisk/);
+assert.match(v86Source, /fingerprintDoors98V86Machine/);
+assert.match(v86Source, /createDoors98V86Snapshot/);
+assert.match(v86Source, /readDoors98V86Snapshot/);
+assert.match(v86Source, /preloadedBuffers/);
+assert.match(v86Source, /onRestoreKeyClick/);
+assert.match(v86Source, /onCreateDiskClick/);
 assert.match(virtualPcFrameSource, /EXPECTED_PARENT_ORIGIN/);
 assert.match(virtualPcFrameSource, /TOKEN_PATTERN/);
 assert.match(virtualPcFrameSource, /No network device/);
 assert.match(virtualPcFrameSource, /curioid-v86-ready/);
 assert.match(doors98BuildSource, /copyFile/);
 assert.match(doors98BuildSource, /doors98-v86-frame\.html/);
+assert.match(page, /data-v86-restore-key/);
+assert.match(v86Source, /restoreKey\.removeEventListener\('click', onRestoreKeyClick\)/);
+assert.match(v86Source, /createDisk\.removeEventListener\('click', onCreateDiskClick\)/);
 assert.match(page, /data-native-calc-key/);
 assert.match(page, /data-native-timer-action/);
 assert.match(page, /data-native-notes-action="save"/);
