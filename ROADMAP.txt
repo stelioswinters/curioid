@@ -84,8 +84,8 @@ REMAINING WORK — DO THESE IN ORDER
            also exposed as the native file-manager catalogue entry and launch
            path. KEY RETURN opens the Returned folder; C: SYSTEM MEMORY,
            BACKUP CENTRE and DISK MANAGER focus the existing storage, backup
-           and cleanup controls. Seventeen of 186 programs have native launch
-           paths; 169 remain explicitly pending until their behavior exists.
+           and cleanup controls. Eighteen of 186 programs have native launch
+           paths; 168 remain explicitly pending until their behavior exists.
        [ ] Verify the expanded native utility suite, Session Monitor and Paint
            on the exact candidate head through focused checks and both full
            GitHub workflows before marking these batches accepted.
