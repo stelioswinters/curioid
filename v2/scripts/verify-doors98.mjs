@@ -83,6 +83,8 @@ const downloadsRoomSource = await readFile(resolve('src/experiences/doors98-down
 const legacyMigrationSource = await readFile(resolve('src/experiences/doors98-legacy-migration.ts'), 'utf8');
 const legacyReadersSource = await readFile(resolve('src/lib/storage/legacy-readers.ts'), 'utf8');
 const keyRingBackupSource = await readFile(resolve('src/experiences/doors98-keyring-backup.ts'), 'utf8');
+const v86Source = await readFile(resolve('src/experiences/doors98-v86.ts'), 'utf8');
+const v86FrameSource = await readFile(resolve('public/doors98-v86-frame.html'), 'utf8');
 assert.match(doors98ModuleSource, /new OpfsBinaryAssetStore\(\)/);
 assert.match(doors98ModuleSource, /KEY_RING_RECORD_ID = 'key-ring'/);
 assert.match(doors98ModuleSource, /MAX_CDRIVE_BYTES = 512 \* 1024 \* 1024/);
@@ -134,6 +136,28 @@ assert.match(page, /data-doors98-downloads-panel/);
 assert.match(page, /data-downloads-connect/);
 assert.match(page, /data-downloads-list/);
 assert.match(page, /data-downloads-preview/);
+assert.match(doors98ModuleSource, /createDoors98V86Room/);
+assert.match(v86Source, /DOORS98_V86_API_TARGET = '0\.5\.476'/);
+assert.match(v86Source, /engine: 32 \* 1024 \* 1024/);
+assert.match(v86Source, /wasm: 64 \* 1024 \* 1024/);
+assert.match(v86Source, /workingSet: 2048 \* 1024 \* 1024/);
+assert.match(v86Source, /validateDoors98V86Selection/);
+assert.match(v86Source, /fingerprintDoors98V86Machine/);
+assert.match(v86Source, /readDoors98V86Snapshot/);
+assert.match(v86Source, /createDoors98V86Snapshot/);
+assert.match(v86Source, /event\.origin !== 'null'/);
+assert.match(v86Source, /event\.source !== frame\.contentWindow/);
+assert.match(v86Source, /frame\.setAttribute\('sandbox', 'allow-scripts'\)/);
+assert.doesNotMatch(v86Source, /allow-same-origin|allow-top-navigation|allow-popups/);
+assert.match(v86Source, /network: 'disabled'/);
+assert.match(v86FrameSource, /No network device, 9p filesystem, proxy or host file bridge/);
+assert.match(v86FrameSource, /connect-src blob:/);
+assert.match(v86FrameSource, /establishPrivateChannel/);
+assert.match(page, /data-doors98-v86-panel/);
+assert.match(page, /data-v86-engine/);
+assert.match(page, /data-v86-restore/);
+assert.match(page, /data-v86-save/);
+assert.match(page, /data-v86-blank-disk-size/);
 assert.match(doors98ModuleSource, /data-doors98-key-action/);
 assert.match(page, /data-doors98-keyring-panel/);
 assert.match(page, /data-doors98-key-import/);
@@ -179,8 +203,8 @@ const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
 for (const program of doors98ProgramsData.programs) {
   assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
   assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
-  if (program.id === 'downloads-room') {
-    assert.equal(program.migrationStatus, 'native-2.1', 'Downloads Room must have a native 2.1 route.');
+  if (program.id === 'downloads-room' || program.id === 'virtual-pc') {
+    assert.equal(program.migrationStatus, 'native-2.1', program.id + ' must have a native 2.1 route.');
   } else {
     assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
   }
