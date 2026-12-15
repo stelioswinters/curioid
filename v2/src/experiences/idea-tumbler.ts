@@ -255,10 +255,11 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
         if (seeds.length) {
           migrationPlan = createIdeaTumblerMigrationPlan(storage);
           migrationPreview = await previewOwnerMigration(migrationPlan, legacyIdeaSnapshot(legacy));
-          if (migrationPreview.destinationSnapshot) {
+          const concurrentRecord = migrationPreview.destinationSnapshot;
+          if (concurrentRecord) {
             try {
-              const concurrent = validateIdeaCollection(migrationPreview.destinationSnapshot.payload);
-              record = migrationPreview.destinationSnapshot;
+              const concurrent = validateIdeaCollection(concurrentRecord.payload);
+              record = concurrentRecord;
               collection = concurrent;
               migrationPlan = null;
               migrationPreview = null;
@@ -266,7 +267,7 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
             } catch (error) {
               recoverySource = 'idea-tumbler/saved-seeds';
               setReadOnly('A collection created in another tab is invalid. Its contents were preserved and no migration was attempted: ' + safeError(error),
-                JSON.stringify(migrationPreview.destinationSnapshot.payload));
+                JSON.stringify(concurrentRecord.payload));
             }
             return;
           }
