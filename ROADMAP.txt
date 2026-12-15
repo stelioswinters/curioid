@@ -73,6 +73,11 @@ REMAINING WORK — DO THESE IN ORDER
            completed program-function parity.
        [ ] Implement and accept each retained program's native 2.1 behavior
            and launch path, preserving its original data owner and fallback.
+       [x] Add the ten built-in Room doors and atomic, owner-scoped Personal
+           Rooms (up to 40); malformed or conflicting room records stay
+           preserved and read-only.
+       [ ] Port Key Ring, C: System Memory, Key Return and file/blob handling
+           with backup, recovery and original-owner preservation.
    [ ] DUO: cover remaining historical/non-eligible game snapshot and
        action-log formats where the source contract supports them. Keep
        physical two-device/adverse-network testing as a separate human gate.

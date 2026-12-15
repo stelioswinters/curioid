@@ -35,13 +35,13 @@ const programRooms = doors98Programs.rooms;
 
     <section class="d98-desktop" aria-label="Doors98 desktop workspace">
       <div class="d98-desktop-grain" aria-hidden="true"></div>
-      <div class="d98-desktop-heading">
+      <div class="d98-desktop-heading" data-doors98-home-panel>
         <p>GOOD AFTERNOON, GUEST 001.</p>
         <h1>The desktop is where you left it.</h1>
         <span>ONE DESKTOP / MANY ROOMS / YOUR BROWSER</span>
       </div>
 
-      <div class="d98-shortcuts" aria-label="Desktop shortcuts">
+      <div class="d98-shortcuts" data-doors98-home-panel aria-label="Desktop shortcuts">
         <button type="button" class="d98-shortcut d98-shortcut-sandbox" data-doors98-action="sandbox">
           <span class="d98-shortcut-icon">▣</span>
           <strong>Sandbox</strong>
@@ -58,6 +58,39 @@ const programRooms = doors98Programs.rooms;
           <small>DISCOVERY HOME</small>
         </a>
       </div>
+
+      <div class="d98-room-shortcuts" data-doors98-home-panel aria-label="Doors98 rooms">
+        {programRooms.map((room) => (
+          <button type="button" class="d98-room-shortcut" data-doors98-action="open-room" data-room-id={room.id}>
+            <span aria-hidden="true">{room.icon}</span>
+            <strong>{room.title}</strong>
+            <small>{room.code}</small>
+          </button>
+        ))}
+      </div>
+
+      <section class="d98-personal-rooms" data-doors98-home-panel aria-label="Personal Rooms">
+        <header><div><p>LOCAL DESKTOP / YOUR OWN PLACES</p><h2>Personal Rooms</h2><span>Make up to 40 extra Rooms. Their directory is saved under this desktop's own storage owner.</span></div></header>
+        <form data-doors98-personal-room-form>
+          <label for="doors98-personal-room-name">ROOM NAME</label>
+          <input id="doors98-personal-room-name" type="text" data-doors98-personal-room-name maxlength="40" required autocomplete="off" placeholder="A room of your own" />
+          <button type="submit">Create Room</button>
+        </form>
+        <p data-doors98-personal-room-status role="status" aria-live="polite">No personal Rooms have been created.</p>
+        <div class="d98-personal-room-list" data-doors98-personal-room-list></div>
+      </section>
+
+      <section class="d98-room-view" data-doors98-room-view hidden aria-label="Open Doors98 Room">
+        <button type="button" class="d98-room-back" data-doors98-action="room-home">← DESKTOP</button>
+        <p data-doors98-room-code>ROOM / 00</p>
+        <h2 data-doors98-room-title>Room</h2>
+        <p data-doors98-room-description></p>
+        <strong data-doors98-room-program-count>0 PROGRAMS</strong>
+        <div>
+          <button type="button" data-doors98-action="room-programs">Browse programs in this Room</button>
+          <button type="button" data-doors98-action="room-home">Return to desktop</button>
+        </div>
+      </section>
 
       <section class="d98-start-menu" data-doors98-start-menu hidden aria-label="Doors98 Start menu">
         <header><span>MINITENDER</span><strong>Doors98</strong></header>
@@ -241,6 +274,31 @@ const programRooms = doors98Programs.rooms;
     .d98-shortcut-icon{font-size:26px;color:#dcff84}
     .d98-shortcut strong{font-size:13px}
     .d98-shortcut small{font-size:8px;letter-spacing:.1em;color:#bed0c4}
+    .d98-room-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;max-width:940px;margin-top:12px}
+    .d98-room-shortcut{display:grid;justify-items:start;gap:5px;min-height:84px;padding:10px;border:1px solid #ffffff3a;border-radius:7px;background:#0d2525a1;color:#f5f7e9;text-align:left;cursor:pointer}
+    .d98-room-shortcut>span{font-size:19px;color:#dcff84}.d98-room-shortcut strong{font:800 9px ui-monospace,monospace;letter-spacing:.08em}.d98-room-shortcut small{font:700 7px ui-monospace,monospace;color:#c1d1c5;letter-spacing:.08em}
+    .d98-room-shortcut:hover,.d98-room-shortcut:focus-visible{border-color:#d8ff77;outline:2px solid #d8ff77;outline-offset:2px;background:#0b2424e8}
+    .d98-personal-rooms{max-width:940px;margin-top:14px;padding:12px;border:1px solid #ffffff3a;border-radius:7px;background:#0d25258c;color:#f5f7e9}
+    .d98-personal-rooms header p{margin:0 0 4px;color:#d8ff77;font:800 8px ui-monospace,monospace;letter-spacing:.12em}
+    .d98-personal-rooms h2{margin:0;font-size:16px;letter-spacing:-.03em}.d98-personal-rooms header span{display:block;margin-top:4px;color:#c3d2c7;font-size:9px;line-height:1.45}
+    .d98-personal-rooms form{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .d98-personal-rooms form label{display:grid;gap:4px;font:800 8px ui-monospace,monospace;letter-spacing:.1em;color:#d2dfd3}
+    .d98-personal-rooms form input{width:min(270px,58vw);box-sizing:border-box;padding:8px;border:1px solid #819588;border-radius:4px;background:#f7f8ed;color:#263c31;font:11px system-ui}
+    .d98-personal-rooms form button,.d98-room-view button{padding:9px 11px;border:1px solid #d9e3d6;border-radius:4px;background:#e4eadc;color:#294032;font:800 9px ui-monospace,monospace;cursor:pointer}
+    .d98-personal-rooms form button:disabled{opacity:.5;cursor:not-allowed}
+    .d98-personal-room-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+    .d98-personal-room-list:empty{display:none}
+    .d98-personal-room-list button{display:grid;gap:3px;padding:8px 11px;border:1px solid #ffffff45;border-radius:5px;background:#153b36;color:#f3f5e9;text-align:left;cursor:pointer}
+    .d98-personal-room-list button strong{font-size:10px}.d98-personal-room-list button small{font:700 7px ui-monospace,monospace;color:#d5e0d1;letter-spacing:.1em}
+    .d98-personal-room-status{margin:8px 0 0;color:#c9d6cb;font-size:9px}.d98-personal-room-status[data-tone="bad"]{color:#ffd0c5}
+    .d98-room-view{position:relative;z-index:2;max-width:780px;min-height:250px;padding:clamp(20px,4vw,36px);border:1px solid #ffffff60;border-radius:8px;background:#102e2be8;color:#f4f6e8;box-shadow:0 14px 40px #06181777}
+    .d98-room-view[hidden],[data-doors98-home-panel][hidden]{display:none!important}
+    .d98-room-view>p:first-of-type{margin:24px 0 5px;color:#d8ff77;font:800 9px ui-monospace,monospace;letter-spacing:.14em}
+    .d98-room-view h2{margin:0;font-size:clamp(28px,5vw,46px);letter-spacing:-.06em}
+    .d98-room-view>p:not(:first-of-type){max-width:52ch;color:#cfddd0;font-size:13px;line-height:1.6}
+    .d98-room-view>strong{display:block;margin:18px 0;color:#d8ff77;font:800 10px ui-monospace,monospace;letter-spacing:.1em}
+    .d98-room-view>div{display:flex;flex-wrap:wrap;gap:8px}
+    .d98-room-back{border-color:#d8ff77!important;background:#d8ff77!important}
     .d98-desktop-bottom{position:absolute;left:clamp(22px,4vw,48px);right:clamp(22px,4vw,48px);bottom:20px;display:flex;justify-content:space-between;gap:12px;color:#c2d3c7;font-size:9px;letter-spacing:.13em}
     .d98-start-menu{position:absolute;z-index:20;left:clamp(22px,4vw,48px);bottom:62px;width:min(340px,calc(100% - 44px));padding:16px;background:#e6e8d9;color:#23372f;border:2px solid #f7f5e9;box-shadow:8px 8px 0 #10242288}
     .d98-start-menu[hidden],.d98-window[hidden],.d98-restore-button[hidden]{display:none}

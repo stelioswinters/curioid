@@ -17,6 +17,12 @@ assert.equal(DOORS98_MANIFEST.id, 'dead-interface');
 assert.deepEqual(DOORS98_MANIFEST.nestedModeIds, ['sandbox-os']);
 assert.equal(DOORS98_MANIFEST.storage.owner, 'dead-interface');
 assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
+assert.match(verify, /parsePersonalRoomsState/);
+assert.match(verify, /compareAndPut\(/);
+assert.match(verify, /PERSONAL_ROOMS_RECORD_ID/);
+assert.match(verify, /data-doors98-room-view/);
+assert.match(verify, /data-doors98-personal-room-form/);
+assert.equal(doors98ProgramsData.programs.length, 186);
 
 assert.equal(SANDBOX_MANIFEST.id, 'sandbox-os');
 assert.equal(SANDBOX_MANIFEST.parentId, DOORS98_MANIFEST.id);
