@@ -430,11 +430,18 @@ try {
   assert.equal(await page.locator('[data-legacy-list]').textContent().then(text => text?.includes('system-default.txt')), false,
     'System defaults must not be copied from legacy C:.');
   await page.locator('[data-legacy-select-all]').check();
-  await page.waitForFunction(() => {
-    const selected = document.querySelectorAll('[data-legacy-list] input[data-legacy-key]:checked').length;
-    const importButton = document.querySelector('[data-legacy-import]');
-    return selected === 2 && importButton instanceof HTMLButtonElement && importButton.disabled === false;
-  }, null, { timeout: 5000 });
+  const legacySelectionState = await page.evaluate(() => ({
+    selectAllChecked: document.querySelector('[data-legacy-select-all]')?.checked ?? false,
+    rowSelections: Array.from(document.querySelectorAll('[data-legacy-list] input[data-legacy-key]'))
+      .map(input => input.checked),
+    importDisabled: document.querySelector('[data-legacy-import]')?.disabled ?? null,
+  }));
+  assert.equal(legacySelectionState.selectAllChecked, true,
+    'The legacy select-all control did not retain its checked state: ' + JSON.stringify(legacySelectionState));
+  assert.deepEqual(legacySelectionState.rowSelections, [true, true],
+    'Select-all did not select both eligible legacy Keys: ' + JSON.stringify(legacySelectionState));
+  assert.equal(legacySelectionState.importDisabled, false,
+    'The import button did not enable after selecting eligible legacy Keys: ' + JSON.stringify(legacySelectionState));
   await page.locator('[data-legacy-import]').click();
   await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('RECONCILED 2 SELECTED LEGACY KEY'));
   const migratedKeyRing = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
