@@ -57,12 +57,18 @@ so these links verify the parent baseline, not a later commit.
 
 ## Remaining acceptance
 
-- Known recording edge case: Chromium MediaRecorder WebM output can lack
-  duration metadata. Re-import may therefore use the editor's 10-second
-  fallback. Add a bounded duration-recovery/metadata-repair path and a
-  regression fixture before calling recorded-media parity complete.
+- Implemented 15 December 2026: Espen-generated screen recordings use
+  measured capture elapsed time and video exports use the exact timeline
+  duration. A bounded EBML update adds or replaces Info/Duration, preserves
+  finite Segment sizes and the 8-byte unknown-size Segment marker, and leaves
+  media payload bytes unchanged. Chromium fixtures cover finite and unknown
+  Segment layouts. The matching loader SHA-384 pin is updated.
+- Full exact-head workflow/browser acceptance is still required for this
+  change. External third-party WebM files that arrive without duration
+  metadata still follow the conservative import fallback and need a separate
+  user-safe duration/recovery workflow.
 - Complete editor feature/export parity against the protected original source.
-- Test screen and webcam permission, capture, codec support and export on
+- Test screen and webcam permissions, capture, codec support and export on
   physical supported browsers/devices.
 - Document unsupported device/browser combinations instead of silently
   treating them as passed.
