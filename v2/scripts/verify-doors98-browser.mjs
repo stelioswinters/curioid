@@ -182,6 +182,10 @@ try {
 
   await page.locator('[data-doors98-action="close"]').click();
   await page.waitForFunction(() => document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive !== 'true');
+  // Leave the optional Field Notes install URL so a later reload does not
+  // intentionally reopen its hosted Sandbox workspace.
+  await page.goto(baseUrl + 'apps/doors98/', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => (document.querySelector('[data-doors98-status]')?.textContent || '').includes('DESKTOP READY'));
   await page.locator('[data-doors98-action="start"]').click();
   assert.equal(await page.locator('[data-doors98-start-menu]').isVisible(), true);
   const programRows = page.locator('[data-doors98-program]');
@@ -209,8 +213,6 @@ try {
   assert.equal(await page.locator('[data-doors98-program]:visible').count(), 186);
   await page.locator('[data-doors98-action="start"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-start-menu]')?.hidden === true);
-  await page.locator('[data-doors98-action="close"]').click();
-  await page.waitForFunction(() => document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive !== 'true');
   await page.locator('[data-doors98-personal-room-name]').fill('Recovery Room');
   await page.locator('[data-doors98-personal-room-form] button[type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-personal-room-list]')?.textContent?.includes('Recovery Room'));
