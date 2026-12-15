@@ -243,14 +243,18 @@ const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
 for (const program of doors98ProgramsData.programs) {
   assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
   assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
-  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint']);
+  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint', 'sticky-notes']);
   if (nativeProgramIds.has(program.id)) {
     assert.equal(program.migrationStatus, 'native-2.1', `${program.id} must have an implemented native 2.1 launch path.`);
   } else {
     assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
   }
 }
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 20);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 21);
+assert.equal(doors98ProgramsData.programs.find(item => item.id === 'sticky-notes')?.migrationStatus, 'native-2.1');
+assert.match(doors98ModuleSource, /loadNativeStickyNote/);
+assert.match(doors98ModuleSource, /saveNativeStickyNote/);
+assert.match(doors98ModuleSource, /STICKY_NOTE_FORMAT/);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'address')?.migrationStatus, 'native-2.1');
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'universal-file-desk')?.migrationStatus, 'native-2.1');
 assert.match(doors98ModuleSource, /classifyNativeUfd/);
