@@ -900,6 +900,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let timerDeadline = 0;
       let timerPaused = false;
       let notesDirty = false;
+      let notesLoading = false;
       let calcCurrent = '0';
       let calcAccumulator: number | null = null;
       let calcOperator: string | null = null;
@@ -1264,23 +1265,36 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         nativeNotesStatus.dataset.tone = tone;
       };
       const loadNativeNotes = async () => {
-        const stored = await desktopStorage.get('native-notes');
-        if (stored === null || stored === undefined) {
-          nativeNotesText.value = '';
+        if (notesLoading) return;
+        notesLoading = true;
+        nativeNotesText.disabled = true;
+        nativeNotesText.setAttribute('aria-busy', 'true');
+        setNativeNotesStatus('Loading saved notes…');
+        try {
+          const stored = await desktopStorage.get('native-notes');
+          if (stored === null || stored === undefined) {
+            nativeNotesText.value = '';
+            notesDirty = false;
+            setNativeNotesStatus('No saved notes yet.');
+            return;
+          }
+          const storedRecord = stored as Record<string, unknown>;
+          const storedText = storedRecord.text;
+          if (!stored || typeof stored !== 'object' || Array.isArray(stored) ||
+              typeof storedText !== 'string' || storedText.length > 12000) {
+            setNativeNotesStatus('Saved note record is malformed. It was preserved without changes.', 'bad');
+            return;
+          }
+          nativeNotesText.value = storedText;
           notesDirty = false;
-          setNativeNotesStatus('No saved notes yet.');
-          return;
+          setNativeNotesStatus('Saved notes loaded.', 'good');
+        } catch (error) {
+          setNativeNotesStatus('NOTES LOAD FAILED / ' + String(error).slice(0, 120), 'bad');
+        } finally {
+          notesLoading = false;
+          nativeNotesText.disabled = false;
+          nativeNotesText.removeAttribute('aria-busy');
         }
-        const storedRecord = stored as Record<string, unknown>;
-        const storedText = storedRecord.text;
-        if (!stored || typeof stored !== 'object' || Array.isArray(stored) ||
-            typeof storedText !== 'string' || storedText.length > 12000) {
-          setNativeNotesStatus('Saved note record is malformed. It was preserved without changes.', 'bad');
-          return;
-        }
-        nativeNotesText.value = storedText;
-        notesDirty = false;
-        setNativeNotesStatus('Saved notes loaded.', 'good');
       };
       const saveNativeNotes = async () => {
         if (!notesDirty) return;
@@ -1297,6 +1311,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         }
       };
       const onNativeNotesInput = () => {
+        if (notesLoading || nativeNotesText.disabled) return;
         notesDirty = true;
         setNativeNotesStatus('Unsaved changes.');
       };

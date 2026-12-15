@@ -455,6 +455,8 @@ try {
   await page.locator('[data-doors98-action="start"]').click();
 
   await page.locator('[data-doors98-program][data-program-id="notes"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => ['No saved notes yet.', 'Saved notes loaded.'].includes(document.querySelector('[data-native-notes-status]')?.textContent || ''));
+  assert.equal(await page.locator('[data-native-notes-text]').isEnabled(), true);
   await page.locator('[data-native-notes-text]').fill('CURIOID native Notes recovery check.');
   await page.locator('[data-native-notes-action="save"]').click();
   await page.waitForFunction(() => document.querySelector('[data-native-notes-status]')?.textContent === 'NOTES SAVED LOCALLY.');
@@ -464,6 +466,7 @@ try {
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
   await page.locator('[data-doors98-action="start"]').click();
   await page.locator('[data-doors98-program][data-program-id="notes"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-notes-status]')?.textContent === 'Saved notes loaded.');
   assert.equal(await page.locator('[data-native-notes-text]').inputValue(), 'CURIOID native Notes recovery check.',
     'Saved Notes must survive closing and reopening the native program.');
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
