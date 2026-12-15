@@ -469,6 +469,43 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           </div>
           <p class="d98-native-help">Plain text only. Notes are stored locally under the Doors98 storage owner.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="address" hidden aria-label="Address Book">
+          <div class="d98-address-layout">
+            <section class="d98-address-directory" aria-label="Saved contacts">
+              <label class="d98-address-label">SEARCH CONTACTS
+                <input type="search" data-native-address-search maxlength="120" placeholder="Name, company, email or phone" autocomplete="off" />
+              </label>
+              <p class="d98-address-count" data-native-address-count>0 shown / 0 saved</p>
+              <div class="d98-address-list" data-native-address-list role="list" aria-label="Contacts">
+                <p class="d98-address-empty">No contacts saved yet.</p>
+              </div>
+            </section>
+            <form class="d98-address-form" data-native-address-form>
+              <label class="d98-address-label">NAME *
+                <input type="text" data-native-address-name maxlength="120" required autocomplete="name" />
+              </label>
+              <label class="d98-address-label">EMAIL
+                <input type="email" data-native-address-email maxlength="254" autocomplete="email" />
+              </label>
+              <label class="d98-address-label">PHONE
+                <input type="tel" data-native-address-phone maxlength="60" autocomplete="tel" />
+              </label>
+              <label class="d98-address-label">COMPANY / ORGANISATION
+                <input type="text" data-native-address-company maxlength="120" autocomplete="organization" />
+              </label>
+              <label class="d98-address-label">NOTES
+                <textarea data-native-address-notes maxlength="1600" rows="4" placeholder="Optional details…"></textarea>
+              </label>
+              <div class="d98-address-actions">
+                <button type="submit" data-native-address-save>SAVE CONTACT</button>
+                <button type="button" data-native-address-action="new" data-native-address-new>NEW CONTACT</button>
+                <button type="button" data-native-address-action="delete" data-native-address-delete disabled>DELETE CONTACT</button>
+              </div>
+              <p class="d98-native-status" data-native-address-status role="status" aria-live="polite">Contacts stay in this browser.</p>
+            </form>
+          </div>
+          <p class="d98-native-help">Local address book with search, edit and delete. Data is stored under the Doors98 owner in this browser only. No account, contact permission, upload or sync is used.</p>
+        </section>
       </section>
 
       <section class="d98-window" data-doors98-window hidden aria-label="Sandbox application window">
@@ -865,6 +902,22 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-clock-display,.d98-timer-display{display:block;padding:28px 8px;text-align:center;color:#e3ffad;font:500 clamp(38px,9vw,66px)/1 ui-monospace,monospace;letter-spacing:-.06em}.d98-clock-date{text-align:center;color:#eff4e8;font-size:16px}
     .d98-timer-input,.d98-notes-label{display:grid;gap:8px;color:#b9c9b9;font-size:10px;font-weight:900;letter-spacing:.1em}.d98-timer-input input,.d98-notes-label textarea{box-sizing:border-box;width:100%;border:1px solid #5b7765;border-radius:6px;background:#0b1410;color:#f2f4e7;padding:12px;font:14px ui-monospace,monospace}.d98-timer-input input{max-width:220px}.d98-timer-actions,.d98-notes-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.d98-native-status,.d98-notes-actions span{color:#d8ff77;font-size:12px}.d98-notes-label textarea{min-height:220px;resize:vertical;line-height:1.55;letter-spacing:normal}.d98-native-help{color:#a7b9aa;font-size:11px;line-height:1.6}
     .d98-paint-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+    .d98-address-layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:14px;align-items:start}
+    .d98-address-directory,.d98-address-form{display:grid;gap:9px;min-width:0}
+    .d98-address-label{display:grid;gap:6px;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.1em}
+    .d98-address-label input,.d98-address-label textarea{box-sizing:border-box;width:100%;min-width:0;border:1px solid #5b7765;border-radius:6px;background:#0b1410;color:#f2f4e7;padding:10px;font:13px system-ui;letter-spacing:normal}
+    .d98-address-label textarea{resize:vertical;min-height:80px}
+    .d98-address-count{margin:0;color:#a7b9aa;font:10px ui-monospace,monospace}
+    .d98-address-list{display:grid;gap:6px;max-height:390px;overflow:auto}
+    .d98-address-contact{display:grid;gap:4px;width:100%;min-width:0;padding:10px;text-align:left;border:1px solid #405b4d;border-radius:6px;background:#172820;color:#f2f4e7;cursor:pointer}
+    .d98-address-contact[aria-pressed="true"]{border-color:#d8ff77;background:#24372a}
+    .d98-address-contact strong,.d98-address-contact small{overflow-wrap:anywhere}
+    .d98-address-contact small,.d98-address-empty{color:#a7b9aa;font-size:10px}
+    .d98-address-actions{display:flex;flex-wrap:wrap;gap:7px}
+    .d98-address-actions button{border:1px solid #657c6e;border-radius:5px;background:#1a2c25;color:#eff5e9;padding:9px 10px;font:800 9px system-ui;cursor:pointer}
+    .d98-address-actions button:disabled{opacity:.42;cursor:not-allowed}
+    .d98-address-actions button[type="submit"]{background:#d8ff77;color:#152219;border-color:#d8ff77}
+    @media(max-width:620px){.d98-address-layout{grid-template-columns:1fr}.d98-address-list{max-height:190px}.d98-address-actions button{flex:1 1 30%}}
     .d98-paint-tools label{display:flex;align-items:center;gap:8px;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.1em}
     .d98-paint-tools input[type="color"]{width:42px;height:34px;padding:2px;border:1px solid #5b7765;border-radius:5px;background:#0b1410}
     .d98-paint-tools input[type="range"]{width:min(180px,32vw);accent-color:#d8ff77}

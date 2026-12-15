@@ -28,8 +28,8 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 18);
-assert.equal(pendingDoors98ProgramCount, 168);
+assert.equal(nativeDoors98ProgramCount, 19);
+assert.equal(pendingDoors98ProgramCount, 167);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
 
@@ -250,7 +250,7 @@ for (const program of doors98ProgramsData.programs) {
     assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
   }
 }
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 18);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 19);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'virtual-pc')?.room, 'service');
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'downloads-room')?.room, 'records');
 assert.equal(doors98ProgramsData.source.commit, '4fb229efa31144272f51c03135b5de3475507421');
@@ -346,6 +346,14 @@ assert.match(doors98ModuleSource, /runJsonAction/);
 assert.match(doors98ModuleSource, /JSON\.parse\(nativeJsonInput\.value\)/);
 assert.match(doors98ModuleSource, /const calculate = \(left: number, right: number, operator: string\)/);
 assert.match(doors98ModuleSource, /native-notes/);
+assert.match(doors98ModuleSource, /parseNativeAddressBook/);
+assert.match(doors98ModuleSource, /native-address-book/);
+assert.match(doors98ModuleSource, /compareAndPut\(ADDRESS_BOOK_RECORD_ID/);
+assert.match(doors98ModuleSource, /MAX_ADDRESS_BOOK_CONTACTS = 500/);
+assert.match(page, /data-native-program-view="address"/);
+assert.match(page, /data-native-address-search/);
+assert.match(page, /data-native-address-save/);
+assert.match(page, /No account, contact permission, upload or sync is used/);
 assert.match(doors98ModuleSource, /startTimerTicker/);
 assert.match(doors98ModuleSource, /Date\.now\(\) \+ timerRemaining \* 1000/);
 assert.doesNotMatch(doors98ModuleSource, /\beval\s*\(/, 'Native calculator must not evaluate user input as code.');

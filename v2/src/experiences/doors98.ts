@@ -47,6 +47,54 @@ const MAX_IMPORT_BATCH = 50;
 const MAX_KEY_BYTES = 250 * 1024 * 1024;
 const MAX_TEXT_KEY_BYTES = 32 * 1024 * 1024;
 
+const ADDRESS_BOOK_RECORD_ID = 'native-address-book';
+const ADDRESS_BOOK_FORMAT = 'curioid-doors98-address-book';
+const MAX_ADDRESS_BOOK_CONTACTS = 500;
+type NativeAddressContact = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  company: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+};
+function parseNativeAddressBook(value: unknown): NativeAddressContact[] | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const source = value as Record<string, unknown>;
+  if (source.format !== ADDRESS_BOOK_FORMAT || source.version !== 1 ||
+      !Array.isArray(source.contacts) || source.contacts.length > MAX_ADDRESS_BOOK_CONTACTS) return null;
+  const ids = new Set<string>();
+  const contacts: NativeAddressContact[] = [];
+  const invalidControl = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  for (const raw of source.contacts) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const item = raw as Record<string, unknown>;
+    if (typeof item.id !== 'string' || !/^address-[a-f0-9]{32}$/i.test(item.id) || ids.has(item.id) ||
+        typeof item.name !== 'string' || !item.name.trim() || item.name.length > 120 || invalidControl.test(item.name) ||
+        typeof item.email !== 'string' || item.email.length > 254 || (item.email !== '' && !emailPattern.test(item.email)) ||
+        typeof item.phone !== 'string' || item.phone.length > 60 || invalidControl.test(item.phone) ||
+        typeof item.company !== 'string' || item.company.length > 120 || invalidControl.test(item.company) ||
+        typeof item.notes !== 'string' || item.notes.length > 1600 || invalidControl.test(item.notes) ||
+        typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt)) ||
+        typeof item.updatedAt !== 'string' || !Number.isFinite(Date.parse(item.updatedAt))) return null;
+    ids.add(item.id);
+    contacts.push({
+      id: item.id,
+      name: item.name.trim(),
+      email: item.email,
+      phone: item.phone,
+      company: item.company,
+      notes: item.notes,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    });
+  }
+  return contacts;
+}
+
 interface KeyRingFile {
   readonly id: string;
   readonly name: string;
@@ -297,6 +345,19 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const monitorScale = root.querySelector<HTMLElement>('[data-monitor-scale]');
       const monitorActive = root.querySelector<HTMLElement>('[data-monitor-active]');
       const nativeNotesStatus = root.querySelector<HTMLElement>('[data-native-notes-status]');
+      const nativeAddressForm = root.querySelector<HTMLFormElement>('[data-native-address-form]');
+      const nativeAddressName = root.querySelector<HTMLInputElement>('[data-native-address-name]');
+      const nativeAddressEmail = root.querySelector<HTMLInputElement>('[data-native-address-email]');
+      const nativeAddressPhone = root.querySelector<HTMLInputElement>('[data-native-address-phone]');
+      const nativeAddressCompany = root.querySelector<HTMLInputElement>('[data-native-address-company]');
+      const nativeAddressNotes = root.querySelector<HTMLTextAreaElement>('[data-native-address-notes]');
+      const nativeAddressSearch = root.querySelector<HTMLInputElement>('[data-native-address-search]');
+      const nativeAddressList = root.querySelector<HTMLElement>('[data-native-address-list]');
+      const nativeAddressCount = root.querySelector<HTMLElement>('[data-native-address-count]');
+      const nativeAddressSave = root.querySelector<HTMLButtonElement>('[data-native-address-save]');
+      const nativeAddressNew = root.querySelector<HTMLButtonElement>('[data-native-address-new]');
+      const nativeAddressDelete = root.querySelector<HTMLButtonElement>('[data-native-address-delete]');
+      const nativeAddressStatus = root.querySelector<HTMLElement>('[data-native-address-status]');
       const keyImport = root.querySelector<HTMLInputElement>('[data-doors98-key-import]');
       const keyAssetCollectButton = root.querySelector<HTMLButtonElement>('[data-key-assets-collect]');
       const keyAssetCollectStatus = root.querySelector<HTMLElement>('[data-key-assets-collect-status]');
@@ -308,7 +369,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 12 || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 13 || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
       const nativePaintContext = nativePaintCanvas.getContext('2d', { alpha: false });
@@ -972,6 +1033,14 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let timerPaused = false;
       let notesDirty = false;
       let notesLoading = false;
+      let addressBookRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
+      let addressBookContacts: NativeAddressContact[] = [];
+      let addressBookSelectedId: string | null = null;
+      let addressBookLoaded = false;
+      let addressBookLoading = false;
+      let addressBookReadOnly = false;
+      let addressBookBusy = false;
+      let addressBookDirty = false;
       let paintRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
       let paintStrokes: NativePaintStroke[] = [];
       let paintRedo: NativePaintStroke[] = [];
@@ -1588,8 +1657,238 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         notesDirty = true;
         setNativeNotesStatus('Unsaved changes.');
       };
+
+
+      const setNativeAddressStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
+        nativeAddressStatus.textContent = message;
+        nativeAddressStatus.dataset.tone = tone;
+      };
+      const setNativeAddressControls = () => {
+        const disabled = addressBookReadOnly || addressBookLoading || addressBookBusy;
+        [nativeAddressName, nativeAddressEmail, nativeAddressPhone, nativeAddressCompany, nativeAddressNotes]
+          .forEach(field => { field.disabled = disabled; });
+        nativeAddressSave.disabled = disabled;
+        nativeAddressNew.disabled = addressBookLoading || addressBookBusy;
+        nativeAddressDelete.disabled = disabled || !addressBookSelectedId;
+        nativeAddressSave.textContent = addressBookSelectedId ? 'UPDATE CONTACT' : 'SAVE CONTACT';
+      };
+      const renderNativeAddressBook = () => {
+        const query = nativeAddressSearch.value.trim().toLocaleLowerCase();
+        const filtered = addressBookContacts.filter(contact =>
+          [contact.name, contact.email, contact.phone, contact.company, contact.notes]
+            .some(value => value.toLocaleLowerCase().includes(query)));
+        nativeAddressList.replaceChildren();
+        for (const contact of filtered) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.nativeAddressSelect = contact.id;
+          button.setAttribute('aria-pressed', String(contact.id === addressBookSelectedId));
+          button.className = 'd98-address-contact';
+          const name = document.createElement('strong');
+          name.textContent = contact.name;
+          const detail = document.createElement('small');
+          detail.textContent = [contact.company, contact.email, contact.phone].filter(Boolean).join(' · ') || 'NO EXTRA DETAILS';
+          button.append(name, detail);
+          nativeAddressList.append(button);
+        }
+        if (!filtered.length) {
+          const empty = document.createElement('p');
+          empty.className = 'd98-address-empty';
+          empty.textContent = addressBookContacts.length ? 'No contacts match this search.' : 'No contacts saved yet.';
+          nativeAddressList.append(empty);
+        }
+        nativeAddressCount.textContent = filtered.length + ' shown / ' + addressBookContacts.length + ' saved';
+        setNativeAddressControls();
+      };
+      const fillNativeAddressForm = (contact: NativeAddressContact | null) => {
+        nativeAddressSelectedId = contact?.id || null;
+        nativeAddressName.value = contact?.name || '';
+        nativeAddressEmail.value = contact?.email || '';
+        nativeAddressPhone.value = contact?.phone || '';
+        nativeAddressCompany.value = contact?.company || '';
+        nativeAddressNotes.value = contact?.notes || '';
+        addressBookDirty = false;
+        renderNativeAddressBook();
+      };
+      const loadNativeAddressBook = async () => {
+        if (addressBookLoading) return;
+        if (addressBookLoaded) { renderNativeAddressBook(); return; }
+        addressBookLoading = true;
+        setNativeAddressControls();
+        setNativeAddressStatus('Loading locally saved contacts…');
+        try {
+          const record = await desktopStorage.getRecord(ADDRESS_BOOK_RECORD_ID);
+          addressBookRecord = record;
+          if (!record) {
+            addressBookContacts = [];
+            addressBookReadOnly = false;
+            setNativeAddressStatus('No contacts saved yet. Add a contact to begin.');
+          } else {
+            const parsed = parseNativeAddressBook(record.payload);
+            if (!parsed) {
+              addressBookContacts = [];
+              addressBookReadOnly = true;
+              setNativeAddressStatus('Saved address book is malformed. Existing data was preserved read-only.', 'bad');
+            } else {
+              addressBookContacts = parsed;
+              addressBookReadOnly = false;
+              setNativeAddressStatus(parsed.length + ' contact(s) loaded from this browser.', 'good');
+            }
+          }
+          addressBookSelectedId = null;
+          nativeAddressForm.reset();
+          addressBookDirty = false;
+          addressBookLoaded = true;
+        } catch (error) {
+          addressBookReadOnly = true;
+          setNativeAddressStatus('ADDRESS BOOK LOAD FAILED / ' + String(error).slice(0, 150) + '. Existing data was not changed.', 'bad');
+        } finally {
+          addressBookLoading = false;
+          setNativeAddressControls();
+          renderNativeAddressBook();
+        }
+      };
+      const onNativeAddressInput = () => {
+        if (addressBookLoading || addressBookReadOnly || addressBookBusy) return;
+        addressBookDirty = true;
+        setNativeAddressStatus('Unsaved contact changes. Save to keep them in this browser.');
+        setNativeAddressControls();
+      };
+      const saveNativeAddressContact = async () => {
+        if (addressBookBusy || addressBookReadOnly || !addressBookDirty) return;
+        const name = nativeAddressName.value.trim();
+        const email = nativeAddressEmail.value.trim();
+        const phone = nativeAddressPhone.value.trim();
+        const company = nativeAddressCompany.value.trim();
+        const notes = nativeAddressNotes.value.trim();
+        if (!name) {
+          setNativeAddressStatus('A contact name is required.', 'bad');
+          nativeAddressName.focus();
+          return;
+        }
+        if (name.length > 120 || email.length > 254 || phone.length > 60 || company.length > 120 || notes.length > 1600) {
+          setNativeAddressStatus('One or more fields exceed their length limit.', 'bad');
+          return;
+        }
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setNativeAddressStatus('Enter a valid email address or leave it blank.', 'bad');
+          nativeAddressEmail.focus();
+          return;
+        }
+        const existing = addressBookContacts.find(item => item.id === addressBookSelectedId);
+        if (!existing && addressBookContacts.length >= MAX_ADDRESS_BOOK_CONTACTS) {
+          setNativeAddressStatus('Address Book is full. The limit is 500 contacts.', 'bad');
+          return;
+        }
+        const now = new Date().toISOString();
+        const contact: NativeAddressContact = {
+          id: existing?.id || ('address-' + crypto.randomUUID().replace(/-/g, '')),
+          name, email, phone, company, notes,
+          createdAt: existing?.createdAt || now,
+          updatedAt: now,
+        };
+        const nextContacts = existing
+          ? addressBookContacts.map(item => item.id === contact.id ? contact : item)
+          : [...addressBookContacts, contact];
+        addressBookBusy = true;
+        setNativeAddressControls();
+        try {
+          const saved = await desktopStorage.compareAndPut(ADDRESS_BOOK_RECORD_ID, addressBookRecord?.updatedAt ?? null, {
+            format: ADDRESS_BOOK_FORMAT,
+            version: 1,
+            contacts: nextContacts.map(item => ({
+              id: item.id, name: item.name, email: item.email, phone: item.phone,
+              company: item.company, notes: item.notes, createdAt: item.createdAt, updatedAt: item.updatedAt,
+            })),
+          });
+          if (!saved) {
+            setNativeAddressStatus('Another tab changed the Address Book. Your edits remain here; reopen the program before saving again.', 'bad');
+            return;
+          }
+          addressBookRecord = saved;
+          addressBookContacts = nextContacts;
+          addressBookSelectedId = contact.id;
+          addressBookDirty = false;
+          nativeAddressForm.reset();
+          nativeAddressName.value = contact.name;
+          nativeAddressEmail.value = contact.email;
+          nativeAddressPhone.value = contact.phone;
+          nativeAddressCompany.value = contact.company;
+          nativeAddressNotes.value = contact.notes;
+          setNativeAddressStatus('CONTACT SAVED LOCALLY. No contact data was uploaded or synced.', 'good');
+        } catch (error) {
+          setNativeAddressStatus('CONTACT SAVE FAILED / ' + String(error).slice(0, 150) + '. Existing contacts were preserved.', 'bad');
+        } finally {
+          addressBookBusy = false;
+          renderNativeAddressBook();
+        }
+      };
+      const onNativeAddressSubmit = (event: Event) => {
+        event.preventDefault();
+        void saveNativeAddressContact();
+      };
+      const startNativeAddressContact = () => {
+        if (addressBookReadOnly || addressBookBusy) return;
+        if (addressBookDirty && !window.confirm('Discard the unsaved contact edits?')) return;
+        fillNativeAddressForm(null);
+        setNativeAddressStatus('New contact. Save when the details are ready.');
+      };
+      const deleteNativeAddressContact = async () => {
+        if (addressBookBusy || addressBookReadOnly || !addressBookSelectedId) return;
+        const selected = addressBookContacts.find(item => item.id === addressBookSelectedId);
+        if (!selected || !window.confirm('Delete ' + selected.name + ' from this browser? This cannot be undone.')) return;
+        const nextContacts = addressBookContacts.filter(item => item.id !== selected.id);
+        addressBookBusy = true;
+        setNativeAddressControls();
+        try {
+          const saved = await desktopStorage.compareAndPut(ADDRESS_BOOK_RECORD_ID, addressBookRecord?.updatedAt ?? null, {
+            format: ADDRESS_BOOK_FORMAT,
+            version: 1,
+            contacts: nextContacts.map(item => ({
+              id: item.id, name: item.name, email: item.email, phone: item.phone,
+              company: item.company, notes: item.notes, createdAt: item.createdAt, updatedAt: item.updatedAt,
+            })),
+          });
+          if (!saved) {
+            setNativeAddressStatus('Another tab changed the Address Book. The selected contact was not deleted.', 'bad');
+            return;
+          }
+          addressBookRecord = saved;
+          addressBookContacts = nextContacts;
+          fillNativeAddressForm(null);
+          setNativeAddressStatus('CONTACT DELETED FROM THIS BROWSER.', 'good');
+        } catch (error) {
+          setNativeAddressStatus('CONTACT DELETE FAILED / ' + String(error).slice(0, 150) + '. Existing contacts were preserved.', 'bad');
+        } finally {
+          addressBookBusy = false;
+          renderNativeAddressBook();
+        }
+      };
+      const onNativeAddressClick = async (event: Event) => {
+        const element = event.target instanceof Element ? event.target : null;
+        const select = element?.closest<HTMLButtonElement>('[data-native-address-select]');
+        if (select && nativeAddressList.contains(select)) {
+          if (addressBookDirty && !window.confirm('Discard the unsaved contact edits?')) return true;
+          const contact = addressBookContacts.find(item => item.id === select.dataset.nativeAddressSelect);
+          if (contact) {
+            fillNativeAddressForm(contact);
+            setNativeAddressStatus('Editing ' + contact.name + '. Save to keep changes.');
+          }
+          return true;
+        }
+        const action = element?.closest<HTMLButtonElement>('[data-native-address-action]');
+        if (action && nativeProgramPanel.contains(action)) {
+          if (action.dataset.nativeAddressAction === 'new') startNativeAddressContact();
+          else if (action.dataset.nativeAddressAction === 'delete') await deleteNativeAddressContact();
+          return true;
+        }
+        return false;
+      };
+      const onNativeAddressSearchInput = () => renderNativeAddressBook();
+
       const closeNativeProgram = async () => {
         if (activeNativeProgram === 'notes') await saveNativeNotes();
+        if (activeNativeProgram === 'address' && addressBookDirty && nativeAddressName.value.trim()) await saveNativeAddressContact();
         if (activeNativeProgram === 'paint') await saveNativePaint();
         if (activeNativeProgram === 'virtual-pc') v86Room.close();
         if (clockInterval !== undefined) window.clearInterval(clockInterval);
@@ -1655,7 +1954,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -1702,6 +2001,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (timerRunning) startTimerTicker();
         } else if (programId === 'notes') {
           await loadNativeNotes();
+        } else if (programId === 'address') {
+          await loadNativeAddressBook();
         } else if (programId === 'paint') {
           await loadNativePaint();
         } else if (programId === 'virtual-pc') {
@@ -1813,6 +2114,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
 
       const onClick = async (event: Event) => {
         if (onNativeCalculatorClick(event) || onNativeTimerClick(event) || onNativeCalendarClick(event)) return;
+        if (await onNativeAddressClick(event)) return;
         if (await onNativeNotesClick(event) || await onNativePaintClick(event) || onNativeUtilityClick(event)) return;
         const tab = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-key-tab]') : null;
         if (tab && root.contains(tab)) {
@@ -1894,6 +2196,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       nativePaintCanvas.addEventListener('pointerup', onNativePaintPointerUp);
       nativePaintCanvas.addEventListener('pointercancel', onNativePaintPointerCancel);
       nativeNotesText.addEventListener('input', onNativeNotesInput);
+      nativeAddressForm.addEventListener('submit', onNativeAddressSubmit);
+      nativeAddressForm.addEventListener('input', onNativeAddressInput);
+      nativeAddressSearch.addEventListener('input', onNativeAddressSearchInput);
       nativeConverterKind.addEventListener('change', populateConverterUnits);
       nativeConverterKind.addEventListener('change', onNativeConverterChange);
       nativeConverterValue.addEventListener('input', onNativeConverterChange);
@@ -1933,12 +2238,14 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         async save() {
           await childSession?.save();
           await saveNativeNotes();
+          if (activeNativeProgram === 'address' && addressBookDirty && nativeAddressName.value.trim()) await saveNativeAddressContact();
           await saveNativePaint();
           await saveDesktopState();
         },
         async dispose() {
           disposed = true;
           await saveNativeNotes();
+          if (activeNativeProgram === 'address' && addressBookDirty && nativeAddressName.value.trim()) await saveNativeAddressContact();
           await saveNativePaint();
           if (clockInterval !== undefined) window.clearInterval(clockInterval);
           clockInterval = undefined;
@@ -1952,6 +2259,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           nativePaintCanvas.removeEventListener('pointerup', onNativePaintPointerUp);
           nativePaintCanvas.removeEventListener('pointercancel', onNativePaintPointerCancel);
           nativeNotesText.removeEventListener('input', onNativeNotesInput);
+          nativeAddressForm.removeEventListener('submit', onNativeAddressSubmit);
+          nativeAddressForm.removeEventListener('input', onNativeAddressInput);
+          nativeAddressSearch.removeEventListener('input', onNativeAddressSearchInput);
           nativeConverterKind.removeEventListener('change', populateConverterUnits);
           nativeConverterKind.removeEventListener('change', onNativeConverterChange);
           nativeConverterValue.removeEventListener('input', onNativeConverterChange);

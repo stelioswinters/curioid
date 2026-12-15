@@ -521,6 +521,51 @@ try {
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
+  // Address Book CRUD remains local to the original Doors98 storage owner.
+  await page.locator('[data-doors98-program][data-program-id="address"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => /No contacts saved yet/.test(document.querySelector('[data-native-address-status]')?.textContent || ''));
+  await page.locator('[data-native-address-name]').fill('Ada Lovelace');
+  await page.locator('[data-native-address-email]').fill('ada@example.test');
+  await page.locator('[data-native-address-phone]').fill('+44 20 0000 0000');
+  await page.locator('[data-native-address-company]').fill('Analytical Engines');
+  await page.locator('[data-native-address-notes]').fill('Mathematician and computing pioneer.');
+  await page.locator('[data-native-address-save]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-address-status]')?.textContent?.includes('CONTACT SAVED LOCALLY.'));
+  let addressRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'native-address-book');
+  assert.equal(addressRecord?.payload?.format, 'curioid-doors98-address-book');
+  assert.equal(addressRecord?.payload?.contacts?.length, 1);
+  assert.equal(addressRecord?.payload?.contacts?.[0]?.name, 'Ada Lovelace');
+  assert.equal(addressRecord?.payload?.contacts?.[0]?.email, 'ada@example.test');
+  assert.equal(addressRecord?.ownerAppId, 'dead-interface');
+  assert.equal(addressRecord?.namespace, 'dead-interface/desktop');
+
+  await page.locator('[data-native-address-search]').fill('ANALYTICAL');
+  assert.equal(await page.locator('[data-native-address-select]').count(), 1);
+  await page.locator('[data-native-address-search]').fill('not-in-the-directory');
+  assert.equal(await page.locator('[data-native-address-select]').count(), 0);
+  await page.locator('[data-native-address-search]').fill('');
+  await page.locator('[data-native-address-select]').click();
+  await page.locator('[data-native-address-phone]').fill('+44 20 1234 5678');
+  await page.locator('[data-native-address-save]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-address-status]')?.textContent?.includes('CONTACT SAVED LOCALLY.'));
+  addressRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'native-address-book');
+  assert.equal(addressRecord?.payload?.contacts?.[0]?.phone, '+44 20 1234 5678',
+    'Editing a contact must replace only the selected entry.');
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program][data-program-id="address"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-address-status]')?.textContent?.includes('1 contact(s) loaded'));
+  assert.equal(await page.locator('[data-native-address-name]').inputValue(), 'Ada Lovelace',
+    'Address Book must restore a saved contact after closing and reopening.');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('[data-native-address-delete]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-address-status]')?.textContent === 'CONTACT DELETED FROM THIS BROWSER.');
+  addressRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'native-address-book');
+  assert.equal(addressRecord?.payload?.contacts?.length, 0,
+    'Deleting a contact must commit an empty valid address book, not erase or change another owner.');
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
   // Session Monitor exposes only browser-provided session diagnostics.
   await page.locator('[data-doors98-program][data-program-id="system-monitor"] [data-doors98-action="program"]').click();
   await page.waitForFunction(() => /^\d{2}:\d{2}:\d{2}$/.test(document.querySelector('[data-monitor-uptime]')?.textContent || ''));
