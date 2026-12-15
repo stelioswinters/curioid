@@ -790,3 +790,8 @@ Source-contract tests have been extended. Exact-head GitHub Actions verification
 ### Next highest-priority action
 
 Continue the source-level storage audit with all app/extension database creators and exact OPFS roots/file naming generations, then map Blob and browser-handle references to owner-specific read-back contracts. Keep migration disabled until each app's bounded transform and destination read-back fixture passes.
+
+
+### CI corrective iteration — 15 December 2026
+
+The first exact-head push run (#49435132681) stopped in the storage source-contract step before browser tests. The failing assertion attributed the Doors98 backup-store map to the app module; source inspection confirms the map is owned by shared `runtime/projects/projects-core.js`, while the legacy Doors98 module owns the upgrade/clear behavior. The assertion has been moved to the shared owner and every key added in batch 1 now has an explicit allowlist assertion. The run did not execute or mutate visitor storage. Both exact-head workflows must pass on the corrected commit before the batch is marked verified.

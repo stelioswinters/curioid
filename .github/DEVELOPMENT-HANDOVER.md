@@ -1498,3 +1498,8 @@ Tests have been expanded but exact-head GitHub Actions results are pending for t
 3. Map Blob, FileSystemFileHandle and FileSystemDirectoryHandle values across Browser Vault, Desktop files, Exchange, UMBRA and Doors98; separate content bytes from reconnect-only capabilities.
 4. Add owner-approved bounded/versioned transforms and exact destination read-back fixtures without removing original keys or data.
 5. Keep human, device, accessibility, independent security, populated restore/rollback, production-baseline, authorization and live-deployment gates open until separately accepted.
+
+
+### CI corrective iteration — 15 December 2026
+
+The first push workflow (#49435132681) reached the storage ownership contract and failed one source-attribution assertion: the Doors98 backup-store map is declared in shared `projects-core.js`, not the Doors98 application module. The test now checks each fact against its actual owner module, and a complete explicit assertion covers all newly added localStorage allowlist entries. The browser test matrix had been skipped because the source-contract gate stopped first. Await both corrected exact-head workflows before declaring this batch verified.

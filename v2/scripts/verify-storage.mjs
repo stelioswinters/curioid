@@ -75,6 +75,7 @@ requireLegacyKey(legacyOperatingSystems, 'curioid.doors98.curioapp-trusted-publi
   'runtime/projects/categories/projects-category-operating-systems.js');
 requireLegacyKey(legacyAether, 'aether-assets-v1', 'runtime/projects/os/projects-os-aether.js');
 requireLegacyKey(legacyUmbra, 'curioid-umbra-studio-v1', 'runtime/projects/os/projects-os-umbra.js');
+requireLegacyKey(legacyProjectsCore, "'Doors98_C_Memory': new Set(['items','handles','restoreJournal'])", 'runtime/projects/projects-core.js');
 for (const key of [
   'curioid-internal-clipboard-v1',
   'curioid-shared-os-sounds-v1',
@@ -151,6 +152,71 @@ for (const key of ['curioids_save_v4', 'curioid-egg-collection-v1', 'curioids_au
 for (const key of ['curioid.toolbox.notes.v1', 'curioid.toolbox.tasks.v1', 'curioid.toolbox.tickets.v1', 'curioid.toolbox.drafts.v1', 'curioid.toolbox.bookmarks.v1'])
   requireLegacyKey(legacyVisitorToolbox, key, 'apps/tools/visitor-toolbox.js');
 
+for (const key of [
+  'curioid-internal-clipboard-v1',
+  'curioid-shared-os-sounds-v1',
+  'curioid-exchange-handoff-history-v1',
+  'curioid-site-expedition-v2',
+  'curioid-egg-collection-v1',
+  'curioid-site-favorites-v1',
+  'curioid-site-recents-v1',
+  'curioid-site-window-session-v1',
+  'curioid-site-memory-enabled-v1',
+  'curioid-user-collections-v1',
+  'curioid-ui-sounds:v1',
+  'curioid-universal-app-library-v1',
+  'curioid-app-packages-v1',
+  'curioid-doors98-sound-preference-set-v1',
+  'curioid-doors98-sound-enabled-v1',
+  'curioid-doors98-sound-volume-v1',
+  'curioid-doors98-files-v1',
+  'curioid-doors98-recycle-v1',
+  'curioid-doors98-user-rooms-v1',
+  'curioid-doors98-restore-points-v1',
+  'curioid-doors98-startup-apps-v1',
+  'curioid-doors98-confirm-actions',
+  'curioid-doors98-app-favorites-v1',
+  'curioid-doors98-app-recent-v1',
+  'curioid-doors98-clock-format',
+  'curioid-doors98-window-bounds-v1',
+  'curioid-doors98-appointments-v1',
+  'curioid-doors98-sticky-v9',
+  'curioid-doors98-habits-v1',
+  'curioid-doors98-slide-draft-v1',
+  'curioid-doors98-budget-currency-v1',
+  'curioid-doors98-form-config-v1',
+  'curioid-doors98-form-responses-v1',
+  'curioid-doors98-bella-mode-v3',
+  'curioid-doors98-info-collapsed',
+  'curioid-doors98-dock-collapsed',
+  'curioid-doors98-wallpaper',
+  'curioid-doors98-accent',
+  'curioid-doors98-scale',
+  'curioid-doors98-labels',
+  'curioid-doors98-icon-scale',
+  'curioid-doors98-font-style',
+  'curioid-doors98-texture',
+  'curioid-doors98-window-shape',
+  'curioid-doors98-titlebar',
+  'curioid-doors98-dock-scale',
+  'curioid-doors98-taskbar-tone',
+  'curioid-doors98-taskbar-size',
+  'curioid-doors98-window-alpha',
+  'curioid-doors98-window-shadow',
+  'curioid-doors98-motion',
+  'curioid-doors98-compact-dock',
+  'curioid-doors98-high-contrast',
+  'curioid-doors98-large-text',
+  'curioid-color-alchemist-palette-v1',
+  'curioids_audio_v1',
+  'curioid.toolbox.notes.v1',
+  'curioid.toolbox.tasks.v1',
+  'curioid.toolbox.tickets.v1',
+  'curioid.toolbox.drafts.v1',
+  'curioid.toolbox.bookmarks.v1',
+]) assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes(key),
+  'A newly inventoried owner key must be explicitly allowlisted: ' + key);
+
 // Every legacy IndexedDB descriptor must match its immutable source owner,
 // schema version, and complete selected store list. Downloads is deliberately
 // non-portable because it contains browser-bound directory handles.
@@ -177,7 +243,6 @@ const legacyDatabaseContracts = [
       "createObjectStore('items'",
       "createObjectStore('restoreJournal'",
       "if(db.objectStoreNames.contains('handles'))upgradeTransaction.objectStore('handles').clear()",
-      "new Set(['items','handles','restoreJournal'])",
     ],
   },
   {
