@@ -1625,3 +1625,18 @@ The batch implementation and strict TypeScript correction are committed through 
 ### Next action
 
 Next code batch: replace Borrowed Gravity's existing silent copy of `curioid-borrowed-gravity-best` with a clear owner decision backed by the new transaction utility. Persist the exact source and previous destination to a separate record in the same owner namespace before writing the profile; verify both records and the unchanged legacy key; test skip, stale-source and rollback behavior. Keep the change limited to this one small JSON migration. Continue physical-device, accessibility, human product, independent security, full inventory, populated backup/rollback, production-baseline reconciliation, explicit authorization and deployment gates as separate work.
+
+
+## 51. Borrowed Gravity migration pilot — exact-head verified 15 December 2026
+
+Verified branch head `477d32887d1409cba42a21942c92cad0d6115ee6`. Push #49474396600 and PR #49474402481 both passed all 76 workflow steps.
+
+Borrowed Gravity no longer silently copies `curioid-borrowed-gravity-best` when its profile is absent. It presents explicit import or start-fresh choices. Import uses the owner-specific, versioned transaction helper, exact-key source snapshot, SHA-256 review and commit-time source re-read. The app persists and reads back a same-owner safety record with the exact source and previous destination state before writing its profile, then verifies destination owner/schema/payload and source preservation. The legacy key remains unchanged. Stale source/destination changes are rejected without writes; a valid profile created by another tab is loaded rather than overwritten.
+
+The browser test verifies no profile/backup before a user choice, explicit import and live score continuity, owner-scoped durable backup, exact read-back, fresh start, source mutation refusal, game input, keyboard, touch and phone layout.
+
+The combined six-game mobile test exposed a brittle Stillwater assertion: it inspected the transient active-wave list, whose items expire quickly. Stillwater now reports a bounded cumulative pulse-emission count in its diagnostics; the combined and standalone browser tests assert that a touch emitted a pulse. No game rules, visuals, persistence format or controls changed.
+
+**Next code action:** apply the same carefully scoped migration protocol to The Room Remembers' `curioid-room-remembers-best`. Its live game best-score state must update after import as well as its stored workspace. Retain independent owners, exact source checks and source-preserving backups.
+
+Keep these non-code gates open: human product acceptance, physical/two-device testing, broader accessibility and performance review, independent security review, populated backup/restore and rollback, production baseline reconciliation, explicit production authorization and live deployment verification. No merge, production rollout or visitor-data operation has occurred.

@@ -442,3 +442,12 @@ before destination write; re-read and hash the exact source key, verify the
 destination profile and safety record, and leave the legacy key unchanged. Keep
 the migration disabled until the per-app browser acceptance passes. This is a
 single-app pilot, not blanket rollout.
+
+
+## Verified owner-specific migration pilot — Borrowed Gravity (15 December 2026)
+
+The exact-key source `curioid-borrowed-gravity-best` now has an app-specific, explicit import-or-start-fresh path. The import preview hashes the exact v1 string value; commit re-reads the key, persists and reads back a same-owner safety record containing the exact source and prior destination before profile write, verifies destination owner/schema/payload and verifies the source remains unchanged afterward. A stale source or destination is rejected; concurrent profile creation is preserved. The fresh-profile path does not create a migration safety record. The original source key is never written or deleted.
+
+Exact-head push #49474396600 and PR #49474402481 both passed all 76 workflow steps on `477d32887d1409cba42a21942c92cad0d6115ee6`. This is a one-app migration pilot, not blanket migration authorization.
+
+The next exact source owner to address is The Room Remembers' `curioid-room-remembers-best`. Its import must also update the game module's live in-memory best score. Automatic visitor migration remains disabled.

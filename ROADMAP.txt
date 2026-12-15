@@ -5,7 +5,7 @@ Last reviewed: 15 December 2026 (Europe/Athens)
 Repository: https://github.com/stelioswinters/curioid
 Active branch: rebuild/curioid-2.0-foundation
 Active PR: https://github.com/stelioswinters/curioid/pull/56
-Latest source commit with complete exact-head CI acceptance: e3a83b4a6276ee20a4e1a54a1dfc0bd5b0a2bf89 (push #49470802754 and PR #49470810471 both passed all 76 workflow steps).
+Latest source commit with complete exact-head CI acceptance: 477d32887d1409cba42a21942c92cad0d6115ee6 (push #49474396600 and PR #49474402481 both passed all 76 workflow steps).
 Status: active rebuild candidate; not merged; not production-released.
 
 PURPOSE
@@ -887,6 +887,39 @@ This batch adds a tested migration transaction primitive, not a blanket migratio
 
 ### Next priority
 
-1. Replace Borrowed Gravity's current silent legacy-score copy with an explicit user choice backed by this transaction: exact-key snapshot of `curioid-borrowed-gravity-best`, bounded v1 score-to-profile transform, same-owner durable safety record, source preservation, destination read-back and rollback tests.
-2. Only after that per-app pilot passes, continue remaining app-specific transform coverage and binary-safe source/destination round trips; never enable blanket migration.
+1. Add the next owner-specific transform pilot for The Room Remembers: replace the silent `curioid-room-remembers-best` copy with explicit import/start-fresh, same-owner durable safety record, source re-read, destination read-back and live-score synchronization.
+2. Continue remaining app-specific migration transforms and binary-safe source/destination round trips, one exact source owner at a time; never enable blanket visitor migration.
 3. Continue the unresolved whole-site localStorage/IndexedDB/OPFS/Blob/handle inventory. Keep physical-device, human acceptance, accessibility, independent security, populated restore/rollback, production-baseline, authorization and live-deployment gates open.
+
+
+## 51. Borrowed Gravity owner migration pilot and deterministic Stillwater acceptance — 15 December 2026
+
+**Verified source head:** `477d32887d1409cba42a21942c92cad0d6115ee6`  
+**Exact-head workflows:** push [#49474396600](https://github.com/stelioswinters/curioid/actions/runs/49474396600) and PR [#49474402481](https://github.com/stelioswinters/curioid/actions/runs/49474402481) both succeeded, all 76 steps.  
+**PR #56:** remains open and unmerged; `main` and production remain unchanged.
+
+### Borrowed Gravity migration pilot completed
+
+- Removed the first-run silent copy of the exact legacy localStorage key `curioid-borrowed-gravity-best`.
+- Added an explicit owner choice: import the old best score or start with a fresh workspace. The game start control remains disabled until the choice is made.
+- The import uses an owner-specific v1-to-v1 transform, exact-key source snapshot and SHA-256 preview. It re-reads the legacy key at commit and verifies it again after destination read-back.
+- Before any profile write, the app persists and reads back a same-owner `migration-safety-*` record containing the exact source snapshot and previous destination state. The profile write uses the shared revision-checked transaction and exact owner/schema/payload read-back.
+- Stale source or destination state fails closed before backup/write. A valid profile created by another tab is preserved and loaded; an invalid concurrent record is preserved in read-only recovery. Failed destination verification uses the shared rollback path.
+- The original legacy key is byte-identical after import and after choosing fresh. No source key is deleted or rewritten.
+- Browser coverage includes preview non-mutation, explicit import, fresh profile, stale source refusal, same-owner backup, destination read-back, gameplay, keyboard, touch and phone layout.
+
+### Stillwater combined-release acceptance correction
+
+- Added bounded cumulative `pulsesSent` telemetry to the existing local Stillwater diagnostics.
+- The combined imported-games mobile test and standalone Stillwater browser test now assert that a touch input emitted a pulse, rather than polling the transient active-wave list. Active waves have a short visual lifetime, so the former assertion could miss a successfully emitted pulse on a slow mobile runner.
+- No simulation, pulse lifetime, game rules, save format or user-facing controls changed.
+- Both exact-head push and PR workflows passed the full combined static release and mobile matrix after this correction.
+
+### Scope and remaining gates
+
+No visitor storage, production hosting, DNS, CDN, cache or live profile was accessed or changed. The new migration path is app-specific and owner-approved; automatic or blanket visitor migration remains disabled.  
+Human product acceptance, physical-device/two-device network testing, broader accessibility/performance review, independent security review, populated backup/restore and rollback, production baseline reconciliation, explicit production authorization and live deployment verification remain open.
+
+### Next code priority
+
+Implement the equivalent explicit, backed-up per-owner migration for The Room Remembers (`curioid-room-remembers-best`), including live in-memory best-score synchronization after import. Keep the two apps independently tested and do not bundle their legacy keys or storage owners.
