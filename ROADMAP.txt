@@ -20,7 +20,7 @@ CURRENT VERIFIED BASELINE
 - Working source branch: `rebuild/curioid-2.0-foundation`.
 - Active pull request: https://github.com/stelioswinters/curioid/pull/56
   (open and unmerged; recovery baseline reconciliation is still required).
-- Current implementation head before this verifier correction: `3eba8674b4e0a7556bc12b51907c3392bdccb8a3`.
+- Current implementation head before this verifier count correction: `bf740c0e593f6b51f29e98789a172bdc98241ef0`.
   Exact-head GitHub Actions acceptance is pending. Do not mark the branch
   CI-verified until both push and pull-request workflows pass on one identical
   final SHA.
@@ -31,6 +31,9 @@ CURRENT VERIFIED BASELINE
   still expected Address Book to remain legacy-only. The implementation and
   catalogue were correct; the verifier now explicitly recognizes the new
   native launch and asserts its migration status. Exact-head reruns are pending.
+- The next build reached the duplicate catalogue-count assertion later in
+  the same verifier; that final 18-program expectation is corrected to 19.
+  Exact-head reruns are pending again.
 - Doors98 now has 19 native 2.1 launch paths out of its 186 inventoried
   programs; the other 167 remain explicitly migration-pending.
 - The workflow covers registry/source contracts, type-check/build, migrated

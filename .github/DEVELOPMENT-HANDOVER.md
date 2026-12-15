@@ -14,6 +14,10 @@
   The implementation and catalogue counts had passed earlier checks. The
   allowlist and explicit Address Book status assertion are now corrected;
   rerun both complete workflows on the new exact head before acceptance.
+- A second stale expectation was found at the end of the same static
+  verifier (`migrationStatus === native-2.1` count still set to 18). It is now
+  corrected to 19, and a scan confirms no 18/168 native/pending assertions
+  remain in that verifier.
 - The relevant browser journeys and exact-head workflows must pass on one identical current SHA before marking this batch verified. A Cloudflare preview check may build the branch, but it is not production.
 - No merge to `main`, production deployment, live settings changes or legacy data writes were made.
 
