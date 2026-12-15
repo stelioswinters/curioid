@@ -164,6 +164,7 @@ export function createDoors98KeyRingBackup(
       const bundle: BackupBundle = await parseAndValidateBackup(await file.text());
       if (bundle.records.length !== 1) throw new Error('This file must contain exactly one Doors98 Key Ring record.');
       const incomingRecord = bundle.records[0];
+      if (!incomingRecord) throw new Error('The portable backup record is missing.');
       if (incomingRecord.ownerAppId !== context.contract.appId ||
           incomingRecord.namespace !== context.contract.namespace ||
           incomingRecord.storageKey !== makeStorageKey(context.contract.appId, context.contract.namespace, context.recordId) ||
@@ -218,7 +219,9 @@ export function createDoors98KeyRingBackup(
         const asset = assetsById.get(entry.id);
         if (!asset) throw new Error('A binary attachment disappeared during restore.');
         const bytes = decodeBase64(asset.dataBase64);
-        const blob = new Blob([bytes], { type: entry.mimeType });
+        const ownedBuffer = new ArrayBuffer(bytes.byteLength);
+        new Uint8Array(ownedBuffer).set(bytes);
+        const blob = new Blob([ownedBuffer], { type: entry.mimeType });
         const stored = await context.assetStore.put(context.contract, entry.id, blob);
         if (!sameAsset(entry.asset, stored)) {
           throw new Error('Restored Key ' + entry.name + ' failed its destination SHA-256 check.');
