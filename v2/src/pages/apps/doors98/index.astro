@@ -110,7 +110,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           <h2>Key Ring</h2>
           <span>Keep files in this browser, sort them into Rooms, and send verified copies to your browser's Downloads destination.</span>
         </header>
-        <section class="d98-drive-meter" aria-label="C drive storage usage">
+        <section class="d98-drive-meter" data-key-drive-meter tabindex="-1" aria-label="C drive storage usage">
           <div><strong>C: SYSTEM MEMORY</strong><span data-doors98-drive-usage>0 B / 512 MiB</span></div>
           <div class="d98-drive-meter-track"><span data-doors98-drive-meter></span></div>
           <small data-doors98-drive-count>0 / 2,000 KEYS</small>
@@ -133,7 +133,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
         <ul class="d98-key-list" data-doors98-key-return-list hidden></ul>
         <p class="d98-key-empty" data-doors98-key-empty>No files in this folder yet.</p>
         <p class="d98-key-status" data-doors98-key-status role="status" aria-live="polite">Checking local file storage…</p>
-        <section class="d98-key-backup" aria-label="Portable Key Ring backup and restore">
+        <section class="d98-key-backup" data-key-backup-panel tabindex="-1" aria-label="Portable Key Ring backup and restore">
           <div class="d98-key-backup-actions">
             <button type="button" data-key-backup-export>EXPORT PORTABLE BACKUP</button>
             <button type="button" data-key-backup-import>RESTORE FROM BACKUP</button>
@@ -241,6 +241,12 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
                     <button type="button" class="d98-program-launch" data-doors98-action="downloads">OPEN ROOM</button>
                   ) : program.id === 'file-manager' ? (
                     <button type="button" class="d98-program-launch" data-doors98-action="keyring">OPEN KEY RING</button>
+                  ) : program.id === 'computer' ? (
+                    <button type="button" class="d98-program-launch" data-doors98-action="system-memory">OPEN C: SYSTEM MEMORY</button>
+                  ) : program.id === 'backup-center' ? (
+                    <button type="button" class="d98-program-launch" data-doors98-action="backup-center">OPEN BACKUP CENTRE</button>
+                  ) : program.id === 'disk-manager' ? (
+                    <button type="button" class="d98-program-launch" data-doors98-action="disk-manager">OPEN DISK MANAGER</button>
                   ) : program.id === 'trash' ? (
                     <button type="button" class="d98-program-launch" data-doors98-action="key-return">OPEN KEY RETURN</button>
                   ) : (
@@ -251,7 +257,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
             ))}
           </ul>
           <p class="d98-program-empty" data-doors98-program-empty hidden>No programs match these filters.</p>
-          <p class="d98-program-note">All 186 original entries remain indexed. Calculator, Notes, Clock, World Clock, Calendar, Timer Desk, Unit Converter, Text Toolkit, JSON Workbench, Key Ring, Key Return and Downloads Room now have native 2.1 launch paths. The other 173 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
+          <p class="d98-program-note">All 186 original entries remain indexed. Calculator, Notes, Clock, World Clock, Calendar, Timer Desk, Unit Converter, Text Toolkit, JSON Workbench, C: System Memory, Key Ring, Key Return, Backup Centre, Disk Manager and Downloads Room now have native 2.1 launch paths. The other 170 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
         </section>
         <footer>LOCAL DESKTOP / NO ACCOUNT REQUIRED</footer>
       </section>

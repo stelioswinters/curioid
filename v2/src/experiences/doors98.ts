@@ -693,6 +693,27 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setKeyFolder('returned');
         setKeyStatus('KEY RETURN OPEN / RESTORABLE KEYS ARE SHOWN FIRST.', 'good');
       };
+      const focusKeyRingTarget = (selector: string) => {
+        const target = keyRingPanel.querySelector<HTMLElement>(selector);
+        if (!target) throw new Error('The requested Key Ring workspace is unavailable.');
+        target.scrollIntoView({ block: 'center', behavior: 'auto' });
+        target.focus({ preventScroll: true });
+      };
+      const openSystemMemory = async () => {
+        await openKeyRing();
+        focusKeyRingTarget('[data-key-drive-meter]');
+        setKeyStatus('C: SYSTEM MEMORY OPEN / LOCAL STORAGE USAGE AND KEY LIMITS.', 'good');
+      };
+      const openBackupCenter = async () => {
+        await openKeyRing();
+        focusKeyRingTarget('[data-key-backup-panel]');
+        setKeyStatus('BACKUP CENTRE OPEN / EXPORT OR RESTORE A VERIFIED PORTABLE BACKUP.', 'good');
+      };
+      const openDiskManager = async () => {
+        await openKeyRing();
+        focusKeyRingTarget('[data-key-assets-collect]');
+        setKeyStatus('DISK MANAGER OPEN / RECLAIM ONLY VERIFIED UNREFERENCED ASSETS.', 'good');
+      };
 
 
       const setPersonalRoomStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
@@ -1489,6 +1510,15 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
             break;
           case 'key-return':
             await openKeyReturn();
+            break;
+          case 'system-memory':
+            await openSystemMemory();
+            break;
+          case 'backup-center':
+            await openBackupCenter();
+            break;
+          case 'disk-manager':
+            await openDiskManager();
             break;
           case 'downloads':
             await openDownloads();

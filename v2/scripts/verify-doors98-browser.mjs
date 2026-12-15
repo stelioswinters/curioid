@@ -615,6 +615,28 @@ try {
   await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === true);
 
+  // C: System Memory, Backup Centre and Disk Manager route to their existing
+  // controls, with keyboard focus moved to the selected workspace region.
+  const launchCatalogueProgram = async (searchText, programId, action) => {
+    await page.locator('[data-doors98-action="start"]').click();
+    await page.locator('[data-doors98-program-search]').fill(searchText);
+    const row = page.locator(`[data-doors98-program][data-program-id="${programId}"]`);
+    assert.equal(await row.isVisible(), true);
+    await row.locator(`[data-doors98-action="${action}"]`).click();
+    await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
+  };
+  await launchCatalogueProgram('C: SYSTEM MEMORY', 'computer', 'system-memory');
+  assert.equal(await page.locator('[data-key-drive-meter]').evaluate(el => document.activeElement === el), true);
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
+  await launchCatalogueProgram('BACKUP CENTRE', 'backup-center', 'backup-center');
+  assert.equal(await page.locator('[data-key-backup-panel]').evaluate(el => document.activeElement === el), true);
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
+  await launchCatalogueProgram('DISK MANAGER', 'disk-manager', 'disk-manager');
+  assert.equal(await page.locator('[data-key-assets-collect]').evaluate(el => document.activeElement === el), true);
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('.d98-shortcut[data-doors98-action="keyring"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
+
   // The collector must treat a Key in the returned folder as live data.
   const returnedOrphanName = await page.evaluate(async () => {
     const bytes = new TextEncoder().encode('CURIOID returned-key cleanup fixture');

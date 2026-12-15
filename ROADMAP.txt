@@ -79,9 +79,10 @@ REMAINING WORK — DO THESE IN ORDER
            Start directory exposes real launch controls for these four tools.
            Downloads Room remains a native entry. The existing Key Ring is
            also exposed as the native file-manager catalogue entry and launch
-           path, and KEY RETURN opens the existing Returned folder directly.
-           Thirteen of 186 programs now have native launch paths; 173 remain
-           explicitly pending until their behavior is implemented.
+           path. KEY RETURN opens the Returned folder; C: SYSTEM MEMORY,
+           BACKUP CENTRE and DISK MANAGER focus the existing storage, backup
+           and cleanup controls. Sixteen of 186 programs have native launch
+           paths; 170 remain explicitly pending until their behavior exists.
        [ ] Verify the four native tools on the exact candidate head through
            the focused Doors98 checks and both full GitHub workflows.
        [ ] Implement and accept each remaining retained program's native 2.1
