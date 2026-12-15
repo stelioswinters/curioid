@@ -205,6 +205,14 @@ try {
   assert.ok(loopSave.persistedClues.some(clue => clue.id === 'martha'));
   assert.ok(loopSave.persistedClues.some(clue => clue.id === 'echo_conductor'));
   assert.ok(loopSave.persistedClues.every(clue => !String(clue.name).includes('<') && !String(clue.clue).includes('<')));
+  await until.locator('#btnWipeAll').click();
+  assert.equal(await until.evaluate(() => localStorage.getItem('until_0559_save_v2')), null, 'WIPE SAVE must clear the active save.');
+  assert.equal(await until.evaluate(() => localStorage.getItem('until_0559_save_v2_recovery')), null, 'WIPE SAVE must clear the recovery copy too.');
+  assert.equal(await until.evaluate(() => persistentSaveBlocked), false, 'A successful wipe must re-enable safe saving.');
+  await until.locator('#btnLog').click();
+  const postWipeSave = await until.evaluate(() => JSON.parse(localStorage.getItem('until_0559_save_v2') || '{}'));
+  assert.equal(postWipeSave.loopNum, 1);
+  assert.equal(postWipeSave.persistedClues?.length, 1, 'Saving must resume after an explicit complete wipe.');
   assert.equal((await until.locator('#btnPause').textContent())?.trim(), 'RESUME');
   await untilPage.close();
 

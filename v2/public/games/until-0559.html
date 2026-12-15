@@ -588,7 +588,9 @@
           return false;
         }
         localStorage.setItem(RECOVERY_KEY, rawText);
-        return localStorage.getItem(RECOVERY_KEY) === rawText;
+        const verified = localStorage.getItem(RECOVERY_KEY) === rawText;
+        if (!verified) persistentSaveBlocked = true;
+        return verified;
       } catch {
         persistentSaveBlocked = true;
         return false;
@@ -1032,11 +1034,24 @@
     });
 
     document.getElementById("btnWipeAll").addEventListener("click", () => {
-      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      let primaryCleared = false;
+      let recoveryCleared = false;
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        primaryCleared = localStorage.getItem(STORAGE_KEY) === null;
+      } catch {}
+      try {
+        localStorage.removeItem(RECOVERY_KEY);
+        recoveryCleared = localStorage.getItem(RECOVERY_KEY) === null;
+      } catch {}
+      persistentSaveBlocked = !primaryCleared || !recoveryCleared;
+      persistentRecoveryNotice = false;
       persistent = { loopNum: 1, persistedClues: [] };
       shift = createShift(1);
-      document.getElementById("logFeed").innerHTML = "";
-      addLog("All saved loop data wiped. Starting fresh at 00:00.");
+      document.getElementById("logFeed").replaceChildren();
+      addLog(primaryCleared && recoveryCleared
+        ? "All saved loop data and its recovery copy were wiped. Starting fresh at 00:00."
+        : "Save cleared in memory, but browser storage could not be fully wiped. Saving remains paused.", "c-amber");
       renderAll();
     });
 
