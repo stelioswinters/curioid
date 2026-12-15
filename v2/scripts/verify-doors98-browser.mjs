@@ -348,6 +348,15 @@ try {
   assert.equal(await virtualPc.getAttribute('data-program-room'), 'service');
   assert.match(await virtualPc.textContent() || '', /NOT YET MIGRATED/);
   assert.equal(await page.locator('[data-doors98-program-empty]').isVisible(), false);
+  await page.locator('[data-doors98-program-search]').fill('KEY RING');
+  const keyRingProgram = page.locator('[data-doors98-program][data-program-id="file-manager"]');
+  assert.equal(await keyRingProgram.isVisible(), true);
+  assert.match(await keyRingProgram.textContent() || '', /OPEN KEY RING/);
+  await keyRingProgram.locator('[data-doors98-action="keyring"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === true);
+  await page.locator('[data-doors98-action="start"]').click();
   await page.locator('[data-doors98-program-search]').fill('');
   await page.locator('[data-doors98-program-group]').selectOption('games');
   const gamesVisible = await page.locator('[data-doors98-program]:visible').count();

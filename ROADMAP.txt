@@ -77,9 +77,10 @@ REMAINING WORK — DO THESE IN ORDER
            uses explicit operations rather than code evaluation; clock and
            countdown intervals follow pause/resume/dispose lifecycle. The
            Start directory exposes real launch controls for these four tools.
-           Downloads Room remains the tenth native entry. This reduces the
-           unimplemented source catalogue to 176 programs; it does not claim
-           those remaining entries have been migrated.
+           Downloads Room remains a native entry. The existing Key Ring is
+           also exposed as the native file-manager catalogue entry and launch
+           path. Twelve of 186 programs now have native launch paths; 174
+           remain explicitly pending until their behavior is implemented.
        [ ] Verify the four native tools on the exact candidate head through
            the focused Doors98 checks and both full GitHub workflows.
        [ ] Implement and accept each remaining retained program's native 2.1
