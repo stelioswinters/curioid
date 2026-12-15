@@ -1,8 +1,21 @@
+## Latest working batch: Legacy C: preview fingerprint protection
+
+**Implementation parent:** `af76326ebb005bc0c1c205259902b65bdfdb12b4`  
+**Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Acceptance:** pending focused legacy-migration Chromium journey and both exact-head workflows.
+
+- Legacy C: read-only preflight now fingerprints eligible Blob content in bounded 4 MiB chunks; the final digest covers byte length, chunk size and ordered chunk digests.
+- After explicit import approval, every selected source record is re-read and compared with its original preview fingerprint plus name, size, MIME, room, returned state and source folder.
+- Any changed or missing source record rejects the entire selected batch before Key Ring import. The source database remains read-only and existing Key Ring state/assets are not touched by a stale preflight.
+- Added Chromium coverage that swaps a source Blob for different bytes of the same size, verifies rejection and unchanged destination, then re-inspects and completes the legitimate import.
+- Paint is accepted: its focused journey and both exact-head push/PR workflows passed all 76 steps on `af76326`.
+- No legacy source records, `main`, production hosting, Cloudflare settings, DNS, production cache or visitor data were changed.
+
 ## Latest working batch: Doors98 native Paint
 
 **Implementation parent:** `b18b5d158b04e6b6ac5a7556f0174ec895f54c41`  
 **Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
-**Acceptance:** pending focused browser journey and both workflows on the resulting exact head.
+**Acceptance:** focused Paint Chromium journey passed; push and pull-request workflows both passed all 76 steps on candidate head `af76326ebb005bc0c1c205259902b65bdfdb12b4`.
 
 - Added Paint as the 18th native launch in the original 186-entry Doors98 catalogue. The remaining 168 entries stay explicitly migration-pending.
 - The canvas supports pointer, touch and pen drawing, color and brush controls, undo, redo, confirmed clear, local save and explicit PNG export.

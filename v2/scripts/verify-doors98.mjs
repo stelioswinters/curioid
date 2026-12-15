@@ -159,6 +159,10 @@ assert.match(legacyMigrationSource, /listLegacyDatabasePrimaryKeys/);
 assert.match(legacyMigrationSource, /readLegacyDatabaseRecords/);
 assert.match(legacyMigrationSource, /userCreated/);
 assert.match(legacyMigrationSource, /digestSourceKey/);
+assert.match(legacyMigrationSource, /LEGACY_FINGERPRINT_CHUNK_BYTES = 4 \* 1024 \* 1024/);
+assert.match(legacyMigrationSource, /fingerprintLegacyBlob/);
+assert.match(legacyMigrationSource, /sourceFingerprint/);
+assert.match(legacyMigrationSource, /changed since the read-only preflight/);
 assert.match(legacyMigrationSource, /window\.confirm/);
 assert.match(legacyMigrationSource, /SOURCE RECORDS WERE NOT CHANGED/);
 assert.doesNotMatch(legacyMigrationSource, /transaction\([^)]*['"]readwrite|\.objectStore\([^)]*\)\.put\(|\.objectStore\([^)]*\)\.delete\(/,

@@ -86,12 +86,14 @@ REMAINING WORK — DO THESE IN ORDER
            BACKUP CENTRE and DISK MANAGER focus the existing storage, backup
            and cleanup controls. Eighteen of 186 programs have native launch
            paths; 168 remain explicitly pending until their behavior exists.
-       [ ] Verify the expanded native utility suite, Session Monitor and Paint
-           on the exact candidate head through focused checks and both full
-           GitHub workflows before marking these batches accepted.
-           the focused Doors98 checks and both full GitHub workflows.
-       [ ] Paint implementation is committed; its focused Chromium journey
-           and both exact-head GitHub workflows are pending acceptance.
+       [x] Paint native drawing, bounded local vector persistence, undo/redo,
+           confirmed clear, explicit PNG export and close/reopen recovery.
+           Its Chromium journey and both exact-head workflows passed all 76
+           steps on candidate head af76326.
+       [ ] Bind each legacy C: import to its read-only preview using bounded
+           source fingerprints; reject same-size content or metadata changes
+           before the Key Ring commit. Focused Chromium and exact-head CI
+           acceptance for this batch is pending.
        [ ] Implement and accept each remaining retained program's native 2.1
            behavior and launch path, preserving its original data owner and
            fallback.

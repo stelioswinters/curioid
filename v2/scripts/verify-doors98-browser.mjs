@@ -887,6 +887,27 @@ try {
     'Select-all did not select both eligible legacy Keys: ' + JSON.stringify(legacySelectionState));
   assert.equal(legacySelectionState.importDisabled, false,
     'The import button did not enable after selecting eligible legacy Keys: ' + JSON.stringify(legacySelectionState));
+
+  const keyRingBeforeStaleLegacyImport = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  await page.evaluate(() => {
+    const active = window.__legacyMigrationRecords.get('legacy-active-001');
+    active.blob = new Blob(['X'.repeat(active.blob.size)], { type: active.blob.type });
+  });
+  await page.locator('[data-legacy-import]').click();
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-legacy-status]')?.textContent || '').includes('changed since the read-only preflight'));
+  const keyRingAfterStaleLegacyImport = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  assert.deepEqual(keyRingAfterStaleLegacyImport, keyRingBeforeStaleLegacyImport,
+    'A legacy source changed after preview must reject the entire batch without committing any Keys or assets.');
+
+  await page.evaluate(() => {
+    const active = window.__legacyMigrationRecords.get('legacy-active-001');
+    active.blob = new Blob(['legacy active C drive bytes'], { type: 'text/plain' });
+  });
+  await page.locator('[data-legacy-inspect]').click();
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-legacy-status]')?.textContent || '').includes('READ-ONLY PREFLIGHT COMPLETE'));
+  await page.locator('[data-legacy-select-all]').check();
   await page.locator('[data-legacy-import]').click();
   await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('RECONCILED 4 SELECTED LEGACY KEY'));
   const migratedKeyRing = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');

@@ -15,6 +15,7 @@ const MAX_BATCH = 50;
 const MAX_FILE_BYTES = 250 * 1024 * 1024;
 const MAX_TEXT_BYTES = 32 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 512 * 1024 * 1024;
+const LEGACY_FINGERPRINT_CHUNK_BYTES = 4 * 1024 * 1024;
 
 export interface LegacyKeyImportMetadata {
   readonly id: string;
@@ -44,6 +45,7 @@ interface LegacyCandidate {
   readonly roomId: string;
   readonly returned: boolean;
   readonly sourceFolder: string;
+  readonly sourceFingerprint: string;
 }
 
 const FOLDER_ROOMS: Readonly<Record<string, string>> = Object.freeze({
@@ -138,7 +140,30 @@ async function readRecords(
   }
   return results;
 }
-function toCandidate(record: LegacyRecordValue): LegacyCandidate | null {
+
+/**
+ * Fingerprints a legacy Blob in bounded 4 MiB chunks. The final digest covers
+ * the byte length, chunk size and ordered chunk digests, avoiding a full-file
+ * ArrayBuffer allocation for large legacy Keys.
+ */
+async function fingerprintLegacyBlob(blob: Blob): Promise<string> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error('Web Crypto SHA-256 is required to verify the legacy source snapshot.');
+  const chunkDigests: Uint8Array[] = [];
+  for (let offset = 0; offset < blob.size; offset += LEGACY_FINGERPRINT_CHUNK_BYTES) {
+    const chunk = await blob.slice(offset, offset + LEGACY_FINGERPRINT_CHUNK_BYTES).arrayBuffer();
+    chunkDigests.push(new Uint8Array(await subtle.digest('SHA-256', chunk)));
+  }
+  const manifest = new Uint8Array(8 + chunkDigests.length * 32);
+  const view = new DataView(manifest.buffer);
+  view.setUint32(0, blob.size, false);
+  view.setUint32(4, LEGACY_FINGERPRINT_CHUNK_BYTES, false);
+  chunkDigests.forEach((digest, index) => manifest.set(digest, 8 + index * 32));
+  const result = new Uint8Array(await subtle.digest('SHA-256', manifest));
+  return Array.from(result, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function toCandidate(record: LegacyRecordValue): Promise<LegacyCandidate | null> {
   if (!record.found || !isPlainRecord(record.value)) return null;
   const value = record.value;
   if (!isUserCreated(value)) return null;
@@ -160,6 +185,7 @@ function toCandidate(record: LegacyRecordValue): LegacyCandidate | null {
     roomId: roomFor(value),
     returned: wasReturned(value),
     sourceFolder: typeof value.folder === 'string' ? value.folder.slice(0, 40) : 'C:',
+    sourceFingerprint: await fingerprintLegacyBlob(blob),
   };
 }
 async function toFile(record: LegacyRecordValue): Promise<File> {
@@ -270,7 +296,7 @@ export function createDoors98LegacyMigration(
       const found: LegacyCandidate[] = [];
       let totalBytes = 0;
       for (const record of records) {
-        const candidate = toCandidate(record);
+        const candidate = await toCandidate(record);
         if (!candidate) { excluded += 1; continue; }
         totalBytes += candidate.size;
         if (!Number.isSafeInteger(totalBytes) || totalBytes > MAX_TOTAL_BYTES) {
@@ -333,13 +359,30 @@ export function createDoors98LegacyMigration(
       // IndexedDB string and numeric primary keys are distinct. Preserve the
       // key type when matching the bounded read-back snapshot.
       const byKey = new Map(exactRecords.map(record => [legacyKeyIdentity(record.key), record]));
+      const preflightByKey = new Map(candidates.map(candidate => [legacyKeyIdentity(candidate.key), candidate]));
       const files: File[] = [];
       const metadata: LegacyKeyImportMetadata[] = [];
       let totalBytes = 0;
       for (const key of keys) {
-        const record = byKey.get(legacyKeyIdentity(key));
+        const identity = legacyKeyIdentity(key);
+        const record = byKey.get(identity);
+        const expected = preflightByKey.get(identity);
         if (!record?.found || !isPlainRecord(record.value) || !isUserCreated(record.value)) {
           throw new Error('A selected legacy source record disappeared or is no longer user-owned. Refresh the preflight list; no records were imported.');
+        }
+        if (!expected) {
+          throw new Error('A selected legacy source record is missing its read-only preflight snapshot. Refresh the list; no records were imported.');
+        }
+        const current = await toCandidate(record);
+        if (!current ||
+            current.sourceFingerprint !== expected.sourceFingerprint ||
+            current.name !== expected.name ||
+            current.size !== expected.size ||
+            current.mimeType !== expected.mimeType ||
+            current.roomId !== expected.roomId ||
+            current.returned !== expected.returned ||
+            current.sourceFolder !== expected.sourceFolder) {
+          throw new Error('A selected legacy source record changed since the read-only preflight. Refresh the list; no records were imported.');
         }
         const file = await toFile(record);
         totalBytes += file.size;
@@ -348,8 +391,8 @@ export function createDoors98LegacyMigration(
         }
         metadata.push({
           id: await digestSourceKey(key),
-          roomId: roomFor(record.value),
-          returned: wasReturned(record.value),
+          roomId: expected.roomId,
+          returned: expected.returned,
         });
         files.push(file);
       }
