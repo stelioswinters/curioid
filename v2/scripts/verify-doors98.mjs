@@ -78,6 +78,8 @@ const page = await readFile(resolve('src/pages/apps/doors98/index.astro'), 'utf8
 const moduleSource = await readFile(resolve('src/experiences/sandbox-workspace.ts'), 'utf8');
 const doors98ModuleSource = await readFile(resolve('src/experiences/doors98.ts'), 'utf8');
 const assetStoreSource = await readFile(resolve('src/lib/storage/opfs-assets.ts'), 'utf8');
+const downloadsBridgeSource = await readFile(resolve('src/lib/storage/downloads-bridge.ts'), 'utf8');
+const downloadsRoomSource = await readFile(resolve('src/experiences/doors98-downloads-room.ts'), 'utf8');
 assert.match(doors98ModuleSource, /new OpfsBinaryAssetStore\(\)/);
 assert.match(doors98ModuleSource, /KEY_RING_RECORD_ID = 'key-ring'/);
 assert.match(doors98ModuleSource, /MAX_CDRIVE_BYTES = 512 \* 1024 \* 1024/);
@@ -86,6 +88,23 @@ assert.match(doors98ModuleSource, /MAX_KEY_BYTES = 250 \* 1024 \* 1024/);
 assert.match(doors98ModuleSource, /MAX_TEXT_KEY_BYTES = 32 \* 1024 \* 1024/);
 assert.match(doors98ModuleSource, /MAX_IMPORT_BATCH = 50/);
 assert.match(doors98ModuleSource, /curioidDownloads/);
+assert.match(doors98ModuleSource, /createDoors98DownloadsRoom/);
+assert.match(doors98ModuleSource, /send-downloads/);
+assert.match(downloadsBridgeSource, /curioid-downloads-connection-v1/);
+assert.match(downloadsBridgeSource, /showDirectoryPicker/);
+assert.match(downloadsBridgeSource, /navigator\.locks/);
+assert.match(downloadsBridgeSource, /queryPermission/);
+assert.match(downloadsBridgeSource, /requestPermission/);
+assert.match(downloadsBridgeSource, /MAX_FILE_BYTES = 512 \* 1024 \* 1024/);
+assert.match(downloadsBridgeSource, /removeEntry\(safeName/);
+assert.match(downloadsRoomSource, /data-downloads-dropzone/);
+assert.match(downloadsRoomSource, /data-downloads-item/);
+assert.match(downloadsRoomSource, /COPY TO KEY RING/);
+assert.match(downloadsRoomSource, /DELETE FROM PC DOWNLOADS/);
+assert.match(page, /data-doors98-downloads-panel/);
+assert.match(page, /data-downloads-connect/);
+assert.match(page, /data-downloads-list/);
+assert.match(page, /data-downloads-preview/);
 assert.match(doors98ModuleSource, /data-doors98-key-action/);
 assert.match(page, /data-doors98-keyring-panel/);
 assert.match(page, /data-doors98-key-import/);
@@ -131,7 +150,11 @@ const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
 for (const program of doors98ProgramsData.programs) {
   assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
   assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
-  assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
+  if (program.id === 'downloads-room') {
+    assert.equal(program.migrationStatus, 'native-2.1', 'Downloads Room must have a native 2.1 route.');
+  } else {
+    assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
+  }
 }
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'virtual-pc')?.room, 'service');
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'downloads-room')?.room, 'records');
