@@ -383,7 +383,7 @@ try {
   await page.locator('[data-doors98-program][data-program-id="timer-desk"] [data-doors98-action="program"]').click();
   await page.locator('[data-native-timer-input]').fill('2');
   await page.locator('[data-native-timer-action="start"]').click();
-  await page.waitForFunction(() => document.querySelector('[data-native-timer-status]')?.textContent === 'TIME COMPLETE.', { timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector('[data-native-timer-status]')?.textContent === 'TIME COMPLETE.', null, { timeout: 5000 });
   assert.equal(await page.locator('[data-native-timer-display]').textContent(), '00:00');
   await page.locator('[data-native-timer-input]').fill('7');
   await page.locator('[data-native-timer-action="start"]').click();
