@@ -772,8 +772,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let clockInterval: number | undefined;
       let timerInterval: number | undefined;
       let timerRunning = false;
-      let timerRemaining = 300;
+      let timerRemaining = 0;
       let timerDeadline = 0;
+      let timerPaused = false;
       let notesDirty = false;
       let calcCurrent = '0';
       let calcAccumulator: number | null = null;
@@ -874,6 +875,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         renderTimer();
         if (timerRemaining === 0) {
           timerRunning = false;
+          timerPaused = false;
           stopTimerTicker();
           nativeTimerStatus.textContent = 'TIME COMPLETE.';
         }
@@ -893,11 +895,12 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const startTimer = () => {
         if (timerRunning) return;
-        if (timerRemaining <= 0) {
+        if (!timerPaused) {
           const supplied = readTimerInput();
           if (supplied === null) return;
           timerRemaining = supplied;
         }
+        timerPaused = false;
         timerRunning = true;
         timerDeadline = Date.now() + timerRemaining * 1000;
         nativeTimerStatus.textContent = 'TIMER RUNNING.';
@@ -907,12 +910,14 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (!timerRunning) return;
         timerRemaining = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
         timerRunning = false;
+        timerPaused = timerRemaining > 0;
         stopTimerTicker();
         renderTimer();
         nativeTimerStatus.textContent = timerRemaining === 0 ? 'TIME COMPLETE.' : 'TIMER PAUSED.';
       };
       const resetTimer = () => {
         timerRunning = false;
+        timerPaused = false;
         stopTimerTicker();
         const supplied = readTimerInput();
         if (supplied === null) return;
@@ -1050,6 +1055,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         } else if (programId === 'clock') {
           startClock();
         } else if (programId === 'timer-desk') {
+          if (!timerRunning && !timerPaused) {
+            const supplied = readTimerInput();
+            if (supplied !== null) timerRemaining = supplied;
+          }
           renderTimer();
           if (timerRunning) startTimerTicker();
         } else if (programId === 'notes') {
