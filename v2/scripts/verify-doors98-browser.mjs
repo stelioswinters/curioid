@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { Buffer } from 'node:buffer';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
@@ -239,6 +240,55 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-doors98-room-view]')?.hidden === false);
   await page.locator('[data-doors98-action="room-home"]').first().click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-room-view]')?.hidden === true);
+  await page.locator('[data-doors98-action="keyring"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
+  await page.locator('[data-doors98-key-import]').setInputFiles({
+    name: 'doors98-key-ring-test.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('CURIOID 2.1 key ring integrity test'),
+  });
+  await page.waitForFunction(() => document.querySelector('[data-doors98-key-active-list]')?.textContent?.includes('doors98-key-ring-test.txt'));
+  const keyRingRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  assert.equal(keyRingRecord?.ownerAppId, 'dead-interface');
+  assert.equal(keyRingRecord?.namespace, 'dead-interface/desktop');
+  assert.equal(keyRingRecord?.payload?.format, 'curioid-doors98-key-ring');
+  assert.equal(keyRingRecord?.payload?.version, 1);
+  assert.equal(keyRingRecord?.payload?.files?.length, 1);
+  assert.equal(keyRingRecord?.payload?.returned?.length, 0);
+  const keyEntry = keyRingRecord?.payload?.files?.[0];
+  assert.equal(keyEntry?.name, 'doors98-key-ring-test.txt');
+  assert.equal(keyEntry?.asset?.ownerAppId, 'dead-interface');
+  assert.equal(keyEntry?.asset?.namespace, 'dead-interface/desktop');
+  assert.equal(keyEntry?.asset?.storage, 'opfs');
+  assert.match(keyEntry?.asset?.sha256 || '', /^[a-f0-9]{64}$/);
+  const keyDownloadWait = page.waitForEvent('download');
+  await page.locator(`[data-key-id="${keyEntry.id}"] [data-doors98-key-action="download"]`).click();
+  const keyDownload = await keyDownloadWait;
+  assert.equal(keyDownload.suggestedFilename(), 'doors98-key-ring-test.txt');
+  const keyDownloadStream = await keyDownload.createReadStream();
+  const keyDownloadChunks = [];
+  for await (const chunk of keyDownloadStream) keyDownloadChunks.push(Buffer.from(chunk));
+  assert.equal(Buffer.concat(keyDownloadChunks).toString('utf8'), 'CURIOID 2.1 key ring integrity test');
+  await page.locator(`[data-key-id="${keyEntry.id}"] [data-doors98-key-action="return"]`).click();
+  await page.waitForFunction(() => !document.querySelector('[data-doors98-key-active-list] .d98-key-row'));
+  await page.locator('[data-doors98-key-tab="returned"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-key-return-list]')?.textContent?.includes('doors98-key-ring-test.txt'));
+  const returnedKeyRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  assert.equal(returnedKeyRecord?.payload?.files?.length, 0);
+  assert.equal(returnedKeyRecord?.payload?.returned?.[0]?.id, keyEntry.id);
+  await page.locator(`[data-key-id="${keyEntry.id}"] [data-doors98-key-action="restore"]`).click();
+  await page.waitForFunction(() => !document.querySelector('[data-doors98-key-return-list] .d98-key-row'));
+  await page.locator('[data-doors98-key-tab="active"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-key-active-list]')?.textContent?.includes('doors98-key-ring-test.txt'));
+  const restoredKeyRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  assert.equal(restoredKeyRecord?.payload?.files?.[0]?.id, keyEntry.id);
+  assert.equal(restoredKeyRecord?.payload?.returned?.length, 0);
+  await page.locator('[data-doors98-action="room-home"]').first().click();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.querySelector('[data-doors98-status]')?.textContent?.includes('DESKTOP READY'));
+  await page.locator('[data-doors98-action="keyring"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-key-active-list]')?.textContent?.includes('doors98-key-ring-test.txt'));
+  await page.locator('[data-doors98-action="room-home"]').first().click();
   await page.locator('[data-doors98-action="start"]').click();
   await page.locator('[data-doors98-start-menu] [data-doors98-action="sandbox"]').click();
   await page.waitForFunction(() => document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive === 'true');

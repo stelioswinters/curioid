@@ -76,8 +76,16 @@ REMAINING WORK — DO THESE IN ORDER
        [x] Add the ten built-in Room doors and atomic, owner-scoped Personal
            Rooms (up to 40); malformed or conflicting room records stay
            preserved and read-only.
-       [ ] Port Key Ring, C: System Memory, Key Return and file/blob handling
-           with backup, recovery and original-owner preservation.
+       [x] Add a native owner-scoped Key Ring foundation inside Doors98:
+           batch import (50 files), 250 MB per file, 32 MB text-key cap,
+           2,000 active/returned keys, 512 MB total quota, SHA-256 verified
+           OPFS asset bytes, atomic directory commits, reversible Key Return,
+           and explicit browser Downloads export with connected-bridge fallback.
+       [ ] Complete legacy C: selective migration, portable backup/restore of
+           every key and binary attachment, in-site Downloads room integration,
+           text/file preview and editing, and reference-counted OPFS cleanup.
+           Keep all legacy sources read-only until a user-approved, verified
+           migration has a recoverable backup.
    [ ] DUO: cover remaining historical/non-eligible game snapshot and
        action-log formats where the source contract supports them. Keep
        physical two-device/adverse-network testing as a separate human gate.

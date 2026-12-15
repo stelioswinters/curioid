@@ -3,7 +3,8 @@ import type { AppStorage } from '../lib/storage/app-storage.ts';
 import { ExperienceHost, type ExperienceSession } from '../lib/app-host.ts';
 import { createSandboxWorkspaceModule, SANDBOX_MANIFEST } from './sandbox-workspace.ts';
 import doors98ProgramsData from '../data/doors98-programs.json' with { type: 'json' };
-import type { JsonValue } from '../lib/storage/model.ts';
+import type { AppStorageContract, JsonValue, StoredAssetReference } from '../lib/storage/model.ts';
+import { OpfsBinaryAssetStore } from '../lib/storage/opfs-assets.ts';
 
 export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'dead-interface',
@@ -25,6 +26,108 @@ export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   },
   nestedModeIds: ['sandbox-os'],
 });
+
+const DOORS98_ASSET_CONTRACT: AppStorageContract = Object.freeze({
+  appId: DOORS98_MANIFEST.storage.owner,
+  namespace: DOORS98_MANIFEST.storage.namespace,
+  schemaVersion: DOORS98_MANIFEST.storage.schemaVersion,
+});
+const doors98AssetStore = new OpfsBinaryAssetStore();
+
+const KEY_RING_RECORD_ID = 'key-ring';
+const KEY_RING_FORMAT = 'curioid-doors98-key-ring';
+const MAX_CDRIVE_BYTES = 512 * 1024 * 1024;
+const MAX_CDRIVE_ITEMS = 2000;
+const MAX_IMPORT_BATCH = 50;
+const MAX_KEY_BYTES = 250 * 1024 * 1024;
+const MAX_TEXT_KEY_BYTES = 32 * 1024 * 1024;
+
+interface KeyRingFile {
+  readonly id: string;
+  readonly name: string;
+  readonly roomId: string;
+  readonly mimeType: string;
+  readonly sizeBytes: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly asset: StoredAssetReference;
+}
+
+interface KeyRingState {
+  readonly files: readonly KeyRingFile[];
+  readonly returned: readonly KeyRingFile[];
+}
+
+const EMPTY_KEY_RING: KeyRingState = Object.freeze({ files: [], returned: [] });
+const KEY_FILE_ID = /^key-[a-f0-9]{32}$/i;
+const PERSONAL_KEY_ROOM_ID = /^personal-room-[a-z0-9]{1,20}-[a-z0-9]{4}$/i;
+
+function isTextKey(mimeType: string, name: string): boolean {
+  const extension = name.split('.').pop()?.toLowerCase() || '';
+  return /^text\//i.test(mimeType) ||
+    ['txt', 'md', 'csv', 'json', 'html', 'htm', 'css', 'js', 'xml', 'svg', 'log', 'yaml', 'yml', 'ini', 'tsv'].includes(extension);
+}
+
+function parseKeyRingState(value: unknown): KeyRingState | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const source = value as Record<string, unknown>;
+  if (source.format !== KEY_RING_FORMAT || source.version !== 1 ||
+      !Array.isArray(source.files) || !Array.isArray(source.returned) ||
+      source.files.length + source.returned.length > MAX_CDRIVE_ITEMS) return null;
+  const roomIds = new Set(doors98ProgramsData.rooms.map(room => room.id));
+  const ids = new Set<string>();
+  const files: KeyRingFile[] = [];
+  const returned: KeyRingFile[] = [];
+  let totalBytes = 0;
+  for (const [collection, target] of [[source.files, files], [source.returned, returned]] as const) {
+    for (const raw of collection) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const item = raw as Record<string, unknown>;
+      if (typeof item.id !== 'string' || !KEY_FILE_ID.test(item.id) || ids.has(item.id) ||
+          typeof item.name !== 'string' || !item.name.trim() || item.name.length > 160 ||
+          /[\u0000-\u001f\u007f]/.test(item.name) ||
+          typeof item.roomId !== 'string' ||
+          (!roomIds.has(item.roomId) && !PERSONAL_KEY_ROOM_ID.test(item.roomId)) ||
+          typeof item.mimeType !== 'string' || item.mimeType.length > 160 ||
+          !Number.isSafeInteger(item.sizeBytes) || Number(item.sizeBytes) < 0 ||
+          Number(item.sizeBytes) > MAX_KEY_BYTES ||
+          (isTextKey(item.mimeType, item.name) && Number(item.sizeBytes) > MAX_TEXT_KEY_BYTES) ||
+          typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt)) ||
+          typeof item.updatedAt !== 'string' || !Number.isFinite(Date.parse(item.updatedAt)) ||
+          !item.asset || typeof item.asset !== 'object' || Array.isArray(item.asset)) return null;
+      const asset = item.asset as Record<string, unknown>;
+      if (asset.id !== item.id || asset.ownerAppId !== DOORS98_ASSET_CONTRACT.appId ||
+          asset.namespace !== DOORS98_ASSET_CONTRACT.namespace || asset.storage !== 'opfs' ||
+          asset.mimeType !== item.mimeType || asset.sizeBytes !== item.sizeBytes ||
+          typeof asset.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(asset.sha256) ||
+          typeof asset.createdAt !== 'string' || !Number.isFinite(Date.parse(asset.createdAt))) return null;
+      ids.add(item.id);
+      totalBytes += Number(item.sizeBytes);
+      if (!Number.isSafeInteger(totalBytes) || totalBytes > MAX_CDRIVE_BYTES) return null;
+      target.push({
+        id: item.id,
+        name: item.name.trim(),
+        roomId: item.roomId,
+        mimeType: item.mimeType || 'application/octet-stream',
+        sizeBytes: Number(item.sizeBytes),
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+        asset: {
+          id: item.id,
+          ownerAppId: DOORS98_ASSET_CONTRACT.appId,
+          namespace: DOORS98_ASSET_CONTRACT.namespace,
+          mimeType: item.mimeType,
+          sizeBytes: Number(item.sizeBytes),
+          sha256: asset.sha256,
+          storage: 'opfs',
+          createdAt: asset.createdAt,
+        },
+      });
+    }
+  }
+  return { files, returned };
+}
+
 
 interface PersonalRoom {
   readonly id: string;
@@ -105,7 +208,17 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const personalRoomName = root.querySelector<HTMLInputElement>('[data-doors98-personal-room-name]');
       const personalRoomStatus = root.querySelector<HTMLElement>('[data-doors98-personal-room-status]');
       const personalRoomList = root.querySelector<HTMLElement>('[data-doors98-personal-room-list]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList) {
+      const keyRingPanel = root.querySelector<HTMLElement>('[data-doors98-keyring-panel]');
+      const keyImport = root.querySelector<HTMLInputElement>('[data-doors98-key-import]');
+      const keyRoom = root.querySelector<HTMLSelectElement>('[data-doors98-key-room]');
+      const keyUsage = root.querySelector<HTMLElement>('[data-doors98-drive-usage]');
+      const keyMeter = root.querySelector<HTMLElement>('[data-doors98-drive-meter]');
+      const keyCount = root.querySelector<HTMLElement>('[data-doors98-drive-count]');
+      const keyActiveList = root.querySelector<HTMLElement>('[data-doors98-key-active-list]');
+      const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
+      const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
+      const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !keyImport || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
 
@@ -118,6 +231,11 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let personalRoomsRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
       let personalRoomsReadOnly = false;
       let currentRoomId = '';
+      let keyRingRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
+      let keyRingState: KeyRingState = EMPTY_KEY_RING;
+      let keyRingReadOnly = false;
+      let activeKeyFolder: 'active' | 'returned' = 'active';
+      let keyImportBusy = false;
 
       const filterProgramCatalogue = () => {
         const query = programSearch.value.trim().toLocaleLowerCase();
@@ -140,6 +258,275 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       programGroup.addEventListener('change', onProgramFilter);
       programRoom.addEventListener('change', onProgramFilter);
       filterProgramCatalogue();
+
+      const setKeyStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
+        keyStatus.textContent = message;
+        keyStatus.dataset.tone = tone;
+      };
+      const formatKeyBytes = (bytes: number) => {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
+        if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
+        return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GiB`;
+      };
+      const renderKeyRing = () => {
+        const usedBytes = [...keyRingState.files, ...keyRingState.returned].reduce((sum, item) => sum + item.sizeBytes, 0);
+        const itemCount = keyRingState.files.length + keyRingState.returned.length;
+        keyUsage.textContent = `${formatKeyBytes(usedBytes)} / 512 MiB`;
+        keyMeter.style.width = `${Math.min(100, usedBytes / MAX_CDRIVE_BYTES * 100)}%`;
+        keyCount.textContent = `${itemCount.toLocaleString()} / 2,000 KEYS`;
+        const selectedRoom = keyRoom.value || 'records';
+        keyRoom.replaceChildren();
+        for (const room of doors98ProgramsData.rooms) {
+          const option = document.createElement('option');
+          option.value = room.id;
+          option.textContent = room.title;
+          keyRoom.append(option);
+        }
+        for (const room of personalRooms) {
+          const option = document.createElement('option');
+          option.value = room.id;
+          option.textContent = room.name;
+          keyRoom.append(option);
+        }
+        keyRoom.value = [...keyRoom.options].some(option => option.value === selectedRoom) ? selectedRoom : 'records';
+        const fill = (host: HTMLElement, records: readonly KeyRingFile[], returned: boolean) => {
+          host.replaceChildren();
+          for (const file of records) {
+            const row = document.createElement('li');
+            row.className = 'd98-key-row';
+            row.dataset.keyId = file.id;
+            const copy = document.createElement('div');
+            copy.className = 'd98-key-row-copy';
+            const name = document.createElement('strong');
+            name.textContent = file.name;
+            const roomName = doors98ProgramsData.rooms.find(room => room.id === file.roomId)?.title ||
+              personalRooms.find(room => room.id === file.roomId)?.name || 'Personal Room';
+            const detail = document.createElement('small');
+            detail.textContent = `${formatKeyBytes(file.sizeBytes)} / ${file.mimeType} / ${roomName}`;
+            copy.append(name, detail);
+            const actions = document.createElement('div');
+            actions.className = 'd98-key-row-actions';
+            const download = document.createElement('button');
+            download.type = 'button';
+            download.dataset.doors98KeyAction = 'download';
+            download.dataset.keyId = file.id;
+            download.textContent = 'DOWNLOAD';
+            actions.append(download);
+            const move = document.createElement('button');
+            move.type = 'button';
+            move.dataset.doors98KeyAction = returned ? 'restore' : 'return';
+            move.dataset.keyId = file.id;
+            move.textContent = returned ? 'RESTORE' : 'SEND TO KEY RETURN';
+            actions.append(move);
+            row.append(copy, actions);
+            host.append(row);
+          }
+        };
+        fill(keyActiveList, keyRingState.files, false);
+        fill(keyReturnedList, keyRingState.returned, true);
+        keyActiveList.hidden = activeKeyFolder !== 'active';
+        keyReturnedList.hidden = activeKeyFolder !== 'returned';
+        keyEmpty.hidden = (activeKeyFolder === 'active' ? keyRingState.files : keyRingState.returned).length !== 0;
+        for (const tab of root.querySelectorAll<HTMLButtonElement>('[data-doors98-key-tab]')) {
+          tab.setAttribute('aria-pressed', String(tab.dataset.doors98KeyTab === activeKeyFolder));
+        }
+        keyImport.disabled = keyImportBusy || keyRingReadOnly || !doors98AssetStore.supported || itemCount >= MAX_CDRIVE_ITEMS;
+        keyRoom.disabled = keyRingReadOnly;
+        if (!doors98AssetStore.supported) {
+          setKeyStatus('This browser does not support OPFS. Existing C: metadata is preserved read-only; no file bytes are imported.', 'bad');
+        } else if (keyRingReadOnly) {
+          setKeyStatus('C: SYSTEM MEMORY IS READ ONLY. Malformed or conflicting data was preserved.', 'bad');
+        }
+      };
+      const loadKeyRing = async () => {
+        try {
+          keyRingRecord = await desktopStorage.getRecord(KEY_RING_RECORD_ID);
+        } catch (error) {
+          keyRingReadOnly = true;
+          renderKeyRing();
+          setKeyStatus('C: SYSTEM MEMORY COULD NOT BE READ: ' + String(error).slice(0, 150), 'bad');
+          return;
+        }
+        if (!keyRingRecord) {
+          keyRingState = EMPTY_KEY_RING;
+          renderKeyRing();
+          if (doors98AssetStore.supported) setKeyStatus('KEY RING READY / NO FILES HAVE BEEN IMPORTED.');
+          return;
+        }
+        const parsed = parseKeyRingState(keyRingRecord.payload);
+        if (!parsed) {
+          keyRingReadOnly = true;
+          keyRingState = EMPTY_KEY_RING;
+          renderKeyRing();
+          setKeyStatus('Stored C: metadata is malformed. Its original value is preserved read-only.', 'bad');
+          return;
+        }
+        keyRingState = parsed;
+        renderKeyRing();
+        setKeyStatus(`KEY RING READY / ${keyRingState.files.length} ACTIVE / ${keyRingState.returned.length} IN KEY RETURN.`, 'good');
+      };
+      const persistKeyRing = async (nextState: KeyRingState): Promise<boolean> => {
+        if (keyRingReadOnly || !doors98AssetStore.supported) return false;
+        const allItems = [...nextState.files, ...nextState.returned];
+        const usedBytes = allItems.reduce((sum, item) => sum + item.sizeBytes, 0);
+        if (allItems.length > MAX_CDRIVE_ITEMS || usedBytes > MAX_CDRIVE_BYTES) {
+          setKeyStatus('C: QUOTA EXCEEDED / NO KEY METADATA WAS CHANGED.', 'bad');
+          return false;
+        }
+        const payload = JSON.parse(JSON.stringify({
+          format: KEY_RING_FORMAT,
+          version: 1,
+          files: nextState.files,
+          returned: nextState.returned,
+        })) as JsonValue;
+        try {
+          const saved = await desktopStorage.compareAndPut(
+            KEY_RING_RECORD_ID,
+            keyRingRecord?.updatedAt ?? null,
+            payload,
+          );
+          if (!saved) {
+            keyRingReadOnly = true;
+            renderKeyRing();
+            setKeyStatus('C: changed in another tab. The newer record was preserved; reload before editing.', 'bad');
+            return false;
+          }
+          keyRingRecord = saved;
+          keyRingState = nextState;
+          renderKeyRing();
+          return true;
+        } catch (error) {
+          keyRingReadOnly = true;
+          renderKeyRing();
+          setKeyStatus('C: SAVE STOPPED / ' + String(error).slice(0, 150), 'bad');
+          return false;
+        }
+      };
+      const importKeyFiles = async () => {
+        const selected = Array.from(keyImport.files || []);
+        keyImport.value = '';
+        if (!selected.length) return;
+        if (keyRingReadOnly || !doors98AssetStore.supported) {
+          setKeyStatus('FILE IMPORT IS UNAVAILABLE / ORIGINAL C: DATA WAS NOT CHANGED.', 'bad');
+          return;
+        }
+        if (selected.length > MAX_IMPORT_BATCH) {
+          setKeyStatus('CHOOSE NO MORE THAN 50 FILES AT A TIME / NOTHING WAS IMPORTED.', 'bad');
+          return;
+        }
+        const allItems = [...keyRingState.files, ...keyRingState.returned];
+        const existingBytes = allItems.reduce((sum, item) => sum + item.sizeBytes, 0);
+        const stagedFiles: File[] = [];
+        let batchBytes = 0;
+        for (const file of selected) {
+          const textFile = isTextKey(file.type, file.name);
+          if (!file.name.trim() || !Number.isSafeInteger(file.size) || file.size < 0 ||
+              file.size > MAX_KEY_BYTES || (textFile && file.size > MAX_TEXT_KEY_BYTES)) {
+            setKeyStatus(`“${file.name.slice(0, 70)}” is invalid or exceeds its per-file safety limit. Nothing was imported.`, 'bad');
+            return;
+          }
+          batchBytes += file.size;
+          if (!Number.isSafeInteger(batchBytes) || existingBytes + batchBytes > MAX_CDRIVE_BYTES ||
+              allItems.length + stagedFiles.length + 1 > MAX_CDRIVE_ITEMS) {
+            setKeyStatus('C: QUOTA EXCEEDED / THE ENTIRE SELECTED BATCH WAS REJECTED.', 'bad');
+            return;
+          }
+          stagedFiles.push(file);
+        }
+        keyImportBusy = true;
+        renderKeyRing();
+        const stagedEntries: KeyRingFile[] = [];
+        try {
+          for (const file of stagedFiles) {
+            const cleanName = file.name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\\/:*?"<>|]/g, '-').replace(/[. ]+$/g, '').trim().slice(0, 100) || 'UNTITLED.KEY';
+            const id = `key-${globalThis.crypto.randomUUID().replace(/-/g, '')}`;
+            const mimeType = file.type || 'application/octet-stream';
+            const asset = await doors98AssetStore.put(DOORS98_ASSET_CONTRACT, id, new Blob([file], { type: mimeType }));
+            const now = new Date().toISOString();
+            stagedEntries.push({ id, name: cleanName, roomId: keyRoom.value, mimeType, sizeBytes: file.size, createdAt: now, updatedAt: now, asset });
+          }
+          const nextState: KeyRingState = {
+            files: [...keyRingState.files, ...stagedEntries],
+            returned: keyRingState.returned,
+          };
+          if (!await persistKeyRing(nextState)) {
+            setKeyStatus('The selected batch bytes were verified in OPFS, but its single directory commit could not be confirmed. Existing keys were preserved; unreferenced assets may remain for future safe cleanup.', 'bad');
+            return;
+          }
+          setKeyStatus(`${stagedEntries.length} FILE${stagedEntries.length === 1 ? '' : 'S'} IMPORTED / SHA-256 VERIFIED / SAVED IN C: MEMORY.`, 'good');
+        } catch (error) {
+          setKeyStatus(`IMPORT FAILED / ${String(error).slice(0, 160)}. NO KEY DIRECTORY CHANGES WERE COMMITTED.`, 'bad');
+        } finally {
+          keyImportBusy = false;
+          renderKeyRing();
+        }
+      };
+      const downloadKey = async (id: string) => {
+        const file = [...keyRingState.files, ...keyRingState.returned].find(item => item.id === id);
+        if (!file) return;
+        try {
+          const blob = await doors98AssetStore.get(DOORS98_ASSET_CONTRACT, file.asset);
+          const downloads = (window as Window & {
+            curioidDownloads?: {
+              writeFile?: (value: Blob, filename: string, options: { userGesture: boolean }) => Promise<{ name?: string }>;
+            };
+          }).curioidDownloads;
+          if (typeof downloads?.writeFile === 'function') {
+            try {
+              const saved = await downloads.writeFile(blob, file.name, { userGesture: true });
+              setKeyStatus(`VERIFIED COPY SAVED TO CONNECTED DOWNLOADS / ${saved?.name || file.name}`, 'good');
+              return;
+            } catch (error) {
+              setKeyStatus('CONNECTED DOWNLOADS DID NOT ACCEPT THE FILE. Preparing a browser download instead: ' + String(error).slice(0, 100), 'bad');
+            }
+          }
+          const url = URL.createObjectURL(blob);
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.download = file.name;
+          anchor.rel = 'noopener';
+          anchor.hidden = true;
+          document.body.append(anchor);
+          anchor.click();
+          anchor.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+          setKeyStatus(`SHA-256 VERIFIED COPY SENT TO THE BROWSER DOWNLOADS DESTINATION / ${file.name}`, 'good');
+        } catch (error) {
+          setKeyStatus('DOWNLOAD FAILED / ' + String(error).slice(0, 150), 'bad');
+        }
+      };
+      const returnKey = async (id: string) => {
+        const file = keyRingState.files.find(item => item.id === id);
+        if (!file) return;
+        if (await persistKeyRing({ files: keyRingState.files.filter(item => item.id !== id), returned: [...keyRingState.returned, file] })) {
+          setKeyStatus(`${file.name} MOVED TO KEY RETURN / RESTORABLE.`, 'good');
+        }
+      };
+      const restoreKey = async (id: string) => {
+        const file = keyRingState.returned.find(item => item.id === id);
+        if (!file) return;
+        if (await persistKeyRing({ files: [...keyRingState.files, file], returned: keyRingState.returned.filter(item => item.id !== id) })) {
+          setKeyStatus(`${file.name} RESTORED TO KEY RING.`, 'good');
+        }
+      };
+      const onKeyImportChange = () => { void importKeyFiles(); };
+      keyImport.addEventListener('change', onKeyImportChange);
+      const openKeyRing = async () => {
+        if (windowOpen) await closeSandbox();
+        homePanels.forEach(panel => { panel.hidden = true; });
+        roomView.hidden = true;
+        keyRingPanel.hidden = false;
+        startMenu.hidden = true;
+        startButton.setAttribute('aria-expanded', 'false');
+        renderKeyRing();
+        setStatus('KEY RING OPEN / C: SYSTEM MEMORY IS LOCAL TO THIS BROWSER.', 'good');
+      };
+      const setKeyFolder = (folder: 'active' | 'returned') => {
+        activeKeyFolder = folder;
+        renderKeyRing();
+      };
+
 
       const setPersonalRoomStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
         personalRoomStatus.textContent = message;
@@ -267,6 +654,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           ? `${count} PROGRAM${count === 1 ? '' : 'S'} INDEXED IN THIS ROOM`
           : 'PERSONAL ROOM / NO LEGACY PROGRAMS ASSIGNED';
         roomView.hidden = false;
+        keyRingPanel.hidden = true;
         startMenu.hidden = true;
         startButton.setAttribute('aria-expanded', 'false');
         setStatus(`ROOM OPEN / ${roomViewTitle.textContent}`, 'good');
@@ -274,6 +662,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const returnToDesktop = () => {
         currentRoomId = '';
         roomView.hidden = true;
+        keyRingPanel.hidden = true;
         homePanels.forEach(panel => { panel.hidden = false; });
         setStatus('DESKTOP READY / CHOOSE A ROOM OR OPEN THE PROGRAM DIRECTORY.');
       };
@@ -297,6 +686,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       personalRoomForm.addEventListener('submit', onPersonalRoomSubmit);
       await loadPersonalRooms();
+      await loadKeyRing();
 
 
       const setStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
@@ -363,12 +753,28 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
 
       const onClick = async (event: Event) => {
+        const tab = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-key-tab]') : null;
+        if (tab && root.contains(tab)) {
+          setKeyFolder(tab.dataset.doors98KeyTab === 'returned' ? 'returned' : 'active');
+          return;
+        }
+        const keyAction = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-key-action]') : null;
+        if (keyAction && root.contains(keyAction)) {
+          const keyId = keyAction.dataset.keyId || '';
+          if (keyAction.dataset.doors98KeyAction === 'download') await downloadKey(keyId);
+          else if (keyAction.dataset.doors98KeyAction === 'return') await returnKey(keyId);
+          else if (keyAction.dataset.doors98KeyAction === 'restore') await restoreKey(keyId);
+          return;
+        }
         const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-action]') : null;
         if (!target || !root.contains(target)) return;
         switch (target.dataset.doors98Action) {
           case 'start':
             startMenu.hidden = !startMenu.hidden;
             startButton.setAttribute('aria-expanded', String(!startMenu.hidden));
+            break;
+          case 'keyring':
+            await openKeyRing();
             break;
           case 'sandbox':
             await openSandbox();
@@ -427,6 +833,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           programSearch.removeEventListener('input', onProgramSearch);
           programGroup.removeEventListener('change', onProgramFilter);
           programRoom.removeEventListener('change', onProgramFilter);
+          keyImport.removeEventListener('change', onKeyImportChange);
           await childSession?.dispose();
           childSession = undefined;
           await saveQueue;
