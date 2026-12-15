@@ -11,6 +11,8 @@ h1 { margin: .4rem 0 1rem; font-size: clamp(2rem, 7vw, 4rem); line-height: 1; }
 button { margin-top: 1rem; padding: .8rem 1rem; border: 1px solid #42594a; background: #42594a; color: white; font: 700 12px system-ui; }`;
 const programGroups = doors98Programs.groups.filter((group) => group.id !== 'all');
 const programRooms = doors98Programs.rooms;
+const nativeProgramCount = doors98Programs.programs.filter((program) => program.migrationStatus === 'native-2.1').length;
+const pendingProgramCount = doors98Programs.programs.length - nativeProgramCount;
 const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
 
 ---
@@ -257,7 +259,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
             ))}
           </ul>
           <p class="d98-program-empty" data-doors98-program-empty hidden>No programs match these filters.</p>
-          <p class="d98-program-note">All 186 original entries remain indexed. Calculator, Notes, Clock, World Clock, Calendar, Timer Desk, Unit Converter, Text Toolkit, JSON Workbench, Session Monitor, C: System Memory, Key Ring, Key Return, Backup Centre, Disk Manager and Downloads Room now have native 2.1 launch paths. The other 169 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
+          <p class="d98-program-note">All {doors98Programs.programs.length} original entries remain indexed. {nativeProgramCount} have native 2.1 launch paths. The other {pendingProgramCount} programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
         </section>
         <footer>LOCAL DESKTOP / NO ACCOUNT REQUIRED</footer>
       </section>
