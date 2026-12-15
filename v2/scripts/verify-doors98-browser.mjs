@@ -802,9 +802,9 @@ try {
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
 
 
-  // The original KEY RETURN directory entry must open the existing Key Ring
-  // directly on the Returned tab, showing the exact recoverable file.
-  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
+  // The File Desk check already returned to the desktop, so open KEY RETURN
+  // directly from the Start directory without assuming the Key Ring is open.
+  // The original KEY RETURN entry must show the exact recoverable file.
   await page.locator('[data-doors98-action="start"]').click();
   await page.locator('[data-doors98-program-search]').fill('KEY RETURN');
   const keyReturnProgram = page.locator('[data-doors98-program][data-program-id="trash"]');
