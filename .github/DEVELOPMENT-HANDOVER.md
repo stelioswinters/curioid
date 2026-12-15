@@ -1,16 +1,16 @@
 # CURIOID 2.1 Development Handover
 
-**Checkpoint:** 14 December 2026, Europe/Athens  
+**Checkpoint:** 15 December 2026, Europe/Athens  
 **Repository:** `stelioswinters/curioid`  
 **Active branch:** `rebuild/curioid-2.0-foundation`  
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
 **Current catalogue:** 57 primary experiences, six categories, 15 nested workspace modes, 20 Games entries, 56 dedicated 2.1 routes; Sandbox remains hosted inside Doors98.  
 **Current imported games:** nine user-supplied standalone entries: Liminal Vault, Resonance, Until 05:59, Quiet Wing, Tethered Void, Threshold, Pale Canopy, STRATUM V and Stillwater.  
-**Current verified implementation source:** `315b969c67d3cf1fa03c1e934a53f04d780e7253`. Both exact-head workflows passed 76/76 steps: push [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149) and PR [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308). This head includes the all-eligible DUO saved-match page-reload/resume matrix, randomized-opening restore fixes for five board games, verified backup restore, profile preference/malformed-data fixtures, the 57-entry registry, full desktop/phone app acceptance, responsive capture and combined release assembly.  
+**Current verified implementation source:** `957ac77a8b1495db4bed8baac205b6cfcfd72799`. Both exact-head workflows passed 76/76 steps: push [49480956147](https://github.com/stelioswinters/curioid/actions/runs/49480956147) and PR [49480962464](https://github.com/stelioswinters/curioid/actions/runs/49480962464). This head includes the complete source/build/Chromium matrix, both explicit owner migrations (KINETA and The Room Remembers), Curioids save/collection continuity, responsive capture, combined static release assembly and visual artifacts.  
 **Release state:** candidate only. PR remains open; `main`, production hosting and visitor data remain untouched. Human product, physical-device, full legacy-data migration, accessibility, security, rollback and production authorization gates remain open.
-**Latest fully CI-verified application source:** `315b969c67d3cf1fa03c1e934a53f04d780e7253` (push workflow [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149) and PR workflow [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308) passed 76/76 steps; includes all-eligible DUO save/reload/resume acceptance)  
-**Latest implementation source:** `315b969c67d3cf1fa03c1e934a53f04d780e7253` (includes all nine uploaded standalone games, Stillwater integration, current 57/20/56 catalogue reconciliation, expanded DUO profile acceptance and all-eligible save/reload/resume matrix)  
-**Exact-head CI:** push workflow [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149) and PR workflow [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308) both completed successfully at 76/76 steps on the same source head. Their artifacts are the combined release (7,827,088 bytes) and four-viewport visual comparison (4,642,800 bytes), linked in Section 44 below.
+**Latest fully CI-verified application source:** `957ac77a8b1495db4bed8baac205b6cfcfd72799` (push workflow [49480956147](https://github.com/stelioswinters/curioid/actions/runs/49480956147) and PR workflow [49480962464](https://github.com/stelioswinters/curioid/actions/runs/49480962464) both passed 76/76 steps).  
+**Latest implementation source:** `957ac77a8b1495db4bed8baac205b6cfcfd72799` (includes KINETA lifecycle type correction, KINETA migration acceptance and The Room Remembers migration acceptance).  
+**Exact-head CI:** both exact-head push and pull-request workflows passed 76/76 steps on the same source head. Push artifacts: [combined static release](https://github.com/stelioswinters/curioid/actions/runs/49480956147/artifacts/16850693730) (7,883,139 bytes) and [four-viewport visual comparison](https://github.com/stelioswinters/curioid/actions/runs/49480956147/artifacts/16851378214) (4,641,986 bytes).
 
 This is the sole active implementation checkpoint. Earlier source-head results remain historical evidence only. Git retains source and commit history. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
@@ -1640,3 +1640,39 @@ The combined six-game mobile test exposed a brittle Stillwater assertion: it ins
 **Next code action:** apply the same carefully scoped migration protocol to The Room Remembers' `curioid-room-remembers-best`. Its live game best-score state must update after import as well as its stored workspace. Retain independent owners, exact source checks and source-preserving backups.
 
 Keep these non-code gates open: human product acceptance, physical/two-device testing, broader accessibility and performance review, independent security review, populated backup/restore and rollback, production baseline reconciliation, explicit production authorization and live deployment verification. No merge, production rollout or visitor-data operation has occurred.
+
+
+## 52. The Room Remembers and KINETA explicit migration acceptance — 15 December 2026
+
+**Application source head:** `957ac77a8b1495db4bed8baac205b6cfcfd72799`  
+**Exact-head push:** [#49480956147](https://github.com/stelioswinters/curioid/actions/runs/49480956147), success, 76/76 steps.  
+**Exact-head pull request:** [#49480962464](https://github.com/stelioswinters/curioid/actions/runs/49480962464), success, 76/76 steps.  
+**PR #56:** open and unmerged. `main` and production remain unchanged.
+
+### The Room Remembers owner migration
+
+- Verified the app-specific v1 transform for exact legacy key `curioid-room-remembers-best` using the shared owner-authorized preview/commit transaction.
+- No destination record or safety backup is written before the explicit Import previous best / Start fresh choice.
+- Import re-reads the exact source at commit, stores and reads back a durable same-owner safety record before the profile write, uses revision-checked destination commit, and verifies owner/schema/payload plus unchanged source after read-back.
+- The live game best-score display is synchronised immediately from the imported workspace; the legacy key remains unchanged.
+- Stale source/destination changes fail closed. Fresh-start creates a zero-best profile without importing or writing a migration safety snapshot. Existing valid cross-tab profiles are preserved.
+- Chromium acceptance covers explicit import, fresh start, source mutation refusal, owner-scoped backup and read-back, gameplay sequence growth, saved score reload, responsive phone layout, touch input and browser-error checks.
+
+### KINETA lifecycle correction and owner migration acceptance
+
+- Fixed the strict TypeScript build failure in `kineta-hyperion-engine.js`: the no-canvas fallback now returns the same pause/resume/dispose controller shape as the normal runtime.
+- Added a static regression assertion to `verify-kineta-hyperion.mjs`.
+- KINETA's explicit import covers both `kineta-hyperion-champions-v1` and `kineta-hyperion-stride-record`, using bounded versioned transforms, exact source re-read, a same-owner durable safety record, destination read-back and source preservation.
+- Chromium acceptance confirms no storage writes before user choice; successful champions/Stride import and preserved original keys; fresh-start with no import backup; malformed-source fail-closed recovery; stale-source refusal before writes; six-mode operation; champion save and phone layout.
+- Both push and PR full matrices passed the KINETA browser step (54) and The Room Remembers browser step (61). Curioids continuity step (62) also passed.
+
+### Release artifacts and scope
+
+- Combined static release artifact from the exact push run: [download](https://github.com/stelioswinters/curioid/actions/runs/49480956147/artifacts/16850693730), 7,883,139 bytes.
+- Four-viewport visual comparison: [download](https://github.com/stelioswinters/curioid/actions/runs/49480956147/artifacts/16851378214), 4,641,986 bytes.
+- These are CI artifacts, not a production deployment. The test data is synthetic; no production visitor storage was opened or modified. Legacy source keys remain read-only and available for recovery.
+- This is an app-specific opt-in migration implementation, not a blanket visitor-data migration. A live cutover must preserve the same-origin access boundary and wait for production-baseline reconciliation, user/owner authorization, rollback readiness and release acceptance.
+
+### Next code priority
+
+Continue the remaining app-by-app storage migration mapping and choose the next exact owner from the source inventory. Preserve original save owners where they remain authoritative; introduce a new workspace only when an app-specific transform and acceptance test demonstrate a safe benefit. Do not blanket-copy prefixes, merge unrelated owners, or delete legacy keys. Keep the remaining human/device, accessibility, independent security, populated restore/rollback, production-baseline, authorization and deployment gates open.
