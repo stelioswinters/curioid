@@ -196,7 +196,7 @@ function kinetaMarkup() {
 
 function bindKineta(root, api = {}) {
   const canvas = $('.kineta-canvas', root);
-  if (!canvas) return () => {};
+  if (!canvas) return { pause() {}, resume() {}, dispose() {} };
   const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
   if (!ctx) throw new Error('KINETA could not create a 2D canvas context.');
   const $k = (selector) => $(selector, root);
