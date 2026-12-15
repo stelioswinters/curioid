@@ -200,18 +200,18 @@ export function createDoors98LegacyMigration(
     status.textContent = message;
     status.dataset.tone = tone;
   };
-  const setBusy = (value: boolean) => {
-    busy = value;
-    inspectButton.disabled = busy;
-    importButton.disabled = busy || !list.querySelector('input[type="checkbox"]:checked');
-    selectAll.disabled = busy || candidates.length === 0;
-  };
   const selectedKeys = (): (string | number)[] => Array.from(
-    list.querySelectorAll<HTMLInputElement>('input[data-legacy-key]:checked'),
-  ).map(input => {
+    list.querySelectorAll<HTMLInputElement>('input[data-legacy-key]'),
+  ).filter(input => input.checked).map(input => {
     const kind = input.dataset.keyType === 'number' ? 'number' : 'string';
     return kind === 'number' ? Number(input.dataset.legacyKey) : String(input.dataset.legacyKey || '');
   });
+  const setBusy = (value: boolean) => {
+    busy = value;
+    inspectButton.disabled = busy;
+    importButton.disabled = busy || selectedKeys().length === 0;
+    selectAll.disabled = busy || candidates.length === 0;
+  };
   const render = () => {
     list.replaceChildren();
     if (!candidates.length) {
