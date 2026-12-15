@@ -206,11 +206,17 @@ export function createDoors98LegacyMigration(
     const kind = input.dataset.keyType === 'number' ? 'number' : 'string';
     return kind === 'number' ? Number(input.dataset.legacyKey) : String(input.dataset.legacyKey || '');
   });
+  const updateSelectionControls = () => {
+    const selectedCount = selectedKeys().length;
+    importButton.disabled = busy || selectedCount === 0;
+    selectAll.disabled = busy || candidates.length === 0;
+    selectAll.checked = candidates.length > 0 && selectedCount === candidates.length;
+    selectAll.indeterminate = selectedCount > 0 && selectedCount < candidates.length;
+  };
   const setBusy = (value: boolean) => {
     busy = value;
     inspectButton.disabled = busy;
-    importButton.disabled = busy || selectedKeys().length === 0;
-    selectAll.disabled = busy || candidates.length === 0;
+    updateSelectionControls();
   };
   const render = () => {
     list.replaceChildren();
@@ -358,7 +364,9 @@ export function createDoors98LegacyMigration(
 
   inspectButton.addEventListener('click', onInspect);
   importButton.addEventListener('click', onImport);
+  selectAll.addEventListener('input', onSelectAll);
   selectAll.addEventListener('change', onSelectAll);
+  list.addEventListener('input', onListChange);
   list.addEventListener('change', onListChange);
   setStatus('LEGACY C: IS NOT OPENED AUTOMATICALLY. Select Inspect to run a read-only preflight.');
   setBusy(false);
@@ -369,7 +377,9 @@ export function createDoors98LegacyMigration(
       disposed = true;
       inspectButton.removeEventListener('click', onInspect);
       importButton.removeEventListener('click', onImport);
+      selectAll.removeEventListener('input', onSelectAll);
       selectAll.removeEventListener('change', onSelectAll);
+      list.removeEventListener('input', onListChange);
       list.removeEventListener('change', onListChange);
       list.replaceChildren();
     },
