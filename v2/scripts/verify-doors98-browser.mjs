@@ -511,7 +511,22 @@ try {
   restorePage.on('dialog', dialog => dialog.accept());
   const restoreResponse = await restorePage.goto(baseUrl + 'apps/doors98/', { waitUntil: 'domcontentloaded' });
   assert.equal(restoreResponse?.status(), 200);
-  await restorePage.waitForFunction(() => (document.querySelector('[data-doors98-status]')?.textContent || '').includes('DESKTOP READY'));
+  const restoreReady = await restorePage.waitForFunction(
+    () => (document.querySelector('[data-doors98-status]')?.textContent || '').includes('DESKTOP READY'),
+    null,
+    { timeout: 10000 },
+  ).then(() => true).catch(() => false);
+  if (!restoreReady) {
+    const bootState = await restorePage.evaluate(() => ({
+      title: document.title,
+      status: document.querySelector('[data-doors98-status]')?.textContent || null,
+      statusTone: document.querySelector('[data-doors98-status]')?.dataset.tone || null,
+      desktopRootPresent: Boolean(document.querySelector('[data-doors98-root]')),
+      bodyText: (document.body?.innerText || '').slice(0, 1200),
+    }));
+    throw new Error('Fresh-profile Doors98 did not finish booting: ' +
+      JSON.stringify({ bootState, pageErrors: restorePageErrors }));
+  }
   await restorePage.locator('.d98-shortcut[data-doors98-action="keyring"]').click();
   await restorePage.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
   await restorePage.locator('[data-key-backup-file]').setInputFiles({
