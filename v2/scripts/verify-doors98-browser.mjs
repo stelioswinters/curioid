@@ -498,6 +498,7 @@ try {
   await page.locator('[data-vpc-bios]').setInputFiles(fixture('seabios.bin', 'application/octet-stream', [1, 2, 3, 4]));
   await page.locator('[data-vpc-vga-bios]').setInputFiles(fixture('vgabios.bin', 'application/octet-stream', [5, 6, 7, 8]));
   await page.locator('[data-vpc-boot]').setInputFiles(fixture('guest-disk.img', 'application/octet-stream', [9, 10, 11, 12]));
+  await page.locator('[data-vpc-secondary]').setInputFiles(fixture('guest-disk-secondary.img', 'application/octet-stream', [13, 14, 15, 16]));
   await page.locator('[data-vpc-memory]').selectOption('64');
   await page.locator('[data-vpc-start]').click();
   await page.waitForFunction(() => (document.querySelector('[data-vpc-status]')?.textContent || '').includes('GUEST RUNNING'), null, { timeout: 10000 });
