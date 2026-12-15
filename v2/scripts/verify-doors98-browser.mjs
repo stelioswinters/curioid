@@ -283,7 +283,7 @@ try {
   const restoredKeyRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
   assert.equal(restoredKeyRecord?.payload?.files?.[0]?.id, keyEntry.id);
   assert.equal(restoredKeyRecord?.payload?.returned?.length, 0);
-  await page.locator('[data-doors98-action="room-home"]').first().click();
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('[data-doors98-status]')?.textContent?.includes('DESKTOP READY'));
   await page.locator('.d98-shortcut[data-doors98-action="keyring"]').click();
