@@ -9,6 +9,11 @@
 - Added safe DOM rendering, local search, create/edit/delete, explicit delete confirmation and optimistic `compareAndPut` revision checks. No contact permission, account sync, upload or external service is requested. Notes are saved without trimming user-entered line breaks or surrounding whitespace.
 - Added Chromium acceptance for create, owner-bound persistence, search, edit, close/reopen recovery and confirmed deletion. Static contract checks now expect 19 native and 167 pending catalogue entries.
 - Fixed the Address Book selection state and the reopen status path before acceptance. The test probe for the Espen Pro missing-WebM-duration dialog is reinstalled after page reload so the manual-duration and cancellation checks exercise the actual importer.
+- The first exact-head build surfaced a stale `nativeProgramIds` allowlist
+  in `verify-doors98.mjs`, which still expected Address Book to be pending.
+  The implementation and catalogue counts had passed earlier checks. The
+  allowlist and explicit Address Book status assertion are now corrected;
+  rerun both complete workflows on the new exact head before acceptance.
 - The relevant browser journeys and exact-head workflows must pass on one identical current SHA before marking this batch verified. A Cloudflare preview check may build the branch, but it is not production.
 - No merge to `main`, production deployment, live settings changes or legacy data writes were made.
 

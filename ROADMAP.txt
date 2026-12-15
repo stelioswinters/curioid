@@ -20,13 +20,17 @@ CURRENT VERIFIED BASELINE
 - Working source branch: `rebuild/curioid-2.0-foundation`.
 - Active pull request: https://github.com/stelioswinters/curioid/pull/56
   (open and unmerged; recovery baseline reconciliation is still required).
-- Current implementation head before this documentation batch: `572100796546eb2bf8198c571586e462d3253dac`.
+- Current implementation head before this verifier correction: `3eba8674b4e0a7556bc12b51907c3392bdccb8a3`.
   Exact-head GitHub Actions acceptance is pending. Do not mark the branch
   CI-verified until both push and pull-request workflows pass on one identical
   final SHA.
 - The latest Espen Pro Chromium failure was traced to a test probe lost after
   page reload. The probe is now reinstalled after reload and before the
   unknown-duration WebM acceptance cases.
+- The first push build exposed a stale Doors98 verifier allowlist that
+  still expected Address Book to remain legacy-only. The implementation and
+  catalogue were correct; the verifier now explicitly recognizes the new
+  native launch and asserts its migration status. Exact-head reruns are pending.
 - Doors98 now has 19 native 2.1 launch paths out of its 186 inventoried
   programs; the other 167 remain explicitly migration-pending.
 - The workflow covers registry/source contracts, type-check/build, migrated
