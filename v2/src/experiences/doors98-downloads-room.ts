@@ -69,7 +69,7 @@ export function createDoors98DownloadsRoom(
   };
   const updateControls = () => {
     connect.disabled = busy || connected || !bridge.supported();
-    reconnect.disabled = busy || connected || !reconnect.hidden && !connected && !reconnect.dataset.available;
+    reconnect.disabled = busy || !reconnect.dataset.available;
     refresh.disabled = busy || !connected;
     up.disabled = busy || !connected || currentPath.length === 0;
     disconnect.disabled = busy || !connected;
@@ -273,6 +273,7 @@ export function createDoors98DownloadsRoom(
       reconnect.hidden = true;
       connect.hidden = true;
       setStatus('Connected to ' + result.name + ' / scanning begins only when this room is opened or refreshed.', 'good');
+      setBusy(false);
       await refreshFolder();
     } catch (error) {
       setStatus((error as Error)?.name === 'AbortError' ? 'Folder selection cancelled. No folder was connected.' : String(error).slice(0, 220), 'bad');
@@ -289,6 +290,7 @@ export function createDoors98DownloadsRoom(
       reconnect.hidden = true;
       connect.hidden = true;
       currentPath = [];
+      setBusy(false);
       await refreshFolder();
     } catch (error) {
       setStatus((error as Error)?.name === 'AbortError' ? 'Permission request cancelled. Downloads remains disconnected until you approve access.' : String(error).slice(0, 220), 'bad');
