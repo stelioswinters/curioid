@@ -651,7 +651,8 @@
     prisms: [],
     waves: [],
     echoes: [],
-    particles: []
+    particles: [],
+    pulsesSent: 0
   };
 
   const startModal = document.getElementById("startModal");
@@ -793,6 +794,7 @@
           charge: Number(node.charge.toFixed(3)), locked: node.locked,
         })),
         waveCount: state.waves.length,
+        pulsesSent: state.pulsesSent,
       });
     },
   });
@@ -804,6 +806,7 @@
 
   function emitPulse(nx, ny, waveIdx) {
     if (!state.started || state.paused || state.roundOver) return;
+    state.pulsesSent = Math.min(1_000_000, state.pulsesSent + 1);
     const wl = WAVELENGTHS[waveIdx];
     const count = state.ecoMode ? 6 : 8;
     const speed = 0.36;

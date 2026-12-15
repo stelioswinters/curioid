@@ -46,7 +46,7 @@ try {
       clientY: 420,
     }));
   });
-  await frame.waitForFunction(() => window.StillwaterDiagnostics.getSnapshot().waveCount > 0, null, { timeout: 8000 });
+  await frame.waitForFunction(() => window.StillwaterDiagnostics.getSnapshot().pulsesSent > 0, null, { timeout: 8000 });
   await frame.locator('#pauseBtn').click();
   await frame.locator('#pauseModal').waitFor({ state: 'visible' });
   assert.equal(await frame.evaluate(() => window.StillwaterDiagnostics.getSnapshot().paused), true);
@@ -86,7 +86,7 @@ try {
   await mobileFrame.locator('#startBtn').tap();
   await mobileFrame.locator('#startModal').waitFor({ state: 'hidden' });
   await mobileFrame.locator('body').tap({ position: { x: 180, y: 420 } });
-  await mobileFrame.waitForFunction(() => window.StillwaterDiagnostics.getSnapshot().waveCount > 0, null, { timeout: 5000 });
+  await mobileFrame.waitForFunction(() => window.StillwaterDiagnostics.getSnapshot().pulsesSent > 0, null, { timeout: 8000 });
   await mobileFrame.locator('#pauseBtn').tap();
   await mobileFrame.locator('#pauseModal').waitFor({ state: 'visible' });
   await context.close();

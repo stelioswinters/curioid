@@ -16,6 +16,8 @@ assert.equal((html.match(/<script\b/gi) || []).length, 2, 'Stillwater should sta
 assert.ok(html.includes('stillwater_archive_v1'), 'The original seed and global score save key must remain unchanged.');
 assert.ok(html.includes('id="curioid-game-lifecycle"') && html.includes('id="curioid-reduced-motion"'));
 assert.ok(html.includes('const ROUND_SECONDS = 85.0;'));
+assert.ok(html.includes('pulsesSent: 0') && html.includes('pulsesSent: state.pulsesSent'),
+  'Stillwater should expose a stable cumulative pulse-emission diagnostic for browser acceptance.');
 assert.ok(html.includes('dist < node.r * 1.28'));
 assert.ok(html.includes('const chargeGain = (p.refracted ? 0.68 : 0.56) + (p.banked ? 0.10 : 0);'));
 assert.ok(html.includes('Math.min(95.0, state.timeLeft + 4.0)'));
