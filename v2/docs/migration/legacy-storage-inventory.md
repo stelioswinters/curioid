@@ -136,7 +136,7 @@ payload transforms, binary migrations and read-back acceptance remain open.
 ## Not yet audited
 
 - Dynamic database creators inside extension packages.
-- Per-game sub-schema mapping inside the single DUO profile payload, including owner-specific export/import and read-back fixtures.
+- Legacy per-game sub-schema mapping inside DUO's single profile payload remains partial: the current browser suite now reloads/resumes every eligible game that exposes the post-action saved-match contract, but historic action-log aliases/formats and non-eligible games still need owner-specific mapping and read-back fixtures.
 - Full OPFS directory/filename map for every app.
 - Exact file-handle/Blob content boundaries for Browser Vault, Desktop files, Exchange and UMBRA.
 - Full localStorage key migration matrix for every app.
@@ -166,3 +166,21 @@ The Chromium acceptance fixture in `v2/scripts/verify-duo-browser.mjs` now seeds
 The source contract verifier also requires the profile's history, statistics, saved-match, series, Arcade Night and challenge normalizers to remain in the startup path. This is a bounded fixture for the profile-level sub-schemas, not proof that all 78 game-specific snapshot/action formats have individual migration fixtures. Peer invitation/session state remains session-only and must not be copied as persistent profile data.
 
 **Status:** implemented and exact-head CI-verified on `7f2dcc90842d0ce31f4298b75ddbf1063908c5f4`. Push workflow [49392086751](https://github.com/stelioswinters/curioid/actions/runs/49392086751) and pull-request workflow [49392101412](https://github.com/stelioswinters/curioid/actions/runs/49392101412) both passed 76/76 steps. This verifies the enumerated profile-level sub-schemas and real backup/restore path with synthetic data; it does not certify every per-game snapshot/action schema or the physical two-device network gate.
+
+
+### DUO 2.1 all-eligible saved-match reload/resume acceptance — 15 December 2026
+
+The 78-game audit captures the actual validated post-action saved-match envelope for each eligible game. The browser acceptance writes each envelope to `curioid-duo-profile-v1`, performs a real page reload, calls `resumeSavedMatch` and checks:
+- The exact active game ID.
+- The exact saved action count.
+- Deep equality of the restored game-specific snapshot.
+- The retained saved-match profile envelope.
+- A unique fixture per eligible game and exact parity between the resumed fixture count and `postActionSaveEligible`.
+
+This does not manufacture fixtures for games without the post-action saved-match contract, nor does it fully map historical replay/action-log formats.
+
+The matrix exposed randomized-opening assumptions in the Tic-Tac-Toe, Connect Four, Gomoku, Domineering and Hex validators. The generated DUO 2.1 transforms now calculate valid player counts and next-turn parity using the opening player reconstructed from the persisted seed. The protected root `duo.html` and original source-pinned modules remain unchanged; the 2.1 builder and verifier assert the source strings and replacements.
+
+The backup import route also now waits for the lock-protected profile save/read-back and refreshes the bot preference control before announcing success.
+
+**Exact-head status:** source `315b969c67d3cf1fa03c1e934a53f04d780e7253`; push [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149) and PR [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308) both passed 76/76 steps. Physical two-device multiplayer and non-eligible/historical per-game formats remain open.

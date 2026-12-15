@@ -1,11 +1,11 @@
 CURIOID 2.1 — MASTER ROADMAP TO 100%
 =====================================
 
-Last reviewed: 14 December 2026 (Europe/Athens)
+Last reviewed: 15 December 2026 (Europe/Athens)
 Repository: https://github.com/stelioswinters/curioid
 Active branch: rebuild/curioid-2.0-foundation
 Active PR: https://github.com/stelioswinters/curioid/pull/56
-Latest source commit with complete exact-head CI acceptance: 7f2dcc90842d0ce31f4298b75ddbf1063908c5f4 (push #49392086751 and PR #49392101412 both passed 76/76 steps).
+Latest source commit with complete exact-head CI acceptance: 315b969c67d3cf1fa03c1e934a53f04d780e7253 (push #49428263149 and PR #49428273308 both passed 76/76 steps).
 Status: active rebuild candidate; not merged; not production-released.
 
 PURPOSE
@@ -40,12 +40,12 @@ CURRENT REPOSITORY / RELEASE POSITION
 - PR #56 is the sole active rebuild PR, targeting main. It is open and
   unmerged. Do not merge or deploy without completing the gates below and
   explicit production authorization.
-- Live PR head before this documentation synchronization: `7f2dcc90842d0ce31f4298b75ddbf1063908c5f4` on `rebuild/curioid-2.0-foundation`.
-- Exact-head push workflow [#49392086751](https://github.com/stelioswinters/curioid/actions/runs/49392086751): **success, 76/76 steps**.
-- Exact-head pull-request workflow [#49392101412](https://github.com/stelioswinters/curioid/actions/runs/49392101412): **success, 76/76 steps**.
-- Both workflows tested the same source commit and included catalogue/source contracts, the full migrated-app Chromium matrix, DUO's 78-game audit plus profile preference migration, complete profile backup/restore and malformed-profile recovery, storage/OPFS/browser-restart checks, responsive/reduced-motion tests, build/assembly, four-viewport visual capture and artifact uploads.
-- The exact combined static release candidate artifact is [`curioid-2.0-combined-release-7f2dcc90842d0ce31f4298b75ddbf1063908c5f4`](https://github.com/stelioswinters/curioid/actions/runs/49392086751/artifacts/16809858053) (7,825,972 bytes); the visual comparison artifact is [`curioid-2.0-visual-comparison-7f2dcc90842d0ce31f4298b75ddbf1063908c5f4`](https://github.com/stelioswinters/curioid/actions/runs/49392086751/artifacts/16809273041) (4,641,976 bytes). Both are temporary Actions artifacts, not production output.
-- This closes the automated Priority 1 gate for source head `7f2dcc9`. The documentation-only synchronization below must itself pass exact-head checks before becoming the current verified branch tip.
+- Live PR head before this documentation synchronization: `315b969c67d3cf1fa03c1e934a53f04d780e7253` on `rebuild/curioid-2.0-foundation`.
+- Exact-head push workflow [#49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149): **success, 76/76 steps**.
+- Exact-head pull-request workflow [#49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308): **success, 76/76 steps**.
+- Both workflows tested the same source commit and included catalogue/source contracts, the full migrated-app Chromium matrix, DUO's 78-game audit, all-eligible saved-match page-reload/resume checks, profile preference migration, verified backup/restore and malformed-profile recovery, storage/OPFS/browser-restart checks, responsive/reduced-motion tests, build/assembly, four-viewport visual capture and artifact uploads.
+- The exact combined static release candidate artifact is [`curioid-2.0-combined-release-315b969c67d3cf1fa03c1e934a53f04d780e7253`](https://github.com/stelioswinters/curioid/actions/runs/49428263149/artifacts/16827034999) (7,827,088 bytes); the visual comparison artifact is [`curioid-2.0-visual-comparison-315b969c67d3cf1fa03c1e934a53f04d780e7253`](https://github.com/stelioswinters/curioid/actions/runs/49428263149/artifacts/16827124733) (4,642,800 bytes). Both are temporary Actions artifacts, not production output.
+- This closes the automated Priority 1 gate for source head `315b969`. The documentation-only synchronization below must itself pass exact-head checks before becoming the current verified branch tip.
 - Cloudflare Pages branch preview deployed successfully for commit 9dd91ac:
   https://rebuild-curioid-2-0-foundati.curioid.pages.dev
   A successful preview deployment is not a production release.
@@ -133,7 +133,7 @@ PRIORITY 1 — FINISH CURRENT EXACT-HEAD CI
 
 PRIORITY 2 — CLOSE APP FEATURE-PARITY AND ACCEPTANCE GAPS
 --------------------------------------------------------
-[partially complete] DUO: the 78-game audit, profile continuity, legacy resume recovery, per-eligible-game post-action snapshots and saved-match import round-trips, and Tic-Tac-Toe / Connect Four / Chess / Go seeded save-reload-resume fixtures pass on exact-head CI. The latest browser matrix additionally verifies legacy preference migration (name/friend/bot/sound/motion/volume/sort), full-profile JSON backup export and restore, and bounded recovery from malformed profile sub-schemas while preserving the original `duo-ultra-v2` bytes. Continue remaining per-game legacy snapshot/action mapping and real separate-device invitation/gameplay/adverse-network reconnect testing.
+[partially complete] DUO: all eligible games that expose the saved-match contract now pass post-action save-envelope/import checks plus real page reload, `resumeSavedMatch`, game-ID, action-count and exact game-specific snapshot read-back on exact-head CI. The matrix uncovered and fixed seed-randomized opening-turn assumptions in Tic-Tac-Toe, Connect Four, Gomoku, Domineering and Hex. Legacy preference migration, full-profile backup export/verified restore and malformed-profile recovery also pass while preserving the original `duo-ultra-v2` bytes. Remaining: physical two-device invitation/gameplay/adverse-network reconnect and legacy per-game formats/actions outside the eligible saved-match contract.
 [ ] DUO: complete real two-physically-separate-device invitation, gameplay and
     reconnect testing, including at least one adverse network.
 [ ] Doors98/Sandbox: complete legacy program library, room/key system,
@@ -650,7 +650,7 @@ Artifacts produced by the successful push workflow (temporary retention):
 
 ### Next work and remaining gates
 
-The next DUO engineering batch is to complete game-specific legacy snapshot/action compatibility beyond the five explicit post-action fixtures (Nim, Tic-Tac-Toe, Connect Four, Chess and Go), using the 78-game registry to build an owner/schema matrix and deterministic read-back fixtures. Keep separate physical-device invitation/gameplay/reconnect on an adverse network as a human/device gate. After the DUO matrix, continue the full app-by-app localStorage/IndexedDB/OPFS/Blob/file-handle inventory and versioned, read-back-verified transforms.
+The eligible-game DUO saved-match reload/resume matrix now passes. Keep physical two-device invitation/gameplay/reconnect on an adverse network as a separate human/device gate, and audit legacy snapshot/action-history formats not covered by the saved-match contract without inventing fixtures. The next code batch is the full app-by-app localStorage/IndexedDB/OPFS/Blob/file-handle inventory, with owner labels, exact key/database/object-store boundaries, binary references, bounded versioned transforms and read-back fixtures.
 
 Still open: real two-physically-separate-device DUO invitation/gameplay/reconnect on adverse networks; remaining app feature parity and game-state mappings; app-by-app localStorage/IndexedDB/OPFS/Blob migration and read-back; human product/visual and physical-device accessibility/performance acceptance; independent security review; populated backup/restore and rollback; production baseline reconciliation and explicit deployment authorization.
 
@@ -670,7 +670,7 @@ CURRENT 14 DECEMBER 2026 QUALITY CHECKPOINT
   with its original score owner preserved.
 - The Room Remembers test observer and stale catalogue-count assertions in
   GLITCHYARD have been corrected.
-- Automated acceptance passed on source head `7f2dcc90842d0ce31f4298b75ddbf1063908c5f4`: push #49392086751 and PR #49392101412, both 76/76. This includes the expanded DUO legacy profile/backup fixtures. The combined static release and four-viewport comparison artifacts were uploaded. Re-run both workflows for any later source/documentation commit; earlier exact-head results do not carry forward.
+- Automated acceptance passed on source head `315b969c67d3cf1fa03c1e934a53f04d780e7253`: push #49428263149 and PR #49428273308, both 76/76. This includes the all-eligible DUO saved-match page-reload/resume matrix and profile/backup/malformed-data fixtures. The combined static release and four-viewport comparison artifacts were uploaded. Re-run both workflows for any later source/documentation commit; earlier exact-head results do not carry forward.
 - Human product playtesting, real-device and accessibility acceptance, full
   app-by-app legacy-data migration/read-back, two-device DUO adverse-network
   testing, security review, populated backup/restore, rollback, hosting and
@@ -721,3 +721,44 @@ Exact-head verification on `7f2dcc90842d0ce31f4298b75ddbf1063908c5f4`:
 - Four-viewport visual artifact: 4,641,976 bytes ([download](https://github.com/stelioswinters/curioid/actions/runs/49392086751/artifacts/16809273041)).
 
 This expands profile-level DUO migration coverage. It does NOT finish all 78 game-specific snapshot/action formats or certify separate physical devices. Real two-device invitation/gameplay/reconnect, per-game schema mapping, full app-by-app legacy storage inventory, physical/human/accessibility/security/rollback and production release gates remain open. No merge, deployment, DNS/hosting change, cache purge or visitor-data operation occurred.
+
+
+## SESSION CHECKPOINT — 15 DECEMBER 2026: DUO ALL-ELIGIBLE SAVE / RELOAD / RESUME MATRIX GREEN
+
+**Verified implementation source:** `315b969c67d3cf1fa03c1e934a53f04d780e7253`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** #56, open and unmerged.
+
+### Completed DUO batch
+
+The 78-game audit now retains the actual validated post-action saved-match envelope for each eligible game. The Chromium suite then:
+- Writes each envelope to the real `curioid-duo-profile-v1` profile owner.
+- Performs a full page reload and waits for DUO's normal startup/migration path.
+- Calls the real `resumeSavedMatch` entry point.
+- Checks the active game ID, exact action count, exact game-specific snapshot, restored saved-match envelope and uniqueness of every fixture.
+- Requires the number of unique resumed fixtures to equal the audit's `postActionSaveEligible` count. It does not fabricate snapshots for games that do not expose an eligible saved-match contract.
+
+### Defects found and corrected
+
+- Backup import initially reported success before the lock-protected profile write had completed and left the bot selector stale. The generated 2.1 route now refreshes the selector, awaits `saveStore()`, requires verified storage read-back and only then reports success.
+- Tic-Tac-Toe, Connect Four, Gomoku, Domineering and Hex all had snapshot count/turn validators that assumed Player 1 always opened. DUO derives the opening player from the persisted game seed. The 2.1 builder and verifier now validate stone/domino/mark counts and next-turn parity against `api.firstPlayer`.
+- The protected root `duo.html` and source-pinned legacy game modules were not edited; the fixes are generated 2.1 transforms guarded by exact source strings and the static verifier.
+- The complete profile preference, malformed-data, backup/restore and original legacy-key preservation fixtures continue to pass.
+
+### Exact-head verification
+
+Both required GitHub Actions workflows tested the same source commit and passed **76/76 steps**:
+- Push [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149): success, 76/76.
+- Pull request [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308): success, 76/76.
+
+Temporary artifacts from the push workflow:
+- [Combined static release candidate](https://github.com/stelioswinters/curioid/actions/runs/49428263149/artifacts/16827034999), 7,827,088 bytes.
+- [Four-viewport visual comparison](https://github.com/stelioswinters/curioid/actions/runs/49428263149/artifacts/16827124733), 4,642,800 bytes.
+
+### Remaining work and next action
+
+This closes the eligible DUO saved-match persistence/reload/resume matrix. It does NOT certify physical two-device play over adverse networks, every historical per-game action-log format, or game modules that do not expose the saved-match contract. Continue those as separately scoped compatibility and device gates.
+
+Next code priority: complete the full app-by-app legacy localStorage/IndexedDB/OPFS/Blob/file-handle inventory and owner-specific, bounded, versioned transforms with read-back checks. The current storage reader remains a read-only preflight; do not enable automatic visitor migration. Also open: Doors98/Sandbox feature parity, Espen Pro capture/codec/hardware parity, human product testing, physical accessibility/performance, independent security review, populated rollback, production baseline reconciliation, explicit production authorization and live-site verification.
+
+PR #56 remains open/unmerged. `main`, production hosting, visitor data, DNS/Cloudflare settings and caches remain untouched.

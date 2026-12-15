@@ -6,11 +6,11 @@
 **Active PR:** [#56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
 **Current catalogue:** 57 primary experiences, six categories, 15 nested workspace modes, 20 Games entries, 56 dedicated 2.1 routes; Sandbox remains hosted inside Doors98.  
 **Current imported games:** nine user-supplied standalone entries: Liminal Vault, Resonance, Until 05:59, Quiet Wing, Tethered Void, Threshold, Pale Canopy, STRATUM V and Stillwater.  
-**Current verified implementation source:** `7f2dcc90842d0ce31f4298b75ddbf1063908c5f4`. Both exact-head workflows passed 76/76 steps: push [49392086751](https://github.com/stelioswinters/curioid/actions/runs/49392086751) and PR [49392101412](https://github.com/stelioswinters/curioid/actions/runs/49392101412). This head includes the 57-entry registry, 20 Games entries, 56 dedicated routes, nine uploaded standalone games, full desktop/phone app acceptance, DUO 78-game saved-match round-trips, legacy preference migration, complete profile backup/restore, malformed-profile recovery, responsive capture and combined release assembly.  
+**Current verified implementation source:** `315b969c67d3cf1fa03c1e934a53f04d780e7253`. Both exact-head workflows passed 76/76 steps: push [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149) and PR [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308). This head includes the all-eligible DUO saved-match page-reload/resume matrix, randomized-opening restore fixes for five board games, verified backup restore, profile preference/malformed-data fixtures, the 57-entry registry, full desktop/phone app acceptance, responsive capture and combined release assembly.  
 **Release state:** candidate only. PR remains open; `main`, production hosting and visitor data remain untouched. Human product, physical-device, full legacy-data migration, accessibility, security, rollback and production authorization gates remain open.
-**Latest fully CI-verified application source:** `7f2dcc90842d0ce31f4298b75ddbf1063908c5f4` (push workflow [49392086751](https://github.com/stelioswinters/curioid/actions/runs/49392086751) and PR workflow [49392101412](https://github.com/stelioswinters/curioid/actions/runs/49392101412) passed 76/76 steps; includes DUO profile/backup/malformed-data acceptance)  
-**Latest implementation source:** `7f2dcc90842d0ce31f4298b75ddbf1063908c5f4` (includes all nine uploaded standalone games, Stillwater integration, gameplay tuning, current 57/20/56 catalogue reconciliation and expanded DUO profile acceptance)  
-**Exact-head CI:** push workflow [49392086751](https://github.com/stelioswinters/curioid/actions/runs/49392086751) and PR workflow [49392101412](https://github.com/stelioswinters/curioid/actions/runs/49392101412) both completed successfully at 76/76 steps on the same source head. Their artifacts are the combined release (7,825,972 bytes) and four-viewport visual comparison (4,641,976 bytes), linked in Section 43 below.
+**Latest fully CI-verified application source:** `315b969c67d3cf1fa03c1e934a53f04d780e7253` (push workflow [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149) and PR workflow [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308) passed 76/76 steps; includes all-eligible DUO save/reload/resume acceptance)  
+**Latest implementation source:** `315b969c67d3cf1fa03c1e934a53f04d780e7253` (includes all nine uploaded standalone games, Stillwater integration, current 57/20/56 catalogue reconciliation, expanded DUO profile acceptance and all-eligible save/reload/resume matrix)  
+**Exact-head CI:** push workflow [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149) and PR workflow [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308) both completed successfully at 76/76 steps on the same source head. Their artifacts are the combined release (7,827,088 bytes) and four-viewport visual comparison (4,642,800 bytes), linked in Section 44 below.
 
 This is the sole active implementation checkpoint. Earlier source-head results remain historical evidence only. Git retains source and commit history. The 12 December checkpoint and older source-head test results remain historical evidence only. Git retains source and commit history.
 
@@ -1436,3 +1436,36 @@ Temporary Actions artifacts from the push run:
 The new coverage closes preference/profile-envelope and user-driven backup/restore acceptance for the tested synthetic legacy fixture. It does not complete all game-specific legacy snapshot/action schemas across all 78 games, nor real separate-device invitation/gameplay/reconnect over an adverse network. Those remain open alongside the full app-by-app legacy localStorage/IndexedDB/OPFS/Blob/file-handle inventory and versioned read-back transforms, human/device/accessibility/product review, independent security review, populated restore rollback, production baseline reconciliation and explicit deployment authorization.
 
 PR #56 remains open/unmerged. `main`, production hosting, visitor data, DNS/Cloudflare and caches remain untouched.
+
+
+## 44. DUO all-eligible saved-match page-reload/resume matrix — 15 December 2026
+
+**Verified application source:** `315b969c67d3cf1fa03c1e934a53f04d780e7253`  
+**Branch:** `rebuild/curioid-2.0-foundation`  
+**PR:** #56, open and unmerged
+
+### Implementation and regressions
+
+The DUO 78-game source audit now attaches the validated post-action saved-match fixture to each eligible report row. The browser test writes every fixture to the actual profile storage owner, reloads the route, invokes `resumeSavedMatch`, then asserts the exact game ID, action count, game-specific snapshot and retained saved-match envelope. The test asserts the unique resumed fixture count equals the eligibility count from the full audit.
+
+The first run surfaced an actual restore-path problem: backup import reported success before its lock-protected save/read-back finished, and the bot selector did not reflect the imported profile. The generated DUO 2.1 route now refreshes that control, awaits `saveStore()`, requires a verified read-back and only then reports success.
+
+The per-game matrix then exposed randomized-opening assumptions in five snapshot validators. Tic-Tac-Toe and Connect Four were already corrected in the 2.1 builder. Gomoku, Domineering and Hex now also derive valid count/turn parity from `api.firstPlayer`, which is reconstructed from the stored seed. The original legacy root `duo.html` and 14 source-pinned modules remain unchanged; all five corrections are explicit generated transforms checked by both the builder and static verifier.
+
+### Exact-head verification
+
+Both required workflows passed on the same source head:
+- Push [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149): **success, 76/76**.
+- Pull request [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308): **success, 76/76**.
+
+Temporary Actions artifacts from the push run:
+- [Combined static release candidate](https://github.com/stelioswinters/curioid/actions/runs/49428263149/artifacts/16827034999), 7,827,088 bytes.
+- [Four-viewport visual comparison](https://github.com/stelioswinters/curioid/actions/runs/49428263149/artifacts/16827124733), 4,642,800 bytes.
+
+### Remaining gates and next code priority
+
+The all-eligible DUO saved-match reload/resume matrix is closed for games that expose the current post-action saved-match contract. This is not a claim that every historical game action-log representation or every game without that contract has a full legacy migration fixture. Physical two-device invitation/gameplay/reconnect over an adverse network remains a manual device gate.
+
+Next engineering priority is the app-by-app storage inventory and read-back work: exact localStorage keys and dynamic key families, IndexedDB databases/object stores/version owners, OPFS directory/file-name boundaries, Blob and file-handle references, owner isolation, bounded transforms and post-transform read-back. Keep the current preflight read-only; do not turn it into automatic visitor migration.
+
+PR #56 remains open/unmerged. The main branch, production hosting, visitor-owned data, DNS/Cloudflare and caches remain untouched.

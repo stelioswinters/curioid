@@ -19,7 +19,7 @@ The site is configured for the existing `/curioid/` path and static hosting. It 
 
 **Current catalogue:** 57 primary experiences in six categories, 15 nested workspace modes, 20 Games entries and 56 dedicated 2.1 routes. Sandbox is the one intentionally hosted primary experience inside Doors98. Nine user-supplied standalone games are registered with stable IDs; their original compatibility destinations and local save owners remain preserved.
 
-**Release status:** candidate only. PR #56 remains open and unmerged. Exact-head push [49392086751](https://github.com/stelioswinters/curioid/actions/runs/49392086751) and PR [49392101412](https://github.com/stelioswinters/curioid/actions/runs/49392101412) workflows both passed 76/76 steps on source head `7f2dcc90842d0ce31f4298b75ddbf1063908c5f4`, including DUO preference migration, backup/restore and malformed-profile recovery. Human/device, remaining game-specific and app-by-app legacy migration, security, rollback and production-release gates remain separate.
+**Release status:** candidate only. PR #56 remains open and unmerged. Exact-head push [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149) and PR [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308) workflows both passed 76/76 steps on source head `315b969c67d3cf1fa03c1e934a53f04d780e7253`, including all-eligible DUO save/reload/resume, preferences, backup/restore and malformed-profile recovery. Physical-device, non-eligible/historical game formats, app-by-app legacy migration, security, rollback and production-release gates remain separate.
 
 ## Current migration bridge
 
