@@ -110,6 +110,16 @@ try {
         size: 29, userCreated: true, source: 'Browser Vault/Doors98', _state: 'returned',
         deletedAt: '2026-12-01T12:00:00.000Z',
       }],
+      [42, {
+        id: 'key-legacy-number-42', name: 'legacy-number-42.txt', folder: 'Documents',
+        mime: 'text/plain', blob: new Blob(['numeric primary key bytes'], { type: 'text/plain' }),
+        userCreated: true, source: 'Downloads/Doors98', _state: 'active',
+      }],
+      ['42', {
+        id: 'key-legacy-string-42', name: 'legacy-string-42.txt', folder: 'Pictures',
+        mime: 'text/plain', blob: new Blob(['string primary key bytes'], { type: 'text/plain' }),
+        userCreated: true, source: 'Downloads/Doors98', _state: 'active',
+      }],
       ['starter-default-001', {
         id: 'starter-default-001', name: 'system-default.txt', folder: 'System',
         mime: 'text/plain', blob: new Blob(['system default'], { type: 'text/plain' }),
@@ -137,7 +147,7 @@ try {
               get(key) {
                 const request = makeRequest();
                 queueMicrotask(() => {
-                  request.result = name === 'items' ? legacyRecords.get(String(key)) : undefined;
+                  request.result = name === 'items' ? legacyRecords.get(key) : undefined;
                   request.onsuccess?.({ target: request });
                   if (!completionScheduled) {
                     completionScheduled = true;
@@ -425,8 +435,11 @@ try {
   await page.evaluate(() => { window.__legacyMigrationEnabled = true; });
   await page.locator('[data-legacy-inspect]').click();
   await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('READ-ONLY PREFLIGHT COMPLETE'));
-  assert.equal(await page.locator('[data-legacy-list] .d98-legacy-row').count(), 2,
+  assert.equal(await page.locator('[data-legacy-list] .d98-legacy-row').count(), 4,
     'Only user-created legacy Keys should be offered for migration.');
+  assert.match(await page.locator('[data-legacy-status]').textContent() || '',
+    /5 SOURCE RECORDS \/ 4 ELIGIBLE USER KEYS \/ 1 EXCLUDED/,
+    'The read-only preflight must identify both colliding typed primary keys.');
   assert.equal(await page.locator('[data-legacy-list]').textContent().then(text => text?.includes('system-default.txt')), false,
     'System defaults must not be copied from legacy C:.');
   await page.locator('[data-legacy-select-all]').check();
@@ -438,15 +451,15 @@ try {
   }));
   assert.equal(legacySelectionState.selectAllChecked, true,
     'The legacy select-all control did not retain its checked state: ' + JSON.stringify(legacySelectionState));
-  assert.deepEqual(legacySelectionState.rowSelections, [true, true],
+  assert.deepEqual(legacySelectionState.rowSelections, [true, true, true, true],
     'Select-all did not select both eligible legacy Keys: ' + JSON.stringify(legacySelectionState));
   assert.equal(legacySelectionState.importDisabled, false,
     'The import button did not enable after selecting eligible legacy Keys: ' + JSON.stringify(legacySelectionState));
   await page.locator('[data-legacy-import]').click();
-  await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('RECONCILED 2 SELECTED LEGACY KEY'));
+  await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('RECONCILED 4 SELECTED LEGACY KEY'));
   const migratedKeyRing = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
-  assert.equal(migratedKeyRing?.payload?.files?.length, 2,
-    'The active legacy Key and the existing active Key should be stored in C:.');
+  assert.equal(migratedKeyRing?.payload?.files?.length, 4,
+    'The active legacy Keys, both typed collision fixtures and the existing active Key should be stored in C:.');
   assert.equal(migratedKeyRing?.payload?.returned?.length, 1,
     'A legacy Key Return must remain returned after migration.');
   const migratedActive = migratedKeyRing?.payload?.files?.find(item => item.name === 'legacy-active.txt');
@@ -456,22 +469,33 @@ try {
   assert.ok(migratedReturned?.id && /^key-[a-f0-9]{32}$/.test(migratedReturned.id));
   assert.equal(migratedReturned?.roomId, 'reception');
   assert.equal(migratedReturned?.asset?.sha256?.length, 64);
+  const migratedNumericPrimaryKey = migratedKeyRing?.payload?.files?.find(item => item.name === 'legacy-number-42.txt');
+  const migratedStringPrimaryKey = migratedKeyRing?.payload?.files?.find(item => item.name === 'legacy-string-42.txt');
+  assert.ok(migratedNumericPrimaryKey?.id && migratedStringPrimaryKey?.id,
+    'Numeric 42 and string "42" must each resolve to their own legacy source record.');
+  assert.notEqual(migratedNumericPrimaryKey?.id, migratedStringPrimaryKey?.id,
+    'Distinct typed IndexedDB primary keys must retain distinct stable Key IDs.');
+  assert.equal(migratedNumericPrimaryKey?.roomId, 'workshop');
+  assert.equal(migratedStringPrimaryKey?.roomId, 'image-studio');
   const legacySourceUnchanged = await page.evaluate(() => ({
     count: window.__legacyMigrationRecords.size,
     activeName: window.__legacyMigrationRecords.get('legacy-active-001')?.name,
     activeState: window.__legacyMigrationRecords.get('legacy-active-001')?._state,
     returnedName: window.__legacyMigrationRecords.get('legacy-returned-001')?.name,
     returnedState: window.__legacyMigrationRecords.get('legacy-returned-001')?._state,
+    numericName: window.__legacyMigrationRecords.get(42)?.name,
+    stringName: window.__legacyMigrationRecords.get('42')?.name,
   }));
   assert.deepEqual(legacySourceUnchanged, {
-    count: 3, activeName: 'legacy-active.txt', activeState: 'active',
+    count: 5, activeName: 'legacy-active.txt', activeState: 'active',
     returnedName: 'legacy-returned.txt', returnedState: 'returned',
+    numericName: 'legacy-number-42.txt', stringName: 'legacy-string-42.txt',
   }, 'Legacy source records must remain unchanged after verified import.');
   await page.locator('[data-legacy-select-all]').check();
   await page.locator('[data-legacy-import]').click();
-  await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('RECONCILED 2 SELECTED LEGACY KEY'));
+  await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('RECONCILED 4 SELECTED LEGACY KEY'));
   const duplicateSafeKeyRing = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
-  assert.equal(duplicateSafeKeyRing?.payload?.files?.length, 2,
+  assert.equal(duplicateSafeKeyRing?.payload?.files?.length, 4,
     'Re-running a migration must not duplicate active keys.');
   assert.equal(duplicateSafeKeyRing?.payload?.returned?.length, 1,
     'Re-running a migration must not duplicate returned keys.');
@@ -487,9 +511,9 @@ try {
   const keyBackupJson = JSON.parse(keyBackupBytes.toString('utf8'));
   assert.equal(keyBackupJson.format, 'curioid-2.0-backup');
   assert.equal(keyBackupJson.records.length, 1);
-  assert.equal(keyBackupJson.records[0].payload.files.length, 2);
+  assert.equal(keyBackupJson.records[0].payload.files.length, 4);
   assert.equal(keyBackupJson.records[0].payload.returned.length, 1);
-  assert.equal(keyBackupJson.assets.length, 3, 'Every active and returned Key must include its binary bytes.');
+  assert.equal(keyBackupJson.assets.length, 5, 'Every active and returned Key must include its binary bytes.');
 
   const restoreContext = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
   await restoreContext.addInitScript(() => {
@@ -536,7 +560,7 @@ try {
   });
   await restorePage.waitForFunction(() => (document.querySelector('[data-key-backup-status]')?.textContent || '').includes('RESTORE COMPLETE'));
   const restoredPortableKeyRing = await readRecord(restorePage, 'dead-interface', 'dead-interface/desktop', 'key-ring');
-  assert.equal(restoredPortableKeyRing?.payload?.files?.length, 2);
+  assert.equal(restoredPortableKeyRing?.payload?.files?.length, 4);
   assert.equal(restoredPortableKeyRing?.payload?.returned?.length, 1);
   assert.equal(restoredPortableKeyRing?.payload?.files?.some(item => item.name === 'legacy-active.txt'), true);
   assert.equal(restoredPortableKeyRing?.payload?.returned?.some(item => item.name === 'legacy-returned.txt'), true);
@@ -553,7 +577,7 @@ try {
   });
   await restorePage.waitForFunction(() => (document.querySelector('[data-key-backup-status]')?.textContent || '').includes('ALL BACKUP KEYS ARE ALREADY PRESENT'));
   const backupDuplicateFreeKeyRing = await readRecord(restorePage, 'dead-interface', 'dead-interface/desktop', 'key-ring');
-  assert.equal(backupDuplicateFreeKeyRing?.payload?.files?.length, 2);
+  assert.equal(backupDuplicateFreeKeyRing?.payload?.files?.length, 4);
   assert.equal(backupDuplicateFreeKeyRing?.payload?.returned?.length, 1);
 
   // A changed binary payload must fail checksum validation before restore writes.
