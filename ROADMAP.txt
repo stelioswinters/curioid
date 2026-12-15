@@ -5,7 +5,7 @@ Last reviewed: 15 December 2026 (Europe/Athens)
 Repository: https://github.com/stelioswinters/curioid
 Active branch: rebuild/curioid-2.0-foundation
 Active PR: https://github.com/stelioswinters/curioid/pull/56
-Latest source commit with complete exact-head CI acceptance: 477d32887d1409cba42a21942c92cad0d6115ee6 (push #49474396600 and PR #49474402481 both passed all 76 workflow steps).
+Latest source commit with complete exact-head CI acceptance: `957ac77a8b1495db4bed8baac205b6cfcfd72799` (push #49480956147 and PR #49480962464 both passed all 76 workflow steps).
 Status: active rebuild candidate; not merged; not production-released.
 
 PURPOSE
@@ -40,9 +40,9 @@ CURRENT REPOSITORY / RELEASE POSITION
 - PR #56 is the sole active rebuild PR, targeting main. It is open and
   unmerged. Do not merge or deploy without completing the gates below and
   explicit production authorization.
-- Live PR head before this documentation synchronization: `315b969c67d3cf1fa03c1e934a53f04d780e7253` on `rebuild/curioid-2.0-foundation`.
-- Exact-head push workflow [#49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149): **success, 76/76 steps**.
-- Exact-head pull-request workflow [#49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308): **success, 76/76 steps**.
+- Verified implementation head before this documentation synchronization: `957ac77a8b1495db4bed8baac205b6cfcfd72799` on `rebuild/curioid-2.0-foundation`.
+- Exact-head push workflow [#49480956147](https://github.com/stelioswinters/curioid/actions/runs/49480956147): **success, 76/76 steps**.
+- Exact-head pull-request workflow [#49480962464](https://github.com/stelioswinters/curioid/actions/runs/49480962464): **success, 76/76 steps**.
 - Both workflows tested the same source commit and included catalogue/source contracts, the full migrated-app Chromium matrix, DUO's 78-game audit, all-eligible saved-match page-reload/resume checks, profile preference migration, verified backup/restore and malformed-profile recovery, storage/OPFS/browser-restart checks, responsive/reduced-motion tests, build/assembly, four-viewport visual capture and artifact uploads.
 - The exact combined static release candidate artifact is [`curioid-2.0-combined-release-315b969c67d3cf1fa03c1e934a53f04d780e7253`](https://github.com/stelioswinters/curioid/actions/runs/49428263149/artifacts/16827034999) (7,827,088 bytes); the visual comparison artifact is [`curioid-2.0-visual-comparison-315b969c67d3cf1fa03c1e934a53f04d780e7253`](https://github.com/stelioswinters/curioid/actions/runs/49428263149/artifacts/16827124733) (4,642,800 bytes). Both are temporary Actions artifacts, not production output.
 - This closes the automated Priority 1 gate for source head `315b969`. The documentation-only synchronization below must itself pass exact-head checks before becoming the current verified branch tip.
@@ -923,3 +923,37 @@ Human product acceptance, physical-device/two-device network testing, broader ac
 ### Next code priority
 
 Implement the equivalent explicit, backed-up per-owner migration for The Room Remembers (`curioid-room-remembers-best`), including live in-memory best-score synchronization after import. Keep the two apps independently tested and do not bundle their legacy keys or storage owners.
+
+
+## 52. The Room Remembers and KINETA explicit migration acceptance — 15 December 2026
+
+**Verified application source head:** `957ac77a8b1495db4bed8baac205b6cfcfd72799`  
+**Exact-head push:** [#49480956147](https://github.com/stelioswinters/curioid/actions/runs/49480956147), success (76/76).  
+**Exact-head PR:** [#49480962464](https://github.com/stelioswinters/curioid/actions/runs/49480962464), success (76/76).  
+PR #56 remains open/unmerged. `main` and production remain unchanged.
+
+### Completed implementation and acceptance
+
+**The Room Remembers**
+- Confirmed and exact-head verified the explicit, owner-authorized migration of `curioid-room-remembers-best`.
+- The app offers Import previous best or Start fresh; preview is non-mutating and commit re-reads the exact source.
+- Import persists and reads back a same-owner safety snapshot before a revision-checked profile write, validates owner/schema/payload and source preservation, and immediately updates the live game's best-score display.
+- Fresh start does not import or write a migration safety record. Stale source/destination changes are rejected without overwriting. Original legacy score remains unchanged.
+- Chromium acceptance passed import, start-fresh, stale-source refusal, backup/read-back, gameplay sequence/save/reload, responsive phone and touch checks.
+
+**KINETA // HYPERION**
+- Corrected the no-canvas lifecycle fallback to return the same `pause/resume/dispose` shape as its normal simulation controller. Added a static regression guard. This removed three strict TypeScript errors blocking both full workflows.
+- The owner migration covers the exact champions and Stride Trial legacy keys with bounded parsers, explicit import/fresh choice, pre-write same-owner safety snapshot, commit-time source re-read, destination read-back and original-key preservation.
+- Chromium acceptance passed no-write-before-choice, import of both source values, same-owner backup/read-back, original-key preservation, malformed data fail-closed handling, fresh start, stale-source refusal, all six modes, champion save and phone layout.
+
+**Combined verification**
+- Push and PR runs both passed the KINETA browser step 54, The Room Remembers step 61 and Curioids save/collection continuity step 62.
+- All source, type-check/build, migrated-app Chromium, storage/OPFS, accessibility, offline, release-assembly and visual-capture steps passed: 76/76 for each exact-head run.
+- Push-run combined static release artifact: [16850693730](https://github.com/stelioswinters/curioid/actions/runs/49480956147/artifacts/16850693730), 7,883,139 bytes.
+- Push-run responsive comparison artifact: [16851378214](https://github.com/stelioswinters/curioid/actions/runs/49480956147/artifacts/16851378214), 4,641,986 bytes.
+
+### Migration boundary and next work
+
+These are synthetic-browser-verified, app-specific opt-in migration paths. No production visitor storage was opened or changed; no legacy key was deleted or rewritten. This is not a blanket migration runner and does not mean production visitor data has already been migrated. Per-app source mapping and transforms remain open across the wider catalogue.
+
+Next code priority: continue one source owner at a time from the actual legacy storage inventory. Reuse an existing source owner where it remains authoritative; add an explicit workspace transform only with exact source snapshots, bounded versioning, pre-write owner-scoped backup, stale-source rejection and destination read-back. Keep all human/device, accessibility, independent security, populated restore/rollback, production-baseline reconciliation, explicit production authorization and live deployment gates open. Never merge or deploy simply because CI is green.
