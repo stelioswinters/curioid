@@ -5,7 +5,7 @@ Last reviewed: 15 December 2026 (Europe/Athens)
 Repository: https://github.com/stelioswinters/curioid
 Active branch: rebuild/curioid-2.0-foundation
 Active PR: https://github.com/stelioswinters/curioid/pull/56
-Latest source commit with complete exact-head CI acceptance before the current migration batch: 828abb8dbf5bac4cd5fc4db7814e5909b31a1381 (push #49452327984 and PR #49452334658 both passed the 76-step workflow).
+Latest source commit with complete exact-head CI acceptance: e3a83b4a6276ee20a4e1a54a1dfc0bd5b0a2bf89 (push #49470802754 and PR #49470810471 both passed all 76 workflow steps).
 Status: active rebuild candidate; not merged; not production-released.
 
 PURPOSE
@@ -869,7 +869,7 @@ The first exact-head storage test run caught array-path formatting in the new po
 
 **Starting source head:** `828abb8dbf5bac4cd5fc4db7814e5909b31a1381`  
 **Starting exact-head verification:** push [#49452327984](https://github.com/stelioswinters/curioid/actions/runs/49452327984) and PR [#49452334658](https://github.com/stelioswinters/curioid/actions/runs/49452334658), both success (76/76 steps).  
-**Current batch verification:** pending on the new implementation commit; do not treat the starting-head runs as acceptance for these changes.
+**Exact-head verification:** green on commit `e3a83b4a6276ee20a4e1a54a1dfc0bd5b0a2bf89`. Push [#49470802754](https://github.com/stelioswinters/curioid/actions/runs/49470802754) and PR [#49470810471](https://github.com/stelioswinters/curioid/actions/runs/49470810471) both completed successfully (76/76 steps). The first run exposed one strict TypeScript indexed-access error; it was corrected in the follow-up commit before the passing runs.
 
 ### Implemented in this batch
 
@@ -887,6 +887,6 @@ This batch adds a tested migration transaction primitive, not a blanket migratio
 
 ### Next priority
 
-1. Run the exact-head source-contract, TypeScript, build, real OPFS and Chromium/browser workflows for this batch; fix any actual failures without weakening checks.
-2. Select the next app only after checking its source owner and current destination contract; add its bounded transform, exact-key/record snapshot fixtures, binary path where required, destination read-back and rollback test.
-3. Continue the unresolved whole-site localStorage/IndexedDB/OPFS/Blob/handle inventory. Keep manual/device, accessibility, independent security, populated restore/rollback, production-baseline, authorization and live-deployment gates open.
+1. Replace Borrowed Gravity's current silent legacy-score copy with an explicit user choice backed by this transaction: exact-key snapshot of `curioid-borrowed-gravity-best`, bounded v1 score-to-profile transform, same-owner durable safety record, source preservation, destination read-back and rollback tests.
+2. Only after that per-app pilot passes, continue remaining app-specific transform coverage and binary-safe source/destination round trips; never enable blanket migration.
+3. Continue the unresolved whole-site localStorage/IndexedDB/OPFS/Blob/handle inventory. Keep physical-device, human acceptance, accessibility, independent security, populated restore/rollback, production-baseline, authorization and live-deployment gates open.

@@ -420,3 +420,25 @@ journals remain non-portable/excluded. No legacy source key, database or
 record is deleted or rewritten. Per-app transform, owner confirmation,
 source fixtures, binary mapping and acceptance are still required before
 any real app cutover. Automatic visitor migration remains disabled.
+
+
+## Verification update — owner migration transaction foundation (15 December 2026)
+
+The migration preflight and compare-and-delete implementation is now verified on
+exact branch head `e3a83b4a6276ee20a4e1a54a1dfc0bd5b0a2bf89`:
+- Push workflow: #49470802754 — success, all 76 steps.
+- Pull-request workflow: #49470810471 — success, all 76 steps.
+- Exact-head coverage includes strict TypeScript/build, source-contract migration tests,
+  real Chromium/IndexedDB/OPFS/restore/restart, the complete responsive app matrix,
+  accessibility checks, combined static release assembly and four-viewport visual
+  artifacts.
+
+Next owner-specific pilot: Borrowed Gravity's exact localStorage key
+`curioid-borrowed-gravity-best` (schema v1) into its existing
+`borrowed-gravity/workspace` profile (schema v1). The current app still performs
+a silent first-run copy when its destination profile is absent. Replace that with
+an explicit import-or-start-fresh choice and a durable same-owner safety record
+before destination write; re-read and hash the exact source key, verify the
+destination profile and safety record, and leave the legacy key unchanged. Keep
+the migration disabled until the per-app browser acceptance passes. This is a
+single-app pilot, not blanket rollout.
