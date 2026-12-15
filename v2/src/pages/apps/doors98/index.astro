@@ -505,6 +505,38 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
             </form>
           </div>
           <p class="d98-native-help">Local address book with search, edit and delete. Data is stored under the Doors98 owner in this browser only. No account, contact permission, upload or sync is used.</p>
+        <section class="d98-native-program-view" data-native-program-view="universal-file-desk" hidden aria-label="Universal File Desk">
+          <div class="d98-ufd-toolbar">
+            <label class="d98-ufd-label">SEARCH C: KEYS
+              <input type="search" data-native-ufd-search maxlength="160" placeholder="Name, room, MIME type or key ID" autocomplete="off" />
+            </label>
+            <label class="d98-ufd-label">FILE TYPE
+              <select data-native-ufd-filter>
+                <option value="all">All types</option>
+                <option value="native">Native applications</option>
+                <option value="wasm">WebAssembly</option>
+                <option value="source">Text / source</option>
+                <option value="media">Images / audio / video</option>
+                <option value="archive">Archives / packages</option>
+                <option value="data">Other data</option>
+              </select>
+            </label>
+            <p class="d98-ufd-count" data-native-ufd-count>0 MATCHING / 0 ACTIVE + RETURNED KEYS</p>
+          </div>
+          <div class="d98-ufd-layout">
+            <section class="d98-ufd-directory" aria-label="C: keys">
+              <div class="d98-ufd-list" data-native-ufd-list role="listbox" aria-label="Stored Keys">
+                <p class="d98-ufd-empty">No C: keys yet.</p>
+              </div>
+            </section>
+            <section class="d98-ufd-inspector" aria-label="File details">
+              <div class="d98-ufd-details" data-native-ufd-details>Choose a Key Ring item to inspect its format, owner-scoped reference and supported preview.</div>
+              <div class="d98-ufd-preview" data-native-ufd-preview aria-label="Safe file preview"></div>
+            </section>
+          </div>
+          <p class="d98-native-status" data-native-ufd-status role="status" aria-live="polite">READ-ONLY FILE INSPECTION / NATIVE FILES AND WEBASSEMBLY ARE NEVER EXECUTED.</p>
+          <p class="d98-native-help">Reads only files already stored in the Doors98 Key Ring. Text and source are displayed as text, never rendered as HTML. Media previews are local and do not autoplay. Native executables, installers, archives and WebAssembly modules are identified only; nothing is run. Export retrieves the original through its SHA-256 verified owner-scoped asset reference. No device scan, folder permission, upload or background access.</p>
+        </section>
         </section>
       </section>
 
@@ -918,6 +950,33 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-address-actions button:disabled{opacity:.42;cursor:not-allowed}
     .d98-address-actions button[type="submit"]{background:#d8ff77;color:#152219;border-color:#d8ff77}
     @media(max-width:620px){.d98-address-layout{grid-template-columns:1fr}.d98-address-list{max-height:190px}.d98-address-actions button{flex:1 1 30%}}
+    .d98-ufd-toolbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(150px,.7fr);gap:10px;align-items:end}
+    .d98-ufd-label{display:grid;gap:6px;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.1em}
+    .d98-ufd-label input,.d98-ufd-label select{box-sizing:border-box;width:100%;min-width:0;min-height:38px;border:1px solid #5b7765;border-radius:6px;background:#0b1410;color:#f2f4e7;padding:8px;font:12px system-ui}
+    .d98-ufd-count{grid-column:1/-1;margin:0;color:#a7b9aa;font:10px ui-monospace,monospace}
+    .d98-ufd-layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:12px;margin-top:12px;align-items:start}
+    .d98-ufd-directory,.d98-ufd-inspector{min-width:0;min-height:220px;border:1px solid #405b4d;border-radius:7px;background:#101b16;padding:10px}
+    .d98-ufd-list{display:grid;gap:6px;max-height:430px;overflow:auto}
+    .d98-ufd-item{display:grid;gap:4px;width:100%;min-width:0;padding:10px;text-align:left;border:1px solid #405b4d;border-radius:6px;background:#172820;color:#f2f4e7;cursor:pointer}
+    .d98-ufd-item[aria-pressed="true"]{border-color:#d8ff77;background:#24372a}
+    .d98-ufd-item strong,.d98-ufd-item small{overflow-wrap:anywhere}
+    .d98-ufd-item small,.d98-ufd-empty{color:#a7b9aa;font-size:10px}
+    .d98-ufd-empty{margin:8px;line-height:1.55}
+    .d98-ufd-details{min-width:0}
+    .d98-ufd-detail-head{display:grid;gap:5px;margin-bottom:10px}
+    .d98-ufd-detail-head strong{overflow-wrap:anywhere;color:#edffcf;font-size:14px}
+    .d98-ufd-detail-head small{color:#d8ff77;font-size:10px}
+    .d98-ufd-meta{display:grid;gap:7px;margin:10px 0}
+    .d98-ufd-meta>div{display:grid;grid-template-columns:minmax(100px,.55fr) minmax(0,1fr);gap:8px;border-bottom:1px solid #2d4438;padding-bottom:6px}
+    .d98-ufd-meta dt{color:#9eaf9f;font-size:9px;font-weight:900;letter-spacing:.06em}
+    .d98-ufd-meta dd{margin:0;color:#e5eee1;font-size:10px;overflow-wrap:anywhere}
+    .d98-ufd-warning{padding:9px;border:1px solid #7d7651;border-radius:5px;background:#292718;color:#f1e7b5;font-size:10px;line-height:1.5}
+    .d98-ufd-export{min-height:36px;border:1px solid #d8ff77;border-radius:5px;background:#d8ff77;color:#152219;padding:8px 11px;font:900 9px system-ui;cursor:pointer}
+    .d98-ufd-preview{min-width:0;margin-top:12px}
+    .d98-ufd-text-preview{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #405b4d;border-radius:5px;background:#09110d;color:#e7f0e2;padding:10px;font:10px/1.5 ui-monospace,monospace}
+    .d98-ufd-media-preview{display:block;max-width:100%;max-height:240px;object-fit:contain;margin:0 auto;border-radius:5px}
+    .d98-ufd-preview audio,.d98-ufd-preview video{display:block;width:100%;max-height:240px}
+    @media(max-width:620px){.d98-ufd-toolbar,.d98-ufd-layout{grid-template-columns:1fr}.d98-ufd-list{max-height:200px}.d98-ufd-directory,.d98-ufd-inspector{min-height:0}.d98-ufd-meta>div{grid-template-columns:100px minmax(0,1fr)}}
     .d98-paint-tools label{display:flex;align-items:center;gap:8px;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.1em}
     .d98-paint-tools input[type="color"]{width:42px;height:34px;padding:2px;border:1px solid #5b7765;border-radius:5px;background:#0b1410}
     .d98-paint-tools input[type="range"]{width:min(180px,32vw);accent-color:#d8ff77}

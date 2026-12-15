@@ -307,7 +307,7 @@
       "groupTitle": "KEYS & RECORDS",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "notes",

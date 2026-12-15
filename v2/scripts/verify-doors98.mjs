@@ -28,8 +28,8 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 19);
-assert.equal(pendingDoors98ProgramCount, 167);
+assert.equal(nativeDoors98ProgramCount, 20);
+assert.equal(pendingDoors98ProgramCount, 166);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
 
@@ -243,15 +243,22 @@ const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
 for (const program of doors98ProgramsData.programs) {
   assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
   assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
-  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint']);
+  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint']);
   if (nativeProgramIds.has(program.id)) {
     assert.equal(program.migrationStatus, 'native-2.1', `${program.id} must have an implemented native 2.1 launch path.`);
   } else {
     assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
   }
 }
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 19);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 20);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'address')?.migrationStatus, 'native-2.1');
+assert.equal(doors98ProgramsData.programs.find(item => item.id === 'universal-file-desk')?.migrationStatus, 'native-2.1');
+assert.match(doors98ModuleSource, /classifyNativeUfd/);
+assert.match(doors98ModuleSource, /UFD_TEXT_PREVIEW_LIMIT = 256 \* 1024/);
+assert.match(doors98ModuleSource, /UFD_MEDIA_PREVIEW_LIMIT = 40 \* 1024 \* 1024/);
+assert.match(page, /data-native-program-view="universal-file-desk"/);
+assert.match(page, /data-native-ufd-filter/);
+assert.match(page, /data-native-ufd-preview/);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'virtual-pc')?.room, 'service');
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'downloads-room')?.room, 'records');
 assert.equal(doors98ProgramsData.source.commit, '4fb229efa31144272f51c03135b5de3475507421');

@@ -358,6 +358,13 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const nativeAddressNew = root.querySelector<HTMLButtonElement>('[data-native-address-new]');
       const nativeAddressDelete = root.querySelector<HTMLButtonElement>('[data-native-address-delete]');
       const nativeAddressStatus = root.querySelector<HTMLElement>('[data-native-address-status]');
+      const nativeUfdSearch = root.querySelector<HTMLInputElement>('[data-native-ufd-search]');
+      const nativeUfdFilter = root.querySelector<HTMLSelectElement>('[data-native-ufd-filter]');
+      const nativeUfdCount = root.querySelector<HTMLElement>('[data-native-ufd-count]');
+      const nativeUfdList = root.querySelector<HTMLElement>('[data-native-ufd-list]');
+      const nativeUfdDetails = root.querySelector<HTMLElement>('[data-native-ufd-details]');
+      const nativeUfdPreview = root.querySelector<HTMLElement>('[data-native-ufd-preview]');
+      const nativeUfdStatus = root.querySelector<HTMLElement>('[data-native-ufd-status]');
       const keyImport = root.querySelector<HTMLInputElement>('[data-doors98-key-import]');
       const keyAssetCollectButton = root.querySelector<HTMLButtonElement>('[data-key-assets-collect]');
       const keyAssetCollectStatus = root.querySelector<HTMLElement>('[data-key-assets-collect-status]');
@@ -369,7 +376,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 13 || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 14 || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
       const nativePaintContext = nativePaintCanvas.getContext('2d', { alpha: false });
@@ -1020,6 +1027,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         status.dataset.tone = tone;
       };
       let activeNativeProgram = '';
+      let nativeUfdSelectedId: string | null = null;
+      let nativeUfdPreviewUrl: string | null = null;
+      let nativeUfdSelectionToken = 0;
       let clockInterval: number | undefined;
       let worldClockInterval: number | undefined;
       let timerInterval: number | undefined;
@@ -1890,9 +1900,244 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const onNativeAddressSearchInput = () => renderNativeAddressBook();
 
+
+      type NativeUfdKind = 'native' | 'wasm' | 'source' | 'media' | 'archive' | 'data';
+      type NativeUfdPreviewKind = 'text' | 'image' | 'audio' | 'video' | 'none';
+      type NativeUfdInspection = { kind: NativeUfdKind; format: string; platform: string; preview: NativeUfdPreviewKind; previewMime: string; signature: string };
+      const UFD_TEXT_PREVIEW_LIMIT = 256 * 1024;
+      const UFD_MEDIA_PREVIEW_LIMIT = 40 * 1024 * 1024;
+      const releaseNativeUfdPreview = () => {
+        if (nativeUfdPreviewUrl) URL.revokeObjectURL(nativeUfdPreviewUrl);
+        nativeUfdPreviewUrl = null;
+        nativeUfdPreview.replaceChildren();
+      };
+      const nativeUfdItems = () => [
+        ...keyRingState.files.map(file => ({ file, returned: false })),
+        ...keyRingState.returned.map(file => ({ file, returned: true })),
+      ];
+      const nativeUfdQuickKind = (file: KeyRingFile): NativeUfdKind => {
+        const ext = file.name.split('.').pop()?.toLowerCase() || '';
+        const mime = file.mimeType.toLowerCase();
+        if (['exe','dll','sys','com','msi','msix','appx','apk','aab','ipa','dmg','elf','so','dylib'].includes(ext)) return 'native';
+        if (ext === 'wasm' || mime === 'application/wasm') return 'wasm';
+        if (['zip','7z','rar','tar','gz','bz2','xz','zst','iso','pkg','deb','rpm','curioapp'].includes(ext)) return 'archive';
+        if (/^(image|audio|video)\//.test(mime) || ['png','jpg','jpeg','gif','webp','avif','bmp','mp3','wav','ogg','m4a','mp4','webm','mov'].includes(ext)) return 'media';
+        if (isTextKey(file.mimeType, file.name) || ['ts','tsx','jsx','mjs','c','h','cpp','rs','go','py','sh','sql','toml','ini'].includes(ext)) return 'source';
+        return 'data';
+      };
+      const classifyNativeUfd = (file: KeyRingFile, header: Uint8Array): NativeUfdInspection => {
+        const ext = file.name.split('.').pop()?.toLowerCase() || '';
+        const mime = file.mimeType.toLowerCase();
+        const starts = (...bytes: number[]) => bytes.every((value, index) => header[index] === value);
+        const ascii = (start: number, length: number) => String.fromCharCode(...header.slice(start, start + length));
+        const signature = header.length ? Array.from(header.slice(0, 16), value => value.toString(16).padStart(2, '0')).join(' ').toUpperCase() : 'EMPTY FILE';
+        const nativeExtension = ['exe','dll','sys','com','msi','msix','appx','appxbundle','apk','aab','ipa','dmg','pkg','deb','rpm','so','dylib'];
+        const sourceExtension = ['txt','md','csv','tsv','json','xml','yaml','yml','ini','log','css','js','mjs','cjs','ts','tsx','jsx','html','htm','svg','py','sh','sql','toml','c','h','cpp','rs','go','java','php','rb','ps1'];
+        const archiveExtension = ['zip','7z','rar','tar','gz','bz2','xz','zst','iso','whl','jar','curioapp'];
+        let kind: NativeUfdKind = 'data';
+        let format = mime || (ext ? ext.toUpperCase() + ' data' : 'Unknown binary data');
+        let platform = 'Browser-safe data';
+        let preview: NativeUfdPreviewKind = 'none';
+        let previewMime = mime;
+        const isWasm = starts(0x00,0x61,0x73,0x6d);
+        const isElf = starts(0x7f,0x45,0x4c,0x46);
+        const isMachO = starts(0xfe,0xed,0xfa,0xce) || starts(0xce,0xfa,0xed,0xfe) || starts(0xfe,0xed,0xfa,0xcf) || starts(0xcf,0xfa,0xed,0xfe) || starts(0xca,0xfe,0xba,0xbe);
+        const isMz = starts(0x4d,0x5a);
+        const isPng = starts(0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a);
+        const isJpeg = starts(0xff,0xd8,0xff);
+        const isGif = ascii(0,6) === 'GIF87a' || ascii(0,6) === 'GIF89a';
+        const isWebp = ascii(0,4) === 'RIFF' && ascii(8,4) === 'WEBP';
+        const isPdf = ascii(0,5) === '%PDF-';
+        const isZip = starts(0x50,0x4b,0x03,0x04) || starts(0x50,0x4b,0x05,0x06) || starts(0x50,0x4b,0x07,0x08);
+        const isGzip = starts(0x1f,0x8b);
+        const is7z = starts(0x37,0x7a,0xbc,0xaf,0x27,0x1c);
+        const isRar = starts(0x52,0x61,0x72,0x21,0x1a,0x07);
+        const isOgg = ascii(0,4) === 'OggS';
+        const isWav = ascii(0,4) === 'RIFF' && ascii(8,4) === 'WAVE';
+        const isMp4 = ascii(4,4) === 'ftyp';
+        const isMp3 = ascii(0,3) === 'ID3' || starts(0xff,0xfb) || starts(0xff,0xf3) || starts(0xff,0xf2);
+        const isSqlite = ascii(0,16) === 'SQLite format 3\u0000';
+        if (isWasm || ext === 'wasm' || mime === 'application/wasm') {
+          kind = 'wasm'; format = 'WebAssembly module'; platform = 'Portable WebAssembly / inspection only';
+        } else if (isMz || isElf || isMachO || nativeExtension.includes(ext)) {
+          kind = 'native';
+          format = isElf ? 'ELF executable / shared object' : isMachO ? 'Mach-O / Apple binary' : isMz ? 'MZ / DOS or Windows executable' : ext.toUpperCase() + ' native package';
+          platform = isElf ? 'Linux / Unix / inspection only' : isMachO ? 'macOS / Apple / inspection only' : 'Windows / DOS / native package / inspection only';
+        } else if (isPng || isJpeg || isGif || isWebp || (mime.startsWith('image/') && mime !== 'image/svg+xml') || ['png','jpg','jpeg','gif','webp','avif','bmp'].includes(ext)) {
+          kind = 'media';
+          const types: Record<string,string> = { png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp', avif:'image/avif', bmp:'image/bmp' };
+          previewMime = mime.startsWith('image/') ? mime : (types[ext] || 'application/octet-stream');
+          format = isPng ? 'PNG image' : isJpeg ? 'JPEG image' : isGif ? 'GIF image' : isWebp ? 'WebP image' : previewMime;
+          preview = 'image'; platform = 'Browser media preview';
+        } else if (isWav || isOgg || isMp3 || mime.startsWith('audio/') || ['mp3','wav','ogg','m4a','aac','flac'].includes(ext)) {
+          kind = 'media';
+          const types: Record<string,string> = { mp3:'audio/mpeg', wav:'audio/wav', ogg:'audio/ogg', m4a:'audio/mp4', aac:'audio/aac', flac:'audio/flac' };
+          previewMime = mime.startsWith('audio/') ? mime : (types[ext] || 'application/octet-stream');
+          format = isWav ? 'WAVE audio' : isOgg ? 'Ogg audio / media' : isMp3 ? 'MP3 audio' : previewMime;
+          preview = 'audio'; platform = 'Browser media preview';
+        } else if (isMp4 || mime.startsWith('video/') || ['mp4','webm','mov','m4v','ogv'].includes(ext)) {
+          kind = 'media';
+          const types: Record<string,string> = { mp4:'video/mp4', webm:'video/webm', mov:'video/quicktime', m4v:'video/x-m4v', ogv:'video/ogg' };
+          previewMime = mime.startsWith('video/') ? mime : (types[ext] || 'application/octet-stream');
+          format = isMp4 ? 'ISO Base Media / MP4 video' : previewMime;
+          preview = 'video'; platform = 'Browser media preview';
+        } else if (isPdf || mime === 'application/pdf' || ext === 'pdf') {
+          kind = 'data'; format = 'PDF document'; platform = 'Document / export for viewing';
+        } else if (isZip || isGzip || is7z || isRar || archiveExtension.includes(ext)) {
+          kind = 'archive'; format = isZip ? 'ZIP / OOXML archive' : isGzip ? 'GZIP archive' : is7z ? '7-Zip archive' : isRar ? 'RAR archive' : ext.toUpperCase() + ' archive';
+        } else if (isSqlite) {
+          kind = 'data'; format = 'SQLite database'; platform = 'Structured data / not executed';
+        } else if (isTextKey(file.mimeType,file.name) || sourceExtension.includes(ext)) {
+          kind = 'source'; format = (ext ? ext.toUpperCase() : 'Plain text') + ' source / document'; preview = 'text';
+        } else if (ext === 'svg' || mime === 'image/svg+xml') {
+          kind = 'source'; format = 'SVG XML source'; preview = 'text';
+        }
+        return { kind, format, platform, preview, previewMime, signature };
+      };
+      const renderNativeUfdList = () => {
+        const all = nativeUfdItems();
+        const query = nativeUfdSearch.value.trim().toLocaleLowerCase();
+        const filter = nativeUfdFilter.value;
+        const visible = all.filter(item => {
+          const file = item.file;
+          const matchesKind = filter === 'all' || nativeUfdQuickKind(file) === filter;
+          const roomName = doors98ProgramsData.rooms.find(room => room.id === file.roomId)?.title || file.roomId;
+          const searchable = [file.name,file.mimeType,file.roomId,roomName,file.id,item.returned ? 'key return' : 'active'].join(' ').toLocaleLowerCase();
+          return matchesKind && (!query || searchable.includes(query));
+        }).sort((a,b) => a.file.name.localeCompare(b.file.name));
+        const nodes: HTMLElement[] = [];
+        for (const item of visible) {
+          const button = document.createElement('button');
+          button.type = 'button'; button.className = 'd98-ufd-item';
+          button.dataset.nativeUfdSelect = item.file.id;
+          button.dataset.nativeUfdReturned = String(item.returned);
+          button.setAttribute('aria-pressed',String(item.file.id === nativeUfdSelectedId));
+          const name = document.createElement('strong'); name.textContent = item.file.name;
+          const meta = document.createElement('small');
+          meta.textContent = nativeUfdQuickKind(item.file).toUpperCase() + ' · ' + formatKeyBytes(item.file.sizeBytes) + ' · ' + (item.returned ? 'KEY RETURN' : 'ACTIVE KEY');
+          button.append(name,meta); nodes.push(button);
+        }
+        if (!nodes.length) {
+          const empty = document.createElement('p'); empty.className = 'd98-ufd-empty';
+          empty.textContent = all.length ? 'No keys match this search or file-type filter.' : 'No C: keys yet. Import a file through Key Ring to inspect it here.';
+          nodes.push(empty);
+        }
+        nativeUfdList.replaceChildren(...nodes);
+        nativeUfdCount.textContent = visible.length + ' MATCHING / ' + all.length + ' ACTIVE + RETURNED KEYS';
+      };
+      const addNativeUfdDetail = (list: HTMLElement,label: string,value: string) => {
+        const row = document.createElement('div'), term = document.createElement('dt'), detail = document.createElement('dd');
+        term.textContent = label; detail.textContent = value; row.append(term,detail); list.append(row);
+      };
+      const selectNativeUfdFile = async (id: string) => {
+        const file = nativeUfdItems().find(item => item.file.id === id)?.file;
+        if (!file) return;
+        nativeUfdSelectedId = id;
+        const token = ++nativeUfdSelectionToken;
+        releaseNativeUfdPreview(); renderNativeUfdList(); nativeUfdDetails.replaceChildren();
+        const loading = document.createElement('p'); loading.className = 'd98-ufd-empty';
+        loading.textContent = 'READING AND VERIFYING THE STORED FILE…'; nativeUfdDetails.append(loading);
+        nativeUfdStatus.textContent = 'Reading through the Doors98 owner-scoped OPFS reference.';
+        nativeUfdStatus.dataset.tone = 'normal';
+        try {
+          const blob = await doors98AssetStore.get(DOORS98_ASSET_CONTRACT,file.asset);
+          if (blob.size !== file.sizeBytes) throw new Error('Stored byte length does not match the Key Ring record.');
+          const header = new Uint8Array(await blob.slice(0,4096).arrayBuffer());
+          const info = classifyNativeUfd(file,header);
+          if (disposed || token !== nativeUfdSelectionToken || !nativeProgramPanel.contains(nativeUfdDetails)) return;
+          const head = document.createElement('header'); head.className = 'd98-ufd-detail-head';
+          const identity = document.createElement('div'), name = document.createElement('strong'), format = document.createElement('small');
+          name.textContent = file.name; format.textContent = info.format; identity.append(name,format); head.append(identity);
+          const details = document.createElement('dl'); details.className = 'd98-ufd-meta';
+          const roomName = doors98ProgramsData.rooms.find(room => room.id === file.roomId)?.title || file.roomId;
+          addNativeUfdDetail(details,'FILE ID',file.id);
+          addNativeUfdDetail(details,'LOCATION',roomName);
+          addNativeUfdDetail(details,'KEY STATUS',keyRingState.returned.some(item => item.id === file.id) ? 'RETURNED / RESTORABLE' : 'ACTIVE');
+          addNativeUfdDetail(details,'SIZE',file.sizeBytes.toLocaleString() + ' bytes (' + formatKeyBytes(file.sizeBytes) + ')');
+          addNativeUfdDetail(details,'MIME TYPE',file.mimeType || 'application/octet-stream');
+          addNativeUfdDetail(details,'FILE TYPE',info.kind.toUpperCase());
+          addNativeUfdDetail(details,'SIGNATURE / FIRST 16 BYTES',info.signature);
+          addNativeUfdDetail(details,'PLATFORM / ROUTE',info.platform);
+          addNativeUfdDetail(details,'SHA-256',file.asset.sha256);
+          const warning = document.createElement('p'); warning.className = 'd98-ufd-warning';
+          warning.textContent = info.kind === 'native'
+            ? 'NATIVE APPLICATION / INSPECTION ONLY. A browser page cannot execute host operating-system files. Export a verified copy to use it with the computer’s own operating system.'
+            : info.kind === 'wasm'
+              ? 'WEBASSEMBLY MODULE / INSPECTION ONLY. This File Desk never executes imported modules or package files.'
+              : 'READ-ONLY INSPECTION. File bytes are read from the owner-scoped, SHA-256 verified Key Ring asset. No source file is modified.';
+          const exportButton = document.createElement('button');
+          exportButton.type = 'button'; exportButton.className = 'd98-ufd-export';
+          exportButton.dataset.nativeUfdAction = 'export'; exportButton.dataset.nativeUfdExport = 'true'; exportButton.dataset.keyId = file.id;
+          exportButton.textContent = 'EXPORT VERIFIED ORIGINAL';
+          nativeUfdDetails.replaceChildren(head,warning,details,exportButton);
+          if (info.preview === 'text') {
+            if (blob.size > UFD_TEXT_PREVIEW_LIMIT) {
+              const note = document.createElement('p'); note.className = 'd98-ufd-empty';
+              note.textContent = 'Text preview is limited to ' + formatKeyBytes(UFD_TEXT_PREVIEW_LIMIT) + '. Export the original for full contents.';
+              nativeUfdPreview.append(note);
+            } else {
+              const pre = document.createElement('pre'); pre.className = 'd98-ufd-text-preview';
+              pre.textContent = await blob.text();
+              if (token !== nativeUfdSelectionToken) return;
+              nativeUfdPreview.append(pre);
+            }
+          } else if (info.preview !== 'none') {
+            if (blob.size > UFD_MEDIA_PREVIEW_LIMIT) {
+              const note = document.createElement('p'); note.className = 'd98-ufd-empty';
+              note.textContent = 'Media preview is limited to ' + formatKeyBytes(UFD_MEDIA_PREVIEW_LIMIT) + '. Export the original to inspect the full file.';
+              nativeUfdPreview.append(note);
+            } else {
+              const previewBlob = info.previewMime && info.previewMime !== blob.type ? new Blob([blob],{type:info.previewMime}) : blob;
+              nativeUfdPreviewUrl = URL.createObjectURL(previewBlob);
+              if (info.preview === 'image') {
+                const image = document.createElement('img'); image.className = 'd98-ufd-media-preview';
+                image.alt = 'Preview of ' + file.name; image.src = nativeUfdPreviewUrl; nativeUfdPreview.append(image);
+              } else if (info.preview === 'audio') {
+                const audio = document.createElement('audio'); audio.controls = true; audio.preload = 'none';
+                audio.src = nativeUfdPreviewUrl; nativeUfdPreview.append(audio);
+              } else if (info.preview === 'video') {
+                const video = document.createElement('video'); video.controls = true; video.preload = 'metadata';
+                video.playsInline = true; video.src = nativeUfdPreviewUrl; nativeUfdPreview.append(video);
+              }
+            }
+          } else {
+            const note = document.createElement('p'); note.className = 'd98-ufd-empty';
+            note.textContent = 'No inline preview is provided for this format. Its signature and metadata are available above; export the verified original for a dedicated application.';
+            nativeUfdPreview.append(note);
+          }
+          nativeUfdStatus.textContent = 'INSPECTION COMPLETE / ' + info.kind.toUpperCase() + ' / STORED BYTES SHA-256 VERIFIED.';
+          nativeUfdStatus.dataset.tone = 'good';
+        } catch (error) {
+          if (token !== nativeUfdSelectionToken) return;
+          nativeUfdDetails.replaceChildren();
+          const failed = document.createElement('p'); failed.className = 'd98-ufd-warning';
+          failed.textContent = 'FILE INSPECTION FAILED / ' + String(error).slice(0,180) + '. The Key Ring record and original asset were not changed.';
+          nativeUfdDetails.append(failed);
+          nativeUfdStatus.textContent = 'INSPECTION FAILED / ORIGINAL KEY PRESERVED.';
+          nativeUfdStatus.dataset.tone = 'bad';
+        }
+      };
+      const onNativeUfdSearch = () => renderNativeUfdList();
+      const onNativeUfdClick = async (event: Event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const selected = target?.closest<HTMLButtonElement>('[data-native-ufd-select]');
+        if (selected && nativeUfdList.contains(selected)) {
+          await selectNativeUfdFile(selected.dataset.nativeUfdSelect || '');
+          return true;
+        }
+        const action = target?.closest<HTMLButtonElement>('[data-native-ufd-action]');
+        if (action && nativeProgramPanel.contains(action)) {
+          if (action.dataset.nativeUfdAction === 'export') await downloadKey(action.dataset.keyId || '');
+          return true;
+        }
+        return false;
+      };
+
+
       const closeNativeProgram = async () => {
         if (activeNativeProgram === 'notes') await saveNativeNotes();
         if (activeNativeProgram === 'address' && addressBookDirty && nativeAddressName.value.trim()) await saveNativeAddressContact();
+        if (activeNativeProgram === 'universal-file-desk') { nativeUfdSelectionToken += 1; releaseNativeUfdPreview(); }
         if (activeNativeProgram === 'paint') await saveNativePaint();
         if (activeNativeProgram === 'virtual-pc') v86Room.close();
         if (clockInterval !== undefined) window.clearInterval(clockInterval);
@@ -1958,7 +2203,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -2007,6 +2252,13 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await loadNativeNotes();
         } else if (programId === 'address') {
           await loadNativeAddressBook();
+        } else if (programId === 'universal-file-desk') {
+          nativeUfdSelectedId = null;
+          releaseNativeUfdPreview();
+          nativeUfdDetails.textContent = 'Choose a Key Ring item to inspect its format, owner-scoped reference and supported preview.';
+          renderNativeUfdList();
+          nativeUfdStatus.textContent = 'READ-ONLY FILE INSPECTION / NATIVE FILES AND WEBASSEMBLY ARE NEVER EXECUTED.';
+          nativeUfdStatus.dataset.tone = 'normal';
         } else if (programId === 'paint') {
           await loadNativePaint();
         } else if (programId === 'virtual-pc') {
@@ -2119,6 +2371,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const onClick = async (event: Event) => {
         if (onNativeCalculatorClick(event) || onNativeTimerClick(event) || onNativeCalendarClick(event)) return;
         if (await onNativeAddressClick(event)) return;
+        if (await onNativeUfdClick(event)) return;
         if (await onNativeNotesClick(event) || await onNativePaintClick(event) || onNativeUtilityClick(event)) return;
         const tab = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-key-tab]') : null;
         if (tab && root.contains(tab)) {
@@ -2203,6 +2456,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       nativeAddressForm.addEventListener('submit', onNativeAddressSubmit);
       nativeAddressForm.addEventListener('input', onNativeAddressInput);
       nativeAddressSearch.addEventListener('input', onNativeAddressSearchInput);
+      nativeUfdSearch.addEventListener('input', onNativeUfdSearch);
+      nativeUfdFilter.addEventListener('change', onNativeUfdSearch);
       nativeConverterKind.addEventListener('change', populateConverterUnits);
       nativeConverterKind.addEventListener('change', onNativeConverterChange);
       nativeConverterValue.addEventListener('input', onNativeConverterChange);
@@ -2266,6 +2521,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           nativeAddressForm.removeEventListener('submit', onNativeAddressSubmit);
           nativeAddressForm.removeEventListener('input', onNativeAddressInput);
           nativeAddressSearch.removeEventListener('input', onNativeAddressSearchInput);
+          nativeUfdSearch.removeEventListener('input', onNativeUfdSearch);
+          nativeUfdFilter.removeEventListener('change', onNativeUfdSearch);
+          nativeUfdSelectionToken += 1;
+          releaseNativeUfdPreview();
           nativeConverterKind.removeEventListener('change', populateConverterUnits);
           nativeConverterKind.removeEventListener('change', onNativeConverterChange);
           nativeConverterValue.removeEventListener('input', onNativeConverterChange);

@@ -745,6 +745,37 @@ try {
   assert.equal(keyEntry?.asset?.namespace, 'dead-interface/desktop');
   assert.equal(keyEntry?.asset?.storage, 'opfs');
   assert.match(keyEntry?.asset?.sha256 || '', /^[a-f0-9]{64}$/);
+  // Universal File Desk inspects the verified Key Ring asset without executing it.
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('UNIVERSAL FILE DESK');
+  const ufdProgram = page.locator('[data-doors98-program][data-program-id="universal-file-desk"]');
+  assert.equal(await ufdProgram.isVisible(), true);
+  await ufdProgram.locator('[data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-ufd-list]')?.textContent?.includes('doors98-key-ring-test.txt'));
+  await page.locator('[data-native-ufd-select]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-ufd-status]')?.textContent?.includes('INSPECTION COMPLETE'));
+  const ufdDetails = await page.locator('[data-native-ufd-details]').textContent() || '';
+  assert.match(ufdDetails, /TXT source \/ document/);
+  assert.match(ufdDetails, /SHA-256/);
+  assert.match(await page.locator('[data-native-ufd-preview]').textContent() || '', /CURIOID 2\.1 key ring integrity test/,
+    'Text preview must display file content as text, never as executable markup.');
+  await page.locator('[data-native-ufd-filter]').selectOption('source');
+  assert.equal(await page.locator('[data-native-ufd-select]').count(), 1);
+  await page.locator('[data-native-ufd-search]').fill('not-in-the-key-ring');
+  assert.equal(await page.locator('[data-native-ufd-select]').count(), 0);
+  await page.locator('[data-native-ufd-search]').fill('');
+  await page.locator('[data-native-ufd-filter]').selectOption('all');
+  const ufdDownloadsBefore = await page.evaluate(() => window.__testDownloadsWrites?.filter(item => item.name === 'doors98-key-ring-test.txt').length || 0);
+  await page.locator('[data-native-ufd-export]').click();
+  await page.waitForFunction(before => (window.__testDownloadsWrites?.filter(item => item.name === 'doors98-key-ring-test.txt').length || 0) > before,
+    ufdDownloadsBefore);
+  const ufdDownload = await page.evaluate(() => window.__testDownloadsWrites.filter(item => item.name === 'doors98-key-ring-test.txt').at(-1));
+  assert.equal(ufdDownload?.content, 'CURIOID 2.1 key ring integrity test',
+    'Universal File Desk export must retrieve the original verified bytes.');
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
   await page.locator(`[data-key-id="${keyEntry.id}"] [data-doors98-key-action="download"]`).click();
   await page.waitForFunction(() => window.__testDownloadsWrites?.some(item => item.name === 'doors98-key-ring-test.txt'));
   const keyDownload = await page.evaluate(() => window.__testDownloadsWrites.find(item => item.name === 'doors98-key-ring-test.txt'));
@@ -757,6 +788,16 @@ try {
   const returnedKeyRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
   assert.equal(returnedKeyRecord?.payload?.files?.length, 0);
   assert.equal(returnedKeyRecord?.payload?.returned?.[0]?.id, keyEntry.id);
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('UNIVERSAL FILE DESK');
+  await page.locator('[data-doors98-program][data-program-id="universal-file-desk"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-ufd-list]')?.textContent?.includes('KEY RETURN'));
+  const returnedUfdRow = page.locator('[data-native-ufd-select]');
+  assert.equal(await returnedUfdRow.count(), 1, 'Universal File Desk must include returned Keys as well as active Keys.');
+  assert.equal(await returnedUfdRow.getAttribute('data-native-ufd-returned'), 'true');
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+
 
   // The original KEY RETURN directory entry must open the existing Key Ring
   // directly on the Returned tab, showing the exact recoverable file.
