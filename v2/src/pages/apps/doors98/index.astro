@@ -132,7 +132,17 @@ const programRooms = doors98Programs.rooms;
         <ul class="d98-key-list" data-doors98-key-return-list hidden></ul>
         <p class="d98-key-empty" data-doors98-key-empty>No files in this folder yet.</p>
         <p class="d98-key-status" data-doors98-key-status role="status" aria-live="polite">Checking local file storage…</p>
-        <p class="d98-keyring-note">Imported files are stored as SHA-256 verified, app-owned OPFS assets. Returning a key is reversible; no physical erase is offered. Legacy C: data is not opened or modified automatically. Use Downloads Room to browse the explicitly connected PC Downloads folder, import copies, or export selected keys.</p>
+        <section class="d98-legacy-migration" data-doors98-legacy-migration aria-label="Read-only legacy C drive migration">
+          <div class="d98-legacy-heading">
+            <div><small>LEGACY SOURCE / READ ONLY</small><h3>Bring forward old C: Keys</h3></div>
+            <button type="button" data-legacy-inspect>INSPECT OLD C:</button>
+          </div>
+          <p>Inspect the original Doors98_C_Memory database without upgrading, changing or deleting it. Only user-created Keys in the approved items store can be selected. Browser folder permissions and interrupted restore journals are excluded.</p>
+          <label class="d98-legacy-select-all"><input type="checkbox" data-legacy-select-all disabled /> SELECT ALL ELIGIBLE KEYS</label>
+          <div class="d98-legacy-list" data-legacy-list><p class="d98-legacy-empty">Legacy C: is not opened automatically. Press Inspect to run a read-only preflight.</p></div>
+          <div class="d98-legacy-footer"><button type="button" data-legacy-import disabled>IMPORT SELECTED INTO 2.1 KEY RING</button><span data-legacy-status role="status" aria-live="polite">Original source records remain untouched.</span></div>
+        </section>
+        <p class="d98-keyring-note">Imported files are stored as SHA-256 verified, app-owned OPFS assets. Returning a key is reversible; no physical erase is offered. Legacy C: migration creates duplicate-safe copies only. Source records, folder permissions and recovery journals are never overwritten or deleted. Use Downloads Room to browse the explicitly connected PC Downloads folder, import copies, or export selected keys.</p>
       </section>
 
       <section class="d98-downloads-panel" data-doors98-downloads-panel hidden aria-label="Doors98 Downloads Room">
@@ -412,6 +422,26 @@ const programRooms = doors98Programs.rooms;
     .d98-key-empty,.d98-key-status,.d98-keyring-note{color:#6e7c6e;font-size:10px;line-height:1.5}
     .d98-key-status{font-weight:800}.d98-key-status[data-tone="bad"]{color:#963e34}.d98-key-status[data-tone="good"]{color:#2e6848}
     .d98-keyring-note{padding-top:10px;border-top:1px solid #ccd5c8}
+    .d98-legacy-migration{margin:14px 0;padding:13px;border:1px solid #b9c9b8;border-radius:5px;background:#e8eee3;color:#38513d}
+    .d98-legacy-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .d98-legacy-heading small{color:#708470;font:800 8px ui-monospace,monospace;letter-spacing:.12em}
+    .d98-legacy-heading h3{margin:3px 0 0;font:900 15px ui-monospace,monospace;color:#2d4d36}
+    .d98-legacy-heading button,.d98-legacy-footer button{padding:9px 11px;border:1px solid #8da78f;border-radius:4px;background:#f5f7ed;color:#315b3c;font:900 8px ui-monospace,monospace;cursor:pointer}
+    .d98-legacy-heading button:disabled,.d98-legacy-footer button:disabled{opacity:.45;cursor:not-allowed}
+    .d98-legacy-migration>p{margin:9px 0;color:#6b7d6a;font-size:10px;line-height:1.55}
+    .d98-legacy-select-all{display:flex;align-items:center;gap:7px;margin:10px 0;color:#5a705e;font:800 8px ui-monospace,monospace}
+    .d98-legacy-list{display:grid;gap:3px;max-height:230px;overflow:auto;padding:5px;border:1px solid #c9d4c5;border-radius:4px;background:#f6f7ee}
+    .d98-legacy-row{display:flex;align-items:center;gap:9px;padding:7px;border-bottom:1px solid #e1e7db;cursor:pointer}
+    .d98-legacy-row:last-child{border-bottom:0}
+    .d98-legacy-row-copy{display:grid;gap:3px;min-width:0}
+    .d98-legacy-row-copy strong{overflow-wrap:anywhere;font-size:10px;color:#405743}
+    .d98-legacy-row-copy small{color:#819080;font:700 7px ui-monospace,monospace;overflow-wrap:anywhere}
+    .d98-legacy-empty{margin:7px;color:#788676;font-size:10px}
+    .d98-legacy-footer{display:grid;gap:7px;margin-top:10px}
+    .d98-legacy-footer button{justify-self:start}
+    .d98-legacy-footer span{color:#748371;font:800 8px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+    .d98-legacy-footer span[data-tone="good"]{color:#2c6847}.d98-legacy-footer span[data-tone="bad"]{color:#a03933}
+
     @media(max-width:600px){.d98-keyring-import{grid-template-columns:1fr}.d98-key-row{align-items:flex-start;flex-wrap:wrap}.d98-key-row-actions{width:100%;padding-left:0}.d98-drive-meter>div:first-child{flex-wrap:wrap}}
     .d98-start-menu{position:absolute;z-index:20;left:clamp(22px,4vw,48px);bottom:62px;width:min(340px,calc(100% - 44px));padding:16px;background:#e6e8d9;color:#23372f;border:2px solid #f7f5e9;box-shadow:8px 8px 0 #10242288}
     .d98-start-menu[hidden],.d98-window[hidden],.d98-restore-button[hidden]{display:none}
