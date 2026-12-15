@@ -222,7 +222,7 @@ assert.match(page, /data-native-program-view="virtual-pc"/);
 assert.match(page, /data-vpc-engine/);
 assert.match(page, /data-vpc-wasm/);
 assert.match(page, /data-vpc-boot/);
-assert.match(page, /sandbox="allow-scripts"/);
+assert.match(virtualPcSource, /setAttribute\('sandbox', 'allow-scripts'\)/);
 assert.match(page, /no network adapter/);
 assert.match(doors98ModuleSource, /createDoors98VirtualPc/);
 assert.match(doors98ModuleSource, /virtualPc\.pause\(\)/);
