@@ -317,7 +317,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "document-editor",
@@ -387,7 +387,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "calendar",
@@ -417,7 +417,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "trash",
@@ -1027,7 +1027,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "clipboard-vault",
