@@ -134,6 +134,49 @@ function parseKeyRingState(value: unknown): KeyRingState | null {
 }
 
 
+
+const PAINT_RECORD_ID = "native-paint-document";
+const PAINT_DOCUMENT_FORMAT = "curioid-doors98-paint-document";
+const PAINT_CANVAS_WIDTH = 960;
+const PAINT_CANVAS_HEIGHT = 540;
+const MAX_PAINT_STROKES = 120;
+const MAX_PAINT_POINTS = 12_000;
+const MAX_PAINT_POINTS_PER_STROKE = 3_000;
+
+type NativePaintPoint = { x: number; y: number };
+type NativePaintStroke = { color: string; size: number; points: NativePaintPoint[] };
+
+function parseNativePaintState(value: unknown): NativePaintStroke[] | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (record.format !== PAINT_DOCUMENT_FORMAT || record.version !== 1 ||
+      !Array.isArray(record.strokes) || record.strokes.length > MAX_PAINT_STROKES) return null;
+  const strokes: NativePaintStroke[] = [];
+  let totalPoints = 0;
+  for (const raw of record.strokes) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const stroke = raw as Record<string, unknown>;
+    if (typeof stroke.color !== "string" || !/^#[0-9a-f]{6}$/i.test(stroke.color) ||
+        typeof stroke.size !== "number" || !Number.isFinite(stroke.size) ||
+        stroke.size < 1 || stroke.size > 48 || !Array.isArray(stroke.points) ||
+        stroke.points.length < 1 || stroke.points.length > MAX_PAINT_POINTS_PER_STROKE) return null;
+    totalPoints += stroke.points.length;
+    if (totalPoints > MAX_PAINT_POINTS) return null;
+    const points: NativePaintPoint[] = [];
+    for (const rawPoint of stroke.points) {
+      if (!rawPoint || typeof rawPoint !== "object" || Array.isArray(rawPoint)) return null;
+      const point = rawPoint as Record<string, unknown>;
+      if (typeof point.x !== "number" || !Number.isFinite(point.x) ||
+          typeof point.y !== "number" || !Number.isFinite(point.y) ||
+          point.x < 0 || point.x > PAINT_CANVAS_WIDTH ||
+          point.y < 0 || point.y > PAINT_CANVAS_HEIGHT) return null;
+      points.push({ x: point.x, y: point.y });
+    }
+    strokes.push({ color: stroke.color, size: stroke.size, points });
+  }
+  return strokes;
+}
+
 interface PersonalRoom {
   readonly id: string;
   readonly name: string;
@@ -238,6 +281,15 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const nativeTimerDisplay = root.querySelector<HTMLOutputElement>('[data-native-timer-display]');
       const nativeTimerStatus = root.querySelector<HTMLElement>('[data-native-timer-status]');
       const nativeNotesText = root.querySelector<HTMLTextAreaElement>('[data-native-notes-text]');
+      const nativePaintCanvas = root.querySelector<HTMLCanvasElement>('[data-native-paint-canvas]');
+      const nativePaintColor = root.querySelector<HTMLInputElement>('[data-native-paint-color]');
+      const nativePaintSize = root.querySelector<HTMLInputElement>('[data-native-paint-size]');
+      const nativePaintStatus = root.querySelector<HTMLElement>('[data-native-paint-status]');
+      const nativePaintUndo = root.querySelector<HTMLButtonElement>('[data-native-paint-action="undo"]');
+      const nativePaintRedo = root.querySelector<HTMLButtonElement>('[data-native-paint-action="redo"]');
+      const nativePaintClear = root.querySelector<HTMLButtonElement>('[data-native-paint-action="clear"]');
+      const nativePaintSave = root.querySelector<HTMLButtonElement>('[data-native-paint-action="save"]');
+      const nativePaintExport = root.querySelector<HTMLButtonElement>('[data-native-paint-action="export"]');
       const monitorUptime = root.querySelector<HTMLElement>('[data-monitor-uptime]');
       const monitorViewport = root.querySelector<HTMLElement>('[data-monitor-viewport]');
       const monitorNetwork = root.querySelector<HTMLElement>('[data-monitor-network]');
@@ -256,9 +308,11 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 11 || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 12 || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
+      const nativePaintContext = nativePaintCanvas.getContext('2d', { alpha: false });
+      if (!nativePaintContext) throw new Error('Doors98 Paint canvas is unavailable.');
 
       let childSession: ExperienceSession | undefined;
       let windowOpen = false;
@@ -918,6 +972,13 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let timerPaused = false;
       let notesDirty = false;
       let notesLoading = false;
+      let paintRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
+      let paintStrokes: NativePaintStroke[] = [];
+      let paintRedo: NativePaintStroke[] = [];
+      let paintReadOnly = false;
+      let paintDirty = false;
+      let paintPointerId: number | null = null;
+      let activePaintStroke: NativePaintStroke | null = null;
       let calcCurrent = '0';
       let calcAccumulator: number | null = null;
       let calcOperator: string | null = null;
@@ -1305,6 +1366,176 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         nativeNotesStatus.textContent = message;
         nativeNotesStatus.dataset.tone = tone;
       };
+
+      const countNativePaintPoints = () => paintStrokes.reduce((total, stroke) => total + stroke.points.length, 0);
+      const setNativePaintStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
+        nativePaintStatus.textContent = message;
+        nativePaintStatus.dataset.tone = tone;
+      };
+      const updateNativePaintControls = () => {
+        nativePaintUndo.disabled = paintReadOnly || paintStrokes.length === 0;
+        nativePaintRedo.disabled = paintReadOnly || paintRedo.length === 0 || paintStrokes.length >= MAX_PAINT_STROKES;
+        nativePaintClear.disabled = paintReadOnly || paintStrokes.length === 0;
+        nativePaintSave.disabled = paintReadOnly || !paintDirty;
+        nativePaintExport.disabled = paintStrokes.length === 0;
+        nativePaintCanvas.setAttribute('aria-disabled', String(paintReadOnly));
+      };
+      const renderNativePaint = () => {
+        nativePaintContext.fillStyle = '#f8f6ec';
+        nativePaintContext.fillRect(0, 0, PAINT_CANVAS_WIDTH, PAINT_CANVAS_HEIGHT);
+        for (const stroke of paintStrokes) {
+          nativePaintContext.beginPath();
+          nativePaintContext.strokeStyle = stroke.color;
+          nativePaintContext.fillStyle = stroke.color;
+          nativePaintContext.lineWidth = stroke.size;
+          nativePaintContext.lineCap = 'round';
+          nativePaintContext.lineJoin = 'round';
+          if (stroke.points.length === 1) {
+            const point = stroke.points[0];
+            nativePaintContext.arc(point.x, point.y, stroke.size / 2, 0, Math.PI * 2);
+            nativePaintContext.fill();
+          } else {
+            nativePaintContext.moveTo(stroke.points[0].x, stroke.points[0].y);
+            for (const point of stroke.points.slice(1)) nativePaintContext.lineTo(point.x, point.y);
+            nativePaintContext.stroke();
+          }
+        }
+        updateNativePaintControls();
+      };
+      const loadNativePaint = async () => {
+        paintRecord = null;
+        paintStrokes = [];
+        paintRedo = [];
+        paintReadOnly = false;
+        paintDirty = false;
+        try {
+          paintRecord = await desktopStorage.getRecord(PAINT_RECORD_ID);
+          if (!paintRecord) {
+            renderNativePaint();
+            setNativePaintStatus('New canvas. Draw, then save locally.');
+            return;
+          }
+          const parsed = parseNativePaintState(paintRecord.payload);
+          if (!parsed) {
+            paintReadOnly = true;
+            renderNativePaint();
+            setNativePaintStatus('Saved Paint data is malformed. It was preserved and opened read-only.', 'bad');
+            return;
+          }
+          paintStrokes = parsed;
+          renderNativePaint();
+          setNativePaintStatus('Saved Paint document loaded.', 'good');
+        } catch (error) {
+          paintReadOnly = true;
+          renderNativePaint();
+          setNativePaintStatus('PAINT LOAD FAILED / ' + String(error).slice(0, 130), 'bad');
+        }
+      };
+      const saveNativePaint = async (): Promise<boolean> => {
+        if (!paintDirty) return true;
+        if (paintReadOnly) return false;
+        try {
+          const payload = JSON.parse(JSON.stringify({
+            format: PAINT_DOCUMENT_FORMAT,
+            version: 1,
+            strokes: paintStrokes,
+          })) as JsonValue;
+          const saved = await desktopStorage.compareAndPut(
+            PAINT_RECORD_ID,
+            paintRecord?.updatedAt ?? null,
+            payload,
+          );
+          if (!saved) {
+            paintReadOnly = true;
+            setNativePaintStatus('Paint changed in another tab. The newer document was preserved; reload before editing.', 'bad');
+            updateNativePaintControls();
+            return false;
+          }
+          paintRecord = saved;
+          paintDirty = false;
+          setNativePaintStatus('PAINT SAVED LOCALLY.', 'good');
+          updateNativePaintControls();
+          return true;
+        } catch (error) {
+          setNativePaintStatus('PAINT SAVE FAILED / ' + String(error).slice(0, 130), 'bad');
+          return false;
+        }
+      };
+      const nativePaintPoint = (event: PointerEvent): NativePaintPoint => {
+        const bounds = nativePaintCanvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(PAINT_CANVAS_WIDTH, (event.clientX - bounds.left) * PAINT_CANVAS_WIDTH / Math.max(1, bounds.width))),
+          y: Math.max(0, Math.min(PAINT_CANVAS_HEIGHT, (event.clientY - bounds.top) * PAINT_CANVAS_HEIGHT / Math.max(1, bounds.height))),
+        };
+      };
+      const onNativePaintPointerDown = (event: PointerEvent) => {
+        if (activeNativeProgram !== 'paint' || paintReadOnly || event.button !== 0 || paintPointerId !== null) return;
+        if (paintStrokes.length >= MAX_PAINT_STROKES || countNativePaintPoints() >= MAX_PAINT_POINTS) {
+          setNativePaintStatus('Canvas limit reached. Undo a stroke before drawing more.', 'bad');
+          return;
+        }
+        event.preventDefault();
+        paintPointerId = event.pointerId;
+        activePaintStroke = {
+          color: nativePaintColor.value,
+          size: Math.max(1, Math.min(48, Number(nativePaintSize.value) || 6)),
+          points: [nativePaintPoint(event)],
+        };
+        paintStrokes.push(activePaintStroke);
+        paintRedo = [];
+        try { nativePaintCanvas.setPointerCapture(event.pointerId); } catch { /* pointer may have ended */ }
+        paintDirty = true;
+        renderNativePaint();
+        setNativePaintStatus('Drawing. Save to keep this document on this device.');
+      };
+      const onNativePaintPointerMove = (event: PointerEvent) => {
+        if (paintPointerId !== event.pointerId || !activePaintStroke) return;
+        const point = nativePaintPoint(event);
+        const previous = activePaintStroke.points[activePaintStroke.points.length - 1];
+        if (Math.hypot(point.x - previous.x, point.y - previous.y) < 1.5) return;
+        if (countNativePaintPoints() >= MAX_PAINT_POINTS ||
+            activePaintStroke.points.length >= MAX_PAINT_POINTS_PER_STROKE) {
+          setNativePaintStatus('Point limit reached. Save or undo before drawing more.', 'bad');
+          return;
+        }
+        activePaintStroke.points.push(point);
+        renderNativePaint();
+      };
+      const finishNativePaintStroke = (event: PointerEvent) => {
+        if (paintPointerId !== event.pointerId || !activePaintStroke) return;
+        paintPointerId = null;
+        activePaintStroke = null;
+        try {
+          if (nativePaintCanvas.hasPointerCapture(event.pointerId)) nativePaintCanvas.releasePointerCapture(event.pointerId);
+        } catch { /* pointer capture may already have been released */ }
+        paintDirty = true;
+        renderNativePaint();
+        setNativePaintStatus('Drawing updated. Save to keep it on this device.');
+      };
+      const onNativePaintPointerUp = (event: PointerEvent) => finishNativePaintStroke(event);
+      const onNativePaintPointerCancel = (event: PointerEvent) => finishNativePaintStroke(event);
+      const exportNativePaint = () => {
+        if (!paintStrokes.length) {
+          setNativePaintStatus('There is no drawing to export.');
+          return;
+        }
+        nativePaintCanvas.toBlob(blob => {
+          if (!blob) {
+            setNativePaintStatus('PNG EXPORT FAILED.', 'bad');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'doors98-paint.png';
+          document.body.append(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+          setNativePaintStatus('PNG EXPORT READY.', 'good');
+        }, 'image/png');
+      };
+
       const loadNativeNotes = async () => {
         if (notesLoading) return;
         notesLoading = true;
@@ -1358,6 +1589,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const closeNativeProgram = async () => {
         if (activeNativeProgram === 'notes') await saveNativeNotes();
+        if (activeNativeProgram === 'paint') await saveNativePaint();
         if (activeNativeProgram === 'virtual-pc') v86Room.close();
         if (clockInterval !== undefined) window.clearInterval(clockInterval);
         clockInterval = undefined;
@@ -1422,7 +1654,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -1469,12 +1701,53 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (timerRunning) startTimerTicker();
         } else if (programId === 'notes') {
           await loadNativeNotes();
+        } else if (programId === 'paint') {
+          await loadNativePaint();
         } else if (programId === 'virtual-pc') {
           await v86Room.open();
         } else if (programId === 'system-monitor') {
           startSystemMonitor();
         }
         setStatus(`${program?.title || programId.toUpperCase()} OPEN / NATIVE DOORS98 2.1 PROGRAM.`, 'good');
+      };
+
+
+      const onNativePaintClick = async (event: Event) => {
+        const button = event.target instanceof Element
+          ? event.target.closest<HTMLButtonElement>('[data-native-paint-action]')
+          : null;
+        if (!button || !nativeProgramPanel.contains(button)) return false;
+        if (button.dataset.nativePaintAction === 'save') {
+          if (!paintDirty) setNativePaintStatus('PAINT IS UP TO DATE.', 'good');
+          else await saveNativePaint();
+        } else if (button.dataset.nativePaintAction === 'undo') {
+          if (!paintReadOnly && paintStrokes.length) {
+            const stroke = paintStrokes.pop();
+            if (stroke) paintRedo.push(stroke);
+            paintDirty = true;
+            renderNativePaint();
+            setNativePaintStatus('LAST STROKE UNDONE. SAVE TO KEEP THE CHANGE.');
+          }
+        } else if (button.dataset.nativePaintAction === 'redo') {
+          if (!paintReadOnly && paintRedo.length && paintStrokes.length < MAX_PAINT_STROKES) {
+            const stroke = paintRedo.pop();
+            if (stroke) paintStrokes.push(stroke);
+            paintDirty = true;
+            renderNativePaint();
+            setNativePaintStatus('STROKE RESTORED. SAVE TO KEEP THE CHANGE.');
+          }
+        } else if (button.dataset.nativePaintAction === 'clear') {
+          if (!paintReadOnly && paintStrokes.length && window.confirm('Clear this Paint canvas?')) {
+            paintStrokes = [];
+            paintRedo = [];
+            paintDirty = true;
+            renderNativePaint();
+            setNativePaintStatus('CANVAS CLEARED. SAVE TO KEEP THE CHANGE.');
+          }
+        } else if (button.dataset.nativePaintAction === 'export') {
+          exportNativePaint();
+        }
+        return true;
       };
 
       const onNativeCalculatorClick = (event: Event) => {
@@ -1539,7 +1812,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
 
       const onClick = async (event: Event) => {
         if (onNativeCalculatorClick(event) || onNativeTimerClick(event) || onNativeCalendarClick(event)) return;
-        if (await onNativeNotesClick(event) || onNativeUtilityClick(event)) return;
+        if (await onNativeNotesClick(event) || await onNativePaintClick(event) || onNativeUtilityClick(event)) return;
         const tab = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-key-tab]') : null;
         if (tab && root.contains(tab)) {
           setKeyFolder(tab.dataset.doors98KeyTab === 'returned' ? 'returned' : 'active');
@@ -1615,6 +1888,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         }
       };
       root.addEventListener('click', onClick);
+      nativePaintCanvas.addEventListener('pointerdown', onNativePaintPointerDown);
+      nativePaintCanvas.addEventListener('pointermove', onNativePaintPointerMove);
+      nativePaintCanvas.addEventListener('pointerup', onNativePaintPointerUp);
+      nativePaintCanvas.addEventListener('pointercancel', onNativePaintPointerCancel);
       nativeNotesText.addEventListener('input', onNativeNotesInput);
       nativeConverterKind.addEventListener('change', populateConverterUnits);
       nativeConverterKind.addEventListener('change', onNativeConverterChange);
@@ -1641,6 +1918,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           stopTimerTicker();
           stopSystemMonitor();
           if (activeNativeProgram === 'virtual-pc') v86Room.pause();
+          if (activeNativeProgram === 'paint') await saveNativePaint();
         },
         async resume() {
           if (childSession?.state === 'paused' && windowOpen) await childSession.resume();
@@ -1648,16 +1926,19 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (activeNativeProgram === 'world-clock') startWorldClock();
           if (activeNativeProgram === 'timer-desk' && timerRunning) startTimerTicker();
           if (activeNativeProgram === 'system-monitor') startSystemMonitor();
+          if (activeNativeProgram === 'paint') renderNativePaint();
           if (activeNativeProgram === 'virtual-pc') v86Room.resume();
         },
         async save() {
           await childSession?.save();
           await saveNativeNotes();
+          await saveNativePaint();
           await saveDesktopState();
         },
         async dispose() {
           disposed = true;
           await saveNativeNotes();
+          await saveNativePaint();
           if (clockInterval !== undefined) window.clearInterval(clockInterval);
           clockInterval = undefined;
           if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);
@@ -1665,6 +1946,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           stopTimerTicker();
           stopSystemMonitor();
           root.removeEventListener('click', onClick);
+          nativePaintCanvas.removeEventListener('pointerdown', onNativePaintPointerDown);
+          nativePaintCanvas.removeEventListener('pointermove', onNativePaintPointerMove);
+          nativePaintCanvas.removeEventListener('pointerup', onNativePaintPointerUp);
+          nativePaintCanvas.removeEventListener('pointercancel', onNativePaintPointerCancel);
           nativeNotesText.removeEventListener('input', onNativeNotesInput);
           nativeConverterKind.removeEventListener('change', populateConverterUnits);
           nativeConverterKind.removeEventListener('change', onNativeConverterChange);

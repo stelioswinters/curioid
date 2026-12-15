@@ -1,3 +1,17 @@
+## Latest working batch: Doors98 native Paint
+
+**Implementation parent:** `b18b5d158b04e6b6ac5a7556f0174ec895f54c41`  
+**Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Acceptance:** pending focused browser journey and both workflows on the resulting exact head.
+
+- Added Paint as the 18th native launch in the original 186-entry Doors98 catalogue. The remaining 168 entries stay explicitly migration-pending.
+- The canvas supports pointer, touch and pen drawing, color and brush controls, undo, redo, confirmed clear, local save and explicit PNG export.
+- Vector strokes are stored under the existing Doors98 owner with strict format, point-count and coordinate validation. Saves use compare-and-put; malformed or competing-tab records are preserved read-only.
+- Added static contracts and a Chromium journey for drawing, persistence, undo/redo, export and close/reopen rendering.
+- Sandbox remains hosted inside the single Doors98 desktop. No legacy data source, `main`, production hosting, Cloudflare settings, DNS, production cache or visitor data was changed.
+
+Historical checkpoints below are retained as history; always use the live PR branch head and exact-head workflow runs for current status.
+
 # CURIOID 2.1 Development Handover
 
 ## Latest working batch: Doors98 native program slice

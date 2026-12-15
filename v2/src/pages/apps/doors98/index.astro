@@ -313,6 +313,23 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           </div>
           <p class="d98-native-status" data-native-json-status role="status" aria-live="polite">JSON is parsed as data only. It is never executed.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="paint" hidden aria-label="Paint">
+          <div class="d98-paint-tools">
+            <label>INK <input type="color" data-native-paint-color value="#20382b" /></label>
+            <label>BRUSH <input type="range" data-native-paint-size min="1" max="48" step="1" value="8" /></label>
+            <span>960 × 540 / LOCAL DRAWING</span>
+          </div>
+          <canvas data-native-paint-canvas width="960" height="540" aria-label="Paint canvas. Use a mouse, pen or touch to draw." aria-describedby="native-paint-help"></canvas>
+          <div class="d98-paint-actions">
+            <button type="button" data-native-paint-action="undo" disabled>UNDO</button>
+            <button type="button" data-native-paint-action="redo" disabled>REDO</button>
+            <button type="button" data-native-paint-action="clear" disabled>CLEAR</button>
+            <button type="button" data-native-paint-action="save" disabled>SAVE DRAWING</button>
+            <button type="button" data-native-paint-action="export" disabled>EXPORT PNG</button>
+          </div>
+          <p class="d98-native-status" data-native-paint-status role="status" aria-live="polite">A new local canvas. Draw, then save.</p>
+          <p class="d98-native-help" id="native-paint-help">Draw with touch, pen or mouse. Undo and redo individual strokes. Saved drawings stay in this browser under the Doors98 owner. PNG export is explicit and does not upload the canvas.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="calculator" hidden aria-label="Calculator">
           <output class="d98-calc-display" data-native-calc-display aria-live="polite">0</output>
           <div class="d98-calc-grid">
@@ -847,6 +864,16 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-calc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.d98-calc-key{min-height:56px;border:1px solid #587064;border-radius:6px;background:#21372f;color:#f4f4e9;font:800 18px system-ui;cursor:pointer}.d98-calc-key.is-operator{background:#344a3d;color:#ddff9c}.d98-calc-key.is-equals{background:#d8ff77;color:#142118}
     .d98-clock-display,.d98-timer-display{display:block;padding:28px 8px;text-align:center;color:#e3ffad;font:500 clamp(38px,9vw,66px)/1 ui-monospace,monospace;letter-spacing:-.06em}.d98-clock-date{text-align:center;color:#eff4e8;font-size:16px}
     .d98-timer-input,.d98-notes-label{display:grid;gap:8px;color:#b9c9b9;font-size:10px;font-weight:900;letter-spacing:.1em}.d98-timer-input input,.d98-notes-label textarea{box-sizing:border-box;width:100%;border:1px solid #5b7765;border-radius:6px;background:#0b1410;color:#f2f4e7;padding:12px;font:14px ui-monospace,monospace}.d98-timer-input input{max-width:220px}.d98-timer-actions,.d98-notes-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.d98-native-status,.d98-notes-actions span{color:#d8ff77;font-size:12px}.d98-notes-label textarea{min-height:220px;resize:vertical;line-height:1.55;letter-spacing:normal}.d98-native-help{color:#a7b9aa;font-size:11px;line-height:1.6}
+    .d98-paint-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+    .d98-paint-tools label{display:flex;align-items:center;gap:8px;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.1em}
+    .d98-paint-tools input[type="color"]{width:42px;height:34px;padding:2px;border:1px solid #5b7765;border-radius:5px;background:#0b1410}
+    .d98-paint-tools input[type="range"]{width:min(180px,32vw);accent-color:#d8ff77}
+    .d98-paint-tools span{color:#a7b9aa;font:800 9px ui-monospace,monospace}
+    [data-native-paint-canvas]{display:block;width:100%;height:auto;max-height:56vh;box-sizing:border-box;border:1px solid #637968;border-radius:5px;background:#f8f6ec;touch-action:none;cursor:crosshair}
+    .d98-paint-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:10px}
+    .d98-paint-actions button{min-height:38px;border:1px solid #657c6e;border-radius:5px;background:#1a2c25;color:#eff5e9;padding:8px 11px;font:800 9px system-ui;cursor:pointer}
+    .d98-paint-actions button:disabled{opacity:.42;cursor:not-allowed}
+    @media(max-width:620px){.d98-paint-tools{align-items:flex-start}.d98-paint-actions button{flex:1 1 30%;min-width:0}}
     @media(max-width:620px){.d98-native-program-panel{top:3%;max-height:94%;padding:14px}.d98-calc-key{min-height:50px}.d98-native-program-header h2{font-size:20px}}
 
     .d98-world-clock-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.d98-world-clock-list>div{display:grid;gap:6px;padding:13px;border:1px solid #405b4d;border-radius:6px;background:#172820}.d98-world-clock-list strong{font-size:9px;letter-spacing:.1em;color:#d8ff77}.d98-world-clock-list time{font:500 clamp(20px,4vw,30px) ui-monospace,monospace;color:#f2f4e7}.d98-world-clock-list small{font-size:8px;color:#a6b8aa;letter-spacing:.1em}

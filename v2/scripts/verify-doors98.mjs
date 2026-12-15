@@ -28,8 +28,8 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 17);
-assert.equal(pendingDoors98ProgramCount, 169);
+assert.equal(nativeDoors98ProgramCount, 18);
+assert.equal(pendingDoors98ProgramCount, 168);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
 
@@ -239,7 +239,7 @@ const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
 for (const program of doors98ProgramsData.programs) {
   assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
   assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
-  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor']);
+  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint']);
   if (nativeProgramIds.has(program.id)) {
     assert.equal(program.migrationStatus, 'native-2.1', `${program.id} must have an implemented native 2.1 launch path.`);
   } else {
@@ -254,6 +254,13 @@ assert.match(page, /data-doors98-program-list/);
 assert.match(page, /data-doors98-program-search/);
 assert.match(page, /data-doors98-native-panel/);
 assert.match(page, /data-native-program-view="calculator"/);
+assert.match(page, /data-native-program-view="paint"/);
+assert.match(page, /data-native-paint-canvas/);
+assert.match(doors98ModuleSource, /PAINT_RECORD_ID/);
+assert.match(doors98ModuleSource, /parseNativePaintState/);
+assert.match(doors98ModuleSource, /MAX_PAINT_STROKES = 120/);
+assert.match(doors98ModuleSource, /MAX_PAINT_POINTS = 12_000/);
+assert.match(doors98ModuleSource, /compareAndPut\(/);
 assert.match(page, /data-doors98-action="keyring"/);
 assert.match(doors98ModuleSource, /const openKeyRing = async/);
 assert.match(doors98ModuleSource, /const openKeyReturn = async/);

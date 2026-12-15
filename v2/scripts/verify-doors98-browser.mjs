@@ -440,6 +440,55 @@ try {
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
 
+  await page.locator('[data-doors98-program][data-program-id="paint"] [data-doors98-action="program"]').click();
+  const paintCanvas = page.locator('[data-native-paint-canvas]');
+  await page.waitForFunction(() => document.querySelector('[data-native-paint-canvas]')?.closest('[data-native-program-view]')?.hidden === false);
+  const paintBounds = await paintCanvas.boundingBox();
+  assert.ok(paintBounds && paintBounds.width > 100 && paintBounds.height > 100, 'Paint canvas must have a usable pointer target.');
+  await page.mouse.move(paintBounds.x + paintBounds.width * 0.25, paintBounds.y + paintBounds.height * 0.25);
+  await page.mouse.down();
+  await page.mouse.move(paintBounds.x + paintBounds.width * 0.6, paintBounds.y + paintBounds.height * 0.45, { steps: 8 });
+  await page.mouse.up();
+  assert.match(await page.locator('[data-native-paint-status]').textContent() || '', /Drawing updated/);
+  await page.locator('[data-native-paint-action="save"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-paint-status]')?.textContent === 'PAINT SAVED LOCALLY.');
+  let paintRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'native-paint-document');
+  assert.equal(paintRecord?.payload?.format, 'curioid-doors98-paint-document');
+  assert.equal(paintRecord?.payload?.strokes?.length, 1, 'The vector drawing must be persisted as one stroke.');
+  assert.ok(paintRecord?.payload?.strokes?.[0]?.points?.length >= 2, 'The saved stroke must retain its points.');
+
+  await page.locator('[data-native-paint-action="undo"]').click();
+  await page.locator('[data-native-paint-action="save"]').click();
+  paintRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'native-paint-document');
+  assert.equal(paintRecord?.payload?.strokes?.length, 0, 'Undo must be saved without deleting the document.');
+  await page.locator('[data-native-paint-action="redo"]').click();
+  await page.locator('[data-native-paint-action="save"]').click();
+  paintRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'native-paint-document');
+  assert.equal(paintRecord?.payload?.strokes?.length, 1, 'Redo must restore the exact saved stroke.');
+
+  const paintExportWait = page.waitForEvent('download');
+  await page.locator('[data-native-paint-action="export"]').click();
+  const paintExport = await paintExportWait;
+  assert.equal(paintExport.suggestedFilename(), 'doors98-paint.png');
+  const paintExportPath = await paintExport.path();
+  assert.ok(paintExportPath, 'The Paint PNG export must be materialized.');
+  const paintExportBytes = await readFile(paintExportPath);
+  assert.deepEqual([...paintExportBytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10],
+    'Paint export must be a real PNG image.');
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program][data-program-id="paint"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-paint-status]')?.textContent === 'Saved Paint document loaded.');
+  const restoredPaintPixel = await paintCanvas.evaluate(canvas => {
+    const context = canvas.getContext('2d');
+    return context ? [...context.getImageData(408, 189, 1, 1).data] : null;
+  });
+  assert.ok(restoredPaintPixel && restoredPaintPixel[0] < 100 && restoredPaintPixel[1] < 120 && restoredPaintPixel[2] < 100,
+    'Closing and reopening Paint must render the saved drawing from the Doors98 owner record.');
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
   await page.locator('[data-doors98-program][data-program-id="timer-desk"] [data-doors98-action="program"]').click();
   await page.locator('[data-native-timer-input]').fill('2');
   await page.locator('[data-native-timer-action="start"]').click();

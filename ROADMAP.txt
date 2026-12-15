@@ -72,7 +72,7 @@ REMAINING WORK — DO THESE IN ORDER
            marked as migration-pending; this is catalogue parity, not
            completed program-function parity.
        [x] Implement native host tools for Calculator, Notes, Clock, World Clock, Calendar, Timer Desk, Unit Converter,
-           Text Toolkit and JSON Workbench. Notes persist under the Doors98 owner;
+           Text Toolkit, JSON Workbench and Paint. Paint stores bounded vector strokes with optimistic revision checks, undo/redo, clear and explicit PNG export. Notes persist under the Doors98 owner;
            calculator arithmetic
            uses explicit operations rather than code evaluation; clock and
            countdown intervals follow pause/resume/dispose lifecycle. The
@@ -86,10 +86,12 @@ REMAINING WORK — DO THESE IN ORDER
            BACKUP CENTRE and DISK MANAGER focus the existing storage, backup
            and cleanup controls. Seventeen of 186 programs have native launch
            paths; 169 remain explicitly pending until their behavior exists.
-       [ ] Verify the expanded native utility suite and Session Monitor on
-           the exact candidate head through focused checks and both full
+       [ ] Verify the expanded native utility suite, Session Monitor and Paint
+           on the exact candidate head through focused checks and both full
            GitHub workflows before marking these batches accepted.
            the focused Doors98 checks and both full GitHub workflows.
+       [ ] Paint implementation is committed; its focused Chromium journey
+           and both exact-head GitHub workflows are pending acceptance.
        [ ] Implement and accept each remaining retained program's native 2.1
            behavior and launch path, preserving its original data owner and
            fallback.
