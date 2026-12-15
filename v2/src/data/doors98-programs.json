@@ -357,7 +357,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "audio-player",
@@ -367,7 +367,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "mail",

@@ -1269,6 +1269,60 @@ try {
   const hostedHref = await page.locator('[data-experience-card]').filter({ hasText: 'Sandbox' }).locator('.catalogue-card-main').getAttribute('href');
   assert.equal(hostedHref, '/curioid/apps/doors98/?workspace=sandbox-os',
     'The Sandbox catalogue entry must launch inside the Doors98 host rather than a second OS route.');
+
+  // Image Viewer and Media Player are native launch paths over the verified Key Ring preview engine.
+  await page.goto(baseUrl + 'apps/doors98/', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => document.querySelector('[data-doors98-status]')?.textContent?.includes('DESKTOP READY'));
+  await page.locator('.d98-shortcut[data-doors98-action="keyring"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
+  const wavBytes = Buffer.alloc(44 + 800);
+  wavBytes.write('RIFF', 0); wavBytes.writeUInt32LE(wavBytes.length - 8, 4);
+  wavBytes.write('WAVEfmt ', 8); wavBytes.writeUInt32LE(16, 16);
+  wavBytes.writeUInt16LE(1, 20); wavBytes.writeUInt16LE(1, 22);
+  wavBytes.writeUInt32LE(8000, 24); wavBytes.writeUInt32LE(16000, 28);
+  wavBytes.writeUInt16LE(2, 32); wavBytes.writeUInt16LE(16, 34);
+  wavBytes.write('data', 36); wavBytes.writeUInt32LE(800, 40);
+  await page.locator('[data-doors98-key-import]').setInputFiles([
+    { name: 'doors98-viewer-test.png', mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r9sAAAAASUVORK5CYII=', 'base64') },
+    { name: 'doors98-player-test.wav', mimeType: 'audio/wav', buffer: wavBytes },
+  ]);
+  await page.waitForFunction(() => {
+    const text = document.querySelector('[data-doors98-key-active-list]')?.textContent || '';
+    return text.includes('doors98-viewer-test.png') && text.includes('doors98-player-test.wav');
+  });
+  await page.locator('[data-doors98-keyring-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('IMAGE VIEWER');
+  await page.locator('[data-doors98-program][data-program-id="image-viewer"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="universal-file-desk"]')?.hidden === false);
+  assert.equal(await page.locator('[data-native-program-title]').textContent(), 'IMAGE VIEWER');
+  assert.equal(await page.locator('[data-native-ufd-filter]').inputValue(), 'image');
+  assert.equal(await page.locator('[data-native-ufd-select]').count(), 1);
+  assert.match(await page.locator('[data-native-ufd-list]').textContent() || '', /doors98-viewer-test\.png/);
+  await page.locator('[data-native-ufd-select]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-ufd-status]')?.textContent || '').includes('INSPECTION COMPLETE'));
+  const viewerImage = page.locator('[data-native-ufd-preview] img');
+  assert.equal(await viewerImage.count(), 1);
+  assert.equal(await viewerImage.getAttribute('alt'), 'Preview of doors98-viewer-test.png');
+  assert.match(await viewerImage.getAttribute('src') || '', /^blob:/);
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('MEDIA PLAYER');
+  await page.locator('[data-doors98-program][data-program-id="audio-player"] [data-doors98-action="program"]').click();
+  assert.equal(await page.locator('[data-native-program-title]').textContent(), 'MEDIA PLAYER');
+  assert.equal(await page.locator('[data-native-ufd-filter]').inputValue(), 'audio');
+  assert.equal(await page.locator('[data-native-ufd-select]').count(), 1);
+  assert.match(await page.locator('[data-native-ufd-list]').textContent() || '', /doors98-player-test\.wav/);
+  await page.locator('[data-native-ufd-select]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-ufd-status]')?.textContent || '').includes('INSPECTION COMPLETE'));
+  const playerAudio = page.locator('[data-native-ufd-preview] audio');
+  assert.equal(await playerAudio.count(), 1);
+  assert.equal(await playerAudio.getAttribute('preload'), 'none');
+  assert.equal(await playerAudio.evaluate(el => el.controls), true);
+  assert.equal(await playerAudio.evaluate(el => el.paused), true,
+    'Media Player must never start audio without an explicit user play action.');
+  assert.match(await playerAudio.getAttribute('src') || '', /^blob:/);
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
   console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes install/open/export/remove, preserved owner records and compatibility route.');

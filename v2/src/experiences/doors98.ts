@@ -1051,6 +1051,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let timerPaused = false;
       let notesDirty = false;
       let notesLoading = false;
+      let stickyNoteDirty = false;
+      let stickyNoteRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
       let addressBookRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
       let addressBookContacts: NativeAddressContact[] = [];
       let addressBookSelectedId: string | null = null;
@@ -1643,8 +1645,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         nativeStickyText.disabled = true;
         setNativeStickyStatus('Loading saved note...');
         try {
-          const stored = await desktopStorage.get(STICKY_NOTE_RECORD_ID);
+          stickyNoteRecord = await desktopStorage.getRecord(STICKY_NOTE_RECORD_ID);
+          const stored = stickyNoteRecord?.payload;
           if (stored === null || stored === undefined) {
+            stickyNoteDirty = false;
             nativeStickyTitle.value = '';
             nativeStickyColor.value = 'yellow';
             nativeStickyText.value = '';
@@ -1670,6 +1674,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           nativeStickyColor.value = String(record.color);
           nativeStickyText.value = record.text;
           applyNativeStickyColor();
+          stickyNoteDirty = false;
           setNativeStickyStatus('Saved note loaded.', 'good');
         } catch (error) {
           stickyNoteReadOnly = true;
@@ -1681,7 +1686,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         }
       };
       const saveNativeStickyNote = async () => {
-        if (stickyNoteReadOnly || nativeStickyTitle.disabled || nativeStickyText.disabled) return;
+        if (stickyNoteReadOnly || nativeStickyTitle.disabled || nativeStickyText.disabled || !stickyNoteDirty) return;
         const record = {
           format: STICKY_NOTE_FORMAT,
           version: 1,
@@ -1691,11 +1696,20 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           updatedAt: new Date().toISOString(),
         };
         try {
-          await desktopStorage.put(STICKY_NOTE_RECORD_ID, record);
+          const savedRecord = await desktopStorage.compareAndPut(
+            STICKY_NOTE_RECORD_ID,
+            stickyNoteRecord?.updatedAt ?? null,
+            record,
+          );
+          if (!savedRecord) {
+            throw new Error('Another tab changed this note. Reopen Sticky Notes before saving again.');
+          }
+          stickyNoteRecord = savedRecord;
           const saved = await desktopStorage.get(STICKY_NOTE_RECORD_ID) as Record<string, unknown> | null;
           if (!saved || saved.format !== STICKY_NOTE_FORMAT || saved.version !== 1 ||
               saved.title !== record.title || saved.text !== record.text || saved.color !== record.color ||
               saved.updatedAt !== record.updatedAt) throw new Error('Saved note read-back did not match.');
+          stickyNoteDirty = false;
           setNativeStickyStatus('NOTE SAVED AND VERIFIED LOCALLY.', 'good');
         } catch (error) {
           setNativeStickyStatus('SAVE FAILED / ' + String(error).slice(0, 120), 'bad');
@@ -1703,6 +1717,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const onNativeStickyInput = () => {
         if (stickyNoteReadOnly) return;
+        stickyNoteDirty = true;
         applyNativeStickyColor();
         setNativeStickyStatus('Unsaved changes.');
       };
@@ -2005,6 +2020,16 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         ...keyRingState.files.map(file => ({ file, returned: false })),
         ...keyRingState.returned.map(file => ({ file, returned: true })),
       ];
+      const nativeUfdIsImage = (file: KeyRingFile): boolean => {
+        const ext = file.name.split('.').pop()?.toLowerCase() || '';
+        return /^image\//i.test(file.mimeType) ||
+          ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp'].includes(ext);
+      };
+      const nativeUfdIsAudio = (file: KeyRingFile): boolean => {
+        const ext = file.name.split('.').pop()?.toLowerCase() || '';
+        return /^audio\//i.test(file.mimeType) ||
+          ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(ext);
+      };
       const nativeUfdQuickKind = (file: KeyRingFile): NativeUfdKind => {
         const ext = file.name.split('.').pop()?.toLowerCase() || '';
         const mime = file.mimeType.toLowerCase();
@@ -2090,7 +2115,11 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         const filter = nativeUfdFilter.value;
         const visible = all.filter(item => {
           const file = item.file;
-          const matchesKind = filter === 'all' || nativeUfdQuickKind(file) === filter;
+          const matchesKind = filter === 'image'
+            ? nativeUfdIsImage(file)
+            : filter === 'audio'
+              ? nativeUfdIsAudio(file)
+              : filter === 'all' || nativeUfdQuickKind(file) === filter;
           const roomName = doors98ProgramsData.rooms.find(room => room.id === file.roomId)?.title || file.roomId;
           const searchable = [file.name,file.mimeType,file.roomId,roomName,file.id,item.returned ? 'key return' : 'active'].join(' ').toLocaleLowerCase();
           return matchesKind && (!query || searchable.includes(query));
@@ -2228,7 +2257,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (activeNativeProgram === 'notes') await saveNativeNotes();
         if (activeNativeProgram === 'sticky-notes') await saveNativeStickyNote();
         if (activeNativeProgram === 'address' && addressBookDirty && nativeAddressName.value.trim()) await saveNativeAddressContact();
-        if (activeNativeProgram === 'universal-file-desk') { nativeUfdSelectionToken += 1; releaseNativeUfdPreview(); }
+        if (['universal-file-desk', 'image-viewer', 'audio-player'].includes(activeNativeProgram)) {
+          nativeUfdSelectionToken += 1;
+          releaseNativeUfdPreview();
+        }
         if (activeNativeProgram === 'paint') await saveNativePaint();
         if (activeNativeProgram === 'virtual-pc') v86Room.close();
         if (clockInterval !== undefined) window.clearInterval(clockInterval);
@@ -2294,7 +2326,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -2308,7 +2340,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         nativeProgramPanel.hidden = false;
         startMenu.hidden = true;
         startButton.setAttribute('aria-expanded', 'false');
-        nativeProgramViews.forEach(view => { view.hidden = view.dataset.nativeProgramView !== programId; });
+        const nativeViewId = programId === 'image-viewer' || programId === 'audio-player'
+          ? 'universal-file-desk'
+          : programId;
+        nativeProgramViews.forEach(view => { view.hidden = view.dataset.nativeProgramView !== nativeViewId; });
         const program = doors98ProgramsData.programs.find(item => item.id === programId);
         nativeProgramTitle.textContent = program?.title || 'PROGRAM';
         activeNativeProgram = programId;
@@ -2345,12 +2380,23 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await loadNativeStickyNote();
         } else if (programId === 'address') {
           await loadNativeAddressBook();
-        } else if (programId === 'universal-file-desk') {
+        } else if (programId === 'universal-file-desk' || programId === 'image-viewer' || programId === 'audio-player') {
+          nativeUfdSelectionToken += 1;
           nativeUfdSelectedId = null;
+          nativeUfdSearch.value = '';
+          nativeUfdFilter.value = programId === 'image-viewer' ? 'image' : programId === 'audio-player' ? 'audio' : 'all';
           releaseNativeUfdPreview();
-          nativeUfdDetails.textContent = 'Choose a Key Ring item to inspect its format, owner-scoped reference and supported preview.';
+          nativeUfdDetails.textContent = programId === 'image-viewer'
+            ? 'Choose an image Key to preview. Original stored bytes are verified before display.'
+            : programId === 'audio-player'
+              ? 'Choose an audio Key to listen. Playback is user-controlled and never starts automatically.'
+              : 'Choose a Key Ring item to inspect its format, owner-scoped reference and supported preview.';
           renderNativeUfdList();
-          nativeUfdStatus.textContent = 'READ-ONLY FILE INSPECTION / NATIVE FILES AND WEBASSEMBLY ARE NEVER EXECUTED.';
+          nativeUfdStatus.textContent = programId === 'image-viewer'
+            ? 'IMAGE VIEWER / IMAGE KEYS ONLY / ORIGINAL ASSETS ARE READ-ONLY.'
+            : programId === 'audio-player'
+              ? 'MEDIA PLAYER / AUDIO KEYS ONLY / PLAYBACK REQUIRES USER ACTION.'
+              : 'READ-ONLY FILE INSPECTION / NATIVE FILES AND WEBASSEMBLY ARE NEVER EXECUTED.';
           nativeUfdStatus.dataset.tone = 'normal';
         } else if (programId === 'paint') {
           await loadNativePaint();
