@@ -224,6 +224,15 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const nativeCalendarHeading = root.querySelector<HTMLElement>('[data-native-calendar-heading]');
       const nativeCalendarGrid = root.querySelector<HTMLElement>('[data-native-calendar-grid]');
       const nativeCalendarSelected = root.querySelector<HTMLElement>('[data-native-calendar-selected]');
+      const nativeConverterKind = root.querySelector<HTMLSelectElement>('[data-native-converter-kind]');
+      const nativeConverterValue = root.querySelector<HTMLInputElement>('[data-native-converter-value]');
+      const nativeConverterFrom = root.querySelector<HTMLSelectElement>('[data-native-converter-from]');
+      const nativeConverterTo = root.querySelector<HTMLSelectElement>('[data-native-converter-to]');
+      const nativeConverterResult = root.querySelector<HTMLOutputElement>('[data-native-converter-result]');
+      const nativeTextInput = root.querySelector<HTMLTextAreaElement>('[data-native-text-input]');
+      const nativeTextStats = root.querySelector<HTMLElement>('[data-native-text-stats]');
+      const nativeJsonInput = root.querySelector<HTMLTextAreaElement>('[data-native-json-input]');
+      const nativeJsonStatus = root.querySelector<HTMLElement>('[data-native-json-status]');
       const nativeTimerInput = root.querySelector<HTMLInputElement>('[data-native-timer-input]');
       const nativeTimerDisplay = root.querySelector<HTMLOutputElement>('[data-native-timer-display]');
       const nativeTimerStatus = root.querySelector<HTMLElement>('[data-native-timer-status]');
@@ -238,7 +247,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 6 || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !keyImport || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 9 || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !keyImport || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
 
@@ -929,6 +938,117 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         calendarCursor = new Date(calendarSelected.getFullYear(), calendarSelected.getMonth(), 1);
         renderCalendar();
       };
+
+      const converterUnits: Record<string, { value: string; label: string; factor?: number }[]> = {
+        length: [
+          { value: 'mm', label: 'Millimetres', factor: 0.001 },
+          { value: 'cm', label: 'Centimetres', factor: 0.01 },
+          { value: 'm', label: 'Metres', factor: 1 },
+          { value: 'km', label: 'Kilometres', factor: 1000 },
+          { value: 'in', label: 'Inches', factor: 0.0254 },
+          { value: 'ft', label: 'Feet', factor: 0.3048 },
+          { value: 'mi', label: 'Miles', factor: 1609.344 },
+        ],
+        mass: [
+          { value: 'mg', label: 'Milligrams', factor: 0.000001 },
+          { value: 'g', label: 'Grams', factor: 0.001 },
+          { value: 'kg', label: 'Kilograms', factor: 1 },
+          { value: 'oz', label: 'Ounces', factor: 0.028349523125 },
+          { value: 'lb', label: 'Pounds', factor: 0.45359237 },
+        ],
+        volume: [
+          { value: 'mL', label: 'Millilitres', factor: 0.001 },
+          { value: 'L', label: 'Litres', factor: 1 },
+          { value: 'cup', label: 'US cups', factor: 0.2365882365 },
+          { value: 'gal', label: 'US gallons', factor: 3.785411784 },
+        ],
+        temperature: [
+          { value: 'C', label: 'Celsius' },
+          { value: 'F', label: 'Fahrenheit' },
+          { value: 'K', label: 'Kelvin' },
+        ],
+      };
+      const populateConverterUnits = () => {
+        const kind = nativeConverterKind.value;
+        const units = converterUnits[kind] || converterUnits.length;
+        const defaults: Record<string, [string, string]> = {
+          length: ['km', 'm'], mass: ['kg', 'g'], volume: ['L', 'mL'], temperature: ['C', 'F'],
+        };
+        const [fromDefault, toDefault] = defaults[kind] || defaults.length;
+        for (const [select, selected] of [[nativeConverterFrom, fromDefault], [nativeConverterTo, toDefault]] as const) {
+          select.replaceChildren(...units.map(unit => {
+            const option = document.createElement('option');
+            option.value = unit.value;
+            option.textContent = unit.label;
+            return option;
+          }));
+          select.value = selected;
+        }
+      };
+      const renderConverter = () => {
+        const kind = nativeConverterKind.value;
+        const units = converterUnits[kind] || converterUnits.length;
+        const from = units.find(unit => unit.value === nativeConverterFrom.value);
+        const to = units.find(unit => unit.value === nativeConverterTo.value);
+        const valueText = nativeConverterValue.value.trim();
+        const value = Number(valueText);
+        if (!from || !to || valueText === '' || !Number.isFinite(value)) {
+          nativeConverterResult.textContent = 'Enter a finite number and select valid units.';
+          return;
+        }
+        let converted: number;
+        if (kind === 'temperature') {
+          const celsius = from.value === 'C' ? value : from.value === 'F' ? (value - 32) * 5 / 9 : value - 273.15;
+          converted = to.value === 'C' ? celsius : to.value === 'F' ? celsius * 9 / 5 + 32 : celsius + 273.15;
+        } else {
+          converted = value * Number(from.factor) / Number(to.factor);
+        }
+        const formatted = Number(converted.toPrecision(10)).toLocaleString(undefined, { maximumFractionDigits: 8 });
+        nativeConverterResult.textContent = `${value.toLocaleString()} ${from.value} = ${formatted} ${to.value}`;
+      };
+      const onNativeConverterChange = () => renderConverter();
+
+      const updateTextStats = () => {
+        const value = nativeTextInput.value;
+        const words = value.trim() ? value.trim().split(/\\s+/).length : 0;
+        const lines = value ? value.split(/\\r\\n|\\r|\\n/).length : 1;
+        nativeTextStats.textContent = `${value.length.toLocaleString()} characters / ${words.toLocaleString()} words / ${lines.toLocaleString()} lines`;
+      };
+      const runTextAction = (action: string) => {
+        const value = nativeTextInput.value;
+        if (action === 'uppercase') nativeTextInput.value = value.toLocaleUpperCase();
+        else if (action === 'lowercase') nativeTextInput.value = value.toLocaleLowerCase();
+        else if (action === 'title-case') nativeTextInput.value = value.toLocaleLowerCase().replace(/\\b[\\p{L}\\p{N}]/gu, match => match.toLocaleUpperCase());
+        else if (action === 'trim') nativeTextInput.value = value.trim();
+        else if (action === 'remove-empty-lines') nativeTextInput.value = value.split(/\\r\\n|\\r|\\n/).filter(line => line.trim().length > 0).join('\\n');
+        updateTextStats();
+      };
+      const runJsonAction = (action: string) => {
+        try {
+          const parsed = JSON.parse(nativeJsonInput.value);
+          if (action === 'format') nativeJsonInput.value = JSON.stringify(parsed, null, 2);
+          else if (action === 'minify') nativeJsonInput.value = JSON.stringify(parsed);
+          nativeJsonStatus.textContent = 'JSON VALID / PARSED AS DATA ONLY.';
+          nativeJsonStatus.dataset.tone = 'good';
+        } catch (error) {
+          nativeJsonStatus.textContent = 'INVALID JSON / ' + String(error).slice(0, 180);
+          nativeJsonStatus.dataset.tone = 'bad';
+        }
+      };
+      const onNativeUtilityClick = (event: Event) => {
+        const element = event.target instanceof Element ? event.target : null;
+        const textButton = element?.closest<HTMLButtonElement>('[data-native-text-action]');
+        if (textButton && nativeProgramPanel.contains(textButton)) {
+          runTextAction(textButton.dataset.nativeTextAction || '');
+          return true;
+        }
+        const jsonButton = element?.closest<HTMLButtonElement>('[data-native-json-action]');
+        if (jsonButton && nativeProgramPanel.contains(jsonButton)) {
+          runJsonAction(jsonButton.dataset.nativeJsonAction || '');
+          return true;
+        }
+        return false;
+      };
       const onNativeCalendarClick = (event: Event) => {
         const element = event.target instanceof Element ? event.target : null;
         const dayButton = element?.closest<HTMLButtonElement>('[data-native-calendar-day]');
@@ -1123,7 +1243,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'unit-converter', 'text-toolkit', 'json-workbench'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -1153,6 +1273,14 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           startWorldClock();
         } else if (programId === 'calendar') {
           selectCalendarToday();
+        } else if (programId === 'unit-converter') {
+          populateConverterUnits();
+          renderConverter();
+        } else if (programId === 'text-toolkit') {
+          updateTextStats();
+        } else if (programId === 'json-workbench') {
+          nativeJsonStatus.textContent = 'JSON is parsed as data only. It is never executed.';
+          nativeJsonStatus.dataset.tone = 'normal';
         } else if (programId === 'timer-desk') {
           if (!timerRunning && !timerPaused) {
             const supplied = readTimerInput();
@@ -1228,7 +1356,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
 
       const onClick = async (event: Event) => {
         if (onNativeCalculatorClick(event) || onNativeTimerClick(event) || onNativeCalendarClick(event)) return;
-        if (await onNativeNotesClick(event)) return;
+        if (await onNativeNotesClick(event) || onNativeUtilityClick(event)) return;
         const tab = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-key-tab]') : null;
         if (tab && root.contains(tab)) {
           setKeyFolder(tab.dataset.doors98KeyTab === 'returned' ? 'returned' : 'active');
@@ -1290,6 +1418,12 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       root.addEventListener('click', onClick);
       nativeNotesText.addEventListener('input', onNativeNotesInput);
+      nativeConverterKind.addEventListener('change', populateConverterUnits);
+      nativeConverterKind.addEventListener('change', onNativeConverterChange);
+      nativeConverterValue.addEventListener('input', onNativeConverterChange);
+      nativeConverterFrom.addEventListener('change', onNativeConverterChange);
+      nativeConverterTo.addEventListener('change', onNativeConverterChange);
+      nativeTextInput.addEventListener('input', updateTextStats);
 
       const saved = readDesktopState(await desktopStorage.get('desktop-state'));
       wallpaper = saved.wallpaper;
@@ -1329,6 +1463,12 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           stopTimerTicker();
           root.removeEventListener('click', onClick);
           nativeNotesText.removeEventListener('input', onNativeNotesInput);
+          nativeConverterKind.removeEventListener('change', populateConverterUnits);
+          nativeConverterKind.removeEventListener('change', onNativeConverterChange);
+          nativeConverterValue.removeEventListener('input', onNativeConverterChange);
+          nativeConverterFrom.removeEventListener('change', onNativeConverterChange);
+          nativeConverterTo.removeEventListener('change', onNativeConverterChange);
+          nativeTextInput.removeEventListener('input', updateTextStats);
           personalRoomForm.removeEventListener('submit', onPersonalRoomSubmit);
           programSearch.removeEventListener('input', onProgramSearch);
           programGroup.removeEventListener('change', onProgramFilter);
