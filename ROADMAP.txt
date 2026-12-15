@@ -127,7 +127,7 @@ REMAINING WORK — DO THESE IN ORDER
        [ ] Add reference-counted OPFS asset cleanup and verify no live/returned key
            or recovery record can lose a referenced asset.
        [ ] Complete native 2.1 v86 Virtual PC parity and its device/browser checks.
-           The other 169 inventoried programs remain migration-pending until each
+           The other 168 inventoried programs remain migration-pending until each
            retained feature has a real, tested 2.1 implementation and launch path.
    [ ] DUO: cover remaining historical/non-eligible game snapshot and
        action-log formats where the source contract supports them. Keep
