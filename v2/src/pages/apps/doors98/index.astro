@@ -244,7 +244,7 @@ const programRooms = doors98Programs.rooms;
             ))}
           </ul>
           <p class="d98-program-empty" data-doors98-program-empty hidden>No programs match these filters.</p>
-          <p class="d98-program-note">All 186 original entries remain indexed. Calculator, Notes, Clock, World Clock, Calendar, Timer Desk and Downloads Room now have native 2.1 launch paths. The other 179 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
+          <p class="d98-program-note">All 186 original entries remain indexed. Calculator, Notes, Clock, World Clock, Calendar, Timer Desk, Unit Converter, Text Toolkit, JSON Workbench and Downloads Room now have native 2.1 launch paths. The other 176 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
         </section>
         <footer>LOCAL DESKTOP / NO ACCOUNT REQUIRED</footer>
       </section>
@@ -254,6 +254,50 @@ const programRooms = doors98Programs.rooms;
           <div><p>DOORS98 / NATIVE 2.1 PROGRAM</p><h2 data-native-program-title>Program</h2></div>
           <button type="button" data-doors98-action="room-home">← DESKTOP</button>
         </header>
+        <section class="d98-native-program-view" data-native-program-view="unit-converter" hidden aria-label="Unit Converter">
+          <div class="d98-converter-controls">
+            <label>MEASURE
+              <select data-native-converter-kind>
+                <option value="length">Length</option><option value="mass">Mass</option><option value="volume">Volume</option><option value="temperature">Temperature</option>
+              </select>
+            </label>
+            <label>VALUE
+              <input type="number" data-native-converter-value value="2" step="any" />
+            </label>
+            <label>FROM
+              <select data-native-converter-from></select>
+            </label>
+            <label>TO
+              <select data-native-converter-to></select>
+            </label>
+          </div>
+          <output class="d98-converter-result" data-native-converter-result aria-live="polite">2 km = 2,000 m</output>
+          <p class="d98-native-help">Common metric and imperial units with explicit temperature conversion. No data leaves this browser.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="text-toolkit" hidden aria-label="Text Toolkit">
+          <label class="d98-notes-label">TEXT TOOLS
+            <textarea data-native-text-input maxlength="50000" rows="10" placeholder="Paste or type text to transform and measure it."></textarea>
+          </label>
+          <div class="d98-text-actions">
+            <button type="button" data-native-text-action="uppercase">UPPERCASE</button>
+            <button type="button" data-native-text-action="lowercase">lowercase</button>
+            <button type="button" data-native-text-action="title-case">Title Case</button>
+            <button type="button" data-native-text-action="trim">TRIM EDGES</button>
+            <button type="button" data-native-text-action="remove-empty-lines">REMOVE EMPTY LINES</button>
+          </div>
+          <p class="d98-text-stats" data-native-text-stats aria-live="polite">0 characters / 0 words / 1 line</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="json-workbench" hidden aria-label="JSON Workbench">
+          <label class="d98-notes-label">JSON INPUT
+            <textarea data-native-json-input maxlength="100000" rows="12" spellcheck="false" placeholder='{"example": true}'></textarea>
+          </label>
+          <div class="d98-json-actions">
+            <button type="button" data-native-json-action="validate">VALIDATE</button>
+            <button type="button" data-native-json-action="format">FORMAT</button>
+            <button type="button" data-native-json-action="minify">MINIFY</button>
+          </div>
+          <p class="d98-native-status" data-native-json-status role="status" aria-live="polite">JSON is parsed as data only. It is never executed.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="calculator" hidden aria-label="Calculator">
           <output class="d98-calc-display" data-native-calc-display aria-live="polite">0</output>
           <div class="d98-calc-grid">
@@ -674,6 +718,10 @@ const programRooms = doors98Programs.rooms;
     .d98-world-clock-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.d98-world-clock-list>div{display:grid;gap:6px;padding:13px;border:1px solid #405b4d;border-radius:6px;background:#172820}.d98-world-clock-list strong{font-size:9px;letter-spacing:.1em;color:#d8ff77}.d98-world-clock-list time{font:500 clamp(20px,4vw,30px) ui-monospace,monospace;color:#f2f4e7}.d98-world-clock-list small{font-size:8px;color:#a6b8aa;letter-spacing:.1em}
     .d98-calendar-toolbar{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px}.d98-calendar-toolbar strong{min-width:150px;text-align:center;color:#e9f4dc}.d98-calendar-toolbar button{min-width:38px;min-height:36px;border:1px solid #597364;border-radius:5px;background:#1a2c25;color:#eff5e9;font:800 13px system-ui;cursor:pointer}.d98-calendar-weekdays,.d98-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.d98-calendar-weekdays span{text-align:center;color:#aabca9;font-size:9px;font-weight:900;padding:6px 0}.d98-calendar-grid button,.d98-calendar-grid span{min-height:42px;border:1px solid #334b3d;border-radius:5px;background:#182820;color:#eff5e9;display:grid;place-items:center;font:700 12px system-ui}.d98-calendar-grid button{cursor:pointer}.d98-calendar-grid button.is-today{border-color:#d8ff77;color:#d8ff77}.d98-calendar-grid button[aria-pressed="true"]{background:#d8ff77;color:#152219;border-color:#d8ff77}.d98-calendar-grid span{border-color:transparent;background:transparent}.d98-calendar-selected{text-align:center;color:#d8ff77;font-size:12px;font-weight:800}
     @media(max-width:620px){.d98-world-clock-list{grid-template-columns:1fr}.d98-calendar-grid button,.d98-calendar-grid span{min-height:37px}}
+
+    .d98-converter-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.d98-converter-controls label{display:grid;gap:7px;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.1em}.d98-converter-controls select,.d98-converter-controls input{min-width:0;box-sizing:border-box;width:100%;border:1px solid #5b7765;border-radius:6px;background:#0b1410;color:#f2f4e7;padding:12px;font:13px system-ui}.d98-converter-result{display:block;margin:16px 0;padding:16px;border:1px solid #506c5a;border-radius:6px;background:#0a100e;color:#e5ffbd;text-align:center;font:700 clamp(17px,4vw,25px) ui-monospace,monospace;overflow-wrap:anywhere}
+    .d98-text-actions,.d98-json-actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.d98-text-actions button,.d98-json-actions button{border:1px solid #657c6e;border-radius:5px;background:#1a2c25;color:#eff5e9;padding:8px 10px;font:800 9px system-ui;cursor:pointer}.d98-text-stats{color:#d8ff77;font-size:11px}
+    @media(max-width:620px){.d98-converter-controls{grid-template-columns:1fr}}
   </style>
 
   <script is:inline type="module" src="/curioid/generated/doors98.js"></script>
