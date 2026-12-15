@@ -1624,11 +1624,20 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         }, 'image/png');
       };
 
+      let stickyNoteReadOnly = false;
+      const applyNativeStickyColor = () => {
+        const colors: Record<string, string> = {
+          yellow: '#fff2b8', pink: '#ffe0e8', blue: '#dcecff', green: '#ddf5df',
+        };
+        nativeStickyText.style.backgroundColor = colors[nativeStickyColor.value] || colors.yellow;
+        nativeStickyText.style.color = '#252525';
+      };
       const setNativeStickyStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
         nativeStickyStatus.textContent = message;
         nativeStickyStatus.dataset.tone = tone;
       };
       const loadNativeStickyNote = async () => {
+        stickyNoteReadOnly = false;
         nativeStickyTitle.disabled = true;
         nativeStickyColor.disabled = true;
         nativeStickyText.disabled = true;
@@ -1643,7 +1652,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
             return;
           }
           if (!stored || typeof stored !== 'object' || Array.isArray(stored)) {
-            setNativeStickyStatus('Saved note is malformed and was preserved unchanged.', 'bad');
+            stickyNoteReadOnly = true;
+            setNativeStickyStatus('Saved note is malformed and was preserved unchanged. Editing is locked.', 'bad');
             return;
           }
           const record = stored as Record<string, unknown>;
@@ -1652,23 +1662,26 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
               typeof record.text !== 'string' || record.text.length > MAX_STICKY_NOTE_TEXT ||
               !['yellow', 'pink', 'blue', 'green'].includes(String(record.color)) ||
               typeof record.updatedAt !== 'string' || !Number.isFinite(Date.parse(record.updatedAt))) {
-            setNativeStickyStatus('Saved note is invalid and was preserved unchanged.', 'bad');
+            stickyNoteReadOnly = true;
+            setNativeStickyStatus('Saved note is invalid and was preserved unchanged. Editing is locked.', 'bad');
             return;
           }
           nativeStickyTitle.value = record.title;
           nativeStickyColor.value = record.color;
           nativeStickyText.value = record.text;
+          applyNativeStickyColor();
           setNativeStickyStatus('Saved note loaded.', 'good');
         } catch (error) {
-          setNativeStickyStatus('LOAD FAILED / ' + String(error).slice(0, 120), 'bad');
+          stickyNoteReadOnly = true;
+          setNativeStickyStatus('LOAD FAILED / ' + String(error).slice(0, 120) + ' / editing locked', 'bad');
         } finally {
-          nativeStickyTitle.disabled = false;
-          nativeStickyColor.disabled = false;
-          nativeStickyText.disabled = false;
+          nativeStickyTitle.disabled = stickyNoteReadOnly;
+          nativeStickyColor.disabled = stickyNoteReadOnly;
+          nativeStickyText.disabled = stickyNoteReadOnly;
         }
       };
       const saveNativeStickyNote = async () => {
-        if (nativeStickyTitle.disabled || nativeStickyText.disabled) return;
+        if (stickyNoteReadOnly || nativeStickyTitle.disabled || nativeStickyText.disabled) return;
         const record = {
           format: STICKY_NOTE_FORMAT,
           version: 1,
@@ -1688,7 +1701,11 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           setNativeStickyStatus('SAVE FAILED / ' + String(error).slice(0, 120), 'bad');
         }
       };
-      const onNativeStickyInput = () => setNativeStickyStatus('Unsaved changes.');
+      const onNativeStickyInput = () => {
+        if (stickyNoteReadOnly) return;
+        applyNativeStickyColor();
+        setNativeStickyStatus('Unsaved changes.');
+      };
       const loadNativeNotes = async () => {
         if (notesLoading) return;
         notesLoading = true;
