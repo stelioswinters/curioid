@@ -17,13 +17,7 @@ assert.equal(DOORS98_MANIFEST.id, 'dead-interface');
 assert.deepEqual(DOORS98_MANIFEST.nestedModeIds, ['sandbox-os']);
 assert.equal(DOORS98_MANIFEST.storage.owner, 'dead-interface');
 assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
-assert.match(doors98ModuleSource, /parsePersonalRoomsState/);
-assert.match(doors98ModuleSource, /compareAndPut\(/);
-assert.match(doors98ModuleSource, /PERSONAL_ROOMS_RECORD_ID/);
-assert.match(page, /data-doors98-room-view/);
-assert.match(page, /data-doors98-personal-room-form/);
-assert.doesNotMatch(doors98ModuleSource, /localStorage\.(?:getItem|setItem|removeItem)/,
-  'The 2.1 Personal Room directory must not touch the legacy localStorage source.');
+
 assert.equal(doors98ProgramsData.programs.length, 186);
 
 assert.equal(SANDBOX_MANIFEST.id, 'sandbox-os');
@@ -83,6 +77,13 @@ assert.match(registry, /workspace=\$\{encodeURIComponent\(experience\.id\)\}/);
 const page = await readFile(resolve('src/pages/apps/doors98/index.astro'), 'utf8');
 const moduleSource = await readFile(resolve('src/experiences/sandbox-workspace.ts'), 'utf8');
 const doors98ModuleSource = await readFile(resolve('src/experiences/doors98.ts'), 'utf8');
+assert.match(doors98ModuleSource, /parsePersonalRoomsState/);
+assert.match(doors98ModuleSource, /compareAndPut\(/);
+assert.match(doors98ModuleSource, /PERSONAL_ROOMS_RECORD_ID/);
+assert.match(page, /data-doors98-room-view/);
+assert.match(page, /data-doors98-personal-room-form/);
+assert.doesNotMatch(doors98ModuleSource, /localStorage\.(?:getItem|setItem|removeItem)/,
+  'The 2.1 Personal Room directory must not touch the legacy localStorage source.');
 const moduleRegistry=JSON.parse(await readFile(resolve('src/data/sandbox-modules.json'),'utf8'));
 const moduleCandidates=JSON.parse(await readFile(resolve('src/data/sandbox-module-candidates.json'),'utf8'));
 assert.equal(moduleRegistry.modules.length,1);
