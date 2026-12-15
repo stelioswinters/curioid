@@ -52,6 +52,11 @@ const programRooms = doors98Programs.rooms;
           <strong>Key Ring</strong>
           <small>C: SYSTEM MEMORY</small>
         </button>
+        <button type="button" class="d98-shortcut" data-doors98-action="downloads">
+          <span class="d98-shortcut-icon">⇩</span>
+          <strong>Downloads Room</strong>
+          <small>CONNECT / IMPORT / EXPORT</small>
+        </button>
         <a class="d98-shortcut" href="/curioid/original.html#curioid=dead-interface">
           <span class="d98-shortcut-icon">↶</span>
           <strong>Original Doors98</strong>
@@ -127,7 +132,44 @@ const programRooms = doors98Programs.rooms;
         <ul class="d98-key-list" data-doors98-key-return-list hidden></ul>
         <p class="d98-key-empty" data-doors98-key-empty>No files in this folder yet.</p>
         <p class="d98-key-status" data-doors98-key-status role="status" aria-live="polite">Checking local file storage…</p>
-        <p class="d98-keyring-note">Imported files are stored as SHA-256 verified, app-owned OPFS assets. Returning a key is reversible; no physical erase is offered. Legacy C: data is not opened or modified automatically. Downloads are user-initiated exports to the browser's configured destination; the old in-site Downloads bridge remains a separate migration task.</p>
+        <p class="d98-keyring-note">Imported files are stored as SHA-256 verified, app-owned OPFS assets. Returning a key is reversible; no physical erase is offered. Legacy C: data is not opened or modified automatically. Use Downloads Room to browse the explicitly connected PC Downloads folder, import copies, or export selected keys.</p>
+      </section>
+
+      <section class="d98-downloads-panel" data-doors98-downloads-panel hidden aria-label="Doors98 Downloads Room">
+        <button type="button" class="d98-room-back" data-doors98-action="room-home">← DESKTOP</button>
+        <header class="d98-downloads-header">
+          <p>DOORS98 OS / EXPLICIT FILE BRIDGE</p>
+          <h2>Downloads Room</h2>
+          <span>Connect only the Downloads folder you choose. Read and write actions happen only when you open this Room or press a control. Other folders remain inaccessible.</span>
+        </header>
+        <div class="d98-downloads-toolbar">
+          <button type="button" data-downloads-action="connect" data-downloads-connect>Connect Downloads</button>
+          <button type="button" data-downloads-action="reconnect" data-downloads-reconnect hidden>Reconnect / approve access</button>
+          <button type="button" data-downloads-action="refresh" data-downloads-refresh disabled>Refresh folder</button>
+          <button type="button" data-downloads-action="up" data-downloads-up disabled>Up one folder</button>
+          <button type="button" data-downloads-action="disconnect" data-downloads-disconnect disabled>Disconnect</button>
+          <button type="button" data-downloads-action="choose" data-downloads-choose>Choose PC files</button>
+          <input type="file" data-downloads-file-input multiple hidden aria-label="Choose files to import into Key Ring" />
+        </div>
+        <div class="d98-downloads-path" data-downloads-path>Downloads / not connected</div>
+        <div class="d98-downloads-dropzone" data-downloads-dropzone tabindex="0" role="region" aria-label="Drop or paste files to import into Key Ring">
+          <strong>DROP OR PASTE FILES TO COPY INTO KEY RING</strong>
+          <span>Choose files also works when folder connections are unavailable. Dropped files are copied into this browser; no file is moved or deleted from your PC.</span>
+        </div>
+        <div class="d98-downloads-columns">
+          <section class="d98-downloads-list" aria-label="Connected Downloads folder contents">
+            <label>FOLDER CONTENTS / SEARCH
+              <input type="search" data-downloads-search placeholder="Filter files and folders…" aria-label="Search current Downloads folder" />
+            </label>
+            <div data-downloads-list><p class="d98-downloads-empty">Connect your Downloads folder, or choose files to import them into Key Ring.</p></div>
+          </section>
+          <section class="d98-downloads-preview" data-downloads-preview aria-live="polite">
+            <strong>Select a file</strong>
+            <p>Preview it, copy the original into Key Ring, or save an edited text copy without replacing the original.</p>
+          </section>
+        </div>
+        <p class="d98-downloads-status" data-downloads-status role="status" aria-live="polite">Checking browser folder support…</p>
+        <p class="d98-downloads-note">The browser stores only an opaque folder handle, not a host path. CURIOID never scans in the background. Folder access may need to be re-approved after a browser restart. The connection is not part of portable backups and must be reconnected on another browser profile.</p>
       </section>
 
       <section class="d98-start-menu" data-doors98-start-menu hidden aria-label="Doors98 Start menu">
@@ -135,6 +177,7 @@ const programRooms = doors98Programs.rooms;
         <p>PROGRAMS / WORKSPACES</p>
         <button type="button" data-doors98-action="sandbox"><span>▣</span><span><b>Sandbox</b><small>Build a small page with HTML and CSS.</small></span><i>↗</i></button>
         <button type="button" data-doors98-action="keyring"><span>▤</span><span><b>Key Ring</b><small>Manage C: files and recoverable keys.</small></span><i>↗</i></button>
+        <button type="button" data-doors98-action="downloads"><span>⇩</span><span><b>Downloads Room</b><small>Browse your approved Downloads folder and import files.</small></span><i>↗</i></button>
         <a href="/curioid/"><span>⌂</span><span><b>CURIOID</b><small>Return to the experiment directory.</small></span><i>↗</i></a>
         <section class="d98-program-catalogue" aria-label="Original Doors98 program directory">
           <div class="d98-program-heading">
@@ -172,12 +215,14 @@ const programRooms = doors98Programs.rooms;
                   <strong>{program.title}</strong>
                   <small>{program.groupTitle} / {program.roomTitle}</small>
                 </span>
-                <span class="d98-program-state">NOT YET MIGRATED</span>
+                {program.id === 'downloads-room' ? (
+                  <button type="button" class="d98-program-launch" data-doors98-action="downloads">OPEN ROOM</button>
+                ) : <span class="d98-program-state">NOT YET MIGRATED</span>}
               </li>
             ))}
           </ul>
           <p class="d98-program-empty" data-doors98-program-empty hidden>No programs match these filters.</p>
-          <p class="d98-program-note">186 original entries are indexed here. Programs without a native 2.1 implementation remain marked as pending; no unsupported launch target is fabricated.</p>
+          <p class="d98-program-note">All 186 original entries remain indexed. Downloads Room now has a native 2.1 route; the other 185 programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
         </section>
         <footer>LOCAL DESKTOP / NO ACCOUNT REQUIRED</footer>
       </section>
@@ -428,6 +473,46 @@ const programRooms = doors98Programs.rooms;
     .sandbox-preview{width:100%;height:100%;min-height:170px;border:1px solid #aebba9;border-radius:4px;background:#fff}
     .sandbox-safety-note,.sandbox-status{margin:0;font-size:10px;line-height:1.55;color:#617267}
     .sandbox-status{font-weight:800;letter-spacing:.04em}
+    .d98-program-launch{flex:none;padding:6px 7px;border:1px solid #8da18d;border-radius:4px;background:#e4ecdc;color:#315d42;font:900 7px ui-monospace,monospace;letter-spacing:.06em;cursor:pointer}
+    .d98-downloads-panel{padding:18px;border:1px solid #849688;border-radius:6px;background:#e9ecdf;color:#2c4033;box-shadow:inset 0 0 0 3px #d4dccf;max-height:calc(100% - 24px);overflow:auto}
+    .d98-downloads-header{margin:16px 0 14px;padding-bottom:12px;border-bottom:1px solid #c1ccbd}
+    .d98-downloads-header p{margin:0 0 5px;color:#6c806f;font:800 8px ui-monospace,monospace;letter-spacing:.13em}
+    .d98-downloads-header h2{margin:0;color:#2e4a38;font:900 clamp(20px,4vw,27px) ui-monospace,monospace}
+    .d98-downloads-header span{display:block;max-width:760px;margin-top:8px;color:#657466;font-size:11px;line-height:1.55}
+    .d98-downloads-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+    .d98-downloads-toolbar button,.d98-downloads-preview-actions button{padding:8px 10px;border:1px solid #9cad99;border-radius:4px;background:#f7f7ec;color:#304536;font:800 9px ui-monospace,monospace;cursor:pointer}
+    .d98-downloads-toolbar button:disabled,.d98-downloads-preview-actions button:disabled{opacity:.45;cursor:not-allowed}
+    .d98-downloads-path{padding:8px 10px;border:1px solid #c3cebf;border-radius:4px;background:#f3f5eb;color:#536a59;font:800 9px ui-monospace,monospace;overflow-wrap:anywhere}
+    .d98-downloads-dropzone{display:grid;gap:5px;margin:10px 0;padding:14px;border:1px dashed #91a28e;border-radius:5px;background:#e1e9db;color:#47604d;cursor:default}
+    .d98-downloads-dropzone strong{font:900 9px ui-monospace,monospace;letter-spacing:.08em}
+    .d98-downloads-dropzone span{font-size:10px;line-height:1.5;color:#687b69}
+    .d98-downloads-dropzone.is-dragging{background:#d2e1cd;border-color:#416c4d}
+    .d98-downloads-dropzone.is-busy{opacity:.6}
+    .d98-downloads-columns{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:10px;min-height:240px}
+    .d98-downloads-list,.d98-downloads-preview{min-width:0;padding:10px;border:1px solid #c2cdbd;border-radius:5px;background:#f4f5eb}
+    .d98-downloads-list>label{display:grid;gap:5px;margin-bottom:8px;color:#657867;font:900 8px ui-monospace,monospace;letter-spacing:.08em}
+    .d98-downloads-list input{width:100%;box-sizing:border-box;padding:8px;border:1px solid #bdc9b9;border-radius:4px;background:#fffef8;color:#2d4235;font:11px system-ui;letter-spacing:0}
+    .d98-downloads-row{display:flex;align-items:center;gap:8px;width:100%;padding:8px;border:0;border-bottom:1px solid #d6ddcf;background:transparent;color:#304536;text-align:left;cursor:pointer}
+    .d98-downloads-row[aria-current="true"]{background:#e2eadb}
+    .d98-downloads-row-icon{display:grid;place-items:center;flex:none;width:25px;height:25px;border:1px solid #c5d0c0;border-radius:4px;background:#e8eee1;color:#45614b}
+    .d98-downloads-row-copy{display:grid;gap:3px;min-width:0;flex:1}
+    .d98-downloads-row-copy strong{overflow-wrap:anywhere;font-size:10px}
+    .d98-downloads-row-copy small{color:#7a8778;font:700 7px ui-monospace,monospace;overflow-wrap:anywhere}
+    .d98-downloads-row-arrow{color:#82917e}
+    .d98-downloads-empty,.d98-downloads-note{margin:8px 0;color:#748174;font-size:10px;line-height:1.45}
+    .d98-downloads-preview{display:flex;flex-direction:column;gap:9px;overflow:hidden}
+    .d98-downloads-preview>strong{color:#385540;font:900 11px ui-monospace,monospace;overflow-wrap:anywhere}
+    .d98-downloads-preview>p,.d98-downloads-preview-meta{margin:0;color:#738071;font-size:9px;line-height:1.45}
+    .d98-downloads-preview textarea{width:100%;min-height:130px;box-sizing:border-box;resize:vertical;padding:9px;border:1px solid #bdc9b9;border-radius:4px;background:#fffef8;color:#2a3d31;font:10px/1.5 ui-monospace,monospace}
+    .d98-downloads-preview img,.d98-downloads-preview video{display:block;max-width:100%;max-height:220px;object-fit:contain}
+    .d98-downloads-preview audio{width:100%}
+    .d98-downloads-preview a{color:#396c4a;font-size:10px}
+    .d98-downloads-preview-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+    .d98-downloads-status{margin:10px 0 0;color:#657669;font:800 9px ui-monospace,monospace;line-height:1.5;overflow-wrap:anywhere}
+    .d98-downloads-status[data-tone="good"]{color:#2c6847}.d98-downloads-status[data-tone="bad"]{color:#a03933}
+    .d98-downloads-note{padding-top:8px;border-top:1px solid #c8d1c3}
+    @media(max-width:640px){.d98-downloads-panel{padding:12px}.d98-downloads-columns{grid-template-columns:1fr}.d98-downloads-preview{min-height:160px}.d98-downloads-toolbar button{flex:1 1 42%}}
+
     .sandbox-status[data-tone="good"]{color:#2b6547}.sandbox-status[data-tone="bad"]{color:#a03933}
     .d98-taskbar{min-height:48px;padding:6px 8px;border:1px solid #475b50;border-radius:6px;background:#dfe3d6;color:#23372d}
     .d98-start-menu{width:min(620px,calc(100% - 44px));max-height:min(76vh,740px);overflow:auto}
