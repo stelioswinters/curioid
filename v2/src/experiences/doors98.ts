@@ -1629,7 +1629,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         const colors: Record<string, string> = {
           yellow: '#fff2b8', pink: '#ffe0e8', blue: '#dcecff', green: '#ddf5df',
         };
-        nativeStickyText.style.backgroundColor = colors[nativeStickyColor.value] || colors.yellow;
+        nativeStickyText.style.backgroundColor = colors[nativeStickyColor.value] ?? '#fff2b8';
         nativeStickyText.style.color = '#252525';
       };
       const setNativeStickyStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
