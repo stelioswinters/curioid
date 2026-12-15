@@ -162,7 +162,7 @@ assert.equal(doors98ProgramsData.source.commit, '4fb229efa31144272f51c03135b5de3
 assert.match(page, /data-doors98-program-list/);
 assert.match(page, /data-doors98-program-search/);
 assert.match(page, /NOT YET MIGRATED/);
-assert.match(page, /unsupported launch target is fabricated/);
+assert.match(page, /fabricated launch targets/);
 assert.match(registry, /parent\.v2Path/);
 console.log('Doors98/Sandbox 2.0 contracts passed:');
 console.log('- one desktop host, one explicitly parented Sandbox child');
