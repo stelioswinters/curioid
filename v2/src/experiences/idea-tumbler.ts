@@ -3,6 +3,13 @@ import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
 import {
+  executeOwnerMigration,
+  previewOwnerMigration,
+  type OwnerMigrationPlan,
+  type OwnerMigrationPreview,
+  type OwnerMigrationSafetySnapshot,
+} from '../lib/storage/migration-preflight.ts';
+import {
   createIdeaCollection, createIdeaSeed, ideaByteLength, ideaSeedCopyText,
   parseLegacyIdeaSeeds, validateIdeaCollection, findIdeaSoundCompanions,
   type IdeaCollection, type IdeaMethod, type IdeaSeed,
@@ -46,6 +53,41 @@ function makeId(): string {
 function safeError(error: unknown): string {
   return String(error instanceof Error ? error.message : error).slice(0, 220);
 }
+function legacyIdeaSnapshot(rawValue: string | null): JsonValue {
+  return { key: LEGACY_KEY, rawValue };
+}
+function createIdeaTumblerMigrationPlan(storage: AppStorage): OwnerMigrationPlan {
+  return {
+    ownerAppId: IDEA_TUMBLER_MANIFEST.storage.owner,
+    sourceId: `localStorage:${LEGACY_KEY}`,
+    sourceSchemaVersion: 1,
+    destination: storage,
+    destinationRecordId: RECORD_ID,
+    transformId: 'idea-tumbler-seeds.v1-to-collection.v2',
+    transform(sourceSnapshot: JsonValue): JsonValue {
+      if (!sourceSnapshot || typeof sourceSnapshot !== 'object' || Array.isArray(sourceSnapshot)) {
+        throw new TypeError('The Idea Tumbler legacy snapshot must be an exact key/value object.');
+      }
+      const source = sourceSnapshot as { [key: string]: JsonValue };
+      if (source.key !== LEGACY_KEY || (source.rawValue !== null && typeof source.rawValue !== 'string')) {
+        throw new Error('The Idea Tumbler legacy snapshot does not match the declared source key.');
+      }
+      const seeds = parseLegacyIdeaSeeds(source.rawValue as string | null);
+      if (!seeds.length) throw new Error('The Idea Tumbler legacy collection has no saved seeds to import.');
+      const collection = createIdeaCollection(seeds);
+      if (ideaByteLength(JSON.stringify(collection)) > MAX_BYTES) {
+        throw new RangeError('The imported Idea Tumbler collection exceeds the 64 KB workspace limit.');
+      }
+      return JSON.parse(JSON.stringify(collection)) as JsonValue;
+    },
+    validate(destinationPayload: JsonValue): void {
+      const collection = validateIdeaCollection(destinationPayload);
+      if (!collection.seeds.length || ideaByteLength(JSON.stringify(collection)) > MAX_BYTES) {
+        throw new Error('The Idea Tumbler migration did not produce a valid saved collection.');
+      }
+    },
+  };
+}
 export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
   return {
     async mount(context: ExperienceContext) {
@@ -71,6 +113,10 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
       const recovery = find<HTMLElement>('[data-idea-recovery]');
       const recoveryMessage = find<HTMLElement>('[data-idea-recovery-message]');
       const recoveryButton = find<HTMLButtonElement>('[data-idea-recovery-download]');
+      const migrationPanel = find<HTMLElement>('[data-idea-migration]');
+      const migrationMessage = find<HTMLElement>('[data-idea-migration-message]');
+      const migrationImportButton = find<HTMLButtonElement>('[data-idea-migration-import]');
+      const migrationFreshButton = find<HTMLButtonElement>('[data-idea-migration-fresh]');
       const tumbleButton = find<HTMLButtonElement>('[data-action="idea-tumble"]');
       const remixButton = find<HTMLButtonElement>('[data-action="idea-remix"]');
       const saveButton = find<HTMLButtonElement>('[data-action="idea-save"]');
@@ -80,14 +126,17 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
       const soundButton = find<HTMLButtonElement>('[data-action="idea-sound"]');
       const required = [titleOut,pitchOut,numberOut,formatOut,limitOut,firstOut,bridgeOut,testOut,twistOut,
         methodLabelOut,methodSelect,directionSelect,anchorInput,strangeInput,strangeOutput,savedList,status,
-        recovery,recoveryMessage,recoveryButton,tumbleButton,remixButton,saveButton,copyButton,exportButton,exportAllButton,soundButton];
+        recovery,recoveryMessage,recoveryButton,migrationPanel,migrationMessage,migrationImportButton,migrationFreshButton,
+        tumbleButton,remixButton,saveButton,copyButton,exportButton,exportAllButton,soundButton];
       if (required.some(value => !value)) throw new Error('Idea Tumbler is missing a required interface element.');
 
       let collection = createIdeaCollection();
       let record: StoredRecord | null = null;
       let current: IdeaSeed | null = null;
-      let readOnly = false, disposed = false, savePending = false;
+      let readOnly = false, disposed = false, savePending = false, migrationPending = false;
       let recoveryRaw: string | null = null, recoverySource = LEGACY_KEY, counter = 1;
+      let migrationPlan: OwnerMigrationPlan | null = null;
+      let migrationPreview: OwnerMigrationPreview | null = null;
       const listeners = new AbortController();
       const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('curioid:idea-tumbler:seeds:v1') : null;
       const stale = () => disposed || context.signal.aborted;
@@ -99,6 +148,11 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
         readOnly = true; recoveryRaw = raw; recovery!.hidden = false;
         recoveryMessage!.textContent = message; recoveryButton!.disabled = raw === null;
         root.dataset.ideaReadOnly = 'true'; saveButton!.disabled = true;
+        migrationPending = false;
+        delete root.dataset.ideaMigrationPending;
+        migrationPanel!.hidden = true;
+        tumbleButton!.disabled = true; remixButton!.disabled = true;
+        migrationImportButton!.disabled = true; migrationFreshButton!.disabled = true;
         setStatus(message, 'bad');
       };
       const currentNumber = () => Math.max(counter, ...collection.seeds.map(seed => seed.n + 1), 1);
@@ -115,7 +169,7 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
         twistOut!.textContent = seed.twist;
         methodLabelOut!.textContent = seed.method.toUpperCase();
         copyButton!.disabled = false; exportButton!.disabled = false;
-        saveButton!.disabled = readOnly || savePending;
+        saveButton!.disabled = readOnly || savePending || migrationPending;
       };
       const renderSaved = () => {
         savedList!.replaceChildren();
@@ -140,7 +194,7 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
           load.addEventListener('click', () => { renderSeed(seed); setStatus('Loaded “' + seed.title + '” into the workspace.', 'good'); }, { signal: listeners.signal });
           const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove';
           remove.dataset.seedRemove = seed.id; remove.setAttribute('aria-label', 'Remove ' + seed.title);
-          remove.disabled = readOnly || savePending;
+          remove.disabled = readOnly || savePending || migrationPending;
           remove.addEventListener('click', () => { void removeSeed(seed.id); }, { signal: listeners.signal });
           actions.append(load, remove); card.append(body, actions); savedList!.append(card);
         });
@@ -153,6 +207,7 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
       };
       const commitCollection = async (next: IdeaCollection): Promise<void> => {
         if (readOnly) throw new Error('The saved collection is read-only. Export its recovery copy before editing.');
+        if (migrationPending) throw new Error('Choose whether to import the original saved seeds or start a fresh collection first.');
         if (ideaByteLength(JSON.stringify(next)) > MAX_BYTES) throw new RangeError('The saved collection would exceed 64 KB.');
         const latest = await storage.getRecord(RECORD_ID);
         const expectedRevision = record?.updatedAt ?? null;
@@ -197,19 +252,45 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
           setReadOnly('Your original saved collection exceeds the safe 64 KB limit. The old save remains unchanged.', legacy);
           return;
         }
-        const migrated = await storage.compareAndPut(RECORD_ID, null, initial as unknown as JsonValue);
-        if (migrated) {
-          record = migrated; collection = initial;
-          setStatus(seeds.length ? 'Your saved seeds were copied into the new workspace. The original remains untouched.' : 'Your local idea workspace is ready.', 'good');
+        if (seeds.length) {
+          migrationPlan = createIdeaTumblerMigrationPlan(storage);
+          migrationPreview = await previewOwnerMigration(migrationPlan, legacyIdeaSnapshot(legacy));
+          if (migrationPreview.destinationSnapshot) {
+            try {
+              const concurrent = validateIdeaCollection(migrationPreview.destinationSnapshot.payload);
+              record = migrationPreview.destinationSnapshot;
+              collection = concurrent;
+              migrationPlan = null;
+              migrationPreview = null;
+              setStatus('A saved collection created in another tab was preserved and loaded. The original seeds remain untouched.', 'good');
+            } catch (error) {
+              recoverySource = 'idea-tumbler/saved-seeds';
+              setReadOnly('A collection created in another tab is invalid. Its contents were preserved and no migration was attempted: ' + safeError(error),
+                JSON.stringify(migrationPreview.destinationSnapshot.payload));
+            }
+            return;
+          }
+          migrationPending = true;
+          collection = initial;
+          root.dataset.ideaMigrationPending = 'true';
+          migrationMessage!.textContent = `A previous collection of ${seeds.length} saved seed(s) was found. Choose whether to import it into this workspace or start a fresh collection. The original saved-seeds key will remain unchanged, and an owner-scoped rollback copy will be saved before import.`;
+          migrationPanel!.hidden = false;
+          setStatus('Previous saved seeds found. Review the import choice before editing or saving.', 'good');
+          return;
+        }
+        const created = await storage.compareAndPut(RECORD_ID, null, initial as unknown as JsonValue);
+        if (created) {
+          record = created; collection = initial;
+          setStatus('Your local idea workspace is ready.', 'good');
           return;
         }
         const winner = await storage.getRecord(RECORD_ID);
-        if (!winner) throw new Error('The workspace changed during first-use migration. Reload before saving.');
+        if (!winner) throw new Error('The workspace changed during first-use initialization. Reload before saving.');
         record = winner; collection = validateIdeaCollection(winner.payload);
-        setStatus('Another tab completed the migration first. Your saved ideas are ready.', 'good');
+        setStatus('A saved collection created in another tab was preserved and loaded.', 'good');
       };
       const generate = (override?: IdeaMethod) => {
-        if (stale()) return;
+        if (stale() || migrationPending) return;
         const method = override ?? methodSelect!.value as IdeaMethod;
         const seed = createIdeaSeed({
           number: currentNumber(), anchor: anchorInput!.value, direction: directionSelect!.value,
@@ -231,7 +312,7 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
         }
       };
       const saveCurrent = async () => {
-        if (!current || savePending || readOnly) return;
+        if (!current || savePending || readOnly || migrationPending) return;
         savePending = true; saveButton!.disabled = true; renderSaved();
         try {
           if (collection.seeds.some(seed => seed.title === current!.title && seed.pitch === current!.pitch)) {
@@ -247,7 +328,7 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
         finally { savePending = false; saveButton!.disabled = readOnly || !current; renderSaved(); }
       };
       async function removeSeed(id: string): Promise<void> {
-        if (readOnly || savePending) return;
+        if (readOnly || savePending || migrationPending) return;
         savePending = true; renderSaved();
         try {
           const next = createIdeaCollection(collection.seeds.filter(seed => seed.id !== id));
@@ -276,6 +357,127 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
         if (result.alliterations.length) parts.push('Alliterations: ' + result.alliterations.join(', '));
         setStatus(parts.join('  |  ') + '  |  Approximate creative prompts, not pronunciation results.', 'good');
       };
+      const readLegacySnapshot = (): JsonValue => {
+        const value = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_KEY], {
+          maxValueBytes: MAX_BYTES, maxTotalBytes: MAX_BYTES + 128,
+        })[0]?.value ?? null;
+        return legacyIdeaSnapshot(value);
+      };
+      const saveMigrationSafetySnapshot = async (snapshot: OwnerMigrationSafetySnapshot): Promise<void> => {
+        const id = `migration-safety-${snapshot.sourceSnapshotSha256.slice(0, 12)}-${snapshot.destinationPayloadSha256.slice(0, 12)}`;
+        const json = JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+        const matches = (value: JsonValue): boolean => {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+          const saved = value as { [key: string]: JsonValue };
+          return saved.format === snapshot.format &&
+            saved.formatVersion === snapshot.formatVersion &&
+            saved.ownerAppId === snapshot.ownerAppId &&
+            saved.destinationNamespace === snapshot.destinationNamespace &&
+            saved.destinationRecordId === snapshot.destinationRecordId &&
+            saved.sourceSnapshotSha256 === snapshot.sourceSnapshotSha256 &&
+            saved.destinationPayloadSha256 === snapshot.destinationPayloadSha256 &&
+            JSON.stringify(saved.sourceSnapshot) === JSON.stringify(snapshot.sourceSnapshot) &&
+            JSON.stringify(saved.previousDestinationRecord) === JSON.stringify(snapshot.previousDestinationRecord);
+        };
+        const inserted = await storage.compareAndPut(id, null, json);
+        if (!inserted) {
+          const existing = await storage.getRecord(id);
+          if (!existing || !matches(existing.payload)) {
+            throw new Error('The Idea Tumbler safety snapshot already exists with different source or destination content.');
+          }
+        }
+        const readBack = await storage.getRecord(id);
+        if (!readBack ||
+            readBack.ownerAppId !== IDEA_TUMBLER_MANIFEST.storage.owner ||
+            readBack.namespace !== IDEA_TUMBLER_MANIFEST.storage.namespace ||
+            readBack.schemaVersion !== IDEA_TUMBLER_MANIFEST.storage.schemaVersion ||
+            !matches(readBack.payload)) {
+          throw new Error('The Idea Tumbler safety snapshot failed owner/schema/payload read-back.');
+        }
+      };
+      const finishCollectionSelection = (nextRecord: StoredRecord, nextCollection: IdeaCollection, message: string): void => {
+        record = nextRecord;
+        collection = nextCollection;
+        migrationPending = false;
+        delete root.dataset.ideaMigrationPending;
+        migrationPanel!.hidden = true;
+        migrationImportButton!.disabled = false;
+        migrationFreshButton!.disabled = false;
+        tumbleButton!.disabled = false;
+        remixButton!.disabled = false;
+        counter = currentNumber();
+        renderSaved();
+        if (!current) generate();
+        saveButton!.disabled = readOnly || savePending || !current;
+        setStatus(message, 'good');
+      };
+      const importLegacySeeds = async (): Promise<void> => {
+        if (stale() || !migrationPending || !migrationPlan || !migrationPreview) return;
+        migrationImportButton!.disabled = true;
+        migrationFreshButton!.disabled = true;
+        setStatus('Checking the original collection and saving a recovery snapshot...', 'normal');
+        try {
+          const result = await executeOwnerMigration(migrationPlan, migrationPreview, {
+            approved: true,
+            readSourceSnapshot: async () => readLegacySnapshot(),
+            persistSafetySnapshot: saveMigrationSafetySnapshot,
+          });
+          const imported = validateIdeaCollection(result.record.payload);
+          if (!imported.seeds.length || ideaByteLength(JSON.stringify(imported)) > MAX_BYTES) {
+            throw new Error('The imported collection failed the Idea Tumbler collection validator.');
+          }
+          finishCollectionSelection(
+            result.record,
+            imported,
+            'Previous saved seeds imported and verified. A same-owner rollback copy was saved; the original key is unchanged.',
+          );
+        } catch (error) {
+          const message = safeError(error);
+          const stalePreview = /source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
+          if (stalePreview) {
+            migrationImportButton!.disabled = true;
+            migrationFreshButton!.disabled = false;
+            setStatus('The original collection or new workspace changed after review. Reload to review the current data; nothing was overwritten.', 'bad');
+          } else {
+            migrationImportButton!.disabled = false;
+            migrationFreshButton!.disabled = false;
+            setStatus('Import did not complete. The original saved seeds were left untouched. You can retry or start fresh. ' + message, 'bad');
+          }
+          console.error('[CURIOID] Idea Tumbler migration:', error);
+        }
+      };
+      const startFreshCollection = async (): Promise<void> => {
+        if (stale() || !migrationPending) return;
+        migrationImportButton!.disabled = true;
+        migrationFreshButton!.disabled = true;
+        try {
+          const fresh = createIdeaCollection();
+          const created = await storage.compareAndPut(RECORD_ID, null, fresh as unknown as JsonValue);
+          if (created) {
+            finishCollectionSelection(created, fresh, 'A fresh Idea Tumbler collection is ready. The original saved seeds remain untouched.');
+            return;
+          }
+          const existing = await storage.getRecord(RECORD_ID);
+          if (existing) {
+            try {
+              const concurrent = validateIdeaCollection(existing.payload);
+              finishCollectionSelection(existing, concurrent, 'A collection created in another tab was preserved and loaded.');
+            } catch (error) {
+              recoverySource = 'idea-tumbler/saved-seeds';
+              setReadOnly('A collection created in another tab is invalid. Its contents were preserved and no replacement was attempted: ' + safeError(error),
+                JSON.stringify(existing.payload));
+            }
+          } else {
+            throw new Error('The saved-seed destination changed during first-use setup. Reload to review the current data.');
+          }
+        } catch (error) {
+          migrationImportButton!.disabled = false;
+          migrationFreshButton!.disabled = false;
+          setStatus('A fresh collection could not be created. Your previous seeds remain untouched. ' + safeError(error), 'bad');
+        }
+      };
+      migrationImportButton!.addEventListener('click', () => { void importLegacySeeds(); }, { signal: listeners.signal });
+      migrationFreshButton!.addEventListener('click', () => { void startFreshCollection(); }, { signal: listeners.signal });
       try { await migrate(); }
       catch (error) {
         setReadOnly('The saved workspace could not be opened safely. Your original data was not changed: ' + safeError(error), null);
@@ -287,6 +489,8 @@ export function createIdeaTumblerModule(storage: AppStorage): ExperienceModule {
       copyButton!.disabled = !current; exportButton!.disabled = !current;
       strangeOutput!.value = strangeInput!.value + '%';
       recoveryButton!.addEventListener('click', recoveryExport, { signal: listeners.signal });
+      tumbleButton!.disabled = migrationPending || readOnly;
+      remixButton!.disabled = migrationPending || readOnly;
       tumbleButton!.addEventListener('click', () => generate(), { signal: listeners.signal });
       remixButton!.addEventListener('click', () => generate(), { signal: listeners.signal });
       methodSelect!.addEventListener('change', () => generate(), { signal: listeners.signal });

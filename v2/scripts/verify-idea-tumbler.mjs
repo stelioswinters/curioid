@@ -36,4 +36,16 @@ const saved = createIdeaSeed({ number: 3, method: 'artifact' }, () => 0.2);
 assert.throws(() => validateIdeaCollection({ version: 2, legacyReviewed: true, seeds: [{ ...saved }, { ...saved }] }), /duplicate/);
 assert.throws(() => validateIdeaCollection({ version: 3, legacyReviewed: true, seeds: [] }), /unsupported/);
 assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-idea-seeds-v1'));
-console.log('Idea Tumbler passed: legacy migration shape, older field defaults, 30-seed/64 KB bounds, nine idea methods, prototype/test copy contract and ownership allowlist.');
+const source = await (await import('node:fs/promises')).readFile(new URL('../src/experiences/idea-tumbler.ts', import.meta.url), 'utf8');
+const page = await (await import('node:fs/promises')).readFile(new URL('../src/pages/apps/idea-tumbler/index.astro', import.meta.url), 'utf8');
+assert.ok(source.includes('previewOwnerMigration') && source.includes('executeOwnerMigration'),
+  'Idea Tumbler must use the owner-authorized migration transaction.');
+assert.ok(source.includes('saveMigrationSafetySnapshot'),
+  'Idea Tumbler must persist and read back a same-owner safety record before importing saved seeds.');
+assert.ok(!source.includes('copied into the new workspace'),
+  'Idea Tumbler must not silently copy legacy saved seeds without owner approval.');
+assert.ok(source.includes('migrationPreview.destinationSnapshot'),
+  'Idea Tumbler must preserve a collection created by another tab while migration is being reviewed.');
+assert.ok(page.includes('data-idea-migration-import') && page.includes('data-idea-migration-fresh'),
+  'Idea Tumbler must offer explicit import and start-fresh choices.');
+console.log('Idea Tumbler passed: validated legacy shape, 30-seed/64 KB bounds, nine idea methods, export contract, explicit backed-up import, fresh start and ownership allowlist.');

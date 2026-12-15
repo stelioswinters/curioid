@@ -13,6 +13,16 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       <p>Mix unrelated subjects, creative methods and strange constraints. Keep the ideas that spark something, then leave with a small first step instead of a giant blank page.</p>
     </section>
     <p class="idea-status" data-idea-status role="status" aria-live="polite">Preparing your local idea shelf...</p>
+    <section class="idea-migration" data-idea-migration hidden aria-labelledby="idea-migration-title" aria-live="polite">
+      <div>
+        <strong id="idea-migration-title">Previous saved ideas found</strong>
+        <p data-idea-migration-message></p>
+      </div>
+      <div class="idea-migration-actions">
+        <button type="button" class="idea-migration-import" data-idea-migration-import>Import saved seeds</button>
+        <button type="button" data-idea-migration-fresh>Start fresh</button>
+      </div>
+    </section>
     <section class="idea-recovery" data-idea-recovery hidden role="alert" aria-live="polite">
       <div><strong>YOUR SAVED IDEAS NEED RECOVERY</strong><p data-idea-recovery-message></p></div>
       <button type="button" data-idea-recovery-download>Download original data</button>
@@ -127,6 +137,14 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .idea-status[data-tone="good"]{color:#d6ff69}.idea-status[data-tone="bad"]{color:#ff9d90}
     .idea-recovery{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px;border:1px solid #a8584c88;border-radius:10px;background:#a8584c12}
     .idea-recovery[hidden]{display:none}.idea-recovery strong{color:#e3a095;font-size:11px}.idea-recovery p{margin:5px 0 0;color:#c5a6a0;font-size:11px;line-height:1.45}
+    .idea-migration{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid #b5c77a88;border-radius:10px;background:#b5c77a12}
+    .idea-migration[hidden]{display:none}.idea-migration strong{color:#d6ff69;font-size:11px;letter-spacing:.04em}
+    .idea-migration p{margin:5px 0 0;color:#c5d0bd;font-size:11px;line-height:1.5}
+    .idea-migration-actions{display:flex;flex:none;flex-wrap:wrap;gap:8px}
+    .idea-migration-actions button{min-height:40px;padding:0 12px;border:1px solid #65744c;border-radius:7px;background:#182119;color:#dce4d5;font:700 10px ui-monospace,monospace;cursor:pointer}
+    .idea-migration-actions .idea-migration-import{background:#d6ff69;border-color:#d6ff69;color:#11170c}
+    .idea-migration-actions button:disabled{opacity:.45;cursor:wait}
+    .idea-migration-actions button:focus-visible{outline:2px solid #d6ff69;outline-offset:3px}
     .idea-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:15px;align-items:start}
     .idea-main,.idea-settings{min-width:0}.idea-card,.idea-shelf,.idea-settings{border:1px solid #29302d;border-radius:12px;background:#111713;box-shadow:0 12px 42px #0003}
     .idea-card{padding:clamp(16px,3vw,26px)}.idea-card-top{display:flex;justify-content:space-between;gap:10px;color:#8f9b89;font:9px ui-monospace,monospace;letter-spacing:.13em}
@@ -160,7 +178,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .idea-settings .idea-sound{margin-top:4px}.idea-privacy{margin:0;color:#899487;font-size:10px;line-height:1.6}
     .idea-footer{margin-top:auto;padding-top:12px;color:#68746a;font:9px ui-monospace,monospace}
     @media(max-width:850px){.idea-layout{grid-template-columns:1fr}.idea-settings{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.idea-settings>.idea-eyebrow,.idea-settings .idea-setting-hint,.idea-privacy{grid-column:1/-1}}
-    @media(max-width:560px){.idea-page{width:calc(100% - 20px);padding-top:12px}.idea-card{padding:14px}.idea-settings{display:flex}.idea-first{grid-template-columns:1fr}.idea-saved-card{align-items:flex-start;flex-direction:column}.idea-saved-actions{width:100%}.idea-saved-actions button{flex:1}.idea-shelf-heading{align-items:flex-start;flex-direction:column}.idea-actions button{flex:1 1 42%;min-width:0}.idea-recovery{align-items:flex-start;flex-direction:column}}
+    @media(max-width:560px){.idea-page{width:calc(100% - 20px);padding-top:12px}.idea-card{padding:14px}.idea-settings{display:flex}.idea-first{grid-template-columns:1fr}.idea-saved-card{align-items:flex-start;flex-direction:column}.idea-saved-actions{width:100%}.idea-saved-actions button{flex:1}.idea-shelf-heading{align-items:flex-start;flex-direction:column}.idea-actions button{flex:1 1 42%;min-width:0}.idea-recovery,.idea-migration{align-items:flex-start;flex-direction:column}.idea-migration-actions{width:100%}.idea-migration-actions button{flex:1}}
     @media(prefers-reduced-motion:reduce){.idea-page *,.idea-page *::before,.idea-page *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
   </style>
 </SiteLayout>

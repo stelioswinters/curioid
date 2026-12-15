@@ -12,10 +12,58 @@ try {
   const response = await page.goto('http://127.0.0.1:4321/curioid/apps/idea-tumbler/', { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200);
   await page.waitForFunction(() => document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true'
-    && document.querySelector('[data-experience-root]')?.dataset.ideaReady === 'true');
+    && document.querySelector('[data-experience-root]')?.dataset.ideaReady === 'true'
+    && document.querySelector('[data-idea-migration]')?.hidden === false);
   assert.equal(await page.title(), 'Idea Tumbler | CURIOID');
   assert.equal(await page.locator('[data-idea-saved]').getAttribute('data-seed-count'), '1');
   assert.equal(await page.locator('[data-seed-load]').count(), 1);
+  assert.equal(await page.locator('[data-action="idea-tumble"]').isEnabled(), false,
+    'Idea generation and collection editing must wait for an explicit import-or-fresh choice.');
+  const beforeChoice = await page.evaluate(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('records', 'readonly');
+    const rows = await new Promise((resolve, reject) => {
+      const query = transaction.objectStore('records').getAll();
+      query.onsuccess = () => resolve(query.result || []);
+      query.onerror = () => reject(query.error);
+    });
+    db.close();
+    return rows.filter(row => row.ownerAppId === 'idea-tumbler' && row.namespace === 'idea-tumbler/seeds');
+  });
+  assert.equal(beforeChoice.length, 0, 'Showing the migration choice must not create either a profile or backup.');
+  await page.getByRole('button', { name: 'Import saved seeds' }).click();
+  await page.waitForFunction(() => document.querySelector('[data-idea-migration]')?.hidden === true
+    && document.querySelector('[data-idea-status]')?.textContent?.includes('Previous saved seeds imported and verified'),
+  null, { timeout: 15000 });
+  assert.equal(await page.locator('[data-action="idea-tumble"]').isEnabled(), true);
+  assert.equal(await page.locator('[data-seed-load]').count(), 1);
+  const recordsAfterImport = await page.evaluate(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('records', 'readonly');
+    const rows = await new Promise((resolve, reject) => {
+      const query = transaction.objectStore('records').getAll();
+      query.onsuccess = () => resolve(query.result || []);
+      query.onerror = () => reject(query.error);
+    });
+    db.close();
+    return rows.filter(row => row.ownerAppId === 'idea-tumbler' && row.namespace === 'idea-tumbler/seeds');
+  });
+  assert.equal(recordsAfterImport.find(row => row.id === 'saved-seeds')?.payload.seeds.length, 1);
+  const safetyRecord = recordsAfterImport.find(row => row.id.startsWith('migration-safety-'));
+  assert.ok(safetyRecord, 'Import must persist an owner-scoped durable migration safety record.');
+  assert.equal(safetyRecord.payload.format, 'curioid-owner-migration-safety');
+  assert.equal(safetyRecord.payload.ownerAppId, 'idea-tumbler');
+  assert.equal(safetyRecord.payload.destinationRecordId, 'saved-seeds');
+  assert.equal(safetyRecord.payload.sourceSnapshot.key, 'curioid-idea-seeds-v1');
+  assert.equal(safetyRecord.payload.sourceSnapshot.rawValue, JSON.stringify(legacy));
   assert.equal(await page.evaluate(() => localStorage.getItem('curioid-idea-seeds-v1')), JSON.stringify(legacy));
   await page.locator('[data-seed-load]').click();
   assert.equal(await page.locator('[data-idea-title]').textContent(), 'The quiet museum');
@@ -49,7 +97,56 @@ try {
   assert.equal(await page.locator('[data-idea-saved]').getAttribute('data-seed-count'), '1');
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Idea Tumbler must not overflow on phone.');
-  assert.deepEqual(errors, [], 'Idea Tumbler browser errors: ' + errors.join('\n'));
-  console.log('Idea Tumbler Chromium acceptance passed: read-only legacy migration, generation, save/load/remove, JSON exports, reload and mobile layout.');
+  assert.deepEqual(errors, [], 'Idea Tumbler browser errors: ' + errors.join('\\n'));
+
+  await context.close();
+  context = await browser.newContext({ viewport: { width: 1365, height: 900 }, serviceWorkers: 'block' });
+  const freshLegacy = [{ n: 9, title: 'The paper lighthouse', pitch: 'A lighthouse stores weather as tiny paper maps.', format: 'Browser experience', limit: 'with two colours', detail: 'Keep each map foldable.' }];
+  await context.addInitScript(value => localStorage.setItem('curioid-idea-seeds-v1', JSON.stringify(value)), freshLegacy);
+  const freshPage = await context.newPage();
+  await freshPage.goto('http://127.0.0.1:4321/curioid/apps/idea-tumbler/', { waitUntil: 'domcontentloaded' });
+  await freshPage.waitForFunction(() => document.querySelector('[data-idea-migration]')?.hidden === false);
+  await freshPage.getByRole('button', { name: 'Start fresh' }).click();
+  await freshPage.waitForFunction(() => document.querySelector('[data-idea-migration]')?.hidden === true
+    && document.querySelector('[data-idea-status]')?.textContent?.includes('fresh Idea Tumbler collection'));
+  assert.equal(await freshPage.locator('[data-idea-saved]').getAttribute('data-seed-count'), '0');
+  assert.equal(await freshPage.locator('[data-action="idea-tumble"]').isEnabled(), true);
+  assert.equal(await freshPage.evaluate(() => localStorage.getItem('curioid-idea-seeds-v1')), JSON.stringify(freshLegacy));
+  const freshRows = await freshPage.evaluate(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const transaction = db.transaction('records', 'readonly');
+    const rows = await new Promise((resolve, reject) => { const query = transaction.objectStore('records').getAll(); query.onsuccess = () => resolve(query.result || []); query.onerror = () => reject(query.error); });
+    db.close();
+    return rows.filter(row => row.ownerAppId === 'idea-tumbler' && row.namespace === 'idea-tumbler/seeds');
+  });
+  assert.equal(freshRows.find(row => row.id === 'saved-seeds')?.payload.seeds.length, 0);
+  assert.equal(freshRows.some(row => row.id.startsWith('migration-safety-')), false,
+    'Start fresh must not persist a legacy-import safety record.');
+  await context.close();
+
+  context = await browser.newContext({ viewport: { width: 1365, height: 900 }, serviceWorkers: 'block' });
+  const stalePage = await context.newPage();
+  const staleLegacy = [{ n: 2, title: 'The quiet switchboard', pitch: 'A switchboard connects forgotten rooms.', format: 'Small game', limit: 'with no instructions', detail: 'Every cable has a memory.' }];
+  await stalePage.addInitScript(value => localStorage.setItem('curioid-idea-seeds-v1', JSON.stringify(value)), staleLegacy);
+  await stalePage.goto('http://127.0.0.1:4321/curioid/apps/idea-tumbler/', { waitUntil: 'domcontentloaded' });
+  await stalePage.waitForFunction(() => document.querySelector('[data-idea-migration]')?.hidden === false);
+  const changedLegacy = [{ ...staleLegacy[0], title: 'Changed after review' }];
+  await stalePage.evaluate(value => localStorage.setItem('curioid-idea-seeds-v1', JSON.stringify(value)), changedLegacy);
+  await stalePage.getByRole('button', { name: 'Import saved seeds' }).click();
+  await stalePage.waitForFunction(() => document.querySelector('[data-idea-status]')?.textContent?.includes('changed after review'));
+  assert.equal(await stalePage.evaluate(() => localStorage.getItem('curioid-idea-seeds-v1')), JSON.stringify(changedLegacy));
+  const staleRows = await stalePage.evaluate(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const transaction = db.transaction('records', 'readonly');
+    const rows = await new Promise((resolve, reject) => { const query = transaction.objectStore('records').getAll(); query.onsuccess = () => resolve(query.result || []); query.onerror = () => reject(query.error); });
+    db.close();
+    return rows.filter(row => row.ownerAppId === 'idea-tumbler' && row.namespace === 'idea-tumbler/seeds');
+  });
+  assert.equal(staleRows.length, 0,
+    'A legacy collection changed after preview must be refused before a safety record or destination profile is written.');
+  await context.close();
+  console.log('Idea Tumbler Chromium acceptance passed: explicit saved-seed import, pre-write same-owner backup, source preservation, fresh start, stale-source refusal, generation/save/load/remove/export, reload and mobile layout.');
 } catch (error) { console.error(error); process.exitCode = 1; }
 finally { await context?.close(); await browser.close(); }
