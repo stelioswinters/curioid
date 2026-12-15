@@ -50,7 +50,7 @@ function parsePersonalRoomsState(value: unknown): PersonalRoom[] | null {
     const room = raw as Record<string, unknown>;
     if (typeof room.id !== 'string' || !PERSONAL_ROOM_ID.test(room.id) || ids.has(room.id) ||
         typeof room.name !== 'string' || !room.name.trim() || room.name.length > 40 ||
-        /[\\u0000-\\u001f\\u007f]/.test(room.name) ||
+        /[\u0000-\u001f\u007f]/.test(room.name) ||
         typeof room.createdAt !== 'string' || !Number.isFinite(Date.parse(room.createdAt))) return null;
     const normalizedName = room.name.trim().toLocaleLowerCase();
     if (names.has(normalizedName)) return null;
@@ -230,7 +230,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       };
       const createPersonalRoom = async () => {
         if (personalRoomsReadOnly || personalRooms.length >= MAX_PERSONAL_ROOMS) return;
-        const name = personalRoomName.value.replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 40);
+        const name = personalRoomName.value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
         if (!name) {
           setPersonalRoomStatus('Enter a Room name before creating it.', 'bad');
           personalRoomName.focus();
