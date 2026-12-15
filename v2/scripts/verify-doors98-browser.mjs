@@ -431,7 +431,7 @@ try {
   await page.locator('[data-doors98-program][data-program-id="json-workbench"] [data-doors98-action="program"]').click();
   await page.locator('[data-native-json-input]').fill('{"a":1,"b":[true,false]}');
   await page.locator('[data-native-json-action="format"]').click();
-  assert.match(await page.locator('[data-native-json-input]').inputValue(), /\\n  "a": 1/);
+  assert.match(await page.locator('[data-native-json-input]').inputValue(), /\n  "a": 1/);
   await page.locator('[data-native-json-action="validate"]').click();
   assert.match(await page.locator('[data-native-json-status]').textContent() || '', /JSON VALID/);
   await page.locator('[data-native-json-input]').fill('{not valid');
