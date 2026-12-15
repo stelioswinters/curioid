@@ -80,7 +80,9 @@ function recordBlob(value: Record<string, unknown>): Blob | null {
   if (blob instanceof ArrayBuffer) return new Blob([blob], { type: String(value.mime || 'application/octet-stream') });
   if (ArrayBuffer.isView(blob)) {
     const bytes = new Uint8Array(blob.buffer, blob.byteOffset, blob.byteLength);
-    return new Blob([bytes], { type: String(value.mime || 'application/octet-stream') });
+    const ownedBuffer = new ArrayBuffer(bytes.byteLength);
+    new Uint8Array(ownedBuffer).set(bytes);
+    return new Blob([ownedBuffer], { type: String(value.mime || 'application/octet-stream') });
   }
   return null;
 }
@@ -242,8 +244,8 @@ export function createDoors98LegacyMigration(
     }
     setBusy(false);
   };
-  const inspect = async () => {
-    if (busy || disposed) return;
+  const inspect = async (): Promise<LegacyMigrationSummary> => {
+    if (busy || disposed) return { discovered: 0, eligible: 0, excluded: 0, totalBytes: 0 };
     setBusy(true);
     candidates = [];
     list.replaceChildren();
