@@ -1,3 +1,21 @@
+## Latest verified batch: Doors98 offline Inbox and 25 native launch paths
+
+**Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Verified exact head:** `9611620fd57b3db36decdc0f194d55dca5ad1d34`.  
+**Verification:** push run [49609463488](https://github.com/stelioswinters/curioid/actions/runs/49609463488) PASS (76/76); pull-request run [49609477102](https://github.com/stelioswinters/curioid/actions/runs/49609477102) PASS (76/76).  
+**Production:** untouched. Do not merge to `main` or deploy without explicit authorization.
+
+- Doors98 now has 25 native 2.1 launch paths out of the protected 186-entry catalogue; 161 remain migration-pending.
+- Added the original six-message Doors98 Inbox as a native, read-only local archive. It preserves the legacy sender, subject and message body text, renders all content through textContent, and explicitly states that no email account is connected. It does not claim to send, receive or sync email.
+- Chromium acceptance verifies all six messages, exact sender/subject/body for a selected entry and the offline/no-account boundary.
+- Previously accepted Sticky Notes, Image Viewer, Media Player and Text Workshop remain included and covered by the same full workflows.
+- Both exact-head workflows passed type-check/build, Doors98/Sandbox acceptance, all 78 DUO game checks, storage/OPFS recovery, migrated app journeys, responsive/reduced-motion checks, visual capture and combined static release assembly.
+- No main merge, production deployment, DNS/cache modification, or legacy source write was performed.
+
+## Next action
+
+Continue the remaining Doors98 program parity from the protected source catalogue. Preserve the existing Key Ring and legacy source owners; implement only real native behavior with focused Chromium coverage. Then close the explicit legacy C: recovery gate, complete native v86 parity and DUO historical-format recovery. Keep physical-device, security, rollback, recovery-baseline reconciliation and release authorization as separate gates.
+
 ## Latest verified batch: Doors98 Text Workshop and 24 native launch paths
 
 **Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  

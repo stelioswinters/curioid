@@ -20,14 +20,14 @@ CURRENT VERIFIED BASELINE
 - Working source branch: `rebuild/curioid-2.0-foundation`.
 - Active pull request: https://github.com/stelioswinters/curioid/pull/56
   (open and unmerged; recovery baseline reconciliation remains required).
-- Audited and verified code head: `f6f0612df7705f57d7f3f5229fc9d27aac78d09c`.
-- Exact-head push workflow: PASS, 76/76 steps (run 49605446514).
-- Exact-head pull-request workflow: PASS, 76/76 steps (run 49605464127).
+- Audited and verified code head: `9611620fd57b3db36decdc0f194d55dca5ad1d34`.
+- Exact-head push workflow: PASS, 76/76 steps (run 49609463488).
+- Exact-head pull-request workflow: PASS, 76/76 steps (run 49609477102).
 - The full workflows cover type-check/build, migrated browser journeys, all 78 DUO game checks, storage/OPFS recovery, responsive/reduced-motion checks and combined static release assembly.
 - Cloudflare Pages branch preview: PASS. Preview is non-production.
-- Doors98 has 24 native 2.1 launch paths from its 186-entry catalogue;
-  the remaining 162 entries are explicitly migration-pending.
-- Sticky Notes, Image Viewer, Media Player and Text Workshop have native 2.1 launch paths. Both exact-head workflows passed Sticky Notes save/reopen, read-only verified image/audio preview and Text Workshop open/save-copy journeys.
+- Doors98 has 25 native 2.1 launch paths from its 186-entry catalogue;
+  the remaining 161 entries are explicitly migration-pending.
+- Sticky Notes, Image Viewer, Media Player, Text Workshop and the offline Inbox have native 2.1 launch paths. Inbox preserves all six original legacy messages as a read-only local archive; it explicitly does not connect to an email account or send/receive messages. Both exact-head workflows passed Sticky Notes save/reopen, read-only verified image/audio preview and Text Workshop open/save-copy journeys.
 - Text Workshop opens SHA-256 verified active text Keys, enforces a 1 MiB editing bound, saves as a collision-safe new Key and preserves the original source Key and bytes.
 - Image Viewer and Media Player reuse the owner-scoped Key Ring/UFD preview path; audio remains user-initiated with no autoplay.
 - Universal File Desk passed Chromium acceptance over the existing
@@ -106,7 +106,7 @@ REMAINING WORK — DO THESE IN ORDER
            also exposed as the native file-manager catalogue entry and launch
            path. KEY RETURN opens the Returned folder; C: SYSTEM MEMORY,
            BACKUP CENTRE and DISK MANAGER focus the existing storage, backup
-            and cleanup controls. Twenty-four of 186 programs have native launch paths; 162 remain explicitly pending until their behavior exists.
+            and cleanup controls. Twenty-five of 186 programs have native launch paths; 161 remain explicitly pending until their behavior exists.
        [x] Add a native local-only Address Book launch: validated contact
            records, bounded 500-contact capacity, search across contact fields,
            create/edit/delete controls and optimistic compare-and-put saves
@@ -122,14 +122,16 @@ REMAINING WORK — DO THESE IN ORDER
            source fingerprints; reject same-size content or metadata changes
            before the Key Ring commit. The same-size mutation regression passed
            all 76 steps in both exact-head push and PR workflows on 9db1c8a.
-       [x] Add Sticky Notes, Image Viewer, Media Player and Text Workshop as
-           native 2.1 launch paths. Sticky Notes uses bounded, validated,
-           revision-checked local saves. Image Viewer and Media Player filter
-           active Key Ring media and reuse verified read-only previews; audio
-           never autoplays. Text Workshop opens SHA-256 verified text Keys,
-           limits editing to 1 MiB and saves as a new collision-safe Key. Its
-           Chromium journey proves the original Key ID and bytes remain intact.
-           Push and PR workflows passed 76/76 on `f6f0612`.
+       [x] Add Sticky Notes, Image Viewer, Media Player, Text Workshop and
+           the offline Inbox as native 2.1 launch paths. Sticky Notes uses
+           bounded, validated, revision-checked local saves. Image Viewer and
+           Media Player filter active Key Ring media and reuse verified
+           read-only previews; audio never autoplays. Text Workshop opens
+           SHA-256 verified text Keys, limits editing to 1 MiB and saves as a
+           new collision-safe Key; Chromium proves original source preservation.
+           Inbox reproduces all six original legacy messages in a read-only
+           text-rendered archive and explicitly has no external mail account.
+           Push and PR workflows passed 76/76 on `9611620`.
        [ ] Implement and accept each remaining retained program's native 2.1
            behavior and launch path, preserving its original data owner and
            fallback.
