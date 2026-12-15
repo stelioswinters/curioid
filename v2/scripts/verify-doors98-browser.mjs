@@ -1323,6 +1323,43 @@ try {
   assert.equal(await playerAudio.evaluate(el => el.paused), true,
     'Media Player must never start audio without an explicit user play action.');
   assert.match(await playerAudio.getAttribute('src') || '', /^blob:/);
+
+  // Text Workshop reads hash-verified text Keys and saves a distinct new Key without replacing the source.
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('TEXT WORKSHOP');
+  await page.locator('[data-doors98-program][data-program-id="document-editor"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="document-editor"]')?.hidden === false);
+  const textSourceOption = page.locator('[data-native-document-source] option').filter({ hasText: 'doors98-key-ring-test.txt' });
+  assert.equal(await textSourceOption.count(), 1);
+  const originalTextKeyId = await textSourceOption.getAttribute('value');
+  assert.ok(originalTextKeyId);
+  await page.locator('[data-native-document-source]').selectOption(originalTextKeyId);
+  await page.locator('[data-native-document-action="open"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-document-text]')?.value === 'CURIOID 2.1 key ring integrity test');
+  assert.equal(await page.locator('[data-native-document-name]').inputValue(), 'doors98-key-ring-test.txt');
+  await page.locator('[data-native-document-name]').fill('text-workshop-copy.txt');
+  await page.locator('[data-native-document-text]').fill('Text Workshop saved this separate copy.\nThe imported source remains intact.');
+  await page.locator('[data-native-document-action="save-copy"]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-document-status]')?.textContent || '').includes('SAVED AS NEW KEY'));
+  const textWorkshopRing = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  const originalTextKey = textWorkshopRing?.payload?.files?.find(item => item.id === originalTextKeyId);
+  const savedTextKey = textWorkshopRing?.payload?.files?.find(item => item.name === 'text-workshop-copy.txt');
+  assert.ok(originalTextKey, 'Text Workshop must preserve the original source Key.');
+  assert.ok(savedTextKey && savedTextKey.id !== originalTextKeyId, 'Saving must create a distinct Key ID.');
+  const savedTextContent = await page.evaluate(async hash => {
+    const namespaceDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('dead-interface/desktop'));
+    const folder = Array.from(new Uint8Array(namespaceDigest), value => value.toString(16).padStart(2, '0')).join('');
+    const root = await navigator.storage.getDirectory();
+    const namespace = await (await (await root.getDirectoryHandle('curioid-v2-assets')).getDirectoryHandle('dead-interface')).getDirectoryHandle(folder);
+    const file = await (await namespace.getFileHandle(hash + '.blob')).getFile();
+    return await file.text();
+  }, savedTextKey?.asset?.sha256);
+  assert.equal(savedTextContent, 'Text Workshop saved this separate copy.\nThe imported source remains intact.');
+  await page.locator('[data-native-document-source]').selectOption(originalTextKeyId);
+  await page.locator('[data-native-document-action="open"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-document-text]')?.value === 'CURIOID 2.1 key ring integrity test',
+    null, { timeout: 5000 });
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
   console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes install/open/export/remove, preserved owner records and compatibility route.');

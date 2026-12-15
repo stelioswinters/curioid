@@ -469,6 +469,28 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           </div>
           <p class="d98-native-help">Plain text only. Notes are stored locally under the Doors98 storage owner.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="document-editor" hidden aria-label="Text Workshop">
+          <div class="d98-ufd-toolbar">
+            <label class="d98-ufd-label">OPEN VERIFIED TEXT KEY
+              <select data-native-document-source aria-label="Text Key Ring source">
+                <option value="">No text Keys available</option>
+              </select>
+            </label>
+            <button type="button" data-native-document-action="open">OPEN KEY</button>
+            <button type="button" data-native-document-action="new">NEW DOCUMENT</button>
+          </div>
+          <div class="d98-notes-label">DOCUMENT NAME
+            <input type="text" data-native-document-name maxlength="100" value="UNTITLED.TXT" autocomplete="off" spellcheck="false" />
+          </div>
+          <label class="d98-notes-label">PLAIN-TEXT DOCUMENT
+            <textarea data-native-document-text maxlength="1000000" rows="16" spellcheck="true" placeholder="Write plain text here. Original Keys are never modified."></textarea>
+          </label>
+          <div class="d98-notes-actions">
+            <button type="button" data-native-document-action="save-copy">SAVE AS NEW KEY</button>
+            <span data-native-document-status role="status" aria-live="polite">Open a text Key or start a new document.</span>
+          </div>
+          <p class="d98-native-help">Text-only editor. Opening verifies the original Key Ring asset. Saving always creates a separate Key and never overwrites the source. 1 MiB maximum per document.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="sticky-notes" hidden aria-label="Sticky Notes">
           <div class="d98-notes-label">QUICK DESKTOP NOTE
             <label>NOTE TITLE <input type="text" data-native-sticky-title maxlength="80" placeholder="A small reminder" /></label>

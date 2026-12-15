@@ -46,6 +46,7 @@ const MAX_CDRIVE_ITEMS = 2000;
 const MAX_IMPORT_BATCH = 50;
 const MAX_KEY_BYTES = 250 * 1024 * 1024;
 const MAX_TEXT_KEY_BYTES = 32 * 1024 * 1024;
+const MAX_TEXT_WORKSHOP_BYTES = 1024 * 1024;
 
 const STICKY_NOTE_RECORD_ID = 'native-sticky-note';
 const STICKY_NOTE_FORMAT = 'curioid-doors98-sticky-note';
@@ -333,6 +334,10 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const nativeTimerDisplay = root.querySelector<HTMLOutputElement>('[data-native-timer-display]');
       const nativeTimerStatus = root.querySelector<HTMLElement>('[data-native-timer-status]');
       const nativeNotesText = root.querySelector<HTMLTextAreaElement>('[data-native-notes-text]');
+      const nativeDocumentSource = root.querySelector<HTMLSelectElement>('[data-native-document-source]');
+      const nativeDocumentName = root.querySelector<HTMLInputElement>('[data-native-document-name]');
+      const nativeDocumentText = root.querySelector<HTMLTextAreaElement>('[data-native-document-text]');
+      const nativeDocumentStatus = root.querySelector<HTMLElement>('[data-native-document-status]');
       const nativeStickyTitle = root.querySelector<HTMLInputElement>('[data-native-sticky-title]');
       const nativeStickyColor = root.querySelector<HTMLSelectElement>('[data-native-sticky-color]');
       const nativeStickyText = root.querySelector<HTMLTextAreaElement>('[data-native-sticky-text]');
@@ -384,7 +389,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 15 || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 16 || !nativeDocumentSource || !nativeDocumentName || !nativeDocumentText || !nativeDocumentStatus || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
       const nativePaintContext = nativePaintCanvas.getContext('2d', { alpha: false });
@@ -794,6 +799,127 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           setKeyStatus('DOWNLOAD FAILED / ' + String(error).slice(0, 150), 'bad');
         }
       };
+      const setNativeDocumentStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
+        nativeDocumentStatus.textContent = message;
+        nativeDocumentStatus.dataset.tone = tone;
+      };
+      const renderNativeDocumentSources = () => {
+        const previous = nativeDocumentSource.value;
+        const textKeys = keyRingState.files
+          .filter(file => isTextKey(file.mimeType, file.name))
+          .sort((a, b) => a.name.localeCompare(b.name));
+        const options = textKeys.map(file => {
+          const option = document.createElement('option');
+          option.value = file.id;
+          option.textContent = file.name + ' · ' + formatKeyBytes(file.sizeBytes);
+          return option;
+        });
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = textKeys.length ? 'Choose a text Key…' : 'No active text Keys available';
+        nativeDocumentSource.replaceChildren(placeholder, ...options);
+        if (previous && textKeys.some(file => file.id === previous)) nativeDocumentSource.value = previous;
+      };
+      const newNativeTextDocument = () => {
+        if (textWorkshopDirty && !window.confirm('Discard the unsaved Text Workshop draft? The original Key Ring source remains unchanged.')) return;
+        textWorkshopSourceId = null;
+        textWorkshopDirty = false;
+        nativeDocumentSource.value = '';
+        nativeDocumentName.value = 'UNTITLED.TXT';
+        nativeDocumentText.value = '';
+        setNativeDocumentStatus('NEW DOCUMENT / Save as New Key to add it to C:.');
+      };
+      const openNativeTextDocument = async () => {
+        const id = nativeDocumentSource.value;
+        const file = keyRingState.files.find(item => item.id === id);
+        if (!file || !isTextKey(file.mimeType, file.name)) {
+          setNativeDocumentStatus('Choose an active text Key first.', 'bad');
+          return;
+        }
+        if (file.sizeBytes > MAX_TEXT_WORKSHOP_BYTES) {
+          setNativeDocumentStatus('This Key exceeds the 1 MiB Text Workshop editing limit. Its original bytes are preserved.', 'bad');
+          return;
+        }
+        nativeDocumentText.disabled = true;
+        setNativeDocumentStatus('Reading and verifying the original Key…');
+        try {
+          const blob = await doors98AssetStore.get(DOORS98_ASSET_CONTRACT, file.asset);
+          if (blob.size !== file.sizeBytes || blob.size > MAX_TEXT_WORKSHOP_BYTES) {
+            throw new Error('Stored byte length does not match the Key Ring record or exceeds the editor limit.');
+          }
+          const text = await blob.text();
+          if (text.length > MAX_TEXT_WORKSHOP_BYTES) throw new Error('Decoded text exceeds the editor limit.');
+          textWorkshopSourceId = file.id;
+          nativeDocumentName.value = file.name;
+          nativeDocumentText.value = text;
+          textWorkshopDirty = false;
+          setNativeDocumentStatus('OPENED AND SHA-256 VERIFIED / Original Key is read-only.', 'good');
+        } catch (error) {
+          setNativeDocumentStatus('OPEN FAILED / ' + String(error).slice(0, 180) + ' / Original Key was not changed.', 'bad');
+        } finally {
+          nativeDocumentText.disabled = false;
+        }
+      };
+      const uniqueNativeDocumentName = (requested: string): string => {
+        let safe = requested.replace(/[\u0000-\u001f\u007f]/g, '')
+          .replace(/[\\/:*?"<>|]/g, '-').replace(/[. ]+$/g, '').trim().slice(0, 100) || 'UNTITLED.TXT';
+        if (!/\.[a-z0-9]{1,8}$/i.test(safe)) safe += '.TXT';
+        const used = new Set([...keyRingState.files, ...keyRingState.returned].map(item => item.name.toLocaleLowerCase()));
+        if (!used.has(safe.toLocaleLowerCase())) return safe;
+        const dot = safe.lastIndexOf('.');
+        const stem = dot > 0 ? safe.slice(0, dot) : safe;
+        const extension = dot > 0 ? safe.slice(dot) : '.TXT';
+        for (let index = 2; index < 10000; index += 1) {
+          const candidate = (stem.slice(0, Math.max(1, 94 - String(index).length)) + ' (' + index + ')' + extension).slice(0, 100);
+          if (!used.has(candidate.toLocaleLowerCase())) return candidate;
+        }
+        throw new Error('A unique Key filename could not be created.');
+      };
+      const saveNativeTextDocumentCopy = async () => {
+        if (nativeDocumentText.disabled) return false;
+        const body = nativeDocumentText.value;
+        const requestedName = nativeDocumentName.value || 'UNTITLED.TXT';
+        const fileName = uniqueNativeDocumentName(requestedName);
+        const file = new File([body], fileName, { type: 'text/plain;charset=utf-8', lastModified: Date.now() });
+        if (file.size > MAX_TEXT_WORKSHOP_BYTES) {
+          setNativeDocumentStatus('SAVE STOPPED / Plain-text documents are limited to 1 MiB. No Key was created.', 'bad');
+          return false;
+        }
+        const previousIds = new Set(keyRingState.files.map(item => item.id));
+        nativeDocumentName.value = fileName;
+        setNativeDocumentStatus('SAVING A NEW KEY / The source Key will not be overwritten.');
+        const imported = await importKeyFiles([file]);
+        if (!imported) {
+          setNativeDocumentStatus('SAVE FAILED / No new Key was confirmed. The original source remains unchanged.', 'bad');
+          return false;
+        }
+        const created = keyRingState.files.find(item => !previousIds.has(item.id));
+        if (!created) {
+          setNativeDocumentStatus('SAVE UNCONFIRMED / Reopen Key Ring and verify the new item. Existing Keys were not intentionally overwritten.', 'bad');
+          return false;
+        }
+        textWorkshopSourceId = created.id;
+        textWorkshopDirty = false;
+        renderNativeDocumentSources();
+        nativeDocumentSource.value = created.id;
+        setNativeDocumentStatus('SAVED AS NEW KEY / ' + created.name + ' / SHA-256 verified / Original source preserved.', 'good');
+        return true;
+      };
+      const onNativeDocumentInput = () => {
+        textWorkshopDirty = true;
+        setNativeDocumentStatus('UNSAVED CHANGES / Save as New Key to preserve the original source.');
+      };
+      const onNativeDocumentClick = async (event: Event) => {
+        const button = event.target instanceof Element
+          ? event.target.closest<HTMLButtonElement>('[data-native-document-action]')
+          : null;
+        if (!button || !nativeProgramPanel.contains(button)) return false;
+        if (button.dataset.nativeDocumentAction === 'new') newNativeTextDocument();
+        else if (button.dataset.nativeDocumentAction === 'open') await openNativeTextDocument();
+        else if (button.dataset.nativeDocumentAction === 'save-copy') await saveNativeTextDocumentCopy();
+        return true;
+      };
+
       const returnKey = async (id: string) => {
         const file = keyRingState.files.find(item => item.id === id);
         if (!file) return;
@@ -1051,6 +1177,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let timerPaused = false;
       let notesDirty = false;
       let notesLoading = false;
+      let textWorkshopDirty = false;
+      let textWorkshopSourceId: string | null = null;
       let stickyNoteDirty = false;
       let stickyNoteRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
       let addressBookRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
@@ -2255,6 +2383,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
 
       const closeNativeProgram = async () => {
         if (activeNativeProgram === 'notes') await saveNativeNotes();
+        if (activeNativeProgram === 'document-editor' && textWorkshopDirty) {
+          await saveNativeTextDocumentCopy();
+        }
         if (activeNativeProgram === 'sticky-notes') await saveNativeStickyNote();
         if (activeNativeProgram === 'address' && addressBookDirty && nativeAddressName.value.trim()) await saveNativeAddressContact();
         if (['universal-file-desk', 'image-viewer', 'audio-player'].includes(activeNativeProgram)) {
@@ -2326,7 +2457,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -2376,6 +2507,16 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (timerRunning) startTimerTicker();
         } else if (programId === 'notes') {
           await loadNativeNotes();
+        } else if (programId === 'document-editor') {
+          renderNativeDocumentSources();
+          if (!textWorkshopSourceId || !keyRingState.files.some(file => file.id === textWorkshopSourceId)) {
+            textWorkshopSourceId = null;
+            nativeDocumentName.value = 'UNTITLED.TXT';
+            nativeDocumentText.value = '';
+            textWorkshopDirty = false;
+          }
+          if (textWorkshopSourceId) nativeDocumentSource.value = textWorkshopSourceId;
+          setNativeDocumentStatus('TEXT WORKSHOP READY / Open a verified text Key or create a new document.');
         } else if (programId === 'sticky-notes') {
           await loadNativeStickyNote();
         } else if (programId === 'address') {
@@ -2517,7 +2658,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (onNativeCalculatorClick(event) || onNativeTimerClick(event) || onNativeCalendarClick(event)) return;
         if (await onNativeAddressClick(event)) return;
         if (await onNativeUfdClick(event)) return;
-        if (await onNativeNotesClick(event) || await onNativeStickyClick(event) || await onNativePaintClick(event) || onNativeUtilityClick(event)) return;
+        if (await onNativeNotesClick(event) || await onNativeStickyClick(event) || await onNativeDocumentClick(event) || await onNativePaintClick(event) || onNativeUtilityClick(event)) return;
         const tab = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-key-tab]') : null;
         if (tab && root.contains(tab)) {
           setKeyFolder(tab.dataset.doors98KeyTab === 'returned' ? 'returned' : 'active');
@@ -2598,6 +2739,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       nativePaintCanvas.addEventListener('pointerup', onNativePaintPointerUp);
       nativePaintCanvas.addEventListener('pointercancel', onNativePaintPointerCancel);
       nativeNotesText.addEventListener('input', onNativeNotesInput);
+      nativeDocumentText.addEventListener('input', onNativeDocumentInput);
       nativeStickyTitle.addEventListener('input', onNativeStickyInput);
       nativeStickyColor.addEventListener('change', onNativeStickyInput);
       nativeStickyText.addEventListener('input', onNativeStickyInput);
