@@ -26,6 +26,12 @@ assert.equal(DOORS98_MANIFEST.storage.owner, 'dead-interface');
 assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 
 assert.equal(doors98ProgramsData.programs.length, 186);
+const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
+const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
+assert.equal(nativeDoors98ProgramCount, 17);
+assert.equal(pendingDoors98ProgramCount, 169);
+assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
+  'Every original Doors98 program must be explicitly classified as native or migration-pending.');
 
 assert.equal(SANDBOX_MANIFEST.id, 'sandbox-os');
 assert.equal(SANDBOX_MANIFEST.parentId, DOORS98_MANIFEST.id);
@@ -312,7 +318,9 @@ assert.match(page, /data-native-calc-key/);
 assert.match(page, /data-native-timer-action/);
 assert.match(page, /data-native-notes-action="save"/);
 assert.match(page, /NOT YET MIGRATED/);
-assert.match(page, /other 169 programs remain clearly marked as pending/);
+assert.match(page, /const nativeProgramCount = doors98Programs\\.programs\\.filter\\(\\(program\\) => program\\.migrationStatus === 'native-2\\.1'\\)\\.length;/);
+assert.match(page, /const pendingProgramCount = doors98Programs\\.programs\\.length - nativeProgramCount;/);
+assert.match(page, /The other \\{pendingProgramCount\\} programs remain clearly marked as pending/);
 assert.match(page, /fabricated launch targets/);
 assert.match(doors98ModuleSource, /openNativeProgram/);
 assert.match(doors98ModuleSource, /pressCalculatorKey/);
