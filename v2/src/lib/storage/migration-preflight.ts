@@ -106,7 +106,7 @@ function canonicalJson(value: JsonValue): string {
   if (Array.isArray(value)) return '[' + value.map(item => canonicalJson(item)).join(',') + ']';
   const object = value as { [key: string]: JsonValue };
   return '{' + Object.keys(object).sort().map(key =>
-    JSON.stringify(key) + ':' + canonicalJson(object[key]),
+    JSON.stringify(key) + ':' + canonicalJson(object[key]!),
   ).join(',') + '}';
 }
 
