@@ -1057,7 +1057,7 @@ const newDestinationFaultStorage = Object.freeze({
   async getRecord(id) {
     newDestinationReadCount += 1;
     const record = await newDestinationBase.getRecord(id);
-    if (newDestinationReadCount === 2 && record) return { ...record, payload: { falseReadBack: true } };
+    if (newDestinationReadCount === 3 && record) return { ...record, payload: { falseReadBack: true } };
     return record;
   },
 });
@@ -1085,7 +1085,7 @@ const existingDestinationFaultStorage = Object.freeze({
   async getRecord(id) {
     existingDestinationReadCount += 1;
     const record = await existingDestinationBase.getRecord(id);
-    if (existingDestinationReadCount === 2 && record) return { ...record, payload: { falseReadBack: true } };
+    if (existingDestinationReadCount === 3 && record) return { ...record, payload: { falseReadBack: true } };
     return record;
   },
 });
