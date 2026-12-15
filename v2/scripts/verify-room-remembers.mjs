@@ -95,6 +95,19 @@ assert.deepEqual(
   { best: 9, runsStarted: 1, roundsCompleted: 1, mistakes: 2, runsFinished: 1 },
 );
 
+const experienceSource = await readFile(new URL('../src/experiences/room-remembers.ts', import.meta.url), 'utf8');
+const pageSource = await readFile(new URL('../src/pages/apps/room-remembers/index.astro', import.meta.url), 'utf8');
+assert.ok(experienceSource.includes('previewOwnerMigration') && experienceSource.includes('executeOwnerMigration'),
+  'The Room Remembers must use the owner-authorized migration transaction.');
+assert.ok(experienceSource.includes('saveMigrationSafetySnapshot'),
+  'The Room Remembers must persist and read back a same-owner migration safety record before import.');
+assert.ok(!experienceSource.includes('copied into the new local record'),
+  'The Room Remembers must not silently copy legacy data without owner approval.');
+assert.ok(experienceSource.includes('migrationPreview.destinationSnapshot'),
+  'The Room Remembers must preserve a valid profile created by another tab before presenting migration choices.');
+assert.ok(pageSource.includes('data-room-migration-import') && pageSource.includes('data-room-migration-fresh'),
+  'The Room Remembers must offer explicit import and start-fresh choices.');
+
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 assert.ok(packageJson.scripts['build:room-remembers']);
 assert.ok(packageJson.scripts['check:room-remembers']);

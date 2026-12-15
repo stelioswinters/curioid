@@ -16,14 +16,42 @@ try {
   assert.equal(response?.status(), 200, 'The Room Remembers route failed.');
   await page.waitForFunction(() =>
     document.querySelector('[data-experience-root]')?.dataset.curioidAppActive === 'true'
-    && document.querySelector('[data-room-storage-status]')?.textContent?.includes('copied into the new local record'),
+    && document.querySelector('[data-room-migration]')?.hidden === false,
   null, { timeout: 15000 });
 
   assert.equal(await page.title(), 'The Room Remembers | CURIOID');
   assert.equal((await page.locator('h1').first().textContent())?.trim(), 'The Room Remembers');
-  assert.equal(await page.locator('[data-room-best]').textContent(), '1');
+  assert.equal(await page.locator('[data-room-best]').textContent(), '0',
+    'The old best round must not be copied before the owner confirms the migration.');
+  assert.equal(await page.getByRole('button', { name: 'Start / restart' }).isEnabled(), false,
+    'The memory game must wait for an explicit import-or-fresh choice.');
+  const beforeChoice = await page.evaluate(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('records', 'readonly');
+    const rows = await new Promise((resolve, reject) => {
+      const query = transaction.objectStore('records').getAll();
+      query.onsuccess = () => resolve(query.result || []);
+      query.onerror = () => reject(query.error);
+    });
+    db.close();
+    return rows.filter(row => row.ownerAppId === 'room-remembers' && row.namespace === 'room-remembers/workspace');
+  });
+  assert.equal(beforeChoice.length, 0,
+    'Opening the migration choice must not write either a profile or a backup.');
+  await page.getByRole('button', { name: 'Import previous best' }).click();
+  await page.waitForFunction(() =>
+    document.querySelector('[data-room-migration]')?.hidden === true
+    && document.querySelector('[data-room-storage-status]')?.textContent?.includes('Previous best imported and verified'),
+  null, { timeout: 15000 });
+  assert.equal(await page.locator('[data-room-best]').textContent(), '1',
+    'The live game score must be updated after importing the legacy best round.');
+  assert.equal(await page.getByRole('button', { name: 'Start / restart' }).isEnabled(), true);
   assert.equal(await page.evaluate(() => localStorage.getItem('curioid-room-remembers-best')), '1',
-    'The original legacy best key must remain unchanged after read-only migration.');
+    'The original legacy best key must remain byte-identical after explicit migration.');
 
   await page.evaluate(() => {
     const grid = document.querySelector('[data-room-grid]');
@@ -80,10 +108,34 @@ try {
     return true;
   }, null, { timeout: 15000 });
 
-  const saved = await page.evaluate(() => window.__roomRemembersSavedRecord);
-  assert.equal(saved.ownerAppId, 'room-remembers');
-  assert.equal(saved.namespace, 'room-remembers/workspace');
-  assert.equal(saved.payload.best, 2);
+  const savedAndSafety = await page.evaluate(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('records', 'readonly');
+    const rows = await new Promise((resolve, reject) => {
+      const query = transaction.objectStore('records').getAll();
+      query.onsuccess = () => resolve(query.result || []);
+      query.onerror = () => reject(query.error);
+    });
+    db.close();
+    return {
+      profile: rows.find(row => row.ownerAppId === 'room-remembers' && row.namespace === 'room-remembers/workspace' && row.id === 'profile') || null,
+      safety: rows.find(row => row.ownerAppId === 'room-remembers' && row.namespace === 'room-remembers/workspace' && row.id.startsWith('migration-safety-')) || null,
+    };
+  });
+  assert.equal(savedAndSafety.profile.ownerAppId, 'room-remembers');
+  assert.equal(savedAndSafety.profile.namespace, 'room-remembers/workspace');
+  assert.equal(savedAndSafety.profile.payload.best, 2);
+  assert.ok(savedAndSafety.safety, 'An owner-scoped durable migration safety record must exist.');
+  assert.equal(savedAndSafety.safety.payload.format, 'curioid-owner-migration-safety');
+  assert.equal(savedAndSafety.safety.payload.ownerAppId, 'room-remembers');
+  assert.equal(savedAndSafety.safety.payload.destinationRecordId, 'profile');
+  assert.equal(savedAndSafety.safety.payload.previousDestinationRecord, null);
+  assert.equal(savedAndSafety.safety.payload.sourceSnapshot.key, 'curioid-room-remembers-best');
+  assert.equal(savedAndSafety.safety.payload.sourceSnapshot.rawValue, '1');
   assert.equal(await page.evaluate(() => localStorage.getItem('curioid-room-remembers-best')), '1');
 
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -105,6 +157,67 @@ try {
   assert.deepEqual(errors, [], 'The Room Remembers browser errors: ' + errors.join('\n'));
 
   await context.close();
+
+  context = await browser.newContext({ viewport: { width: 1365, height: 900 }, serviceWorkers: 'block' });
+  const freshPage = await context.newPage();
+  freshPage.on('pageerror', error => errors.push('fresh-profile: ' + error.message));
+  await freshPage.addInitScript(() => localStorage.setItem('curioid-room-remembers-best', '2'));
+  await freshPage.goto('http://127.0.0.1:4321/curioid/apps/room-remembers/', { waitUntil: 'domcontentloaded' });
+  await freshPage.waitForFunction(() => document.querySelector('[data-room-migration]')?.hidden === false);
+  await freshPage.getByRole('button', { name: 'Start fresh' }).click();
+  await freshPage.waitForFunction(() => document.querySelector('[data-room-storage-status]')?.textContent?.includes('fresh local Room Remembers profile'));
+  assert.equal(await freshPage.locator('[data-room-best]').textContent(), '0');
+  assert.equal(await freshPage.evaluate(() => localStorage.getItem('curioid-room-remembers-best')), '2',
+    'Choosing a fresh profile must preserve the previous legacy best score.');
+  const freshRecords = await freshPage.evaluate(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('records', 'readonly');
+    const rows = await new Promise((resolve, reject) => {
+      const query = transaction.objectStore('records').getAll();
+      query.onsuccess = () => resolve(query.result || []);
+      query.onerror = () => reject(query.error);
+    });
+    db.close();
+    return rows.filter(row => row.ownerAppId === 'room-remembers' && row.namespace === 'room-remembers/workspace');
+  });
+  assert.equal(freshRecords.find(row => row.id === 'profile')?.payload.best, 0);
+  assert.equal(freshRecords.some(row => row.id.startsWith('migration-safety-')), false,
+    'Start fresh must not persist a legacy-import safety record.');
+  await context.close();
+
+  context = await browser.newContext({ viewport: { width: 1365, height: 900 }, serviceWorkers: 'block' });
+  const stalePage = await context.newPage();
+  stalePage.on('pageerror', error => errors.push('stale-migration: ' + error.message));
+  await stalePage.addInitScript(() => localStorage.setItem('curioid-room-remembers-best', '1'));
+  await stalePage.goto('http://127.0.0.1:4321/curioid/apps/room-remembers/', { waitUntil: 'domcontentloaded' });
+  await stalePage.waitForFunction(() => document.querySelector('[data-room-migration]')?.hidden === false);
+  await stalePage.evaluate(() => localStorage.setItem('curioid-room-remembers-best', '3'));
+  await stalePage.getByRole('button', { name: 'Import previous best' }).click();
+  await stalePage.waitForFunction(() => document.querySelector('[data-room-storage-status]')?.textContent?.includes('changed after review'));
+  assert.equal(await stalePage.evaluate(() => localStorage.getItem('curioid-room-remembers-best')), '3');
+  const staleRecords = await stalePage.evaluate(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('records', 'readonly');
+    const rows = await new Promise((resolve, reject) => {
+      const query = transaction.objectStore('records').getAll();
+      query.onsuccess = () => resolve(query.result || []);
+      query.onerror = () => reject(query.error);
+    });
+    db.close();
+    return rows.filter(row => row.ownerAppId === 'room-remembers' && row.namespace === 'room-remembers/workspace');
+  });
+  assert.equal(staleRecords.length, 0,
+    'A legacy source changed after preview must be rejected before backup or destination writes.');
+  await context.close();
+
   context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
@@ -123,7 +236,7 @@ try {
     'The Room Remembers must remain within the phone viewport after touch interaction.');
   await context.close();
   assert.deepEqual(errors, [], 'Mobile browser errors: ' + errors.join('\n'));
-  console.log('The Room Remembers Chromium acceptance passed: legacy best remains unchanged, owner-scoped migration, sequence growth, replay after one mistake, IndexedDB persistence, responsive phone layout, touch input and zero browser errors.');
+  console.log('The Room Remembers Chromium acceptance passed: explicit legacy import, pre-write owner-scoped backup, source preservation, fresh-profile choice, stale-source refusal, live score read-back, sequence growth, replay after one mistake, responsive phone layout, touch input and zero browser errors.');
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

@@ -19,6 +19,17 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
 
     <p class="room-storage-status" data-room-storage-status role="status" aria-live="polite">Preparing your local record...</p>
 
+    <section class="room-migration" data-room-migration hidden aria-labelledby="room-migration-title" aria-live="polite">
+      <div>
+        <h2 id="room-migration-title">Previous score found</h2>
+        <p data-room-migration-message></p>
+      </div>
+      <div class="room-migration-actions">
+        <button type="button" class="room-migration-import" data-room-migration-import>Import previous best</button>
+        <button type="button" data-room-migration-fresh>Start fresh</button>
+      </div>
+    </section>
+
     <section class="room-recovery" data-room-recovery hidden aria-live="polite">
       <div>
         <h2>Profile recovery</h2>
@@ -110,6 +121,14 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .room-storage-status { margin: 0; color: #a7a4b0; font: 10px/1.5 ui-monospace, monospace; }
     .room-storage-status[data-tone="good"] { color: #a9d99d; }
     .room-storage-status[data-tone="bad"] { color: #ffabae; }
+    .room-migration { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; border: 1px solid rgba(197, 182, 255, .42); border-radius: 10px; background: rgba(197, 182, 255, .055); }
+    .room-migration[hidden] { display: none; }
+    .room-migration h2 { margin: 0 0 5px; color: #c5b6ff; font-size: 14px; }
+    .room-migration p { margin: 0; max-width: 760px; color: #bbb5c9; font-size: 11px; line-height: 1.6; }
+    .room-migration-actions { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
+    .room-migration-actions button { min-height: 38px; padding: 0 12px; border: 1px solid #625879; border-radius: 7px; background: #211e2c; color: #eee9ff; font: 750 10px system-ui, sans-serif; cursor: pointer; }
+    .room-migration-actions .room-migration-import { border-color: #c5b6ff; background: #c5b6ff; color: #15121e; }
+    .room-migration-actions button:disabled { opacity: .55; cursor: wait; }
     .room-recovery { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid rgba(220, 110, 125, .5); border-radius: 10px; background: rgba(220, 110, 125, .08); }
     .room-recovery[hidden] { display: none; }
     .room-recovery h2 { margin: 0 0 4px; color: #e6a1ad; font-size: 14px; }
@@ -127,7 +146,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .room-tile span { position: relative; z-index: 1; font: 800 13px ui-monospace, monospace; }
     .room-tile i { position: absolute; inset: 9px; border: 1px solid rgba(255,255,255,.035); border-radius: 5px; pointer-events: none; }
     .room-tile:hover { border-color: #9c8aca; background: #373149; color: #ece7ff; }
-    .room-tile:focus-visible { outline: 3px solid #f4efff; outline-offset: 3px; z-index: 2; }
+    .room-tile:focus-visible , .room-migration-actions button:focus-visible { outline: 3px solid #f4efff; outline-offset: 3px; z-index: 2; }
     .room-tile.is-lit { transform: translateY(-2px); border-color: #c4b2ff; background: linear-gradient(145deg, #7968a8, #493c70); color: #fff; box-shadow: 0 0 24px rgba(165, 140, 255, .46), inset 0 0 18px rgba(255,255,255,.14); }
     .room-tile.is-lit i { border-color: rgba(255,255,255,.35); }
     .room-tile.is-pressed { transform: scale(.96); border-color: #e3d8ff; }
@@ -165,7 +184,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       .room-tile i { inset: 6px; }
       .room-building-head { font-size: 7px; }
       .room-stage-meta { align-items: flex-start; font-size: 8px; }
-      .room-recovery { align-items: flex-start; flex-direction: column; }
+      .room-recovery, .room-migration { align-items: flex-start; flex-direction: column; }
       .room-footer { font-size: 8px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
