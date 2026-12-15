@@ -379,6 +379,22 @@ try {
 
   // Native Doors98 programs must launch, work and retain their
   // state without leaving the single Doors98 desktop host.
+  await page.locator('[data-doors98-program][data-program-id="sticky-notes"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="sticky-notes"]')?.hidden === false);
+  await page.locator('[data-native-sticky-title]').fill('Release checklist');
+  await page.locator('[data-native-sticky-color]').selectOption('blue');
+  await page.locator('[data-native-sticky-text]').fill('Verify the candidate build.\nKeep main untouched.');
+  await page.locator('[data-native-sticky-action="save"]').click();
+  await page.waitForFunction(() => /SAVED AND VERIFIED/.test(document.querySelector('[data-native-sticky-status]')?.textContent || ''));
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program][data-program-id="sticky-notes"] [data-doors98-action="program"]').click();
+  assert.equal(await page.locator('[data-native-sticky-title]').inputValue(), 'Release checklist');
+  assert.equal(await page.locator('[data-native-sticky-color]').inputValue(), 'blue');
+  assert.equal(await page.locator('[data-native-sticky-text]').inputValue(), 'Verify the candidate build.\nKeep main untouched.');
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+
   await page.locator('[data-doors98-program][data-program-id="calculator"] [data-doors98-action="program"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-native-panel]')?.hidden === false);
   await page.locator('[data-native-calc-key="7"]').click();
