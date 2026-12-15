@@ -233,14 +233,14 @@ const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
 for (const program of doors98ProgramsData.programs) {
   assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
   assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
-  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager']);
+  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor']);
   if (nativeProgramIds.has(program.id)) {
     assert.equal(program.migrationStatus, 'native-2.1', `${program.id} must have an implemented native 2.1 launch path.`);
   } else {
     assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
   }
 }
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 16);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 17);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'virtual-pc')?.room, 'service');
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'downloads-room')?.room, 'records');
 assert.equal(doors98ProgramsData.source.commit, '4fb229efa31144272f51c03135b5de3475507421');
@@ -266,6 +266,11 @@ assert.match(page, /data-native-program-view="world-clock"/);
 assert.match(page, /data-native-program-view="calendar"/);
 assert.match(page, /data-native-program-view="timer-desk"/);
 assert.match(page, /data-native-program-view="notes"/);
+assert.match(page, /data-native-program-view="system-monitor"/);
+assert.match(page, /Browser security does not expose CPU utilization, physical RAM/);
+assert.match(doors98ModuleSource, /const startSystemMonitor = \(\) =>/);
+assert.match(doors98ModuleSource, /navigator\.onLine/);
+assert.match(doors98ModuleSource, /monitorInterval = window\.setInterval/);
 assert.match(page, /data-native-program-view="virtual-pc"/);
 assert.match(page, /data-v86-engine/);
 assert.match(page, /data-v86-wasm/);
@@ -325,7 +330,7 @@ assert.match(doors98ModuleSource, /native-notes/);
 assert.match(doors98ModuleSource, /startTimerTicker/);
 assert.match(doors98ModuleSource, /Date\.now\(\) \+ timerRemaining \* 1000/);
 assert.doesNotMatch(doors98ModuleSource, /\beval\s*\(/, 'Native calculator must not evaluate user input as code.');
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 16);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 17);
 assert.match(registry, /parent\.v2Path/);
 console.log('Doors98/Sandbox 2.0 contracts passed:');
 console.log('- one desktop host, one explicitly parented Sandbox child');
