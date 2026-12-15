@@ -96,10 +96,113 @@ try {
       },
       async removeFile(name) { return name.length > 0; },
     }});
+    window.__legacyMigrationEnabled = false;
+    const legacyRecords = new Map([
+      ['legacy-active-001', {
+        id: 'key-legacy-active-001', name: 'legacy-active.txt', folder: 'Documents',
+        mime: 'text/plain', blob: new Blob(['legacy active C drive bytes'], { type: 'text/plain' }),
+        size: 27, userCreated: true, source: 'Downloads/Doors98', _state: 'active',
+      }],
+      ['legacy-returned-001', {
+        id: 'key-legacy-returned-001', name: 'legacy-returned.txt', folder: 'Desktop',
+        mime: 'text/plain', blob: new Blob(['legacy returned C drive bytes'], { type: 'text/plain' }),
+        size: 29, userCreated: true, source: 'Browser Vault/Doors98', _state: 'returned',
+        deletedAt: '2026-12-01T12:00:00.000Z',
+      }],
+      ['starter-default-001', {
+        id: 'starter-default-001', name: 'system-default.txt', folder: 'System',
+        mime: 'text/plain', blob: new Blob(['system default'], { type: 'text/plain' }),
+        size: 14, userCreated: false, _state: 'active',
+      }],
+    ]);
+    window.__legacyMigrationRecords = legacyRecords;
+    const makeRequest = () => ({ result: undefined, error: null, onsuccess: null, onerror: null });
+    const legacyDatabase = {
+      name: 'Doors98_C_Memory',
+      version: 2,
+      objectStoreNames: { contains: name => name === 'items' || name === 'restoreJournal' },
+      close() {},
+      transaction(storeName, mode) {
+        if (mode !== 'readonly') throw new Error('Legacy C: transactions must stay read-only.');
+        let completionScheduled = false;
+        const transaction = {
+          error: null,
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          objectStore(name) {
+            if (name !== 'items' && name !== 'restoreJournal') throw new Error('Unapproved legacy store.');
+            return {
+              get(key) {
+                const request = makeRequest();
+                queueMicrotask(() => {
+                  request.result = name === 'items' ? legacyRecords.get(String(key)) : undefined;
+                  request.onsuccess?.({ target: request });
+                  if (!completionScheduled) {
+                    completionScheduled = true;
+                    setTimeout(() => transaction.oncomplete?.({ target: transaction }), 0);
+                  }
+                });
+                return request;
+              },
+              openKeyCursor() {
+                const request = makeRequest();
+                const keys = name === 'items' ? Array.from(legacyRecords.keys()) : [];
+                let index = 0;
+                const emit = () => {
+                  const key = keys[index];
+                  request.result = key === undefined ? null : {
+                    primaryKey: key,
+                    continue() { index += 1; setTimeout(emit, 0); },
+                  };
+                  request.onsuccess?.({ target: request });
+                  if (key === undefined && !completionScheduled) {
+                    completionScheduled = true;
+                    setTimeout(() => transaction.oncomplete?.({ target: transaction }), 0);
+                  }
+                };
+                setTimeout(emit, 0);
+                return request;
+              },
+            };
+          },
+        };
+        return transaction;
+      },
+    };
+    const nativeIndexedDB = window.indexedDB;
+    const guardedIndexedDB = new Proxy(nativeIndexedDB, {
+      get(target, property) {
+        if (property === 'databases') {
+          return async () => {
+            const databases = await Reflect.apply(target.databases, target, []);
+            return window.__legacyMigrationEnabled
+              ? [...databases.filter(item => item.name !== 'Doors98_C_Memory'), { name: 'Doors98_C_Memory', version: 2 }]
+              : databases.filter(item => item.name !== 'Doors98_C_Memory');
+          };
+        }
+        if (property === 'open') {
+          return (name, ...args) => {
+            if (name === 'Doors98_C_Memory' && window.__legacyMigrationEnabled) {
+              const request = makeRequest();
+              setTimeout(() => {
+                request.result = legacyDatabase;
+                request.onsuccess?.({ target: request });
+              }, 0);
+              return request;
+            }
+            return Reflect.apply(target.open, target, [name, ...args]);
+          };
+        }
+        return Reflect.get(target, property, target);
+      },
+    });
+    Object.defineProperty(window, 'indexedDB', { configurable: true, value: guardedIndexedDB });
   });
   const page = await context.newPage();
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('dialog', dialog => dialog.accept());
 
   const response = await page.goto(baseUrl + 'apps/doors98/?workspace=sandbox-os', { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200, 'Doors98 2.0 route did not return HTTP 200.');
