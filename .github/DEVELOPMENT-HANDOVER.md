@@ -1578,3 +1578,8 @@ This batch implements the next handover priority without turning on automatic vi
 2. Design a per-app, explicitly authorized migration preview that captures exact source snapshots, uses bounded versioned transforms, detects non-portable handles and writes only to the owner's destination namespace.
 3. Add exact destination record/asset read-back and source-preservation/rollback fixtures before any production pilot. Keep automatic migration disabled.
 4. Keep human, device, accessibility, independent security, populated restore/rollback, production-baseline, authorization and deployment gates open until separately accepted.
+
+
+### CI corrective iteration — batch 3 array paths
+
+The first exact-head push/PR runs (#49451563376 and #49451568414) reached `check:storage` and failed one expected-path assertion: array index paths used quoted property notation. The scanner now emits numeric array indices without quotes and keeps quoted notation for ordinary object keys. The previous run stopped before build/browser suites; no visitor storage was touched. Require both exact-head workflows to pass after this fix.

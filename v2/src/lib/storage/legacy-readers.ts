@@ -696,9 +696,11 @@ export function inspectLegacyValuePortability(
         if (descriptor.get || descriptor.set) { truncated = true; continue; }
         const childPath = typeof key === 'symbol'
           ? path + `[${String(key)}]`
-          : /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)
-            ? path + '.' + key
-            : path + '[' + JSON.stringify(key) + ']';
+          : Array.isArray(value) && /^(0|[1-9][0-9]*)$/.test(key)
+            ? path + '[' + key + ']'
+            : /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)
+              ? path + '.' + key
+              : path + '[' + JSON.stringify(key) + ']';
         visit(descriptor.value, childPath, depth + 1);
         if (truncated) break;
       }

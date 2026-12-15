@@ -844,3 +844,8 @@ The first exact-head push run (#49435132681) stopped in the storage source-contr
 **Verification:** Pending exact-head push and pull-request workflows. This batch is not complete until source contracts, type-check/build, browser OPFS tests and full responsive app matrix pass on the same head.
 
 **Next priority:** Continue any remaining app/extension storage owner audit; then wire the portability inspector into an explicit, owner-authorized per-app transform preflight and add source-preservation/destination-read-back fixtures. Never auto-copy browser capabilities or delete source data.
+
+
+### CI corrective iteration — binary inspection batch 3
+
+The first exact-head storage test run caught array-path formatting in the new portability inspector: numeric array indices were emitted as quoted property names. The scanner now emits canonical numeric array paths (`$[0]`) while retaining quoted notation for numeric-looking object properties. This was a test-only reporting defect; no source storage or browser data was read or changed. Exact-head push and PR checks are being rerun after the correction.
