@@ -136,9 +136,11 @@ const programRooms = doors98Programs.rooms;
           <div class="d98-key-backup-actions">
             <button type="button" data-key-backup-export>EXPORT PORTABLE BACKUP</button>
             <button type="button" data-key-backup-import>RESTORE FROM BACKUP</button>
+            <button type="button" data-key-assets-collect data-doors98-action="collect-assets">RECLAIM UNUSED ASSETS</button>
             <input type="file" data-key-backup-file accept=".json,application/json" hidden aria-label="Choose a CURIOID Key Ring backup" />
           </div>
           <p data-key-backup-status role="status" aria-live="polite">Portable backups include Key Ring metadata and SHA-256 verified binary files.</p>
+          <p data-key-assets-collect-status role="status" aria-live="polite">Unused asset cleanup checks every Doors98 storage record and is disabled without cross-tab locking.</p>
         </section>
         <section class="d98-legacy-migration" data-doors98-legacy-migration aria-label="Read-only legacy C drive migration">
           <div class="d98-legacy-heading">
