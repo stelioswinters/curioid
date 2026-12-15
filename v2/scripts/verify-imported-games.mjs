@@ -77,6 +77,7 @@ assert.ok(untilHtml.includes('RECOVERY_KEY = STORAGE_KEY + "_recovery"'));
 assert.ok(untilHtml.includes('const verified = localStorage.getItem(RECOVERY_KEY) === rawText;'));
 assert.ok(untilHtml.includes('localStorage.removeItem(RECOVERY_KEY);'));
 assert.ok(untilHtml.includes('persistentSaveBlocked = !primaryCleared || !recoveryCleared;'));
+assert.ok(untilHtml.includes('persistentSaveBlocked = true;\n        persistentRecoveryNotice = true;'));
 assert.ok(untilHtml.includes('document.getElementById("logFeed").replaceChildren();'));
 assert.ok(untilHtml.includes('box.replaceChildren()'));
 assert.ok(!untilHtml.includes('box.innerHTML = persistent.persistedClues'));

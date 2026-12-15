@@ -660,7 +660,10 @@
       if (persistentSaveBlocked) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(persistent));
-      } catch {}
+      } catch {
+        persistentSaveBlocked = true;
+        persistentRecoveryNotice = true;
+      }
     }
 
     function createShift(loopNum) {
