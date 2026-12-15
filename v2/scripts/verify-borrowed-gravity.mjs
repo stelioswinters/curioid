@@ -89,6 +89,10 @@ assert.ok(!experienceSource.includes('copied into the new local record'),
   'Borrowed Gravity must not silently copy legacy data without owner approval.');
 assert.ok(pageSource.includes('data-borrowed-migration-import') && pageSource.includes('data-borrowed-migration-fresh'),
   'Borrowed Gravity must offer explicit import and start-fresh choices.');
+assert.ok(experienceSource.includes('migrationPreview.destinationSnapshot'),
+  'Borrowed Gravity must preserve a valid profile created by another tab before presenting migration choices.');
+assert.ok(experienceSource.includes('destination changed after preview'),
+  'Borrowed Gravity must fail closed when the destination changes after its migration preview.');
 
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 assert.ok(packageJson.scripts['build:borrowed-gravity']);

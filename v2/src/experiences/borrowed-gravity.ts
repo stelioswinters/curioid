@@ -594,10 +594,10 @@ export function createBorrowedGravityModule(storage: AppStorage): ExperienceModu
           );
         } catch (error) {
           const message = error instanceof Error ? error.message : 'Unknown migration error.';
-          const staleSource = /source changed after preview|source changed during migration verification/i.test(message);
-          if (staleSource) {
+          const stalePreview = /source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
+          if (stalePreview) {
             migrationImportButton.disabled = true;
-            setStorageStatus('The old score changed after review. Reload this page to review the current value; no legacy key was changed.', 'bad');
+            setStorageStatus('The old score or new profile changed after review. Reload this page to review the current data; nothing was overwritten.', 'bad');
           } else {
             migrationImportButton.disabled = false;
             migrationFreshButton.disabled = false;
@@ -654,11 +654,28 @@ export function createBorrowedGravityModule(storage: AppStorage): ExperienceModu
             migrationPlan = createBorrowedGravityMigrationPlan(storage);
             const sourceSnapshot = legacyBestSnapshot(legacy.rawValue);
             migrationPreview = await previewOwnerMigration(migrationPlan, sourceSnapshot);
-            migrationPending = true;
-            startButton.disabled = true;
-            migrationMessage.textContent = `A previous best of ${legacy.best} fragments was found. Choose whether to import it into this workspace or start fresh. The original score will not be changed, and an owner-scoped rollback copy will be saved before import.`;
-            migrationPanel.hidden = false;
-            setStorageStatus('Previous best found. Review the import choice before starting a new run.', 'notice');
+            if (migrationPreview.destinationSnapshot) {
+              const concurrentProfile = validateBorrowedGravityWorkspace(migrationPreview.destinationSnapshot.payload);
+              if (concurrentProfile) {
+                record = migrationPreview.destinationSnapshot;
+                payload = concurrentProfile;
+                savedRevision = revision;
+                migrationPlan = null;
+                migrationPreview = null;
+                setStorageStatus('A profile created in another tab was preserved and loaded. The previous score remains untouched.', 'good');
+              } else {
+                setReadOnly(
+                  'Another tab created a Borrowed Gravity profile while this page was opening. It was not overwritten. Export a recovery copy before replacing anything.',
+                  JSON.stringify(migrationPreview.destinationSnapshot.payload),
+                );
+              }
+            } else {
+              migrationPending = true;
+              startButton.disabled = true;
+              migrationMessage.textContent = `A previous best of ${legacy.best} fragments was found. Choose whether to import it into this workspace or start fresh. The original score will not be changed, and an owner-scoped rollback copy will be saved before import.`;
+              migrationPanel.hidden = false;
+              setStorageStatus('Previous best found. Review the import choice before starting a new run.', 'notice');
+            }
           } else {
             payload = createDefaultBorrowedGravityWorkspace();
             const created = await storage.compareAndPut(RECORD_ID, null, asJson(payload));
