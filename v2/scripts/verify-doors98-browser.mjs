@@ -240,7 +240,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-doors98-room-view]')?.hidden === false);
   await page.locator('[data-doors98-action="room-home"]').first().click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-room-view]')?.hidden === true);
-  await page.locator('[data-doors98-action="keyring"]').click();
+  await page.locator('.d98-shortcut[data-doors98-action="keyring"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-keyring-panel]')?.hidden === false);
   await page.locator('[data-doors98-key-import]').setInputFiles({
     name: 'doors98-key-ring-test.txt',
@@ -286,7 +286,7 @@ try {
   await page.locator('[data-doors98-action="room-home"]').first().click();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('[data-doors98-status]')?.textContent?.includes('DESKTOP READY'));
-  await page.locator('[data-doors98-action="keyring"]').click();
+  await page.locator('.d98-shortcut[data-doors98-action="keyring"]').click();
   await page.waitForFunction(() => document.querySelector('[data-doors98-key-active-list]')?.textContent?.includes('doors98-key-ring-test.txt'));
   await page.locator('[data-doors98-action="room-home"]').first().click();
   await page.locator('[data-doors98-action="start"]').click();
