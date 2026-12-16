@@ -432,7 +432,7 @@ assert.ok(snakeFood !== null && ![0, 1, 2].includes(snakeFood));
 assert.match(doors98ModuleSource, /parseNativeTaskBoard/);
 const snakeSource = await readFile(resolve('src/experiences/doors98-snake.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98SnakeGame/);
-assert.match(doors98ModuleSource, /nativeProgramViews.length !== 38/);
+assert.match(doors98ModuleSource, /nativeProgramViews.length !== 45/);
 const classicsSource = await readFile(resolve('src/experiences/doors98-arcade-classics.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98LightsOutGame/);
 assert.match(doors98ModuleSource, /createDoors98TicTacToeGame/);
