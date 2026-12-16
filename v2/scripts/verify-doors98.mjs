@@ -16,6 +16,7 @@ import { DOORS98_MEMORY_MATCH_RECORD_ID, DOORS98_WINDOW_PAIRS_RECORD_ID } from '
 import { DOORS98_ARCADE_CLASSICS_BATCH_IDS, getDoors98MineNeighbors, generateDoors98MineBoard, revealDoors98MineArea, createDoors98SlidingPuzzle, getDoors98SlidingNeighbors, moveDoors98SlidingPuzzle, isDoors98SlidingPuzzleSolved, generateDoors98Maze, hasDoors98MazePath, createDoors98PyramidDeck, getDoors98PyramidFreeIndices, canDoors98PyramidPair } from '../src/experiences/doors98-arcade-classics-batch.ts';
 import { DOORS98_ARCADE_NEXT_BATCH_IDS, collidesDoors98Tetris, rotateDoors98TetrisShape, findDoors98MatchThreeRuns, swapDoors98MatchThreeTiles, getDoors98BubbleGroup, compactDoors98BubbleColumns, wrapDoors98ArcadePosition, getDoors98InvaderHitIndex, getDoors98DoodleLandingIndex, advanceDoors98FlappyBird } from '../src/experiences/doors98-arcade-next-batch.ts';
 import { DOORS98_TOOLS_BATCH_IDS, encodeDoors98Base64, decodeDoors98Base64, inspectDoors98Url, analyzeDoors98Text, differenceDoors98Dates, offsetDoors98Date, encodeDoors98HtmlEntities, decodeDoors98HtmlEntities, createDoors98AsciiArt, generateDoors98Password, createDoors98Palette, calculateDoors98Contrast, parseDoors98Csv, cleanDoors98Csv } from '../src/experiences/doors98-tools-batch.ts';
+import { DOORS98_FILE_UTILITY_IDS, inspectDoors98ImageMetadata, parseDoors98AnalysisCsv, analyzeDoors98Csv, convertDoors98FileText, calculateDoors98ScientificExpression, simulateDoors98ColourVision, readDoors98InternalClipboard, writeDoors98InternalClipboard } from '../src/experiences/doors98-file-utility-batch.ts';
 import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
 import { FIELD_NOTES_MANIFEST } from '../src/experiences/field-notes.ts';
 import doors98ProgramsData from '../src/data/doors98-programs.json' with { type: 'json' };
@@ -37,8 +38,8 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 63);
-assert.equal(pendingDoors98ProgramCount, 123);
+assert.equal(nativeDoors98ProgramCount, 73);
+assert.equal(pendingDoors98ProgramCount, 113);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
 
@@ -194,6 +195,30 @@ const sandbox = workspaces.find(item => item.id === 'sandbox-os');
 assert.equal(doors.v2Path, 'apps/doors98/');
 assert.equal(sandbox.parentId, 'dead-interface');
 assert.equal(sandbox.presentation, 'hosted');
+
+const fileUtilitiesSource = await readFile(resolve('src/experiences/doors98-file-utility-batch.ts'), 'utf8');
+assert.match(doors98ModuleSource, /createDoors98FileUtilityBatch/);
+assert.match(doors98ModuleSource, /fileUtilityBatch\.has\(programId\)/);
+assert.match(doors98ModuleSource, /await fileUtilityBatch\.open\(programId\)/);
+assert.match(doors98ModuleSource, /await fileUtilityBatch\.close\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /fileUtilityBatch\.pause\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /fileUtilityBatch\.resume\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /await fileUtilityBatch\.save\(\)/);
+assert.match(doors98ModuleSource, /await fileUtilityBatch\.dispose\(\)/);
+assert.match(doors98ModuleSource, /nativeProgramViews\.length !== 65/);
+for (const id of DOORS98_FILE_UTILITY_IDS) assert.match(page, new RegExp('data-native-program-view="' + id + '"'));
+assert.match(fileUtilitiesSource, /createImageBitmap/);
+assert.match(fileUtilitiesSource, /canvas\.toBlob/);
+assert.match(fileUtilitiesSource, /crypto\.subtle\.digest/);
+assert.match(fileUtilitiesSource, /compareAndPut\(DOORS98_INTERNAL_CLIPBOARD_ID/);
+assert.match(fileUtilitiesSource, /original record was left untouched/);
+assert.match(fileUtilitiesSource, /512 \* 1024 \* 1024/);
+assert.match(fileUtilitiesSource, /150_000/);
+assert.doesNotMatch(fileUtilitiesSource, /\blocalStorage\b|\bfetch\s*\(|XMLHttpRequest|\beval\s*\(/);
+assert.match(page, /data-imgmeta-file/);
+assert.match(page, /data-clipbridge-text/);
+assert.match(page, /not the computer's operating-system clipboard/);
+assert.match(page, /@media\(max-width:620px\)/);
 assert.match(registry, /parent\.v2Path/);
 assert.match(registry, /workspace=\$\{encodeURIComponent\(experience\.id\)\}/);
 
@@ -353,14 +378,14 @@ const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
 for (const program of doors98ProgramsData.programs) {
   assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
   assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
-  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match', 'lights-out', 'tic-tac-toe', 'room-code', 'simon-sequence', 'reaction-test', 'whack-a-mole', 'connect-four', 'word-guess', 'math-rush', 'window-pairs', 'room-sweep', 'pong', 'breakout', 'minefield', 'sliding-puzzle', 'maze-runner', 'pyramid-solitaire', 'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop', 'base64-lab', 'url-toolkit', 'text-analyzer', 'date-calculator', 'html-entity-tool', 'ascii-studio', 'password-generator', 'colour-palette', 'contrast-checker', 'csv-cleaner']);
+  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match', 'lights-out', 'tic-tac-toe', 'room-code', 'simon-sequence', 'reaction-test', 'whack-a-mole', 'connect-four', 'word-guess', 'math-rush', 'window-pairs', 'room-sweep', 'pong', 'breakout', 'minefield', 'sliding-puzzle', 'maze-runner', 'pyramid-solitaire', 'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop', 'base64-lab', 'url-toolkit', 'text-analyzer', 'date-calculator', 'html-entity-tool', 'ascii-studio', 'password-generator', 'colour-palette', 'contrast-checker', 'csv-cleaner', 'image-metadata', 'file-splitter', 'csv-analyzer', 'image-compressor', 'file-converter', 'scientific-calculator', 'colour-vision-lab', 'backup-verifier', 'clipboard-bridge', 'keyboard-map']);
   if (nativeProgramIds.has(program.id)) {
     assert.equal(program.migrationStatus, 'native-2.1', `${program.id} must have an implemented native 2.1 launch path.`);
   } else {
     assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
   }
 }
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 63);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 73);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'document-editor')?.migrationStatus, 'native-2.1');
 assert.match(doors98ModuleSource, /openNativeTextDocument/);
 assert.match(doors98ModuleSource, /saveNativeTextDocumentCopy/);
@@ -482,7 +507,7 @@ assert.ok(snakeFood !== null && ![0, 1, 2].includes(snakeFood));
 assert.match(doors98ModuleSource, /parseNativeTaskBoard/);
 const snakeSource = await readFile(resolve('src/experiences/doors98-snake.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98SnakeGame/);
-assert.match(doors98ModuleSource, /nativeProgramViews.length !== 55/);
+assert.match(doors98ModuleSource, /nativeProgramViews.length !== 65/);
 const classicsSource = await readFile(resolve('src/experiences/doors98-arcade-classics.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98LightsOutGame/);
 assert.match(doors98ModuleSource, /createDoors98TicTacToeGame/);
@@ -516,7 +541,7 @@ assert.match(doors98ModuleSource, /toolsBatch\.pause\(activeNativeProgram\)/);
 assert.match(doors98ModuleSource, /toolsBatch\.resume\(activeNativeProgram\)/);
 assert.match(doors98ModuleSource, /await toolsBatch\.save\(\)/);
 assert.match(doors98ModuleSource, /await toolsBatch\.dispose\(\)/);
-assert.match(doors98ModuleSource, /nativeProgramViews\.length !== 55/);
+assert.match(doors98ModuleSource, /nativeProgramViews\.length !== 65/);
 for (const id of DOORS98_TOOLS_BATCH_IDS) assert.match(page, new RegExp('data-native-program-view="' + id + '"'));
 assert.match(toolsBatchSource, /cryptoApi\.getRandomValues/);
 assert.match(toolsBatchSource, /TextEncoder/);
@@ -527,6 +552,62 @@ assert.doesNotMatch(toolsBatchSource, /\blocalStorage\b|\bfetch\s*\(|XMLHttpRequ
 assert.match(page, /data-pgen-action="generate"/);
 assert.match(page, /data-csvclean-action="run"/);
 assert.match(page, /@media\(max-width:620px\)/);
+
+assert.deepEqual(DOORS98_FILE_UTILITY_IDS, [
+  'image-metadata', 'file-splitter', 'csv-analyzer', 'image-compressor', 'file-converter',
+  'scientific-calculator', 'colour-vision-lab', 'backup-verifier', 'clipboard-bridge', 'keyboard-map',
+]);
+for (const id of DOORS98_FILE_UTILITY_IDS) {
+  const program = doors98ProgramsData.programs.find(item => item.id === id);
+  assert.ok(program, 'The Doors98 file utility ' + id + ' must remain in the original inventory.');
+  assert.equal(program.migrationStatus, 'native-2.1', id + ' must be registered as native 2.1.');
+}
+const imageInfo = inspectDoors98ImageMetadata('photo.png', 'image/png', 1920, 1080, 2048);
+assert.equal(imageInfo.aspectRatio, '16:9');
+assert.equal(imageInfo.megapixels, '2.07');
+assert.throws(() => inspectDoors98ImageMetadata('broken.png', 'image/png', 0, 0, 20), /invalid/);
+const analysisRows = parseDoors98AnalysisCsv('name,value\r\n"Alpha, A",12\r\nBeta,18\r\nGamma,9\r\n');
+assert.equal(analysisRows.length, 4);
+const csvAnalysis = analyzeDoors98Csv('name,value\nAlpha,12\nBeta,18\nGamma,9\n\n');
+assert.equal(csvAnalysis.rows, 3);
+assert.equal(csvAnalysis.columns, 2);
+assert.equal(csvAnalysis.emptyRows, 1);
+assert.deepEqual(csvAnalysis.numeric[0], { name: 'value', count: 3, min: 9, max: 18, mean: 13 });
+assert.throws(() => parseDoors98AnalysisCsv('name,value\nAlpha,"unfinished'), /not closed/);
+assert.equal(convertDoors98FileText('base64-encode', '✓'), '4pyT');
+assert.equal(convertDoors98FileText('base64-decode', '4pyT'), '✓');
+assert.equal(convertDoors98FileText('url-encode', 'a b'), 'a%20b');
+assert.equal(convertDoors98FileText('json-format', '{"a":1}'), '{\n  "a": 1\n}');
+assert.equal(JSON.parse(convertDoors98FileText('csv-json', 'name,value\nalpha,12\nbeta,18'))[1].value, '18');
+assert.match(convertDoors98FileText('json-csv', '[{"name":"Ada"},{"name":"Lin"}]'), /Ada/);
+assert.equal(calculateDoors98ScientificExpression('2 + 3 * 4'), 14);
+assert.ok(Math.abs(calculateDoors98ScientificExpression('sin(pi / 6) * 2 + sqrt(81)') - 10) < 1e-10);
+assert.equal(calculateDoors98ScientificExpression('-2^2'), -4);
+assert.throws(() => calculateDoors98ScientificExpression('2 / 0'), /Division by zero/);
+assert.throws(() => calculateDoors98ScientificExpression('globalThis.process'), /unsupported character|Unknown function/);
+assert.equal(simulateDoors98ColourVision('#E45B53', 'normal'), '#e45b53');
+assert.match(simulateDoors98ColourVision('#E45B53', 'deutan'), /^#[0-9a-f]{6}$/);
+assert.throws(() => simulateDoors98ColourVision('#123', 'protan'), /six-digit/);
+const mockClipboardStore = {
+  record: null,
+  revision: 0,
+  async getRecord() { return this.record; },
+  async compareAndPut(id, expectedUpdatedAt, payload) {
+    if ((this.record?.updatedAt ?? null) !== expectedUpdatedAt) return null;
+    this.revision += 1;
+    this.record = { id, updatedAt: new Date(1_800_000_000_000 + this.revision).toISOString(), payload };
+    return this.record;
+  },
+};
+await writeDoors98InternalClipboard(mockClipboardStore, 'Doors98 private text');
+assert.equal(await readDoors98InternalClipboard(mockClipboardStore), 'Doors98 private text');
+assert.equal(mockClipboardStore.record.payload.format, 'curioid-doors98-internal-clipboard');
+await assert.rejects(writeDoors98InternalClipboard(mockClipboardStore, 'x'.repeat(500_001)), /500,000/);
+const corruptedClipboard = {
+  async getRecord() { return { updatedAt: '2026-01-01T00:00:00.000Z', payload: { format: 'other-app-data', text: 'keep' } }; },
+  async compareAndPut() { throw new Error('Invalid records must never be overwritten.'); },
+};
+await assert.rejects(writeDoors98InternalClipboard(corruptedClipboard, 'replacement'), /original record was left untouched/);
 
 const memorySource = await readFile(resolve('src/experiences/doors98-memory-match.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98MemoryMatchGame/);
@@ -684,7 +765,7 @@ assert.match(page, /No account, contact permission, upload or sync is used/);
 assert.match(doors98ModuleSource, /startTimerTicker/);
 assert.match(doors98ModuleSource, /Date\.now\(\) \+ timerRemaining \* 1000/);
 assert.doesNotMatch(doors98ModuleSource, /\beval\s*\(/, 'Native calculator must not evaluate user input as code.');
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 63);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 73);
 assert.match(registry, /parent\.v2Path/);
 console.log('Doors98/Sandbox 2.0 contracts passed:');
 console.log('- one desktop host, one explicitly parented Sandbox child');
