@@ -719,6 +719,97 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           <div class="d98-classic-toolbar"><button type="button" data-bubble-new>NEW BOARD</button><span data-bubble-status role="status" aria-live="polite">Find a cluster of two or more connected bubbles.</span></div>
           <p class="d98-native-help">Connected bubbles collapse down their columns and new colours refill the spaces. The palette stays deliberately small and familiar.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="base64-lab" hidden aria-label="Base64 Lab">
+          <div class="d98-tool-heading"><strong>BASE64 LAB / UTF-8 TEXT TRANSFORM</strong><small>ENCODE OR DECODE TEXT LOCALLY. BASE64 IS AN ENCODING, NOT ENCRYPTION.</small></div>
+          <label class="d98-tool-label">INPUT / TEXT OR BASE64<textarea data-b64-input rows="7" maxlength="1000000" spellcheck="false" placeholder="Type or paste text / Base64 here..."></textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-b64-action="encode">ENCODE UTF-8</button><button type="button" data-b64-action="decode">DECODE UTF-8</button><button type="button" data-b64-action="copy">COPY RESULT</button><button type="button" data-b64-action="download">DOWNLOAD TXT</button></div>
+          <label class="d98-tool-label">RESULT<textarea data-b64-output rows="7" readonly spellcheck="false" placeholder="Result appears here..."></textarea></label>
+          <p class="d98-tool-status" data-b64-status role="status" aria-live="polite">LOCAL / READY</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="url-toolkit" hidden aria-label="URL Toolkit">
+          <div class="d98-tool-heading"><strong>URL TOOLKIT / ADDRESS INSPECTOR</strong><small>INSPECT, ENCODE AND DECODE URL TEXT. THIS TOOL NEVER NAVIGATES TO THE ADDRESS.</small></div>
+          <label class="d98-tool-label">URL OR TEXT<textarea data-url-input rows="4" maxlength="8000" spellcheck="false" placeholder="https://example.com/path?query=hello%20world"></textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-url-action="parse">INSPECT HTTP(S)</button><button type="button" data-url-action="encode">ENCODE TEXT</button><button type="button" data-url-action="decode">DECODE TEXT</button><button type="button" data-url-action="copy">COPY RESULT</button><button type="button" data-url-action="download">DOWNLOAD TXT</button></div>
+          <pre class="d98-tool-output" data-url-output>READY / LOCAL URL INSPECTOR</pre>
+          <p class="d98-tool-status" data-url-status role="status" aria-live="polite">Only HTTP and HTTPS addresses are recognised as web URLs.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="text-analyzer" hidden aria-label="Text Analyzer">
+          <div class="d98-tool-heading"><strong>TEXT ANALYZER / WRITING METRICS</strong><small>INSPECT LENGTH, READING RHYTHM, PARAGRAPHS AND RECURRING WORDS. YOUR TEXT STAYS LOCAL.</small></div>
+          <label class="d98-tool-label">TEXT TO ANALYZE<textarea data-textan-input rows="12" maxlength="500000" placeholder="Paste or write text to analyze..."></textarea></label>
+          <div class="d98-text-metrics" data-textan-metrics></div>
+          <section class="d98-tool-report"><strong>REPEATED WORDS</strong><p data-textan-words>Type or paste text to begin.</p></section>
+          <div class="d98-tool-actions"><button type="button" data-textan-action="copy">COPY REPORT</button><button type="button" data-textan-action="download">DOWNLOAD REPORT</button></div>
+          <p class="d98-tool-status" data-textan-status role="status" aria-live="polite">LOCAL / READY</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="date-calculator" hidden aria-label="Date Calculator">
+          <div class="d98-tool-heading"><strong>DATE CALCULATOR / TIME ARITHMETIC</strong><small>CALCULATE DISTANCES BETWEEN CALENDAR DATES OR MOVE A DATE FORWARD AND BACKWARD.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">START DATE<input type="date" data-date-start></label>
+            <label class="d98-tool-label">END DATE<input type="date" data-date-end></label>
+          </div>
+          <div class="d98-tool-actions"><button type="button" data-date-action="diff">CALCULATE DIFFERENCE</button></div>
+          <output class="d98-tool-output d98-tool-result" data-date-result>Choose two dates.</output>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">REFERENCE DATE<input type="date" data-date-base></label>
+            <label class="d98-tool-label">DAYS TO ADD / SUBTRACT<input type="number" data-date-offset value="30" step="1"></label>
+          </div>
+          <div class="d98-tool-actions"><button type="button" data-date-action="add">CALCULATE NEW DATE</button></div>
+          <output class="d98-tool-output d98-tool-result" data-date-added>-</output>
+          <p class="d98-tool-status" data-date-status role="status" aria-live="polite">Calendar-day calculations use UTC dates to avoid daylight-saving shifts.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="html-entity-tool" hidden aria-label="HTML Entity Tool">
+          <div class="d98-tool-heading"><strong>HTML ENTITY TOOL / WEB TEXT</strong><small>ENCODE TEXT AS HTML ENTITIES OR DECODE NAMED AND NUMERIC ENTITIES BACK TO TEXT.</small></div>
+          <label class="d98-tool-label">INPUT<textarea data-entity-input rows="7" maxlength="500000" placeholder="Text or HTML entities..."></textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-entity-action="encode">ENCODE</button><button type="button" data-entity-action="decode">DECODE</button><button type="button" data-entity-action="copy">COPY RESULT</button><button type="button" data-entity-action="download">DOWNLOAD TXT</button></div>
+          <label class="d98-tool-label">RESULT<textarea data-entity-output rows="7" readonly></textarea></label>
+          <p class="d98-tool-status" data-entity-status role="status" aria-live="polite">LOCAL / SAFE TEXT CONVERSION</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="ascii-studio" hidden aria-label="ASCII Studio">
+          <div class="d98-tool-heading"><strong>ASCII STUDIO / SMALL TEXT BANNERS</strong><small>TURN A SHORT TITLE INTO BLOCK, OUTLINE OR SPACED TEXT ART.</small></div>
+          <label class="d98-tool-label">BANNER TEXT<input type="text" data-ascii-source maxlength="22" value="DOORS98 OS" placeholder="Up to 22 characters"></label>
+          <label class="d98-tool-label">STYLE<select data-ascii-style><option value="block">BLOCK</option><option value="outline">OUTLINE</option><option value="simple">SIMPLE</option></select></label>
+          <div class="d98-tool-actions"><button type="button" data-ascii-action="generate">GENERATE BANNER</button><button type="button" data-ascii-action="copy">COPY ART</button><button type="button" data-ascii-action="download">DOWNLOAD TXT</button></div>
+          <pre class="d98-tool-output d98-ascii-output" data-ascii-output aria-live="polite"></pre>
+          <p class="d98-tool-status" data-ascii-status role="status" aria-live="polite">ASCII BANNER READY</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="password-generator" hidden aria-label="Password Generator">
+          <div class="d98-tool-heading"><strong>PASSWORD GENERATOR / LOCAL CRYPTOGRAPHY</strong><small>GENERATE WITH THE BROWSER'S CRYPTOGRAPHIC RANDOM SOURCE. PASSWORDS ARE NOT SAVED.</small></div>
+          <label class="d98-tool-label">LENGTH <output data-pgen-length>20</output><input type="range" data-pgen-size min="8" max="64" value="20"></label>
+          <div class="d98-tool-checks">
+            <label><input type="checkbox" data-pgen-upper checked> UPPERCASE</label>
+            <label><input type="checkbox" data-pgen-lower checked> LOWERCASE</label>
+            <label><input type="checkbox" data-pgen-numbers checked> NUMBERS</label>
+            <label><input type="checkbox" data-pgen-symbols checked> SYMBOLS</label>
+          </div>
+          <div class="d98-tool-actions"><button type="button" data-pgen-action="generate">GENERATE SECURELY</button><button type="button" data-pgen-action="copy">COPY PASSWORD</button></div>
+          <output class="d98-tool-secret" data-pgen-output>Press Generate. The secret is not saved.</output>
+          <p class="d98-tool-status" data-pgen-status role="status" aria-live="polite">READY / LOCAL CRYPTOGRAPHY</p>
+          <p class="d98-native-help">Uses crypto.getRandomValues with unbiased selection. Nothing is stored in the Doors98 file system automatically.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="colour-palette" hidden aria-label="Colour Palette">
+          <div class="d98-tool-heading"><strong>COLOUR PALETTE / FIVE COLOURS</strong><small>BUILD A LOCAL COLOUR FAMILY FROM ONE STARTING HEX COLOUR.</small></div>
+          <div class="d98-tool-actions d98-palette-toolbar"><label class="d98-tool-label">STARTING COLOUR<input type="color" data-palette-base value="#55a99f"></label><button type="button" data-palette-action="generate">GENERATE PALETTE</button></div>
+          <div class="d98-palette-swatches" data-palette-swatches></div>
+          <div class="d98-tool-actions"><button type="button" data-palette-action="copy">COPY CSS VARIABLES</button><button type="button" data-palette-action="download">DOWNLOAD CSS</button><span data-palette-status role="status" aria-live="polite">FIVE COLOURS / ONE FAMILY</span></div>
+          <p class="d98-native-help">Select a swatch to copy its HEX value. The palette is generated in HSL from the selected base colour.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="contrast-checker" hidden aria-label="Contrast Checker">
+          <div class="d98-tool-heading"><strong>CONTRAST CHECKER / WCAG ACCESSIBILITY</strong><small>CHECK TEXT CONTRAST USING RELATIVE LUMINANCE. ALL CALCULATIONS STAY LOCAL.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">TEXT COLOUR<input type="color" data-contrast-fg value="#233b35"></label>
+            <label class="d98-tool-label">BACKGROUND COLOUR<input type="color" data-contrast-bg value="#f7f5ea"></label>
+          </div>
+          <div class="d98-contrast-preview" data-contrast-preview>Doors98 - readable by design.</div>
+          <pre class="d98-tool-output d98-contrast-results" data-contrast-result></pre>
+          <p class="d98-tool-status" data-contrast-status role="status" aria-live="polite">WCAG 2.2 contrast guidance. Large text is 18 pt regular or 14 pt bold.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="csv-cleaner" hidden aria-label="CSV Cleaner">
+          <div class="d98-tool-heading"><strong>CSV CLEANER / TABULAR REPAIR</strong><small>TRIM CELLS, REMOVE EMPTY ROWS AND DUPLICATE ROWS, THEN EXPORT A CLEANED CSV.</small></div>
+          <label class="d98-tool-label">SOURCE CSV<textarea data-csvclean-input rows="10" maxlength="1000000" spellcheck="false" placeholder="name, email, city"></textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-csvclean-action="run">CLEAN CSV</button><button type="button" data-csvclean-action="copy">COPY CLEANED CSV</button><button type="button" data-csvclean-action="download">DOWNLOAD CSV</button></div>
+          <label class="d98-tool-label">CLEANED CSV<textarea data-csvclean-output rows="10" readonly spellcheck="false" placeholder="Cleaned CSV..."></textarea></label>
+          <p class="d98-tool-status" data-csvclean-status role="status" aria-live="polite">Quoted CSV fields are supported. Data stays in this browser tab.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="mail" hidden aria-label="Offline Inbox archive">
           <div class="d98-inbox-heading">
             <div><strong>INBOX / SIX ARCHIVED MESSAGES</strong><small data-native-mail-status>LOCAL LEGACY CONTENT / NO MAIL ACCOUNT CONNECTED</small></div>
@@ -1458,6 +1549,39 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-native-program-view .d98-classic-toolbar [role=status]{flex:1;min-width:180px}
     .d98-tetris-board:focus-visible,.d98-arcade-canvas:focus-visible,.d98-match-gem:focus-visible,.d98-bubble-dot:focus-visible{outline:2px solid #d8ff77;outline-offset:2px}
     @media(max-width:620px){.d98-match-board{gap:3px;padding:5px}.d98-bubble-grid{gap:3px;padding:5px}.d98-tetris-board{width:min(100%,320px)}.d98-arcade-canvas{width:100%}.d98-arcade-controls button{flex:1;min-width:62px}}
+    .d98-tool-heading{display:grid;gap:6px;margin:2px 0 14px;padding:12px;border:1px solid #405b4d;border-radius:6px;background:#14231a}
+    .d98-tool-heading strong{color:#eaffcb;font:900 11px ui-monospace,monospace;letter-spacing:.1em}
+    .d98-tool-heading small{color:#a7b9aa;font:700 9px/1.5 ui-monospace,monospace}
+    .d98-tool-label{display:grid;gap:6px;margin:10px 0;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.08em}
+    .d98-tool-label input:not([type=color]):not([type=range]),.d98-tool-label select,.d98-tool-label textarea{box-sizing:border-box;width:100%;min-width:0;border:1px solid #506b59;border-radius:5px;background:#09140e;color:#eff5e9;padding:9px;font:12px/1.5 ui-monospace,monospace}
+    .d98-tool-label input:not([type=color]):not([type=range]),.d98-tool-label select{min-height:38px}
+    .d98-tool-label input[type=color]{width:54px;height:40px;padding:3px;border:1px solid #506b59;border-radius:5px;background:#09140e}
+    .d98-tool-label input[type=range]{width:100%;accent-color:#d8ff77}
+    .d98-tool-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:10px 0}
+    .d98-tool-actions button{min-height:36px;border:1px solid #617968;border-radius:5px;background:#1a2c25;color:#eff5e9;padding:8px 11px;font:800 9px ui-monospace,monospace;cursor:pointer}
+    .d98-tool-actions button:hover{border-color:#d8ff77;color:#d8ff77}
+    .d98-tool-actions button:focus-visible,.d98-tool-label input:focus-visible,.d98-tool-label textarea:focus-visible,.d98-tool-label select:focus-visible{outline:2px solid #d8ff77;outline-offset:2px}
+    .d98-tool-output,.d98-tool-result{display:block;box-sizing:border-box;min-height:54px;width:100%;margin:12px 0;padding:12px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #405b4d;border-radius:6px;background:#08110c;color:#e5efdf;font:11px/1.6 ui-monospace,monospace}
+    .d98-tool-status{min-height:20px;margin:9px 0;color:#b4c8ad;font:800 9px/1.5 ui-monospace,monospace}
+    .d98-text-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px;margin:12px 0}
+    .d98-text-metrics>div{display:grid;gap:4px;padding:10px;border:1px solid #405b4d;border-radius:5px;background:#14231a}
+    .d98-text-metrics strong{color:#edffcf;font:900 19px ui-monospace,monospace}
+    .d98-text-metrics small{color:#a8baaa;font:800 8px ui-monospace,monospace;letter-spacing:.08em}
+    .d98-tool-report{padding:10px;border:1px solid #405b4d;border-radius:5px;background:#101b16}
+    .d98-tool-report strong{color:#d8ff77;font:900 9px ui-monospace,monospace}
+    .d98-tool-report p{color:#e5efdf;font:11px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+    .d98-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .d98-tool-checks{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;color:#dce8da;font:800 10px ui-monospace,monospace}
+    .d98-tool-checks label{display:flex;align-items:center;gap:6px}
+    .d98-tool-checks input{accent-color:#d8ff77}
+    .d98-tool-secret{display:block;overflow-wrap:anywhere;padding:16px;border:1px solid #63795d;border-radius:6px;background:#0a150e;color:#eaffcb;font:700 16px/1.6 ui-monospace,monospace;user-select:all}
+    .d98-palette-toolbar{align-items:end}
+    .d98-palette-swatches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:15px 0}
+    .d98-tool-swatch{display:grid;align-content:end;min-height:108px;padding:6px;border:1px solid #ffffff44;border-radius:6px;cursor:pointer}
+    .d98-tool-swatch span{padding:5px 2px;border-radius:3px;background:#08110dcc;color:#fff;font:800 8px ui-monospace,monospace}
+    .d98-contrast-preview{margin:14px 0;padding:32px 16px;border:1px solid #536b5b;border-radius:6px;text-align:center;font:700 22px/1.4 system-ui,sans-serif}
+    .d98-contrast-results{min-height:130px}
+    @media(max-width:620px){.d98-tool-grid{grid-template-columns:1fr}.d98-tool-actions{align-items:stretch}.d98-tool-actions button{flex:1 1 42%;min-width:0}.d98-palette-swatches{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.d98-tool-swatch{min-height:72px;padding:3px}.d98-tool-swatch span{font-size:7px}.d98-tool-heading strong{font-size:10px}}
   </style>
 
   <script is:inline type="module" src="/curioid/generated/doors98.js"></script>
