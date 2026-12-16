@@ -1877,13 +1877,24 @@ try {
   assert.match(await csvCleaner.locator('[data-csvclean-status]').textContent(), /1 EMPTY ROW\(S\) REMOVED.*1 DUPLICATE/);
 
 
-  const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
+  const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r9sAAAAASUVORK5CYII=', 'base64');
 
   const imageMetadata = await enterDoorsGame('IMAGE METADATA', 'image-metadata', 'image-metadata');
   await imageMetadata.locator('[data-imgmeta-file]').setInputFiles({
     name: 'one-pixel.png', mimeType: 'image/png', buffer: tinyPng,
   });
-  await page.waitForFunction(() => document.querySelector('[data-imgmeta-status]')?.textContent?.includes('INSPECTED LOCALLY') === true);
+  try {
+    await page.waitForFunction(() => document.querySelector('[data-imgmeta-status]')?.textContent?.includes('INSPECTED LOCALLY') === true,
+      null, { timeout: 10000 });
+  } catch (error) {
+    const diagnostic = await page.evaluate(() => ({
+      status: document.querySelector('[data-imgmeta-status]')?.textContent || '',
+      report: document.querySelector('[data-imgmeta-result]')?.textContent || '',
+      selectedFiles: document.querySelector('[data-imgmeta-file]')?.files?.length || 0,
+    }));
+    throw new Error('Image Metadata did not finish its local image inspection: ' + JSON.stringify(diagnostic)
+      + '. ' + String(error instanceof Error ? error.message : error));
+  }
   assert.match(await imageMetadata.locator('[data-imgmeta-result]').textContent(), /1 × 1 px/);
   assert.match(await imageMetadata.locator('[data-imgmeta-result]').textContent(), /ASPECT\s+1:1/);
 

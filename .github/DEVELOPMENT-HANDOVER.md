@@ -1990,3 +1990,11 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 - The verifier addition and this handover update require fresh focused and full exact-head push/PR checks on the resulting commit. Earlier workflow results do not certify a new SHA.
 - Next code-first priorities after verification: finish source-preserving legacy C: selective migration, then native v86 Virtual PC parity. Continue the wider Espen Pro parity review only where tests demonstrate a real remaining gap.
 - Keep main, production hosting, DNS, caches and deployment unchanged. PR #56 remains the integration candidate; no merge or deployment without explicit owner authorization.
+
+## 2026-12-16 CI correction: Doors98 image fixture diagnostic
+
+- The first exact-head candidate workflow reached the Doors98 Chromium journey but timed out during Image Metadata's post-upload inspection assertion.
+- The verifier now uses the same 1×1 PNG bytes already exercised by the existing Image Viewer browser acceptance, reducing fixture divergence.
+- A bounded 10-second failure path now prints the actual Image Metadata status, report and selected-file count, rather than hiding the decode result behind a 30-second wait.
+- This is a verifier correction; do not mark the Doors98 file utility batch fully accepted until the fresh exact-head push and PR workflows pass.
+- The Espen Pro control acceptance expansion is in the same candidate branch. All current workflow conclusions must match the final branch SHA.

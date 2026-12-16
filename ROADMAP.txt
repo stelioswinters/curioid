@@ -308,6 +308,6 @@ DNS/cache changes and deployment as separate owner-authorization gates.
 
 ### Current continuation priorities
 - The ten file/data utilities named above are already implemented in the candidate at 73/186 native Doors98 programs. Do not repeat this tranche.
-- Expand and pass Espen Pro browser acceptance for all existing editor controls: overlay variants, Auto-Zoom, keyframe deletion and clear-all, clip labels and track selection, framing presets, stage resolutions, and the actual FPS/bitrate values passed into browser export APIs. Preserve existing editor behavior and project data.
+- Pass exact-head workflows for the expanded Espen Pro acceptance (overlay variants, Auto-Zoom, keyframe deletion and clear-all, clip labels and track selection, framing presets, stage resolutions, and actual FPS/bitrate passed into browser export APIs). The Doors98 Image Metadata browser check also now uses the previously verified 1×1 PNG asset and reports its real decode status on failure. Preserve existing editor behavior and project data.
 - After focused and exact-head verification, continue the roadmap's source-preserving legacy C: selective migration and native v86 Virtual PC parity.
 - Candidate branch only. Do not merge to `main` or deploy without explicit authorization.
