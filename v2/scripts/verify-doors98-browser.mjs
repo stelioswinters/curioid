@@ -1634,9 +1634,9 @@ try {
   await page.locator('[data-doors98-program-search]').fill('WINDOW PAIRS');
   await page.locator('[data-doors98-program][data-program-id="window-pairs"] [data-doors98-action="program"]').click();
   await page.waitForFunction(() => document.querySelector('[data-native-program-view="window-pairs"]')?.hidden === false);
-  assert.equal(await page.locator('[data-memory-card]').count(), 16);
-  await page.locator('[data-memory-new]').click();
-  assert.equal(await page.locator('[data-memory-pairs]').textContent(), '0 / 8');
+  assert.equal(await page.locator('[data-native-program-view="window-pairs"] [data-memory-card]').count(), 16);
+  await page.locator('[data-native-program-view="window-pairs"] [data-memory-new]').click();
+  assert.equal(await page.locator('[data-native-program-view="window-pairs"] [data-memory-pairs]').textContent(), '0 / 8');
   // Seven additional native arcade programs in one batch.
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
   await page.locator('[data-doors98-action="start"]').click();
