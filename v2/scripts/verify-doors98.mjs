@@ -69,13 +69,15 @@ for (const id of DOORS98_TOOLS_BATCH_IDS) {
   assert.ok(program, 'The Doors98 workbench program ' + id + ' must remain in the original inventory.');
   assert.equal(program.migrationStatus, 'native-2.1', id + ' must be registered as native 2.1.');
 }
-assert.equal(encodeDoors98Base64('CURIOID ✓'), 'Q1VSSU9JRC A==' .replace(' ', ''));
-assert.equal(decodeDoors98Base64('Q1VSSU9JRC A=='.replace(' ', '')), 'CURIOID ✓');
+assert.equal(encodeDoors98Base64('CURIOID'), 'Q1VSSU9JRA==');
+assert.equal(decodeDoors98Base64('Q1VSSU9JRA=='), 'CURIOID');
+assert.equal(encodeDoors98Base64('✓'), '4pyT');
+assert.equal(decodeDoors98Base64('4pyT'), '✓');
 assert.throws(() => decodeDoors98Base64('not base64'), /valid padded Base64/);
-assert.match(inspectDoors98Url('https://example.com/path?q=hello%20world'), /HOSTNAMEs+example\.com/);
+assert.match(inspectDoors98Url('https://example.com/path?q=hello%20world'), /HOSTNAME\s+example\.com/);
 assert.match(inspectDoors98Url('https://example.com/path?q=hello%20world'), /q = hello world/);
 assert.throws(() => inspectDoors98Url('javascript:alert(1)'), /Only HTTP and HTTPS/);
-const textReport = analyzeDoors98Text('Hello world.\\nHello CURIOID!');
+const textReport = analyzeDoors98Text('Hello world.\nHello CURIOID!');
 assert.equal(textReport.words, 4);
 assert.equal(textReport.lines, 2);
 assert.equal(textReport.paragraphs, 1);
@@ -86,25 +88,25 @@ assert.throws(() => differenceDoors98Dates('2024-02-30', '2024-03-01'), /real ca
 assert.equal(encodeDoors98HtmlEntities('A & <B>'), 'A &amp; &lt;B&gt;');
 assert.equal(decodeDoors98HtmlEntities('&copy; &#x1F680; &unknown;'), '© 🚀 &unknown;');
 assert.equal(createDoors98AsciiArt('curioid', 'simple'), 'C U R I O I D');
-assert.match(createDoors98AsciiArt('curioid', 'outline'), /CURIOID/);
+assert.match(createDoors98AsciiArt('curioid', 'outline'), /C U R I O I D/);
 const generatedPassword = generateDoors98Password({ length: 24, upper: true, lower: true, numbers: true, symbols: true });
 assert.equal(generatedPassword.length, 24);
 assert.match(generatedPassword, /[A-Z]/);
 assert.match(generatedPassword, /[a-z]/);
 assert.match(generatedPassword, /[2-9]/);
-assert.match(generatedPassword, /[!#$%&()*+,-./:;=?@\[\]^_{|}~]/);
+assert.ok([...generatedPassword].some(char => '!#$%&()*+,-./:;=?@[]^_{|}~'.includes(char)));
 assert.throws(() => generateDoors98Password({ length: 8, upper: false, lower: false, numbers: false, symbols: false }), /at least one/);
 assert.equal(createDoors98Palette('#55a99f').length, 5);
 assert.ok(createDoors98Palette('#55a99f').every(value => /^#[0-9a-f]{6}$/.test(value)));
 assert.equal(calculateDoors98Contrast('#000000', '#ffffff'), 21);
 assert.ok(calculateDoors98Contrast('#777777', '#ffffff') < 4.5);
-const csvSample = 'name,city\\r\\n"Alice, A",Athens\\r\\nBob,Paris\\r\\n"Alice, A",Athens\\r\\n,\\r\\n';
+const csvSample = 'name,city\r\n"Alice, A",Athens\r\nBob,Paris\r\n"Alice, A",Athens\r\n,\r\n';
 const csvResult = cleanDoors98Csv(csvSample);
 assert.equal(csvResult.removedEmpty, 1);
 assert.equal(csvResult.removedDuplicates, 1);
-assert.equal(csvResult.output, 'name,city\\r\\n"Alice, A",Athens\\r\\nBob,Paris');
-assert.deepEqual(parseDoors98Csv('name,note\\r\\nAlice,"line one\\nline two"')[1], ['Alice', 'line one\\nline two']);
-assert.throws(() => parseDoors98Csv('name,note\\r\\nAlice,"unfinished'), /not closed/);
+assert.equal(csvResult.output, 'name,city\r\n"Alice, A",Athens\r\nBob,Paris');
+assert.deepEqual(parseDoors98Csv('name,note\r\nAlice,"line one\nline two"')[1], ['Alice', 'line one\nline two']);
+assert.throws(() => parseDoors98Csv('name,note\r\nAlice,"unfinished'), /not closed/);
 
 
 const matchBoard = Array.from({ length: 49 }, (_, index) => (index % 7 + Math.floor(index / 7) * 2) % 5);
