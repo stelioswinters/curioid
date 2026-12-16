@@ -8,7 +8,7 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Candidate `648a669c1a577975add0fbe290b8f9400605ff2f` has 39 native catalogue paths. This batch adds seven arcade programs in one integrated module, bringing the catalogue to 46/186 (140 pending). Exact-head workflows exposed a stale Memory Match persistence assertion, which this batch corrects. Rule-level tests and a consolidated Chromium journey now cover the new games. Do not mark the candidate verified until exact-head type-check, build, push and PR workflows pass.
+At the pre-acceptance candidate snapshot `130d20252778396e3072f7c05a286094092d7bd1`, Doors98 contains 73 native programs out of the original 186 (113 remain migration-pending). This includes the ten-program local file/data utility batch: Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map. The shared module, ten dedicated native views, host lifecycle integration, catalogue status and focused unit/Chromium coverage are present. This continuation adds Espen Pro editor acceptance coverage; only workflows run against its resulting exact commit can certify the update.
 
 PURPOSE
 -------
@@ -306,8 +306,8 @@ DNS/cache changes and deployment as separate owner-authorization gates.
 - Verified on the active candidate commit `55343317ae40066eb7ee7125f349be4619e9f805`: strict type-check/static build, Doors98 browser acceptance and the full repository push and pull-request workflows passed. Both workflows completed 76 steps with no failures.
 - Catalogue count: 63 of 186 native 2.1 programs, 123 still legacy-only. This is Doors98 program inventory progress, not the overall CURIOID site completion percentage.
 
-### Next migration batch
-- Continue with another grouped tranche of small Doors98 file and data utilities: Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map.
-- Preserve the original program inventory, and do not mark a program native until its 2.1 screen, controller, lifecycle and browser coverage are in place.
-- Continue the wider site migration after this Doors98 tranche, prioritizing the remaining Espen Pro editor parity and the roadmap's legacy C: and v86 work.
+### Current continuation priorities
+- The ten file/data utilities named above are already implemented in the candidate at 73/186 native Doors98 programs. Do not repeat this tranche.
+- Expand and pass Espen Pro browser acceptance for all existing editor controls: overlay variants, Auto-Zoom, keyframe deletion and clear-all, clip labels and track selection, framing presets, stage resolutions, and the actual FPS/bitrate values passed into browser export APIs. Preserve existing editor behavior and project data.
+- After focused and exact-head verification, continue the roadmap's source-preserving legacy C: selective migration and native v86 Virtual PC parity.
 - Candidate branch only. Do not merge to `main` or deploy without explicit authorization.

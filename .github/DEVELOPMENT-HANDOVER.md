@@ -1980,3 +1980,13 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 3. Add unit and Chromium coverage for all ten before registering them as native.
 4. Then continue the wider site roadmap, including Espen Pro editor parity, legacy C: migration and v86.
 5. Keep this branch separate from `main`; no merge or deployment without explicit authorization.
+
+## 2026-12-16 continuation: reconcile Doors98 batch and expand Espen Pro acceptance
+
+- Reconciled the handover against the pre-update candidate commit 130d20252778396e3072f7c05a286094092d7bd1: the previous "next ten utilities" tranche was already implemented in the tree. Do not recreate it.
+- Doors98 now has 73 native 2.1 programs out of 186; 113 remain migration-pending. The completed tranche is Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map.
+- These ten utilities use v2/src/experiences/doors98-file-utility-batch.ts, dedicated screens in v2/src/pages/apps/doors98/index.astro, shared Doors98 host lifecycle integration, catalogue entries and focused unit/Chromium assertions. They perform browser-local work and retain explicit import/export boundaries.
+- Espen Pro already contains the roadmap-listed implementation for overlay variants, Auto-Zoom, keyframe removal/clear-all, clip label and track selection, framing/stage presets and export configuration. The existing editor browser verifier did not exercise these paths. The current batch expands v2/scripts/verify-espen-pro-editor-browser.mjs to validate these controls, including measured 24 fps and 18 Mbps values passed to the actual browser export APIs.
+- The verifier addition and this handover update require fresh focused and full exact-head push/PR checks on the resulting commit. Earlier workflow results do not certify a new SHA.
+- Next code-first priorities after verification: finish source-preserving legacy C: selective migration, then native v86 Virtual PC parity. Continue the wider Espen Pro parity review only where tests demonstrate a real remaining gap.
+- Keep main, production hosting, DNS, caches and deployment unchanged. PR #56 remains the integration candidate; no merge or deployment without explicit owner authorization.

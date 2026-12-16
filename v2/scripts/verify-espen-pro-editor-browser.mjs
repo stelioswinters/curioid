@@ -302,6 +302,101 @@ try {
     effect: effectChoice, undoRedo: 'passed', keyframe: pinnedKeyframe,
   }));
 
+  // Explicitly exercise keyframe removal and clear-all, not only history undo/redo.
+  await page.locator('#removeKeyframeBtn').click();
+  await page.waitForFunction(clipId => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.id === clipId)?.keyframes?.length === 0, motionTargetId, { timeout: 5000 });
+  await seekEditor(page, 2);
+  await page.locator('#keyX').fill('18');
+  await page.locator('#keyY').fill('9');
+  await page.locator('#addKeyframeBtn').click();
+  await seekEditor(page, 3);
+  await page.locator('#keyX').fill('42');
+  await page.locator('#keyY').fill('-16');
+  await page.locator('#addKeyframeBtn').click();
+  await page.waitForFunction(clipId => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.id === clipId)?.keyframes?.length === 2, motionTargetId, { timeout: 5000 });
+  await page.locator('#clearKeyframesBtn').click();
+  await page.waitForFunction(clipId => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.id === clipId)?.keyframes?.length === 0, motionTargetId, { timeout: 5000 });
+
+  // Exercise all three framing presets and the stage-size presets, including return to HD.
+  await page.locator('#revPreset').selectOption('tutorial-focus');
+  let framingPreset = await page.evaluate(() => {
+    const project = window.CurioidEspenProEditor.getProject();
+    return { frame: project.frame, color: project.color };
+  });
+  assert.deepEqual(
+    { bg: framingPreset.frame.bg, pad: framingPreset.frame.pad, rad: framingPreset.frame.rad,
+      lut: framingPreset.color.lut, exp: framingPreset.color.exp, con: framingPreset.color.con,
+      sat: framingPreset.color.sat },
+    { bg: 'slate', pad: 24, rad: 10, lut: 'crisp-doc', exp: 104, con: 112, sat: 104 },
+  );
+  await page.locator('#revPreset').selectOption('warm-creator');
+  framingPreset = await page.evaluate(() => {
+    const project = window.CurioidEspenProEditor.getProject();
+    return { frame: project.frame, color: project.color };
+  });
+  assert.deepEqual(
+    { bg: framingPreset.frame.bg, pad: framingPreset.frame.pad, rad: framingPreset.frame.rad,
+      lut: framingPreset.color.lut, exp: framingPreset.color.exp, con: framingPreset.color.con,
+      sat: framingPreset.color.sat },
+    { bg: 'dark', pad: 42, rad: 20, lut: 'warm-studio', exp: 103, con: 104, sat: 112 },
+  );
+  await page.locator('#revPreset').selectOption('midnight-teal');
+  framingPreset = await page.evaluate(() => {
+    const project = window.CurioidEspenProEditor.getProject();
+    return { frame: project.frame, color: project.color };
+  });
+  assert.deepEqual(
+    { bg: framingPreset.frame.bg, pad: framingPreset.frame.pad, rad: framingPreset.frame.rad,
+      lut: framingPreset.color.lut, exp: framingPreset.color.exp, con: framingPreset.color.con,
+      sat: framingPreset.color.sat },
+    { bg: 'midnight', pad: 34, rad: 16, lut: 'teal-cinema', exp: 102, con: 106, sat: 108 },
+  );
+  await page.locator('#presetSelect').selectOption('1080x1920');
+  assert.deepEqual(await page.locator('#stage').evaluate(canvas => ({ width: canvas.width, height: canvas.height })),
+    { width: 1080, height: 1920 });
+  await page.locator('#presetSelect').selectOption('1280x720');
+  assert.deepEqual(await page.locator('#stage').evaluate(canvas => ({ width: canvas.width, height: canvas.height })),
+    { width: 1280, height: 720 });
+
+  // Exercise every native overlay variant and the pointer-driven Auto-Zoom callout.
+  const overlayTools = [
+    ['#addCallout', 'callout', 'Callout'],
+    ['#addTitle', 'title', 'Animated title'],
+    ['#addLowerThird', 'lower-third', 'Lower third'],
+    ['#addBlur', 'blur', 'Blur Box'],
+    ['#addSpotlight', 'spotlight', 'Spotlight'],
+  ];
+  for (const [selector, kind, title] of overlayTools) {
+    await page.locator(selector).click();
+    const clip = await page.evaluate(() => {
+      const clips = window.CurioidEspenProEditor.getProject().clips;
+      const item = clips[clips.length - 1];
+      return item && { track: item.track, kind: item.kind, title: item.title,
+        start: item.start, end: item.end, width: item.w, height: item.h };
+    });
+    assert.equal(clip.track, 'overlay', selector + ' must create an overlay-track clip.');
+    assert.equal(clip.kind, kind, selector + ' created the wrong overlay kind.');
+    assert.equal(clip.title, title, selector + ' created the wrong overlay title.');
+    assert.ok(clip.end > clip.start && clip.width > 0 && clip.height > 0,
+      selector + ' must create a visible, time-bounded overlay.');
+  }
+  await page.locator('#autoZoomGenBtn').click();
+  const autoZoom = await page.evaluate(() => {
+    const clips = window.CurioidEspenProEditor.getProject().clips;
+    const item = clips[clips.length - 1];
+    return item && { track: item.track, kind: item.kind, title: item.title,
+      behavior: item.behavior, start: item.start, end: item.end, x: item.x, y: item.y };
+  });
+  assert.equal(autoZoom.track, 'overlay');
+  assert.equal(autoZoom.kind, 'callout');
+  assert.equal(autoZoom.title, 'Auto-Zoom Callout');
+  assert.equal(autoZoom.behavior, 'focusZoom');
+  assert.ok(autoZoom.end > autoZoom.start && Number.isFinite(autoZoom.x) && Number.isFinite(autoZoom.y));
+  console.log('Espen Pro keyframe deletion, framing presets and overlay-tool acceptance passed.');
+
   // Exercise the Audio pane controls and their project-state bindings.
   await page.locator('.tab-btn[data-pane="audioPane"]').click();
   assert.equal(await page.locator('#gainRange').isVisible(), true, 'The Audio pane should reveal master controls.');
@@ -461,6 +556,29 @@ try {
     makeTimelineClip('audio-v2-keep', 'audio', 'audio', 6, 8, { trackIndex: 1, mediaName: 'audio-two.wav', requiresMediaRelink: true }),
   ];
   await loadTimelineFixture('chromium-caption-ripple-fixture.json', 12, managementClips);
+
+  // Rename a selected clip and move it between native video tracks without losing its label.
+  await page.locator('#lane-media-0 .clip').first().click();
+  const selectedMediaId = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips
+    .find(clip => clip.track === 'media' && clip.mediaName === 'video-one-a.png')?.id);
+  assert.ok(selectedMediaId, 'The first video-lane fixture must be selectable.');
+  await page.locator('#clipLabelInput').fill('Renamed source segment');
+  await page.waitForFunction(({ id, label }) => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === id);
+    return clip?.title === label;
+  }, { id: selectedMediaId, label: 'Renamed source segment' }, { timeout: 5000 });
+  await page.locator('#clipTrackSelect').selectOption('2');
+  await page.waitForFunction(id => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === id);
+    return clip?.trackIndex === 2 && clip?.mediaLayout === 'pip';
+  }, selectedMediaId, { timeout: 5000 });
+  await page.locator('#clipTrackSelect').selectOption('0');
+  await page.waitForFunction(id => {
+    const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === id);
+    return clip?.trackIndex === 0 && clip?.mediaLayout === 'full';
+  }, selectedMediaId, { timeout: 5000 });
+  assert.equal(await page.locator('#clipLabelInput').inputValue(), 'Renamed source segment');
+  assert.equal(await page.locator('#clipTrackSelect').inputValue(), '0');
   assert.equal(await page.locator('#captionEditor').inputValue(), 'Welcome to the workshop.');
 
   await page.locator('#captionEditor').fill('um hello uh world basically strange');
@@ -688,6 +806,36 @@ try {
   });
   assert.equal(await page.evaluate(() => typeof HTMLCanvasElement.prototype.captureStream === 'function' && typeof MediaRecorder === 'function'), true,
     'Chromium does not expose the real canvas and MediaRecorder APIs required for WebM export.');
+  await page.locator('#exportFpsSelect').selectOption('24');
+  await page.locator('#exportBitrateSelect').selectOption('18000000');
+  await page.evaluate(() => {
+    const NativeRecorder = window.MediaRecorder;
+    const recorderDescriptor = Object.getOwnPropertyDescriptor(window, 'MediaRecorder');
+    const captureStream = HTMLCanvasElement.prototype.captureStream;
+    window.__espenExportProbe = { frameRate: null, recorderOptions: null };
+    class ProbedMediaRecorder extends NativeRecorder {
+      constructor(stream, options) {
+        window.__espenExportProbe.recorderOptions = {
+          mimeType: options?.mimeType || '',
+          videoBitsPerSecond: options?.videoBitsPerSecond || 0,
+        };
+        super(stream, options);
+      }
+    }
+    Object.defineProperty(window, 'MediaRecorder', {
+      configurable: true, enumerable: recorderDescriptor?.enumerable ?? true,
+      writable: true, value: ProbedMediaRecorder,
+    });
+    HTMLCanvasElement.prototype.captureStream = function(frameRate) {
+      window.__espenExportProbe.frameRate = frameRate;
+      return captureStream.call(this, frameRate);
+    };
+    window.__restoreEspenExportProbe = () => {
+      if (recorderDescriptor) Object.defineProperty(window, 'MediaRecorder', recorderDescriptor);
+      else delete window.MediaRecorder;
+      HTMLCanvasElement.prototype.captureStream = captureStream;
+    };
+  });
   const webmDownloadPromise = page.waitForEvent('download', { timeout: 45000 });
   await page.locator('#exportWebmBtn').click();
   const webmDownload = await webmDownloadPromise;
@@ -695,6 +843,17 @@ try {
   const webmPath = await webmDownload.path(); assert.ok(webmPath);
   assert.ok((await stat(webmPath)).size > 1000, 'WebM export did not produce a non-empty recording.');
   await page.waitForFunction(() => document.querySelector('#statusBar')?.textContent?.includes('Export complete'), null, { timeout: 10000 });
+  const exportProbe = await page.evaluate(() => {
+    const value = window.__espenExportProbe;
+    window.__restoreEspenExportProbe?.();
+    delete window.__espenExportProbe;
+    delete window.__restoreEspenExportProbe;
+    return value;
+  });
+  assert.equal(exportProbe.frameRate, 24, 'The selected export frame rate was not passed to canvas capture.');
+  assert.equal(exportProbe.recorderOptions.videoBitsPerSecond, 18000000,
+    'The selected export bitrate was not passed to MediaRecorder.');
+  console.log('Espen Pro WebM export settings acceptance passed:', JSON.stringify(exportProbe));
 
   // Use a checked-in, finite-duration VP8 WebM file for deterministic media acceptance.
   const videoBuffer = await readFile(new URL('./fixtures/espen-pro-video.webm', import.meta.url));
