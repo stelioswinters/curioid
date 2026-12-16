@@ -1020,7 +1020,21 @@ try {
   await page.waitForFunction(() =>
     (document.querySelector('[data-legacy-status]')?.textContent || '').includes('READ-ONLY PREFLIGHT COMPLETE'));
   await page.locator('[data-legacy-select-all]').check();
+  const preMigrationRing = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
+  const preMigrationBackupWait = page.waitForEvent('download');
   await page.locator('[data-legacy-import]').click();
+  const preMigrationBackup = await preMigrationBackupWait;
+  assert.match(preMigrationBackup.suggestedFilename(), /^CURIOID-2\\.1-KeyRing-.*\\.json$/);
+  const preMigrationBackupPath = await preMigrationBackup.path();
+  assert.ok(preMigrationBackupPath, 'The pre-migration destination backup must be materialized before Key copying.');
+  const preMigrationBackupJson = JSON.parse((await readFile(preMigrationBackupPath)).toString('utf8'));
+  assert.equal(preMigrationBackupJson.format, 'curioid-2.0-backup');
+  assert.equal(preMigrationBackupJson.records.length, 1);
+  assert.deepEqual(preMigrationBackupJson.records[0].payload, preMigrationRing?.payload,
+    'The portable backup must preserve the exact destination Key Ring snapshot taken before legacy import.');
+  assert.equal(preMigrationBackupJson.assets.length,
+    (preMigrationRing?.payload?.files?.length || 0) + (preMigrationRing?.payload?.returned?.length || 0),
+    'Every destination Key must have a verified binary asset in the pre-migration backup.');
   await page.waitForFunction(() => (document.querySelector('[data-legacy-status]')?.textContent || '').includes('RECONCILED 4 SELECTED LEGACY KEY'));
   const migratedKeyRing = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'key-ring');
   assert.equal(migratedKeyRing?.payload?.files?.length, 4,
@@ -1415,10 +1429,25 @@ try {
   await page.locator('[data-native-task-action="export"]').click();
   const taskExport = await exportPromise;
   assert.equal(taskExport.suggestedFilename(), 'doors98-task-board.json');
+  const taskExportPath = await taskExport.path();
+  assert.ok(taskExportPath, 'The native Task Board export must be available for round-trip verification.');
+  const taskExportBytes = await readFile(taskExportPath);
+  const exportedTaskBoard = JSON.parse(taskExportBytes.toString('utf8'));
+  assert.equal(exportedTaskBoard.format, 'curioid-doors98-task-board');
+  assert.equal(exportedTaskBoard.version, 1);
+  assert.equal(exportedTaskBoard.tasks.length, 3);
   await page.locator('[data-native-task-search]').fill('Ship the 2.1');
   assert.equal(await page.locator('[data-native-task-list] .d98-task-card').count(), 1);
   await page.locator('[data-native-task-action="clear-completed"]').click();
   await page.waitForFunction(() => document.querySelector('[data-native-task-count]')?.textContent === '1 OPEN / 1 TOTAL');
+  await page.locator('[data-native-task-import-file]').setInputFiles({
+    name: 'doors98-native-roundtrip.json',
+    mimeType: 'application/json',
+    buffer: taskExportBytes,
+  });
+  await page.waitForFunction(() => document.querySelector('[data-native-task-count]')?.textContent === '1 OPEN / 3 TOTAL');
+  assert.equal(await page.locator('[data-native-task-list] .d98-task-card').count(), 3,
+    'The native JSON export must be importable without duplicating the already-present task ID.');
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
   console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes install/open/export/remove, preserved owner records and compatibility route.');

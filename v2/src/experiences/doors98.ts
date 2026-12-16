@@ -77,12 +77,13 @@ function parseNativeTaskItems(value: unknown): NativeTask[] | null {
   for (const raw of value) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const item = raw as Record<string, unknown>;
+    if (item.due !== undefined && typeof item.due !== 'string') return null;
     const due = typeof item.due === 'string' ? item.due : '';
     if (typeof item.id !== 'string' || !/^t[a-z0-9]{6,40}$/i.test(item.id) || ids.has(item.id) ||
         typeof item.text !== 'string' || !item.text.trim() || item.text.length > 120 ||
         Array.from(item.text).some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127) ||
         !isValidTaskDate(due) || typeof item.done !== 'boolean' || typeof item.created !== 'string' ||
-        !Number.isFinite(Date.parse(item.created))) return null;
+        item.created.length > 40 || !Number.isFinite(Date.parse(item.created))) return null;
     ids.add(item.id);
     tasks.push({ id: item.id, text: item.text.trim(), due, done: item.done, created: item.created });
   }
@@ -979,7 +980,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           version: 1,
           tasks: next.map(task => ({ id: task.id, text: task.text, due: task.due, done: task.done, created: task.created })),
         };
-        if (JSON.stringify(payload).length > MAX_TASK_BOARD_BYTES) {
+        if (new TextEncoder().encode(JSON.stringify(payload)).byteLength > MAX_TASK_BOARD_BYTES) {
           setNativeTaskStatus('SAVE STOPPED / The task board exceeds its 512 KiB storage limit.', 'bad');
           return false;
         }
@@ -1102,8 +1103,9 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           return;
         }
         try {
-          const parsed = parseNativeTaskItems(JSON.parse(await file.text()));
-          if (!parsed) throw new Error('The selected JSON does not contain a valid legacy Task Board array.');
+          const decoded: unknown = JSON.parse(await file.text());
+          const parsed = Array.isArray(decoded) ? parseNativeTaskItems(decoded) : parseNativeTaskBoard(decoded);
+          if (!parsed) throw new Error('The selected JSON is neither a valid legacy task array nor a valid native Task Board export.');
           const existingIds = new Set(taskBoardTasks.map(task => task.id));
           const incoming = parsed.filter(task => !existingIds.has(task.id));
           if (!incoming.length) {
@@ -1299,9 +1301,39 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const downloadsRoom = createDoors98DownloadsRoom(root, downloadsBridge, async files => {
         if (!await importKeyFiles(files)) throw new Error('The files were not committed to Key Ring. Review the Key Ring status for details.');
       });
-      const legacyMigration = createDoors98LegacyMigration(root, async (files, metadata) =>
-        importKeyFiles(files, metadata),
-      );
+      const legacyMigration = createDoors98LegacyMigration(root, async (files, metadata) => {
+        const existingIds = new Set(
+          [...keyRingState.files, ...keyRingState.returned].map(item => item.id),
+        );
+        const needsNewKeys = metadata.some(item => !existingIds.has(item.id));
+        if (needsNewKeys) {
+          if (keyRingReadOnly || !doors98AssetStore.supported) {
+            setKeyStatus('LEGACY IMPORT STOPPED / THE DESTINATION KEY RING IS READ ONLY OR UNSUPPORTED. NO LEGACY KEYS WERE COPIED.', 'bad');
+            return false;
+          }
+          const beforeRecord = await desktopStorage.getRecord(KEY_RING_RECORD_ID);
+          const expectedRevision = keyRingRecord?.updatedAt ?? null;
+          if ((beforeRecord?.updatedAt ?? null) !== expectedRevision) {
+            setKeyStatus('LEGACY IMPORT STOPPED / THE DESTINATION KEY RING CHANGED IN ANOTHER TAB. RELOAD AND CREATE A FRESH BACKUP.', 'bad');
+            return false;
+          }
+          const beforeState = JSON.stringify(keyRingState);
+          const backupReady = await keyRingBackup.exportVerifiedBackup();
+          if (!backupReady) {
+            setKeyStatus('LEGACY IMPORT STOPPED / A COMPLETE PORTABLE KEY RING BACKUP COULD NOT BE CREATED AND VERIFIED. NO LEGACY KEYS WERE COPIED.', 'bad');
+            return false;
+          }
+          const afterRecord = await desktopStorage.getRecord(KEY_RING_RECORD_ID);
+          if (keyRingReadOnly ||
+              (afterRecord?.updatedAt ?? null) !== expectedRevision ||
+              (keyRingRecord?.updatedAt ?? null) !== expectedRevision ||
+              JSON.stringify(keyRingState) !== beforeState) {
+            setKeyStatus('LEGACY IMPORT STOPPED / THE DESTINATION KEY RING CHANGED DURING BACKUP. NO LEGACY KEYS WERE COPIED.', 'bad');
+            return false;
+          }
+        }
+        return importKeyFiles(files, metadata);
+      });
       const openKeyRing = async () => {
         await closeNativeProgram();
         if (windowOpen) await closeSandbox();

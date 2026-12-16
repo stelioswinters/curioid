@@ -41,6 +41,7 @@ export interface KeyRingBackupContext {
   commit(state: PortableKeyRingState, lockAlreadyHeld?: boolean): Promise<boolean>;
 }
 export interface KeyRingBackupController {
+  exportVerifiedBackup(): Promise<boolean>;
   dispose(): void;
 }
 
@@ -102,12 +103,12 @@ export function createDoors98KeyRingBackup(
     updateControls();
   };
 
-  const exportBackup = async () => {
-    if (busy || disposed) return;
+  const exportBackup = async (): Promise<boolean> => {
+    if (busy || disposed) return false;
     const current = context.snapshot();
     if (current.readOnly) {
       setStatus('KEY RING IS READ ONLY / BACKUP EXPORT IS UNAVAILABLE.', 'bad');
-      return;
+      return false;
     }
     setBusy(true);
     try {
@@ -135,6 +136,16 @@ export function createDoors98KeyRingBackup(
       if (new TextEncoder().encode(json).byteLength > MAX_BACKUP_BYTES) {
         throw new Error('The portable Key Ring backup exceeds 128 MiB. Export smaller sets of Keys.');
       }
+      const verified = await parseAndValidateBackup(json);
+      if (verified.records.length !== 1 || verified.assets.length !== entries.length) {
+        throw new Error('The generated portable backup did not pass its record and binary-asset completeness checks.');
+      }
+      const afterVerification = context.snapshot();
+      if (afterVerification.readOnly ||
+          afterVerification.record?.updatedAt !== current.record?.updatedAt ||
+          JSON.stringify(afterVerification.state) !== JSON.stringify(current.state)) {
+        throw new Error('The Key Ring changed during portable backup verification. Retry before migration.');
+      }
       const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
       const anchor = document.createElement('a');
       anchor.href = url;
@@ -144,9 +155,11 @@ export function createDoors98KeyRingBackup(
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus('PORTABLE BACKUP CREATED / ' + entries.length + ' KEYS / ' + assets.length + ' SHA-256 VERIFIED BINARY ASSETS.', 'good');
+      setStatus('PORTABLE BACKUP CREATED AND VERIFIED / ' + entries.length + ' KEYS / ' + assets.length + ' SHA-256 VERIFIED BINARY ASSETS.', 'good');
+      return true;
     } catch (error) {
       setStatus('BACKUP EXPORT STOPPED / ' + String(error).slice(0, 220), 'bad');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -259,6 +272,7 @@ export function createDoors98KeyRingBackup(
   updateControls();
 
   return {
+    exportVerifiedBackup: exportBackup,
     dispose() {
       disposed = true;
       exportButton.removeEventListener('click', onExport);
