@@ -15,6 +15,7 @@ import { DOORS98_ARCADE_BATCH_IDS, generateDoors98RoomCode, scoreDoors98RoomCode
 import { DOORS98_MEMORY_MATCH_RECORD_ID, DOORS98_WINDOW_PAIRS_RECORD_ID } from '../src/experiences/doors98-memory-match.ts';
 import { DOORS98_ARCADE_CLASSICS_BATCH_IDS, getDoors98MineNeighbors, generateDoors98MineBoard, revealDoors98MineArea, createDoors98SlidingPuzzle, getDoors98SlidingNeighbors, moveDoors98SlidingPuzzle, isDoors98SlidingPuzzleSolved, generateDoors98Maze, hasDoors98MazePath, createDoors98PyramidDeck, getDoors98PyramidFreeIndices, canDoors98PyramidPair } from '../src/experiences/doors98-arcade-classics-batch.ts';
 import { DOORS98_ARCADE_NEXT_BATCH_IDS, collidesDoors98Tetris, rotateDoors98TetrisShape, findDoors98MatchThreeRuns, swapDoors98MatchThreeTiles, getDoors98BubbleGroup, compactDoors98BubbleColumns, wrapDoors98ArcadePosition, getDoors98InvaderHitIndex, getDoors98DoodleLandingIndex, advanceDoors98FlappyBird } from '../src/experiences/doors98-arcade-next-batch.ts';
+import { DOORS98_TOOLS_BATCH_IDS, encodeDoors98Base64, decodeDoors98Base64, inspectDoors98Url, analyzeDoors98Text, differenceDoors98Dates, offsetDoors98Date, encodeDoors98HtmlEntities, decodeDoors98HtmlEntities, createDoors98AsciiArt, generateDoors98Password, createDoors98Palette, calculateDoors98Contrast, parseDoors98Csv, cleanDoors98Csv } from '../src/experiences/doors98-tools-batch.ts';
 import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
 import { FIELD_NOTES_MANIFEST } from '../src/experiences/field-notes.ts';
 import doors98ProgramsData from '../src/data/doors98-programs.json' with { type: 'json' };
@@ -36,8 +37,8 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 53);
-assert.equal(pendingDoors98ProgramCount, 133);
+assert.equal(nativeDoors98ProgramCount, 63);
+assert.equal(pendingDoors98ProgramCount, 123);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
 
@@ -58,6 +59,53 @@ assert.equal(collidesDoors98Tetris(emptyTetris, [[0, 18]]), true);
 emptyTetris[0][0] = 1;
 assert.equal(collidesDoors98Tetris(emptyTetris, [[0, 0]]), true);
 assert.deepEqual(rotateDoors98TetrisShape([[0, 0], [1, 0], [1, 1]]), [[3, 0], [3, 1], [2, 1]]);
+
+assert.deepEqual(DOORS98_TOOLS_BATCH_IDS, [
+  'base64-lab', 'url-toolkit', 'text-analyzer', 'date-calculator', 'html-entity-tool',
+  'ascii-studio', 'password-generator', 'colour-palette', 'contrast-checker', 'csv-cleaner',
+]);
+for (const id of DOORS98_TOOLS_BATCH_IDS) {
+  const program = doors98ProgramsData.programs.find(item => item.id === id);
+  assert.ok(program, 'The Doors98 workbench program ' + id + ' must remain in the original inventory.');
+  assert.equal(program.migrationStatus, 'native-2.1', id + ' must be registered as native 2.1.');
+}
+assert.equal(encodeDoors98Base64('CURIOID ✓'), 'Q1VSSU9JRC A==' .replace(' ', ''));
+assert.equal(decodeDoors98Base64('Q1VSSU9JRC A=='.replace(' ', '')), 'CURIOID ✓');
+assert.throws(() => decodeDoors98Base64('not base64'), /valid padded Base64/);
+assert.match(inspectDoors98Url('https://example.com/path?q=hello%20world'), /HOSTNAMEs+example\.com/);
+assert.match(inspectDoors98Url('https://example.com/path?q=hello%20world'), /q = hello world/);
+assert.throws(() => inspectDoors98Url('javascript:alert(1)'), /Only HTTP and HTTPS/);
+const textReport = analyzeDoors98Text('Hello world.\\nHello CURIOID!');
+assert.equal(textReport.words, 4);
+assert.equal(textReport.lines, 2);
+assert.equal(textReport.paragraphs, 1);
+assert.deepEqual(textReport.repeatedWords[0], { word: 'hello', count: 2 });
+assert.equal(differenceDoors98Dates('2024-02-28', '2024-03-01'), 2);
+assert.equal(offsetDoors98Date('2024-02-28', 2), '2024-03-01');
+assert.throws(() => differenceDoors98Dates('2024-02-30', '2024-03-01'), /real calendar date/);
+assert.equal(encodeDoors98HtmlEntities('A & <B>'), 'A &amp; &lt;B&gt;');
+assert.equal(decodeDoors98HtmlEntities('&copy; &#x1F680; &unknown;'), '© 🚀 &unknown;');
+assert.equal(createDoors98AsciiArt('curioid', 'simple'), 'C U R I O I D');
+assert.match(createDoors98AsciiArt('curioid', 'outline'), /CURIOID/);
+const generatedPassword = generateDoors98Password({ length: 24, upper: true, lower: true, numbers: true, symbols: true });
+assert.equal(generatedPassword.length, 24);
+assert.match(generatedPassword, /[A-Z]/);
+assert.match(generatedPassword, /[a-z]/);
+assert.match(generatedPassword, /[2-9]/);
+assert.match(generatedPassword, /[!#$%&()*+,-./:;=?@\[\]^_{|}~]/);
+assert.throws(() => generateDoors98Password({ length: 8, upper: false, lower: false, numbers: false, symbols: false }), /at least one/);
+assert.equal(createDoors98Palette('#55a99f').length, 5);
+assert.ok(createDoors98Palette('#55a99f').every(value => /^#[0-9a-f]{6}$/.test(value)));
+assert.equal(calculateDoors98Contrast('#000000', '#ffffff'), 21);
+assert.ok(calculateDoors98Contrast('#777777', '#ffffff') < 4.5);
+const csvSample = 'name,city\\r\\n"Alice, A",Athens\\r\\nBob,Paris\\r\\n"Alice, A",Athens\\r\\n,\\r\\n';
+const csvResult = cleanDoors98Csv(csvSample);
+assert.equal(csvResult.removedEmpty, 1);
+assert.equal(csvResult.removedDuplicates, 1);
+assert.equal(csvResult.output, 'name,city\\r\\n"Alice, A",Athens\\r\\nBob,Paris');
+assert.deepEqual(parseDoors98Csv('name,note\\r\\nAlice,"line one\\nline two"')[1], ['Alice', 'line one\\nline two']);
+assert.throws(() => parseDoors98Csv('name,note\\r\\nAlice,"unfinished'), /not closed/);
+
 
 const matchBoard = Array.from({ length: 49 }, (_, index) => (index % 7 + Math.floor(index / 7) * 2) % 5);
 matchBoard.splice(0, 7, 0, 1, 0, 0, 2, 3, 4);
@@ -303,14 +351,14 @@ const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
 for (const program of doors98ProgramsData.programs) {
   assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
   assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
-  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match', 'lights-out', 'tic-tac-toe', 'room-code', 'simon-sequence', 'reaction-test', 'whack-a-mole', 'connect-four', 'word-guess', 'math-rush', 'window-pairs', 'room-sweep', 'pong', 'breakout', 'minefield', 'sliding-puzzle', 'maze-runner', 'pyramid-solitaire', 'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop']);
+  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match', 'lights-out', 'tic-tac-toe', 'room-code', 'simon-sequence', 'reaction-test', 'whack-a-mole', 'connect-four', 'word-guess', 'math-rush', 'window-pairs', 'room-sweep', 'pong', 'breakout', 'minefield', 'sliding-puzzle', 'maze-runner', 'pyramid-solitaire', 'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop', 'base64-lab', 'url-toolkit', 'text-analyzer', 'date-calculator', 'html-entity-tool', 'ascii-studio', 'password-generator', 'colour-palette', 'contrast-checker', 'csv-cleaner']);
   if (nativeProgramIds.has(program.id)) {
     assert.equal(program.migrationStatus, 'native-2.1', `${program.id} must have an implemented native 2.1 launch path.`);
   } else {
     assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
   }
 }
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 53);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 63);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'document-editor')?.migrationStatus, 'native-2.1');
 assert.match(doors98ModuleSource, /openNativeTextDocument/);
 assert.match(doors98ModuleSource, /saveNativeTextDocumentCopy/);
@@ -432,7 +480,7 @@ assert.ok(snakeFood !== null && ![0, 1, 2].includes(snakeFood));
 assert.match(doors98ModuleSource, /parseNativeTaskBoard/);
 const snakeSource = await readFile(resolve('src/experiences/doors98-snake.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98SnakeGame/);
-assert.match(doors98ModuleSource, /nativeProgramViews.length !== 45/);
+assert.match(doors98ModuleSource, /nativeProgramViews.length !== 55/);
 const classicsSource = await readFile(resolve('src/experiences/doors98-arcade-classics.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98LightsOutGame/);
 assert.match(doors98ModuleSource, /createDoors98TicTacToeGame/);
@@ -612,7 +660,7 @@ assert.match(page, /No account, contact permission, upload or sync is used/);
 assert.match(doors98ModuleSource, /startTimerTicker/);
 assert.match(doors98ModuleSource, /Date\.now\(\) \+ timerRemaining \* 1000/);
 assert.doesNotMatch(doors98ModuleSource, /\beval\s*\(/, 'Native calculator must not evaluate user input as code.');
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 53);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 63);
 assert.match(registry, /parent\.v2Path/);
 console.log('Doors98/Sandbox 2.0 contracts passed:');
 console.log('- one desktop host, one explicitly parented Sandbox child');
