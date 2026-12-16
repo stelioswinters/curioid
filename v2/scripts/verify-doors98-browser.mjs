@@ -1876,9 +1876,105 @@ try {
   assert.equal(cleanedCsv.replace(/\r\n/g, '\n'), 'name,city\n"Alice, A",Athens\nBob,Paris');
   assert.match(await csvCleaner.locator('[data-csvclean-status]').textContent(), /1 EMPTY ROW\(S\) REMOVED.*1 DUPLICATE/);
 
+
+  const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64');
+
+  const imageMetadata = await enterDoorsGame('IMAGE METADATA', 'image-metadata', 'image-metadata');
+  await imageMetadata.locator('[data-imgmeta-file]').setInputFiles({
+    name: 'one-pixel.png', mimeType: 'image/png', buffer: tinyPng,
+  });
+  await expect(imageMetadata.locator('[data-imgmeta-status]')).toContainText('INSPECTED LOCALLY');
+  assert.match(await imageMetadata.locator('[data-imgmeta-result]').textContent(), /1 × 1 px/);
+  assert.match(await imageMetadata.locator('[data-imgmeta-result]').textContent(), /ASPECT\s+1:1/);
+
+  const splitter = await enterDoorsGame('FILE SPLITTER', 'file-splitter', 'file-splitter');
+  await splitter.locator('[data-split-file]').setInputFiles({
+    name: 'sample.bin', mimeType: 'application/octet-stream', buffer: Buffer.from('doors98-file-splitter-test'),
+  });
+  await splitter.locator('[data-split-run]').click();
+  assert.equal(await splitter.locator('[data-split-parts] [data-split-action="download-part"]').count(), 1);
+  assert.match(await splitter.locator('[data-split-status]').textContent(), /1 PART\(S\) READY/);
+  await splitter.locator('[data-join-parts]').setInputFiles({
+    name: 'sample.bin.part0001-of-0001', mimeType: 'application/octet-stream', buffer: Buffer.from('doors98-file-splitter-test'),
+  });
+  const joinedDownloadPromise = page.waitForEvent('download');
+  await splitter.locator('[data-join-run]').click();
+  const joinedDownload = await joinedDownloadPromise;
+  assert.equal(joinedDownload.suggestedFilename(), 'joined-file.bin');
+  assert.match(await splitter.locator('[data-join-status]').textContent(), /JOINED 1 PART/);
+
+  const csvAnalyzer = await enterDoorsGame('CSV ANALYZER', 'csv-analyzer', 'csv-analyzer');
+  await csvAnalyzer.locator('[data-csv-analysis-run]').click();
+  assert.equal(await csvAnalyzer.locator('[data-csv-analysis-metrics] article').nth(0).locator('b').textContent(), '3');
+  assert.equal(await csvAnalyzer.locator('[data-csv-analysis-metrics] article').nth(2).locator('b').textContent(), '1');
+  assert.equal(await csvAnalyzer.locator('[data-csv-analysis-preview] tbody tr').count(), 3);
+
+  const compressor = await enterDoorsGame('IMAGE COMPRESSOR', 'image-compressor', 'image-compressor');
+  await compressor.locator('[data-imgcomp-file]').setInputFiles({
+    name: 'one-pixel.png', mimeType: 'image/png', buffer: tinyPng,
+  });
+  await expect(compressor.locator('[data-imgcomp-run]')).toBeEnabled();
+  await compressor.locator('[data-imgcomp-run]').click();
+  await expect(compressor.locator('[data-imgcomp-download]')).toBeEnabled();
+  assert.match(await compressor.locator('[data-imgcomp-status]').textContent(), /1 × 1/);
+  const compressedDownloadPromise = page.waitForEvent('download');
+  await compressor.locator('[data-imgcomp-download]').click();
+  const compressedDownload = await compressedDownloadPromise;
+  assert.match(compressedDownload.suggestedFilename(), /one-pixel-compressed\.(webp|jpg|png)/);
+
+  const fileConverter = await enterDoorsGame('FILE CONVERTER', 'file-converter', 'file-converter');
+  await fileConverter.locator('[data-convert-mode]').selectOption('csv-json');
+  await fileConverter.locator('[data-convert-source]').fill('name,value\\nAda,12\\nLin,18');
+  await fileConverter.locator('[data-convert-run]').click();
+  assert.deepEqual(JSON.parse(await fileConverter.locator('[data-convert-result]').inputValue()), [
+    { name: 'Ada', value: '12' }, { name: 'Lin', value: '18' },
+  ]);
+  await fileConverter.locator('[data-convert-mode]').selectOption('json-csv');
+  await fileConverter.locator('[data-convert-source]').fill('[{"name":"Ada"},{"name":"Lin"}]');
+  await fileConverter.locator('[data-convert-run]').click();
+  assert.match(await fileConverter.locator('[data-convert-result]').inputValue(), /Ada/);
+
+  const scientific = await enterDoorsGame('SCIENTIFIC CALCULATOR', 'scientific-calculator', 'scientific-calculator');
+  await scientific.locator('[data-sci-expression]').fill('sin(pi / 6) * 2 + sqrt(81)');
+  await scientific.locator('[data-sci-action="run"]').click();
+  assert.equal(await scientific.locator('[data-sci-result]').textContent(), 'RESULT / 10');
+  await scientific.locator('[data-sci-expression]').fill('2 / 0');
+  await scientific.locator('[data-sci-action="run"]').click();
+  assert.match(await scientific.locator('[data-sci-result]').textContent(), /Division by zero/);
+
+  const colourVision = await enterDoorsGame('COLOUR VISION LAB', 'colour-vision-lab', 'colour-vision-lab');
+  assert.equal(await colourVision.locator('[data-cv-preview] .d98-cv-row').count(), 8);
+  await colourVision.locator('[data-cv-mode]').selectOption('deutan');
+  assert.match(await colourVision.locator('[data-cv-status]').textContent(), /DEUTAN APPROXIMATION/);
+
+  const backup = await enterDoorsGame('BACKUP VERIFIER', 'backup-verifier', 'backup-verifier');
+  await backup.locator('[data-bv-file]').setInputFiles({
+    name: 'abc.txt', mimeType: 'text/plain', buffer: Buffer.from('abc'),
+  });
+  await backup.locator('[data-bv-expected]').fill('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  await backup.locator('[data-bv-hash]').click();
+  await expect(backup.locator('[data-bv-status]')).toContainText('FINGERPRINT MATCHES');
+  assert.match(await backup.locator('[data-bv-report]').textContent(), /SHA-256\s+ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad/);
+
+  const clipboard = await enterDoorsGame('CLIPBOARD BRIDGE', 'clipboard-bridge', 'clipboard-bridge');
+  await clipboard.locator('[data-clipbridge-text]').fill('Private note shared inside Doors98');
+  await clipboard.locator('[data-clipbridge-write]').click();
+  await expect(clipboard.locator('[data-clipbridge-status]')).toContainText('SAVED AND VERIFIED');
+  await clipboard.locator('[data-clipbridge-text]').fill('');
+  await clipboard.locator('[data-clipbridge-read]').click();
+  assert.equal(await clipboard.locator('[data-clipbridge-text]').inputValue(), 'Private note shared inside Doors98');
+  assert.match(await clipboard.locator('[data-clipbridge-status]').textContent(), /INTERNAL CLIPBOARD/);
+
+  const keyboardMap = await enterDoorsGame('KEYBOARD MAP', 'keyboard-map', 'keyboard-map');
+  await keyboardMap.locator('[data-hotkey-search]').fill('Tab');
+  assert.ok(await keyboardMap.locator('[data-hotkey-list] .d98-key-reference-row').count() >= 2);
+  await page.locator('body').click({ position: { x: 8, y: 8 } });
+  await page.keyboard.press('F4');
+  await expect(keyboardMap.locator('[data-hotkey-current]')).toContainText('F4');
+
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner round-trips.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);
