@@ -18,6 +18,7 @@ import { createDoors98ArcadeBatch } from './doors98-arcade-batch.ts';
 import { createDoors98ArcadeClassicsBatch } from './doors98-arcade-classics-batch.ts';
 import { createDoors98ArcadeNextBatch } from './doors98-arcade-next-batch.ts';
 import { createDoors98ToolsBatch } from './doors98-tools-batch.ts';
+import { createDoors98FileUtilityBatch } from './doors98-file-utility-batch.ts';
 
 export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'dead-interface',
@@ -468,7 +469,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 55 || !nativeSnakeView || !nativeMergeView || !nativeMemoryView || !nativeLightsView || !nativeTicTacToeView || !nativeTaskForm || !nativeTaskText || !nativeTaskDue || !nativeTaskSearch || !nativeTaskFilter || !nativeTaskCount || !nativeTaskList || !nativeTaskStatus || !nativeTaskImport || !nativeTaskImportFile || !nativeTaskReset || !nativeTaskRecoveryExport || !nativeMailList || !nativeMailCount || !nativeMailStatus || !nativeMailSender || !nativeMailSubject || !nativeMailBody || !nativeDocumentSource || !nativeDocumentName || !nativeDocumentText || !nativeDocumentStatus || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 65 || !nativeSnakeView || !nativeMergeView || !nativeMemoryView || !nativeLightsView || !nativeTicTacToeView || !nativeTaskForm || !nativeTaskText || !nativeTaskDue || !nativeTaskSearch || !nativeTaskFilter || !nativeTaskCount || !nativeTaskList || !nativeTaskStatus || !nativeTaskImport || !nativeTaskImportFile || !nativeTaskReset || !nativeTaskRecoveryExport || !nativeMailList || !nativeMailCount || !nativeMailStatus || !nativeMailSender || !nativeMailSubject || !nativeMailBody || !nativeDocumentSource || !nativeDocumentName || !nativeDocumentText || !nativeDocumentStatus || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
       const snakeGame = createDoors98SnakeGame(nativeSnakeView, desktopStorage);
@@ -480,6 +481,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const arcadeClassicsBatch = createDoors98ArcadeClassicsBatch(root, desktopStorage);
       const arcadeNextBatch = createDoors98ArcadeNextBatch(root, desktopStorage);
       const toolsBatch = createDoors98ToolsBatch(root);
+      const fileUtilityBatch = createDoors98FileUtilityBatch(root, desktopStorage);
       const nativePaintContext = nativePaintCanvas.getContext('2d', { alpha: false });
       if (!nativePaintContext) throw new Error('Doors98 Paint canvas is unavailable.');
 
@@ -2823,6 +2825,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (arcadeClassicsBatch.has(activeNativeProgram)) await arcadeClassicsBatch.close(activeNativeProgram);
         if (arcadeNextBatch.has(activeNativeProgram)) await arcadeNextBatch.close(activeNativeProgram);
         if (toolsBatch.has(activeNativeProgram)) await toolsBatch.close(activeNativeProgram);
+        if (fileUtilityBatch.has(activeNativeProgram)) await fileUtilityBatch.close(activeNativeProgram);
         if (activeNativeProgram === 'virtual-pc') v86Room.close();
         if (clockInterval !== undefined) window.clearInterval(clockInterval);
         clockInterval = undefined;
@@ -2887,7 +2890,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match', 'lights-out', 'tic-tac-toe', 'room-code', 'simon-sequence', 'reaction-test', 'whack-a-mole', 'connect-four', 'word-guess', 'math-rush', 'window-pairs', 'room-sweep', 'pong', 'breakout', 'minefield', 'sliding-puzzle', 'maze-runner', 'pyramid-solitaire', 'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop', 'base64-lab', 'url-toolkit', 'text-analyzer', 'date-calculator', 'html-entity-tool', 'ascii-studio', 'password-generator', 'colour-palette', 'contrast-checker', 'csv-cleaner'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match', 'lights-out', 'tic-tac-toe', 'room-code', 'simon-sequence', 'reaction-test', 'whack-a-mole', 'connect-four', 'word-guess', 'math-rush', 'window-pairs', 'room-sweep', 'pong', 'breakout', 'minefield', 'sliding-puzzle', 'maze-runner', 'pyramid-solitaire', 'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop', 'base64-lab', 'url-toolkit', 'text-analyzer', 'date-calculator', 'html-entity-tool', 'ascii-studio', 'password-generator', 'colour-palette', 'contrast-checker', 'csv-cleaner', 'image-metadata', 'file-splitter', 'csv-analyzer', 'image-compressor', 'file-converter', 'scientific-calculator', 'colour-vision-lab', 'backup-verifier', 'clipboard-bridge', 'keyboard-map'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -2957,6 +2960,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await arcadeNextBatch.open(programId);
         } else if (toolsBatch.has(programId)) {
           await toolsBatch.open(programId);
+        } else if (fileUtilityBatch.has(programId)) {
+          await fileUtilityBatch.open(programId);
         } else if (programId === 'mail') {
           nativeMailSelectedIndex = null;
           renderNativeInbox();
@@ -3244,6 +3249,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (arcadeClassicsBatch.has(activeNativeProgram)) arcadeClassicsBatch.pause(activeNativeProgram);
           if (arcadeNextBatch.has(activeNativeProgram)) arcadeNextBatch.pause(activeNativeProgram);
           if (toolsBatch.has(activeNativeProgram)) toolsBatch.pause(activeNativeProgram);
+          if (fileUtilityBatch.has(activeNativeProgram)) fileUtilityBatch.pause(activeNativeProgram);
         },
         async resume() {
           if (childSession?.state === 'paused' && windowOpen) await childSession.resume();
@@ -3261,6 +3267,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (arcadeClassicsBatch.has(activeNativeProgram)) arcadeClassicsBatch.resume(activeNativeProgram);
           if (arcadeNextBatch.has(activeNativeProgram)) arcadeNextBatch.resume(activeNativeProgram);
           if (toolsBatch.has(activeNativeProgram)) toolsBatch.resume(activeNativeProgram);
+          if (fileUtilityBatch.has(activeNativeProgram)) fileUtilityBatch.resume(activeNativeProgram);
           if (activeNativeProgram === 'virtual-pc') v86Room.resume();
         },
         async save() {
@@ -3277,6 +3284,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await arcadeClassicsBatch.save();
           await arcadeNextBatch.save();
           await toolsBatch.save();
+          await fileUtilityBatch.save();
           await saveDesktopState();
         },
         async dispose() {
@@ -3293,6 +3301,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await arcadeClassicsBatch.dispose();
           await arcadeNextBatch.dispose();
           await toolsBatch.dispose();
+          await fileUtilityBatch.dispose();
           if (clockInterval !== undefined) window.clearInterval(clockInterval);
           clockInterval = undefined;
           if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);
