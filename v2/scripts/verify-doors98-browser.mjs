@@ -1494,9 +1494,36 @@ try {
   await page.locator('[data-merge-new]').click();
   await page.waitForFunction(() => [...document.querySelectorAll('[data-merge-cell]')].filter(cell => Number(cell.getAttribute('data-value')) > 0).length === 2);
   assert.equal(await page.locator('[data-merge-score]').textContent(), '0', 'New game resets the score but retains the saved best.');
+  // Memory Match checks both matching and mismatch recovery plus its mobile-friendly 4 by 4 controls.
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('MEMORY MATCH');
+  await page.locator('[data-doors98-program][data-program-id="memory-match"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="memory-match"]')?.hidden === false);
+  assert.equal(await page.locator('[data-memory-card]').count(), 16);
+  const memoryFaces = await page.locator('[data-memory-card]').evaluateAll(cards => cards.map(card => card.getAttribute('data-memory-face')));
+  const matchingFace = memoryFaces.find((face, index) => memoryFaces.indexOf(face) !== index);
+  assert.ok(matchingFace);
+  const matchingIndices = memoryFaces.map((face, index) => face === matchingFace ? index : -1).filter(index => index >= 0);
+  await page.locator('[data-memory-card="' + matchingIndices[0] + '"]').click();
+  await page.locator('[data-memory-card="' + matchingIndices[1] + '"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-memory-pairs]')?.textContent === '1 / 8');
+  assert.equal(await page.locator('[data-memory-moves]').textContent(), '1');
+  const unmatchedIndices = memoryFaces.map((face, index) => face !== matchingFace ? index : -1).filter(index => index >= 0);
+  const firstMismatch = unmatchedIndices[0];
+  const secondMismatch = unmatchedIndices.find(index => memoryFaces[index] !== memoryFaces[firstMismatch]);
+  assert.ok(firstMismatch !== undefined && secondMismatch !== undefined);
+  await page.locator('[data-memory-card="' + firstMismatch + '"]').click();
+  await page.locator('[data-memory-card="' + secondMismatch + '"]').click();
+  assert.match(await page.locator('[data-memory-status]').textContent() || '', /NOT A PAIR/);
+  await page.waitForTimeout(900);
+  assert.equal(await page.locator('[data-memory-card].is-revealed').count(), 0);
+  await page.locator('[data-memory-new]').click();
+  assert.equal(await page.locator('[data-memory-moves]').textContent(), '0');
+  assert.equal(await page.locator('[data-memory-pairs]').textContent(), '0 / 8');
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge and Task Board round-trips.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match and Task Board round-trips.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);

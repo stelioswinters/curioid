@@ -554,6 +554,22 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           <p class="d98-merge-status" data-merge-status role="status" aria-live="polite">Loading saved best score…</p>
           <p class="d98-native-help">Best score is saved in this Doors98 browser profile with revision checks. No external account or service is used.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="memory-match" hidden aria-label="Memory Match">
+          <div class="d98-memory-heading">
+            <div><strong>MEMORY MATCH / KEY CABINET</strong><small>FIND THE EIGHT PAIRS OF ROOM KEYS.</small></div>
+            <div class="d98-memory-scores">
+              <span>MOVES <b data-memory-moves>0</b></span>
+              <span>PAIRS <b data-memory-pairs>0 / 8</b></span>
+              <span>BEST <b data-memory-best>—</b></span>
+            </div>
+          </div>
+          <div class="d98-memory-grid" data-memory-grid role="group" aria-label="Sixteen memory cards"></div>
+          <div class="d98-memory-toolbar">
+            <button type="button" data-memory-new>SHUFFLE CABINET</button>
+            <span data-memory-status role="status" aria-live="polite">Loading saved best result…</span>
+          </div>
+          <p class="d98-native-help">Select two keys at a time. Mismatched keys turn back over automatically. Your fewest moves is saved locally in the Doors98 profile.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="mail" hidden aria-label="Offline Inbox archive">
           <div class="d98-inbox-heading">
             <div><strong>INBOX / SIX ARCHIVED MESSAGES</strong><small data-native-mail-status>LOCAL LEGACY CONTENT / NO MAIL ACCOUNT CONNECTED</small></div>
@@ -1101,6 +1117,17 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-task-card.done{opacity:.72}.d98-task-card label{display:flex;gap:9px;align-items:flex-start;min-width:0;cursor:pointer}.d98-task-card label span{overflow-wrap:anywhere;line-height:1.45}.d98-task-card.done label span{text-decoration:line-through;color:#a7b9aa}
     .d98-task-card input{accent-color:#d8ff77;margin-top:2px;flex:0 0 auto}.d98-task-meta{grid-column:1/-1;color:#a7b9aa;font:9px ui-monospace,monospace;overflow-wrap:anywhere}
     .d98-task-empty{margin:8px;color:#a7b9aa;font-size:11px;line-height:1.5}.d98-task-status{margin:10px 0 0;color:#d8ff77;font-size:11px;line-height:1.5}
+    .d98-memory-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;color:#d8ff77;font:900 10px ui-monospace,monospace;letter-spacing:.1em}
+    .d98-memory-heading>div:first-child{display:grid;gap:5px}.d98-memory-heading small{color:#9eaf9f;font-size:8px;letter-spacing:.08em}
+    .d98-memory-scores{display:flex;gap:12px;flex-wrap:wrap;color:#c9d8c8}.d98-memory-scores span{display:flex;gap:5px}.d98-memory-scores b{color:#efffc8;font-size:12px}
+    .d98-memory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px;margin:0 auto}
+    .d98-memory-card{display:grid;place-items:center;min-width:0;min-height:clamp(54px,13vw,96px);border:1px solid #506c5a;border-radius:7px;background:#1a2c25;color:#eff5e9;font:900 clamp(22px,5vw,36px) system-ui;cursor:pointer;transition:background .12s,border-color .12s}
+    .d98-memory-card.is-revealed{background:#dce7bf;border-color:#d8ff77;color:#1b2b20}
+    .d98-memory-card.is-matched{background:#6b865d;border-color:#d8ff77;color:#f4ffdf;cursor:default}
+    .d98-memory-card:disabled{opacity:1}.d98-memory-card:focus-visible{outline:2px solid #d8ff77;outline-offset:2px}
+    .d98-memory-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+    .d98-memory-toolbar button{min-height:38px;border:1px solid #d8ff77;border-radius:5px;background:#d8ff77;color:#152219;padding:9px 12px;font:900 10px system-ui;cursor:pointer}
+    .d98-memory-toolbar span{color:#d8ff77;font-size:11px;line-height:1.5}
     .d98-merge-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;color:#d8ff77;font:900 10px ui-monospace,monospace;letter-spacing:.1em}
     .d98-merge-heading>div:first-child{display:grid;gap:5px}.d98-merge-heading small{color:#9eaf9f;font-size:8px;letter-spacing:.08em}
     .d98-merge-scores{display:flex;gap:12px;flex-wrap:wrap;color:#c9d8c8}.d98-merge-scores span{display:flex;gap:5px;align-items:center}.d98-merge-scores b{color:#efffc8;font-size:12px}
@@ -1142,6 +1169,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-address-actions button:disabled{opacity:.42;cursor:not-allowed}
     .d98-address-actions button[type="submit"]{background:#d8ff77;color:#152219;border-color:#d8ff77}
     @media(max-width:620px){.d98-address-layout{grid-template-columns:1fr}.d98-address-list{max-height:190px}.d98-address-actions button{flex:1 1 30%}}
+    @media(max-width:620px){.d98-memory-grid{gap:5px}.d98-memory-card{min-height:58px}.d98-memory-toolbar{align-items:flex-start;flex-direction:column}}
     @media(max-width:620px){.d98-merge-layout{grid-template-columns:1fr}.d98-merge-controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}.d98-merge-pad{grid-column:1/-1;max-width:170px;margin:0 auto;width:100%}.d98-merge-controls .d98-native-help{grid-column:1/-1}}
     @media(max-width:620px){.d98-snake-layout{grid-template-columns:1fr}.d98-snake-controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}.d98-snake-pad{grid-column:1/-1;max-width:170px;margin:0 auto;width:100%}.d98-snake-controls .d98-native-help{grid-column:1/-1}}
     @media(max-width:620px){.d98-task-form,.d98-task-toolbar{grid-template-columns:1fr}.d98-task-form button{width:100%}.d98-task-heading{align-items:flex-start;flex-direction:column}.d98-task-list{max-height:300px}}
