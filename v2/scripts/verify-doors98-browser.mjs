@@ -1924,7 +1924,7 @@ try {
 
   const fileConverter = await enterDoorsGame('FILE CONVERTER', 'file-converter', 'file-converter');
   await fileConverter.locator('[data-convert-mode]').selectOption('csv-json');
-  await fileConverter.locator('[data-convert-source]').fill('name,value\\nAda,12\\nLin,18');
+  await fileConverter.locator('[data-convert-source]').fill('name,value\nAda,12\nLin,18');
   await fileConverter.locator('[data-convert-run]').click();
   assert.deepEqual(JSON.parse(await fileConverter.locator('[data-convert-result]').inputValue()), [
     { name: 'Ada', value: '12' }, { name: 'Lin', value: '18' },
