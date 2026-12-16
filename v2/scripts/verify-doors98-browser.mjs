@@ -55,6 +55,12 @@ try {
       if (!localStorage.getItem('curioid-doors98-legacy-sentinel')) {
         localStorage.setItem('curioid-doors98-legacy-sentinel', 'must-remain-unchanged');
       }
+      if (localStorage.getItem('curioid-doors98-task-board-v1') === null) {
+        localStorage.setItem('curioid-doors98-task-board-v1', JSON.stringify([
+          { id: 'tlegacy01', text: 'Review the old workspace', due: '2026-12-20', done: false, created: '2026-12-10T09:00:00.000Z' },
+          { id: 'tlegacy02', text: 'Archive the completed notes', due: '', done: true, created: '2026-12-11T09:00:00.000Z' },
+        ]));
+      }
       if (!localStorage.getItem('curioid-anomaly-state-v1')) {
         const now = Date.now();
         localStorage.setItem('curioid-anomaly-state-v1', JSON.stringify({
@@ -1375,6 +1381,43 @@ try {
   assert.equal(await page.locator('[data-native-mail-subject]').textContent(), 'You left something open');
   assert.equal(await page.locator('[data-native-mail-body]').textContent(), 'You left the window open. I am not referring to the computer.');
   assert.equal(await page.locator('[data-native-mail-message][aria-pressed="true"]').count(), 1);
+
+  // Task Board imports the old browser record only after explicit action and keeps its source bytes.
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('TASK BOARD');
+  await page.locator('[data-doors98-program][data-program-id="task-board"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="task-board"]')?.hidden === false);
+  assert.equal(await page.locator('[data-native-task-count]').textContent(), '0 OPEN / 0 TOTAL');
+  assert.equal(await page.locator('[data-native-task-action="import-legacy"]').isEnabled(), true);
+  const legacyTaskBytes = await page.evaluate(() => localStorage.getItem('curioid-doors98-task-board-v1'));
+  await page.locator('[data-native-task-action="import-legacy"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-task-count]')?.textContent === '1 OPEN / 2 TOTAL');
+  assert.equal(await page.locator('[data-native-task-list] .d98-task-card').count(), 2);
+  assert.equal(await page.evaluate(() => localStorage.getItem('curioid-doors98-task-board-v1')), legacyTaskBytes,
+    'Legacy Task Board source bytes must not be deleted or modified by import.');
+  await page.locator('[data-native-task-done="tlegacy01"]').check();
+  await page.waitForFunction(() => document.querySelector('[data-native-task-count]')?.textContent === '0 OPEN / 2 TOTAL');
+  await page.locator('[data-native-task-text]').fill('Ship the 2.1 task board');
+  await page.locator('[data-native-task-due]').fill('2026-12-19');
+  await page.locator('[data-native-task-add]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-task-count]')?.textContent === '1 OPEN / 3 TOTAL');
+  const nativeTaskRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'native-task-board');
+  assert.equal(nativeTaskRecord?.payload?.format, 'curioid-doors98-task-board');
+  assert.equal(nativeTaskRecord?.payload?.tasks?.length, 3);
+  assert.equal(nativeTaskRecord?.payload?.tasks?.find(item => item.text === 'Ship the 2.1 task board')?.due, '2026-12-19');
+  await page.locator('[data-native-task-filter]').selectOption('done');
+  assert.equal(await page.locator('[data-native-task-list] .d98-task-card').count(), 2);
+  await page.locator('[data-native-task-filter]').selectOption('all');
+  const exportPromise = page.waitForEvent('download');
+  await page.locator('[data-native-task-action="export"]').click();
+  const taskExport = await exportPromise;
+  assert.equal(taskExport.suggestedFilename(), 'doors98-task-board.json');
+  await page.locator('[data-native-task-search]').fill('Ship the 2.1');
+  assert.equal(await page.locator('[data-native-task-list] .d98-task-card').count(), 1);
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('[data-native-task-action="clear-completed"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-task-count]')?.textContent === '1 OPEN / 1 TOTAL');
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
   console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes install/open/export/remove, preserved owner records and compatibility route.');

@@ -57,6 +57,42 @@ const DOORS98_INBOX_MESSAGES: ReadonlyArray<Readonly<{ sender: string; subject: 
   Object.freeze({ sender: 'you', subject: 'Draft to yourself', body: 'I found the note you asked me to write. You have not asked me yet.' }),
 ]);
 
+const TASK_BOARD_RECORD_ID = 'native-task-board';
+const TASK_BOARD_FORMAT = 'curioid-doors98-task-board';
+const LEGACY_TASK_BOARD_KEY = 'curioid-doors98-task-board-v1';
+const MAX_NATIVE_TASKS = 200;
+const MAX_TASK_BOARD_BYTES = 512 * 1024;
+type NativeTask = { id: string; text: string; due: string; done: boolean; created: string };
+function isValidTaskDate(value: string): boolean {
+  return value === '' || /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
+    Number.isFinite(Date.parse(value + 'T00:00:00')) &&
+    new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value;
+}
+function parseNativeTaskItems(value: unknown): NativeTask[] | null {
+  if (!Array.isArray(value) || value.length > MAX_NATIVE_TASKS) return null;
+  const ids = new Set<string>();
+  const tasks: NativeTask[] = [];
+  for (const raw of value) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const item = raw as Record<string, unknown>;
+    const due = typeof item.due === 'string' ? item.due : '';
+    if (typeof item.id !== 'string' || !/^t[a-z0-9]{6,40}$/i.test(item.id) || ids.has(item.id) ||
+        typeof item.text !== 'string' || !item.text.trim() || item.text.length > 120 ||
+        /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/.test(item.text) ||
+        !isValidTaskDate(due) || typeof item.done !== 'boolean' || typeof item.created !== 'string' ||
+        !Number.isFinite(Date.parse(item.created))) return null;
+    ids.add(item.id);
+    tasks.push({ id: item.id, text: item.text.trim(), due, done: item.done, created: item.created });
+  }
+  return tasks;
+}
+function parseNativeTaskBoard(value: unknown): NativeTask[] | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (record.format !== TASK_BOARD_FORMAT || record.version !== 1) return null;
+  return parseNativeTaskItems(record.tasks);
+}
+
 const STICKY_NOTE_RECORD_ID = 'native-sticky-note';
 const STICKY_NOTE_FORMAT = 'curioid-doors98-sticky-note';
 const MAX_STICKY_NOTE_TEXT = 4000;
@@ -353,6 +389,17 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const nativeMailSender = root.querySelector<HTMLElement>('[data-native-mail-sender]');
       const nativeMailSubject = root.querySelector<HTMLElement>('[data-native-mail-subject]');
       const nativeMailBody = root.querySelector<HTMLElement>('[data-native-mail-body]');
+      const nativeTaskForm = root.querySelector<HTMLFormElement>('[data-native-task-form]');
+      const nativeTaskText = root.querySelector<HTMLInputElement>('[data-native-task-text]');
+      const nativeTaskDue = root.querySelector<HTMLInputElement>('[data-native-task-due]');
+      const nativeTaskSearch = root.querySelector<HTMLInputElement>('[data-native-task-search]');
+      const nativeTaskFilter = root.querySelector<HTMLSelectElement>('[data-native-task-filter]');
+      const nativeTaskCount = root.querySelector<HTMLElement>('[data-native-task-count]');
+      const nativeTaskList = root.querySelector<HTMLElement>('[data-native-task-list]');
+      const nativeTaskStatus = root.querySelector<HTMLElement>('[data-native-task-status]');
+      const nativeTaskImport = root.querySelector<HTMLButtonElement>('[data-native-task-action="import-legacy"]');
+      const nativeTaskReset = root.querySelector<HTMLButtonElement>('[data-native-task-action="reset"]');
+      const nativeTaskRecoveryExport = root.querySelector<HTMLButtonElement>('[data-native-task-action="export-recovery"]');
       const nativeStickyTitle = root.querySelector<HTMLInputElement>('[data-native-sticky-title]');
       const nativeStickyColor = root.querySelector<HTMLSelectElement>('[data-native-sticky-color]');
       const nativeStickyText = root.querySelector<HTMLTextAreaElement>('[data-native-sticky-text]');
@@ -404,7 +451,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 17 || !nativeMailList || !nativeMailCount || !nativeMailStatus || !nativeMailSender || !nativeMailSubject || !nativeMailBody || !nativeDocumentSource || !nativeDocumentName || !nativeDocumentText || !nativeDocumentStatus || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 18 || !nativeTaskForm || !nativeTaskText || !nativeTaskDue || !nativeTaskSearch || !nativeTaskFilter || !nativeTaskCount || !nativeTaskList || !nativeTaskStatus || !nativeTaskImport || !nativeTaskReset || !nativeTaskRecoveryExport || !nativeMailList || !nativeMailCount || !nativeMailStatus || !nativeMailSender || !nativeMailSubject || !nativeMailBody || !nativeDocumentSource || !nativeDocumentName || !nativeDocumentText || !nativeDocumentStatus || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
       const nativePaintContext = nativePaintCanvas.getContext('2d', { alpha: false });
@@ -814,6 +861,252 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           setKeyStatus('DOWNLOAD FAILED / ' + String(error).slice(0, 150), 'bad');
         }
       };
+      const setNativeTaskStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
+        nativeTaskStatus.textContent = message;
+        nativeTaskStatus.dataset.tone = tone;
+      };
+      const downloadNativeTaskJson = (content: string, fileName: string) => {
+        const url = URL.createObjectURL(new Blob([content], { type: 'application/json;charset=utf-8' }));
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = fileName;
+        anchor.rel = 'noopener';
+        anchor.hidden = true;
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      };
+      const renderNativeTaskBoard = () => {
+        const query = nativeTaskSearch.value.trim().toLocaleLowerCase();
+        const filter = nativeTaskFilter.value;
+        const openCount = taskBoardTasks.filter(task => !task.done).length;
+        nativeTaskCount.textContent = openCount + ' OPEN / ' + taskBoardTasks.length + ' TOTAL';
+        const filtered = taskBoardTasks.filter(task =>
+          (filter === 'all' || (filter === 'open' ? !task.done : task.done)) &&
+          (!query || task.text.toLocaleLowerCase().includes(query)));
+        const fragment = document.createDocumentFragment();
+        for (const task of filtered) {
+          const card = document.createElement('article');
+          card.className = 'd98-task-card' + (task.done ? ' done' : '');
+          card.setAttribute('role', 'listitem');
+          const label = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = task.done;
+          checkbox.dataset.nativeTaskDone = task.id;
+          checkbox.disabled = taskBoardReadOnly || taskBoardBusy;
+          const text = document.createElement('span');
+          text.textContent = task.text;
+          label.append(checkbox, text);
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'd98-task-delete';
+          remove.dataset.nativeTaskDelete = task.id;
+          remove.textContent = 'REMOVE';
+          remove.setAttribute('aria-label', 'Remove task ' + task.text);
+          remove.disabled = taskBoardReadOnly || taskBoardBusy;
+          const created = new Date(task.created);
+          const createdLabel = Number.isFinite(created.getTime()) ? created.toLocaleDateString() : '';
+          const meta = document.createElement('small');
+          meta.className = 'd98-task-meta';
+          meta.textContent = (task.due ? 'DUE ' + task.due : 'NO DUE DATE') + (createdLabel ? ' · ADDED ' + createdLabel : '');
+          card.append(label, remove, meta);
+          fragment.append(card);
+        }
+        if (!filtered.length) {
+          const empty = document.createElement('p');
+          empty.className = 'd98-task-empty';
+          empty.textContent = taskBoardReadOnly
+            ? 'The saved task record is protected. Export its raw contents before resetting it.'
+            : query || filter !== 'all' ? 'No tasks match this view.' : 'No tasks yet. Add one above.';
+          fragment.append(empty);
+        }
+        nativeTaskList.replaceChildren(fragment);
+        nativeTaskForm.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled = taskBoardReadOnly || taskBoardBusy;
+        nativeTaskText.disabled = taskBoardReadOnly || taskBoardBusy;
+        nativeTaskDue.disabled = taskBoardReadOnly || taskBoardBusy;
+        nativeTaskImport.disabled = taskBoardReadOnly || taskBoardBusy || !legacyTaskBoardValid?.length;
+        nativeTaskReset.disabled = !taskBoardReadOnly || !taskBoardRecoveryExported || taskBoardBusy;
+        nativeTaskRecoveryExport.hidden = taskBoardRawRecovery === null;
+        nativeTaskReset.hidden = taskBoardRawRecovery === null;
+      };
+      const loadNativeTaskBoard = async () => {
+        if (taskBoardLoading) return;
+        taskBoardLoading = true;
+        try {
+          taskBoardRecord = await desktopStorage.getRecord(TASK_BOARD_RECORD_ID);
+          taskBoardReadOnly = false;
+          taskBoardRawRecovery = null;
+          taskBoardRecoveryExported = false;
+          if (taskBoardRecord) {
+            const parsed = parseNativeTaskBoard(taskBoardRecord.payload);
+            if (!parsed) {
+              taskBoardTasks = [];
+              taskBoardReadOnly = true;
+              try { taskBoardRawRecovery = JSON.stringify(taskBoardRecord.payload); } catch { taskBoardRawRecovery = null; }
+              setNativeTaskStatus('TASK BOARD READ-ONLY / Saved data is malformed. Export raw recovery before resetting; no data was replaced.', 'bad');
+            } else {
+              taskBoardTasks = parsed;
+              setNativeTaskStatus(taskBoardTasks.length + ' task(s) loaded from this browser.', 'good');
+            }
+          } else {
+            taskBoardTasks = [];
+            setNativeTaskStatus('No native board saved yet. Existing legacy tasks can be imported without deleting their source.');
+          }
+          try {
+            legacyTaskBoardRaw = window.localStorage.getItem(LEGACY_TASK_BOARD_KEY);
+            legacyTaskBoardValid = legacyTaskBoardRaw !== null && legacyTaskBoardRaw.length <= MAX_TASK_BOARD_BYTES
+              ? parseNativeTaskItems(JSON.parse(legacyTaskBoardRaw))
+              : null;
+          } catch {
+            legacyTaskBoardValid = null;
+          }
+          if (legacyTaskBoardValid?.length && !taskBoardRecord) {
+            setNativeTaskStatus(legacyTaskBoardValid.length + ' legacy task(s) available. Import keeps the old browser record unchanged.', 'good');
+          } else if (legacyTaskBoardRaw !== null && !legacyTaskBoardValid && !taskBoardRecord) {
+            setNativeTaskStatus('LEGACY TASK DATA IS MALFORMED OR TOO LARGE. It remains untouched; native board is safe to use separately.', 'bad');
+          }
+        } catch (error) {
+          taskBoardReadOnly = true;
+          setNativeTaskStatus('TASK BOARD LOAD FAILED / ' + String(error).slice(0, 150) + '. Existing data was not changed.', 'bad');
+        } finally {
+          taskBoardLoading = false;
+          renderNativeTaskBoard();
+        }
+      };
+      const saveNativeTaskBoard = async (next: NativeTask[], message: string): Promise<boolean> => {
+        if (taskBoardBusy || taskBoardReadOnly) return false;
+        if (next.length > MAX_NATIVE_TASKS || !parseNativeTaskItems(next)) {
+          setNativeTaskStatus('SAVE STOPPED / Tasks must be valid and the board is limited to 200 cards.', 'bad');
+          return false;
+        }
+        const payload = {
+          format: TASK_BOARD_FORMAT,
+          version: 1,
+          tasks: next.map(task => ({ id: task.id, text: task.text, due: task.due, done: task.done, created: task.created })),
+        };
+        if (JSON.stringify(payload).length > MAX_TASK_BOARD_BYTES) {
+          setNativeTaskStatus('SAVE STOPPED / The task board exceeds its 512 KiB storage limit.', 'bad');
+          return false;
+        }
+        taskBoardBusy = true;
+        renderNativeTaskBoard();
+        try {
+          const saved = await desktopStorage.compareAndPut(
+            TASK_BOARD_RECORD_ID,
+            taskBoardRecord?.updatedAt ?? null,
+            payload as JsonValue,
+          );
+          if (!saved) {
+            taskBoardReadOnly = true;
+            setNativeTaskStatus('TASK BOARD CONFLICT / A newer record exists in another tab. Reload before editing; its data was preserved.', 'bad');
+            return false;
+          }
+          taskBoardRecord = saved;
+          taskBoardTasks = next;
+          setNativeTaskStatus(message, 'good');
+          return true;
+        } catch (error) {
+          setNativeTaskStatus('TASK BOARD SAVE FAILED / ' + String(error).slice(0, 140) + '. Previous tasks were preserved.', 'bad');
+          return false;
+        } finally {
+          taskBoardBusy = false;
+          renderNativeTaskBoard();
+        }
+      };
+      const resetNativeTaskBoardAfterExport = async () => {
+        if (!taskBoardReadOnly || !taskBoardRecoveryExported || !taskBoardRecord || taskBoardBusy) return;
+        if (!window.confirm('Reset the malformed native Task Board only after exporting its raw recovery?')) return;
+        taskBoardBusy = true;
+        renderNativeTaskBoard();
+        try {
+          const saved = await desktopStorage.compareAndPut(
+            TASK_BOARD_RECORD_ID,
+            taskBoardRecord.updatedAt,
+            { format: TASK_BOARD_FORMAT, version: 1, tasks: [] } as JsonValue,
+          );
+          if (!saved) {
+            setNativeTaskStatus('RESET STOPPED / Another tab changed the record. The protected source was not replaced.', 'bad');
+            return;
+          }
+          taskBoardRecord = saved;
+          taskBoardTasks = [];
+          taskBoardReadOnly = false;
+          taskBoardRawRecovery = null;
+          taskBoardRecoveryExported = false;
+          setNativeTaskStatus('A new empty board was created after raw recovery export.', 'good');
+        } catch (error) {
+          setNativeTaskStatus('RESET FAILED / ' + String(error).slice(0, 130) + '. Recovery copy remains available.', 'bad');
+        } finally {
+          taskBoardBusy = false;
+          renderNativeTaskBoard();
+        }
+      };
+      const handleNativeTaskAction = async (event: Event): Promise<boolean> => {
+        const element = event.target instanceof Element ? event.target : null;
+        const button = element?.closest<HTMLButtonElement>('[data-native-task-action]');
+        if (!button || !nativeProgramPanel.contains(button)) return false;
+        const action = button.dataset.nativeTaskAction;
+        if (action === 'import-legacy') {
+          if (taskBoardReadOnly || taskBoardBusy || !legacyTaskBoardValid?.length) return true;
+          const existingIds = new Set(taskBoardTasks.map(task => task.id));
+          const incoming = legacyTaskBoardValid.filter(task => !existingIds.has(task.id));
+          if (!incoming.length) setNativeTaskStatus('All legacy task IDs are already present. The old source remains untouched.', 'good');
+          else if (await saveNativeTaskBoard([...taskBoardTasks, ...incoming], incoming.length + ' legacy task(s) imported. Original localStorage data was not changed.')) {
+            legacyTaskBoardValid = [];
+          }
+        } else if (action === 'export') {
+          downloadNativeTaskJson(JSON.stringify({ format: TASK_BOARD_FORMAT, version: 1, tasks: taskBoardTasks }, null, 2), 'doors98-task-board.json');
+          setNativeTaskStatus('TASK BOARD JSON EXPORTED BY THE BROWSER.', 'good');
+        } else if (action === 'clear-completed') {
+          const next = taskBoardTasks.filter(task => !task.done);
+          if (next.length === taskBoardTasks.length) setNativeTaskStatus('No completed tasks to clear.');
+          else if (window.confirm('Remove all completed tasks from this local board?')) await saveNativeTaskBoard(next, 'Completed tasks cleared.');
+        } else if (action === 'export-recovery') {
+          if (taskBoardRawRecovery === null) return true;
+          downloadNativeTaskJson(taskBoardRawRecovery, 'doors98-task-board-raw-recovery.json');
+          taskBoardRecoveryExported = true;
+          setNativeTaskStatus('RAW RECOVERY EXPORTED. The reset action is now enabled; original bytes have been exported.', 'good');
+        } else if (action === 'reset') {
+          await resetNativeTaskBoardAfterExport();
+        }
+        return true;
+      };
+      const onNativeTaskSubmit = async (event: Event) => {
+        event.preventDefault();
+        if (taskBoardReadOnly || taskBoardBusy) return;
+        const text = nativeTaskText.value.trim();
+        const due = nativeTaskDue.value;
+        if (!text || text.length > 120 || !isValidTaskDate(due)) {
+          setNativeTaskStatus('Enter a task of up to 120 characters and a valid optional due date.', 'bad');
+          return;
+        }
+        if (taskBoardTasks.length >= MAX_NATIVE_TASKS) {
+          setNativeTaskStatus('TASK BOARD FULL / The limit is 200 tasks.', 'bad');
+          return;
+        }
+        const next: NativeTask = {
+          id: 't' + crypto.randomUUID().replace(/-/g, ''),
+          text, due, done: false, created: new Date().toISOString(),
+        };
+        if (await saveNativeTaskBoard([next, ...taskBoardTasks], 'Task saved in the Doors98 browser profile.')) nativeTaskForm.reset();
+      };
+      const onNativeTaskListChange = async (event: Event) => {
+        const target = event.target instanceof Element ? event.target.closest<HTMLInputElement>('[data-native-task-done]') : null;
+        if (!target || !nativeTaskList.contains(target)) return;
+        const next = taskBoardTasks.map(task => task.id === target.dataset.nativeTaskDone ? { ...task, done: target.checked } : task);
+        await saveNativeTaskBoard(next, target.checked ? 'Task marked complete.' : 'Task reopened.');
+      };
+      const onNativeTaskListClick = async (event: Event) => {
+        const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-native-task-delete]') : null;
+        if (!target || !nativeTaskList.contains(target)) return;
+        if (taskBoardReadOnly || taskBoardBusy) return;
+        const next = taskBoardTasks.filter(task => task.id !== target.dataset.nativeTaskDelete);
+        await saveNativeTaskBoard(next, 'Task removed.');
+      };
+      const onNativeTaskSearch = () => renderNativeTaskBoard();
+
       const showNativeInboxMessage = (index: number) => {
         const message = DOORS98_INBOX_MESSAGES[index];
         if (!message) return;
@@ -1232,6 +1525,15 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let textWorkshopDirty = false;
       let textWorkshopSourceId: string | null = null;
       let nativeMailSelectedIndex: number | null = null;
+      let taskBoardRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
+      let taskBoardTasks: NativeTask[] = [];
+      let taskBoardLoading = false;
+      let taskBoardBusy = false;
+      let taskBoardReadOnly = false;
+      let taskBoardRawRecovery: string | null = null;
+      let taskBoardRecoveryExported = false;
+      let legacyTaskBoardRaw: string | null = null;
+      let legacyTaskBoardValid: NativeTask[] | null = null;
       let stickyNoteDirty = false;
       let stickyNoteRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
       let addressBookRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
@@ -2510,7 +2812,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail'].includes(programId)) {
+        if (!['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board'].includes(programId)) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -2560,6 +2862,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (timerRunning) startTimerTicker();
         } else if (programId === 'notes') {
           await loadNativeNotes();
+        } else if (programId === 'task-board') {
+          await loadNativeTaskBoard();
         } else if (programId === 'mail') {
           nativeMailSelectedIndex = null;
           renderNativeInbox();
@@ -2714,6 +3018,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const onClick = async (event: Event) => {
         if (onNativeCalculatorClick(event) || onNativeTimerClick(event) || onNativeCalendarClick(event)) return;
         if (await onNativeAddressClick(event)) return;
+        if (await handleNativeTaskAction(event)) return;
         if (await onNativeUfdClick(event)) return;
         if (await onNativeNotesClick(event) || await onNativeStickyClick(event) || await onNativeDocumentClick(event) || await onNativePaintClick(event) || onNativeUtilityClick(event)) return;
         const tab = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-doors98-key-tab]') : null;
@@ -2796,6 +3101,11 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       nativePaintCanvas.addEventListener('pointerup', onNativePaintPointerUp);
       nativePaintCanvas.addEventListener('pointercancel', onNativePaintPointerCancel);
       nativeNotesText.addEventListener('input', onNativeNotesInput);
+      nativeTaskForm.addEventListener('submit', onNativeTaskSubmit);
+      nativeTaskList.addEventListener('change', onNativeTaskListChange);
+      nativeTaskList.addEventListener('click', onNativeTaskListClick);
+      nativeTaskSearch.addEventListener('input', onNativeTaskSearch);
+      nativeTaskFilter.addEventListener('change', onNativeTaskSearch);
       nativeDocumentText.addEventListener('input', onNativeDocumentInput);
       nativeStickyTitle.addEventListener('input', onNativeStickyInput);
       nativeStickyColor.addEventListener('change', onNativeStickyInput);
