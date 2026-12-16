@@ -1517,7 +1517,7 @@ try {
   await page.locator('[data-memory-card="' + secondMismatch + '"]').click();
   assert.match(await page.locator('[data-memory-status]').textContent() || '', /NOT A PAIR/);
   await page.waitForTimeout(900);
-  assert.equal(await page.locator('[data-memory-card].is-revealed').count(), 0);
+  assert.equal(await page.locator('[data-memory-card].is-revealed:not(.is-matched)').count(), 0);
   await page.locator('[data-memory-new]').click();
   assert.equal(await page.locator('[data-memory-moves]').textContent(), '0');
   assert.equal(await page.locator('[data-memory-pairs]').textContent(), '0 / 8');

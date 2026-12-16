@@ -286,6 +286,7 @@ export function createDoors98SnakeGame(view: HTMLElement, storage: AppStorage): 
     async open() { await loading; gameOpen = true; lifecyclePause = false; start(); },
     async close() {
       gameOpen = false; running = false; manualPause = false; stopTimer();
+      await loading;
       await saveQueue;
       setStatus('GAME CLOSED / BEST SCORE AND PROFILE DATA ARE PRESERVED.');
     },

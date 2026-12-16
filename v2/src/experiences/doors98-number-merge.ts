@@ -99,7 +99,7 @@ export function createDoors98NumberMergeGame(view: HTMLElement, storage: AppStor
     const cell = document.createElement('i');
     cell.className = 'd98-merge-cell';
     cell.dataset.mergeCell = String(index);
-    cell.setAttribute('role', 'gridcell');
+    cell.setAttribute('role', 'img');
     return cell;
   });
   grid.replaceChildren(...cells);
