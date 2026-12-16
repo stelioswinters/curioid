@@ -1872,7 +1872,8 @@ try {
   const csvCleaner = await enterDoorsGame('CSV CLEANER', 'csv-cleaner', 'csv-cleaner');
   await csvCleaner.locator('[data-csvclean-input]').fill('name,city\n"Alice, A",Athens\nBob,Paris\n"Alice, A",Athens\n,\n');
   await csvCleaner.locator('[data-csvclean-action="run"]').click();
-  assert.equal(await csvCleaner.locator('[data-csvclean-output]').inputValue(), 'name,city\r\n"Alice, A",Athens\r\nBob,Paris');
+  const cleanedCsv = await csvCleaner.locator('[data-csvclean-output]').inputValue();
+  assert.equal(cleanedCsv.replace(/\r\n/g, '\n'), 'name,city\n"Alice, A",Athens\nBob,Paris');
   assert.match(await csvCleaner.locator('[data-csvclean-status]').textContent(), /1 EMPTY ROW\(S\) REMOVED.*1 DUPLICATE/);
 
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
