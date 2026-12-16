@@ -196,6 +196,20 @@ assert.equal(doors.v2Path, 'apps/doors98/');
 assert.equal(sandbox.parentId, 'dead-interface');
 assert.equal(sandbox.presentation, 'hosted');
 
+
+const page = await readFile(resolve('src/pages/apps/doors98/index.astro'), 'utf8');
+const moduleSource = await readFile(resolve('src/experiences/sandbox-workspace.ts'), 'utf8');
+const doors98ModuleSource = await readFile(resolve('src/experiences/doors98.ts'), 'utf8');
+const v86Source = await readFile(resolve('src/experiences/doors98-v86.ts'), 'utf8');
+const virtualPcFrameSource = await readFile(resolve('..', 'doors98-v86-frame.html'), 'utf8');
+const doors98BuildSource = await readFile(resolve('scripts/build-doors98.mjs'), 'utf8');
+const assetStoreSource = await readFile(resolve('src/lib/storage/opfs-assets.ts'), 'utf8');
+const downloadsBridgeSource = await readFile(resolve('src/lib/storage/downloads-bridge.ts'), 'utf8');
+const downloadsRoomSource = await readFile(resolve('src/experiences/doors98-downloads-room.ts'), 'utf8');
+const legacyMigrationSource = await readFile(resolve('src/experiences/doors98-legacy-migration.ts'), 'utf8');
+const legacyReadersSource = await readFile(resolve('src/lib/storage/legacy-readers.ts'), 'utf8');
+const keyRingBackupSource = await readFile(resolve('src/experiences/doors98-keyring-backup.ts'), 'utf8');
+
 const fileUtilitiesSource = await readFile(resolve('src/experiences/doors98-file-utility-batch.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98FileUtilityBatch/);
 assert.match(doors98ModuleSource, /fileUtilityBatch\.has\(programId\)/);
@@ -222,18 +236,6 @@ assert.match(page, /@media\(max-width:620px\)/);
 assert.match(registry, /parent\.v2Path/);
 assert.match(registry, /workspace=\$\{encodeURIComponent\(experience\.id\)\}/);
 
-const page = await readFile(resolve('src/pages/apps/doors98/index.astro'), 'utf8');
-const moduleSource = await readFile(resolve('src/experiences/sandbox-workspace.ts'), 'utf8');
-const doors98ModuleSource = await readFile(resolve('src/experiences/doors98.ts'), 'utf8');
-const v86Source = await readFile(resolve('src/experiences/doors98-v86.ts'), 'utf8');
-const virtualPcFrameSource = await readFile(resolve('..', 'doors98-v86-frame.html'), 'utf8');
-const doors98BuildSource = await readFile(resolve('scripts/build-doors98.mjs'), 'utf8');
-const assetStoreSource = await readFile(resolve('src/lib/storage/opfs-assets.ts'), 'utf8');
-const downloadsBridgeSource = await readFile(resolve('src/lib/storage/downloads-bridge.ts'), 'utf8');
-const downloadsRoomSource = await readFile(resolve('src/experiences/doors98-downloads-room.ts'), 'utf8');
-const legacyMigrationSource = await readFile(resolve('src/experiences/doors98-legacy-migration.ts'), 'utf8');
-const legacyReadersSource = await readFile(resolve('src/lib/storage/legacy-readers.ts'), 'utf8');
-const keyRingBackupSource = await readFile(resolve('src/experiences/doors98-keyring-backup.ts'), 'utf8');
 
 assert.equal(DOORS98_V86_API_TARGET, '0.5.476');
 assert.equal(DOORS98_V86_LIMITS.state, 512 * 1024 * 1024);
