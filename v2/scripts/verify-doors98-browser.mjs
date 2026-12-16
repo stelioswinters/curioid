@@ -1382,8 +1382,11 @@ try {
   await page.locator('[data-doors98-program-search]').fill('TASK BOARD');
   await page.locator('[data-doors98-program][data-program-id="task-board"] [data-doors98-action="program"]').click();
   await page.waitForFunction(() => document.querySelector('[data-native-program-view="task-board"]')?.hidden === false);
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-native-task-status]')?.textContent || '').includes('Import a JSON export'));
   assert.equal(await page.locator('[data-native-task-count]').textContent(), '0 OPEN / 0 TOTAL');
-  assert.equal(await page.locator('[data-native-task-action="import-legacy"]').isEnabled(), true);
+  assert.equal(await page.locator('[data-native-task-action="import-legacy"]').isEnabled(), true,
+    await page.locator('[data-native-task-status]').textContent());
   const legacyTaskBytes = JSON.stringify([
     { id: 'tlegacy01', text: 'Review the old workspace', due: '2026-12-20', done: false, created: '2026-12-10T09:00:00.000Z' },
     { id: 'tlegacy02', text: 'Archive the completed notes', due: '', done: true, created: '2026-12-11T09:00:00.000Z' },
