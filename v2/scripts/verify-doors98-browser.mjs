@@ -1417,7 +1417,6 @@ try {
   assert.equal(taskExport.suggestedFilename(), 'doors98-task-board.json');
   await page.locator('[data-native-task-search]').fill('Ship the 2.1');
   assert.equal(await page.locator('[data-native-task-list] .d98-task-card').count(), 1);
-  page.once('dialog', dialog => dialog.accept());
   await page.locator('[data-native-task-action="clear-completed"]').click();
   await page.waitForFunction(() => document.querySelector('[data-native-task-count]')?.textContent === '1 OPEN / 1 TOTAL');
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
