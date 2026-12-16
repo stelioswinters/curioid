@@ -64,7 +64,7 @@ export function advanceDoors98Snake(state: Doors98SnakeState, requested: Doors98
   if (eats && (nextFood === null || !Number.isInteger(nextFood) || nextFood < 0 || nextFood >= CELL_COUNT || body.includes(nextFood))) {
     throw new Error('Snake could not place the next food on a free board cell.');
   }
-  return { body, food: eats ? nextFood : state.food, direction, score, status: 'running' };
+  return { body, food: eats ? (nextFood as number) : state.food, direction, score, status: 'running' };
 }
 
 export function parseDoors98SnakeBest(value: unknown): number | null {
