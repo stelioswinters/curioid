@@ -29,27 +29,69 @@ interface HighScoreRecord {
   flush(): Promise<void>;
 }
 
-function createHighScoreRecord(storage: AppStorage, recordId: string, format: string): HighScoreRecord {
+function readLegacyHighScore(key: string | undefined): number {
+  if (!key || typeof window === 'undefined') return 0;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw || raw.length > 7 || !/^(?:0|[1-9]\\d{0,6})$/.test(raw)) return 0;
+    const score = Number(raw);
+    return Number.isSafeInteger(score) && score >= 0 && score <= 1_000_000 ? score : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function createHighScoreRecord(
+  storage: AppStorage,
+  recordId: string,
+  format: string,
+  legacyKey?: string,
+): HighScoreRecord {
   let value = 0;
   let record: StoredRecord | null = null;
   let readOnly = false;
   let queue: Promise<void> = Promise.resolve();
+  const makePayload = (best: number): JsonValue => ({ format, version: 1, best });
+  const isValidPayload = (payload: unknown): payload is Record<string, unknown> =>
+    Boolean(payload && typeof payload === 'object' && !Array.isArray(payload) &&
+      (payload as Record<string, unknown>).format === format &&
+      (payload as Record<string, unknown>).version === 1 &&
+      typeof (payload as Record<string, unknown>).best === 'number' &&
+      Number.isSafeInteger((payload as Record<string, unknown>).best) &&
+      (payload as Record<string, unknown>).best >= 0 &&
+      (payload as Record<string, unknown>).best <= 1_000_000);
   const load = (async () => {
     try {
+      const legacyBest = readLegacyHighScore(legacyKey);
       record = await storage.getRecord(recordId);
+      if (!record && legacyBest > 0) {
+        record = await storage.compareAndPut(recordId, null, makePayload(legacyBest));
+        if (!record) {
+          readOnly = true;
+          return;
+        }
+      } else if (record) {
+        if (!isValidPayload(record.payload)) {
+          readOnly = true;
+          return;
+        }
+        const currentBest = record.payload.best as number;
+        if (legacyBest > currentBest) {
+          record = await storage.compareAndPut(recordId, record.updatedAt, makePayload(legacyBest));
+          if (!record) {
+            readOnly = true;
+            return;
+          }
+        }
+      }
       if (!record) return;
-      const payload = record.payload;
-      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      const verified = await storage.getRecord(recordId);
+      if (!verified || verified.updatedAt !== record.updatedAt || !isValidPayload(verified.payload)) {
         readOnly = true;
         return;
       }
-      const data = payload as Record<string, unknown>;
-      if (data.format !== format || data.version !== 1 || typeof data.best !== 'number' ||
-          !Number.isSafeInteger(data.best) || data.best < 0 || data.best > 1_000_000) {
-        readOnly = true;
-        return;
-      }
-      value = data.best;
+      record = verified;
+      value = verified.payload.best as number;
     } catch {
       readOnly = true;
     }
@@ -207,7 +249,7 @@ function createTetrisGame(view: HTMLElement, storage: AppStorage): Doors98Arcade
   const startButton = requireElement<HTMLButtonElement>(view, '[data-tetris-start]');
   const pauseButton = requireElement<HTMLButtonElement>(view, '[data-tetris-pause]');
   const moveButtons = [...view.querySelectorAll<HTMLButtonElement>('[data-tetris-move]')];
-  const high = createHighScoreRecord(storage, 'native-tetris-best', 'curioid-doors98-tetris-best');
+  const high = createHighScoreRecord(storage, 'native-tetris-best', 'curioid-doors98-tetris-best', 'curioid-doors98-tetris-best-v1');
   const shapes: readonly (readonly Point[])[] = [
     [[0, 1], [1, 1], [2, 1], [3, 1]], [[1, 0], [2, 0], [1, 1], [2, 1]],
     [[1, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [0, 1], [1, 1], [2, 1]],
@@ -378,7 +420,8 @@ interface PipeState { x: number; top: number; passed: boolean; }
 
 export function advanceDoors98FlappyBird(bird: BirdState, deltaSeconds: number): BirdState {
   const delta = Number.isFinite(deltaSeconds) ? Math.min(0.05, Math.max(0, deltaSeconds)) : 0;
-  return { y: bird.y + bird.velocity * delta + 430 * delta * delta * 0.5, velocity: bird.velocity + 430 * delta };
+  const velocity = bird.velocity + 860 * delta;
+  return { y: bird.y + velocity * delta, velocity };
 }
 
 function createFlappyBellGame(view: HTMLElement, storage: AppStorage): Doors98ArcadeClassicsGame {
@@ -389,7 +432,7 @@ function createFlappyBellGame(view: HTMLElement, storage: AppStorage): Doors98Ar
   const bestOut = requireElement<HTMLElement>(view, '[data-flappy-best]');
   const status = requireElement<HTMLElement>(view, '[data-flappy-status]');
   const startButton = requireElement<HTMLButtonElement>(view, '[data-flappy-start]');
-  const high = createHighScoreRecord(storage, 'native-flappy-bell-best', 'curioid-doors98-flappy-best');
+  const high = createHighScoreRecord(storage, 'native-flappy-bell-best', 'curioid-doors98-flappy-best', 'curioid-doors98-flappy-best-v1');
   let frame = 0, playing = false, paused = false, opened = false, last = 0, score = 0, target = 10;
   let bird: BirdState = { y: 145, velocity: 0 };
   let pipes: PipeState[] = [];
@@ -489,8 +532,9 @@ function createMatchThreeGame(view: HTMLElement): Doors98ArcadeClassicsGame {
   const status = requireElement<HTMLElement>(view, '[data-match-status]');
   const newButton = requireElement<HTMLButtonElement>(view, '[data-match-new]');
   const size = 7, colors = 5;
-  let board: number[] = [], score = 0, moves = 0, selected = -1, timer = 0;
+  let board: number[] = [], score = 0, target = 500, moves = 0, selected = -1, timer = 0;
   let opened = false, paused = false, resolving = false;
+  let targetMessage = '';
   const stopTimer = () => { if (timer) window.clearTimeout(timer); timer = 0; };
   const hasMove = (candidate: readonly number[]) => {
     for (let index = 0; index < candidate.length; index += 1) {
@@ -538,11 +582,21 @@ function createMatchThreeGame(view: HTMLElement): Doors98ArcadeClassicsGame {
     if (!opened || paused) { resolving = true; return; }
     const matches = findDoors98MatchThreeRuns(board, size);
     if (!matches.length) {
-      resolving = false; status.textContent = 'Choose two neighbouring tiles.';
+      resolving = false;
+      status.textContent = targetMessage || 'Choose two neighbouring tiles.';
+      targetMessage = '';
       if (!hasMove(board)) { board = createBoard(); status.textContent = 'No swaps remained. The board has been reshuffled.'; }
       render(); return;
     }
     score += matches.length * 10;
+    if (score >= target) {
+      const reached = target;
+      while (score >= target) target += 250;
+      targetMessage = 'Target ' + String(reached) + ' reached. Next board target: ' + String(target) + '.';
+      status.textContent = targetMessage;
+    } else {
+      status.textContent = String(matches.length) + ' tiles cleared. Cascades score again.';
+    }
     matches.forEach(index => { board[index] = -1; });
     for (let x = 0; x < size; x += 1) {
       const retained: number[] = [];
@@ -552,7 +606,6 @@ function createMatchThreeGame(view: HTMLElement): Doors98ArcadeClassicsGame {
       }
       for (let y = size - 1; y >= 0; y -= 1) board[y * size + x] = retained[size - 1 - y] ?? sampleIndex(Math.random, colors);
     }
-    status.textContent = String(matches.length) + ' tiles cleared. Cascades score again.';
     render();
     timer = window.setTimeout(() => { timer = 0; cascade(); }, 140);
   };
@@ -571,8 +624,8 @@ function createMatchThreeGame(view: HTMLElement): Doors98ArcadeClassicsGame {
     resolving = true; render(); cascade();
   };
   const reset = () => {
-    stopTimer(); board = createBoard(); score = 0; moves = 0; selected = -1; resolving = false;
-    status.textContent = 'Find a matching line of three.'; render();
+    stopTimer(); board = createBoard(); score = 0; moves = 0; selected = -1; resolving = false; targetMessage = '';
+    status.textContent = 'Find a matching line of three. Target: ' + String(target) + ' points.'; render();
   };
   const onNew = () => { if (opened && !paused) reset(); };
   grid.addEventListener('click', onGridClick);
@@ -896,7 +949,7 @@ function createDoodleHopGame(view: HTMLElement, storage: AppStorage): Doors98Arc
   const startButton = requireElement<HTMLButtonElement>(view, '[data-hop-start]');
   const leftButton = requireElement<HTMLButtonElement>(view, '[data-hop-left]');
   const rightButton = requireElement<HTMLButtonElement>(view, '[data-hop-right]');
-  const high = createHighScoreRecord(storage, 'native-doodle-hop-best', 'curioid-doors98-hop-best');
+  const high = createHighScoreRecord(storage, 'native-doodle-hop-best', 'curioid-doors98-hop-best', 'curioid-doors98-hop-best-v1');
   type Platform = { x: number; y: number; width: number; };
   type Player = { x: number; y: number; vx: number; vy: number; };
   let frame = 0, opened = false, playing = false, paused = false, last = 0;
@@ -1018,7 +1071,7 @@ function createBubblePopGame(view: HTMLElement, storage: AppStorage): Doors98Arc
   const newButton = requireElement<HTMLButtonElement>(view, '[data-bubble-new]');
   const size = 9, colorCount = 6;
   let board: number[] = [], score = 0, target = 500, opened = false, paused = false;
-  const high = createHighScoreRecord(storage, 'native-bubble-pop-best', 'curioid-doors98-bubble-best');
+  const high = createHighScoreRecord(storage, 'native-bubble-pop-best', 'curioid-doors98-bubble-best', 'curioid-doors98-bubble-best-v1');
   const render = () => {
     const fragment = document.createDocumentFragment();
     board.forEach((value, index) => {
