@@ -1789,9 +1789,95 @@ try {
   await bubbles.locator('[data-bubble-new]').click();
   assert.equal(await bubbles.locator('[data-bubble-index]').count(), 81);
 
+
+  const base64Tool = await enterDoorsGame('BASE64 LAB', 'base64-lab', 'base64-lab');
+  await base64Tool.locator('[data-b64-input]').fill('CURIOID');
+  await base64Tool.locator('[data-b64-action="encode"]').click();
+  assert.equal(await base64Tool.locator('[data-b64-output]').inputValue(), 'Q1VSSU9JRA==');
+  await base64Tool.locator('[data-b64-input]').fill('4pyT');
+  await base64Tool.locator('[data-b64-action="decode"]').click();
+  assert.equal(await base64Tool.locator('[data-b64-output]').inputValue(), '✓');
+
+  const urlTool = await enterDoorsGame('URL TOOLKIT', 'url-toolkit', 'url-toolkit');
+  await urlTool.locator('[data-url-input]').fill('https://example.com/path?q=hello%20world');
+  await urlTool.locator('[data-url-action="parse"]').click();
+  assert.match(await urlTool.locator('[data-url-output]').textContent(), /HOSTNAME\s+example\.com/);
+  await urlTool.locator('[data-url-input]').fill('a b');
+  await urlTool.locator('[data-url-action="encode"]').click();
+  assert.equal(await urlTool.locator('[data-url-output]').textContent(), 'a%20b');
+  await urlTool.locator('[data-url-input]').fill('a%20b');
+  await urlTool.locator('[data-url-action="decode"]').click();
+  assert.equal(await urlTool.locator('[data-url-output]').textContent(), 'a b');
+
+  const textAnalyzer = await enterDoorsGame('TEXT ANALYZER', 'text-analyzer', 'text-analyzer');
+  await textAnalyzer.locator('[data-textan-input]').fill('Hello world.\nHello CURIOID!');
+  assert.equal(await textAnalyzer.locator('[data-textan-metrics] > div').first().locator('strong').textContent(), '4');
+  assert.match(await textAnalyzer.locator('[data-textan-words]').textContent(), /hello \(2\)/);
+
+  const dateTool = await enterDoorsGame('DATE CALCULATOR', 'date-calculator', 'date-calculator');
+  await dateTool.locator('[data-date-start]').fill('2024-02-28');
+  await dateTool.locator('[data-date-end]').fill('2024-03-01');
+  await dateTool.locator('[data-date-action="diff"]').click();
+  assert.equal(await dateTool.locator('[data-date-result]').textContent(), '2 day(s) later');
+  await dateTool.locator('[data-date-base]').fill('2024-02-28');
+  await dateTool.locator('[data-date-offset]').fill('2');
+  await dateTool.locator('[data-date-action="add"]').click();
+  assert.equal(await dateTool.locator('[data-date-added]').textContent(), '2024-03-01');
+
+  const entityTool = await enterDoorsGame('HTML ENTITY TOOL', 'html-entity-tool', 'html-entity-tool');
+  await entityTool.locator('[data-entity-input]').fill('A & <B>');
+  await entityTool.locator('[data-entity-action="encode"]').click();
+  assert.equal(await entityTool.locator('[data-entity-output]').inputValue(), 'A &amp; &lt;B&gt;');
+  await entityTool.locator('[data-entity-input]').fill('&copy; &#x1F680;');
+  await entityTool.locator('[data-entity-action="decode"]').click();
+  assert.equal(await entityTool.locator('[data-entity-output]').inputValue(), '© 🚀');
+
+  const ascii = await enterDoorsGame('ASCII STUDIO', 'ascii-studio', 'ascii-studio');
+  await ascii.locator('[data-ascii-source]').fill('curioid');
+  await ascii.locator('[data-ascii-style]').selectOption('simple');
+  await ascii.locator('[data-ascii-action="generate"]').click();
+  assert.equal(await ascii.locator('[data-ascii-output]').textContent(), 'C U R I O I D');
+
+  const password = await enterDoorsGame('PASSWORD GENERATOR', 'password-generator', 'password-generator');
+  await password.locator('[data-pgen-size]').fill('24');
+  await password.locator('[data-pgen-action="generate"]').click();
+  const generated = await password.locator('[data-pgen-output]').textContent();
+  assert.equal(generated.length, 24);
+  assert.match(generated, /[A-Z]/);
+  assert.match(generated, /[a-z]/);
+  assert.match(generated, /[2-9]/);
+  assert.ok([...generated].some(char => '!#$%&()*+,-./:;=?@[]^_{|}~'.includes(char)));
+
+  const palette = await enterDoorsGame('COLOUR PALETTE', 'colour-palette', 'colour-palette');
+  assert.equal(await palette.locator('[data-palette-swatches] [data-palette-colour]').count(), 5);
+  await palette.locator('[data-palette-base]').evaluate(input => {
+    input.value = '#2255aa';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  assert.equal(await palette.locator('[data-palette-swatches] [data-palette-colour]').count(), 5);
+  assert.equal(await palette.locator('[data-palette-swatches] [data-palette-colour]').first().getAttribute('data-palette-colour'), '#2255aa');
+
+  const contrast = await enterDoorsGame('CONTRAST CHECKER', 'contrast-checker', 'contrast-checker');
+  await contrast.locator('[data-contrast-fg]').evaluate(input => {
+    input.value = '#000000';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await contrast.locator('[data-contrast-bg]').evaluate(input => {
+    input.value = '#ffffff';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  assert.match(await contrast.locator('[data-contrast-result]').textContent(), /21\.00:1/);
+  assert.match(await contrast.locator('[data-contrast-status]').textContent(), /PASSES/);
+
+  const csvCleaner = await enterDoorsGame('CSV CLEANER', 'csv-cleaner', 'csv-cleaner');
+  await csvCleaner.locator('[data-csvclean-input]').fill('name,city\n"Alice, A",Athens\nBob,Paris\n"Alice, A",Athens\n,\n');
+  await csvCleaner.locator('[data-csvclean-action="run"]').click();
+  assert.equal(await csvCleaner.locator('[data-csvclean-output]').inputValue(), 'name,city\r\n"Alice, A",Athens\r\nBob,Paris');
+  assert.match(await csvCleaner.locator('[data-csvclean-status]').textContent(), /1 EMPTY ROW\(S\) REMOVED.*1 DUPLICATE/);
+
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop and Bubble Pop round-trips.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner round-trips.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);
