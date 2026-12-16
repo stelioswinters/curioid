@@ -420,11 +420,10 @@ function createBase64Tool(view: HTMLElement): Doors98ArcadeClassicsGame {
       downloadText('doors98-base64-result.txt', output.value);
       status.textContent = 'RESULT EXPORTED TO DOWNLOADS';
     };
-    required<HTMLButtonElement>(root, '[data-b64-encode]');
-    root.querySelector('[data-b64-encode]')!.addEventListener('click', encode);
-    root.querySelector('[data-b64-decode]')!.addEventListener('click', decode);
-    root.querySelector('[data-b64-copy]')!.addEventListener('click', copy);
-    root.querySelector('[data-b64-download]')!.addEventListener('click', download);
+    required<HTMLButtonElement>(root, '[data-b64-action="encode"]');
+    required<HTMLButtonElement>(root, '[data-b64-action="decode"]');
+    required<HTMLButtonElement>(root, '[data-b64-action="copy"]');
+    required<HTMLButtonElement>(root, '[data-b64-action="download"]');
     listen('click', event => {
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-b64-action]') : null;
       if (!target) return;
