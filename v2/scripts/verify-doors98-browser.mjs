@@ -1024,7 +1024,7 @@ try {
   const preMigrationBackupWait = page.waitForEvent('download');
   await page.locator('[data-legacy-import]').click();
   const preMigrationBackup = await preMigrationBackupWait;
-  assert.match(preMigrationBackup.suggestedFilename(), /^CURIOID-2\\.1-KeyRing-.*\\.json$/);
+  assert.match(preMigrationBackup.suggestedFilename(), /^CURIOID-2\.1-KeyRing-.*\.json$/);
   const preMigrationBackupPath = await preMigrationBackup.path();
   assert.ok(preMigrationBackupPath, 'The pre-migration destination backup must be materialized before Key copying.');
   const preMigrationBackupJson = JSON.parse((await readFile(preMigrationBackupPath)).toString('utf8'));
