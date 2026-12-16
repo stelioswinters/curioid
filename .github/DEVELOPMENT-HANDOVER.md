@@ -2019,3 +2019,11 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 ### Next code batch
 - Continue with the remaining 17-program Doors98 SYSTEM group: Settings, Task Manager, Program Manager, Network Console, Terminal, Help, Defrag, Archive Cabinet, Registry Editor, Print Queue, Device Manager, System Restore, Passphrase Lab, Cipher Room, Password Studio, System Dashboard and Startup Manager.
 - Preserve owner-scoped Key Ring data and keep legacy-only entries pending until their actual behavior and browser journey are implemented.
+
+## 2026-12-16 exact-head CI correction: native inventory verifier
+
+- Commit 77298c6efec82f6edefe68d0299c45901866bd6d correctly added the 12 Science Labs IDs to the Doors98 manifest and changed native/pending totals to 85/101.
+- Its first push and PR workflows reached the static Doors98 verifier and failed because the verifier's independent `nativeProgramIds` allowlist still contained only the previous 73 native IDs. This was an outdated test expectation, not a TypeScript compiler error.
+- Updated `v2/scripts/verify-doors98.mjs` to include all 12 Science Labs IDs in that allowlist. The exact-head workflows must now be rerun and pass the native inventory, numerical tests, full Chromium journey and TypeScript/static build.
+- The prior image metadata fixture was replaced in the same migration batch with a generated standards-valid one-pixel PNG; browser acceptance must confirm the original timeout is resolved.
+- Continue to the 17-program SYSTEM group only after this corrected Science Labs head passes its focused and full exact-head checks.

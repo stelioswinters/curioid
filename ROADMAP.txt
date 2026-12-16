@@ -8,7 +8,7 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Pre-update candidate snapshot `01c0def082bb75cb21a7b5dac4695db8fa4fd0a8`: 73/186 native, 113 pending. This batch adds the 12 remaining Science Labs programs as real local tools with dedicated native screens/controllers, source-derived behavior, unit contracts and Chromium journeys. Updated candidate catalogue: 85/186 native, 101 pending. The 12-program migration is implemented in `v2/src/experiences/doors98-science-labs-batch.ts`; exact-head CI must pass before this batch is called accepted.
+Pre-update candidate snapshot `01c0def082bb75cb21a7b5dac4695db8fa4fd0a8`: 73/186 native, 113 pending. The Science Labs batch adds 12 real local tools with dedicated native screens/controllers, source-derived behavior, unit contracts and Chromium journeys. Candidate catalogue: 85/186 native, 101 pending. Exact-head CI first stopped at the static Doors98 inventory assertion because its separate native-ID allowlist still had the previous 73 entries; that allowlist is now corrected to include all 12 new Science Labs IDs. The batch is not accepted until the next exact-head workflows pass.
 
 PURPOSE
 -------
