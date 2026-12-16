@@ -707,7 +707,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "lights-out",
@@ -717,7 +717,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "whack-a-mole",

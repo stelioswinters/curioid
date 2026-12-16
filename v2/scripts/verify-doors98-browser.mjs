@@ -1521,9 +1521,40 @@ try {
   await page.locator('[data-memory-new]').click();
   assert.equal(await page.locator('[data-memory-moves]').textContent(), '0');
   assert.equal(await page.locator('[data-memory-pairs]').textContent(), '0 / 8');
+  // Lights Out preserves the original 5 by 5 cross-toggle puzzle and guarantees a solvable scramble.
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('LIGHTS OUT');
+  await page.locator('[data-doors98-program][data-program-id="lights-out"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="lights-out"]')?.hidden === false);
+  assert.equal(await page.locator('[data-light-cell]').count(), 25);
+  assert.equal(await page.locator('[data-lights-moves]').textContent(), '0');
+  const lightsBefore = await page.locator('[data-light-cell]').evaluateAll(cells => cells.map(cell => cell.getAttribute('aria-pressed')));
+  await page.locator('[data-light-cell="12"]').click();
+  const lightsAfter = await page.locator('[data-light-cell]').evaluateAll(cells => cells.map(cell => cell.getAttribute('aria-pressed')));
+  assert.equal(lightsAfter.filter((value, index) => value !== lightsBefore[index]).length, 5,
+    'The centre switch must toggle itself and its four orthogonal neighbours.');
+  assert.equal(await page.locator('[data-lights-moves]').textContent(), '1');
+  await page.locator('[data-lights-new]').click();
+  assert.equal(await page.locator('[data-lights-moves]').textContent(), '0');
+
+  // Tic-Tac-Toe includes all winning lines, immediate win/block play and timer-safe pause/reopen.
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('TIC-TAC-TOE');
+  await page.locator('[data-doors98-program][data-program-id="tic-tac-toe"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="tic-tac-toe"]')?.hidden === false);
+  assert.equal(await page.locator('[data-ttt-cell]').count(), 9);
+  await page.locator('[data-ttt-cell="0"]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-ttt-cell]')].some(cell => cell.textContent === 'O'));
+  assert.equal(await page.locator('[data-ttt-cell]').count(), 9);
+  await page.locator('[data-ttt-new]').click();
+  assert.equal(await page.locator('[data-ttt-cell]').filter({ hasText: /^[XO]$/ }).count(), 0);
+  assert.equal(await page.locator('[data-ttt-wins]').textContent(), '0');
+  assert.equal(await page.locator('[data-ttt-losses]').textContent(), '0');
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match and Task Board round-trips.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe and Task Board round-trips.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);

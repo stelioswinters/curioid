@@ -570,6 +570,30 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           </div>
           <p class="d98-native-help">Select two keys at a time. Mismatched keys turn back over automatically. Your fewest moves is saved locally in the Doors98 profile.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="lights-out" hidden aria-label="Lights Out">
+          <div class="d98-classic-heading">
+            <div><strong>LIGHTS OUT / NIGHT SHIFT</strong><small>SWITCH OFF EVERY LIGHT. EACH KEY CHANGES ITS NEIGHBOURS.</small></div>
+            <div class="d98-classic-scores"><span>CIRCUIT <b data-lights-round>1</b></span><span>MOVES <b data-lights-moves>0</b></span><span>ON <b data-lights-on>—</b></span></div>
+          </div>
+          <div class="d98-lights-grid" data-lights-grid role="group" aria-label="Five by five Lights Out puzzle"></div>
+          <div class="d98-classic-toolbar">
+            <button type="button" data-lights-new>NEW PUZZLE</button>
+            <span data-lights-status role="status" aria-live="polite">Every light can be switched off.</span>
+          </div>
+          <p class="d98-native-help">Press a light to switch it and its orthogonal neighbours. Every puzzle is created from a solved board, so it always has a solution. Cleared circuits add two scramble moves up to the fifth circuit.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="tic-tac-toe" hidden aria-label="Tic-Tac-Toe">
+          <div class="d98-classic-heading">
+            <div><strong>TIC-TAC-TOE / DESK MATCH</strong><small>YOU ARE X. THE DESK PLAYS O.</small></div>
+            <div class="d98-classic-scores"><span>WINS <b data-ttt-wins>0</b></span><span>LOSSES <b data-ttt-losses>0</b></span></div>
+          </div>
+          <div class="d98-ttt-board" data-ttt-board role="group" aria-label="Tic-Tac-Toe board"></div>
+          <div class="d98-classic-toolbar">
+            <button type="button" data-ttt-new>NEW ROUND</button>
+            <span data-ttt-status role="status" aria-live="polite">Your move.</span>
+          </div>
+          <p class="d98-native-help">Take turns with the desk. It wins immediately when it can, blocks an immediate win, prefers the centre and then takes a free corner.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="mail" hidden aria-label="Offline Inbox archive">
           <div class="d98-inbox-heading">
             <div><strong>INBOX / SIX ARCHIVED MESSAGES</strong><small data-native-mail-status>LOCAL LEGACY CONTENT / NO MAIL ACCOUNT CONNECTED</small></div>
@@ -1117,6 +1141,21 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-task-card.done{opacity:.72}.d98-task-card label{display:flex;gap:9px;align-items:flex-start;min-width:0;cursor:pointer}.d98-task-card label span{overflow-wrap:anywhere;line-height:1.45}.d98-task-card.done label span{text-decoration:line-through;color:#a7b9aa}
     .d98-task-card input{accent-color:#d8ff77;margin-top:2px;flex:0 0 auto}.d98-task-meta{grid-column:1/-1;color:#a7b9aa;font:9px ui-monospace,monospace;overflow-wrap:anywhere}
     .d98-task-empty{margin:8px;color:#a7b9aa;font-size:11px;line-height:1.5}.d98-task-status{margin:10px 0 0;color:#d8ff77;font-size:11px;line-height:1.5}
+    .d98-classic-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;color:#d8ff77;font:900 10px ui-monospace,monospace;letter-spacing:.1em}
+    .d98-classic-heading>div:first-child{display:grid;gap:5px}.d98-classic-heading small{color:#9eaf9f;font-size:8px;letter-spacing:.08em}
+    .d98-classic-scores{display:flex;gap:12px;flex-wrap:wrap;color:#c9d8c8}.d98-classic-scores span{display:flex;gap:5px}.d98-classic-scores b{color:#efffc8;font-size:12px}
+    .d98-lights-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;max-width:500px;margin:0 auto}
+    .d98-light-cell{aspect-ratio:1;min-width:0;border:1px solid #496052;border-radius:6px;background:#172820;cursor:pointer}
+    .d98-light-cell.is-on{border-color:#d8ff77;background:#d8ff77;box-shadow:0 0 12px #d8ff7740}
+    .d98-light-cell:focus-visible,.d98-ttt-cell:focus-visible{outline:2px solid #f4ffce;outline-offset:2px}
+    .d98-classic-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+    .d98-classic-toolbar button{min-height:38px;border:1px solid #d8ff77;border-radius:5px;background:#d8ff77;color:#152219;padding:9px 12px;font:900 10px system-ui;cursor:pointer}
+    .d98-classic-toolbar button:disabled{opacity:.5;cursor:not-allowed}
+    .d98-classic-toolbar span{color:#d8ff77;font-size:11px;line-height:1.5}
+    .d98-ttt-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px;margin:0 auto}
+    .d98-ttt-cell{display:grid;place-items:center;aspect-ratio:1;min-width:0;border:1px solid #506c5a;border-radius:7px;background:#172820;color:#f4f4e9;font:900 clamp(32px,8vw,60px) system-ui;cursor:pointer}
+    .d98-ttt-cell.is-x{color:#d8ff77}.d98-ttt-cell.is-o{color:#e4b98b}
+    .d98-ttt-cell:disabled{opacity:1;cursor:default}
     .d98-memory-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;color:#d8ff77;font:900 10px ui-monospace,monospace;letter-spacing:.1em}
     .d98-memory-heading>div:first-child{display:grid;gap:5px}.d98-memory-heading small{color:#9eaf9f;font-size:8px;letter-spacing:.08em}
     .d98-memory-scores{display:flex;gap:12px;flex-wrap:wrap;color:#c9d8c8}.d98-memory-scores span{display:flex;gap:5px}.d98-memory-scores b{color:#efffc8;font-size:12px}
@@ -1169,6 +1208,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-address-actions button:disabled{opacity:.42;cursor:not-allowed}
     .d98-address-actions button[type="submit"]{background:#d8ff77;color:#152219;border-color:#d8ff77}
     @media(max-width:620px){.d98-address-layout{grid-template-columns:1fr}.d98-address-list{max-height:190px}.d98-address-actions button{flex:1 1 30%}}
+    @media(max-width:620px){.d98-lights-grid{gap:5px}.d98-ttt-board{gap:5px}.d98-classic-toolbar{align-items:flex-start;flex-direction:column}}
     @media(max-width:620px){.d98-memory-grid{gap:5px}.d98-memory-card{min-height:58px}.d98-memory-toolbar{align-items:flex-start;flex-direction:column}}
     @media(max-width:620px){.d98-merge-layout{grid-template-columns:1fr}.d98-merge-controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}.d98-merge-pad{grid-column:1/-1;max-width:170px;margin:0 auto;width:100%}.d98-merge-controls .d98-native-help{grid-column:1/-1}}
     @media(max-width:620px){.d98-snake-layout{grid-template-columns:1fr}.d98-snake-controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}.d98-snake-pad{grid-column:1/-1;max-width:170px;margin:0 auto;width:100%}.d98-snake-controls .d98-native-help{grid-column:1/-1}}

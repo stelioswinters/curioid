@@ -10,6 +10,7 @@ import { DOORS98_MANIFEST } from '../src/experiences/doors98.ts';
 import { DOORS98_SNAKE_SIZE, DOORS98_SNAKE_RECORD_FORMAT, createDoors98SnakeState, chooseDoors98SnakeFood, advanceDoors98Snake, parseDoors98SnakeBest } from '../src/experiences/doors98-snake.ts';
 import { DOORS98_NUMBER_MERGE_SIZE, DOORS98_NUMBER_MERGE_RECORD_FORMAT, createDoors98NumberMergeBoard, spawnDoors98NumberMergeTile, moveDoors98NumberMergeBoard, hasDoors98NumberMergeMoves, parseDoors98NumberMergeBest } from '../src/experiences/doors98-number-merge.ts';
 import { DOORS98_MEMORY_MATCH_FACES, DOORS98_MEMORY_MATCH_RECORD_FORMAT, shuffleDoors98MemoryMatchDeck, parseDoors98MemoryMatchBest } from '../src/experiences/doors98-memory-match.ts';
+import { DOORS98_LIGHTS_OUT_SIZE, toggleDoors98LightsOutCell, countDoors98LightsOutOn, createDoors98LightsOutPuzzle, getDoors98TicTacToeWinner, isDoors98TicTacToeDraw, chooseDoors98TicTacToeComputerMove } from '../src/experiences/doors98-arcade-classics.ts';
 import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
 import { FIELD_NOTES_MANIFEST } from '../src/experiences/field-notes.ts';
 import doors98ProgramsData from '../src/data/doors98-programs.json' with { type: 'json' };
@@ -31,8 +32,8 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 29);
-assert.equal(pendingDoors98ProgramCount, 157);
+assert.equal(nativeDoors98ProgramCount, 31);
+assert.equal(pendingDoors98ProgramCount, 155);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
 
@@ -246,7 +247,7 @@ const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
 for (const program of doors98ProgramsData.programs) {
   assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
   assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
-  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match']);
+  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match', 'lights-out', 'tic-tac-toe']);
   if (nativeProgramIds.has(program.id)) {
     assert.equal(program.migrationStatus, 'native-2.1', `${program.id} must have an implemented native 2.1 launch path.`);
   } else {
@@ -267,6 +268,22 @@ assert.equal(doors98ProgramsData.programs.find(item => item.id === 'task-board')
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'snake')?.migrationStatus, 'native-2.1');
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'tile-2048')?.migrationStatus, 'native-2.1');
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'memory-match')?.migrationStatus, 'native-2.1');
+assert.equal(doors98ProgramsData.programs.find(item => item.id === 'lights-out')?.migrationStatus, 'native-2.1');
+assert.equal(doors98ProgramsData.programs.find(item => item.id === 'tic-tac-toe')?.migrationStatus, 'native-2.1');
+assert.equal(DOORS98_LIGHTS_OUT_SIZE, 5);
+const blankLights = Array<boolean>(25).fill(false);
+assert.deepEqual(toggleDoors98LightsOutCell(blankLights, 12).flatMap((on, index) => on ? [index] : []), [7, 11, 12, 13, 17]);
+assert.deepEqual(toggleDoors98LightsOutCell(blankLights, 0).flatMap((on, index) => on ? [index] : []), [0, 1, 5]);
+const lightsPuzzle = createDoors98LightsOutPuzzle(() => 0.2, 14);
+assert.equal(lightsPuzzle.length, 25);
+assert.ok(countDoors98LightsOutOn(lightsPuzzle) > 0);
+const emptyTicBoard = Array<"X" | "O" | null>(9).fill(null);
+assert.equal(chooseDoors98TicTacToeComputerMove(emptyTicBoard), 4, 'The desk should prefer the centre on an empty board.');
+assert.equal(getDoors98TicTacToeWinner(['X', 'X', 'X', 'O', 'O', null, null, null, null]), 'X');
+assert.equal(getDoors98TicTacToeWinner(['O', 'O', 'O', 'X', 'X', null, null, null, null]), 'O');
+assert.equal(isDoors98TicTacToeDraw(['X', 'O', 'X', 'X', 'O', 'O', 'O', 'X', 'X']), true);
+assert.equal(chooseDoors98TicTacToeComputerMove(['O', 'O', null, 'X', null, null, 'X', null, null]), 2, 'The desk must take a winning move.');
+assert.equal(chooseDoors98TicTacToeComputerMove(['X', 'X', null, 'O', null, null, null, 'O', null]), 2, 'The desk must block an immediate player win.');
 assert.equal(DOORS98_MEMORY_MATCH_FACES.length, 8);
 const memoryDeck = shuffleDoors98MemoryMatchDeck(() => 0.25);
 assert.equal(memoryDeck.length, 16);
@@ -310,7 +327,14 @@ assert.ok(snakeFood !== null && ![0, 1, 2].includes(snakeFood));
 assert.match(doors98ModuleSource, /parseNativeTaskBoard/);
 const snakeSource = await readFile(resolve('src/experiences/doors98-snake.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98SnakeGame/);
-assert.match(doors98ModuleSource, /nativeProgramViews.length !== 21/);
+assert.match(doors98ModuleSource, /nativeProgramViews.length !== 23/);
+const classicsSource = await readFile(resolve('src/experiences/doors98-arcade-classics.ts'), 'utf8');
+assert.match(doors98ModuleSource, /createDoors98LightsOutGame/);
+assert.match(doors98ModuleSource, /createDoors98TicTacToeGame/);
+assert.match(classicsSource, /removeEventListener\('click', onGridClick\)/);
+assert.match(classicsSource, /window.setTimeout/);
+assert.match(page, /data-native-program-view="lights-out"/);
+assert.match(page, /data-native-program-view="tic-tac-toe"/);
 const memorySource = await readFile(resolve('src/experiences/doors98-memory-match.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98MemoryMatchGame/);
 assert.match(memorySource, /compareAndPut\(\s*DOORS98_MEMORY_MATCH_RECORD_ID/);
