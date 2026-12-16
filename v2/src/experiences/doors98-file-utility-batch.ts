@@ -404,8 +404,9 @@ function createImageMetadataTool(view: HTMLElement): Doors98ArcadeClassicsGame {
         status.textContent = 'IMAGE COULD NOT BE OPENED';
       }
     };
-    listen(root, 'change', event => {
-      if (event.target === input) { file = input.files?.[0] ?? null; void inspect(); }
+    listen(input, 'change', () => {
+      file = input.files?.[0] ?? null;
+      void inspect();
     });
     return {
       async open() { if (file) await inspect(); },
