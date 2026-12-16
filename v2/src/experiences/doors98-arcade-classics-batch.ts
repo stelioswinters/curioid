@@ -150,14 +150,21 @@ export function generateDoors98Maze(random: () => number = Math.random): number[
   const height = DOORS98_MAZE_HEIGHT;
   const maze = Array.from({ length: height }, () => Array<number>(width).fill(1));
   const stack: [number, number][] = [[1, 1]];
+  const carveSteps: readonly (readonly [number, number])[] = [
+    [2, 0], [-2, 0], [0, 2], [0, -2],
+  ];
   maze[1]![1] = 0;
   while (stack.length) {
     const current = stack[stack.length - 1];
     if (!current) break;
     const [x, y] = current;
-    const options: [number, number][] = [[x + 2, y], [x - 2, y], [x, y + 2], [x, y - 2]]
-      .filter(([nextX, nextY]) => nextX > 0 && nextY > 0 && nextX < width - 1 && nextY < height - 1 &&
-        maze[nextY]?.[nextX] === 1);
+    const options: [number, number][] = [];
+    for (const [dx, dy] of carveSteps) {
+      const nextX = x + dx;
+      const nextY = y + dy;
+      if (nextX > 0 && nextY > 0 && nextX < width - 1 && nextY < height - 1 &&
+          maze[nextY]?.[nextX] === 1) options.push([nextX, nextY]);
+    }
     if (!options.length) {
       stack.pop();
       continue;
@@ -183,10 +190,15 @@ export function hasDoors98MazePath(maze: readonly (readonly number[])[]): boolea
     if (index === undefined) continue;
     const x = index % width, y = Math.floor(index / width);
     if (x === width - 2 && y === height - 2) return true;
-    for (const [nx, ny] of [[x, y - 1], [x, y + 1], [x - 1, y], [x + 1, y]]) {
+    const neighbors: readonly (readonly [number, number])[] = [
+      [x, y - 1], [x, y + 1], [x - 1, y], [x + 1, y],
+    ];
+    for (const [nx, ny] of neighbors) {
+      if (nx < 0 || nx >= width || ny < 0 || ny >= height || maze[ny]?.[nx] !== 0) continue;
       const next = ny * width + nx;
-      if (nx >= 0 && nx < width && ny >= 0 && ny < height && maze[ny]?.[nx] === 0 && !visited.has(next)) {
-        visited.add(next); queue.push(next);
+      if (!visited.has(next)) {
+        visited.add(next);
+        queue.push(next);
       }
     }
   }
