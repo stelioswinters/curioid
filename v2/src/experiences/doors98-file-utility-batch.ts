@@ -219,7 +219,7 @@ type CalculatorToken = { readonly kind: 'number' | 'name' | 'operator'; readonly
 export function calculateDoors98ScientificExpression(expression: string): number {
   if (expression.length > 256) throw new RangeError('Expression is limited to 256 characters.');
   const tokens: CalculatorToken[] = [];
-  const pattern = /\s+|(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|(?:pi|π|e|sqrt|asin|acos|atan|sin|cos|tan|abs|log|ln|exp|floor|ceil|round)|[()+\-*/^]/igy;
+  const pattern = /\s+|(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|(?:sqrt|asin|acos|atan|floor|ceil|round|exp|sin|cos|tan|abs|log|ln|pi|π|e)|[()+\-*/^]/igy;
   let offset = 0;
   for (const match of expression.matchAll(pattern)) {
     const token = match[0], index = match.index ?? 0;
