@@ -19,10 +19,15 @@ export interface Doors98ArcadeGame {
 
 export function generateDoors98RoomCode(random: () => number = Math.random): string {
   const digits: number[] = [];
-  while (digits.length < 3) {
+  let attempts = 0;
+  while (digits.length < 3 && attempts < 30) {
+    attempts += 1;
     const sample = random();
     const normalized = Number.isFinite(sample) ? Math.min(0.999999999, Math.max(0, sample)) : 0;
     const digit = Math.floor(normalized * 10);
+    if (!digits.includes(digit)) digits.push(digit);
+  }
+  for (let digit = 0; digits.length < 3; digit += 1) {
     if (!digits.includes(digit)) digits.push(digit);
   }
   return digits.join('');
@@ -897,7 +902,7 @@ function createArcadeBatchGame(root: HTMLElement, storage: AppStorage): Record<D
     'connect-four': createConnectFourGame(views['connect-four']),
     'word-guess': createWordGuessGame(views['word-guess']),
     'math-rush': createMathRushGame(views['math-rush']),
-    'window-pairs': createDoors98MemoryMatchGame(views['window-pairs'], storage),
+    'window-pairs': createDoors98MemoryMatchGame(views['window-pairs'], storage, 'native-window-pairs-best'),
   };
 }
 

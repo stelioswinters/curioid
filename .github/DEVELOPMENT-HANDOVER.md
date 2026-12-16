@@ -1,3 +1,16 @@
+## Latest Doors98 batch: 39 native paths (verification correction in progress)
+
+**Branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Candidate before correction:** `32cb3ac3dd970fbf2c5f755ec000217c6e09d4d5`.  
+**Catalogue:** 39 native / 147 pending out of 186.
+**Latest validation:** unit/static checks, source contracts and earlier visual checks ran; the full type-check stopped because the legacy verifier's explicit native-ID allowlist and count still listed 31. The next commit updates those checks and isolates the Window Pairs best record from Memory Match.
+**Production:** untouched. Do not merge `main` or deploy without explicit authorization.
+
+- Eight native programs were added together: Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush and Window Pairs.
+- Window Pairs reuses the established Memory Match game rules but now writes to `native-window-pairs-best`, separate from `native-memory-match-best`.
+- Room Code uses bounded random sampling with deterministic fallback so a pathological random source cannot loop forever.
+- Reaction Test resets the trial counter when difficulty advances. Whack-a-Mole maintains an explicit active-round flag so pause/resume works before the first mole appears.
+- Updated verifier covers all 39 native catalogue paths and the consolidated browser journeys cover all eight games.
 ## Current Doors98 arcade batch: 39 native paths (candidate, verification pending)
 
 **Branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  

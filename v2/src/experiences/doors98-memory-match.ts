@@ -2,6 +2,7 @@ import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 
 export const DOORS98_MEMORY_MATCH_RECORD_ID = 'native-memory-match-best';
+export const DOORS98_WINDOW_PAIRS_RECORD_ID = 'native-window-pairs-best';
 export const DOORS98_MEMORY_MATCH_RECORD_FORMAT = 'curioid-doors98-memory-match-best';
 export const DOORS98_MEMORY_MATCH_FACES = Object.freeze(['⌂', '◷', '⚿', '▱', '◈', '▦', '⌁', '◉']);
 
@@ -34,7 +35,11 @@ export interface Doors98MemoryMatchGame {
   dispose(): Promise<void>;
 }
 
-export function createDoors98MemoryMatchGame(view: HTMLElement, storage: AppStorage): Doors98MemoryMatchGame {
+export function createDoors98MemoryMatchGame(
+  view: HTMLElement,
+  storage: AppStorage,
+  recordId: string = DOORS98_MEMORY_MATCH_RECORD_ID,
+): Doors98MemoryMatchGame {
   const grid = view.querySelector<HTMLElement>('[data-memory-grid]');
   const movesOut = view.querySelector<HTMLElement>('[data-memory-moves]');
   const pairsOut = view.querySelector<HTMLElement>('[data-memory-pairs]');
@@ -102,7 +107,7 @@ export function createDoors98MemoryMatchGame(view: HTMLElement, storage: AppStor
 
   const loading = (async () => {
     try {
-      record = await storage.getRecord(DOORS98_MEMORY_MATCH_RECORD_ID);
+      record = await storage.getRecord(recordId);
       if (record) {
         bestMoves = parseDoors98MemoryMatchBest(record.payload);
         if (bestMoves === null) {
@@ -132,7 +137,7 @@ export function createDoors98MemoryMatchGame(view: HTMLElement, storage: AppStor
     } as JsonValue;
     saveQueue = saveQueue.then(async () => {
       const saved = await storage.compareAndPut(
-        DOORS98_MEMORY_MATCH_RECORD_ID,
+        recordId,
         record?.updatedAt ?? null,
         payload,
       );
@@ -142,7 +147,7 @@ export function createDoors98MemoryMatchGame(view: HTMLElement, storage: AppStor
         return;
       }
       record = saved;
-      const verified = await storage.getRecord(DOORS98_MEMORY_MATCH_RECORD_ID);
+      const verified = await storage.getRecord(recordId);
       if (!verified || verified.updatedAt !== saved.updatedAt || parseDoors98MemoryMatchBest(verified.payload) !== nextBest) {
         throw new Error('Best result read-back did not match.');
       }

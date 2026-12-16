@@ -28,7 +28,7 @@ CURRENT VERIFIED BASELINE
 - Exact-head push workflow: PASS, 76/76 steps ([run 49782827619](https://github.com/stelioswinters/curioid/actions/runs/49782827619)).
 - Exact-head pull-request workflow: PASS, 76/76 steps ([run 49782835748](https://github.com/stelioswinters/curioid/actions/runs/49782835748)).
 - Those verified workflows cover the three native arcade additions: Snake, Number Merge and Memory Match.
-- Current implementation candidate: `7b9a9605de70c46ea02b81fd18098400a9023858`; Lights Out and Tic-Tac-Toe are implemented with unit and Chromium journeys. Exact-head validation is pending the corrected count assertions.
+- Current implementation candidate: `32cb3ac3dd970fbf2c5f755ec000217c6e09d4d5`; eight additional native arcade programs have been integrated. Exact-head validation is pending the corrected native ID allowlist and 39-program count.
 - The full workflows cover type-check/build, migrated browser journeys, all 78 DUO game checks, storage/OPFS recovery, responsive/reduced-motion checks and combined static release assembly.
 - Cloudflare Pages branch preview: PASS. Preview is non-production.
 - Last verified Doors98 baseline: 29 native 2.1 launch paths from the 186-entry catalogue; 157 remain explicitly migration-pending.
