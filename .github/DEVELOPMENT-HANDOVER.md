@@ -1974,11 +1974,11 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 - Both workflows completed all 76 steps successfully. This includes strict TypeScript/static build, combined static release route checks, native Doors98 and hosted Sandbox Chromium acceptance, and the broader application/storage/responsive acceptance suites.
 - No merge to `main` and no deployment performed.
 
-### Next batch and continuation
-1. Migrate the next ten local file/data utilities as one batch: Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map.
-2. Keep the 2.1 native screens and controllers inside the shared Doors98 host. Use bounded local processing, preserve originals, and validate clipboard/file ownership before changing storage.
-3. Add unit and Chromium coverage for all ten before registering them as native.
-4. Then continue the wider site roadmap, including Espen Pro editor parity, legacy C: migration and v86.
+### Previous batch and continuation
+1. The ten local file/data utilities (Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map) were already implemented in the candidate and must not be repeated.
+2. The current grouped Doors98 migration is the 12-program SCIENCE LABS tranche, recorded below.
+3. Keep each program inside the shared host with a dedicated view, bounded local processing, preserved source data and unit plus Chromium acceptance.
+4. After the Science Labs batch, continue with the 17-program SYSTEM group and then the roadmap's legacy C: migration and v86 parity.
 5. Keep this branch separate from `main`; no merge or deployment without explicit authorization.
 
 ## 2026-12-16 continuation: reconcile Doors98 batch and expand Espen Pro acceptance
@@ -1994,7 +1994,28 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 ## 2026-12-16 CI correction: Doors98 image fixture diagnostic
 
 - The first exact-head candidate workflow reached the Doors98 Chromium journey but timed out during Image Metadata's post-upload inspection assertion.
-- The verifier now uses the same 1×1 PNG bytes already exercised by the existing Image Viewer browser acceptance, reducing fixture divergence.
-- A bounded 10-second failure path now prints the actual Image Metadata status, report and selected-file count, rather than hiding the decode result behind a 30-second wait.
+- The earlier assumption that the reused 1×1 PNG bytes were a valid decode fixture was incorrect; Chromium rejected them during image inspection.
+- The verifier now generates a standards-valid 1×1 RGBA PNG at runtime using deflate-compressed pixel data and CRC-checked PNG chunks. A bounded 10-second failure path still reports the actual Image Metadata status, report and selected-file count.
 - This is a verifier correction; do not mark the Doors98 file utility batch fully accepted until the fresh exact-head push and PR workflows pass.
 - The Espen Pro control acceptance expansion is in the same candidate branch. All current workflow conclusions must match the final branch SHA.
+
+
+## 2026-12-16 grouped Doors98 SCIENCE LABS migration
+
+### Implemented
+- Promoted 12 original catalogue entries from \`legacy-only\` to \`native-2.1\`: \`pendulum-lab\`, \`orbit-desk\`, \`spectral-lab\`, \`molecule-desk\`, \`cellular-desk\`, \`probability-desk\`, \`signal-scope\`, \`weather-station\`, \`afterimage-lab\`, \`data-forge\`, \`checksum-lab\` and \`chart-room\`.
+- Doors98 count is now 85 native / 101 migration-pending out of the preserved 186-program inventory.
+- Added \`v2/src/experiences/doors98-science-labs-batch.ts\` with numerical models, bounded parsers, local file hashing, Key Ring read/write integration and complete controller lifecycle handling.
+- Added 12 dedicated native views and responsive styling in \`v2/src/pages/apps/doors98/index.astro\`. Updated the shared host allowlist, 77-view contract, open/close/pause/resume/save/dispose handling in \`v2/src/experiences/doors98.ts\`.
+- Pendulum Lab includes a damped finite-angle simulation and corrected period estimate. Orbit Desk uses velocity-Verlet integration and energy classification. Spectral Bench calculates frequency and photon energy. Molecule Registry computes elemental formula and molar mass. Cellular Desk supports Conway, HighLife, Day & Night and Seeds rules with a wraparound grid. Probability Desk runs bounded Monte Carlo samples. Signal Scope renders and exports sampled waveforms. Room Weather Simulator is deliberately synthetic and clearly says it is not a live forecast. Afterimage Lab generates and saves local PNG plates. Format Bench formats/minifies JSON and CSV. Checksum Lab hashes user-selected local files or verified C: Keys with SHA-256. Chart Room validates two-column numeric CSV and exports SVG/PNG, with optional new-Key saving.
+- Added unit contracts for all 12 launch IDs and pure numerical/data helpers. Added one Chromium journey per new program, including a known SHA-256 fixture for the bytes "abc".
+- Replaced the malformed image fixture in the existing Image Metadata test with a valid generated PNG. The test image now has a correct PNG signature, IHDR/IDAT/IEND chunks and CRC-32 values.
+
+### Verification status
+- Code and verifier changes are committed on the candidate branch. The current exact-head push and pull-request workflows are the only CI evidence that can accept this batch.
+- Do not infer completion from an earlier SHA or mark the migrated programs accepted until both workflows pass and the browser suite reports all 12 Science Labs journeys.
+- No merge, production deployment, DNS change or live-site modification is authorized.
+
+### Next code batch
+- Continue with the remaining 17-program Doors98 SYSTEM group: Settings, Task Manager, Program Manager, Network Console, Terminal, Help, Defrag, Archive Cabinet, Registry Editor, Print Queue, Device Manager, System Restore, Passphrase Lab, Cipher Room, Password Studio, System Dashboard and Startup Manager.
+- Preserve owner-scoped Key Ring data and keep legacy-only entries pending until their actual behavior and browser journey are implemented.

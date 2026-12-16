@@ -905,6 +905,118 @@ gamma,9</textarea></label>
           <div class="d98-key-reference-list" data-hotkey-list></div>
           <div class="d98-tool-actions"><button type="button" data-hotkey-copy>COPY SHORTCUT LIST</button></div>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="pendulum-lab" hidden aria-label="Pendulum Lab">
+          <div class="d98-science-heading"><strong>PENDULUM LAB / MECHANICS 01</strong><small>FINITE-ANGLE PERIOD ESTIMATE / DAMPED MOTION MODEL</small></div>
+          <canvas class="d98-science-canvas" data-pendulum-canvas width="640" height="280" aria-label="Animated pendulum simulation"></canvas>
+          <div class="d98-science-readouts"><div><small>PERIOD ESTIMATE</small><b data-pendulum-period>—</b></div><div><small>ANGLE</small><b data-pendulum-angle-out>25.0°</b></div><div><small>ENERGY STATE</small><b data-pendulum-energy>OSCILLATING</b></div></div>
+          <div class="d98-science-controls">
+            <label>Length <output data-pendulum-length-out>1.10 m</output><input data-pendulum-length type="range" min="30" max="220" value="110"></label>
+            <label>Gravity <output data-pendulum-g-out>9.81 m/s²</output><input data-pendulum-g type="range" min="2" max="20" step="0.01" value="9.81"></label>
+            <label>Initial angle <output data-pendulum-start-out>25°</output><input data-pendulum-start type="range" min="5" max="60" value="25"></label>
+            <label>Damping <output data-pendulum-damping-out>0.03 s⁻¹</output><input data-pendulum-damping type="range" min="0" max="40" value="3"></label>
+          </div>
+          <div class="d98-science-actions"><button type="button" data-pendulum-toggle>Pause motion</button><button type="button" data-pendulum-reset>Reset experiment</button></div>
+          <p class="d98-science-note">The model integrates θ̈ = −(g/L) sin θ − cθ̇. The period uses a finite-amplitude correction. The pivot is assumed frictionless apart from the selected damping term.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="orbit-desk" hidden aria-label="Orbit Desk">
+          <div class="d98-science-heading"><strong>ORBIT DESK / TWO-BODY MODEL</strong><small>NEWTONIAN GRAVITATION / SYMMETRIC VELOCITY-VERLET INTEGRATION</small></div>
+          <canvas class="d98-science-canvas" data-orbit-canvas width="640" height="320" aria-label="Two-body orbit simulation"></canvas>
+          <div class="d98-science-readouts"><div><small>TRAJECTORY</small><b data-orbit-state>BOUND ORBIT</b></div><div><small>SPECIFIC ENERGY</small><b data-orbit-energy>—</b></div><div><small>SPEED</small><b data-orbit-speed>—</b></div></div>
+          <div class="d98-science-controls">
+            <label>Central mass <output data-orbit-mass-out>1.00 M₀</output><input data-orbit-mass type="range" min="50" max="250" value="100"></label>
+            <label>Launch speed <output data-orbit-speed-out>1.00 × circular</output><input data-orbit-speed-factor type="range" min="55" max="150" value="100"></label>
+            <label>Gravity scale <output data-orbit-gravity-out>1.00 G₀</output><input data-orbit-gravity type="range" min="40" max="180" value="100"></label>
+          </div>
+          <div class="d98-science-actions"><button type="button" data-orbit-reset>Reset orbit</button><button type="button" data-orbit-clear>Clear trail</button></div>
+          <p class="d98-science-note">A planar test-particle model around a fixed central mass, not a full N-body simulation.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="spectral-lab" hidden aria-label="Spectral Bench">
+          <div class="d98-science-heading"><strong>SPECTRAL BENCH / VISIBLE BAND</strong><small>VACUUM CONSTANTS / PLANCK RELATION</small></div>
+          <div class="d98-spectrum-swatch" data-spectrum-swatch><span>380 nm</span><strong>SELECTED WAVELENGTH</strong><span>700 nm</span></div>
+          <label class="d98-science-range">Wavelength <output data-spectrum-wavelength-out>550 nm</output><input data-spectrum-wavelength type="range" min="380" max="700" value="550"></label>
+          <div class="d98-science-readouts d98-science-readouts-2"><div><small>FREQUENCY</small><b data-spectrum-frequency>545.1 THz</b></div><div><small>PHOTON ENERGY</small><b data-spectrum-energy>2.25 eV</b></div><div><small>WAVELENGTH</small><b data-spectrum-wave>550 nm</b></div><div><small>ENERGY / PHOTON</small><b data-spectrum-joules>3.61 × 10⁻¹⁹ J</b></div></div>
+          <div class="d98-science-actions"><button type="button" data-spectrum-copy>Copy reading</button><button type="button" data-spectrum-export>Export readings CSV</button></div>
+          <p class="d98-science-status" data-spectrum-status role="status" aria-live="polite">Uses c = 299,792,458 m/s and h = 6.62607015 × 10⁻³⁴ J·s. The visible band is approximate and does not model perceived brightness.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="molecule-desk" hidden aria-label="Molecule Registry">
+          <div class="d98-science-heading"><strong>MOLECULE REGISTRY / COMPOSITION</strong><small>ATOMIC MASS TABLE / NEUTRAL ATOMS</small></div>
+          <div class="d98-molecule-formula" data-molecule-formula>H₂O</div>
+          <div class="d98-science-readouts d98-science-readouts-2"><div><small>MOLECULAR MASS</small><b data-molecule-mass>18.015 g/mol</b></div><div><small>ATOM COUNT</small><b data-molecule-count>3</b></div><div><small>ELEMENTS</small><b data-molecule-elements>2</b></div><div><small>COMPOSITION</small><b data-molecule-composition>H 2 · O 1</b></div></div>
+          <div class="d98-science-actions d98-molecule-presets"><button type="button" data-molecule-preset="water">Water</button><button type="button" data-molecule-preset="carbon-dioxide">Carbon dioxide</button><button type="button" data-molecule-preset="methane">Methane</button><button type="button" data-molecule-preset="ammonia">Ammonia</button><button type="button" data-molecule-preset="ethanol">Ethanol</button><button type="button" data-molecule-preset="glucose">Glucose</button></div>
+          <div class="d98-science-actions d98-atom-buttons"><button type="button" data-molecule-add="H">+ H</button><button type="button" data-molecule-add="C">+ C</button><button type="button" data-molecule-add="N">+ N</button><button type="button" data-molecule-add="O">+ O</button><button type="button" data-molecule-add="S">+ S</button><button type="button" data-molecule-add="Cl">+ Cl</button><button type="button" data-molecule-reset>Clear composition</button></div>
+          <p class="d98-science-note">Composition and molar-mass calculator. It does not infer bonds, molecular geometry or chemical stability.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="cellular-desk" hidden aria-label="Cellular Desk">
+          <div class="d98-science-heading"><strong>CELLULAR DESK / GRID DYNAMICS</strong><small>WRAPPING LOCAL-NEIGHBOURHOOD CELLULAR AUTOMATON</small></div>
+          <div class="d98-science-toolbar"><label>Rule set <select data-life-rule><option value="conway">Conway B3/S23</option><option value="highlife">HighLife B36/S23</option><option value="daynight">Day &amp; Night B3678/S34678</option><option value="seeds">Seeds B2/S</option></select></label><span>GENERATION <b data-life-generation>0</b></span><span>POPULATION <b data-life-population>0</b></span></div>
+          <div class="d98-life-grid" data-life-grid role="group" aria-label="20 by 12 cellular automaton grid"></div>
+          <div class="d98-science-actions"><button type="button" data-life-run>Run simulation</button><button type="button" data-life-step>One generation</button><button type="button" data-life-random>Random seed</button><button type="button" data-life-clear>Clear field</button></div>
+          <p class="d98-science-note">Click cells to edit the initial condition. The board wraps at every edge.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="probability-desk" hidden aria-label="Probability Desk">
+          <div class="d98-science-heading"><strong>PROBABILITY DESK / SAMPLING</strong><small>MONTE CARLO EXPERIMENTS / OBSERVED VERSUS EXPECTED</small></div>
+          <div class="d98-science-controls"><label>Experiment <select data-prob-mode><option value="coin">Coin toss · heads</option><option value="die">One six-sided die · six</option><option value="two-dice">Two dice · sum of seven</option></select></label><label>Number of trials <output data-prob-trials-out>5,000</output><input data-prob-trials type="range" min="100" max="20000" step="100" value="5000"></label></div>
+          <div class="d98-science-readouts"><div><small>TRIALS</small><b data-prob-total>0</b></div><div><small>OBSERVED EVENT</small><b data-prob-observed>—</b></div><div><small>EXPECTED EVENT</small><b data-prob-expected>—</b></div></div>
+          <div class="d98-prob-bars" data-prob-bars aria-label="Observed result distribution"></div>
+          <div class="d98-science-actions"><button type="button" data-prob-run>Run experiment</button><button type="button" data-prob-clear>Clear sample</button></div>
+          <p class="d98-science-note">Each run creates a new random sample. Expected proportions describe long-run behaviour, not a guaranteed finite result.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="signal-scope" hidden aria-label="Signal Scope">
+          <div class="d98-science-heading"><strong>SIGNAL SCOPE / SAMPLE ANALYSER</strong><small>DISCRETE SAMPLING / IDEAL MATHEMATICAL WAVEFORMS</small></div>
+          <canvas class="d98-science-canvas" data-scope-canvas width="640" height="250" aria-label="Signal waveform and sample trace"></canvas>
+          <div class="d98-science-controls"><label>Waveform <select data-scope-wave><option value="sine">Sine</option><option value="square">Square</option><option value="triangle">Triangle</option><option value="saw">Sawtooth</option></select></label><label>Frequency <output data-scope-frequency-out>120 Hz</output><input data-scope-frequency type="range" min="1" max="2000" value="120"></label><label>Amplitude <output data-scope-amplitude-out>0.80</output><input data-scope-amplitude type="range" min="5" max="100" value="80"></label><label>Sample rate <select data-scope-rate><option value="8000">8 kHz</option><option value="16000">16 kHz</option><option value="44100" selected>44.1 kHz</option><option value="48000">48 kHz</option><option value="96000">96 kHz</option></select></label></div>
+          <div class="d98-science-readouts"><div><small>PERIOD</small><b data-scope-period>8.333 ms</b></div><div><small>NYQUIST LIMIT</small><b data-scope-nyquist>22.05 kHz</b></div><div><small>SAMPLING STATUS</small><b data-scope-status>RESOLVED</b></div></div>
+          <div class="d98-science-actions"><button type="button" data-scope-freeze>Freeze trace</button><button type="button" data-scope-export>Export sample CSV</button></div>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="weather-station" hidden aria-label="Room Weather Simulator">
+          <div class="d98-science-heading"><strong>ROOM WEATHER / LOCAL MODEL</strong><small>SYNTHETIC INDOOR CONDITIONS / NOT A LIVE FORECAST</small></div>
+          <div class="d98-weather-main"><strong data-weather-temp>18.4°</strong><small data-weather-label>OVERCAST INSIDE THE BUILDING</small><span data-weather-phase>OBSERVING</span></div>
+          <canvas class="d98-science-canvas" data-weather-canvas width="620" height="150" aria-label="Synthetic room weather pressure trace"></canvas>
+          <div class="d98-science-readouts d98-science-readouts-2"><div><small>PRESSURE</small><b data-weather-pressure>1012 hPa</b></div><div><small>HUMIDITY</small><b data-weather-humidity>61%</b></div><div><small>WIND</small><b data-weather-wind>3.2 m/s</b></div><div><small>VISIBILITY</small><b data-weather-visibility>14 km</b></div></div>
+          <div class="d98-science-controls"><label>Room <select data-weather-room><option>North Hall</option><option>Reception</option><option>Glass Passage</option><option>Room 09</option><option>Outside</option></select></label><label>Forecast hour <input data-weather-hour type="range" min="0" max="23" value="14"></label></div>
+          <div class="d98-science-actions"><button type="button" data-weather-update>Update forecast</button></div>
+          <p class="d98-science-note">This is a fictional procedural instrument. It is not connected to a weather service or your real location.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="afterimage-lab" hidden aria-label="Afterimage Lab">
+          <div class="d98-science-heading"><strong>AFTERIMAGE LAB / PLATE GENERATOR</strong><small>LOCAL PROCEDURAL STUDY / CANVAS ARTWORK</small></div>
+          <canvas class="d98-afterimage-canvas" data-afterimage-canvas width="760" height="430" aria-label="Procedural afterimage artwork"></canvas>
+          <div class="d98-science-controls"><label>Structure <select data-afterimage-structure><option value="rings">Nested rings</option><option value="petals">Petal field</option><option value="orbit">Orbit marks</option><option value="shards">Broken shards</option></select></label><label>Density <input type="range" data-afterimage-density min="8" max="120" value="58"></label><label>Drift <input type="range" data-afterimage-drift min="0" max="100" value="64"></label><label>Palette <select data-afterimage-palette><option value="mineral">Mineral</option><option value="bruise">Bruised violet</option><option value="signal">Signal error</option><option value="oxide">Oxidized</option><option value="lunar">Lunar dust</option></select></label></div>
+          <div class="d98-science-actions"><button type="button" data-afterimage-generate>Generate plate</button><button type="button" data-afterimage-save>Save PNG to Vault</button></div><p class="d98-science-status" data-afterimage-status role="status" aria-live="polite">Artwork is generated in this browser.</p>
+          <p class="d98-science-note">Choose a structure and material palette, then generate or save the local image. No image is uploaded.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="data-forge" hidden aria-label="Format Bench">
+          <div class="d98-science-heading"><strong>FORMAT BENCH / DATA CLEANUP</strong><small>FORMAT OR MINIFY JSON AND CSV / INPUT REMAINS UNCHANGED</small></div>
+          <div class="d98-science-toolbar"><label>Data format <select data-data-mode><option value="json">JSON</option><option value="csv">CSV</option></select></label><button type="button" data-data-format>Format</button><button type="button" data-data-minify>Minify</button><button type="button" data-data-save>Save to C:</button><button type="button" data-data-export>Export</button><span data-data-status role="status" aria-live="polite">READY</span></div>
+          <label class="d98-science-label">SOURCE DATA<textarea data-data-source rows="12" spellcheck="false">{
+  "room": "observatory",
+  "measurements": [
+    {"name": "light", "value": 4.08},
+    {"name": "silence", "value": null}
+  ]
+}</textarea></label>
+          <pre class="d98-science-output" data-data-result>VALIDATION OUTPUT WILL APPEAR HERE</pre>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="checksum-lab" hidden aria-label="Checksum Lab">
+          <div class="d98-science-heading"><strong>CHECKSUM LAB / SHA-256</strong><small>FINGERPRINT LOCAL FILES OR VERIFIED KEYS / NO UPLOAD</small></div>
+          <div class="d98-science-toolbar"><label>Choose a Key from C: <select data-hash-key><option value="">Choose a key from C:</option></select></label><button type="button" data-hash-run>Calculate SHA-256</button><label class="d98-science-file">Or choose from this device<input type="file" data-hash-file></label></div>
+          <output class="d98-science-hash" data-hash-result>SHA-256 / WAITING</output>
+          <div class="d98-science-actions"><button type="button" data-hash-copy>Copy hash</button><button type="button" data-hash-save>Save report to C:</button></div>
+          <p class="d98-science-status" data-hash-status role="status" aria-live="polite">Files are read locally. SHA-256 uses the browser Web Crypto API.</p>
+          <p class="d98-science-note">A matching fingerprint verifies byte equality with the expected digest; it does not prove that a file is safe.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="chart-room" hidden aria-label="Chart Room">
+          <div class="d98-science-heading"><strong>CHART ROOM / DATA PLOTTER</strong><small>ONE NUMERIC SERIES / LOCAL SVG AND PNG EXPORT</small></div>
+          <label class="d98-science-label">CSV DATA<textarea data-chart-source rows="7" spellcheck="false">Month,Value
+Jan,12
+Feb,18
+Mar,14
+Apr,26
+May,21
+Jun,32</textarea></label>
+          <div class="d98-science-toolbar"><label>Chart <select data-chart-kind><option value="bar">Bar chart</option><option value="line">Line chart</option></select></label><label>Title <input data-chart-title value="Measured observations"></label><button type="button" data-chart-draw>Draw chart</button><button type="button" data-chart-svg>Save SVG</button><button type="button" data-chart-c-save>Save to C:</button><button type="button" data-chart-png>Save PNG</button></div>
+          <div class="d98-chart-stage"><canvas data-chart-canvas width="900" height="480" aria-label="Rendered data chart"></canvas></div>
+          <p data-chart-status class="d98-science-status" role="status" aria-live="polite">Ready to plot a CSV series.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="mail" hidden aria-label="Offline Inbox archive">
           <div class="d98-inbox-heading">
             <div><strong>INBOX / SIX ARCHIVED MESSAGES</strong><small data-native-mail-status>LOCAL LEGACY CONTENT / NO MAIL ACCOUNT CONNECTED</small></div>
@@ -1703,6 +1815,50 @@ gamma,9</textarea></label>
     .d98-key-reference-row>div{display:grid;gap:3px;min-width:0}
     .d98-key-reference-row small{color:#9eaf9f;line-height:1.45}
     @media(max-width:620px){.d98-file-part-row{align-items:flex-start;flex-direction:column}.d98-image-comparison>div{max-width:100%;width:100%}.d98-key-reference-row kbd{min-width:82px}.d98-cv-row{grid-template-columns:36px 36px minmax(0,1fr);gap:7px}.d98-cv-chip{width:32px;height:26px}}
+
+    .d98-science-heading{display:grid;gap:6px;margin:2px 0 14px;padding:12px;border:1px solid #405b4d;border-radius:6px;background:#14231a}
+    .d98-science-heading strong{color:#eaffcb;font:900 11px ui-monospace,monospace;letter-spacing:.1em}
+    .d98-science-heading small,.d98-science-note{color:#a7b9aa;font:700 9px/1.6 ui-monospace,monospace}
+    .d98-science-canvas,.d98-afterimage-canvas{display:block;width:100%;height:auto;margin:12px auto;border:1px solid #536b5b;border-radius:6px;background:#e7e5d8}
+    .d98-afterimage-canvas{background:#243c43}
+    .d98-science-readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}
+    .d98-science-readouts>div{display:grid;gap:6px;min-width:0;padding:11px;border:1px solid #405b4d;border-radius:6px;background:#14231a}
+    .d98-science-readouts small{color:#a7b9aa;font:800 8px ui-monospace,monospace;letter-spacing:.1em}
+    .d98-science-readouts b{color:#eaffcb;font:700 13px ui-monospace,monospace;overflow-wrap:anywhere}
+    .d98-science-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin:14px 0}
+    .d98-science-controls label,.d98-science-range,.d98-science-label{display:grid;gap:7px;min-width:0;color:#b9c9b9;font:800 9px ui-monospace,monospace;letter-spacing:.04em}
+    .d98-science-controls output,.d98-science-range output{color:#eaffcb;font-weight:700}
+    .d98-science-controls input[type=range],.d98-science-range input{width:100%;accent-color:#d8ff77}
+    .d98-science-controls select,.d98-science-toolbar select,.d98-science-toolbar input,.d98-science-label textarea{box-sizing:border-box;min-width:0;width:100%;border:1px solid #506b59;border-radius:5px;background:#09140e;color:#eff5e9;padding:9px;font:11px/1.5 ui-monospace,monospace}
+    .d98-science-actions,.d98-science-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+    .d98-science-actions button,.d98-science-toolbar button{min-height:36px;border:1px solid #617968;border-radius:5px;background:#1a2c25;color:#eff5e9;padding:8px 11px;font:800 9px ui-monospace,monospace;cursor:pointer}
+    .d98-science-actions button:hover,.d98-science-toolbar button:hover{border-color:#d8ff77;color:#d8ff77}
+    .d98-science-toolbar label{display:grid;gap:6px;min-width:140px;flex:1;color:#b9c9b9;font:800 9px ui-monospace,monospace}
+    .d98-science-toolbar span{color:#b9c9b9;font:800 9px ui-monospace,monospace}
+    .d98-science-note,.d98-science-status{display:block;min-height:20px;margin:10px 0;padding:10px;border:1px solid #405b4d;border-radius:5px;background:#101b16;line-height:1.55;overflow-wrap:anywhere}
+    .d98-science-status{color:#d8ff77;font:800 9px ui-monospace,monospace}
+    .d98-spectrum-swatch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:85px;margin:12px 0;padding:12px;border:1px solid #506b59;border-radius:6px;background:linear-gradient(90deg,#683b91,#386ab2,#32a78c,#d7c34e,#b94a36);color:white;font:900 9px ui-monospace,monospace;text-shadow:0 1px 3px #000}
+    .d98-molecule-formula{margin:12px 0;padding:20px;border:1px solid #506b59;border-radius:6px;background:#09140e;text-align:center;color:#eaffcb;font:700 clamp(28px,6vw,48px) ui-monospace,monospace}
+    .d98-life-grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;width:min(100%,560px);margin:14px auto;padding:7px;border:1px solid #536b5b;border-radius:6px;background:#09140e}
+    .d98-life-cell{min-width:0;aspect-ratio:1;border:1px solid #354c3c;border-radius:2px;background:#182a1f;cursor:pointer;padding:0}
+    .d98-life-cell.alive{background:#d8ff77;border-color:#f0ffbd;box-shadow:0 0 4px #d8ff7766}
+    .d98-life-cell:focus-visible{outline:2px solid #d8ff77;outline-offset:1px}
+    .d98-prob-bars{display:grid;gap:6px;margin:13px 0}
+    .d98-prob-row{display:grid;grid-template-columns:38px minmax(0,1fr) 60px;align-items:center;gap:8px;color:#dce8da;font:9px ui-monospace,monospace}
+    .d98-prob-row i{display:block;height:13px;overflow:hidden;border-radius:3px;background:#0b1711}
+    .d98-prob-row i b{display:block;height:100%;background:#83a98e}
+    .d98-prob-row strong{text-align:right;color:#eaffcb}
+    .d98-weather-main{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;margin:14px 0;padding:15px;border:1px solid #405b4d;border-radius:6px;background:#14231a}
+    .d98-weather-main strong{color:#eaffcb;font:700 42px ui-monospace,monospace}
+    .d98-weather-main small,.d98-weather-main span{color:#a7b9aa;font:800 9px ui-monospace,monospace}
+    .d98-weather-main span{margin-left:auto}
+    .d98-science-label textarea{resize:vertical;min-height:130px}
+    .d98-science-output{display:block;max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;padding:12px;border:1px solid #405b4d;border-radius:6px;background:#08110c;color:#e5efdf;font:11px/1.6 ui-monospace,monospace}
+    .d98-science-hash{display:block;overflow-wrap:anywhere;margin:13px 0;padding:14px;border:1px solid #405b4d;border-radius:6px;background:#08110c;color:#eaffcb;font:700 12px/1.7 ui-monospace,monospace;user-select:all}
+    .d98-science-file{display:grid;gap:7px;color:#b9c9b9;font:800 9px ui-monospace,monospace}
+    .d98-chart-stage{max-width:100%;overflow:auto;margin:12px 0;border:1px solid #405b4d;border-radius:6px;background:#f3f1e6}
+    .d98-chart-stage canvas{display:block;width:100%;height:auto}
+    @media(max-width:620px){.d98-science-controls{grid-template-columns:1fr}.d98-science-toolbar{align-items:stretch}.d98-science-toolbar button{flex:1 1 40%}.d98-life-grid{gap:1px;padding:4px}.d98-life-cell{border-radius:1px}.d98-weather-main strong{font-size:34px}}
   </style>
 
   <script is:inline type="module" src="/curioid/generated/doors98.js"></script>

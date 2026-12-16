@@ -1,12 +1,43 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { Buffer } from 'node:buffer';
+import { deflateSync } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 const port = 4335;
 const baseUrl = `http://127.0.0.1:${port}/curioid/`;
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function pngChunk(type, data) {
+  const name = Buffer.from(type, 'ascii');
+  const checksum = Buffer.alloc(4);
+  checksum.writeUInt32BE(crc32(Buffer.concat([name, data])), 0);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length, 0);
+  return Buffer.concat([length, name, data, checksum]);
+}
+function createOnePixelPng() {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(1, 0);
+  header.writeUInt32BE(1, 4);
+  header[8] = 8;  // 8-bit channels
+  header[9] = 6;  // RGBA
+  const pixels = deflateSync(Buffer.from([0, 255, 255, 255, 255]));
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', pixels),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
 const astroBin = process.platform === 'win32' ? 'node_modules/.bin/astro.cmd' : 'node_modules/.bin/astro';
 const server = spawn(astroBin, ['dev', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
   cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', shell: process.platform === 'win32',
@@ -1877,7 +1908,7 @@ try {
   assert.match(await csvCleaner.locator('[data-csvclean-status]').textContent(), /1 EMPTY ROW\(S\) REMOVED.*1 DUPLICATE/);
 
 
-  const tinyPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r9sAAAAASUVORK5CYII=', 'base64');
+  const tinyPng = createOnePixelPng();
 
   const imageMetadata = await enterDoorsGame('IMAGE METADATA', 'image-metadata', 'image-metadata');
   await imageMetadata.locator('[data-imgmeta-file]').setInputFiles({
@@ -1983,9 +2014,105 @@ try {
   await page.keyboard.press('F4');
   assert.match(await keyboardMap.locator('[data-hotkey-current]').textContent(), /F4/);
 
+
+  // Science Labs: 12 real native launch targets, with numerical and interaction coverage.
+  const pendulum = await enterDoorsGame('PENDULUM LAB', 'pendulum-lab', 'pendulum-lab');
+  assert.match(await pendulum.locator('[data-pendulum-period]').textContent(), /\d+\.\d{3} s/);
+  await pendulum.locator('[data-pendulum-start]').evaluate(input => { input.value = '40'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.equal(await pendulum.locator('[data-pendulum-angle-out]').textContent(), '40.0°');
+  await pendulum.locator('[data-pendulum-toggle]').click();
+  assert.equal(await pendulum.locator('[data-pendulum-toggle]').textContent(), 'Resume motion');
+  await pendulum.locator('[data-pendulum-reset]').click();
+
+  const orbit = await enterDoorsGame('ORBIT DESK', 'orbit-desk', 'orbit-desk');
+  assert.equal(await orbit.locator('[data-orbit-state]').textContent(), 'BOUND ORBIT');
+  await orbit.locator('[data-orbit-speed-factor]').evaluate(input => { input.value = '130'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.match(await orbit.locator('[data-orbit-state]').textContent(), /BOUND ORBIT|ESCAPE PATH/);
+  await orbit.locator('[data-orbit-clear]').click();
+  await orbit.locator('[data-orbit-reset]').click();
+
+  const spectrum = await enterDoorsGame('SPECTRAL BENCH', 'spectral-lab', 'spectral-lab');
+  await spectrum.locator('[data-spectrum-wavelength]').evaluate(input => { input.value = '500'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.equal(await spectrum.locator('[data-spectrum-wave]').textContent(), '500 nm');
+  assert.match(await spectrum.locator('[data-spectrum-frequency]').textContent(), /599\.\d+ THz/);
+  const spectrumDownloadPromise = page.waitForEvent('download');
+  await spectrum.locator('[data-spectrum-export]').click();
+  assert.equal((await spectrumDownloadPromise).suggestedFilename(), 'spectral-readings.csv');
+
+  const molecule = await enterDoorsGame('MOLECULE REGISTRY', 'molecule-desk', 'molecule-desk');
+  await molecule.locator('[data-molecule-preset="glucose"]').click();
+  assert.equal(await molecule.locator('[data-molecule-formula]').textContent(), 'C₆H₁₂O₆');
+  assert.equal(await molecule.locator('[data-molecule-mass]').textContent(), '180.156 g/mol');
+  await molecule.locator('[data-molecule-add="Cl"]').click();
+  assert.equal(await molecule.locator('[data-molecule-elements]').textContent(), '4');
+
+  const cellular = await enterDoorsGame('CELLULAR DESK', 'cellular-desk', 'cellular-desk');
+  assert.equal(await cellular.locator('[data-life-grid] [data-life-cell]').count(), 240);
+  await cellular.locator('[data-life-cell="23"]').click();
+  await cellular.locator('[data-life-cell="24"]').click();
+  await cellular.locator('[data-life-cell="25"]').click();
+  await cellular.locator('[data-life-step]').click();
+  assert.equal(await cellular.locator('[data-life-generation]').textContent(), '1');
+  await cellular.locator('[data-life-rule]').selectOption('highlife');
+  await cellular.locator('[data-life-random]').click();
+
+  const probability = await enterDoorsGame('PROBABILITY DESK', 'probability-desk', 'probability-desk');
+  await probability.locator('[data-prob-trials]').evaluate(input => { input.value = '100'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await probability.locator('[data-prob-mode]').selectOption('two-dice');
+  await probability.locator('[data-prob-run]').click();
+  assert.equal(await probability.locator('[data-prob-total]').textContent(), '100');
+  assert.equal(await probability.locator('[data-prob-bars] .d98-prob-row').count(), 11);
+  assert.equal(await probability.locator('[data-prob-expected]').textContent(), '16.67%');
+
+  const signal = await enterDoorsGame('SIGNAL SCOPE', 'signal-scope', 'signal-scope');
+  await signal.locator('[data-scope-wave]').selectOption('square');
+  await signal.locator('[data-scope-frequency]').evaluate(input => { input.value = '440'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.equal(await signal.locator('[data-scope-frequency-out]').textContent(), '440 Hz');
+  const samplesDownloadPromise = page.waitForEvent('download');
+  await signal.locator('[data-scope-export]').click();
+  assert.equal((await samplesDownloadPromise).suggestedFilename(), 'signal-samples.csv');
+
+  const weather = await enterDoorsGame('ROOM WEATHER SIMULATOR', 'weather-station', 'weather-station');
+  await weather.locator('[data-weather-room]').selectOption({ label: 'Outside' });
+  await weather.locator('[data-weather-hour]').evaluate(input => { input.value = '5'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.match(await weather.locator('[data-weather-phase]').textContent(), /05:00/);
+  assert.match(await weather.locator('[data-weather-pressure]').textContent(), /hPa/);
+
+  const afterimage = await enterDoorsGame('AFTERIMAGE LAB', 'afterimage-lab', 'afterimage-lab');
+  await afterimage.locator('[data-afterimage-structure]').selectOption('shards');
+  await afterimage.locator('[data-afterimage-palette]').selectOption('signal');
+  await afterimage.locator('[data-afterimage-generate]').click();
+  assert.equal(await afterimage.locator('[data-afterimage-canvas]').evaluate(canvas => canvas.width), 760);
+
+  const dataForge = await enterDoorsGame('FORMAT BENCH', 'data-forge', 'data-forge');
+  await dataForge.locator('[data-data-format]').click();
+  assert.match(await dataForge.locator('[data-data-result]').textContent(), /"room": "observatory"/);
+  await dataForge.locator('[data-data-mode]').selectOption('csv');
+  await dataForge.locator('[data-data-source]').fill('name,value\n"Ada, A",12\nLin,18');
+  await dataForge.locator('[data-data-format]').click();
+  assert.match(await dataForge.locator('[data-data-result]').textContent(), /"Ada, A", 12/);
+  await dataForge.locator('[data-data-minify]').click();
+  assert.equal((await dataForge.locator('[data-data-result]').textContent()).split('\n').length, 3);
+
+  const checksum = await enterDoorsGame('CHECKSUM LAB', 'checksum-lab', 'checksum-lab');
+  await checksum.locator('[data-hash-file]').setInputFiles({ name: 'abc.txt', mimeType: 'text/plain', buffer: Buffer.from('abc') });
+  await page.waitForFunction(() => document.querySelector('[data-hash-status]')?.textContent?.includes('SHA-256 COMPLETE') === true, null, { timeout: 5000 });
+  assert.equal(await checksum.locator('[data-hash-result]').textContent(), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  await checksum.locator('[data-hash-copy]').click();
+
+  const chart = await enterDoorsGame('CHART ROOM', 'chart-room', 'chart-room');
+  await chart.locator('[data-chart-draw]').click();
+  assert.match(await chart.locator('[data-chart-status]').textContent(), /CHART READY \/ 6 DATA POINTS/);
+  await chart.locator('[data-chart-kind]').selectOption('line');
+  await chart.locator('[data-chart-draw]').click();
+  const chartDownloadPromise = page.waitForEvent('download');
+  await chart.locator('[data-chart-svg]').click();
+  const chartDownload = await chartDownloadPromise;
+  assert.equal(chartDownload.suggestedFilename(), 'chart-room.svg');
+
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips. Pendulum Lab, Orbit Desk, Spectral Bench, Molecule Registry, Cellular Desk, Probability Desk, Signal Scope, Room Weather Simulator, Afterimage Lab, Format Bench, Checksum Lab and Chart Room.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);

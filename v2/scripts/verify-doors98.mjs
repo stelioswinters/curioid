@@ -17,6 +17,7 @@ import { DOORS98_ARCADE_CLASSICS_BATCH_IDS, getDoors98MineNeighbors, generateDoo
 import { DOORS98_ARCADE_NEXT_BATCH_IDS, collidesDoors98Tetris, rotateDoors98TetrisShape, findDoors98MatchThreeRuns, swapDoors98MatchThreeTiles, getDoors98BubbleGroup, compactDoors98BubbleColumns, wrapDoors98ArcadePosition, getDoors98InvaderHitIndex, getDoors98DoodleLandingIndex, advanceDoors98FlappyBird } from '../src/experiences/doors98-arcade-next-batch.ts';
 import { DOORS98_TOOLS_BATCH_IDS, encodeDoors98Base64, decodeDoors98Base64, inspectDoors98Url, analyzeDoors98Text, differenceDoors98Dates, offsetDoors98Date, encodeDoors98HtmlEntities, decodeDoors98HtmlEntities, createDoors98AsciiArt, generateDoors98Password, createDoors98Palette, calculateDoors98Contrast, parseDoors98Csv, cleanDoors98Csv } from '../src/experiences/doors98-tools-batch.ts';
 import { DOORS98_FILE_UTILITY_IDS, inspectDoors98ImageMetadata, parseDoors98AnalysisCsv, analyzeDoors98Csv, convertDoors98FileText, calculateDoors98ScientificExpression, simulateDoors98ColourVision, readDoors98InternalClipboard, writeDoors98InternalClipboard } from '../src/experiences/doors98-file-utility-batch.ts';
+import { DOORS98_SCIENCE_LABS_IDS, calculateDoors98Pendulum, stepDoors98Orbit, doors98OrbitEnergy, calculateDoors98Spectrum, calculateDoors98Molecule, stepDoors98Life, simulateDoors98Probability, doors98WaveValue, parseDoors98ScienceCsv, transformDoors98Data, parseDoors98Chart, createDoors98ChartSvg } from '../src/experiences/doors98-science-labs-batch.ts';
 import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
 import { FIELD_NOTES_MANIFEST } from '../src/experiences/field-notes.ts';
 import doors98ProgramsData from '../src/data/doors98-programs.json' with { type: 'json' };
@@ -38,10 +39,62 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 73);
-assert.equal(pendingDoors98ProgramCount, 113);
+assert.equal(nativeDoors98ProgramCount, 85);
+assert.equal(pendingDoors98ProgramCount, 101);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
+
+assert.deepEqual(DOORS98_SCIENCE_LABS_IDS, [
+  'pendulum-lab', 'orbit-desk', 'spectral-lab', 'molecule-desk', 'cellular-desk',
+  'probability-desk', 'signal-scope', 'weather-station', 'afterimage-lab',
+  'data-forge', 'checksum-lab', 'chart-room',
+]);
+for (const id of DOORS98_SCIENCE_LABS_IDS) {
+  const program = doors98ProgramsData.programs.find(item => item.id === id);
+  assert.ok(program, 'Science Lab source program ' + id + ' must remain in the inventory.');
+  assert.equal(program.migrationStatus, 'native-2.1', id + ' must be a native 2.1 program.');
+}
+const pendulumReading = calculateDoors98Pendulum(1.1, 9.81, 25);
+assert.ok(pendulumReading.periodSeconds > 2 && pendulumReading.periodSeconds < 2.2);
+assert.ok(pendulumReading.angularFrequency > 2.9 && pendulumReading.angularFrequency < 3.1);
+assert.throws(() => calculateDoors98Pendulum(0, 9.81, 25), /outside the supported/);
+const orbitInitial = { x: 104, y: 0, vx: 0, vy: Math.sqrt(18000 / 104) };
+const orbitNext = stepDoors98Orbit(orbitInitial, 18000, 0.07);
+assert.ok(Object.values(orbitNext).every(Number.isFinite));
+assert.ok(doors98OrbitEnergy(orbitInitial, 18000) < 0);
+const spectrum500 = calculateDoors98Spectrum(500);
+assert.ok(Math.abs(spectrum500.frequencyThz - 599.584916) < 0.001);
+assert.ok(Math.abs(spectrum500.photonEnergyEv - 2.479684) < 0.001);
+assert.throws(() => calculateDoors98Spectrum(701), /between 380 and 700/);
+const glucose = calculateDoors98Molecule({ C: 6, H: 12, O: 6 });
+assert.equal(glucose.formula, 'C₆H₁₂O₆');
+assert.equal(glucose.atomCount, 24);
+assert.ok(Math.abs(glucose.mass - 180.156) < 1e-9);
+assert.throws(() => calculateDoors98Molecule({ Xx: 1 }), /supported atoms/);
+const blinker = new Uint8Array(25);
+blinker[11] = 1; blinker[12] = 1; blinker[13] = 1;
+const verticalBlinker = stepDoors98Life(blinker, 5, 5, 'conway');
+assert.deepEqual([...verticalBlinker], [...new Uint8Array(25).map((_, index) => [7, 12, 17].includes(index) ? 1 : 0)]);
+assert.equal(stepDoors98Life(blinker, 5, 5, 'highlife').length, 25);
+const coinSample = simulateDoors98Probability('coin', 100, () => 0.1);
+assert.equal(coinSample.counts.reduce((sum, item) => sum + item, 0), 100);
+assert.equal(coinSample.observed, 1);
+assert.equal(coinSample.expected, 0.5);
+const diceSample = simulateDoors98Probability('two-dice', 100, () => 0);
+assert.equal(diceSample.labels.length, 11);
+assert.equal(diceSample.expected, 1 / 6);
+assert.equal(doors98WaveValue('square', 0), 1);
+assert.equal(doors98WaveValue('triangle', Math.PI / 2), 1);
+const scienceCsv = parseDoors98ScienceCsv('name,value\r\n"Ada, A",12\r\nLin,18');
+assert.deepEqual(scienceCsv, [['name', 'value'], ['Ada, A', '12'], ['Lin', '18']]);
+assert.equal(transformDoors98Data('{"x":1}', 'json', 'format'), '{\n  "x": 1\n}');
+assert.equal(transformDoors98Data('{"x":1}', 'json', 'minify'), '{"x":1}');
+assert.throws(() => transformDoors98Data('{"x":', 'json', 'format'));
+const scienceChart = parseDoors98Chart('Month,Value\nJan,12\nFeb,18');
+assert.deepEqual(scienceChart.values, [12, 18]);
+assert.match(createDoors98ChartSvg(scienceChart, '<Results>', 'line'), /&lt;Results&gt;/);
+assert.throws(() => parseDoors98Chart('Month,Value\nJan,not-a-number'), /finite number/);
+
 
 assert.deepEqual(DOORS98_ARCADE_NEXT_BATCH_IDS, [
   'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop',
@@ -211,6 +264,19 @@ const legacyReadersSource = await readFile(resolve('src/lib/storage/legacy-reade
 const keyRingBackupSource = await readFile(resolve('src/experiences/doors98-keyring-backup.ts'), 'utf8');
 
 const fileUtilitiesSource = await readFile(resolve('src/experiences/doors98-file-utility-batch.ts'), 'utf8');
+const scienceLabsSource = await readFile(resolve('src/experiences/doors98-science-labs-batch.ts'), 'utf8');
+assert.match(doors98ModuleSource, /createDoors98ScienceLabsBatch/);
+assert.match(doors98ModuleSource, /scienceLabsBatch\.has\(programId\)/);
+assert.match(doors98ModuleSource, /await scienceLabsBatch\.open\(programId\)/);
+assert.match(doors98ModuleSource, /await scienceLabsBatch\.close\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /scienceLabsBatch\.pause\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /scienceLabsBatch\.resume\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /await scienceLabsBatch\.save\(\)/);
+assert.match(doors98ModuleSource, /await scienceLabsBatch\.dispose\(\)/);
+assert.match(scienceLabsSource, /stepDoors98Life/);
+assert.match(scienceLabsSource, /crypto\.subtle\.digest\('SHA-256'/);
+assert.match(scienceLabsSource, /createDoors98ChartSvg/);
+for (const id of DOORS98_SCIENCE_LABS_IDS) assert.match(page, new RegExp('data-native-program-view="' + id + '"'));
 assert.match(doors98ModuleSource, /createDoors98FileUtilityBatch/);
 assert.match(doors98ModuleSource, /fileUtilityBatch\.has\(programId\)/);
 assert.match(doors98ModuleSource, /await fileUtilityBatch\.open\(programId\)/);
@@ -219,7 +285,7 @@ assert.match(doors98ModuleSource, /fileUtilityBatch\.pause\(activeNativeProgram\
 assert.match(doors98ModuleSource, /fileUtilityBatch\.resume\(activeNativeProgram\)/);
 assert.match(doors98ModuleSource, /await fileUtilityBatch\.save\(\)/);
 assert.match(doors98ModuleSource, /await fileUtilityBatch\.dispose\(\)/);
-assert.match(doors98ModuleSource, /nativeProgramViews\.length !== 65/);
+assert.match(doors98ModuleSource, /nativeProgramViews\.length !== 77/);
 for (const id of DOORS98_FILE_UTILITY_IDS) assert.match(page, new RegExp('data-native-program-view="' + id + '"'));
 assert.match(fileUtilitiesSource, /createImageBitmap/);
 assert.match(fileUtilitiesSource, /canvas\.toBlob/);
@@ -387,7 +453,7 @@ for (const program of doors98ProgramsData.programs) {
     assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
   }
 }
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 73);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 85);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'document-editor')?.migrationStatus, 'native-2.1');
 assert.match(doors98ModuleSource, /openNativeTextDocument/);
 assert.match(doors98ModuleSource, /saveNativeTextDocumentCopy/);
@@ -509,7 +575,7 @@ assert.ok(snakeFood !== null && ![0, 1, 2].includes(snakeFood));
 assert.match(doors98ModuleSource, /parseNativeTaskBoard/);
 const snakeSource = await readFile(resolve('src/experiences/doors98-snake.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98SnakeGame/);
-assert.match(doors98ModuleSource, /nativeProgramViews.length !== 65/);
+assert.match(doors98ModuleSource, /nativeProgramViews.length !== 77/);
 const classicsSource = await readFile(resolve('src/experiences/doors98-arcade-classics.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98LightsOutGame/);
 assert.match(doors98ModuleSource, /createDoors98TicTacToeGame/);
@@ -543,7 +609,7 @@ assert.match(doors98ModuleSource, /toolsBatch\.pause\(activeNativeProgram\)/);
 assert.match(doors98ModuleSource, /toolsBatch\.resume\(activeNativeProgram\)/);
 assert.match(doors98ModuleSource, /await toolsBatch\.save\(\)/);
 assert.match(doors98ModuleSource, /await toolsBatch\.dispose\(\)/);
-assert.match(doors98ModuleSource, /nativeProgramViews\.length !== 65/);
+assert.match(doors98ModuleSource, /nativeProgramViews\.length !== 77/);
 for (const id of DOORS98_TOOLS_BATCH_IDS) assert.match(page, new RegExp('data-native-program-view="' + id + '"'));
 assert.match(toolsBatchSource, /cryptoApi\.getRandomValues/);
 assert.match(toolsBatchSource, /TextEncoder/);

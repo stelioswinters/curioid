@@ -8,7 +8,7 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-At the pre-acceptance candidate snapshot `130d20252778396e3072f7c05a286094092d7bd1`, Doors98 contains 73 native programs out of the original 186 (113 remain migration-pending). This includes the ten-program local file/data utility batch: Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map. The shared module, ten dedicated native views, host lifecycle integration, catalogue status and focused unit/Chromium coverage are present. This continuation adds Espen Pro editor acceptance coverage; only workflows run against its resulting exact commit can certify the update.
+Pre-update candidate snapshot `01c0def082bb75cb21a7b5dac4695db8fa4fd0a8`: 73/186 native, 113 pending. This batch adds the 12 remaining Science Labs programs as real local tools with dedicated native screens/controllers, source-derived behavior, unit contracts and Chromium journeys. Updated candidate catalogue: 85/186 native, 101 pending. The 12-program migration is implemented in `v2/src/experiences/doors98-science-labs-batch.ts`; exact-head CI must pass before this batch is called accepted.
 
 PURPOSE
 -------
@@ -187,7 +187,7 @@ REMAINING WORK — DO THESE IN ORDER
        [x] Reference-safe OPFS orphan cleanup checks active/returned Keys and
            recovery-record references; malformed/corrupt records are preserved.
        [ ] Complete native 2.1 v86 Virtual PC parity and its device/browser checks.
-           The other 155 inventoried programs remain migration-pending until each
+           The other 101 inventoried programs remain migration-pending until each
            retained feature has a real, tested 2.1 implementation and launch path.
    [ ] DUO: cover remaining historical/non-eligible game snapshot and
        action-log formats where the source contract supports them. Keep
@@ -270,11 +270,14 @@ WORKING RULES
 
 NEXT ACTION
 -----------
-Continue the highest-priority remaining Doors98 migration item from the
-protected legacy catalogue, preserving original sources and existing Key Ring
-data. Keep unimplemented programs explicitly pending until their native
-behavior and focused Chromium acceptance pass. Then continue v86 parity and
-DUO historical-format recovery. Reconcile the recovery baseline with main only
+Continue the remaining Doors98 SYSTEM group as one source-preserving batch:
+Settings, Task Manager, Program Manager, Network Console, Terminal, Help,
+Defrag, Archive Cabinet, Registry Editor, Print Queue, Device Manager,
+System Restore, Passphrase Lab, Cipher Room, Password Studio, System
+Dashboard and Startup Manager. Keep unimplemented programs explicitly
+pending until each screen, controller, host lifecycle and focused Chromium
+journey pass. Then continue legacy C: migration, v86 parity and DUO
+historical-format recovery. Reconcile the recovery baseline with main only
 through an explicitly authorized integration plan. Keep production cutover,
 DNS/cache changes and deployment as separate owner-authorization gates.
 

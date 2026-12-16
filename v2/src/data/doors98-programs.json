@@ -867,7 +867,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "orbit-desk",
@@ -877,7 +877,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "spectral-lab",
@@ -887,7 +887,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "molecule-desk",
@@ -897,7 +897,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "cellular-desk",
@@ -907,7 +907,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "probability-desk",
@@ -917,7 +917,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "archive-cabinet",
@@ -947,7 +947,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "registry-editor",
@@ -987,7 +987,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "voice-recorder",
@@ -1177,7 +1177,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "room-index",
@@ -1227,7 +1227,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "pdf-viewer",
@@ -1267,7 +1267,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "diff-studio",
@@ -1587,7 +1587,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "scientific-calculator",
