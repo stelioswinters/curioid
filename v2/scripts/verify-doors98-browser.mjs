@@ -55,6 +55,16 @@ try {
       if (!localStorage.getItem('curioid-doors98-legacy-sentinel')) {
         localStorage.setItem('curioid-doors98-legacy-sentinel', 'must-remain-unchanged');
       }
+      // Preserve best scores from the four legacy arcade storage keys during native migration.
+      const legacyArcadeScores = [
+        ['curioid-doors98-tetris-best-v1', '321'],
+        ['curioid-doors98-flappy-best-v1', '42'],
+        ['curioid-doors98-hop-best-v1', '87'],
+        ['curioid-doors98-bubble-best-v1', '65'],
+      ];
+      for (const [key, value] of legacyArcadeScores) {
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+      }
       if (!localStorage.getItem('curioid-anomaly-state-v1')) {
         const now = Date.now();
         localStorage.setItem('curioid-anomaly-state-v1', JSON.stringify({
@@ -1720,6 +1730,8 @@ try {
   };
 
   const tetris = await enterDoorsGame('BLOCK STACK', 'tetris', 'tetris');
+  assert.equal(await tetris.locator('[data-tetris-best]').textContent(), '321');
+  assert.equal(await page.evaluate(() => localStorage.getItem('curioid-doors98-tetris-best-v1')), '321');
   assert.equal(await tetris.locator('[data-tetris-board] .d98-tetris-cell').count(), 180);
   await tetris.locator('[data-tetris-start]').click();
   assert.equal(await tetris.locator('[data-tetris-state]').textContent(), 'RUNNING');
@@ -1730,6 +1742,8 @@ try {
   assert.equal(await tetris.locator('[data-tetris-state]').textContent(), 'RUNNING');
 
   const flappy = await enterDoorsGame('FLAPPY BELL', 'flappy-bell', 'flappy-bell');
+  assert.equal(await flappy.locator('[data-flappy-best]').textContent(), '42');
+  assert.equal(await page.evaluate(() => localStorage.getItem('curioid-doors98-flappy-best-v1')), '42');
   assert.equal(await flappy.locator('[data-flappy-canvas]').getAttribute('width'), '520');
   assert.equal(await flappy.locator('[data-flappy-score]').textContent(), '0');
   await flappy.locator('[data-flappy-start]').click();
@@ -1759,6 +1773,8 @@ try {
   await orbital.locator('[data-asteroid-thrust]').dispatchEvent('pointerup');
 
   const doodle = await enterDoorsGame('DOODLE HOP', 'doodle-hop', 'doodle-hop');
+  assert.equal(await doodle.locator('[data-hop-best]').textContent(), '87');
+  assert.equal(await page.evaluate(() => localStorage.getItem('curioid-doors98-hop-best-v1')), '87');
   await doodle.locator('[data-hop-start]').click();
   await doodle.locator('[data-hop-left]').dispatchEvent('pointerdown');
   await doodle.locator('[data-hop-right]').dispatchEvent('pointerdown');
@@ -1766,6 +1782,8 @@ try {
   await doodle.locator('[data-hop-right]').dispatchEvent('pointerup');
 
   const bubbles = await enterDoorsGame('BUBBLE POP', 'bubble-pop', 'bubble-pop');
+  assert.equal(await bubbles.locator('[data-bubble-best]').textContent(), '65');
+  assert.equal(await page.evaluate(() => localStorage.getItem('curioid-doors98-bubble-best-v1')), '65');
   assert.equal(await bubbles.locator('[data-bubble-index]').count(), 81);
   await bubbles.locator('[data-bubble-index]').first().click();
   await bubbles.locator('[data-bubble-new]').click();
