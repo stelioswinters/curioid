@@ -518,7 +518,7 @@ assert.match(doors98ModuleSource, /await toolsBatch\.save\(\)/);
 assert.match(doors98ModuleSource, /await toolsBatch\.dispose\(\)/);
 assert.match(doors98ModuleSource, /nativeProgramViews\.length !== 55/);
 for (const id of DOORS98_TOOLS_BATCH_IDS) assert.match(page, new RegExp('data-native-program-view="' + id + '"'));
-assert.match(toolsBatchSource, /crypto\.getRandomValues/);
+assert.match(toolsBatchSource, /cryptoApi\.getRandomValues/);
 assert.match(toolsBatchSource, /TextEncoder/);
 assert.match(toolsBatchSource, /TextDecoder/);
 assert.match(toolsBatchSource, /compareAndPut|navigator\.clipboard/);
