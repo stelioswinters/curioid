@@ -1883,7 +1883,7 @@ try {
   await imageMetadata.locator('[data-imgmeta-file]').setInputFiles({
     name: 'one-pixel.png', mimeType: 'image/png', buffer: tinyPng,
   });
-  await expect(imageMetadata.locator('[data-imgmeta-status]')).toContainText('INSPECTED LOCALLY');
+  await page.waitForFunction(() => document.querySelector('[data-imgmeta-status]')?.textContent?.includes('INSPECTED LOCALLY') === true);
   assert.match(await imageMetadata.locator('[data-imgmeta-result]').textContent(), /1 × 1 px/);
   assert.match(await imageMetadata.locator('[data-imgmeta-result]').textContent(), /ASPECT\s+1:1/);
 
@@ -1913,9 +1913,9 @@ try {
   await compressor.locator('[data-imgcomp-file]').setInputFiles({
     name: 'one-pixel.png', mimeType: 'image/png', buffer: tinyPng,
   });
-  await expect(compressor.locator('[data-imgcomp-run]')).toBeEnabled();
+  assert.equal(await compressor.locator('[data-imgcomp-run]').isEnabled(), true);
   await compressor.locator('[data-imgcomp-run]').click();
-  await expect(compressor.locator('[data-imgcomp-download]')).toBeEnabled();
+  await page.waitForFunction(() => document.querySelector('[data-imgcomp-download]')?.hasAttribute('disabled') === false);
   assert.match(await compressor.locator('[data-imgcomp-status]').textContent(), /1 × 1/);
   const compressedDownloadPromise = page.waitForEvent('download');
   await compressor.locator('[data-imgcomp-download]').click();
@@ -1953,13 +1953,13 @@ try {
   });
   await backup.locator('[data-bv-expected]').fill('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   await backup.locator('[data-bv-hash]').click();
-  await expect(backup.locator('[data-bv-status]')).toContainText('FINGERPRINT MATCHES');
+  await page.waitForFunction(() => document.querySelector('[data-bv-status]')?.textContent?.includes('FINGERPRINT MATCHES') === true);
   assert.match(await backup.locator('[data-bv-report]').textContent(), /SHA-256\s+ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad/);
 
   const clipboard = await enterDoorsGame('CLIPBOARD BRIDGE', 'clipboard-bridge', 'clipboard-bridge');
   await clipboard.locator('[data-clipbridge-text]').fill('Private note shared inside Doors98');
   await clipboard.locator('[data-clipbridge-write]').click();
-  await expect(clipboard.locator('[data-clipbridge-status]')).toContainText('SAVED AND VERIFIED');
+  await page.waitForFunction(() => document.querySelector('[data-clipbridge-status]')?.textContent?.includes('SAVED AND VERIFIED') === true);
   await clipboard.locator('[data-clipbridge-text]').fill('');
   await clipboard.locator('[data-clipbridge-read]').click();
   assert.equal(await clipboard.locator('[data-clipbridge-text]').inputValue(), 'Private note shared inside Doors98');
@@ -1970,7 +1970,7 @@ try {
   assert.ok(await keyboardMap.locator('[data-hotkey-list] .d98-key-reference-row').count() >= 2);
   await page.locator('body').click({ position: { x: 8, y: 8 } });
   await page.keyboard.press('F4');
-  await expect(keyboardMap.locator('[data-hotkey-current]')).toContainText('F4');
+  assert.match(await keyboardMap.locator('[data-hotkey-current]').textContent(), /F4/);
 
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
