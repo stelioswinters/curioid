@@ -1637,9 +1637,80 @@ try {
   assert.equal(await page.locator('[data-memory-card]').count(), 16);
   await page.locator('[data-memory-new]').click();
   assert.equal(await page.locator('[data-memory-pairs]').textContent(), '0 / 8');
+  // Seven additional native arcade programs in one batch.
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('ROOM SWEEP');
+  await page.locator('[data-doors98-program][data-program-id="room-sweep"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="room-sweep"]')?.hidden === false);
+  assert.equal(await page.locator('[data-sweep-cell]').count(), 64);
+  await page.locator('[data-sweep-new]').click();
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('TWIN PADDLE');
+  await page.locator('[data-doors98-program][data-program-id="pong"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="pong"]')?.hidden === false);
+  await page.locator('[data-pong-start]').click();
+  assert.match(await page.locator('[data-pong-status]').textContent() || '', /FIRST TO 5/);
+  await page.locator('[data-pong-start]').click();
+  assert.equal(await page.locator('[data-pong-player]').textContent(), '0');
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('WALL SWEEP');
+  await page.locator('[data-doors98-program][data-program-id="breakout"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="breakout"]')?.hidden === false);
+  await page.locator('[data-breakout-start]').click();
+  assert.equal(await page.locator('[data-breakout-lives]').textContent(), '3');
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('MINEFIELD');
+  await page.locator('[data-doors98-program][data-program-id="minefield"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="minefield"]')?.hidden === false);
+  assert.equal(await page.locator('[data-mine-cell]').count(), 64);
+  await page.locator('[data-mine-mode]').click();
+  assert.equal(await page.locator('[data-mine-mode]').getAttribute('aria-pressed'), 'true');
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('SLIDING PUZZLE');
+  await page.locator('[data-doors98-program][data-program-id="sliding-puzzle"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="sliding-puzzle"]')?.hidden === false);
+  assert.equal(await page.locator('[data-slide-tile]').count(), 16);
+  const slideIndex = await page.locator('[data-slide-tile].empty').evaluate(empty => {
+    const emptyIndex = Number(empty.getAttribute('data-slide-tile'));
+    const row = Math.floor(emptyIndex / 4), column = emptyIndex % 4;
+    const candidate = [...document.querySelectorAll('[data-slide-tile]')].find(tile => {
+      const index = Number(tile.getAttribute('data-slide-tile'));
+      return Math.abs(Math.floor(index / 4) - row) + Math.abs((index % 4) - column) === 1;
+    });
+    return candidate?.getAttribute('data-slide-tile') ?? '';
+  });
+  assert.notEqual(slideIndex, '');
+  await page.locator('[data-slide-tile="' + slideIndex + '"]').click();
+  assert.equal(await page.locator('[data-slide-moves]').textContent(), '1');
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('MAZE RUNNER');
+  await page.locator('[data-doors98-program][data-program-id="maze-runner"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="maze-runner"]')?.hidden === false);
+  assert.equal(await page.locator('[data-maze-board] .d98-maze-cell').count(), 187);
+  assert.equal(await page.locator('[data-maze-dir]').count(), 4);
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('PYRAMID SOLITAIRE');
+  await page.locator('[data-doors98-program][data-program-id="pyramid-solitaire"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="pyramid-solitaire"]')?.hidden === false);
+  assert.equal(await page.locator('[data-pyramid-card]').count(), 28);
+  await page.locator('[data-pyramid-draw]').click();
+  assert.equal(await page.locator('[data-pyramid-stock]').textContent(), '23');
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs and Task Board round-trips.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire and Task Board round-trips.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);

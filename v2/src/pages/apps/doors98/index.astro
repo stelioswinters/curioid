@@ -636,6 +636,43 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           <div class="d98-memory-toolbar"><button type="button" data-memory-new>SHUFFLE THE WINDOWS</button><span data-memory-status role="status" aria-live="polite">WAITING FOR INPUT</span></div>
           <p class="d98-native-help">Find all eight pairs. Unmatched windows turn back over automatically. This uses the shared Memory Match engine and saved best-move record.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="room-sweep" hidden aria-label="Room Sweep">
+          <div class="d98-classic-heading"><div><strong>ROOM SWEEP / SUBLEVEL 0</strong><small>FIND THE QUIET ROOMS. AVOID THE OCCUPIED ONES.</small></div><div class="d98-classic-scores"><span>FLAGS <b data-sweep-flags>0 / 10</b></span><span>STATUS <b data-sweep-status>READY</b></span></div></div>
+          <div class="d98-classic-toolbar"><button type="button" data-sweep-new>NEW FLOOR</button><button type="button" data-sweep-flag aria-pressed="false">FLAG MODE: OFF</button><span data-sweep-count>64 ROOMS</span></div>
+          <div class="d98-sweep-grid" data-sweep-grid role="group" aria-label="Room Sweep grid"></div><p class="d98-native-help" data-sweep-note role="status" aria-live="polite">First room is safe. Right-click a room to flag it, or enable Flag Mode on touchscreens.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="pong" hidden aria-label="Twin Paddle">
+          <div class="d98-classic-heading"><div><strong>TWIN PADDLE / NIGHT SHIFT</strong><small>MOVE WITH POINTER OR W/S. FIRST TO FIVE POINTS WINS.</small></div><div class="d98-classic-scores"><span>YOU <b data-pong-player>0</b></span><span>DESK <b data-pong-cpu>0</b></span></div></div>
+          <canvas class="d98-arcade-canvas" data-pong-canvas width="560" height="340" tabindex="0" aria-label="Twin Paddle. Use pointer or W and S to move your paddle."></canvas>
+          <div class="d98-classic-toolbar"><button type="button" data-pong-start>START / RESET</button><span data-pong-status role="status" aria-live="polite">First to five points.</span></div>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="breakout" hidden aria-label="Wall Sweep">
+          <div class="d98-classic-heading"><div><strong>WALL SWEEP / WINDOW MAINTENANCE</strong><small>CLEAR EVERY TILE. KEEP THE BALL ABOVE YOUR PADDLE.</small></div><div class="d98-classic-scores"><span>SCORE <b data-breakout-score>0</b></span><span>LIVES <b data-breakout-lives>3</b></span></div></div>
+          <canvas class="d98-arcade-canvas" data-breakout-canvas width="560" height="340" tabindex="0" aria-label="Wall Sweep. Move the paddle with pointer or arrow keys."></canvas>
+          <div class="d98-classic-toolbar"><button type="button" data-breakout-start>START / RESTART</button><span data-breakout-status role="status" aria-live="polite">Move the paddle to begin.</span></div>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="minefield" hidden aria-label="Minefield">
+          <div class="d98-classic-heading"><div><strong>MINEFIELD / FLOOR INSPECTION</strong><small>REVEAL EVERY SAFE TILE. FLAGS MARK SUSPICIOUS ROOMS.</small></div><div class="d98-classic-scores"><span>FLAGS <b data-mine-flags>0 / 10</b></span><span>OPEN <b data-mine-open>0</b></span></div></div>
+          <div class="d98-classic-toolbar"><button type="button" data-mine-new>NEW FIELD</button><button type="button" data-mine-mode aria-pressed="false">FLAG MODE: OFF</button><span data-mine-status role="status" aria-live="polite">Careful. The floor is listening.</span></div>
+          <div class="d98-mine-grid" data-mine-grid role="group" aria-label="Minefield grid"></div>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="sliding-puzzle" hidden aria-label="Sliding Puzzle">
+          <div class="d98-classic-heading"><div><strong>SLIDING PUZZLE / NUMBER DOOR</strong><small>PUT THE NUMBERED KEYS BACK IN ORDER. THE EMPTY SPACE IS THE ONLY EXIT.</small></div><div class="d98-classic-scores"><span>MOVES <b data-slide-moves>0</b></span><span>BEST <b data-slide-best>—</b></span></div></div>
+          <div class="d98-slide-grid" data-slide-board role="group" aria-label="Sliding number puzzle"></div>
+          <div class="d98-classic-toolbar"><button type="button" data-slide-shuffle>NEW PUZZLE</button><span data-slide-status role="status" aria-live="polite">Move a tile beside the empty space.</span></div>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="maze-runner" hidden aria-label="Maze Runner">
+          <div class="d98-classic-heading"><div><strong>MAZE RUNNER / SUBLEVEL 00</strong><small>FIND THE EXIT. EVERY NEW FLOOR IS GENERATED LOCALLY.</small></div><div class="d98-classic-scores"><span>STEPS <b data-maze-steps>0</b></span><span>BEST <b data-maze-best>—</b></span></div></div>
+          <div class="d98-maze-board" data-maze-board role="grid" aria-label="Generated maze"></div>
+          <div class="d98-maze-controls"><button type="button" data-maze-dir="up" aria-label="Move up">↑</button><button type="button" data-maze-dir="left" aria-label="Move left">←</button><button type="button" data-maze-dir="down" aria-label="Move down">↓</button><button type="button" data-maze-dir="right" aria-label="Move right">→</button><button type="button" data-maze-new>NEW FLOOR</button></div>
+          <p class="d98-native-help" data-maze-status role="status" aria-live="polite">Use arrow keys or the direction pad. The exit is at the far corner.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="pyramid-solitaire" hidden aria-label="Pyramid Solitaire">
+          <div class="d98-classic-heading"><div><strong>PYRAMID SOLITAIRE / HOTEL PATIENCE</strong><small>REMOVE FREE PAIRS THAT ADD TO THIRTEEN. KINGS CLEAR ALONE. DRAW FROM STOCK.</small></div><div class="d98-classic-scores"><span>PAIRS <b data-pyramid-pairs>0</b></span><span>STOCK <b data-pyramid-stock>24</b></span></div></div>
+          <div class="d98-pyramid-board" data-pyramid-board aria-label="Pyramid solitaire layout"></div>
+          <div class="d98-pyramid-toolbar"><button type="button" data-pyramid-draw>DRAW STOCK CARD</button><button type="button" data-pyramid-reset>NEW DEAL</button><span data-pyramid-current>STOCK / READY</span></div>
+          <p class="d98-native-help" data-pyramid-status role="status" aria-live="polite">Free cards can be paired to make thirteen. Kings are removed alone.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="mail" hidden aria-label="Offline Inbox archive">
           <div class="d98-inbox-heading">
             <div><strong>INBOX / SIX ARCHIVED MESSAGES</strong><small data-native-mail-status>LOCAL LEGACY CONTENT / NO MAIL ACCOUNT CONNECTED</small></div>
@@ -1209,6 +1246,24 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-math-answers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px;margin:0 auto}
     .d98-math-answers button{min-height:58px;border:1px solid #63795d;border-radius:6px;background:#21372b;color:#efffcf;font:900 20px ui-monospace,monospace;cursor:pointer}.d98-math-answers button:disabled{opacity:.45;cursor:default}
     .d98-math-answers button:focus-visible,.d98-code-entry button:focus-visible,.d98-word-form button:focus-visible{outline:2px solid #f4ffce;outline-offset:2px}
+    .d98-sweep-grid,.d98-mine-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;max-width:510px;margin:12px auto}
+    .d98-sweep-cell,.d98-mine-cell{display:grid;place-items:center;aspect-ratio:1;min-width:0;border:1px solid #526d5b;border-radius:4px;background:#1a3024;color:#edf5df;font:800 clamp(12px,2.4vw,18px) ui-monospace,monospace;cursor:pointer}
+    .d98-sweep-cell.is-open,.d98-mine-cell.is-open{background:#bdc9a7;color:#152219;border-color:#e4eccb}.d98-sweep-cell.is-flag,.d98-mine-cell.is-flag{color:#d8ff77;border-color:#d8ff77}.d98-sweep-cell.is-mine,.d98-mine-cell.is-mine{background:#9e534e;color:white}
+    .d98-arcade-canvas{display:block;width:100%;height:auto;max-width:700px;margin:12px auto;border:1px solid #536e5c;border-radius:7px;background:#102c2d;touch-action:none;outline-offset:3px}
+    .d98-arcade-canvas:focus-visible{outline:2px solid #d8ff77}
+    .d98-slide-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-width:430px;margin:12px auto}
+    .d98-slide-tile{display:grid;place-items:center;aspect-ratio:1;min-width:0;border:1px solid #78916d;border-radius:7px;background:#294633;color:#f2f7e9;font:900 clamp(18px,4vw,28px) ui-monospace,monospace;cursor:pointer}
+    .d98-slide-tile.empty{border:1px dashed #536b5c;background:#0d1913;cursor:default}
+    .d98-maze-board{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:2px;max-width:700px;margin:10px auto;padding:7px;border:1px solid #526d5b;border-radius:6px;background:#0b1711}
+    .d98-maze-cell{display:block;aspect-ratio:1;min-width:0;background:#c1d5a5}.d98-maze-cell.wall{background:#20382b}.d98-maze-cell.player{background:#d8ff77;box-shadow:inset 0 0 0 2px #f4ffce}.d98-maze-cell.exit{background:#d2a35f}
+    .d98-maze-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-width:480px;margin:8px auto}
+    .d98-maze-controls button,.d98-pyramid-toolbar button{min-height:40px;border:1px solid #63795d;border-radius:5px;background:#20372a;color:#ecf5df;font:900 12px ui-monospace,monospace;cursor:pointer}
+    .d98-maze-controls button:last-child{grid-column:1/-1}
+    .d98-pyramid-board{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));grid-template-rows:repeat(7,minmax(36px,auto));gap:4px;max-width:750px;margin:14px auto;padding:8px;border:1px solid #536b5b;border-radius:7px;background:#13261b}
+    .d98-pyramid-card{min-width:0;min-height:38px;border:1px solid #aeb8a1;border-radius:4px;background:#e6e5d6;color:#17221a;font:800 clamp(10px,1.8vw,15px) ui-monospace,monospace;cursor:pointer}
+    .d98-pyramid-card.red{color:#a63e36}.d98-pyramid-card.selected{outline:3px solid #d8ff77;outline-offset:1px}.d98-pyramid-card.removed{visibility:hidden}.d98-pyramid-card:disabled:not(.removed){opacity:.82;cursor:default}
+    .d98-pyramid-toolbar{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;align-items:center}
+    .d98-pyramid-toolbar span{color:#c6d6c5;font:10px ui-monospace,monospace}
     .d98-classic-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;color:#d8ff77;font:900 10px ui-monospace,monospace;letter-spacing:.1em}
     .d98-classic-heading>div:first-child{display:grid;gap:5px}.d98-classic-heading small{color:#9eaf9f;font-size:8px;letter-spacing:.08em}
     .d98-classic-scores{display:flex;gap:12px;flex-wrap:wrap;color:#c9d8c8}.d98-classic-scores span{display:flex;gap:5px}.d98-classic-scores b{color:#efffc8;font-size:12px}
@@ -1276,6 +1331,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-address-actions button:disabled{opacity:.42;cursor:not-allowed}
     .d98-address-actions button[type="submit"]{background:#d8ff77;color:#152219;border-color:#d8ff77}
     @media(max-width:620px){.d98-address-layout{grid-template-columns:1fr}.d98-address-list{max-height:190px}.d98-address-actions button{flex:1 1 30%}}
+    @media(max-width:620px){.d98-pyramid-toolbar{grid-template-columns:1fr}.d98-pyramid-toolbar button{width:100%}.d98-pyramid-board{gap:2px;padding:4px;grid-template-rows:repeat(7,minmax(30px,auto))}.d98-pyramid-card{min-height:30px;font-size:10px}.d98-maze-board{gap:1px;padding:4px}.d98-maze-controls{gap:5px}.d98-sweep-grid,.d98-mine-grid{gap:3px}}
     @media(max-width:620px){.d98-code-entry,.d98-word-form{grid-template-columns:1fr}.d98-code-entry label{grid-column:auto}.d98-code-entry button,.d98-word-form button{width:100%}.d98-connect-grid{gap:4px;padding:5px}.d98-connect-drops{gap:3px}.d98-math-answers{gap:5px}.d98-math-answers button{min-height:50px}.d98-simon-grid{gap:6px}.d98-whack-grid{gap:6px}}
     @media(max-width:620px){.d98-lights-grid{gap:5px}.d98-ttt-board{gap:5px}.d98-classic-toolbar{align-items:flex-start;flex-direction:column}}
     @media(max-width:620px){.d98-memory-grid{gap:5px}.d98-memory-card{min-height:58px}.d98-memory-toolbar{align-items:flex-start;flex-direction:column}}

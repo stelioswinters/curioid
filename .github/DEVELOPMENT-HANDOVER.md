@@ -1,3 +1,18 @@
+## Latest Doors98 continuation: 46 native paths (exact-head CI pending)
+
+**Branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Base:** `648a669c1a577975add0fbe290b8f9400605ff2f` (39 native / 147 pending).  
+**This batch:** seven native arcade launches, targeting 46 native / 140 pending.  
+**Production:** untouched. Do not merge `main` or deploy without explicit authorization.
+
+- Room Sweep and Minefield share Minesweeper rules. Room Sweep has a first-click safety guarantee; Minefield intentionally preserves no-guarantee behavior.
+- Twin Paddle (Pong) and Wall Sweep (Breakout) use canvas animation with pause/resume frame lifecycle, bounded motion and event-listener cleanup. Pong's desk paddle is deliberately less than player speed.
+- Sliding Puzzle uses legal-move-only scrambles and a separate revision-checked best-move record.
+- Maze Runner uses randomized depth-first carving and a breadth-first route check, plus an owner-scoped best-step record.
+- Pyramid Solitaire uses one 52-card shuffled deck, 28 tableau cards and 24 stock cards, exposes only free cards, removes kings alone and pairs ranks totalling thirteen.
+- Added seven pure-rule test groups and one Chromium journey for all seven programs.
+- Corrected the Memory Match persistence assertion to verify the configurable record ID, while keeping Window Pairs best moves isolated from the Memory Match record.
+
 ## Latest Doors98 batch: 39 native paths (verification correction in progress)
 
 **Branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
