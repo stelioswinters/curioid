@@ -4,7 +4,6 @@ import type { Doors98ArcadeClassicsGame } from './doors98-arcade-classics-batch.
 import {
   encodeDoors98Base64, decodeDoors98Base64,
   encodeDoors98HtmlEntities, decodeDoors98HtmlEntities,
-  parseDoors98Csv,
 } from './doors98-tools-batch.ts';
 
 export const DOORS98_FILE_UTILITY_IDS = Object.freeze([
@@ -773,26 +772,28 @@ function createBackupVerifierTool(view: HTMLElement): Doors98ArcadeClassicsGame 
     const status = required<HTMLElement>(root, '[data-bv-status]');
     let file: File | null = null, digest = '', generation = 0;
     listen(input, 'change', event => {
+      generation += 1;
       file = (event.target as HTMLInputElement).files?.[0] ?? null;
       digest = ''; copyButton.disabled = true; hashButton.disabled = !file;
       report.textContent = file ? file.name + '\n' + bytesDoors98(file.size) + '\nREADY TO VERIFY' : 'WAITING FOR A FILE';
       status.textContent = file ? 'FILE SELECTED / NOT UPLOADED' : 'CHOOSE A FILE';
     });
     listen(hashButton, 'click', async () => {
-      if (!file) return;
-      if (file.size > 256 * 1024 * 1024) { status.textContent = 'FILE TOO LARGE / MAXIMUM 256 MB'; return; }
+      const selected = file;
+      if (!selected) return;
+      if (selected.size > 256 * 1024 * 1024) { status.textContent = 'FILE TOO LARGE / MAXIMUM 256 MB'; return; }
       const current = ++generation;
       hashButton.disabled = true; status.textContent = 'CALCULATING SHA-256 LOCALLY...';
       try {
         if (!crypto.subtle?.digest) throw new Error('Web Crypto SHA-256 is unavailable in this browser.');
-        const bytes = await file.arrayBuffer();
+        const bytes = await selected.arrayBuffer();
         if (current !== generation) return;
         const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
         if (current !== generation) return;
         digest = [...hash].map(value => value.toString(16).padStart(2, '0')).join('');
         const match = expected.value.trim().toLowerCase();
         report.textContent = [
-          'FILE       ' + file.name, 'SIZE       ' + bytesDoors98(file.size), 'SHA-256    ' + digest,
+          'FILE       ' + selected.name, 'SIZE       ' + bytesDoors98(selected.size), 'SHA-256    ' + digest,
           match ? 'COMPARE    ' + (match === digest ? 'MATCH' : 'DOES NOT MATCH') : 'COMPARE    NOT REQUESTED',
         ].join('\n');
         copyButton.disabled = false;
