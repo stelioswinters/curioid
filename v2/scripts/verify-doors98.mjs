@@ -506,6 +506,28 @@ assert.ok(arcadeClassicsSource.includes("removeEventListener('keydown', onKeyDow
 assert.match(arcadeClassicsSource, /native-sliding-puzzle-best/);
 assert.match(arcadeClassicsSource, /native-maze-runner-best/);
 for (const id of DOORS98_ARCADE_CLASSICS_BATCH_IDS) assert.match(page, new RegExp('data-native-program-view="' + id + '"'));
+
+const toolsBatchSource = await readFile(resolve('src/experiences/doors98-tools-batch.ts'), 'utf8');
+assert.match(doors98ModuleSource, /createDoors98ToolsBatch/);
+assert.match(doors98ModuleSource, /toolsBatch\.has\(programId\)/);
+assert.match(doors98ModuleSource, /await toolsBatch\.open\(programId\)/);
+assert.match(doors98ModuleSource, /await toolsBatch\.close\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /toolsBatch\.pause\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /toolsBatch\.resume\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /await toolsBatch\.save\(\)/);
+assert.match(doors98ModuleSource, /await toolsBatch\.dispose\(\)/);
+assert.match(doors98ModuleSource, /nativeProgramViews\.length !== 55/);
+for (const id of DOORS98_TOOLS_BATCH_IDS) assert.match(page, new RegExp('data-native-program-view="' + id + '"'));
+assert.match(toolsBatchSource, /crypto\.getRandomValues/);
+assert.match(toolsBatchSource, /TextEncoder/);
+assert.match(toolsBatchSource, /TextDecoder/);
+assert.match(toolsBatchSource, /compareAndPut|navigator\.clipboard/);
+assert.match(toolsBatchSource, /revokeObjectURL/);
+assert.doesNotMatch(toolsBatchSource, /\blocalStorage\b|\bfetch\s*\(|XMLHttpRequest/);
+assert.match(page, /data-pgen-action="generate"/);
+assert.match(page, /data-csvclean-action="run"/);
+assert.match(page, /@media\(max-width:620px\)/);
+
 const memorySource = await readFile(resolve('src/experiences/doors98-memory-match.ts'), 'utf8');
 assert.match(doors98ModuleSource, /createDoors98MemoryMatchGame/);
 assert.match(memorySource, /recordId: string = DOORS98_MEMORY_MATCH_RECORD_ID/);
