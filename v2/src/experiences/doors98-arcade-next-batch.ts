@@ -578,7 +578,15 @@ function createMatchThreeGame(view: HTMLElement): Doors98ArcadeClassicsGame {
   grid.addEventListener('click', onGridClick);
   newButton.addEventListener('click', onNew);
   return {
-    async open() { opened = true; paused = false; if (!board.length) reset(); else render(); },
+    async open() {
+      opened = true;
+      paused = false;
+      if (!board.length) reset();
+      else {
+        render();
+        if (resolving && !timer) timer = window.setTimeout(() => { timer = 0; cascade(); }, 0);
+      }
+    },
     async close() { opened = false; paused = false; stopTimer(); render(); },
     pause() { paused = true; stopTimer(); render(); },
     resume() { paused = false; if (resolving && !timer) timer = window.setTimeout(() => { timer = 0; cascade(); }, 0); render(); },
@@ -941,16 +949,24 @@ function createDoodleHopGame(view: HTMLElement, storage: AppStorage): Doors98Arc
       if (platform) { player.y = platform.y - 14; player.vy = -480; }
     }
     if (player.y - camera < 130) {
-      camera += 130 - (player.y - camera);
-      score = Math.max(score, Math.floor(camera / 10));
+      camera = Math.min(camera, player.y - 130);
+      score = Math.max(score, Math.floor(-camera / 10));
       if (score >= target) {
         end(); target += 50;
         status.textContent = 'CLIMB ' + String(score) + 'M / NEXT TARGET ' + String(target) + 'M.';
         return;
       }
-      while (platforms[platforms.length - 1]!.y - camera > 30) {
+      while (platforms[platforms.length - 1]!.y - camera > 45) {
         const previous = platforms[platforms.length - 1]!;
-        platforms.push({ x: Math.random() * 445, y: previous.y - 54 - Math.random() * 30, width: 56 + Math.random() * 32 });
+        const width = 56 + Math.random() * 32;
+        const previousCenter = previous.x + previous.width / 2;
+        const nextCenter = Math.min(520 - width / 2, Math.max(width / 2,
+          previousCenter + (Math.random() * 2 - 1) * 130));
+        platforms.push({
+          x: nextCenter - width / 2,
+          y: previous.y - 54 - Math.random() * 30,
+          width,
+        });
       }
       platforms = platforms.filter(platform => platform.y - camera < 360);
     }
