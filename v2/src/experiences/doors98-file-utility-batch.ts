@@ -688,6 +688,7 @@ function createFileConverterTool(view: HTMLElement): Doors98ArcadeClassicsGame {
       downloadDoors98Blob(new Blob([result.value], { type: 'text/plain;charset=utf-8' }), 'doors98-converted-output.txt');
       status.textContent = 'RESULT EXPORTED';
     });
+    return {};
   });
 }
 
@@ -732,6 +733,7 @@ function createScientificCalculatorTool(view: HTMLElement): Doors98ArcadeClassic
       if (keyboard.key === 'Enter') { keyboard.preventDefault(); calculate(); }
     });
     calculate();
+    return {};
   });
 }
 
@@ -759,6 +761,7 @@ function createColourVisionTool(view: HTMLElement): Doors98ArcadeClassicsGame {
       status.textContent = mode.value === 'normal' ? 'NORMAL VISION / REFERENCE' : mode.value.toUpperCase() + ' APPROXIMATION / EDUCATIONAL ONLY';
     };
     listen(mode, 'change', render); listen(base, 'input', render); listen(base, 'change', render); render();
+    return {};
   });
 }
 
@@ -934,6 +937,7 @@ function createKeyboardMapTool(view: HTMLElement): Doors98ArcadeClassicsGame {
       current.textContent = lastKey;
     });
     render();
+    return {};
   });
 }
 
