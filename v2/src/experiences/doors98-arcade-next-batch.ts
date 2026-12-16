@@ -52,14 +52,13 @@ function createHighScoreRecord(
   let readOnly = false;
   let queue: Promise<void> = Promise.resolve();
   const makePayload = (best: number): JsonValue => ({ format, version: 1, best });
-  const isValidPayload = (payload: unknown): payload is Record<string, unknown> =>
-    Boolean(payload && typeof payload === 'object' && !Array.isArray(payload) &&
-      (payload as Record<string, unknown>).format === format &&
-      (payload as Record<string, unknown>).version === 1 &&
-      typeof (payload as Record<string, unknown>).best === 'number' &&
-      Number.isSafeInteger((payload as Record<string, unknown>).best) &&
-      (payload as Record<string, unknown>).best >= 0 &&
-      (payload as Record<string, unknown>).best <= 1_000_000);
+  const isValidPayload = (payload: unknown): payload is Record<string, unknown> => {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+    const data = payload as Record<string, unknown>;
+    const best = data.best;
+    return data.format === format && data.version === 1 && typeof best === 'number' &&
+      Number.isSafeInteger(best) && best >= 0 && best <= 1_000_000;
+  };
   const load = (async () => {
     try {
       const legacyBest = readLegacyHighScore(legacyKey);
