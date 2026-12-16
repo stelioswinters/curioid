@@ -1,3 +1,32 @@
+## Current implementation candidate: Lights Out and Tic-Tac-Toe (31 native paths)
+
+**Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Candidate commit:** `7b9a9605de70c46ea02b81fd18098400a9023858`.  
+**Verification status:** the first push run stopped at the catalogue verifier because two downstream expected-count assertions still said 29 after the catalogue correctly reached 31. Both assertions are corrected in the next commit; the new candidate must pass both exact-head workflows before it is treated as verified.  
+**Production:** untouched. Do not merge to `main` or deploy without explicit authorization.
+
+- Added native Lights Out with the original 5×5 cross-toggle mechanic, solvable scramble generation, move/on counters and progressively harder circuits.
+- Added native Tic-Tac-Toe with all eight win lines, player X, computer O, immediate win/block selection, centre/corner priorities, draw detection, round reset and pause-safe CPU timer cleanup.
+- Added deterministic logic coverage for corner/centre toggles, solvable non-empty boards, win/draw detection, immediate CPU wins and immediate blocks.
+- Added Chromium journeys for both programs, covering their native catalogue launch, board geometry, game controls and reset behavior.
+- Doors98 candidate catalogue: 31 native paths / 155 explicitly pending out of 186.
+- The previous exact-head baseline, commit `25d739523ba25f91b2a275bcacdc3fa9363207fc`, passed both push and PR workflows 76/76: [push](https://github.com/stelioswinters/curioid/actions/runs/49782827619) and [PR](https://github.com/stelioswinters/curioid/actions/runs/49782835748).
+- No main merge, production deployment, DNS/cache modification or legacy source write was performed.
+
+## Latest fully verified batch: Snake, Number Merge and Memory Match (29 native paths)
+
+**Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Verified exact head:** `25d739523ba25f91b2a275bcacdc3fa9363207fc`.  
+**Verification:** push run [49782827619](https://github.com/stelioswinters/curioid/actions/runs/49782827619) PASS (76/76); pull-request run [49782835748](https://github.com/stelioswinters/curioid/actions/runs/49782835748) PASS (76/76).  
+**Production:** untouched. Do not merge to `main` or deploy without explicit authorization.
+
+- Snake restores the 16×16 board, arrow/WASD and touch controls, safe direction changes, pause/restart, progressive speed and owner-scoped revision-checked best-score persistence.
+- Number Merge restores the 4×4 2048-style board, one-merge-per-tile rules, no-op protection, move availability detection, touch controls and owner-scoped verified best-score persistence.
+- Memory Match restores the eight-pair cabinet, unbiased shuffle, mismatch flip-back, move/pair counters, pause-safe timer handling and owner-scoped revision-checked best-result persistence.
+- All three programs were added to the native Doors98 host, the protected 186-item catalogue, unit/static checks and the hosted Chromium acceptance journey.
+- The full exact-head workflows passed type-check/build, all migrated browser journeys, all 78 DUO game checks, storage/OPFS recovery, responsive/reduced-motion coverage, visual capture and combined static release assembly.
+- No main merge, production deployment, DNS/cache modification or legacy source write was performed.
+
 ## Latest verified batch: Doors98 offline Inbox and 25 native launch paths
 
 **Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  

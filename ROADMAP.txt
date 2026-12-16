@@ -1,10 +1,14 @@
 CURIOID 2.1 — FINISH PLAN
 ========================
 
-Updated: 15 December 2026
+Updated: 16 December 2026
 Repository: https://github.com/stelioswinters/curioid
 Working branch: `rebuild/curioid-2.0-foundation`
 Active pull request: https://github.com/stelioswinters/curioid/pull/56
+
+CURRENT IMPLEMENTATION CANDIDATE
+--------------------------------
+Commit `7b9a9605de70c46ea02b81fd18098400a9023858` adds native Lights Out and Tic-Tac-Toe, bringing the catalogue to 31/186 (155 pending). Unit tests cover cross toggles, guaranteed-solvable puzzles, win/draw conditions and computer win/block strategy. Chromium tests cover both native launches, board geometry, interaction and reset. The first workflow caught two stale expected-count assertions (29 instead of 31); those are corrected in the next commit. The candidate is not verified until exact-head push and PR workflows pass.
 
 PURPOSE
 -------
@@ -20,13 +24,15 @@ CURRENT VERIFIED BASELINE
 - Working source branch: `rebuild/curioid-2.0-foundation`.
 - Active pull request: https://github.com/stelioswinters/curioid/pull/56
   (open and unmerged; recovery baseline reconciliation remains required).
-- Audited and verified code head: `9611620fd57b3db36decdc0f194d55dca5ad1d34`.
-- Exact-head push workflow: PASS, 76/76 steps (run 49609463488).
-- Exact-head pull-request workflow: PASS, 76/76 steps (run 49609477102).
+- Last fully verified code head: `25d739523ba25f91b2a275bcacdc3fa9363207fc`.
+- Exact-head push workflow: PASS, 76/76 steps ([run 49782827619](https://github.com/stelioswinters/curioid/actions/runs/49782827619)).
+- Exact-head pull-request workflow: PASS, 76/76 steps ([run 49782835748](https://github.com/stelioswinters/curioid/actions/runs/49782835748)).
+- Those verified workflows cover the three native arcade additions: Snake, Number Merge and Memory Match.
+- Current implementation candidate: `7b9a9605de70c46ea02b81fd18098400a9023858`; Lights Out and Tic-Tac-Toe are implemented with unit and Chromium journeys. Exact-head validation is pending the corrected count assertions.
 - The full workflows cover type-check/build, migrated browser journeys, all 78 DUO game checks, storage/OPFS recovery, responsive/reduced-motion checks and combined static release assembly.
 - Cloudflare Pages branch preview: PASS. Preview is non-production.
-- Doors98 has 25 native 2.1 launch paths from its 186-entry catalogue;
-  the remaining 161 entries are explicitly migration-pending.
+- Last verified Doors98 baseline: 29 native 2.1 launch paths from the 186-entry catalogue; 157 remain explicitly migration-pending.
+- Current candidate implements two further arcade programs, bringing the catalogue to 31 native / 155 pending. Do not mark the candidate verified until both exact-head workflows pass.
 - Sticky Notes, Image Viewer, Media Player, Text Workshop and the offline Inbox have native 2.1 launch paths. Inbox preserves all six original legacy messages as a read-only local archive; it explicitly does not connect to an email account or send/receive messages. Both exact-head workflows passed Sticky Notes save/reopen, read-only verified image/audio preview and Text Workshop open/save-copy journeys.
 - Text Workshop opens SHA-256 verified active text Keys, enforces a 1 MiB editing bound, saves as a collision-safe new Key and preserves the original source Key and bytes.
 - Image Viewer and Media Player reuse the owner-scoped Key Ring/UFD preview path; audio remains user-initiated with no autoplay.
@@ -106,7 +112,7 @@ REMAINING WORK — DO THESE IN ORDER
            also exposed as the native file-manager catalogue entry and launch
            path. KEY RETURN opens the Returned folder; C: SYSTEM MEMORY,
            BACKUP CENTRE and DISK MANAGER focus the existing storage, backup
-            and cleanup controls. Twenty-five of 186 programs have native launch paths; 161 remain explicitly pending until their behavior exists.
+            and cleanup controls. Twenty-nine of 186 programs are in the last fully verified native baseline; 157 remain explicitly pending until their behavior exists.
        [x] Add a native local-only Address Book launch: validated contact
            records, bounded 500-contact capacity, search across contact fields,
            create/edit/delete controls and optimistic compare-and-put saves
@@ -167,7 +173,7 @@ REMAINING WORK — DO THESE IN ORDER
        [x] Reference-safe OPFS orphan cleanup checks active/returned Keys and
            recovery-record references; malformed/corrupt records are preserved.
        [ ] Complete native 2.1 v86 Virtual PC parity and its device/browser checks.
-           The other 168 inventoried programs remain migration-pending until each
+           The other 155 inventoried programs remain migration-pending until each
            retained feature has a real, tested 2.1 implementation and launch path.
    [ ] DUO: cover remaining historical/non-eligible game snapshot and
        action-log formats where the source contract supports them. Keep
