@@ -1935,3 +1935,22 @@ Keep these non-code gates open: human product acceptance, physical/two-device te
 ### Next code priority
 
 Continue the remaining app-by-app storage migration mapping and choose the next exact owner from the source inventory. Preserve original save owners where they remain authoritative; introduce a new workspace only when an app-specific transform and acceptance test demonstrate a safe benefit. Do not blanket-copy prefixes, merge unrelated owners, or delete legacy keys. Keep the remaining human/device, accessibility, independent security, populated restore/rollback, production-baseline, authorization and deployment gates open.
+
+
+## 2026-12-16 continuation handover
+
+### Completed in this session
+- Doors98 added seven fully native arcade programs: `tetris`, `flappy-bell`, `match-three`, `space-invaders`, `asteroids-mini`, `doodle-hop`, `bubble-pop`.
+- Updated `v2/src/experiences/doors98-arcade-next-batch.ts`, `v2/src/pages/apps/doors98/index.astro`, `v2/src/experiences/doors98.ts`, `v2/src/data/doors98-programs.json`, `v2/scripts/verify-doors98.mjs`, and `v2/scripts/verify-doors98-browser.mjs`.
+- Native catalogue is 53 / 186 (133 catalogue entries remain). This is not a percentage for the whole CURIOID 2.1 migration.
+- Added validated one-way import of four original local best-score keys into Doors98-owned records; source keys remain unchanged. Added atomic compare-and-put and read-back verification.
+- Fixed host native-view count and program launch allowlist. Scoped Memory Match and Window Pairs browser assertions to their own views to prevent cross-module selector collisions.
+- Added rule-level and Chromium interaction coverage for all seven new games.
+- Verified green: source contracts, strict TypeScript/static build, imported-game desktop/mobile checks and Doors98 Chromium acceptance (including the seven new game panels and legacy-score preservation).
+- A full PR run later failed at the unrelated Chroma Loom iframe acceptance because it observed the initial about:blank frame before navigation. Updated `v2/scripts/verify-chroma-loom-browser.mjs` to wait for the real same-origin route and completed document. This correction is on the active candidate branch; the latest full push/PR workflows still need final verification.
+
+### Exact next actions
+1. Check the latest candidate branch head and ensure both push and PR workflows target it. Finish the full acceptance chain and fix actual failures.
+2. Resume Espen Pro editor parity. Prioritize exercised, user-visible editing operations: presets and reversion; callout/title/lower-third/blur/spotlight overlays; Auto Zoom; keyframe removal and clearing; clip label and track changes; export FPS/bitrate settings. Extend Chromium tests before changing working features.
+3. Continue the roadmap's legacy C: migration and v86 hardware/boot work.
+4. Keep updating this file and ROADMAP.txt after each verified batch. Candidate branch only; no main merge or deployment without explicit authorization.
