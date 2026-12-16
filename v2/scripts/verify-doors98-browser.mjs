@@ -1552,9 +1552,94 @@ try {
   assert.equal(await page.locator('[data-ttt-cell]').filter({ hasText: /^[XO]$/ }).count(), 0);
   assert.equal(await page.locator('[data-ttt-wins]').textContent(), '0');
   assert.equal(await page.locator('[data-ttt-losses]').textContent(), '0');
+  // Eight-program arcade batch: launch, play and reset each native game in the hosted desktop.
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('ROOM CODE');
+  await page.locator('[data-doors98-program][data-program-id="room-code"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="room-code"]')?.hidden === false);
+  await page.locator('[data-code-input]').fill('111');
+  await page.locator('[data-code-form] button[type="submit"]').click();
+  assert.match(await page.locator('[data-code-status]').textContent() || '', /THREE UNIQUE DIGITS/);
+  await page.locator('[data-code-new]').click();
+  assert.equal(await page.locator('[data-code-tries]').textContent(), '0 / 8');
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('SIMON SEQUENCE');
+  await page.locator('[data-doors98-program][data-program-id="simon-sequence"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="simon-sequence"]')?.hidden === false);
+  await page.locator('[data-simon-start]').click();
+  await page.waitForFunction(() => document.querySelector('[data-simon-round]')?.textContent === '1');
+  assert.equal(await page.locator('[data-simon-pad]').count(), 4);
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('REACTION TEST');
+  await page.locator('[data-doors98-program][data-program-id="reaction-test"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="reaction-test"]')?.hidden === false);
+  await page.locator('[data-reaction-target]').click();
+  await page.locator('[data-reaction-target]').click();
+  assert.match(await page.locator('[data-reaction-status]').textContent() || '', /TOO EARLY/);
+  await page.locator('[data-reaction-reset]').click();
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('WHACK-A-MOLE');
+  await page.locator('[data-doors98-program][data-program-id="whack-a-mole"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="whack-a-mole"]')?.hidden === false);
+  await page.locator('[data-whack-start]').click();
+  assert.equal(await page.locator('[data-whack-hole]').count(), 9);
+  await page.waitForFunction(() => document.querySelector('[data-whack-hole].mole-up') !== null, { timeout: 5000 });
+  await page.locator('[data-whack-hole].mole-up').click();
+  assert.equal(await page.locator('[data-whack-score]').textContent(), '1');
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('CONNECT FOUR');
+  await page.locator('[data-doors98-program][data-program-id="connect-four"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="connect-four"]')?.hidden === false);
+  assert.equal(await page.locator('[data-connect-cell]').count(), 42);
+  await page.locator('[data-connect-drop="3"]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-connect-cell]')].some(cell => cell.getAttribute('data-connect-mark') === '2'));
+  assert.equal(await page.locator('[data-connect-cell]').count(), 42);
+  await page.locator('[data-connect-new]').click();
+  assert.equal(await page.locator('[data-connect-cell][data-connect-mark="1"], [data-connect-cell][data-connect-mark="2"]').count(), 0);
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('WORD GUESS');
+  await page.locator('[data-doors98-program][data-program-id="word-guess"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="word-guess"]')?.hidden === false);
+  assert.equal(await page.locator('[data-word-row]').count(), 6);
+  await page.locator('[data-word-input]').fill('zzzzz');
+  await page.locator('[data-word-form] button[type="submit"]').click();
+  assert.equal(await page.locator('[data-word-grid] .d98-word-row').first().locator('i').count(), 5);
+  assert.equal(await page.locator('[data-word-grid] .d98-word-row').first().locator('i.absent, i.present, i.exact').count(), 5);
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('MATH RUSH');
+  await page.locator('[data-doors98-program][data-program-id="math-rush"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="math-rush"]')?.hidden === false);
+  await page.locator('[data-math-start]').click();
+  assert.equal(await page.locator('[data-math-answers] button').count(), 4);
+  await page.locator('[data-math-answers] button').first().click();
+  assert.equal(await page.locator('[data-math-answers] button').count(), 4);
+  await page.locator('[data-math-start]').click();
+  assert.equal(await page.locator('[data-math-time]').textContent(), '45');
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('WINDOW PAIRS');
+  await page.locator('[data-doors98-program][data-program-id="window-pairs"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="window-pairs"]')?.hidden === false);
+  assert.equal(await page.locator('[data-memory-card]').count(), 16);
+  await page.locator('[data-memory-new]').click();
+  assert.equal(await page.locator('[data-memory-pairs]').textContent(), '0 / 8');
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe and Task Board round-trips.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs and Task Board round-trips.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);

@@ -8,7 +8,7 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Commit `7b9a9605de70c46ea02b81fd18098400a9023858` adds native Lights Out and Tic-Tac-Toe, bringing the catalogue to 31/186 (155 pending). Unit tests cover cross toggles, guaranteed-solvable puzzles, win/draw conditions and computer win/block strategy. Chromium tests cover both native launches, board geometry, interaction and reset. The first workflow caught two stale expected-count assertions (29 instead of 31); those are corrected in the next commit. The candidate is not verified until exact-head push and PR workflows pass.
+Commit `fe59cb2d01df09a766e75b2183724d4a706d48a7` contains the 31-program candidate. Its exact-head workflows exposed JavaScript verifier statements with TypeScript-only generic syntax (`Array<boolean>` and `Array<...>`). The current larger batch fixes those runtime assertions and adds eight more arcade programs in one integrated module, bringing the catalogue to 39/186 (147 pending). Exact-head build and browser workflows remain mandatory before the candidate is verified.
 
 PURPOSE
 -------
@@ -32,7 +32,8 @@ CURRENT VERIFIED BASELINE
 - The full workflows cover type-check/build, migrated browser journeys, all 78 DUO game checks, storage/OPFS recovery, responsive/reduced-motion checks and combined static release assembly.
 - Cloudflare Pages branch preview: PASS. Preview is non-production.
 - Last verified Doors98 baseline: 29 native 2.1 launch paths from the 186-entry catalogue; 157 remain explicitly migration-pending.
-- Current candidate implements two further arcade programs, bringing the catalogue to 31 native / 155 pending. Do not mark the candidate verified until both exact-head workflows pass.
+- Previous candidate: 31 native / 155 pending.
+- Current eight-program batch: 39 native / 147 pending. This remains provisional until exact-head type-check, build and both 76-step workflows pass.
 - Sticky Notes, Image Viewer, Media Player, Text Workshop and the offline Inbox have native 2.1 launch paths. Inbox preserves all six original legacy messages as a read-only local archive; it explicitly does not connect to an email account or send/receive messages. Both exact-head workflows passed Sticky Notes save/reopen, read-only verified image/audio preview and Text Workshop open/save-copy journeys.
 - Text Workshop opens SHA-256 verified active text Keys, enforces a 1 MiB editing bound, saves as a collision-safe new Key and preserves the original source Key and bytes.
 - Image Viewer and Media Player reuse the owner-scoped Key Ring/UFD preview path; audio remains user-initiated with no autoplay.
@@ -112,7 +113,7 @@ REMAINING WORK — DO THESE IN ORDER
            also exposed as the native file-manager catalogue entry and launch
            path. KEY RETURN opens the Returned folder; C: SYSTEM MEMORY,
            BACKUP CENTRE and DISK MANAGER focus the existing storage, backup
-            and cleanup controls. Twenty-nine of 186 programs are in the last fully verified native baseline; 157 remain explicitly pending until their behavior exists.
+            and cleanup controls. Thirty-nine of 186 programs are native in the current candidate; 147 remain explicitly pending until their behavior exists.
        [x] Add a native local-only Address Book launch: validated contact
            records, bounded 500-contact capacity, search across contact fields,
            create/edit/delete controls and optimistic compare-and-put saves
@@ -138,6 +139,19 @@ REMAINING WORK — DO THESE IN ORDER
            Inbox reproduces all six original legacy messages in a read-only
            text-rendered archive and explicitly has no external mail account.
            Push and PR workflows passed 76/76 on `9611620`.
+       [x] Add native Lights Out and Tic-Tac-Toe, including the 5×5
+           cross-toggle puzzle, solvable scramble generation, eight win lines,
+           computer immediate win/block choices and timer-safe cleanup.
+       [x] Add an eight-program native arcade batch: Room Code, Simon Sequence,
+           Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush and
+           Window Pairs. Window Pairs reuses the tested Memory Match engine.
+           Room Code and Word Guess use safe text-only feedback; timed games
+           pause and dispose their timers with the desktop lifecycle. Simon
+           and Reaction best records use revision-checked Doors98 profile storage.
+           Unit tests cover code scoring, duplicate-letter feedback, gravity,
+           Connect Four win/block strategy and unique math options. One
+           consolidated Chromium journey covers all eight program launches,
+           inputs, game state and resets on the hosted desktop.
        [ ] Implement and accept each remaining retained program's native 2.1
            behavior and launch path, preserving its original data owner and
            fallback.

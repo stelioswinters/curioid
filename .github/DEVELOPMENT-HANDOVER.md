@@ -1,4 +1,25 @@
-## Current implementation candidate: Lights Out and Tic-Tac-Toe (31 native paths)
+## Current Doors98 arcade batch: 39 native paths (candidate, verification pending)
+
+**Branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
+**Candidate base:** `fe59cb2d01df09a766e75b2183724d4a706d48a7`.  
+**Candidate catalogue:** 39 native / 147 pending out of 186.
+**Verification:** prior exact-head workflows for the 29-program baseline passed 76/76. The 31-program candidate revealed a runtime-only verifier bug: TypeScript generic syntax was used inside `verify-doors98.mjs`. This batch replaces those statements with plain JavaScript and adds a larger eight-program test/acceptance suite. Do not call the batch complete until new exact-head push and PR workflows pass.
+**Production:** untouched. Do not merge `main` or deploy without explicit authorization.
+
+- Room Code: three unique digits, exact/near feedback, eight attempts and safe text-only logs.
+- Simon Sequence: four pads, increasing playback sequence, input gating, pause-safe timeout cleanup and owner-scoped revision-checked best score.
+- Reaction Test: randomized green signal, false-start recovery, recorded reaction timings, multi-trial drills and owner-scoped revision-checked best timing.
+- Whack-a-Mole: 3×3 accessible target board, twenty-second shift, scoring, increasing target and pause/resume timer control.
+- Connect Four: gravity-correct 6×7 board, horizontal/vertical/diagonal win detection, immediate CPU win/block and delayed CPU response.
+- Word Guess: six rows of five letters, duplicate-safe exact/present/absent scoring and new round/streak controls.
+- Math Rush: 45-second arithmetic drills, four unique answer choices, streak bonuses, bounded scoring and timer lifecycle.
+- Window Pairs: native catalogue entry reusing the already-tested Memory Match engine and its profile-owned best-move record.
+- Added pure-rule unit tests and one consolidated Chromium journey for all eight launches and controls. The tests cover the eight program routes, input validation, board dimensions, CPU response and reset behavior.
+- Fixed the previous exact-head build failure by removing TypeScript-only generic type syntax from the JavaScript verifier (`Array<boolean>` and `Array<...>`).
+
+## Previous verified baseline: Snake, Number Merge and Memory Match (29 native paths)
+Exact head `25d739523ba25f91b2a275bcacdc3fa9363207fc`; both exact-head workflows passed 76/76: [push](https://github.com/stelioswinters/curioid/actions/runs/49782827619) and [PR](https://github.com/stelioswinters/curioid/actions/runs/49782835748).
+## Previous batch: Lights Out and Tic-Tac-Toe (31 native paths; verification pending)
 
 **Working branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
 **Candidate commit:** `7b9a9605de70c46ea02b81fd18098400a9023858`.  

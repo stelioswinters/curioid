@@ -607,7 +607,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "room-code",
@@ -617,7 +617,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "snake",
@@ -657,7 +657,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "reaction-test",
@@ -667,7 +667,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "pong",
@@ -727,7 +727,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "connect-four",
@@ -737,7 +737,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "word-guess",
@@ -747,7 +747,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "tetris",
@@ -847,7 +847,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "pyramid-solitaire",
