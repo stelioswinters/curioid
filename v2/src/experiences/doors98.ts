@@ -16,6 +16,7 @@ import { createDoors98MemoryMatchGame } from './doors98-memory-match.ts';
 import { createDoors98LightsOutGame, createDoors98TicTacToeGame } from './doors98-arcade-classics.ts';
 import { createDoors98ArcadeBatch } from './doors98-arcade-batch.ts';
 import { createDoors98ArcadeClassicsBatch } from './doors98-arcade-classics-batch.ts';
+import { createDoors98ArcadeNextBatch } from './doors98-arcade-next-batch.ts';
 
 export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'dead-interface',
@@ -476,6 +477,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const ticTacToeGame = createDoors98TicTacToeGame(nativeTicTacToeView);
       const arcadeBatch = createDoors98ArcadeBatch(root, desktopStorage);
       const arcadeClassicsBatch = createDoors98ArcadeClassicsBatch(root, desktopStorage);
+      const arcadeNextBatch = createDoors98ArcadeNextBatch(root, desktopStorage);
       const nativePaintContext = nativePaintCanvas.getContext('2d', { alpha: false });
       if (!nativePaintContext) throw new Error('Doors98 Paint canvas is unavailable.');
 
@@ -2817,6 +2819,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (activeNativeProgram === 'tic-tac-toe') await ticTacToeGame.close();
         if (arcadeBatch.has(activeNativeProgram)) await arcadeBatch.close(activeNativeProgram);
         if (arcadeClassicsBatch.has(activeNativeProgram)) await arcadeClassicsBatch.close(activeNativeProgram);
+        if (arcadeNextBatch.has(activeNativeProgram)) await arcadeNextBatch.close(activeNativeProgram);
         if (activeNativeProgram === 'virtual-pc') v86Room.close();
         if (clockInterval !== undefined) window.clearInterval(clockInterval);
         clockInterval = undefined;
@@ -2947,6 +2950,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await arcadeBatch.open(programId);
         } else if (arcadeClassicsBatch.has(programId)) {
           await arcadeClassicsBatch.open(programId);
+        } else if (arcadeNextBatch.has(programId)) {
+          await arcadeNextBatch.open(programId);
         } else if (programId === 'mail') {
           nativeMailSelectedIndex = null;
           renderNativeInbox();
@@ -3232,6 +3237,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (activeNativeProgram === 'tic-tac-toe') ticTacToeGame.pause();
           if (arcadeBatch.has(activeNativeProgram)) arcadeBatch.pause(activeNativeProgram);
           if (arcadeClassicsBatch.has(activeNativeProgram)) arcadeClassicsBatch.pause(activeNativeProgram);
+          if (arcadeNextBatch.has(activeNativeProgram)) arcadeNextBatch.pause(activeNativeProgram);
         },
         async resume() {
           if (childSession?.state === 'paused' && windowOpen) await childSession.resume();
@@ -3247,6 +3253,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (activeNativeProgram === 'tic-tac-toe') ticTacToeGame.resume();
           if (arcadeBatch.has(activeNativeProgram)) arcadeBatch.resume(activeNativeProgram);
           if (arcadeClassicsBatch.has(activeNativeProgram)) arcadeClassicsBatch.resume(activeNativeProgram);
+          if (arcadeNextBatch.has(activeNativeProgram)) arcadeNextBatch.resume(activeNativeProgram);
           if (activeNativeProgram === 'virtual-pc') v86Room.resume();
         },
         async save() {
@@ -3261,6 +3268,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await ticTacToeGame.save();
           await arcadeBatch.save();
           await arcadeClassicsBatch.save();
+          await arcadeNextBatch.save();
           await saveDesktopState();
         },
         async dispose() {
@@ -3275,6 +3283,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await ticTacToeGame.dispose();
           await arcadeBatch.dispose();
           await arcadeClassicsBatch.dispose();
+          await arcadeNextBatch.dispose();
           if (clockInterval !== undefined) window.clearInterval(clockInterval);
           clockInterval = undefined;
           if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);
