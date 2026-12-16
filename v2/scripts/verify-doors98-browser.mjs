@@ -1968,7 +1968,7 @@ try {
   const keyboardMap = await enterDoorsGame('KEYBOARD MAP', 'keyboard-map', 'keyboard-map');
   await keyboardMap.locator('[data-hotkey-search]').fill('Tab');
   assert.ok(await keyboardMap.locator('[data-hotkey-list] .d98-key-reference-row').count() >= 2);
-  await page.locator('body').click({ position: { x: 8, y: 8 } });
+  await keyboardMap.locator('[data-hotkey-current]').click();
   await page.keyboard.press('F4');
   assert.match(await keyboardMap.locator('[data-hotkey-current]').textContent(), /F4/);
 
