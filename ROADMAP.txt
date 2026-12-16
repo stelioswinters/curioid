@@ -277,3 +277,20 @@ behavior and focused Chromium acceptance pass. Then continue v86 parity and
 DUO historical-format recovery. Reconcile the recovery baseline with main only
 through an explicitly authorized integration plan. Keep production cutover,
 DNS/cache changes and deployment as separate owner-authorization gates.
+
+
+## CURIOID 2.1 execution update (2026-12-16)
+
+### Verified completed batch: Doors98 arcade migration
+- Promoted seven legacy games to native 2.1: Block Stack (Tetris), Flappy Bell, Match Three, Night Patrol (Space Invaders), Orbital Cleanup (Asteroids), Doodle Hop and Bubble Pop.
+- Native Doors98 catalogue count: 53 / 186. Remaining catalogue migration: 133 programs. This is a program-inventory measure, not the overall project completion percentage.
+- Added complete native game screens, controllers and lifecycle management; animation loops and timers stop when a program is closed or paused.
+- Best scores use Doors98-scoped AppStorage records with atomic writes and read-back verification. Existing local best scores for Tetris, Flappy Bell, Doodle Hop and Bubble Pop are validated and imported without deleting or modifying the legacy source keys.
+- Added rule-level tests and Chromium interactions for all seven programs, plus regression fixes for the host's native-view count, launch allowlist and shared selectors.
+- Verification: the 53-program catalogue contract, strict TypeScript/static build and seven-game Doors98 browser acceptance passed. The full PR workflow subsequently exposed a timing race in the unrelated Chroma Loom iframe test; its verifier now waits for the actual same-origin iframe URL before asserting. Re-run the complete workflows on the latest head before treating the repository-wide gate as fully green.
+
+### Current next priorities
+1. Complete exact-head CI after the Chroma Loom iframe-wait correction; fix any remaining regressions without weakening acceptance.
+2. Espen Pro editor parity: expand browser coverage and close gaps for overlay presets, callout/title/lower-third/blur/spotlight tools, auto-zoom, keyframe removal/clear, clip labels/tracks and export configuration. Compare against the protected legacy implementation; preserve existing project data and exports.
+3. Continue the legacy C: migration and v86 hardware/boot priorities in the order already listed below. Keep original program inventory and storage ownership intact.
+4. Update this roadmap and DEVELOPMENT-HANDOVER.md after each verified implementation batch. Do not merge to main or deploy without explicit authorization.
