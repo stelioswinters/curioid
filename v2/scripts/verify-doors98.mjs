@@ -277,7 +277,7 @@ const codeSamples = [0.1, 0.2, 0.3]; let codeSampleIndex = 0;
 assert.equal(generateDoors98RoomCode(() => codeSamples[codeSampleIndex++] ?? 0), '123');
 assert.deepEqual(scoreDoors98RoomCode('123', '132'), { exact: 1, near: 2 });
 assert.equal(scoreDoors98RoomCode('123', '112'), null);
-assert.deepEqual(scoreDoors98WordGuess('allee', 'apple'), ['exact', 'present', 'absent', 'present', 'exact']);
+assert.deepEqual(scoreDoors98WordGuess('allee', 'apple'), ['exact', 'present', 'absent', 'absent', 'exact']);
 let connectBoard = createDoors98ConnectFourBoard();
 for (const column of [0, 1, 2, 3]) connectBoard = dropDoors98ConnectFourDisc(connectBoard, column, 1) ?? connectBoard;
 assert.equal(getDoors98ConnectFourWinner(connectBoard), 1);
