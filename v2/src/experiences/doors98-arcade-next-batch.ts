@@ -33,7 +33,7 @@ function readLegacyHighScore(key: string | undefined): number {
   if (!key || typeof window === 'undefined') return 0;
   try {
     const raw = window.localStorage.getItem(key);
-    if (!raw || raw.length > 7 || !/^(?:0|[1-9]\\d{0,6})$/.test(raw)) return 0;
+    if (!raw || raw.length > 7 || !/^(?:0|[1-9]\d{0,6})$/.test(raw)) return 0;
     const score = Number(raw);
     return Number.isSafeInteger(score) && score >= 0 && score <= 1_000_000 ? score : 0;
   } catch {
