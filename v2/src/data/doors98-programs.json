@@ -1517,7 +1517,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "quick-capture",
@@ -1537,7 +1537,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "regex-bench",
@@ -1597,7 +1597,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "habit-grid",
@@ -1837,7 +1837,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "pomodoro-desk",
@@ -1997,7 +1997,7 @@
       "groupTitle": "IMAGE ROOM",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "text-analyzer",
@@ -2027,7 +2027,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "startup-manager",
@@ -2097,7 +2097,7 @@
       "groupTitle": "IMAGE ROOM",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "finance-calculator",
@@ -2117,7 +2117,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "file-splitter",
@@ -2127,7 +2127,7 @@
       "groupTitle": "KEYS & RECORDS",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "colour-vision-lab",
@@ -2137,7 +2137,7 @@
       "groupTitle": "SCIENCE LABS",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     }
   ]
 }
