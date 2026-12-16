@@ -673,6 +673,52 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           <div class="d98-pyramid-toolbar"><button type="button" data-pyramid-draw>DRAW STOCK CARD</button><button type="button" data-pyramid-reset>NEW DEAL</button><span data-pyramid-current>STOCK / READY</span></div>
           <p class="d98-native-help" data-pyramid-status role="status" aria-live="polite">Free cards can be paired to make thirteen. Kings are removed alone.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="tetris" hidden aria-label="Block Stack">
+          <div class="d98-classic-heading"><div><strong>BLOCK STACK / THE LITTLE STACKER</strong><small>BUILD COMPLETE ROWS. ROTATE WITH UP, MOVE WITH LEFT OR RIGHT, HARD DROP WITH SPACE.</small></div><div class="d98-classic-scores"><span>SCORE <b data-tetris-score>0</b></span><span>LINES <b data-tetris-lines>0</b></span><span>BEST <b data-tetris-best>0</b></span></div></div>
+          <div class="d98-tetris-state" data-tetris-state role="status" aria-live="polite">READY</div>
+          <div class="d98-tetris-board" data-tetris-board role="grid" aria-label="Block Stack game board" tabindex="0"></div>
+          <div class="d98-classic-toolbar"><button type="button" data-tetris-start>START / NEW STACK</button><button type="button" data-tetris-pause disabled>PAUSE</button><span data-tetris-status role="status" aria-live="polite">Keep the stack below the ceiling.</span></div>
+          <div class="d98-arcade-controls" aria-label="Block Stack controls"><button type="button" data-tetris-move="left" aria-label="Move left">←</button><button type="button" data-tetris-move="rotate" aria-label="Rotate piece">↻ ROTATE</button><button type="button" data-tetris-move="right" aria-label="Move right">→</button><button type="button" data-tetris-move="down" aria-label="Soft drop">↓ DROP</button></div>
+          <p class="d98-native-help">Clear rows to score. Pieces lock when they reach the floor or another piece. The board pauses whenever you leave this program.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="flappy-bell" hidden aria-label="Flappy Bell">
+          <div class="d98-classic-heading"><div><strong>FLAPPY BELL / A SMALL FLIGHT</strong><small>FLAP THROUGH THE OPENINGS. ONE TAP OR SPACE TO LIFT.</small></div><div class="d98-classic-scores"><span>DOORS <b data-flappy-score>0</b></span><span>BEST <b data-flappy-best>0</b></span></div></div>
+          <canvas class="d98-arcade-canvas d98-flappy-canvas" data-flappy-canvas width="520" height="300" tabindex="0" aria-label="Flappy Bell. Tap or press space to flap."></canvas>
+          <div class="d98-classic-toolbar"><button type="button" data-flappy-start>START / RESTART FLIGHT</button><span data-flappy-status role="status" aria-live="polite">Little wing, large building.</span></div>
+          <p class="d98-native-help">Click or tap the flight window, or press Space / Arrow Up. The bird keeps its momentum between flaps.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="match-three" hidden aria-label="Match Three">
+          <div class="d98-classic-heading"><div><strong>MATCH THREE / COLOUR SHIFT</strong><small>SWAP NEIGHBOURING TILES TO MAKE A LINE OF THREE OR MORE. CASCADES COUNT.</small></div><div class="d98-classic-scores"><span>SCORE <b data-match-score>0</b></span><span>MOVES <b data-match-moves>0</b></span></div></div>
+          <div class="d98-match-board" data-match-board role="grid" aria-label="Seven by seven Match Three board"></div>
+          <div class="d98-classic-toolbar"><button type="button" data-match-new>NEW BOARD</button><span data-match-status role="status" aria-live="polite">Find a matching line of three.</span></div>
+          <p class="d98-native-help">Only swaps that create a match are accepted. If no valid swaps remain, the board reshuffles automatically.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="space-invaders" hidden aria-label="Night Patrol">
+          <div class="d98-classic-heading"><div><strong>NIGHT PATROL / KEEP THE STRIP CLEAR</strong><small>MOVE TO AIM. FIRE UP THE LANE. THE FORMATION CHANGES DIRECTION AT THE EDGES.</small></div><div class="d98-classic-scores"><span>SCORE <b data-invader-score>0</b></span><span>LIVES <b data-invader-lives>3</b></span><span>WAVE <b data-invader-wave>1</b></span></div></div>
+          <canvas class="d98-arcade-canvas" data-invader-canvas width="520" height="320" tabindex="0" aria-label="Night Patrol. Arrow keys or A and D to move, space to fire."></canvas>
+          <div class="d98-classic-toolbar"><button type="button" data-invader-start>START / NEW PATROL</button><button type="button" data-invader-left aria-label="Move left">←</button><button type="button" data-invader-fire>FIRE</button><button type="button" data-invader-right aria-label="Move right">→</button><span data-invader-status role="status" aria-live="polite">Patrol standing by.</span></div>
+          <p class="d98-native-help">Use ← / → or A / D to steer and Space to fire. Touch controls remain available on small screens.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="asteroids-mini" hidden aria-label="Orbital Cleanup">
+          <div class="d98-classic-heading"><div><strong>ORBITAL CLEANUP / DEBRIS CONTROL</strong><small>ROTATE, THRUST AND FIRE. SMALLER FRAGMENTS ARE QUICKER AND WORTH MORE.</small></div><div class="d98-classic-scores"><span>SCORE <b data-asteroid-score>0</b></span><span>LIVES <b data-asteroid-lives>3</b></span></div></div>
+          <canvas class="d98-arcade-canvas" data-asteroid-canvas width="520" height="320" tabindex="0" aria-label="Orbital Cleanup. Arrows to rotate and thrust, space to fire."></canvas>
+          <div class="d98-arcade-controls" aria-label="Orbital Cleanup controls"><button type="button" data-asteroid-left>↶ LEFT</button><button type="button" data-asteroid-thrust>THRUST ↑</button><button type="button" data-asteroid-right>RIGHT ↷</button><button type="button" data-asteroid-fire>FIRE</button></div>
+          <div class="d98-classic-toolbar"><button type="button" data-asteroid-start>START / NEW FIELD</button><span data-asteroid-status role="status" aria-live="polite">Engines ready. Keep moving.</span></div>
+          <p class="d98-native-help">The ship wraps around the screen. Hold a direction to steer, thrust to accelerate and fire to split the debris field.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="doodle-hop" hidden aria-label="Doodle Hop">
+          <div class="d98-classic-heading"><div><strong>DOODLE HOP / UP THE STAIRS</strong><small>LAND ON PLATFORMS TO BOUNCE. KEEP CLIMBING BEFORE YOU FALL.</small></div><div class="d98-classic-scores"><span>HEIGHT <b data-hop-score>0</b>M</span><span>BEST <b data-hop-best>0</b>M</span></div></div>
+          <canvas class="d98-arcade-canvas d98-hop-canvas" data-hop-canvas width="520" height="340" tabindex="0" aria-label="Doodle Hop. Use left and right arrow keys or A and D."></canvas>
+          <div class="d98-arcade-controls" aria-label="Doodle Hop controls"><button type="button" data-hop-left>← LEFT</button><button type="button" data-hop-right>RIGHT →</button></div>
+          <div class="d98-classic-toolbar"><button type="button" data-hop-start>START / CLIMB</button><span data-hop-status role="status" aria-live="polite">Up we go. Mind the gaps.</span></div>
+          <p class="d98-native-help">Use ← / → or A / D, or hold the touch controls. The player bounces automatically when a platform is landed on.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="bubble-pop" hidden aria-label="Bubble Pop">
+          <div class="d98-classic-heading"><div><strong>BUBBLE POP / CLUSTERS IN THE WINDOW</strong><small>REMOVE CONNECTED GROUPS OF TWO OR MORE. LARGER GROUPS SCORE MORE.</small></div><div class="d98-classic-scores"><span>SCORE <b data-bubble-score>0</b></span><span>BEST <b data-bubble-best>0</b></span></div></div>
+          <div class="d98-bubble-grid" data-bubble-grid role="grid" aria-label="Nine by nine Bubble Pop board"></div>
+          <div class="d98-classic-toolbar"><button type="button" data-bubble-new>NEW BOARD</button><span data-bubble-status role="status" aria-live="polite">Find a cluster of two or more connected bubbles.</span></div>
+          <p class="d98-native-help">Connected bubbles collapse down their columns and new colours refill the spaces. The palette stays deliberately small and familiar.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="mail" hidden aria-label="Offline Inbox archive">
           <div class="d98-inbox-heading">
             <div><strong>INBOX / SIX ARCHIVED MESSAGES</strong><small data-native-mail-status>LOCAL LEGACY CONTENT / NO MAIL ACCOUNT CONNECTED</small></div>
@@ -1392,6 +1438,26 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-monitor-grid small{color:#d8ff77;font-size:9px;font-weight:900;letter-spacing:.1em}
     .d98-monitor-grid strong{color:#f2f4e7;font:600 clamp(13px,3vw,19px) ui-monospace,monospace;overflow-wrap:anywhere}
     @media(max-width:620px){.d98-monitor-grid{grid-template-columns:1fr}}
+    .d98-tetris-state{margin:8px auto;text-align:center;color:#d8ff77;font:900 10px ui-monospace,monospace;letter-spacing:.13em}
+    .d98-tetris-board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px;width:min(100%,360px);margin:10px auto;padding:7px;border:1px solid #536b5b;border-radius:6px;background:#0b1711;outline-offset:3px}
+    .d98-tetris-cell{display:block;aspect-ratio:1;min-width:0;border:1px solid #354c3c;background:#142319;border-radius:2px}
+    .d98-tetris-cell.c1{background:#d8c46d;border-color:#f0df9b}.d98-tetris-cell.c2{background:#82b5a2;border-color:#b1d6c6}.d98-tetris-cell.c3{background:#9e9bd4;border-color:#c3bff0}.d98-tetris-cell.c4{background:#c78d74;border-color:#e4b59c}.d98-tetris-cell.c5{background:#8aa7cd;border-color:#b4cbe6}.d98-tetris-cell.c6{background:#b4c779;border-color:#d6e5a0}.d98-tetris-cell.c7{background:#c58bb9;border-color:#e8afd9}
+    .d98-arcade-controls{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:9px auto;max-width:560px}
+    .d98-arcade-controls button{min-width:54px;min-height:40px;padding:8px 12px;border:1px solid #63795d;border-radius:5px;background:#20372a;color:#ecf5df;font:900 10px ui-monospace,monospace;cursor:pointer;touch-action:manipulation}
+    .d98-arcade-controls button:active{background:#d8ff77;color:#152219}
+    .d98-match-board,.d98-bubble-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;width:min(100%,440px);margin:12px auto;padding:8px;border:1px solid #536b5b;border-radius:7px;background:#13261b}
+    .d98-match-gem,.d98-bubble-dot{display:block;aspect-ratio:1;min-width:0;border:1px solid #ffffff36;border-radius:50%;cursor:pointer;touch-action:manipulation}
+    .d98-match-gem{background:#647a64}.d98-match-gem.gem-0,.d98-bubble-dot.c0{background:#d4a36a}.d98-match-gem.gem-1,.d98-bubble-dot.c1{background:#719d86}.d98-match-gem.gem-2,.d98-bubble-dot.c2{background:#8ba5c3}.d98-match-gem.gem-3,.d98-bubble-dot.c3{background:#b28aae}.d98-match-gem.gem-4,.d98-bubble-dot.c4{background:#c2bb72}.d98-bubble-dot.c5{background:#b97869}
+    .d98-match-gem.selected{outline:3px solid #d8ff77;outline-offset:1px;transform:scale(.88)}
+    .d98-match-gem:disabled,.d98-bubble-dot:disabled{cursor:default;opacity:.78}
+    .d98-bubble-grid{grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;width:min(100%,430px)}
+    .d98-bubble-dot{border-radius:8px;box-shadow:inset 0 1px 3px #ffffff38,0 2px 3px #0005}
+    .d98-arcade-canvas{display:block;width:min(100%,640px);height:auto;aspect-ratio:13/8;margin:12px auto;border:1px solid #536b5b;border-radius:6px;background:#101d29;touch-action:manipulation}
+    .d98-flappy-canvas{aspect-ratio:26/15}.d98-hop-canvas{aspect-ratio:26/17}
+    .d98-native-program-view .d98-classic-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+    .d98-native-program-view .d98-classic-toolbar [role=status]{flex:1;min-width:180px}
+    .d98-tetris-board:focus-visible,.d98-arcade-canvas:focus-visible,.d98-match-gem:focus-visible,.d98-bubble-dot:focus-visible{outline:2px solid #d8ff77;outline-offset:2px}
+    @media(max-width:620px){.d98-match-board{gap:3px;padding:5px}.d98-bubble-grid{gap:3px;padding:5px}.d98-tetris-board{width:min(100%,320px)}.d98-arcade-canvas{width:100%}.d98-arcade-controls button{flex:1;min-width:62px}}
   </style>
 
   <script is:inline type="module" src="/curioid/generated/doors98.js"></script>
