@@ -810,6 +810,101 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           <label class="d98-tool-label">CLEANED CSV<textarea data-csvclean-output rows="10" readonly spellcheck="false" placeholder="Cleaned CSV..."></textarea></label>
           <p class="d98-tool-status" data-csvclean-status role="status" aria-live="polite">Quoted CSV fields are supported. Data stays in this browser tab.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="image-metadata" hidden aria-label="Image Metadata">
+          <div class="d98-tool-heading"><strong>IMAGE METADATA / LOCAL FILE INSPECTOR</strong><small>READ IMAGE DIMENSIONS, FORMAT, ASPECT RATIO AND PIXEL COUNT. EXIF DATA IS NOT EXTRACTED.</small></div>
+          <label class="d98-tool-label">CHOOSE AN IMAGE<input type="file" data-imgmeta-file accept="image/*"></label>
+          <div class="d98-image-meta-preview" data-imgmeta-preview>IMAGE PREVIEW / WAITING FOR A FILE</div>
+          <pre class="d98-tool-output" data-imgmeta-result>WAITING FOR AN IMAGE</pre>
+          <p class="d98-tool-status" data-imgmeta-status role="status" aria-live="polite">INSPECTION STAYS IN THIS BROWSER TAB / NO UPLOAD</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="file-splitter" hidden aria-label="File Splitter">
+          <div class="d98-tool-heading"><strong>FILE SPLITTER / CHUNK AND JOIN</strong><small>SPLIT A FILE INTO NUMBERED PARTS OR JOIN A COMPLETE PART SET. ORIGINALS ARE LEFT UNCHANGED.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">FILE TO SPLIT<input type="file" data-split-file></label>
+            <label class="d98-tool-label">CHUNK SIZE<select data-split-size><option value="1">1 MB</option><option value="5" selected>5 MB</option><option value="10">10 MB</option><option value="25">25 MB</option></select></label>
+          </div>
+          <div class="d98-tool-actions"><button type="button" data-split-run disabled>PREPARE PARTS</button></div>
+          <p class="d98-tool-status" data-split-status role="status" aria-live="polite">CHOOSE A FILE TO BEGIN / 512 MB MAX / 256 PARTS MAX</p>
+          <div class="d98-file-parts" data-split-parts></div>
+          <div class="d98-tool-divider"></div>
+          <label class="d98-tool-label">PARTS TO JOIN<input type="file" data-join-parts multiple></label>
+          <label class="d98-tool-label">OUTPUT FILENAME<input type="text" data-join-name value="joined-file.bin" maxlength="120"></label>
+          <div class="d98-tool-actions"><button type="button" data-join-run disabled>JOIN PARTS AND DOWNLOAD</button></div>
+          <p class="d98-tool-status" data-join-status role="status" aria-live="polite">SELECT ALL PARTS FROM THE SAME SPLIT</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="csv-analyzer" hidden aria-label="CSV Analyzer">
+          <div class="d98-tool-heading"><strong>CSV ANALYZER / DATA INSPECTION</strong><small>IMPORT OR PASTE A CSV TO COUNT ROWS, FIND NUMERIC COLUMNS AND PREVIEW DATA LOCALLY.</small></div>
+          <div class="d98-tool-actions"><label class="d98-tool-label d98-inline-file">IMPORT CSV<input type="file" data-csv-analysis-file accept=".csv,text/csv"></label><button type="button" data-csv-analysis-run>ANALYZE</button><button type="button" data-csv-analysis-export>EXPORT SUMMARY JSON</button></div>
+          <label class="d98-tool-label">CSV SOURCE<textarea data-csv-analysis-source rows="9" spellcheck="false" maxlength="1000000">name,value
+alpha,12
+beta,18
+gamma,9</textarea></label>
+          <div class="d98-text-metrics" data-csv-analysis-metrics></div>
+          <div class="d98-csv-preview" data-csv-analysis-preview></div>
+          <p class="d98-tool-status" data-csv-analysis-status role="status" aria-live="polite">CSV INSPECTION STAYS LOCAL / 1 MB LIMIT</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="image-compressor" hidden aria-label="Image Compressor">
+          <div class="d98-tool-heading"><strong>IMAGE COMPRESSOR / LOCAL OPTIMISATION</strong><small>RESIZE AND RECOMPRESS A COPY. THE ORIGINAL IMAGE IS NEVER OVERWRITTEN.</small></div>
+          <label class="d98-tool-label">CHOOSE AN IMAGE<input type="file" data-imgcomp-file accept="image/*"></label>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">MAXIMUM WIDTH<select data-imgcomp-width><option value="1600">1600 PX</option><option value="2400">2400 PX</option><option value="1200">1200 PX</option><option value="800">800 PX</option><option value="4096">KEEP ORIGINAL WIDTH</option></select></label>
+            <label class="d98-tool-label">QUALITY <output data-imgcomp-quality>82%</output><input type="range" data-imgcomp-q min="35" max="95" value="82"></label>
+            <label class="d98-tool-label">OUTPUT FORMAT<select data-imgcomp-format><option value="image/webp">WEBP / SMALLER</option><option value="image/jpeg">JPEG / COMPATIBLE</option><option value="image/png">PNG / LOSSLESS WHERE SUPPORTED</option></select></label>
+          </div>
+          <div class="d98-image-comparison" data-imgcomp-preview><span>CHOOSE AN IMAGE TO BEGIN</span></div>
+          <div class="d98-tool-actions"><button type="button" data-imgcomp-run disabled>COMPRESS IMAGE</button><button type="button" data-imgcomp-download disabled>DOWNLOAD COPY</button></div>
+          <p class="d98-tool-status" data-imgcomp-status role="status" aria-live="polite">PROCESSING STAYS IN THIS BROWSER TAB</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="file-converter" hidden aria-label="File Converter">
+          <div class="d98-tool-heading"><strong>FILE CONVERTER / TEXT AND DATA</strong><small>CONVERT URL TEXT, BASE64, HTML, JSON AND CSV. BINARY FILES ARE NOT ALTERED.</small></div>
+          <label class="d98-tool-label">OPERATION<select data-convert-mode><option value="url-encode">URL ENCODE</option><option value="url-decode">URL DECODE</option><option value="base64-encode">BASE64 ENCODE UTF-8</option><option value="base64-decode">BASE64 DECODE UTF-8</option><option value="html-escape">ESCAPE HTML</option><option value="html-unescape">UNESCAPE HTML</option><option value="json-format">FORMAT JSON</option><option value="json-minify">MINIFY JSON</option><option value="csv-json">CSV TO JSON</option><option value="json-csv">JSON TO CSV</option></select></label>
+          <div class="d98-tool-actions"><button type="button" data-convert-run>CONVERT</button><button type="button" data-convert-swap>USE RESULT AS SOURCE</button><button type="button" data-convert-copy>COPY RESULT</button><button type="button" data-convert-download>DOWNLOAD TXT</button></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">SOURCE<textarea data-convert-source rows="9" spellcheck="false" placeholder="Paste text or structured data..."></textarea></label>
+            <label class="d98-tool-label">RESULT<textarea data-convert-result rows="9" spellcheck="false" readonly></textarea></label>
+          </div>
+          <p class="d98-tool-status" data-convert-status role="status" aria-live="polite">LOCAL TEXT AND DATA CONVERSION / 500,000 CHARACTER LIMIT</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="scientific-calculator" hidden aria-label="Scientific Calculator">
+          <div class="d98-tool-heading"><strong>SCIENTIFIC CALCULATOR / NUMBER ENGINE</strong><small>ARITHMETIC, BRACKETS, POWERS, CONSTANTS AND STANDARD FUNCTIONS. TRIGONOMETRY USES RADIANS.</small></div>
+          <label class="d98-tool-label">EXPRESSION<input data-sci-expression value="sin(pi / 6) * 2 + sqrt(81)" spellcheck="false" autocomplete="off"></label>
+          <div class="d98-tool-actions"><button type="button" data-sci-action="run">CALCULATE</button><button type="button" data-sci-action="copy">COPY RESULT</button><button type="button" data-sci-action="clear">CLEAR</button></div>
+          <output class="d98-tool-result d98-sci-result" data-sci-result>READY / 0</output>
+          <div class="d98-tool-actions d98-sci-keys">
+            {['sin(', 'cos(', 'tan(', 'asin(', 'acos(', 'atan(', 'sqrt(', 'abs(', 'log(', 'ln(', 'exp(', 'floor(', 'ceil(', 'round(', 'pi', 'e', '^', '(', ')', '÷', '×', '−', '+', '.', '7', '8', '9', '4', '5', '6', '1', '2', '3', '0'].map(key => <button type="button" data-sci-key={key}>{key}</button>)}
+          </div>
+          <div class="d98-sci-history" data-sci-history aria-label="Recent calculations"></div>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="colour-vision-lab" hidden aria-label="Colour Vision Lab">
+          <div class="d98-tool-heading"><strong>COLOUR VISION LAB / PERCEPTION SIMULATOR</strong><small>COMPARE COMMON COLOUR-VISION SIMULATIONS. EDUCATIONAL APPROXIMATION, NOT A DIAGNOSTIC TEST.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">SIMULATION<select data-cv-mode><option value="normal">NORMAL VISION</option><option value="protan">PROTANOPIA APPROXIMATION</option><option value="deutan">DEUTERANOPIA APPROXIMATION</option><option value="tritan">TRITANOPIA APPROXIMATION</option><option value="mono">MONOCHROMACY</option></select></label>
+            <label class="d98-tool-label">BASE COLOUR<input type="color" data-cv-base value="#e45b53"></label>
+          </div>
+          <div class="d98-colour-vision-preview" data-cv-preview></div>
+          <p class="d98-tool-status" data-cv-status role="status" aria-live="polite">CHOOSE A SIMULATION TO COMPARE THE SWATCHES</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="backup-verifier" hidden aria-label="Backup Verifier">
+          <div class="d98-tool-heading"><strong>BACKUP VERIFIER / SHA-256 INTEGRITY</strong><small>FINGERPRINT A FILE LOCALLY AND COMPARE A KNOWN HASH. FILE CONTENT IS NOT UPLOADED.</small></div>
+          <label class="d98-tool-label">CHOOSE A FILE<input type="file" data-bv-file></label>
+          <label class="d98-tool-label">EXPECTED SHA-256 (OPTIONAL)<input type="text" data-bv-expected maxlength="64" spellcheck="false" placeholder="64 hexadecimal characters"></label>
+          <div class="d98-tool-actions"><button type="button" data-bv-hash disabled>CALCULATE SHA-256</button><button type="button" data-bv-copy disabled>COPY FINGERPRINT</button></div>
+          <pre class="d98-tool-output" data-bv-report>WAITING FOR A FILE</pre>
+          <p class="d98-tool-status" data-bv-status role="status" aria-live="polite">A MATCH IS AN INTEGRITY CHECK, NOT PROOF OF FILE SAFETY.</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="clipboard-bridge" hidden aria-label="CURIOID Internal Clipboard">
+          <div class="d98-tool-heading"><strong>CURIOID CLIPBOARD / INTERNAL TEXT BRIDGE</strong><small>SHARE TEXT BETWEEN PROGRAMS INSIDE DOORS98. THIS IS NOT THE COMPUTER'S OPERATING-SYSTEM CLIPBOARD.</small></div>
+          <label class="d98-tool-label">CLIPBOARD TEXT<textarea data-clipbridge-text rows="10" maxlength="500000" placeholder="Text to store in the Doors98 internal clipboard..."></textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-clipbridge-read>READ INTERNAL CLIPBOARD</button><button type="button" data-clipbridge-write>SAVE TO INTERNAL CLIPBOARD</button><button type="button" data-clipbridge-download>DOWNLOAD TXT COPY</button></div>
+          <p class="d98-tool-status" data-clipbridge-status role="status" aria-live="polite">PRIVATE TO THIS DOORS98 INSTALLATION / 500,000 CHARACTER LIMIT</p>
+        </section>
+        <section class="d98-native-program-view" data-native-program-view="keyboard-map" hidden aria-label="Keyboard Map">
+          <div class="d98-tool-heading"><strong>KEYBOARD MAP / QUICK REFERENCE</strong><small>SEARCH COMMON KEYS, THEIR BROWSER CODES AND GENERAL DESCRIPTIONS. LIVE INSPECTION IGNORES TEXT FIELDS.</small></div>
+          <label class="d98-tool-label">FIND A SHORTCUT<input type="search" data-hotkey-search placeholder="Search controls..."></label>
+          <div class="d98-tool-result" data-hotkey-current aria-live="polite">PRESS A KEY TO INSPECT ITS BROWSER EVENT</div>
+          <div class="d98-key-reference-list" data-hotkey-list></div>
+          <div class="d98-tool-actions"><button type="button" data-hotkey-copy>COPY SHORTCUT LIST</button></div>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="mail" hidden aria-label="Offline Inbox archive">
           <div class="d98-inbox-heading">
             <div><strong>INBOX / SIX ARCHIVED MESSAGES</strong><small data-native-mail-status>LOCAL LEGACY CONTENT / NO MAIL ACCOUNT CONNECTED</small></div>
@@ -1582,6 +1677,32 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-contrast-preview{margin:14px 0;padding:32px 16px;border:1px solid #536b5b;border-radius:6px;text-align:center;font:700 22px/1.4 system-ui,sans-serif}
     .d98-contrast-results{min-height:130px}
     @media(max-width:620px){.d98-tool-grid{grid-template-columns:1fr}.d98-tool-actions{align-items:stretch}.d98-tool-actions button{flex:1 1 42%;min-width:0}.d98-palette-swatches{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.d98-tool-swatch{min-height:72px;padding:3px}.d98-tool-swatch span{font-size:7px}.d98-tool-heading strong{font-size:10px}}
+    .d98-inline-file{display:inline-flex;align-items:center;gap:8px;margin:0}
+    .d98-inline-file input{max-width:210px}
+    .d98-tool-divider{height:1px;margin:22px 0;background:#405b4d}
+    .d98-file-part-row,.d98-key-reference-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;margin:6px 0;border:1px solid #405b4d;border-radius:5px;background:#101b16;color:#e5efdf;font:10px/1.5 ui-monospace,monospace}
+    .d98-file-part-row span{min-width:0;overflow-wrap:anywhere}
+    .d98-file-part-row button{flex:none}
+    .d98-image-meta-preview,.d98-image-comparison{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;min-height:170px;margin:12px 0;padding:12px;border:1px dashed #536b5b;border-radius:6px;background:#09140e;color:#a8baaa;font:10px ui-monospace,monospace}
+    .d98-image-meta-preview img,.d98-image-comparison img{display:block;max-width:min(100%,340px);max-height:230px;object-fit:contain}
+    .d98-image-comparison>div{display:grid;justify-items:center;gap:7px;min-width:0;max-width:48%;color:#e5efdf;font:9px ui-monospace,monospace}
+    .d98-image-comparison>div img{max-width:100%;max-height:210px}
+    .d98-csv-preview{max-width:100%;overflow:auto;margin:12px 0;border:1px solid #405b4d;border-radius:5px}
+    .d98-csv-preview table{width:100%;border-collapse:collapse;color:#dce8da;font:10px/1.5 ui-monospace,monospace}
+    .d98-csv-preview th,.d98-csv-preview td{padding:7px 9px;border-bottom:1px solid #334b3d;text-align:left;overflow-wrap:anywhere}
+    .d98-csv-preview th{background:#1b3024;color:#d8ff77}
+    .d98-sci-keys{display:flex;flex-wrap:wrap;gap:6px}
+    .d98-sci-keys button{min-width:42px}
+    .d98-sci-history{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+    .d98-sci-history button{padding:7px 10px;border:1px solid #405b4d;border-radius:4px;background:#14231a;color:#cfe0cf;font:10px ui-monospace,monospace}
+    .d98-colour-vision-preview{display:grid;gap:7px;margin:14px 0}
+    .d98-cv-row{display:grid;grid-template-columns:48px 48px minmax(0,1fr);align-items:center;gap:10px;padding:8px;border:1px solid #405b4d;border-radius:5px;background:#101b16;color:#e5efdf;font:10px ui-monospace,monospace}
+    .d98-cv-chip{display:block;width:40px;height:30px;border:1px solid #ffffff44;border-radius:4px}
+    .d98-key-reference-row{justify-content:flex-start}
+    .d98-key-reference-row kbd{display:inline-flex;align-items:center;justify-content:center;min-width:100px;padding:7px;border:1px solid #66796a;border-radius:4px;background:#17271d;color:#eaffcb;font:900 10px ui-monospace,monospace}
+    .d98-key-reference-row>div{display:grid;gap:3px;min-width:0}
+    .d98-key-reference-row small{color:#9eaf9f;line-height:1.45}
+    @media(max-width:620px){.d98-file-part-row{align-items:flex-start;flex-direction:column}.d98-image-comparison>div{max-width:100%;width:100%}.d98-key-reference-row kbd{min-width:82px}.d98-cv-row{grid-template-columns:36px 36px minmax(0,1fr);gap:7px}.d98-cv-chip{width:32px;height:26px}}
   </style>
 
   <script is:inline type="module" src="/curioid/generated/doors98.js"></script>
