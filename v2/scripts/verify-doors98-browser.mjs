@@ -55,12 +55,6 @@ try {
       if (!localStorage.getItem('curioid-doors98-legacy-sentinel')) {
         localStorage.setItem('curioid-doors98-legacy-sentinel', 'must-remain-unchanged');
       }
-      if (localStorage.getItem('curioid-doors98-task-board-v1') === null) {
-        localStorage.setItem('curioid-doors98-task-board-v1', JSON.stringify([
-          { id: 'tlegacy01', text: 'Review the old workspace', due: '2026-12-20', done: false, created: '2026-12-10T09:00:00.000Z' },
-          { id: 'tlegacy02', text: 'Archive the completed notes', due: '', done: true, created: '2026-12-11T09:00:00.000Z' },
-        ]));
-      }
       if (!localStorage.getItem('curioid-anomaly-state-v1')) {
         const now = Date.now();
         localStorage.setItem('curioid-anomaly-state-v1', JSON.stringify({
@@ -1390,12 +1384,17 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-native-program-view="task-board"]')?.hidden === false);
   assert.equal(await page.locator('[data-native-task-count]').textContent(), '0 OPEN / 0 TOTAL');
   assert.equal(await page.locator('[data-native-task-action="import-legacy"]').isEnabled(), true);
-  const legacyTaskBytes = await page.evaluate(() => localStorage.getItem('curioid-doors98-task-board-v1'));
-  await page.locator('[data-native-task-action="import-legacy"]').click();
+  const legacyTaskBytes = JSON.stringify([
+    { id: 'tlegacy01', text: 'Review the old workspace', due: '2026-12-20', done: false, created: '2026-12-10T09:00:00.000Z' },
+    { id: 'tlegacy02', text: 'Archive the completed notes', due: '', done: true, created: '2026-12-11T09:00:00.000Z' },
+  ]);
+  await page.locator('[data-native-task-import-file]').setInputFiles({
+    name: 'doors98-legacy-tasks.json', mimeType: 'application/json', buffer: Buffer.from(legacyTaskBytes),
+  });
   await page.waitForFunction(() => document.querySelector('[data-native-task-count]')?.textContent === '1 OPEN / 2 TOTAL');
   assert.equal(await page.locator('[data-native-task-list] .d98-task-card').count(), 2);
-  assert.equal(await page.evaluate(() => localStorage.getItem('curioid-doors98-task-board-v1')), legacyTaskBytes,
-    'Legacy Task Board source bytes must not be deleted or modified by import.');
+  assert.equal(await page.locator('[data-native-task-import-file]').inputValue(), '',
+    'The temporary import file input must be cleared after processing.');
   await page.locator('[data-native-task-done="tlegacy01"]').check();
   await page.waitForFunction(() => document.querySelector('[data-native-task-count]')?.textContent === '0 OPEN / 2 TOTAL');
   await page.locator('[data-native-task-text]').fill('Ship the 2.1 task board');

@@ -59,13 +59,15 @@ const DOORS98_INBOX_MESSAGES: ReadonlyArray<Readonly<{ sender: string; subject: 
 
 const TASK_BOARD_RECORD_ID = 'native-task-board';
 const TASK_BOARD_FORMAT = 'curioid-doors98-task-board';
-const LEGACY_TASK_BOARD_KEY = 'curioid-doors98-task-board-v1';
 const MAX_NATIVE_TASKS = 200;
 const MAX_TASK_BOARD_BYTES = 512 * 1024;
 type NativeTask = { id: string; text: string; due: string; done: boolean; created: string };
 function isValidTaskDate(value: string): boolean {
-  return value === '' || /^\\d{4}-\\d{2}-\\d{2}$/.test(value) &&
-    Number.isFinite(Date.parse(value + 'T00:00:00')) &&
+  if (value === '') return true;
+  if (value.length !== 10 || value[4] !== '-' || value[7] !== '-') return false;
+  const digits = value.slice(0, 4) + value.slice(5, 7) + value.slice(8, 10);
+  if (!Array.from(digits).every(character => character >= '0' && character <= '9')) return false;
+  return Number.isFinite(Date.parse(value + 'T00:00:00')) &&
     new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value;
 }
 function parseNativeTaskItems(value: unknown): NativeTask[] | null {
@@ -78,7 +80,7 @@ function parseNativeTaskItems(value: unknown): NativeTask[] | null {
     const due = typeof item.due === 'string' ? item.due : '';
     if (typeof item.id !== 'string' || !/^t[a-z0-9]{6,40}$/i.test(item.id) || ids.has(item.id) ||
         typeof item.text !== 'string' || !item.text.trim() || item.text.length > 120 ||
-        /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/.test(item.text) ||
+        Array.from(item.text).some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127) ||
         !isValidTaskDate(due) || typeof item.done !== 'boolean' || typeof item.created !== 'string' ||
         !Number.isFinite(Date.parse(item.created))) return null;
     ids.add(item.id);
@@ -398,6 +400,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const nativeTaskList = root.querySelector<HTMLElement>('[data-native-task-list]');
       const nativeTaskStatus = root.querySelector<HTMLElement>('[data-native-task-status]');
       const nativeTaskImport = root.querySelector<HTMLButtonElement>('[data-native-task-action="import-legacy"]');
+      const nativeTaskImportFile = root.querySelector<HTMLInputElement>('[data-native-task-import-file]');
       const nativeTaskReset = root.querySelector<HTMLButtonElement>('[data-native-task-action="reset"]');
       const nativeTaskRecoveryExport = root.querySelector<HTMLButtonElement>('[data-native-task-action="export-recovery"]');
       const nativeStickyTitle = root.querySelector<HTMLInputElement>('[data-native-sticky-title]');
@@ -451,7 +454,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 18 || !nativeTaskForm || !nativeTaskText || !nativeTaskDue || !nativeTaskSearch || !nativeTaskFilter || !nativeTaskCount || !nativeTaskList || !nativeTaskStatus || !nativeTaskImport || !nativeTaskReset || !nativeTaskRecoveryExport || !nativeMailList || !nativeMailCount || !nativeMailStatus || !nativeMailSender || !nativeMailSubject || !nativeMailBody || !nativeDocumentSource || !nativeDocumentName || !nativeDocumentText || !nativeDocumentStatus || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 18 || !nativeTaskForm || !nativeTaskText || !nativeTaskDue || !nativeTaskSearch || !nativeTaskFilter || !nativeTaskCount || !nativeTaskList || !nativeTaskStatus || !nativeTaskImport || !nativeTaskImportFile || !nativeTaskReset || !nativeTaskRecoveryExport || !nativeMailList || !nativeMailCount || !nativeMailStatus || !nativeMailSender || !nativeMailSubject || !nativeMailBody || !nativeDocumentSource || !nativeDocumentName || !nativeDocumentText || !nativeDocumentStatus || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
       const nativePaintContext = nativePaintCanvas.getContext('2d', { alpha: false });
@@ -926,7 +929,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         nativeTaskForm.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled = taskBoardReadOnly || taskBoardBusy;
         nativeTaskText.disabled = taskBoardReadOnly || taskBoardBusy;
         nativeTaskDue.disabled = taskBoardReadOnly || taskBoardBusy;
-        nativeTaskImport.disabled = taskBoardReadOnly || taskBoardBusy || !legacyTaskBoardValid?.length;
+        nativeTaskImport.disabled = taskBoardReadOnly || taskBoardBusy;
         nativeTaskReset.disabled = !taskBoardReadOnly || !taskBoardRecoveryExported || taskBoardBusy;
         nativeTaskRecoveryExport.hidden = taskBoardRawRecovery === null;
         nativeTaskReset.hidden = taskBoardRawRecovery === null;
@@ -954,18 +957,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
             taskBoardTasks = [];
             setNativeTaskStatus('No native board saved yet. Existing legacy tasks can be imported without deleting their source.');
           }
-          try {
-            legacyTaskBoardRaw = window.localStorage.getItem(LEGACY_TASK_BOARD_KEY);
-            legacyTaskBoardValid = legacyTaskBoardRaw !== null && legacyTaskBoardRaw.length <= MAX_TASK_BOARD_BYTES
-              ? parseNativeTaskItems(JSON.parse(legacyTaskBoardRaw))
-              : null;
-          } catch {
-            legacyTaskBoardValid = null;
-          }
-          if (legacyTaskBoardValid?.length && !taskBoardRecord) {
-            setNativeTaskStatus(legacyTaskBoardValid.length + ' legacy task(s) available. Import keeps the old browser record unchanged.', 'good');
-          } else if (legacyTaskBoardRaw !== null && !legacyTaskBoardValid && !taskBoardRecord) {
-            setNativeTaskStatus('LEGACY TASK DATA IS MALFORMED OR TOO LARGE. It remains untouched; native board is safe to use separately.', 'bad');
+          if (!taskBoardRecord) {
+            setNativeTaskStatus('No native board saved yet. Import a JSON export from the previous Task Board to migrate existing cards.');
           }
         } catch (error) {
           taskBoardReadOnly = true;
@@ -1049,13 +1042,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (!button || !nativeProgramPanel.contains(button)) return false;
         const action = button.dataset.nativeTaskAction;
         if (action === 'import-legacy') {
-          if (taskBoardReadOnly || taskBoardBusy || !legacyTaskBoardValid?.length) return true;
-          const existingIds = new Set(taskBoardTasks.map(task => task.id));
-          const incoming = legacyTaskBoardValid.filter(task => !existingIds.has(task.id));
-          if (!incoming.length) setNativeTaskStatus('All legacy task IDs are already present. The old source remains untouched.', 'good');
-          else if (await saveNativeTaskBoard([...taskBoardTasks, ...incoming], incoming.length + ' legacy task(s) imported. Original localStorage data was not changed.')) {
-            legacyTaskBoardValid = [];
-          }
+          if (taskBoardReadOnly || taskBoardBusy) return true;
+          nativeTaskImportFile.click();
         } else if (action === 'export') {
           downloadNativeTaskJson(JSON.stringify({ format: TASK_BOARD_FORMAT, version: 1, tasks: taskBoardTasks }, null, 2), 'doors98-task-board.json');
           setNativeTaskStatus('TASK BOARD JSON EXPORTED BY THE BROWSER.', 'good');
@@ -1104,6 +1092,32 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (taskBoardReadOnly || taskBoardBusy) return;
         const next = taskBoardTasks.filter(task => task.id !== target.dataset.nativeTaskDelete);
         await saveNativeTaskBoard(next, 'Task removed.');
+      };
+      const onNativeTaskImportFileChange = async () => {
+        const file = nativeTaskImportFile.files?.[0] || null;
+        if (!file) return;
+        if (file.size > MAX_TASK_BOARD_BYTES) {
+          setNativeTaskStatus('IMPORT STOPPED / JSON file exceeds the 512 KiB limit. Existing tasks were not changed.', 'bad');
+          nativeTaskImportFile.value = '';
+          return;
+        }
+        try {
+          const parsed = parseNativeTaskItems(JSON.parse(await file.text()));
+          if (!parsed) throw new Error('The selected JSON does not contain a valid legacy Task Board array.');
+          const existingIds = new Set(taskBoardTasks.map(task => task.id));
+          const incoming = parsed.filter(task => !existingIds.has(task.id));
+          if (!incoming.length) {
+            setNativeTaskStatus('No new task IDs found in this import. Existing tasks were not changed.', 'good');
+          } else {
+            const next = [...taskBoardTasks, ...incoming];
+            if (next.length > MAX_NATIVE_TASKS) throw new Error('Import would exceed the 200-task board limit.');
+            await saveNativeTaskBoard(next, incoming.length + ' task(s) imported from ' + file.name + '. Original JSON file was not changed.');
+          }
+        } catch (error) {
+          setNativeTaskStatus('TASK IMPORT FAILED / ' + String(error).slice(0, 160) + '. Existing tasks were preserved.', 'bad');
+        } finally {
+          nativeTaskImportFile.value = '';
+        }
       };
       const onNativeTaskSearch = () => renderNativeTaskBoard();
 
@@ -1532,8 +1546,6 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       let taskBoardReadOnly = false;
       let taskBoardRawRecovery: string | null = null;
       let taskBoardRecoveryExported = false;
-      let legacyTaskBoardRaw: string | null = null;
-      let legacyTaskBoardValid: NativeTask[] | null = null;
       let stickyNoteDirty = false;
       let stickyNoteRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
       let addressBookRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
@@ -3102,6 +3114,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       nativePaintCanvas.addEventListener('pointercancel', onNativePaintPointerCancel);
       nativeNotesText.addEventListener('input', onNativeNotesInput);
       nativeTaskForm.addEventListener('submit', onNativeTaskSubmit);
+      nativeTaskImportFile.addEventListener('change', () => { void onNativeTaskImportFileChange(); });
       nativeTaskList.addEventListener('change', onNativeTaskListChange);
       nativeTaskList.addEventListener('click', onNativeTaskListClick);
       nativeTaskSearch.addEventListener('input', onNativeTaskSearch);

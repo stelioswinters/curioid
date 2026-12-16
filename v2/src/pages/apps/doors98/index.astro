@@ -494,7 +494,8 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
             </label>
           </div>
           <div class="d98-task-actions">
-            <button type="button" data-native-task-action="import-legacy" disabled>IMPORT LEGACY BOARD</button>
+            <button type="button" data-native-task-action="import-legacy" disabled>IMPORT TASK JSON</button>
+            <input type="file" data-native-task-import-file accept=".json,application/json" hidden />
             <button type="button" data-native-task-action="export">EXPORT JSON</button>
             <button type="button" data-native-task-action="clear-completed">CLEAR COMPLETED</button>
             <button type="button" data-native-task-action="export-recovery" hidden>EXPORT RAW RECOVERY</button>
@@ -504,7 +505,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
             <p class="d98-task-empty">Loading saved tasks…</p>
           </div>
           <p class="d98-task-status" data-native-task-status role="status" aria-live="polite">Loading the local task board…</p>
-          <p class="d98-native-help">Tasks are saved under the Doors98 storage owner in this browser only. Import reads the old Task Board record without deleting or changing it. Exports are created locally by your browser.</p>
+          <p class="d98-native-help">Tasks are saved under the Doors98 storage owner in this browser only. Import the JSON export from the previous Task Board to migrate it; the selected source file is read-only and never changed.</p>
         </section>
         <section class="d98-native-program-view" data-native-program-view="mail" hidden aria-label="Offline Inbox archive">
           <div class="d98-inbox-heading">
