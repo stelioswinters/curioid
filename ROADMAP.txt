@@ -294,3 +294,20 @@ DNS/cache changes and deployment as separate owner-authorization gates.
 2. Espen Pro editor parity: expand browser coverage and close gaps for overlay presets, callout/title/lower-third/blur/spotlight tools, auto-zoom, keyframe removal/clear, clip labels/tracks and export configuration. Compare against the protected legacy implementation; preserve existing project data and exports.
 3. Continue the legacy C: migration and v86 hardware/boot priorities in the order already listed below. Keep original program inventory and storage ownership intact.
 4. Update this roadmap and DEVELOPMENT-HANDOVER.md after each verified implementation batch. Do not merge to main or deploy without explicit authorization.
+
+
+## Verified Doors98 workbench batch - 2026-12-16
+
+- Migrated ten additional programs into native CURIOID 2.1: Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner.
+- Each program now has its own native Doors98 view and controller, while sharing the Doors98 host lifecycle for open, close, pause, resume, save and dispose.
+- Data processing remains local to the browser. The password generator uses `crypto.getRandomValues` with unbiased selection. Text/CSV inputs have explicit size and row bounds. URL inspection accepts HTTP and HTTPS only and never navigates the browser.
+- Added UTF-8 Base64, date/leap-day, HTML entity, text analysis, password character groups, palette generation, WCAG contrast and quoted CSV unit coverage.
+- Added Chromium interactions for all ten tools and source contracts for all ten view IDs, host lifecycle integration and local-only processing.
+- Verified on the active candidate commit `55343317ae40066eb7ee7125f349be4619e9f805`: strict type-check/static build, Doors98 browser acceptance and the full repository push and pull-request workflows passed. Both workflows completed 76 steps with no failures.
+- Catalogue count: 63 of 186 native 2.1 programs, 123 still legacy-only. This is Doors98 program inventory progress, not the overall CURIOID site completion percentage.
+
+### Next migration batch
+- Continue with another grouped tranche of small Doors98 file and data utilities: Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map.
+- Preserve the original program inventory, and do not mark a program native until its 2.1 screen, controller, lifecycle and browser coverage are in place.
+- Continue the wider site migration after this Doors98 tranche, prioritizing the remaining Espen Pro editor parity and the roadmap's legacy C: and v86 work.
+- Candidate branch only. Do not merge to `main` or deploy without explicit authorization.
