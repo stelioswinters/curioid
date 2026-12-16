@@ -1446,6 +1446,7 @@ try {
     buffer: taskExportBytes,
   });
   await page.waitForFunction(() => document.querySelector('[data-native-task-count]')?.textContent === '1 OPEN / 3 TOTAL');
+  await page.locator('[data-native-task-search]').fill('');
   assert.equal(await page.locator('[data-native-task-list] .d98-task-card').count(), 3,
     'The native JSON export must be importable without duplicating the already-present task ID.');
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
