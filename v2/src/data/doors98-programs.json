@@ -757,7 +757,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "flappy-bell",
@@ -767,7 +767,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "sliding-puzzle",
@@ -797,7 +797,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "space-invaders",
@@ -807,7 +807,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "asteroids-mini",
@@ -817,7 +817,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "doodle-hop",
@@ -827,7 +827,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "bubble-pop",
@@ -837,7 +837,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "math-rush",
