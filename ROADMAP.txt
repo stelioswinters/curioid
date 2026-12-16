@@ -8,7 +8,7 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Candidate `806836010ac0f362884b9ead161162a60c0c4e11`: Doors98 has 85/186 native entries and 101 pending. Science Labs screens/controllers, host lifecycle, catalogue and verifier coverage are committed. Exact-head CI has passed the Doors98 inventory assertions and reached the static build, which exposed Astro parsing of literal JSON braces and strict TypeScript optional-index/typed-array issues. Those source errors are corrected in the next commit; this batch remains unaccepted until new exact-head workflows pass.
+Candidate `806836010ac0f362884b9ead161162a60c0c4e11`: Doors98 has 85/186 native entries and 101 pending. Science Labs screens/controllers, host lifecycle, catalogue and verifier coverage are committed. Exact-head CI reached the static build after the inventory and Chromium gates. It exposed Astro parsing of the Format Bench textarea sample (fixed with HTML brace entities) and strict TypeScript issues in molecule counts, typed arrays and colour-palette indices. The next rerun passed the browser gates but found strict typed-array/index/nullability errors in the new batch's probability views, weather lookup and Chart Room render closure. This commit applies local narrowing and safe defaults; batch still unaccepted pending new exact-head workflows.
 
 PURPOSE
 -------

@@ -2038,3 +2038,12 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 - After the native catalogue verifier reached the build gate, exact-head CI identified Astro parsing of literal JSON braces in the Format Bench textarea sample. Replaced the sample's braces with HTML character references so the textarea receives identical JSON text without Astro interpreting it as template expressions.
 - Strict TypeScript identified optional-index values in molecule atom counts and procedural palettes, plus a typed-array backing-buffer generic mismatch in Cellular Desk. Added explicit zero/fallback values, a fixed four-colour palette contract and `Uint8Array<ArrayBufferLike>` for evolving simulation state.
 - Re-run both exact-head push and PR workflows on the correction commit. Science Labs remains pending acceptance until build, focused unit tests, all 12 Chromium journeys and full workflows pass.
+
+## 2026-12-16 exact-head CI correction: remaining strict TypeScript checks
+
+- The next build passed the Astro parsing, molecule atom-count, typed-array backing-buffer and palette issues, then identified remaining strict-indexing and nullable state errors in Probability Desk, Room Weather Simulator and Chart Room.
+- Probability sampling now updates indexed count slots through a guarded local index and uses a zero fallback for render/observed reads. Coin/die/two-dice modes consume only the random draws each experiment needs.
+- Room Weather Simulator now has a safe fallback temperature for an unexpected selected index.
+- Chart Room renders from a local, non-null parsed dataset and only writes that data into nullable cached state after parsing/export validation succeeds.
+- Unused Pendulum toggle lookup removed.
+- Added negative/non-integer molecule input tests and a Chromium acceptance assertion that Afterimage Lab saves the PNG as a new verified Key Ring entry, matching the button label. The Science Labs batch remains unaccepted until fresh exact-head push and PR workflows pass.

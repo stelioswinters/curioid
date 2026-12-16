@@ -71,6 +71,8 @@ assert.equal(glucose.formula, 'C₆H₁₂O₆');
 assert.equal(glucose.atomCount, 24);
 assert.ok(Math.abs(glucose.mass - 180.156) < 1e-9);
 assert.throws(() => calculateDoors98Molecule({ Xx: 1 }), /supported atoms/);
+assert.throws(() => calculateDoors98Molecule({ H: -1 }), /supported atoms/);
+assert.throws(() => calculateDoors98Molecule({ H: 1.5 }), /supported atoms/);
 const blinker = new Uint8Array(25);
 blinker[11] = 1; blinker[12] = 1; blinker[13] = 1;
 const verticalBlinker = stepDoors98Life(blinker, 5, 5, 'conway');

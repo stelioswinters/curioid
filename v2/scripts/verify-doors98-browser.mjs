@@ -2083,6 +2083,9 @@ try {
   await afterimage.locator('[data-afterimage-palette]').selectOption('signal');
   await afterimage.locator('[data-afterimage-generate]').click();
   assert.equal(await afterimage.locator('[data-afterimage-canvas]').evaluate(canvas => canvas.width), 760);
+  await afterimage.locator('[data-afterimage-save]').click();
+  await page.waitForFunction(() => document.querySelector('[data-afterimage-status]')?.textContent?.includes('PLATE SAVED AS A NEW VERIFIED KEY') === true,
+    null, { timeout: 10000 });
 
   const dataForge = await enterDoorsGame('FORMAT BENCH', 'data-forge', 'data-forge');
   await dataForge.locator('[data-data-format]').click();

@@ -74,14 +74,15 @@ export function calculateDoors98Spectrum(wavelengthNm: number): Doors98SpectrumR
 
 const ATOMIC_MASS: Readonly<Record<string, number>> = Object.freeze({ H: 1.008, C: 12.011, N: 14.007, O: 15.999, S: 32.06, Cl: 35.45 });
 export function calculateDoors98Molecule(composition: Readonly<Record<string, number>>) {
-  const elements = Object.keys(composition).filter(key => (composition[key] ?? 0) > 0).sort((a, b) =>
-    a === 'C' ? -1 : b === 'C' ? 1 : a === 'H' ? -1 : b === 'H' ? 1 : a.localeCompare(b));
-  if (elements.some(key => {
+  const keys = Object.keys(composition);
+  if (keys.some(key => {
     const count = composition[key] ?? 0;
     return !(key in ATOMIC_MASS) || !Number.isSafeInteger(count) || count < 0 || count > 10000;
   })) {
     throw new RangeError('Use supported atoms and whole-number atom counts from 0 to 10,000.');
   }
+  const elements = keys.filter(key => (composition[key] ?? 0) > 0).sort((a, b) =>
+    a === 'C' ? -1 : b === 'C' ? 1 : a === 'H' ? -1 : b === 'H' ? 1 : a.localeCompare(b));
   const atomCount = elements.reduce((sum, key) => sum + (composition[key] ?? 0), 0);
   const mass = elements.reduce((sum, key) => sum + (ATOMIC_MASS[key] ?? 0) * (composition[key] ?? 0), 0);
   const subscript = (value: number) => String(value).replace(/\d/g, digit => '₀₁₂₃₄₅₆₇₈₉'[Number(digit)] ?? digit);
@@ -126,13 +127,17 @@ export function simulateDoors98Probability(mode: Doors98ProbabilityMode, trials:
     return Math.min(0.999999999, value);
   };
   for (let i = 0; i < trials; i += 1) {
-    const first = 1 + Math.floor(sample() * 6);
-    const result = mode === 'coin' ? (sample() < 0.5 ? 1 : 0) : mode === 'die' ? first : first + 1 + Math.floor(sample() * 6);
-    counts[mode === 'coin' ? result : mode === 'die' ? result - 1 : result - 2] += 1;
+    const result = mode === 'coin'
+      ? (sample() < 0.5 ? 1 : 0)
+      : mode === 'die'
+        ? 1 + Math.floor(sample() * 6)
+        : 2 + Math.floor(sample() * 6) + Math.floor(sample() * 6);
+    const countIndex = mode === 'coin' ? result : mode === 'die' ? result - 1 : result - 2;
+    counts[countIndex] = (counts[countIndex] ?? 0) + 1;
   }
   const expected = mode === 'coin' ? 0.5 : mode === 'die' ? 1 / 6 : 1 / 6;
   const observedIndex = mode === 'coin' ? 1 : mode === 'die' ? 5 : 5;
-  return { labels, counts, trials, observed: counts[observedIndex] / trials, expected };
+  return { labels, counts, trials, observed: (counts[observedIndex] ?? 0) / trials, expected };
 }
 
 export function doors98WaveValue(kind: 'sine' | 'square' | 'triangle' | 'saw', radians: number): number {
@@ -273,7 +278,6 @@ export function createDoors98ScienceLabsBatch(root: HTMLElement, options: Doors9
     const gravity = query<HTMLInputElement>(view, '[data-pendulum-g]');
     const start = query<HTMLInputElement>(view, '[data-pendulum-start]');
     const damping = query<HTMLInputElement>(view, '[data-pendulum-damping]');
-    const toggle = query<HTMLButtonElement>(view, '[data-pendulum-toggle]');
     let angle = Number(start.value) * Math.PI / 180, velocity = 0, running = true, elapsed = 0, trail: Array<{ x: number; y: number }> = [];
     const update = () => {
       const reading = calculateDoors98Pendulum(Number(length.value) / 100, Number(gravity.value), Number(start.value));
@@ -453,7 +457,8 @@ export function createDoors98ScienceLabsBatch(root: HTMLElement, options: Doors9
       const rows = result.labels.map((label, index) => {
         const row = document.createElement('div'), name = document.createElement('span'), track = document.createElement('i'), fill = document.createElement('b'), value = document.createElement('strong');
         row.className = 'd98-prob-row'; name.textContent = label;
-        fill.style.width = (result.counts[index] / result.trials * 100).toFixed(2) + '%'; track.append(fill); value.textContent = (result.counts[index] / result.trials * 100).toFixed(1) + '%';
+        const percentage = ((result.counts[index] ?? 0) / result.trials) * 100;
+        fill.style.width = percentage.toFixed(2) + '%'; track.append(fill); value.textContent = percentage.toFixed(1) + '%';
         row.append(name, track, value); return row;
       });
       query<HTMLElement>(view, '[data-prob-bars]').replaceChildren(...rows);
@@ -502,7 +507,7 @@ export function createDoors98ScienceLabsBatch(root: HTMLElement, options: Doors9
     let phase = 0;
     const update = () => {
       const h = Number(hour.value), index = room.selectedIndex, bases = [17.4, 19.2, 16.8, 14.1, 21.3];
-      const temperature = bases[index] + Math.sin(h / 24 * Math.PI * 2) * 3.7;
+      const temperature = (bases[index] ?? bases[0] ?? 17.4) + Math.sin(h / 24 * Math.PI * 2) * 3.7;
       const pressure = 1008 + Math.sin(h / 8 + index) * 5.8;
       const humidity = Math.min(88, Math.max(22, 55 + Math.cos(h / 5 + index) * 17));
       const wind = Math.min(8.6, Math.max(0.4, 1.2 + Math.abs(Math.sin(h / 3 + index)) * 4.8));
@@ -639,21 +644,25 @@ export function createDoors98ScienceLabsBatch(root: HTMLElement, options: Doors9
     const kind = query<HTMLSelectElement>(view, '[data-chart-kind]'), title = query<HTMLInputElement>(view, '[data-chart-title]');
     let data: Doors98ChartData | null = null, svg = '';
     const draw = () => {
-      data = parseDoors98Chart(source.value); svg = createDoors98ChartSvg(data, title.value, kind.value as 'bar' | 'line');
+      const chartData = parseDoors98Chart(source.value);
+      const chartSvg = createDoors98ChartSvg(chartData, title.value, kind.value as 'bar' | 'line');
+      data = chartData;
+      svg = chartSvg;
+      const values = chartData.values, labels = chartData.labels;
       const width = canvas.width, height = canvas.height, left = 64, top = 84, plotWidth = 800, plotHeight = 320;
-      const min = Math.min(0, ...data.values), max = Math.max(0, ...data.values), span = Math.max(1, max - min), y = (value: number) => top + plotHeight - (value - min) / span * plotHeight, baseline = y(0);
+      const min = Math.min(0, ...values), max = Math.max(0, ...values), span = Math.max(1, max - min), y = (value: number) => top + plotHeight - (value - min) / span * plotHeight, baseline = y(0);
       ctx.clearRect(0, 0, width, height); ctx.fillStyle = '#f3f1e6'; ctx.fillRect(0, 0, width, height);
       ctx.fillStyle = '#3a5145'; ctx.font = 'bold 24px Arial'; ctx.fillText(title.value.slice(0, 64), 44, 42);
       ctx.strokeStyle = '#bdc7b7'; for (let i = 0; i < 5; i += 1) { const gy = top + i * plotHeight / 4; ctx.beginPath(); ctx.moveTo(left, gy); ctx.lineTo(left + plotWidth, gy); ctx.stroke(); }
       ctx.fillStyle = '#637d6b'; ctx.strokeStyle = '#637d6b';
       if (kind.value === 'bar') {
-        const step = plotWidth / data.values.length, barWidth = Math.max(2, step * 0.62);
-        data.values.forEach((value, index) => { const x = left + index * step + (step - barWidth) / 2, barY = y(value); ctx.fillRect(x, Math.min(barY, baseline), barWidth, Math.max(1, Math.abs(baseline - barY))); });
+        const step = plotWidth / values.length, barWidth = Math.max(2, step * 0.62);
+        values.forEach((value, index) => { const x = left + index * step + (step - barWidth) / 2, barY = y(value); ctx.fillRect(x, Math.min(barY, baseline), barWidth, Math.max(1, Math.abs(baseline - barY))); });
       } else {
-        ctx.beginPath(); data.values.forEach((value, index) => { const x = left + index * plotWidth / Math.max(1, data.values.length - 1); if (!index) ctx.moveTo(x, y(value)); else ctx.lineTo(x, y(value)); }); ctx.lineWidth = 4; ctx.stroke();
+        ctx.beginPath(); values.forEach((value, index) => { const x = left + index * plotWidth / Math.max(1, values.length - 1); if (!index) ctx.moveTo(x, y(value)); else ctx.lineTo(x, y(value)); }); ctx.lineWidth = 4; ctx.stroke();
       }
-      ctx.fillStyle = '#526457'; ctx.font = '12px Arial'; data.labels.forEach((label, index) => { const x = kind.value === 'bar' ? left + (index + 0.5) * plotWidth / data.values.length : left + index * plotWidth / Math.max(1, data.values.length - 1); ctx.save(); ctx.translate(x, top + plotHeight + 24); ctx.rotate(-Math.PI / 4); ctx.fillText(label.slice(0, 20), 0, 0); ctx.restore(); });
-      text(view, '[data-chart-status]', 'CHART READY / ' + data.values.length + ' DATA POINTS');
+      ctx.fillStyle = '#526457'; ctx.font = '12px Arial'; labels.forEach((label, index) => { const x = kind.value === 'bar' ? left + (index + 0.5) * plotWidth / values.length : left + index * plotWidth / Math.max(1, values.length - 1); ctx.save(); ctx.translate(x, top + plotHeight + 24); ctx.rotate(-Math.PI / 4); ctx.fillText(label.slice(0, 20), 0, 0); ctx.restore(); });
+      text(view, '[data-chart-status]', 'CHART READY / ' + values.length + ' DATA POINTS');
     };
     listen(view, '[data-chart-draw]', 'click', () => { try { draw(); } catch (error) { data = null; svg = ''; text(view, '[data-chart-status]', 'CHART ERROR / ' + String(error).slice(0, 180)); } });
     listen(view, '[data-chart-svg]', 'click', () => { try { if (!svg) draw(); download(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'chart-room.svg'); } catch (error) { text(view, '[data-chart-status]', 'SVG EXPORT STOPPED / ' + String(error).slice(0, 160)); } });
