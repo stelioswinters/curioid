@@ -2032,3 +2032,9 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 
 - The first corrected run passed the 85-ID native allowlist but found a later independent assertion at line 837 still expecting 73 native programs. The assertion has now been updated to 85 in the candidate verifier.
 - Exact-head push/PR checks must be rerun after this update. The earlier failed workflows are historical evidence only and do not certify the current SHA.
+
+## 2026-12-16 exact-head CI correction: Science Labs compile errors
+
+- After the native catalogue verifier reached the build gate, exact-head CI identified Astro parsing of literal JSON braces in the Format Bench textarea sample. Replaced the sample's braces with HTML character references so the textarea receives identical JSON text without Astro interpreting it as template expressions.
+- Strict TypeScript identified optional-index values in molecule atom counts and procedural palettes, plus a typed-array backing-buffer generic mismatch in Cellular Desk. Added explicit zero/fallback values, a fixed four-colour palette contract and `Uint8Array<ArrayBufferLike>` for evolving simulation state.
+- Re-run both exact-head push and PR workflows on the correction commit. Science Labs remains pending acceptance until build, focused unit tests, all 12 Chromium journeys and full workflows pass.

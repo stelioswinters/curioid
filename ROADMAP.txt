@@ -8,7 +8,7 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Candidate `35404018c307ff74bd483a7bf8fe831390382f95`: Doors98 has 85/186 native entries and 101 pending. The 12-program Science Labs implementation, screens, host lifecycle, catalogue and focused tests are committed. Exact-head workflows have exposed two stale `verify-doors98.mjs` expectations (native ID allowlist and later hard-coded count); both are being corrected. The batch remains unaccepted until the next exact-head workflows pass.
+Candidate `806836010ac0f362884b9ead161162a60c0c4e11`: Doors98 has 85/186 native entries and 101 pending. Science Labs screens/controllers, host lifecycle, catalogue and verifier coverage are committed. Exact-head CI has passed the Doors98 inventory assertions and reached the static build, which exposed Astro parsing of literal JSON braces and strict TypeScript optional-index/typed-array issues. Those source errors are corrected in the next commit; this batch remains unaccepted until new exact-head workflows pass.
 
 PURPOSE
 -------

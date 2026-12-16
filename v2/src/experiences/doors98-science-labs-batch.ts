@@ -76,14 +76,20 @@ const ATOMIC_MASS: Readonly<Record<string, number>> = Object.freeze({ H: 1.008, 
 export function calculateDoors98Molecule(composition: Readonly<Record<string, number>>) {
   const elements = Object.keys(composition).filter(key => (composition[key] ?? 0) > 0).sort((a, b) =>
     a === 'C' ? -1 : b === 'C' ? 1 : a === 'H' ? -1 : b === 'H' ? 1 : a.localeCompare(b));
-  if (elements.some(key => !(key in ATOMIC_MASS) || !Number.isSafeInteger(composition[key]) || (composition[key] ?? 0) < 0 || (composition[key] ?? 0) > 10000)) {
+  if (elements.some(key => {
+    const count = composition[key] ?? 0;
+    return !(key in ATOMIC_MASS) || !Number.isSafeInteger(count) || count < 0 || count > 10000;
+  })) {
     throw new RangeError('Use supported atoms and whole-number atom counts from 0 to 10,000.');
   }
-  const atomCount = elements.reduce((sum, key) => sum + composition[key], 0);
-  const mass = elements.reduce((sum, key) => sum + ATOMIC_MASS[key] * composition[key], 0);
+  const atomCount = elements.reduce((sum, key) => sum + (composition[key] ?? 0), 0);
+  const mass = elements.reduce((sum, key) => sum + (ATOMIC_MASS[key] ?? 0) * (composition[key] ?? 0), 0);
   const subscript = (value: number) => String(value).replace(/\d/g, digit => '₀₁₂₃₄₅₆₇₈₉'[Number(digit)] ?? digit);
-  const formula = elements.map(key => key + (composition[key] > 1 ? subscript(composition[key]) : '')).join('') || '—';
-  return { formula, atomCount, elementCount: elements.length, mass, elements: elements.map(key => ({ key, count: composition[key] })) };
+  const formula = elements.map(key => {
+    const count = composition[key] ?? 0;
+    return key + (count > 1 ? subscript(count) : '');
+  }).join('') || '—';
+  return { formula, atomCount, elementCount: elements.length, mass, elements: elements.map(key => ({ key, count: composition[key] ?? 0 })) };
 }
 
 export type Doors98LifeRule = 'conway' | 'highlife' | 'daynight' | 'seeds';
@@ -406,7 +412,8 @@ export function createDoors98ScienceLabsBatch(root: HTMLElement, options: Doors9
   };
   const initCells = (view: HTMLElement) => {
     const columns = 20, rows = 12, grid = query<HTMLElement>(view, '[data-life-grid]'), rule = query<HTMLSelectElement>(view, '[data-life-rule]');
-    let cells = new Uint8Array(columns * rows), generation = 0, running = false;
+    let cells: Uint8Array<ArrayBufferLike> = new Uint8Array(columns * rows);
+    let generation = 0, running = false;
     const render = () => {
       text(view, '[data-life-generation]', String(generation));
       text(view, '[data-life-population]', String(cells.reduce((sum, item) => sum + item, 0)));
@@ -519,17 +526,20 @@ export function createDoors98ScienceLabsBatch(root: HTMLElement, options: Doors9
     const canvas = query<HTMLCanvasElement>(view, '[data-afterimage-canvas]'), ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Afterimage Lab canvas is unavailable.');
     const structure = query<HTMLSelectElement>(view, '[data-afterimage-structure]'), density = query<HTMLInputElement>(view, '[data-afterimage-density]'), drift = query<HTMLInputElement>(view, '[data-afterimage-drift]'), palette = query<HTMLSelectElement>(view, '[data-afterimage-palette]');
-    const colours: Record<string, string[]> = { mineral: ['#243c43','#a9c7b6','#d9ca9e','#7a8b78'], bruise: ['#241d38','#6f597e','#c1a2bc','#e4c9be'], signal: ['#111d2a','#ec6d5e','#dbd88d','#78d5c7'], oxide: ['#332d27','#9a5c43','#d3a76b','#697d72'], lunar: ['#272d37','#c2c9ce','#8c9cb1','#d6c3a0'] };
+    const colours: Record<string, readonly [string, string, string, string]> = { mineral: ['#243c43','#a9c7b6','#d9ca9e','#7a8b78'], bruise: ['#241d38','#6f597e','#c1a2bc','#e4c9be'], signal: ['#111d2a','#ec6d5e','#dbd88d','#78d5c7'], oxide: ['#332d27','#9a5c43','#d3a76b','#697d72'], lunar: ['#272d37','#c2c9ce','#8c9cb1','#d6c3a0'] };
     let seed = 0x19a8, phase = 0;
     const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const render = () => {
-      seed = 0x19a8; const c = colours[palette.value] ?? colours.mineral, count = Number(density.value), warp = Number(drift.value) / 100;
-      ctx.fillStyle = c[0]; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      seed = 0x19a8; const c = colours[palette.value] ?? ['#243c43', '#a9c7b6', '#d9ca9e', '#7a8b78'];
+      const background = c[0] ?? '#243c43';
+      const lineColour = c[2] ?? '#d9ca9e';
+      const count = Number(density.value), warp = Number(drift.value) / 100;
+      ctx.fillStyle = background; ctx.fillRect(0, 0, canvas.width, canvas.height);
       const cx = canvas.width / 2, cy = canvas.height / 2, mode = structure.value;
       for (let i = 0; i < count; i += 1) {
         const angle = random() * Math.PI * 2, radius = random() * Math.min(canvas.width, canvas.height) * 0.46;
         const offset = (random() - 0.5) * warp * 90, x = cx + Math.cos(angle) * radius + offset, y = cy + Math.sin(angle) * radius + offset;
-        const colour = c[1 + Math.floor(random() * 3)];
+        const colour = c[1 + Math.floor(random() * 3)] ?? c[1] ?? '#a9c7b6';
         ctx.save(); ctx.translate(x, y); ctx.rotate(angle + phase); ctx.strokeStyle = colour; ctx.fillStyle = colour; ctx.globalAlpha = 0.18 + random() * 0.55; ctx.lineWidth = 1 + random() * 4;
         if (mode === 'rings') { ctx.beginPath(); ctx.ellipse(0, 0, 8 + random() * 48, 5 + random() * 24, random() * 2, 0, Math.PI * 2); ctx.stroke(); }
         else if (mode === 'petals') { ctx.beginPath(); ctx.ellipse(0, 0, 4 + random() * 8, 12 + random() * 30, 0, 0, Math.PI * 2); ctx.fill(); }
@@ -537,7 +547,7 @@ export function createDoors98ScienceLabsBatch(root: HTMLElement, options: Doors9
         else { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(6 + random() * 36, -8 - random() * 40); ctx.lineTo(-8 - random() * 28, 6 + random() * 26); ctx.closePath(); ctx.fill(); }
         ctx.restore();
       }
-      ctx.globalAlpha = 1; ctx.strokeStyle = c[2] + '66'; ctx.lineWidth = 1;
+      ctx.globalAlpha = 1; ctx.strokeStyle = lineColour + '66'; ctx.lineWidth = 1;
       for (let i = 0; i < 5; i += 1) { ctx.beginPath(); ctx.arc(cx, cy, 36 + i * 42 + phase * 3, 0, Math.PI * 2); ctx.stroke(); }
     };
     const generate = () => { seed = (Date.now() >>> 0) ^ Math.floor(Math.random() * 0xffffffff); phase = random() * 6; render(); };
