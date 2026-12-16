@@ -14,6 +14,7 @@ import { DOORS98_LIGHTS_OUT_SIZE, toggleDoors98LightsOutCell, countDoors98Lights
 import { DOORS98_ARCADE_BATCH_IDS, generateDoors98RoomCode, scoreDoors98RoomCode, scoreDoors98WordGuess, createDoors98ConnectFourBoard, dropDoors98ConnectFourDisc, getDoors98ConnectFourWinner, chooseDoors98ConnectFourColumn, createDoors98MathQuestion } from '../src/experiences/doors98-arcade-batch.ts';
 import { DOORS98_MEMORY_MATCH_RECORD_ID, DOORS98_WINDOW_PAIRS_RECORD_ID } from '../src/experiences/doors98-memory-match.ts';
 import { DOORS98_ARCADE_CLASSICS_BATCH_IDS, getDoors98MineNeighbors, generateDoors98MineBoard, revealDoors98MineArea, createDoors98SlidingPuzzle, getDoors98SlidingNeighbors, moveDoors98SlidingPuzzle, isDoors98SlidingPuzzleSolved, generateDoors98Maze, hasDoors98MazePath, createDoors98PyramidDeck, getDoors98PyramidFreeIndices, canDoors98PyramidPair } from '../src/experiences/doors98-arcade-classics-batch.ts';
+import { DOORS98_ARCADE_NEXT_BATCH_IDS, collidesDoors98Tetris, rotateDoors98TetrisShape, findDoors98MatchThreeRuns, swapDoors98MatchThreeTiles, getDoors98BubbleGroup, compactDoors98BubbleColumns, wrapDoors98ArcadePosition, getDoors98InvaderHitIndex, getDoors98DoodleLandingIndex, advanceDoors98FlappyBird } from '../src/experiences/doors98-arcade-next-batch.ts';
 import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
 import { FIELD_NOTES_MANIFEST } from '../src/experiences/field-notes.ts';
 import doors98ProgramsData from '../src/data/doors98-programs.json' with { type: 'json' };
@@ -35,10 +36,62 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 46);
-assert.equal(pendingDoors98ProgramCount, 140);
+assert.equal(nativeDoors98ProgramCount, 53);
+assert.equal(pendingDoors98ProgramCount, 133);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
+
+assert.deepEqual(DOORS98_ARCADE_NEXT_BATCH_IDS, [
+  'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop',
+]);
+for (const id of DOORS98_ARCADE_NEXT_BATCH_IDS) {
+  const program = doors98ProgramsData.programs.find(item => item.id === id);
+  assert.ok(program, 'The next Doors98 arcade program ' + id + ' must remain in the original inventory.');
+  assert.equal(program.migrationStatus, 'native-2.1', id + ' must be registered as a native 2.1 program.');
+}
+
+const emptyTetris = Array.from({ length: 18 }, () => Array(10).fill(0));
+assert.equal(collidesDoors98Tetris(emptyTetris, [[0, 0], [9, 17]]), false);
+assert.equal(collidesDoors98Tetris(emptyTetris, [[-1, 0]]), true);
+assert.equal(collidesDoors98Tetris(emptyTetris, [[10, 0]]), true);
+assert.equal(collidesDoors98Tetris(emptyTetris, [[0, 18]]), true);
+emptyTetris[0][0] = 1;
+assert.equal(collidesDoors98Tetris(emptyTetris, [[0, 0]]), true);
+assert.deepEqual(rotateDoors98TetrisShape([[0, 0], [1, 0], [1, 1]]), [[3, 0], [3, 1], [2, 1]]);
+
+const matchBoard = Array.from({ length: 49 }, (_, index) => (index % 7 + Math.floor(index / 7) * 2) % 5);
+matchBoard.splice(0, 7, 0, 1, 0, 0, 2, 3, 4);
+assert.deepEqual(findDoors98MatchThreeRuns(matchBoard).filter(index => index < 7), []);
+const validMatchSwap = swapDoors98MatchThreeTiles(matchBoard, 0, 1);
+assert.ok(validMatchSwap);
+assert.deepEqual(findDoors98MatchThreeRuns(validMatchSwap).filter(index => index < 7), [1, 2, 3]);
+assert.equal(swapDoors98MatchThreeTiles(matchBoard, 6, 7), null, 'A row-ending tile cannot wrap to the next row.');
+assert.equal(swapDoors98MatchThreeTiles(matchBoard, 0, 2), null, 'Non-neighbouring tiles cannot be swapped.');
+
+const bubbleBoard = Array(81).fill(-1);
+bubbleBoard[0] = 2;
+bubbleBoard[1] = 2;
+bubbleBoard[9] = 2;
+bubbleBoard[10] = 3;
+assert.deepEqual(getDoors98BubbleGroup(bubbleBoard, 0), [0, 1, 9]);
+assert.deepEqual(getDoors98BubbleGroup(bubbleBoard, 10), [10]);
+assert.deepEqual(getDoors98BubbleGroup(bubbleBoard, 80), []);
+const collapsed = compactDoors98BubbleColumns([0, -1, 1, 2, 1, -1, -1, 2, -1], 3, 4, () => 0);
+assert.deepEqual([collapsed[3], collapsed[6]], [0, 2], 'Bubbles retain their vertical order while falling to the bottom.');
+assert.equal(wrapDoors98ArcadePosition(-3, 10), 7);
+assert.equal(wrapDoors98ArcadePosition(23, 10), 3);
+assert.equal(wrapDoors98ArcadePosition(Number.NaN, 10), 0);
+assert.equal(getDoors98InvaderHitIndex([
+  { x: 10, y: 20, width: 18, height: 12, alive: true },
+  { x: 40, y: 20, width: 18, height: 12, alive: false },
+], 18, 26), 0);
+assert.equal(getDoors98InvaderHitIndex([{ x: 10, y: 20, width: 18, height: 12, alive: false }], 18, 26), -1);
+assert.equal(getDoors98DoodleLandingIndex(10, 20, 15, [{ x: 5, y: 30, width: 20 }]), 0);
+assert.equal(getDoors98DoodleLandingIndex(31, 40, 15, [{ x: 5, y: 30, width: 20 }]), -1);
+const flappyStep = advanceDoors98FlappyBird({ y: 100, velocity: -100 }, 0.05);
+assert.ok(flappyStep.y < 100 && flappyStep.velocity > -100, 'Flappy Bell applies flap velocity and gravity over a bounded time step.');
+assert.deepEqual(advanceDoors98FlappyBird({ y: 100, velocity: 0 }, -1), { y: 100, velocity: 0 });
+
 
 assert.equal(SANDBOX_MANIFEST.id, 'sandbox-os');
 assert.equal(SANDBOX_MANIFEST.parentId, DOORS98_MANIFEST.id);
