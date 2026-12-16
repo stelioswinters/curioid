@@ -1739,7 +1739,7 @@ try {
   const matchThree = await enterDoorsGame('MATCH THREE', 'match-three', 'match-three');
   assert.equal(await matchThree.locator('[data-match-gem]').count(), 49);
   await matchThree.locator('[data-match-gem]').first().click();
-  assert.match(await matchThree.locator('[data-match-gem].selected').count(), /1|0/);
+  assert.equal(await matchThree.locator('[data-match-gem].selected').count(), 1);
   await matchThree.locator('[data-match-new]').click();
   assert.equal(await matchThree.locator('[data-match-gem]').count(), 49);
 
