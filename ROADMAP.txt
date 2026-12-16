@@ -8,7 +8,7 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Pre-update candidate snapshot `01c0def082bb75cb21a7b5dac4695db8fa4fd0a8`: 73/186 native, 113 pending. The Science Labs batch adds 12 real local tools with dedicated native screens/controllers, source-derived behavior, unit contracts and Chromium journeys. Candidate catalogue: 85/186 native, 101 pending. Exact-head CI first stopped at the static Doors98 inventory assertion because its separate native-ID allowlist still had the previous 73 entries; that allowlist is now corrected to include all 12 new Science Labs IDs. The batch is not accepted until the next exact-head workflows pass.
+Candidate `35404018c307ff74bd483a7bf8fe831390382f95`: Doors98 has 85/186 native entries and 101 pending. The 12-program Science Labs implementation, screens, host lifecycle, catalogue and focused tests are committed. Exact-head workflows have exposed two stale `verify-doors98.mjs` expectations (native ID allowlist and later hard-coded count); both are being corrected. The batch remains unaccepted until the next exact-head workflows pass.
 
 PURPOSE
 -------
@@ -19,8 +19,8 @@ Work only on the 2.1 branch and its GitHub files. Do not use visitor counts,
 analytics or traffic estimates: this is a new site and no visitor dataset is
 available or needed for completion.
 
-CURRENT VERIFIED BASELINE
--------------------------
+HISTORICAL VERIFIED BASELINE (prior checkpoint)
+-----------------------------------------------
 - Working source branch: `rebuild/curioid-2.0-foundation`.
 - Active pull request: https://github.com/stelioswinters/curioid/pull/56
   (open and unmerged; recovery baseline reconciliation remains required).
@@ -310,7 +310,8 @@ DNS/cache changes and deployment as separate owner-authorization gates.
 - Catalogue count: 63 of 186 native 2.1 programs, 123 still legacy-only. This is Doors98 program inventory progress, not the overall CURIOID site completion percentage.
 
 ### Current continuation priorities
-- The ten file/data utilities named above are already implemented in the candidate at 73/186 native Doors98 programs. Do not repeat this tranche.
-- Pass exact-head workflows for the expanded Espen Pro acceptance (overlay variants, Auto-Zoom, keyframe deletion and clear-all, clip labels and track selection, framing presets, stage resolutions, and actual FPS/bitrate passed into browser export APIs). The Doors98 Image Metadata browser check also now uses the previously verified 1×1 PNG asset and reports its real decode status on failure. Preserve existing editor behavior and project data.
-- After focused and exact-head verification, continue the roadmap's source-preserving legacy C: selective migration and native v86 Virtual PC parity.
+- The ten file/data utilities and the 12 Science Labs tools are present in the candidate; catalogue status is 85/186 native, 101 pending. Do not repeat completed batches.
+- First pass the exact-head Doors98 unit, Chromium and full push/PR workflows. The stale native-ID allowlist and redundant 73-count assertion are corrected; the image metadata test now generates a CRC-valid PNG.
+- Then complete Espen Pro's expanded browser acceptance (overlay variants, Auto-Zoom, keyframe deletion and clear-all, clip labels and track selection, framing presets, stage resolutions, and actual FPS/bitrate passed into browser export APIs).
+- Continue with the 17-program SYSTEM group, then source-preserving legacy C: selective migration and native v86 Virtual PC parity.
 - Candidate branch only. Do not merge to `main` or deploy without explicit authorization.

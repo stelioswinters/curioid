@@ -2027,3 +2027,8 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 - Updated `v2/scripts/verify-doors98.mjs` to include all 12 Science Labs IDs in that allowlist. The exact-head workflows must now be rerun and pass the native inventory, numerical tests, full Chromium journey and TypeScript/static build.
 - The prior image metadata fixture was replaced in the same migration batch with a generated standards-valid one-pixel PNG; browser acceptance must confirm the original timeout is resolved.
 - Continue to the 17-program SYSTEM group only after this corrected Science Labs head passes its focused and full exact-head checks.
+
+## 2026-12-16 CI follow-up: second stale Doors98 catalogue count
+
+- The first corrected run passed the 85-ID native allowlist but found a later independent assertion at line 837 still expecting 73 native programs. The assertion has now been updated to 85 in the candidate verifier.
+- Exact-head push/PR checks must be rerun after this update. The earlier failed workflows are historical evidence only and do not certify the current SHA.
