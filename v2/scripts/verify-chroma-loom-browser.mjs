@@ -17,10 +17,18 @@ try {
   });
   const response = await page.goto(base + 'apps/chroma-loom/', { waitUntil: 'domcontentloaded' });
   assert.equal(response?.status(), 200, 'Chroma Loom 2.1 route failed.');
-  await page.waitForFunction(() =>
-    document.querySelector('#chroma-loom-frame')?.contentDocument?.readyState === 'complete'
-  );
-  let frame = page.frames().find(item => item.url().endsWith('/apps/chroma-loom/chroma-loom.html?curioid-embed=1'));
+  const expectedFrameSuffix = '/apps/chroma-loom/chroma-loom.html?curioid-embed=1';
+  await page.waitForFunction((suffix) => {
+    const iframe = document.querySelector('#chroma-loom-frame');
+    if (!(iframe instanceof HTMLIFrameElement)) return false;
+    try {
+      return iframe.contentWindow?.location.href.endsWith(suffix) === true &&
+        iframe.contentDocument?.readyState === 'complete';
+    } catch {
+      return false;
+    }
+  }, expectedFrameSuffix);
+  const frame = page.frames().find(item => item.url().endsWith(expectedFrameSuffix));
   assert.ok(frame, 'Chroma Loom did not load from its co-located same-origin route.');
   await frame.waitForFunction(() => Boolean(document.querySelector('#canvas') && document.querySelector('#uiSwatches button')));
   assert.equal(await frame.locator('#curioid-frame-warning').count(), 0, 'Chroma Loom rejected the approved CURIOID parent frame.');
