@@ -1767,7 +1767,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "colour-palette",
@@ -1777,7 +1777,7 @@
       "groupTitle": "CREATIVE TOOLS",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "pixel-studio",
@@ -1927,7 +1927,7 @@
       "groupTitle": "CREATIVE TOOLS",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "typing-practice",
@@ -1977,7 +1977,7 @@
       "groupTitle": "RESEARCH",
       "room": "reception",
       "roomTitle": "RECEPTION",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "base64-lab",
@@ -1987,7 +1987,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "image-compressor",
@@ -2007,7 +2007,7 @@
       "groupTitle": "PRODUCTIVITY",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "decision-desk",
@@ -2057,7 +2057,7 @@
       "groupTitle": "CREATIVE TOOLS",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "date-calculator",
@@ -2067,7 +2067,7 @@
       "groupTitle": "PRODUCTIVITY",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "csv-cleaner",
@@ -2077,7 +2077,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "html-entity-tool",
@@ -2087,7 +2087,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "image-metadata",
