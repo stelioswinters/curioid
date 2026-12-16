@@ -533,6 +533,27 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           <p class="d98-snake-status" data-snake-status role="status" aria-live="polite">Loading saved best score…</p>
           <p class="d98-native-help">Best score is saved in the Doors98 browser profile with revision checks. No account, upload, or legacy browser storage is used.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="tile-2048" hidden aria-label="Number Merge">
+          <div class="d98-merge-heading">
+            <div><strong>NUMBER MERGE / TILE RUN</strong><small>SLIDE MATCHING NUMBERS TO REACH 2048.</small></div>
+            <div class="d98-merge-scores"><span>SCORE <b data-merge-score>0</b></span><span>BEST <b data-merge-best>0</b></span><span>NEXT TARGET <b data-merge-target>2048</b></span></div>
+          </div>
+          <div class="d98-merge-layout">
+            <div class="d98-merge-grid" data-merge-grid role="grid" aria-label="Four by four Number Merge board"></div>
+            <div class="d98-merge-controls">
+              <div class="d98-merge-pad" aria-label="Move tiles">
+                <button type="button" data-merge-dir="up" aria-label="Move up">↑</button>
+                <button type="button" data-merge-dir="left" aria-label="Move left">←</button>
+                <button type="button" data-merge-dir="down" aria-label="Move down">↓</button>
+                <button type="button" data-merge-dir="right" aria-label="Move right">→</button>
+              </div>
+              <button type="button" data-merge-new>NEW GAME</button>
+              <p class="d98-native-help">Use arrow keys or the direction pad. Each tile merges only once per move. An unchanged move never spawns a tile.</p>
+            </div>
+          </div>
+          <p class="d98-merge-status" data-merge-status role="status" aria-live="polite">Loading saved best score…</p>
+          <p class="d98-native-help">Best score is saved in this Doors98 browser profile with revision checks. No external account or service is used.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="mail" hidden aria-label="Offline Inbox archive">
           <div class="d98-inbox-heading">
             <div><strong>INBOX / SIX ARCHIVED MESSAGES</strong><small data-native-mail-status>LOCAL LEGACY CONTENT / NO MAIL ACCOUNT CONNECTED</small></div>
@@ -1080,6 +1101,18 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-task-card.done{opacity:.72}.d98-task-card label{display:flex;gap:9px;align-items:flex-start;min-width:0;cursor:pointer}.d98-task-card label span{overflow-wrap:anywhere;line-height:1.45}.d98-task-card.done label span{text-decoration:line-through;color:#a7b9aa}
     .d98-task-card input{accent-color:#d8ff77;margin-top:2px;flex:0 0 auto}.d98-task-meta{grid-column:1/-1;color:#a7b9aa;font:9px ui-monospace,monospace;overflow-wrap:anywhere}
     .d98-task-empty{margin:8px;color:#a7b9aa;font-size:11px;line-height:1.5}.d98-task-status{margin:10px 0 0;color:#d8ff77;font-size:11px;line-height:1.5}
+    .d98-merge-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;color:#d8ff77;font:900 10px ui-monospace,monospace;letter-spacing:.1em}
+    .d98-merge-heading>div:first-child{display:grid;gap:5px}.d98-merge-heading small{color:#9eaf9f;font-size:8px;letter-spacing:.08em}
+    .d98-merge-scores{display:flex;gap:12px;flex-wrap:wrap;color:#c9d8c8}.d98-merge-scores span{display:flex;gap:5px;align-items:center}.d98-merge-scores b{color:#efffc8;font-size:12px}
+    .d98-merge-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,150px);gap:14px;align-items:center;max-width:680px;margin:0 auto}
+    .d98-merge-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;box-sizing:border-box;width:100%;aspect-ratio:1;border:1px solid #587064;border-radius:7px;background:#09120e;padding:7px}
+    .d98-merge-cell{display:grid;place-items:center;min-width:0;min-height:0;border-radius:5px;background:#172820;color:#f4f4e9;font:800 clamp(13px,3vw,24px) ui-monospace,monospace;overflow:hidden}
+    .d98-merge-cell.is-empty{background:#101b16;color:transparent}.d98-merge-cell.is-filled{background:#344a3d;color:#edffcf}
+    .d98-merge-cell[data-value="4"]{background:#52634a}.d98-merge-cell[data-value="8"]{background:#8c754a}.d98-merge-cell[data-value="16"]{background:#956447}.d98-merge-cell[data-value="32"]{background:#a75c48}.d98-merge-cell[data-value="64"]{background:#bd6649}.d98-merge-cell.is-large{background:#d8ff77;color:#152219;font-size:clamp(11px,2.4vw,20px)}
+    .d98-merge-controls{display:grid;gap:10px}.d98-merge-controls>button{min-height:38px;border:1px solid #657c6e;border-radius:5px;background:#d8ff77;color:#152219;padding:9px 10px;font:900 10px system-ui;cursor:pointer}
+    .d98-merge-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.d98-merge-pad button{min-height:42px;border:1px solid #506c5a;border-radius:5px;background:#21372f;color:#f4f4e9;font:800 17px system-ui;cursor:pointer}
+    .d98-merge-pad button[data-merge-dir="up"]{grid-column:2}.d98-merge-pad button[data-merge-dir="left"]{grid-column:1;grid-row:2}.d98-merge-pad button[data-merge-dir="down"]{grid-column:2;grid-row:2}.d98-merge-pad button[data-merge-dir="right"]{grid-column:3;grid-row:2}
+    .d98-merge-status{margin:12px 0 0;color:#d8ff77;font-size:11px;line-height:1.55}
     .d98-snake-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;color:#d8ff77;font:900 10px ui-monospace,monospace;letter-spacing:.1em}
     .d98-snake-heading>div:first-child{display:grid;gap:5px}.d98-snake-heading small{color:#9eaf9f;font-size:8px;letter-spacing:.08em}
     .d98-snake-scores{display:flex;gap:12px;flex-wrap:wrap;color:#c9d8c8}.d98-snake-scores span{display:flex;gap:5px;align-items:center}.d98-snake-scores b{color:#efffc8;font-size:12px}
@@ -1109,6 +1142,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-address-actions button:disabled{opacity:.42;cursor:not-allowed}
     .d98-address-actions button[type="submit"]{background:#d8ff77;color:#152219;border-color:#d8ff77}
     @media(max-width:620px){.d98-address-layout{grid-template-columns:1fr}.d98-address-list{max-height:190px}.d98-address-actions button{flex:1 1 30%}}
+    @media(max-width:620px){.d98-merge-layout{grid-template-columns:1fr}.d98-merge-controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}.d98-merge-pad{grid-column:1/-1;max-width:170px;margin:0 auto;width:100%}.d98-merge-controls .d98-native-help{grid-column:1/-1}}
     @media(max-width:620px){.d98-snake-layout{grid-template-columns:1fr}.d98-snake-controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}.d98-snake-pad{grid-column:1/-1;max-width:170px;margin:0 auto;width:100%}.d98-snake-controls .d98-native-help{grid-column:1/-1}}
     @media(max-width:620px){.d98-task-form,.d98-task-toolbar{grid-template-columns:1fr}.d98-task-form button{width:100%}.d98-task-heading{align-items:flex-start;flex-direction:column}.d98-task-list{max-height:300px}}
     @media(max-width:620px){.d98-inbox-layout{grid-template-columns:1fr}.d98-inbox-list{max-height:190px}.d98-inbox-heading{align-items:flex-start;flex-direction:column}}

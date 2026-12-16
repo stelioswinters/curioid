@@ -1477,9 +1477,26 @@ try {
   await page.locator('[data-native-program-view="snake"] [data-snake-dir="up"]').click();
   await page.waitForFunction(() => document.querySelector('[data-snake-cell].is-snake-head')?.getAttribute('data-snake-cell') === '119',
     { timeout: 5000 });
+  // Number Merge has a native 4 by 4 board and explicit mobile direction controls.
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('NUMBER MERGE');
+  await page.locator('[data-doors98-program][data-program-id="tile-2048"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="tile-2048"]')?.hidden === false);
+  assert.equal(await page.locator('[data-merge-cell]').count(), 16);
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-merge-cell]')].filter(cell => Number(cell.getAttribute('data-value')) > 0).length === 2);
+  assert.equal(await page.locator('[data-merge-score]').textContent(), '0');
+  await page.locator('[data-merge-dir="left"]').click();
+  await page.locator('[data-merge-dir="up"]').click();
+  await page.locator('[data-merge-dir="right"]').click();
+  await page.locator('[data-merge-dir="down"]').click();
+  assert.equal(await page.locator('[data-merge-cell]').count(), 16);
+  await page.locator('[data-merge-new]').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-merge-cell]')].filter(cell => Number(cell.getAttribute('data-value')) > 0).length === 2);
+  assert.equal(await page.locator('[data-merge-score]').textContent(), '0', 'New game resets the score but retains the saved best.');
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake controls and Task Board round-trip.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge and Task Board round-trips.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);
