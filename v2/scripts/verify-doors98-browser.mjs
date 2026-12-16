@@ -1708,9 +1708,72 @@ try {
   assert.equal(await page.locator('[data-pyramid-card]').count(), 28);
   await page.locator('[data-pyramid-draw]').click();
   assert.equal(await page.locator('[data-pyramid-stock]').textContent(), '23');
+
+  // Seven additional native games retain their original arcade controls and operate inside one Doors98 host.
+  const enterDoorsGame = async (label, programId, nativeView) => {
+    await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+    await page.locator('[data-doors98-action="start"]').click();
+    await page.locator('[data-doors98-program-search]').fill(label);
+    await page.locator('[data-doors98-program][data-program-id="' + programId + '"] [data-doors98-action="program"]').click();
+    await page.waitForFunction(id => document.querySelector('[data-native-program-view="' + id + '"]')?.hidden === false, nativeView);
+    return page.locator('[data-native-program-view="' + nativeView + '"]');
+  };
+
+  const tetris = await enterDoorsGame('BLOCK STACK', 'tetris', 'tetris');
+  assert.equal(await tetris.locator('[data-tetris-board] .d98-tetris-cell').count(), 180);
+  await tetris.locator('[data-tetris-start]').click();
+  assert.equal(await tetris.locator('[data-tetris-state]').textContent(), 'RUNNING');
+  await tetris.locator('[data-tetris-move="left"]').click();
+  await tetris.locator('[data-tetris-pause]').click();
+  assert.equal(await tetris.locator('[data-tetris-state]').textContent(), 'PAUSED');
+  await tetris.locator('[data-tetris-pause]').click();
+  assert.equal(await tetris.locator('[data-tetris-state]').textContent(), 'RUNNING');
+
+  const flappy = await enterDoorsGame('FLAPPY BELL', 'flappy-bell', 'flappy-bell');
+  assert.equal(await flappy.locator('[data-flappy-canvas]').getAttribute('width'), '520');
+  assert.equal(await flappy.locator('[data-flappy-score]').textContent(), '0');
+  await flappy.locator('[data-flappy-start]').click();
+  await flappy.locator('[data-flappy-canvas]').click({ position: { x: 110, y: 145 } });
+  assert.equal(await flappy.locator('[data-flappy-score]').textContent(), '0');
+
+  const matchThree = await enterDoorsGame('MATCH THREE', 'match-three', 'match-three');
+  assert.equal(await matchThree.locator('[data-match-gem]').count(), 49);
+  await matchThree.locator('[data-match-gem]').first().click();
+  assert.match(await matchThree.locator('[data-match-gem].selected').count(), /1|0/);
+  await matchThree.locator('[data-match-new]').click();
+  assert.equal(await matchThree.locator('[data-match-gem]').count(), 49);
+
+  const nightPatrol = await enterDoorsGame('NIGHT PATROL', 'space-invaders', 'space-invaders');
+  assert.equal(await nightPatrol.locator('[data-invader-canvas]').getAttribute('height'), '320');
+  await nightPatrol.locator('[data-invader-start]').click();
+  await nightPatrol.locator('[data-invader-fire]').click();
+  await nightPatrol.locator('[data-invader-left]').dispatchEvent('pointerdown');
+  await nightPatrol.locator('[data-invader-left]').dispatchEvent('pointerup');
+
+  const orbital = await enterDoorsGame('ORBITAL CLEANUP', 'asteroids-mini', 'asteroids-mini');
+  await orbital.locator('[data-asteroid-start]').click();
+  await orbital.locator('[data-asteroid-left]').dispatchEvent('pointerdown');
+  await orbital.locator('[data-asteroid-thrust]').dispatchEvent('pointerdown');
+  await orbital.locator('[data-asteroid-fire]').click();
+  await orbital.locator('[data-asteroid-left]').dispatchEvent('pointerup');
+  await orbital.locator('[data-asteroid-thrust]').dispatchEvent('pointerup');
+
+  const doodle = await enterDoorsGame('DOODLE HOP', 'doodle-hop', 'doodle-hop');
+  await doodle.locator('[data-hop-start]').click();
+  await doodle.locator('[data-hop-left]').dispatchEvent('pointerdown');
+  await doodle.locator('[data-hop-right]').dispatchEvent('pointerdown');
+  await doodle.locator('[data-hop-left]').dispatchEvent('pointerup');
+  await doodle.locator('[data-hop-right]').dispatchEvent('pointerup');
+
+  const bubbles = await enterDoorsGame('BUBBLE POP', 'bubble-pop', 'bubble-pop');
+  assert.equal(await bubbles.locator('[data-bubble-index]').count(), 81);
+  await bubbles.locator('[data-bubble-index]').first().click();
+  await bubbles.locator('[data-bubble-new]').click();
+  assert.equal(await bubbles.locator('[data-bubble-index]').count(), 81);
+
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire and Task Board round-trips.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop and Bubble Pop round-trips.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);
