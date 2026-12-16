@@ -7,6 +7,7 @@ import { validateExperienceManifest } from '../src/lib/app-host.ts';
 import { validateStorageContract, makeStorageKey } from '../src/lib/storage/model.ts';
 import { CURIOID_LEGACY_DATABASES } from '../src/lib/storage/legacy-readers.ts';
 import { DOORS98_MANIFEST } from '../src/experiences/doors98.ts';
+import { DOORS98_SNAKE_SIZE, DOORS98_SNAKE_RECORD_FORMAT, createDoors98SnakeState, chooseDoors98SnakeFood, advanceDoors98Snake, parseDoors98SnakeBest } from '../src/experiences/doors98-snake.ts';
 import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
 import { FIELD_NOTES_MANIFEST } from '../src/experiences/field-notes.ts';
 import doors98ProgramsData from '../src/data/doors98-programs.json' with { type: 'json' };
@@ -28,8 +29,8 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 26);
-assert.equal(pendingDoors98ProgramCount, 160);
+assert.equal(nativeDoors98ProgramCount, 27);
+assert.equal(pendingDoors98ProgramCount, 159);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
 
@@ -243,14 +244,14 @@ const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
 for (const program of doors98ProgramsData.programs) {
   assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
   assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
-  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board']);
+  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake']);
   if (nativeProgramIds.has(program.id)) {
     assert.equal(program.migrationStatus, 'native-2.1', `${program.id} must have an implemented native 2.1 launch path.`);
   } else {
     assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
   }
 }
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 26);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 27);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'document-editor')?.migrationStatus, 'native-2.1');
 assert.match(doors98ModuleSource, /openNativeTextDocument/);
 assert.match(doors98ModuleSource, /saveNativeTextDocumentCopy/);
@@ -261,7 +262,30 @@ assert.match(doors98ModuleSource, /DOORS98_INBOX_MESSAGES/);
 assert.match(doors98ModuleSource, /renderNativeInbox/);
 assert.match(doors98ModuleSource, /NO MAIL ACCOUNT CONNECTED/);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'task-board')?.migrationStatus, 'native-2.1');
+assert.equal(doors98ProgramsData.programs.find(item => item.id === 'snake')?.migrationStatus, 'native-2.1');
+assert.equal(DOORS98_SNAKE_SIZE, 16);
+assert.equal(parseDoors98SnakeBest({ format: DOORS98_SNAKE_RECORD_FORMAT, version: 1, best: 70 }), 70);
+assert.equal(parseDoors98SnakeBest({ format: DOORS98_SNAKE_RECORD_FORMAT, version: 1, best: -1 }), null);
+const snakeInitial = createDoors98SnakeState(10);
+assert.deepEqual(snakeInitial.body, [135, 134, 133]);
+const snakeRunning = { ...snakeInitial, status: 'running' };
+assert.equal(advanceDoors98Snake(snakeRunning, 'up', 10).body[0], 119);
+assert.equal(advanceDoors98Snake(snakeRunning, 'left', 10).body[0], 136, 'A direct reversal must be blocked.');
+const snakeTailMove = advanceDoors98Snake({ ...snakeRunning, body: [119, 120, 136, 135] }, 'down', 10);
+assert.equal(snakeTailMove.body[0], 135, 'Moving into the tail cell is safe when the tail moves away.');
+const snakeTailCollision = advanceDoors98Snake({ ...snakeRunning, body: [119, 120, 136, 135], food: 135 }, 'down', 10);
+assert.equal(snakeTailCollision.status, 'collision', 'Moving into the tail while eating must collide.');
+const snakeFood = chooseDoors98SnakeFood([0, 1, 2], () => 0);
+assert.ok(snakeFood !== null && ![0, 1, 2].includes(snakeFood));
 assert.match(doors98ModuleSource, /parseNativeTaskBoard/);
+const snakeSource = await readFile(resolve('src/experiences/doors98-snake.ts'), 'utf8');
+assert.match(doors98ModuleSource, /createDoors98SnakeGame/);
+assert.match(doors98ModuleSource, /nativeProgramViews.length !== 19/);
+assert.match(snakeSource, /compareAndPut\(\s*DOORS98_SNAKE_RECORD_ID/);
+assert.match(snakeSource, /window.addEventListener\('keydown', onKeyDown\)/);
+assert.match(snakeSource, /removeEventListener\('keydown', onKeyDown\)/);
+assert.doesNotMatch(snakeSource, /localStorage/);
+assert.match(page, /data-native-program-view="snake"/);
 assert.match(doors98ModuleSource, /compareAndPut\(\s*TASK_BOARD_RECORD_ID/);
 assert.match(doors98ModuleSource, /onNativeTaskImportFileChange/);
 assert.match(doors98ModuleSource, /parseNativeTaskBoard\(decoded\)/);
@@ -396,7 +420,7 @@ assert.match(page, /No account, contact permission, upload or sync is used/);
 assert.match(doors98ModuleSource, /startTimerTicker/);
 assert.match(doors98ModuleSource, /Date\.now\(\) \+ timerRemaining \* 1000/);
 assert.doesNotMatch(doors98ModuleSource, /\beval\s*\(/, 'Native calculator must not evaluate user input as code.');
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 26);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 27);
 assert.match(registry, /parent\.v2Path/);
 console.log('Doors98/Sandbox 2.0 contracts passed:');
 console.log('- one desktop host, one explicitly parented Sandbox child');

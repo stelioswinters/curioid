@@ -1449,9 +1449,37 @@ try {
   await page.locator('[data-native-task-search]').fill('');
   assert.equal(await page.locator('[data-native-task-list] .d98-task-card').count(), 3,
     'The native JSON export must be importable without duplicating the already-present task ID.');
+  // Snake restores the original 16 by 16 arcade board and supports keyboard and touch-pad controls.
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.locator('[data-doors98-program-search]').fill('SNAKE');
+  await page.locator('[data-doors98-program][data-program-id="snake"] [data-doors98-action="program"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="snake"]')?.hidden === false);
+  await page.waitForFunction(() => (document.querySelector('[data-snake-status]')?.textContent || '').includes('RUNNING'));
+  assert.equal(await page.locator('[data-snake-cell]').count(), 256);
+  assert.equal(await page.locator('[data-snake-cell].is-snake-head').getAttribute('data-snake-cell'), '135');
+  await page.keyboard.press('ArrowUp');
+  await page.waitForFunction(() => document.querySelector('[data-snake-cell].is-snake-head')?.getAttribute('data-snake-cell') === '119');
+  await page.locator('[data-snake-action="pause"]').click();
+  assert.match(await page.locator('[data-snake-status]').textContent() || '', /PAUSED/);
+  const pausedSnakeHead = await page.locator('[data-snake-cell].is-snake-head').getAttribute('data-snake-cell');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('[data-snake-cell].is-snake-head').getAttribute('data-snake-cell'), pausedSnakeHead,
+    'The Snake timer must stop while manually paused.');
+  await page.locator('[data-snake-action="pause"]').click();
+  await page.waitForFunction((previous) => {
+    const head = document.querySelector('[data-snake-cell].is-snake-head')?.getAttribute('data-snake-cell');
+    return head !== null && head !== undefined && head !== previous;
+  }, pausedSnakeHead, { timeout: 5000 });
+  await page.locator('[data-snake-action="start"]').click();
+  assert.equal(await page.locator('[data-snake-cell].is-snake-head').getAttribute('data-snake-cell'), '135',
+    'Restart must restore the original starting position.');
+  await page.locator('[data-native-program-view="snake"] [data-snake-dir="up"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-snake-cell].is-snake-head')?.getAttribute('data-snake-cell') === '119',
+    { timeout: 5000 });
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes install/open/export/remove, preserved owner records and compatibility route.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake controls and Task Board round-trip.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);

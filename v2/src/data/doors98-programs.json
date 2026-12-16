@@ -627,7 +627,7 @@
       "groupTitle": "GAMES",
       "room": "arcade",
       "roomTitle": "ARCADE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "tile-2048",

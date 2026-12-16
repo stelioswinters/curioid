@@ -507,6 +507,32 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           <p class="d98-task-status" data-native-task-status role="status" aria-live="polite">Loading the local task board…</p>
           <p class="d98-native-help">Tasks are saved under the Doors98 storage owner in this browser only. Import the JSON export from the previous Task Board to migrate it; the selected source file is read-only and never changed.</p>
         </section>
+        <section class="d98-native-program-view" data-native-program-view="snake" hidden aria-label="Snake">
+          <div class="d98-snake-heading">
+            <div><strong>SNAKE / GARDEN SHIFT</strong><small>COLLECT THE DOTS. DO NOT MEET YOURSELF.</small></div>
+            <div class="d98-snake-scores">
+              <span>SCORE <b data-snake-score>0</b></span>
+              <span>BEST <b data-snake-best>0</b></span>
+              <span>NEXT TARGET <b data-snake-target>100</b></span>
+            </div>
+          </div>
+          <div class="d98-snake-layout">
+            <div class="d98-snake-board" data-snake-board role="img" aria-label="Sixteen by sixteen Snake board. Use the arrow keys, WASD, or the direction pad."></div>
+            <div class="d98-snake-controls">
+              <button type="button" data-snake-action="start">START</button>
+              <button type="button" data-snake-action="pause" disabled>PAUSE</button>
+              <div class="d98-snake-pad" aria-label="Snake direction controls">
+                <button type="button" data-snake-dir="up" aria-label="Move up">↑</button>
+                <button type="button" data-snake-dir="left" aria-label="Move left">←</button>
+                <button type="button" data-snake-dir="down" aria-label="Move down">↓</button>
+                <button type="button" data-snake-dir="right" aria-label="Move right">→</button>
+              </div>
+              <p class="d98-native-help">Use arrow keys or WASD. The direction pad also works with touch. Direct reversals are blocked.</p>
+            </div>
+          </div>
+          <p class="d98-snake-status" data-snake-status role="status" aria-live="polite">Loading saved best score…</p>
+          <p class="d98-native-help">Best score is saved in the Doors98 browser profile with revision checks. No account, upload, or legacy browser storage is used.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="mail" hidden aria-label="Offline Inbox archive">
           <div class="d98-inbox-heading">
             <div><strong>INBOX / SIX ARCHIVED MESSAGES</strong><small data-native-mail-status>LOCAL LEGACY CONTENT / NO MAIL ACCOUNT CONNECTED</small></div>
@@ -1054,6 +1080,18 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-task-card.done{opacity:.72}.d98-task-card label{display:flex;gap:9px;align-items:flex-start;min-width:0;cursor:pointer}.d98-task-card label span{overflow-wrap:anywhere;line-height:1.45}.d98-task-card.done label span{text-decoration:line-through;color:#a7b9aa}
     .d98-task-card input{accent-color:#d8ff77;margin-top:2px;flex:0 0 auto}.d98-task-meta{grid-column:1/-1;color:#a7b9aa;font:9px ui-monospace,monospace;overflow-wrap:anywhere}
     .d98-task-empty{margin:8px;color:#a7b9aa;font-size:11px;line-height:1.5}.d98-task-status{margin:10px 0 0;color:#d8ff77;font-size:11px;line-height:1.5}
+    .d98-snake-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;color:#d8ff77;font:900 10px ui-monospace,monospace;letter-spacing:.1em}
+    .d98-snake-heading>div:first-child{display:grid;gap:5px}.d98-snake-heading small{color:#9eaf9f;font-size:8px;letter-spacing:.08em}
+    .d98-snake-scores{display:flex;gap:12px;flex-wrap:wrap;color:#c9d8c8}.d98-snake-scores span{display:flex;gap:5px;align-items:center}.d98-snake-scores b{color:#efffc8;font-size:12px}
+    .d98-snake-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,150px);gap:14px;align-items:center;max-width:680px;margin:0 auto}
+    .d98-snake-board{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px;box-sizing:border-box;width:100%;aspect-ratio:1;border:1px solid #587064;border-radius:7px;background:#09120e;padding:5px;touch-action:manipulation}
+    .d98-snake-cell{min-width:0;min-height:0;border-radius:2px;background:#172820}
+    .d98-snake-cell.is-snake-body{background:#9abd72}.d98-snake-cell.is-snake-head{background:#e5ff9b;box-shadow:0 0 5px #d8ff77}.d98-snake-cell.is-snake-food{background:#e58b71;border-radius:50%;box-shadow:0 0 6px #e58b71}
+    .d98-snake-controls{display:grid;gap:8px}.d98-snake-controls>button{min-height:38px;border:1px solid #657c6e;border-radius:5px;background:#1a2c25;color:#eff5e9;padding:9px 10px;font:900 10px system-ui;cursor:pointer}
+    .d98-snake-controls>button:first-child{background:#d8ff77;border-color:#d8ff77;color:#152219}.d98-snake-controls button:disabled{opacity:.42;cursor:not-allowed}
+    .d98-snake-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.d98-snake-pad button{min-height:38px;border:1px solid #506c5a;border-radius:5px;background:#21372f;color:#f4f4e9;font:800 17px system-ui;cursor:pointer}
+    .d98-snake-pad button[data-snake-dir="up"]{grid-column:2}.d98-snake-pad button[data-snake-dir="left"]{grid-column:1;grid-row:2}.d98-snake-pad button[data-snake-dir="down"]{grid-column:2;grid-row:2}.d98-snake-pad button[data-snake-dir="right"]{grid-column:3;grid-row:2}
+    .d98-snake-status{margin:12px 0 0;color:#d8ff77;font-size:11px;line-height:1.55}
     .d98-paint-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
     .d98-address-layout{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:14px;align-items:start}
     .d98-address-directory,.d98-address-form{display:grid;gap:9px;min-width:0}
@@ -1071,6 +1109,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
     .d98-address-actions button:disabled{opacity:.42;cursor:not-allowed}
     .d98-address-actions button[type="submit"]{background:#d8ff77;color:#152219;border-color:#d8ff77}
     @media(max-width:620px){.d98-address-layout{grid-template-columns:1fr}.d98-address-list{max-height:190px}.d98-address-actions button{flex:1 1 30%}}
+    @media(max-width:620px){.d98-snake-layout{grid-template-columns:1fr}.d98-snake-controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}.d98-snake-pad{grid-column:1/-1;max-width:170px;margin:0 auto;width:100%}.d98-snake-controls .d98-native-help{grid-column:1/-1}}
     @media(max-width:620px){.d98-task-form,.d98-task-toolbar{grid-template-columns:1fr}.d98-task-form button{width:100%}.d98-task-heading{align-items:flex-start;flex-direction:column}.d98-task-list{max-height:300px}}
     @media(max-width:620px){.d98-inbox-layout{grid-template-columns:1fr}.d98-inbox-list{max-height:190px}.d98-inbox-heading{align-items:flex-start;flex-direction:column}}
     .d98-ufd-toolbar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(150px,.7fr);gap:10px;align-items:end}
