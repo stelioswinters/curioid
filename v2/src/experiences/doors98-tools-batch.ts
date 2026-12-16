@@ -546,7 +546,7 @@ function createDateTool(view: HTMLElement): Doors98ArcadeClassicsGame {
     const added = required<HTMLElement>(root, '[data-date-added]');
     const status = required<HTMLElement>(root, '[data-date-status]');
     const today = new Date();
-    const isoToday = today.toISOString().slice(0, 10);
+    const isoToday = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
     if (!base.value) base.value = isoToday;
     if (!start.value) start.value = isoToday;
     if (!end.value) end.value = isoToday;
