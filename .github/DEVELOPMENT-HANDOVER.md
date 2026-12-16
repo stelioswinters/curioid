@@ -1954,3 +1954,29 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 2. Resume Espen Pro editor parity. Prioritize exercised, user-visible editing operations: presets and reversion; callout/title/lower-third/blur/spotlight overlays; Auto Zoom; keyframe removal and clearing; clip label and track changes; export FPS/bitrate settings. Extend Chromium tests before changing working features.
 3. Continue the roadmap's legacy C: migration and v86 hardware/boot work.
 4. Keep updating this file and ROADMAP.txt after each verified batch. Candidate branch only; no main merge or deployment without explicit authorization.
+
+
+## 2026-12-16 verified continuation - ten-tool Doors98 batch
+
+### Completed
+- Added native Doors98 views and controllers for `base64-lab`, `url-toolkit`, `text-analyzer`, `date-calculator`, `html-entity-tool`, `ascii-studio`, `password-generator`, `colour-palette`, `contrast-checker` and `csv-cleaner`.
+- New module: `v2/src/experiences/doors98-tools-batch.ts`.
+- Updated host lifecycle and native view guard in `v2/src/experiences/doors98.ts`.
+- Added ten views and shared responsive tool styling in `v2/src/pages/apps/doors98/index.astro`.
+- Promoted those ten IDs to `native-2.1` in `v2/src/data/doors98-programs.json`.
+- Extended `v2/scripts/verify-doors98.mjs` with utility tests and module/host/local-processing contracts.
+- Extended `v2/scripts/verify-doors98-browser.mjs` with Chromium scenarios for all ten tools. The CSV output assertion normalizes textarea line endings across browsers.
+- Catalogue now contains 63 native 2.1 programs and 123 legacy-only programs out of 186.
+
+### Verification
+- Fixed one verifier mismatch: the source uses the alias `cryptoApi.getRandomValues`, so the test now validates that exact secure API.
+- Exact candidate commit `55343317ae40066eb7ee7125f349be4619e9f805` passed the push workflow and PR #56 workflow.
+- Both workflows completed all 76 steps successfully. This includes strict TypeScript/static build, combined static release route checks, native Doors98 and hosted Sandbox Chromium acceptance, and the broader application/storage/responsive acceptance suites.
+- No merge to `main` and no deployment performed.
+
+### Next batch and continuation
+1. Migrate the next ten local file/data utilities as one batch: Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map.
+2. Keep the 2.1 native screens and controllers inside the shared Doors98 host. Use bounded local processing, preserve originals, and validate clipboard/file ownership before changing storage.
+3. Add unit and Chromium coverage for all ten before registering them as native.
+4. Then continue the wider site roadmap, including Espen Pro editor parity, legacy C: migration and v86.
+5. Keep this branch separate from `main`; no merge or deployment without explicit authorization.
