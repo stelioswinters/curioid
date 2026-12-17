@@ -2152,14 +2152,17 @@ try {
     'system-dashboard', 'startup-manager',
   ];
   for (const id of systemProgramIds) {
-    assert.equal(await page.locator('[data-native-program-view="' + id + '"]').evaluate(view => view.hidden), true,
-      id + ' must remain hidden until explicitly opened.');
+    const view = page.locator('[data-native-program-view="' + id + '"]');
+    assert.equal(await view.evaluate(element => element.hidden), true, id + ' must retain its hidden state before launch.');
+    assert.equal(await view.isVisible(), false, id + ' must not be visually displayed before launch.');
   }
   const settings = await enterDoorsGame('CONTROL PANEL', 'settings', 'settings');
   assert.equal(await settings.evaluate(view => view.hidden), false);
+  assert.equal(await settings.isVisible(), true);
   for (const id of systemProgramIds.filter(id => id !== 'settings')) {
-    assert.equal(await page.locator('[data-native-program-view="' + id + '"]').evaluate(view => view.hidden), true,
-      id + ' must remain hidden while another SYSTEM program is active.');
+    const view = page.locator('[data-native-program-view="' + id + '"]');
+    assert.equal(await view.evaluate(element => element.hidden), true, id + ' must retain its hidden state while another SYSTEM program is active.');
+    assert.equal(await view.isVisible(), false, id + ' must not visually overlap the active SYSTEM program.');
   }
   await settings.locator('[data-sys-density]').selectOption('compact');
   await settings.locator('[data-sys-motion]').selectOption('reduced');
