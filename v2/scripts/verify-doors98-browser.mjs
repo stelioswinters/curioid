@@ -2202,10 +2202,10 @@ try {
   await networkConsole.locator('[data-sys-action="refresh-network"]').click();
 
   const terminal = await enterDoorsGame('INDOS', 'terminal', 'terminal');
-  await terminal.locator('[data-sys-terminal-input]').fill('help');
+  await terminal.locator('[data-sys-terminal-input]').fill('HELP');
   await terminal.locator('[data-sys-terminal-form]').evaluate(form => form.requestSubmit());
   assert.match(await terminal.locator('[data-sys-terminal-log]').textContent(), /OPEN <native-program-id>/);
-  await terminal.locator('[data-sys-terminal-input]').fill('open calculator');
+  await terminal.locator('[data-sys-terminal-input]').fill('OPEN CALCULATOR');
   await terminal.locator('[data-sys-terminal-form]').evaluate(form => form.requestSubmit());
   await page.waitForFunction(() => document.querySelector('[data-native-program-view="calculator"]')?.hidden === false);
 
