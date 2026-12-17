@@ -2168,6 +2168,8 @@ try {
   await settings.locator('[data-sys-motion]').selectOption('reduced');
   await settings.locator('[data-sys-contrast]').selectOption('high');
   await settings.locator('[data-sys-action="save-settings"]').click();
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-native-program-view="settings"] [data-sys-status]')?.textContent || '').includes('PREFERENCES SAVED'));
   let systemSettings = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-settings');
   assert.equal(systemSettings?.payload?.density, 'compact');
   assert.equal(systemSettings?.payload?.motion, 'reduced');
@@ -2177,6 +2179,8 @@ try {
   }));
   assert.deepEqual(savedWorkspacePreferences, { density: 'compact', motion: 'reduced', contrast: 'high' });
   await settings.locator('[data-sys-action="reset-settings"]').click();
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-native-program-view="settings"] [data-sys-status]')?.textContent || '').includes('PANEL PREFERENCES RESET'));
   systemSettings = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-settings');
   assert.equal(systemSettings?.payload?.density, 'comfortable');
   assert.equal(systemSettings?.payload?.motion, 'normal');
@@ -2216,6 +2220,8 @@ try {
 
   const defrag = await enterDoorsGame('DESKTOP ORGANIZER', 'defrag', 'defrag');
   await defrag.locator('[data-sys-action="scan-records"]').click();
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-native-program-view="defrag"] [data-sys-status]')?.textContent || '').includes('INDEX READY'));
   assert.match(await defrag.locator('[data-sys-status]').textContent(), /INDEX READY/);
   assert.ok(await defrag.locator('[data-sys-record-list] .d98-sys-row').count() >= 1);
 
@@ -2224,6 +2230,8 @@ try {
   await archive.locator('[data-sys-action="export-archive"]').click();
   const archiveDownload = await archiveDownloadWait;
   assert.equal(archiveDownload.suggestedFilename(), 'doors98-record-archive.json');
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-native-program-view="archive-cabinet"] [data-sys-status]')?.textContent || '').includes('EXPORTED'));
   assert.match(await archive.locator('[data-sys-status]').textContent(), /EXPORTED/);
 
   const registry = await enterDoorsGame('REGISTRY EDITOR', 'registry-editor', 'registry-editor');
@@ -2232,6 +2240,8 @@ try {
   assert.match(await registry.locator('[data-sys-registry-detail]').textContent(), /NATIVE LAUNCH: YES/);
   assert.match(await registry.locator('[data-sys-registry-detail]').textContent(), /CALCULATOR/);
   await registry.locator('[data-sys-record="desktop-state"]').click();
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-native-program-view="registry-editor"] [data-sys-registry-detail]')?.textContent || '').includes('OWNER: dead-interface'));
   assert.match(await registry.locator('[data-sys-registry-detail]').textContent(), /OWNER: dead-interface/);
   assert.match(await registry.locator('[data-sys-registry-detail]').textContent(), /NAMESPACE: dead-interface\/desktop/);
 
@@ -2239,12 +2249,16 @@ try {
   await printQueue.locator('[data-sys-print-name]').fill('acceptance-note.txt');
   await printQueue.locator('[data-sys-print-text]').fill('Doors98 print queue acceptance record.');
   await printQueue.locator('[data-sys-action="add-print"]').click();
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-native-program-view="print-queue"] [data-sys-status]')?.textContent || '').includes('JOB ADDED'));
   assert.match(await printQueue.locator('[data-sys-status]').textContent(), /ADDED/);
   assert.equal(await printQueue.locator('[data-sys-print-list] .d98-sys-row').count(), 1);
   const printDownloadWait = page.waitForEvent('download');
   await printQueue.locator('[data-sys-action="export-print"]').click();
   assert.equal((await printDownloadWait).suggestedFilename(), 'acceptance-note.txt');
   await printQueue.locator('[data-sys-action="remove-print"]').click();
+  await page.waitForFunction(() =>
+    document.querySelector('[data-native-program-view="print-queue"] [data-sys-print-list]')?.children.length === 0);
   assert.equal(await printQueue.locator('[data-sys-print-list] .d98-sys-row').count(), 0);
 
   const deviceManager = await enterDoorsGame('DEVICE MANAGER', 'device-manager', 'device-manager');
@@ -2317,9 +2331,13 @@ try {
   const startup = await enterDoorsGame('STARTUP MANAGER', 'startup-manager', 'startup-manager');
   await startup.locator('[data-sys-startup-search]').fill('CALCULATOR');
   await startup.locator('[data-sys-favorite="calculator"]').click();
+  await page.waitForFunction(() =>
+    document.querySelector('[data-native-program-view="startup-manager"] [data-sys-startup-list]')?.textContent?.includes('PINNED QUICK-LAUNCH SHORTCUT'));
   let startupProfile = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-startup-profile');
   assert.ok(startupProfile?.payload?.favorites?.includes('calculator'));
   await startup.locator('[data-sys-favorite="calculator"]').click();
+  await page.waitForFunction(() =>
+    document.querySelector('[data-native-program-view="startup-manager"] [data-sys-startup-list]')?.textContent?.includes('NOT PINNED'));
   startupProfile = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-startup-profile');
   assert.equal(startupProfile?.payload?.favorites?.includes('calculator'), false);
   await startup.locator('[data-sys-launch="calculator"]').click();
