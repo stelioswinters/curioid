@@ -426,10 +426,13 @@ export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage,
     else if(verb==='open'&&nativeIds.has(arg)){out('Opening '+(programById.get(arg)?.title||arg)+'...');await launchHandler(arg);}
     else out('COMMAND NOT RECOGNIZED / TYPE HELP.');
   };
-  root.addEventListener('click',event=>{void onClick(event);});
-  root.addEventListener('input',onInput);
-  root.addEventListener('change',event=>{void onChange(event);});
-  root.addEventListener('submit',event=>{void onSubmit(event);});
+  const clickListener: EventListener = event => { void onClick(event); };
+  const changeListener: EventListener = event => { void onChange(event); };
+  const submitListener: EventListener = event => { void onSubmit(event); };
+  root.addEventListener('click', clickListener);
+  root.addEventListener('input', onInput);
+  root.addEventListener('change', changeListener);
+  root.addEventListener('submit', submitListener);
 
   const has=(id:string):id is Doors98SystemProgramId=>(DOORS98_SYSTEM_BATCH_IDS as readonly string[]).includes(id);
   const open=async(id:Doors98SystemProgramId)=>{
@@ -452,7 +455,7 @@ export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage,
     has, open, async close(id){if(active===id){active='';paused=false;latestCopy='';pendingRestore=null;}},
     pause(id){if(active===id)paused=true;}, resume(id){if(active===id)paused=false;},
     async save(){/* Persistent changes commit immediately with revision checks. */},
-    async dispose(){disposed=true;active='';paused=true;root.removeEventListener('click',onClick);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);root.removeEventListener('submit',onSubmit);created.forEach(view=>view.remove());panel.querySelector('[data-doors98-system-styles]')?.remove();},
+    async dispose(){disposed=true;active='';paused=true;root.removeEventListener('click',clickListener);root.removeEventListener('input',onInput);root.removeEventListener('change',changeListener);root.removeEventListener('submit',submitListener);created.forEach(view=>view.remove());panel.querySelector('[data-doors98-system-styles]')?.remove();},
     setLaunchHandler(handler){launchHandler=handler;}, setActiveProgramProvider(provider){activeProvider=provider;},
   };
 }
