@@ -317,6 +317,106 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
 
 
 
+
+        <section class="d98-native-program-view" data-native-program-view="grade-book" hidden aria-label="Grade Book">
+          <div class="d98-tool-heading"><strong>GRADE BOOK / ASSESSMENT RECORDS</strong><small>Record scores and calculate a percentage against the supplied maximum. This does not predict an official grade.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">STUDENT / LABEL <input data-productivity-field="student" maxlength="120" required /></label>
+              <label class="d98-tool-label">ASSESSMENT <input data-productivity-field="assessment" maxlength="160" required /></label>
+              <label class="d98-tool-label">SCORE <input type="number" data-productivity-field="score" min="0" max="1000000" step="0.01" required /></label>
+              <label class="d98-tool-label">MAXIMUM <input type="number" data-productivity-field="maximum" min="0.01" max="1000000" step="0.01" required /></label>
+              <label class="d98-tool-label">DATE <input type="date" data-productivity-field="date" /></label>
+            </div>
+            <button type="submit">SAVE RESULT</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Grade records"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="flashcard-studio" hidden aria-label="Flashcard Studio">
+          <div class="d98-tool-heading"><strong>FLASHCARD STUDIO / ACTIVE RECALL DECK</strong><small>Create cards, flip to reveal the answer, move through the deck or shuffle the order. The deck is saved locally.</small></div>
+          <form data-flashcard-form class="d98-productivity-form">
+            <label class="d98-tool-label">TOPIC <input data-flashcard-topic maxlength="120" /></label>
+            <label class="d98-tool-label">FRONT / QUESTION <textarea data-flashcard-front rows="3" maxlength="3000" required></textarea></label>
+            <label class="d98-tool-label">BACK / ANSWER <textarea data-flashcard-back rows="3" maxlength="3000" required></textarea></label>
+            <button type="submit">ADD FLASHCARD</button>
+          </form>
+          <button type="button" class="d98-flashcard" data-flashcard-card aria-label="Flip flashcard">ADD A CARD TO BEGIN.</button>
+          <p class="d98-tool-status" data-flashcard-status role="status" aria-live="polite">DECK READY.</p>
+          <div class="d98-tool-actions">
+            <button type="button" data-flashcard-previous disabled>PREVIOUS</button>
+            <button type="button" data-flashcard-next disabled>NEXT</button>
+            <button type="button" data-flashcard-shuffle disabled>SHUFFLE DECK</button>
+            <button type="button" data-flashcard-export disabled>EXPORT CSV</button>
+          </div>
+          <p class="d98-tool-status" data-flashcard-counter aria-live="polite">0 CARDS</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="typing-practice" hidden aria-label="Typing Practice">
+          <div class="d98-tool-heading"><strong>TYPE PRACTICE / ACCURACY AND SPEED</strong><small>Start a short typing exercise. Words per minute and character accuracy update while you type; no keystrokes leave the page.</small></div>
+          <p class="d98-typing-passage" data-typing-passage></p>
+          <label class="d98-tool-label">TYPE THE PASSAGE <textarea data-typing-input rows="5" maxlength="1000" disabled spellcheck="false" autocomplete="off"></textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-typing-start>START</button><button type="button" data-typing-stop disabled>STOP</button><button type="button" data-typing-reset>RESET</button></div>
+          <p class="d98-tool-status" data-typing-status role="status" aria-live="polite">READY.</p>
+          <strong class="d98-productivity-total" data-typing-stats>WPM — / ACCURACY —</strong>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="source-notebook" hidden aria-label="Source Notebook">
+          <div class="d98-tool-heading"><strong>SOURCE NOTEBOOK / RESEARCH REFERENCES</strong><small>Save bibliographic metadata, publication and access dates, and your own source notes.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">SOURCE TITLE <input data-productivity-field="title" maxlength="200" required /></label>
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">AUTHOR / ORGANISATION <input data-productivity-field="author" maxlength="160" /></label>
+              <label class="d98-tool-label">SOURCE URL <input type="url" data-productivity-field="url" maxlength="1500" /></label>
+              <label class="d98-tool-label">PUBLICATION DATE <input type="date" data-productivity-field="published" /></label>
+              <label class="d98-tool-label">DATE ACCESSED <input type="date" data-productivity-field="accessed" /></label>
+            </div>
+            <label class="d98-tool-label">NOTES <textarea data-productivity-field="notes" rows="5" maxlength="8000"></textarea></label>
+            <button type="submit">SAVE SOURCE</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Saved sources"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="citation-maker" hidden aria-label="Citation Maker">
+          <div class="d98-tool-heading"><strong>CITATION MAKER / REFERENCE DRAFTS</strong><small>Generate an APA, MLA or Chicago-style draft from details you provide. Check your institution's exact style rules before submission.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">AUTHOR <input data-productivity-field="author" maxlength="180" required /></label>
+            <label class="d98-tool-label">WORK TITLE <input data-productivity-field="title" maxlength="240" required /></label>
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">YEAR <input data-productivity-field="year" maxlength="12" /></label>
+              <label class="d98-tool-label">PUBLISHER / WEBSITE <input data-productivity-field="site" maxlength="180" /></label>
+              <label class="d98-tool-label">URL <input type="url" data-productivity-field="url" maxlength="1500" /></label>
+              <label class="d98-tool-label">STYLE <select data-productivity-field="style"><option>APA 7 draft</option><option>MLA 9 draft</option><option>Chicago draft</option></select></label>
+            </div>
+            <button type="submit">GENERATE CITATION DRAFT</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Citation drafts"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="web-clipper" hidden aria-label="Web Clipper">
+          <div class="d98-tool-heading"><strong>WEB CLIPPER / OFFLINE ARTICLE EXCERPTS</strong><small>Paste text from a page you are reading. The URL is stored as metadata; this tool does not navigate to it or fetch remote content.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">PAGE TITLE <input data-productivity-field="title" maxlength="200" required /></label>
+            <label class="d98-tool-label">PAGE URL <input type="url" data-productivity-field="url" maxlength="1500" /></label>
+            <label class="d98-tool-label">EXCERPT <textarea data-productivity-field="excerpt" rows="6" maxlength="12000" required></textarea></label>
+            <label class="d98-tool-label">YOUR NOTES <textarea data-productivity-field="notes" rows="4" maxlength="6000"></textarea></label>
+            <label class="d98-tool-label">CAPTURE DATE <input type="date" data-productivity-field="captured" /></label>
+            <button type="submit">SAVE CLIP</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Saved web clips"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="expense-splitter" hidden aria-label="Expense Splitter">
           <div class="d98-tool-heading"><strong>EXPENSE SPLITTER / FAIR SHARED COSTS</strong><small>Enter a shared amount and participant count to calculate an equal per-person share. This tool never initiates payments.</small></div>
           <form data-productivity-form class="d98-productivity-form">
@@ -2165,7 +2265,10 @@ Jun,32</textarea></label>
     .d98-ufd-media-preview{display:block;max-width:100%;max-height:240px;object-fit:contain;margin:0 auto;border-radius:5px}
     .d98-ufd-preview audio,.d98-ufd-preview video{display:block;width:100%;max-height:240px}
     @media(max-width:620px){.d98-ufd-toolbar,.d98-ufd-layout{grid-template-columns:1fr}.d98-ufd-list{max-height:200px}.d98-ufd-directory,.d98-ufd-inspector{min-height:0}.d98-ufd-meta>div{grid-template-columns:100px minmax(0,1fr)}}
-    .d98-productivity-form{display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid #3a5549;border-radius:6px;background:#0b1915}
+    .d98-flashcard{display:grid;place-items:center;min-height:180px;width:100%;margin:12px 0;padding:24px;border:2px solid #6d8d78;border-radius:10px;background:linear-gradient(135deg,#10251d,#1f3a2b);color:#eaf4d9;font:700 19px/1.5 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;cursor:pointer}
+.d98-typing-passage{padding:14px;border:1px solid #3c5a4c;border-radius:6px;background:#0b1713;color:#e5f1da;font:15px/1.8 ui-monospace,monospace}
+.d98-native-program-view[data-native-program-view="typing-practice"] textarea{width:100%;padding:10px;border:1px solid #496354;border-radius:5px;background:#08120f;color:#eef8ec;font:14px/1.6 ui-monospace,monospace}
+.d98-productivity-form{display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid #3a5549;border-radius:6px;background:#0b1915}
 .d98-productivity-form input,.d98-productivity-form select,.d98-productivity-form textarea{width:100%;min-width:0;padding:8px;border:1px solid #496354;border-radius:4px;background:#08120f;color:#eef8ec;font:inherit}
 .d98-productivity-form button,.d98-productivity-view button{max-width:100%}
 .d98-productivity-list{display:grid;gap:7px;max-height:430px;overflow:auto;margin:10px 0}

@@ -1807,7 +1807,7 @@
       "groupTitle": "LEARNING",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "metronome",
@@ -1827,7 +1827,7 @@
       "groupTitle": "RESEARCH",
       "room": "reception",
       "roomTitle": "RECEPTION",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "keyboard-map",
@@ -1857,7 +1857,7 @@
       "groupTitle": "LEARNING",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "resume-studio",
@@ -1917,7 +1917,7 @@
       "groupTitle": "RESEARCH",
       "room": "reception",
       "roomTitle": "RECEPTION",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "ascii-studio",
@@ -1937,7 +1937,7 @@
       "groupTitle": "LEARNING",
       "room": "observatory",
       "roomTitle": "OBSERVATORY",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "web-clipper",
@@ -1947,7 +1947,7 @@
       "groupTitle": "RESEARCH",
       "room": "reception",
       "roomTitle": "RECEPTION",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "work-log",

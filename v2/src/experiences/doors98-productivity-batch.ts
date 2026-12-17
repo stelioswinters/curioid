@@ -7,6 +7,7 @@ export const DOORS98_PRODUCTIVITY_IDS = Object.freeze([
   'kanban-board', 'daily-planner', 'goal-tracker', 'pomodoro-desk',
   'meeting-minutes', 'work-log', 'window-layouts', 'resume-studio',
   'expense-splitter', 'meal-planner', 'trip-planner', 'recipe-notebook', 'decision-desk', 'finance-calculator',
+  'grade-book', 'flashcard-studio', 'typing-practice', 'source-notebook', 'citation-maker', 'web-clipper',
 ] as const);
 export type Doors98ProductivityId = typeof DOORS98_PRODUCTIVITY_IDS[number];
 
@@ -33,7 +34,7 @@ interface ProductivityDefinition {
   readonly summary: (record: ProductivityRecord) => string;
 }
 
-const DEFINITIONS: Record<Exclude<Doors98ProductivityId, 'pomodoro-desk' | 'key-search' | 'batch-renamer'>, ProductivityDefinition> = {
+const DEFINITIONS: Record<Exclude<Doors98ProductivityId, 'pomodoro-desk' | 'key-search' | 'batch-renamer' | 'flashcard-studio' | 'typing-practice'>, ProductivityDefinition> = {
   'budget-ledger': {
     heading: 'BUDGET LEDGER / INCOME AND EXPENSE RECORDS',
     description: 'Track entries in a simple ledger. Amounts are entered as positive values and classified as income or expense.',
@@ -253,6 +254,74 @@ const DEFINITIONS: Record<Exclude<Doors98ProductivityId, 'pomodoro-desk' | 'key-
       return 'EST. ' + payment.toFixed(2) + ' / MONTH / ' + (payment * months - principal).toFixed(2) + ' INTEREST';
     },
   },
+  'grade-book': {
+    heading: 'GRADE BOOK / ASSESSMENT RECORDS',
+    description: 'Record assessment results and calculate a percentage against the supplied maximum. This does not predict official grades.',
+    fields: [
+      { key: 'student', label: 'STUDENT / LABEL', required: true },
+      { key: 'assessment', label: 'ASSESSMENT', required: true },
+      { key: 'score', label: 'SCORE', type: 'number', required: true },
+      { key: 'maximum', label: 'MAXIMUM SCORE', type: 'number', required: true },
+      { key: 'date', label: 'DATE', type: 'date' },
+    ],
+    maxItems: 400, itemLabel: 'RESULT',
+    summary: record => {
+      const score = Math.max(0, Number(record.fields.score) || 0);
+      const maximum = Math.max(1, Number(record.fields.maximum) || 1);
+      return (score / maximum * 100).toFixed(1) + '% / ' + score + ' OF ' + maximum;
+    },
+  },
+  'source-notebook': {
+    heading: 'SOURCE NOTEBOOK / RESEARCH REFERENCES',
+    description: 'Keep source metadata, access dates and your own notes together. It does not crawl or verify source URLs.',
+    fields: [
+      { key: 'title', label: 'SOURCE TITLE', required: true },
+      { key: 'author', label: 'AUTHOR / ORGANISATION' },
+      { key: 'url', label: 'SOURCE URL', type: 'url' },
+      { key: 'published', label: 'PUBLICATION DATE', type: 'date' },
+      { key: 'accessed', label: 'DATE ACCESSED', type: 'date' },
+      { key: 'notes', label: 'NOTES', type: 'textarea' },
+    ],
+    maxItems: 350, itemLabel: 'SOURCE',
+    summary: record => String(record.fields.author || 'Author not supplied') + ' / ' + String(record.fields.accessed || ''),
+  },
+  'citation-maker': {
+    heading: 'CITATION MAKER / FORMATTED REFERENCE DRAFTS',
+    description: 'Create a citation draft from the details you supply. Verify punctuation, missing fields and the applicable style guide before submitting.',
+    fields: [
+      { key: 'author', label: 'AUTHOR', required: true },
+      { key: 'title', label: 'WORK TITLE', required: true },
+      { key: 'year', label: 'YEAR' },
+      { key: 'site', label: 'PUBLISHER / WEBSITE' },
+      { key: 'url', label: 'URL', type: 'url' },
+      { key: 'style', label: 'STYLE', type: 'select', options: ['APA 7 draft', 'MLA 9 draft', 'Chicago draft'] },
+    ],
+    maxItems: 300, itemLabel: 'CITATION',
+    summary: record => {
+      const author = String(record.fields.author || '');
+      const title = String(record.fields.title || '');
+      const year = String(record.fields.year || 'n.d.');
+      const site = String(record.fields.site || '');
+      const url = String(record.fields.url || '');
+      const style = String(record.fields.style || 'APA 7 draft');
+      if (style.startsWith('MLA')) return author + '. "' + title + '." ' + site + ', ' + year + ', ' + url + '.';
+      if (style.startsWith('Chicago')) return author + '. "' + title + '." ' + site + ' (' + year + '). ' + url + '.';
+      return author + ' (' + year + '). ' + title + '. ' + site + '. ' + url;
+    },
+  },
+  'web-clipper': {
+    heading: 'WEB CLIPPER / OFFLINE READING EXCERPTS',
+    description: 'Paste a title, URL and excerpt to keep a local research clip. The tool does not visit the URL or fetch page content.',
+    fields: [
+      { key: 'title', label: 'PAGE TITLE', required: true },
+      { key: 'url', label: 'PAGE URL', type: 'url' },
+      { key: 'excerpt', label: 'EXCERPT', type: 'textarea', required: true },
+      { key: 'notes', label: 'YOUR NOTES', type: 'textarea' },
+      { key: 'captured', label: 'CAPTURE DATE', type: 'date' },
+    ],
+    maxItems: 250, itemLabel: 'CLIP',
+    summary: record => String(record.fields.captured || '') + ' / ' + String(record.fields.url || ''),
+  },
 };
 
 function required<T extends Element>(root: HTMLElement, selector: string): T {
@@ -331,7 +400,7 @@ function formatResume(record: ProductivityRecord): string {
 
 function createCollectionTool(
   view: HTMLElement,
-  id: Exclude<Doors98ProductivityId, 'pomodoro-desk' | 'key-search' | 'batch-renamer'>,
+  id: Exclude<Doors98ProductivityId, 'pomodoro-desk' | 'key-search' | 'batch-renamer' | 'flashcard-studio' | 'typing-practice'>,
   storage: AppStorage,
 ): Doors98ArcadeClassicsGame {
   const definition = DEFINITIONS[id];
@@ -407,8 +476,10 @@ function createCollectionTool(
       if (id === 'trip-planner' && Number(values.budget || 0) < 0) { status.textContent = 'BUDGET CANNOT BE NEGATIVE.'; return; }
       if (id === 'trip-planner' && values.startDate && values.endDate && String(values.endDate) < String(values.startDate)) { status.textContent = 'END DATE CANNOT PRECEDE START DATE.'; return; }
       if (id === 'finance-calculator' && (Number(values.principal) <= 0 || !Number.isInteger(Number(values.months)) || Number(values.months) < 1 || Number(values.months) > 600 || Number(values.annualRate) < 0 || Number(values.annualRate) > 100)) { status.textContent = 'CHECK THE PRINCIPAL, 1-600 MONTHS AND 0-100% ANNUAL RATE.'; return; }
+      if (id === 'grade-book' && (Number(values.maximum) <= 0 || Number(values.score) < 0 || Number(values.score) > Number(values.maximum))) { status.textContent = 'SCORE MUST BE BETWEEN ZERO AND THE MAXIMUM.'; return; }
       const titleKey = id === 'budget-ledger' || id === 'expense-splitter' ? 'description' : id === 'work-log' ? 'project' : id === 'resume-studio' ? 'name' : id === 'meal-planner' ? 'dish' : id === 'trip-planner' ? 'destination' : id === 'decision-desk' ? 'decision' : 'title';
-      const record: ProductivityRecord = { id: 'item-' + crypto.randomUUID(), title: String(values[titleKey] || definition.itemLabel), createdAt: new Date().toISOString(), fields: values };
+      const recordTitle = id === 'grade-book' ? String(values.student || '') + ' / ' + String(values.assessment || '') : String(values[titleKey] || definition.itemLabel);
+      const record: ProductivityRecord = { id: 'item-' + crypto.randomUUID(), title: recordTitle, createdAt: new Date().toISOString(), fields: values };
       records = [...records, record];
       void persist().then(render).catch(error => { status.textContent = 'SAVE FAILED / ' + String((error as Error).message || error).slice(0, 180); });
       form.reset();
@@ -555,6 +626,117 @@ function createPomodoro(view: HTMLElement): Doors98ArcadeClassicsGame {
   });
 }
 
+
+function createFlashcardTool(view: HTMLElement, storage: AppStorage): Doors98ArcadeClassicsGame {
+  const id: Doors98ProductivityId = 'flashcard-studio';
+  return makeGame(view, (root, listen) => {
+    const form = required<HTMLFormElement>(root, '[data-flashcard-form]');
+    const frontInput = required<HTMLTextAreaElement>(root, '[data-flashcard-front]');
+    const backInput = required<HTMLTextAreaElement>(root, '[data-flashcard-back]');
+    const topicInput = required<HTMLInputElement>(root, '[data-flashcard-topic]');
+    const card = required<HTMLButtonElement>(root, '[data-flashcard-card]');
+    const counter = required<HTMLElement>(root, '[data-flashcard-counter]');
+    const status = required<HTMLElement>(root, '[data-flashcard-status]');
+    const previous = required<HTMLButtonElement>(root, '[data-flashcard-previous]');
+    const next = required<HTMLButtonElement>(root, '[data-flashcard-next]');
+    const shuffle = required<HTMLButtonElement>(root, '[data-flashcard-shuffle]');
+    const exportButton = required<HTMLButtonElement>(root, '[data-flashcard-export]');
+    let records: ProductivityRecord[] = [];
+    let index = 0;
+    let flipped = false;
+    const render = () => {
+      const record = records[index];
+      card.textContent = record ? String(record.fields[flipped ? 'back' : 'front'] || '') : 'ADD A CARD TO BEGIN.';
+      counter.textContent = records.length ? (index + 1) + ' / ' + records.length + (flipped ? ' / BACK' : ' / FRONT') : '0 CARDS';
+      previous.disabled = records.length < 2;
+      next.disabled = records.length < 2;
+      shuffle.disabled = records.length < 2;
+      exportButton.disabled = records.length === 0;
+    };
+    const persist = async () => { await saveRecords(storage, id, records); status.textContent = records.length + ' FLASHCARD(S) SAVED.'; render(); };
+    listen(form, 'submit', event => {
+      event.preventDefault();
+      const front = frontInput.value.trim(), back = backInput.value.trim();
+      if (!front || !back) { status.textContent = 'BOTH SIDES ARE REQUIRED.'; return; }
+      records = [...records, { id: 'item-' + crypto.randomUUID(), title: topicInput.value.trim() || 'FLASHCARD', createdAt: new Date().toISOString(), fields: { front, back, topic: topicInput.value.trim() } }];
+      index = records.length - 1; flipped = false; form.reset();
+      void persist().catch(error => { status.textContent = 'SAVE FAILED / ' + String((error as Error).message || error).slice(0, 160); });
+    });
+    listen(card, 'click', () => { if (!records.length) return; flipped = !flipped; render(); });
+    listen(previous, 'click', () => { if (!records.length) return; index = (index - 1 + records.length) % records.length; flipped = false; render(); });
+    listen(next, 'click', () => { if (!records.length) return; index = (index + 1) % records.length; flipped = false; render(); });
+    listen(shuffle, 'click', () => {
+      for (let i = records.length - 1; i > 0; i -= 1) {
+        const j = crypto.getRandomValues(new Uint32Array(1))[0]! % (i + 1);
+        [records[i], records[j]] = [records[j]!, records[i]!];
+      }
+      index = 0; flipped = false; render(); status.textContent = 'DECK SHUFFLED / SAVING...';
+      void persist().catch(error => { status.textContent = 'SHUFFLE SAVE FAILED / ' + String((error as Error).message || error).slice(0, 160); });
+    });
+    listen(exportButton, 'click', () => {
+      if (!records.length) return;
+      downloadText('doors98-flashcards.csv', [
+        'Topic,Front,Back',
+        ...records.map(record => [record.fields.topic, record.fields.front, record.fields.back].map(csvCell).join(',')),
+      ].join('\r\n'), 'text/csv;charset=utf-8');
+    });
+    return { async open() { records = await loadRecords(storage, id); index = 0; flipped = false; render(); status.textContent = 'LOADED ' + records.length + ' SAVED FLASHCARD(S).'; } };
+  });
+}
+
+function createTypingPractice(view: HTMLElement): Doors98ArcadeClassicsGame {
+  return makeGame(view, (root, listen) => {
+    const passage = required<HTMLElement>(root, '[data-typing-passage]');
+    const input = required<HTMLTextAreaElement>(root, '[data-typing-input]');
+    const start = required<HTMLButtonElement>(root, '[data-typing-start]');
+    const stop = required<HTMLButtonElement>(root, '[data-typing-stop]');
+    const reset = required<HTMLButtonElement>(root, '[data-typing-reset]');
+    const status = required<HTMLElement>(root, '[data-typing-status]');
+    const stats = required<HTMLElement>(root, '[data-typing-stats]');
+    const text = 'Small steps make reliable progress. Practice accuracy before increasing speed.';
+    let startedAt = 0;
+    let timer = 0;
+    let running = false;
+    passage.textContent = text;
+    const update = () => {
+      const typed = input.value;
+      let correct = 0;
+      for (let i = 0; i < Math.min(typed.length, text.length); i += 1) if (typed[i] === text[i]) correct += 1;
+      const elapsedMinutes = startedAt ? Math.max(1 / 60, (performance.now() - startedAt) / 60000) : 0;
+      const words = typed.trim() ? typed.trim().split(/\s+/).length : 0;
+      const wpm = elapsedMinutes ? Math.round(words / elapsedMinutes) : 0;
+      const accuracy = typed.length ? Math.round(correct / typed.length * 100) : 100;
+      stats.textContent = 'WPM ' + wpm + ' / ACCURACY ' + accuracy + '% / ' + correct + ' CORRECT CHARACTERS';
+      if (running && typed.length >= text.length) {
+        running = false; if (timer) window.clearInterval(timer); timer = 0;
+        status.textContent = 'PASSAGE COMPLETE / REVIEW YOUR ACCURACY.';
+        start.disabled = false; stop.disabled = true;
+      }
+    };
+    const finish = (message: string) => {
+      running = false; if (timer) window.clearInterval(timer); timer = 0;
+      status.textContent = message; start.disabled = false; stop.disabled = true; update();
+    };
+    listen(start, 'click', () => {
+      input.value = ''; input.disabled = false; input.focus(); startedAt = performance.now(); running = true;
+      start.disabled = true; stop.disabled = false; status.textContent = 'PRACTICE RUNNING.';
+      if (timer) window.clearInterval(timer); timer = window.setInterval(update, 500); update();
+    });
+    listen(stop, 'click', () => finish('PRACTICE STOPPED / PARTIAL RESULT SHOWN.'));
+    listen(reset, 'click', () => {
+      finish('READY / START A NEW PRACTICE RUN.');
+      input.value = ''; input.disabled = true; startedAt = 0; stats.textContent = 'WPM — / ACCURACY —';
+    });
+    listen(input, 'input', update);
+    return {
+      open() { input.disabled = true; input.value = ''; startedAt = 0; stats.textContent = 'WPM — / ACCURACY —'; status.textContent = 'READY / START WHEN YOU ARE READY.'; },
+      close() { if (running) finish('PRACTICE PAUSED WHEN PROGRAM CLOSED.'); },
+      pause() { if (running) finish('PRACTICE PAUSED WITH DESKTOP.'); },
+      dispose() { finish('PRACTICE STOPPED.'); },
+    };
+  });
+}
+
 export interface Doors98ProductivityBatch {
   has(id: string): id is Doors98ProductivityId;
   open(id: Doors98ProductivityId): Promise<void>;
@@ -591,6 +773,12 @@ export function createDoors98ProductivityBatch(root: HTMLElement, storage: AppSt
     'recipe-notebook': createCollectionTool(views['recipe-notebook'], 'recipe-notebook', storage),
     'decision-desk': createCollectionTool(views['decision-desk'], 'decision-desk', storage),
     'finance-calculator': createCollectionTool(views['finance-calculator'], 'finance-calculator', storage),
+    'grade-book': createCollectionTool(views['grade-book'], 'grade-book', storage),
+    'flashcard-studio': createFlashcardTool(views['flashcard-studio'], storage),
+    'typing-practice': createTypingPractice(views['typing-practice']),
+    'source-notebook': createCollectionTool(views['source-notebook'], 'source-notebook', storage),
+    'citation-maker': createCollectionTool(views['citation-maker'], 'citation-maker', storage),
+    'web-clipper': createCollectionTool(views['web-clipper'], 'web-clipper', storage),
   };
   return {
     has: (id): id is Doors98ProductivityId => (DOORS98_PRODUCTIVITY_IDS as readonly string[]).includes(id),

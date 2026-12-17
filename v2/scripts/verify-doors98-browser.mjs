@@ -2505,6 +2505,75 @@ try {
 
   console.log('Doors98 Everyday Life acceptance passed: expense split, meal plan, trip plan, recipe card, decision record and payment estimate.');
 
+
+  // Learning and Research: progress records, active-recall cards, typing metrics and research capture.
+  const gradeBook = await enterDoorsGame('GRADE BOOK', 'grade-book', 'grade-book');
+  await gradeBook.locator('[data-productivity-field="student"]').fill('Student A');
+  await gradeBook.locator('[data-productivity-field="assessment"]').fill('Algebra test');
+  await gradeBook.locator('[data-productivity-field="score"]').fill('18');
+  await gradeBook.locator('[data-productivity-field="maximum"]').fill('20');
+  await gradeBook.locator('[data-productivity-field="date"]').fill('2026-12-17');
+  await gradeBook.locator('form[data-productivity-form] button[type="submit"]').click();
+  await gradeBook.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  assert.match(await gradeBook.locator('[data-productivity-list]').textContent(), /90\.0%/);
+  assert.match(await gradeBook.locator('[data-productivity-list]').textContent(), /Student A \/ Algebra test/);
+
+  const flashcards = await enterDoorsGame('FLASHCARD STUDIO', 'flashcard-studio', 'flashcard-studio');
+  await flashcards.locator('[data-flashcard-topic]').fill('Biology');
+  await flashcards.locator('[data-flashcard-front]').fill('What is photosynthesis?');
+  await flashcards.locator('[data-flashcard-back]').fill('Conversion of light energy into chemical energy.');
+  await flashcards.locator('form[data-flashcard-form] button[type="submit"]').click();
+  await flashcards.locator('[data-flashcard-status]').filter({ hasText: 'SAVED' }).waitFor();
+  assert.match(await flashcards.locator('[data-flashcard-card]').textContent(), /What is photosynthesis/);
+  await flashcards.locator('[data-flashcard-card]').click();
+  assert.match(await flashcards.locator('[data-flashcard-card]').textContent(), /Conversion of light energy/);
+  assert.match(await flashcards.locator('[data-flashcard-counter]').textContent(), /BACK/);
+  const flashcardDownloadWait = page.waitForEvent('download');
+  await flashcards.locator('[data-flashcard-export]').click();
+  assert.equal((await flashcardDownloadWait).suggestedFilename(), 'doors98-flashcards.csv');
+
+  const typingPractice = await enterDoorsGame('TYPE PRACTICE', 'typing-practice', 'typing-practice');
+  const typingPassage = (await typingPractice.locator('[data-typing-passage]').textContent()).trim();
+  await typingPractice.locator('[data-typing-start]').click();
+  await typingPractice.locator('[data-typing-input]').fill(typingPassage);
+  assert.match(await typingPractice.locator('[data-typing-status]').textContent(), /PASSAGE COMPLETE/);
+  assert.match(await typingPractice.locator('[data-typing-stats]').textContent(), /ACCURACY 100%/);
+
+  const sourceNotebook = await enterDoorsGame('SOURCE NOTEBOOK', 'source-notebook', 'source-notebook');
+  await sourceNotebook.locator('[data-productivity-field="title"]').fill('Browser security notes');
+  await sourceNotebook.locator('[data-productivity-field="author"]').fill('Security team');
+  await sourceNotebook.locator('[data-productivity-field="url"]').fill('https://example.com/security');
+  await sourceNotebook.locator('[data-productivity-field="published"]').fill('2026-12-01');
+  await sourceNotebook.locator('[data-productivity-field="accessed"]').fill('2026-12-17');
+  await sourceNotebook.locator('[data-productivity-field="notes"]').fill('Review the CSP guidance.');
+  await sourceNotebook.locator('form[data-productivity-form] button[type="submit"]').click();
+  await sourceNotebook.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await sourceNotebook.locator('[data-productivity-list]').getByText('Browser security notes').waitFor();
+
+  const citationMaker = await enterDoorsGame('CITATION MAKER', 'citation-maker', 'citation-maker');
+  await citationMaker.locator('[data-productivity-field="author"]').fill('Ada Example');
+  await citationMaker.locator('[data-productivity-field="title"]').fill('Notes on useful interfaces');
+  await citationMaker.locator('[data-productivity-field="year"]').fill('2026');
+  await citationMaker.locator('[data-productivity-field="site"]').fill('CURIOID Journal');
+  await citationMaker.locator('[data-productivity-field="url"]').fill('https://example.com/interfaces');
+  await citationMaker.locator('[data-productivity-field="style"]').selectOption('MLA 9 draft');
+  await citationMaker.locator('form[data-productivity-form] button[type="submit"]').click();
+  await citationMaker.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  assert.match(await citationMaker.locator('[data-productivity-list]').textContent(), /Ada Example\. "Notes on useful interfaces\."/);
+
+  const webClipper = await enterDoorsGame('WEB CLIPPER', 'web-clipper', 'web-clipper');
+  await webClipper.locator('[data-productivity-field="title"]').fill('Offline article excerpt');
+  await webClipper.locator('[data-productivity-field="url"]').fill('https://example.com/article');
+  await webClipper.locator('[data-productivity-field="excerpt"]').fill('A pasted paragraph stored for later reading.');
+  await webClipper.locator('[data-productivity-field="notes"]').fill('Check the original source.');
+  await webClipper.locator('[data-productivity-field="captured"]').fill('2026-12-17');
+  await webClipper.locator('form[data-productivity-form] button[type="submit"]').click();
+  await webClipper.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await webClipper.locator('[data-productivity-list]').getByText('Offline article excerpt').waitFor();
+  assert.equal(new URL(page.url()).pathname, '/curioid/apps/doors98/');
+
+  console.log('Doors98 Learning and Research acceptance passed: grade calculation, flashcard flip/export, typing metrics, source notebook, citation draft and offline clipper.');
+
   // The full 17-program SYSTEM group uses the same native Doors98 host and owner-scoped storage.
   const systemProgramIds = [
     'settings', 'task-manager', 'program-manager', 'network-console', 'terminal', 'help',
@@ -2693,7 +2762,7 @@ try {
   await page.waitForFunction(() =>
     (document.querySelector('[data-native-program-view="system-dashboard"] [data-sys-dashboard-stats]')?.children.length || 0) >= 8);
   assert.ok(await dashboard.locator('[data-sys-dashboard-stats] .d98-sys-card').count() >= 8);
-  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /135/);
+  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /141/);
   await dashboard.locator('[data-sys-action="refresh-dashboard"]').click();
 
   const startup = await enterDoorsGame('STARTUP MANAGER', 'startup-manager', 'startup-manager');
