@@ -114,6 +114,7 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
       let shelfRecord: Awaited<ReturnType<AppStorage['getRecord']>> = null;
       let installedModuleIds = new Set<string>();
       let shelfReadOnly = false;
+      let modulePlacementsReady = false;
       let currentView: 'builder' | 'modules' | 'module' = 'builder';
 
       const setStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
@@ -136,37 +137,53 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
       };
       const renderModulePlacement = () => {
         const installed = installedModuleIds.has(FIELD_NOTES_MODULE_ID);
-        modulePlacement.textContent = shelfReadOnly
-          ? 'PLACEMENT RECORD READ ONLY'
-          : installed ? 'INSTALLED IN THIS SANDBOX' : 'NOT INSTALLED';
-        moduleInstall.hidden = installed || shelfReadOnly;
-        moduleOpen.disabled = !installed || shelfReadOnly;
-        moduleRemove.hidden = !installed;
-        moduleRemove.disabled = shelfReadOnly;
-        moduleInstall.disabled = shelfReadOnly;
+        modulePlacement.dataset.ready = String(modulePlacementsReady);
+        modulePlacement.textContent = !modulePlacementsReady
+          ? 'LOADING MODULE PLACEMENTS'
+          : shelfReadOnly
+            ? 'PLACEMENT RECORD READ ONLY'
+            : installed ? 'INSTALLED IN THIS SANDBOX' : 'NOT INSTALLED';
+        moduleInstall.hidden = !modulePlacementsReady || installed || shelfReadOnly;
+        moduleOpen.disabled = !modulePlacementsReady || !installed || shelfReadOnly;
+        moduleRemove.hidden = !modulePlacementsReady || !installed;
+        moduleRemove.disabled = !modulePlacementsReady || shelfReadOnly;
+        moduleInstall.disabled = !modulePlacementsReady || shelfReadOnly;
       };
       const loadModulePlacements = async () => {
-        shelfRecord = await storage.getRecord(MODULE_SHELF_RECORD_ID);
-        if (!shelfRecord) {
-          installedModuleIds = new Set();
+        modulePlacementsReady = false;
+        renderModulePlacement();
+        try {
+          shelfRecord = await storage.getRecord(MODULE_SHELF_RECORD_ID);
+          if (!shelfRecord) {
+            installedModuleIds = new Set();
+            shelfReadOnly = false;
+            modulePlacementsReady = true;
+            renderModulePlacement();
+            return;
+          }
+          const parsed = parseModuleShelfState(shelfRecord.payload);
+          if (!parsed) {
+            shelfReadOnly = true;
+            installedModuleIds = new Set();
+            modulePlacementsReady = true;
+            renderModulePlacement();
+            setModuleStatus('The Sandbox module placement record is invalid. It was preserved and opened read-only.', 'bad');
+            return;
+          }
+          installedModuleIds = new Set(parsed.installedModuleIds);
           shelfReadOnly = false;
+          modulePlacementsReady = true;
           renderModulePlacement();
-          return;
-        }
-        const parsed = parseModuleShelfState(shelfRecord.payload);
-        if (!parsed) {
+        } catch (error) {
           shelfReadOnly = true;
           installedModuleIds = new Set();
+          modulePlacementsReady = true;
           renderModulePlacement();
-          setModuleStatus('The Sandbox module placement record is invalid. It was preserved and opened read-only.', 'bad');
-          return;
+          setModuleStatus('Could not read the Sandbox module placement. Existing records were left unchanged and module controls are read-only: ' + String(error).slice(0, 120), 'bad');
         }
-        installedModuleIds = new Set(parsed.installedModuleIds);
-        shelfReadOnly = false;
-        renderModulePlacement();
       };
       const persistModulePlacements = async (nextIds: readonly string[]): Promise<boolean> => {
-        if (shelfReadOnly) return false;
+        if (!modulePlacementsReady || shelfReadOnly) return false;
         const payload = JSON.parse(JSON.stringify({
           format: MODULE_SHELF_FORMAT,
           version: 1,
@@ -189,7 +206,7 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
         return true;
       };
       const installFieldNotes = async () => {
-        if (shelfReadOnly) return;
+        if (!modulePlacementsReady || shelfReadOnly) return;
         if (installedModuleIds.has(FIELD_NOTES_MODULE_ID)) {
           setModuleStatus('Field Notes is already installed in this Sandbox.', 'normal');
           renderModulePlacement();
@@ -203,6 +220,11 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
         }
       };
       const openFieldNotes = async () => {
+        if (!modulePlacementsReady) {
+          setModuleStatus('Sandbox module placements are still loading. Please wait before opening Field Notes.', 'normal');
+          setView('modules');
+          return;
+        }
         if (!installedModuleIds.has(FIELD_NOTES_MODULE_ID)) {
           setModuleStatus('Install Field Notes before opening it. Your notebook has not been changed.', 'normal');
           setView('modules');
@@ -257,7 +279,7 @@ export function createSandboxWorkspaceModule(storage: AppStorage): ExperienceMod
         setView('modules');
       };
       const removeFieldNotes = async () => {
-        if (!installedModuleIds.has(FIELD_NOTES_MODULE_ID) || shelfReadOnly) return;
+        if (!modulePlacementsReady || !installedModuleIds.has(FIELD_NOTES_MODULE_ID) || shelfReadOnly) return;
         try {
           await fieldNotesSession?.save();
           const saved = await persistModulePlacements(installedModuleIds.size > 1
