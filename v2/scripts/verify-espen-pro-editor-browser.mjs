@@ -599,6 +599,10 @@ try {
   assert.equal(await page.locator('#clipTrackSelect').inputValue(), '0');
   assert.equal(await page.locator('#captionEditor').inputValue(), 'Welcome to the workshop.');
 
+  // Caption Editor mutates only the selected caption clip. Select the fixture
+  // caption explicitly after the media-lane rename/track changes above.
+  await page.locator('#lane-caption .clip').first().click();
+  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().selectedId === 'caption-primary');
   await page.locator('#captionEditor').fill('um hello uh world basically strange');
   await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
     .find(clip => clip.id === 'caption-primary')?.text === 'um hello uh world basically strange');
