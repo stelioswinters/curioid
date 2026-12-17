@@ -136,7 +136,7 @@ export function compareDoors98Text(left: string, right: string, maxLines = 500):
       output.push({ kind: 'same', text: a[i] ?? '' });
       i += 1;
       j += 1;
-    } else if (j < b.length && (i === a.length || (dp[i]![j + 1] ?? 0) >= (dp[i + 1]![j] ?? 0))) {
+    } else if (j < b.length && (i === a.length || (dp[i]![j + 1] ?? 0) > (dp[i + 1]![j] ?? 0))) {
       output.push({ kind: 'add', text: b[j] ?? '' });
       j += 1;
     } else {
