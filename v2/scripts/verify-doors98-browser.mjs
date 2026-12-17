@@ -2145,7 +2145,22 @@ try {
 
 
   // The full 17-program SYSTEM group uses the same native Doors98 host and owner-scoped storage.
+  const systemProgramIds = [
+    'settings', 'task-manager', 'program-manager', 'network-console', 'terminal', 'help',
+    'defrag', 'archive-cabinet', 'registry-editor', 'print-queue', 'device-manager',
+    'system-restore', 'passphrase-lab', 'cipher-room', 'password-studio',
+    'system-dashboard', 'startup-manager',
+  ];
+  for (const id of systemProgramIds) {
+    assert.equal(await page.locator('[data-native-program-view="' + id + '"]').evaluate(view => view.hidden), true,
+      id + ' must remain hidden until explicitly opened.');
+  }
   const settings = await enterDoorsGame('CONTROL PANEL', 'settings', 'settings');
+  assert.equal(await settings.evaluate(view => view.hidden), false);
+  for (const id of systemProgramIds.filter(id => id !== 'settings')) {
+    assert.equal(await page.locator('[data-native-program-view="' + id + '"]').evaluate(view => view.hidden), true,
+      id + ' must remain hidden while another SYSTEM program is active.');
+  }
   await settings.locator('[data-sys-density]').selectOption('compact');
   await settings.locator('[data-sys-motion]').selectOption('reduced');
   await settings.locator('[data-sys-contrast]').selectOption('high');
