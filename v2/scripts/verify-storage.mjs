@@ -119,6 +119,11 @@ assert.ok(!currentCreativeStudios.includes("objectStore('artifact-index').getAll
   'Creative Studios must not scan the complete shared legacy artifact index.');
 assert.ok(!currentCreativeStudios.includes("objectStore('artifacts').getAll()"),
   'Creative Studios must not scan all legacy binary artifacts.');
+const legacyImageOwnerCheck=currentCreativeStudios.indexOf("const indexRequest=tx.objectStore('artifact-index').get(String(id));");
+const legacyImageBlobRead=currentCreativeStudios.indexOf("const request=tx.objectStore('artifacts').get(String(id));",legacyImageOwnerCheck);
+const legacyImageOwnerGuard=currentCreativeStudios.indexOf("indexedRecord.sourceExperienceId!==owner",legacyImageOwnerCheck);
+assert.ok(legacyImageOwnerCheck>=0&&legacyImageOwnerGuard>legacyImageOwnerCheck&&legacyImageBlobRead>legacyImageOwnerGuard,
+  'Image Lab must verify the legacy owner metadata before reading the binary Blob.');
 for (const key of [
   'curioid-sandbox-assistant-persona-v1',
   'curioid-exchange-sync',

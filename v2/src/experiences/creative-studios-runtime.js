@@ -397,17 +397,33 @@
   }
   async function legacyArtifactGet(id,owner){
     const db=await openExistingLegacyDatabase();
-    if(!db||!db.objectStoreNames.contains('artifacts'))return null;
+    if(!db||!db.objectStoreNames.contains('artifact-index')||!db.objectStoreNames.contains('artifacts'))return null;
     return new Promise((resolve,reject)=>{
+      let settled=false;
+      const finish=(callback,value)=>{if(settled)return;settled=true;callback(value);};
       try{
-        const tx=db.transaction('artifacts','readonly');
-        const request=tx.objectStore('artifacts').get(String(id));
-        request.onsuccess=()=>{
-          const record=request.result||null;
-          resolve(record&&record.sourceExperienceId===owner?record:null);
+        const tx=db.transaction(['artifact-index','artifacts'],'readonly');
+        tx.onerror=()=>finish(reject,tx.error||new Error('The existing local image could not be read.'));
+        tx.onabort=()=>finish(reject,tx.error||new Error('The existing local image read was interrupted.'));
+        const indexRequest=tx.objectStore('artifact-index').get(String(id));
+        indexRequest.onsuccess=()=>{
+          const indexedRecord=indexRequest.result||null;
+          // Check the small metadata-only owner record before requesting the
+          // binary Blob. A guessed foreign ID must not cause another owner's
+          // media payload to be read into this studio.
+          if(!indexedRecord||indexedRecord.sourceExperienceId!==owner){
+            finish(resolve,null);
+            return;
+          }
+          const request=tx.objectStore('artifacts').get(String(id));
+          request.onsuccess=()=>{
+            const record=request.result||null;
+            finish(resolve,record&&record.sourceExperienceId===owner?record:null);
+          };
+          request.onerror=()=>finish(reject,request.error||new Error('The existing local image could not be read.'));
         };
-        request.onerror=()=>reject(request.error||new Error('The existing local image could not be read.'));
-      }catch(error){reject(error);}
+        indexRequest.onerror=()=>finish(reject,indexRequest.error||new Error('The legacy image owner index could not be read.'));
+      }catch(error){finish(reject,error);}
     });
   }
   const kernelApi=Object.freeze({
