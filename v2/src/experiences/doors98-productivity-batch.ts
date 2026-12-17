@@ -968,13 +968,13 @@ function createMarkdownPress(view: HTMLElement, storage: AppStorage): Doors98Arc
 
 async function blobFromStream(stream: ReadableStream<Uint8Array>): Promise<Blob> {
   const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
+  const chunks: ArrayBuffer[] = [];
   let size = 0;
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (value) { size += value.byteLength; if (size > 12 * 1024 * 1024) throw new RangeError('GZIP output is larger than 12 MiB.'); chunks.push(value); }
+      if (value) { size += value.byteLength; if (size > 12 * 1024 * 1024) throw new RangeError('GZIP output is larger than 12 MiB.'); const copy = new Uint8Array(value.byteLength); copy.set(value); chunks.push(copy.buffer); }
     }
   } finally { reader.releaseLock(); }
   return new Blob(chunks);

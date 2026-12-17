@@ -607,7 +607,7 @@ try {
     element.focus();
     element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
   });
-  await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().selectedId === 'caption-primary');
+  await page.waitForFunction(() => document.querySelector('#lane-caption .clip[data-clip-id="caption-primary"].selected') !== null);
   await page.locator('#captionEditor').fill('um hello uh world basically strange');
   await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
     .find(clip => clip.id === 'caption-primary')?.text === 'um hello uh world basically strange');
