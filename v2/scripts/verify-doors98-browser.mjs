@@ -255,7 +255,9 @@ try {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   let addressDeleteConfirmationSeen = false;
+  const confirmedDialogs = [];
   page.on('dialog', dialog => {
+    confirmedDialogs.push({ type: dialog.type(), message: dialog.message() });
     if (dialog.type() === 'confirm' &&
         dialog.message() === 'Delete Ada Lovelace from this browser? This cannot be undone.') {
       addressDeleteConfirmationSeen = true;
@@ -2290,8 +2292,10 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-sys-restore-preview]')?.textContent?.includes('VALIDATED RECORDS') === true);
   assert.equal(await systemRestore.locator('[data-sys-action="apply-restore"]').isDisabled(), false,
     'System Restore should enable the explicit action when a validated record is missing.');
-  page.once('dialog', dialog => dialog.accept());
   await systemRestore.locator('[data-sys-action="apply-restore"]').click();
+  assert.ok(confirmedDialogs.some(dialog =>
+    dialog.type === 'confirm' && dialog.message.startsWith('Restore missing records from ')),
+    'System Restore must require an explicit confirmation before applying the snapshot.');
   await page.waitForFunction(() => (document.querySelector('[data-sys-status]')?.textContent || '').includes('RESTORE FINISHED'));
   const restoredFixtureRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-restore-fixture');
   assert.deepEqual(restoredFixtureRecord?.payload, { value: 'recovered-missing-record' });
