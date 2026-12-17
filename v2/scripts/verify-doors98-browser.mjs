@@ -2143,9 +2143,143 @@ try {
   const chartDownload = await chartDownloadPromise;
   assert.equal(chartDownload.suggestedFilename(), 'chart-room.svg');
 
+
+  // The full 17-program SYSTEM group uses the same native Doors98 host and owner-scoped storage.
+  const settings = await enterDoorsGame('CONTROL PANEL', 'settings', 'settings');
+  await settings.locator('[data-sys-density]').selectOption('compact');
+  await settings.locator('[data-sys-motion]').selectOption('reduced');
+  await settings.locator('[data-sys-contrast]').selectOption('high');
+  await settings.locator('[data-sys-action="save-settings"]').click();
+  let systemSettings = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-settings');
+  assert.equal(systemSettings?.payload?.density, 'compact');
+  assert.equal(systemSettings?.payload?.motion, 'reduced');
+  assert.equal(systemSettings?.payload?.contrast, 'high');
+  await settings.locator('[data-sys-action="reset-settings"]').click();
+  systemSettings = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-settings');
+  assert.equal(systemSettings?.payload?.density, 'comfortable');
+  assert.equal(systemSettings?.payload?.motion, 'normal');
+
+  const taskManager = await enterDoorsGame('DOORS98 TASK MANAGER', 'task-manager', 'task-manager');
+  assert.ok(await taskManager.locator('[data-sys-task-stats] .d98-sys-card').count() >= 4);
+  assert.match(await taskManager.locator('[data-sys-task-stats]').textContent(), /TASK-MANAGER/);
+  await taskManager.locator('[data-sys-action="refresh-task"]').click();
+
+  const programManager = await enterDoorsGame('PROGRAM MANAGER', 'program-manager', 'program-manager');
+  await programManager.locator('[data-sys-program-search]').fill('CALCULATOR');
+  await programManager.locator('[data-sys-launch="calculator"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="calculator"]')?.hidden === false);
+  assert.equal(await page.locator('[data-native-program-view="calculator"]').isVisible(), true);
+
+  const networkConsole = await enterDoorsGame('NETWORK CONSOLE', 'network-console', 'network-console');
+  assert.match(await networkConsole.locator('[data-sys-network-stats]').textContent(), /BROWSER ONLINE HINT/);
+  assert.match(await networkConsole.locator('[data-sys-network-stats]').textContent(), /SECURE CONTEXT/);
+  await networkConsole.locator('[data-sys-action="refresh-network"]').click();
+
+  const terminal = await enterDoorsGame('INDOS', 'terminal', 'terminal');
+  await terminal.locator('[data-sys-terminal-input]').fill('help');
+  await terminal.locator('[data-sys-terminal-form]').evaluate(form => form.requestSubmit());
+  assert.match(await terminal.locator('[data-sys-terminal-log]').textContent(), /OPEN <native-program-id>/);
+  await terminal.locator('[data-sys-terminal-input]').fill('open calculator');
+  await terminal.locator('[data-sys-terminal-form]').evaluate(form => form.requestSubmit());
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="calculator"]')?.hidden === false);
+
+  const help = await enterDoorsGame('HELP', 'help', 'help');
+  await help.locator('[data-sys-help-search]').fill('Key Ring');
+  assert.ok(await help.locator('[data-sys-help-list] .d98-sys-row').count() >= 1);
+  assert.match(await help.locator('[data-sys-help-list]').textContent(), /Portable Backup/);
+
+  const defrag = await enterDoorsGame('DESKTOP ORGANIZER', 'defrag', 'defrag');
+  await defrag.locator('[data-sys-action="scan-records"]').click();
+  assert.match(await defrag.locator('[data-sys-status]').textContent(), /INDEX READY/);
+  assert.ok(await defrag.locator('[data-sys-record-list] .d98-sys-row').count() >= 1);
+
+  const archive = await enterDoorsGame('ARCHIVE CABINET', 'archive-cabinet', 'archive-cabinet');
+  const archiveDownloadWait = page.waitForEvent('download');
+  await archive.locator('[data-sys-action="export-archive"]').click();
+  const archiveDownload = await archiveDownloadWait;
+  assert.equal(archiveDownload.suggestedFilename(), 'doors98-record-archive.json');
+  assert.match(await archive.locator('[data-sys-status]').textContent(), /EXPORTED/);
+
+  const registry = await enterDoorsGame('REGISTRY EDITOR', 'registry-editor', 'registry-editor');
+  await registry.locator('[data-sys-registry-search]').fill('calculator');
+  await registry.locator('[data-sys-program="calculator"]').click();
+  assert.match(await registry.locator('[data-sys-registry-detail]').textContent(), /NATIVE LAUNCH: YES/);
+  assert.match(await registry.locator('[data-sys-registry-detail]').textContent(), /CALCULATOR/);
+
+  const printQueue = await enterDoorsGame('PRINT QUEUE', 'print-queue', 'print-queue');
+  await printQueue.locator('[data-sys-print-name]').fill('acceptance-note.txt');
+  await printQueue.locator('[data-sys-print-text]').fill('Doors98 print queue acceptance record.');
+  await printQueue.locator('[data-sys-action="add-print"]').click();
+  assert.match(await printQueue.locator('[data-sys-status]').textContent(), /ADDED/);
+  assert.equal(await printQueue.locator('[data-sys-print-list] .d98-sys-row').count(), 1);
+  const printDownloadWait = page.waitForEvent('download');
+  await printQueue.locator('[data-sys-action="export-print"]').click();
+  assert.equal((await printDownloadWait).suggestedFilename(), 'acceptance-note.txt');
+  await printQueue.locator('[data-sys-action="remove-print"]').click();
+  assert.equal(await printQueue.locator('[data-sys-print-list] .d98-sys-row').count(), 0);
+
+  const deviceManager = await enterDoorsGame('DEVICE MANAGER', 'device-manager', 'device-manager');
+  assert.ok(await deviceManager.locator('[data-sys-device-stats] .d98-sys-card').count() >= 6);
+  assert.match(await deviceManager.locator('[data-sys-device-stats]').textContent(), /VIEWPORT/);
+  await deviceManager.locator('[data-sys-action="refresh-device"]').click();
+
+  const systemRestore = await enterDoorsGame('SYSTEM RESTORE', 'system-restore', 'system-restore');
+  const restoreDownloadWait = page.waitForEvent('download');
+  await systemRestore.locator('[data-sys-action="create-restore"]').click();
+  const restoreDownload = await restoreDownloadWait;
+  assert.equal(restoreDownload.suggestedFilename(), 'doors98-system-restore.json');
+  const restorePath = await restoreDownload.path();
+  assert.ok(restorePath, 'System Restore should create a readable local JSON snapshot.');
+  await systemRestore.locator('[data-sys-restore-file]').setInputFiles(restorePath);
+  await page.waitForFunction(() => document.querySelector('[data-sys-restore-preview]')?.textContent?.includes('VALIDATED RECORDS') === true);
+  assert.equal(await systemRestore.locator('[data-sys-action="apply-restore"]').isDisabled(), true,
+    'The current restore snapshot should not rewrite records that already exist.');
+
+  const passphrase = await enterDoorsGame('PASSPHRASE LAB', 'passphrase-lab', 'passphrase-lab');
+  await passphrase.locator('[data-sys-action="passphrase"]').click();
+  const phrase = (await passphrase.locator('[data-sys-passphrase]').textContent()) || '';
+  assert.equal(phrase.trim().split('-').length, 6);
+  assert.equal(await passphrase.locator('[data-sys-action="copy-result"]').isEnabled(), true);
+
+  const cipher = await enterDoorsGame('CIPHER ROOM', 'cipher-room', 'cipher-room');
+  await cipher.locator('[data-sys-cipher-text]').fill('Abc xyz!');
+  await cipher.locator('[data-sys-cipher-shift]').fill('3');
+  await cipher.locator('[data-sys-action="cipher"]').click();
+  assert.equal(await cipher.locator('[data-sys-cipher-result]').textContent(), 'Def abc!');
+  await cipher.locator('[data-sys-cipher-direction]').selectOption('decode');
+  await cipher.locator('[data-sys-cipher-text]').fill('Def abc!');
+  await cipher.locator('[data-sys-action="cipher"]').click();
+  assert.equal(await cipher.locator('[data-sys-cipher-result]').textContent(), 'Abc xyz!');
+
+  const passwordStudio = await enterDoorsGame('PASSWORD STUDIO', 'password-studio', 'password-studio');
+  await passwordStudio.locator('[data-sys-password-length]').fill('32');
+  await passwordStudio.locator('[data-sys-action="password"]').click();
+  const generatedPassword = (await passwordStudio.locator('[data-sys-password-result]').textContent()) || '';
+  assert.equal(generatedPassword.length, 32);
+  assert.match(generatedPassword, /[A-Z]/);
+  assert.match(generatedPassword, /[a-z]/);
+  assert.match(generatedPassword, /[0-9]/);
+  assert.match(generatedPassword, /[^A-Za-z0-9]/);
+
+  const dashboard = await enterDoorsGame('SYSTEM DASHBOARD', 'system-dashboard', 'system-dashboard');
+  assert.ok(await dashboard.locator('[data-sys-dashboard-stats] .d98-sys-card').count() >= 8);
+  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /102/);
+  await dashboard.locator('[data-sys-action="refresh-dashboard"]').click();
+
+  const startup = await enterDoorsGame('STARTUP MANAGER', 'startup-manager', 'startup-manager');
+  await startup.locator('[data-sys-startup-search]').fill('CALCULATOR');
+  await startup.locator('[data-sys-favorite="calculator"]').click();
+  let startupProfile = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-startup-profile');
+  assert.ok(startupProfile?.payload?.favorites?.includes('calculator'));
+  await startup.locator('[data-sys-favorite="calculator"]').click();
+  startupProfile = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-startup-profile');
+  assert.equal(startupProfile?.payload?.favorites?.includes('calculator'), false);
+
+  console.log('Doors98 SYSTEM batch acceptance passed: all 17 native programs, settings persistence, catalogue-safe launch, browser-only diagnostics, allowlisted terminal, help search, record index, JSON archive, read-only registry, local print queue, device report, missing-only restore, cryptographic passphrases/passwords, educational cipher, dashboard and startup shortcuts.');
+
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips. Pendulum Lab, Orbit Desk, Spectral Bench, Molecule Registry, Cellular Desk, Probability Desk, Signal Scope, Room Weather Simulator, Afterimage Lab, Format Bench, Checksum Lab and Chart Room.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips. Pendulum Lab, Orbit Desk, Spectral Bench, Molecule Registry, Cellular Desk, Probability Desk, Signal Scope, Room Weather Simulator, Afterimage Lab, Format Bench, Checksum Lab, Chart Room and all 17 SYSTEM programs.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);
