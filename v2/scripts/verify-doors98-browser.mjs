@@ -2259,10 +2259,29 @@ try {
   assert.equal(restoreDownload.suggestedFilename(), 'doors98-system-restore.json');
   const restorePath = await restoreDownload.path();
   assert.ok(restorePath, 'System Restore should create a readable local JSON snapshot.');
-  await systemRestore.locator('[data-sys-restore-file]').setInputFiles(restorePath);
+  const desktopStateBeforeRestore = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'desktop-state');
+  assert.ok(desktopStateBeforeRestore, 'The fixture should have an existing desktop state record.');
+  const restoreFixture = JSON.parse((await readFile(restorePath)).toString('utf8'));
+  const protectedDesktopRecord = restoreFixture.records.find(record => record.id === 'desktop-state');
+  assert.ok(protectedDesktopRecord, 'The archive should include the existing desktop state.');
+  protectedDesktopRecord.payload = { overwriteAttempt: true };
+  restoreFixture.records.push({ id: 'system-restore-fixture', schemaVersion: 1, payload: { value: 'recovered-missing-record' } });
+  await systemRestore.locator('[data-sys-restore-file]').setInputFiles({
+    name: 'doors98-system-restore-fixture.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(restoreFixture)),
+  });
   await page.waitForFunction(() => document.querySelector('[data-sys-restore-preview]')?.textContent?.includes('VALIDATED RECORDS') === true);
-  assert.equal(await systemRestore.locator('[data-sys-action="apply-restore"]').isDisabled(), true,
-    'The current restore snapshot should not rewrite records that already exist.');
+  assert.equal(await systemRestore.locator('[data-sys-action="apply-restore"]').isDisabled(), false,
+    'System Restore should enable the explicit action when a validated record is missing.');
+  page.once('dialog', dialog => dialog.accept());
+  await systemRestore.locator('[data-sys-action="apply-restore"]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-sys-status]')?.textContent || '').includes('RESTORE FINISHED'));
+  const restoredFixtureRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-restore-fixture');
+  assert.deepEqual(restoredFixtureRecord?.payload, { value: 'recovered-missing-record' });
+  const desktopStateAfterRestore = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'desktop-state');
+  assert.deepEqual(desktopStateAfterRestore?.payload, desktopStateBeforeRestore.payload,
+    'System Restore must not overwrite an existing record even when the archive contains a conflicting value.');
 
   const passphrase = await enterDoorsGame('PASSPHRASE LAB', 'passphrase-lab', 'passphrase-lab');
   await passphrase.locator('[data-sys-action="passphrase"]').click();
