@@ -259,7 +259,7 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
             ))}
           </ul>
           <p class="d98-program-empty" data-doors98-program-empty hidden>No programs match these filters.</p>
-          <p class="d98-program-note">All {doors98Programs.programs.length} original entries remain indexed. {nativeProgramCount} have native 2.1 launch paths. The other {pendingProgramCount} programs remain clearly marked as pending rather than receiving fabricated launch targets.</p>
+          <p class="d98-program-note">All {doors98Programs.programs.length} original entries remain indexed. {nativeProgramCount} have native 2.1 launch paths. {pendingProgramCount > 0 ? `The other ${pendingProgramCount} programs remain clearly marked as pending rather than receiving fabricated launch targets.` : 'All original entries now have native 2.1 launch paths.'}</p>
         </section>
         <footer>LOCAL DESKTOP / NO ACCOUNT REQUIRED</footer>
       </section>
@@ -2186,6 +2186,7 @@ Jun,32</textarea></label>
           <div class="d98-final-form">
             <label>CHOOSE COLOUR <input data-final-field="colour" type="color" value="#2d7654" /></label>
             <button type="button" data-final-action="add-colour">ADD TO PALETTE</button>
+            <button type="button" data-final-action="export-css">EXPORT CSS TOKENS</button>
             <button type="button" data-final-action="export-json">EXPORT PALETTE JSON</button>
           </div>
           <pre class="d98-final-preview" data-final-colour-output>:root { }</pre>

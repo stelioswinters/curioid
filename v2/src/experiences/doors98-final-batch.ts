@@ -248,9 +248,14 @@ function renderItems(view: HTMLElement, id: Doors98FinalBatchId, state: FinalSta
     const heading = document.createElement('strong');
     heading.textContent = item.title;
     const detail = document.createElement('p');
-    detail.textContent = id === 'language-studio' && state.extra['reveal-' + item.id] !== true
-      ? 'TRANSLATION HIDDEN / REVEAL WHEN READY'
-      : item.detail;
+    if (id === 'language-studio' && state.extra['reveal-' + item.id] !== true) {
+      detail.textContent = 'TRANSLATION HIDDEN / REVEAL WHEN READY';
+    } else if (id === 'habit-grid') {
+      const dates = Array.isArray(item.data.doneDates) ? item.data.doneDates.map(String) : [];
+      detail.textContent = item.detail + ' / CURRENT STREAK ' + calculateDoors98HabitStreak(dates, todayKey()) + ' DAY(S)';
+    } else {
+      detail.textContent = item.detail;
+    }
     const meta = document.createElement('small');
     meta.textContent = new Date(item.createdAt).toLocaleString();
     article.append(heading, detail, meta);
@@ -668,7 +673,11 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
         setStatus(view, opened ? 'BOOKMARK OPENED IN A NEW TAB.' : 'POP-UP BLOCKED / USE YOUR BROWSER LINK PERMISSION.');
         return;
       }
-      if (action === 'delete') state.items.splice(index, 1);
+      if (action === 'delete' && id === 'mind-map' &&
+          state.items.some(candidate => candidate.data.parentId === item.id)) {
+        setStatus(view, 'NODE NOT DELETED / MOVE OR DELETE ITS CHILDREN FIRST.');
+        return;
+      } else if (action === 'delete') state.items.splice(index, 1);
       else if (action === 'toggle') {
         if (id === 'habit-grid') {
           const dates = Array.isArray(item.data.doneDates) ? item.data.doneDates.map(String) : [];
@@ -699,10 +708,12 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
         (input(view, 'body') as HTMLTextAreaElement).value = text(pasted, 50_000);
         setStatus(view, pasted ? 'CLIPBOARD TEXT LOADED BY YOUR REQUEST / REVIEW BEFORE SAVING.' : 'CLIPBOARD IS EMPTY.');
       } else if (action === 'reveal' && id === 'language-studio') {
-        setExtra(state, 'revealed', state.extra.revealed !== true);
-        const answer = view.querySelector<HTMLElement>('[data-final-language-answer]');
-        if (answer) answer.hidden = state.extra.revealed !== true;
-        actionButton.textContent = state.extra.revealed === true ? 'HIDE TRANSLATION' : 'SHOW TRANSLATION';
+        const reveal = state.extra.revealed !== true;
+        setExtra(state, 'revealed', reveal);
+        for (const item of state.items) setExtra(state, 'reveal-' + item.id, reveal);
+        actionButton.textContent = reveal ? 'HIDE TRANSLATIONS' : 'SHOW TRANSLATIONS';
+        render(view, id, state);
+        await persist(id);
       } else if (action === 'validate' && id === 'form-studio') {
         const raw = value(view, 'sample', 5000);
         const sample = JSON.parse(raw || '{}') as Record<string, unknown>;
@@ -712,7 +723,11 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
         if (output) output.textContent = missing.length ? 'MISSING REQUIRED FIELDS / ' + missing.join(', ') : 'VALID SAMPLE RESPONSE / ' + state.items.length + ' FIELDS CHECKED.';
         setStatus(view, missing.length ? 'VALIDATION NEEDS ATTENTION.' : 'SAMPLE RESPONSE VALIDATED.');
       } else if (action === 'export-json') exportJson(id);
-      else if (action === 'clear-completed' && id === 'shopping-list') {
+      else if (action === 'export-css' && id === 'colour-studio') {
+        const css = ':root {\\n' + state.items.map((item, index) => '  --palette-' + (index + 1) + ': ' + String(item.data.colour) + ';').join('\\n') + '\\n}\\n';
+        downloadText('doors98-colour-palette.css', css, 'text/css;charset=utf-8');
+        setStatus(view, 'CSS TOKEN FILE EXPORTED / PALETTE DATA REMAINS LOCAL.');
+      } else if (action === 'clear-completed' && id === 'shopping-list') {
         state.items = state.items.filter(item => !item.done);
         render(view, id, state);
         await persist(id);
@@ -758,6 +773,7 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
         setExtra(state, 'elapsedMs', 0);
         setExtra(state, 'startedAt', 0);
         setExtra(state, 'running', false);
+        setExtra(state, 'wasRunning', false);
         stopInterval();
         render(view, id, state);
         await persist(id);
@@ -786,11 +802,12 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
     active = id;
     paused = false;
     await load(id);
-    render(views[id], id, stateFor(id));
     if (id === 'time-tracker' && stateFor(id).extra.running === true) {
       setExtra(stateFor(id), 'startedAt', Date.now());
-      startInterval();
+      setExtra(stateFor(id), 'wasRunning', false);
     }
+    render(views[id], id, stateFor(id));
+    if (id === 'time-tracker' && stateFor(id).extra.running === true) startInterval();
     setStatus(views[id], stateFor(id).blocked ? 'SAVED DATA NEEDS REVIEW / Original bytes preserved.' :
       'READY / LOCAL-ONLY PROGRAM / ' + stateFor(id).items.length + ' SAVED RECORDS.');
   };
