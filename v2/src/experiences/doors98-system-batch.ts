@@ -214,6 +214,14 @@ export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage,
     }
     throw new Error('Another Doors98 tab changed this record repeatedly. Reload before trying again.');
   };
+  const mutate = async (id: string, update: (payload: unknown) => JsonValue): Promise<void> => {
+    for (let i = 0; i < 5; i += 1) {
+      const current = await storage.getRecord(id);
+      const next = update(current?.payload ?? null);
+      if (await storage.compareAndPut(id, current?.updatedAt ?? null, next)) return;
+    }
+    throw new Error('Another Doors98 tab changed this record repeatedly. Reload before trying again.');
+  };
   const loadSettings = async () => {
     const v = object(await read(SETTINGS_RECORD));
     return { density: v?.density === 'compact' ? 'compact' : 'comfortable', motion: v?.motion === 'reduced' ? 'reduced' : 'normal', contrast: v?.contrast === 'high' ? 'high' : 'normal' };
@@ -335,7 +343,7 @@ export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage,
     const view=views['startup-manager'];const list=required<HTMLElement>(view,'[data-sys-startup-list]');const favorites=await loadFavorites();const q=query.trim().toLowerCase();
     const items=programs.filter(p=>nativeIds.has(p.id)&&(p.title+' '+p.id+' '+(p.groupTitle||'')).toLowerCase().includes(q));
     const fragment=document.createDocumentFragment();
-    for(const p of items){const row=document.createElement('div');row.className='d98-sys-row';const span=document.createElement('span');const title=document.createElement('strong');title.textContent=p.title;const meta=document.createElement('small');meta.textContent=favorites.includes(p.id)?'PINNED QUICK-LAUNCH SHORTCUT':'NOT PINNED';span.append(title,meta);const button=document.createElement('button');button.type='button';button.dataset.sysFavorite=p.id;button.textContent=favorites.includes(p.id)?'UNPIN':'PIN';row.append(span,button);fragment.append(row);}
+    for(const p of items){const row=document.createElement('div');row.className='d98-sys-row';const span=document.createElement('span');const title=document.createElement('strong');title.textContent=p.title;const meta=document.createElement('small');meta.textContent=favorites.includes(p.id)?'PINNED QUICK-LAUNCH SHORTCUT':'NOT PINNED';span.append(title,meta);const actions=document.createElement('div');actions.className='d98-sys-actions';const openButton=document.createElement('button');openButton.type='button';openButton.dataset.sysLaunch=p.id;openButton.textContent='OPEN';const pinButton=document.createElement('button');pinButton.type='button';pinButton.dataset.sysFavorite=p.id;pinButton.textContent=favorites.includes(p.id)?'UNPIN':'PIN';actions.append(openButton,pinButton);row.append(span,actions);fragment.append(row);}
     list.replaceChildren(fragment);status(view,favorites.length+' QUICK-LAUNCH SHORTCUT(S) / NO AUTOMATIC STARTUP.');
   };
   const renderPrint = async () => {
@@ -381,18 +389,21 @@ export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage,
         else if(name==='refresh-dashboard')await renderDashboard();
         else if(name==='add-print'){
           const text=required<HTMLTextAreaElement>(view,'[data-sys-print-text]').value;const name=required<HTMLInputElement>(view,'[data-sys-print-name]').value.trim().slice(0,100)||'Untitled.txt';if(!text.trim())throw new Error('Enter document text first.');if(text.length>MAX_PRINT_TEXT)throw new RangeError('Print jobs are limited to 25,000 characters.');
-          const jobs=await loadPrints();if(jobs.length>=100)throw new RangeError('Print queue is full. Remove an old job first.');const job={id:'print-'+crypto.randomUUID(),name,text,createdAt:new Date().toISOString()};jobs.push(job);await write(PRINT_QUEUE_RECORD,{version:1,jobs} as JsonValue);selectedPrint=job.id;required<HTMLTextAreaElement>(view,'[data-sys-print-text]').value='';await renderPrint();status(view,'JOB ADDED TO THE LOCAL DOORS98 PRINT QUEUE.');
+          const job={id:'print-'+crypto.randomUUID(),name,text,createdAt:new Date().toISOString()};
+          await mutate(PRINT_QUEUE_RECORD,payload=>{const current=object(payload);const jobs=Array.isArray(current?.jobs)?current.jobs.filter(item=>{const value=object(item);return !!value&&typeof value.id==='string'&&typeof value.name==='string'&&typeof value.text==='string'&&typeof value.createdAt==='string';}):[];if(jobs.length>=100)throw new RangeError('Print queue is full. Remove an old job first.');return {version:1,jobs:[...jobs,job]} as JsonValue;});
+          selectedPrint=job.id;required<HTMLTextAreaElement>(view,'[data-sys-print-text]').value='';await renderPrint();status(view,'JOB ADDED TO THE LOCAL DOORS98 PRINT QUEUE.');
         }
         else if(name==='export-print'){const job=(await loadPrints()).find(j=>j.id===selectedPrint);if(!job)throw new Error('Select a print job first.');downloadText(job.name.endsWith('.txt')?job.name:job.name+'.txt',job.text,'text/plain;charset=utf-8');status(view,'TEXT COPY EXPORTED / QUEUE SOURCE UNCHANGED.');}
-        else if(name==='remove-print'){const jobs=(await loadPrints()).filter(j=>j.id!==selectedPrint);await write(PRINT_QUEUE_RECORD,{version:1,jobs} as JsonValue);selectedPrint='';await renderPrint();}
+        else if(name==='remove-print'){const selected=selectedPrint;await mutate(PRINT_QUEUE_RECORD,payload=>{const current=object(payload);const jobs=Array.isArray(current?.jobs)?current.jobs.filter(item=>object(item)?.id!==selected):[];return {version:1,jobs} as JsonValue;});selectedPrint='';await renderPrint();}
         else if(name==='clear-terminal')required<HTMLElement>(view,'[data-sys-terminal-log]').textContent='INDOS 2.1 / LOCAL DESKTOP SHELL';
       }catch(error){status(view,'ACTION FAILED / '+String((error as Error).message||error).slice(0,180));}
       return;
     }
     const launch=target.closest<HTMLElement>('[data-sys-launch]');if(launch&&view.contains(launch)){const id=launch.dataset.sysLaunch||'';if(nativeIds.has(id))await launchHandler(id);return;}
-    const favorite=target.closest<HTMLElement>('[data-sys-favorite]');if(favorite&&view.contains(favorite)){const id=favorite.dataset.sysFavorite||'';if(!nativeIds.has(id))return;try{const current=await loadFavorites();const next=current.includes(id)?current.filter(x=>x!==id):[...current,id].slice(-100);await write(STARTUP_RECORD,{version:1,favorites:next} as JsonValue);await renderStartup(required<HTMLInputElement>(view,'[data-sys-startup-search]').value);}catch(error){status(view,'SHORTCUT UPDATE FAILED / '+String((error as Error).message||error));}return;}
+    const favorite=target.closest<HTMLElement>('[data-sys-favorite]');if(favorite&&view.contains(favorite)){const id=favorite.dataset.sysFavorite||'';if(!nativeIds.has(id))return;try{await mutate(STARTUP_RECORD,payload=>{const current=object(payload);const currentFavorites=Array.isArray(current?.favorites)?current.favorites.filter((item):item is string=>typeof item==='string'&&nativeIds.has(item)):[];const next=currentFavorites.includes(id)?currentFavorites.filter(item=>item!==id):[...currentFavorites,id].slice(-100);return {version:1,favorites:next} as JsonValue;});await renderStartup(required<HTMLInputElement>(view,'[data-sys-startup-search]').value);}catch(error){status(view,'SHORTCUT UPDATE FAILED / '+String((error as Error).message||error));}return;}
     const selectPrint=target.closest<HTMLElement>('[data-sys-select-print]');if(selectPrint&&view.contains(selectPrint)){selectedPrint=selectPrint.dataset.sysSelectPrint||'';await renderPrint();return;}
     const inspect=target.closest<HTMLElement>('[data-sys-inspect]');if(inspect&&view.contains(inspect)){const record=await storage.getRecord(inspect.dataset.sysInspect||'');required<HTMLElement>(view,'[data-sys-registry-detail]').textContent=record?'OWNER: '+record.ownerAppId+'\nNAMESPACE: '+record.namespace+'\nID: '+record.id+'\nSCHEMA: '+record.schemaVersion+'\nUPDATED: '+record.updatedAt+'\nPAYLOAD:\n'+JSON.stringify(record.payload).slice(0,20000):'Record no longer exists.';return;}
+    const registryRecord=target.closest<HTMLElement>('[data-sys-record]');if(registryRecord&&view.contains(registryRecord)){const record=await storage.getRecord(registryRecord.dataset.sysRecord||'');required<HTMLElement>(view,'[data-sys-registry-detail]').textContent=record?'OWNER: '+record.ownerAppId+'\nNAMESPACE: '+record.namespace+'\nID: '+record.id+'\nSCHEMA: '+record.schemaVersion+'\nCREATED: '+record.createdAt+'\nUPDATED: '+record.updatedAt+'\nPAYLOAD:\n'+JSON.stringify(record.payload).slice(0,20000):'Record no longer exists.';return;}
     const registryProgram=target.closest<HTMLElement>('[data-sys-program]');if(registryProgram&&view.contains(registryProgram)){const p=programById.get(registryProgram.dataset.sysProgram||'');required<HTMLElement>(view,'[data-sys-registry-detail]').textContent=p?'PROGRAM ID: '+p.id+'\nTITLE: '+p.title+'\nGROUP: '+(p.groupTitle||'UNKNOWN')+'\nROOM: '+(p.roomTitle||'UNKNOWN')+'\nNATIVE LAUNCH: '+(nativeIds.has(p.id)?'YES':'NO')+'\n\n'+(p.description||'No description provided.'):'Program not found.';}
   };
   const onInput=(event:Event)=>{
