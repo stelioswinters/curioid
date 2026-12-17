@@ -77,6 +77,7 @@ function resolveKeyArgument(argument, constants) {
     if (suffix.startsWith('+')) return value.slice(1, end) + '${dynamic}';
     return null;
   }
+  if (value === 'key') return null;
   if (/^[A-Za-z_$][\w$]*$/.test(value)) return constants.get(value) ?? null;
   return null;
 }
