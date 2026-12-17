@@ -569,6 +569,12 @@ try {
   ];
   await loadTimelineFixture('chromium-caption-ripple-fixture.json', 12, managementClips);
 
+  // Audio controls were exercised above. Return to the Frame inspector before
+  // editing clip labels and tracks, which live inside that tab's pane.
+  await page.locator('.tab-btn[data-pane="framePane"]').click();
+  await page.locator('#framePane').waitFor({ state: 'visible' });
+  await page.locator('#clipLabelInput').waitFor({ state: 'visible' });
+
   // Rename a selected clip and move it between native video tracks without losing its label.
   await page.locator('#lane-media-0 .clip').first().click();
   const selectedMediaId = await page.evaluate(() => window.CurioidEspenProEditor.getProject().clips
