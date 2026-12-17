@@ -2169,10 +2169,18 @@ try {
   assert.equal(systemSettings?.payload?.density, 'compact');
   assert.equal(systemSettings?.payload?.motion, 'reduced');
   assert.equal(systemSettings?.payload?.contrast, 'high');
+  const savedWorkspacePreferences = await page.locator('[data-experience-root]').evaluate(root => ({
+    density: root.dataset.doors98Density, motion: root.dataset.doors98Motion, contrast: root.dataset.doors98Contrast,
+  }));
+  assert.deepEqual(savedWorkspacePreferences, { density: 'compact', motion: 'reduced', contrast: 'high' });
   await settings.locator('[data-sys-action="reset-settings"]').click();
   systemSettings = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-settings');
   assert.equal(systemSettings?.payload?.density, 'comfortable');
   assert.equal(systemSettings?.payload?.motion, 'normal');
+  const resetWorkspacePreferences = await page.locator('[data-experience-root]').evaluate(root => ({
+    density: root.dataset.doors98Density, motion: root.dataset.doors98Motion, contrast: root.dataset.doors98Contrast,
+  }));
+  assert.deepEqual(resetWorkspacePreferences, { density: 'comfortable', motion: 'normal', contrast: 'normal' });
 
   const taskManager = await enterDoorsGame('DOORS98 TASK MANAGER', 'task-manager', 'task-manager');
   assert.ok(await taskManager.locator('[data-sys-task-stats] .d98-sys-card').count() >= 4);
