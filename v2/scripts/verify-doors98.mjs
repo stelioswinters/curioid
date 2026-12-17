@@ -471,6 +471,10 @@ assert.throws(() => validateDoors98SystemSnapshot({
 }, 'dead-interface', 'dead-interface/desktop', 1), /does not match/);
 assert.match(systemBatchSource, /crypto\.getRandomValues/);
 assert.match(systemBatchSource, /compareAndPut/);
+assert.match(systemBatchSource, /const mutate = async/);
+assert.match(systemBatchSource, /data-sys-record/);
+assert.match(systemBatchSource, /data-sys-launch/);
+assert.doesNotMatch(systemBatchSource, /storage\.delete\(/, 'System tools must not delete owner records.');
 assert.match(systemBatchSource, /Key Ring binary/);
 assert.doesNotMatch(systemBatchSource, /\beval\s*\(/);
 assert.match(doors98ModuleSource, /systemBatch\.has/);
