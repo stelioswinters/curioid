@@ -1,17 +1,18 @@
 # CURIOID
 
-**Local delivery package:** `v0.1.625` (local deployable package, not yet pushed)  
-**Production:** `v0.1.621` on `main`  
+**Legacy website source line:** v0.1.x (last documented release marker: `v0.1.621`)  
+**Current rebuild:** CURIOID 2.1 in `v2/`, reviewed in [PR #56](https://github.com/stelioswinters/curioid/pull/56)  
 **Games, creative studios, useful browser tools, music and curious experiments.**
 
-CURIOID is a static, build-free browser playground. GitHub Pages serves this repository from its root under `/curioid/`. The public page routes and root service-worker scope stay at the root; implementation code is grouped by responsibility so large app modules remain independently lazy-loaded.
+This README describes the preserved root-level legacy website and its compatibility routes. The CURIOID 2.1 migration is a separate static Astro project in `v2/`; use [the 2.1 README](v2/README.md), [completion status](v2/docs/COMPLETION-STATUS.md), [roadmap](ROADMAP.txt) and [development handover](.github/DEVELOPMENT-HANDOVER.md) for active implementation and remaining acceptance.
 
-## Current GitHub state
+## Current GitHub and release boundary
 
-- Combined candidate: `fix/echonoise-healthcheck-source-audit-20261210`, reviewed in draft PR [#55](https://github.com/stelioswinters/curioid/pull/55).
-- Latest `main` head: `d99a4cbc17cd752b1c91f8e096f77be4b213dd19` (the v0.1.564 recovery-archive upload). The website release marker remains `v0.1.621`; PR #55 is not merged and v0.1.625 is not deployed.
-- The latest remote PR #55 head remains `7e517b8c0e7bfa2be70b1061e51a50a13b8fabe8` (remote candidate `v0.1.622`). The latest `main` upload commit is `d99a4cbc17cd752b1c91f8e096f77be4b213dd19`, which adds the original `CURIOID-v0.1.564-WEBSITE-DEPLOYMENT.zip` recovery archive. This complete local standalone delivery package is `v0.1.625`; it incorporates that archive’s Espen Pro application plus the consolidated PR #55 source and later local improvements. It has not yet been pushed. Keep production `main`, the remote PR and this package clearly distinguished.
-- PRs #53 and #54 are superseded. Their unique Doors98 and Food Foundry work is already in PR #55; they must not be merged separately.
+- Active 2.1 candidate branch: `rebuild/curioid-2.0-foundation`.
+- PR [#56](https://github.com/stelioswinters/curioid/pull/56) remains open and unmerged. Its 17 December 2026 code head `4e84abb4c9ec0ae1a0cb86b0531000bb651db761` passed both exact-head 76-step push and pull-request workflows.
+- The current `main` ref is `8f141263aebb0f1571b0f8c90673138dd288fad3`, whose tree is the canonical empty-tree SHA `4b825dc642cb6eb9a060e54bf8d69288fbee4904`. The last documented legacy release marker is historical evidence, not proof of current live delivery.
+- The current public-domain delivery state has not been independently confirmed from the owner side. Do not merge PR #56 into the empty-tree checkpoint or deploy until the protected recovery source, hosting configuration and release artifact are reconciled and the owner explicitly authorizes cutover.
+- Historical PR #55 and the older local v0.1.625 package are not the active 2.1 review target. Preserve their provenance; do not use their old status as current instructions.
 
 ## Source layout
 

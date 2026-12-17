@@ -1,27 +1,32 @@
-## 17 December 2026 verified checkpoint: Doors98 native catalogue complete
+# CURIOID 2.1 development handover
 
-- Working branch: `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.
-- Latest code-validated head: `9fe8a84574db1563b5265d6d2064152507ec8536`.
-- Latest roadmap documentation commit: `6c24a545f93e27af0cdc08e26162909ea78d3a2d`.
-- Doors98 catalogue: 186/186 native 2.1 launch paths, 0 migration-pending, across 14 groups. Door Census checks all three totals and verifies Games at 27/27. The 17-program SYSTEM group and the final 14-program Work Tools, Image Room and Creative Tools batch passed the full browser acceptance.
-- Exact-head push workflow [50031377985](https://github.com/stelioswinters/curioid/actions/runs/50031377985) and PR workflow [50031386078](https://github.com/stelioswinters/curioid/actions/runs/50031386078) both passed 76/76 steps on code head `9fe8a84574db1563b5265d6d2064152507ec8536`.
-- The complete hosted Doors98/Sandbox Chromium journey passed. This includes the SYSTEM and final program batches, Media Desk and metadata-only Media Library, Door Census, Key Ring recovery and the source-preserving legacy C: migration.
-- Media Library lifecycle fix: controls remain disabled until saved descriptions finish loading; stale open generations cannot reactivate a closed view; save reads the persisted inventory back and compares it with the submitted snapshot. The browser test waits for the loaded state before importing.
-- Legacy C: acceptance verifies read-only preflight, bounded source fingerprints, same-size source-mutation rejection, verified destination backup, typed IndexedDB key identity, returned-key preservation, duplicate-safe re-import and unchanged source records.
-- Virtual PC synthetic acceptance covers the opaque-origin sandbox, private message channel, missing-engine behavior, blank-disk creation, FakeV86 lifecycle, pause/resume/reset, guest keyboard command, screenshot, SHA-256 snapshot save/restore and Key Ring integration. This is not proof of a real guest OS boot: that still requires owner-supplied licensed v86 engine, firmware and guest media plus supported-device testing.
-- The separate Clipboard Bridge asynchronous read/write repair is included in the passing full Doors98 journey.
-- `main` and production remain untouched. Do not merge or deploy without explicit owner authorization.
+## Current verified checkpoint — 17 December 2026
 
-## Current next priorities
+- Working branch: `rebuild/curioid-2.0-foundation`.
+- PR [#56](https://github.com/stelioswinters/curioid/pull/56) is open and unmerged against `main`.
+- Verified code head: `4e84abb4c9ec0ae1a0cb86b0531000bb651db761`.
+- Exact-head push [50087029179](https://github.com/stelioswinters/curioid/actions/runs/50087029179) and PR [50087045884](https://github.com/stelioswinters/curioid/actions/runs/50087045884) both passed 76/76 steps on the same SHA.
+- Catalogue: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Doors98 is 186/186 native with 0 pending across 14 groups.
+- All automated application/browser stages passed, including Doors98/Sandbox, Field Notes, UMBRA, DUO, Espen Pro, creative studios, Digital Art, GLITCHYARD and the game suite.
+- Latest fixes include Sandbox module-placement readiness and safe Field Notes route waiting, plus Espen Pro linked-asset integrity validation.
+- Doors98 legacy C: selective import is complete and source-preserving. Virtual PC synthetic checks pass; real guest boot remains an owner-supplied-media and physical-device gate.
+- No main merge, production deployment, DNS/Cloudflare change or visitor-data operation has occurred.
 
-1. Close only demonstrated Espen Pro editor/media/export parity gaps against the protected original source. Existing top-level editor, project persistence, overlay, Auto-Zoom, keyframe and export-configuration acceptance must not be duplicated.
-2. Expand Virtual PC boot-configuration checks for disk, floppy, optical and secondary/extra media combinations. Keep real guest boot and physical-device verification as explicit owner-supplied-media/manual gates.
-3. Review DUO historical/non-eligible snapshot and action-log formats where the source contract supports them; retain two-device/adverse-network testing as a human gate.
-4. Finish the app-owned localStorage, dynamic IndexedDB, OPFS, Blob/File and filesystem-handle inventory. Add app-specific migrations only where source evidence demonstrates a real gap.
-5. Keep accessibility, real-device, independent security review, populated backup/rollback, production-baseline reconciliation, release artifact and owner authorization gates open.
+## Current unfinished work — use the canonical matrix
 
-Do not recreate the already completed 186 Doors98 native entries or legacy C: importer. Preserve owner-scoped records and read-only legacy sources. Never merge to `main` or deploy without explicit authorization.
+1. Close only demonstrated Espen Pro editor/media/export parity gaps against the protected original.
+2. Run real v86 guest boot/device acceptance with owner-supplied licensed engine, firmware and guest media.
+3. Complete DUO historical/non-eligible snapshot/action-log transforms where the source supports them, plus two-device adverse-network testing.
+4. Finish the app-owned localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory; add per-owner versioned transforms and read-back only where supported.
+5. Complete cross-app accessibility, physical-device and human product/playtesting.
+6. Finish independent security, backup/restore/rollback, offline/update, final artifact/checksum and production-baseline verification.
+7. Obtain explicit owner authorization before merging or deploying.
 
+The detailed checklist and exact evidence are maintained in [`v2/docs/COMPLETION-STATUS.md`](../v2/docs/COMPLETION-STATUS.md) and [`ROADMAP.txt`](../ROADMAP.txt). Do not use any older progress count below as current.
+
+## Historical implementation log — provenance only
+
+All entries below predate the current 17 December 2026 checkpoint. Their counts, branch heads and “next action” notes are archived history, not live instructions.
 ## Latest Doors98 continuation: 46 native paths (exact-head CI pending)
 
 **Branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  

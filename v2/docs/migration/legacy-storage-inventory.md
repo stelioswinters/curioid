@@ -4,6 +4,9 @@
 **SHA-256:** `1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3`  
 **Purpose:** migration planning only. This file does not authorise a live profile scan or migration.
 
+
+**Live status — 17 December 2026:** This remains an inventory/preflight document, not blanket migration authorization. Current full workflows passed 76/76 on code head `4e84abb4`; the 2.1 candidate still has app-owned storage gaps listed below. Confirmed work includes source-owner reconciliation batches, bounded localStorage key families, legacy IndexedDB preflight, binary/Blob/File inspection, non-portable handle classification, storage backup/restore primitives and selected owner-specific pilots. The remaining work is an exhaustive per-app localStorage/dynamic-IndexedDB/OPFS inventory and supported per-owner versioned transforms with synthetic read-back, source preservation, interruption and rollback tests. No real visitor data has been scanned or migrated. See [completion status](../COMPLETION-STATUS.md).
+
 ## Rules
 
 - Treat every existing database, object store, localStorage key and OPFS entry as user data until its owner is known.

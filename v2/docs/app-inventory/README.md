@@ -4,6 +4,14 @@
 
 The inventory is generated from the recovered v0.1.628 runtime and records every original stable ID, new primary category, special legacy document path, cross-list metadata and nested parent. The active source reconciliation records 48 retained original experiences plus nine uploaded standalone games, for 57 primary experiences, alongside 15 nested workspace modes. The current canonical route audit records 56 registered 2.1 routes for 57 primary experiences. `sandbox-os` is the sole entry without its own `v2Path` because it is intentionally hosted inside Doors98; it is not a missing migration. Retired IDs remain preserved separately for provenance and are not active catalogue entries.
 
+## Current inventory and acceptance baseline — 17 December 2026
+
+The live registry at code head `4e84abb4` contains 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games-category entries. Sandbox is intentionally hosted by Doors98. Doors98 separately contains 186 native 2.1 program launch paths across 14 program groups, including 27 entries in its internal Games group.
+
+Both full current-head workflows passed 76/76: [push](https://github.com/stelioswinters/curioid/actions/runs/50087029179) and [pull request](https://github.com/stelioswinters/curioid/actions/runs/50087045884). The current workflow includes the app-specific browser journeys documented here. Older source-commit notes saying a particular suite is “pending” describe that earlier checkpoint and are superseded by this exact-head result. Human, physical-device, historical data migration and production release gates remain open.
+
+See [the canonical completion matrix](../COMPLETION-STATUS.md) for the actual remaining work. This file records ownership and source-specific behavior; its historical per-app test notes must not be used as the current overall status.
+
 Do not rename an ID, change an old route, duplicate an experience or remove a nested mode without reviewing route compatibility, storage ownership and the source application. Category placement is discovery metadata only. Primary apps are counted once. Nested modes are counted separately.
 
 
@@ -61,7 +69,7 @@ reduced-motion pacing, hidden-tab pause and audio/render disposal.
 Exact application source `632bed40a1edad5e0565bd5558bb702e42f9cbb7` passed
 both `49168981259` and `49168986844`, each 64/64 steps. The STRATUM V
 Chromium acceptance passed in both workflows. The active catalogue contains
-56 primary experiences and 19 Games. STRATUM V is not featured.
+57 primary experiences and 20 Games. STRATUM V is not featured.
 
 ## Spark Palace 2.1 standalone arcade and Daily Spark
 
@@ -97,7 +105,7 @@ workspace is packaged byte-for-byte, including the 29 release-pinned offline
 assets. The original localStorage keys, both IndexedDB generations and the
 nested service-worker scope are preserved. The 2.1 browser acceptance covers
 the workspace views, settings, verified-copy source retention, offline reload
-and phone layout. Exact-head CI is pending.
+and phone layout. The route-specific browser suite is included in the 17 December full acceptance; see the current completion matrix for exact-head evidence.
 
 ## Pocket Universe, The Last Corridor and Unreliable Lift 2.1
 
@@ -118,7 +126,7 @@ canvas lifecycle adapter with reduced-motion and visibility handling. The
 filtered styles avoid shipping the full shared stylesheet. The modules do not
 introduce new persistent user-data stores. Browser acceptance covers
 mutation, pause/resume, drawing, inversion, PNG export and phone layouts.
-Exact-head CI is pending.
+The route-specific browser suite is included in the 17 December full acceptance; see the current completion matrix for exact-head evidence.
 
 
 
@@ -135,7 +143,7 @@ All fifteen nested mode identities remain unchanged. Color Lab keeps Palette Ext
 
 Workspace selection continues to use the original `curioid-workspace-mode-v1:<parent-id>` preference key. Color Lab retains its original palette and ChromaForge/AURA archive owners. Image Lab reads the existing `curioid-kernel-v1` asset index and blob records without writing to that database. New Image Lab imports and thumbnails use the isolated `curioid-creative-studios-v2` store; existing legacy assets are not moved, rewritten or deleted.
 
-The dedicated Chromium acceptance covers all four standalone routes, all fifteen nested modes, saved mode preferences, legacy image recovery, local image import, thumbnail creation, error capture and phone-width layouts. Application source commit `e9d1464834a6602df4ac80603f68bba42058652b` includes the implementation. Exact-head push and pull-request CI must pass before this batch is marked verified.
+The dedicated Chromium acceptance covers all four standalone routes, all fifteen nested modes, saved mode preferences, legacy image recovery, local image import, thumbnail creation, error capture and phone-width layouts. Application source commit `e9d1464834a6602df4ac80603f68bba42058652b` includes the implementation. The route-specific suite is included in the current exact-head full acceptance; see the completion matrix for run links and remaining non-automated gates.
 
 
 ## GLITCHYARD 2.1 migration
@@ -144,7 +152,7 @@ GLITCHYARD now has a dedicated standalone route at `/curioid/apps/glitchyard/` u
 
 The app remains browser-local: no account, remote API, third-party CDN, uploaded input or persistent input store is introduced. Its original `applications-tools-apps.html#devtoys` route remains available as a compatibility fallback. The page has a responsive desktop layout, a compact phone navigation layout, reduced-motion handling and explicit load-error recovery.
 
-The dedicated source contract and Chromium acceptance are wired into the foundation workflow. This migration is implemented but must not be labelled CI-verified until both exact-head push and pull-request workflows pass.
+The dedicated source contract and Chromium acceptance are wired into the foundation workflow. This migration is implemented but was exercised by the current exact-head full acceptance; human and physical-device review remain separate.
 ## THROAT 2.1 migration
 
 THROAT now has a standalone `/curioid/apps/throat-lab/` route under its existing stable ID. It reuses the original controller, AudioWorklet, MP3 worker and shared pronunciation module from their protected source locations. No second dictionary, storage owner or pronunciation override store is introduced. Echonoise 2.1 now passes phrases to this route, while `throat-lab.html` remains available for older pages and bookmarks.
@@ -176,7 +184,7 @@ The 2.1 storage layer is a read-only legacy preflight and owner-isolated workspa
 Stillwater is the ninth user-supplied standalone game. Its stable ID is `stillwater`, its primary category is Games, and its route is `/curioid/apps/stillwater/`. The standalone HTML remains in `public/games/stillwater.html` and is launched through the shared GameFrame host. The original `stillwater_archive_v1` seed-specific/global score owner is preserved. Its 2.1 quality pass tunes the opening clock, pulse tolerance, bounded charge and time rewards, and moves restart/performance diagnostics into collapsed options. Stillwater remains discoverable in the full catalogue but is not part of the featured carousel.
 
 
-## Current exact-head acceptance — 14 December 2026
+## Historical exact-head acceptance — 14 December 2026 (superseded)
 
 Push workflow [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149)
 and pull-request workflow [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308)

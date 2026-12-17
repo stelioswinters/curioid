@@ -1,26 +1,17 @@
 # CURIOID 2.1 release candidate
 
-This is the CURIOID 2.1 static-site rebuild candidate. Its working source is maintained on the dedicated rebuild branch and reviewed in PR #56. The existing root website and protected recovery snapshot remain the recovery/production baseline until release authorization.
+This is the CURIOID 2.1 static-site rebuild candidate, maintained on `rebuild/curioid-2.0-foundation` and reviewed in [PR #56](https://github.com/stelioswinters/curioid/pull/56). The root legacy source and protected recovery material remain separate until release authorization.
 
-## Local development
+## Current verified state — 17 December 2026
 
-Requirements: Node.js 22.23.4 or newer and npm. The Node version matches the engine requirement reported by the pinned Astro 7.4.14 package.
+- **Catalogue:** 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries. Sandbox is intentionally hosted inside Doors98.
+- **Doors98:** 186/186 native catalogue launch paths, 0 pending, across 14 groups.
+- **Latest code head:** `4e84abb4c9ec0ae1a0cb86b0531000bb651db761`.
+- **Full acceptance:** [push workflow 50087029179](https://github.com/stelioswinters/curioid/actions/runs/50087029179) and [PR workflow 50087045884](https://github.com/stelioswinters/curioid/actions/runs/50087045884) both passed 76/76 steps on that exact head.
+- **Review/release:** PR #56 remains open and unmerged. The candidate is not production. The current `main` ref is an empty-tree checkpoint and must be reconciled with the protected recovery source before any merge.
+- **Still open:** Espen Pro final source parity; real-engine Virtual PC boot/device checks; DUO historical-format and two-device tests; complete owner-specific storage migration inventory; human/accessibility/physical-device review; independent security, backup/rollback, release artifact and explicit owner authorization.
 
-```sh
-cd v2
-npm ci
-npm run check
-npm run dev
-```
-
-Create the static output with `npm run build`, then review it with `npm run preview`.
-
-The site is configured for the existing `/curioid/` path and static hosting. It does not require a server runtime after build.
-
-**Current catalogue:** 57 primary experiences in six categories, 15 nested workspace modes, 20 Games entries and 56 dedicated 2.1 routes. Sandbox is the one intentionally hosted primary experience inside Doors98. Nine user-supplied standalone games are registered with stable IDs; their original compatibility destinations and local save owners remain preserved.
-
-**Release status:** candidate only; PR [#56](https://github.com/stelioswinters/curioid/pull/56) is open and unmerged. The latest full acceptance baseline is `4da5c087ccff1abe0391847e5517a96a72ee8f31`: [push workflow](https://github.com/stelioswinters/curioid/actions/runs/49482029671) and [PR workflow](https://github.com/stelioswinters/curioid/actions/runs/49482032735) both succeeded on that exact head. The branch preview deployed successfully at https://rebuild-curioid-2-0-foundati.curioid.pages.dev; this is not production. Device/human acceptance, remaining app parity, storage-owner inventory, security, rollback and release authorization remain separate.
-
+The canonical ordered checklist is [`docs/COMPLETION-STATUS.md`](docs/COMPLETION-STATUS.md). Do not equate catalogue route counts or passing automated workflows with 100% product/release completion.
 ## Current migration bridge
 
 - One registry supplies all six discovery categories, 57 primary experience IDs and 15 nested workspace modes.

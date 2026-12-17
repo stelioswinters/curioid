@@ -6,6 +6,9 @@
 **Live comparator observed 11 December 2026:** root website marker `v0.1.625`; the recovered archive remains a separate v0.1.628 source candidate.
 **Capture status:** paired source/preview screenshots were captured by exact-head Actions run `48783337484` on 11 December 2026. Source side: protected `main@4fb229efa31144272f51c03135b5de3475507421` (`v0.1.625`). Preview side: exact 2.0 build from `462396ce142c497021dfabc31b82ea162d4812c0`. All eight captures returned HTTP 200 and have no horizontal overflow. The direct custom-domain probe still returns HTTP 403 to CI. Human visual review and pixel-level comparison remain pending.
 
+
+**Current status — 17 December 2026:** The four-viewport source/preview capture stage passed in both exact-head 76-step workflows on `4e84abb4`. This confirms automated capture and geometry/overflow assertions, not a human visual sign-off or pixel-equivalence claim. Manual review at desktop, laptop, tablet and phone widths remains open, as does owner-side confirmation of live custom-domain delivery. Older measurements and source SHAs below are historical reference points. See [completion status](../COMPLETION-STATUS.md).
+
 ## Visual characteristics to preserve
 
 - Near-black canvas (`#101014`) and dark raised surfaces.

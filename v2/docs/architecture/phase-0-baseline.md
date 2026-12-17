@@ -5,6 +5,9 @@
 **Protected production branch:** `main`  
 **Rebuild branch:** `rebuild/curioid-2.0-foundation`
 
+
+> **Historical baseline:** This 11 December checkpoint is retained for recovery provenance. Its branch heads, main SHA, pull-request state and acceptance counts are not current. On 17 December 2026, PR #56 is open and rebuild branch code head `4e84abb4` passed both exact-head workflows 76/76. Current `main` is `8f141263` with the canonical empty-tree SHA `4b825dc6`; do not merge the rebuild into it without a separately verified recovery/source reconciliation. The current checklist is [`../COMPLETION-STATUS.md`](../COMPLETION-STATUS.md).
+
 ## GitHub source of truth
 
 - Default branch is `main` at `4fb229efa31144272f51c03135b5de3475507421`.

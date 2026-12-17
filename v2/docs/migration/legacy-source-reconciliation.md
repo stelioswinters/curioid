@@ -4,6 +4,9 @@
 **Repository:** `stelioswinters/curioid`  
 **Active rebuild:** `rebuild/curioid-2.0-foundation`
 
+
+**Current 2.1 state — 17 December 2026:** Working branch `rebuild/curioid-2.0-foundation`, PR #56 open and unmerged. Code head `4e84abb4` passed both full exact-head workflows 76/76. Canonical registry: 57 primary experiences, 56 dedicated routes, 15 nested modes; Doors98: 186/186 native launch paths, 0 pending. The older 11–14 December entries below are provenance history; use [the completion matrix](../COMPLETION-STATUS.md) for current remaining work and release boundaries.
+
 ## Verified recovery
 
 The Library contains `CURIOID-v0.1.628-FINAL-GITHUB-SOURCE.zip` and a matching `.sha256` sidecar. The archive SHA-256 was recomputed from the materialized bytes and matches the sidecar:
@@ -161,7 +164,7 @@ The historical gap above is now superseded by the source committed to the active
 - Exact-head CI is required before accepting this pilot. Do not mark the family complete based on build or static assertions alone.
 
 
-## 14 December 2026 canonical 2.1 handover
+## Historical 14 December 2026 canonical 2.1 checkpoint (superseded)
 
 The active branch is `rebuild/curioid-2.0-foundation`, PR #56, open and
 unmerged. The current canonical registry has 56 primary experiences and 15

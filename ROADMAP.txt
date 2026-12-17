@@ -8,10 +8,11 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Verified candidate `9fe8a84574db1563b5265d6d2064152507ec8536` (17 December 2026). Doors98 now has 186/186 catalogue entries marked native 2.1, with 0 migration-pending. The full hosted Doors98/Sandbox Chromium journey passed, including all 17 SYSTEM programs, the 14 final Work Tools/Image Room/Creative Tools entries, the 186-entry Census, legacy C: selective migration and synthetic Virtual PC lifecycle/snapshot tests. The Media Library asynchronous load race is fixed in the controller: import/search/save/export stay disabled until saved metadata loads, stale loads cannot reactivate a closed view, and save verifies read-back against the submitted snapshot. The Census checks now assert 186 catalogue / 186 native / 0 pending across 14 groups. The browser navigation helper can return from native and direct Downloads Room launches.
+Verified code head `4e84abb4c9ec0ae1a0cb86b0531000bb651db761` (17 December 2026). Exact-head push workflow [50087029179](https://github.com/stelioswinters/curioid/actions/runs/50087029179) and PR workflow [50087045884](https://github.com/stelioswinters/curioid/actions/runs/50087045884) both passed 76/76 steps on that same SHA. PR #56 remains open and unmerged.
 
-Exact-head push workflow [50031377985](https://github.com/stelioswinters/curioid/actions/runs/50031377985) and PR workflow [50031386078](https://github.com/stelioswinters/curioid/actions/runs/50031386078) both passed all 76 steps on this exact SHA. PR #56 remains open and unmerged. This is a verified code/CI checkpoint, not 100% CURIOID completion: real v86 guest boot/device acceptance, remaining app parity, DUO historical-format recovery, full storage inventory, human/device/accessibility/security/release checks, production baseline reconciliation and explicit deployment authorization remain open.
+Canonical counts: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries; Doors98 has 186/186 native launch paths, 0 pending, across 14 groups. The full application/browser matrix is green on the verified SHA. This does not close real-device, human, complete historical-data migration, security, rollback or release authorization gates.
 
+The single current completion matrix is [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md). Detailed older implementation records remain in `.github/DEVELOPMENT-HANDOVER.md` and are historical unless reconfirmed there.
 PURPOSE
 -------
 This is the one working checklist for finishing CURIOID 2.1. It replaces
@@ -21,58 +22,13 @@ Work only on the 2.1 branch and its GitHub files. Do not use visitor counts,
 analytics or traffic estimates: this is a new site and no visitor dataset is
 available or needed for completion.
 
-HISTORICAL VERIFIED BASELINE (prior checkpoint)
------------------------------------------------
-- Working source branch: `rebuild/curioid-2.0-foundation`.
-- Active pull request: https://github.com/stelioswinters/curioid/pull/56
-  (open and unmerged; recovery baseline reconciliation remains required).
-- Last fully verified code head: `25d739523ba25f91b2a275bcacdc3fa9363207fc`.
-- Exact-head push workflow: PASS, 76/76 steps ([run 49782827619](https://github.com/stelioswinters/curioid/actions/runs/49782827619)).
-- Exact-head pull-request workflow: PASS, 76/76 steps ([run 49782835748](https://github.com/stelioswinters/curioid/actions/runs/49782835748)).
-- Those verified workflows cover the three native arcade additions: Snake, Number Merge and Memory Match.
-- Superseded intermediate candidate: `32cb3ac3dd970fbf2c5f755ec000217c6e09d4d5`; its eight-program arcade tranche and stale verifier corrections are included in the later verified candidate recorded above.
-- The full workflows cover type-check/build, migrated browser journeys, all 78 DUO game checks, storage/OPFS recovery, responsive/reduced-motion checks and combined static release assembly.
-- Cloudflare Pages branch preview: PASS. Preview is non-production.
-- Last verified Doors98 baseline: 29 native 2.1 launch paths from the 186-entry catalogue; 157 remain explicitly migration-pending.
-- Previous candidate: 31 native / 155 pending.
-- Current eight-program batch: 46 native / 140 pending. This remains provisional until exact-head type-check, build and both 76-step workflows pass.
-- Sticky Notes, Image Viewer, Media Player, Text Workshop and the offline Inbox have native 2.1 launch paths. Inbox preserves all six original legacy messages as a read-only local archive; it explicitly does not connect to an email account or send/receive messages. Both exact-head workflows passed Sticky Notes save/reopen, read-only verified image/audio preview and Text Workshop open/save-copy journeys.
-- Text Workshop opens SHA-256 verified active text Keys, enforces a 1 MiB editing bound, saves as a collision-safe new Key and preserves the original source Key and bytes.
-- Image Viewer and Media Player reuse the owner-scoped Key Ring/UFD preview path; audio remains user-initiated with no autoplay.
-- Universal File Desk passed Chromium acceptance over the existing
-  owner-scoped Key Ring: search/filter, bounded signature and verified
-  digest inspection, safe text display, non-autoplay local media preview,
-  active/returned Key visibility and verified original export. Native
-  executables, installers, archives and WebAssembly are inspection-only.
-- Address Book passed create/search/edit/reopen/delete acceptance, including
-  explicit delete confirmation and owner-scoped revision-checked persistence.
-- Espen Pro passed editor, local project persistence and unknown-duration
-  WebM recovery acceptance. DUO passed all 78 game continuity checks.
-- Audit repair: UNTIL 05:59 now validates saved clue IDs/loops against its
-  canonical figure catalogue, preserves malformed original bytes, renders
-  clue fields as text, verifies recovery copies, and blocks writes after
-  storage failures. Explicit WIPE SAVE clears both primary and recovery data
-  before re-enabling saves; Chromium covers hostile saves and wipe/re-save.
-- Audit repair: Liminal Vault was rebuilt from the intact pre-audit source
-  after an intermediate patch introduced duplicate fragments. The accepted
-  file is structurally clean (2 script openings/closings, one terminal
-  `</html>`, no trailing code), canonicalizes saved inventory/relic/
-  contract records, keeps recovery bytes, uses safe DOM renderers and fresh
-  arrays for reset/prestige. Chromium covers hostile fields and array
-  isolation; static checks guard document structure.
-- Cross-file review covered same-origin frame and message boundaries,
-  service-worker scope, peer authentication/transport limits, record
-  ownership and validation, IndexedDB compare-and-put, OPFS SHA-256 and
-  Web Lock cleanup, backup manifests, local-data recovery, and high-risk
-  game/app persistence/render paths. No added eval/new Function,
-  javascript: URL or wildcard message target was found in the PR additions.
-- The GameFrame iframe remains same-origin and unsandboxed so reviewed
-  first-party games can use local progress storage. Treat its contents as
-  trusted first-party code; do not embed third-party/untrusted game content
-  there. Such content requires a separately isolated origin/frame design.
-- Production hosting, DNS, caches, data and live site remain untouched.
-  Do not merge to `main` or deploy without explicit authorization.
-
+REPOSITORY AND SAFETY BASELINE
+------------------------------
+- Working branch: `rebuild/curioid-2.0-foundation`; review PR #56 against `main`.
+- The current `main` ref is an empty-tree checkpoint. Reconcile it with the protected recovery source before any merge; never merge this PR blindly.
+- Production, hosting, DNS, Cloudflare configuration, caches and visitor data remain untouched.
+- No blanket legacy migration is enabled. Every migration remains app-owned, explicit, read-back verified and source-preserving.
+- The root legacy website and v2 static rebuild are different source tracks. See the completion status document for their current release boundary.
 REMAINING WORK — DO THESE IN ORDER
 ----------------------------------
 
@@ -286,50 +242,6 @@ WORKING RULES
 
 NEXT ACTION
 -----------
-Doors98 native catalogue parity and the source-preserving legacy C:
-selective-import journey are now verified at 186/186 entries with 0 pending.
-Do not repeat those batches. Continue the highest remaining application
-parity item: compare Espen Pro's editor, media and export behavior against
-the protected original and close only demonstrated gaps with focused tests.
-Then expand Virtual PC boot/configuration coverage while keeping real guest
-boot and device checks dependent on user-supplied licensed engine/firmware/
-media. Continue DUO historical-format recovery after the app parity passes.
-Keep the full storage inventory, physical-device, accessibility, independent
-security, populated backup/rollback, production-baseline reconciliation and
-owner-authorization gates open. Never merge to main or deploy without
-explicit authorization.
+Continue Espen Pro source-parity work only where a concrete behavior gap is demonstrated. Do not repeat the accepted editor/storage checks or any of the 186 Doors98 migrations. Then finish Virtual PC real-engine/device acceptance, DUO historical-format transforms and two-device testing, exhaustive app storage-owner reconciliation, human/accessibility review, security/backup/release validation and owner-authorized production-baseline reconciliation.
 
-
-## CURIOID 2.1 execution update (2026-12-16)
-
-### Verified completed batch: Doors98 arcade migration
-- Promoted seven legacy games to native 2.1: Block Stack (Tetris), Flappy Bell, Match Three, Night Patrol (Space Invaders), Orbital Cleanup (Asteroids), Doodle Hop and Bubble Pop.
-- Native Doors98 catalogue count: 53 / 186. Remaining catalogue migration: 133 programs. This is a program-inventory measure, not the overall project completion percentage.
-- Added complete native game screens, controllers and lifecycle management; animation loops and timers stop when a program is closed or paused.
-- Best scores use Doors98-scoped AppStorage records with atomic writes and read-back verification. Existing local best scores for Tetris, Flappy Bell, Doodle Hop and Bubble Pop are validated and imported without deleting or modifying the legacy source keys.
-- Added rule-level tests and Chromium interactions for all seven programs, plus regression fixes for the host's native-view count, launch allowlist and shared selectors.
-- Verification: the 53-program catalogue contract, strict TypeScript/static build and seven-game Doors98 browser acceptance passed. The full PR workflow subsequently exposed a timing race in the unrelated Chroma Loom iframe test; its verifier now waits for the actual same-origin iframe URL before asserting. Re-run the complete workflows on the latest head before treating the repository-wide gate as fully green.
-
-### Current next priorities
-1. Complete exact-head CI after the Chroma Loom iframe-wait correction; fix any remaining regressions without weakening acceptance.
-2. Espen Pro editor parity: expand browser coverage and close gaps for overlay presets, callout/title/lower-third/blur/spotlight tools, auto-zoom, keyframe removal/clear, clip labels/tracks and export configuration. Compare against the protected legacy implementation; preserve existing project data and exports.
-3. Continue the legacy C: migration and v86 hardware/boot priorities in the order already listed below. Keep original program inventory and storage ownership intact.
-4. Update this roadmap and DEVELOPMENT-HANDOVER.md after each verified implementation batch. Do not merge to main or deploy without explicit authorization.
-
-
-## Verified Doors98 workbench batch - 2026-12-16
-
-- Migrated ten additional programs into native CURIOID 2.1: Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner.
-- Each program now has its own native Doors98 view and controller, while sharing the Doors98 host lifecycle for open, close, pause, resume, save and dispose.
-- Data processing remains local to the browser. The password generator uses `crypto.getRandomValues` with unbiased selection. Text/CSV inputs have explicit size and row bounds. URL inspection accepts HTTP and HTTPS only and never navigates the browser.
-- Added UTF-8 Base64, date/leap-day, HTML entity, text analysis, password character groups, palette generation, WCAG contrast and quoted CSV unit coverage.
-- Added Chromium interactions for all ten tools and source contracts for all ten view IDs, host lifecycle integration and local-only processing.
-- Verified on the active candidate commit `55343317ae40066eb7ee7125f349be4619e9f805`: strict type-check/static build, Doors98 browser acceptance and the full repository push and pull-request workflows passed. Both workflows completed 76 steps with no failures.
-- Catalogue count: 63 of 186 native 2.1 programs, 123 still legacy-only. This is Doors98 program inventory progress, not the overall CURIOID site completion percentage.
-
-### Current continuation priorities
-- The ten file/data utilities and the 12 Science Labs tools are present in the candidate; catalogue status is 85/186 native, 101 pending. Do not repeat completed batches.
-- First pass the exact-head Doors98 unit, Chromium and full push/PR workflows. The stale native-ID allowlist and redundant 73-count assertion are corrected; the image metadata test now generates a CRC-valid PNG.
-- Then complete Espen Pro's expanded browser acceptance (overlay variants, Auto-Zoom, keyframe deletion and clear-all, clip labels and track selection, framing presets, stage resolutions, and actual FPS/bitrate passed into browser export APIs).
-- Continue with the 17-program SYSTEM group, then source-preserving legacy C: selective migration and native v86 Virtual PC parity.
-- Candidate branch only. Do not merge to `main` or deploy without explicit authorization.
+The ordered checklist and evidence are maintained in [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md).
