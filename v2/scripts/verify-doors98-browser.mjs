@@ -2312,7 +2312,7 @@ try {
   await snippetVault.locator('[data-productivity-field="tags"]').fill('text, utility');
   await snippetVault.locator('form[data-productivity-form] button[type="submit"]').click();
   await snippetVault.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await snippetVault.locator('[data-productivity-list]').getByText('Safe text helper').waitFor();
+  await snippetVault.locator('[data-productivity-list] strong').getByText('Safe text helper', { exact: true }).waitFor();
   const snippetDownloadWait = page.waitForEvent('download');
   await snippetVault.locator('[data-productivity-export]').click();
   assert.equal((await snippetDownloadWait).suggestedFilename(), 'doors98-snippet-vault.csv');
