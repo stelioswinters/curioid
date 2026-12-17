@@ -2752,7 +2752,7 @@ try {
     'Video Room must not autoplay a newly selected local clip.');
   await videoRoom.locator('[data-video-clear]').click();
 
-  const pngSample = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1x8AAAAASUVORK5CYII=', 'base64');
+  const pngSample = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
   const imageLab = await enterDoorsGame('IMAGE LAB', 'image-lab', 'image-lab');
   await imageLab.locator('[data-image-lab-file]').setInputFiles({ name: 'one-pixel.png', mimeType: 'image/png', buffer: pngSample });
   await page.waitForFunction(() => (document.querySelector('[data-native-program-view="image-lab"] [data-image-lab-status]')?.textContent || '').includes('IMAGE LOADED'));
@@ -2766,19 +2766,11 @@ try {
     { name: 'one.png', mimeType: 'image/png', buffer: pngSample },
     { name: 'two.png', mimeType: 'image/png', buffer: pngSample },
   ]);
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => {
+    const status = document.querySelector('[data-native-program-view="screen-capture"] [data-board-status]')?.textContent || '';
+    return status.includes('PLACED ON THE BOARD') || status.includes('IMAGE IMPORT FAILED');
+  });
   const imageBoardStatus = await imageBoard.locator('[data-board-status]').textContent();
-  const imageBoardFileState = await imageBoard.locator('[data-board-files]').evaluate(input => ({
-    count: input.files?.length ?? 0,
-    types: Array.from(input.files || []).map(file => file.type),
-    sizes: Array.from(input.files || []).map(file => file.size),
-    createImageBitmapAvailable: typeof createImageBitmap === 'function',
-  }));
-  console.log('[Doors98 Image Board diagnostic]', JSON.stringify({
-    status: imageBoardStatus,
-    files: imageBoardFileState,
-    recentPageErrors: pageErrors.slice(-5),
-  }));
   assert.match(imageBoardStatus || '', /PLACED ON THE BOARD/,
     'Image Board did not import its selected images: ' + (imageBoardStatus || 'missing status'));
   assert.equal(await imageBoard.locator('[data-board-canvas]').evaluate(canvas => canvas.width), 960);
