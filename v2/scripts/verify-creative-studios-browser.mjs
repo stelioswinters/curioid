@@ -131,6 +131,14 @@ try {
  await imageLab.frame.waitForFunction(()=>Array.from(document.querySelectorAll('[data-image-asset-select] option')).some(option=>option.textContent?.includes('Legacy image reference')));
  const foreignAssetVisible=await selector.locator('option[value="foreign-image-lab-reference"]').count();
  assert.equal(foreignAssetVisible,0,'Image Lab legacy recovery must not expose another studio\'s asset metadata.');
+ const foreignAssetRead=await imageLab.frame.evaluate(async()=>{
+   try{
+     await window.CurioidWorkshop.run('workshop.inspect-artifact',{artifactId:'foreign-image-lab-reference'},'texture-press');
+     return 'unexpectedly returned a foreign artifact';
+   }catch(error){return String(error?.message||error);}
+ });
+ assert.match(foreignAssetRead,/Choose an image from the local Image Lab library/,
+   'A guessed foreign legacy asset ID must be rejected before reading its binary payload.');
  await selector.selectOption('legacy-image-lab-reference');
  await imageLab.frame.locator('[data-image-asset-inspect]').click();
  await imageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-report]')?.textContent?.includes('Legacy image reference'));
