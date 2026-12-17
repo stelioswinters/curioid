@@ -52,6 +52,16 @@ const dynamicPatterns = CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.map(item => ({
   owner: item.ownerAppId,
   pattern: item.pattern,
 }));
+const excludedPatterns = [
+  {
+    pattern: /^curioid:update-prompt:[a-z0-9._-]+:v2$/,
+    reason: 'Cross-tab update-prompt lease; ephemeral release coordination, not user-owned app data.',
+  },
+  {
+    pattern: /^curioid:active-release:[a-z0-9._-]+:v[12]$/,
+    reason: 'Active-release epoch marker; operational compatibility state, not visitor content.',
+  },
+];
 const observed = new Map();
 const unresolvedArguments = [];
 const uncovered = [];
@@ -92,7 +102,8 @@ function sourceLine(source, index) {
 function recognized(key) {
   if (exactKeys.has(key) || excludedKeys.has(key)) return true;
   const sample = normalizeTemplate(key);
-  return dynamicPatterns.some(({ pattern }) => pattern.test(sample));
+  return dynamicPatterns.some(({ pattern }) => pattern.test(sample))
+    || excludedPatterns.some(({ pattern }) => pattern.test(sample));
 }
 
 for (const file of [...files].sort()) {
@@ -123,5 +134,6 @@ console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
   allowlistedExactKeys: exactKeys.size,
   boundedDynamicFamilies: dynamicPatterns.length,
   explicitNonPortableExclusions: [...excludedKeys.keys()],
+  explicitNonPortablePatterns: excludedPatterns.map(item => item.reason),
   unresolvedComputedArguments: unresolvedArguments.length,
 }));
