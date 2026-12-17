@@ -2294,6 +2294,9 @@ try {
   assert.equal(startupProfile?.payload?.favorites?.includes('calculator'), false);
   await startup.locator('[data-sys-launch="calculator"]').click();
   await page.waitForFunction(() => document.querySelector('[data-native-program-view="calculator"]')?.hidden === false);
+  await startup.locator('[data-sys-startup-search]').fill('DOWNLOADS ROOM');
+  await startup.locator('[data-sys-launch="downloads-room"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-doors98-downloads-panel]')?.hidden === false);
 
   console.log('Doors98 SYSTEM batch acceptance passed: all 17 native programs, settings persistence, catalogue-safe launch, browser-only diagnostics, allowlisted terminal, help search, record index, JSON archive, read-only registry, local print queue, device report, missing-only restore, cryptographic passphrases/passwords, educational cipher, dashboard and startup shortcuts.');
 
