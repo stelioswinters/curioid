@@ -463,6 +463,17 @@ try {
   }, originalAudioSettings, { timeout: 5000 });
 
   // Drag the selected overlay on the real canvas and resize it from its corner.
+  // Select the topmost overlay that is actually visible at the current playhead.
+  // The earlier motion-target overlay is covered by the overlay presets and Auto-Zoom
+  // added above, so clicking its coordinates would correctly hit a different clip.
+  const stageTargetId = await page.evaluate(() => {
+    const project = window.CurioidEspenProEditor.getProject();
+    const time = Number(document.querySelector('#scrubber').value);
+    return [...project.clips].reverse()
+      .find(clip => clip.track === 'overlay' && time >= clip.start && time <= clip.end)?.id;
+  });
+  assert.ok(stageTargetId, 'The stage needs a visible topmost overlay for pointer editing.');
+
   const readStageGeometry = async () => page.evaluate(clipId => {
     const project = window.CurioidEspenProEditor.getProject();
     const clip = project.clips.find(item => item.id === clipId);
@@ -487,7 +498,7 @@ try {
       center: toScreen(ox + clip.w / 2, oy + clip.h / 2),
       resize: toScreen(ox + clip.w - 6, oy + clip.h - 6),
     };
-  }, motionTargetId);
+  }, stageTargetId);
   const stageBeforeMove = await readStageGeometry();
   await page.mouse.move(stageBeforeMove.center.x, stageBeforeMove.center.y);
   await page.mouse.down();
@@ -501,7 +512,7 @@ try {
     const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === clipId);
     const key = clip?.keyframes?.find(item => Math.abs(item.time - keyframeTime) < 0.001);
     return key && Math.abs(key.x - x - 20) < 2 && Math.abs(key.y - y - 12) < 2;
-  }, { clipId: motionTargetId, keyframeTime: stageBeforeMove.keyframeTime, x: stageBeforeMove.clip.keyX, y: stageBeforeMove.clip.keyY }, { timeout: 5000 });
+  }, { clipId: stageTargetId, keyframeTime: stageBeforeMove.keyframeTime, x: stageBeforeMove.clip.keyX, y: stageBeforeMove.clip.keyY }, { timeout: 5000 });
   const stageAfterMove = await readStageGeometry();
   await page.mouse.move(stageAfterMove.resize.x, stageAfterMove.resize.y);
   await page.mouse.down();
