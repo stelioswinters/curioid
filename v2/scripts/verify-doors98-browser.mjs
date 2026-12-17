@@ -2369,25 +2369,9 @@ try {
   await goalTracker.locator('[data-productivity-field="current"]').fill('5');
   await goalTracker.locator('[data-productivity-field="target"]').fill('20');
   await goalTracker.locator('[data-productivity-field="unit"]').fill('books');
-  const goalFieldsBeforeSubmit = await goalTracker.locator('[data-productivity-form]').evaluate(form =>
-    Array.from(form.querySelectorAll('[data-productivity-field]')).map(field => ({
-      key: field.getAttribute('data-productivity-field'),
-      value: field.value,
-      valid: field.checkValidity(),
-      message: field.validationMessage,
-    }))
-  );
+  assert.equal(await goalTracker.locator('[data-productivity-form]').evaluate(form => form.checkValidity()), true);
   await goalTracker.locator('form[data-productivity-form] button[type="submit"]').click();
-  await page.waitForTimeout(1200);
-  const goalSaveStatus = await goalTracker.locator('[data-productivity-status]').textContent();
-  const goalListText = await goalTracker.locator('[data-productivity-list]').textContent();
-  console.log('[Doors98 Goal Tracker diagnostic]', JSON.stringify({
-    status: goalSaveStatus,
-    fields: goalFieldsBeforeSubmit,
-    list: goalListText,
-    recentPageErrors: pageErrors.slice(-5),
-  }));
-  assert.match(goalSaveStatus || '', /^SAVED \/ /, 'Goal Tracker did not save: ' + (goalSaveStatus || 'missing status'));
+  await goalTracker.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await goalTracker.locator('[data-productivity-list] article').filter({ hasText: "Read 20 books" }).waitFor();
   assert.match(await goalTracker.locator('[data-productivity-list]').textContent(), /25%/);
 
