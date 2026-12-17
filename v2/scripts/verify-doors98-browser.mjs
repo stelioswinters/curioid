@@ -2766,7 +2766,21 @@ try {
     { name: 'one.png', mimeType: 'image/png', buffer: pngSample },
     { name: 'two.png', mimeType: 'image/png', buffer: pngSample },
   ]);
-  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="screen-capture"] [data-board-status]')?.textContent || '').includes('PLACED ON THE BOARD'));
+  await page.waitForTimeout(500);
+  const imageBoardStatus = await imageBoard.locator('[data-board-status]').textContent();
+  const imageBoardFileState = await imageBoard.locator('[data-board-files]').evaluate(input => ({
+    count: input.files?.length ?? 0,
+    types: Array.from(input.files || []).map(file => file.type),
+    sizes: Array.from(input.files || []).map(file => file.size),
+    createImageBitmapAvailable: typeof createImageBitmap === 'function',
+  }));
+  console.log('[Doors98 Image Board diagnostic]', JSON.stringify({
+    status: imageBoardStatus,
+    files: imageBoardFileState,
+    recentPageErrors: pageErrors.slice(-5),
+  }));
+  assert.match(imageBoardStatus || '', /PLACED ON THE BOARD/,
+    'Image Board did not import its selected images: ' + (imageBoardStatus || 'missing status'));
   assert.equal(await imageBoard.locator('[data-board-canvas]').evaluate(canvas => canvas.width), 960);
   const boardDownloadWait = page.waitForEvent('download');
   await imageBoard.locator('[data-board-export]').click();
