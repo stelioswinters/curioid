@@ -2294,12 +2294,12 @@ try {
   await budgetLedger.locator('[data-productivity-field="kind"]').selectOption('Expense');
   await budgetLedger.locator('[data-productivity-field="date"]').fill('2026-12-17');
   await budgetLedger.locator('form[data-productivity-form] button[type="submit"]').click();
-  await budgetLedger.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await budgetLedger.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await budgetLedger.locator('[data-productivity-field="description"]').fill('Freelance work');
   await budgetLedger.locator('[data-productivity-field="amount"]').fill('50');
   await budgetLedger.locator('[data-productivity-field="kind"]').selectOption('Income');
   await budgetLedger.locator('form[data-productivity-form] button[type="submit"]').click();
-  await budgetLedger.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await budgetLedger.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   assert.match(await budgetLedger.locator('[data-productivity-total]').textContent(), /BALANCE 37\.50/);
   const budgetDownloadWait = page.waitForEvent('download');
   await budgetLedger.locator('[data-productivity-export]').click();
@@ -2311,7 +2311,7 @@ try {
   await snippetVault.locator('[data-productivity-field="content"]').fill('export const safeText = (value: unknown) => String(value ?? "");');
   await snippetVault.locator('[data-productivity-field="tags"]').fill('text, utility');
   await snippetVault.locator('form[data-productivity-form] button[type="submit"]').click();
-  await snippetVault.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await snippetVault.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await snippetVault.locator('[data-productivity-list] article').filter({ hasText: "Safe text helper" }).waitFor();
   const snippetDownloadWait = page.waitForEvent('download');
   await snippetVault.locator('[data-productivity-export]').click();
@@ -2323,7 +2323,7 @@ try {
   await readingList.locator('[data-productivity-field="url"]').fill('https://example.com/reference');
   await readingList.locator('[data-productivity-field="status"]').selectOption('To read');
   await readingList.locator('form[data-productivity-form] button[type="submit"]').click();
-  await readingList.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await readingList.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await readingList.locator('[data-productivity-list] article').filter({ hasText: "A useful reference" }).waitFor();
   assert.match(await readingList.locator('[data-productivity-total]').textContent(), /1 \/ 300 READING ITEM/);
 
@@ -2343,12 +2343,12 @@ try {
   await kanban.locator('[data-productivity-field="title"]').fill('Ship the feature');
   await kanban.locator('[data-productivity-field="status"]').selectOption('To Do');
   await kanban.locator('form[data-productivity-form] button[type="submit"]').click();
-  await kanban.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await kanban.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   const kanbanCard = kanban.locator('[data-productivity-list] article').filter({ hasText: 'Ship the feature' });
   await kanbanCard.waitFor();
   for (let index = 0; index < 3; index += 1) {
     await kanbanCard.locator('[data-productivity-advance]').click();
-    await kanban.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+    await kanban.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   }
   assert.match(await kanbanCard.textContent(), /Done/);
 
@@ -2357,11 +2357,11 @@ try {
   await dailyPlanner.locator('[data-productivity-field="date"]').fill('2026-12-17');
   await dailyPlanner.locator('[data-productivity-field="time"]').fill('10:30');
   await dailyPlanner.locator('form[data-productivity-form] button[type="submit"]').click();
-  await dailyPlanner.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await dailyPlanner.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   const dailyTask = dailyPlanner.locator('[data-productivity-list] article').filter({ hasText: 'Prepare release notes' });
   await dailyTask.waitFor();
   await dailyTask.locator('[data-productivity-advance]').click();
-  await dailyPlanner.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await dailyPlanner.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   assert.match(await dailyTask.textContent(), /Done/);
 
   const goalTracker = await enterDoorsGame('GOAL TRACKER', 'goal-tracker', 'goal-tracker');
@@ -2370,7 +2370,7 @@ try {
   await goalTracker.locator('[data-productivity-field="target"]').fill('20');
   await goalTracker.locator('[data-productivity-field="unit"]').fill('books');
   await goalTracker.locator('form[data-productivity-form] button[type="submit"]').click();
-  await goalTracker.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await goalTracker.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await goalTracker.locator('[data-productivity-list] article').filter({ hasText: "Read 20 books" }).waitFor();
   assert.match(await goalTracker.locator('[data-productivity-list]').textContent(), /25%/);
 
@@ -2390,7 +2390,7 @@ try {
   await meetingMinutes.locator('[data-productivity-field="decisions"]').fill('Keep the migration in the feature branch until verified.');
   await meetingMinutes.locator('[data-productivity-field="actions"]').fill('Complete Doors98 browser acceptance.');
   await meetingMinutes.locator('form[data-productivity-form] button[type="submit"]').click();
-  await meetingMinutes.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await meetingMinutes.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await meetingMinutes.locator('[data-productivity-list] article').filter({ hasText: "Release review" }).waitFor();
   const minutesDownloadWait = page.waitForEvent('download');
   await meetingMinutes.locator('[data-productivity-export]').click();
@@ -2402,7 +2402,7 @@ try {
   await workLog.locator('[data-productivity-field="minutes"]').fill('45');
   await workLog.locator('[data-productivity-field="date"]').fill('2026-12-17');
   await workLog.locator('form[data-productivity-form] button[type="submit"]').click();
-  await workLog.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await workLog.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   assert.match(await workLog.locator('[data-productivity-total]').textContent(), /45 MINUTES/);
 
   const windowLayouts = await enterDoorsGame('WINDOW LAYOUTS', 'window-layouts', 'window-layouts');
@@ -2410,7 +2410,7 @@ try {
   await windowLayouts.locator('[data-productivity-field="layout"]').selectOption('Research / notes');
   await windowLayouts.locator('[data-productivity-field="windows"]').fill('Browser: left / Notes: right');
   await windowLayouts.locator('form[data-productivity-form] button[type="submit"]').click();
-  await windowLayouts.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await windowLayouts.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await windowLayouts.locator('[data-productivity-list] article').filter({ hasText: "Research desk" }).waitFor();
 
   const resumeStudio = await enterDoorsGame('RESUME STUDIO', 'resume-studio', 'resume-studio');
@@ -2422,7 +2422,7 @@ try {
   await resumeStudio.locator('[data-productivity-field="education"]').fill('Computer Science');
   await resumeStudio.locator('[data-productivity-field="skills"]').fill('TypeScript, testing, accessibility');
   await resumeStudio.locator('form[data-productivity-form] button[type="submit"]').click();
-  await resumeStudio.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await resumeStudio.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await resumeStudio.locator('[data-productivity-list] article').filter({ hasText: "Ada Example" }).waitFor();
   const resumeDownloadWait = page.waitForEvent('download');
   await resumeStudio.locator('[data-productivity-export]').click();
@@ -2448,7 +2448,7 @@ try {
   await expenseSplitter.locator('[data-productivity-field="participants"]').fill('3');
   await expenseSplitter.locator('[data-productivity-field="paidBy"]').fill('Alex');
   await expenseSplitter.locator('form[data-productivity-form] button[type="submit"]').click();
-  await expenseSplitter.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await expenseSplitter.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   assert.match(await expenseSplitter.locator('[data-productivity-list]').textContent(), /30\.00 EACH/);
 
   const mealPlanner = await enterDoorsGame('MEAL PLANNER', 'meal-planner', 'meal-planner');
@@ -2458,7 +2458,7 @@ try {
   await mealPlanner.locator('[data-productivity-field="servings"]').fill('4');
   await mealPlanner.locator('[data-productivity-field="ingredients"]').fill('Potatoes, carrots, olive oil');
   await mealPlanner.locator('form[data-productivity-form] button[type="submit"]').click();
-  await mealPlanner.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await mealPlanner.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await mealPlanner.locator('[data-productivity-list] article').filter({ hasText: "Roasted vegetables" }).waitFor();
 
   const tripPlanner = await enterDoorsGame('TRIP PLANNER', 'trip-planner', 'trip-planner');
@@ -2468,7 +2468,7 @@ try {
   await tripPlanner.locator('[data-productivity-field="budget"]').fill('800');
   await tripPlanner.locator('[data-productivity-field="notes"]').fill('Confirm transport and accommodation.');
   await tripPlanner.locator('form[data-productivity-form] button[type="submit"]').click();
-  await tripPlanner.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await tripPlanner.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await tripPlanner.locator('[data-productivity-list] article').filter({ hasText: "Crete" }).waitFor();
 
   const recipeNotebook = await enterDoorsGame('RECIPE NOTEBOOK', 'recipe-notebook', 'recipe-notebook');
@@ -2478,7 +2478,7 @@ try {
   await recipeNotebook.locator('[data-productivity-field="ingredients"]').fill('Chickpeas, lemon, parsley');
   await recipeNotebook.locator('[data-productivity-field="method"]').fill('Warm, season and finish with lemon.');
   await recipeNotebook.locator('form[data-productivity-form] button[type="submit"]').click();
-  await recipeNotebook.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await recipeNotebook.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await recipeNotebook.locator('[data-productivity-list] article').filter({ hasText: "Lemon chickpeas" }).waitFor();
 
   const decisionDesk = await enterDoorsGame('DECISION DESK', 'decision-desk', 'decision-desk');
@@ -2488,7 +2488,7 @@ try {
   await decisionDesk.locator('[data-productivity-field="chosen"]').fill('B: stable core');
   await decisionDesk.locator('[data-productivity-field="reviewDate"]').fill('2026-12-20');
   await decisionDesk.locator('form[data-productivity-form] button[type="submit"]').click();
-  await decisionDesk.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await decisionDesk.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   assert.match(await decisionDesk.locator('[data-productivity-list]').textContent(), /B: stable core/);
 
   const financeCalculator = await enterDoorsGame('FINANCE CALCULATOR', 'finance-calculator', 'finance-calculator');
@@ -2497,7 +2497,7 @@ try {
   await financeCalculator.locator('[data-productivity-field="months"]').fill('12');
   await financeCalculator.locator('[data-productivity-field="label"]').fill('Zero-rate test');
   await financeCalculator.locator('form[data-productivity-form] button[type="submit"]').click();
-  await financeCalculator.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await financeCalculator.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   assert.match(await financeCalculator.locator('[data-productivity-list]').textContent(), /833\.33 \/ MONTH/);
   const financeDownloadWait = page.waitForEvent('download');
   await financeCalculator.locator('[data-productivity-export]').click();
@@ -2514,7 +2514,7 @@ try {
   await gradeBook.locator('[data-productivity-field="maximum"]').fill('20');
   await gradeBook.locator('[data-productivity-field="date"]').fill('2026-12-17');
   await gradeBook.locator('form[data-productivity-form] button[type="submit"]').click();
-  await gradeBook.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await gradeBook.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   assert.match(await gradeBook.locator('[data-productivity-list]').textContent(), /90\.0%/);
   assert.match(await gradeBook.locator('[data-productivity-list]').textContent(), /Student A \/ Algebra test/);
 
@@ -2547,7 +2547,7 @@ try {
   await sourceNotebook.locator('[data-productivity-field="accessed"]').fill('2026-12-17');
   await sourceNotebook.locator('[data-productivity-field="notes"]').fill('Review the CSP guidance.');
   await sourceNotebook.locator('form[data-productivity-form] button[type="submit"]').click();
-  await sourceNotebook.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await sourceNotebook.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await sourceNotebook.locator('[data-productivity-list] article').filter({ hasText: "Browser security notes" }).waitFor();
 
   const citationMaker = await enterDoorsGame('CITATION MAKER', 'citation-maker', 'citation-maker');
@@ -2558,7 +2558,7 @@ try {
   await citationMaker.locator('[data-productivity-field="url"]').fill('https://example.com/interfaces');
   await citationMaker.locator('[data-productivity-field="style"]').selectOption('MLA 9 draft');
   await citationMaker.locator('form[data-productivity-form] button[type="submit"]').click();
-  await citationMaker.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await citationMaker.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   assert.match(await citationMaker.locator('[data-productivity-list]').textContent(), /Ada Example\. "Notes on useful interfaces\."/);
 
   const webClipper = await enterDoorsGame('WEB CLIPPER', 'web-clipper', 'web-clipper');
@@ -2568,7 +2568,7 @@ try {
   await webClipper.locator('[data-productivity-field="notes"]').fill('Check the original source.');
   await webClipper.locator('[data-productivity-field="captured"]').fill('2026-12-17');
   await webClipper.locator('form[data-productivity-form] button[type="submit"]').click();
-  await webClipper.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await webClipper.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await webClipper.locator('[data-productivity-list] article').filter({ hasText: "Offline article excerpt" }).waitFor();
   assert.equal(new URL(page.url()).pathname, '/curioid/apps/doors98/');
 
@@ -2584,7 +2584,7 @@ try {
   await appointmentBook.locator('[data-productivity-field="location"]').fill('Studio');
   await appointmentBook.locator('[data-productivity-field="status"]').selectOption('Confirmed');
   await appointmentBook.locator('form[data-productivity-form] button[type="submit"]').click();
-  await appointmentBook.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await appointmentBook.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await appointmentBook.locator('[data-productivity-list] article').filter({ hasText: "Design review" }).waitFor();
   assert.match(await appointmentBook.locator('[data-productivity-list]').textContent(), /Confirmed/);
 
@@ -2595,7 +2595,7 @@ try {
   await fontCabinet.locator('[data-productivity-field="foundry"]').fill('System font');
   await fontCabinet.locator('[data-productivity-field="sample"]').fill('A clear example');
   await fontCabinet.locator('form[data-productivity-form] button[type="submit"]').click();
-  await fontCabinet.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await fontCabinet.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await fontCabinet.locator('[data-productivity-list] article').filter({ hasText: "Georgia, serif" }).waitFor();
 
   const tableStudio = await enterDoorsGame('TABLE STUDIO', 'table-studio', 'table-studio');
@@ -2667,7 +2667,7 @@ try {
   await quickCapture.locator('[data-productivity-field="tag"]').fill('CURIOID');
   await quickCapture.locator('[data-productivity-field="captured"]').fill('2026-12-17');
   await quickCapture.locator('form[data-productivity-form] button[type="submit"]').click();
-  await quickCapture.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await quickCapture.locator('[data-productivity-status]').filter({ hasText: /^SAVED \/ / }).waitFor();
   await quickCapture.locator('[data-productivity-list] article').filter({ hasText: "A quick thought" }).waitFor();
 
   console.log('Doors98 Work Tools acceptance passed: appointment book, font cabinet, table parser, safe code editor, Markdown safe preview, gzip round trip, focus cycle and quick capture.');
