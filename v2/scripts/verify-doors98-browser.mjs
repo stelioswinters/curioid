@@ -2340,13 +2340,17 @@ try {
   const startup = await enterDoorsGame('STARTUP MANAGER', 'startup-manager', 'startup-manager');
   await startup.locator('[data-sys-startup-search]').fill('CALCULATOR');
   await startup.locator('[data-sys-favorite="calculator"]').click();
-  await page.waitForFunction(() =>
-    document.querySelector('[data-native-program-view="startup-manager"] [data-sys-startup-list]')?.textContent?.includes('PINNED QUICK-LAUNCH SHORTCUT'));
+  await page.waitForFunction(() => {
+    const button = document.querySelector('[data-native-program-view="startup-manager"] [data-sys-favorite="calculator"]');
+    return button?.closest('.d98-sys-row')?.textContent?.includes('PINNED QUICK-LAUNCH SHORTCUT') === true;
+  });
   let startupProfile = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-startup-profile');
   assert.ok(startupProfile?.payload?.favorites?.includes('calculator'));
   await startup.locator('[data-sys-favorite="calculator"]').click();
-  await page.waitForFunction(() =>
-    document.querySelector('[data-native-program-view="startup-manager"] [data-sys-startup-list]')?.textContent?.includes('NOT PINNED'));
+  await page.waitForFunction(() => {
+    const button = document.querySelector('[data-native-program-view="startup-manager"] [data-sys-favorite="calculator"]');
+    return button?.closest('.d98-sys-row')?.textContent?.includes('NOT PINNED') === true;
+  });
   startupProfile = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-startup-profile');
   assert.equal(startupProfile?.payload?.favorites?.includes('calculator'), false);
   await startup.locator('[data-sys-launch="calculator"]').click();
