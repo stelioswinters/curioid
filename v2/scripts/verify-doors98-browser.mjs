@@ -2286,6 +2286,160 @@ try {
   console.log('Doors98 Rooms & Signals acceptance passed: observatory, reduced-motion screensaver, offline modem, native room finder launch, local tape playback controls, room atlas and full room directory.');
 
 
+
+  // Thirteen Work Tools and Records programs using Doors98-owned IndexedDB records.
+  const budgetLedger = await enterDoorsGame('BUDGET LEDGER', 'budget-ledger', 'budget-ledger');
+  await budgetLedger.locator('[data-productivity-field="description"]').fill('Groceries');
+  await budgetLedger.locator('[data-productivity-field="amount"]').fill('12.50');
+  await budgetLedger.locator('[data-productivity-field="kind"]').selectOption('Expense');
+  await budgetLedger.locator('[data-productivity-field="date"]').fill('2026-12-17');
+  await budgetLedger.locator('form[data-productivity-form] button[type="submit"]').click();
+  await budgetLedger.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await budgetLedger.locator('[data-productivity-field="description"]').fill('Freelance work');
+  await budgetLedger.locator('[data-productivity-field="amount"]').fill('50');
+  await budgetLedger.locator('[data-productivity-field="kind"]').selectOption('Income');
+  await budgetLedger.locator('form[data-productivity-form] button[type="submit"]').click();
+  await budgetLedger.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  assert.match(await budgetLedger.locator('[data-productivity-total]').textContent(), /BALANCE 37\.50/);
+  const budgetDownloadWait = page.waitForEvent('download');
+  await budgetLedger.locator('[data-productivity-export]').click();
+  assert.equal((await budgetDownloadWait).suggestedFilename(), 'doors98-budget-ledger.csv');
+
+  const snippetVault = await enterDoorsGame('SNIPPET VAULT', 'snippet-vault', 'snippet-vault');
+  await snippetVault.locator('[data-productivity-field="title"]').fill('Safe text helper');
+  await snippetVault.locator('[data-productivity-field="language"]').selectOption('TypeScript');
+  await snippetVault.locator('[data-productivity-field="content"]').fill('export const safeText = (value: unknown) => String(value ?? "");');
+  await snippetVault.locator('[data-productivity-field="tags"]').fill('text, utility');
+  await snippetVault.locator('form[data-productivity-form] button[type="submit"]').click();
+  await snippetVault.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await snippetVault.locator('[data-productivity-list]').getByText('Safe text helper').waitFor();
+  const snippetDownloadWait = page.waitForEvent('download');
+  await snippetVault.locator('[data-productivity-export]').click();
+  assert.equal((await snippetDownloadWait).suggestedFilename(), 'doors98-snippet-vault.csv');
+
+  const readingList = await enterDoorsGame('READING LIST', 'reading-list', 'reading-list');
+  await readingList.locator('[data-productivity-field="title"]').fill('A useful reference');
+  await readingList.locator('[data-productivity-field="author"]').fill('CURIOID docs');
+  await readingList.locator('[data-productivity-field="url"]').fill('https://example.com/reference');
+  await readingList.locator('[data-productivity-field="status"]').selectOption('To read');
+  await readingList.locator('form[data-productivity-form] button[type="submit"]').click();
+  await readingList.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await readingList.locator('[data-productivity-list]').getByText('A useful reference').waitFor();
+  assert.match(await readingList.locator('[data-productivity-total]').textContent(), /1 \/ 300 READING ITEM/);
+
+  const batchRenamer = await enterDoorsGame('BATCH RENAMER', 'batch-renamer', 'batch-renamer');
+  await batchRenamer.locator('[data-renamer-files]').setInputFiles([
+    { name: 'draft-one.txt', mimeType: 'text/plain', buffer: Buffer.from('one') },
+    { name: 'draft-two.txt', mimeType: 'text/plain', buffer: Buffer.from('two') },
+  ]);
+  await batchRenamer.locator('[data-renamer-prefix]').fill('archive-');
+  assert.match(await batchRenamer.locator('[data-renamer-preview]').textContent(), /archive-draft-one\.txt/);
+  assert.match(await batchRenamer.locator('[data-renamer-status]').textContent(), /2 RENAME PROPOSALS/);
+  const renameDownloadWait = page.waitForEvent('download');
+  await batchRenamer.locator('[data-renamer-export]').click();
+  assert.equal((await renameDownloadWait).suggestedFilename(), 'doors98-rename-plan.csv');
+
+  const kanban = await enterDoorsGame('KANBAN BOARD', 'kanban-board', 'kanban-board');
+  await kanban.locator('[data-productivity-field="title"]').fill('Ship the feature');
+  await kanban.locator('[data-productivity-field="status"]').selectOption('To Do');
+  await kanban.locator('form[data-productivity-form] button[type="submit"]').click();
+  await kanban.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  const kanbanCard = kanban.locator('[data-productivity-list] article').filter({ hasText: 'Ship the feature' });
+  await kanbanCard.waitFor();
+  for (let index = 0; index < 3; index += 1) {
+    await kanbanCard.locator('[data-productivity-advance]').click();
+    await kanban.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  }
+  assert.match(await kanbanCard.textContent(), /Done/);
+
+  const dailyPlanner = await enterDoorsGame('DAILY PLANNER', 'daily-planner', 'daily-planner');
+  await dailyPlanner.locator('[data-productivity-field="title"]').fill('Prepare release notes');
+  await dailyPlanner.locator('[data-productivity-field="date"]').fill('2026-12-17');
+  await dailyPlanner.locator('[data-productivity-field="time"]').fill('10:30');
+  await dailyPlanner.locator('form[data-productivity-form] button[type="submit"]').click();
+  await dailyPlanner.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  const dailyTask = dailyPlanner.locator('[data-productivity-list] article').filter({ hasText: 'Prepare release notes' });
+  await dailyTask.waitFor();
+  await dailyTask.locator('[data-productivity-advance]').click();
+  await dailyPlanner.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  assert.match(await dailyTask.textContent(), /Done/);
+
+  const goalTracker = await enterDoorsGame('GOAL TRACKER', 'goal-tracker', 'goal-tracker');
+  await goalTracker.locator('[data-productivity-field="title"]').fill('Read 20 books');
+  await goalTracker.locator('[data-productivity-field="current"]').fill('5');
+  await goalTracker.locator('[data-productivity-field="target"]').fill('20');
+  await goalTracker.locator('[data-productivity-field="unit"]').fill('books');
+  await goalTracker.locator('form[data-productivity-form] button[type="submit"]').click();
+  await goalTracker.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await goalTracker.locator('[data-productivity-list]').getByText('Read 20 books').waitFor();
+  assert.match(await goalTracker.locator('[data-productivity-list]').textContent(), /25%/);
+
+  const pomodoro = await enterDoorsGame('POMODORO DESK', 'pomodoro-desk', 'pomodoro-desk');
+  await pomodoro.locator('[data-pomodoro-duration]').fill('1');
+  await pomodoro.locator('[data-pomodoro-start]').click();
+  assert.match(await pomodoro.locator('[data-pomodoro-status]').textContent(), /FOCUS SESSION RUNNING/);
+  await pomodoro.locator('[data-pomodoro-pause]').click();
+  assert.match(await pomodoro.locator('[data-pomodoro-status]').textContent(), /SESSION PAUSED/);
+  await pomodoro.locator('[data-pomodoro-reset]').click();
+  assert.equal(await pomodoro.locator('[data-pomodoro-display]').textContent(), '01:00');
+
+  const meetingMinutes = await enterDoorsGame('MEETING MINUTES', 'meeting-minutes', 'meeting-minutes');
+  await meetingMinutes.locator('[data-productivity-field="title"]').fill('Release review');
+  await meetingMinutes.locator('[data-productivity-field="date"]').fill('2026-12-17');
+  await meetingMinutes.locator('[data-productivity-field="attendees"]').fill('Product team');
+  await meetingMinutes.locator('[data-productivity-field="decisions"]').fill('Keep the migration in the feature branch until verified.');
+  await meetingMinutes.locator('[data-productivity-field="actions"]').fill('Complete Doors98 browser acceptance.');
+  await meetingMinutes.locator('form[data-productivity-form] button[type="submit"]').click();
+  await meetingMinutes.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await meetingMinutes.locator('[data-productivity-list]').getByText('Release review').waitFor();
+  const minutesDownloadWait = page.waitForEvent('download');
+  await meetingMinutes.locator('[data-productivity-export]').click();
+  assert.equal((await minutesDownloadWait).suggestedFilename(), 'doors98-meeting-minutes.csv');
+
+  const workLog = await enterDoorsGame('WORK LOG', 'work-log', 'work-log');
+  await workLog.locator('[data-productivity-field="project"]').fill('Doors98');
+  await workLog.locator('[data-productivity-field="activity"]').fill('Browser acceptance');
+  await workLog.locator('[data-productivity-field="minutes"]').fill('45');
+  await workLog.locator('[data-productivity-field="date"]').fill('2026-12-17');
+  await workLog.locator('form[data-productivity-form] button[type="submit"]').click();
+  await workLog.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  assert.match(await workLog.locator('[data-productivity-total]').textContent(), /45 MINUTES/);
+
+  const windowLayouts = await enterDoorsGame('WINDOW LAYOUTS', 'window-layouts', 'window-layouts');
+  await windowLayouts.locator('[data-productivity-field="title"]').fill('Research desk');
+  await windowLayouts.locator('[data-productivity-field="layout"]').selectOption('Research / notes');
+  await windowLayouts.locator('[data-productivity-field="windows"]').fill('Browser: left / Notes: right');
+  await windowLayouts.locator('form[data-productivity-form] button[type="submit"]').click();
+  await windowLayouts.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await windowLayouts.locator('[data-productivity-list]').getByText('Research desk').waitFor();
+
+  const resumeStudio = await enterDoorsGame('RESUME STUDIO', 'resume-studio', 'resume-studio');
+  await resumeStudio.locator('[data-productivity-field="name"]').fill('Ada Example');
+  await resumeStudio.locator('[data-productivity-field="role"]').fill('Product Engineer');
+  await resumeStudio.locator('[data-productivity-field="contact"]').fill('ada@example.com');
+  await resumeStudio.locator('[data-productivity-field="summary"]').fill('Builds careful, accessible software.');
+  await resumeStudio.locator('[data-productivity-field="experience"]').fill('CURIOID / Product Engineer / 2024-2026');
+  await resumeStudio.locator('[data-productivity-field="education"]').fill('Computer Science');
+  await resumeStudio.locator('[data-productivity-field="skills"]').fill('TypeScript, testing, accessibility');
+  await resumeStudio.locator('form[data-productivity-form] button[type="submit"]').click();
+  await resumeStudio.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await resumeStudio.locator('[data-productivity-list]').getByText('Ada Example').waitFor();
+  const resumeDownloadWait = page.waitForEvent('download');
+  await resumeStudio.locator('[data-productivity-export]').click();
+  assert.equal((await resumeDownloadWait).suggestedFilename(), 'doors98-resume.txt');
+
+  const keySearch = await enterDoorsGame('KEY SEARCH', 'key-search', 'key-search');
+  await keySearch.locator('[data-key-search-query]').fill('workspace-budget-ledger');
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="key-search"] [data-key-search-list]')?.textContent?.includes('workspace-budget-ledger'));
+  await keySearch.locator('[data-key-search-list] button').first().click();
+  assert.match(await keySearch.locator('[data-key-search-detail]').textContent(), /OWNER:|RECORD:/);
+
+  const budgetReload = await enterDoorsGame('BUDGET LEDGER', 'budget-ledger', 'budget-ledger');
+  await budgetReload.locator('[data-productivity-list]').getByText('Groceries').waitFor();
+  assert.match(await budgetReload.locator('[data-productivity-total]').textContent(), /BALANCE 37\.50/);
+
+  console.log('Doors98 Productivity acceptance passed: 13 owner-scoped tools, CAS saves, safe rename-plan export, workflow updates, focus timer and resume export.');
+
   // The full 17-program SYSTEM group uses the same native Doors98 host and owner-scoped storage.
   const systemProgramIds = [
     'settings', 'task-manager', 'program-manager', 'network-console', 'terminal', 'help',
@@ -2474,7 +2628,7 @@ try {
   await page.waitForFunction(() =>
     (document.querySelector('[data-native-program-view="system-dashboard"] [data-sys-dashboard-stats]')?.children.length || 0) >= 8);
   assert.ok(await dashboard.locator('[data-sys-dashboard-stats] .d98-sys-card').count() >= 8);
-  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /116/);
+  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /129/);
   await dashboard.locator('[data-sys-action="refresh-dashboard"]').click();
 
   const startup = await enterDoorsGame('STARTUP MANAGER', 'startup-manager', 'startup-manager');

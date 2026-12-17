@@ -315,6 +315,201 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
         </section>
 
 
+
+        <section class="d98-native-program-view" data-native-program-view="key-search" hidden aria-label="Key Search">
+          <div class="d98-tool-heading"><strong>KEY SEARCH / OWNER RECORD INDEX</strong><small>Search the records exposed by the Doors98 owner-scoped storage API. Payload contents are not changed.</small></div>
+          <label class="d98-tool-label">SEARCH RECORD IDS <input type="search" data-key-search-query maxlength="120" placeholder="Search owner records..." /></label>
+          <p class="d98-tool-status" data-key-search-status role="status" aria-live="polite">INDEX READY.</p>
+          <div class="d98-room-list" data-key-search-list aria-label="Owner records"></div>
+          <pre class="d98-tool-output" data-key-search-detail aria-live="polite">Select a record to inspect its metadata.</pre>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="budget-ledger" hidden aria-label="Budget Ledger">
+          <div class="d98-tool-heading"><strong>BUDGET LEDGER / INCOME AND EXPENSES</strong><small>Record personal ledger entries and view the running balance. Values are not connected to a bank or financial account.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">DESCRIPTION <input data-productivity-field="description" maxlength="120" required /></label>
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">AMOUNT <input type="number" data-productivity-field="amount" min="0.01" max="1000000000" step="0.01" required /></label>
+              <label class="d98-tool-label">TYPE <select data-productivity-field="kind"><option>Expense</option><option>Income</option></select></label>
+              <label class="d98-tool-label">DATE <input type="date" data-productivity-field="date" /></label>
+            </div>
+            <button type="submit">ADD LEDGER ENTRY</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Ledger entries"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="snippet-vault" hidden aria-label="Snippet Vault">
+          <div class="d98-tool-heading"><strong>SNIPPET VAULT / REUSABLE CODE SHELF</strong><small>Store and export snippets locally. The vault does not execute saved code.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">SNIPPET NAME <input data-productivity-field="title" maxlength="120" required /></label>
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">LANGUAGE <select data-productivity-field="language"><option>Plain text</option><option>JavaScript</option><option>TypeScript</option><option>HTML</option><option>CSS</option><option>SQL</option><option>Python</option><option>Shell</option></select></label>
+              <label class="d98-tool-label">TAGS <input data-productivity-field="tags" maxlength="160" /></label>
+            </div>
+            <label class="d98-tool-label">SNIPPET <textarea data-productivity-field="content" rows="8" maxlength="30000" spellcheck="false" required></textarea></label>
+            <button type="submit">SAVE SNIPPET</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Saved snippets"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="reading-list" hidden aria-label="Reading List">
+          <div class="d98-tool-heading"><strong>READING LIST / PERSONAL READING QUEUE</strong><small>Collect articles, books and reference links. Links are only opened by an explicit action outside this local list.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">TITLE <input data-productivity-field="title" maxlength="180" required /></label>
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">AUTHOR / SOURCE <input data-productivity-field="author" maxlength="120" /></label>
+              <label class="d98-tool-label">LINK <input type="url" data-productivity-field="url" maxlength="1000" /></label>
+              <label class="d98-tool-label">STATUS <select data-productivity-field="status"><option>To read</option><option>Reading</option><option>Finished</option><option>Reference</option></select></label>
+            </div>
+            <button type="submit">ADD TO READING LIST</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Reading queue"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="batch-renamer" hidden aria-label="Batch Renamer">
+          <div class="d98-tool-heading"><strong>BATCH RENAMER / SAFE RENAME PLAN</strong><small>Build a proposed rename map for selected files. Browser security prevents this tool from changing the originals; export the plan and apply it in your file manager.</small></div>
+          <label class="d98-tool-label">CHOOSE FILES <input type="file" data-renamer-files multiple /></label>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">PREFIX <input data-renamer-prefix maxlength="60" placeholder="project-" /></label>
+            <label class="d98-tool-label">FIND IN FILE NAME <input data-renamer-find maxlength="80" /></label>
+            <label class="d98-tool-label">REPLACE WITH <input data-renamer-replace maxlength="80" /></label>
+          </div>
+          <p class="d98-tool-status" data-renamer-status role="status" aria-live="polite">SELECT FILES TO PREVIEW A PLAN.</p>
+          <div class="d98-productivity-list" data-renamer-preview aria-label="Rename preview"></div>
+          <button type="button" data-renamer-export disabled>EXPORT RENAME PLAN CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="kanban-board" hidden aria-label="Kanban Board">
+          <div class="d98-tool-heading"><strong>KANBAN BOARD / TO DO, IN PROGRESS, DONE</strong><small>Add a card and move it one column at a time. Cards are persisted in the Doors98 owner namespace.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">CARD TITLE <input data-productivity-field="title" maxlength="140" required /></label>
+            <label class="d98-tool-label">DETAIL <textarea data-productivity-field="detail" rows="2" maxlength="1000"></textarea></label>
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">COLUMN <select data-productivity-field="status"><option>To Do</option><option>In Progress</option><option>Done</option></select></label>
+              <label class="d98-tool-label">PRIORITY <select data-productivity-field="priority"><option>Normal</option><option>High</option><option>Low</option></select></label>
+            </div>
+            <button type="submit">ADD KANBAN CARD</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Kanban cards"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="daily-planner" hidden aria-label="Daily Planner">
+          <div class="d98-tool-heading"><strong>DAILY PLANNER / SIMPLE DAILY ACTIONS</strong><small>Schedule tasks by date and time, then mark each one done.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">TASK <input data-productivity-field="title" maxlength="140" required /></label>
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">DATE <input type="date" data-productivity-field="date" /></label>
+              <label class="d98-tool-label">TIME <input type="time" data-productivity-field="time" /></label>
+              <label class="d98-tool-label">STATUS <select data-productivity-field="status"><option>Planned</option><option>Done</option></select></label>
+            </div>
+            <label class="d98-tool-label">NOTES <textarea data-productivity-field="detail" rows="2" maxlength="800"></textarea></label>
+            <button type="submit">ADD TASK</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Daily tasks"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="goal-tracker" hidden aria-label="Goal Tracker">
+          <div class="d98-tool-heading"><strong>GOAL TRACKER / MEASURABLE MILESTONES</strong><small>Set a numeric target and record progress. Percentages are capped at 100% in the display.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">GOAL <input data-productivity-field="title" maxlength="140" required /></label>
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">CURRENT <input type="number" data-productivity-field="current" min="0" max="1000000000" required /></label>
+              <label class="d98-tool-label">TARGET <input type="number" data-productivity-field="target" min="0.01" max="1000000000" required /></label>
+              <label class="d98-tool-label">UNIT <input data-productivity-field="unit" maxlength="32" /></label>
+              <label class="d98-tool-label">TARGET DATE <input type="date" data-productivity-field="date" /></label>
+            </div>
+            <button type="submit">SAVE GOAL</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Goals"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="pomodoro-desk" hidden aria-label="Pomodoro Desk">
+          <div class="d98-tool-heading"><strong>POMODORO DESK / FOCUS TIMER</strong><small>Choose a work duration and run a local countdown. Closing or pausing the program stops the timer; no notification permission is requested.</small></div>
+          <label class="d98-tool-label">FOCUS LENGTH IN MINUTES <input type="number" data-pomodoro-duration min="1" max="120" value="25" /></label>
+          <div class="d98-pomodoro-display" data-pomodoro-display role="timer" aria-live="off">25:00</div>
+          <div class="d98-tool-actions"><button type="button" data-pomodoro-start>START</button><button type="button" data-pomodoro-pause disabled>PAUSE</button><button type="button" data-pomodoro-reset>RESET</button></div>
+          <p class="d98-tool-status" data-pomodoro-status role="status" aria-live="polite">READY.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="meeting-minutes" hidden aria-label="Meeting Minutes">
+          <div class="d98-tool-heading"><strong>MEETING MINUTES / DECISIONS AND ACTIONS</strong><small>Save a concise record of a meeting with decisions and follow-up actions.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">MEETING TITLE <input data-productivity-field="title" maxlength="160" required /></label>
+            <div class="d98-tool-grid"><label class="d98-tool-label">DATE <input type="date" data-productivity-field="date" /></label><label class="d98-tool-label">ATTENDEES <input data-productivity-field="attendees" maxlength="500" /></label></div>
+            <label class="d98-tool-label">NOTES AND DECISIONS <textarea data-productivity-field="decisions" rows="6" maxlength="12000" required></textarea></label>
+            <label class="d98-tool-label">ACTION ITEMS <textarea data-productivity-field="actions" rows="4" maxlength="8000"></textarea></label>
+            <button type="submit">SAVE MEETING NOTES</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Meeting records"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="work-log" hidden aria-label="Work Log">
+          <div class="d98-tool-heading"><strong>WORK LOG / PROJECT TIME RECORD</strong><small>Record project activity and minutes spent, then review the total logged time.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">PROJECT <input data-productivity-field="project" maxlength="120" required /></label>
+            <label class="d98-tool-label">ACTIVITY <input data-productivity-field="activity" maxlength="240" required /></label>
+            <div class="d98-tool-grid"><label class="d98-tool-label">MINUTES <input type="number" data-productivity-field="minutes" min="1" max="1000000000" required /></label><label class="d98-tool-label">DATE <input type="date" data-productivity-field="date" /></label></div>
+            <button type="submit">LOG WORK SESSION</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Work log entries"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="window-layouts" hidden aria-label="Window Layouts">
+          <div class="d98-tool-heading"><strong>WINDOW LAYOUTS / DESKTOP PRESET LIBRARY</strong><small>Save descriptive workspace presets for repeatable arrangements. This tool does not silently move or resize desktop windows.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">PRESET NAME <input data-productivity-field="title" maxlength="120" required /></label>
+            <label class="d98-tool-label">LAYOUT <select data-productivity-field="layout"><option>Focus / one window</option><option>Side by side</option><option>Three columns</option><option>Research / notes</option><option>Custom</option></select></label>
+            <label class="d98-tool-label">WINDOWS AND POSITIONS <textarea data-productivity-field="windows" rows="4" maxlength="3000"></textarea></label>
+            <label class="d98-tool-label">NOTES <input data-productivity-field="detail" maxlength="500" /></label>
+            <button type="submit">SAVE LAYOUT PRESET</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Saved layouts"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="resume-studio" hidden aria-label="Resume Studio">
+          <div class="d98-tool-heading"><strong>RESUME STUDIO / STRUCTURED CV BUILDER</strong><small>Build a local resume draft and export a plain-text copy for review.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">NAME <input data-productivity-field="name" maxlength="120" required /></label>
+            <label class="d98-tool-label">ROLE / PROFESSIONAL TITLE <input data-productivity-field="role" maxlength="120" /></label>
+            <label class="d98-tool-label">CONTACT DETAILS <input data-productivity-field="contact" maxlength="300" /></label>
+            <label class="d98-tool-label">PROFILE SUMMARY <textarea data-productivity-field="summary" rows="4" maxlength="4000"></textarea></label>
+            <label class="d98-tool-label">EXPERIENCE <textarea data-productivity-field="experience" rows="6" maxlength="8000"></textarea></label>
+            <label class="d98-tool-label">EDUCATION <textarea data-productivity-field="education" rows="4" maxlength="4000"></textarea></label>
+            <label class="d98-tool-label">SKILLS <textarea data-productivity-field="skills" rows="3" maxlength="2000"></textarea></label>
+            <button type="submit">SAVE RESUME DRAFT</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Resume drafts"></div>
+          <button type="button" data-productivity-export disabled>EXPORT LATEST RESUME</button>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="observatory" hidden aria-label="Observatory">
           <div class="d98-tool-heading"><strong>OBSERVATORY / LOCAL ORBIT MODEL</strong><small>Explore approximate planetary periods and relative orbital positions. This educational diagram is simplified and is not a live sky tracker.</small></div>
           <div class="d98-tool-grid">
@@ -1863,7 +2058,15 @@ Jun,32</textarea></label>
     .d98-ufd-media-preview{display:block;max-width:100%;max-height:240px;object-fit:contain;margin:0 auto;border-radius:5px}
     .d98-ufd-preview audio,.d98-ufd-preview video{display:block;width:100%;max-height:240px}
     @media(max-width:620px){.d98-ufd-toolbar,.d98-ufd-layout{grid-template-columns:1fr}.d98-ufd-list{max-height:200px}.d98-ufd-directory,.d98-ufd-inspector{min-height:0}.d98-ufd-meta>div{grid-template-columns:100px minmax(0,1fr)}}
-    .d98-observatory-canvas,.d98-screensaver-canvas{display:block;width:100%;height:auto;max-height:360px;background:#07121c;border:1px solid #28485a;border-radius:6px}
+    .d98-productivity-form{display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid #3a5549;border-radius:6px;background:#0b1915}
+.d98-productivity-form input,.d98-productivity-form select,.d98-productivity-form textarea{width:100%;min-width:0;padding:8px;border:1px solid #496354;border-radius:4px;background:#08120f;color:#eef8ec;font:inherit}
+.d98-productivity-form button,.d98-productivity-view button{max-width:100%}
+.d98-productivity-list{display:grid;gap:7px;max-height:430px;overflow:auto;margin:10px 0}
+.d98-productivity-item{display:grid;gap:5px;padding:9px;border:1px solid #365044;border-radius:5px;background:#0d1a18}
+.d98-productivity-item strong{color:#e5f3d9}.d98-productivity-item small{color:#9fc0a7}.d98-productivity-item p{margin:2px 0;color:#c7d4cb;overflow-wrap:anywhere;font-size:12px}
+.d98-productivity-item button{justify-self:start}.d98-productivity-total{display:block;margin:10px 0;color:#e2edaf;font:700 12px ui-monospace,monospace}
+.d98-pomodoro-display{margin:20px auto;text-align:center;color:#e4f0c4;font:700 clamp(42px,10vw,76px)/1.1 ui-monospace,monospace;letter-spacing:2px}
+.d98-observatory-canvas,.d98-screensaver-canvas{display:block;width:100%;height:auto;max-height:360px;background:#07121c;border:1px solid #28485a;border-radius:6px}
 .d98-modem-log{display:grid;gap:4px;max-height:220px;overflow:auto;padding:8px;background:#07131a;border:1px solid #294454;border-radius:5px;color:#b9dbe5;font:11px/1.5 ui-monospace,monospace}
 .d98-modem-log p{margin:0}.d98-room-list{display:grid;gap:6px;max-height:440px;overflow:auto}
 .d98-room-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px;border:1px solid #365044;border-radius:5px;background:#0d1a18}

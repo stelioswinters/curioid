@@ -1317,7 +1317,7 @@
       "groupTitle": "KEYS & RECORDS",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "passphrase-lab",
@@ -1397,7 +1397,7 @@
       "groupTitle": "KEYS & RECORDS",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "mail-composer",
@@ -1557,7 +1557,7 @@
       "groupTitle": "KEYS & RECORDS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "time-tracker",
@@ -1657,7 +1657,7 @@
       "groupTitle": "KEYS & RECORDS",
       "room": "reception",
       "roomTitle": "RECEPTION",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "batch-renamer",
@@ -1667,7 +1667,7 @@
       "groupTitle": "KEYS & RECORDS",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "media-library",
@@ -1717,7 +1717,7 @@
       "groupTitle": "PRODUCTIVITY",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "daily-planner",
@@ -1727,7 +1727,7 @@
       "groupTitle": "PRODUCTIVITY",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "goal-tracker",
@@ -1737,7 +1737,7 @@
       "groupTitle": "PRODUCTIVITY",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "expense-splitter",
@@ -1847,7 +1847,7 @@
       "groupTitle": "PRODUCTIVITY",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "flashcard-studio",
@@ -1867,7 +1867,7 @@
       "groupTitle": "PRODUCTIVITY",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "meeting-minutes",
@@ -1877,7 +1877,7 @@
       "groupTitle": "PRODUCTIVITY",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "trip-planner",
@@ -1957,7 +1957,7 @@
       "groupTitle": "PRODUCTIVITY",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "speech-studio",
@@ -2047,7 +2047,7 @@
       "groupTitle": "PRODUCTIVITY",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "contrast-checker",

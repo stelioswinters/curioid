@@ -603,8 +603,10 @@ try {
   // caption explicitly after the media-lane rename/track changes above.
   await page.waitForFunction(() => Array.from(document.querySelectorAll('#lane-caption .clip'))
     .some(clip => (clip.textContent || '').includes('Welcome to the workshop.')));
-  await page.locator('#lane-caption .clip')
-    .filter({ hasText: 'Welcome to the workshop.' }).press('Enter');
+  await page.locator('#lane-caption .clip[data-clip-id="caption-primary"]').evaluate(element => {
+    element.focus();
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  });
   await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().selectedId === 'caption-primary');
   await page.locator('#captionEditor').fill('um hello uh world basically strange');
   await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips

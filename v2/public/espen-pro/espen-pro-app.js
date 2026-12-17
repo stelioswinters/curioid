@@ -366,6 +366,7 @@ const ENGINE = window.EspenProEngine;
         const lane = Array.isArray(lanes[c.track]) ? lanes[c.track][clamp(Math.round(Number(c.trackIndex)||0),0,2)] : lanes[c.track]; if (!lane) continue;
         const el = document.createElement("div");
         el.className = `clip ${c.track} ${c.id === state.selectedId ? "selected" : ""}`;
+        el.dataset.clipId = c.id;
         el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',`${c.title||c.kind}, ${fmtTime(c.start)} to ${fmtTime(c.end)}. Press Enter to select.`);
         el.style.left = `${(c.start / state.duration) * 100}%`;
         el.style.width = `${Math.max(3, ((c.end - c.start) / state.duration) * 100)}%`;

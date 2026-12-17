@@ -21,6 +21,7 @@ import { DOORS98_SCIENCE_LABS_IDS, calculateDoors98Pendulum, stepDoors98Orbit, d
 import { DOORS98_SYSTEM_BATCH_IDS, transformDoors98Cipher, generateDoors98Password as generateSystemPassword, generateDoors98Passphrase, validateDoors98SystemSnapshot } from '../src/experiences/doors98-system-batch.ts';
 import { DOORS98_WORKBENCH_NEXT_IDS, compareDoors98Text, getDoors98ContrastRatio, createDoors98ColourPalette, buildDoors98HtmlPreviewDocument, formatDoors98Receipt } from '../src/experiences/doors98-workbench-next-batch.ts';
 import { DOORS98_ROOMS_BATCH_IDS } from '../src/experiences/doors98-rooms-batch.ts';
+import { DOORS98_PRODUCTIVITY_IDS } from '../src/experiences/doors98-productivity-batch.ts';
 import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
 import { FIELD_NOTES_MANIFEST } from '../src/experiences/field-notes.ts';
 import doors98ProgramsData from '../src/data/doors98-programs.json' with { type: 'json' };
@@ -42,8 +43,8 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 116);
-assert.equal(pendingDoors98ProgramCount, 70);
+assert.equal(nativeDoors98ProgramCount, 129);
+assert.equal(pendingDoors98ProgramCount, 57);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
 
@@ -493,7 +494,7 @@ assert.match(systemBatchSource, /data-sys-launch/);
 assert.doesNotMatch(systemBatchSource, /storage\.delete\(/, 'System tools must not delete owner records.');
 assert.match(systemBatchSource, /Key Ring binary/);
 assert.doesNotMatch(systemBatchSource, /\beval\s*\(/);
-assert.match(doors98ModuleSource, /nativeProgramViews\.length !== 77 \+ DOORS98_SYSTEM_BATCH_IDS\.length \+ DOORS98_WORKBENCH_NEXT_IDS\.length \+ DOORS98_ROOMS_BATCH_IDS\.length/);
+assert.match(doors98ModuleSource, /nativeProgramViews\.length !== 77 \+ DOORS98_SYSTEM_BATCH_IDS\.length \+ DOORS98_WORKBENCH_NEXT_IDS\.length \+ DOORS98_ROOMS_BATCH_IDS\.length \+ DOORS98_PRODUCTIVITY_IDS\.length/);
 assert.match(doors98ModuleSource, /const workbenchNextBatch = createDoors98WorkbenchNextBatch\(root\)/);
 assert.match(doors98ModuleSource, /await workbenchNextBatch\.close\(activeNativeProgram\)/);
 assert.match(doors98ModuleSource, /workbenchNextBatch\.pause\(activeNativeProgram\)/);
@@ -508,6 +509,12 @@ assert.match(doors98ModuleSource, /roomsBatch\.pause\(activeNativeProgram\)/);
 assert.match(doors98ModuleSource, /roomsBatch\.resume\(activeNativeProgram\)/);
 assert.match(doors98ModuleSource, /await roomsBatch\.save\(\)/);
 assert.match(doors98ModuleSource, /await roomsBatch\.dispose\(\)/);
+assert.match(doors98ModuleSource, /const productivityBatch = createDoors98ProductivityBatch\(root, desktopStorage\)/);
+assert.match(doors98ModuleSource, /await productivityBatch\.close\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /productivityBatch\.pause\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /productivityBatch\.resume\(activeNativeProgram\)/);
+assert.match(doors98ModuleSource, /await productivityBatch\.save\(\)/);
+assert.match(doors98ModuleSource, /await productivityBatch\.dispose\(\)/);
 
 assert.equal(new Set(programIds).size, programIds.length, 'Program IDs must remain unique.');
 assert.equal(doors98ProgramsData.groups.length, 15);
@@ -517,14 +524,14 @@ const roomIds = new Set(doors98ProgramsData.rooms.map(item => item.id));
 for (const program of doors98ProgramsData.programs) {
   assert.ok(groupIds.has(program.group), `Unknown Doors98 program group for ${program.id}.`);
   assert.ok(roomIds.has(program.room), `Unknown Doors98 room assignment for ${program.id}.`);
-  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match', 'lights-out', 'tic-tac-toe', 'room-code', 'simon-sequence', 'reaction-test', 'whack-a-mole', 'connect-four', 'word-guess', 'math-rush', 'window-pairs', 'room-sweep', 'pong', 'breakout', 'minefield', 'sliding-puzzle', 'maze-runner', 'pyramid-solitaire', 'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop', 'base64-lab', 'url-toolkit', 'text-analyzer', 'date-calculator', 'html-entity-tool', 'ascii-studio', 'password-generator', 'colour-palette', 'contrast-checker', 'csv-cleaner', 'image-metadata', 'file-splitter', 'csv-analyzer', 'image-compressor', 'file-converter', 'scientific-calculator', 'colour-vision-lab', 'backup-verifier', 'clipboard-bridge', 'keyboard-map', 'pendulum-lab', 'orbit-desk', 'spectral-lab', 'molecule-desk', 'cellular-desk', 'probability-desk', 'signal-scope', 'weather-station', 'afterimage-lab', 'data-forge', 'checksum-lab', 'chart-room', ...DOORS98_SYSTEM_BATCH_IDS, ...DOORS98_WORKBENCH_NEXT_IDS, ...DOORS98_ROOMS_BATCH_IDS]);
+  const nativeProgramIds = new Set(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'downloads-room', 'file-manager', 'trash', 'computer', 'backup-center', 'disk-manager', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match', 'lights-out', 'tic-tac-toe', 'room-code', 'simon-sequence', 'reaction-test', 'whack-a-mole', 'connect-four', 'word-guess', 'math-rush', 'window-pairs', 'room-sweep', 'pong', 'breakout', 'minefield', 'sliding-puzzle', 'maze-runner', 'pyramid-solitaire', 'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop', 'base64-lab', 'url-toolkit', 'text-analyzer', 'date-calculator', 'html-entity-tool', 'ascii-studio', 'password-generator', 'colour-palette', 'contrast-checker', 'csv-cleaner', 'image-metadata', 'file-splitter', 'csv-analyzer', 'image-compressor', 'file-converter', 'scientific-calculator', 'colour-vision-lab', 'backup-verifier', 'clipboard-bridge', 'keyboard-map', 'pendulum-lab', 'orbit-desk', 'spectral-lab', 'molecule-desk', 'cellular-desk', 'probability-desk', 'signal-scope', 'weather-station', 'afterimage-lab', 'data-forge', 'checksum-lab', 'chart-room', ...DOORS98_SYSTEM_BATCH_IDS, ...DOORS98_WORKBENCH_NEXT_IDS, ...DOORS98_ROOMS_BATCH_IDS, ...DOORS98_PRODUCTIVITY_IDS]);
   if (nativeProgramIds.has(program.id)) {
     assert.equal(program.migrationStatus, 'native-2.1', `${program.id} must have an implemented native 2.1 launch path.`);
   } else {
     assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
   }
 }
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 116);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 129);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'document-editor')?.migrationStatus, 'native-2.1');
 assert.match(doors98ModuleSource, /openNativeTextDocument/);
 assert.match(doors98ModuleSource, /saveNativeTextDocumentCopy/);
@@ -699,6 +706,21 @@ assert.match(roomsSource, /prefers-reduced-motion/);
 assert.ok(roomsSource.includes('audio/'));
 assert.match(roomsSource, /SIMULATION COMPLETE/);
 assert.match(roomsSource, /setLaunchHandler/);
+const productivitySource = await readFile(resolve('src/experiences/doors98-productivity-batch.ts'), 'utf8');
+assert.deepEqual(DOORS98_PRODUCTIVITY_IDS, [
+  'key-search', 'budget-ledger', 'snippet-vault', 'reading-list', 'batch-renamer',
+  'kanban-board', 'daily-planner', 'goal-tracker', 'pomodoro-desk',
+  'meeting-minutes', 'work-log', 'window-layouts', 'resume-studio',
+]);
+for (const id of DOORS98_PRODUCTIVITY_IDS) {
+  assert.equal(doors98ProgramsData.programs.find(item => item.id === id)?.migrationStatus, 'native-2.1');
+  assert.match(page, new RegExp('data-native-program-view="' + id + '"'));
+}
+assert.match(productivitySource, /storage\.compareAndPut/);
+assert.match(productivitySource, /workspace-/);
+assert.match(productivitySource, /FOCUS SESSION RUNNING/);
+assert.match(productivitySource, /RENAME PLAN/);
+assert.match(productivitySource, /TOGGLE DONE/);
 
 assert.match(toolsBatchSource, /cryptoApi\.getRandomValues/);
 assert.match(toolsBatchSource, /TextEncoder/);
@@ -923,7 +945,7 @@ assert.match(page, /No account, contact permission, upload or sync is used/);
 assert.match(doors98ModuleSource, /startTimerTicker/);
 assert.match(doors98ModuleSource, /Date\.now\(\) \+ timerRemaining \* 1000/);
 assert.doesNotMatch(doors98ModuleSource, /\beval\s*\(/, 'Native calculator must not evaluate user input as code.');
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 116);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 129);
 assert.match(registry, /parent\.v2Path/);
 console.log('Doors98/Sandbox 2.0 contracts passed:');
 console.log('- one desktop host, one explicitly parented Sandbox child');
