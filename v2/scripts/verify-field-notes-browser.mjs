@@ -20,16 +20,24 @@ async function openFieldNotes(page){
  assert.equal(response?.status(),200,'The stable Field Notes compatibility route must remain available.');
  await page.waitForFunction(()=>location.pathname.endsWith('/apps/doors98/')&&new URL(location.href).searchParams.get('module')==='field-notes');
  await page.waitForFunction(()=>document.querySelector('[data-sandbox-root]')?.dataset.curioidAppActive==='true');
- const active=await page.locator('[data-sandbox-module-mount]').getAttribute('data-curioid-app-active');
- if(active!=='true')await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-shelf]')?.hidden===false);
- if(active!=='true'){
-  const placement=await page.locator('[data-sandbox-module-placement]').textContent();
-  if(placement!=='INSTALLED IN THIS SANDBOX'){
-   await page.locator('[data-sandbox-module-install]').click();
-   await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-placement]')?.textContent==='INSTALLED IN THIS SANDBOX');
-  }
-  assert.equal(await page.locator('[data-sandbox-module-open]').isEnabled(),true,'Installing Field Notes must enable its Open action.');
-  await page.locator('[data-sandbox-module-open]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-placement]')?.dataset.ready==='true',
+  null,{timeout:15000});
+ const placement=await page.locator('[data-sandbox-module-placement]').textContent();
+ if(placement!=='INSTALLED IN THIS SANDBOX'){
+  await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-shelf]')?.hidden===false);
+  assert.equal(placement,'NOT INSTALLED','An unreadable module placement must not be silently replaced.');
+  await page.locator('[data-sandbox-module-install]:visible').click();
+  await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-placement]')?.textContent==='INSTALLED IN THIS SANDBOX');
+  await page.waitForFunction(()=>{
+   const button=document.querySelector('[data-sandbox-module-open]');
+   return button instanceof HTMLButtonElement && !button.disabled && !button.hidden;
+  });
+  await page.locator('[data-sandbox-module-open]:visible').click();
+ }else{
+  // Existing placements auto-open from the compatibility route. Wait for
+  // the final module view instead of clicking during the shelf-to-view transition.
+  await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-view]')?.hidden===false,
+   null,{timeout:15000});
  }
  await page.waitForFunction(()=>document.querySelector('[data-sandbox-module-mount]')?.dataset.curioidAppActive==='true');
  await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]'));
