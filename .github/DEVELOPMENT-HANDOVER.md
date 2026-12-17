@@ -1,3 +1,13 @@
+## 17 December 2026 checkpoint: Clipboard Bridge startup race fix
+
+- Working branch: `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.
+- Candidate commit: `fe818313989f4052de35e6bbfef67bd43721fe28`.
+- Doors98 catalogue: 85 native launch paths / 101 migration-pending out of 186.
+- The latest browser run showed an empty clipboard record after a user-entered value was submitted. The initial asynchronous read could still be pending when the editor became available, allowing its late result to overwrite the user's input.
+- Fixed by disabling the clipboard editor and its actions until the initial read settles. The focused browser acceptance already waits for the save status and checks the owner-scoped IndexedDB payload before and after clearing the editor.
+- Push workflow 49974054816 is in progress on the exact candidate. The corresponding PR workflow and both exact-head results remain pending. Keep this repair provisional until both pass.
+- Production and main remain untouched.
+
 ## Latest Doors98 continuation: 46 native paths (exact-head CI pending)
 
 **Branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
