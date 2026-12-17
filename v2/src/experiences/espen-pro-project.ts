@@ -380,14 +380,26 @@ export function validateEspenProProject(value: unknown): value is EspenProProjec
     const normalized = normalizeLegacyProject(value.project);
     if (normalized.sourceVersion !== 4) return false;
     if (!Array.isArray(value.mediaAssets) || value.mediaAssets.length > ESPEN_PRO_MAX_CLIPS) return false;
-    const sources = new Set<string>();
+    const sources = new Map<string, { readonly kind: string; readonly fileName: string }>();
     for (const asset of value.mediaAssets) {
       if (!isPlainRecord(asset) || typeof asset.sourceId !== 'string' || !SAFE_SOURCE_ID.test(asset.sourceId) ||
           typeof asset.fileName !== 'string' || !isValidAssetReference(asset.reference)) return false;
-      if (sources.has(asset.sourceId)) return false;
-      sources.add(asset.sourceId);
-      if (asset.reference.id !== 'media-' + asset.sourceId) return false;
-      if (!normalized.project.clips.some(clip => clip.mediaSourceId === asset.sourceId && ['media', 'audio'].includes(clip.track))) return false;
+      if (sources.has(asset.sourceId) || safeFileName(asset.fileName) !== asset.fileName) return false;
+      if (asset.reference.id !== 'media-' + asset.sourceId || asset.reference.sizeBytes <= 0) return false;
+      const matchingClips = normalized.project.clips.filter(clip =>
+        clip.mediaSourceId === asset.sourceId && ['media', 'audio'].includes(clip.track));
+      if (!matchingClips.length) return false;
+      const kinds = new Set(matchingClips.map(clip => clip.kind));
+      if (kinds.size !== 1) return false;
+      const kind = matchingClips[0]!.kind;
+      const expectedMimePrefix = kind === 'video' ? 'video/' : kind === 'audio' ? 'audio/' : kind === 'image' ? 'image/' : '';
+      if (!expectedMimePrefix || !asset.reference.mimeType.toLowerCase().startsWith(expectedMimePrefix)) return false;
+      sources.set(asset.sourceId, { kind, fileName: asset.fileName });
+    }
+    for (const clip of normalized.project.clips) {
+      if (['media', 'audio'].includes(clip.track) && !clip.requiresMediaRelink && !sources.has(clip.mediaSourceId)) {
+        return false;
+      }
     }
   } catch {
     return false;
