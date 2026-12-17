@@ -2798,7 +2798,9 @@ try {
 
   const mediaLibrary = await enterDoorsGame('MEDIA LIBRARY', 'media-library', 'media-library');
   await mediaLibrary.locator('[data-library-files]').setInputFiles({ name: 'local-note.txt', mimeType: 'text/plain', buffer: Buffer.from('private bytes stay local') });
-  assert.match(await mediaLibrary.locator('[data-library-status]').textContent(), /FILE DESCRIPTION/);
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-native-program-view="media-library"] [data-library-status]')?.textContent || '').includes('1 FILE DESCRIPTION(S) ADDED'));
+  assert.match(await mediaLibrary.locator('[data-library-status]').textContent(), /^1 FILE DESCRIPTION\\(S\\) ADDED/);
   await mediaLibrary.locator('[data-library-save]').click();
   await page.waitForFunction(() => (document.querySelector('[data-native-program-view="media-library"] [data-library-status]')?.textContent || '').includes('INVENTORY SAVED'));
   const inventory = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'media-media-library');
