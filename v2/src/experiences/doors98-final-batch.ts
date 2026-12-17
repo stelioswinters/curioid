@@ -723,7 +723,7 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
         setStatus(view, missing.length ? 'VALIDATION NEEDS ATTENTION.' : 'SAMPLE RESPONSE VALIDATED.');
       } else if (action === 'export-json') exportJson(id);
       else if (action === 'export-css' && id === 'colour-studio') {
-        const css = [':root {', ...state.items.map((item, index) => '  --palette-' + (index + 1) + ': ' + String(item.data.colour) + ';'), '}', ''].join('\\n');
+        const css = [':root {', ...state.items.map((item, index) => '  --palette-' + (index + 1) + ': ' + String(item.data.colour) + ';'), '}', ''].join(String.fromCharCode(10));
         downloadText('doors98-colour-palette.css', css, 'text/css;charset=utf-8');
         setStatus(view, 'CSS TOKEN FILE EXPORTED / PALETTE DATA REMAINS LOCAL.');
       } else if (action === 'clear-completed' && id === 'shopping-list') {
@@ -735,7 +735,7 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
         if (!/^#[0-9a-f]{6}$/i.test(colour)) throw new TypeError('Choose a valid HEX colour.');
         addItem(id, makeItem(colour.toUpperCase(), 'PALETTE COLOUR', { colour: colour.toLowerCase() }));
         render(view, id, state);
-        const css = [':root {', ...state.items.map((item, index) => '  --palette-' + (index + 1) + ': ' + String(item.data.colour) + ';'), '}', ''].join('\\n');
+        const css = [':root {', ...state.items.map((item, index) => '  --palette-' + (index + 1) + ': ' + String(item.data.colour) + ';'), '}', ''].join(String.fromCharCode(10));
         const output = view.querySelector<HTMLElement>('[data-final-colour-output]');
         if (output) output.textContent = css;
         await persist(id);
