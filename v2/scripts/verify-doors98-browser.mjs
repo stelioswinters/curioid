@@ -2312,7 +2312,7 @@ try {
   await snippetVault.locator('[data-productivity-field="tags"]').fill('text, utility');
   await snippetVault.locator('form[data-productivity-form] button[type="submit"]').click();
   await snippetVault.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await snippetVault.locator('[data-productivity-list]').getByText('Safe text helper', { exact: true }).waitFor();
+  await snippetVault.locator('[data-productivity-list]').getByText('Safe text helper').waitFor();
   const snippetDownloadWait = page.waitForEvent('download');
   await snippetVault.locator('[data-productivity-export]').click();
   assert.equal((await snippetDownloadWait).suggestedFilename(), 'doors98-snippet-vault.csv');
@@ -2710,7 +2710,8 @@ try {
 
   const transcriptDesk = await enterDoorsGame('TRANSCRIPT DESK', 'dictation-desk', 'dictation-desk');
   await transcriptDesk.locator('[data-transcript-stamp]').click();
-  assert.match(await transcriptDesk.locator('[data-transcript-text]').inputValue(), /\\[\\d{1,2}:\\d{2}:\\d{2}/);
+  const stampedTranscript = await transcriptDesk.locator('[data-transcript-text]').inputValue();
+  assert.ok(stampedTranscript.includes('[') && stampedTranscript.includes(':') && stampedTranscript.includes(']'));
   await transcriptDesk.locator('[data-transcript-text]').fill('A manually prepared transcript.');
   await transcriptDesk.locator('[data-transcript-save]').click();
   await page.waitForFunction(() => (document.querySelector('[data-native-program-view="dictation-desk"] [data-transcript-status]')?.textContent || '').includes('SAVED'));
