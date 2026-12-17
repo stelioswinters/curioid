@@ -3026,11 +3026,31 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         } else if (programId === 'system-monitor') {
           startSystemMonitor();
         }
-        systemBatch.setLaunchHandler(openNativeProgram);
+        systemBatch.setLaunchHandler(launchSystemProgram);
         systemBatch.setActiveProgramProvider(() => activeNativeProgram);
         setStatus(`${program?.title || programId.toUpperCase()} OPEN / NATIVE DOORS98 2.1 PROGRAM.`, 'good');
       };
 
+      const launchSystemProgram = async (programId: string): Promise<void> => {
+        const specialActions: Record<string, string> = {
+          'downloads-room': 'downloads',
+          'file-manager': 'keyring',
+          computer: 'system-memory',
+          'backup-center': 'backup-center',
+          'disk-manager': 'disk-manager',
+          trash: 'key-return',
+        };
+        const specialAction = specialActions[programId];
+        if (specialAction) {
+          const catalogueButton = root.querySelector<HTMLButtonElement>(
+            '[data-doors98-program][data-program-id="' + programId + '"] [data-doors98-action="' + specialAction + '"]',
+          );
+          if (!catalogueButton) throw new Error('The native Doors98 launch path is unavailable for ' + programId + '.');
+          catalogueButton.click();
+          return;
+        }
+        await openNativeProgram(programId);
+      };
 
       const onNativePaintClick = async (event: Event) => {
         const button = event.target instanceof Element
