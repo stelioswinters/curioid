@@ -363,7 +363,6 @@ export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage,
   };
   const appendTerminal=(value:string)=>{const log=required<HTMLElement>(views.terminal,'[data-sys-terminal-log]');log.textContent=((log.textContent||'')+'\n> '+value).slice(-10000);log.scrollTop=log.scrollHeight;};
   const exportSnapshot=async(kind:'archive'|'restore')=>{const records=await storage.list();const snapshot={format:SNAPSHOT_FORMAT,version:1,ownerAppId:storage.ownerAppId,namespace:storage.namespace,createdAt:new Date().toISOString(),records:records.filter(r=>r.id!=='key-ring'&&r.id!=='system-restore-points').map(r=>({id:r.id,schemaVersion:r.schemaVersion,payload:r.payload}))};const json=JSON.stringify(snapshot);if(json.length>MAX_SNAPSHOT_CHARS)throw new RangeError('Snapshot exceeds the 10 MB limit.');downloadText(kind==='archive'?'doors98-record-archive.json':'doors98-system-restore.json',json);return snapshot.records.length;};
-  const parseSnapshot=async(file:File)=>{if(file.size<2||file.size>MAX_SNAPSHOT_CHARS)throw new RangeError('Choose a JSON file up to 10 MB.');return validateDoors98SystemSnapshot(JSON.parse(await file.text()),storage.ownerAppId,storage.namespace,storage.schemaVersion);};
 
   const onClick=async(event:Event)=>{
     if(disposed||paused||!active)return;const target=event.target instanceof Element?event.target:null;if(!target)return;const view=views[active];
