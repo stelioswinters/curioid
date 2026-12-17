@@ -781,6 +781,59 @@ try {
   await virtualPcPage.locator('[data-v86-stop]').click();
   await virtualPcPage.waitForFunction(() => document.querySelector('[data-v86-screen-shell]')?.hidden === true);
   assert.equal(await guestFrame.count(), 0);
+
+  // Exercise the alternate floppy-first and hard-disk-first device wiring.
+  // Each mapping is observed through a test-only message from the opaque guest
+  // frame; the production guest bridge remains a private MessageChannel.
+  const verifyV86DeviceMap = async ({ label, bootType, bootName, extraType, extraName, expected }) => {
+    await virtualPcPage.locator('[data-v86-boot-type]').selectOption(bootType);
+    await virtualPcPage.locator('[data-v86-boot]').setInputFiles(
+      v86Fixture(bootName, 'application/octet-stream', [0x31, 0x32, 0x33, 0x34]));
+    await virtualPcPage.locator('[data-v86-extra-type]').selectOption(extraType);
+    if (extraType !== 'none') {
+      await virtualPcPage.locator('[data-v86-extra]').setInputFiles(
+        v86Fixture(extraName, 'application/octet-stream', [0x41, 0x42, 0x43, 0x44]));
+    }
+    await virtualPcPage.evaluate(() => {
+      window.__v86DeviceMapPromise = new Promise(resolve => {
+        const receive = event => {
+          if (event.data?.type !== 'CURIOID_V86_TEST_DEVICE_MAP') return;
+          window.removeEventListener('message', receive);
+          resolve(event.data.deviceMap);
+        };
+        window.addEventListener('message', receive);
+      });
+    });
+    await virtualPcPage.locator('[data-v86-start]').click();
+    await virtualPcPage.waitForFunction(() =>
+      (document.querySelector('[data-v86-status]')?.textContent || '').includes('GUEST RUNNING'), null, { timeout: 15000 });
+    const map = await virtualPcPage.evaluate(() => window.__v86DeviceMapPromise);
+    assert.deepEqual(map, expected, label + ' must map each selected disk/media type to a distinct device without networking.');
+    await virtualPcPage.locator('[data-v86-stop]').click();
+    await virtualPcPage.waitForFunction(() => document.querySelector('[data-v86-screen-shell]')?.hidden === true);
+    assert.equal(await virtualPcPage.locator('[data-v86-frame-host] iframe').count(), 0,
+      label + ' must release the guest frame when stopped.');
+  };
+
+  await verifyV86DeviceMap({
+    label: 'Floppy-first + installer CD + secondary HDD',
+    bootType: 'floppy', bootName: 'guest-boot.ima',
+    extraType: 'cdrom', extraName: 'guest-installer.iso',
+    expected: { bootOrder: 0x231, cdrom: true, hda: true, hdb: false, fda: true, fdb: false, network: false },
+  });
+  await verifyV86DeviceMap({
+    label: 'Hard-disk-first + tools floppy + secondary HDD',
+    bootType: 'disk', bootName: 'guest-primary.img',
+    extraType: 'floppy', extraName: 'guest-tools.ima',
+    expected: { bootOrder: 0x132, cdrom: false, hda: true, hdb: true, fda: true, fdb: false, network: false },
+  });
+  await verifyV86DeviceMap({
+    label: 'Hard-disk-first + installer CD + secondary HDD',
+    bootType: 'disk', bootName: 'guest-primary-cd.img',
+    extraType: 'cdrom', extraName: 'guest-install.iso',
+    expected: { bootOrder: 0x132, cdrom: true, hda: true, hdb: true, fda: false, fdb: false, network: false },
+  });
+
   assert.deepEqual(virtualPcPageErrors, [], 'Virtual PC/V86 raised uncaught browser errors.');
   await virtualPcContext.close();
 
