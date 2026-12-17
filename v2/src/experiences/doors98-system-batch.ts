@@ -427,7 +427,7 @@ export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage,
   const onSubmit=async(event:Event)=>{
     if(disposed||paused||active!=='terminal'||!(event.target instanceof HTMLFormElement)||!event.target.matches('[data-sys-terminal-form]'))return;event.preventDefault();
     const input=required<HTMLInputElement>(views.terminal,'[data-sys-terminal-input]');const command=input.value.trim().slice(0,120);input.value='';if(!command)return;appendTerminal(command);
-    const parts=command.split(/\s+/);const verb=parts.shift()||'';const arg=parts.join(' ');const out=(s:string)=>appendTerminal(s);
+    const parts=command.split(/\s+/);const verb=(parts.shift()||'').toLowerCase();const arg=parts.join(' ').toLowerCase();const out=(s:string)=>appendTerminal(s);
     if(verb==='help')out('HELP | DATE | TIME | VERSION | WHOAMI | PWD | PROGRAMS | STATUS | OPEN <native-program-id> | CLEAR');
     else if(verb==='date')out(new Date().toLocaleDateString());
     else if(verb==='time')out(new Date().toLocaleTimeString());
