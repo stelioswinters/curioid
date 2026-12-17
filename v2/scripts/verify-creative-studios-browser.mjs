@@ -65,7 +65,8 @@ async function seedLegacyAsset(page){
    const db=await new Promise((resolve,reject)=>{
      request.onupgradeneeded=()=>{
        request.result.createObjectStore('artifacts',{keyPath:'id'});
-       request.result.createObjectStore('artifact-index',{keyPath:'id'});
+       const index=request.result.createObjectStore('artifact-index',{keyPath:'id'});
+       index.createIndex('sourceExperienceId','sourceExperienceId',{unique:false});
      };
      request.onsuccess=()=>resolve(request.result);
      request.onerror=()=>reject(request.error);
@@ -77,6 +78,8 @@ async function seedLegacyAsset(page){
      const tx=db.transaction(['artifacts','artifact-index'],'readwrite');
      tx.objectStore('artifacts').put({id,type:'image/png',title:'Legacy image reference',sourceExperienceId:'texture-press',createdAt:now,updatedAt:now,metadata:{legacy:true},provenance:[],content:{kind:'blob',blob,mediaType:'image/png',size:blob.size}});
      tx.objectStore('artifact-index').put({id,type:'image/png',title:'Legacy image reference',sourceExperienceId:'texture-press',createdAt:now,updatedAt:now,metadata:{legacy:true},mediaType:'image/png',size:blob.size,contentKind:'blob',provenance:[]});
+     tx.objectStore('artifact-index').put({id:'foreign-image-lab-reference',type:'image/png',title:'Foreign owner reference',sourceExperienceId:'vector-mark-studio',createdAt:now,updatedAt:now,metadata:{legacy:true},mediaType:'image/png',size:blob.size,contentKind:'blob',provenance:[]});
+     tx.objectStore('artifacts').put({id:'foreign-image-lab-reference',type:'image/png',title:'Foreign owner reference',sourceExperienceId:'vector-mark-studio',createdAt:now,updatedAt:now,metadata:{legacy:true},provenance:[],content:{kind:'blob',blob,mediaType:'image/png',size:blob.size}});
      tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
    });
    db.close();
@@ -126,6 +129,8 @@ try {
  const selector=imageLab.frame.locator('[data-image-asset-select]');
  await imageLab.frame.locator('[data-image-asset-shelf] > summary').click();
  await imageLab.frame.waitForFunction(()=>Array.from(document.querySelectorAll('[data-image-asset-select] option')).some(option=>option.textContent?.includes('Legacy image reference')));
+ const foreignAssetVisible=await selector.locator('option[value="foreign-image-lab-reference"]').count();
+ assert.equal(foreignAssetVisible,0,'Image Lab legacy recovery must not expose another studio\'s asset metadata.');
  await selector.selectOption('legacy-image-lab-reference');
  await imageLab.frame.locator('[data-image-asset-inspect]').click();
  await imageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-report]')?.textContent?.includes('Legacy image reference'));

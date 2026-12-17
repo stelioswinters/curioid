@@ -339,17 +339,32 @@
       try{operation(tx.objectStore('artifacts'),value=>{result=value;});}catch(error){try{tx.abort();}catch(_){}fail(error);}
     });
   }
+  const LEGACY_KERNEL_DB_NAME='curioid-kernel-v1';
+  const LEGACY_KERNEL_DB_VERSION=6;
+  const MAX_LEGACY_ARTIFACT_INDEX_ROWS=2000;
   let legacyDatabasePromise=null;
   async function openExistingLegacyDatabase(){
     if(legacyDatabasePromise)return legacyDatabasePromise;
     legacyDatabasePromise=(async()=>{
       if(!window.indexedDB||typeof window.indexedDB.databases!=='function')return null;
       const rows=await window.indexedDB.databases();
-      if(!Array.isArray(rows)||!rows.some(row=>row?.name==='curioid-kernel-v1'))return null;
-      return new Promise((resolve,reject)=>{
-        const request=window.indexedDB.open('curioid-kernel-v1');
+      const existing=Array.isArray(rows)?rows.find(row=>row?.name===LEGACY_KERNEL_DB_NAME):null;
+      if(!existing||existing.version!==LEGACY_KERNEL_DB_VERSION)return null;
+      return new Promise(resolve=>{
+        const request=window.indexedDB.open(LEGACY_KERNEL_DB_NAME);
         request.onupgradeneeded=()=>{try{request.transaction?.abort();}catch(_){};resolve(null);};
-        request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db);};
+        request.onsuccess=()=>{
+          const db=request.result;
+          let compatible=db.version===LEGACY_KERNEL_DB_VERSION&&db.objectStoreNames.contains('artifact-index')&&db.objectStoreNames.contains('artifacts');
+          if(compatible){
+            try{
+              compatible=db.transaction('artifact-index','readonly').objectStore('artifact-index').indexNames.contains('sourceExperienceId');
+            }catch{compatible=false;}
+          }
+          if(!compatible){db.close();resolve(null);return;}
+          db.onversionchange=()=>db.close();
+          resolve(db);
+        };
         request.onerror=()=>resolve(null);
         request.onblocked=()=>resolve(null);
       });
@@ -359,24 +374,38 @@
   async function legacyArtifactList(owner){
     const db=await openExistingLegacyDatabase();
     if(!db||!db.objectStoreNames.contains('artifact-index'))return [];
-    const rows=await new Promise((resolve,reject)=>{
+    return new Promise((resolve,reject)=>{
       try{
         const tx=db.transaction('artifact-index','readonly');
-        const request=tx.objectStore('artifact-index').getAll();
-        request.onsuccess=()=>resolve(request.result||[]);
-        request.onerror=()=>reject(request.error||new Error('The existing local asset index could not be read.'));
+        const store=tx.objectStore('artifact-index');
+        if(!store.indexNames.contains('sourceExperienceId')){
+          reject(new Error('The legacy image index has no owner lookup. Refusing an unscoped read.'));
+          return;
+        }
+        const request=store.index('sourceExperienceId').getAll(owner,MAX_LEGACY_ARTIFACT_INDEX_ROWS+1);
+        request.onsuccess=()=>{
+          const rows=request.result||[];
+          if(rows.length>MAX_LEGACY_ARTIFACT_INDEX_ROWS){
+            reject(new Error('The legacy image collection exceeds the safe 2,000-record preview limit. Open the original Image Lab to export or reduce it.'));
+            return;
+          }
+          resolve(rows.filter(item=>item&&item.sourceExperienceId===owner).map(item=>({...item,legacy:true})));
+        };
+        request.onerror=()=>reject(request.error||new Error('The existing owner-scoped local asset index could not be read.'));
       }catch(error){reject(error);}
     });
-    return rows.filter(item=>item&&item.sourceExperienceId===owner).map(item=>({...item,legacy:true}));
   }
-  async function legacyArtifactGet(id){
+  async function legacyArtifactGet(id,owner){
     const db=await openExistingLegacyDatabase();
     if(!db||!db.objectStoreNames.contains('artifacts'))return null;
     return new Promise((resolve,reject)=>{
       try{
         const tx=db.transaction('artifacts','readonly');
         const request=tx.objectStore('artifacts').get(String(id));
-        request.onsuccess=()=>resolve(request.result||null);
+        request.onsuccess=()=>{
+          const record=request.result||null;
+          resolve(record&&record.sourceExperienceId===owner?record:null);
+        };
         request.onerror=()=>reject(request.error||new Error('The existing local image could not be read.'));
       }catch(error){reject(error);}
     });
@@ -395,7 +424,8 @@
     },
     async getArtifact(id){
       const local=await localTransaction('readonly',(store,set)=>{const request=store.get(String(id));request.onsuccess=()=>set(request.result||null);});
-      return local||await legacyArtifactGet(id);
+      if(local)return local.sourceExperienceId==='texture-press'?local:null;
+      return legacyArtifactGet(id,'texture-press');
     },
     async createArtifact(definition={}){
       const owner=String(definition.sourceExperienceId||'');

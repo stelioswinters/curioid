@@ -84,6 +84,18 @@ requireLegacyKey(currentCreativeStudios, 'window.indexedDB.open(DB_NAME,1)',
   'v2/src/experiences/creative-studios-runtime.js');
 requireLegacyKey(currentCreativeStudios, "db.createObjectStore('artifacts',{keyPath:'id'})",
   'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentCreativeStudios, "const LEGACY_KERNEL_DB_VERSION=6;",
+  'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentCreativeStudios, "if(!existing||existing.version!==LEGACY_KERNEL_DB_VERSION)return null;",
+  'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentCreativeStudios, "const MAX_LEGACY_ARTIFACT_INDEX_ROWS=2000;",
+  'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentCreativeStudios, "store.index('sourceExperienceId').getAll(owner,MAX_LEGACY_ARTIFACT_INDEX_ROWS+1)",
+  'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentCreativeStudios, 'rows.length>MAX_LEGACY_ARTIFACT_INDEX_ROWS',
+  'v2/src/experiences/creative-studios-runtime.js');
+requireLegacyKey(currentCreativeStudios, "record.sourceExperienceId===owner?record:null",
+  'v2/src/experiences/creative-studios-runtime.js');
 requireLegacyKey(currentCreativeStudios, "store.createIndex('bySource','sourceExperienceId',{unique:false})",
   'v2/src/experiences/creative-studios-runtime.js');
 requireLegacyKey(currentCreativeStudios, "store.createIndex('byCreated','createdAt',{unique:false})",
@@ -103,6 +115,10 @@ requireLegacyKey(currentStillwater, '"stillwater_archive_v1"', 'v2/public/games/
 requireLegacyKey(currentUntil0559, '"until_0559_save_v2"', 'v2/public/games/until-0559.html');
 assert.ok(!CURIOID_LEGACY_DATABASES.some(item => item.databaseName === 'curioid-creative-studios-v2'),
   'The current Creative Studios artifact store is a 2.1 destination database, never a legacy import source.');
+assert.ok(!currentCreativeStudios.includes("objectStore('artifact-index').getAll()"),
+  'Creative Studios must not scan the complete shared legacy artifact index.');
+assert.ok(!currentCreativeStudios.includes("objectStore('artifacts').getAll()"),
+  'Creative Studios must not scan all legacy binary artifacts.');
 for (const key of [
   'curioid-sandbox-assistant-persona-v1',
   'curioid-exchange-sync',
