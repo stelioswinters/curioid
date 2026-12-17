@@ -674,13 +674,16 @@ try {
   const fakeV86 = `window.V86 = class FakeV86 {
     constructor(options) {
       this.listeners = new Map();
-      window.__fakeV86DeviceMap = {
-        bootOrder: options.boot_order,
-        cdrom: Boolean(options.cdrom), hda: Boolean(options.hda),
-        hdb: Boolean(options.hdb), fda: Boolean(options.fda),
-        fdb: Boolean(options.fdb),
-        network: Boolean(options.network || options.network_adapter || options.network_relay_url),
-      };
+      window.parent.postMessage({
+        type: 'CURIOID_V86_TEST_DEVICE_MAP',
+        deviceMap: {
+          bootOrder: options.boot_order,
+          cdrom: Boolean(options.cdrom), hda: Boolean(options.hda),
+          hdb: Boolean(options.hdb), fda: Boolean(options.fda),
+          fdb: Boolean(options.fdb),
+          network: Boolean(options.network || options.network_adapter || options.network_relay_url),
+        },
+      }, '*');
       const canvas = options.screen_container.querySelector('canvas');
       if (canvas) canvas.style.display = 'block';
       window.setTimeout(() => this.listeners.get('emulator-ready')?.(), 0);
@@ -720,12 +723,22 @@ try {
   await virtualPcPage.locator('[data-v86-extra]').setInputFiles(
     v86Fixture('guest-tools.ima', 'application/octet-stream', [17, 18, 19, 20]));
   await virtualPcPage.locator('[data-v86-memory]').selectOption('64');
+  await virtualPcPage.evaluate(() => {
+    window.__v86DeviceMapPromise = new Promise(resolve => {
+      const receive = event => {
+        if (event.data?.type !== 'CURIOID_V86_TEST_DEVICE_MAP') return;
+        window.removeEventListener('message', receive);
+        resolve(event.data.deviceMap);
+      };
+      window.addEventListener('message', receive);
+    });
+  });
   await virtualPcPage.locator('[data-v86-start]').click();
   await virtualPcPage.waitForFunction(() =>
     (document.querySelector('[data-v86-status]')?.textContent || '').includes('GUEST RUNNING'), null, { timeout: 15000 });
   const guestFrame = virtualPcPage.locator('[data-v86-frame-host] iframe');
   assert.equal(await guestFrame.count(), 1);
-  const mappedDevices = await virtualPcPage.evaluate(() => window.__fakeV86DeviceMap);
+  const mappedDevices = await virtualPcPage.evaluate(() => window.__v86DeviceMapPromise);
   assert.deepEqual(mappedDevices, {
     bootOrder: 0x213, cdrom: true, hda: true, hdb: false,
     fda: true, fdb: false, network: false,
