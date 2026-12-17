@@ -2296,7 +2296,8 @@ try {
   assert.ok(confirmedDialogs.some(dialog =>
     dialog.type === 'confirm' && dialog.message.startsWith('Restore missing records from ')),
     'System Restore must require an explicit confirmation before applying the snapshot.');
-  await page.waitForFunction(() => (document.querySelector('[data-sys-status]')?.textContent || '').includes('RESTORE FINISHED'));
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-native-program-view="system-restore"] [data-sys-status]')?.textContent || '').includes('RESTORE FINISHED'));
   const restoredFixtureRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-restore-fixture');
   assert.deepEqual(restoredFixtureRecord?.payload, { value: 'recovered-missing-record' });
   const desktopStateAfterRestore = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'desktop-state');
