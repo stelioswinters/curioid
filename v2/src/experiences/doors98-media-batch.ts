@@ -563,6 +563,14 @@ function createMediaLibrary(view: HTMLElement, storage: AppStorage): Doors98Arca
     const save = required<HTMLButtonElement>(root, '[data-library-save]');
     const exportButton = required<HTMLButtonElement>(root, '[data-library-export]');
     let files: MediaRecord[] = [];
+    let ready = false;
+    let openGeneration = 0;
+    const updateControls = () => {
+      input.disabled = !ready;
+      query.disabled = !ready;
+      save.disabled = !ready;
+      exportButton.disabled = !ready || files.length === 0;
+    };
     const render = () => {
       const term = query.value.trim().toLowerCase();
       list.replaceChildren();
@@ -572,10 +580,11 @@ function createMediaLibrary(view: HTMLElement, storage: AppStorage): Doors98Arca
         const meta = document.createElement('small'); meta.textContent = String(item.fields.type || 'FILE') + ' / ' + Number(item.fields.bytes || 0).toLocaleString() + ' BYTES / ' + String(item.fields.modified || '');
         row.append(title, meta); list.append(row);
       }
-      exportButton.disabled = files.length === 0;
+      exportButton.disabled = !ready || files.length === 0;
     };
-    listen(query, 'input', render);
+    listen(query, 'input', () => { if (ready) render(); });
     listen(input, 'change', () => {
+      if (!ready) return;
       const selected = Array.from(input.files || []).slice(0, 200);
       const imported = selected.map(file => makeRecord(file.name, {
         type: file.type || 'application/octet-stream',
@@ -586,11 +595,50 @@ function createMediaLibrary(view: HTMLElement, storage: AppStorage): Doors98Arca
       status.textContent = imported.length + ' FILE DESCRIPTION(S) ADDED / FILE BYTES WERE NOT COPIED.';
     });
     listen(save, 'click', async () => {
-      try { await saveRecords(storage, 'media-library', files); status.textContent = 'FILE INVENTORY SAVED / FILE CONTENTS REMAIN ON YOUR DEVICE.'; }
-      catch (error) { status.textContent = 'SAVE FAILED / ' + String((error as Error).message || error).slice(0, 140); }
+      if (!ready) return;
+      try {
+        const snapshot = files.slice();
+        await saveRecords(storage, 'media-library', snapshot);
+        const verified = await loadRecords(storage, 'media-library');
+        if (JSON.stringify(verified) !== JSON.stringify(snapshot)) {
+          throw new Error('The saved file descriptions did not match the inventory read back from local storage.');
+        }
+        status.textContent = 'FILE INVENTORY SAVED / ' + verified.length + ' DESCRIPTION(S) / FILE CONTENTS REMAIN ON YOUR DEVICE.';
+      } catch (error) {
+        status.textContent = 'SAVE FAILED / ' + String((error as Error).message || error).slice(0, 180);
+        status.dataset.tone = 'bad';
+      }
     });
     listen(exportButton, 'click', () => downloadText('doors98-media-inventory.json', JSON.stringify(files, null, 2), 'application/json;charset=utf-8'));
-    return { async open() { files = await loadRecords(storage, 'media-library'); render(); status.textContent = files.length + ' SAVED FILE DESCRIPTION(S) / NO FILE CONTENTS STORED.'; } };
+    return {
+      async open() {
+        const generation = ++openGeneration;
+        ready = false;
+        updateControls();
+        status.textContent = 'LOADING SAVED FILE DESCRIPTIONS…';
+        status.dataset.tone = 'normal';
+        try {
+          const loaded = await loadRecords(storage, 'media-library');
+          if (generation !== openGeneration) return;
+          files = loaded;
+          ready = true;
+          render();
+          updateControls();
+          status.textContent = files.length + ' SAVED FILE DESCRIPTION(S) / NO FILE CONTENTS STORED.';
+        } catch (error) {
+          if (generation !== openGeneration) return;
+          ready = false;
+          updateControls();
+          status.textContent = 'LOAD FAILED / ' + String((error as Error).message || error).slice(0, 180) + ' / SAVED DATA WAS NOT CHANGED.';
+          status.dataset.tone = 'bad';
+        }
+      },
+      close() {
+        openGeneration += 1;
+        ready = false;
+        updateControls();
+      },
+    };
   });
 }
 
