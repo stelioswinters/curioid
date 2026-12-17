@@ -71,8 +71,22 @@ for (const target of [
   const pinLine = espenProHostSource.split(/\r?\n/).find(line => line.includes('const ' + target.pin + ' ='));
   const match = pinLine?.match(/['"]([^'"]+)['"]/);
   assert.ok(match?.[1], 'Espen Pro ' + target.name + ' SHA-384 integrity pin is missing.');
-  const bytes = await readFile(new URL(target.path, import.meta.url));
+  const hostUrl = new URL('../src/experiences/espen-pro.ts', import.meta.url);
+  const assetUrl = new URL(target.path, import.meta.url);
+  const bytes = await readFile(assetUrl);
   const actual = 'sha384-' + createHash('sha384').update(bytes).digest('base64');
+  if (match[1] !== actual) {
+    console.error('Espen Pro SRI diagnostic: ' + JSON.stringify({
+      target: target.name,
+      cwd: process.cwd(),
+      script: import.meta.url,
+      hostSource: hostUrl.href,
+      asset: assetUrl.href,
+      pinLine,
+      pin: match[1],
+      actual,
+    }));
+  }
   assert.equal(match[1], actual, 'Espen Pro ' + target.name + ' SHA-384 integrity pin does not match the exact committed asset bytes.');
 }
 console.log('Espen Pro asset integrity pins match the committed engine and editor bytes.');
