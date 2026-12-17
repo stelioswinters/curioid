@@ -2047,3 +2047,10 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 - Chart Room renders from a local, non-null parsed dataset and only writes that data into nullable cached state after parsing/export validation succeeds.
 - Unused Pendulum toggle lookup removed.
 - Added negative/non-integer molecule input tests and a Chromium acceptance assertion that Afterimage Lab saves the PNG as a new verified Key Ring entry, matching the button label. The Science Labs batch remains unaccepted until fresh exact-head push and PR workflows pass.
+
+## 2026-12-17 exact-head CI correction: Clipboard Bridge asynchronous read
+
+- The exact-head push and PR workflows on `ea3dd38b91b5f3081d8c53593da4329627337f5e` passed the 85-program Doors98 inventory, strict TypeScript/Astro build, combined static route assembly, Aether recovery, homepage, THROAT and One-Button Ritual checks.
+- Both failed in the Doors98 Chromium journey at the Clipboard Bridge assertion immediately after clicking READ. The controller's write handler reports success only after compare-and-put and read-back verification; the read handler is asynchronous, while the verifier asserted the textarea value immediately after the click.
+- Updated the browser acceptance to wait for both the restored private text and exact successful read status before asserting. This makes the test validate the completed async operation instead of racing it.
+- Re-run both workflows on the new exact head. Do not mark the Science Labs batch accepted or proceed to the next SYSTEM migration until this full browser gate is green.

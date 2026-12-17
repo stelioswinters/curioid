@@ -8,7 +8,7 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Candidate `806836010ac0f362884b9ead161162a60c0c4e11`: Doors98 has 85/186 native entries and 101 pending. Science Labs screens/controllers, host lifecycle, catalogue and verifier coverage are committed. Exact-head CI reached the static build after the inventory and Chromium gates. It exposed Astro parsing of the Format Bench textarea sample (fixed with HTML brace entities) and strict TypeScript issues in molecule counts, typed arrays and colour-palette indices. The next rerun passed the browser gates but found strict typed-array/index/nullability errors in the new batch's probability views, weather lookup and Chart Room render closure. This commit applies local narrowing and safe defaults; batch still unaccepted pending new exact-head workflows.
+Candidate `ea3dd38b91b5f3081d8c53593da4329627337f5e`: Doors98 catalogue is 85/186 native, 101 pending. Science Labs screens/controllers and Astro/TypeScript compile fixes are present; exact-head workflows pass the static build, app routes, Aether recovery, homepage and THROAT checks, but both fail at the existing Clipboard Bridge browser assertion because the verifier reads the textarea before the asynchronous read handler completes. The write path already verifies its own storage read-back. The next commit makes the browser assertion wait for the value and completion status. Science Labs remains unaccepted until both exact-head workflows pass all 76 steps.
 
 PURPOSE
 -------

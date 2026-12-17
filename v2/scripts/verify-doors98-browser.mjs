@@ -2004,8 +2004,15 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-clipbridge-status]')?.textContent?.includes('SAVED AND VERIFIED') === true);
   await clipboard.locator('[data-clipbridge-text]').fill('');
   await clipboard.locator('[data-clipbridge-read]').click();
+  await page.waitForFunction(() => {
+    const input = document.querySelector('[data-clipbridge-text]');
+    const status = document.querySelector('[data-clipbridge-status]')?.textContent || '';
+    return input instanceof HTMLTextAreaElement &&
+      input.value === 'Private note shared inside Doors98' &&
+      status === 'READ FROM THE DOORS98 INTERNAL CLIPBOARD';
+  }, null, { timeout: 5000 });
   assert.equal(await clipboard.locator('[data-clipbridge-text]').inputValue(), 'Private note shared inside Doors98');
-  assert.match(await clipboard.locator('[data-clipbridge-status]').textContent(), /INTERNAL CLIPBOARD/);
+  assert.equal(await clipboard.locator('[data-clipbridge-status]').textContent(), 'READ FROM THE DOORS98 INTERNAL CLIPBOARD');
 
   const keyboardMap = await enterDoorsGame('KEYBOARD MAP', 'keyboard-map', 'keyboard-map');
   await keyboardMap.locator('[data-hotkey-search]').fill('Tab');
