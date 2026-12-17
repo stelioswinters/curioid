@@ -990,6 +990,115 @@ Bread | 1 | 2.20</textarea></label>
           <div class="d98-tool-actions"><button type="button" data-receipt-create>CREATE RECEIPT</button><button type="button" data-receipt-download disabled>DOWNLOAD RECEIPT</button></div>
           <p class="d98-tool-status" data-receipt-status role="status" aria-live="polite">Review all values before use.</p><pre class="d98-tool-output" data-receipt-report aria-label="Receipt preview"></pre>
         </section>
+
+        <section class="d98-native-program-view" data-native-program-view="window-oracle" hidden aria-label="Window Oracle">
+          <div class="d98-tool-heading"><strong>WINDOW ORACLE / DESKTOP ARRANGEMENT PREVIEW</strong><small>Compare one, two or three pane layouts against the current viewport. This is a visual plan only and never moves or resizes other windows.</small></div>
+          <label class="d98-tool-label">ARRANGEMENT <select data-oracle-mode><option value="focus">Focus / one pane</option><option value="split">Side by side</option><option value="three">Three columns</option></select></label>
+          <div class="d98-oracle-preview" data-oracle-preview aria-label="Window arrangement preview"></div>
+          <p class="d98-tool-report" data-oracle-detail aria-live="polite"></p>
+          <div class="d98-tool-actions"><button type="button" data-oracle-copy>COPY LAYOUT DESCRIPTION</button></div>
+          <p class="d98-tool-status" data-oracle-status role="status">PREVIEW ONLY / NO WINDOWS WILL BE MOVED.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="minute-bureau" hidden aria-label="Minute Bureau">
+          <div class="d98-tool-heading"><strong>MINUTE BUREAU / TIME WINDOW CALCULATOR</strong><small>Calculate elapsed time between two local 24-hour times, including windows that cross midnight. It does not alter your clock.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">START TIME <input type="time" data-minute-start value="09:00" /></label>
+            <label class="d98-tool-label">END TIME <input type="time" data-minute-end value="17:30" /></label>
+          </div>
+          <div class="d98-tool-actions"><button type="button" data-minute-calculate>CALCULATE WINDOW</button><button type="button" data-minute-copy>COPY REPORT</button></div>
+          <pre class="d98-tool-output" data-minute-result aria-label="Time calculation result"></pre>
+          <p class="d98-tool-status" data-minute-status role="status" aria-live="polite">READY.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="dream-printer" hidden aria-label="Dream Printer">
+          <div class="d98-tool-heading"><strong>DREAM PRINTER / PROMPT GENERATOR</strong><small>Generate surreal writing seeds, edit the result and save a local archive. Saved prompts stay in the Doors98 owner namespace.</small></div>
+          <label class="d98-tool-label">DREAM SEED <textarea data-dream-output rows="7" maxlength="4000" placeholder="Generate a dream seed, then shape it in your own words..."></textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-dream-generate>GENERATE SEED</button><button type="button" data-dream-save>SAVE TO ARCHIVE</button><button type="button" data-dream-export disabled>EXPORT ARCHIVE</button></div>
+          <p class="d98-tool-status" data-dream-status role="status" aria-live="polite">READY TO DREAM.</p>
+          <div class="d98-oddity-list" data-dream-list aria-label="Saved dream seeds"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="lost-property" hidden aria-label="Lost Property">
+          <div class="d98-tool-heading"><strong>LOST PROPERTY / FOUND ITEM REGISTER</strong><small>Maintain a private register of items you have found. Records are saved locally in the Doors98 workspace.</small></div>
+          <form data-lost-form class="d98-oddity-form">
+            <label class="d98-tool-label">ITEM NAME <input name="name" maxlength="140" required placeholder="Blue umbrella" /></label>
+            <div class="d98-tool-grid"><label class="d98-tool-label">FOUND AT <input name="location" maxlength="120" placeholder="Workshop entrance" /></label><label class="d98-tool-label">DATE <input name="date" type="date" /></label></div>
+            <label class="d98-tool-label">DETAILS <textarea name="detail" rows="3" maxlength="800" placeholder="Distinguishing details and safe return instructions"></textarea></label>
+            <button type="submit">RECORD FOUND ITEM</button>
+          </form>
+          <p class="d98-tool-status" data-lost-status role="status" aria-live="polite">REGISTER READY.</p>
+          <strong class="d98-oddity-total" data-lost-count></strong>
+          <div class="d98-oddity-list" data-lost-list aria-label="Found items"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="signal-post" hidden aria-label="Signal Post">
+          <div class="d98-tool-heading"><strong>SIGNAL POST / LOCAL BULLETIN BOARD</strong><small>Compose a device-local bulletin or personal reminder. Posts are not transmitted, shared or sent to an account.</small></div>
+          <form data-signal-form class="d98-oddity-form">
+            <label class="d98-tool-label">SUBJECT <input name="title" maxlength="140" required /></label>
+            <label class="d98-tool-label">PRIORITY <select name="priority"><option value="NORMAL">NORMAL</option><option value="IMPORTANT">IMPORTANT</option><option value="PINNED">PINNED NOTE</option></select></label>
+            <label class="d98-tool-label">MESSAGE <textarea name="message" rows="5" maxlength="4000" required></textarea></label>
+            <button type="submit">POST LOCALLY</button>
+          </form>
+          <p class="d98-tool-status" data-signal-status role="status" aria-live="polite">LOCAL BULLETIN READY / NO NETWORK DELIVERY.</p>
+          <div class="d98-oddity-list" data-signal-list aria-label="Local bulletin posts"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="weather-ledger" hidden aria-label="Fictional Weather Ledger">
+          <div class="d98-tool-heading"><strong>FICTIONAL WEATHER LEDGER / IMAGINARY CONDITIONS</strong><small>A creative weather notebook. These readings are simulated, not current weather or a forecast.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">SKY <select data-weather-sky><option>CLEAR</option><option>CLOUD VEIL</option><option>SOFT RAIN</option><option>ELECTRIC DUSK</option><option>MIST</option><option>PAPER SNOW</option></select></label>
+            <label class="d98-tool-label">TEMPERATURE <input type="number" data-weather-temp min="-60" max="60" value="18" /> °C</label>
+            <label class="d98-tool-label">WIND <select data-weather-wind><option>STILL</option><option>NORTH WINDOW</option><option>GENTLE WEST</option><option>RESTLESS EAST</option><option>SOUTHERN BREEZE</option></select></label>
+          </div>
+          <label class="d98-tool-label">OBSERVATION <input type="text" data-weather-note maxlength="160" placeholder="A silver cloud over the quiet station..." /></label>
+          <div class="d98-tool-actions"><button type="button" data-weather-generate>GENERATE ENTRY</button><button type="button" data-weather-save>SAVE TO LEDGER</button></div>
+          <pre class="d98-tool-output" data-weather-report aria-label="Fictional weather entry"></pre>
+          <p class="d98-tool-status" data-weather-status role="status" aria-live="polite">SIMULATION ONLY.</p>
+          <div class="d98-oddity-list" data-weather-list aria-label="Saved fictional weather entries"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="paperclip-theatre" hidden aria-label="Paperclip Theatre">
+          <div class="d98-tool-heading"><strong>PAPERCLIP THEATRE / TINY PROCEDURAL PERFORMANCE</strong><small>A quiet looping paperclip cast drawn on a local canvas. Start and stop are manual; reduced-motion preference is respected.</small></div>
+          <label class="d98-tool-label">SCENE <select data-paperclip-mode><option value="drift">Gentle Drift</option><option value="parade">Paperclip Parade</option></select></label>
+          <canvas data-paperclip-canvas class="d98-paperclip-canvas" width="640" height="260" aria-label="Animated paperclip cast"></canvas>
+          <div class="d98-tool-actions"><button type="button" data-paperclip-start>RAISE THE CURTAIN</button><button type="button" data-paperclip-stop>STOP PERFORMANCE</button></div>
+          <p class="d98-tool-status" data-paperclip-status role="status" aria-live="polite">READY / NO ANIMATION RUNNING.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="door-census" hidden aria-label="Door Census">
+          <div class="d98-tool-heading"><strong>DOOR CENSUS / CATALOGUE AUDIT</strong><small>A read-only count of the complete Doors98 catalogue by group, showing native 2.1 launch paths and entries still awaiting migration.</small></div>
+          <label class="d98-tool-label">FIND A PROGRAM <input type="search" data-census-search maxlength="120" placeholder="Search title, ID, group or room..." /></label>
+          <div class="d98-census-overview" data-census-overview aria-label="Catalogue totals"></div>
+          <div class="d98-census-groups" data-census-groups aria-label="Totals by group"></div>
+          <p class="d98-tool-status" data-census-status role="status" aria-live="polite">READ-ONLY CATALOGUE COUNTS.</p>
+          <div class="d98-oddity-list" data-census-list aria-label="Catalogue search results"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="lost-frequency" hidden aria-label="Lost Frequency">
+          <div class="d98-tool-heading"><strong>LOST FREQUENCY / SYNTHETIC SIGNAL SCOPE</strong><small>Explore an entirely generated waveform. No microphone, radio hardware, network stream or audio output is used.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">FREQUENCY <input type="range" data-frequency-value min="20" max="20000" step="10" value="440" /><span data-frequency-report>440 Hz</span></label>
+            <label class="d98-tool-label">SIMULATED NOISE <input type="range" data-frequency-noise min="0" max="100" step="1" value="12" /></label>
+          </div>
+          <canvas data-frequency-canvas class="d98-frequency-canvas" width="640" height="240" aria-label="Synthetic waveform scope"></canvas>
+          <div class="d98-tool-actions"><button type="button" data-frequency-scan>RUN SYNTHETIC SWEEP</button></div>
+          <p class="d98-tool-status" data-frequency-status role="status" aria-live="polite">SYNTHETIC SIGNAL / NO HARDWARE INPUT.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="moth-library" hidden aria-label="Moth Library">
+          <div class="d98-tool-heading"><strong>MOTH LIBRARY / FICTIONAL FIELD GUIDE</strong><small>A collection of imagined moth specimens for creative observation. Names and descriptions are fictional, not biological species records.</small></div>
+          <label class="d98-tool-label">FILTER THE COLLECTION <input type="search" data-moth-search maxlength="100" placeholder="Search a specimen or palette..." /></label>
+          <div class="d98-moth-layout">
+            <div class="d98-moth-list" data-moth-list aria-label="Fictional moth specimens"></div>
+            <div class="d98-moth-detail">
+              <div data-moth-detail aria-live="polite"></div>
+              <label class="d98-tool-label">YOUR OBSERVATION <textarea data-moth-note rows="5" maxlength="3000" placeholder="Add a drawing note, colour idea or tiny field observation..."></textarea></label>
+              <button type="button" data-moth-save>SAVE SPECIMEN NOTE</button>
+            </div>
+          </div>
+          <p class="d98-tool-status" data-moth-status role="status" aria-live="polite">CHOOSE A FICTIONAL SPECIMEN.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="paint" hidden aria-label="Paint">
           <div class="d98-paint-tools">
             <label>INK <input type="color" data-native-paint-color value="#20382b" /></label>
@@ -2416,6 +2525,28 @@ Jun,32</textarea></label>
 .d98-atlas-node{display:grid;gap:5px;min-height:74px;text-align:left}.d98-atlas-node[aria-pressed="true"]{border-color:#b8d985;background:#243a2a}
 .d98-atlas-index{color:#93bba9;font:10px ui-monospace,monospace}.d98-atlas-node small{color:#a7c3ad}.d98-tape-audio{width:100%;margin:12px 0}
 @media(max-width:620px){.d98-room-atlas-map{grid-template-columns:repeat(2,minmax(0,1fr))}.d98-room-row{align-items:flex-start}}
+.d98-oracle-preview{display:flex;gap:6px;min-height:180px;padding:8px;border:1px solid #36554a;border-radius:6px;background:#07130f}
+.d98-oracle-pane{display:grid;place-items:center;min-width:0;min-height:164px;border:1px solid #91b99a;border-radius:5px;background:linear-gradient(145deg,#19352b,#0d1c17);color:#e2efd9;font:700 11px ui-monospace,monospace;text-align:center}
+.d98-oddity-form{display:grid;gap:9px;margin:10px 0;padding:10px;border:1px solid #3a5549;border-radius:6px;background:#0b1915}
+.d98-oddity-form input,.d98-oddity-form select,.d98-oddity-form textarea{width:100%;min-width:0;padding:8px;border:1px solid #496354;border-radius:4px;background:#08120f;color:#eef8ec;font:inherit}
+.d98-oddity-list{display:grid;gap:7px;max-height:420px;overflow:auto;margin:10px 0}
+.d98-oddity-item{display:grid;gap:5px;padding:9px;border:1px solid #365044;border-radius:5px;background:#0d1a18}
+.d98-oddity-item strong{color:#e5f3d9}.d98-oddity-item small{color:#9fc0a7}.d98-oddity-item p{margin:2px 0;color:#c7d4cb;overflow-wrap:anywhere;font-size:12px}
+.d98-oddity-item button{justify-self:start}.d98-oddity-total{display:block;margin:10px 0;color:#e2edaf;font:700 12px ui-monospace,monospace}
+.d98-paperclip-canvas,.d98-frequency-canvas{display:block;width:100%;height:auto;max-height:300px;border:1px solid #345447;border-radius:6px;background:#08131a}
+.d98-census-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.d98-census-card{display:grid;gap:4px;padding:10px;border:1px solid #3a594c;border-radius:6px;background:#0b1c16}
+.d98-census-card strong{color:#e5f0cf;font:800 22px ui-monospace,monospace}.d98-census-card small{color:#9db6a2;font-size:10px}
+.d98-census-groups{display:grid;gap:5px;margin:10px 0}
+.d98-census-group{display:flex;justify-content:space-between;gap:10px;padding:7px 9px;border:1px solid #345044;border-radius:4px;background:#0b1915;font:11px ui-monospace,monospace}
+.d98-census-group span{color:#b5caa9}
+.d98-moth-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px}
+.d98-moth-list{display:grid;align-content:start;gap:5px;max-height:360px;overflow:auto}
+.d98-moth-choice{padding:9px;text-align:left;border:1px solid #3e5b4c;border-radius:5px;background:#0d1b16;color:#e4efdf}
+.d98-moth-choice[aria-pressed="true"]{border-color:#d6d99b;background:#263a2c}
+.d98-moth-detail{min-width:0;padding:10px;border:1px solid #3e5b4c;border-radius:6px;background:#0c1a16}
+.d98-moth-detail h3{margin:4px 0;color:#e9e9c6}.d98-moth-detail p{color:#c3d5c7;font-size:12px;line-height:1.55}.d98-moth-detail small{color:#d7c68b}
+@media(max-width:620px){.d98-census-overview{grid-template-columns:1fr}.d98-moth-layout{grid-template-columns:1fr}.d98-oracle-preview{min-height:140px}.d98-oracle-pane{min-height:124px}}
 .d98-diff-result{display:grid;gap:2px;max-height:360px}.d98-diff-result>div{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:3px 6px;border-radius:3px}.d98-diff-result code{white-space:pre-wrap;overflow-wrap:anywhere}.d98-diff-same{color:#cbd9c9}.d98-diff-add{background:#173622;color:#c6f4bd}.d98-diff-remove{background:#3a201c;color:#ffc6bd}.d98-diff-add b{color:#a7f19b}.d98-diff-remove b{color:#ff9e91}
 .d98-colour-swatch{min-height:76px;margin-top:8px;border:1px solid #ffffff44;border-radius:5px;background:var(--selected-colour,#48785f)}
 .d98-colour-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.d98-colour-results p{margin:7px 0 0;color:#eaffcb;font:800 12px ui-monospace,monospace}

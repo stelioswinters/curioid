@@ -1603,7 +1603,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-native-program-view="room-code"]')?.hidden === false);
   await page.locator('[data-code-input]').fill('111');
   await page.locator('[data-code-form] button[type="submit"]').click();
-  assert.match(await page.locator('[data-code-status]').textContent() || '', /THREE UNIQUE DIGITS/);
+  assert.match(await page.locator('[data-native-program-view="room-code"] [data-code-status]').textContent() || '', /THREE UNIQUE DIGITS/);
   await page.locator('[data-code-new]').click();
   assert.equal(await page.locator('[data-code-tries]').textContent(), '0 / 8');
 

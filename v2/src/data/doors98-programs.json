@@ -1067,7 +1067,7 @@
       "groupTitle": "ODDITIES & OTHER",
       "room": "annex",
       "roomTitle": "ODDITIES ANNEX",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "minute-bureau",
@@ -1077,7 +1077,7 @@
       "groupTitle": "ODDITIES & OTHER",
       "room": "annex",
       "roomTitle": "ODDITIES ANNEX",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "dream-printer",
@@ -1087,7 +1087,7 @@
       "groupTitle": "ODDITIES & OTHER",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "lost-property",
@@ -1097,7 +1097,7 @@
       "groupTitle": "ODDITIES & OTHER",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "signal-post",
@@ -1107,7 +1107,7 @@
       "groupTitle": "ODDITIES & OTHER",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "weather-ledger",
@@ -1117,7 +1117,7 @@
       "groupTitle": "ODDITIES & OTHER",
       "room": "annex",
       "roomTitle": "ODDITIES ANNEX",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "paperclip-theatre",
@@ -1127,7 +1127,7 @@
       "groupTitle": "ODDITIES & OTHER",
       "room": "annex",
       "roomTitle": "ODDITIES ANNEX",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "door-census",
@@ -1137,7 +1137,7 @@
       "groupTitle": "ODDITIES & OTHER",
       "room": "unnumbered",
       "roomTitle": "ROOM 00",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "lost-frequency",
@@ -1147,7 +1147,7 @@
       "groupTitle": "ODDITIES & OTHER",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "moth-library",
@@ -1157,7 +1157,7 @@
       "groupTitle": "ODDITIES & OTHER",
       "room": "annex",
       "roomTitle": "ODDITIES ANNEX",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "receipt-press",
