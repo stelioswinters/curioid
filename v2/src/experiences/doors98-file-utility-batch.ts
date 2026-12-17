@@ -861,9 +861,18 @@ function createClipboardBridgeTool(view: HTMLElement, storage: AppStorage): Door
     const download = required<HTMLButtonElement>(root, '[data-clipbridge-download]');
     listen(read, 'click', async () => {
       read.disabled = true;
-      try { input.value = await readDoors98InternalClipboard(storage); status.textContent = 'READ FROM THE DOORS98 INTERNAL CLIPBOARD'; }
-      catch (error) { status.textContent = 'READ FAILED / ' + String((error as Error).message || error).slice(0, 160); }
-      finally { read.disabled = false; }
+      status.textContent = 'READING INTERNAL CLIPBOARD...';
+      try {
+        const savedText = await readDoors98InternalClipboard(storage);
+        input.value = savedText;
+        status.textContent = savedText
+          ? 'READ FROM THE DOORS98 INTERNAL CLIPBOARD'
+          : 'INTERNAL CLIPBOARD IS EMPTY';
+      } catch (error) {
+        status.textContent = 'READ FAILED / ' + String((error as Error).message || error).slice(0, 160);
+      } finally {
+        read.disabled = false;
+      }
     });
     listen(write, 'click', async () => {
       write.disabled = true;

@@ -2054,3 +2054,10 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 - Both failed in the Doors98 Chromium journey at the Clipboard Bridge assertion immediately after clicking READ. The controller's write handler reports success only after compare-and-put and read-back verification; the read handler is asynchronous, while the verifier asserted the textarea value immediately after the click.
 - Updated the browser acceptance to wait for both the restored private text and exact successful read status before asserting. This makes the test validate the completed async operation instead of racing it.
 - Re-run both workflows on the new exact head. Do not mark the Science Labs batch accepted or proceed to the next SYSTEM migration until this full browser gate is green.
+
+## 2026-12-17 Clipboard Bridge diagnostic follow-up
+
+- Commit `b6e828a5565dd1a5e1a03d537364f25dfbe011cf` passed static build and the preceding Aether/homepage/THROAT/One-Button browser stages, but both exact-head workflows timed out at the read-completion assertion in the Doors98 Chromium journey.
+- The previous wait checked only for the final successful status and the expected value. It did not expose whether the read handler was never entered, returned an empty record, or rejected.
+- The controller now publishes `READING INTERNAL CLIPBOARD...` synchronously, then reports exactly one terminal result: verified read, empty clipboard, or the actual bounded error. The browser test waits for a terminal state and asserts both exact status and exact private text, so any remaining failure is diagnostic rather than an opaque wait.
+- Re-run the exact-head push and PR workflows on the correction commit. Do not mark the Science Labs batch accepted or begin the SYSTEM promotion until the browser and both full workflows pass.

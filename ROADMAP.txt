@@ -8,7 +8,7 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Candidate `ea3dd38b91b5f3081d8c53593da4329627337f5e`: Doors98 catalogue is 85/186 native, 101 pending. Science Labs screens/controllers and Astro/TypeScript compile fixes are present; exact-head workflows pass the static build, app routes, Aether recovery, homepage and THROAT checks, but both fail at the existing Clipboard Bridge browser assertion because the verifier reads the textarea before the asynchronous read handler completes. The write path already verifies its own storage read-back. The next commit makes the browser assertion wait for the value and completion status. Science Labs remains unaccepted until both exact-head workflows pass all 76 steps.
+Candidate `b6e828a5565dd1a5e1a03d537364f25dfbe011cf`: Doors98 catalogue is 85/186 native, 101 pending. Strict build, route assembly, Aether, homepage, THROAT and One-Button checks passed on this head. Both full workflows still failed at Clipboard Bridge: even after waiting for the read value/status, the 5-second browser condition timed out. The next correction adds an explicit synchronous READING status, distinguishes an empty internal clipboard from a successful read, and makes the verifier report the actual terminal status and returned value. The Science Labs batch remains unaccepted until both exact-head workflows pass.
 
 PURPOSE
 -------
