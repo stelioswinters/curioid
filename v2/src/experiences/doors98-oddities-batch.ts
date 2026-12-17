@@ -530,7 +530,7 @@ function createMothLibrary(view: HTMLElement, storage: AppStorage): Doors98Arcad
     const save = required<HTMLButtonElement>(root, '[data-moth-save]');
     const status = required<HTMLElement>(root, '[data-moth-status]');
     const filter = required<HTMLInputElement>(root, '[data-moth-search]');
-    let selected = MOTHS[0].id;
+    let selected: string = MOTHS[0].id;
     let records: OddityRecord[] = [];
     const current = () => MOTHS.find(item => item.id === selected) || MOTHS[0];
     const render = () => {
