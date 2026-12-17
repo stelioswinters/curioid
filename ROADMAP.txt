@@ -8,7 +8,7 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Candidate `092ec269c77138f96bd6cfa1db00cc24a26e5a95`: Doors98 remains 85/186 native, 101 pending. Strict build and all earlier app journeys pass. The Clipboard Bridge read diagnostic now shows the UI reaches a terminal state but reports an empty internal clipboard after the UI write status had reported success. The next test checks the exact IndexedDB record under Doors98 owner `dead-interface` and namespace `dead-interface/desktop` immediately after write and after clearing the editor, to identify whether the value is stored incorrectly or lost later.
+Candidate `fe818313989f4052de35e6bbfef67bd43721fe28` (17 December 2026): Doors98 remains 85/186 native, 101 pending. The latest exact-head browser run exposed a Clipboard Bridge startup race: its asynchronous initial read could finish after the editor became interactive and overwrite newly entered text. The editor and its controls are now disabled until the initial read completes. Exact-head push workflow 49974054816 is running; the matching PR workflow and both final results are still required before acceptance. Do not count this repair as verified until the stored text round-trip and both workflows pass.
 
 PURPOSE
 -------
