@@ -437,7 +437,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "task-manager",
@@ -447,7 +447,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "system-monitor",
@@ -487,7 +487,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "virtual-pc",
@@ -507,7 +507,7 @@
       "groupTitle": "SYSTEM",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "terminal",
@@ -517,7 +517,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "help",
@@ -527,7 +527,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "observatory",
@@ -547,7 +547,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "screensaver",
@@ -927,7 +927,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "room-atlas",
@@ -957,7 +957,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "print-queue",
@@ -967,7 +967,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "device-manager",
@@ -977,7 +977,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "weather-station",
@@ -1007,7 +1007,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "type-studio",
@@ -1327,7 +1327,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "colour-workshop",
@@ -1437,7 +1437,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "gzip-press",
@@ -1477,7 +1477,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "focus-room",
@@ -1707,7 +1707,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "kanban-board",
@@ -2037,7 +2037,7 @@
       "groupTitle": "SYSTEM",
       "room": "service",
       "roomTitle": "SERVICE WING",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "window-layouts",
