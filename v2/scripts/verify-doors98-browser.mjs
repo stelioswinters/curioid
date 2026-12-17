@@ -2324,7 +2324,7 @@ try {
   await readingList.locator('[data-productivity-field="status"]').selectOption('To read');
   await readingList.locator('form[data-productivity-form] button[type="submit"]').click();
   await readingList.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await readingList.locator('[data-productivity-list]').getByText('A useful reference').waitFor();
+  await readingList.locator('[data-productivity-list] strong').getByText('A useful reference', { exact: true }).waitFor();
   assert.match(await readingList.locator('[data-productivity-total]').textContent(), /1 \/ 300 READING ITEM/);
 
   const batchRenamer = await enterDoorsGame('BATCH RENAMER', 'batch-renamer', 'batch-renamer');
@@ -2371,7 +2371,7 @@ try {
   await goalTracker.locator('[data-productivity-field="unit"]').fill('books');
   await goalTracker.locator('form[data-productivity-form] button[type="submit"]').click();
   await goalTracker.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await goalTracker.locator('[data-productivity-list]').getByText('Read 20 books').waitFor();
+  await goalTracker.locator('[data-productivity-list] strong').getByText('Read 20 books', { exact: true }).waitFor();
   assert.match(await goalTracker.locator('[data-productivity-list]').textContent(), /25%/);
 
   const pomodoro = await enterDoorsGame('POMODORO DESK', 'pomodoro-desk', 'pomodoro-desk');
@@ -2391,7 +2391,7 @@ try {
   await meetingMinutes.locator('[data-productivity-field="actions"]').fill('Complete Doors98 browser acceptance.');
   await meetingMinutes.locator('form[data-productivity-form] button[type="submit"]').click();
   await meetingMinutes.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await meetingMinutes.locator('[data-productivity-list]').getByText('Release review').waitFor();
+  await meetingMinutes.locator('[data-productivity-list] strong').getByText('Release review', { exact: true }).waitFor();
   const minutesDownloadWait = page.waitForEvent('download');
   await meetingMinutes.locator('[data-productivity-export]').click();
   assert.equal((await minutesDownloadWait).suggestedFilename(), 'doors98-meeting-minutes.csv');
@@ -2411,7 +2411,7 @@ try {
   await windowLayouts.locator('[data-productivity-field="windows"]').fill('Browser: left / Notes: right');
   await windowLayouts.locator('form[data-productivity-form] button[type="submit"]').click();
   await windowLayouts.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await windowLayouts.locator('[data-productivity-list]').getByText('Research desk').waitFor();
+  await windowLayouts.locator('[data-productivity-list] strong').getByText('Research desk', { exact: true }).waitFor();
 
   const resumeStudio = await enterDoorsGame('RESUME STUDIO', 'resume-studio', 'resume-studio');
   await resumeStudio.locator('[data-productivity-field="name"]').fill('Ada Example');
@@ -2423,7 +2423,7 @@ try {
   await resumeStudio.locator('[data-productivity-field="skills"]').fill('TypeScript, testing, accessibility');
   await resumeStudio.locator('form[data-productivity-form] button[type="submit"]').click();
   await resumeStudio.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await resumeStudio.locator('[data-productivity-list]').getByText('Ada Example').waitFor();
+  await resumeStudio.locator('[data-productivity-list] strong').getByText('Ada Example', { exact: true }).waitFor();
   const resumeDownloadWait = page.waitForEvent('download');
   await resumeStudio.locator('[data-productivity-export]').click();
   assert.equal((await resumeDownloadWait).suggestedFilename(), 'doors98-resume.txt');
@@ -2435,7 +2435,7 @@ try {
   assert.match(await keySearch.locator('[data-key-search-detail]').textContent(), /OWNER:|RECORD:/);
 
   const budgetReload = await enterDoorsGame('BUDGET LEDGER', 'budget-ledger', 'budget-ledger');
-  await budgetReload.locator('[data-productivity-list]').getByText('Groceries').waitFor();
+  await budgetReload.locator('[data-productivity-list] strong').getByText('Groceries', { exact: true }).waitFor();
   assert.match(await budgetReload.locator('[data-productivity-total]').textContent(), /BALANCE 37\.50/);
 
   console.log('Doors98 Productivity acceptance passed: 13 owner-scoped tools, CAS saves, safe rename-plan export, workflow updates, focus timer and resume export.');
@@ -2459,7 +2459,7 @@ try {
   await mealPlanner.locator('[data-productivity-field="ingredients"]').fill('Potatoes, carrots, olive oil');
   await mealPlanner.locator('form[data-productivity-form] button[type="submit"]').click();
   await mealPlanner.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await mealPlanner.locator('[data-productivity-list]').getByText('Roasted vegetables').waitFor();
+  await mealPlanner.locator('[data-productivity-list] strong').getByText('Roasted vegetables', { exact: true }).waitFor();
 
   const tripPlanner = await enterDoorsGame('TRIP PLANNER', 'trip-planner', 'trip-planner');
   await tripPlanner.locator('[data-productivity-field="destination"]').fill('Crete');
@@ -2469,7 +2469,7 @@ try {
   await tripPlanner.locator('[data-productivity-field="notes"]').fill('Confirm transport and accommodation.');
   await tripPlanner.locator('form[data-productivity-form] button[type="submit"]').click();
   await tripPlanner.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await tripPlanner.locator('[data-productivity-list]').getByText('Crete').waitFor();
+  await tripPlanner.locator('[data-productivity-list] strong').getByText('Crete', { exact: true }).waitFor();
 
   const recipeNotebook = await enterDoorsGame('RECIPE NOTEBOOK', 'recipe-notebook', 'recipe-notebook');
   await recipeNotebook.locator('[data-productivity-field="title"]').fill('Lemon chickpeas');
@@ -2479,7 +2479,7 @@ try {
   await recipeNotebook.locator('[data-productivity-field="method"]').fill('Warm, season and finish with lemon.');
   await recipeNotebook.locator('form[data-productivity-form] button[type="submit"]').click();
   await recipeNotebook.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await recipeNotebook.locator('[data-productivity-list]').getByText('Lemon chickpeas').waitFor();
+  await recipeNotebook.locator('[data-productivity-list] strong').getByText('Lemon chickpeas', { exact: true }).waitFor();
 
   const decisionDesk = await enterDoorsGame('DECISION DESK', 'decision-desk', 'decision-desk');
   await decisionDesk.locator('[data-productivity-field="decision"]').fill('Choose the release cut');
@@ -2548,7 +2548,7 @@ try {
   await sourceNotebook.locator('[data-productivity-field="notes"]').fill('Review the CSP guidance.');
   await sourceNotebook.locator('form[data-productivity-form] button[type="submit"]').click();
   await sourceNotebook.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await sourceNotebook.locator('[data-productivity-list]').getByText('Browser security notes').waitFor();
+  await sourceNotebook.locator('[data-productivity-list] strong').getByText('Browser security notes', { exact: true }).waitFor();
 
   const citationMaker = await enterDoorsGame('CITATION MAKER', 'citation-maker', 'citation-maker');
   await citationMaker.locator('[data-productivity-field="author"]').fill('Ada Example');
@@ -2569,7 +2569,7 @@ try {
   await webClipper.locator('[data-productivity-field="captured"]').fill('2026-12-17');
   await webClipper.locator('form[data-productivity-form] button[type="submit"]').click();
   await webClipper.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await webClipper.locator('[data-productivity-list]').getByText('Offline article excerpt').waitFor();
+  await webClipper.locator('[data-productivity-list] strong').getByText('Offline article excerpt', { exact: true }).waitFor();
   assert.equal(new URL(page.url()).pathname, '/curioid/apps/doors98/');
 
   console.log('Doors98 Learning and Research acceptance passed: grade calculation, flashcard flip/export, typing metrics, source notebook, citation draft and offline clipper.');
@@ -2585,7 +2585,7 @@ try {
   await appointmentBook.locator('[data-productivity-field="status"]').selectOption('Confirmed');
   await appointmentBook.locator('form[data-productivity-form] button[type="submit"]').click();
   await appointmentBook.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await appointmentBook.locator('[data-productivity-list]').getByText('Design review').waitFor();
+  await appointmentBook.locator('[data-productivity-list] strong').getByText('Design review', { exact: true }).waitFor();
   assert.match(await appointmentBook.locator('[data-productivity-list]').textContent(), /Confirmed/);
 
   const fontCabinet = await enterDoorsGame('FONT CABINET', 'font-cabinet', 'font-cabinet');
@@ -2596,7 +2596,7 @@ try {
   await fontCabinet.locator('[data-productivity-field="sample"]').fill('A clear example');
   await fontCabinet.locator('form[data-productivity-form] button[type="submit"]').click();
   await fontCabinet.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await fontCabinet.locator('[data-productivity-list]').getByText('Georgia, serif').waitFor();
+  await fontCabinet.locator('[data-productivity-list] strong').getByText('Georgia, serif', { exact: true }).waitFor();
 
   const tableStudio = await enterDoorsGame('TABLE STUDIO', 'table-studio', 'table-studio');
   await tableStudio.locator('[data-table-name]').fill('Contact list');
@@ -2668,7 +2668,7 @@ try {
   await quickCapture.locator('[data-productivity-field="captured"]').fill('2026-12-17');
   await quickCapture.locator('form[data-productivity-form] button[type="submit"]').click();
   await quickCapture.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await quickCapture.locator('[data-productivity-list]').getByText('A quick thought').waitFor();
+  await quickCapture.locator('[data-productivity-list] strong').getByText('A quick thought', { exact: true }).waitFor();
 
   console.log('Doors98 Work Tools acceptance passed: appointment book, font cabinet, table parser, safe code editor, Markdown safe preview, gzip round trip, focus cycle and quick capture.');
 
