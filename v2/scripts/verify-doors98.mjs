@@ -679,7 +679,7 @@ for (const id of DOORS98_WORKBENCH_NEXT_IDS) {
   assert.match(page, new RegExp('data-native-program-view="' + id + '"'));
 }
 const workbenchSource = await readFile(resolve('src/experiences/doors98-workbench-next-batch.ts'), 'utf8');
-assert.match(workbenchSource, /new Worker\\(workerUrl\\)/);
+assert.ok(workbenchSource.includes('new Worker(workerUrl)'));
 assert.match(workbenchSource, /script-src 'none'/);
 assert.match(workbenchSource, /500 lines per side/);
 
