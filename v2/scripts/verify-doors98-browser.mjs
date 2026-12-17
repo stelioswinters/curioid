@@ -2334,7 +2334,7 @@ try {
   ]);
   await batchRenamer.locator('[data-renamer-prefix]').fill('archive-');
   assert.match(await batchRenamer.locator('[data-renamer-preview]').textContent(), /archive-draft-one\.txt/);
-  assert.match(await batchRenamer.locator('[data-renamer-status]').textContent(), /2 RENAME PROPOSALS/);
+  assert.match(await batchRenamer.locator('[data-renamer-status]').textContent(), /2 RENAME PROPOSAL\(S\)/);
   const renameDownloadWait = page.waitForEvent('download');
   await batchRenamer.locator('[data-renamer-export]').click();
   assert.equal((await renameDownloadWait).suggestedFilename(), 'doors98-rename-plan.csv');
