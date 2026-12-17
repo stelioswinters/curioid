@@ -523,6 +523,128 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           <div data-productivity-list class="d98-productivity-list" aria-label="Saved payment estimates"></div>
           <button type="button" data-productivity-export disabled>EXPORT CSV</button>
         </section>
+
+        <section class="d98-native-program-view" data-native-program-view="appointment-book" hidden aria-label="Appointment Book">
+          <div class="d98-tool-heading"><strong>APPOINTMENT BOOK / PERSONAL SCHEDULE</strong><small>Keep appointments, people, locations and follow-up notes together. No invitations or reminders are sent.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">APPOINTMENT <input data-productivity-field="title" maxlength="160" required /></label>
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">PERSON / CONTACT <input data-productivity-field="person" maxlength="160" /></label>
+              <label class="d98-tool-label">DATE <input type="date" data-productivity-field="date" required /></label>
+              <label class="d98-tool-label">TIME <input data-productivity-field="time" maxlength="24" placeholder="10:30" /></label>
+              <label class="d98-tool-label">LOCATION <input data-productivity-field="location" maxlength="180" /></label>
+              <label class="d98-tool-label">STATUS <select data-productivity-field="status"><option>Planned</option><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select></label>
+            </div>
+            <label class="d98-tool-label">NOTES <textarea data-productivity-field="notes" rows="3" maxlength="4000"></textarea></label>
+            <button type="submit">SAVE APPOINTMENT</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Appointments"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="font-cabinet" hidden aria-label="Font Cabinet">
+          <div class="d98-tool-heading"><strong>FONT CABINET / TYPEFACE REFERENCE SHELF</strong><small>Catalogue installed font families and their available styles. This cabinet does not install or download font files.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">FONT FAMILY / STACK <input data-productivity-field="title" maxlength="180" required placeholder="Example: Georgia, serif" /></label>
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">CATEGORY <select data-productivity-field="category"><option>Sans serif</option><option>Serif</option><option>Monospace</option><option>Display</option><option>Handwriting</option><option>System UI</option></select></label>
+              <label class="d98-tool-label">WEIGHTS AVAILABLE <input data-productivity-field="weights" maxlength="100" placeholder="400, 600, 700" /></label>
+              <label class="d98-tool-label">FOUNDRY / SOURCE <input data-productivity-field="foundry" maxlength="160" /></label>
+              <label class="d98-tool-label">SAMPLE TEXT <input data-productivity-field="sample" maxlength="180" value="The quick brown fox" /></label>
+            </div>
+            <label class="d98-tool-label">NOTES <textarea data-productivity-field="notes" rows="3" maxlength="3000"></textarea></label>
+            <button type="submit">ADD TYPEFACE</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Typeface catalogue"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="table-studio" hidden aria-label="Table Studio">
+          <div class="d98-tool-heading"><strong>TABLE STUDIO / DELIMITED DATA PREVIEW</strong><small>Paste CSV, TSV or semicolon-separated text. Quoted cells and escaped quotes are supported. Preview and export operate locally.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">TABLE NAME <input data-table-name maxlength="120" value="Untitled table" /></label>
+            <label class="d98-tool-label">DELIMITER <select data-table-delimiter><option value=",">Comma / CSV</option><option value="&#9;">Tab / TSV</option><option value=";">Semicolon</option></select></label>
+          </div>
+          <label class="d98-tool-label">TABLE SOURCE<textarea data-table-source rows="9" maxlength="1000000" spellcheck="false">name,room,note
+Ada,Workshop,"A note, with a comma"
+Lin,Observatory,"Second row"</textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-table-parse>PARSE TABLE</button><button type="button" data-table-save disabled>SAVE TABLE</button><button type="button" data-table-export disabled>EXPORT CSV</button></div>
+          <p class="d98-tool-status" data-table-status role="status" aria-live="polite">PARSE SOURCE TO PREVIEW.</p>
+          <div data-table-preview class="d98-table-wrap" aria-label="Parsed data table"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="code-workshop" hidden aria-label="Code Workshop">
+          <div class="d98-tool-heading"><strong>CODE WORKSHOP / LOCAL SOURCE EDITOR</strong><small>Write, save and export source text. The editor never executes the code you enter.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">FILE NAME <input data-code-name maxlength="120" value="untitled" /></label>
+            <label class="d98-tool-label">LANGUAGE <select data-code-language><option>Plain text</option><option>JavaScript</option><option>TypeScript</option><option>HTML</option><option>CSS</option><option>SQL</option><option>Python</option><option>Shell</option></select></label>
+          </div>
+          <label class="d98-tool-label">SOURCE<textarea data-code-source rows="12" maxlength="100000" spellcheck="false">// Write source here. It is never executed by Code Workshop.</textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-code-save>SAVE SOURCE</button><button type="button" data-code-export>EXPORT SOURCE</button></div>
+          <p class="d98-tool-status" data-code-status role="status" aria-live="polite">LOCAL SOURCE EDITOR / EXECUTION DISABLED.</p>
+          <pre data-code-preview class="d98-tool-output" aria-label="Escaped source preview"></pre>
+          <strong class="d98-tool-heading">SAVED FILES</strong>
+          <div data-code-list class="d98-productivity-list" aria-label="Saved code files"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="markdown-press" hidden aria-label="Markdown Press">
+          <div class="d98-tool-heading"><strong>MARKDOWN PRESS / SAFE DOCUMENT PREVIEW</strong><small>Write Markdown and preview headings, paragraphs, lists and quotations. Raw HTML and scripts are always displayed as text, never executed.</small></div>
+          <label class="d98-tool-label">DOCUMENT TITLE <input data-markdown-name maxlength="120" value="Untitled document" /></label>
+          <label class="d98-tool-label">MARKDOWN SOURCE<textarea data-markdown-source rows="11" maxlength="100000" spellcheck="false"># A small document
+
+Write **clear notes** here.
+
+- First point
+- Second point
+
+> A quotation or reminder.</textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-markdown-save>SAVE DOCUMENT</button><button type="button" data-markdown-export>EXPORT .MD</button></div>
+          <p class="d98-tool-status" data-markdown-status role="status" aria-live="polite">SAFE PREVIEW READY.</p>
+          <div data-markdown-preview class="d98-markdown-preview" aria-label="Safe Markdown preview"></div>
+          <strong class="d98-tool-heading">SAVED DOCUMENTS</strong>
+          <div data-markdown-list class="d98-productivity-list" aria-label="Saved Markdown documents"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="gzip-press" hidden aria-label="GZIP Press">
+          <div class="d98-tool-heading"><strong>GZIP PRESS / LOCAL COMPRESSION TOOL</strong><small>Compress text to a .gz file or decompress a local gzip file. Input and output limits protect the browser. Files never leave this page.</small></div>
+          <label class="d98-tool-label">TEXT TO COMPRESS / DECOMPRESSED TEXT<textarea data-gzip-source rows="9" maxlength="1000000" spellcheck="false">GZIP PRESS / a small sample of text ready for compression.</textarea></label>
+          <label class="d98-tool-label">LOCAL GZIP FILE <input type="file" data-gzip-file accept=".gz,application/gzip,application/x-gzip" /></label>
+          <div class="d98-tool-actions"><button type="button" data-gzip-compress>COMPRESS TEXT</button><button type="button" data-gzip-decompress>DECOMPRESS FILE</button><button type="button" data-gzip-download disabled>DOWNLOAD RESULT</button></div>
+          <p class="d98-tool-status" data-gzip-status role="status" aria-live="polite">READY / LOCAL GZIP.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="focus-room" hidden aria-label="Focus Room">
+          <div class="d98-tool-heading"><strong>FOCUS ROOM / WORK AND BREAK CYCLE</strong><small>Run a focus timer with short breaks and a longer break every fourth completed session. No sound, notification or permission is requested.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">FOCUS MINUTES <input type="number" data-focus-minutes min="1" max="120" value="25" /></label>
+            <label class="d98-tool-label">SHORT BREAK MINUTES <input type="number" data-focus-break min="1" max="60" value="5" /></label>
+          </div>
+          <p class="d98-focus-phase" data-focus-phase>FOCUS SESSION</p>
+          <div class="d98-pomodoro-display" data-focus-display role="timer" aria-live="off">25:00</div>
+          <div class="d98-tool-actions"><button type="button" data-focus-start>START</button><button type="button" data-focus-pause disabled>PAUSE</button><button type="button" data-focus-skip disabled>SKIP PHASE</button><button type="button" data-focus-reset>RESET CYCLE</button></div>
+          <p class="d98-tool-status" data-focus-status role="status" aria-live="polite">READY.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="quick-capture" hidden aria-label="Quick Capture">
+          <div class="d98-tool-heading"><strong>QUICK CAPTURE / FAST THOUGHT INBOX</strong><small>Save a thought, link or reminder quickly and return to what you were doing.</small></div>
+          <form data-productivity-form class="d98-productivity-form">
+            <label class="d98-tool-label">TITLE <input data-productivity-field="title" maxlength="180" required autofocus /></label>
+            <label class="d98-tool-label">CAPTURE <textarea data-productivity-field="content" rows="6" maxlength="12000" required></textarea></label>
+            <div class="d98-tool-grid">
+              <label class="d98-tool-label">TAG <input data-productivity-field="tag" maxlength="60" /></label>
+              <label class="d98-tool-label">DATE <input type="date" data-productivity-field="captured" /></label>
+            </div>
+            <button type="submit">CAPTURE NOTE</button>
+          </form>
+          <p class="d98-tool-status" data-productivity-status role="status" aria-live="polite"></p>
+          <strong class="d98-productivity-total" data-productivity-total></strong>
+          <div data-productivity-list class="d98-productivity-list" aria-label="Quick captures"></div>
+          <button type="button" data-productivity-export disabled>EXPORT CSV</button>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="key-search" hidden aria-label="Key Search">
           <div class="d98-tool-heading"><strong>KEY SEARCH / OWNER RECORD INDEX</strong><small>Search the records exposed by the Doors98 owner-scoped storage API. Payload contents are not changed.</small></div>
           <label class="d98-tool-label">SEARCH RECORD IDS <input type="search" data-key-search-query maxlength="120" placeholder="Search owner records..." /></label>
@@ -2265,7 +2387,15 @@ Jun,32</textarea></label>
     .d98-ufd-media-preview{display:block;max-width:100%;max-height:240px;object-fit:contain;margin:0 auto;border-radius:5px}
     .d98-ufd-preview audio,.d98-ufd-preview video{display:block;width:100%;max-height:240px}
     @media(max-width:620px){.d98-ufd-toolbar,.d98-ufd-layout{grid-template-columns:1fr}.d98-ufd-list{max-height:200px}.d98-ufd-directory,.d98-ufd-inspector{min-height:0}.d98-ufd-meta>div{grid-template-columns:100px minmax(0,1fr)}}
-    .d98-flashcard{display:grid;place-items:center;min-height:180px;width:100%;margin:12px 0;padding:24px;border:2px solid #6d8d78;border-radius:10px;background:linear-gradient(135deg,#10251d,#1f3a2b);color:#eaf4d9;font:700 19px/1.5 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;cursor:pointer}
+    .d98-table-wrap{max-width:100%;overflow:auto;border:1px solid #365044;border-radius:6px;background:#071510}
+.d98-table-preview{width:100%;border-collapse:collapse;font:12px/1.5 ui-monospace,monospace;color:#e3efdf}
+.d98-table-preview th,.d98-table-preview td{padding:7px 9px;border:1px solid #29483b;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;max-width:260px}
+.d98-table-preview th{position:sticky;top:0;background:#183126;color:#d9e8b3}
+.d98-markdown-preview{display:grid;gap:8px;max-height:380px;overflow:auto;padding:14px;border:1px solid #365044;border-radius:6px;background:#f2f1e9;color:#1c3025}
+.d98-markdown-preview h1,.d98-markdown-preview h2,.d98-markdown-preview h3,.d98-markdown-preview h4{margin:8px 0;color:#1f3a2b}
+.d98-markdown-preview p{margin:0;white-space:pre-wrap}.d98-markdown-preview blockquote{margin:0;padding:8px 12px;border-left:3px solid #749579;background:#e4e9dc}
+.d98-focus-phase{margin:10px 0;text-align:center;color:#d6e5ad;font:700 13px ui-monospace,monospace;letter-spacing:1px}
+.d98-flashcard{display:grid;place-items:center;min-height:180px;width:100%;margin:12px 0;padding:24px;border:2px solid #6d8d78;border-radius:10px;background:linear-gradient(135deg,#10251d,#1f3a2b);color:#eaf4d9;font:700 19px/1.5 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;cursor:pointer}
 .d98-typing-passage{padding:14px;border:1px solid #3c5a4c;border-radius:6px;background:#0b1713;color:#e5f1da;font:15px/1.8 ui-monospace,monospace}
 .d98-native-program-view[data-native-program-view="typing-practice"] textarea{width:100%;padding:10px;border:1px solid #496354;border-radius:5px;background:#08120f;color:#eef8ec;font:14px/1.6 ui-monospace,monospace}
 .d98-productivity-form{display:grid;gap:8px;margin:10px 0;padding:10px;border:1px solid #3a5549;border-radius:6px;background:#0b1915}

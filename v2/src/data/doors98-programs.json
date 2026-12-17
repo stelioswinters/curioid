@@ -1047,7 +1047,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "font-cabinet",
@@ -1057,7 +1057,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "window-oracle",
@@ -1197,7 +1197,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "code-workshop",
@@ -1207,7 +1207,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "markdown-press",
@@ -1217,7 +1217,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "data-forge",
@@ -1447,7 +1447,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "downloads-room",
@@ -1487,7 +1487,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "text-toolkit",
@@ -1527,7 +1527,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "reception",
       "roomTitle": "RECEPTION",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "file-converter",

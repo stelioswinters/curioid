@@ -43,8 +43,8 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 141);
-assert.equal(pendingDoors98ProgramCount, 45);
+assert.equal(nativeDoors98ProgramCount, 149);
+assert.equal(pendingDoors98ProgramCount, 37);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
 
@@ -531,7 +531,7 @@ for (const program of doors98ProgramsData.programs) {
     assert.equal(program.migrationStatus, 'legacy-only', 'Unported programs must not pretend to have a 2.1 launch target.');
   }
 }
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 141);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 149);
 assert.equal(doors98ProgramsData.programs.find(item => item.id === 'document-editor')?.migrationStatus, 'native-2.1');
 assert.match(doors98ModuleSource, /openNativeTextDocument/);
 assert.match(doors98ModuleSource, /saveNativeTextDocumentCopy/);
@@ -713,6 +713,7 @@ assert.deepEqual(DOORS98_PRODUCTIVITY_IDS, [
   'meeting-minutes', 'work-log', 'window-layouts', 'resume-studio',
   'expense-splitter', 'meal-planner', 'trip-planner', 'recipe-notebook', 'decision-desk', 'finance-calculator',
   'grade-book', 'flashcard-studio', 'typing-practice', 'source-notebook', 'citation-maker', 'web-clipper',
+  'appointment-book', 'font-cabinet', 'table-studio', 'code-workshop', 'markdown-press', 'gzip-press', 'focus-room', 'quick-capture',
 ]);
 for (const id of DOORS98_PRODUCTIVITY_IDS) {
   assert.equal(doors98ProgramsData.programs.find(item => item.id === id)?.migrationStatus, 'native-2.1');
@@ -734,6 +735,14 @@ assert.match(productivitySource, /function createTypingPractice/);
 assert.match(productivitySource, /RESEARCH REFERENCES/);
 assert.match(productivitySource, /FORMATTED REFERENCE DRAFTS/);
 assert.match(productivitySource, /OFFLINE READING EXCERPTS/);
+assert.match(productivitySource, /PERSONAL SCHEDULE/);
+assert.match(productivitySource, /TYPEFACE REFERENCE SHELF/);
+assert.match(productivitySource, /function createTableStudio/);
+assert.match(productivitySource, /function createCodeWorkshop/);
+assert.match(productivitySource, /function createMarkdownPress/);
+assert.ok(productivitySource.includes("new CompressionStream('gzip')"));
+assert.match(productivitySource, /function createFocusRoom/);
+assert.match(productivitySource, /FAST LOCAL INBOX/);
 assert.match(productivitySource, /TOGGLE DONE/);
 
 assert.match(toolsBatchSource, /cryptoApi\.getRandomValues/);
@@ -959,7 +968,7 @@ assert.match(page, /No account, contact permission, upload or sync is used/);
 assert.match(doors98ModuleSource, /startTimerTicker/);
 assert.match(doors98ModuleSource, /Date\.now\(\) \+ timerRemaining \* 1000/);
 assert.doesNotMatch(doors98ModuleSource, /\beval\s*\(/, 'Native calculator must not evaluate user input as code.');
-assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 141);
+assert.equal(doors98ProgramsData.programs.filter(item => item.migrationStatus === 'native-2.1').length, 149);
 assert.match(registry, /parent\.v2Path/);
 console.log('Doors98/Sandbox 2.0 contracts passed:');
 console.log('- one desktop host, one explicitly parented Sandbox child');

@@ -8,6 +8,7 @@ export const DOORS98_PRODUCTIVITY_IDS = Object.freeze([
   'meeting-minutes', 'work-log', 'window-layouts', 'resume-studio',
   'expense-splitter', 'meal-planner', 'trip-planner', 'recipe-notebook', 'decision-desk', 'finance-calculator',
   'grade-book', 'flashcard-studio', 'typing-practice', 'source-notebook', 'citation-maker', 'web-clipper',
+  'appointment-book', 'font-cabinet', 'table-studio', 'code-workshop', 'markdown-press', 'gzip-press', 'focus-room', 'quick-capture',
 ] as const);
 export type Doors98ProductivityId = typeof DOORS98_PRODUCTIVITY_IDS[number];
 
@@ -34,7 +35,7 @@ interface ProductivityDefinition {
   readonly summary: (record: ProductivityRecord) => string;
 }
 
-const DEFINITIONS: Record<Exclude<Doors98ProductivityId, 'pomodoro-desk' | 'key-search' | 'batch-renamer' | 'flashcard-studio' | 'typing-practice'>, ProductivityDefinition> = {
+const DEFINITIONS: Record<Exclude<Doors98ProductivityId, 'pomodoro-desk' | 'key-search' | 'batch-renamer' | 'flashcard-studio' | 'typing-practice' | 'table-studio' | 'code-workshop' | 'markdown-press' | 'gzip-press' | 'focus-room'>, ProductivityDefinition> = {
   'budget-ledger': {
     heading: 'BUDGET LEDGER / INCOME AND EXPENSE RECORDS',
     description: 'Track entries in a simple ledger. Amounts are entered as positive values and classified as income or expense.',
@@ -322,6 +323,47 @@ const DEFINITIONS: Record<Exclude<Doors98ProductivityId, 'pomodoro-desk' | 'key-
     maxItems: 250, itemLabel: 'CLIP',
     summary: record => String(record.fields.captured || '') + ' / ' + String(record.fields.url || ''),
   },
+  'appointment-book': {
+    heading: 'APPOINTMENT BOOK / PERSONAL SCHEDULE',
+    description: 'Keep appointments, people, locations and follow-up notes together. It does not send invitations or reminders.',
+    fields: [
+      { key: 'title', label: 'APPOINTMENT', required: true },
+      { key: 'person', label: 'PERSON / CONTACT' },
+      { key: 'date', label: 'DATE', type: 'date', required: true },
+      { key: 'time', label: 'TIME', type: 'text' },
+      { key: 'location', label: 'LOCATION' },
+      { key: 'status', label: 'STATUS', type: 'select', options: ['Planned', 'Confirmed', 'Completed', 'Cancelled'] },
+      { key: 'notes', label: 'NOTES', type: 'textarea' },
+    ],
+    maxItems: 300, itemLabel: 'APPOINTMENT',
+    summary: record => String(record.fields.date || '') + ' / ' + String(record.fields.time || '') + ' / ' + String(record.fields.status || 'Planned'),
+  },
+  'font-cabinet': {
+    heading: 'FONT CABINET / TYPEFACE REFERENCE SHELF',
+    description: 'Catalogue available font families, weights and sample usage notes. It does not install fonts or download font files.',
+    fields: [
+      { key: 'title', label: 'FONT FAMILY / STACK', required: true },
+      { key: 'category', label: 'CATEGORY', type: 'select', options: ['Sans serif', 'Serif', 'Monospace', 'Display', 'Handwriting', 'System UI'] },
+      { key: 'weights', label: 'WEIGHTS AVAILABLE' },
+      { key: 'foundry', label: 'FOUNDRY / SOURCE' },
+      { key: 'sample', label: 'SAMPLE TEXT' },
+      { key: 'notes', label: 'NOTES', type: 'textarea' },
+    ],
+    maxItems: 160, itemLabel: 'TYPEFACE',
+    summary: record => String(record.fields.category || 'Typeface') + ' / ' + String(record.fields.weights || 'Weights not recorded'),
+  },
+  'quick-capture': {
+    heading: 'QUICK CAPTURE / FAST LOCAL INBOX',
+    description: 'Capture a thought before it disappears. Notes remain in the Doors98 owner namespace and can be exported later.',
+    fields: [
+      { key: 'title', label: 'TITLE', required: true },
+      { key: 'content', label: 'CAPTURE', type: 'textarea', required: true },
+      { key: 'tag', label: 'TAG' },
+      { key: 'captured', label: 'CAPTURE DATE', type: 'date' },
+    ],
+    maxItems: 500, itemLabel: 'CAPTURE',
+    summary: record => String(record.fields.tag || 'UNFILED') + ' / ' + String(record.fields.captured || ''),
+  },
 };
 
 function required<T extends Element>(root: HTMLElement, selector: string): T {
@@ -400,7 +442,7 @@ function formatResume(record: ProductivityRecord): string {
 
 function createCollectionTool(
   view: HTMLElement,
-  id: Exclude<Doors98ProductivityId, 'pomodoro-desk' | 'key-search' | 'batch-renamer' | 'flashcard-studio' | 'typing-practice'>,
+  id: Exclude<Doors98ProductivityId, 'pomodoro-desk' | 'key-search' | 'batch-renamer' | 'flashcard-studio' | 'typing-practice' | 'table-studio' | 'code-workshop' | 'markdown-press' | 'gzip-press' | 'focus-room'>,
   storage: AppStorage,
 ): Doors98ArcadeClassicsGame {
   const definition = DEFINITIONS[id];
@@ -737,6 +779,308 @@ function createTypingPractice(view: HTMLElement): Doors98ArcadeClassicsGame {
   });
 }
 
+
+function createTableStudio(view: HTMLElement, storage: AppStorage): Doors98ArcadeClassicsGame {
+  const id: Doors98ProductivityId = 'table-studio';
+  return makeGame(view, (root, listen) => {
+    const name = required<HTMLInputElement>(root, '[data-table-name]');
+    const delimiter = required<HTMLSelectElement>(root, '[data-table-delimiter]');
+    const source = required<HTMLTextAreaElement>(root, '[data-table-source]');
+    const preview = required<HTMLElement>(root, '[data-table-preview]');
+    const status = required<HTMLElement>(root, '[data-table-status]');
+    const parseButton = required<HTMLButtonElement>(root, '[data-table-parse]');
+    const saveButton = required<HTMLButtonElement>(root, '[data-table-save]');
+    const exportButton = required<HTMLButtonElement>(root, '[data-table-export]');
+    let rows: string[][] = [];
+    let records: ProductivityRecord[] = [];
+    const parse = (input: string, separator: string): string[][] => {
+      const result: string[][] = [];
+      let row: string[] = [], cell = '', quoted = false;
+      for (let index = 0; index < input.length; index += 1) {
+        const character = input[index]!;
+        if (character === '"') {
+          if (quoted && input[index + 1] === '"') { cell += '"'; index += 1; }
+          else quoted = !quoted;
+        } else if (character === separator && !quoted) {
+          row.push(cell); cell = '';
+        } else if ((character === '\n' || character === '\r') && !quoted) {
+          if (character === '\r' && input[index + 1] === '\n') index += 1;
+          row.push(cell); cell = '';
+          if (row.some(value => value.length)) result.push(row);
+          row = [];
+        } else cell += character;
+        if (result.length > 200) throw new RangeError('Table is limited to 200 rows.');
+      }
+      if (quoted) throw new Error('Unclosed quoted cell.');
+      row.push(cell);
+      if (row.some(value => value.length)) result.push(row);
+      if (result.length > 200 || result.reduce((sum, item) => sum + item.length, 0) > 6000) throw new RangeError('Table exceeds 200 rows or 6,000 cells.');
+      const width = Math.max(0, ...result.map(item => item.length));
+      return result.map(item => [...item, ...Array(Math.max(0, width - item.length)).fill('')]);
+    };
+    const render = () => {
+      const fragment = document.createDocumentFragment();
+      if (rows.length) {
+        const table = document.createElement('table'); table.className = 'd98-table-preview';
+        const head = document.createElement('thead'), headRow = document.createElement('tr');
+        for (const cell of rows[0] || []) { const th = document.createElement('th'); th.textContent = cell; headRow.append(th); }
+        head.append(headRow); table.append(head);
+        const body = document.createElement('tbody');
+        for (const row of rows.slice(1)) {
+          const tr = document.createElement('tr');
+          for (const cell of row) { const td = document.createElement('td'); td.textContent = cell; tr.append(td); }
+          body.append(tr);
+        }
+        table.append(body); fragment.append(table);
+      }
+      preview.replaceChildren(fragment);
+      status.textContent = rows.length + ' ROW(S) / ' + (rows[0]?.length || 0) + ' COLUMN(S). PREVIEW IS LOCAL.';
+      exportButton.disabled = rows.length === 0;
+      saveButton.disabled = rows.length === 0 || !name.value.trim();
+    };
+    const doParse = () => {
+      try { rows = parse(source.value, delimiter.value); render(); }
+      catch (error) { rows = []; preview.replaceChildren(); status.textContent = 'TABLE ERROR / ' + String((error as Error).message || error).slice(0, 180); exportButton.disabled = true; saveButton.disabled = true; }
+    };
+    listen(parseButton, 'click', doParse);
+    listen(source, 'input', () => { exportButton.disabled = true; saveButton.disabled = true; status.textContent = 'SOURCE CHANGED / PARSE TO PREVIEW AGAIN.'; });
+    listen(name, 'input', () => { saveButton.disabled = !rows.length || !name.value.trim(); });
+    listen(saveButton, 'click', () => {
+      if (!rows.length || !name.value.trim()) return;
+      const record: ProductivityRecord = { id: 'item-' + crypto.randomUUID(), title: name.value.trim().slice(0, 120), createdAt: new Date().toISOString(), fields: { name: name.value.trim(), delimiter: delimiter.value, source: source.value } };
+      records = [...records, record];
+      void saveRecords(storage, id, records).then(() => { status.textContent = 'TABLE SAVED / ' + records.length + ' VERSION(S).'; }).catch(error => { status.textContent = 'SAVE FAILED / ' + String((error as Error).message || error).slice(0, 160); });
+    });
+    listen(exportButton, 'click', () => { if (rows.length) downloadText('doors98-table-studio.csv', rows.map(row => row.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8'); });
+    return {
+      async open() { records = await loadRecords(storage, id); if (records.length) { const latest = records[records.length - 1]!; name.value = String(latest.fields.name || latest.title); delimiter.value = String(latest.fields.delimiter || ','); source.value = String(latest.fields.source || ''); doParse(); status.textContent = 'LOADED LATEST TABLE / ' + records.length + ' SAVED VERSION(S).'; } else { rows = []; render(); } },
+    };
+  });
+}
+
+function createCodeWorkshop(view: HTMLElement, storage: AppStorage): Doors98ArcadeClassicsGame {
+  return makeGame(view, (root, listen) => {
+    const name = required<HTMLInputElement>(root, '[data-code-name]');
+    const language = required<HTMLSelectElement>(root, '[data-code-language]');
+    const source = required<HTMLTextAreaElement>(root, '[data-code-source]');
+    const preview = required<HTMLElement>(root, '[data-code-preview]');
+    const status = required<HTMLElement>(root, '[data-code-status]');
+    const save = required<HTMLButtonElement>(root, '[data-code-save]');
+    const exportButton = required<HTMLButtonElement>(root, '[data-code-export]');
+    const list = required<HTMLElement>(root, '[data-code-list]');
+    let records: ProductivityRecord[] = [];
+    const render = () => { preview.textContent = source.value; };
+    const renderList = () => {
+      const fragment = document.createDocumentFragment();
+      for (const record of records.slice(-60).reverse()) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.dataset.codeLoad = record.id;
+        button.textContent = record.title + ' / ' + String(record.fields.language || 'Plain text');
+        fragment.append(button);
+      }
+      list.replaceChildren(fragment);
+    };
+    listen(source, 'input', render);
+    listen(list, 'click', event => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-code-load]') : null;
+      const record = records.find(item => item.id === button?.dataset.codeLoad);
+      if (!record) return;
+      name.value = String(record.fields.name || record.title);
+      language.value = String(record.fields.language || 'Plain text');
+      source.value = String(record.fields.source || '');
+      render();
+      status.textContent = 'LOADED / ' + record.title + ' / SOURCE IS NOT EXECUTED.';
+    });
+    listen(save, 'click', () => {
+      if (!name.value.trim() || !source.value) { status.textContent = 'NAME AND SOURCE ARE REQUIRED.'; return; }
+      records = [...records, { id: 'item-' + crypto.randomUUID(), title: name.value.trim().slice(0, 120), createdAt: new Date().toISOString(), fields: { name: name.value.trim(), language: language.value, source: source.value } }];
+      void saveRecords(storage, 'code-workshop', records).then(() => { renderList(); status.textContent = 'SOURCE SAVED / NEVER EXECUTED.'; }).catch(error => { status.textContent = 'SAVE FAILED / ' + String((error as Error).message || error).slice(0, 160); });
+    });
+    listen(exportButton, 'click', () => {
+      if (!source.value) return;
+      const ext: Record<string, string> = { 'Plain text': 'txt', JavaScript: 'js', TypeScript: 'ts', HTML: 'html', CSS: 'css', SQL: 'sql', Python: 'py', Shell: 'sh' };
+      downloadText(name.value.trim().replace(/[^a-z0-9._-]+/gi, '-') + '.' + (ext[language.value] || 'txt'), source.value);
+    });
+    return { async open() { records = await loadRecords(storage, 'code-workshop'); render(); renderList(); status.textContent = records.length + ' SAVED FILE(S) / CODE EXECUTION IS DISABLED.'; } };
+  });
+}
+
+function createMarkdownPress(view: HTMLElement, storage: AppStorage): Doors98ArcadeClassicsGame {
+  return makeGame(view, (root, listen) => {
+    const name = required<HTMLInputElement>(root, '[data-markdown-name]');
+    const source = required<HTMLTextAreaElement>(root, '[data-markdown-source]');
+    const preview = required<HTMLElement>(root, '[data-markdown-preview]');
+    const status = required<HTMLElement>(root, '[data-markdown-status]');
+    const save = required<HTMLButtonElement>(root, '[data-markdown-save]');
+    const exportButton = required<HTMLButtonElement>(root, '[data-markdown-export]');
+    const list = required<HTMLElement>(root, '[data-markdown-list]');
+    let records: ProductivityRecord[] = [];
+    const renderList = () => {
+      const fragment = document.createDocumentFragment();
+      for (const record of records.slice(-60).reverse()) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.dataset.markdownLoad = record.id; button.textContent = record.title;
+        fragment.append(button);
+      }
+      list.replaceChildren(fragment);
+    };
+    const render = () => {
+      const fragment = document.createDocumentFragment();
+      for (const line of source.value.split(/\r?\n/).slice(0, 500)) {
+        const value = line.trim();
+        if (!value) continue;
+        let element: HTMLElement;
+        let text = value;
+        if (/^#{1,4}\s/.test(value)) {
+          const level = Math.min(4, value.match(/^#+/)?.[0].length || 1);
+          element = document.createElement('h' + level);
+          text = value.replace(/^#{1,4}\s*/, '');
+        } else if (/^>\s?/.test(value)) {
+          element = document.createElement('blockquote');
+          text = value.replace(/^>\s?/, '');
+        } else if (/^[-*]\s/.test(value)) {
+          element = document.createElement('p');
+          text = '• ' + value.slice(2);
+        } else element = document.createElement('p');
+        element.textContent = text;
+        fragment.append(element);
+      }
+      preview.replaceChildren(fragment);
+    };
+    listen(source, 'input', render);
+    listen(list, 'click', event => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-markdown-load]') : null;
+      const record = records.find(item => item.id === button?.dataset.markdownLoad);
+      if (!record) return;
+      name.value = String(record.fields.name || record.title);
+      source.value = String(record.fields.markdown || '');
+      render(); status.textContent = 'LOADED / ' + record.title + ' / SAFE PREVIEW ONLY.';
+    });
+    listen(save, 'click', () => {
+      if (!name.value.trim() || !source.value.trim()) { status.textContent = 'TITLE AND MARKDOWN ARE REQUIRED.'; return; }
+      records = [...records, { id: 'item-' + crypto.randomUUID(), title: name.value.trim().slice(0, 120), createdAt: new Date().toISOString(), fields: { name: name.value.trim(), markdown: source.value } }];
+      void saveRecords(storage, 'markdown-press', records).then(() => { renderList(); status.textContent = 'MARKDOWN SAVED / SAFE PREVIEW UPDATED.'; }).catch(error => { status.textContent = 'SAVE FAILED / ' + String((error as Error).message || error).slice(0, 160); });
+    });
+    listen(exportButton, 'click', () => { if (source.value) downloadText(name.value.trim().replace(/[^a-z0-9._-]+/gi, '-') + '.md', source.value, 'text/markdown;charset=utf-8'); });
+    return { async open() { records = await loadRecords(storage, 'markdown-press'); render(); renderList(); status.textContent = records.length + ' SAVED DOCUMENT(S) / HTML IS NOT EXECUTED.'; } };
+  });
+}
+
+async function blobFromStream(stream: ReadableStream<Uint8Array>): Promise<Blob> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) { size += value.byteLength; if (size > 12 * 1024 * 1024) throw new RangeError('GZIP output is larger than 12 MiB.'); chunks.push(value); }
+    }
+  } finally { reader.releaseLock(); }
+  return new Blob(chunks);
+}
+function createGzipPress(view: HTMLElement): Doors98ArcadeClassicsGame {
+  return makeGame(view, (root, listen) => {
+    const source = required<HTMLTextAreaElement>(root, '[data-gzip-source]');
+    const file = required<HTMLInputElement>(root, '[data-gzip-file]');
+    const compress = required<HTMLButtonElement>(root, '[data-gzip-compress]');
+    const decompress = required<HTMLButtonElement>(root, '[data-gzip-decompress]');
+    const download = required<HTMLButtonElement>(root, '[data-gzip-download]');
+    const status = required<HTMLElement>(root, '[data-gzip-status]');
+    let result: Blob | null = null;
+    let resultFilename = 'doors98-output.txt';
+    let busy = false;
+    const setBusy = (value: boolean) => { busy = value; compress.disabled = value; decompress.disabled = value; };
+    listen(compress, 'click', async () => {
+      if (busy) return;
+      if (source.value.length > 1_000_000) { status.textContent = 'INPUT LIMIT / 1,000,000 CHARACTERS.'; return; }
+      if (typeof CompressionStream === 'undefined') { status.textContent = 'GZIP COMPRESSION IS NOT AVAILABLE IN THIS BROWSER.'; return; }
+      setBusy(true);
+      try {
+        result = await blobFromStream(new Blob([source.value]).stream().pipeThrough(new CompressionStream('gzip')));
+        resultFilename = 'doors98-output.gz';
+        download.disabled = false;
+        status.textContent = 'COMPRESSED / ' + source.value.length + ' CHARACTERS TO ' + result.size + ' BYTES.';
+      } catch (error) { result = null; status.textContent = 'COMPRESSION FAILED / ' + String((error as Error).message || error).slice(0, 160); }
+      finally { setBusy(false); }
+    });
+    listen(decompress, 'click', async () => {
+      if (busy) return;
+      const chosen = file.files?.[0];
+      if (!chosen || chosen.size > 12 * 1024 * 1024) { status.textContent = 'CHOOSE A GZIP FILE UP TO 12 MIB.'; return; }
+      if (typeof DecompressionStream === 'undefined') { status.textContent = 'GZIP DECOMPRESSION IS NOT AVAILABLE IN THIS BROWSER.'; return; }
+      setBusy(true);
+      try {
+        const output = await new Response(chosen.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+        if (output.length > 1_000_000) throw new RangeError('Decompressed text exceeds the 1,000,000 character limit.');
+        source.value = output;
+        result = new Blob([output], { type: 'text/plain;charset=utf-8' });
+        resultFilename = 'doors98-output.txt';
+        download.disabled = false;
+        status.textContent = 'DECOMPRESSED / ' + output.length + ' CHARACTERS.';
+      } catch (error) { status.textContent = 'DECOMPRESSION FAILED / ' + String((error as Error).message || error).slice(0, 160); }
+      finally { setBusy(false); }
+    });
+    listen(source, 'input', () => { result = null; download.disabled = true; status.textContent = 'SOURCE CHANGED / COMPRESS TO GENERATE AN OUTPUT.'; });
+    listen(download, 'click', () => {
+      if (!result) return;
+      const url = URL.createObjectURL(result);
+      const anchor = document.createElement('a'); anchor.href = url; anchor.download = resultFilename; anchor.hidden = true;
+      document.body.append(anchor); anchor.click(); anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+    });
+    return { close() { result = null; download.disabled = true; } };
+  });
+}
+
+function createFocusRoom(view: HTMLElement): Doors98ArcadeClassicsGame {
+  return makeGame(view, (root, listen) => {
+    const focus = required<HTMLInputElement>(root, '[data-focus-minutes]');
+    const shortBreak = required<HTMLInputElement>(root, '[data-focus-break]');
+    const display = required<HTMLElement>(root, '[data-focus-display]');
+    const status = required<HTMLElement>(root, '[data-focus-status]');
+    const phase = required<HTMLElement>(root, '[data-focus-phase]');
+    const start = required<HTMLButtonElement>(root, '[data-focus-start]');
+    const pause = required<HTMLButtonElement>(root, '[data-focus-pause]');
+    const skip = required<HTMLButtonElement>(root, '[data-focus-skip]');
+    const reset = required<HTMLButtonElement>(root, '[data-focus-reset]');
+    let remaining = 25 * 60, deadline = 0, timer = 0, running = false, phaseIndex = 0, completed = 0;
+    const phases = () => [
+      { name: 'FOCUS SESSION', seconds: Math.max(60, Math.min(120 * 60, Number(focus.value) * 60 || 25 * 60)) },
+      { name: 'SHORT BREAK', seconds: Math.max(60, Math.min(60 * 60, Number(shortBreak.value) * 60 || 5 * 60)) },
+      { name: 'LONG BREAK', seconds: 15 * 60 },
+    ];
+    const render = () => {
+      const seconds = Math.max(0, Math.ceil(remaining));
+      display.textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+      phase.textContent = (phaseIndex === 0 ? 'FOCUS SESSION' : phaseIndex === 2 ? 'LONG BREAK' : 'SHORT BREAK') + ' / ' + completed + ' FOCUS SESSION(S) COMPLETE';
+      start.disabled = running; pause.disabled = !running; skip.disabled = !running;
+      focus.disabled = running; shortBreak.disabled = running;
+    };
+    const stop = (message: string) => { if (timer) window.clearInterval(timer); timer = 0; running = false; status.textContent = message; render(); };
+    const chooseNext = () => {
+      if (phaseIndex === 0) {
+        completed += 1;
+        phaseIndex = completed % 4 === 0 ? 2 : 1;
+      } else phaseIndex = 0;
+      remaining = phases()[phaseIndex]!.seconds;
+      status.textContent = phases()[phaseIndex]!.name + ' READY.';
+      render();
+    };
+    const tick = () => {
+      remaining = Math.max(0, (deadline - Date.now()) / 1000);
+      render();
+      if (remaining <= 0) { stop('PHASE COMPLETE / NO SOUND OR NOTIFICATION WAS SENT.'); chooseNext(); }
+    };
+    listen(start, 'click', () => {
+      if (!running) { if (remaining <= 0) chooseNext(); deadline = Date.now() + remaining * 1000; running = true; status.textContent = 'FOCUS CYCLE RUNNING.'; timer = window.setInterval(tick, 250); render(); }
+    });
+    listen(pause, 'click', () => { if (running) { remaining = Math.max(0, (deadline - Date.now()) / 1000); stop('FOCUS CYCLE PAUSED.'); } });
+    listen(skip, 'click', () => { if (running) { stop('PHASE SKIPPED.'); chooseNext(); } });
+    listen(reset, 'click', () => { stop('FOCUS CYCLE RESET.'); phaseIndex = 0; completed = 0; remaining = phases()[0]!.seconds; render(); });
+    return { open() { if (!running) { remaining = phases()[phaseIndex]!.seconds; render(); status.textContent = 'READY / START YOUR FOCUS CYCLE.'; } }, close() { if (running) { remaining = Math.max(0, (deadline - Date.now()) / 1000); stop('CYCLE PAUSED WHEN PROGRAM CLOSED.'); } }, pause() { if (running) { remaining = Math.max(0, (deadline - Date.now()) / 1000); stop('CYCLE PAUSED WITH DESKTOP.'); } }, dispose() { stop('FOCUS TIMER DISPOSED.'); } };
+  });
+}
 export interface Doors98ProductivityBatch {
   has(id: string): id is Doors98ProductivityId;
   open(id: Doors98ProductivityId): Promise<void>;
@@ -779,6 +1123,14 @@ export function createDoors98ProductivityBatch(root: HTMLElement, storage: AppSt
     'source-notebook': createCollectionTool(views['source-notebook'], 'source-notebook', storage),
     'citation-maker': createCollectionTool(views['citation-maker'], 'citation-maker', storage),
     'web-clipper': createCollectionTool(views['web-clipper'], 'web-clipper', storage),
+    'appointment-book': createCollectionTool(views['appointment-book'], 'appointment-book', storage),
+    'font-cabinet': createCollectionTool(views['font-cabinet'], 'font-cabinet', storage),
+    'table-studio': createTableStudio(views['table-studio'], storage),
+    'code-workshop': createCodeWorkshop(views['code-workshop'], storage),
+    'markdown-press': createMarkdownPress(views['markdown-press'], storage),
+    'gzip-press': createGzipPress(views['gzip-press']),
+    'focus-room': createFocusRoom(views['focus-room']),
+    'quick-capture': createCollectionTool(views['quick-capture'], 'quick-capture', storage),
   };
   return {
     has: (id): id is Doors98ProductivityId => (DOORS98_PRODUCTIVITY_IDS as readonly string[]).includes(id),

@@ -2574,6 +2574,104 @@ try {
 
   console.log('Doors98 Learning and Research acceptance passed: grade calculation, flashcard flip/export, typing metrics, source notebook, citation draft and offline clipper.');
 
+
+  // Eight additional Work Tools: scheduling, font cataloguing, tables, source, Markdown, GZIP and focus.
+  const appointmentBook = await enterDoorsGame('APPOINTMENT BOOK', 'appointment-book', 'appointment-book');
+  await appointmentBook.locator('[data-productivity-field="title"]').fill('Design review');
+  await appointmentBook.locator('[data-productivity-field="person"]').fill('Product team');
+  await appointmentBook.locator('[data-productivity-field="date"]').fill('2026-12-19');
+  await appointmentBook.locator('[data-productivity-field="time"]').fill('11:30');
+  await appointmentBook.locator('[data-productivity-field="location"]').fill('Studio');
+  await appointmentBook.locator('[data-productivity-field="status"]').selectOption('Confirmed');
+  await appointmentBook.locator('form[data-productivity-form] button[type="submit"]').click();
+  await appointmentBook.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await appointmentBook.locator('[data-productivity-list]').getByText('Design review').waitFor();
+  assert.match(await appointmentBook.locator('[data-productivity-list]').textContent(), /Confirmed/);
+
+  const fontCabinet = await enterDoorsGame('FONT CABINET', 'font-cabinet', 'font-cabinet');
+  await fontCabinet.locator('[data-productivity-field="title"]').fill('Georgia, serif');
+  await fontCabinet.locator('[data-productivity-field="category"]').selectOption('Serif');
+  await fontCabinet.locator('[data-productivity-field="weights"]').fill('400, 700');
+  await fontCabinet.locator('[data-productivity-field="foundry"]').fill('System font');
+  await fontCabinet.locator('[data-productivity-field="sample"]').fill('A clear example');
+  await fontCabinet.locator('form[data-productivity-form] button[type="submit"]').click();
+  await fontCabinet.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await fontCabinet.locator('[data-productivity-list]').getByText('Georgia, serif').waitFor();
+
+  const tableStudio = await enterDoorsGame('TABLE STUDIO', 'table-studio', 'table-studio');
+  await tableStudio.locator('[data-table-name]').fill('Contact list');
+  await tableStudio.locator('[data-table-source]').fill('name,note\nAda,"A note, with a comma"\nLin,Second row');
+  await tableStudio.locator('[data-table-parse]').click();
+  assert.equal(await tableStudio.locator('[data-table-preview] tbody tr').count(), 2);
+  assert.equal(await tableStudio.locator('[data-table-preview] tbody tr:first-child td:nth-child(2)').textContent(), 'A note, with a comma');
+  await tableStudio.locator('[data-table-save]').click();
+  await tableStudio.locator('[data-table-status]').filter({ hasText: 'TABLE SAVED' }).waitFor();
+  const tableDownloadWait = page.waitForEvent('download');
+  await tableStudio.locator('[data-table-export]').click();
+  assert.equal((await tableDownloadWait).suggestedFilename(), 'doors98-table-studio.csv');
+
+  const codeWorkshop = await enterDoorsGame('CODE WORKSHOP', 'code-workshop', 'code-workshop');
+  await codeWorkshop.locator('[data-code-name]').fill('safe-helper');
+  await codeWorkshop.locator('[data-code-language]').selectOption('TypeScript');
+  await codeWorkshop.locator('[data-code-source]').fill('export const add = (a: number, b: number) => a + b;');
+  assert.match(await codeWorkshop.locator('[data-code-preview]').textContent(), /export const add/);
+  await codeWorkshop.locator('[data-code-save]').click();
+  await codeWorkshop.locator('[data-code-status]').filter({ hasText: 'SOURCE SAVED' }).waitFor();
+  await codeWorkshop.locator('[data-code-list]').getByText('safe-helper').click();
+  assert.match(await codeWorkshop.locator('[data-code-source]').inputValue(), /a \+ b/);
+  const codeDownloadWait = page.waitForEvent('download');
+  await codeWorkshop.locator('[data-code-export]').click();
+  assert.equal((await codeDownloadWait).suggestedFilename(), 'safe-helper.ts');
+
+  const markdownPress = await enterDoorsGame('MARKDOWN PRESS', 'markdown-press', 'markdown-press');
+  await markdownPress.locator('[data-markdown-name]').fill('Safe document');
+  await markdownPress.locator('[data-markdown-source]').fill('# Safe title\n\n- First item\n- Second item\n\n<script>alert(1)</script>');
+  assert.match(await markdownPress.locator('[data-markdown-preview]').textContent(), /Safe title/);
+  assert.ok((await markdownPress.locator('[data-markdown-preview]').textContent()).includes('<script>alert(1)</script>'));
+  assert.equal(await markdownPress.locator('[data-markdown-preview] script').count(), 0);
+  await markdownPress.locator('[data-markdown-save]').click();
+  await markdownPress.locator('[data-markdown-status]').filter({ hasText: 'MARKDOWN SAVED' }).waitFor();
+  await markdownPress.locator('[data-markdown-list]').getByText('Safe document').click();
+  const markdownDownloadWait = page.waitForEvent('download');
+  await markdownPress.locator('[data-markdown-export]').click();
+  assert.equal((await markdownDownloadWait).suggestedFilename(), 'Safe-document.md');
+
+  const gzipPress = await enterDoorsGame('GZIP PRESS', 'gzip-press', 'gzip-press');
+  const gzipText = 'GZIP PRESS / local compression test / ' + 'CURIOID '.repeat(24);
+  await gzipPress.locator('[data-gzip-source]').fill(gzipText);
+  await gzipPress.locator('[data-gzip-compress]').click();
+  await gzipPress.locator('[data-gzip-status]').filter({ hasText: 'COMPRESSED' }).waitFor();
+  const gzipDownloadWait = page.waitForEvent('download');
+  await gzipPress.locator('[data-gzip-download]').click();
+  const gzipDownload = await gzipDownloadWait;
+  assert.equal(gzipDownload.suggestedFilename(), 'doors98-output.gz');
+  const gzipPath = await gzipDownload.path();
+  await gzipPress.locator('[data-gzip-file]').setInputFiles(gzipPath);
+  await gzipPress.locator('[data-gzip-decompress]').click();
+  await gzipPress.locator('[data-gzip-status]').filter({ hasText: 'DECOMPRESSED' }).waitFor();
+  assert.equal(await gzipPress.locator('[data-gzip-source]').inputValue(), gzipText);
+
+  const focusRoom = await enterDoorsGame('FOCUS ROOM', 'focus-room', 'focus-room');
+  await focusRoom.locator('[data-focus-minutes]').fill('1');
+  await focusRoom.locator('[data-focus-break]').fill('1');
+  await focusRoom.locator('[data-focus-start]').click();
+  assert.match(await focusRoom.locator('[data-focus-status]').textContent(), /FOCUS CYCLE RUNNING/);
+  await focusRoom.locator('[data-focus-skip]').click();
+  assert.match(await focusRoom.locator('[data-focus-phase]').textContent(), /SHORT BREAK/);
+  await focusRoom.locator('[data-focus-reset]').click();
+  assert.match(await focusRoom.locator('[data-focus-phase]').textContent(), /FOCUS SESSION/);
+
+  const quickCapture = await enterDoorsGame('QUICK CAPTURE', 'quick-capture', 'quick-capture');
+  await quickCapture.locator('[data-productivity-field="title"]').fill('A quick thought');
+  await quickCapture.locator('[data-productivity-field="content"]').fill('Remember to review the last Doors98 rooms.');
+  await quickCapture.locator('[data-productivity-field="tag"]').fill('CURIOID');
+  await quickCapture.locator('[data-productivity-field="captured"]').fill('2026-12-17');
+  await quickCapture.locator('form[data-productivity-form] button[type="submit"]').click();
+  await quickCapture.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await quickCapture.locator('[data-productivity-list]').getByText('A quick thought').waitFor();
+
+  console.log('Doors98 Work Tools acceptance passed: appointment book, font cabinet, table parser, safe code editor, Markdown safe preview, gzip round trip, focus cycle and quick capture.');
+
   // The full 17-program SYSTEM group uses the same native Doors98 host and owner-scoped storage.
   const systemProgramIds = [
     'settings', 'task-manager', 'program-manager', 'network-console', 'terminal', 'help',
@@ -2762,7 +2860,7 @@ try {
   await page.waitForFunction(() =>
     (document.querySelector('[data-native-program-view="system-dashboard"] [data-sys-dashboard-stats]')?.children.length || 0) >= 8);
   assert.ok(await dashboard.locator('[data-sys-dashboard-stats] .d98-sys-card').count() >= 8);
-  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /141/);
+  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /149/);
   await dashboard.locator('[data-sys-action="refresh-dashboard"]').click();
 
   const startup = await enterDoorsGame('STARTUP MANAGER', 'startup-manager', 'startup-manager');
