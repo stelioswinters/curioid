@@ -2050,7 +2050,7 @@ try {
 
   // Science Labs: 12 real native launch targets, with numerical and interaction coverage.
   const pendulum = await enterDoorsGame('PENDULUM LAB', 'pendulum-lab', 'pendulum-lab');
-  assert.match(await pendulum.locator('[data-pendulum-period]').textContent(), /\\d+\\.\\d{3} s/);
+  assert.match(await pendulum.locator('[data-pendulum-period]').textContent(), /\d+\.\d{3} s/);
   // Freeze the live simulation before asserting the exact launch angle.
   await pendulum.locator('[data-pendulum-toggle]').click();
   assert.equal(await pendulum.locator('[data-pendulum-toggle]').textContent(), 'Resume motion');
