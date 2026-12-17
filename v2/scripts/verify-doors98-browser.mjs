@@ -2190,6 +2190,8 @@ try {
   assert.deepEqual(resetWorkspacePreferences, { density: 'comfortable', motion: 'normal', contrast: 'normal' });
 
   const taskManager = await enterDoorsGame('DOORS98 TASK MANAGER', 'task-manager', 'task-manager');
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-native-program-view="task-manager"] [data-sys-task-stats]')?.children.length || 0) >= 4);
   assert.ok(await taskManager.locator('[data-sys-task-stats] .d98-sys-card').count() >= 4);
   assert.match(await taskManager.locator('[data-sys-task-stats]').textContent(), /TASK-MANAGER/);
   await taskManager.locator('[data-sys-action="refresh-task"]').click();
@@ -2324,6 +2326,8 @@ try {
   assert.match(generatedPassword, /[^A-Za-z0-9]/);
 
   const dashboard = await enterDoorsGame('SYSTEM DASHBOARD', 'system-dashboard', 'system-dashboard');
+  await page.waitForFunction(() =>
+    (document.querySelector('[data-native-program-view="system-dashboard"] [data-sys-dashboard-stats]')?.children.length || 0) >= 8);
   assert.ok(await dashboard.locator('[data-sys-dashboard-stats] .d98-sys-card').count() >= 8);
   assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /102/);
   await dashboard.locator('[data-sys-action="refresh-dashboard"]').click();
