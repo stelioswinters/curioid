@@ -294,43 +294,6 @@ export function formatDoors98Receipt(
   ].join('\n');
 }
 
-function createPassphraseTool(view: HTMLElement): Doors98ArcadeClassicsGame {
-  return createWorkbenchGame(view, (root, listen) => {
-    const words = required<HTMLSelectElement>(root, '[data-passphrase-words]');
-    const separator = required<HTMLSelectElement>(root, '[data-passphrase-separator]');
-    const digits = required<HTMLInputElement>(root, '[data-passphrase-digits]');
-    const capital = required<HTMLInputElement>(root, '[data-passphrase-capitalize]');
-    const output = required<HTMLElement>(root, '[data-passphrase-output]');
-    const status = required<HTMLElement>(root, '[data-passphrase-status]');
-    const generate = required<HTMLButtonElement>(root, '[data-passphrase-generate]');
-    const copy = required<HTMLButtonElement>(root, '[data-passphrase-copy]');
-    const run = () => {
-      try {
-        if (!window.crypto?.getRandomValues) throw new Error('Secure browser randomness is unavailable.');
-        output.textContent = createDoors98Passphrase(Number(words.value), separator.value,
-          capital.checked, digits.checked, target => window.crypto.getRandomValues(target));
-        status.textContent = 'SECURE PASSPHRASE GENERATED / KEEP IT PRIVATE';
-      } catch (error) {
-        output.textContent = '';
-        status.textContent = String((error as Error).message || error).slice(0, 180);
-      }
-    };
-    listen(generate, 'click', run);
-    listen(copy, 'click', () => {
-      void copyText(output.textContent ?? '').then(
-        () => { status.textContent = 'PASSPHRASE COPIED'; },
-        () => { status.textContent = 'COPY UNAVAILABLE / SELECT THE PASSPHRASE MANUALLY'; },
-      );
-    });
-    listen(words, 'change', run);
-    listen(separator, 'change', run);
-    listen(digits, 'change', run);
-    listen(capital, 'change', run);
-    run();
-    return { open() { run(); } };
-  });
-}
-
 function createDiffTool(view: HTMLElement): Doors98ArcadeClassicsGame {
   return createWorkbenchGame(view, (root, listen) => {
     const left = required<HTMLTextAreaElement>(root, '[data-diff-left]');
@@ -613,12 +576,12 @@ function createTypeStudio(view: HTMLElement): Doors98ArcadeClassicsGame {
       preview.style.fontSize = fontSize + 'px';
       preview.style.fontWeight = weight.value;
       preview.style.letterSpacing = letterSpacing / 10 + 'em';
-      css = '.doors98-type-specimen {\\n' +
-        '  font-family: ' + font.value + ';\\n' +
-        '  font-size: ' + fontSize + 'px;\\n' +
-        '  font-weight: ' + weight.value + ';\\n' +
-        '  letter-spacing: ' + (letterSpacing / 10) + 'em;\\n' +
-        '}\\n';
+      css = '.doors98-type-specimen {\n' +
+        '  font-family: ' + font.value + ';\n' +
+        '  font-size: ' + fontSize + 'px;\n' +
+        '  font-weight: ' + weight.value + ';\n' +
+        '  letter-spacing: ' + (letterSpacing / 10) + 'em;\n' +
+        '}\n';
       cssOut.textContent = css;
       status.textContent = 'TYPE SPECIMEN UPDATED';
     };

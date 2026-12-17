@@ -262,15 +262,15 @@ assert.deepEqual(DOORS98_WORKBENCH_NEXT_IDS, [
   'diff-studio', 'colour-workshop', 'html-workshop', 'csv-workshop',
   'regex-bench', 'type-studio', 'receipt-press',
 ]);
-assert.deepEqual(compareDoors98Text('alpha\\nremove\\nshared', 'alpha\\nadded\\nshared'), [
+assert.deepEqual(compareDoors98Text('alpha\nremove\nshared', 'alpha\nadded\nshared'), [
   { kind: 'same', text: 'alpha' }, { kind: 'remove', text: 'remove' },
   { kind: 'add', text: 'added' }, { kind: 'same', text: 'shared' },
 ]);
-assert.throws(() => compareDoors98Text('a\\n'.repeat(501), 'b'), /500 lines/);
+assert.throws(() => compareDoors98Text('a\n'.repeat(501), 'b'), /500 lines/);
 assert.equal(getDoors98ContrastRatio('#000000', '#ffffff'), 21);
 assert.equal(createDoors98ColourPalette('#336699').length, 5);
 assert.match(buildDoors98HtmlPreviewDocument('<h1>Local</h1>', 'h1 { color: red; }'), /script-src 'none'/);
-assert.match(formatDoors98Receipt('Corner Shop', [{ name: 'Tea', quantity: 2, price: 1.5 }], 24, '2026-12-17'), /TOTAL  3\\.72/);
+assert.match(formatDoors98Receipt('Corner Shop', [{ name: 'Tea', quantity: 2, price: 1.5 }], 24, '2026-12-17'), /TOTAL  3\.72/);
 
 const systemBatchSource = await readFile(resolve('src/experiences/doors98-system-batch.ts'), 'utf8');
 const v86Source = await readFile(resolve('src/experiences/doors98-v86.ts'), 'utf8');

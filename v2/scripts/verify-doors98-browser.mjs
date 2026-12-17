@@ -2149,8 +2149,8 @@ try {
 
   // Seven additional native Workbench programs.
   const textDiff = await enterDoorsGame('TEXT DIFF', 'diff-studio', 'diff-studio');
-  await textDiff.locator('[data-diff-left]').fill('alpha\\nremove\\nshared');
-  await textDiff.locator('[data-diff-right]').fill('alpha\\nadded\\nshared');
+  await textDiff.locator('[data-diff-left]').fill('alpha\nremove\nshared');
+  await textDiff.locator('[data-diff-right]').fill('alpha\nadded\nshared');
   await textDiff.locator('[data-diff-run]').click();
   assert.match(await textDiff.locator('[data-diff-status]').textContent(), /1 ADDED \/ 1 REMOVED \/ 2 UNCHANGED/);
   assert.equal(await textDiff.locator('.d98-diff-add').count(), 1);
@@ -2183,7 +2183,7 @@ try {
   assert.equal((await htmlDownloadWait).suggestedFilename(), 'doors98-page.html');
 
   const csvWorkshop = await enterDoorsGame('CSV TABLE EDITOR', 'csv-workshop', 'csv-workshop');
-  await csvWorkshop.locator('[data-csv-source]').fill('name,note\\nAda,"A note, with a comma"\\nLin,Second row');
+  await csvWorkshop.locator('[data-csv-source]').fill('name,note\nAda,"A note, with a comma"\nLin,Second row');
   await csvWorkshop.locator('[data-csv-preview]').click();
   assert.match(await csvWorkshop.locator('[data-csv-status]').textContent(), /3 ROWS \/ 2 COLUMNS/);
   assert.equal(await csvWorkshop.locator('[data-csv-grid] tbody tr').count(), 3);
@@ -2220,10 +2220,10 @@ try {
 
   const receiptPress = await enterDoorsGame('RECEIPT PRESS', 'receipt-press', 'receipt-press');
   await receiptPress.locator('[data-receipt-merchant]').fill('Corner Shop');
-  await receiptPress.locator('[data-receipt-items]').fill('Tea | 2 | 1.50\\nBread | 1 | 2.20');
+  await receiptPress.locator('[data-receipt-items]').fill('Tea | 2 | 1.50\nBread | 1 | 2.20');
   await receiptPress.locator('[data-receipt-tax]').fill('24');
   await receiptPress.locator('[data-receipt-create]').click();
-  assert.match(await receiptPress.locator('[data-receipt-report]').textContent(), /TOTAL  6\\.45/);
+  assert.match(await receiptPress.locator('[data-receipt-report]').textContent(), /TOTAL  6\.45/);
   assert.match(await receiptPress.locator('[data-receipt-status]').textContent(), /RECEIPT READY/);
   const receiptDownloadWait = page.waitForEvent('download');
   await receiptPress.locator('[data-receipt-download]').click();
