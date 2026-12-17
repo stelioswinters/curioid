@@ -719,7 +719,7 @@ for (const id of DOORS98_PRODUCTIVITY_IDS) {
 assert.match(productivitySource, /storage\.compareAndPut/);
 assert.match(productivitySource, /workspace-/);
 assert.match(productivitySource, /FOCUS SESSION RUNNING/);
-assert.match(productivitySource, /RENAME PLAN/);
+assert.ok(productivitySource.includes('doors98-rename-plan.csv'));
 assert.match(productivitySource, /TOGGLE DONE/);
 
 assert.match(toolsBatchSource, /cryptoApi\.getRandomValues/);
