@@ -144,6 +144,14 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-site-recents-v1',
   'curioid-site-window-session-v1',
   'curioid-user-mode-v1',
+  // Workflow Studio saved definitions and execution history.
+  'curioid-workflows-v1',
+  'curioid-workflow-run-history-v1',
+  // Site Sparks wallet and separate Spark Palace user-owned state.
+  'curioid-spark-wallet-v1',
+  'curioid-spark-palace-profile-v1',
+  'curioid-spark-palace-run-v1',
+  'curioid-spark-palace-bankroll-v1',
   'curioid-site-memory-enabled-v1',
   'curioid-user-collections-v1',
   'curioid-ui-sounds:v1',
