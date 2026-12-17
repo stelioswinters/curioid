@@ -2884,13 +2884,13 @@ try {
   const census = await enterDoorsGame('DOOR CENSUS', 'door-census', 'door-census');
   const censusCards = census.locator('[data-census-overview] .d98-census-card');
   assert.equal(await censusCards.count(), 3, 'Door Census must show catalogue, native and pending totals.');
-  assert.equal((await censusCards.nth(0).textContent())?.replace(/\\s/g, ''), '186CATALOGUE');
-  assert.equal((await censusCards.nth(1).textContent())?.replace(/\\s/g, ''), '186NATIVE2.1');
-  assert.equal((await censusCards.nth(2).textContent())?.replace(/\\s/g, ''), '0PENDING');
+  assert.equal((await censusCards.nth(0).textContent())?.replaceAll(' ', '').trim(), '186CATALOGUE');
+  assert.equal((await censusCards.nth(1).textContent())?.replaceAll(' ', '').trim(), '186NATIVE2.1');
+  assert.equal((await censusCards.nth(2).textContent())?.replaceAll(' ', '').trim(), '0PENDING');
   assert.equal(await census.locator('[data-census-groups] .d98-census-group').count(), 14,
     'Door Census must retain every catalogue group.');
   const gamesGroup = census.locator('[data-census-groups] .d98-census-group').filter({ hasText: 'GAMES' });
-  assert.match(await gamesGroup.textContent(), /27 \\/ 27 NATIVE/);
+  assert.ok((await gamesGroup.textContent())?.includes('27 / 27 NATIVE'));
   await census.locator('[data-census-search]').fill('MOTH LIBRARY');
   assert.match(await census.locator('[data-census-list]').textContent(), /MOTH LIBRARY/);
 
