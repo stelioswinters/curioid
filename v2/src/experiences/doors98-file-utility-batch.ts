@@ -893,8 +893,21 @@ function createClipboardBridgeTool(view: HTMLElement, storage: AppStorage): Door
       downloadDoors98Blob(new Blob([input.value], { type: 'text/plain;charset=utf-8' }), 'doors98-clipboard.txt');
       status.textContent = 'TEXT EXPORTED / INTERNAL CLIPBOARD LEFT UNCHANGED';
     });
+    const controls = [input, read, write, download];
     return {
-      async open() { try { input.value = await readDoors98InternalClipboard(storage); } catch { status.textContent = 'CLIPBOARD COULD NOT BE READ'; } },
+      async open() {
+        // Keep the editor locked until its asynchronous initial read completes.
+        // Otherwise a fast user action can be overwritten by this late read.
+        controls.forEach(control => { control.disabled = true; });
+        try {
+          input.value = await readDoors98InternalClipboard(storage);
+          status.textContent = 'INTERNAL CLIPBOARD READY';
+        } catch {
+          status.textContent = 'CLIPBOARD COULD NOT BE READ';
+        } finally {
+          controls.forEach(control => { control.disabled = false; });
+        }
+      },
     };
   });
 }
