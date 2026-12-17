@@ -2797,6 +2797,12 @@ try {
   assert.equal((await storyboardDownloadWait).suggestedFilename(), 'doors98-storyboard.json');
 
   const mediaLibrary = await enterDoorsGame('MEDIA LIBRARY', 'media-library', 'media-library');
+  await page.waitForFunction(() =>
+    /^\\d+ SAVED FILE DESCRIPTION\\(S\\) \\/ NO FILE CONTENTS STORED\\.$/.test(
+      document.querySelector('[data-native-program-view="media-library"] [data-library-status]')?.textContent || '',
+    ));
+  assert.equal(await mediaLibrary.locator('[data-library-files]').isEnabled(), true,
+    'Media Library file import must not become interactive until its existing inventory has loaded.');
   await mediaLibrary.locator('[data-library-files]').setInputFiles({ name: 'local-note.txt', mimeType: 'text/plain', buffer: Buffer.from('private bytes stay local') });
   await page.waitForFunction(() =>
     (document.querySelector('[data-native-program-view="media-library"] [data-library-status]')?.textContent || '').includes('1 FILE DESCRIPTION(S) ADDED'));
