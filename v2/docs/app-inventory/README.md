@@ -114,8 +114,7 @@ category source remains unchanged and is packaged byte-for-byte. A small
 adapter mounts only the three selected modules while validating the complete
 ten-module legacy category registration. Pocket Universe retains its
 best-time key, The Last Corridor retains its lock-protected progress and
-recovery behavior, and Unreliable Lift remains session-only. Exact-head CI is
-pending.
+recovery behavior, and Unreliable Lift remains session-only. Its browser suite passed in both 17 December full exact-head workflows (76/76 each); see the completion matrix for remaining non-automated gates.
 
 ## Digital Art five-app migration
 

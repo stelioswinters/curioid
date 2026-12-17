@@ -117,8 +117,7 @@ rendering resources are disposed when modes change. Reduced motion, responsive
 layout, keyboard tabs and live status labels are included.
 
 Current application/test source: `ee38fe5de67c4b6d938439492d5edccec5947b26`.
-Exact-head CI is pending. See the latest development handover for the active
-workflow IDs and the precise verification status.
+This app and its browser suite are included in the 17 December exact-head full workflow; both push and pull-request runs passed 76/76 on code head 4e84abb4.
 
 ## STRATUM V 2.1 standalone game/instrument
 
@@ -144,8 +143,8 @@ requirement.
 A deterministic Brotli build adapter reconstructs the exact asset at
 `public/games/stratum-v.html` and verifies the reviewed source checksum.
 
-The Games inventory now contains 19 entries and the active primary catalogue
-contains 56 experiences. STRATUM V is not featured and does not displace
+The Games inventory now contains 20 entries and the active primary catalogue
+contains 57 experiences. STRATUM V is not featured and does not displace
 existing featured-card turns. Exact-head browser and full CI status must be
 confirmed in the latest GitHub handover before marking it verified.
 
@@ -159,14 +158,14 @@ adds keyboard and screen-reader access, responsive touch controls, reduced
 motion and lifecycle-managed audio/rendering. It does not persist tape data,
 request microphone access or load remote runtime assets.
 
-The active catalogue now contains 56 primary experiences and 19 Games.
+The active catalogue now contains 57 primary experiences and 20 Games.
 STRATUM V is not featured, preserving the existing featured turns.
 
 
 ## Current 2.1 migration coverage
 
-The canonical catalogue contains 56 primary experiences and 15 nested modes. **52 primary experiences now have registered 2.1 routes, including the Food Foundry private preview.** GLITCHYARD is the latest addition: all 39 original browser-native tools are available at `/curioid/apps/glitchyard/` under stable ID `devtoys`, with the original Applications and Tools route retained as a fallback.
+The canonical catalogue contains 57 primary experiences and 15 nested modes. **56 primary experiences have dedicated 2.1 routes; Sandbox is intentionally hosted inside Doors98.** The active Games category contains 20 experiences. GLITCHYARD is the latest addition: all 39 original browser-native tools are available at `/curioid/apps/glitchyard/` under stable ID `devtoys`, with the original Applications and Tools route retained as a fallback.
 
-Four primary entries still require route ownership or feature-parity decisions: DUO (full 75-game parity), Aether (standalone/hosted architecture), Espen Pro (editor parity and top-level capture permissions), and Sandbox (intentionally hosted inside Doors98). Food Foundry now has a discoverable 2.1 private preview route, with human balance and enjoyment review still required before final acceptance. THROAT retains its standalone route and shared Echonoise pronunciation owner. Sandbox must not become a second desktop.
+DUO, Aether and Espen Pro have registered 2.1 routes; remaining work is feature/data parity and real-device acceptance. Sandbox is intentionally hosted inside Doors98 and must not become a second desktop. Food Foundry now has a discoverable 2.1 private preview route, with human balance and enjoyment review still required before final acceptance. THROAT retains its standalone route and shared Echonoise pronunciation owner. Sandbox must not become a second desktop.
 
-The GLITCHYARD source-contract and Chromium browser checks are now part of the foundation CI workflow. Its route remains implemented but not accepted until both push and pull-request workflows pass on the same exact source head. Human visual, accessibility and physical-device gates remain separate.
+The GLITCHYARD source-contract and Chromium browser checks are part of the foundation CI workflow and passed in both 17 December exact-head 76-step workflows. Human visual, accessibility and physical-device gates remain separate. Human visual, accessibility and physical-device gates remain separate.
